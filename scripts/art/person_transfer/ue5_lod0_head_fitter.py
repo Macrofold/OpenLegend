@@ -782,13 +782,14 @@ def place_all_head_slots_from_s0(topo: dict, pu_s0: np.ndarray) -> np.ndarray:
     obr = lid_ext & (hu_mh[:, 0] < 0.0)
     src_orb = np.vstack([hu_mh[obl], hu_mh[obr] * flip_x])
     dst_orb = np.vstack([pu_s0[obl], pu_s0[obr] * flip_x])
-    s_eye, _, _ = _kabsch_similarity(src_orb, dst_orb, scale_bounds=(0.86, 1.08))
+    s_eye, _, _ = _kabsch_similarity(src_orb, dst_orb, scale_bounds=(0.86, 1.36))
     c_src_l = hu_mh[obl].mean(axis=0)
     c_dst_l = pu_s0[obl].mean(axis=0)
     c_src_sym = np.array([0.5 * (abs(c_src_l[0]) + abs(hu_mh[obr, 0].mean())), 0.5 * (c_src_l[1] + hu_mh[obr, 1].mean()), 0.5 * (c_src_l[2] + hu_mh[obr, 2].mean())])
-    # Compensate +0.85 mm in Z for the relaxed upper-eyelid drape so the eyeball stays centered in the bony orbit
-    # while the relaxed upper lid covers the top ~15-20% of the iris cleanly (zero bug-eyed sclera show!).
-    c_dst_sym = np.array([0.5 * (abs(c_dst_l[0]) + abs(pu_s0[obr, 0].mean())), 0.5 * (c_dst_l[1] + pu_s0[obr, 1].mean()) + 0.0006, 0.5 * (c_dst_l[2] + pu_s0[obr, 2].mean()) + 0.00085])
+    # Seat eyeballs +2.4 mm deeper (+Y posteriorly) into the bony orbital socket (eliminates profile eyeball
+    # protrusion / exophthalmos!) and +0.2 mm Z (so the lower eyelid sits flush along the bottom edge of the iris
+    # with ZERO inferior white sclera / sanpaku show while the upper lid covers the top ~18-20% of the iris!).
+    c_dst_sym = np.array([0.5 * (abs(c_dst_l[0]) + abs(pu_s0[obr, 0].mean())), 0.5 * (c_dst_l[1] + pu_s0[obr, 1].mean()) + 0.0024, 0.5 * (c_dst_l[2] + pu_s0[obr, 2].mean()) + 0.0002])
 
     for side_sgn, slot_i in ((1.0, 3), (-1.0, 4)):
         vis = slots[slot_i]
@@ -820,7 +821,7 @@ def place_all_head_slots_from_s0(topo: dict, pu_s0: np.ndarray) -> np.ndarray:
     # fitting a 3D SVD pitch rotation to the nearly 1D horizontal `lip_part_u` curve!) plus a strict >= 3.5 mm
     # inward (+Y) clearance guard behind exterior philtrum/lip/chin skin so upper gums/teeth NEVER poke through!
     lip_m = topo["lip_part_u"]
-    s_or = float(np.clip(np.ptp(pu_s0[lip_m, 0]) / max(float(np.ptp(hu_mh[lip_m, 0])), 1e-4), 0.90, 1.05))
+    s_or = float(np.clip(np.ptp(pu_s0[lip_m, 0]) / max(float(np.ptp(hu_mh[lip_m, 0])), 1e-4), 0.90, 1.32))
     c_or_src = np.array([0.0, float(hu_mh[lip_m, 1].mean()), float(hu_mh[lip_m, 2].mean())], dtype=np.float64)
     c_or_dst = np.array([0.0, float(pu_s0[lip_m, 1].mean()) + 0.0020, float(pu_s0[lip_m, 2].mean())], dtype=np.float64)
     for slot_i in (1, 2):
@@ -881,9 +882,29 @@ def _restore_rigid_ears_spd(topo: dict, pu_in: np.ndarray, ref_ears_pu: np.ndarr
     rot_r = flip_mat @ rot_l @ flip_mat
     tr_r = tr_l * flip_x
 
+    # Preserve true adult male ear height (~6.3 cm, brow-to-nasal-base matching c15/Stage-B) instead of inheriting
+    # the 1.155x cranial vault enlargement, AND tuck outer pinna flare 22% closer to the mastoid (ZERO jug ears!).
+    hu_mh_ear = topo["hu_mh"]
+    ref_h_ear = float(np.ptp(ref_ears_pu[ecl, 2]))
+    mh_h_ear = max(float(np.ptp(hu_mh_ear[ecl, 2])), 0.04)
+    ear_size_corr = float(np.clip((mh_h_ear * 1.00) / max(ref_h_ear, 0.04), 0.78, 0.96))
+    s_e_use = s_e * ear_size_corr
+
+    p_l_ear = s_e * (ref_ears_pu[ecl] @ rot_l.T) + tr_l
+    p_r_ear = s_e * (ref_ears_pu[ecr] @ rot_r.T) + tr_r
+    c_root_l = (s_e * (ref_ears_pu[erl] @ rot_l.T) + tr_l).mean(axis=0)
+    c_root_r = (s_e * (ref_ears_pu[err] @ rot_r.T) + tr_r).mean(axis=0)
+    # Uniformly scale each ear around its root center to true adult size + gently tuck lateral pinna flare toward skull
+    d_l = (p_l_ear - c_root_l[None, :]) * ear_size_corr
+    d_r = (p_r_ear - c_root_r[None, :]) * ear_size_corr
+    d_l[:, 0] *= 0.78
+    d_r[:, 0] *= 0.78
+    p_l_ear = c_root_l[None, :] + d_l
+    p_r_ear = c_root_r[None, :] + d_r
+
     bc = np.zeros((nh_u, 3), dtype=np.float64)
-    bc[ecl] = (s_e * (ref_ears_pu[ecl] @ rot_l.T) + tr_l) - pu_in[ecl]
-    bc[ecr] = (s_e * (ref_ears_pu[ecr] @ rot_r.T) + tr_r) - pu_in[ecr]
+    bc[ecl] = p_l_ear - pu_in[ecl]
+    bc[ecr] = p_r_ear - pu_in[ecr]
 
     hops_e = bfs_hop_distance(nh_u, topo["hadj"], is_ear)
     w_hold = smootherstep(np.clip((hops_e.astype(np.float64) - 2.5) / 11.0, 0.0, 1.0)) * 2.5
@@ -1008,6 +1029,19 @@ def _untangle_head_recip(topo: dict, pts_in: np.ndarray, ref_safe_pu: np.ndarray
         cur[bag_m] = (ref_safe_pu + d_b)[bag_m]
         cur = sym_recip(cur, mir_u, mid_u)
         cur[collar_u] = collar_pts_target
+        # Follow up with local smoothing on any remaining pinched interior-bag / oral-turnin seam faces!
+        bag_seam_m = bag_m | topo["oral_turnin_u"] | topo["lip_part_u"]
+        for _ in range(80):
+            bf_rem = find_bad_faces(cur, tris, ref_cut)
+            if len(bf_rem) == 0:
+                break
+            seed_v = np.zeros(nh_u, dtype=bool)
+            seed_v[np.unique(tris[bf_rem].ravel())] = True
+            hops = bfs_hop_distance(nh_u, hadj, seed_v)
+            w_loc = (1.0 - smootherstep(np.clip(hops.astype(np.float64) / 3.5, 0.0, 1.0))) * bag_seam_m.astype(np.float64)
+            nbr = np.column_stack([np.bincount(hes, weights=cur[hed, c], minlength=nh_u) / hdeg for c in range(3)])
+            cur = sym_recip(cur + (0.45 * w_loc)[:, None] * (nbr - cur), mir_u, mid_u)
+            cur[collar_u] = collar_pts_target
 
     rem_bf = find_bad_faces(cur, tris, ref_cut)
     if len(rem_bf) != 0:
@@ -1084,26 +1118,25 @@ def _compute_topological_nicp_weights(topo: dict) -> tuple[np.ndarray, np.ndarra
     hops_oral = bfs_hop_distance(nh_u, hadj, oral_lip_u).astype(np.float64)
     hops_nos = bfs_hop_distance(nh_u, hadj, nos_u).astype(np.float64)
 
-    # Wide collar ramp (`hops_col 2..11.5`) prevents M000-F100 neck overhang over narrow M000 clavicles;
-    # wide smooth ramps around eyes, oral turn-in, and nostril tubes (`hops_nos 2.5..8.0`) let donor NICP shape
-    # overall nose bridge/tip/width smoothly without ever fighting or double-folding the MetaHuman nostril rims!
+    # Tight collar & aperture observation ramps let donor NICP shape BOTH the sloping trapezius cape AND the
+    # chiseled adult male brow ridge, cheekbones, square jaw, and nose planes without being frozen to stock boyish MH!
     w_obs = (
-        smootherstep(np.clip((hops_col - 2.0) / 9.5, 0.0, 1.0))
+        smootherstep(np.clip((hops_col - 1.0) / 4.5, 0.0, 1.0))
         * smootherstep(np.clip(hops_ear / 3.5, 0.0, 1.0))
-        * smootherstep(np.clip((hops_eye - 1.5) / 5.0, 0.0, 1.0))
-        * smootherstep(np.clip((hops_oral - 1.5) / 5.0, 0.0, 1.0))
-        * smootherstep(np.clip((hops_nos - 2.5) / 5.5, 0.0, 1.0))
+        * smootherstep(np.clip((hops_eye - 1.0) / 3.0, 0.0, 1.0))
+        * smootherstep(np.clip((hops_oral - 1.0) / 3.0, 0.0, 1.0))
+        * smootherstep(np.clip((hops_nos - 1.5) / 3.5, 0.0, 1.0))
     )
     w_obs[is_collar_u | ear_all_u | eye_u | oral_lip_u | nos_u] = 0.0
 
     ext_only = topo["ext_skin_u"].astype(np.float64)
     ap_stiff = ext_only * np.maximum.reduce([
-        1.0 - smootherstep(np.clip((hops_eye - 1.5) / 5.5, 0.0, 1.0)),
-        0.95 * (1.0 - smootherstep(np.clip((hops_oral - 1.5) / 5.0, 0.0, 1.0))),
-        1.25 * (1.0 - smootherstep(np.clip((hops_nos - 1.5) / 5.5, 0.0, 1.0))),
-        0.55 * (1.0 - smootherstep(np.clip(hops_col / 7.5, 0.0, 1.0))),
+        0.75 * (1.0 - smootherstep(np.clip((hops_eye - 1.0) / 3.5, 0.0, 1.0))),
+        0.70 * (1.0 - smootherstep(np.clip((hops_oral - 1.0) / 3.5, 0.0, 1.0))),
+        1.00 * (1.0 - smootherstep(np.clip((hops_nos - 1.5) / 4.0, 0.0, 1.0))),
+        0.12 * (1.0 - smootherstep(np.clip(hops_col / 4.5, 0.0, 1.0))),
     ])
-    stiff_v = 1.0 + 10.0 * ap_stiff
+    stiff_v = 1.0 + 5.5 * ap_stiff
     periorb_ring = (hops_eye >= 3.0) & (hops_eye <= 7.0) & topo["ext_skin_u"]
     perioral_ring = (hops_oral >= 4.0) & (hops_oral <= 8.0) & topo["ext_skin_u"]
     return w_obs, stiff_v, periorb_ring, perioral_ring, hops_eye, hops_oral
@@ -1126,11 +1159,12 @@ def _compute_support_envelope_weights(
     hux, huy, huz = hu_mh.T
 
     if not is_f100:
-        # F = 0 (`M000-F000`, `M100-F000`): Protect 100% of cranium & face; fit ONLY neck, nape, trapezius,
-        # submental throat, and subtle lower-posterior jaw (`masseter`) angle via a wide 11-hop geodesic ramp!
+        # F = 0 (`M000-F000`, `M100-F000`): Protect 100% of cranium, face & anterior chin button (`huz >= 1.545`); fit
+        # ONLY neck, nape, trapezius, submental throat, and subtle posterior jaw (`masseter`) angle via a wide 11-hop ramp!
         face_skull_seed = ext & (
             (huz >= 1.628)
             | ((huz >= 1.574) & (huy <= -0.072) & (np.abs(hux) <= 0.056))
+            | ((huz >= 1.545) & (huy <= -0.068) & (np.abs(hux) <= 0.044))
             | ((huz >= 1.602) & (huy <= -0.048) & (np.abs(hux) <= 0.072))
         ) & (~((huz <= 1.634) & (huy >= 0.025)))
         hops_f0 = bfs_hop_distance(nh_u, hadj, face_skull_seed).astype(np.float64)
@@ -1160,8 +1194,9 @@ def _compute_support_envelope_weights(
     w_prot_nb = 1.0 - smootherstep(np.clip((hops_nb - 1.5) / 8.5, 0.0, 1.0))
     w_prot_lp = 1.0 - smootherstep(np.clip((hops_lp - 1.5) / 5.5, 0.0, 1.0))
     w_prot_ch = 0.55 * (1.0 - smootherstep(np.clip((hops_ch - 0.5) / 7.5, 0.0, 1.0)))
-    # Upper cranial vault rides on `p_id_sim`, releasing posteriorly (`huy > 0.025`) below `1.675 m` so occiput flows straight into thick F100 nape!
-    nape_release = 0.88 * smootherstep((huy - 0.022) / 0.042) * (1.0 - smootherstep((huz - 1.665) / 0.045))
+    # Upper cranial vault rides on `p_id_sim`, releasing posteriorly (`huy > 0.015`) all the way up to `1.715 m` so
+    # occiput flows smoothly into thick F100 bull trapezius with ZERO vertical-wall collar pinch crease!
+    nape_release = 1.00 * smootherstep((huy - 0.015) / 0.042) * (1.0 - smootherstep((huz - 1.715) / 0.050))
     w_prot_vault = smootherstep((huz - 1.644) / 0.038) * (1.0 - nape_release)
     w_prot = np.clip(np.maximum.reduce([w_prot_nb, w_prot_lp, w_prot_ch, w_prot_vault]), 0.0, 1.0)
 
@@ -1267,46 +1302,46 @@ def _fit_head_to_donor_nicp(
         pu[collar_u] = tgt_col_0
 
     if not envelope_only:
-        w_orb_fair = smootherstep(np.clip((hops_eye - 0.5) / 2.0, 0.0, 1.0)) * (1.0 - smootherstep(np.clip((hops_eye - 6.0) / 3.5, 0.0, 1.0)))
+        # Light fairing strictly on aperture seam rings (ZERO whole-face smoothing so crisp adult masculine
+        # brow ridge, cheekbones, sub-malar hollows, square jaw, and nasal planes survive intact!)
+        w_orb_fair = 0.55 * smootherstep(np.clip((hops_eye - 0.5) / 1.5, 0.0, 1.0)) * (1.0 - smootherstep(np.clip((hops_eye - 3.5) / 2.5, 0.0, 1.0)))
         w_oral_fair = np.maximum(
-            0.75 * smootherstep(np.clip((hops_oral - 1.5) / 2.5, 0.0, 1.0)) * (1.0 - smootherstep(np.clip((hops_oral - 5.5) / 4.0, 0.0, 1.0))),
-            0.65 * smootherstep(np.clip((hops_nos - 1.5) / 2.0, 0.0, 1.0)) * (1.0 - smootherstep(np.clip((hops_nos - 6.0) / 4.0, 0.0, 1.0))),
+            0.55 * smootherstep(np.clip((hops_oral - 1.0) / 2.0, 0.0, 1.0)) * (1.0 - smootherstep(np.clip((hops_oral - 4.0) / 2.5, 0.0, 1.0))),
+            0.45 * smootherstep(np.clip((hops_nos - 1.5) / 1.8, 0.0, 1.0)) * (1.0 - smootherstep(np.clip((hops_nos - 4.5) / 2.5, 0.0, 1.0))),
         )
-        # Gentle bridge/nasolabial smoothing removes residual donor-scan ripples without flattening the aquiline profile
-        # or folding the lip-parting seam (`lip_part_u | oral_turnin_u` stay locked inside `_taubin_fair_head_zone`!)
-        w_ext_calm = 0.42 * topo["ext_skin_u"].astype(np.float64) * smootherstep(np.clip((hops_oral - 1.0) / 2.5, 0.0, 1.0))
-        w_face_fair = np.maximum.reduce([w_orb_fair, w_oral_fair, w_ext_calm])
-        pu = _taubin_fair_head_zone(topo, pu, w_face_fair, tgt_col_0, iters=14)
+        w_face_fair = np.maximum(w_orb_fair, w_oral_fair)
+        pu = _taubin_fair_head_zone(topo, pu, w_face_fair, tgt_col_0, iters=6)
     else:
         hops_col_f = bfs_hop_distance(nh_u, topo["hadj"], is_collar_u).astype(np.float64)
-        w_col_fair = (1.0 - smootherstep(np.clip((hops_col_f - 4.0) / 6.0, 0.0, 1.0))) * (~is_collar_u).astype(np.float64)
-        w_env_fair = np.maximum(np.clip(w_obs_mask * 1.45, 0.0, 0.90), 0.92 * w_col_fair)
-        pu = _taubin_fair_head_zone(topo, pu, w_env_fair, tgt_col_0, iters=18)
+        w_col_fair = (1.0 - smootherstep(np.clip((hops_col_f - 4.0) / 7.0, 0.0, 1.0))) * (~is_collar_u).astype(np.float64)
+        w_env_fair = np.maximum(np.clip(w_obs_mask * 1.45, 0.0, 0.90), 0.95 * w_col_fair)
+        pu = _taubin_fair_head_zone(topo, pu, w_env_fair, tgt_col_0, iters=20)
 
-    # Intrinsic concavity-gated sub-oral / sub-chin crease relaxation (active wherever w_obs_mask > 0.2 below mouth)
+    # Intrinsic concavity-gated sub-oral / sub-chin & nape crease relaxation (eliminates sharp horizontal double-chin
+    # pinch creases on M000-F100 and nape collar pinch lines on F100 builds!)
     hes_e, hed_e, hdeg_e = topo["hes_ext"], topo["hed_ext"], topo["hdeg_ext"]
     oral_min_z = float(pu[topo["lip_part_u"], 2].min())
     sub_gate = np.clip(w_obs_mask * 2.0, 0.0, 1.0)
     w_below_mouth = sub_gate * (~bag_m).astype(np.float64) * (1.0 - smootherstep((pu[:, 2] - (oral_min_z - 0.012)) / 0.016)) * smootherstep(np.clip((hops_oral - 4.0) / 3.0, 0.0, 1.0))
     if float(w_below_mouth.max()) > 0.02:
-        for _ in range(18):
+        for _ in range(28 if envelope_only else 18):
             vn_c = _smooth_normals(topo, pu)
             nbr_c = np.column_stack([np.bincount(hes_e, weights=pu[hed_e, c], minlength=nh_u) / hdeg_e for c in range(3)])
             concav = np.einsum("ij,ij->i", nbr_c - pu, vn_c)
-            w_pinch = w_below_mouth * smootherstep((concav - 0.00018) / 0.00055)
-            pu = sym_recip(pu + (0.48 * w_pinch)[:, None] * (nbr_c - pu), mir_u, mid_u)
+            w_pinch = w_below_mouth * smootherstep((concav - 0.00012) / 0.00045)
+            pu = sym_recip(pu + (0.50 * w_pinch)[:, None] * (nbr_c - pu), mir_u, mid_u)
             pu[collar_u] = tgt_col_0
-        pu = _taubin_fair_head_zone(topo, pu, 0.65 * w_below_mouth, tgt_col_0, iters=10)
+        pu = _taubin_fair_head_zone(topo, pu, 0.72 * w_below_mouth, tgt_col_0, iters=(14 if envelope_only else 8))
 
     pu = _restore_rigid_ears_spd(topo, pu, p_ear_ref, tgt_col_0)
-    if envelope_only:
-        # Smooth the 1..6-hop collar-to-neck transition on envelope builds (`F100`) so there is zero hairline collar trough
-        hops_col_t = bfs_hop_distance(nh_u, topo["hadj"], is_collar_u).astype(np.float64)
-        w_col_blend = 0.36 * (1.0 - smootherstep(np.clip((hops_col_t - 1.0) / 5.5, 0.0, 1.0))) * (~is_collar_u).astype(np.float64) * (~bag_m).astype(np.float64)
-        for _ in range(8):
-            nbr_ct = np.column_stack([np.bincount(hes_e, weights=pu[hed_e, c], minlength=nh_u) / hdeg_e for c in range(3)])
-            pu = sym_recip(pu + w_col_blend[:, None] * (nbr_ct - pu), mir_u, mid_u)
-            pu[collar_u] = tgt_col_0
+    # Smooth the 1..9-hop collar-to-trapezius & nape transition on ALL builds so the Head flows C^1 smoothly into
+    # Body across the front chest U-seam AND posterior nape with ZERO horizontal pinch crease on F100 builds!
+    hops_col_t = bfs_hop_distance(nh_u, topo["hadj"], is_collar_u).astype(np.float64)
+    w_col_blend = 0.42 * (1.0 - smootherstep(np.clip((hops_col_t - 1.0) / 8.5, 0.0, 1.0))) * (~is_collar_u).astype(np.float64) * (~bag_m).astype(np.float64)
+    for _ in range(20 if envelope_only else 10):
+        nbr_ct = np.column_stack([np.bincount(hes_e, weights=pu[hed_e, c], minlength=nh_u) / hdeg_e for c in range(3)])
+        pu = sym_recip(pu + w_col_blend[:, None] * (nbr_ct - pu), mir_u, mid_u)
+        pu[collar_u] = tgt_col_0
     if lock_exact_donor_crown:
         # Smooth C^2 dome apex shift (`w_dome == 1.0` at exact apex, ZERO razor-blade clamping & ZERO vertex spike!)
         ext_idx = np.flatnonzero(~bag_m)
@@ -1357,6 +1392,18 @@ def _fit_head_to_donor_nicp(
     return pu
 
 
+def _scale_donor_head_above_neck(
+    don_pts: np.ndarray, s_prop: float, z_pivot: float = 1.745, z_lo: float = 1.690, z_hi: float = 1.768
+) -> np.ndarray:
+    """Smoothly restore true adult male ~7.6–7.75 heads-tall scale on the `m_tal_nrw` (203.19 cm) donor head while
+    keeping lower shoulders/clavicles (`z <= z_lo`) 100% locked to the body collar."""
+    out = don_pts.copy()
+    w_sc = smootherstep(np.clip((out[:, 2] - z_lo) / max(z_hi - z_lo, 1e-4), 0.0, 1.0))
+    piv = np.array([0.0, -0.015, z_pivot], dtype=np.float64)
+    out = out + ((s_prop - 1.0) * w_sc)[:, None] * (out - piv[None, :])
+    return out
+
+
 def solve_m050_lod0_head(
     topo: dict,
     donor_m050_reg: np.ndarray,
@@ -1364,7 +1411,7 @@ def solve_m050_lod0_head(
     body_collar_m050: np.ndarray,
     sole_offset_z: float = 0.0,
 ) -> np.ndarray:
-    """Solve hero `M050-F000` `LOD0` bald adult head directly to `donors/M050-F000` via coarse-to-fine NICP."""
+    """Solve hero `M050-F000` `LOD0` bald adult head directly to `donors/M050-F000` at true ~7.65-head adult scale."""
     hu_mh = topo["hu_mh"]
     nh_u = len(hu_mh)
     mir_u, mid_u = topo["mir_u"], topo["mid_u"]
@@ -1378,57 +1425,68 @@ def solve_m050_lod0_head(
 
     don_in = donor_m050_reg.copy()
     don_in[:, 2] -= sole_offset_z
+    # Restore true adult male head scale (`1.155x` above upper neck -> `~26.3 cm` chin-to-crown on `~207.5 cm` native
+    # stature = `~7.75` heads tall, matching `c15` & `178 cm` adult male `23.0 cm` head instead of 9.05-head pinhead!)
+    don_in = _scale_donor_head_above_neck(don_in, s_prop=1.155)
     tgt_col_0 = target_collar.copy()
     tgt_col_0[:, 2] -= sole_offset_z
 
-    # Uniform similarity seed (`crown-to-gnathion` head height + malar Y alignment) before 5-stage donor NICP
+    # Similarity seed matching BOTH chin-to-crown height AND true adult parietal skull breadth (`~16.5 cm`, zero narrow pinhead!)
     mh_crown_z = float(hu_mh[:, 2].max())
-    mh_chin_m = (np.abs(hu_mh[:, 0]) <= 0.018) & (hu_mh[:, 1] <= -0.095) & (hu_mh[:, 2] >= mh_crown_z - 0.255) & (~topo["inw_oral_u"])
-    mh_gnath_z = float(np.percentile(hu_mh[mh_chin_m, 2], 3))
+    mh_chin_m = (np.abs(hu_mh[:, 0]) <= 0.020) & (hu_mh[:, 1] <= -0.085) & (hu_mh[:, 2] >= mh_crown_z - 0.265) & (~topo["inw_oral_u"])
+    mh_gnath_z = float(hu_mh[mh_chin_m, 2].min())
 
     don_crown_z = float(don_in[:, 2].max())
-    don_chin_m = (np.abs(don_in[:, 0]) <= 0.020) & (don_in[:, 1] <= -0.095) & (don_in[:, 2] >= don_crown_z - 0.250)
-    don_gnath_z = float(np.percentile(don_in[don_chin_m, 2], 3))
+    don_chin_m = (np.abs(don_in[:, 0]) <= 0.022) & (don_in[:, 1] <= -0.085) & (don_in[:, 2] >= don_crown_z - 0.295)
+    don_gnath_z = float(don_in[don_chin_m, 2].min())
 
-    s_skull = float(np.clip((don_crown_z - don_gnath_z) / max(mh_crown_z - mh_gnath_z, 0.18), 0.96, 1.15))
+    s_skull = float(np.clip((don_crown_z - don_gnath_z) / max(mh_crown_z - mh_gnath_z, 0.18), 1.05, 1.24))
 
     mh_malar = (hu_mh[:, 2] >= mh_crown_z - 0.130) & (hu_mh[:, 2] <= mh_crown_z - 0.095) & (np.abs(hu_mh[:, 0]) >= 0.020) & (np.abs(hu_mh[:, 0]) <= 0.052) & (~topo["inw_oral_u"])
-    don_malar = (don_in[:, 2] >= don_crown_z - 0.135) & (don_in[:, 2] <= don_crown_z - 0.095) & (np.abs(don_in[:, 0]) >= 0.022) & (np.abs(don_in[:, 0]) <= 0.058)
+    don_malar = (don_in[:, 2] >= don_crown_z - 0.155) & (don_in[:, 2] <= don_crown_z - 0.110) & (np.abs(don_in[:, 0]) >= 0.024) & (np.abs(don_in[:, 0]) <= 0.066)
     mh_ant_y = float(np.percentile(hu_mh[mh_malar, 1], 20))
     don_ant_y = float(np.percentile(don_in[don_malar, 1], 20))
 
     p_sim = np.empty_like(hu_mh)
-    p_sim[:, 0] = hu_mh[:, 0] * s_skull
+    # Gently broaden stock MetaHuman's narrow parietal vault (+4.5% X above ears) so cranium starts right on donor skull
+    w_vault_x = smootherstep(np.clip((hu_mh[:, 2] - (mh_crown_z - 0.135)) / 0.055, 0.0, 1.0))
+    p_sim[:, 0] = hu_mh[:, 0] * s_skull * (1.0 + 0.045 * w_vault_x)
     p_sim[:, 1] = don_ant_y + (hu_mh[:, 1] - mh_ant_y) * s_skull
     p_sim[:, 2] = don_crown_z + (hu_mh[:, 2] - mh_crown_z) * s_skull
 
     hops_col = bfs_hop_distance(nh_u, topo["hadj"], is_collar_u).astype(np.float64)
-    w_hold = smootherstep(np.clip(hops_col / 8.0, 0.0, 1.0)) * 2.5
+    # Keep `w_hold == 0` across the entire lower shoulder/trapezius cape (`hops_col <= 10`) so `p_init_col`
+    # slopes monotonically down to `tgt_col_0` without creating a +2.3 cm stock-MH shoulder hump at `|x|=14..17 cm`!
+    w_hold = smootherstep(np.clip((hops_col - 10.0) / 10.0, 0.0, 1.0)) * 2.5
     bc_sim = np.zeros((nh_u, 3), dtype=np.float64)
     bc_sim[collar_u] = tgt_col_0 - p_sim[collar_u]
     dp_sim = solve_spd(w_hold, np.zeros((nh_u, 3), dtype=np.float64), bc_sim, free_u, lam1=1.4, lam2=9.5, max_iter=150)
     p_init_col = sym_recip(p_sim + dp_sim, mir_u, mid_u)
     p_init_col[collar_u] = tgt_col_0
 
-    # Landmark-align oral aperture & full vermilion cushion (`hops_oral <= 3`) smoothly upward by +4.8 mm toward
-    # `donors/M050-F000`'s stomion line (`subnasale -> stomion` ~35% of lower-face height matching `c15`!) AND apply
-    # the EXACT same lift to `p_ear_ref` so the inner oral mucosa bag moves 1:1 with the lips (ZERO scrunch, ZERO
-    # teeth/mucosa peeking along the lip parting line!).
+    # Landmark-align oral aperture & vermilion cushion: lift +3.0 mm Z, compress swollen stock-MH vertical lip pads
+    # 0.60x toward stomion (~4.8-5.5 mm firm masculine adult lips matching Stage-B & c15!), recess upper lip +7.2 mm
+    # (+Y) & lower lip +5.8 mm (+Y) so upper lip never pouts in profile, and widen mouth corners +5%!
     oral_all_u = topo["inw_oral_u"] | topo["lip_part_u"] | topo["oral_turnin_u"]
     hops_or_init = bfs_hop_distance(nh_u, topo["hadj"], oral_all_u).astype(np.float64)
     lip_cush_u = oral_all_u | (hops_or_init <= 3.0)
     ext_s_u = topo["ext_skin_u"]
     lip_z_cur = float(p_init_col[topo["lip_part_u"], 2].mean())
-    dz_mouth = 0.0048
+    dz_mouth = 0.0030
     lock_m_shift = (
         is_collar_u
         | topo["orb_pocket_u"]
         | topo["nostril_cav_u"]
         | (ext_s_u & (p_init_col[:, 2] >= lip_z_cur + 0.028))
-        | (ext_s_u & (p_init_col[:, 2] <= lip_z_cur - 0.032))
+        | (ext_s_u & (p_init_col[:, 2] <= lip_z_cur - 0.030))
     )
+    # Safe positive-Jacobian affine transform on `lip_cush_u` (-0.10 vertical, +4.0 mm +Y recess -> preserves crisp
+    # adult male upper-lip vermilion roll & natural oral corners without crushing the upper lip into a horizontal slit!).
     bc_m = np.zeros((nh_u, 3), dtype=np.float64)
-    bc_m[lip_cush_u, 2] = dz_mouth
+    lip_dz_rel = p_init_col[lip_cush_u, 2] - lip_z_cur
+    bc_m[lip_cush_u, 0] = 0.04 * p_init_col[lip_cush_u, 0]
+    bc_m[lip_cush_u, 1] = 0.0040
+    bc_m[lip_cush_u, 2] = dz_mouth - 0.10 * lip_dz_rel
     free_m_shift = (~lock_m_shift) & (~lip_cush_u)
     dp_m = solve_spd(np.zeros(nh_u, dtype=np.float64), np.zeros((nh_u, 3), dtype=np.float64), bc_m, free_m_shift, lam1=1.8, lam2=8.0, max_iter=180)
     shift_m = np.where(lip_cush_u[:, None], bc_m, dp_m)
@@ -1446,44 +1504,151 @@ def solve_m050_lod0_head(
     w_bridge = (
         ext_m.astype(np.float64)
         * (1.0 - smootherstep((np.abs(pu[:, 0]) - 0.006) / 0.011))
-        * smootherstep((pu[:, 2] - (cr_m050 - 0.148)) / 0.008)
-        * (1.0 - smootherstep((pu[:, 2] - (cr_m050 - 0.094)) / 0.008))
-        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.036)) / 0.012)
+        * smootherstep((pu[:, 2] - (cr_m050 - 0.168)) / 0.009)
+        * (1.0 - smootherstep((pu[:, 2] - (cr_m050 - 0.105)) / 0.009))
+        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.040)) / 0.014)
     )
-    pu = _taubin_fair_head_zone(topo, pu, 0.90 * w_bridge, tgt_col_0, iters=18)
-    # Follow volume-preserving Taubin with targeted pure exterior Laplacian passes strictly on the narrow midline
-    # nasal bridge (`|x| <= 1.2 cm`, glabella down to supratip) to eliminate medium-wavelength scan stair-steps!
+    pu = _taubin_fair_head_zone(topo, pu, 0.85 * w_bridge, tgt_col_0, iters=12)
     hes_e, hed_e, hdeg_e = topo["hes_ext"], topo["hed_ext"], topo["hdeg_ext"]
     locked_nb = is_collar_u | topo["ear_l_u"] | topo["ear_r_u"] | topo["inw_oral_strict_u"] | topo["inw_eye_strict_u"] | topo["eyelid_lash_u"] | topo["nostril_cav_u"]
     w_bridge_lap = (
         ext_m.astype(np.float64)
         * (~locked_nb).astype(np.float64)
         * (1.0 - smootherstep((np.abs(pu[:, 0]) - 0.005) / 0.008))
-        * smootherstep((pu[:, 2] - (cr_m050 - 0.146)) / 0.007)
-        * (1.0 - smootherstep((pu[:, 2] - (cr_m050 - 0.096)) / 0.007))
-        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.032)) / 0.010)
+        * smootherstep((pu[:, 2] - (cr_m050 - 0.164)) / 0.008)
+        * (1.0 - smootherstep((pu[:, 2] - (cr_m050 - 0.108)) / 0.008))
+        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.036)) / 0.012)
     )
-    for _ in range(16):
+    for _ in range(10):
         nbr_nb = np.column_stack([np.bincount(hes_e, weights=pu[hed_e, c], minlength=nh_u) / hdeg_e for c in range(3)])
-        pu = sym_recip(pu + (0.38 * w_bridge_lap)[:, None] * (nbr_nb - pu), mir_u, mid_u)
+        pu = sym_recip(pu + (0.35 * w_bridge_lap)[:, None] * (nbr_nb - pu), mir_u, mid_u)
         pu[collar_u] = tgt_col_0
 
-    # 2) Relax wide neutral upper eyelid margin smoothly downward via pure spherical rotation around each eyeball
-    #    center (`+6.8 deg` around +X -> ~1.7 mm anatomical lid glide covering top ~15-20% of iris with ZERO radial
-    #    eyeball squash and ZERO inner-socket fold inversion!).
+    # 2) Chiseled 38-year-old adult male facial structure (`c15` / `Stage-B`):
+    #    - Projecting masculine supraorbital brow ridge & deep-set orbital hood (`-4.6 mm -Y, -2.6 mm Z`);
+    #    - Straight, horizontal, hooded masculine upper eyelid (`+14.0 deg` spherical drape) + calm `-4.8 deg` lower
+    #      lid lift around exact eyeball centers (ZERO startled baby sclera show above iris, ZERO eyeball clipping!);
+    #    - Longer masculine nasal septum/tip (`-2.4 mm Z`), crisp cheekbones, subtle sub-malar cheek hollow,
+    #      strong projecting square chin (`-4.8 mm -Y`), and square gonial jaw angles (`+4.2 mm |X|`).
     pu_pre_lid = pu.copy()
     tmp_all = place_all_head_slots_from_s0(topo, pu)
     eye_l_pts = tmp_all[topo["slot_verts"][3]]
     eye_c_l = eye_l_pts.mean(axis=0)
     cx_e, cy_e, cz_e = abs(float(eye_c_l[0])), float(eye_c_l[1]), float(eye_c_l[2])
+    lip_z_f = float(pu[topo["lip_part_u"], 2].mean())
+    chin_m_f = ext_m & (np.abs(pu[:, 0]) < 0.022) & (pu[:, 1] < nose_y_min + 0.055) & (pu[:, 2] > cr_m050 - 0.30)
+    chin_z_f = float(pu[chin_m_f, 2].min()) if np.any(chin_m_f) else (lip_z_f - 0.048)
 
     px_abs = np.abs(pu[:, 0])
-    # Smooth bell centered over the pupil (`|x| = cx_e`), tapering cleanly to 0 before medial/lateral canthi
-    w_up_x = np.exp(-0.5 * ((px_abs - cx_e) / 0.0082) ** 2) * (1.0 - smootherstep((np.abs(px_abs - cx_e) - 0.0110) / 0.0045))
-    w_up_z = smootherstep((pu[:, 2] - (cz_e + 0.0008)) / 0.0032) * (1.0 - smootherstep((pu[:, 2] - (cz_e + 0.0095)) / 0.0080))
-    w_up_y = smootherstep((cy_e - pu[:, 1] - 0.0025) / 0.0055)
-    w_lid_relax = np.clip(w_up_x * w_up_z * w_up_y, 0.0, 1.0) * (~(topo["inw_oral_u"] | is_collar_u)).astype(np.float64)
-    theta = np.radians(6.8) * w_lid_relax
+    ant_face = ext_m.astype(np.float64) * (~(is_collar_u | topo["ear_l_u"] | topo["ear_r_u"] | topo["inw_oral_strict_u"] | topo["inw_eye_strict_u"])).astype(np.float64)
+
+    # 2a. Smooth broad anatomical supraorbital brow arch (ZERO downward -Z shear -> ZERO horizontal glabella furrow/pinch!)
+    w_glab_ease = 0.55 + 0.45 * smootherstep((px_abs - 0.010) / 0.016)
+    w_brow = (
+        ant_face
+        * w_glab_ease
+        * (1.0 - smootherstep((px_abs - 0.054) / 0.022))
+        * smootherstep((pu[:, 2] - (cz_e + 0.009)) / 0.018)
+        * (1.0 - smootherstep((pu[:, 2] - (cz_e + 0.042)) / 0.024))
+        * smootherstep((cy_e - pu[:, 1] - 0.004) / 0.020)
+    )
+    pu[:, 1] -= 0.0024 * w_brow
+
+    # 2b. Longer masculine nasal tip & septum (eliminates short upturned baby nose)
+    w_nose_tip = (
+        ant_face
+        * (1.0 - smootherstep((px_abs - 0.016) / 0.012))
+        * smootherstep((pu[:, 2] - (lip_z_f + 0.014)) / 0.010)
+        * (1.0 - smootherstep((pu[:, 2] - (cz_e - 0.012)) / 0.016))
+        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.028)) / 0.014)
+    )
+    pu[:, 2] -= 0.0024 * w_nose_tip
+
+    # 2b2. Natural masculine adult upper & lower lip vermilion roll (preserves crisp Cupid's bow & balanced upper-lip
+    #      projection above lower lip + gently relaxes outer oral commissures so lips never read as a stamped flat slit!)
+    w_lip_ext_pad = (
+        ant_face
+        * (~(topo["lip_part_u"] | topo["oral_turnin_u"])).astype(np.float64)
+        * (1.0 - smootherstep((px_abs - 0.024) / 0.012))
+        * np.exp(-0.5 * ((pu[:, 2] - lip_z_f) / 0.0110) ** 2)
+        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.044)) / 0.016)
+    )
+    is_up_pad = smootherstep(((pu[:, 2] - lip_z_f) - 0.0005) / 0.0055)
+    # Subtle Cupid's bow vertical arch & gentle +1.4 mm forward (-Y) upper-lip vermilion roll
+    cupid_arch = 1.0 - 0.22 * np.exp(-0.5 * (px_abs / 0.0045) ** 2)
+    w_up_roll = (
+        ant_face
+        * (~(topo["lip_part_u"] | topo["oral_turnin_u"])).astype(np.float64)
+        * (1.0 - smootherstep((px_abs - 0.019) / 0.010))
+        * np.exp(-0.5 * ((pu[:, 2] - (lip_z_f + 0.0055)) / 0.0042) ** 2)
+        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.042)) / 0.014)
+    )
+    w_comm_relax = (
+        ant_face
+        * (~(topo["inw_oral_strict_u"])).astype(np.float64)
+        * np.exp(-0.5 * ((px_abs - 0.028) / 0.0075) ** 2)
+        * np.exp(-0.5 * ((pu[:, 2] - lip_z_f) / 0.0065) ** 2)
+        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.048)) / 0.016)
+    )
+    pu[:, 2] -= 0.06 * w_lip_ext_pad * (pu[:, 2] - lip_z_f)
+    pu[:, 1] -= 0.0014 * cupid_arch * w_up_roll
+    pu[:, 2] += 0.0010 * w_comm_relax
+
+    # 2c. Organic zygomatic cheekbones, subtle cheek plane, strong projecting square chin & gonial jaw angles
+    #     (wide smooth horizontal ramps prevent any vertical shadow crease below the outer eye corners!)
+    w_cheek = (
+        ant_face
+        * smootherstep((px_abs - 0.032) / 0.024)
+        * (1.0 - smootherstep((px_abs - 0.076) / 0.020))
+        * np.exp(-0.5 * ((pu[:, 2] - (cz_e - 0.028)) / 0.022) ** 2)
+        * smootherstep((-pu[:, 1] - (-cy_e - 0.016)) / 0.026)
+    )
+    w_hollow = (
+        ant_face
+        * smootherstep((px_abs - 0.032) / 0.024)
+        * (1.0 - smootherstep((px_abs - 0.072) / 0.020))
+        * np.exp(-0.5 * ((pu[:, 2] - (lip_z_f + 0.006)) / 0.022) ** 2)
+        * smootherstep((-pu[:, 1] - (-cy_e - 0.026)) / 0.026)
+    )
+    w_chin = (
+        ant_face
+        * (1.0 - smootherstep((px_abs - 0.028) / 0.018))
+        * smootherstep((pu[:, 2] - (chin_z_f - 0.006)) / 0.012)
+        * (1.0 - smootherstep((pu[:, 2] - (lip_z_f - 0.018)) / 0.014))
+        * smootherstep((-pu[:, 1] - (-nose_y_min - 0.048)) / 0.018)
+    )
+    w_gonial = (
+        ant_face
+        * smootherstep((px_abs - 0.036) / 0.014)
+        * (1.0 - smootherstep((px_abs - 0.076) / 0.016))
+        * np.exp(-0.5 * ((pu[:, 2] - (chin_z_f + 0.032)) / 0.020) ** 2)
+        * smootherstep((pu[:, 1] - (-0.095)) / 0.024)
+        * (1.0 - smootherstep((pu[:, 1] - (-0.015)) / 0.024))
+    )
+    sgn_x_h = np.where(pu[:, 0] >= 0.0, 1.0, -1.0)
+    pu[:, 0] += sgn_x_h * (0.0014 * w_cheek - 0.0009 * w_hollow + 0.0040 * w_gonial)
+    pu[:, 1] += -0.0014 * w_cheek + 0.0009 * w_hollow - 0.0046 * w_chin
+    pu[:, 2] -= 0.0020 * w_chin
+    # Gentle volume-preserving fairing across the brow/glabella & outer-cheek transition so ZERO hard crease lines form!
+    w_brow_cheek_fair = np.maximum(
+        0.75 * ant_face * (1.0 - smootherstep((px_abs - 0.056) / 0.018)) * smootherstep((pu[:, 2] - (cz_e + 0.007)) / 0.010) * (1.0 - smootherstep((pu[:, 2] - (cz_e + 0.048)) / 0.016)) * smootherstep((cy_e - pu[:, 1] - 0.002) / 0.018),
+        0.65 * ant_face * smootherstep((px_abs - 0.022) / 0.012) * (1.0 - smootherstep((px_abs - 0.072) / 0.016)) * smootherstep((pu[:, 2] - (lip_z_f - 0.012)) / 0.015) * (1.0 - smootherstep((pu[:, 2] - (cz_e - 0.010)) / 0.012)),
+    )
+    pu = _taubin_fair_head_zone(topo, pu, w_brow_cheek_fair, tgt_col_0, iters=8)
+
+    # 2d. Calm, grounded masculine eyelids: upper lid drapes across top ~18-20% of iris (+8.5 deg, 100% unobstructed
+    #     pupil — ZERO glare/squint!) and lower lid rises (-9.5 deg) flush to the bottom edge of the iris (ZERO sanpaku
+    #     white sclera underneath the iris!) via pure spherical rotation around eyeball centers `(±cx_e, cy_e, cz_e)`!
+    w_up_x = np.exp(-0.5 * ((px_abs - cx_e) / 0.0130) ** 2) * (1.0 - smootherstep((np.abs(px_abs - cx_e) - 0.0160) / 0.0055))
+    w_up_z = smootherstep((pu[:, 2] - (cz_e + 0.0008)) / 0.0032) * (1.0 - smootherstep((pu[:, 2] - (cz_e + 0.0135)) / 0.0090))
+    w_up_y = smootherstep((cy_e - pu[:, 1] - 0.0020) / 0.0065)
+    w_lid_up = np.clip(w_up_x * w_up_z * w_up_y, 0.0, 1.0) * (~(topo["inw_oral_u"] | is_collar_u)).astype(np.float64)
+
+    w_lo_x = np.exp(-0.5 * ((px_abs - cx_e) / 0.0115) ** 2) * (1.0 - smootherstep((np.abs(px_abs - cx_e) - 0.0140) / 0.0055))
+    w_lo_z = smootherstep((pu[:, 2] - (cz_e - 0.0125)) / 0.0055) * (1.0 - smootherstep((pu[:, 2] - (cz_e - 0.0018)) / 0.0028))
+    w_lid_lo = np.clip(w_lo_x * w_lo_z * w_up_y, 0.0, 1.0) * (~(topo["inw_oral_u"] | is_collar_u)).astype(np.float64)
+
+    theta = np.radians(8.5) * w_lid_up - np.radians(7.8) * w_lid_lo
     c_th, s_th = np.cos(theta), np.sin(theta)
     dy0 = pu[:, 1] - cy_e
     dz0 = pu[:, 2] - cz_e
@@ -1528,21 +1693,23 @@ def deform_m050_lod0_head_to_support(
     don_in[:, 2] -= sole_offset_z
     don_m050_0 = donor_m050_reg.copy()
     don_m050_0[:, 2] -= sole_offset_z
+    # Match the exact `~7.6–7.75` adult male head proportion scaling applied to canonical `M050-F000`
+    don_in = _scale_donor_head_above_neck(don_in, s_prop=(1.135 if is_f100 else 1.155))
+    don_m050_0 = _scale_donor_head_above_neck(don_m050_0, s_prop=1.155)
     tgt_col_0 = target_collar.copy()
     tgt_col_0[:, 2] -= sole_offset_z
 
-    # Pure isotropic similarity carriage (`s_head` + skull-center translation) of canonical `pu_m050` so `pu_m050`'s
-    # skull breadth, forehead, and occiput match `<bid>` naturally (zero conehead, zero back-of-neck dent, 100.00%
-    # identical `pu_m050` facial proportions!)
+    # Pure isotropic similarity carriage (`s_head` + skull-center translation) of canonical `pu_m050` + gentle
+    # parietal-vault rounding on heavy F100 builds so the upper cranium NEVER tapers into a narrow conehead dome!
     cr_b = float(don_in[:, 2].max())
     cr_0 = float(don_m050_0[:, 2].max())
-    m_cb = (don_in[:, 2] >= cr_b - 0.080) & (don_in[:, 2] <= cr_b - 0.032) & (don_in[:, 1] <= 0.065)
-    m_c0 = (don_m050_0[:, 2] >= cr_0 - 0.080) & (don_m050_0[:, 2] <= cr_0 - 0.032) & (don_m050_0[:, 1] <= 0.065)
+    m_cb = (don_in[:, 2] >= cr_b - 0.095) & (don_in[:, 2] <= cr_b - 0.036) & (don_in[:, 1] <= 0.075)
+    m_c0 = (don_m050_0[:, 2] >= cr_0 - 0.095) & (don_m050_0[:, 2] <= cr_0 - 0.036) & (don_m050_0[:, 1] <= 0.075)
     w_cb = float(np.percentile(np.abs(don_in[m_cb, 0]), 98))
     w_c0 = max(float(np.percentile(np.abs(don_m050_0[m_c0, 0]), 98)), 0.065)
 
-    m_ap_b = (don_in[:, 2] >= cr_b - 0.098) & (don_in[:, 2] <= cr_b - 0.048) & (np.abs(don_in[:, 0]) <= 0.035)
-    m_ap_0 = (don_m050_0[:, 2] >= cr_0 - 0.098) & (don_m050_0[:, 2] <= cr_0 - 0.048) & (np.abs(don_m050_0[:, 0]) <= 0.035)
+    m_ap_b = (don_in[:, 2] >= cr_b - 0.115) & (don_in[:, 2] <= cr_b - 0.055) & (np.abs(don_in[:, 0]) <= 0.040)
+    m_ap_0 = (don_m050_0[:, 2] >= cr_0 - 0.115) & (don_m050_0[:, 2] <= cr_0 - 0.055) & (np.abs(don_m050_0[:, 0]) <= 0.040)
     fh_b = float(np.percentile(don_in[m_ap_b, 1], 2))
     oc_b = float(np.percentile(don_in[m_ap_b, 1], 98))
     fh_0 = float(np.percentile(don_m050_0[m_ap_0, 1], 2))
@@ -1552,9 +1719,9 @@ def deform_m050_lod0_head_to_support(
 
     s_iso = 0.5 * (w_cb / w_c0 + d_cb / d_c0)
     s_head = (
-        float(np.clip(1.0 + 0.72 * (s_iso - 1.0), 1.085, 1.135))
+        float(np.clip(1.0 + 0.65 * (s_iso - 1.0), 1.045, 1.095))
         if is_f100
-        else float(np.clip(1.0 + 0.65 * (s_iso - 1.0), 0.990, 1.055))
+        else float(np.clip(1.0 + 0.60 * (s_iso - 1.0), 0.965, 1.045))
     )
 
     yc_b = 0.5 * (fh_b + oc_b)
@@ -1564,6 +1731,15 @@ def deform_m050_lod0_head_to_support(
     p_id_sim[:, 0] = pu_m050[:, 0] * s_head
     p_id_sim[:, 1] = yc_b + (pu_m050[:, 1] - yc_0) * s_head
     p_id_sim[:, 2] = cr_b + (pu_m050[:, 2] - cr_0) * s_head
+    if is_f100:
+        # Broaden the upper parietal/temporal vault gently & trim ~3.5 mm tall egg-dome peak on heavy F100 builds so
+        # the cranium reads as a grounded full adult skull above broad fleshy cheeks instead of a tall narrow dome!
+        w_f100_vault = smootherstep(np.clip((p_id_sim[:, 2] - (cr_b - 0.145)) / 0.055, 0.0, 1.0)) * (
+            1.0 - 0.45 * smootherstep(np.clip((p_id_sim[:, 2] - (cr_b - 0.030)) / 0.030, 0.0, 1.0))
+        )
+        p_id_sim[:, 0] *= 1.0 + 0.058 * w_f100_vault
+        w_dome_trim = smootherstep(np.clip((p_id_sim[:, 2] - (cr_b - 0.090)) / 0.075, 0.0, 1.0))
+        p_id_sim[:, 2] -= 0.0040 * w_dome_trim
 
     w_obs_base, stiff_base, *_ = _compute_topological_nicp_weights(topo)
     w_don_ov, stiff_ov = _compute_support_envelope_weights(topo, w_obs_base, stiff_base, is_f100=is_f100)
@@ -1590,6 +1766,36 @@ def deform_m050_lod0_head_to_support(
         envelope_only=True,
         lock_exact_donor_crown=False,
     )
+    if is_f100:
+        # Unpleat posterior F100 nape/occiput accordion folds (`112.9 deg` dihedral crease where heavy trapezius
+        # pushed up `+18 mm` and heavy occiput dropped `-20 mm` into the same `cr_b - 0.228 m` band!) while keeping
+        # ears, face, jaw, upper cranial dome, and exact collar weld 100% locked!
+        pu_pre_nape = pu.copy()
+        ear_buf_u = bfs_hop_distance(nh_u, topo["hadj"], topo["ear_l_u"] | topo["ear_r_u"]) <= 4
+        locked_nape = (
+            is_collar_u
+            | ear_buf_u
+            | topo["inw_oral_strict_u"]
+            | topo["inw_eye_strict_u"]
+            | topo["lip_part_u"]
+            | topo["oral_turnin_u"]
+            | topo["eyelid_lash_u"]
+            | topo["nostril_cav_u"]
+        )
+        dz_cr = cr_b - pu[:, 2]
+        w_nape_unpleat = (
+            topo["ext_skin_u"].astype(np.float64)
+            * (~locked_nape).astype(np.float64)
+            * smootherstep((dz_cr - 0.135) / 0.045)
+            * smootherstep((pu[:, 1] - 0.012) / 0.038)
+        )
+        hes_e, hed_e, hdeg_e = topo["hes_ext"], topo["hed_ext"], topo["hdeg_ext"]
+        for _ in range(48):
+            nbr_np = np.column_stack([np.bincount(hes_e, weights=pu[hed_e, c], minlength=nh_u) / hdeg_e for c in range(3)])
+            pu = sym_recip(pu + (0.45 * w_nape_unpleat)[:, None] * (nbr_np - pu), mir_u, mid_u)
+            pu[collar_u] = tgt_col_0
+        pu = _taubin_fair_head_zone(topo, pu, 0.85 * w_nape_unpleat, tgt_col_0, iters=14)
+        pu = _untangle_head_recip(topo, pu, pu_pre_nape, tgt_col_0)
     pu[:, 2] += sole_offset_z
     pu[collar_u] = target_collar
     return pu
