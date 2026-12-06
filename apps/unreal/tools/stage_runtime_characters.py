@@ -513,9 +513,9 @@ def _ue_sanitize(receipt_path: Path) -> None:
     for steel_name in ("MI_p01_TorsoSteel", "MI_p01_LegsSteel", "MI_p01_SabatonsSteel", "MI_p01_GauntletsSteel", "MI_p01_HelmSteel"):
         mi_st = unreal.load_asset(f"/Game/Wardrobe/FullPlate/Materials/{steel_name}")
         if mi_st is not None:
-            mel.set_material_instance_scalar_parameter_value(mi_st, "MetallicScale", 0.90)
-            mel.set_material_instance_scalar_parameter_value(mi_st, "RoughnessScale", 0.58)
-            mel.set_material_instance_scalar_parameter_value(mi_st, "ScratchAmount", 0.18)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "MetallicScale", 1.00)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "RoughnessScale", 0.92)
+            mel.set_material_instance_scalar_parameter_value(mi_st, "ScratchAmount", 0.25)
             mel.update_material_instance(mi_st)
             _save(mi_st)
 

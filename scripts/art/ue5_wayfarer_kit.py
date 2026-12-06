@@ -693,7 +693,7 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path) -> dict:
         ck_hood_set = wm.fair_g05_cloak_shoulders(ck_o, g01_out5, g02_out5, sp_x5, sp_y5, pel_z5, neck_z5)
         rh.keep_cloak_hood_above_mantle(ck_o, sp_x5, sp_y5, neck_z5, ck_hood_set)
         wm.fair_collar_rim(ck_o, neck_z5 - 0.025, iters=10)
-        du.clear_mesh_outside_surface(ck_o, o21_5, min_clearance_m=0.020, max_search_m=0.095, smooth_iters=4, z_bounds=(pel_z5 + 0.08, neck_z5 + 0.04))
+        du.clear_mesh_outside_surface(ck_o, o21_5, min_clearance_m=0.028, max_search_m=0.105, smooth_iters=4, z_bounds=(pel_z5 + 0.08, neck_z5 + 0.04))
         for vi_h in ck_hood_set:
             vh = ck_o.data.vertices[vi_h]
             if abs(float(vh.co.x) - sp_x5) < 0.15:

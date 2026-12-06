@@ -212,8 +212,34 @@ def derive_sculpted_open_visor_helm(
             vb_c.co.y += 0.012 * w_chin
             vb_c.co.z -= 0.008 * w_chin
     bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0012)
-    _smooth_open_cut_border(bm, iters=28)
+    # Mirror-symmetrize the open skull bowl cleanly from its smoother +X half onto -X BEFORE smoothing
+    # the face-window rim so left and right brow/cheek arches are 100% identical with ZERO sawtooth split!
     uv_l = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')
+    bmesh.ops.bisect_plane(
+        bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), dist=1e-5,
+        plane_co=Vector((h_ctr.x, h_ctr.y, z_hd)), plane_no=Vector((-1.0, 0.0, 0.0)), clear_outer=True,
+    )
+    bm.verts.index_update(); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    orig_sv, orig_sf = list(bm.verts), list(bm.faces)
+    v_mir_s = {}
+    for vs_o in orig_sv:
+        if abs(float(vs_o.co.x) - h_ctr.x) < 0.0005:
+            vs_o.co.x = h_ctr.x
+            v_mir_s[vs_o.index] = vs_o
+        else:
+            v_mir_s[vs_o.index] = bm.verts.new(Vector((2.0 * h_ctr.x - vs_o.co.x, vs_o.co.y, vs_o.co.z)))
+    for fo_s in orig_sf:
+        mvs_s = [v_mir_s[v.index] for v in reversed(fo_s.verts)]
+        try:
+            fm_s = bm.faces.new(tuple(mvs_s))
+            fm_s.smooth = True
+            fm_s.material_index = fo_s.material_index
+            for lm_s, lo_s in zip(fm_s.loops, reversed(list(fo_s.loops))):
+                lm_s[uv_l].uv = lo_s[uv_l].uv.copy()
+        except ValueError:
+            pass
+    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0008)
+    _smooth_open_cut_border(bm, iters=48)
     bm.verts.ensure_lookup_table()
     bm.edges.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
@@ -242,7 +268,7 @@ def derive_sculpted_open_visor_helm(
     sk_in_map: dict[int, bmesh.types.BMVert] = {}
     for v_s in list(bm.verts):
         inw_s = (cav_ctr - v_s.co).normalized() if (cav_ctr - v_s.co).length > 1e-4 else Vector((0.0, 1.0, 0.0))
-        sk_in_map[v_s.index] = bm.verts.new(v_s.co + inw_s * 0.0045)
+        sk_in_map[v_s.index] = bm.verts.new(v_s.co + inw_s * 0.0030)
     for f_o in outer_faces:
         # Keep continuous dark inner lining strictly behind the rear skull/nape (fc_o.y >= h_ctr.y + 0.048)
         # so ZERO inner-wall cheek flaps or forehead liners protrude into the open face window!
@@ -363,15 +389,15 @@ def derive_sculpted_open_visor_helm(
                 pass
 
     pivot_h = Vector((h_ctr.x, h_ctr.y - 0.022, z_hd + 0.098))
-    rot_h = Matrix.Rotation(math.radians(-56.0), 3, Vector((1.0, 0.0, 0.0)))
+    rot_h = Matrix.Rotation(math.radians(-64.0), 3, Vector((1.0, 0.0, 0.0)))
     for vv in bm_v.verts:
         p_rot = pivot_h + rot_h @ (vv.co - pivot_h)
-        vv.co = Vector((h_ctr.x + (p_rot.x - h_ctr.x) * 1.035, p_rot.y - 0.004, p_rot.z + 0.018))
-    # Symmetrize the raised visor cleanly across `x = h_ctr.x` (keeping the cleaner `-X` half mirrored onto `+X`
-    # so ZERO asymmetric protruding curved flange/hook juts past the left temple!)
+        vv.co = Vector((h_ctr.x + (p_rot.x - h_ctr.x) * 1.035, p_rot.y - 0.004, max(z_hd + 0.102, p_rot.z + 0.024)))
+    # Symmetrize the raised visor cleanly across `x = h_ctr.x` (mirroring the smoother `+X` half onto `-X`
+    # so ZERO sawtooth brow teeth or asymmetric cheek flange ever overhang the eyes!)
     bmesh.ops.bisect_plane(
         bm_v, geom=list(bm_v.verts) + list(bm_v.edges) + list(bm_v.faces), dist=1e-5,
-        plane_co=Vector((h_ctr.x, h_ctr.y, z_hd)), plane_no=Vector((1.0, 0.0, 0.0)), clear_outer=True,
+        plane_co=Vector((h_ctr.x, h_ctr.y, z_hd)), plane_no=Vector((-1.0, 0.0, 0.0)), clear_outer=True,
     )
     bm_v.verts.index_update(); bm_v.verts.ensure_lookup_table(); bm_v.faces.ensure_lookup_table()
     orig_vv = list(bm_v.verts); orig_vf = list(bm_v.faces)
