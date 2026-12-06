@@ -38,6 +38,12 @@ The carrier has lost their ox. Small loads still move by hand, but their old bul
 
 ## A winter away from home
 
+### S166. A fire on the street where you live
+
+_Help save a street you know, or come back after the fire and find the people whose homes and work have moved._
+
+Smoke is coming from the sail loft above the quay. The sailmaker can raise the alarm while someone closer goes to wake the resident next door. A boat owner may help, take their boat clear, or offer the family a berth for the night. If you or a neighbor put out the fire while it is small, people can sleep at home. If it spreads, get people clear, offer shelter or help save what can still be reached. The sailmaker can borrow another bench and finish a saved order. If the sailcloth or the loft was lost, the customer can wait, buy elsewhere or bring fresh cloth. On your next walk somebody might be back in their own doorway, working down the street or gone to live with kin.
+
 ### S171. A dry bed leaves the loom idle
 
 _Give a displaced weaver a place to work and return to find their cloth for sale in your street._

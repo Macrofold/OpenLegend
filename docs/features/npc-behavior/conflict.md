@@ -58,6 +58,12 @@ The creditor accepts full payment. The keeper and the deputy hear the acknowledg
 
 ## Loyalty, exclusion and an old debt
 
+### S122. The companion who stays at the cottage
+
+_Take a well-paid job your traveling companion considers cruel and see who is beside you when you set out next morning._
+
+A landholder offers your party money to clear a cottage for a new tenant. The family has paid to stay through winter, and the landholder took the payment. Your guide grew up eating at their table. They can refuse and stay to help, take the money and risk losing their welcome, or tell you what the job will cost them before either of you agrees. You can turn it down, bargain for the family to stay, take the job without the guide, or offer a room of your own. The family decides whether to move willingly. If they are driven out, someone else has their home. Paying their fare back later can help them return if the house is available. The guide can still choose another traveling party.
+
 ### S123. The regulars threaten to take their custom elsewhere
 
 _Stand up for a newcomer at a bakery you love and see which neighbors are willing to come back the next day._

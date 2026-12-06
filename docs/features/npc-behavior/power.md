@@ -24,6 +24,12 @@ The steward wants to know who stopped a mill. A witness saw their cousin stop it
 
 ## Work, captivity and a public promise
 
+### S180. The harbor warden’s first tide
+
+_Help someone win the harbor keys, then bring your own boat in to see whether they keep their word._
+
+In this port the crews choose a warden who assigns berths at the inner quay. A fishing pilot wants the small boats to unload there at dawn. A warehouse keeper wants the same tide for the trading ships that pay shore hands to unload them. You can speak for either, cast your crew’s vote if they chose you to do it, or stay out of the contest. The winner can keep a promise, split the morning between boats, or give the best berth to a friend. When the first boats come in, fishers might have a short walk to market or be carrying baskets from the outer beach. A new landing can give everybody room. The crews will still remember whose interests their warden served. [An election about something](../../repertoires/institutions-politics.md#an-election-about-something)
+
 ### S182. A stall for an oath
 
 _Help displaced traders claim a place in the city market, then come back and buy from the people who chose to sell there._
