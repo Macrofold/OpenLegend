@@ -539,21 +539,21 @@
         "memberPath": "candidates/c20-M000-F100.png",
         "bytes": 5208444,
         "sha256": "2c1dd723c1d48cf52f810b42d4e4e105fc3b2e2fc08faee2d5fd78451d90e4a0",
-        "tposePhysiqueBrief": "Extreme high-fullness un-muscled adult man (0% muscle mass, 100% maximum fat fullness): full lower cheeks, submental double chin, and thick soft neck, narrow un-muscled shoulders, heavy soft tricep/underarm adipose drape hanging beneath outstretched arms, soft full chest rolls stretched slightly as arms extend, large heavy rounded protruding belly and wide soft love-handle flanks/back folds, and heavy soft thighs pressing together."
+        "tposePhysiqueBrief": "Extreme high-fullness un-muscled adult man (0% muscle mass, 100% maximum fat fullness): unchanged canonical bald head above a thick soft lower neck/collar, narrow un-muscled shoulders, heavy soft tricep/underarm adipose drape hanging beneath outstretched arms, soft full chest rolls stretched slightly as arms extend, large heavy rounded protruding belly and wide soft love-handle flanks/back folds, and heavy soft thighs pressing together."
       },
       "M050-F100": {
         "cid": "c21",
         "memberPath": "candidates/c21-M050-F100.png",
         "bytes": 6102333,
         "sha256": "f38d7cfe285df78b81f284d7490d52775a9b4ab3366b36ab221f4d734153bf5d",
-        "tposePhysiqueBrief": "Extreme high-fullness adult man over moderate muscle (50% muscle mass, 100% maximum fat fullness): fuller cheeks, jowls, double chin, and thick neck, adipose-padded shoulders and heavy fleshy outstretched upper arms with natural downward tricep gravity drape, full soft chest stretched smoothly into the axilla, large rounded protruding abdomen and wide soft flanks/back folds, and thick full thighs and calves."
+        "tposePhysiqueBrief": "Extreme high-fullness adult man over moderate muscle (50% muscle mass, 100% maximum fat fullness): unchanged canonical bald head above a thick fleshy lower neck/collar, adipose-padded shoulders and heavy fleshy outstretched upper arms with natural downward tricep gravity drape, full soft chest stretched smoothly into the axilla, large rounded protruding abdomen and wide soft flanks/back folds, and thick full thighs and calves."
       },
       "M100-F100": {
         "cid": "c22",
         "memberPath": "candidates/c22-M100-F100.png",
         "bytes": 5610562,
         "sha256": "ad915a82c698afbce0c08594d68fa5970e597e712543ef961850622886ddf696",
-        "tposePhysiqueBrief": "Extreme super-heavyweight strongman adult man (100% maximum muscle mass AND 100% maximum fat fullness simultaneously): massive bull neck and heavy jawline/submental fullness, enormous fat-padded trapezius and shoulders, colossal meaty outstretched arms with heavy downward muscle-and-fat tricep drape, huge deep barrel chest and massive wide rounded power-belly with thick flanks/back folds under smooth soft skin (zero carved abs), and colossal tree-trunk thighs and calves."
+        "tposePhysiqueBrief": "Extreme super-heavyweight strongman adult man (100% maximum muscle mass AND 100% maximum fat fullness simultaneously): unchanged canonical bald head above a massive bull lower neck/collar, enormous fat-padded trapezius and shoulders, colossal meaty outstretched arms with heavy downward muscle-and-fat tricep drape, huge deep barrel chest and massive wide rounded power-belly with thick flanks/back folds under smooth soft skin (zero carved abs), and colossal tree-trunk thighs and calves."
       }
     }
   },
