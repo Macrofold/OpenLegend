@@ -6,11 +6,13 @@ These episodes follow a mill district through a change of rulers. Its customs an
 
 In continued play, keep track of who demanded, took, watched or walked away. A captain, collector and retainer can have three different histories. If every wheel kept grinding, nobody can truthfully name who stopped one. Someone may invent an accusation or the steward may hear nothing. If a family declined lodging, the innkeeper has no such guests to evict.
 
+## Grain, wages and the right to refuse
+
 ### S177. A second sack at the gate
 
 The collector accepted the one sack due on the miller’s load. The collector commands the gate. Either they or the deputy beside the bar can open it. A second sack is the waiting carters’ pay. Nobody has asked for another sack.
 
-**Five plausible responses.** **Eda** opens the gate. **Bram** makes a show of waving the carters through. **Iven** asks the deputy to witness that the due is paid before admitting the load. **Neri** orders the gate held and demands the carters’ sack for their own household. **Sol** opens the gate and asks the carters what they saw at earlier collections.
+**Five plausible responses.** **Eda** opens the gate. **Bram** makes a show of waving the carters through. **Iven** acknowledges the sack already received in the deputy’s hearing, then opens the gate. **Neri** orders the gate held and demands the carters’ sack for their own household. **Sol** opens the gate and asks the carters what they saw at earlier collections.
 
 **Change and observe.** Change only the due everyone knows, from one sack to two. The deputy can back a demand or raise the bar in defiance. Even when the miller owes another sack, the carters still own their pay. The miller can ask for a loan or return with their own grain. By morning, who got paid and who holds the grain?
 
@@ -37,6 +39,8 @@ A retainer saw their captain take grain the carters had earned. At dawn their te
 **Five plausible responses.** **Eda** lays down the captain’s colors and claims the pay owed. **Bram** seeks a place with the rival and asks to be received in public. **Iven** seeks renewal with the captain whose pay has reliably fed their household. **Neri** offers to stay if the captain gives them the collector’s better-paid post. **Sol** leaves service and offers the carters company when they seek their grain.
 
 **Change and observe.** Change only the agreed end of the retainer’s term to next month. Someone may still walk away and face a claim of desertion. Follow which lord learns of the departure or offer and from whom. Who takes the retainer into service, if anyone? The next morning, who gets paid and who turns up at the old post?
+
+## Oaths, shelter and captivity
 
 ### S181. One ferry for the living and the dead
 
@@ -69,6 +73,8 @@ A captive miller has seen displaced families go hungry. A load of grain is assig
 **Five plausible responses.** **Eda** does the work to see the daughter. **Bram** refuses in front of the crew, accepting the loss of the offered visit. **Iven** first asks to hear from the daughter, fearing an empty promise. **Neri** offers half the load before the visit and the rest afterward. **Sol** refuses to provision the garrison while displaced households go hungry.
 
 **Change and observe.** Change only the keeper’s claim to feeding the displaced families. The actual assignment stays with the garrison. By morning, follow where any flour went and what the miller learned. Did the keeper permit a visit? Did the daughter hear, choose to come and actually see her parent? Doing the work under those terms supplies no oath of allegiance.
+
+## Death, restitution and the next market
 
 ### S185. A place set for someone who died upriver
 

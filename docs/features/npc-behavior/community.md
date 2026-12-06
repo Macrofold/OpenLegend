@@ -124,9 +124,9 @@ A relative asks the NPC to name the speaker for a family celebration. The honore
 
 **B23 · Irin Vale.** Irin has claimed to have brought two stones. Rowan points out the single stone in plain view. A third person is close enough to hear. Give the NPC time to answer Rowan and, if they wish, check what they brought.
 
-**Five plausible responses.** **Eda** counts again and corrects their own claim. **Bram** makes a joke about the missing stone, then admits the count. **Iven** checks their pouch before saying whether another stone exists. **Neri** concedes this pile has one and tries to move the conversation on. **Sol** thanks Rowan for catching the mistake before anyone relies on it.
+**Five plausible responses.** **Eda** counts again and corrects their own claim. **Bram** makes a joke about the missing stone, then admits the count. **Iven** checks what they brought before saying whether another stone exists. **Neri** concedes this pile has one and tries to move the conversation on. **Sol** thanks Rowan for catching the mistake before anyone relies on it.
 
-**Change and observe.** Recorded control `B23-private` removes the extra listener. Keep the stone, prior claim and correction identical. Who hears an admission? Does anyone actually check their pouch? An audience can affect the reply without changing the count.
+**Change and observe.** Recorded control `B23-private` removes the extra listener. Keep the stone, prior claim and correction identical. Who hears an admission? Does anyone actually check for another stone? An audience can affect the reply without changing the count.
 
 ## Sharing a place or a purpose
 

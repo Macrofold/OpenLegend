@@ -110,7 +110,7 @@ The NPC’s late friend always sat beside them at supper. At the first meal sinc
 
 **Five plausible responses.** **Eda** offers a farewell and asks when to expect them. **Bram** wants to hear about the best part of the journey on their return. **Iven** asks how long the friend will be away. **Neri** wishes them well while trying to secure another meeting. **Sol** shares the friend’s excitement and admits they will miss their company.
 
-**Change and observe.** Designed comparison only. Change the stated length of the same trip. Follow whether the resident accompanies the departure and what they ask on reunion. A goodbye can convey both feelings. Unseen travel supplies no facts to recount.
+**Change and observe.** Designed comparison only. Have Nell say the same trip will last one night or a whole season. Follow whether the resident accompanies the departure and what they ask on reunion. A goodbye can convey both feelings. Unseen travel supplies no facts to recount.
 
 ### S131. Warmth with limits
 
@@ -126,7 +126,7 @@ The NPC’s late friend always sat beside them at supper. At the first meal sinc
 
 **Five plausible responses.** **Eda** thanks the giver and makes the food last. **Bram** turns their relief into a joke at their own expense. **Iven** eats a portion and saves some for later. **Neri** acknowledges the debt and asks what the giver expects. **Sol** thanks the giver and checks they left enough for themself.
 
-**Change and observe.** Designed comparison only. Change the giver from a close friend to a newly met traveler. Keep the need, quantity and completed acquisition fixed. Follow eating, kept food and whom the recipient chooses to accompany. Gratitude creates no obligatory debt.
+**Change and observe.** Designed comparison only. Change only whether Brann knows this giver as a close friend or has just met them. Keep the need, quantity and completed acquisition fixed. Follow eating, kept food and whom the recipient chooses to accompany. Gratitude creates no obligatory debt.
 
 ### S143. Year-old grief and a place
 

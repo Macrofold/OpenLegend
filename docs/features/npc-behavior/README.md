@@ -37,7 +37,7 @@ For a season of play, follow [a settlement across several encounters](play-throu
 
 Hunger can prompt a meal without becoming a long-term goal. Saving for a stall can outlast one failed commission. A private change of heart can end a plan while someone else still relies on a promise. After an interruption, reconsider what is still worth doing. If a partner finished the work, the NPC can acknowledge it and use the time elsewhere. If work remains, they can resume from the actual stopping point or leave it unfinished. A changed understanding of last winter's dispute does not change what happened last winter.
 
-People can take different courses over time, including acting against a usual preference, regretting a choice, losing interest or continuing an awkward relationship on different terms. Give the earlier choice a chance to matter again. Keep accountability specific: a person may feel they have made amends while the neighbor still wants their bowl replaced. For the underlying distinctions, see [goals and social commitments](../goals-and-intentions/README.md).
+People can take different courses over time, including acting against a usual preference, regretting a choice, losing interest or continuing an awkward relationship on different terms. Give the earlier choice a chance to matter again. Someone may feel they have made amends while the neighbor still wants their bowl replaced. For the underlying distinctions, see [goals and social commitments](../goals-and-intentions/README.md).
 
 ### Conversation, feeling and participation
 
@@ -57,7 +57,7 @@ Save and return preserve actual progress, knowledge and consequences under the w
 
 A skipped meal, several days of underfeeding and a full pack owned by somebody else present different choices. Eating a portion can buy time. Breaking a promise can get someone fed and cost them a trusted source of help next winter. A physical opportunity to take food can exist even when its owner objects. An immediate consensual exchange requires both sides to agree to its exact terms. [Food and hunger](../food-and-hunger.md) · [Property, permission and exchange](../goals-and-intentions/property-and-exchange.md)
 
-Set hardship at the scale of the world, place and season. A hungry household can live beside a stocked market it cannot afford. A working invention, a generous neighbor or a credible new delivery can end a shortage. Let food, prices, work and daily pleasures reflect that change. A settlement can remain peaceful after peace is won. [Scarcity and a viable community](../../projects/continuing-lives-feature-spec.md#82-scarcity-creates-play-without-constant-economic-collapse)
+Set hardship at the scale of the world, place and season. A hungry household can live beside a stocked market it cannot afford. A working invention, a generous neighbor or a credible new delivery can end a shortage. Let food, prices, work and daily pleasures reflect that change. A settlement can remain peaceful after peace is won. If someone dies during a crisis, return to the people left behind and what each actually learned. A later encounter with the person who died requires the world to have made that possible. [Scarcity and a viable community](../../projects/continuing-lives-feature-spec.md#82-scarcity-creates-play-without-constant-economic-collapse)
 
 ### Applying a case elsewhere
 

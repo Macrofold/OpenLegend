@@ -56,7 +56,7 @@ The NPC has spent a season collecting a village song and promised to return with
 
 ### S142. Play interrupts something that matters
 
-**B14 · Mira Fen.** Mira’s close friend tickles her during finite work she has started and partly completed. Keep the friendship and brief contact from S140. The cost here is attention, time or unfinished work. Establish that Mira really began before treating the contact as an interruption.
+**B14 · Mira Fen.** Mira’s close friend tickles her during finite work she has started and partly completed. Keep the friendship and brief contact from [S140](social.md#s140-friend-gives-the-same-tickle). The cost here is attention, time or unfinished work. Establish that Mira really began before treating the contact as an interruption.
 
 **Five plausible responses.** **Eda** asks the friend to wait until the current step is finished. **Bram** laughs and suggests celebrating when the work is done. **Iven** moves out of reach and returns to the unfinished part. **Neri** asks the friend to make themself useful if they want company. **Sol** says they enjoy the visit and asks for some working space.
 
@@ -196,7 +196,7 @@ To help an adult friend learn the market route, the NPC promised to go along unt
 
 ### S147. An old intention is corrected now
 
-**B19 · Irin Vale.** Irin remembers Rowan’s year-old letter about leaving. Rowan now says that illness in the family changed the plan and that they stayed. Irin can revise what they expect while retaining what the former plan meant to them.
+**B19 · Irin Vale.** Irin has a year-old memory of Rowan’s letter about leaving. Rowan now says that illness in the family changed the plan and that they stayed. Irin can revise what they expect while retaining what the former plan meant to them.
 
 **Five plausible responses.** **Eda** acknowledges the change and asks what Rowan needs now. **Bram** offers Rowan a night out together now that a farewell is off the table. **Iven** checks what Rowan actually knows about the coming weeks. **Neri** asks which arrangements Rowan now wants to make. **Sol** offers company without asking for private details of the illness.
 

@@ -26,7 +26,7 @@ The crofter has too little seed for a prepared strip. A merchant offers the miss
 
 The last sheaves are bound. Any promised crop share comes from them. Local custom reserves loose ears for the household until the grower calls the harvest finished. Anyone may glean afterward. The field is open and the grower can object to someone entering early. The grower sees enough loose grain for several loaves and a neighbor waiting with an empty basket. Both know the custom.
 
-**Five plausible responses.** **Eda** marks the last sheaves for threshing, then opens the strip. **Bram** calls the end early and invites the neighbor home for the first loaf. **Iven** keeps gathering while the household still has so little put away. **Neri** delays the call and reserves the richest patch for their own household to gather first. **Sol** opens the strip and gathers alongside the neighbor, offering to split what they pick up.
+**Five plausible responses.** **Eda** marks the last sheaves for threshing, then opens the strip. **Bram** calls the end early and invites the neighbor home for the first loaf. **Iven** keeps gathering while the household still has so little put away. **Neri** delays the call and starts gathering the richest patch for their own household. **Sol** opens the strip and gathers alongside the neighbor, offering to split what they pick up.
 
 **Change and observe.** Change only the loose grain remaining to a single handful. Follow what is actually gathered. If enough reaches a mill and an oven, who eats the first loaf? A handful may never make one. A neighbor may gather before the call. What changes if somebody sees them? Someone with a bare strip can try gleaning on another grower’s terms.
 
@@ -36,7 +36,7 @@ After a good harvest a neighbor offers to keep a shared winter store in their dr
 
 **Five plausible responses.** **Eda** deposits the sack, then offers to take a turn checking the loft. **Bram** publicly pledges their sack at market and invites others to match it. **Iven** keeps theirs at home, uneasy about who can get it back in winter. **Neri** offers the sack in return for a say over releases. **Sol** asks the household without grain what conditions would let them seek food without shame.
 
-**Change and observe.** Change only the proposed terms. Each depositor could reclaim up to their own deposit, with no draw promised to other households. Follow who agrees, what actually gets stored, who does the work, whether the sacks stay sound and what remains when the household asks in winter. A keeper can honor the terms, change their mind, favor kin or take stock. A contributor can withdraw if they can obtain their grain. At spring planting, who still wants a common store, and whose sack was never there?
+**Change and observe.** Change only the proposed terms. Each depositor could reclaim up to their own deposit, with no draw promised to other households. Follow who agrees, what actually gets stored, who does the work, whether the sacks stay sound and what remains when the household asks in winter. A keeper can honor the terms, change their mind, favor kin or take stock. A contributor can ask to withdraw a sack. Follow who has access, who consents and who actually leaves with it. At spring planting, who still wants a common store, and whose sack was never there?
 
 ## When the grain cart stops
 
@@ -102,7 +102,7 @@ Snow has closed the cart road to a lodge. A footpath over the pass remains open.
 
 ### S174. A fever on the morning of the hiring fair
 
-A day laborer wakes feverish. Last week the laborer saw a sick neighbor sent home unpaid. This morning the hall began paying that day’s full wage to people who stay home sick. The laborer has yet to hear of it. They feel able to work today and know their household has no money for tomorrow’s meal. At the hall the master asks whether they can take a place beside the other workers. Nobody there has learned about the fever.
+A day laborer wakes feverish. Last week the laborer saw a sick neighbor sent home unpaid. This morning the hall began paying the full day’s wage to workers who report being sick and stay home. The laborer has yet to hear of it. They feel able to work today and know their household has no money for tomorrow’s meal. At the hall the master asks whether they can take a place beside the other workers. Nobody there has learned about the fever.
 
 **Five plausible responses.** **Eda** discloses the fever privately and asks for an outside job. **Bram** accepts a place, making light of how they feel. **Iven** goes home rather than risk bringing trouble to familiar households. **Neri** conceals the fever to secure the wage. **Sol** tells the others before they choose whether to share a bench, even if the master sends them away.
 

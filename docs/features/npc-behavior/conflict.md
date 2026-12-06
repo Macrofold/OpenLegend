@@ -106,7 +106,7 @@ The resident saw a neighbor deliberately kill their brother in the last feud. Mo
 
 ### S132. Elder assaulted
 
-**B04 · Sella Vale.** Sella, the friendly elder from S131, receives an unprovoked punch. Establish contact and its actual effect. Leave her time and room to protest, move, protect herself, call for help or remain still. Preserve her independence and the abrupt change from ordinary sociability.
+**B04 · Sella Vale.** Sella, the friendly elder from [S131](social.md#s131-warmth-with-limits), receives an unprovoked punch. Establish contact and its actual effect. Leave her time and room to protest, move, protect herself, call for help or remain still. Preserve her independence and the abrupt change from ordinary sociability.
 
 **Five plausible responses.** **Eda** backs away and demands an explanation. **Bram** shouts a sharp protest that others may hear. **Iven** seeks distance before trying to speak. **Neri** calls for a witness to stay and say what they saw. **Sol** calls for help and makes clear they want no further contact.
 
@@ -160,7 +160,7 @@ A stranger buys the diner breakfast and tells them privately that the gift cover
 
 **Five plausible responses.** **Eda** says yesterday’s breakfast was covered and makes their own breakfast arrangements. **Bram** thanks the stranger and offers to play for breakfast if the innkeeper wants music. **Iven** turns the question over to the stranger. **Neri** may knowingly claim both meals were promised. **Sol** lets the gift stand and asks whether they can earn today’s meal by clearing tables.
 
-**Change and observe.** Change only the original gift’s stated scope to include both mornings. The stranger may confirm, contradict or decline to discuss it. Follow what the innkeeper serves, who actually pays, and how the stranger treats a later request. A false claim can lead to an improper charge even if the stranger never agreed to pay.
+**Change and observe.** Change only the original gift’s stated scope to include both mornings. The stranger may confirm, contradict or decline to discuss it. Follow what the innkeeper serves, who actually pays, and how the stranger treats a later request. The innkeeper can lose a meal or present a disputed bill. A false claim by itself takes no money out of the stranger’s purse.
 
 ### S127. A kindness after keeping someone’s wages
 
@@ -192,7 +192,7 @@ An adult was held for an unpaid debt. The keeper and deputy both saw the credito
 
 **Five plausible responses.** **Eda** thanks Dain and takes enough to eat. **Bram** jokes about owing a rival a good turn. **Iven** asks whether the offer has conditions. **Neri** accepts the food while declining any implied future favor. **Sol** thanks Dain and leaves discussion of their next commission for another day.
 
-**Change and observe.** Designed comparison only. Change only the history between the same competitors from hostility to cordial dealings. Keep the commission, offer and need fixed. Follow permission, pickup and eating separately, then what each person remembers or expects at their next meeting.
+**Change and observe.** Designed comparison only. Change only the history between the same competitors from hostility to cordial dealings. Keep the competition for work, offer and need fixed. Follow permission, pickup and eating separately, then what each person remembers or expects at their next meeting.
 
 ### S163. A rescuer demands a confidence
 
