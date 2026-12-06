@@ -14,7 +14,7 @@ Exhausted after a journey, the traveler can sleep beside the bell that announces
 
 Halfway home, the carrier notices thirst. They have a full stoppered jug and promised to bring it home full. On the outward trip they passed an open public well a short walk back. A companion beside them carries a pack and a waterskin.
 
-**Five plausible responses.** **Eda** drinks and retraces the route to refill. **Bram** asks a passing companion for a drink and offers to carry their pack. **Iven** goes back before opening the jug to confirm water is available. **Neri** weighs the extra trip against delivering a visibly short jug and renegotiating. **Sol** takes a drink and tells the household what remains if the detour would be too much.
+**Five plausible responses.** **Eda** drinks and retraces the route to refill. **Bram** asks the companion for a drink and offers to carry their pack. **Iven** goes back before opening the jug to confirm water is available. **Neri** takes a drink and tries to settle the short delivery with the household instead of spending time on the detour. **Sol** takes a drink and tells the household what remains if the detour would be too much.
 
 **Change and observe.** Change only the well's availability by having the carrier encounter a visibly closed well on the outward trip. Follow the jug home or to the next real stop. Relief requires actual drinking, and a closed well cannot supply a refill unless access changes.
 
@@ -78,7 +78,7 @@ A resident walking home recognizes their usual shortcut across a once-empty plot
 
 A porter feels overheated on an exposed lane. There is a shaded rest place and a longer shaded route. Their customer asked for a delivery today, and the porter knows there is time to stop. A companion is walking the same route. Another traveler ahead keeps stopping in the sun.
 
-**Five plausible responses.** **Eda** rests and checks the parcel before setting off. **Bram** asks a companion to carry the parcel the last stretch for a share of the credit. **Iven** chooses shade for the remaining walk. **Neri** compares the time cost of the detour with resting now. **Sol** asks another visibly struggling walker whether they'd like to share the shaded stop.
+**Five plausible responses.** **Eda** rests and checks the parcel before setting off. **Bram** asks a companion to carry the parcel the last stretch for a share of the credit. **Iven** chooses shade for the remaining walk. **Neri** rests in the shade beside the lane, then tries to finish by the shorter route to save time. **Sol** asks another visibly struggling walker whether they'd like to share the shaded stop.
 
 **Change and observe.** Change only the customer's stated deadline to a handoff at the soon-departing cart. Follow rest, route, actual meeting or missed delivery and any later explanation. Urgency may change the decision, but a deadline cannot remove felt strain or ensure an available recipient.
 
