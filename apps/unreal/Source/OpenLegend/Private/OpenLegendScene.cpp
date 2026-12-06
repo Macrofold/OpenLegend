@@ -726,7 +726,8 @@ void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw
         const FQuat VisualRotation = Art.bLying
             ? FRotator(0, Yaw, 0).Quaternion() * RestingArtRotation(Art.ModelYaw)
             : FRotator(0, Yaw + Art.ModelYaw, 0).Quaternion();
-        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset);
+        const double RunGroundLift = (Art.Mutable && Art.Mutable->GetCurrentGait() == EMotionGait::Run) ? 4.0 : 0.0;
+        const FVector Origin = At + VisualRotation.RotateVector(Art.Offset) + FVector(0.0, 0.0, RunGroundLift);
         for (const auto& Part : Art.Parts)
         {
             // Mutable Head, Groom, and ChaosCloth attach hierarchically to BodyComp so

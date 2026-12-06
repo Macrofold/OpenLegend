@@ -632,6 +632,7 @@ void FMutableCharacterRuntime::SetGait(
 {
     if (!bForce && CurrentGait == Gait && bGaitHeld == bHoldGait) return;
     const bool bClipChanged = bForce || CurrentGait != Gait;
+    if (bClipChanged) SavedAnimTime = -1.0f;
     CurrentGait = Gait;
     bGaitHeld = bHoldGait;
     ApplyLocomotionClips(Assets, bClipChanged);
@@ -646,6 +647,7 @@ void FMutableCharacterRuntime::SetAnimationPaused(bool bPaused)
 
 void FMutableCharacterRuntime::SetAnimationTime(float TimeSeconds)
 {
+    SavedAnimTime = TimeSeconds;
     auto SetPos = [TimeSeconds](USkeletalMeshComponent* Comp)
     {
         if (Comp && Comp->GetSkeletalMeshAsset() && Comp->GetAnimationMode() == EAnimationMode::AnimationSingleNode)
@@ -698,13 +700,14 @@ void FMutableCharacterRuntime::ApplyLocomotionClips(const FMutableCharacterAsset
     const bool bShouldPlay = !bGaitHeld && !bAnimPaused;
     float SyncTime = 0.0f;
 
-    auto ApplyClip = [bForceRestart, bShouldPlay](USkeletalMeshComponent* Comp, UAnimSequenceBase* Clip, float* OutTime, const float* MatchTime)
+    const float RestoredSavedTime = (bAnimPaused && SavedAnimTime >= 0.0f) ? SavedAnimTime : -1.0f;
+    auto ApplyClip = [bForceRestart, bShouldPlay, RestoredSavedTime](USkeletalMeshComponent* Comp, UAnimSequenceBase* Clip, float* OutTime, const float* MatchTime)
     {
         if (!Comp || !Comp->GetSkeletalMeshAsset() || !Clip) return;
         const bool bSameClip = (Comp->GetAnimationMode() == EAnimationMode::AnimationSingleNode
             && Comp->AnimationData.AnimToPlay == Clip);
-        float PreservedTime = -1.0f;
-        if (bSameClip)
+        float PreservedTime = RestoredSavedTime;
+        if (PreservedTime < 0.0f && bSameClip)
         {
             if (auto* SingleBefore = Comp->GetSingleNodeInstance())
                 PreservedTime = SingleBefore->GetCurrentTime();
@@ -728,17 +731,6 @@ void FMutableCharacterRuntime::ApplyLocomotionClips(const FMutableCharacterAsset
     {
         ApplyClip(BodySkel, BodyClip, &SyncTime, nullptr);
         ApplyClip(BodyDrv, BodyClip, nullptr, &SyncTime);
-    }
-    // Compensate for AS_HumanMale_Run's retargeted foot-strike root dip (-5cm) so boots & sabatons stay above terrain.
-    if (BodySkel)
-    {
-        FVector RelLoc = BodySkel->GetRelativeLocation();
-        const float TargetZ = (CurrentGait == EMotionGait::Run) ? 3.5f : 0.0f;
-        if (!FMath::IsNearlyEqual(RelLoc.Z, TargetZ, 0.05f))
-        {
-            RelLoc.Z = TargetZ;
-            BodySkel->SetRelativeLocation(RelLoc);
-        }
     }
 
     auto ApplyHead = [&](USkeletalMeshComponent* Comp)

@@ -145,6 +145,7 @@ public:
         bool bForceUpdate = false);
 
     void SetGait(EMotionGait Gait, bool bHoldGait, bool bForce, const FMutableCharacterAssets& Assets);
+    EMotionGait GetCurrentGait() const { return CurrentGait; }
     void SetAnimationTime(float TimeSeconds);
     void RefreshGraphicsTier(const FMutableCharacterAssets& Assets, bool bHighLumen);
     void ApplyStatureScale(double ReferenceHeightCm, double TargetHeightMetres);
@@ -193,6 +194,7 @@ private:
     EMotionGait CurrentGait = EMotionGait::Idle;
     bool bGaitHeld = false;
     bool bAnimPaused = false;
+    float SavedAnimTime = -1.0f;
     bool bFirstUpdateDone = false;
     bool bUpdatePending = false;
     bool bPlateRbanActive = false;
