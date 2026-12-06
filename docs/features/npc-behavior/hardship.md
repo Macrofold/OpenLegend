@@ -32,7 +32,7 @@ The last sheaves are bound. Any promised crop share comes from them. Local custo
 
 ### S199. Who puts the first sack in the winter store?
 
-After a good harvest a neighbor offers to keep a shared winter store in their dry loft. They hold the key. Nothing has been deposited. One grower can spare a sack without touching seed or supper. Selling it would buy the new coat they want. A household that lost its own crop has nothing to put in. Everyone present hears the proposed terms. Any household could ask the keeper for food according to need while stock lasts. People can propose other terms, contribute, help care for the stock or stay out.
+After a good harvest a neighbor offers to keep a shared winter store in their dry loft. They hold the key. Nothing has been deposited. One grower can spare a sack without touching seed or supper. Selling it would buy the new coat they want. A household that lost its own crop has nothing to put in. Everyone present hears the proposed terms. Every household, including one that gave nothing, would be eligible for food according to need while stock lasts. The keeper would decide between competing requests. People can propose other terms, contribute, help care for the stock or stay out.
 
 **Five plausible responses.** **Eda** deposits the sack, then offers to take a turn checking the loft. **Bram** publicly pledges their sack at market and invites others to match it. **Iven** keeps theirs at home, uneasy about who can get it back in winter. **Neri** offers the sack in return for a say over releases. **Sol** asks the household without grain what conditions would let them seek food without shame.
 

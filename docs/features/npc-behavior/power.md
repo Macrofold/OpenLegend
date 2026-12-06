@@ -20,7 +20,7 @@ The collector accepted the one sack due on the miller’s load. The collector co
 
 A miller sees a carter go unpaid after a collector takes the carters’ grain. Three millers own a wheel apiece. Each can grind today. The district has no flour in reserve. The witness can afford one idle day. Nobody has proposed a stoppage.
 
-**Five plausible responses.** **Eda** grinds for households that bring their grain and declines the collector’s business. **Bram** stops their wheel and calls for the others to follow. **Iven** keeps grinding because households need bread tonight. **Neri** offers to grind for customers of any mill that stops. **Sol** offers the carters a share of what they grind today and asks whether they want others involved.
+**Five plausible responses.** **Eda** grinds for households that bring their grain and declines the collector’s business. **Bram** stops their wheel and calls for the others to follow. **Iven** keeps grinding because households need bread tonight. **Neri** offers to grind for customers of any mill that stops. **Sol** offers the carters half of any fees they earn by grinding today and asks whether they want others involved.
 
 **Change and observe.** Change only the district’s known flour reserve to two days’ supply. Other millers decide whether to join, take business or help the carters another way. Next morning count working wheels, wages and bread delivered. A person can support the carters and still keep grinding.
 
