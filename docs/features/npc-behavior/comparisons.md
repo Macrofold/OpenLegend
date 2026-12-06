@@ -18,7 +18,7 @@ The names identify alternative versions of one focal resident. Only the middle c
 
 Give each version the same relevant body, skills, relationships, obligations, resources, language, history and role in the opening. The profile changes what those things mean to the resident. Neri's affection supplies no extra sibling on the scene. Wanting to teach confers no pupils or expertise. Changing an entire profile can show that these people behave differently. It cannot identify the contribution of one trait in isolation.
 
-In a named Lab opening, use the resident whose experience the study recorded. Sella’s pride in her independence, Torren’s willingness to hurt strangers for gain, and ten-year-old Esi’s delight in small discoveries give the same village different perspectives. Their ages, histories and relationships belong to those people. The five adult comparisons explore other people with the same opportunity. [Study cast](../../worlds/base/cognition-lab-characters.md) · [Cases by study ID](lab-evidence.md)
+In a named Lab opening, use the resident whose experience the study recorded. Sella’s pride in her independence, Torren’s willingness to hurt strangers for gain, and ten-year-old Esi’s delight in small discoveries give the same village different perspectives. Their ages, histories and relationships belong to those people. The five adult comparisons explore other people with the same opportunity. The orchard keeper [Iven Marr](social.md#s11-another-place-at-iven-marrs-breakfast) also has his own history, separate from the cautious comparison profile Iven. [Study cast](../../worlds/base/cognition-lab-characters.md) · [Cases by study ID](lab-evidence.md)
 
 ## The neighbor crossed. What becomes of the stones?
 
@@ -36,7 +36,7 @@ For a second opening, the neighbor turns back because the gate onto the bridge i
 
 ## Who takes the road with you?
 
-In the [cottage case](conflict.md#s122-the-companion-who-stays-at-the-cottage), compare the guide after the landholder offers to pay and the player agrees to clear the house. In every opening the guide has eaten at the family’s table, saw the winter rent paid, and promised to guide the party across the pass. Clearing a cottage was outside that agreement. Each of the five has the same need for money. The day’s guiding wage and the landholder’s extra pay are separate offers.
+In the [cottage case](conflict.md#s122-the-companion-who-stays-at-the-cottage), compare the guide after the landholder offers to pay and the player agrees to clear the house. Every version of the guide has eaten at the family’s table, witnessed the winter rent payment and promised to guide the party across the pass. Clearing a cottage was outside that agreement. Each of the five has the same need for money. The day’s guiding wage and the landholder’s extra pay are separate offers.
 
 | Guide | One choice the player could live with afterward                                                                                                                                            |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -45,6 +45,8 @@ In the [cottage case](conflict.md#s122-the-companion-who-stays-at-the-cottage), 
 | Iven  | Fears what a public quarrel could cost the family. Offers to go with them if they choose another place to stay, even at the cost of the next day’s guiding fee.                            |
 | Neri  | Takes the job and seeks future work from the landholder. The tenant who once fed Neri may close their door on the next visit.                                                              |
 | Sol   | Asks the household what help they want. If they mean to stay and contest the eviction, Sol can stay with them even though a bed elsewhere would be simpler to arrange.                     |
+
+Neri might also reckon that a winter welcome with this family is worth more than the fee. Iven might fear losing work enough to leave with the party. What the guide says about the job can sound much the same in either case.
 
 Try the same opening with the player turning the job down. The guide can take the offer independently, stay to help or set off with the player as planned. See who actually goes over the pass, who occupies the cottage, and who gets paid. Two guides can both object to the eviction and leave different people better off.
 

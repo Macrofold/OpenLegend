@@ -6,7 +6,7 @@ A case can end with the first bowl of supper or the first person across a bridge
 
 ## From spring planting to a winter table
 
-Sow [two kinds of barley](livelihood.md#s45-two-strips-of-barley) with a family and come back for the harvest. A carter who tastes a loaf may want to grow the grain across the ridge. They can take seed only if someone kept some and is willing to part with it. If you also joined [Iven Marr’s apple picking](trade.md#s65-the-cider-from-picking-day), take a loaf when he opens the cider. At breakfast he might tell you [whose names he has been looking for](social.md#s11-another-place-at-iven-marrs-breakfast), or just ask how the barley did. A profitable picking day and an ordinary winter supper can be the whole season. On your next journey across the ridge, you might find the carter bringing in a harvest of their own.
+Sow [two kinds of barley](livelihood.md#s45-two-strips-of-barley) with a family and come back for the harvest. A carter who tastes a loaf may want to grow the grain across the ridge. They can take seed only if someone kept some and is willing to part with it. If your barley is going to [Bellwold’s stranded mill](ambitions.md#s86-a-good-mill-on-dry-ground), Nella can tell you where there is still a turning wheel. Take a loaf when [Iven Marr and the apple pickers](trade.md#s65-the-cider-from-picking-day) open their cider, if they pressed any. At breakfast he might tell you [whose names he has been looking for](social.md#s11-another-place-at-iven-marrs-breakfast), or just ask how the barley did. A profitable picking day and an ordinary winter supper can be the whole season. On your next journey across the ridge, you might find the carter bringing in a harvest of their own.
 
 ## A home on either bank
 
