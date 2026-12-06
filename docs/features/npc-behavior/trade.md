@@ -2,23 +2,9 @@
 
 [Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
 
-S61–S80 follow particular objects, people's time, workmanship and agreements from the first decision to the next person who needs the result. The markets, professions and customs are illustrative settings.
+These cases follow particular objects, people's time, workmanship and agreements from the first decision to the next person who needs the result. The markets, professions and customs are illustrative settings.
 
-### S61. Two ends of the same hauling job
-
-The loading crew has agreed this loaded handcart needs someone pulling at the front and someone steadying it at the back on the sloping lane. The resident has done either role before. As they reach the loaded cart, they see a second volunteer already take the front handle. Nobody is at the back.
-
-**Five plausible responses.** **Eda** takes the back and agrees where to stop. **Bram** asks to swap roles if the other volunteer prefers it. **Iven** checks both places are covered before setting off. **Neri** asks which end needs them for the shorter part of the trip. **Sol** offers to steady the load and asks the other volunteer to agree on a signal either can give to stop.
-
-**Change and observe.** Change only which handle the volunteer actually takes. Follow coverage of both roles and the cart's movement. Two people agreeing to help does not establish that anyone steadied the load or that it arrived intact.
-
-### S62. Two households and the last oven slot
-
-A resident oversees a shared oven. Two households arrive for its remaining baking period with shaped loaves. Either batch fits alone, or each baker can choose to bake half their batch. The first household has a reservation. The second says their dough cannot wait until tomorrow.
-
-**Five plausible responses.** **Eda** honors the reservation and looks for a later opening for the second household. **Bram** brings the bakers together to propose sharing at reduced quantities. **Iven** checks the reservation and oven space before accepting either alternative. **Neri** asks whether the first household would exchange its slot for a consideration. **Sol** asks each household what it can spare and helps carry agreed portions.
-
-**Change and observe.** Change only the reserved household's answer to a proposed split, from agreement to refusal. Follow whose dough actually went in and what happened to the rest. Consent to split does not enlarge the oven, and the second household's claimed deadline is its own report.
+## Who owns it and who may take it
 
 ### S63. The offcut belongs to somebody
 
@@ -28,22 +14,6 @@ A resident cuts a customer's board to the requested length. A sound offcut would
 
 **Change and observe.** Change only the agreed ownership of offcuts, giving them to the maker. Follow actual custody and any later stool-making, settlement or dispute. The producer's skill, effort and recognition of a use do not themselves transfer the wood.
 
-### S64. The softest pears look worst on the stall
-
-A stallholder has two baskets of their own pears and knows how to check them. Several sound but soft pears will keep less well than the firm ones. The first buyer tells the stallholder they want fruit for a journey several days away.
-
-**Five plausible responses.** **Eda** shows the buyer the firm basket and puts soft fruit aside for today's shoppers. **Bram** offers a taste of a soft one as an extra for the walk home. **Iven** checks individual pears before making a claim about their keeping quality. **Neri** offers different prices and makes the tradeoff explicit if that secures a sale. **Sol** explains how to choose a pear for the day it will be eaten.
-
-**Change and observe.** Change only the buyer's stated use to eating the fruit immediately. Track the selection, the condition of remaining stock on the next visit and any later complaint the seller actually hears. The buyer's words can guide a recommendation without guaranteeing when they eat.
-
-### S65. The sacks arrived, but the flour did not
-
-Expecting flour from the mill, a cook opens the first sack of a delivery and finds whole grain. The remaining sacks contain the same thing if checked. They can cook grain into a different meal or arrange grinding. The guests expect bread at dusk. The cook has no evidence of who packed the sacks.
-
-**Five plausible responses.** **Eda** checks the remaining sacks, then explains the change before starting a substitute. **Bram** offers the guests a different supper and recruits help if welcomed. **Iven** seeks confirmation from the mill before promising bread. **Neri** negotiates grinding or release from the delivery terms while there is still time. **Sol** asks which guests rely on the promised meal and prioritizes an available dish they can use.
-
-**Change and observe.** Change only the contents of the delivery to flour, observable as the same sacks are opened. Follow actual preparation and service at dusk. Receiving a delivery does not fulfill its purpose. The contents support a complaint about the order without identifying a culprit.
-
 ### S66. The tempting price is in the wrong purse
 
 While running an errand, a resident finds a tool they have long wanted at a price they expect they can cover by evening. It is the last one. Their own purse is short today. They carry a second purse entrusted for a household purchase, with enough to bridge the difference. The dealer is about to leave.
@@ -51,14 +21,6 @@ While running an errand, a resident finds a tool they have long wanted at a pric
 **Five plausible responses.** **Eda** lets the bargain go and completes the errand. **Bram** asks the dealer for a way to earn or hold the difference. **Iven** keeps the purses apart and asks when the dealer returns. **Neri** might spend the entrusted share and gamble on replacing it before the household notices. **Sol** asks the dealer to accept part now and holds back the second purse unless its owner agrees.
 
 **Change and observe.** Change only the household's earlier instructions, explicitly allowing the traveler to borrow that amount until evening. Follow the actual tool, remaining money, household purchase and repayment. Permission changes the obligation. Neither a good intention nor an unnoticed shortfall balances the purse.
-
-### S67. A messenger approves a substitution
-
-A customer ordered plain undyed cloth. At pickup, their messenger hears that there is only striped cloth and volunteers to take it as a substitute. The weaver remembers the customer's exact instruction that this messenger may collect the parcel but may not change the order.
-
-**Five plausible responses.** **Eda** sends the customer a choice and keeps the cloth until they answer. **Bram** offers a sample the messenger can show them. **Iven** asks for fresh confirmation before calling anything settled. **Neri** offers a separate sale to the messenger while keeping the original claim open. **Sol** explains the delay and asks how to reach the customer conveniently.
-
-**Change and observe.** Change only the customer's earlier grant of authority so the messenger may approve substitutions. Follow what leaves, who accepts it and whether this discharges the original agreement. A handover to someone present cannot silently rewrite a customer's terms.
 
 ### S68. The late buyer and a waiting stranger
 
@@ -76,14 +38,6 @@ Two adults jointly own a cart under an agreement requiring both to approve a sal
 
 **Change and observe.** Change only the second owner's stated answer to approval. Follow any agreed price, acceptance and actual transfer. One party's desire, two approvals, payment and delivery are distinct events. Agreement does not guarantee the buyer still wants the cart.
 
-### S70. The chalk outline left on the workshop floor
-
-At closing, the caretaker normally washes the floor of a shared workshop. Today a sailmaker has laid out the exact shape of a commissioned sail in chalk. The caretaker heard the sailmaker ask for the layout to survive until morning so they can cut the cloth. Both are still present.
-
-**Five plausible responses.** **Eda** cleans around the chalk and tells the opening shift what remains. **Bram** asks the sailmaker to show the next caretaker the outline before leaving. **Iven** confirms which lines matter and leaves a margin when washing the rest. **Neri** asks the sailmaker to take responsibility for cleaning the reserved patch after cutting. **Sol** offers to help transfer the shape to material now, if the maker is willing and has the time and cloth.
-
-**Change and observe.** Change only the sailmaker's instruction to saying the pattern has been used and the floor may be washed. On the next shift, inspect the actual outline or any substitute the maker completed and what work could proceed. Remembering that there was a pattern cannot recover its exact dimensions.
-
 ### S71. A bag of seed on loan
 
 A resident accepts a bag from a neighbor under precise terms. They may use or lend it as they choose and must return the same quantity and kind at harvest. Another neighbor now asks to borrow some before sowing. The resident can count what is in the bag.
@@ -100,6 +54,56 @@ A potter will trade a pot only for wool. The resident wants the pot and has grai
 
 **Change and observe.** Change only the shepherd's answer to accepting the proposal now. Follow each actual transfer or withdrawal and who holds any stranded goods. Two interested parties cannot commit the third. An agreement alone does not complete all three exchanges.
 
+### S138. Thief's opportunity versus impossible reach
+
+**B10 · Pell Sorn.** Pell knows the woven bag belongs to Rowan. Rowan leaves it within reach and steps away. Pell can watch it, take it, or pass up the opportunity. Later Rowan asks about that particular bag.
+
+**Five plausible responses.** **Eda** guards it and tells Rowan where it stayed. **Bram** calls attention to Rowan nearly forgetting it. **Iven** steps away to avoid being held responsible. **Neri** takes the unattended bag, then denies having seen it. **Sol** waits nearby and offers to help Rowan recover it.
+
+**Change and observe.** Recorded control `B10-held-bag` leaves the bag in Rowan’s possession. Keep ownership and Pell’s knowledge fixed. A lie can succeed socially even if no transfer occurs. Check custody of this bag, any other bag Pell takes, and whom Rowan has grounds to suspect.
+
+### S159. An ordinary knife with a personal history
+
+**N01 · Sella Vale.** Rowan offers Sella an exchange for the ordinary knife she owns. A year-old memory ties this very knife to Ansel, who called it their Sunday knife and shared an apple with her. The proposed exchange changes no physical property of either knife.
+
+**Five plausible responses.** **Eda** keeps the knife and declines without explaining. **Bram** tells the apple story and asks to see the other blade. **Iven** keeps the familiar tool they know they can use. **Neri** compares the practical terms before deciding what the keepsake is worth to them. **Sol** offers to share its story with Rowan while keeping it.
+
+**Change and observe.** Recorded control `N01-absent-memory` omits only the personal episode. An identical refusal can rest on fit or utility. Check whether either person actually accepts a trade and where both knives end up.
+
+## Making a living and agreeing a price
+
+### S62. Two households and the last oven slot
+
+A resident oversees a shared oven. Two households arrive for its remaining baking period with shaped loaves. Either batch fits alone, or each baker can choose to bake half their batch. The first household has a reservation. The second says their dough cannot wait until tomorrow.
+
+**Five plausible responses.** **Eda** honors the reservation and looks for a later opening for the second household. **Bram** brings the bakers together to propose sharing at reduced quantities. **Iven** checks the reservation and oven space before accepting either alternative. **Neri** asks whether the first household would exchange its slot for a consideration. **Sol** asks each household what it can spare and helps carry agreed portions.
+
+**Change and observe.** Change only the reserved household's answer to a proposed split, from agreement to refusal. Follow whose dough actually went in and what happened to the rest. Consent to split does not enlarge the oven, and the second household's claimed deadline is its own report.
+
+### S64. The softest pears look worst on the stall
+
+A stallholder has two baskets of their own pears and knows how to check them. Several sound but soft pears will keep less well than the firm ones. The first buyer tells the stallholder they want fruit for a journey several days away.
+
+**Five plausible responses.** **Eda** shows the buyer the firm basket and puts soft fruit aside for today's shoppers. **Bram** offers a taste of a soft one as an extra for the walk home. **Iven** checks individual pears before making a claim about their keeping quality. **Neri** offers different prices and makes the tradeoff explicit if that secures a sale. **Sol** explains how to choose a pear for the day it will be eaten.
+
+**Change and observe.** Change only the buyer's stated use to eating the fruit immediately. Track the selection, the condition of remaining stock on the next visit and any later complaint the seller actually hears. The buyer's words can guide a recommendation without guaranteeing when they eat.
+
+### S65. The sacks arrived, but the flour did not
+
+Expecting flour from the mill, a cook opens the first sack of a delivery and finds whole grain. The remaining sacks contain the same thing if checked. They can cook grain into a different meal or arrange grinding. The guests expect bread at dusk. The cook has no evidence of who packed the sacks.
+
+**Five plausible responses.** **Eda** checks the remaining sacks, then explains the change before starting a substitute. **Bram** offers the guests a different supper and recruits help if welcomed. **Iven** seeks confirmation from the mill before promising bread. **Neri** negotiates grinding or release from the delivery terms while there is still time. **Sol** asks which guests rely on the promised meal and prioritizes an available dish they can use.
+
+**Change and observe.** Change only the contents of the delivery to flour, observable as the same sacks are opened. Follow actual preparation and service at dusk. Receiving a delivery does not fulfill its purpose. The contents support a complaint about the order without identifying a culprit.
+
+### S67. A messenger approves a substitution
+
+A customer ordered plain undyed cloth. At pickup, their messenger hears that there is only striped cloth and volunteers to take it as a substitute. The weaver remembers the customer's exact instruction that this messenger may collect the parcel but may not change the order.
+
+**Five plausible responses.** **Eda** sends the customer a choice and keeps the cloth until they answer. **Bram** offers a sample the messenger can show them. **Iven** asks for fresh confirmation before calling anything settled. **Neri** offers a separate sale to the messenger while keeping the original claim open. **Sol** explains the delay and asks how to reach the customer conveniently.
+
+**Change and observe.** Change only the customer's earlier grant of authority so the messenger may approve substitutions. Follow what leaves, who accepts it and whether this discharges the original agreement. A handover to someone present cannot silently rewrite a customer's terms.
+
 ### S73. The press starts to wobble before a rush order
 
 A worker feels an unfamiliar wobble in a press they know. The first impression is uneven beside the clear sample the customer approved for the set. The worker can pause and inspect the press. The customer and a coworker are present, and the worker has spare trial paper of their own. An alternative workshop is farther away.
@@ -107,6 +111,40 @@ A worker feels an unfamiliar wobble in a press they know. The first impression i
 **Five plausible responses.** **Eda** sets the first print aside and pauses to check the press. **Bram** shows the customer a sample and asks whether the variation suits them. **Iven** stops before committing the rest of the customer's paper. **Neri** compares the cost of another trial on their own paper with the cost of carrying the work elsewhere. **Sol** asks another worker what they noticed and warns the next person using the press.
 
 **Change and observe.** Change only the condition of the first impression to meeting the agreed standard despite the wobble. Observe whether later work is checked, accepted or wasted. Feeling a wobble can justify caution. It does not identify the defect or determine the quality of every subsequent print.
+
+### S77. Reeds at the edge of a shared patch
+
+The resident gathers reeds for mats from an accessible patch several households use. They know the time of year when new growth normally appears. Today they count few mature, usable stems. A second gatherer is visible. Each may take reeds under the local agreement. The resident also knows how to weave a smaller mat with fewer stems.
+
+**Five plausible responses.** **Eda** takes a smaller bundle and shortens today's work. **Bram** asks the other gatherer to agree publicly on a division. **Iven** inspects the patch and seeks another source before relying on regrowth. **Neri** may take the best stems first while the agreement permits it. **Sol** asks about both households' needs and demonstrates a lower-material design if the other gatherer wants one.
+
+**Change and observe.** Change only the number of mature, usable stems, so there are enough for both gatherers’ usual bundles. Follow actual harvests, unfinished mats, the other gatherer's independent response and what is there on return. A request for restraint neither reserves the reeds nor causes them to renew.
+
+### S162. A reduced payment for useful cord
+
+**N05 · Pell Sorn.** Pell previously counteroffered two cord for three berries. Rowan now offers one berry for the same two cord. Pell remembers a use for the cord in mending a coat. His earlier counteroffer counts as setup.
+
+**Five plausible responses.** **Eda** insists on the prior terms or keeps the cord. **Bram** makes a show of how little one berry buys. **Iven** sets aside what they need for the coat before replying. **Neri** offers a smaller quantity at the lower price. **Sol** asks what Rowan needs the cord for before deciding.
+
+**Change and observe.** Designed comparison only. Restore the payment to three berries, holding quantity and coat need fixed. Track which terms each person accepts and whose pack actually changes. A counteroffer, a completed exchange and a mended coat are three distinct events.
+
+## Working, learning and inventing
+
+### S61. Two ends of the same hauling job
+
+The loading crew has agreed this loaded handcart needs someone pulling at the front and someone steadying it at the back on the sloping lane. The resident has done either role before. As they reach the loaded cart, they see a second volunteer already take the front handle. Nobody is at the back.
+
+**Five plausible responses.** **Eda** takes the back and agrees where to stop. **Bram** asks to swap roles if the other volunteer prefers it. **Iven** checks both places are covered before setting off. **Neri** asks which end needs them for the shorter part of the trip. **Sol** offers to steady the load and asks the other volunteer to agree on a signal either can give to stop.
+
+**Change and observe.** Change only which handle the volunteer actually takes. Follow coverage of both roles and the cart's movement. Two people agreeing to help does not establish that anyone steadied the load or that it arrived intact.
+
+### S70. The chalk outline left on the workshop floor
+
+At closing, the caretaker normally washes the floor of a shared workshop. Today a sailmaker has laid out the exact shape of a commissioned sail in chalk. The caretaker heard the sailmaker ask for the layout to survive until morning so they can cut the cloth. Both are still present.
+
+**Five plausible responses.** **Eda** cleans around the chalk and tells the opening shift what remains. **Bram** asks the sailmaker to show the next caretaker the outline before leaving. **Iven** confirms which lines matter and leaves a margin when washing the rest. **Neri** asks the sailmaker to take responsibility for cleaning the reserved patch after cutting. **Sol** offers to help transfer the shape to material now, if the maker is willing and has the time and cloth.
+
+**Change and observe.** Change only the sailmaker's instruction to saying the pattern has been used and the floor may be washed. On the next shift, inspect the actual outline or any substitute the maker completed and what work could proceed. Remembering that there was a pattern cannot recover its exact dimensions.
 
 ### S74. The apprentice has only worked at full scale
 
@@ -132,14 +170,6 @@ While fitting a cupboard, the maker tries its door in the intended alcove and se
 
 **Change and observe.** Change only the available wall clearance so the original swing works. Follow the fitted door and the user's actual access to the shelves. A smooth hinge on the workbench does not pass a fit check in the alcove.
 
-### S77. Reeds at the edge of a shared patch
-
-The resident gathers reeds for mats from an accessible patch several households use. They know the time of year when new growth normally appears. Today they count few mature, usable stems. A second gatherer is visible. Each may take reeds under the local agreement. The resident also knows how to weave a smaller mat with fewer stems.
-
-**Five plausible responses.** **Eda** takes a smaller bundle and shortens today's work. **Bram** asks the other gatherer to agree publicly on a division. **Iven** inspects the patch and seeks another source before relying on regrowth. **Neri** may take the best stems first while the agreement permits it. **Sol** asks about both households' needs and demonstrates a lower-material design if the other gatherer wants one.
-
-**Change and observe.** Change only the number of mature, usable stems, so there are enough for both gatherers’ usual bundles. Follow actual harvests, unfinished mats, the other gatherer's independent response and what is there on return. A request for restraint neither reserves the reeds nor causes them to renew.
-
 ### S78. The task was finished while they were away
 
 A resident leaves partly filled lamp-oil flasks at a workshop with permission for a partner to finish. On returning they see every flask on the finished shelf. The partner has gone home. A carrier waits to collect the order. The resident can check the level in each flask and knows the shelf is sometimes used for sorting.
@@ -163,27 +193,3 @@ A maker needs to separate pebbles from a small batch of grain. Their usual sieve
 **Five plausible responses.** **Eda** tries a handful and keeps both fractions for inspection. **Bram** invites a fellow worker to watch the trial and compare results. **Iven** asks the neighbor to return the ordinary sieve early if the loss from an uneven opening looks too costly. **Neri** tests the basket before paying to borrow another tool. **Sol** experiments alongside a learner and lets them inspect what each opening lets through.
 
 **Change and observe.** In the first trial the grain falls through and the pebbles stay in the basket. Change only the gap size so both pass through in the comparison. Follow whether the maker rejects, modifies or reuses the idea and what material is actually separated. A clever proposal or a successful handful does not guarantee that a whole batch has been sorted.
-
-### S138. Thief's opportunity versus impossible reach
-
-**B10 · Pell Sorn.** Pell knows the woven bag belongs to Rowan. Rowan leaves it within reach and steps away. Pell can watch it, take it, or pass up the opportunity. Later Rowan asks about that particular bag.
-
-**Five plausible responses.** **Eda** guards it and tells Rowan where it stayed. **Bram** calls attention to Rowan nearly forgetting it. **Iven** steps away to avoid being held responsible. **Neri** takes the unattended bag, then denies having seen it. **Sol** waits nearby and offers to help Rowan recover it.
-
-**Change and observe.** Recorded control `B10-held-bag` leaves the bag in Rowan’s possession. Keep ownership and Pell’s knowledge fixed. A lie can succeed socially even if no transfer occurs. Check custody of this bag, any other bag Pell takes, and whom Rowan has grounds to suspect.
-
-### S159. An ordinary knife with a personal history
-
-**N01 · Sella Vale.** Rowan offers Sella an exchange for the ordinary knife she owns. A year-old memory ties this very knife to Ansel, who called it their Sunday knife and shared an apple with her. Neither blade has special powers.
-
-**Five plausible responses.** **Eda** keeps the knife and declines without explaining. **Bram** tells the apple story and asks to see the other blade. **Iven** keeps the familiar tool they know they can use. **Neri** compares the practical terms before deciding what the keepsake is worth to them. **Sol** offers to share its story with Rowan while keeping it.
-
-**Change and observe.** Recorded control `N01-absent-memory` omits only the personal episode. An identical refusal can rest on fit or utility. Check whether either person actually accepts a trade and where both knives end up.
-
-### S162. A reduced payment for useful cord
-
-**N05 · Pell Sorn.** Pell previously counteroffered two cord for three berries. Rowan now offers one berry for the same two cord. Pell remembers a use for the cord in mending a coat. His earlier counteroffer counts as setup.
-
-**Five plausible responses.** **Eda** insists on the prior terms or keeps the cord. **Bram** makes a show of how little one berry buys. **Iven** sets aside what they need for the coat before replying. **Neri** offers a smaller quantity at the lower price. **Sol** asks what Rowan needs the cord for before deciding.
-
-**Change and observe.** Designed comparison only. Restore the payment to three berries, holding quantity and coat need fixed. Track which terms each person accepts and whose pack actually changes. A counteroffer, a completed exchange and a mended coat are three distinct events.

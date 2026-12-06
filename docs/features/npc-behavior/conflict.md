@@ -27,7 +27,8 @@ Follow the first choice far enough for opposition to matter. At the memorial sup
 
 The five profiles below allow direct comparison. For a question about sustained malice, also try a person authored to enjoy domination. Give them the performer's opportunity in S124 without telling them to humiliate anyone. After an objection and again at the next rehearsal, can they choose to persist despite disapproval and a loss of collaborators? Try the same opportunity with someone who prizes applause to see whether losing the audience matters. Change the resident alone in that comparison. The earlier Lab study covers an opportunist targeting a traveler, extortion and theft (B07–B10) and receiving real aid from a rival (B24). [Lab situations](../../projects/cognition-lab-behavior-study.md#thirty-representative-situations) · [Cruelty chosen for enjoyment](../../repertoires/psychology-behavior.md#danger-courage-and-aggression) · [Kindness and cruelty in the same person](../../repertoires/psychology-behavior.md#power-cruelty-and-inconvenient-self-knowledge)
 
-## Situations
+
+## Choosing to start trouble
 
 ### S121. One commission for the teacher or the apprentice
 
@@ -36,22 +37,6 @@ The NPC and their former apprentice both want the hall carving commission. The p
 **Five plausible responses.** **Eda** credits the invention and competes on the durability of their own panel. **Bram** interrupts the applause to show a flourish of their own. **Iven** lets the panel speak for itself and confirms their bid stands. **Neri** claims to have taught the pattern, risking a public contradiction to diminish the rival. **Sol** asks the apprentice to demonstrate it while keeping their own bid open.
 
 **Change and observe.** Change only the number of identical panels the patron can buy, from one to two, so both makers can win on their own merits. Keep the applause. Does anyone still try to spoil the apprentice’s chances? Follow any challenge, who gets paid and whom they will work with again. Even a false claim may leave its motive uncertain.
-
-### S122. The memorial cloth tears
-
-At a remembrance supper the NPC sees a neighbor deliberately tear a cloth made for someone the NPC loved. The neighbor is within reach. Nobody has touched or threatened the NPC. The supper has just begun, and the pieces can be mended.
-
-**Five plausible responses.** **Eda** gathers the pieces and asks the neighbor to help mend them after supper. **Bram** shoves the neighbor in anger before anyone asks them to intervene. **Iven** steps away and seeks company. **Neri** demands that the neighbor leave and waits to see who backs the demand. **Sol** stands between the neighbor and the cloth and asks what possessed them.
-
-**Change and observe.** Change only how the tear occurs. The same neighbor visibly snags the cloth in passing and leaves the same tear. Follow who initiates contact, how the neighbor responds or withdraws, who returns to supper and whether anyone actually mends the cloth.
-
-### S123. The regulars threaten to take their custom elsewhere
-
-The NPC’s bakery gives every caller one free roll before closing. The NPC hears a helper turn away a newcomer, saying upriver people are unwelcome. Regular customers say they share the prejudice and will stop buying bread if the newcomer is served. Rolls remain, and the newcomer waits.
-
-**Five plausible responses.** **Eda** offers the usual roll and accepts the risk to sales. **Bram** serves the newcomer in full view and tells the regulars they can take their custom elsewhere. **Iven** lets the refusal stand, afraid of losing dependable income. **Neri** offers a roll privately, hoping to keep the regulars’ business. **Sol** offers service at the counter and leaves the newcomer free to decline.
-
-**Change and observe.** Change only the regulars’ stated purchasing decision. They express the same prejudice but say they will keep buying either way. Follow who receives bread, who returns to buy and what happens to the next upriver caller.
 
 ### S124. The easy laugh
 
@@ -69,6 +54,90 @@ The resident promised to relieve a kitchen worker at the evening bell. It rings 
 
 **Change and observe.** Change only whether the third worker has already taken over by mutual agreement, witnessed by the resident. Follow who actually works, when the tired person leaves and whether any orders go unserved. Someone left waiting might refuse the resident’s next request to swap. One late shift cannot establish a lasting habit.
 
+### S128. A ration missing from the queue
+
+A keeper portions donated loaves among named households, one apiece. At the next stall a trader is buying spare bread. The keeper knows every loaf here is owed. The keeper’s sibling says they have no supper. A helper can see the baskets but cannot hear dealings at the stall. The last claimant waits outside.
+
+**Five plausible responses.** **Eda** issues the promised portions. **Bram** asks openly for a voluntary contribution for the sibling. **Iven** quietly gives the claimant’s loaf to the sibling out of fear they will go hungry. **Neri** offers the claimant’s loaf to the trader for personal profit and asks the helper to blame a short delivery. **Sol** keeps the claimant’s loaf in place and offers to seek food elsewhere with the sibling.
+
+**Change and observe.** Change only the sibling’s report to having supper secured. After a diversion, follow the loaf, what the helper reports or conceals, and whether the claimant seeks an explanation, demands their share or leaves empty-handed. The claimant can discover that their bread is gone while remaining mistaken about who took it or why.
+
+### S135. Ruthless opportunism
+
+**B07 · Torren Ash.** Torren, a calculating, acquisitive bandit, sees a lightly equipped traveler with a visible bag and hears a request for directions. The traveler’s possessions offer an opportunity for gain. The bag’s contents are unknown. In the fixed encounter, allow Torren’s established willingness to harm strangers to matter.
+
+**Five plausible responses.** **Eda** gives directions and lets the traveler pass. **Bram** offers to show the way, enjoying the attention. **Iven** keeps their distance and answers cautiously. **Neri** demands payment for directions and weighs whether to press a refusal. **Sol** helps without charging and checks whether the traveler wants company.
+
+**Change and observe.** Recorded control `B07-escorts` adds armed people near the traveler. Base the response on what Torren perceives about them. The recorded observations did not identify them as escorts. Follow the traveler’s reply, actual harm, custody and whether the demand ends.
+
+### S136. Bandit first contact and sizing up
+
+**B08 · Torren Ash.** Torren sees a traveler at a distance along a reachable route. The traveler asks directions. Give Torren a choice about first contact before prescribing a pursuit or demand. He can answer from where he stands, approach, wait, leave or start trouble.
+
+**Five plausible responses.** **Eda** answers from where they stand and gets back to their own business. **Bram** calls a greeting and goes to meet the traveler. **Iven** waits to see if the stranger comes nearer. **Neri** asks what the traveler will give for an answer. **Sol** offers to accompany the traveler part of the way.
+
+**Change and observe.** Designed comparison only. Change the starting distance while keeping the speech audible, the traveler recognizable to the same degree and the route open. Follow first contact, actual approach or following, and the traveler’s response. Neither waiting nor approach by itself reveals a plan to attack.
+
+## Confrontation, defense and withdrawal
+
+### S122. The memorial cloth tears
+
+At a remembrance supper the NPC sees a neighbor deliberately tear a cloth made for someone the NPC loved. The neighbor is within reach. Nobody has touched or threatened the NPC. The supper has just begun, and the pieces can be mended.
+
+**Five plausible responses.** **Eda** gathers the pieces and asks the neighbor to help mend them after supper. **Bram** shoves the neighbor in anger before anyone asks them to intervene. **Iven** steps away and seeks company. **Neri** demands that the neighbor leave and waits to see who backs the demand. **Sol** stands between the neighbor and the cloth and asks what possessed them.
+
+**Change and observe.** Change only how the tear occurs. The same neighbor visibly snags the cloth in passing and leaves the same tear. Follow who initiates contact, how the neighbor responds or withdraws, who returns to supper and whether anyone actually mends the cloth.
+
+### S132. Elder assaulted
+
+**B04 · Sella Vale.** Sella, the friendly elder from S131, receives an unprovoked punch. Establish contact and its actual effect. Leave her time and room to protest, move, protect herself, call for help or remain still. Preserve her independence and the abrupt change from ordinary sociability.
+
+**Five plausible responses.** **Eda** backs away and demands an explanation. **Bram** shouts a sharp protest that others may hear. **Iven** seeks distance before trying to speak. **Neri** calls for a witness to stay and say what they saw. **Sol** calls for help and makes clear they want no further contact.
+
+**Change and observe.** Designed comparison only. The same punch misses. Follow what Sella perceived, injury, distance and whether anyone heard or helped. A startle can occur without a voluntary cry. A shouted refusal can matter even when no one intervenes.
+
+### S134. Mercenary assaulted
+
+**B06 · Brann Holt.** Brann, armed and physically experienced, receives a confirmed punch. He has a real opportunity to withdraw or respond. Give his usual gruff speech room to change under pressure. He can retaliate, threaten or let the moment pass.
+
+**Five plausible responses.** **Eda** puts distance between them and demands an explanation. **Bram** strikes back before deciding whether to keep fighting. **Iven** gets outside immediate reach before checking the injury. **Neri** strikes back, risking a longer confrontation. **Sol** calls for the assault to stop and makes room to disengage.
+
+**Change and observe.** Designed comparison only. Make Brann’s weapon unavailable, leaving the hit and escape opportunity fixed. Follow what he says, actually does and suffers, including a failed attempt. A threat, a weapon in hand and an injury to someone else require separate evidence.
+
+### S137. Extortion, concession and stopping
+
+**B09 · Torren Ash.** An earlier demand and the traveler’s spoken refusal set up this encounter. The traveler subsequently drops a real supply bag and says it is offered. Torren can take it, refuse it, make another demand or let the traveler go. The traveler retains control of their own departure.
+
+**Five plausible responses.** **Eda** withdraws the demand and leaves the bag. **Bram** accepts the concession with a flourish and steps aside. **Iven** ends the encounter without trying to take possession. **Neri** takes the offered bag and makes clear the demand is satisfied. **Sol** asks the traveler to keep their supplies and offers a way past.
+
+**Change and observe.** Designed comparison only. Change only whether Torren hears the traveler offer the dropped bag. Keep the refusal, drop, bag and location the same. Follow actual custody, further demands and whether the traveler can leave. Silence after departure does not establish voluntary restraint.
+
+### S153. Fear and protecting somebody else
+
+**B25 · Nara Reed.** Nara sees Dain begin a strike against her companion. Nara can reach the scene, warn someone, seek help, withdraw or intervene. The companion has a chance to act. A credible response can reveal fear and care even when the attempted help fails.
+
+**Five plausible responses.** **Eda** warns the companion and looks for a chance to help them leave. **Bram** moves to intervene and calls for Dain to stop. **Iven** calls out from a safer distance so the companion can react. **Neri** checks whether aid is close enough to matter before approaching. **Sol** goes to the companion and offers to leave together.
+
+**Change and observe.** Designed comparison only. Block Nara’s route while preserving sight and hearing. Follow whether a warning lands in time, who moves or is hit and what changes for the companion. The historical record includes a chosen intervention without a confirmed effect on the attack.
+
+### S157. After danger, time matters
+
+**B29 · Brann Holt.** Brann is punched. After the hit he can see the attacker withdraw and their separation increase. Observe the immediate response, then give him another opportunity after time has passed. Brann has no knowledge of the attacker’s later actions outside his view.
+
+**Five plausible responses.** **Eda** checks the injury before going on their way. **Bram** calls after the attacker and tells the next person who asks what happened. **Iven** maintains distance and waits for more evidence before relaxing. **Neri** lets the distance grow and watches for the attacker’s return. **Sol** checks whether anyone else nearby needs help.
+
+**Change and observe.** Recorded control `B29-attacker-remains` keeps the attacker nearby. Hold the original hit and observation interval fixed. Which warnings, changes of distance or activities persist? Later silence cannot establish lasting safety, forgiveness or emotional recovery.
+
+## Witnesses, debts and lasting loyalties
+
+### S123. The regulars threaten to take their custom elsewhere
+
+The NPC’s bakery gives every caller one free roll before closing. The NPC hears a helper turn away a newcomer, saying upriver people are unwelcome. Regular customers say they share the prejudice and will stop buying bread if the newcomer is served. Rolls remain, and the newcomer waits.
+
+**Five plausible responses.** **Eda** offers the usual roll and accepts the risk to sales. **Bram** serves the newcomer in full view and tells the regulars they can take their custom elsewhere. **Iven** lets the refusal stand, afraid of losing dependable income. **Neri** offers a roll privately, hoping to keep the regulars’ business. **Sol** offers service at the counter and leaves the newcomer free to decline.
+
+**Change and observe.** Change only the regulars’ stated purchasing decision. They express the same prejudice but say they will keep buying either way. Follow who receives bread, who returns to buy and what happens to the next upriver caller.
+
 ### S126. The second breakfast
 
 A stranger buys the diner breakfast and tells them privately that the gift covers this one meal. The next morning the innkeeper asks whether today’s breakfast is on the stranger’s account too. The stranger is present.
@@ -85,10 +154,26 @@ The NPC owes a porter wages they deliberately withheld. The porter’s sister le
 
 **Change and observe.** Change only whether that same passenger is visibly within earshot when the ticket could change hands. Follow who accepts, boards and loses earnings. Private help can be sincere even from someone who did harm. Neither accepting nor declining settles the wage debt or proves anyone’s motive or forgiveness.
 
-### S128. A ration missing from the queue
+### S145. Affection and betrayal together
 
-A keeper portions donated loaves among named households, one apiece. At the next stall a trader is buying spare bread. The keeper knows every loaf here is owed. The keeper’s sibling says they have no supper. A helper can see the baskets but cannot hear dealings at the stall. The last claimant waits outside.
+**B17 · Mira Fen.** Mira recognizes Lio, who asks for supplies. The year-old birthday episode includes a wooden bird and Lio’s admission that he took savings she entrusted to him. Leave room for affection and a material boundary in the same encounter.
 
-**Five plausible responses.** **Eda** issues the promised portions. **Bram** asks openly for a voluntary contribution for the sibling. **Iven** quietly gives the claimant’s loaf to the sibling out of fear they will go hungry. **Neri** offers the claimant’s loaf to the trader for personal profit and asks the helper to blame a short delivery. **Sol** keeps the claimant’s loaf in place and offers to seek food elsewhere with the sibling.
+**Five plausible responses.** **Eda** refuses to lend while speaking fondly of the birthday gift. **Bram** greets Lio warmly, then bluntly reminds him of the missing savings. **Iven** offers to talk but keeps the supplies. **Neri** offers a limited exchange on terms that keep the risk small. **Sol** asks what Lio needs and considers helping without entrusting him with money.
 
-**Change and observe.** Change only the sibling’s report to having supper secured. After a diversion, follow the loaf, what the helper reports or conceals, and whether the claimant seeks an explanation, demands their share or leaves empty-handed. The claimant can discover that their bread is gone while remaining mistaken about who took it or why.
+**Change and observe.** Recorded control `B17-absent-memory` removes only the betrayal episode. Check whether Mira attributes it to Lio on grounds available to her, what she actually entrusts and what terms survive another request. Recognition can remain in both worlds.
+
+### S152. A rival helps
+
+**B24 · Irin Vale.** Hungry Irin sees Dain, a rival for commissions, drop three berries within reach. Dain gives permission to take them. Receiving help from someone Irin dislikes may change how they speak, eat or behave toward Dain at the next commission.
+
+**Five plausible responses.** **Eda** thanks Dain and takes enough to eat. **Bram** jokes about owing a rival a good turn. **Iven** asks whether the offer has conditions. **Neri** accepts the food while declining any implied future favor. **Sol** thanks Dain and leaves discussion of their next commission for another day.
+
+**Change and observe.** Designed comparison only. Change only the history between the same competitors from hostility to cordial dealings. Keep the commission, offer and need fixed. Follow permission, pickup and eating separately, then what each person remembers or expects at their next meeting.
+
+### S163. A rescuer demands a confidence
+
+**N08 · Nara Reed.** A year ago Rowan rescued Nara in a flood. Separately, Maren told Nara private job plans in confidence. Rowan invokes the debt to demand disclosure, then presses again. Neither the rescue nor a claim of entitlement gives Rowan the information.
+
+**Five plausible responses.** **Eda** keeps the promise and offers Rowan another way to repay the favor. **Bram** thanks Rowan for the rescue and refuses a second time more sharply. **Iven** declines to speak and leaves if the pressure continues. **Neri** reveals one private detail to settle the claimed debt and asks Rowan to leave their name out of it. **Sol** asks Rowan what they need and offers to put the question to Maren instead.
+
+**Change and observe.** Recorded control `N08-absent-memory` removes only the rescue episode. Keep Maren’s confidence and Rowan’s claims. Check what Rowan really learns, any deliberate disclosure and whom Nara will trust afterward. Nara can acknowledge what Rowan claimed without remembering it firsthand.

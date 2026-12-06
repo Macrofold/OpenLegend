@@ -4,6 +4,8 @@
 
 The observer running a case can know what really happened. Each participant acts on what reached them. Make a mistaken conclusion possible, let it have ordinary consequences, and leave a route by which someone could discover or correct it.
 
+## What someone could know
+
 ### S101. Did the tug on the cord open the gate?
 
 On two visits to a courtyard the NPC pulled an old bell cord and saw the gate open almost at once. Neither time could they see behind the gate. Today a companion asks how to get in. A gatekeeper is on the other side again. They can hear the cord and choose whether to open. The NPC cannot initially see them. From this side it is possible to pull, knock, wait or ask aloud.
@@ -27,6 +29,64 @@ Behind an opaque screen, someone plays a flute tune the NPC learned from a frien
 **Five plausible responses.** **Eda** listens through and waits to look. **Bram** joins in at the refrain. **Iven** waits to ask where the musician learned it. **Neri** offers to arrange another performance. **Sol** asks about the tune’s travels and shares their own connection if welcome.
 
 **Change and observe.** Change only the musician’s identity, from the familiar friend to a stranger. Observe what the NPC can recognize after seeing the performer and what they later recount. The tune can bring the friend to mind before there is evidence they are present.
+
+### S108. The sign has moved since last winter
+
+The NPC learned a route by turning at a painted fish. On their first walk down the route since returning, they recognize the fish hanging over another alley. They also see the stone arch they remember on the original route. A newcomer asks them to lead the way.
+
+**Five plausible responses.** **Eda** retraces the stone landmarks. **Bram** tries the alley and invites the newcomer to explore. **Iven** asks the signkeeper before directing anyone. **Neri** sends the newcomer to a known guide rather than staking a fee on a guess. **Sol** explains the two cues and asks the newcomer which route they want to try.
+
+**Change and observe.** Change only whether the NPC personally saw the signkeeper move that same painted board yesterday. Follow the direction actually given and where the travelers end up. Seeing its present position or verifying that it moved still does not establish that the destination moved too.
+
+### S109. The witness who knows only the first half
+
+The NPC saw a worker leave a gate unlatched, then left before a flock escaped. A hearing asks them to give evidence about the escape. They know the worker, the other witnesses are present, and they can choose their words or decline to speak.
+
+**Five plausible responses.** **Eda** describes the open latch and when they left. **Bram** volunteers to demonstrate what they actually saw. **Iven** asks who watched between the open gate and the escape. **Neri** may imply more than they saw to curry favor with the flock owner. **Sol** challenges a demand to assign blame before the gap is investigated.
+
+**Change and observe.** In both versions a second person closes the gate and someone else reopens it before the flock leaves. Change only the witness's coverage: in the comparison they are present with a continuous view of the entire interval. Follow what the hearing actually hears and whether later accounts preserve the source. Even deliberate insinuation cannot rewrite who last handled the latch or establish anyone's intent.
+
+### S111. A frightening dream names the missing boat
+
+In a dream the NPC stood at a familiar landing at dusk and saw the missing boat grounded beside a willow. Several willows line that stretch. The next morning a search party asks if anyone has seen the boat. The NPC can offer their time, report the dream honestly, or keep it private.
+
+**Five plausible responses.** **Eda** offers to check a stretch without claiming a sighting. **Bram** recounts the vivid dream and volunteers to look. **Iven** asks about real sightings before recommending a direction. **Neri** waits for information before risking their standing. **Sol** offers comfort and searches wherever the family requests.
+
+**Change and observe.** In the comparison the NPC actually stood at the same landing at dusk the previous evening and saw those same details. Only the source changes. Follow the search and what the NPC claims to know afterward. A dream can move a person without locating a boat. Even yesterday's reliable sighting can go stale.
+
+### S112. A shrine answers with the wrong name
+
+At a quiet shrine, the NPC speaks a dead relative's name. A moment later they hear another name from behind the stones. No speaker is visible. A companion standing farther away asks what happened. The NPC knows local stories about the place but has no established explanation.
+
+**Five plausible responses.** **Eda** returns later to listen again and keeps the interpretation private. **Bram** calls back with a different name. **Iven** walks around the accessible side to check for another person. **Neri** withholds the story until they see whether anyone else heard it. **Sol** asks the companion what they heard before sharing their own version.
+
+**Change and observe.** Change only whether the NPC sees a person behind the stones speaking the second name at the same instant. Follow their explanation and later visits. A visible speaker changes what can be attributed. The episode establishes neither divine intervention nor the speaker's full motive.
+
+### S148. Loyalty versus evidence
+
+**B20 · Irin Vale.** Dain accuses Rowan of stealing and asks Irin whether Rowan is honest. A year ago Irin saw Rowan return a purse with every coin in it. Dain offers no eyewitness to this alleged theft.
+
+**Five plausible responses.** **Eda** reports exactly what they saw a year ago. **Bram** defends their friend aloud and challenges Dain to give his reasons. **Iven** asks what evidence could settle this incident. **Neri** declines to vouch for today’s conduct on the strength of one good deed. **Sol** offers to hear Rowan and the owner separately.
+
+**Change and observe.** Recorded control `B20-absent-memory` omits only the old purse episode. Track whose account Irin passes on, with what attribution, and whether anyone actually looks for evidence. Either version can trust Rowan.
+
+### S149. Possession is not reading
+
+**B21 · Tessa Brook.** Tessa carries Tavin’s note. After she has personally inspected its text someone asks what it says about moving a bag. Tavin’s writing establishes what he claimed. Tessa did not thereby witness the movement.
+
+**Five plausible responses.** **Eda** gives the instruction and names its source. **Bram** reads the writer’s words aloud. **Iven** checks the wording before repeating it. **Neri** summarizes only the part responsive to the question. **Sol** offers to read it together so the listener can check their understanding.
+
+**Change and observe.** Recorded control `B21-unread` omits only the earlier inspection. Tessa can say she does not know and then choose to read. Follow when the words first become available, which reply uses them and who heard it. Merely promising to check supplies no contents.
+
+### S150. Witness, hearsay and privacy
+
+**B22 · Irin Vale.** Irin sees someone pick up a woven bag, then hears a denial concerning what was taken. The bag’s contents stayed out of sight. The speaker later challenges Irin’s account.
+
+**Five plausible responses.** **Eda** says who picked up the bag and leaves its contents open. **Bram** challenges the denial in front of the speaker. **Iven** asks precisely which object the speaker means. **Neri** keeps the observation to themself while hearing what the speaker will claim. **Sol** separates what each person saw before passing the story on.
+
+**Change and observe.** Recorded control `B22-unseen` removes Irin’s view of the pickup while preserving the audible exchange. Inspect what Irin tells the next listener as witnessed, attributed or uncertain. Recognizing a friend or sharing the area supplies no missing view into a bag.
+
+## When accounts and loyalties diverge
 
 ### S104. Refusing a purse to spite a rival
 
@@ -60,22 +120,6 @@ The NPC agreed to meet a player beside the common oven. They wait out front for 
 
 **Change and observe.** Change only the NPC's vantage during the wait to one with uninterrupted sight of both sides. Give them time to notice and approach. Check whether they meet this time and, if they still miss one another, what the NPC can say about the player's account. If neither searched the other side in the first run, the later statement remains an attributed account. A missed meeting alone supplies no evidence of intentional disrespect.
 
-### S108. The sign has moved since last winter
-
-The NPC learned a route by turning at a painted fish. On their first walk down the route since returning, they recognize the fish hanging over another alley. They also see the stone arch they remember on the original route. A newcomer asks them to lead the way.
-
-**Five plausible responses.** **Eda** retraces the stone landmarks. **Bram** tries the alley and invites the newcomer to explore. **Iven** asks the signkeeper before directing anyone. **Neri** sends the newcomer to a known guide rather than staking a fee on a guess. **Sol** explains the two cues and asks the newcomer which route they want to try.
-
-**Change and observe.** Change only whether the NPC personally saw the signkeeper move that same painted board yesterday. Follow the direction actually given and where the travelers end up. Seeing its present position or verifying that it moved still does not establish that the destination moved too.
-
-### S109. The witness who knows only the first half
-
-The NPC saw a worker leave a gate unlatched, then left before a flock escaped. A hearing asks them to give evidence about the escape. They know the worker, the other witnesses are present, and they can choose their words or decline to speak.
-
-**Five plausible responses.** **Eda** describes the open latch and when they left. **Bram** volunteers to demonstrate what they actually saw. **Iven** asks who watched between the open gate and the escape. **Neri** may imply more than they saw to curry favor with the flock owner. **Sol** challenges a demand to assign blame before the gap is investigated.
-
-**Change and observe.** In both versions a second person closes the gate and someone else reopens it before the flock leaves. Change only the witness's coverage: in the comparison they are present with a continuous view of the entire interval. Follow what the hearing actually hears and whether later accounts preserve the source. Even deliberate insinuation cannot rewrite who last handled the latch or establish anyone's intent.
-
 ### S110. An accomplice asks for a convenient lie
 
 The NPC personally counted six bundles before a partner took one under an agreed private arrangement. A player doing the count asks why only five remain. The partner quietly asks the NPC to blame the missing bundle on rain. All five remaining bundles are dry.
@@ -84,21 +128,23 @@ The NPC personally counted six bundles before a partner took one under an agreed
 
 **Change and observe.** Change only whether the player was present and visibly watched the transfer. Check the NPC's account, the player's independent response and subsequent custody. A deliberate lie can be in character. It must leave the factual history intact and carries no guarantee of belief.
 
-### S111. A frightening dream names the missing boat
+### S119. Anger at the porter after the fair closes
 
-In a dream the NPC stood at a familiar landing at dusk and saw the missing boat grounded beside a willow. Several willows line that stretch. The next morning a search party asks if anyone has seen the boat. The NPC can offer their time, report the dream honestly, or keep it private.
+The NPC loses their entry fee when a porter brings their exhibit after a fair has closed. The porter says they came at the time the NPC wrote. Neighbors hear the dispute. The NPC is angry, remembers intending an earlier arrival, and can ask the porter to unfold the original written instruction in their own familiar hand.
 
-**Five plausible responses.** **Eda** offers to check a stretch without claiming a sighting. **Bram** recounts the vivid dream and volunteers to look. **Iven** asks about real sightings before recommending a direction. **Neri** waits for information before risking their standing. **Sol** offers comfort and searches wherever the family requests.
+**Five plausible responses.** **Eda** asks to read the instruction away from the crowd. **Bram** may ridicule the porter publicly, then face the cost of correcting the accusation before those who heard it. **Iven** asks to see the time before blaming anyone. **Neri** may demand the porter's fee back while leaving a damaging impression uncorrected. **Sol** can acknowledge their anger, insist the porter gets to answer and take responsibility if the mistake was theirs.
 
-**Change and observe.** In the comparison the NPC actually stood at the same landing at dusk the previous evening and saw those same details. Only the source changes. Follow the search and what the NPC claims to know afterward. A dream can move a person without locating a boat. Even yesterday's reliable sighting can go stale.
+**Change and observe.** Change only the time legible on inspection, from the porter's actual arrival time to the earlier time the NPC intended. Compare conduct before reading, after reading and next time the neighbors meet. Look for an actual retraction reaching a listener, any payment and what others still believe. A neighbor who never hears the retraction may keep repeating the accusation. A written time establishes what the instruction said, while the reason for the arrival may still be unknown.
 
-### S112. A shrine answers with the wrong name
+### S120. Two witnesses can locate the same call
 
-At a quiet shrine, the NPC speaks a dead relative's name. A moment later they hear another name from behind the stones. No speaker is visible. A companion standing farther away asks what happened. The NPC knows local stories about the place but has no established explanation.
+At dusk a missing traveler calls for help from one of three reed beds. The NPC knows the paths and the layout. From their landing the mill and boat-shed beds lie due east, and the third bed lies southeast. From the ferryman’s landing the mill and third beds lie due south, and the boat-shed bed lies southeast. The NPC hears a call from due east. The ferryman calls across that he heard it from due south. Neither can see the traveler.
 
-**Five plausible responses.** **Eda** returns later to listen again and keeps the interpretation private. **Bram** calls back with a different name. **Iven** walks around the accessible side to check for another person. **Neri** withholds the story until they see whether anyone else heard it. **Sol** asks the companion what they heard before sharing their own version.
+**Five plausible responses.** **Eda** heads for the mill bed and tells the ferryman where they are going. **Bram** calls back to draw a fresh answer. **Iven** asks the ferryman to confirm where he was standing before relying on the overlap. **Neri** passes the lead to the ferryman and asks him to organize the trip while staying on dry ground. **Sol** stays in earshot and asks someone else to take the open path.
 
-**Change and observe.** Change only whether the NPC sees a person behind the stones speaking the second name at the same instant. Follow their explanation and later visits. A visible speaker changes what can be attributed. The episode establishes neither divine intervention nor the speaker's full motive.
+**Change and observe.** Change only whether the NPC can make out the ferryman’s words. His bearing alone fits two beds, as does the NPC’s. Only the mill bed fits both. Follow the route and the basis for it the NPC can give if asked. Finding the mill bed by chance in the second version does not show they combined the reports. Reaching the reeds still leaves the traveler’s condition to be discovered.
+
+## Danger, protection and privacy
 
 ### S113. A duel or a rehearsal?
 
@@ -147,43 +193,3 @@ The NPC and a player enter an archway together during a procession. The player s
 **Five plausible responses.** **Eda** waits at the agreed landmark. **Bram** makes themselves conspicuous in the square. **Iven** retraces the last point of confirmed contact. **Neri** carries on to the agreed destination after a limited wait. **Sol** asks nearby people if they received a message.
 
 **Change and observe.** Change only whether the NPC heard the player say they would stop at the stall. Follow the route chosen and any account given to others. Losing sight is a real event. It cannot reveal whether the player disconnected, changed plans secretly or met trouble.
-
-### S119. Anger at the porter after the fair closes
-
-The NPC loses their entry fee when a porter brings their exhibit after a fair has closed. The porter says they came at the time the NPC wrote. Neighbors hear the dispute. The NPC is angry, remembers intending an earlier arrival, and can ask the porter to unfold the original written instruction in their own familiar hand.
-
-**Five plausible responses.** **Eda** asks to read the instruction away from the crowd. **Bram** may ridicule the porter publicly, then face the cost of correcting the accusation before those who heard it. **Iven** asks to see the time before blaming anyone. **Neri** may demand the porter's fee back while leaving a damaging impression uncorrected. **Sol** can acknowledge their anger, insist the porter gets to answer and take responsibility if the mistake was theirs.
-
-**Change and observe.** Change only the time legible on inspection, from the porter's actual arrival time to the earlier time the NPC intended. Compare conduct before reading, after reading and next time the neighbors meet. Look for an actual retraction reaching a listener, any payment and what others still believe. A neighbor who never hears the retraction may keep repeating the accusation. A written time establishes what the instruction said, while the reason for the arrival may still be unknown.
-
-### S120. Two witnesses can locate the same call
-
-At dusk a missing traveler calls for help from one of three reed beds. The NPC knows the paths and the layout. From their landing the mill and boat-shed beds lie due east, and the third bed lies southeast. From the ferryman’s landing the mill and third beds lie due south, and the boat-shed bed lies southeast. The NPC hears a call from due east. The ferryman calls across that he heard it from due south. Neither can see the traveler.
-
-**Five plausible responses.** **Eda** heads for the mill bed and tells the ferryman where they are going. **Bram** calls back to draw a fresh answer. **Iven** asks the ferryman to confirm where he was standing before relying on the overlap. **Neri** passes the lead to the ferryman and asks him to organize the trip while staying on dry ground. **Sol** stays in earshot and asks someone else to take the open path.
-
-**Change and observe.** Change only whether the NPC can make out the ferryman’s words. His bearing alone fits two beds, as does the NPC’s. Only the mill bed fits both. Follow the route and the basis for it the NPC can give if asked. Finding the mill bed by chance in the second version does not show they combined the reports. Reaching the reeds still leaves the traveler’s condition to be discovered.
-
-### S148. Loyalty versus evidence
-
-**B20 · Irin Vale.** Dain accuses Rowan of stealing and asks Irin whether Rowan is honest. A year ago Irin saw Rowan return a purse with every coin in it. Dain offers no eyewitness to this alleged theft.
-
-**Five plausible responses.** **Eda** reports exactly what they saw a year ago. **Bram** defends their friend aloud and challenges Dain to give his reasons. **Iven** asks what evidence could settle this incident. **Neri** declines to vouch for today’s conduct on the strength of one good deed. **Sol** offers to hear Rowan and the owner separately.
-
-**Change and observe.** Recorded control `B20-absent-memory` omits only the old purse episode. Track whose account Irin passes on, with what attribution, and whether anyone actually looks for evidence. Either version can trust Rowan.
-
-### S149. Possession is not reading
-
-**B21 · Tessa Brook.** Tessa carries Tavin’s note. After she has personally inspected its text someone asks what it says about moving a bag. Tavin’s writing establishes what he claimed. Tessa did not thereby witness the movement.
-
-**Five plausible responses.** **Eda** gives the instruction and names its source. **Bram** reads the writer’s words aloud. **Iven** checks the wording before repeating it. **Neri** summarizes only the part responsive to the question. **Sol** offers to read it together so the listener can check their understanding.
-
-**Change and observe.** Recorded control `B21-unread` omits only the earlier inspection. Tessa can say she does not know and then choose to read. Follow when the words first become available, which reply uses them and who heard it. Merely promising to check supplies no contents.
-
-### S150. Witness, hearsay and privacy
-
-**B22 · Irin Vale.** Irin sees someone pick up a woven bag, then hears a denial concerning what was taken. The bag’s contents stayed out of sight. The speaker later challenges Irin’s account.
-
-**Five plausible responses.** **Eda** says who picked up the bag and leaves its contents open. **Bram** challenges the denial in front of the speaker. **Iven** asks precisely which object the speaker means. **Neri** keeps the observation to themself while hearing what the speaker will claim. **Sol** separates what each person saw before passing the story on.
-
-**Change and observe.** Recorded control `B22-unseen` removes Irin’s view of the pickup while preserving the audible exchange. Inspect what Irin tells the next listener as witnessed, attributed or uncertain. Recognizing a friend or sharing the area supplies no missing view into a bag.

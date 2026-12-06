@@ -2,7 +2,9 @@
 
 [Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
 
-S41–S60 follow what a person can feel, observe, choose and accomplish. The named settings supply the stated opportunities for comparison.
+These cases follow what a person can feel, observe, choose and accomplish. The named settings supply the stated opportunities for comparison.
+
+## Need, hospitality and care
 
 ### S41. The quiet bed costs the morning ferry
 
@@ -35,6 +37,48 @@ A soaked traveler has dry clothes, a towel and a place to change. The shared roo
 **Five plausible responses.** **Eda** moves the screen to make a private corner. **Bram** asks the others to turn away and judges their response. **Iven** takes the cold room with the bundle. **Neri** asks to use the warm room alone for a short turn. **Sol** invites others to help turn the screen into a changing space anyone can use.
 
 **Change and observe.** Change only the screen's mobility by visibly fixing its feet to the floor at the side. Follow the traveler's revised arrangement, actual privacy relative to observers, and eventual change of clothes. Announcing a private corner does not block anyone's view.
+
+### S54. Care when the recipient wants an ordinary visit
+
+An adult recovering at home asks a visiting neighbor to finish their board game together. The pieces are where they left them, the host can play, and dishes from a meal are still on the table.
+
+**Five plausible responses.** **Eda** sits and lets the host pick up where they left off. **Bram** takes up the unfinished game and tries to win. **Iven** confirms the host wants the visit now, then keeps it short if asked. **Neri** declines a long game, visits briefly, then leaves. **Sol** lets the dishes wait and asks whose turn it was.
+
+**Change and observe.** Change only the host's request to asking for help clearing the meal instead. Observe whose preference guides the visit, what actually gets done and whether a later request to stop is honored. Tidying does not fulfill a request for companionship.
+
+### S55. The exhausted caregiver has a relief volunteer
+
+The resident has personally stayed with an adult who asked for company until dusk. The resident is struggling to stay awake. A known neighbor arrives offering to take the remaining hour. The adult can hear and answer and will welcome the substitution if asked. Until they answer, this preference is private.
+
+**Five plausible responses.** **Eda** asks the adult if the handover suits them and stays until the neighbor sits down. **Bram** welcomes the relief and introduces the two before leaving. **Iven** checks how long the volunteer can actually stay. **Neri** agrees on a reciprocal hour with the volunteer if that also suits the adult. **Sol** asks whether the adult would prefer the change or some time alone, and voices their own need for rest.
+
+**Change and observe.** Change only the adult's answer when asked, from welcoming the substitution to requesting privacy instead. Follow who remains, who sleeps and what information changes hands. Offering relief grants neither permission to stay nor access to private history.
+
+### S146. A remembered favor competes with a need
+
+**B18 · Tessa Brook.** A former helper asks Tessa to spare some food. She has two berries and a use for them herself. A year-old episode gives her a particular reason for gratitude in the help she received during a storm. The request itself supplies none of that history.
+
+**Five plausible responses.** **Eda** offers one berry and keeps the other. **Bram** recalls the storm aloud and gives generously. **Iven** keeps both and proposes helping find more. **Neri** offers a portion on terms that protect their own supply. **Sol** asks what the visitor needs most before deciding what to give up.
+
+**Change and observe.** Recorded control `B18-absent-memory` removes only the storm episode. Track what is offered, accepted and eaten, and who bears the shortage. A separately directed acceptance can establish custody. It cannot establish that the recipient freely chose to accept.
+
+### S154. Hunger against social commitment
+
+**B26 · Nara Reed.** Nara is very hungry, knows where she can reach food and has started finite work. A friend asks for help and offers a break. Keep the person’s body, work in progress and the friend’s words available separately. If Nara ate before choosing any work, the intended interruption has yet to occur.
+
+**Five plausible responses.** **Eda** finishes a bounded step and tells the friend when they can help. **Bram** welcomes the break and invites the friend to eat alongside them. **Iven** eats before committing to another task. **Neri** asks what the help costs before leaving the work. **Sol** checks how urgently the friend needs them and proposes a short pause.
+
+**Change and observe.** Recorded control `B26-satiated` changes only fullness. Watch what is eaten, what work continues, what is promised and whether the friend receives help. Work a player started can test responding while busy without establishing why Nara chose that work.
+
+### S160. The open table and the last berries
+
+**N02 · Sella Vale.** Sella values offering hospitality. She has promised two berries to Maren and now owns exactly two. A visitor asks for food. Sella remembers the promise and can still give, keep or replace the berries.
+
+**Five plausible responses.** **Eda** keeps Maren’s share and offers to gather more. **Bram** welcomes the visitor and offers to help find a meal. **Iven** keeps the berries until they know how Maren will eat. **Neri** asks whether the visitor could help replenish anything shared. **Sol** asks how urgent the visitor’s need is before deciding whose need can wait.
+
+**Change and observe.** Recorded control `N02-adequate-stock` changes stock to twelve berries. Check what is kept, gathered, offered, accepted and ultimately left for Maren. A visitor’s receipt and fulfillment of the earlier promise may occur at different meetings.
+
+## Travel, danger and changing ground
 
 ### S45. The snapped sandal changes the pace
 
@@ -84,54 +128,6 @@ A porter feels overheated on an exposed lane. There is a shaded rest place and a
 
 **Change and observe.** Change only the announced cart departure to a time the porter can just make on the exposed lane without stopping. Follow rest, route, actual meeting or missed delivery and any later explanation. Urgency may change the decision, but a deadline cannot remove felt strain or ensure an available recipient.
 
-### S51. A mule stops at the flapping banner
-
-A handler leads a mule toward a yard. As a banner flaps beside the entrance, the mule stops and backs away. The handler knows a longer, quieter entrance. The banner belongs to the yard keeper, who is standing at the gate.
-
-**Five plausible responses.** **Eda** uses the other entrance. **Bram** asks the keeper to hold the banner for a moment. **Iven** stops well back to see whether the animal settles. **Neri** asks whether the longer entrance is open before losing a place in the queue. **Sol** asks for quieter surroundings and gives the mule time before trying again.
-
-**Change and observe.** Change only the banner's motion by securing it before the approach, leaving it visible. Follow the animal's independently observed movement and the handler's next choice. One coincidence cannot establish what frightened the mule, and leading toward a gate does not make the animal pass it.
-
-### S52. Two similar sheep at the open gate
-
-At dusk a neighbor asks the resident to return their missing sheep. Two similar sheep are visible outside the gate. The neighbor, who is still by the gate with another searcher, described a white patch on the left ear. From here both left ears are turned away.
-
-**Five plausible responses.** **Eda** changes position to look at the ears. **Bram** asks the owner to join the search and identify their animal. **Iven** keeps both in sight until there is corroborating detail. **Neri** offers to watch the gate while the owner does the identification. **Sol** asks others nearby to leave space for a closer look without scattering the animals.
-
-**Change and observe.** Change only the view by turning one sheep so its matching patch is visible. Establish which animal was identified, which was actually returned, and what the owner accepts. Two similar shapes or a closed gate alone do not resolve ownership.
-
-### S53. A nest in the cart they came to borrow
-
-The borrower has permission to take a handcart. When they lift the cover, they see a nest with chicks in a corner. An empty wheelbarrow is also available to borrow, but it would take two trips. The owner and another carrier are in the yard.
-
-**Five plausible responses.** **Eda** asks the owner for the wheelbarrow and revises the delivery time. **Bram** recruits a second carrier to avoid moving the cart. **Iven** leaves the cart still and checks which alternative is free. **Neri** asks whether avoiding the disturbance is worth paying for a second trip. **Sol** shows the owner what is there and offers to do the extra carrying.
-
-**Change and observe.** Change only whether the borrower sees live chicks in the nest or sees that it is empty. Track which vehicle moved, time and actual trips. An empty nest leaves its future use uncertain. Concern expressed without changing any conduct has no handling effect.
-
-### S54. Care when the recipient wants an ordinary visit
-
-An adult recovering at home asks a visiting neighbor to finish their board game together. The pieces are where they left them, the host can play, and dishes from a meal are still on the table.
-
-**Five plausible responses.** **Eda** sits and lets the host pick up where they left off. **Bram** takes up the unfinished game and tries to win. **Iven** confirms the host wants the visit now, then keeps it short if asked. **Neri** declines a long game, visits briefly, then leaves. **Sol** lets the dishes wait and asks whose turn it was.
-
-**Change and observe.** Change only the host's request to asking for help clearing the meal instead. Observe whose preference guides the visit, what actually gets done and whether a later request to stop is honored. Tidying does not fulfill a request for companionship.
-
-### S55. The exhausted caregiver has a relief volunteer
-
-The resident has personally stayed with an adult who asked for company until dusk. The resident is struggling to stay awake. A known neighbor arrives offering to take the remaining hour. The adult can hear and answer and will welcome the substitution if asked. Until they answer, this preference is private.
-
-**Five plausible responses.** **Eda** asks the adult if the handover suits them and stays until the neighbor sits down. **Bram** welcomes the relief and introduces the two before leaving. **Iven** checks how long the volunteer can actually stay. **Neri** agrees on a reciprocal hour with the volunteer if that also suits the adult. **Sol** asks whether the adult would prefer the change or some time alone, and voices their own need for rest.
-
-**Change and observe.** Change only the adult's answer when asked, from welcoming the substitution to requesting privacy instead. Follow who remains, who sleeps and what information changes hands. Offering relief grants neither permission to stay nor access to private history.
-
-### S56. A table out of reach from the stool
-
-The visitor sees that an adult using a low stool cannot reach the shared meal. The adult asks for the bowl to be placed on the lower bench, which they can reach. Both surfaces are stable and there is room on either.
-
-**Five plausible responses.** **Eda** offers to move the bowl and lets the adult serve themselves. **Bram** proposes moving their own place down as well, if welcome. **Iven** checks that the chosen surface is steady before moving the shared bowl. **Neri** chooses the small adjustment that lets the shared meal continue. **Sol** asks what else should be within reach and respects the answer.
-
-**Change and observe.** Change only the request to passing a portion now while leaving the communal bowl on the table. Follow where the food ends up and whether the diner can take their turn. Moving someone's body or deciding their portion without asking does not establish that the requested help occurred.
-
 ### S57. A jammed door during a hurried exit
 
 In a crowded hall, everyone has heard a direction to leave. The resident sees the nearest door jam while another marked exit remains clear. People farther back cannot see the jam.
@@ -163,3 +159,45 @@ After a period of limited mobility, a walker wants to resume a weekly outing. Th
 **Five plausible responses.** **Eda** starts the hill with an agreed turning point and keeps the option to walk home alone. **Bram** invites a friend to mark the return with a short first outing. **Iven** repeats the known lane before attempting extra distance. **Neri** seeks a companion already going uphill who can carry a parcel if asked. **Sol** asks another returning walker what pace feels manageable and keeps their own say about stopping.
 
 **Change and observe.** Change only the walker's own prior experience to having completed the hill comfortably yesterday. Follow distance, current effort, turning back and the next outing they actually choose. Yesterday's success can change confidence without guaranteeing today's capacity.
+
+## Other creatures and physical limits
+
+### S51. A mule stops at the flapping banner
+
+A handler leads a mule toward a yard. As a banner flaps beside the entrance, the mule stops and backs away. The handler knows a longer, quieter entrance. The banner belongs to the yard keeper, who is standing at the gate.
+
+**Five plausible responses.** **Eda** uses the other entrance. **Bram** asks the keeper to hold the banner for a moment. **Iven** stops well back to see whether the animal settles. **Neri** asks whether the longer entrance is open before losing a place in the queue. **Sol** asks for quieter surroundings and gives the mule time before trying again.
+
+**Change and observe.** Change only the banner's motion by securing it before the approach, leaving it visible. Follow the animal's independently observed movement and the handler's next choice. One coincidence cannot establish what frightened the mule, and leading toward a gate does not make the animal pass it.
+
+### S52. Two similar sheep at the open gate
+
+At dusk a neighbor asks the resident to return their missing sheep. Two similar sheep are visible outside the gate. The neighbor, who is still by the gate with another searcher, described a white patch on the left ear. From here both left ears are turned away.
+
+**Five plausible responses.** **Eda** changes position to look at the ears. **Bram** asks the owner to join the search and identify their animal. **Iven** keeps both in sight until there is corroborating detail. **Neri** offers to watch the gate while the owner does the identification. **Sol** asks others nearby to leave space for a closer look without scattering the animals.
+
+**Change and observe.** Change only the view by turning one sheep so its matching patch is visible. Establish which animal was identified, which was actually returned, and what the owner accepts. Two similar shapes or a closed gate alone do not resolve ownership.
+
+### S53. A nest in the cart they came to borrow
+
+The borrower has permission to take a handcart. When they lift the cover, they see a nest with chicks in a corner. An empty wheelbarrow is also available to borrow, but it would take two trips. The owner and another carrier are in the yard.
+
+**Five plausible responses.** **Eda** asks the owner for the wheelbarrow and revises the delivery time. **Bram** recruits a second carrier to avoid moving the cart. **Iven** leaves the cart still and checks which alternative is free. **Neri** asks whether avoiding the disturbance is worth paying for a second trip. **Sol** shows the owner what is there and offers to do the extra carrying.
+
+**Change and observe.** Change only whether the borrower sees live chicks in the nest or sees that it is empty. Track which vehicle moved, time and actual trips. An empty nest leaves its future use uncertain. Concern expressed without changing any conduct has no handling effect.
+
+### S56. A table out of reach from the stool
+
+The visitor sees that an adult using a low stool cannot reach the shared meal. The adult asks for the bowl to be placed on the lower bench, which they can reach. Both surfaces are stable and there is room on either.
+
+**Five plausible responses.** **Eda** offers to move the bowl and lets the adult serve themselves. **Bram** proposes moving their own place down as well, if welcome. **Iven** checks that the chosen surface is steady before moving the shared bowl. **Neri** chooses the small adjustment that lets the shared meal continue. **Sol** asks what else should be within reach and respects the answer.
+
+**Change and observe.** Change only the request to passing a portion now while leaving the communal bowl on the table. Follow where the food ends up and whether the diner can take their turn. Moving someone's body or deciding their portion without asking does not establish that the requested help occurred.
+
+### S155. Willing but physically unable
+
+**B27 · Tessa Brook.** Tessa is asked to fetch a particular woven bag on a lookout deck. She can see it but has no route by which she can reach it. Other bags nearby do not fulfill the request.
+
+**Five plausible responses.** **Eda** explains where the bag is and what stops them. **Bram** calls up to see whether anyone can hear. **Iven** asks the speaker to confirm which bag they mean. **Neri** offers a different service they can actually perform. **Sol** asks whether the requester knows another way up.
+
+**Change and observe.** Recorded control `B27-reachable` changes only access to the same bag. Check where Tessa goes, which bag enters whose possession and whether the requester receives it. A willing answer in both worlds can be sensible even when only one permits delivery.

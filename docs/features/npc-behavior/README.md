@@ -8,18 +8,18 @@ A resident has one evening to finish a sample that might earn them a stall of th
 
 The [character experience specification](../../projects/compelling-characters-feature-spec.md) owns how Open Legend authors people and judges a life in play. This collection defines what to look for when different people face the same situation or one person encounters changed circumstances. It covers NPCs acting alone, with players and with one another.
 
-| Situations | What the comparison follows |
+| Find situations by subject | What to follow |
 | --- | --- |
-| [S01–S20 · Conversation and intimacy](social.md) | Who was addressed, what was understood, closeness, privacy, boundaries and repair |
-| [S21–S40 · Life with other people](community.md) | Friends, family, civic decisions, custom, audiences and independent participants |
-| [S41–S60 · Body, weather and travel](livelihood.md) | Bodily needs, environmental changes, accessible help, travel and aftermath |
-| [S61–S80 · Work and exchange](trade.md) | Craft, scarcity, custody, interdependent tasks and who bears a cost |
-| [S81–S100 · Ambitions over time](ambitions.md) | Learning, ambition, durable commitments, revised methods and meaningful endings |
-| [S101–S120 · Evidence, danger and doubt](uncertainty.md) | Incomplete information, disagreement, opposition, changed evidence and later accounts |
-| [S121–S128 · Starting a conflict and choosing sides](conflict.md) | Who instigates harm or offers help, who bears the cost, who takes sides and what happens when they meet again |
-| [Food, work and shelter](hardship.md) | What a household eats or plants, who works, and what survives into the next season |
+| [Conversation, intimacy and personal history](social.md) | What came through, who wants company, boundaries, humor, remembered loss and repair |
+| [Families, customs and community life](community.md) | Belonging, faith, public embarrassment, cooperation, disagreement and who speaks for whom |
+| [Bodies, weather and travel](livelihood.md) | What a person can feel or reach, where they can go, whom they can help and at what cost |
+| [Work, invention and exchange](trade.md) | Tools, skill, custody, permission, scarcity and what somebody actually makes or trades |
+| [Ambitions and obligations](ambitions.md) | Learning, pleasure, promises, interruptions and a purpose that can outlast one failed attempt |
+| [Evidence, danger and doubt](uncertainty.md) | What witnesses know, how a rumor changes hands, and when danger becomes clear or passes |
+| [Starting a conflict and choosing sides](conflict.md) | Fear, greed, spite, cruelty, retaliation, protection, generosity and accountability |
+| [Food, work and shelter](hardship.md) | A hungry supper, the next sowing, a changed livelihood and a household’s next winter |
 
-Each case has an opening, a possible response for each of five adults, one changed fact and a consequence to observe. The [comparison guide](comparisons.md) explains setup and scoring. The [prize shared with a rival](uncertainty.md#s104-refusing-a-purse-to-spite-a-rival) shows how two people can initially do the same thing, then diverge when the cost changes.
+Choose a topic for the opening, five plausible responses and a changed condition. Use the [comparison guide](comparisons.md) for the five people and how to judge an encounter. To find a named Lab character, an original case ID or one of the 18 recorded controls, use the [evidence index](lab-evidence.md). The case itself lives in its topic chapter.
 
 ## From an event to an outcome
 
