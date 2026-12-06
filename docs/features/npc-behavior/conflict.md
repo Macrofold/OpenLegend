@@ -8,12 +8,12 @@ A person can start trouble because they want a stall, their friend was insulted,
 
 | Pressure | A difference that matters in play |
 | --- | --- |
-| Fear, insecurity and loyalty | A baker who fears a boycott may turn someone away despite having bread (S123). A resident who protects a sibling may take another household’s share (S128). Fear can also send someone toward danger when a companion needs help (Lab B25). |
+| Fear, insecurity and loyalty | A baker who fears a boycott may turn someone away despite having bread (S123). A resident who protects a sibling may take another household’s share (S128). Fear can also send someone toward danger when a companion needs help ([S153](#s153-fear-and-protecting-somebody-else)). |
 | Greed, ambition, envy and pride | Wanting a commission, wanting applause and wanting a former apprentice to lose can lead to different choices (S121). Someone willing to lose their own purse to deny a rival a share gives up a tangible benefit ([S104](uncertainty.md#s104-refusing-a-purse-to-spite-a-rival)). |
 | Anger, humiliation, revenge and cruelty | Someone may strike first after a loss (S122), refuse an old enemy shelter ([S115](uncertainty.md#s115-a-former-enemy-at-the-refuge-door)), or prolong someone’s embarrassment for the pleasure of it (S124). A lasting feud may claim another generation ([S97](ambitions.md#s97-inheriting-someone-elses-quarrel)). |
 | Appetite, avoidance, desire and possessiveness | A resident may take another guest’s reserved helping after eating their fill, or skip an agreed shift to avoid the work (S125). A dice player can also risk their own fare ([S07](social.md#s07-the-last-coin-and-one-more-throw)). Attraction can prompt a welcome invitation. Entitlement can turn a refusal into exclusion from unrelated work or play ([S09](social.md#s09-a-suitor-hears-a-clear-refusal)). |
 | Prejudice, obedience, conviction and conflicting rights | A helper, a customer and a shopkeeper can uphold or resist the same exclusion for different reasons (S123). Co-owners can oppose a sale in good faith ([S69](trade.md#s69-the-cart-has-two-owners)). Public recognition can put a neighbor at odds with those who want to honor them ([S38](community.md#s38-a-bridge-gets-two-names)). |
-| Scarcity, chance and mistaken belief | Two households can need the same oven ([S62](trade.md#s62-two-households-and-the-last-oven-slot)). Someone can blame the porter for a loss the porter did nothing to cause ([S119](uncertainty.md#s119-anger-at-the-porter-after-the-fair-closes)). A false belief can move a crowd before anyone checks it. |
+| Scarcity, chance and mistaken belief | Two households can need the same oven ([S62](trade.md#s62-two-households-and-the-last-oven-slot)). Someone can blame the porter for a loss the porter did nothing to cause ([S119](uncertainty.md#s119-anger-at-the-porter-after-the-fair-closes)). People who believe the same false warning can actually empty a well-stocked market ([S191](trade.md#s191-six-sacks-for-six-households)). |
 
 Belief can sustain outright opposition too. In a world where a festival honors a conquest, a devout organizer may insist on the procession while a neighbor whose family lost its home refuses to let it pass through their yard. Each can seek support, compromise or persist even when offered compensation. A faction supplies no automatic agreement among its members. [Feuds and coercive bargains](../../repertoires/diplomacy-conflict.md#feuds-intimidation-and-coercive-bargains)
 
@@ -44,7 +44,7 @@ An apprentice stumbled at rehearsal and privately asked the performer to leave i
 
 **Five plausible responses.** **Eda** tells the other story. **Bram** imitates the stumble for a laugh despite the request. **Iven** hands the floor to the next performer. **Neri** may enjoy embarrassing the apprentice enough to continue even if nobody laughs. **Sol** tells an embarrassing story about themself.
 
-**Change and observe.** Change only the apprentice’s earlier words to an invitation to tell this incident tonight. Keep the audience identical. Listeners can laugh, object or leave. If the apprentice asks the performer to stop, observe whether they stop, press on or try to make amends. At the next rehearsal, see whether the two work together. A smile before the crowd cannot settle whether the apprentice enjoyed it.
+**Change and observe.** Change only the apprentice’s earlier words to an invitation to tell this incident tonight. Keep the audience identical. Listeners can laugh, object or leave. Someone who mistook a private humiliation for a story the apprentice welcomed may change sides on hearing an objection. If the apprentice asks the performer to stop, observe whether they stop, press on or try to make amends. At the next rehearsal, see whether the two work together. A smile before the crowd cannot settle whether the apprentice enjoyed it.
 
 ### S125. The relief bell
 
@@ -90,7 +90,7 @@ Each traveler has one portion left for tonight, including the focal resident and
 
 ### S122. The memorial cloth tears
 
-At a remembrance supper the NPC sees a neighbor deliberately tear a cloth made for someone the NPC loved. The neighbor is within reach. Nobody has touched or threatened the NPC. The supper has just begun, and the pieces can be mended.
+At a remembrance supper the NPC watches a neighbor grasp a cloth made for someone the NPC loved and deliberately tear it in two. The neighbor is within reach. Nobody has touched or threatened the NPC. The supper has just begun, and the pieces can be mended.
 
 **Five plausible responses.** **Eda** gathers the pieces and asks the neighbor to help mend them after supper. **Bram** shoves the neighbor in anger before anyone asks them to intervene. **Iven** steps away and seeks company. **Neri** demands that the neighbor leave and waits to see who backs the demand. **Sol** stands between the neighbor and the cloth and asks what possessed them.
 

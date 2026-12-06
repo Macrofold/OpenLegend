@@ -6,7 +6,7 @@
 
 Six households usually buy one sack apiece. The stall has six. A carter guesses tomorrow’s grain will be late. If one buyer buys two, someone else can go home empty today even though the carter was wrong. Who shares their supper, who asks double for the extra sack, and what changes when the cart arrives on time? A town also has people who miss the whole affair because they have a song to learn, a promise to keep or someone they want to see.
 
-The [character experience specification](../../projects/compelling-characters-feature-spec.md) owns how Open Legend authors people and judges a life in play. This casebook brings together 197 situations by subject. Each has a decision for a resident, five plausible responses, one fact to vary and an outcome someone could discover. NPCs can start things without a player, run into someone with an opposing purpose and live with what either of them does.
+The [character experience specification](../../projects/compelling-characters-feature-spec.md) owns how Open Legend authors people and judges a life in play. This casebook brings together 199 situations by subject. Each has a decision for a resident, five plausible responses, one fact to vary and an outcome someone could discover. NPCs can start things without a player, run into someone with an opposing purpose and live with what either of them does.
 
 | Find situations by subject | What to follow |
 | --- | --- |
@@ -20,7 +20,7 @@ The [character experience specification](../../projects/compelling-characters-fe
 | [Food, work and shelter](hardship.md) | A hungry supper, the next sowing, a changed livelihood and a household’s next winter |
 | [Living under local power](power.md) | Unpaid workers, an informant’s offer, changing rulers, divided loyalties, captivity and life after peace |
 
-For a season of play, start with [the hungry months, the second toll, or a favor someone can exploit](play-throughs.md). The [comparison guide](comparisons.md) introduces the five people and explains how to judge a decision. The [evidence index](lab-evidence.md) finds a named Lab encounter and its recorded comparisons in these same chapters.
+For a season of play, follow [a settlement across several encounters](play-throughs.md), including [people and pleasures worth coming back for](play-throughs.md#familiar-people-in-a-harsh-world). The [comparison guide](comparisons.md) introduces the five people and explains how to judge a decision. The [evidence index](lab-evidence.md) finds a named Lab encounter and its recorded comparisons in these same chapters.
 
 ## From an event to an outcome
 

@@ -30,6 +30,14 @@ The last sheaves are bound. Any promised crop share comes from them. Local custo
 
 **Change and observe.** Change only the loose grain remaining to a single handful. Follow what is actually gathered. If enough reaches a mill and an oven, who eats the first loaf? A handful may never make one. A neighbor may gather before the call. What changes if somebody sees them? Someone with a bare strip can try gleaning on another grower’s terms.
 
+### S199. Who puts the first sack in the winter store?
+
+After a good harvest a neighbor offers their dry loft and a key for a shared winter store. Nothing has been deposited. One grower can spare a sack without touching seed or supper. Selling it would buy the new coat they want. A household that lost its own crop has nothing to put in. Everyone present hears the proposed terms. Any household could ask the keeper for food according to need while stock lasts. People can propose other terms, contribute, help care for the stock or stay out.
+
+**Five plausible responses.** **Eda** deposits the sack, then offers to take a turn checking the loft. **Bram** brings theirs to market and publicly invites others to match it. **Iven** keeps theirs at home, uneasy about who can get it back in winter. **Neri** offers the sack in return for a say over releases. **Sol** asks the household without grain what conditions would let them seek food without shame.
+
+**Change and observe.** Change only the proposed terms. Each depositor could reclaim up to their own deposit, with no draw promised to other households. Follow who agrees, what actually gets stored, who does the work and what remains when the household asks in winter. A keeper can honor the terms, change their mind, favor kin or take stock. A contributor can withdraw if they can obtain their grain. At spring planting, who still wants a common store, and whose sack was never there?
+
 ## When the grain cart stops
 
 ### S168. An empty collar at the mill
@@ -83,6 +91,14 @@ At the thaw the weaver finds that neighbors have rebuilt the cottage wall. Two r
 **Change and observe.** Change only whether the carter has space for the loom. The seats remain available. A month later, who lives where, who can earn, and who has sat down to a meal together? In continuing play, a surviving relative can make their own choice. For someone missing, follow what the family actually learns.
 
 ## Illness, death and changed work
+
+### S198. A meal for the person who can leave
+
+After days of scant food at a snowbound lodge, the resident owns one more portion, which can be divided. A relative too weak to make the journey asks for food. A neighbor offers to carry word to a relief cart over the pass and asks to take the portion. The cart is due there at dusk today. It might not arrive. The resident and relative know the route and the schedule. The neighbor can choose to leave without the food, wait or change their mind on the way.
+
+**Five plausible responses.** **Eda** divides the portion and tells each person what remains. **Bram** gives the neighbor the whole portion and asks them to bring the driver back. **Iven** feeds the relative now rather than risk both a missed meal and a failed journey. **Neri** keeps the food and offers one of their own tools if the neighbor returns with help. **Sol** offers the food to the relative first and listens if the relative would rather the neighbor have it.
+
+**Change and observe.** Change only the known date of the same cart to three days from now. Follow who eats, who can still travel, who carries the message, and whether any help makes it back. A small meal can buy time without restoring lost capacity. If the neighbor fails to return, people at the lodge may suspect abandonment even though they never saw what happened on the pass.
 
 ### S174. A fever on the morning of the hiring fair
 
