@@ -28,7 +28,11 @@ Apply the same restraint to etiquette, memory, and misunderstandings. **What wou
 
 ## Think bigger about what can change
 
-Across the casebook, give decisions consequences a player can experience at scales from a person to a world. Imagine coming back later. Who can now go somewhere, do something, or meet someone they couldn't before? Who lost an opportunity? The following examples illustrate the range.
+**Give choices real consequences.** Ask what someone in the world gains, loses, or can do because of a decision. If a companion accepts a place on an expedition, let them leave. The player can travel with them or stay behind and come home to their empty room. A consequence can also matter entirely in the moment. Getting to eat tonight matters to a hungry family.
+
+**If the choice had gone differently, what difference could someone living in this world notice or care about?** If the answer is thin, reconsider the premise. Adding a catastrophe to a trivial choice is a poor reason to keep it.
+
+Across the casebook, look for consequences people can experience at scales from a person to a world.
 
 | Scale  | A consequence someone could discover                                                                                                                |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
