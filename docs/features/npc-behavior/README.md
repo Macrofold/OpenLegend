@@ -8,17 +8,17 @@ Build a bridge and a neighbor can take it to work tomorrow. Someone who was layi
 
 The casebook contains 116 playable situations across nine chapters. Case numbers stay useful as references even where the sequence has gaps. Each case opens with one sentence about something worth doing, discovering or witnessing. The circumstances that follow belong to that example. The people involved decide how it turns out. For a longer visit, follow the [connected play-throughs](play-throughs.md). For a new opening, use the [authoring principles](authoring-principles.md).
 
-| Find a situation                                             | Cases | What a player can experience                                                                                                        |
-| ------------------------------------------------------------ | ----: | ----------------------------------------------------------------------------------------------------------------------------------- |
-| [Friends, strangers and lovers](social.md)                   |    17 | Go on a date, sit with someone who wants quiet, or come home to a friend who saved the first ripe fruit.                            |
-| [Families, customs and community](community.md)              |    12 | See a celebration become a custom, disagree with a friend, or make room in the city for something people want to do together.       |
-| [Bodies, travel and the changing environment](livelihood.md) |    10 | Visit someone recovering at home, travel with the herds, or bring people from a distant coast to a port they have wanted to see.    |
-| [Work, invention and exchange](trade.md)                     |    13 | Improvise a useful tool, find customers for a rival workshop, or see a night market grow around a cook’s fire.                      |
-| [Ambitions and obligations](ambitions.md)                    |    15 | Learn from an apprentice, join a friend’s lifelong dream of performing, or meet the people who kept a garden alive.                 |
-| [Evidence, danger and doubt](uncertainty.md)                 |    12 | Look for a fallen star, follow a tune to an old friend, or walk the drowned quarter with someone who grew up there.                 |
-| [Conflict and choosing sides](conflict.md)                   |    13 | Take a risk for a companion, face someone who means real harm, or meet the person who killed your brother under a promise of peace. |
-| [Food, work and shelter](hardship.md)                        |    12 | Reopen a river to salmon, build a winter reserve, or help a displaced family decide where home is now.                              |
-| [Living under local power](power.md)                         |    12 | Contest a toll, face a strike, go into business in a once-forbidden square or bowl with someone who fought on the other side.       |
+| Find a situation                                | Cases | What a player can experience                                                                                                        |
+| ----------------------------------------------- | ----: | ----------------------------------------------------------------------------------------------------------------------------------- |
+| [Friends, strangers and lovers](social.md)      |    17 | Go on a date, make a home with friends, or find a place at breakfast for someone from a family you never knew.                      |
+| [Families, customs and community](community.md) |    12 | Take a child to see the sea, bring a new parent back to the village band, or see a private celebration become a custom.             |
+| [Farms, travel and care](livelihood.md)         |    10 | Sow a trial crop, visit a friend recovering at home, or find out who spends the winter on a pass you opened.                        |
+| [Work, invention and exchange](trade.md)        |    13 | Improvise a useful tool, find customers for a rival workshop, or see a night market grow around a cook’s fire.                      |
+| [Ambitions and obligations](ambitions.md)       |    15 | Learn from an apprentice, join a friend’s lifelong dream of performing, or meet the people who kept a garden alive.                 |
+| [Evidence, danger and doubt](uncertainty.md)    |    12 | Look for a fallen star, follow a tune to an old friend, or walk the drowned quarter with someone who grew up there.                 |
+| [Conflict and choosing sides](conflict.md)      |    13 | Take a risk for a companion, face someone who means real harm, or meet the person who killed your brother under a promise of peace. |
+| [Food, work and shelter](hardship.md)           |    12 | Reopen a river to salmon, build a winter reserve, or help a displaced family decide where home is now.                              |
+| [Living under local power](power.md)            |    12 | Elect a harbor warden, contest a toll, or play skittles with someone who fought on the other side.                                  |
 
 ## What carries from one meeting to the next
 
@@ -32,13 +32,13 @@ The casebook contains 116 playable situations across nine chapters. Case numbers
 
 **Return to the world the people made.** Track what they actually built, promised, paid, learned or lost. If the player carried the sack, the family can eat and the porter can seek other work. If someone lies about the delivery, a listener can be deceived while the grain stays where it is. Work can resume from its stopping point, end when someone else meets the need, or be abandoned for a better purpose. A private change of heart leaves earlier promises and other people’s memories intact. A homecoming uses the people and places still there. Paused time creates no new action, and absence supplies no consent. [Goals and commitments](../goals-and-intentions/README.md) · [Possession and exchange](../goals-and-intentions/property-and-exchange.md) · [Participation and absence](../../projects/continuing-lives-feature-spec.md)
 
-The [five comparison profiles](comparisons.md) can take the same adult resident’s place when a designer wants to explore differences in what people choose. Named residents have their own histories. The [Lab evidence index](lab-evidence.md) identifies exactly which encounters were recorded and where a related playable situation exists. A changed opening needs its own evidence.
+The [five comparison profiles](comparisons.md) can face the same opening as the [stoneworker whose neighbor used your bridge](comparisons.md#the-neighbor-crossed-what-becomes-of-the-stones) or the [guide who sees your party offered an eviction job](comparisons.md#who-takes-the-road-with-you). Named residents have their own histories. The [Lab evidence index](lab-evidence.md) identifies exactly which encounters were recorded and where a related playable situation exists. A changed opening needs its own evidence.
 
 ## Outstanding evidence
 
 | Question                                                         | Status                            | What would answer it                                                                                                                                     |
 | ---------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What do residents actually initiate, refuse, finish or remember? | Open verification · CE05 and CL13 | Select an opening that matters to the claim. Follow the decision through a consequence and retain incomplete or unsuccessful attempts.                   |
+| What do residents actually initiate, refuse, finish or remember? | Open verification · CE05 and CL13 | Follow the choice through what another person gains or loses. Preserve refusals, practical shortcuts, and attempts that fail to change the outcome.      |
 | Do players care what becomes of these people?                    | Open human playtest · CE05        | Let a player find an encounter unprompted, take an obvious solution or leave. At a later visit, ask what they noticed and whom they wanted to see again. |
 
 ## Maintained records

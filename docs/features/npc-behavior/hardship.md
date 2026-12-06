@@ -26,7 +26,7 @@ In a river where salmon run from the sea, fish have begun to pass the old blocka
 
 _Take in a dairy farmer’s favorite cow for a hard winter and be at the gate when the herd goes back out to grass._
 
-Rain spoiled much of the hay this household cut. The farmer can sell a cow while buyers are in town, but wants her back with the herd in spring. A neighbor over the ridge has dry hay and an empty stall and would take cheese from the next season in return. You can winter the cow, buy her, bring enough feed for her to stay, or let the two neighbors make their own bargain. Come spring, the cow lent for the winter can walk home. A buyer may want to keep a cow they bought outright. If the neighbors agreed on cheese, the first rounds from the dairy have a home over the ridge.
+Rain spoiled much of the hay this household cut. The farmer can sell a cow while buyers are in town, but wants her back with the herd in spring. A neighbor over the ridge has dry hay and an empty stall and would take cheese from the next season in return. You can winter the cow, buy her, bring enough feed for her to stay, or let the two neighbors make their own bargain. Come spring, a host who has grown fond of the cow can offer to buy her. The farmer who lent her can decline and lead her home. A farmer who sold her would have to ask the buyer. If the neighbors agreed on cheese, the first rounds from the dairy have a home over the ridge.
 
 ## When the grain cart stops
 
