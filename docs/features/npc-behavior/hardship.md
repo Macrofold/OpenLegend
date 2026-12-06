@@ -16,7 +16,7 @@ The household has gone to bed hungry twice. The crofter checks the cupboard and 
 
 ### S166. Seed in return for part of the crop
 
-The crofter has too little seed for a prepared strip. A merchant offers the missing seed for half the grain from the whole strip’s sheaves at harvest. A failed crop pays nothing. Loose ears left for gleaners are excluded. A neighbor keeps a reserve in case their own crop starts poorly. Leaving part bare saves labor and costs whatever it might have yielded.
+The crofter has too little seed for a prepared strip. A merchant offers the missing seed for half the grain from the whole strip’s sheaves at harvest. A failed crop pays nothing. Loose ears left for gleaners are excluded. A neighbor keeps a reserve in case their own crop starts poorly. The crofter can sow part of the strip with their own seed. Depending on the harvest, keeping that smaller crop could feed them better than bringing in a whole strip and paying the merchant’s share.
 
 **Five plausible responses.** **Eda** takes the merchant’s terms to keep the strip working. **Bram** asks the neighbor to sow the strip with them and share the work and grain. **Iven** sows what the household owns and leaves the rest bare. **Neri** tries to secure the neighbor’s seed by falsely saying the merchant has withdrawn. **Sol** asks whether the neighbor can spare any and accepts that their own household may need it.
 
@@ -94,7 +94,7 @@ A day laborer wakes feverish. Last week the laborer saw a sick neighbor sent hom
 
 ### S175. The room above the cooperage
 
-After a parent dies, their fifteen-year-old has a bed for two nights with the parent’s friend. An aunt a day away has offered a home. The cooper across the lane offers room and board for a year’s apprenticeship. In this town the youth can decline either offer. The parent’s friend knows the parent wanted the youth to finish learning letters. The cooper has offered the friend paid work if they recruit this apprentice. The youth asks the friend to help them reach their aunt. Until someone accompanies them or finds a fare, they cannot make the journey.
+After a parent dies, their fifteen-year-old has a bed for two nights with the parent’s friend. An aunt a day away has offered a home. The cooper across the lane offers room and board for a year’s apprenticeship. In this town the youth can decline either offer. The parent’s friend knows the parent wanted the youth to finish learning letters. The cooper has offered the friend paid work if they recruit this apprentice. The youth asks the friend to help them reach their aunt. The aunt can collect them if a message reaches her by the second night. Otherwise the youth needs an escort or a fare. Either household lets them leave. The cooper’s offer includes no time for lessons unless the two agree to it.
 
 **Five plausible responses.** **Eda** offers to go along, at the cost of a workday. **Bram** asks at the market for a fare, risking public attention the youth may dislike. **Iven** asks the aunt to come, keeping the youth near familiar doors for another night. **Neri** urges the apprenticeship hoping to earn the promised pay. **Sol** helps the youth find out whether lessons could continue at the aunt’s home.
 

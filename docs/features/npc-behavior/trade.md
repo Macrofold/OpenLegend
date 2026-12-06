@@ -82,7 +82,7 @@ A resident oversees a shared oven. Two households arrive for its remaining bakin
 
 ### S191. Six sacks for six households
 
-Six households usually buy one sack of meal apiece. The stall has six. The first buyer hears a carter guess that tomorrow’s delivery will be late. The carter has no news from the mill. The next buyer overhears, outside the first buyer’s view. There is no purchase limit, and the first buyer can afford two sacks.
+Six households usually buy one sack of meal apiece. The stall has six. The first buyer hears a carter guess that tomorrow’s delivery will be late. The carter has no news from the mill. The next buyer overhears, outside the first buyer’s view. Local custom sets no purchase limit. The seller can sell a second sack or keep one for each household. The first buyer can afford two.
 
 **Five plausible responses.** **Eda** buys the usual sack and asks the seller when they last heard from the mill. **Bram** calls the warning down the queue before checking it. **Iven** buys two against the risk of an empty cupboard. **Neri** buys an extra in hopes of reselling it. **Sol** asks the seller to hold one for each household until noon.
 
@@ -196,7 +196,7 @@ A craftworker is repairing an inherited chest. An old maker's mark lies on a dam
 
 ### S193. A second yard can make the tiles
 
-Until this trial, only one yard knew how to make tiles that fit the village roofs. Its owner sees a row made in a potter’s new molds fit and shed water. A third potter watched the shaping, may borrow the molds and has clay and kiln time. Anyone may supply village roofs. The abbey has already awarded this season’s order to the old yard.
+Until this trial, only one yard knew how to make tiles that fit the village roofs. Its owner sees a row the inventor shaped and fired in new molds fit and shed water. A third potter watched the shaping, may borrow the molds and has clay and kiln time. Anyone may supply village roofs. The abbey has already awarded this season’s order to the old yard.
 
 **Five plausible responses.** **Eda** seeks village orders on the strength of roofs that have lasted. **Bram** invites roofers to compare tiles from both yards. **Iven** fills the abbey order before risking a new method. **Neri** offers to buy exclusive use of the molds. **Sol** offers kiln space for another trial and asks the inventor to teach.
 

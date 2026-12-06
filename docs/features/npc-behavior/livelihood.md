@@ -180,7 +180,7 @@ A handler leads a mule toward a yard. As a banner flaps beside the entrance, the
 
 ### S192. A flock at the edge of rising water
 
-Water is rising over the sheep’s pasture. The shepherd sees them crowd a gate into a grower’s standing oats. Beyond it is high ground. A dry ridge path also reaches safety, but taking it will cost the shepherd their paid turn at market. Yesterday the grower refused this crossing if the water rose. Today they are within earshot.
+Water is rising over the sheep’s pasture. The shepherd sees them crowd a gate into a grower’s standing oats. Beyond it is high ground. The whole flock has time to reach high ground by a dry ridge path, but taking it will cost the shepherd their paid turn at market. Yesterday the grower refused this crossing if the water rose. Today they are within earshot.
 
 **Five plausible responses.** **Eda** takes the ridge and gives up the pay. **Bram** opens the gate, convinced they can keep the sheep in a narrow line. **Iven** turns toward the ridge and counts the animals following. **Neri** calls out an offer to pay for the crop lost if the grower allows passage. **Sol** asks the grower to help turn stragglers toward the ridge.
 

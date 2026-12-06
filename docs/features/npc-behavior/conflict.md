@@ -64,11 +64,11 @@ A keeper portions donated loaves among named households, one apiece. At the next
 
 ### S195. A village’s seed is within reach
 
-A party of travelers has food for tonight and none for tomorrow. The focal traveler’s adult sibling is with them. They know of work in the morning that offers a meal, and of a village store that holds seed reserved for spring. At the store, the keeper refuses to sell the seed. The focal traveler can leave for the work, seek other terms, or try to take what the keeper has refused. No companion has proposed taking it. Their numbers do not decide what any one of them will do.
+Each traveler has one portion left for tonight, including the focal resident and their adult sibling. They know of work in the morning that offers a meal, and of a village store that holds seed reserved for spring. The sacks are within reach. The keeper refuses to sell the seed. The focal traveler can leave for the work, seek other terms, or try to take what the keeper has refused. No companion has proposed taking it. Their numbers do not decide what any one of them will do.
 
 **Five plausible responses.** **Eda** leaves for the work and asks who wants to go too. **Bram** openly calls for the group to take a sack and faces the keeper’s response. **Iven** stays with the hungry sibling while asking the keeper what can be spared tonight. **Neri** can start taking seed for resale, even if nobody else joins. **Sol** offers their own portion to a hungry traveler and seeks a meal they can earn.
 
-**Change and observe.** Change only the party’s remaining food to a week’s supply, known to them. Follow the instigator, each companion and the keeper separately. Someone may defend the store, abandon the attempt, join it, help someone hurt on either side or profit from stolen seed. Check who went hungry and what the growers can actually sow. If everyone leaves, the village has no raid to avenge.
+**Change and observe.** Change only what the focal resident has in their own pack to a week’s food. Their companions’ supplies stay the same. The others can learn about the extra only if they see it or someone tells them. Follow the instigator, each companion and the keeper separately. Someone may defend the store, abandon the attempt, join it, help someone hurt on either side or profit from stolen seed. Check who went hungry and what the growers can actually sow. If everyone leaves, the village has no raid to avenge.
 
 ### S135. Ruthless opportunism
 

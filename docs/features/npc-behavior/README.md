@@ -4,9 +4,9 @@
 | --- | --- | --- |
 | In progress | The desired behavior and five-person comparison are specified. Live coverage and player experience remain open. | 2026-12-06 |
 
-A resident has one evening to finish a sample that might earn them a stall of their own. A friend offers them a place at a feast that same evening. A player could help finish the sample, go to the feast with them, or never learn about the stall. The next morning, did the friend hold a place? Is the sample ready? How does the resident treat the people who showed up?
+Six households usually buy one sack apiece. The stall has six. A carter guesses tomorrow’s grain will be late. If one buyer buys two, someone else can go home empty today even though the carter was wrong. Who shares their supper, who asks double for the extra sack, and what changes when the cart arrives on time? A town also has people who miss the whole affair because they have a song to learn, a promise to keep or someone they want to see.
 
-The [character experience specification](../../projects/compelling-characters-feature-spec.md) owns how Open Legend authors people and judges a life in play. This collection defines what to look for when different people face the same situation or one person encounters changed circumstances. It covers NPCs acting alone, with players and with one another.
+The [character experience specification](../../projects/compelling-characters-feature-spec.md) owns how Open Legend authors people and judges a life in play. This casebook brings together 197 situations by subject. Each has a decision for a resident, five plausible responses, one fact to vary and an outcome someone could discover. NPCs can start things without a player, run into someone with an opposing purpose and live with what either of them does.
 
 | Find situations by subject | What to follow |
 | --- | --- |
@@ -20,7 +20,7 @@ The [character experience specification](../../projects/compelling-characters-fe
 | [Food, work and shelter](hardship.md) | A hungry supper, the next sowing, a changed livelihood and a household’s next winter |
 | [Living under local power](power.md) | Unpaid workers, an informant’s offer, changing rulers, divided loyalties, captivity and life after peace |
 
-Choose a topic for the opening, five plausible responses and a changed condition. Use the [comparison guide](comparisons.md) for the five people and how to judge an encounter. To find a named Lab character, an original case ID or one of the 18 recorded controls, use the [evidence index](lab-evidence.md). The case itself lives in its topic chapter.
+For a season of play, start with [the hungry months, the second toll, or a favor someone can exploit](play-throughs.md). The [comparison guide](comparisons.md) introduces the five people and explains how to judge a decision. The [evidence index](lab-evidence.md) finds a named Lab encounter and its recorded comparisons in these same chapters.
 
 ## From an event to an outcome
 
@@ -63,7 +63,7 @@ Choose a pressure, what each participant can know, something they care about and
 | --- | --- | --- |
 | Do profiles prescribe answers or exhaust the kinds of people in play? | Decided | The five are comparison characters. Shared facts, independent agency and actual effects constrain every answer. The examples leave room for other authored people and coherent choices. |
 | How do supported scenarios play out? | Open verification · CE05 and CL13 | Select situations relevant to the behavior being evaluated. Record what happened and where observation ended. |
-| Do players recognize and care about a resident over time? | Open human playtest · CE05 | Ask what an unfamiliar player noticed in an ordinary encounter and a later return, including what they could do while the resident pursued their own life. |
+| Do players recognize and care about a resident over time? | Open human playtest · CE05 | Ask what an unfamiliar player discovers in an ordinary encounter and a later return. In a harsh setting, can they tell what a family lost or gained, find a meaningful way to help or oppose someone, or pursue their own life? |
 
 ## Maintained records
 
