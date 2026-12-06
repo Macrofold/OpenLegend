@@ -469,7 +469,7 @@ def _ue_sanitize(receipt_path: Path) -> None:
             if str(ad_lod.asset_class_path.asset_name) != "SkeletalMesh":
                 continue
             skm_lod = unreal.load_asset(str(ad_lod.package_name))
-            if skm_lod is not None and skm_lod.get_num_lods() >= 2:
+            if skm_lod is not None:
                 lib.set_skeletal_mesh_lod_screen_sizes(skm_lod, [1.0, 0.16, 0.08, 0.035])
 
     cloth_phat = None
