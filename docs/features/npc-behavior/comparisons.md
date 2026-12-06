@@ -30,6 +30,20 @@ Opposite choices can both suit one person. Iven may be first through a door when
 
 The six collections contain **120 distinct openings**. Five profiles give **600 original character–situation pairings**. Replaying the one stated change for every pairing gives a further **600 comparison positions**, or **1,200 positions** for a full pass before any repeats. The five alternatives in each case are examples, not extra scenarios. Each case's last paragraph specifies what the changed evidence makes possible, settles, or puts in doubt. There is no requirement to run all positions at once or add any event to every authored world.
 
+## Worked comparison: how much is it worth to hurt a rival?
+
+In [S104](uncertainty.md#s104-refusing-a-purse-to-spite-a-rival), the rivals tie. Both need the prize money. In the first version either finalist can deprive both of their shares by refusing. In the second a refusal forfeits only the refuser’s share. Each NPC hears which rule applies before deciding. These are examples of what to look for in the two versions.
+
+| Person | If one refusal costs both finalists | If refusal costs only the refuser |
+| --- | --- | --- |
+| Eda | Takes the half that can fund their project and leaves without a joint celebration. | May make exactly the same choice. On the next visit the purchase, if actually made, can show what mattered more than the rivalry. |
+| Bram | Refuses to share the public honor, losing both payouts in the process. | May still refuse the money before the crowd. The rival can now collect. The unchanged gesture has a different consequence. |
+| Iven | Verifies that acceptance does not bind them to another contest, then collects. | Can accept straight away once satisfied that the two claims are independent. Check the question and the timing, even if the purse ends up in the same hands. |
+| Neri | Lets the deadline pass. Hurting the rival may be worth delaying their own project. | Takes the half once refusal would buy no leverage. Check both payouts and the later opportunity to use them. Nobody else automatically learns why Neri waited. |
+| Sol | Accepts chiefly to keep the rival from losing their stall, and protests the rule. | Can decline their own share in protest while the rival collects. Check whether the rival actually receives enough to keep the stall and decides to use it that way. |
+
+A player watching Bram and Neri both refuse sees the same first act. A later encounter or the changed rule may separate wounded pride from spite. Either motive can remain uncertain. The study can establish the purses actually paid and the project actually postponed even when a private reason stays out of reach. When assessing portrayal, first describe the episode without seeing the five example answers. Then consult the profile and case to judge fit. This gives an unexpected but coherent response a fair reading.
+
 ## What counts as evidence
 
 | Judgment | A reviewer can establish it when… | Example |

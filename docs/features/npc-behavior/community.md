@@ -1,5 +1,7 @@
 # Groups, customs and life in a community
 
+[Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
+
 Each case supplies its own local customs, offices, agreements and resources. An invitation, a vote or a generous offer has only the effect the people and institutions in that case can give it.
 
 ### S21. A rule at someone else’s door

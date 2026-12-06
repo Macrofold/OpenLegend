@@ -1,5 +1,7 @@
 # Ambitions, commitments and changes of direction
 
+[Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
+
 These situations follow a purpose across more than one opportunity to act. Start from the prior work or promise stated in the opening. Give the NPC a chance to make the next move without the player asking for an update.
 
 ### S81. A patron offers the last bench

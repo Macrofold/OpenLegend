@@ -17,7 +17,7 @@ This specification owns the behavior comparisons across situations and personali
 | [S81–S100 · Ambitions over time](ambitions.md) | Learning, ambition, durable commitments, revised methods and meaningful endings |
 | [S101–S120 · Evidence, danger and doubt](uncertainty.md) | Incomplete information, disagreement, opposition, changed evidence and later accounts |
 
-[How to compare the five people](comparisons.md) defines the matched starts, follow-up, evidence grades and delivery stages. Each new situation has an opening, a plausible choice for each of the five adults, a change to one fact and an observable consequence. The original 36 situations and their 18 controls have separate evidence and identities.
+[How to compare the five people](comparisons.md) defines the matched starts, follow-up, evidence grades and delivery stages. Each new situation has an opening, a plausible choice for each of the five adults, a change to one fact and an observable consequence. The original 36 situations and their 18 controls have separate evidence and identities. For a full example of how changed stakes can distinguish spite from wounded pride, see the [prize shared with a rival](comparisons.md#worked-comparison-how-much-is-it-worth-to-hurt-a-rival).
 
 ## From an event to an outcome
 

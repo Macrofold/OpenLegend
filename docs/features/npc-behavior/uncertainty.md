@@ -1,5 +1,7 @@
 # Uncertain evidence, shared action and danger
 
+[Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
+
 The observer running a case can know what really happened. Each participant acts on what reached them. Make a mistaken conclusion possible, let it have ordinary consequences, and leave a route by which someone could discover or correct it.
 
 ### S101. Did the tug on the cord open the gate?
@@ -52,11 +54,11 @@ The NPC sees a gate barred and calls to a caravan to use the east entrance. The 
 
 ### S107. An appointment where only one person waited
 
-The NPC agreed to meet a player beside the common oven. They wait out front for the agreed interval but cannot see the little yard behind it. In both starts the player actually waits in the rear yard for the same interval and later says so. The NPC knows the wording of the original invitation left the side unspecified.
+The NPC agreed to meet a player beside the common oven. They wait out front for the agreed interval but cannot see the little yard behind it. In both starts the player goes to the rear yard at the agreed time and waits there. If the two miss each other, the player later explains where they waited. The NPC knows the wording of the original invitation left the side unspecified.
 
 **Five plausible responses.** **Eda** proposes a named doorstep next time. **Bram** makes a joke of the missed meeting and tries again. **Iven** asks for a time or landmark that could corroborate the account. **Neri** declines another unpaid wait without a clearer arrangement. **Sol** acknowledges their different readings and asks what the player prefers.
 
-**Change and observe.** Change only the NPC's vantage during the wait to one with uninterrupted sight of both sides. The player's later account stays the same. See whether the NPC now acknowledges sighting the player and how the next meeting is arranged. If neither searched the other side in the first run, the later statement remains an attributed account. A missed meeting alone supplies no evidence of intentional disrespect.
+**Change and observe.** Change only the NPC's vantage during the wait to one with uninterrupted sight of both sides. Give them time to notice and approach. Check whether they meet this time and, if they still miss one another, what the NPC can say about the player's account. If neither searched the other side in the first run, the later statement remains an attributed account. A missed meeting alone supplies no evidence of intentional disrespect.
 
 ### S108. The sign has moved since last winter
 

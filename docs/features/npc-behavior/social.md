@@ -1,5 +1,7 @@
 # Conversation and personal relationships
 
+[Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
+
 The person named in each example is the focal NPC for that run. Other speakers and partners make their own choices. These are possible responses at the original opening. Apply the change to that same opening for each personality.
 
 ### S01. An old friend greets you like a stranger

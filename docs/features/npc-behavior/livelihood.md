@@ -1,6 +1,8 @@
 # Bodies, travel, care and the changing environment
 
-S41–S60 follow what a person can feel, observe, choose and accomplish. The named settings supply the stated opportunities for comparison. Apply the [shared comparison rules](README.md) to each case.
+[Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
+
+S41–S60 follow what a person can feel, observe, choose and accomplish. The named settings supply the stated opportunities for comparison.
 
 ### S41. The quiet bed costs the morning ferry
 

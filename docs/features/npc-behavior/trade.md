@@ -1,6 +1,8 @@
 # Work, exchange, property and shared resources
 
-S61–S80 follow particular objects, people's time, workmanship and agreements from the first decision to the next person who needs the result. The markets, professions and customs are illustrative settings. Use the [shared comparison rules](README.md).
+[Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
+
+S61–S80 follow particular objects, people's time, workmanship and agreements from the first decision to the next person who needs the result. The markets, professions and customs are illustrative settings.
 
 ### S61. Two ends of the same hauling job
 
