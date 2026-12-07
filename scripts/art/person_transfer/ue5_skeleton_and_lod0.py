@@ -577,13 +577,11 @@ def _symmetrize_and_condition_8inf_body_weights(
         else:
             W_sym[wi] = W_rows[wi]
 
-    # Bone-local inferior humerus-to-lat skinning conditioning strictly BELOW the shoulder joint (`ue_wpts[:, 2] <
-    # upperarm_l.z - 6.5 cm` — NEVER touching top deltoid or clavicle!). Extends `upperarm_in/bck_l/r` reach smoothly
-    # along the inferior proximal humerus (`t in [0.02, 0.70]`, `r_inf > 1.2 cm`) and feathers 10 welded-graph passes
-    # across the inferior axillary capsule (bit-for-bit identical across UV seams via `ue_inv` and ±X symmetric!).
-    # Because heavy `F100` proximal underarms sit ~2.3x farther from the `upperarm_l/r` pivot than lean `M050-F000`
-    # (`17.1 cm` vs `7.5 cm`), sharing half-angle `upperarm_in/bck` weight naturally drapes heavy underarms in
-    # `T-Pose 90` & `Overhead 150` while preserving crisp athletic lines on lean `F000` builds and 0.000 mm change at rest!
+    # Bone-local inferior axillary-junction skinning conditioning strictly BELOW the shoulder joint (`ue_wpts[:, 2] <
+    # upperarm_l.z - 6.5 cm` — NEVER touching top deltoid or clavicle!) and strictly confined to the true proximal
+    # axillary fold (`t_ax <= 0.32`, `f_mv = 0.20`, 6 passes — NEVER reaching mid-humerus so lean `F000` upper arms
+    # stay razor-clean with zero bat-wing web in `Overhead 150` & `T-Pose 90`, while heavy `F100` keeps its full
+    # gravity-draped underarm-to-tricep fat curve via its per-build `F050`/`F100` morph geometry!).
     p_ua_l = bones_world.get("upperarm_l")
     p_la_l = bones_world.get("lowerarm_l")
     if p_ua_l is not None and p_la_l is not None and "upperarm_in_l" in j_idx and "upperarm_bck_l" in j_idx:
@@ -607,11 +605,11 @@ def _symmetrize_and_condition_8inf_body_weights(
 
         w_in_reach = (
             below_sh
-            * smootherstep((t_ax - 0.02) / 0.16)
-            * (1.0 - smootherstep((t_ax - 0.42) / 0.28))
-            * smootherstep((r_inf_ax - 0.012) / 0.032)
-            * (1.0 - smootherstep((r_inf_ax - 0.105) / 0.045))
-            * (1.0 - smootherstep((np.abs(r_ant_ax) - 0.080) / 0.042))
+            * smootherstep((t_ax - 0.00) / 0.12)
+            * (1.0 - smootherstep((t_ax - 0.18) / 0.14))
+            * smootherstep((r_inf_ax - 0.012) / 0.030)
+            * (1.0 - smootherstep((r_inf_ax - 0.095) / 0.042))
+            * (1.0 - smootherstep((np.abs(r_ant_ax) - 0.075) / 0.040))
         )
         w_post_bias = smootherstep((-r_ant_ax - 0.005) / 0.045)
         for wi in np.flatnonzero(w_in_reach > 0.01).tolist():
@@ -624,7 +622,7 @@ def _symmetrize_and_condition_8inf_body_weights(
             row = W_sym[wi]
             if sum(row.get(jt, 0.0) for jt in src_js) < 0.08:
                 continue
-            f_mv = 0.36 * float(w_in_reach[wi])
+            f_mv = 0.20 * float(w_in_reach[wi])
             moved = 0.0
             for jt in src_js:
                 if jt in row:
@@ -637,11 +635,11 @@ def _symmetrize_and_condition_8inf_body_weights(
 
         w_wt_ax = (
             below_sh
-            * smootherstep((t_ax - (-0.18)) / 0.14)
-            * (1.0 - smootherstep((t_ax - 0.50) / 0.24))
-            * smootherstep((r_inf_ax - 0.002) / 0.036)
-            * (1.0 - smootherstep((r_inf_ax - 0.145) / 0.050))
-            * (1.0 - smootherstep((np.abs(r_ant_ax) - 0.090) / 0.045))
+            * smootherstep((t_ax - (-0.16)) / 0.12)
+            * (1.0 - smootherstep((t_ax - 0.20) / 0.12))
+            * smootherstep((r_inf_ax - 0.002) / 0.034)
+            * (1.0 - smootherstep((r_inf_ax - 0.125) / 0.045))
+            * (1.0 - smootherstep((np.abs(r_ant_ax) - 0.082) / 0.042))
         )
         w_comb = np.maximum(w_wt_ax, w_in_reach)
         ax_active = np.flatnonzero(w_comb > 0.015)
@@ -655,13 +653,13 @@ def _symmetrize_and_condition_8inf_body_weights(
                 adj_sets[ic].update((ia, ib))
             for wi in ax_active.tolist():
                 w_adj[wi] = list(adj_sets[wi])
-            for _ in range(10):
+            for _ in range(6):
                 nxt_ax: dict[int, dict[int, float]] = {}
                 for wi in ax_active.tolist():
                     nbs = w_adj[wi]
                     if not nbs:
                         continue
-                    lam = 0.42 * float(w_comb[wi])
+                    lam = 0.36 * float(w_comb[wi])
                     inv_n = lam / float(len(nbs))
                     acc_w: dict[int, float] = {j: (1.0 - lam) * w for j, w in W_sym[wi].items()}
                     for nb in nbs:

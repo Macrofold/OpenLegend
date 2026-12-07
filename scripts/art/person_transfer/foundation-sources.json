@@ -37,11 +37,55 @@
       "headSkin": 9
     }
   },
+  "activeUe5CharacterFamily": {
+    "familyId": "ue5-character-v2",
+    "revisionId": "ue5-character-v2-20261207-gate1-locked",
+    "status": "gate1_locked_pending_s3_upload",
+    "workspaceRootRel": "ue5-character-v2/family_9build",
+    "nativeRestStatureMetres": 2.0321,
+    "targetStatureMetres": 1.78,
+    "actorStatureScale": 0.87595,
+    "bodyBoneCount": 341,
+    "headBoneCount": 874,
+    "controls": ["muscleMass", "fullness"],
+    "supports": [
+      "M000-F000", "M050-F000", "M100-F000",
+      "M000-F050", "M050-F050", "M100-F050",
+      "M000-F100", "M050-F100", "M100-F100"
+    ],
+    "deliverables": {
+      "bodyFbx": {
+        "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Body_LOD0.fbx",
+        "bytes": 13089532,
+        "sha256": "1db3a991a001e1210a9ee27d83daee2530fb74cff5c8ace3b1042ed4d152908f"
+      },
+      "headFbx": {
+        "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Head_LOD0.fbx",
+        "bytes": 10686540,
+        "sha256": "42e8b21d4942afa93363be586ec90f84624633efd4a7bfa9f79c50e58cf92764"
+      },
+      "briefsFbx": {
+        "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_LinenBriefs.fbx",
+        "bytes": 1448732,
+        "sha256": "f2a183b933941afdc46cc72b33525a7fd2f1eda7be4538ae23dd1d71cb6eebc6"
+      },
+      "gridPackageNpz": {
+        "workspaceRel": "ue5-character-v2/family_9build/ue5_lod0_grid_package.npz",
+        "bytes": 10240967,
+        "sha256": "0510340c8e2b629c1bfa035c5380ece482000d30a612db7a65f01fcb856b4d5a"
+      },
+      "transferReceiptJson": {
+        "workspaceRel": "ue5-character-v2/family_9build/lod0_transfer_receipt.json",
+        "bytes": 17720,
+        "sha256": "8849fd4db65c754d17e2fb306350a4b7c945710cc0d65ddf97b37c9c2f859396"
+      }
+    }
+  },
   "authoritativeUe5Sources": {
     "neutralAnchorCoordinate": "M050-F000",
     "canonicalFaceAnchorCoordinate": "M050-F000",
-    "nativeRestStatureMetres": 2.0319,
-    "canonicalFaceIsolationRule": "Transfer the owner-confirmed Column 1 Pre-UE5 canonical head (2026-11-25-garment-authoring-proof/v2/body-M050-F000/covered.glb == fits/M050-F000/headSkin.npz['reference'], exact U_mh = 2*U_col1, V_mh = V_col1 UV correspondence) directly onto MH_NeutralMale_Head.fbx LOD0 (24,415 Slot-0 verts + eyeLeft/eyeRight/teeth/oral/lashes) in the shared rest frame as the exact 0.000 mm M050-F000 anchor with 0.0 mm scale inflation, zero procedural Gaussian facial surgery, zero UE5 import_from_template PCA face warp, and <= 0.1 mm FACIAL_L/R_Eye bone-to-eyeball sphere-center alignment (measured directly from Col 1 eyeLeft/eyeRight). Across all 9 (M, F) builds, lock the bony cranium/calvarium & temple breadth (0% cranial bloat), forehead, brow ridge, orbital rims/eyelids, eyeLeft/eyeRight (<= 0.10 mm FACIAL_L/R_Eye sync), nose, lips/mouth, teeth/oral/lashes, and upper ears at 0.000 mm drift, while shaping lower buccal/masseter cheeks, jowls, mandibular soft-tissue contour, submental/under-chin adipose pad, and the full anatomical neck column from cranial-scale-normalized (1.000x Col 1 skull width) 3D donors matching c14-c22 and welding 0.000 mm in position and normal continuity onto each build's body collar.",
+    "nativeRestStatureMetres": 2.0321,
+    "canonicalFaceIsolationRule": "Transfer the owner-confirmed Column 1 Pre-UE5 canonical head (2026-11-25-garment-authoring-proof/v2/body-M050-F000/covered.glb == fits/M050-F000/headSkin.npz['reference'], exact U_mh = 2*U_col1, V_mh = V_col1 UV correspondence) directly onto MH_NeutralMale_Head.fbx LOD0 (24,415 Slot-0 verts + eyeLeft/eyeRight/teeth/oral/lashes) in the shared rest frame as the exact 0.000 mm M050-F000 anchor with 0.0 mm scale inflation, zero procedural Gaussian facial surgery, zero UE5 import_from_template PCA face warp, and <= 0.1 mm FACIAL_L/R_Eye bone-to-eyeball sphere-center alignment (measured directly from Col 1 eyeLeft/eyeRight). Across all 9 (M, F) builds, anchor the crown stature pole, forehead/brow identity, orbital rims/eyelids, eyeLeft/eyeRight (<= 0.10 mm FACIAL_L/R_Eye sync), nose, lips/mouth, and teeth/oral/lashes at 0.000 mm drift, while shaping coherent 360-degree oval head/cheek/jowl fullness, rigid outward ear carriage, rounded downward-and-forward submental double-chin rolls on F050/F100, and the full anatomical neck column from cranial-normalized 3D donors matching c14-c22 and welding 0.000 mm in position and normal continuity onto each build's body collar.",
     "metahumanDonorPolicy": "UE 5.8 MetaHumanCharacter is a topology (32,502 raw / 29,853 welded body & 24,414 head-skin LOD0 verts) and skeleton/rig (342-bone Body.dna + RBF + 875-bone Face_Archetype_Skeleton head armature) container ONLY — never keep stock MH_Neutral* or MH_Orlando* body proportions or face likeness, and never let UE 5.8 import_from_template overwrite the sculpted Column 1 head geometry or pop eyeballs.",
     "canonicalHeadSource": {
       "coveredWitnessGlb": {
