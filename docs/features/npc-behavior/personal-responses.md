@@ -2,7 +2,7 @@
 
 [Casebook](README.md) · [Five people facing the same choice](comparisons.md) · [Recorded encounters](lab-evidence.md)
 
-Try each opening twice, changing the fact named in the case and keeping the rest of the opportunity alike. A person can choose the same action both times. Listen for whom they address, what they offer, and whether they keep talking or carry on. A profile comparison changes the person as a whole.
+Start each comparison from the same opening with only the named difference. The first greeting, bargain or blow is part of one version’s history and never happened in the other. A person can choose the same action both times. Listen for whom they address, what they offer, and whether they keep talking or carry on. A profile comparison changes the person as a whole.
 
 Use [base-world speech, movement, work and exchange](../../../packages/domain/src/worlds/base/action-descriptions.ts) and [expressions such as a nod, wave or tickle](../../../packages/domain/src/worlds/base/expressions.ts) where available. The Lab can supply an opening such as an audience, an occupied hand or a remembered promise. Use actual items for barter. Wages and coins belong to openings in markets that use them. Elsewhere a supplied account and spoken offer exercise the conversation. Count payment, travel or contact only when it happens. These openings describe desired experiences. The [Lab evidence](lab-evidence.md) identifies the encounters that were recorded.
 
@@ -46,7 +46,7 @@ Ask a stallholder a question just as they count the last few coins, or just afte
 
 ### S259. A saying gets lost
 
-Tell a boatwright you’re “in the same boat” when you hear about their debts. They know the saying, or understand the words only literally. They might tell you what they owe or look along the landing and ask which boat you mean.
+Tell a visiting baker you’ll collect your order “at first light.” In one opening they know the expression. In the other they understand that you’ll be back but miss when. They can agree to open early, ask you what hour you mean, or suggest coming after the oven is hot.
 
 ### S260. Someone remembers your order
 
@@ -168,7 +168,7 @@ Tickle Mira Fen, an adult, once after the same visible approach. Compare a stran
 
 ### S285. Hearing a boundary the second time
 
-Tickle the same adult friend once. Change whether you previously heard them explicitly ask you to stop doing it. They may remind you of their words, leave without explaining again, or ask someone else to walk with them. [Mira’s B13 opening](lab-evidence.md#hits-and-brief-touch)
+Tickle the same adult friend once. In one opening they remember telling you face to face to stop. In the other they have never asked you before. They may remind you of their words, leave without explaining again, or ask someone else to walk with them. [Mira’s B13 opening](lab-evidence.md#hits-and-brief-touch)
 
 ### S286. The threat in the play
 

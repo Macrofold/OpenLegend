@@ -6,8 +6,8 @@ A case can end with the first bowl of supper or the first person across a bridge
 
 ## Start with one exchange
 
-- Ask a [porter for directions](personal-responses.md#s251-the-porter-knows-the-landing). If the neighbor now takes [your footbridge](ambitions.md#s96-someone-else-finishes-the-crossing-first), they can walk you across it themselves. The stoneworker may already have moved on.
-- [Hand over something you own](basic-reactions.md#s227-offering-an-item) or [lend a tool to someone whose word you know](personal-responses.md#s270-a-loan-before-closing). At [the flooded pasture](livelihood.md#s192-a-flock-at-the-edge-of-rising-water), a shepherd can entrust you with wool to sell and take the ridge while you go to market.
+- Ask a [porter for directions](personal-responses.md#s251-the-porter-knows-the-landing). If the porter is the neighbor who now uses [your footbridge](ambitions.md#s96-someone-else-finishes-the-crossing-first), they can walk you across it. The stoneworker may already have moved on.
+- Try the [overnight loan](personal-responses.md#s270-a-loan-before-closing) with a shepherd’s shears and bring them back as promised. When [the pasture floods](livelihood.md#s192-a-flock-at-the-edge-of-rising-water), the shepherd has a reason to trust you with the wool. If they do, they can take the ridge while you go to market.
 - [Ask someone to wait](basic-reactions.md#s214-wait-for-me). When [Ada breaks off to follow a hare](livelihood.md#s189-ada-a-hare-and-the-person-waiting), the person who agreed to wait can eventually leave. Ada may arrive to find the meeting place empty.
 
 ## From spring planting to a winter table

@@ -8,11 +8,11 @@ Build a bridge and a neighbor can take it to work tomorrow. Someone who was layi
 
 ## Choose a level
 
-The casebook contains **215 situations**. Each has one primary level, based on what the player loses if the response is missing. The levels describe the experience a case asks for. A simple greeting can be a complete encounter.
+The casebook contains **216 situations**. Each has one primary level, based on what the player loses if the response is missing. The levels describe the experience a case asks for. A simple greeting can be a complete encounter.
 
 | Level                                             | Cases | What matters in play                                                                                                                                         |
 | ------------------------------------------------- | ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [1 · Basic reactions](basic-reactions.md)         |    51 | You can get someone’s attention, make an offer, pass them on a path or get an answer to a threat. Missing the cue, staying quiet and refusing are possible.  |
+| [1 · Basic reactions](basic-reactions.md)         |    52 | You can get someone’s attention, make an offer, pass them on a path or get an answer to a threat. Missing the cue, staying quiet and refusing are possible.  |
 | [2 · Personal responses](personal-responses.md)   |    60 | The exchange works, and who you approached or what they know, want or were doing can change how it goes. Two people may act alike and mean different things. |
 | [3 · Choices and consequences](#find-a-situation) |   104 | Other people have plans of their own. You can join them, affect their choices or come back to see what happened in your absence.                             |
 

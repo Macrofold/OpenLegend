@@ -18,7 +18,7 @@ Ask the person beside the well what to call them. They might give a name, sugges
 
 ### S202. Has the ferry gone?
 
-Ask a worker on the quay whether they saw the ferry leave. Someone who watched it sail can tell you when. Someone unloading cargo below the bank might send you to the ferryman or pass along what a mate told them.
+Ask a worker on the quay whether they saw the ferry leave. They can tell you it just left, point to the ferry still alongside, or say they’ve been below deck and haven’t seen it.
 
 ### S203. A word lost at the fair
 
@@ -100,7 +100,7 @@ Brush someone's shoulder in a crowded passage. The person who feels it can stead
 
 ### S220. Felt touch
 
-Use the brief tickle action once with another adult in reach. They can pull away, ask you to stop, laugh, or give you a look. Check that contact landed before interpreting the reaction. The Lab's [stranger and friend openings](lab-evidence.md#hits-and-brief-touch) used this particular touch.
+Use the brief tickle action once with another adult in reach. They can pull away, ask you to stop, laugh, or give you a look. Check that contact landed before interpreting the reaction. The Lab’s [stranger and friend openings](lab-evidence.md#hits-and-brief-touch) used this particular touch.
 
 ### S298. A tap to get someone’s attention
 
@@ -217,3 +217,7 @@ Walk away in plain sight after attacking someone. They can seek company, keep wa
 ### S248. Seeing a blow from the next stall
 
 Strike another adult once in sight of a vendor who knows neither of you. Watch the vendor’s first move. They might stop serving, call for help, speak up for the person hit, or move themselves and their customer away. A vendor who only heard a commotion can look over without knowing who started it. [When the person in danger is a companion](conflict.md#s153-nara-sees-the-blow-coming)
+
+### S299. Arriving hurt and saying nothing
+
+Come into view of the market cook with a visible fresh injury and say nothing. The cook might put down the ladle, offer you a seat, call someone over or keep serving. If the injury can only be supplied in the Lab, give the cook what they can actually see. Seeing you hurt needn’t tell them how it happened.
