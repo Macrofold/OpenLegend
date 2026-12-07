@@ -56,28 +56,28 @@
     "deliverables": {
       "bodyFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Body_LOD0.fbx",
-        "bytes": 13089532,
-        "sha256": "1db3a991a001e1210a9ee27d83daee2530fb74cff5c8ace3b1042ed4d152908f"
+        "bytes": 13089420,
+        "sha256": "33d7fc3e302a4b2584cd6bf04f7345500343a7a0c3a72d2fb50430f80dc89b3c"
       },
       "headFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Head_LOD0.fbx",
-        "bytes": 10686540,
-        "sha256": "42e8b21d4942afa93363be586ec90f84624633efd4a7bfa9f79c50e58cf92764"
+        "bytes": 10676188,
+        "sha256": "2a6f113a18a660c7e713d5d11f2026536069185a2931211b000b1536cfb710b9"
       },
       "briefsFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_LinenBriefs.fbx",
         "bytes": 1448732,
-        "sha256": "f2a183b933941afdc46cc72b33525a7fd2f1eda7be4538ae23dd1d71cb6eebc6"
+        "sha256": "f38d585f9d54f1b7a8c2ef098028428c64eb17483d4e731b234f7470704a7400"
       },
       "gridPackageNpz": {
         "workspaceRel": "ue5-character-v2/family_9build/ue5_lod0_grid_package.npz",
-        "bytes": 10240967,
-        "sha256": "0510340c8e2b629c1bfa035c5380ece482000d30a612db7a65f01fcb856b4d5a"
+        "bytes": 10241302,
+        "sha256": "f7e08b1a9e76c7e5786dc265878081ff79dce907929f8a1b73e306e7a7315d9a"
       },
       "transferReceiptJson": {
         "workspaceRel": "ue5-character-v2/family_9build/lod0_transfer_receipt.json",
-        "bytes": 17720,
-        "sha256": "8849fd4db65c754d17e2fb306350a4b7c945710cc0d65ddf97b37c9c2f859396"
+        "bytes": 15106,
+        "sha256": "9c9a83a79c8022574b55c5b8ff114243224eebe364c63eb645d0cb949cb998fa"
       }
     }
   },
