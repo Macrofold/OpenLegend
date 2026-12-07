@@ -1,6 +1,6 @@
 # Friends, strangers and lovers
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · Level 3 unless marked Level 2
 
 ## Finding company
 
@@ -18,19 +18,19 @@ Two companions are tired of lodging separately between journeys. One has enough 
 
 ### S04. Company without conversation
 
-_Walk a friend home after a difficult visit and let them decide when they have something to say._
+**Level 2** · _Walk a friend home after a difficult visit and let them decide when they have something to say._
 
 The friend asks for company as far as the well. They might want quiet today and a distracting story another time. They can break the silence themselves, keep walking together past the well or part there. An NPC can seek the player out for that walk or accompany another friend while the player pursues their own evening.
 
 ### S13. Directions across a language gap
 
-_Help a traveler catch their ferry even when neither of you speaks the other's language._
+**Level 2** · _Help a traveler catch their ferry even when neither of you speaks the other's language._
 
 The traveler shows a sketch of the ferry. A resident knows the landing and can point out the turn, draw it or walk there with them. The traveler can recognize the way and set off alone. If they do want company, the walk can be their first acquaintance in town. Neri might offer a paid escort. The traveler decides whether a price they understand is worth paying.
 
 ### S129. Esi’s stone animals
 
-_Show a child something you found and see what she sees in it._
+**Level 2** · _Show a child something you found and see what she sees in it._
 
 Esi Dawn is ten and the stone a familiar adult shows her has an odd shape. Give her room to turn it over, name the creature she sees, or fetch a stone of her own to show in return. She can lose interest as soon as a friend comes by. If the finder gives it to her, a later visitor might find a row of stone animals on her step. If they keep it, Esi can point out fresh finds on the next walk.
 
@@ -44,7 +44,7 @@ Nell tells Esi Dawn about her trip. Esi may race her to the end of the lane, wan
 
 ### S08. Flirting becomes an invitation
 
-_Turn a flirtation into a date and discover what the other person actually enjoys._
+**Level 2** · _Turn a flirtation into a date and discover what the other person actually enjoys._
 
 Two adults have been flirting at supper. Either can invite the other for a walk by the lanterns, ask for a dance or leave it at a good evening. One might like to be seen dancing together and the other prefer a quiet place to talk. They can change plans together or spend the evening apart. If one asks for a kiss, agreement to the walk leaves the other free to accept, decline or end the date. Either can change their mind before or during a kiss.
 
@@ -82,7 +82,7 @@ Iven Marr was displaced at eight and grew up among orchard keepers who adopted h
 
 ### S143. The crooked star on the riverside bench
 
-_Take a walk with Sella and discover what one ordinary stretch of river meant to someone you know._
+**Level 2** · _Take a walk with Sella and discover what one ordinary stretch of river meant to someone you know._
 
 A year after Ansel’s death, Sella Vale is invited back to the riverside bench where her partner carved a crooked star. Sella called it a lopsided sun and made him laugh. She may lead a companion to the spot, ask them to come but keep its history private, or suggest meeting elsewhere. If she does share the joke, the companion can remember it when they return together. A player who simply walks in her company can still have given her the evening she wanted.
 
@@ -100,12 +100,12 @@ Friends are secretly rehearsing a tune for someone’s birthday. The guest hears
 
 ### S194. Choosing to enjoy being frightened
 
-_Tell frightening stories with a friend who loves a good scare and can choose how far to take it._
+**Level 2** · _Tell frightening stories with a friend who loves a good scare and can choose how far to take it._
 
 A friend asks for the story with the knock on the table. One listener wants the surprise. Another asks to know when the knock is coming, or to hear the ending without it. A listening player can leave, and a storyteller can honor a request for quiet immediately. Someone who jumped the highest may be the first to call for another story or to volunteer one of their own.
 
 ### S18. Help that takes away the pleasure
 
-_Make a paper bird beside someone who knows how and have the pleasure of giving away one you folded yourself._
+**Level 2** · _Make a paper bird beside someone who knows how and have the pleasure of giving away one you folded yourself._
 
 The learner has paper and asks a neighbor to show the first fold on another sheet. An enthusiastic teacher like Sol might reach over and finish the bird, depriving the learner of the turn they wanted. They can ask for a fresh sheet, try on their own or put it away. If what they really want is a bird for a gift today, handing over a finished one can be welcome. Later, the learner may surprise the teacher with a bird they made alone.

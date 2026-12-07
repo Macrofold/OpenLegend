@@ -1,6 +1,6 @@
 # Discovery, uncertain testimony and danger
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · Level 3
 
 ## Following a lead
 

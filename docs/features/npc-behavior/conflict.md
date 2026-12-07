@@ -1,6 +1,6 @@
 # Starting a conflict and choosing sides
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Recorded Lab encounters](lab-evidence.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Recorded Lab encounters](lab-evidence.md) · Level 3 unless marked Level 2
 
 A person can go looking for profit, revenge, a frightened audience or a chance to protect someone. Give the person in their way a life beyond the confrontation. A bystander can profit, take sides, try to help or leave without seeing how things ended. What people do with what they saw can matter long after the first quarrel. [Feuds and coercive bargains](../../repertoires/diplomacy-conflict.md#feuds-intimidation-and-coercive-bargains) · [Kindness and cruelty in one person](../../repertoires/psychology-behavior.md#power-cruelty-and-inconvenient-self-knowledge)
 
@@ -78,7 +78,7 @@ The porter’s sister is leaving from across the river. The person who deliberat
 
 ### S145. Supper with the friend who stole Mira’s savings
 
-_Meet the friend who once stole Mira’s savings and discover what she is still willing to share with him._
+**Level 2** · _Meet the friend who once stole Mira’s savings and discover what she is still willing to share with him._
 
 Mira Fen remembers the wooden bird from her birthday and Lio admitting that he took the savings she entrusted to him. Now he wants supplies. Mira might invite him to supper and refuse him a loan, entrust him with a little, demand repayment or turn him away. A player can offer supplies of their own or leave them to speak in private. If Mira and Lio enjoy an evening together, the next person who asks her to put money in Lio’s hands may still hear a firm refusal. Someone who missed the private admission knows only what the two decide to share.
 

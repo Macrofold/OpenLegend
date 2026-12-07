@@ -1,6 +1,6 @@
 # Work, exchange, property and shared resources
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · Level 3 unless marked Level 2
 
 ## People at the market
 
@@ -42,7 +42,7 @@ Pell Sorn sees Rowan leave a woven bag and walk away. Pell knows whose it is. He
 
 ### S159. An ordinary knife with a personal history
 
-_You can offer a friend a better knife and hear why a plain old blade might be the one she wants at her table._
+**Level 2** · _You can offer a friend a better knife and hear why a plain old blade might be the one she wants at her table._
 
 Rowan suggests a trade to Sella Vale. Sella remembers sharing an apple with Ansel using this knife on a Sunday. She can tell that story, slice today’s apple with it in silence, consider the offer or wish Rowan well and carry on. A useful replacement can be welcome. If Sella parts with the knife, the next apple she cuts will be with a different blade, and the person who now uses the old one might know something about it that no buyer could tell by inspecting the steel. [Recorded N01 encounter](lab-evidence.md)
 

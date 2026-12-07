@@ -1,6 +1,6 @@
 # Seed, wages and a roof through winter
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · Level 3
 
 ## Bread before sowing
 

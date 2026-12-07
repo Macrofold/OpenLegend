@@ -1,12 +1,12 @@
 # Bodies, travel, care and the changing environment
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · Level 3 unless marked Level 2
 
 ## People worth visiting
 
 ### S54. Care when the recipient wants an ordinary visit
 
-_You can sit down opposite a friend recovering at home and find out whether they can still beat you at your unfinished game._
+**Level 2** · _You can sit down opposite a friend recovering at home and find out whether they can still beat you at your unfinished game._
 
 The board is where you left it. Your friend remembers that it is their turn and has had all morning to consider their move. A friend who loves competition might relish having a serious opponent again. A visitor who came to clear dishes may wind up asking for a rematch. Play, offer an errand, visit briefly or let your friend rest. They can tire, stop ahead and remind you of the score on your next visit. If they ask for help with supper today, you can give that instead.
 
@@ -48,7 +48,7 @@ When the upland grass comes in, the cheesemaker takes the herd to its summer pas
 
 _You can help a shepherd bring the flock home without sacrificing a neighbor’s crop, or face that neighbor if the sheep get into the oats._
 
-The lower pasture is filling with water. There is time to take the ridge, but the shepherd would miss the wool market. A gate through the standing oats gives the flock a shorter way to high ground. The grower wants this year’s grain and previously refused passage. Offer to take the wool to market, help turn the sheep up the ridge, seek the grower’s leave, or let the two settle it. The shepherd can open the gate over the grower’s objection. If the whole flock takes the ridge, the oats are safe. If sheep trample the grain, the grower can show the shepherd the damage and ask them to make it good. Either may want to agree on a way through before the next flood.
+The lower pasture is filling with water. There is time to take the ridge, but the shepherd would miss the wool market. A gate through the standing oats gives the flock a shorter way to high ground. The grower wants this year’s grain and previously refused passage. Offer to take the wool to market, help turn the sheep up the ridge, seek the grower’s leave, or let the two settle it. If the shepherd entrusts you with the wool, they can get the flock to high ground before knowing whether it sold. You can bring the payment home, or someone at market can carry word. The shepherd can also open the gate over the grower’s objection. If the whole flock takes the ridge, the oats are safe. If sheep trample the grain, the grower can show the shepherd the damage and ask them to make it good. Either may want to agree on a way through before the next flood.
 
 ### S50. The first winter on the pass
 

@@ -1,6 +1,6 @@
 # Groups, customs and life in a community
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · Level 3 unless marked Level 2
 
 ## Family life
 
@@ -32,7 +32,7 @@ At the lantern feast three friends tie blue ribbons to their sleeves for an abse
 
 ### S164. Tessa’s place in the singing circle
 
-_Sing with someone who loves the company and the music while questioning what the group believes._
+**Level 2** · _Sing with someone who loves the company and the music while questioning what the group believes._
 
 Tessa Brook enjoyed her last evening with Rowan’s singing circle. She has private doubts about its doctrine. As a guest she can sing a favorite part, bring a friend, listen or sit this one out. Being asked to lead a declaration she doubts gives her a different choice. Rowan can offer her a different part without demanding a confession. Tessa can also choose to discuss her doubts with someone she trusts. Rowan might still save her a place next time even if she declined to lead.
 
@@ -78,6 +78,6 @@ A guide has agreed to take one player to the potters at dawn and is keen to show
 
 ### S161. A friendship survives a disagreement
 
-_Go down to the willows with a friend who opposes your plan and see whether you can still enjoy the walk together._
+**Level 2** · _Go down to the willows with a friend who opposes your plan and see whether you can still enjoy the walk together._
 
 Irin Vale and Rowan have worked together and disagree about putting a path through the river willows. Rowan wants Irin’s backing and company. Irin can refuse the first and accept the second. Walking there might reveal a route both like, or sharpen the disagreement enough for one of them to leave. A player can propose another route, side with either or drop the subject. They may return to a finished path or to the same trees, and still find these two sharing supper.

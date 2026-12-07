@@ -1,6 +1,6 @@
 # Living under local power
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · Level 3
 
 ## Grain, wages and the right to refuse
 

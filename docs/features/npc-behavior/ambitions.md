@@ -1,6 +1,6 @@
 # Ambitions, commitments and changes of direction
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · Level 3
 
 ## A pursuit of one's own
 
