@@ -343,16 +343,26 @@ public:
         Tight = InTight;
         Footer = Args._FooterClearance;
         SetVisibility(EVisibility::SelfHitTestInvisible);
+        const auto HasFittedFrame = [this] {
+            return !OpenLegendFittedCharacterHudSize(*Character).IsZero();
+        };
         ChildSlot[SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-            + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Insets)[SAssignNew(Left, SBox)]
+            + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)
+                .Padding(TAttribute<FMargin>::CreateLambda([HasFittedFrame, Insets] {
+                    return HasFittedFrame() ? FMargin(0) : Insets.Get();
+                }))[SAssignNew(Left, SBox)]
             + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(Insets)[SAssignNew(Right, SBox)]
             + SOverlay::Slot().Padding(TAttribute<FMargin>::CreateLambda([this] {
-                return FMargin(8, 8, 8, Footer());
+                return FMargin(0, 0, 8, Footer());
             }))[SAssignNew(Scroll, SScrollBox).ScrollBarStyle(&FMenuStyle::Get().ScrollBar)
                 .Visibility(EVisibility::Collapsed).ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
-                + SScrollBox::Slot().HAlign(HAlign_Fill).Padding(0, 0, 0, 12)[SAssignNew(Top, SBox)]
-                + SScrollBox::Slot().HAlign(HAlign_Right).Padding(28, 0, 0, 12)[SAssignNew(Below, SBox)]
-                + SScrollBox::Slot().HAlign(HAlign_Fill)[Introduction]]];
+                + SScrollBox::Slot().HAlign(HAlign_Fill)
+                    .Padding(TAttribute<FMargin>::CreateLambda([HasFittedFrame] {
+                        const float Inset = HasFittedFrame() ? 0.f : 8.f;
+                        return FMargin(Inset, Inset, 0, 12);
+                    }))[SAssignNew(Top, SBox)]
+                + SScrollBox::Slot().HAlign(HAlign_Right).Padding(36, 0, 0, 12)[SAssignNew(Below, SBox)]
+                + SScrollBox::Slot().HAlign(HAlign_Fill).Padding(8, 0, 0, 0)[Introduction]]];
         Arrange(Tight.Get());
     }
 

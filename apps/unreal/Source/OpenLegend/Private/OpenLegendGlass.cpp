@@ -284,11 +284,7 @@ namespace
             const bool bSettled = Offset.Equals(Target, SettleTolerance);
             if (!bSettled) Offset = bAnimate
                 ? FMath::Lerp(Offset, Target, 1.f - FMath::Exp(-Delta / .35f)) : Target;
-            if (!bSettled || bLastNight != bNight)
-            {
-                bLastNight = bNight;
-                Invalidate(EInvalidateWidgetReason::Paint);
-            }
+            if (!bSettled) Invalidate(EInvalidateWidgetReason::Paint);
         }
 
         int32 OnPaint(const FPaintArgs&, const FGeometry& Geo, const FSlateRect&, FSlateWindowElementList& Out,
@@ -345,9 +341,17 @@ namespace
     private:
         bool bFiligree = false;
         bool bTooltip = false;
-        bool bLastNight = false;
         FVector2f Offset = FVector2f::ZeroVector;
     };
+}
+
+bool PaintJadeNightLamp(const FGeometry& Geometry, FSlateWindowElementList& Draws,
+    int32 Layer, const FWidgetStyle& Style)
+{
+    if (!bNight || !Art().bReady || Geometry.GetLocalSize().GetMin() <= 0) return false;
+    FSlateDrawElement::MakeBox(Draws, Layer, Geometry.ToPaintGeometry(), Art().GetBrush("jade-lamp-night"),
+        ESlateDrawEffect::None, Style.GetColorAndOpacityTint());
+    return true;
 }
 
 bool PaintMenuNightGlow(const FGeometry& Geometry, FSlateWindowElementList& Draws,
@@ -359,7 +363,14 @@ bool PaintMenuNightGlow(const FGeometry& Geometry, FSlateWindowElementList& Draw
     return true;
 }
 
-void SetGlassNight(bool bNewNight) { bNight = bNewNight; }
+void SetGlassNight(bool bNewNight)
+{
+    if (bNight == bNewNight) return;
+    bNight = bNewNight;
+    // Cached controls and plate draws also use this state. Refresh once at
+    // the transition, even while the cursor and all visible panes are still.
+    if (FSlateApplication::IsInitialized()) FSlateApplication::Get().InvalidateAllWidgets(false);
+}
 bool IsGlassMotionReduced() { return bUserReduced || bSystemReduced; }
 void SetGlassMotionReduced(bool bReduced)
 {

@@ -936,7 +936,8 @@ void AOpenLegendPlayer::BuildHud()
             if (NarrowHotbar())
             {
                 const auto ConditionPlate = Condition.Pin();
-                const double ConditionBottom = 8. + (ConditionPlate ? ConditionPlate->GetDesiredSize().Y : 0.);
+                const bool bFittedFrame = ConditionPlate && !OpenLegendFittedCharacterHudSize(*ConditionPlate).IsZero();
+                const double ConditionBottom = (bFittedFrame ? 0. : 8.) + (ConditionPlate ? ConditionPlate->GetDesiredSize().Y : 0.);
                 const double BelowHud = FMath::Max(52., ConditionBottom + 8.) + 48.;
                 // Keep the top HUD visible while it leaves 320 units to read.
                 // Shorter viewports give that reading space to the active task.
@@ -976,12 +977,9 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).Visibility_Lambda([NoticesVisible] { return NoticesVisible() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
                 Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal), WorkspaceSize, HotbarClearance,
                     TAttribute<bool>::CreateLambda([this, NoticesVisible]{ return NoticesVisible() && !ContextPopup.IsValid(); }),
-                    Introduction, [Condition = TWeakPtr<SWidget>(CharacterHud), HudInsets] {
+                    Introduction, [Condition = TWeakPtr<SWidget>(CharacterHud)] {
                         const auto ConditionPlate = Condition.Pin();
-                        if (!ConditionPlate) return FVector2D::ZeroVector;
-                        const auto Size = OpenLegendFittedCharacterHudSize(*ConditionPlate);
-                        const auto Insets = HudInsets.Get();
-                        return Size.IsZero() ? Size : Size + FVector2D(Insets.Left, Insets.Top);
+                        return ConditionPlate ? OpenLegendFittedCharacterHudSize(*ConditionPlate) : FVector2D::ZeroVector;
                     })
                     : SNullWidget::NullWidget]]
         + SOverlay::Slot()[BuildWorldHover()]

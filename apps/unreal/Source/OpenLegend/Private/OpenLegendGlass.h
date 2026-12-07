@@ -52,6 +52,9 @@ TSharedRef<IToolTip> MakeJadeToolTip(TAttribute<FText> Words);
 // dismissal. A screen-space point anchors it; no point centers it.
 TSharedPtr<IMenu> PushHostedGlassMenu(UGameViewportClient& Client, TSharedRef<SWidget> Anchor,
     TSharedRef<SWidget> Content, const FPopupTransitionEffect& Transition, TOptional<FVector2D> Point = {});
+// Paint the shared night lantern inside an existing glass region.
+bool PaintJadeNightLamp(const FGeometry& Geometry, FSlateWindowElementList& Draws,
+    int32 Layer, const FWidgetStyle& Style);
 // Draw the selected night highlight using the already prepared Slate brush.
 bool PaintMenuNightGlow(const FGeometry& Geometry, FSlateWindowElementList& Draws,
     int32 Layer, const FWidgetStyle& Style, bool bPrimary);

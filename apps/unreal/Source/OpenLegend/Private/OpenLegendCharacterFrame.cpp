@@ -23,6 +23,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SLeafWidget.h"
@@ -200,8 +201,7 @@ private:
         const auto& Needs = Array(Frame, TEXT("rows"));
         const auto& Attributes = Array(Player, TEXT("attributes"));
         Rows.Reset();
-        // The selected frame reserves art positions one through three in the
-        // same order as the world's projection. Art never chooses an attribute.
+        // Fill the authored slots in projected order. The HUD tray owns the rest.
         for (int32 Index = 0; Index < FMath::Min(Needs.Num(), Attributes.Num()); ++Index)
             Rows.Emplace(Record(Needs[Index]), Record(Attributes[Index]));
         Invalidate(EInvalidateWidgetReason::Paint);
@@ -233,10 +233,14 @@ private:
                 Section.DrawAs = ESlateBrushDrawType::RoundedBox;
                 Section.OutlineSettings = FSlateBrushOutlineSettings(float(Size.GetMin() * .5));
             }
-            Box(2, At, Size, &Section, FLinearColor::White);
+            Box(3, At, Size, &Section, FLinearColor::White);
         };
         Out.PushClip(FSlateClippingZone(Area(FVector2D::ZeroVector, FVector2D(Layout.Width, Height))));
-        Box(0, Pair(Frame, TEXT("needs")), Pair(Frame, TEXT("needs"), 2), White, FLinearColor(0.018, 0.03, 0.022));
+        const auto Glass = [&](FVector2D At, FVector2D Size, const FSlateBrush* Backing, FLinearColor Tint) {
+            Box(0, At, Size, Backing, Tint);
+            PaintJadeNightLamp(Geometry.MakeChild(Size, FSlateLayoutTransform(At)), Out, Layer + 1, WidgetStyle);
+        };
+        Glass(Pair(Frame, TEXT("needs")), Pair(Frame, TEXT("needs"), 2), White, FLinearColor(0.018, 0.03, 0.022));
         const auto Portrait = Object(Frame, TEXT("portrait"));
         const auto Radius = Layout.PortraitRadius;
         const auto TopLeft = Layout.PortraitCentre - Radius;
@@ -256,10 +260,10 @@ private:
             const auto Shape = Geometry.ToPaintGeometry(FVector2f(2 * Radius.Y, 2 * Radius.Y),
                 FSlateLayoutTransform(TopLeft), FSlateRenderTransform(FScale2D(Radius.X / Radius.Y, 1)),
                 FVector2f::ZeroVector);
-            FSlateDrawElement::MakeBox(Out, Layer + 1, Shape, &Masked, ESlateDrawEffect::None, FLinearColor::White);
+            FSlateDrawElement::MakeBox(Out, Layer + 2, Shape, &Masked, ESlateDrawEffect::None, FLinearColor::White);
             Out.PopClip();
         }
-        else if (Brush) Box(1, TopLeft, Radius * 2., Brush, FLinearColor::White);
+        else if (Brush) Box(2, TopLeft, Radius * 2., Brush, FLinearColor::White);
         const double PlateWidth = Layout.Size.X;
         const bool bStatusVisible = ShowStatus.Get();
         const double StripTop = bStatusVisible ? Layout.StatusAt.Y : Layout.Header;
@@ -283,7 +287,7 @@ private:
             const double RightAt = LeftWidth + Layout.StatusSize.X;
             const bool bLockOutside = Layout.bMovedLock && Layout.LockSource.X > RightAt;
             const double CapWidth = bLockOutside ? FMath::Min(PlateWidth, RightAt + 4) : PlateWidth;
-            Box(0, Layout.StatusAt, {Layout.StatusSize.X, FMath::Max(0., Height - Layout.StatusAt.Y - Layout.BottomPadding)},
+            Glass(Layout.StatusAt, {Layout.StatusSize.X, FMath::Max(0., Height - Layout.StatusAt.Y - Layout.BottomPadding)},
                 &Theme.Hud, Theme.Hud.GetTint(WidgetStyle) * WidgetStyle.GetColorAndOpacityTint());
             // Only the quiet rails change height. The backing cap and portrait
             // use their original heights from the approved plate.
@@ -308,7 +312,7 @@ private:
             const auto Look = Object(Attribute, TEXT("presentation"));
             FString Icon = String(Look, TEXT("icon")).Replace(TEXT("."), TEXT("-"));
             if (const auto* Symbol = Theme.Icon(*Icon))
-                Box(3, Pair(MeterLayout, TEXT("icon")), Pair(MeterLayout, TEXT("icon"), 2), Symbol, FLinearColor::White);
+                Box(4, Pair(MeterLayout, TEXT("icon")), Pair(MeterLayout, TEXT("icon"), 2), Symbol, FLinearColor::White);
             const auto Track = Pair(MeterLayout, TEXT("track"));
             const auto Extent = Pair(MeterLayout, TEXT("track"), 2);
             double Value, Min, Max;
@@ -317,16 +321,16 @@ private:
             {
                 const bool bCritical = Bool(Attribute, TEXT("critical"));
                 const auto ColorRole = String(Look, TEXT("color"));
-                Box(3, Track, FVector2D(Extent.X * FMath::Clamp((Value - Min) / (Max - Min), 0., 1.), Extent.Y),
+                Box(4, Track, FVector2D(Extent.X * FMath::Clamp((Value - Min) / (Max - Min), 0., 1.), Extent.Y),
                     White, OpenLegendConditionMeterColor(ColorRole, bCritical));
                 const auto ValueBox = Object(MeterLayout, TEXT("value"));
-                Text(4, FVector2D(NumberOr(ValueBox, TEXT("x"), Track.X), NumberOr(ValueBox, TEXT("y"), Track.Y) - 3),
+                Text(5, FVector2D(NumberOr(ValueBox, TEXT("x"), Track.X), NumberOr(ValueBox, TEXT("y"), Track.Y) - 3),
                     FText::AsNumber(FMath::RoundToInt(Value)).ToString(), 10, bCritical);
             }
-            else Text(4, Track, String(Attribute, TEXT("name")), 10);
+            else Text(5, Track, String(Attribute, TEXT("name")), 10);
         }
         Out.PopClip();
-        return Layer + 4;
+        return Layer + 5;
     }
 
     TWeakObjectPtr<UOpenLegendSession> Session;
@@ -552,21 +556,35 @@ private:
     {
         const FCharacterPlateGeometry Shape(Frame);
         const auto At = Shape.PortraitCentre - Shape.PortraitRadius;
-        const auto HasStatus = TAttribute<bool>::CreateLambda([Weak = TWeakPtr<SConditionHud>(SharedThis(this))] {
+        const TWeakPtr<SConditionHud> Weak = SharedThis(this);
+        const auto HasTray = TAttribute<bool>::CreateLambda([Weak] {
             const auto Owner = Weak.Pin();
-            return Owner && Owner->bHasEffects;
+            return Owner && (Owner->bHasEffects || Owner->bHasExtraMeters);
+        });
+        const auto ExtraMeterVisibility = TAttribute<EVisibility>::CreateLambda([Weak] {
+            const auto Owner = Weak.Pin();
+            return Owner && Owner->bHasExtraMeters ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
+        });
+        const auto EffectVisibility = TAttribute<EVisibility>::CreateLambda([Weak] {
+            const auto Owner = Weak.Pin();
+            return Owner && Owner->bHasEffects ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
         });
         const auto CharacterLabel = FText::FromString(TEXT("Character (C)"));
         const auto Plate = SNew(SOverlay)
             + SOverlay::Slot()[SNew(SCharacterPlate).Session(Session.Get()).Frame(Frame)
-                .PreparedPlate(MoveTemp(PreparedPlate)).ShowStatus(HasStatus).Visibility(EVisibility::HitTestInvisible)]
+                .PreparedPlate(MoveTemp(PreparedPlate)).ShowStatus(HasTray).Visibility(EVisibility::HitTestInvisible)]
             + SOverlay::Slot()[SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
-                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).HeightOverride_Lambda([HasStatus, Shape] {
-                    return FOptionalSize(HasStatus.Get() ? Shape.StatusAt.Y : Shape.HeaderArt);
+                + SVerticalBox::Slot().AutoHeight()[SNew(SBox).HeightOverride_Lambda([HasTray, Shape] {
+                    return FOptionalSize(HasTray.Get() ? Shape.StatusAt.Y : Shape.HeaderArt);
                 }).Visibility(EVisibility::HitTestInvisible)]
                 + SVerticalBox::Slot().AutoHeight().Padding(Shape.StatusAt.X, 0, 0, Shape.BottomPadding)
-                    .HAlign(HAlign_Left)[SAssignNew(Effects, SBox).WidthOverride(Shape.StatusSize.X)
-                        .Visibility_Lambda([HasStatus] { return HasStatus.Get() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })]]
+                    .HAlign(HAlign_Left)[SNew(SBox).WidthOverride(Shape.StatusSize.X)
+                        .Visibility_Lambda([HasTray] {
+                            return HasTray.Get() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
+                        })[SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
+                        + SVerticalBox::Slot().AutoHeight()[SNew(SBox).Padding(FMargin(14, 8))
+                            .Visibility(ExtraMeterVisibility)[SAssignNew(Meters, SVerticalBox)]]
+                        + SVerticalBox::Slot().AutoHeight()[SAssignNew(Effects, SBox).Visibility(EffectVisibility)]]]]
             + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(At.X, At.Y, 0, 0)[
                 SNew(SBox).WidthOverride(Shape.PortraitRadius.X * 2).HeightOverride(Shape.PortraitRadius.Y * 2)[
                     SNew(SMenuToggleButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder")).ContentPadding(0)
@@ -589,7 +607,11 @@ private:
             Plate->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Start.X, Start.Y, 0, 0)[Hit];
             ArtworkNeeds.Emplace(Hit, nullptr);
         }
-        return SNew(SBox).WidthOverride(Shape.Width)[Plate];
+        // The HUD supplies the regular scale. Only squeeze the whole fitted
+        // piece further when a compact viewport is narrower than the plate.
+        return SNew(SScaleBox).HAlign(HAlign_Left).VAlign(VAlign_Top)
+            .Stretch(EStretch::ScaleToFitX).StretchDirection(EStretchDirection::DownOnly)
+            [SNew(SBox).WidthOverride(Shape.Width)[Plate]];
     }
 
     void StopPreparingFrame()
@@ -603,6 +625,7 @@ private:
         LastHudFrame = Frame;
         bReady = true;
         bHasEffects = false;
+        bHasExtraMeters = false;
         LastAttributes.Reset();
         LastEffects.Reset();
         LastScars.Reset();
@@ -674,11 +697,7 @@ private:
         }
         if (!Player || Scope.IsEmpty()) return;
         if (!bReady) Mount(nullptr);
-        const auto Frame = FFrameCatalog::Get().Current;
-        const auto Needs = Array(Player, TEXT("attributes")).Num();
-        if (LastHudFrame && Needs > Array(LastHudFrame, TEXT("rows")).Num()) Mount(nullptr);
-        const bool bFrameFits = Frame && Needs <= Array(Frame, TEXT("rows")).Num();
-        PrepareFrame(bFrameFits ? Frame : nullptr);
+        PrepareFrame(FFrameCatalog::Get().Current);
         if (!LastHudFrame)
         {
             const auto PortraitData = Object(Player, TEXT("portrait"));
@@ -694,9 +713,13 @@ private:
                         SNew(SBox).WidthOverride(30).HeightOverride(30)[SNew(SImage).Image(FMenuStyle::Get().Icon(TEXT("ui-character")))]])
                     : Picture);
             }
-            RefreshMeters(Player);
         }
-        else RefreshArtworkTips(Player);
+        if (const auto Attributes = Player->TryGetField(TEXT("attributes")); LastAttributes != Attributes)
+        {
+            LastAttributes = Attributes;
+            if (LastHudFrame) RefreshArtworkTips(Player);
+            RefreshMeters(Player, LastHudFrame ? ArtworkNeeds.Num() : 0);
+        }
         const auto States = Player->TryGetField(TEXT("statusEffects"));
         const auto Scars = Player->TryGetField(TEXT("scars"));
         if (States == LastEffects && Scars == LastScars) return;
@@ -712,18 +735,17 @@ private:
             + SVerticalBox::Slot().AutoHeight()[Tray]);
     }
 
-    void RefreshMeters(const FObject& Player)
+    void RefreshMeters(const FObject& Player, int32 FirstRow)
     {
-        const auto Attributes = Player->TryGetField(TEXT("attributes"));
-        if (LastAttributes == Attributes) return;
-        LastAttributes = Attributes;
         const auto& Entries = Array(Player, TEXT("attributes"));
+        const int32 Count = FMath::Max(0, Entries.Num() - FirstRow);
+        bHasExtraMeters = LastHudFrame.IsValid() && Count > 0;
         const auto& Style = FMenuStyle::Get();
-        if (Entries.Num() != NeedRows.Num())
+        if (Count != NeedRows.Num())
         {
             Meters->ClearChildren();
-            NeedRows.Reset(Entries.Num());
-            for (int32 I = 0; I < Entries.Num(); ++I)
+            NeedRows.Reset(Count);
+            for (int32 I = 0; I < Count; ++I)
             {
                 auto& Meter = NeedRows.AddDefaulted_GetRef();
                 Meter.Bar = MakeOpenLegendConditionBar();
@@ -738,10 +760,10 @@ private:
                         SAssignNew(Meter.Value, STextBlock).Font(Style.Action(9.75f)).Justification(ETextJustify::Right)]]]];
             }
         }
-        for (int32 I = 0; I < Entries.Num(); ++I)
+        for (int32 I = 0; I < Count; ++I)
         {
             auto& Meter = NeedRows[I];
-            const auto Data = Record(Entries[I]);
+            const auto Data = Record(Entries[FirstRow + I]);
             if (Data == Meter.Data) continue;
             Meter.Data = Data;
             const auto Look = Object(Data, TEXT("presentation"));
@@ -769,9 +791,6 @@ private:
 
     void RefreshArtworkTips(const FObject& Player)
     {
-        const auto Attributes = Player->TryGetField(TEXT("attributes"));
-        if (LastAttributes == Attributes) return;
-        LastAttributes = Attributes;
         const auto& Entries = Array(Player, TEXT("attributes"));
         for (int32 Index = 0; Index < ArtworkNeeds.Num(); ++Index)
         {
@@ -820,6 +839,7 @@ private:
     FObject LastPortrait,LastRelease;
     TSharedPtr<FJsonValue> LastAttributes,LastEffects,LastScars;
     bool bReady=false,bHasEffects=false,bPortraitPresented=false;
+    bool bHasExtraMeters = false;
 };
 
 TSharedRef<SWidget> FrameName(const FObject& Frame)

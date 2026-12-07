@@ -66,8 +66,11 @@ async function render(source, destination, hudTokens) {
     ]) {
       const size = 48 + 2 * outset;
       await page.setViewportSize({ width: size, height: size });
+      // Add warmth to the same baked control glow without changing its
+      // shape, the shared palette, or the number of draws in Slate.
+      const reinforcement = name.endsWith('-glow') ? '<div style="opacity:0.4"></div>' : '';
       await page.setContent(
-        `<style>body{margin:0}div{position:absolute;inset:${outset}px;width:48px;height:48px;border-radius:${radius}px;box-shadow:${gradients[name]}}</style><div></div>`,
+        `<style>body{margin:0}div{position:absolute;inset:${outset}px;width:48px;height:48px;border-radius:${radius}px;box-shadow:${gradients[name]}}</style><div></div>${reinforcement}`,
       );
       await page.evaluate(
         () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
@@ -122,7 +125,7 @@ async function render(source, destination, hudTokens) {
       ctx.restore();
       for (const night of [false, true]) {
         const tone = night ? 'night' : 'day';
-        const lamp = night ? '255,186,120' : '255,222,165';
+        const lamp = night ? '255,179,105' : '255,222,165';
         clear();
         ctx.save();
         ctx.beginPath();
@@ -133,7 +136,15 @@ async function render(source, destination, hudTokens) {
         ctx.translate(size.width / 2, 0);
         ctx.scale(size.width * (night ? 0.75 : 0.52), size.height * (night ? 0.86 : 0.53));
         const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        light.addColorStop(0, 'rgba(' + lamp + ',.2)');
+        if (night) {
+          // A warm core and a darker ember-colored falloff sit within the
+          // glass, so the lower panel and text keep their contrast.
+          light.addColorStop(0, 'rgba(255,195,135,.44)');
+          light.addColorStop(0.35, 'rgba(' + lamp + ',.26)');
+          light.addColorStop(0.76, 'rgba(238,144,75,.05)');
+        } else {
+          light.addColorStop(0, 'rgba(' + lamp + ',.2)');
+        }
         light.addColorStop(1, 'rgba(' + lamp + ',0)');
         ctx.fillStyle = light;
         ctx.fillRect(-1, -1, 2, 2);
@@ -148,8 +159,8 @@ async function render(source, destination, hudTokens) {
         ctx.translate(size.width / 2, 1);
         ctx.scale(size.width * 0.24, 15);
         const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        halo.addColorStop(0, 'rgba(' + lamp + ',.38)');
-        halo.addColorStop(0.6, 'rgba(' + lamp + ',.06)');
+        halo.addColorStop(0, 'rgba(' + lamp + (night ? ',.52)' : ',.38)'));
+        halo.addColorStop(0.6, 'rgba(' + lamp + (night ? ',.10)' : ',.06)'));
         halo.addColorStop(1, 'rgba(' + lamp + ',0)');
         ctx.fillStyle = halo;
         ctx.fillRect(-1, -1, 2, 2);
@@ -167,9 +178,17 @@ async function render(source, destination, hudTokens) {
               canvas.height,
               size.width * 0.2 * art.JADE_POOL_SCALE,
               size.height * 0.2 * art.JADE_POOL_SCALE,
-              night ? [1, 186 / 255, 120 / 255] : undefined,
+              night ? [1, 179 / 255, 105 / 255] : undefined,
             ),
           );
+          if (night) {
+            // Intensify the low-opacity pools offline. Their runtime motion
+            // still uses the same two textures and existing draw calls.
+            ctx.save();
+            ctx.globalAlpha = 0.4;
+            ctx.drawImage(canvas, 0, 0);
+            ctx.restore();
+          }
           save('jade-pool-' + tone + '-' + i);
         }
         canvas.width = size.width;
