@@ -41,7 +41,7 @@
     "neutralAnchorCoordinate": "M050-F000",
     "canonicalFaceAnchorCoordinate": "M050-F000",
     "nativeRestStatureMetres": 2.0319,
-    "canonicalFaceIsolationRule": "Transfer the owner-confirmed Column 1 Pre-UE5 canonical head (2026-11-25-garment-authoring-proof/v2/body-M050-F000/covered.glb == fits/M050-F000/headSkin.npz['reference'], exact U_mh = 2*U_col1, V_mh = V_col1 UV correspondence) directly onto MH_NeutralMale_Head.fbx LOD0 (24,414 Slot-0 verts + eyeLeft/eyeRight/teeth/oral/lashes) in the shared rest frame with 0.0 mm scale inflation, zero donor-head NICP, zero procedural Gaussian facial surgery, zero UE5 import_from_template PCA face warp, and <= 0.1 mm FACIAL_L/R_Eye bone-to-eyeball sphere-center alignment (measured directly from Col 1 eyeLeft/eyeRight). Partition headSkin anatomically (head/FACIAL_* vs. neck_01/neck_02/clavicle_*/spine_*): hold 100% of the head, face, cranium, jaw, chin, cheeks, ears, eyes, and teeth above the jawline and skull base at 0.000 mm vertex delta across ALL 9 (M, F) builds while solving a smooth anatomical neck-column transition down to 0.000 mm positional and normal continuity at each build's body collar.",
+    "canonicalFaceIsolationRule": "Transfer the owner-confirmed Column 1 Pre-UE5 canonical head (2026-11-25-garment-authoring-proof/v2/body-M050-F000/covered.glb == fits/M050-F000/headSkin.npz['reference'], exact U_mh = 2*U_col1, V_mh = V_col1 UV correspondence) directly onto MH_NeutralMale_Head.fbx LOD0 (24,415 Slot-0 verts + eyeLeft/eyeRight/teeth/oral/lashes) in the shared rest frame as the exact 0.000 mm M050-F000 anchor with 0.0 mm scale inflation, zero procedural Gaussian facial surgery, zero UE5 import_from_template PCA face warp, and <= 0.1 mm FACIAL_L/R_Eye bone-to-eyeball sphere-center alignment (measured directly from Col 1 eyeLeft/eyeRight). Across all 9 (M, F) builds, lock the bony cranium/calvarium & temple breadth (0% cranial bloat), forehead, brow ridge, orbital rims/eyelids, eyeLeft/eyeRight (<= 0.10 mm FACIAL_L/R_Eye sync), nose, lips/mouth, teeth/oral/lashes, and upper ears at 0.000 mm drift, while shaping lower buccal/masseter cheeks, jowls, mandibular soft-tissue contour, submental/under-chin adipose pad, and the full anatomical neck column from cranial-scale-normalized (1.000x Col 1 skull width) 3D donors matching c14-c22 and welding 0.000 mm in position and normal continuity onto each build's body collar.",
     "metahumanDonorPolicy": "UE 5.8 MetaHumanCharacter is a topology (32,502 raw / 29,853 welded body & 24,414 head-skin LOD0 verts) and skeleton/rig (342-bone Body.dna + RBF + 875-bone Face_Archetype_Skeleton head armature) container ONLY — never keep stock MH_Neutral* or MH_Orlando* body proportions or face likeness, and never let UE 5.8 import_from_template overwrite the sculpted Column 1 head geometry or pop eyeballs.",
     "canonicalHeadSource": {
       "coveredWitnessGlb": {
@@ -77,22 +77,40 @@
         "role": "canonical_head_normal_left_half"
       },
       "eyesAlbedoPng": {
+        "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/2.png",
+        "bytes": 338899,
+        "sha256": "19c0d16eed17d841cee0bbd5f4a2664ccabc813c149673cf18c68d19af7d8f0c",
+        "role": "canonical_natural_iris_and_clean_offwhite_sclera_map"
+      },
+      "teethAlbedoPng": {
         "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/3.png",
         "bytes": 355116,
         "sha256": "f1637df8e3401f6d7d1c1d57663fbae21913eb863a9e9a7fa95178fa434853ce",
-        "role": "canonical_warm_hazel_brown_iris_and_clean_offwhite_sclera_map"
+        "role": "canonical_teeth_and_gums_albedo"
       },
-      "teethAlbedoPng": {
+      "teethNormalPng": {
         "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/4.png",
         "bytes": 463958,
         "sha256": "4303044a6c7ff8bf60491f9a109a19a8da5022c37fca43b4458c93a0fd510217",
-        "role": "canonical_teeth_and_gums_albedo"
+        "role": "canonical_teeth_and_gums_normal"
       },
       "lashesAlbedoPng": {
         "workspaceRel": "2026-11-25-garment-authoring-proof/v2/base-family-pkg/textures/5.png",
         "bytes": 66255,
         "sha256": "f485dcee6c772014352bcdd155bb5233124a27c748c7ccfba9c0ee6342f198c7",
         "role": "canonical_lashes_alpha_albedo"
+      },
+      "conformedBodyFbx": {
+        "workspaceRel": "ue5-body-v1/conformed_9model_master/fbx/MH_Conformed9Model_Body.fbx",
+        "bytes": 2856160,
+        "sha256": "d0c4f89a0a5f75db0774853550241ace97fdf04f700306ecba78fa16341b1353",
+        "role": "ue58_conformed_342bone_body_rig_in_native_203cm_stage_b_rest_frame"
+      },
+      "conformedBodyDna": {
+        "workspaceRel": "ue5-body-v1/conformed_9model_master/dna/MH_Conformed9Model_Body.dna",
+        "bytes": 4617043,
+        "sha256": "8c06dee0a0407effb6a858c34c6211bf07394b3bd33bf66ecb5401811a262e55",
+        "role": "ue58_conformed_342bone_body_dna_with_rbf_postprocess"
       },
       "neutralBodyFbx": {
         "workspaceRel": "ue5-body-v1/neutral_master/fbx/MH_NeutralMale_Body.fbx",
@@ -131,7 +149,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M000-F000/model.glb",
           "bytes": 12063716,
           "sha256": "c4a0979d2291c563c3238cb6f1280e897ab95c7b8f80d5c320db9ddd1a839556",
-          "role": "lower_neck_collar_and_4k_body_skin_donor_only_keep_canonical_col1_head"
+          "role": "cranial_locked_facial_soft_tissue_neck_and_4k_body_skin_donor"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M000-F000/lod0.npz",
@@ -197,7 +215,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M100-F000/model.glb",
           "bytes": 13827064,
           "sha256": "fd00c27e8dd11b0e5a6b4d66300b393977a6117c63dcff1fb293e9b376ce0a0f",
-          "role": "lower_neck_collar_and_4k_body_skin_donor_only_keep_canonical_col1_head"
+          "role": "cranial_locked_facial_soft_tissue_neck_and_4k_body_skin_donor"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M100-F000/lod0.npz",
@@ -230,7 +248,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M000-F100/model.glb",
           "bytes": 10306360,
           "sha256": "534039b788a878dd3fb465920203274dd20734caff62e2fcfc1ef78b870938a5",
-          "role": "fullness_body_soft_tissue_and_4k_body_skin_donor_only_keep_canonical_col1_head"
+          "role": "cranial_locked_facial_soft_tissue_neck_and_4k_body_skin_donor"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M000-F100/lod0.npz",
@@ -263,7 +281,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M050-F100/model.glb",
           "bytes": 9303088,
           "sha256": "79bb704c8be0aee5f174a10e5e29466358a6a8e0fc4026557f464e5bf8ae8b04",
-          "role": "fullness_body_soft_tissue_and_4k_body_skin_donor_only_keep_canonical_col1_head"
+          "role": "cranial_locked_facial_soft_tissue_neck_and_4k_body_skin_donor"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M050-F100/lod0.npz",
@@ -296,7 +314,7 @@
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/donors/M100-F100/model.glb",
           "bytes": 10197680,
           "sha256": "ddccf7d247819d9562fb191f0af885bbfb99467eb50c89fb142edbaf59046024",
-          "role": "fullness_body_soft_tissue_and_4k_body_skin_donor_only_keep_canonical_col1_head"
+          "role": "cranial_locked_facial_soft_tissue_neck_and_4k_body_skin_donor"
         },
         "solvedLod0Body": {
           "workspaceRel": "2026-11-12-body-reference-family/stage-b-6support-restored/family-20261113/fits/M100-F100/lod0.npz",
@@ -326,7 +344,20 @@
           "bytes": 4698208,
           "sha256": "5b5401fa2e6c3bec9506d8ac8190f38d3080d1c9799f075d4c61a4014d67eb41"
         },
-        "synthesisRule": "Stage C dedicated donor required: linear 0.5*(M000-F000 + M000-F100) ghosts across the 5.3 cm nipple/navel drop and V10's 0.28-weight Gaussian blobs failed visually; generate clean Meshy 3D donor from c17-M000-F050.png and fit via person-transfer.py LOD0 pipeline."
+        "cleanDonor3D": {
+          "workspaceRel": "ue5-character-v2/stage_c_f050/donors/M000-F050/model.glb",
+          "bytes": 22207016,
+          "sha256": "d38cfaad6716459cb6fe9d52d1b95bd25ddf630cf9d16986f210595904f90937",
+          "role": "stage_c_f050_body_cranial_locked_facial_soft_tissue_and_4k_skin_donor"
+        },
+        "solvedLod0Body": {
+          "workspaceRel": "ue5-character-v2/stage_c_f050/fits/M000-F050/lod0.npz",
+          "npzKey": "full",
+          "bytes": 1595896,
+          "sha256": "b31ecac70e579a9dc47812fba47cb0fa304a3f21ae6c44d2500300d45c366779",
+          "role": "stage_c_dedicated_lod0_body_geometry_basis"
+        },
+        "synthesisRule": "Stage C dedicated donor completed from c17-M000-F050.png via Meshy multi-view image-to-3D and fitted via person-transfer.py LOD0 pipeline (badFaces=0, selfCross=0, zero ghosting across nipple/navel height)."
       },
       "M050-F050": {
         "visualTarget2D": {
@@ -334,7 +365,20 @@
           "bytes": 5810915,
           "sha256": "7af3c89050c630791674fb3a4fa9ce0ae8d38f033dc139696337802904b9ea21"
         },
-        "synthesisRule": "Stage C dedicated donor required: linear 0.5*(M050-F000 + M050-F100) ghosts across the 5.3 cm nipple/navel drop and V10's 0.32-weight Gaussian blobs failed visually; generate clean Meshy 3D donor from c18-M050-F050.png and fit via person-transfer.py LOD0 pipeline."
+        "cleanDonor3D": {
+          "workspaceRel": "ue5-character-v2/stage_c_f050/donors/M050-F050/model.glb",
+          "bytes": 22841372,
+          "sha256": "025982a9a2335af70fedd2e49963ab05ecf094828c26cf24b44cbf47044f89aa",
+          "role": "stage_c_f050_body_cranial_locked_facial_soft_tissue_and_4k_skin_donor"
+        },
+        "solvedLod0Body": {
+          "workspaceRel": "ue5-character-v2/stage_c_f050/fits/M050-F050/lod0.npz",
+          "npzKey": "full",
+          "bytes": 1595800,
+          "sha256": "4de1bbb455c5eb211144069824e66c2a7f609d54fec942097875543b821bc08e",
+          "role": "stage_c_dedicated_lod0_body_geometry_basis"
+        },
+        "synthesisRule": "Stage C dedicated donor completed from c18-M050-F050.png via Meshy multi-view image-to-3D and fitted via person-transfer.py LOD0 pipeline (badFaces=0, selfCross=0, zero ghosting across nipple/navel height)."
       },
       "M100-F050": {
         "visualTarget2D": {
@@ -342,7 +386,20 @@
           "bytes": 5736452,
           "sha256": "655ee7d1c852c221871d3c88c86d137f6dff89b4ee4c0877f8676f6713382f72"
         },
-        "synthesisRule": "Stage C dedicated donor required: linear 0.5*(M100-F000 + M100-F100) ghosts across the 5.3 cm nipple/navel drop and V10's 0.36-weight Gaussian blobs failed visually; generate clean Meshy 3D donor from c19-M100-F050.png and fit via person-transfer.py LOD0 pipeline."
+        "cleanDonor3D": {
+          "workspaceRel": "ue5-character-v2/stage_c_f050/donors/M100-F050/model.glb",
+          "bytes": 26006732,
+          "sha256": "f9b1f1b825839d2571c66d8fb2b68e48f58ee311d97006d7d3cc6ac5b0923187",
+          "role": "stage_c_f050_body_cranial_locked_facial_soft_tissue_and_4k_skin_donor"
+        },
+        "solvedLod0Body": {
+          "workspaceRel": "ue5-character-v2/stage_c_f050/fits/M100-F050/lod0.npz",
+          "npzKey": "full",
+          "bytes": 1596176,
+          "sha256": "3b34e101ce5139db54731ee0da49dc039be28c01ae89326fec5a49fe55e42552",
+          "role": "stage_c_dedicated_lod0_body_geometry_basis"
+        },
+        "synthesisRule": "Stage C dedicated donor completed from c19-M100-F050.png via Meshy multi-view image-to-3D and fitted via person-transfer.py LOD0 pipeline (badFaces=0, selfCross=0, zero ghosting across nipple/navel height)."
       }
     }
   },

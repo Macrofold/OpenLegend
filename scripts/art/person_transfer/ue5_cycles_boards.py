@@ -1,0 +1,2140 @@
+#!/usr/bin/env python3
+"""Matched neutral Blender Cycles studio & board renderer for UE 5.8 canonical head and 9-body verification.
+
+Encodes OpenLegend's Cycles asset-truth visual verification standard
+(`docs/projects/ue5-character-and-wardrobe-master-plan.md` Principles 3 & 6, Phase 1 & Phase 3 Gate 1,
+and `docs/production-workflows/art-flows/README.md#matched-scale-comparison`):
+  - **One calibrated Cycles studio across all comparisons:** Uses NVIDIA OptiX GPU ray tracing (`AgX` view
+    transform), `LightPath -> Is Camera Ray` neutral studio backdrop (`(0.14, 0.145, 0.155)` camera ray vs.
+    controlled diffuse environment so grazing clay folds never wash out), and `135 mm` telephoto framing
+    (`0.00%` aspect squish across every tile and 2D reference panel).
+  - **Accurate DirectX `-Y` vs. OpenGL `+Y` normal decoding:** UE 5.8 textures store DirectX `-Y` tangent
+    normals, while Blender Cycles expects OpenGL `+Y`; this module automatically flips the green channel
+    (`1.0 - G`) on UE5 maps so normal shading matches `Col 1` / `Stage-B` glTF OpenGL normals 1:1.
+  - **Two-tier speed:** Supports fast single-specimen Tier 1 strips (`Target | Clean Before | Candidate After`,
+    ~5-10 s on RTX 5080) as well as full Phase 1 parity and Gate 1 6-board suites.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+import sys
+from time import perf_counter
+
+import bpy
+from mathutils import Matrix, Vector
+import numpy as np
+
+sys.dont_write_bytecode = True
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+ART_SCRIPTS_DIR = PACKAGE_DIR.parent
+for _p in (PACKAGE_DIR, ART_SCRIPTS_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from pil_compat import Image, ImageDraw  # noqa: E402
+from runtime_env import resolve_verified_ue5_canonical_head_sources  # noqa: E402
+
+
+def configure_cycles_studio(
+    scn: bpy.types.Scene,
+    *,
+    width: int = 512,
+    height: int = 640,
+    samples: int = 48,
+    aim_z: float = 1.88,
+    clay_mode: bool = False,
+) -> dict[str, bpy.types.Object]:
+    """Configure neutral Cycles OptiX/CUDA studio with `Is Camera Ray` neutral backdrop."""
+    scn.render.engine = "CYCLES"
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    device_ok = False
+    for dt in ("OPTIX", "CUDA"):
+        try:
+            prefs.compute_device_type = dt
+            prefs.get_devices()
+            gpu_devs = [d for d in prefs.devices if d.type == dt]
+            if gpu_devs:
+                for d in prefs.devices:
+                    d.use = d.type == dt
+                scn.cycles.device = "GPU"
+                device_ok = True
+                break
+        except Exception:
+            continue
+    if not device_ok:
+        scn.cycles.device = "CPU"
+
+    scn.cycles.samples = samples
+    scn.cycles.use_denoising = True
+    scn.cycles.max_bounces = 6
+    scn.cycles.diffuse_bounces = 3
+    scn.cycles.glossy_bounces = 3
+    scn.cycles.transparent_max_bounces = 64
+    scn.render.resolution_x = width
+    scn.render.resolution_y = height
+    scn.render.resolution_percentage = 100
+    scn.render.image_settings.file_format = "PNG"
+    scn.view_settings.view_transform = "AgX"
+    scn.view_settings.look = "None"
+    scn.view_settings.exposure = 0.0
+
+    world = bpy.data.worlds.new("UE5CyclesStudio")
+    scn.world = world
+    nt = world.node_tree
+    nt.nodes.clear()
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    bg_cam = nt.nodes.new("ShaderNodeBackground")
+    bg_cam.inputs["Color"].default_value = (0.145, 0.150, 0.160, 1.0)
+    bg_cam.inputs["Strength"].default_value = 1.0
+    bg_env = nt.nodes.new("ShaderNodeBackground")
+    # Dim diffuse environment slightly in clay mode so grazing raking-light sculpture shadows stay crisp!
+    bg_env.inputs["Color"].default_value = (0.28, 0.285, 0.295, 1.0)
+    bg_env.inputs["Strength"].default_value = 0.18 if clay_mode else 0.36
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    out_w = nt.nodes.new("ShaderNodeOutputWorld")
+    nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
+    nt.links.new(bg_env.outputs["Background"], mix.inputs[1])
+    nt.links.new(bg_cam.outputs["Background"], mix.inputs[2])
+    nt.links.new(mix.outputs["Shader"], out_w.inputs["Surface"])
+
+    # Keep studio Key overhead-front (>= 2.25 m) so full-body shots never under-light the face from belly height!
+    key_z = max(aim_z + 0.55, 2.25)
+    rim_z = max(aim_z + 0.45, 2.05)
+    lights_cfg = (
+        (
+            ("Key", (-1.55, -2.05, key_z), 160.0, 1.05, (1.0, 0.99, 0.97)),
+            ("Fill", (1.90, -1.90, max(aim_z - 0.10, 1.15)), 30.0, 2.20, (0.95, 0.97, 1.0)),
+            ("Rim", (1.10, 2.10, rim_z), 58.0, 1.25, (0.98, 0.99, 1.0)),
+        )
+        if clay_mode
+        else (
+            ("Key", (-1.15, -2.25, key_z), 145.0, 1.45, (1.0, 0.985, 0.965)),
+            ("Fill", (1.70, -1.95, max(aim_z - 0.05, 1.15)), 52.0, 2.10, (0.97, 0.985, 1.0)),
+            ("Rim", (0.95, 2.00, rim_z), 55.0, 1.45, (0.98, 0.99, 1.0)),
+        )
+    )
+    lights: dict[str, bpy.types.Object] = {}
+    for lname, loc, energy, sz, col in lights_cfg:
+        ld = bpy.data.lights.new(lname, type="AREA")
+        ld.energy = energy
+        ld.size = sz
+        ld.color = col
+        lo = bpy.data.objects.new(lname, ld)
+        scn.collection.objects.link(lo)
+        look_at(lo, loc, (0.0, 0.0, aim_z))
+        lights[lname] = lo
+
+    cam_d = bpy.data.cameras.new("StudioCam")
+    cam_d.lens = 135.0
+    cam_o = bpy.data.objects.new("StudioCam", cam_d)
+    scn.collection.objects.link(cam_o)
+    scn.camera = cam_o
+    lights["Camera"] = cam_o
+    return lights
+
+
+def look_at(obj: bpy.types.Object, pos: tuple[float, float, float], tgt: tuple[float, float, float]) -> None:
+    obj.location = Vector(pos)
+    obj.rotation_euler = (Vector(tgt) - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def _reorient_lights_for_azimuth(
+    lights: dict[str, bpy.types.Object],
+    az_deg: float,
+    aim_z: float,
+    clay_mode: bool,
+) -> None:
+    """Rotate key/fill/rim around the character's vertical axis when rendering back views so lighting stays readable."""
+    # For Back (`az_deg == 180`), rotate studio lights 180 deg around Z so back anatomy gets proper key lighting!
+    rot_z = math.radians(180.0) if abs(az_deg) > 135.0 else 0.0
+    key_z = max(aim_z + 0.55, 2.25)
+    rim_z = max(aim_z + 0.45, 2.05)
+    base = (
+        (
+            ("Key", (-1.55, -2.05, key_z)),
+            ("Fill", (1.90, -1.90, max(aim_z - 0.10, 1.15))),
+            ("Rim", (1.10, 2.10, rim_z)),
+        )
+        if clay_mode
+        else (
+            ("Key", (-1.15, -2.25, key_z)),
+            ("Fill", (1.70, -1.95, max(aim_z - 0.05, 1.15))),
+            ("Rim", (0.95, 2.00, rim_z)),
+        )
+    )
+    c, s = math.cos(rot_z), math.sin(rot_z)
+    for lname, (lx, ly, lz) in base:
+        if lname in lights:
+            rx, ry = c * lx - s * ly, s * lx + c * ly
+            look_at(lights[lname], (rx, ry, lz), (0.0, 0.0, aim_z))
+
+
+def make_clay_material(name: str = "CyclesClay", rgb=(0.46, 0.445, 0.43), roughness: float = 0.48) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name)
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    out_n = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+    bsdf.inputs["Base Color"].default_value = (rgb[0], rgb[1], rgb[2], 1.0)
+    bsdf.inputs["Roughness"].default_value = roughness
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    # Render hidden-arm cross-section backfaces as flat neutral clay grey instead of a pitch-black cavity!
+    if out_n is not None:
+        geom = nt.nodes.new("ShaderNodeNewGeometry")
+        back_em = nt.nodes.new("ShaderNodeEmission")
+        back_em.inputs["Color"].default_value = (0.28, 0.275, 0.27, 1.0)
+        back_em.inputs["Strength"].default_value = 1.0
+        mix_s = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(geom.outputs["Backfacing"], mix_s.inputs["Fac"])
+        nt.links.new(bsdf.outputs["BSDF"], mix_s.inputs[1])
+        nt.links.new(back_em.outputs["Emission"], mix_s.inputs[2])
+        nt.links.new(mix_s.outputs["Shader"], out_n.inputs["Surface"])
+    return mat
+
+
+def make_pbr_material(
+    name: str,
+    *,
+    base_color_png: Path | None = None,
+    normal_png: Path | None = None,
+    normal_is_dx: bool = True,
+    masks_png: Path | None = None,
+    roughness_val: float = 0.62,
+    alpha_blend: bool = False,
+    base_rgb: tuple[float, float, float] = (0.6, 0.45, 0.35),
+    use_cavity_on_albedo: bool = False,
+) -> bpy.types.Material:
+    """Create a physically matched Principled BSDF material supporting UE5 DirectX `-Y` normals and packed SkinMasks."""
+    mat = bpy.data.materials.new(name)
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (base_rgb[0], base_rgb[1], base_rgb[2], 1.0)
+    bsdf.inputs["Roughness"].default_value = roughness_val
+    bsdf.inputs["Metallic"].default_value = 0.0
+
+    col_out = None
+    if base_color_png is not None and base_color_png.is_file():
+        tex_c = nt.nodes.new("ShaderNodeTexImage")
+        tex_c.image = bpy.data.images.load(str(base_color_png), check_existing=True)
+        tex_c.image.colorspace_settings.name = "sRGB"
+        col_out = tex_c.outputs["Color"]
+        if alpha_blend:
+            nt.links.new(tex_c.outputs["Alpha"], bsdf.inputs["Alpha"])
+
+    if masks_png is not None and masks_png.is_file():
+        tex_m = nt.nodes.new("ShaderNodeTexImage")
+        tex_m.image = bpy.data.images.load(str(masks_png), check_existing=True)
+        tex_m.image.colorspace_settings.name = "Non-Color"
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(tex_m.outputs["Color"], sep.inputs["Color"])
+        nt.links.new(sep.outputs["Red"], bsdf.inputs["Roughness"])
+        if use_cavity_on_albedo and col_out is not None:
+            mix_cav = nt.nodes.new("ShaderNodeMix")
+            mix_cav.data_type = "RGBA"
+            mix_cav.blend_type = "MULTIPLY"
+            mix_cav.inputs["Factor"].default_value = 0.38
+            nt.links.new(col_out, mix_cav.inputs["A"])
+            nt.links.new(sep.outputs["Green"], mix_cav.inputs["B"])
+            col_out = mix_cav.outputs["Result"]
+
+    if col_out is not None:
+        nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    if normal_png is not None and normal_png.is_file():
+        tex_n = nt.nodes.new("ShaderNodeTexImage")
+        tex_n.image = bpy.data.images.load(str(normal_png), check_existing=True)
+        tex_n.image.colorspace_settings.name = "Non-Color"
+        nrm_src = tex_n.outputs["Color"]
+        if normal_is_dx:
+            # Flip G channel (DirectX -Y -> OpenGL +Y) so Blender Cycles matches UE5 tangent shading!
+            sep_n = nt.nodes.new("ShaderNodeSeparateColor")
+            inv_g = nt.nodes.new("ShaderNodeMath")
+            inv_g.operation = "SUBTRACT"
+            inv_g.inputs[0].default_value = 1.0
+            cmb_n = nt.nodes.new("ShaderNodeCombineColor")
+            nt.links.new(nrm_src, sep_n.inputs["Color"])
+            nt.links.new(sep_n.outputs["Red"], cmb_n.inputs["Red"])
+            nt.links.new(sep_n.outputs["Green"], inv_g.inputs[1])
+            nt.links.new(inv_g.outputs["Value"], cmb_n.inputs["Green"])
+            nt.links.new(sep_n.outputs["Blue"], cmb_n.inputs["Blue"])
+            nrm_src = cmb_n.outputs["Color"]
+        nmap = nt.nodes.new("ShaderNodeNormalMap")
+        nmap.inputs["Strength"].default_value = 1.0
+        nt.links.new(nrm_src, nmap.inputs["Color"])
+        nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+    return mat
+
+
+def make_transparent_material(name: str = "HiddenOverlay") -> bpy.types.Material:
+    mat = bpy.data.materials.new(name)
+    nt = mat.node_tree
+    nt.nodes.clear()
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(tr.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def assign_ue5_head_materials(
+    h_obj: bpy.types.Object,
+    tex_dir: Path,
+    *,
+    clay_mode: bool = False,
+    build_id: str | None = None,
+) -> None:
+    """Assign matched Cycles PBR (or Clay) materials across all 9 active UE5 MetaHuman Head material slots.
+
+    Uses verbatim Col 1 maps on `F000`, and fullness-adapted `F050`/`F100` cheek-shadow-lifted Col 1 maps
+    (preserving 100% of Col 1 pores, freckles, eyebrows, eyelids, nose, lips & ears) when available.
+    """
+    me = h_obj.data
+    if clay_mode:
+        import bmesh
+
+        clay = make_clay_material("HeadClay")
+        # Remove Slots 2 (oral), 5 (eyeshell), 6 (lashes), 7 (eyeEdge), 8 (cartilage) faces in clay render scene
+        # so bare skin + eyeball sculpture reads cold with zero transparent overlay darkening!
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        del_faces = [f for f in bm.faces if f.material_index in (2, 5, 6, 7, 8)]
+        if del_faces:
+            bmesh.ops.delete(bm, geom=del_faces, context="FACES")
+        bm.to_mesh(me)
+        bm.free()
+        me.update()
+        for si in range(len(me.materials)):
+            me.materials[si] = clay
+        return
+
+    h_bc_p = tex_dir / "T_HumanMale_Head_BaseColor.png"
+    h_nm_p = tex_dir / "T_HumanMale_Head_Normal.png"
+    if build_id:
+        _f_suf = None
+        if build_id.endswith("F100") or build_id.endswith("F075"):
+            _f_suf = "F100"
+        elif build_id.endswith("F050") or build_id.endswith("F025"):
+            _f_suf = "F050"
+        if _f_suf is not None:
+            cand_bc = tex_dir / f"T_HumanMale_Head_BaseColor_{_f_suf}.png"
+            cand_nm = tex_dir / f"T_HumanMale_Head_Normal_{_f_suf}.png"
+            if cand_bc.is_file():
+                h_bc_p = cand_bc
+            if cand_nm.is_file():
+                h_nm_p = cand_nm
+
+    h_mk_p = tex_dir / "T_HumanMale_Head_SkinMasks.png"
+    mat_skin = make_pbr_material(
+        "UE5_HeadSkin",
+        base_color_png=h_bc_p,
+        normal_png=h_nm_p,
+        normal_is_dx=True,
+        masks_png=h_mk_p if h_mk_p.is_file() else None,
+        roughness_val=0.60,
+        use_cavity_on_albedo=True,
+    )
+    mat_teeth = make_pbr_material(
+        "UE5_Teeth",
+        base_color_png=tex_dir / "T_HumanMale_Teeth_BaseColor.png",
+        normal_png=tex_dir / "T_HumanMale_Teeth_Normal.png",
+        normal_is_dx=True,
+        roughness_val=0.40,
+    )
+    mat_oral = make_pbr_material("UE5_Oral", base_rgb=(0.08, 0.025, 0.02), roughness_val=0.80)
+    mat_eye = make_pbr_material(
+        "UE5_Eyes",
+        base_color_png=tex_dir / "T_HumanMale_Eyes_BaseColor.png",
+        roughness_val=0.22,
+    )
+    mat_lashes = make_pbr_material(
+        "UE5_Lashes",
+        base_color_png=tex_dir / "T_HumanMale_Lashes_BaseColor.png",
+        roughness_val=0.80,
+        alpha_blend=True,
+    )
+    mat_trans = make_transparent_material("UE5_EyeOverlayTrans")
+
+    slot_map = {
+        0: mat_skin,
+        1: mat_teeth,
+        2: mat_oral,
+        3: mat_eye,
+        4: mat_eye,
+        5: mat_trans,  # eyeshell transparent wet layer
+        6: mat_lashes,
+        7: mat_trans,  # eyeEdge tearline
+        8: mat_trans,  # cartilage
+    }
+    for si in range(len(me.materials)):
+        me.materials[si] = slot_map.get(si, mat_trans)
+
+
+def _apply_world_bone_rot(arm: bpy.types.Object, pb, axis_w: tuple[float, float, float], deg: float) -> None:
+    bpy.context.view_layer.update()
+    if pb.parent is not None:
+        rest_rel = pb.parent.bone.matrix_local.inverted() @ pb.bone.matrix_local
+        r_base = (arm.matrix_world @ pb.parent.matrix @ rest_rel).to_3x3().normalized()
+    else:
+        r_base = (arm.matrix_world @ pb.bone.matrix_local).to_3x3().normalized()
+    w_rot = Matrix.Rotation(math.radians(deg), 3, Vector(axis_w).normalized())
+    pb.rotation_mode = "QUATERNION"
+    pb.rotation_quaternion = (r_base.transposed() @ w_rot @ r_base).to_quaternion()
+
+
+def _apply_world_bone_trans(arm: bpy.types.Object, pb, delta_w: tuple[float, float, float]) -> None:
+    bpy.context.view_layer.update()
+    if pb.parent is not None:
+        rest_rel = pb.parent.bone.matrix_local.inverted() @ pb.bone.matrix_local
+        r_base = (arm.matrix_world @ pb.parent.matrix @ rest_rel).to_3x3()
+    else:
+        r_base = (arm.matrix_world @ pb.bone.matrix_local).to_3x3()
+    pb.location = r_base.inverted() @ Vector(delta_w)
+
+
+def pose_head_facial_test(arm: bpy.types.Object, mode: str) -> None:
+    """Apply clean RigLogic-compatible `blink`, `gaze_left`, `gaze_right`, or `turn_nod` test pose."""
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="POSE")
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+        pb.location = (0.0, 0.0, 0.0)
+
+    if mode == "gaze_left":
+        for bn in ("FACIAL_L_Eye", "FACIAL_R_Eye"):
+            if bn in arm.pose.bones:
+                _apply_world_bone_rot(arm, arm.pose.bones[bn], (0.0, 0.0, 1.0), +15.0)
+    elif mode == "gaze_right":
+        for bn in ("FACIAL_L_Eye", "FACIAL_R_Eye"):
+            if bn in arm.pose.bones:
+                _apply_world_bone_rot(arm, arm.pose.bones[bn], (0.0, 0.0, 1.0), -15.0)
+    elif mode == "blink":
+        # Rotate ONLY the eyeball-centered eyelid pivot hubs (`FACIAL_L/R_EyelidUpperA/B`, `EyelidLowerA/B`)
+        # around world `+X` (`+deg` closes upper eyelid downward over `-Y` anterior cornea; `-deg` raises lower lid)
+        # until full symmetric watertight palpebral closure (`0` iris/sclera peek, `0` cornea poke-through).
+        for side in ("L", "R"):
+            for bn, deg_x in (
+                (f"FACIAL_{side}_EyelidUpperA", +34.5),
+                (f"FACIAL_{side}_EyelidUpperB", +24.0),
+                (f"FACIAL_{side}_EyelidUpperFurrow", +11.0),
+                (f"FACIAL_{side}_EyelidLowerA", -11.5),
+                (f"FACIAL_{side}_EyelidLowerB", -7.0),
+            ):
+                if bn in arm.pose.bones:
+                    _apply_world_bone_rot(arm, arm.pose.bones[bn], (1.0, 0.0, 0.0), deg_x)
+    elif mode == "turn_nod":
+        if "neck_01" in arm.pose.bones:
+            _apply_world_bone_rot(arm, arm.pose.bones["neck_01"], (0.0, 0.0, 1.0), +12.0)
+        if "neck_02" in arm.pose.bones:
+            _apply_world_bone_rot(arm, arm.pose.bones["neck_02"], (0.0, 0.0, 1.0), +10.0)
+        if "head" in arm.pose.bones:
+            _apply_world_bone_rot(arm, arm.pose.bones["head"], (0.0, 0.0, 1.0), +10.0)
+            _apply_world_bone_rot(arm, arm.pose.bones["head"], (1.0, 0.0, 0.0), -10.0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.update()
+
+
+def compose_labeled_grid(
+    rows: list[list[tuple[str, Path]]],
+    out_png: Path,
+    *,
+    title: str = "",
+    tile_w: int = 512,
+    tile_h: int = 640,
+    pad: int = 12,
+    header_h: int = 26,
+    title_h: int = 36,
+) -> Path:
+    """Assemble exact 1:1 isotropic tiles with crisp header bars (`0.00%` aspect squish)."""
+    n_rows = len(rows)
+    n_cols = max(len(r) for r in rows)
+    top_off = title_h if title else 0
+    board_w = pad + n_cols * (tile_w + pad)
+    board_h = top_off + pad + n_rows * (tile_h + header_h + pad)
+    canvas = Image.new("RGB", (board_w, board_h), (24, 26, 30))
+    draw = ImageDraw.Draw(canvas)
+    if title:
+        draw.text((pad, 12), title, fill=(240, 242, 246))
+
+    for ri, row in enumerate(rows):
+        oy = top_off + pad + ri * (tile_h + header_h + pad)
+        for ci, (label, img_p) in enumerate(row):
+            ox = pad + ci * (tile_w + pad)
+            draw.text((ox + 4, oy + 7), label, fill=(228, 232, 238))
+            im = Image.open(img_p).convert("RGB")
+            # Uniform isotropic fit (zero aspect squish!)
+            if im.size != (tile_w, tile_h):
+                scale = min(tile_w / im.width, tile_h / im.height)
+                nw = max(1, int(round(im.width * scale)))
+                nh = max(1, int(round(im.height * scale)))
+                im_r = im.resize((nw, nh), Image.Resampling.LANCZOS)
+                tile = Image.new("RGB", (tile_w, tile_h), (37, 38, 41))
+                tile.paste(im_r, ((tile_w - nw) // 2, (tile_h - nh) // 2))
+                canvas.paste(tile, (ox, oy + header_h))
+            else:
+                canvas.paste(im, (ox, oy + header_h))
+
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_png, format="PNG")
+    return out_png
+
+
+def render_phase1_head_parity_board(
+    *,
+    workspace: Path,
+    phase1_dir: Path,
+    out_board: Path,
+    samples: int = 48,
+) -> Path:
+    """Render Phase 1 1:1 Cycles parity board: Col 1 Pre-UE5 GLB vs New UE5 LOD0 Head FBX + Blink & Gaze."""
+    t0 = perf_counter()
+    head_src = resolve_verified_ue5_canonical_head_sources(workspace)
+    head_fbx = phase1_dir / "SK_HumanMale_Head_LOD0.fbx"
+    tex_dir = phase1_dir / "textures"
+    tmp_dir = phase1_dir / "_phase1_renders"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    tgt_h = (0.0, -0.02, 1.885)
+    dist = 1.65
+    views = [("front", 0.0), ("three_quarter", -35.0), ("profile90", -90.0)]
+
+    # 1. Render Col 1 Pre-UE5 GLB (PBR + Clay)
+    for clay_mode in (False, True):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=str(head_src["coveredWitnessGlb"]))
+        if "Icosphere" in bpy.data.objects:
+            bpy.data.objects["Icosphere"].hide_render = True
+        for o in bpy.data.objects:
+            if o.type == "ARMATURE":
+                o.data.pose_position = "REST"
+        if clay_mode:
+            clay = make_clay_material("Col1Clay")
+            for o in bpy.data.objects:
+                if o.type == "MESH":
+                    if o.name in ("lashes", "oral"):
+                        o.hide_render = True
+                    else:
+                        o.data.materials.clear()
+                        o.data.materials.append(clay)
+                        for p in o.data.polygons:
+                            p.use_smooth = True
+        scn = bpy.context.scene
+        lights = configure_cycles_studio(scn, width=512, height=640, samples=samples, aim_z=tgt_h[2], clay_mode=clay_mode)
+        cam = lights["Camera"]
+        vlist = [("front", 0.0)] if clay_mode else views
+        for vname, az in vlist:
+            rad = math.radians(az)
+            look_at(cam, (tgt_h[0] + dist * math.sin(rad), tgt_h[1] - dist * math.cos(rad), tgt_h[2]), tgt_h)
+            tag = "clay" if clay_mode else "pbr"
+            scn.render.filepath = str(tmp_dir / f"col1_{tag}_{vname}.png")
+            bpy.ops.render.render(write_still=True)
+
+    # 2. Render New UE5 LOD0 Head FBX + conformed Body shoulders underneath (PBR + Clay + Blink + Gaze ±15° + Turn/Nod)
+    for clay_mode in (False, True):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.fbx(filepath=str(head_fbx))
+        h_arm = next(o for o in bpy.context.scene.objects if o.type == "ARMATURE")
+        h_obj = max((o for o in bpy.context.scene.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+        assign_ue5_head_materials(h_obj, tex_dir, clay_mode=clay_mode)
+        scn = bpy.context.scene
+        lights = configure_cycles_studio(scn, width=512, height=640, samples=samples, aim_z=tgt_h[2], clay_mode=clay_mode)
+        cam = lights["Camera"]
+        vlist = [("front", 0.0)] if clay_mode else views
+        for vname, az in vlist:
+            rad = math.radians(az)
+            look_at(cam, (tgt_h[0] + dist * math.sin(rad), tgt_h[1] - dist * math.cos(rad), tgt_h[2]), tgt_h)
+            tag = "clay" if clay_mode else "pbr"
+            scn.render.filepath = str(tmp_dir / f"ue5_{tag}_{vname}.png")
+            bpy.ops.render.render(write_still=True)
+
+        if not clay_mode:
+            # Close-up dynamic facial checks: Blink, Eye Gaze +15° Left, Eye Gaze -15° Right
+            tgt_eye = (0.0, -0.075, 1.915)
+            dist_eye = 0.92
+            for fmode in ("blink", "gaze_left", "gaze_right"):
+                pose_head_facial_test(h_arm, fmode)
+                look_at(cam, (tgt_eye[0], tgt_eye[1] - dist_eye, tgt_eye[2]), tgt_eye)
+                scn.render.filepath = str(tmp_dir / f"ue5_pbr_{fmode}.png")
+                bpy.ops.render.render(write_still=True)
+            # Head Turn + Nod check at normal portrait framing
+            pose_head_facial_test(h_arm, "turn_nod")
+            look_at(cam, (tgt_h[0], tgt_h[1] - dist, tgt_h[2]), tgt_h)
+            scn.render.filepath = str(tmp_dir / "ue5_pbr_turn_nod.png")
+            bpy.ops.render.render(write_still=True)
+
+    rows = [
+        [
+            ("COL 1 PRE-UE5 GLB | PBR FRONT", tmp_dir / "col1_pbr_front.png"),
+            ("NEW UE5 LOD0 HEAD | PBR FRONT", tmp_dir / "ue5_pbr_front.png"),
+            ("COL 1 PRE-UE5 GLB | CLAY FRONT", tmp_dir / "col1_clay_front.png"),
+            ("NEW UE5 LOD0 HEAD | CLAY FRONT", tmp_dir / "ue5_clay_front.png"),
+        ],
+        [
+            ("COL 1 PRE-UE5 GLB | PBR 3/4", tmp_dir / "col1_pbr_three_quarter.png"),
+            ("NEW UE5 LOD0 HEAD | PBR 3/4", tmp_dir / "ue5_pbr_three_quarter.png"),
+            ("COL 1 PRE-UE5 GLB | PBR 90 PROFILE", tmp_dir / "col1_pbr_profile90.png"),
+            ("NEW UE5 LOD0 HEAD | PBR 90 PROFILE", tmp_dir / "ue5_pbr_profile90.png"),
+        ],
+        [
+            ("UE5 LOD0 | FACIAL BLINK 1:1", tmp_dir / "ue5_pbr_blink.png"),
+            ("UE5 LOD0 | EYE GAZE +15 L 1:1", tmp_dir / "ue5_pbr_gaze_left.png"),
+            ("UE5 LOD0 | EYE GAZE -15 R 1:1", tmp_dir / "ue5_pbr_gaze_right.png"),
+            ("UE5 LOD0 | HEAD TURN + NOD", tmp_dir / "ue5_pbr_turn_nod.png"),
+        ],
+    ]
+    compose_labeled_grid(
+        rows,
+        out_board,
+        title="PHASE 1 CANONICAL HEAD PARITY — COL 1 PRE-UE5 vs NEW UE5 LOD0 + RIGLOGIC EYE/BLINK/TURN CHECKS (CYCLES)",
+    )
+    print(f"PHASE1_BOARD_OK: {out_board} (elapsed={perf_counter() - t0:.2f}s)", flush=True)
+    return out_board
+
+
+def _crop_2d_panel(sheet_png: Path, panel_idx: int, out_png: Path, tile_w: int = 512, tile_h: int = 640) -> Path:
+    """Extract clean isotropic `0.00%`-squish Front (0), Profile (1), or Back (2) panel with zero clipped hands/feet."""
+    import prepare_person_views as ppv
+
+    im = Image.open(sheet_png).convert("RGB")
+    rgb = np.asarray(im, dtype=np.uint8)
+    w, h = im.size
+    try:
+        fg = ppv.foreground_mask(rgb)
+        splits = ppv.find_three_panels(fg)
+        x0, x1, _, _ = splits[panel_idx]
+        sub = im.crop((x0, 0, x1, h))
+        bg_sample = np.median(
+            np.concatenate([rgb[6:22, x0:x1, :], rgb[h - 16 : h - 4, x0:x1, :]], axis=0),
+            axis=(0, 1),
+        )
+        bg_rgb = tuple(int(round(v)) for v in bg_sample)
+    except Exception:
+        pw = w // 3
+        x0 = panel_idx * pw
+        x1 = (panel_idx + 1) * pw if panel_idx < 2 else w
+        sub = im.crop((x0, 0, x1, h))
+        bg_rgb = (106, 108, 114)
+    # Uniform isotropic fit with ~4% padding (0.00% aspect squish, zero hand/foot cropping!)
+    scale = min((tile_w * 0.96) / sub.width, (tile_h * 0.96) / sub.height)
+    nw = max(1, int(round(sub.width * scale)))
+    nh = max(1, int(round(sub.height * scale)))
+    sub_r = sub.resize((nw, nh), Image.Resampling.LANCZOS)
+    tile = Image.new("RGB", (tile_w, tile_h), bg_rgb)
+    tile.paste(sub_r, ((tile_w - nw) // 2, (tile_h - nh) // 2))
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    tile.save(out_png, format="PNG")
+    return out_png
+
+
+def compute_framed_camera(
+    pts_w: np.ndarray,
+    *,
+    width: int,
+    height: int,
+    lens_mm: float = 135.0,
+    sensor_w_mm: float = 36.0,
+    margin: float = 1.12,
+) -> tuple[tuple[float, float, float], float]:
+    """Compute exact `(target_xyz, dist)` framing any mesh bounding box with `margin` headroom (zero clipped feet/hands!)."""
+    lo = pts_w.min(axis=0)
+    hi = pts_w.max(axis=0)
+    ctr = 0.5 * (lo + hi)
+    span_z = max(float(hi[2] - lo[2]), 0.15)
+    span_xy = max(float(hi[0] - lo[0]), float(hi[1] - lo[1]), 0.15)
+    # Blender horizontal sensor fit (`sensor_fit='AUTO'` uses sensor_w on landscape and sensor_w on portrait width?
+    # Actually with `AUTO`, `sensor_w` maps to the LARGER dimension! Compute both exact FOVs for `AUTO` sensor fit!)
+    if height >= width:
+        fov_v = 2.0 * math.atan((sensor_w_mm * 0.5) / lens_mm)
+        fov_h = 2.0 * math.atan((sensor_w_mm * 0.5 * (width / float(height))) / lens_mm)
+    else:
+        fov_h = 2.0 * math.atan((sensor_w_mm * 0.5) / lens_mm)
+        fov_v = 2.0 * math.atan((sensor_w_mm * 0.5 * (height / float(width))) / lens_mm)
+    dist_v = (0.5 * span_z * margin) / math.tan(0.5 * fov_v)
+    dist_h = (0.5 * span_xy * margin) / math.tan(0.5 * fov_h)
+    dist = max(dist_v, dist_h) + 0.5 * span_xy * 0.35
+    return (float(ctr[0]), float(ctr[1]), float(ctr[2])), float(dist)
+
+
+def _hide_arms_for_side_view(b_obj: bpy.types.Object) -> list[int]:
+    """Delete arm & wrist faces (`upperarm`/`lowerarm`/`wrist`/`hand`/fingers weight >= 0.65) + any small detached arm islands."""
+    import bmesh
+
+    me = b_obj.data
+    vgn = [vg.name for vg in b_obj.vertex_groups]
+    arm_groups = {
+        i
+        for i, nm in enumerate(vgn)
+        if any(
+            nm.startswith(pref)
+            for pref in (
+                "upperarm_",
+                "lowerarm_",
+                "wrist_",
+                "hand_",
+                "thumb_",
+                "index_",
+                "middle_",
+                "ring_",
+                "pinky_",
+                "metacarpal_",
+            )
+        )
+        and "twistCor_01" not in nm
+    }
+    arm_v = set()
+    for v in me.vertices:
+        w_arm = sum(g.weight for g in v.groups if g.group in arm_groups)
+        if w_arm >= 0.65:
+            arm_v.add(v.index)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    del_f = [f for f in bm.faces if any(v.index in arm_v for v in f.verts)]
+    if del_f:
+        bmesh.ops.delete(bm, geom=del_f, context="FACES")
+    # Prune ONLY truly detached tiny arm/wrist islands in WELDED 3D space (so UV seams on torso/pelvis/legs NEVER split!)
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    v_to_w: dict[int, int] = {}
+    pos_to_w: dict[tuple[int, int, int], int] = {}
+    for v in bm.verts:
+        pk = (int(round(v.co.x * 10000)), int(round(v.co.y * 10000)), int(round(v.co.z * 10000)))
+        wid = pos_to_w.get(pk)
+        if wid is None:
+            wid = len(pos_to_w)
+            pos_to_w[pk] = wid
+        v_to_w[v.index] = wid
+    w_faces: dict[int, list[int]] = {}
+    for fi, f in enumerate(bm.faces):
+        for v in f.verts:
+            w_faces.setdefault(v_to_w[v.index], []).append(fi)
+    visited: set[int] = set()
+    comps: list[list] = []
+    for fi, f in enumerate(bm.faces):
+        if fi in visited:
+            continue
+        comp = []
+        st = [fi]
+        visited.add(fi)
+        while st:
+            cur_i = st.pop()
+            cf = bm.faces[cur_i]
+            comp.append(cf)
+            for v in cf.verts:
+                for nf_i in w_faces[v_to_w[v.index]]:
+                    if nf_i not in visited:
+                        visited.add(nf_i)
+                        st.append(nf_i)
+        comps.append(comp)
+    if len(comps) > 1:
+        main_comp = max(comps, key=len)
+        small_faces = [f for c in comps if c is not main_comp for f in c]
+        if small_faces:
+            bmesh.ops.delete(bm, geom=small_faces, context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return sorted(arm_v)
+
+
+def _clear_custom_normals(obj: bpy.types.Object) -> None:
+    if obj.data.has_custom_normals:
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    obj.data.update()
+
+
+def render_stageb_unmodified_baseline(
+    *,
+    workspace: Path,
+    out_dir: Path,
+    samples: int = 32,
+) -> Path:
+    """Phase 2 Step A: render UNMODIFIED Stage-B 6-support `lod0.npz['full']` transfers in Cycles Clay beside `c14-c22`."""
+    import ue5_lod0_head_fitter as hf
+    import ue5_skeleton_and_lod0 as usl
+    from runtime_env import assert_not_forbidden_source, resolve_verified_ue5_support_sources
+
+    t0 = perf_counter()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp_dir = out_dir / "_stageb_baseline_renders"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    head_src = resolve_verified_ue5_canonical_head_sources(workspace)
+    ta_npz = workspace / "person-transfer-foundation" / "v1" / "transfer-arrays.npz"
+    assert_not_forbidden_source(ta_npz, npz_key="lod0Base")
+    with np.load(ta_npz) as ta:
+        src_base = ta["lod0Base"].astype(np.float64)
+        src_tris = ta["lod0Triangles"].astype(np.int32)
+    old_wpts, old_wtris, old_rep, _ = usl._weld_mesh(src_base, src_tris, decimals=5)
+
+    # Load neutral template + conformed body for exact BFS mapping & mirror
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=str(head_src["neutralBodyFbx"]))
+    tb_obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+    tb_world = np.array([(tb_obj.matrix_world @ v.co)[:] for v in tb_obj.data.vertices], dtype=np.float64)
+    tb_obj.data.calc_loop_triangles()
+    tb_tris = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in tb_obj.data.loop_triangles], dtype=np.int32)
+    tpl_wpts, tpl_wtris, _, _ = usl._weld_mesh(tb_world, tb_tris, decimals=5)
+    tpl_to_old, _, _ = usl._bfs_exact_isomorphism(old_wpts, old_wtris, tpl_wpts, tpl_wtris)
+    old_to_tpl = np.argsort(tpl_to_old)
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=str(head_src["conformedBodyFbx"]))
+    cb_obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+    print(f"MH_Conformed9Model_Body has_custom_normals={cb_obj.data.has_custom_normals}", flush=True)
+    cb_world = np.array([(cb_obj.matrix_world @ v.co)[:] for v in cb_obj.data.vertices], dtype=np.float64)
+    cb_obj.data.calc_loop_triangles()
+    cb_tris = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in cb_obj.data.loop_triangles], dtype=np.int32)
+    ue_wpts, ue_wtris, _, ue_inv = usl._weld_mesh(cb_world, cb_tris, decimals=5)
+    ue_to_old, ue_collar_verts, _ = usl._bfs_exact_isomorphism(old_wpts, old_wtris, ue_wpts, ue_wtris)
+    tpl_body_on_ue = tpl_wpts[old_to_tpl[ue_to_old]]
+    mir_w, mid_w = hf._build_exact_mh_mirror(tpl_body_on_ue)
+    ref_cut = hf.build_body_cuticle_mask(tpl_body_on_ue, old_wpts[ue_to_old], ue_wtris)
+
+    builds = ["M000-F000", "M050-F000", "M100-F000", "M000-F100", "M050-F100", "M100-F100"]
+    rows = []
+    for bid in builds:
+        s_info = resolve_verified_ue5_support_sources(bid, workspace)
+        with np.load(s_info["solvedLod0Body"]) as l0:
+            raw_b = l0["full"].astype(np.float64)
+        sb_w = raw_b[old_rep][ue_to_old]
+        sb_w[:, 2] -= float(sb_w[:, 2].min())
+        # Localized cuticle untangle ONLY (0 global smoothing, 0 world-box scaling, 0 Gaussian blobs!)
+        sb_clean = hf.untangle_body_with_cuticle_safety(
+            sb_w, tpl_body_on_ue, ue_wtris, mir_w, mid_w, ref_cut, collar_verts=ue_collar_verts
+        )
+        n_bad = int(len(hf.find_bad_faces(sb_clean, ue_wtris, ref_cut)))
+        print(f"  Stage-B UNMODIFIED {bid}: badFaces={n_bad}, soleZ={sb_clean[:,2].min()*100:.2f}cm, topZ={sb_clean[:,2].max()*100:.2f}cm", flush=True)
+
+        p2d = _crop_2d_panel(s_info["visualTarget2D"], 0, tmp_dir / f"{bid}_2d_front.png", tile_w=384, tile_h=512)
+
+        # Render Front, Back, and Arms-Hidden 90° Side in neutral Cycles Clay!
+        for view_tag, az, hide_arms in (("front", 0.0, False), ("side90", -90.0, True), ("back", 180.0, False)):
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.ops.import_scene.fbx(filepath=str(head_src["conformedBodyFbx"]))
+            b_obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+            inv_mw = np.linalg.inv(np.array(b_obj.matrix_world, dtype=np.float64))
+            pts_full = sb_clean[ue_inv]
+            loc = (np.hstack([pts_full, np.ones((len(pts_full), 1))]) @ inv_mw.T)[:, :3]
+            for i, v in enumerate(b_obj.data.vertices):
+                v.co = Vector(loc[i].tolist())
+            _clear_custom_normals(b_obj)
+            if hide_arms:
+                _hide_arms_for_side_view(b_obj)
+            clay = make_clay_material("StageBClay")
+            b_obj.data.materials.clear()
+            b_obj.data.materials.append(clay)
+            scn = bpy.context.scene
+            tgt, dist = compute_framed_camera(sb_clean, width=384, height=512, lens_mm=135.0, margin=1.12)
+            lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt[2], clay_mode=True)
+            _reorient_lights_for_azimuth(lights, az, tgt[2], clay_mode=True)
+            rad = math.radians(az)
+            look_at(lights["Camera"], (tgt[0] + dist * math.sin(rad), tgt[1] - dist * math.cos(rad), tgt[2]), tgt)
+            out_p = tmp_dir / f"{bid}_{view_tag}.png"
+            scn.render.filepath = str(out_p)
+            bpy.ops.render.render(write_still=True)
+
+        rows.append(
+            [
+                (f"{bid} | 2D TARGET FRONT", p2d),
+                (f"{bid} | UNMODIFIED STAGE-B FRONT", tmp_dir / f"{bid}_front.png"),
+                (f"{bid} | UNMODIFIED STAGE-B SIDE (NO ARM)", tmp_dir / f"{bid}_side90.png"),
+                (f"{bid} | UNMODIFIED STAGE-B BACK", tmp_dir / f"{bid}_back.png"),
+            ]
+        )
+
+    out_board = out_dir / "board_phase2a_stageb_unmodified_baseline.png"
+    compose_labeled_grid(
+        rows,
+        out_board,
+        title="PHASE 2 STEP A — UNMODIFIED STAGE-B 6-SUPPORT TRANSFERS (0 SMOOTHING, 0 SCALING, 0 BLOBS) vs 2D TARGETS",
+        tile_w=384,
+        tile_h=512,
+    )
+    print(f"STAGEB_BASELINE_OK: {out_board} (elapsed={perf_counter() - t0:.2f}s)", flush=True)
+    return out_board
+
+
+def render_stagec_raw_donors(
+    *,
+    workspace: Path,
+    stagec_dir: Path,
+    out_board: Path,
+    samples: int = 32,
+) -> Path:
+    """Render raw Stage C F050 Meshy 3D donors (`Front`, `90° Side`, `Back` Clay + PBR Front) beside `c17-c19`."""
+    t0 = perf_counter()
+    tmp_dir = stagec_dir / "_raw_donor_renders"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    cand_dir = workspace / "2026-11-12-body-reference-family" / "study" / "grid-9-20261112" / "candidates"
+    specs = [
+        ("M000-F050", cand_dir / "c17-M000-F050.png"),
+        ("M050-F050", cand_dir / "c18-M050-F050.png"),
+        ("M100-F050", cand_dir / "c19-M100-F050.png"),
+    ]
+    rows = []
+    for cid, sheet_p in specs:
+        glb_p = stagec_dir / "donors" / cid / "model.glb"
+        p2d = _crop_2d_panel(sheet_p, 0, tmp_dir / f"{cid}_2d_front.png", tile_w=384, tile_h=512)
+        p2d_side = _crop_2d_panel(sheet_p, 1, tmp_dir / f"{cid}_2d_side.png", tile_w=384, tile_h=512)
+        for clay_mode in (False, True):
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.ops.import_scene.gltf(filepath=str(glb_p))
+            meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+            # Normalize raw Meshy donor height to 2.03m standing at Z=0, centered X/Y
+            all_p = np.vstack([[(o.matrix_world @ v.co)[:] for v in o.data.vertices] for o in meshes])
+            lo, hi = all_p.min(axis=0), all_p.max(axis=0)
+            sc = 2.03 / max(float(hi[2] - lo[2]), 1e-4)
+            cx = 0.5 * float(lo[0] + hi[0])
+            cy = 0.5 * float(lo[1] + hi[1])
+            for o in meshes:
+                for v in o.data.vertices:
+                    pw = o.matrix_world @ v.co
+                    v.co = o.matrix_world.inverted() @ Vector(((pw.x - cx) * sc, (pw.y - cy) * sc, (pw.z - lo[2]) * sc))
+                o.data.update()
+                if clay_mode:
+                    clay = make_clay_material("DonorClay")
+                    o.data.materials.clear()
+                    o.data.materials.append(clay)
+                    for p in o.data.polygons:
+                        p.use_smooth = True
+            scn = bpy.context.scene
+            all_norm = np.vstack([[(o.matrix_world @ v.co)[:] for v in o.data.vertices] for o in meshes])
+            tgt, dist = compute_framed_camera(all_norm, width=384, height=512, lens_mm=135.0, margin=1.12)
+            lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt[2], clay_mode=clay_mode)
+            vlist = [("front", 0.0), ("side90", -90.0), ("back", 180.0)] if clay_mode else [("pbr_front", 0.0)]
+            for vtag, az in vlist:
+                _reorient_lights_for_azimuth(lights, az, tgt[2], clay_mode=clay_mode)
+                rad = math.radians(az)
+                look_at(lights["Camera"], (tgt[0] + dist * math.sin(rad), tgt[1] - dist * math.cos(rad), tgt[2]), tgt)
+                scn.render.filepath = str(tmp_dir / f"{cid}_{vtag}.png")
+                bpy.ops.render.render(write_still=True)
+        rows.append(
+            [
+                (f"{cid} | 2D TARGET FRONT", p2d),
+                (f"{cid} | RAW DONOR PBR FRONT", tmp_dir / f"{cid}_pbr_front.png"),
+                (f"{cid} | RAW DONOR CLAY FRONT", tmp_dir / f"{cid}_front.png"),
+                (f"{cid} | 2D TARGET SIDE", p2d_side),
+                (f"{cid} | RAW DONOR CLAY SIDE", tmp_dir / f"{cid}_side90.png"),
+                (f"{cid} | RAW DONOR CLAY BACK", tmp_dir / f"{cid}_back.png"),
+            ]
+        )
+    compose_labeled_grid(
+        rows,
+        out_board,
+        title="STAGE C RAW F050 MESHY 3D DONORS — COLD INSPECTION vs c17/c18/c19 BEFORE FITTING",
+        tile_w=384,
+        tile_h=512,
+    )
+    print(f"STAGEC_DONORS_BOARD_OK: {out_board} (elapsed={perf_counter() - t0:.2f}s)", flush=True)
+    return out_board
+
+
+def _copy_armature_pose(src_arm: bpy.types.Object, dst_arm: bpy.types.Object) -> None:
+    """Copy exact parent-relative posed bone transforms from `src_arm` onto `dst_arm`'s rest skeleton.
+
+    Using parent-relative matrices (`dst_rest_rel.inverted() @ src_rel`) instead of raw `rotation_quaternion`
+    works identically even when Blender 5.2's FBX importer bakes frame 1 of a looping locomotion clip into
+    `src_arm`'s edit-bone rest pose!
+    """
+    bpy.context.view_layer.update()
+    for pb_d in dst_arm.pose.bones:
+        pb_s = src_arm.pose.bones.get(pb_d.name)
+        if pb_s is None:
+            continue
+        if pb_s.parent is not None and pb_d.parent is not None:
+            src_rel = pb_s.parent.matrix.inverted() @ pb_s.matrix
+            dst_rest_rel = pb_d.parent.bone.matrix_local.inverted() @ pb_d.bone.matrix_local
+        else:
+            src_rel = pb_s.matrix
+            dst_rest_rel = pb_d.bone.matrix_local
+        delta = dst_rest_rel.inverted() @ src_rel
+        loc, rot, sca = delta.decompose()
+        pb_d.rotation_mode = "QUATERNION"
+        pb_d.rotation_quaternion = rot
+        pb_d.location = loc
+        pb_d.scale = sca
+    bpy.context.view_layer.update()
+
+
+def _apply_anim_fbx(target_arm: bpy.types.Object, anim_fbx: Path, frame: int = 2) -> None:
+    """Import an armature-only animation FBX (`anim_offset=0.0`) at `frame`, copy pose onto `target_arm`, and remove temp rig."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=str(anim_fbx), anim_offset=0.0)
+    added = [o for o in bpy.data.objects if o not in before]
+    src_arm = next((o for o in added if o.type == "ARMATURE"), None)
+    if src_arm is not None:
+        bpy.context.scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        _copy_armature_pose(src_arm, target_arm)
+    for o in added:
+        bpy.data.objects.remove(o, do_unlink=True)
+    bpy.context.view_layer.update()
+
+
+def _parse_mf_coords(build_id: str) -> tuple[float, float]:
+    """Parse `'M025-F075'` -> `(0.25, 0.75)`."""
+    parts = build_id.replace("_", "-").split("-")
+    m_v = int(parts[0][1:]) / 100.0
+    f_v = int(parts[1][1:]) / 100.0
+    return (float(np.clip(m_v, 0.0, 1.0)), float(np.clip(f_v, 0.0, 1.0)))
+
+
+def _bilinear_grid_weights(m_val: float, f_val: float) -> dict[str, float]:
+    """Exact 9-point piecewise bilinear morph weights over `M{000,050,100} x F{000,050,100}`."""
+    m_grid = [(0.0, "M000"), (0.5, "M050"), (1.0, "M100")]
+    f_grid = [(0.0, "F000"), (0.5, "F050"), (1.0, "F100")]
+    mi = 0 if m_val <= 0.5 else 1
+    fi = 0 if f_val <= 0.5 else 1
+    um = (m_val - m_grid[mi][0]) / 0.5
+    uf = (f_val - f_grid[fi][0]) / 0.5
+    out: dict[str, float] = {}
+    for dm, wm in ((0, 1.0 - um), (1, um)):
+        for df, wf in ((0, 1.0 - uf), (1, uf)):
+            w = float(wm * wf)
+            if w > 1e-6:
+                out[f"{m_grid[mi + dm][1]}_{f_grid[fi + df][1]}"] = w
+    return out
+
+
+def _set_build_shape_key(obj: bpy.types.Object, build_id: str, extra_morphs: dict[str, float] | None = None, bake_into_mesh: bool = True) -> None:
+    me = obj.data
+    if not me.shape_keys:
+        return
+    key_name = build_id.replace("-", "_")
+    for kb in me.shape_keys.key_blocks:
+        kb.value = 0.0
+    if key_name in me.shape_keys.key_blocks:
+        if build_id != "M050-F000":
+            me.shape_keys.key_blocks[key_name].value = 1.0
+    else:
+        # Continuous intermediate slider sweep (`M025-F025`, `M075-F075`, etc.): exact piecewise bilinear mix!
+        mv, fv = _parse_mf_coords(build_id)
+        for kn, kw in _bilinear_grid_weights(mv, fv).items():
+            if kn != "M050_F000" and kn in me.shape_keys.key_blocks:
+                me.shape_keys.key_blocks[kn].value = float(kw)
+    if extra_morphs:
+        for mk, mv in extra_morphs.items():
+            if mk in me.shape_keys.key_blocks:
+                me.shape_keys.key_blocks[mk].value = float(mv)
+    if bake_into_mesh:
+        # Bake active morph mix directly into rest `me.vertices` before setting custom split normals so
+        # Blender does NOT encode normals in `Basis` tangent space and double-rotate them on morphed builds!
+        bpy.context.view_layer.update()
+        kb_mix = obj.shape_key_add(name="__BAKED_MIX__", from_mix=True)
+        for kb in list(me.shape_keys.key_blocks):
+            if kb != kb_mix:
+                obj.shape_key_remove(kb)
+        obj.shape_key_remove(kb_mix)
+
+
+def _eval_world_verts(objs: list[bpy.types.Object]) -> np.ndarray:
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    pts_all = []
+    for o in objs:
+        if o is None or o.hide_render:
+            continue
+        ev = o.evaluated_get(dg)
+        em = ev.to_mesh()
+        if len(em.vertices) > 0:
+            pts_all.append(np.array([(ev.matrix_world @ v.co)[:] for v in em.vertices], dtype=np.float64))
+        ev.to_mesh_clear()
+    return np.vstack(pts_all) if pts_all else np.zeros((1, 3), dtype=np.float64)
+
+
+def load_assembled_ue5_character(
+    *,
+    family_dir: Path,
+    tex_dir: Path | None,
+    build_id: str,
+    clay_mode: bool = False,
+    show_briefs: bool = True,
+    hide_arms: bool = False,
+    extra_body_morphs: dict[str, float] | None = None,
+    extra_head_morphs: dict[str, float] | None = None,
+    body_anim_fbx: Path | None = None,
+    head_anim_fbx: Path | None = None,
+    head_facial_mode: str | None = None,
+    anim_frame: int = 2,
+    keep_rigged: bool = False,
+) -> dict[str, bpy.types.Object | None]:
+    """Load assembled `Body + Head + LinenBriefs` into a clean Cycles scene with synchronized poses and materials."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body_fbx = family_dir / "SK_HumanMale_Body_LOD0.fbx"
+    head_fbx = family_dir / "SK_HumanMale_Head_LOD0.fbx"
+    briefs_fbx = family_dir / "SK_HumanMale_LinenBriefs.fbx"
+
+    # 1. Import Body
+    bpy.ops.import_scene.fbx(filepath=str(body_fbx))
+    b_arm = next(o for o in bpy.context.scene.objects if o.type == "ARMATURE")
+    b_obj = max((o for o in bpy.context.scene.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+    b_arm.name = "BodyArmature"
+    b_obj.name = "BodyMesh"
+    _set_build_shape_key(b_obj, build_id, extra_body_morphs)
+
+    # 2. Import Head
+    before_h = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=str(head_fbx))
+    added_h = [o for o in bpy.data.objects if o not in before_h]
+    h_arm = next(o for o in added_h if o.type == "ARMATURE")
+    h_obj = max((o for o in added_h if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+    h_arm.name = "HeadArmature"
+    h_obj.name = "HeadMesh"
+    _set_build_shape_key(h_obj, build_id, extra_head_morphs)
+
+    # 3. Import LinenBriefs (optional)
+    g_arm = None
+    g_obj = None
+    if show_briefs and briefs_fbx.is_file():
+        before_g = set(bpy.data.objects)
+        bpy.ops.import_scene.fbx(filepath=str(briefs_fbx))
+        added_g = [o for o in bpy.data.objects if o not in before_g]
+        g_arm = next((o for o in added_g if o.type == "ARMATURE"), None)
+        g_obj = max((o for o in added_g if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+        if g_arm is not None:
+            g_arm.name = "BriefsArmature"
+        g_obj.name = "BriefsMesh"
+        _set_build_shape_key(g_obj, build_id)
+
+    # 4. Hide arms cleanly on `b_obj` via vertex weights (works identically posed/unposed!)
+    if hide_arms:
+        _hide_arms_for_side_view(b_obj)
+
+    # 5. Assign matched Cycles PBR or Clay materials BEFORE computing rest-space welded cross-seam normals
+    #    (because `assign_ue5_head_materials(..., clay_mode=True)` deletes overlay slots via bmesh!).
+    if clay_mode or tex_dir is None:
+        skin_clay = make_clay_material("UE5SkinClay", rgb=(0.46, 0.445, 0.43), roughness=0.48)
+        briefs_clay = make_clay_material("UE5BriefsClay", rgb=(0.68, 0.64, 0.57), roughness=0.72)
+        b_obj.data.materials.clear()
+        b_obj.data.materials.append(skin_clay)
+        assign_ue5_head_materials(h_obj, tex_dir or Path("."), clay_mode=True)
+        if g_obj is not None:
+            g_obj.data.materials.clear()
+            g_obj.data.materials.append(briefs_clay)
+    else:
+        bid_u = build_id.replace("-", "_")
+        _mv_t, _fv_t = _parse_mf_coords(build_id)
+        _m_near = "M000" if _mv_t < 0.25 else ("M050" if _mv_t <= 0.75 else "M100")
+        _f_near = "F000" if _fv_t < 0.25 else ("F050" if _fv_t <= 0.75 else "F100")
+        near_u = f"{_m_near}_{_f_near}"
+
+        def _resolve_body_tex(kind: str) -> Path:
+            for cand in (
+                tex_dir / f"T_HumanMale_Body_{kind}_{bid_u}.png",
+                tex_dir / f"T_HumanMale_Body_{bid_u}_{kind}.png",
+                tex_dir / f"T_HumanMale_Body_{build_id}_{kind}.png",
+                tex_dir / f"T_HumanMale_Body_{kind}_{near_u}.png",
+            ):
+                if cand.is_file():
+                    return cand
+            raise FileNotFoundError(f"Missing 4K Body {kind} map for {build_id} in {tex_dir}")
+
+        body_bc = _resolve_body_tex("BaseColor")
+        body_nm = _resolve_body_tex("Normal")
+        body_mk = _resolve_body_tex("SkinMasks")
+        mat_body = make_pbr_material(
+            f"UE5_Body_{bid_u}",
+            base_color_png=body_bc,
+            normal_png=body_nm,
+            normal_is_dx=True,
+            masks_png=body_mk,
+            roughness_val=0.60,
+            use_cavity_on_albedo=True,
+        )
+        b_obj.data.materials.clear()
+        b_obj.data.materials.append(mat_body)
+        assign_ue5_head_materials(h_obj, tex_dir, clay_mode=False, build_id=build_id)
+        if g_obj is not None:
+            br_bc = tex_dir / "T_LinenBriefs_BaseColor.png"
+            br_nm = tex_dir / "T_LinenBriefs_Normal.png"
+            mat_br = make_pbr_material(
+                "UE5_LinenBriefs",
+                base_color_png=br_bc if br_bc.is_file() else None,
+                normal_png=br_nm if br_nm.is_file() else None,
+                normal_is_dx=True,
+                roughness_val=0.84,
+                base_rgb=(0.76, 0.72, 0.64),
+            )
+            g_obj.data.materials.clear()
+            g_obj.data.materials.append(mat_br)
+
+    # 6. Apply synchronized animations across Body, Briefs, and Head FIRST!
+    if body_anim_fbx is not None and body_anim_fbx.is_file():
+        _apply_anim_fbx(b_arm, body_anim_fbx, frame=anim_frame)
+        if g_arm is not None:
+            _copy_armature_pose(b_arm, g_arm)
+        if head_anim_fbx is not None and head_anim_fbx.is_file():
+            _apply_anim_fbx(h_arm, head_anim_fbx, frame=anim_frame)
+        else:
+            _copy_armature_pose(b_arm, h_arm)
+    elif head_anim_fbx is not None and head_anim_fbx.is_file():
+        _apply_anim_fbx(h_arm, head_anim_fbx, frame=anim_frame)
+
+    if head_facial_mode is not None:
+        pose_head_facial_test(h_arm, head_facial_mode)
+        if head_facial_mode == "turn_nod":
+            _copy_armature_pose(h_arm, b_arm)
+
+    # 7. Unify welded UV-seam & Body<->Head collar normals!
+    #    In Blender 5.2, evaluating ShapeKeys + Armature on unwelded FBX UV islands recomputes split-island
+    #    vertex normals (causing a 39° shading step across armpit UV seams even with 0.0000 mm gap!). When
+    #    `keep_rigged=False` (all static renders), baking the evaluated posed meshes into clean welded-normal
+    #    render meshes guarantees 0.0000° UV-seam breaks (armpits, spine, legs) AND 0.0000° collar seam breaks!
+    import ue5_skeleton_and_lod0 as _usl
+    from mathutils.kdtree import KDTree as _KDTree
+
+    bpy.context.view_layer.update()
+    dg_n = bpy.context.evaluated_depsgraph_get()
+    if not keep_rigged:
+        ev_b = b_obj.evaluated_get(dg_n)
+        ev_h = h_obj.evaluated_get(dg_n)
+        me_b = bpy.data.meshes.new_from_object(ev_b)
+        me_h = bpy.data.meshes.new_from_object(ev_h)
+        mw_b = ev_b.matrix_world.copy()
+        mw_h = ev_h.matrix_world.copy()
+
+        def _welded_pts_nrms(me_x: bpy.types.Mesh, mw_x: Matrix) -> tuple[np.ndarray, np.ndarray]:
+            me_x.calc_loop_triangles()
+            pts = np.array([(mw_x @ v.co)[:] for v in me_x.vertices], dtype=np.float64)
+            tris = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in me_x.loop_triangles], dtype=np.int32)
+            wp, wt, _, inv = _usl._weld_mesh(pts, tris, decimals=5)
+            vn = _usl._vertex_normals_welded(wp, wt)[inv]
+            return pts, vn
+
+        pb_w, nb_w = _welded_pts_nrms(me_b, mw_b)
+        ph_w, nh_w = _welded_pts_nrms(me_h, mw_h)
+        kd_b = _KDTree(len(pb_w))
+        for i_b, p_b in enumerate(pb_w):
+            kd_b.insert(p_b.tolist(), i_b)
+        kd_b.balance()
+        nb_uni, nh_uni = nb_w.copy(), nh_w.copy()
+        for i_h, p_h in enumerate(ph_w):
+            hits = kd_b.find_range(p_h.tolist(), 0.0008)
+            if hits:
+                avg_n = nh_w[i_h].copy()
+                for _, i_b, _ in hits:
+                    avg_n += nb_w[int(i_b)]
+                al = float(np.linalg.norm(avg_n))
+                if al > 1e-8:
+                    avg_n /= al
+                    nh_uni[i_h] = avg_n
+                    for _, i_b, _ in hits:
+                        nb_uni[int(i_b)] = avg_n
+        inv_b3 = mw_b.to_3x3().normalized().inverted()
+        inv_h3 = mw_h.to_3x3().normalized().inverted()
+        for poly_x in me_b.polygons:
+            poly_x.use_smooth = True
+        for poly_x in me_h.polygons:
+            poly_x.use_smooth = True
+        me_b.normals_split_custom_set_from_vertices([tuple((inv_b3 @ Vector(n.tolist())).normalized()) for n in nb_uni])
+        me_h.normals_split_custom_set_from_vertices([tuple((inv_h3 @ Vector(n.tolist())).normalized()) for n in nh_uni])
+        for m in list(b_obj.modifiers):
+            b_obj.modifiers.remove(m)
+        for m in list(h_obj.modifiers):
+            h_obj.modifiers.remove(m)
+        b_obj.data = me_b
+        h_obj.data = me_h
+    else:
+        _clear_custom_normals(b_obj)
+        _clear_custom_normals(h_obj)
+        bpy.context.view_layer.update()
+        dg_r = bpy.context.evaluated_depsgraph_get()
+
+        def _eval_welded_nrms(obj_e: bpy.types.Object) -> tuple[np.ndarray, np.ndarray]:
+            ev = obj_e.evaluated_get(dg_r)
+            em = ev.to_mesh()
+            em.calc_loop_triangles()
+            pts = np.array([(ev.matrix_world @ v.co)[:] for v in em.vertices], dtype=np.float64)
+            tris = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in em.loop_triangles], dtype=np.int32)
+            ev.to_mesh_clear()
+            wp, wt, _, inv = _usl._weld_mesh(pts, tris, decimals=5)
+            vn = _usl._vertex_normals_welded(wp, wt)[inv]
+            return pts, vn
+
+        pb_w, nb_w = _eval_welded_nrms(b_obj)
+        ph_w, nh_w = _eval_welded_nrms(h_obj)
+        kd_b = _KDTree(len(pb_w))
+        for i_b, p_b in enumerate(pb_w):
+            kd_b.insert(p_b.tolist(), i_b)
+        kd_b.balance()
+        nb_uni, nh_uni = nb_w.copy(), nh_w.copy()
+        for i_h, p_h in enumerate(ph_w):
+            hits = kd_b.find_range(p_h.tolist(), 0.0005)
+            if hits:
+                avg_n = nh_w[i_h].copy()
+                for _, i_b, _ in hits:
+                    avg_n += nb_w[int(i_b)]
+                al = float(np.linalg.norm(avg_n))
+                if al > 1e-8:
+                    avg_n /= al
+                    nh_uni[i_h] = avg_n
+                    for _, i_b, _ in hits:
+                        nb_uni[int(i_b)] = avg_n
+        inv_b3 = b_obj.matrix_world.to_3x3().normalized().inverted()
+        inv_h3 = h_obj.matrix_world.to_3x3().normalized().inverted()
+        b_obj.data.normals_split_custom_set_from_vertices([tuple((inv_b3 @ Vector(n.tolist())).normalized()) for n in nb_uni])
+        h_obj.data.normals_split_custom_set_from_vertices([tuple((inv_h3 @ Vector(n.tolist())).normalized()) for n in nh_uni])
+
+    bpy.context.view_layer.update()
+    return {"b_arm": b_arm, "b_obj": b_obj, "h_arm": h_arm, "h_obj": h_obj, "g_arm": g_arm, "g_obj": g_obj}
+
+
+def _render_view(
+    scn: bpy.types.Scene,
+    lights: dict[str, bpy.types.Object],
+    tgt: tuple[float, float, float],
+    dist: float,
+    az_deg: float,
+    out_png: Path,
+    *,
+    clay_mode: bool,
+    elev_deg: float = 0.0,
+) -> Path:
+    _reorient_lights_for_azimuth(lights, az_deg, tgt[2], clay_mode=clay_mode)
+    az = math.radians(az_deg)
+    el = math.radians(elev_deg)
+    dx = dist * math.cos(el) * math.sin(az)
+    dy = -dist * math.cos(el) * math.cos(az)
+    dz = dist * math.sin(el)
+    look_at(lights["Camera"], (tgt[0] + dx, tgt[1] + dy, tgt[2] + dz), tgt)
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    scn.render.filepath = str(out_png)
+    bpy.ops.render.render(write_still=True)
+    return out_png
+
+
+def _bone_world_pos(arm: bpy.types.Object, bone_name: str) -> tuple[float, float, float]:
+    bpy.context.view_layer.update()
+    pb = arm.pose.bones.get(bone_name)
+    if pb is None:
+        return (0.0, 0.0, 1.0)
+    p = arm.matrix_world @ pb.head
+    return (float(p.x), float(p.y), float(p.z))
+
+
+def render_tier1_strips(
+    *,
+    workspace: Path,
+    before_dir: Path,
+    after_dir: Path,
+    tex_dir: Path | None,
+    out_dir: Path,
+    mode: str = "geom",
+    samples: int = 32,
+) -> list[Path]:
+    """Principle 3 Tier 1 fast Cycles verification strips (`Target | Clean Before | Candidate After`)."""
+    t0 = perf_counter()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp = out_dir / "_tier1_renders"
+    tmp.mkdir(parents=True, exist_ok=True)
+    outputs: list[Path] = []
+
+    if mode in ("geom", "all"):
+        # Strip 1A: Extremity Fullness B5 (`Before No-B5 | After With-B5`) 1:1 Hand + Foot on M000-F000 & M100-F100 + FistClench30!
+        rows_1a = []
+        for bid in ("M000-F000", "M100-F100"):
+            row = []
+            for tag, fdir in (("BEFORE NO-B5", before_dir), ("AFTER B5", after_dir)):
+                objs = load_assembled_ue5_character(family_dir=fdir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=False)
+                scn = bpy.context.scene
+                # 1:1 Left Hand + Distal Forearm
+                hp = _bone_world_pos(objs["b_arm"], "hand_l")
+                mp = _bone_world_pos(objs["b_arm"], "middle_02_l")
+                htgt = (0.5 * (hp[0] + mp[0]) - 0.02, 0.5 * (hp[1] + mp[1]), 0.5 * (hp[2] + mp[2]) + 0.02)
+                lights = configure_cycles_studio(scn, width=384, height=448, samples=samples, aim_z=htgt[2], clay_mode=True)
+                p_h = _render_view(scn, lights, htgt, 1.30, -15.0, tmp / f"1a_{bid}_{tag.replace(' ', '_')}_hand.png", clay_mode=True)
+                row.append((f"{bid} {tag} | HAND 1:1", p_h))
+                # 1:1 Feet + Ankles
+                ftgt = (0.0, -0.06, 0.14)
+                lights = configure_cycles_studio(scn, width=384, height=448, samples=samples, aim_z=ftgt[2], clay_mode=True)
+                p_f = _render_view(scn, lights, ftgt, 1.95, -25.0, tmp / f"1a_{bid}_{tag.replace(' ', '_')}_feet.png", clay_mode=True, elev_deg=12.0)
+                row.append((f"{bid} {tag} | FEET 1:1", p_f))
+            # Add 30-bone FistClench 1:1 on Candidate After!
+            fist_anim = after_dir / "anims" / "Anim_FistClench30.fbx"
+            hfist_anim = after_dir / "anims" / "Anim_HeadFistClench30.fbx"
+            if fist_anim.is_file():
+                objs_f = load_assembled_ue5_character(
+                    family_dir=after_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=False,
+                    body_anim_fbx=fist_anim, head_anim_fbx=hfist_anim,
+                )
+                scn = bpy.context.scene
+                hp = _bone_world_pos(objs_f["b_arm"], "hand_l")
+                lights = configure_cycles_studio(scn, width=384, height=448, samples=samples, aim_z=hp[2], clay_mode=True)
+                p_fi = _render_view(scn, lights, hp, 1.05, -25.0, tmp / f"1a_{bid}_fist30.png", clay_mode=True, elev_deg=8.0)
+                row.append((f"{bid} AFTER B5 | FIST30 1:1", p_fi))
+            rows_1a.append(row)
+        b1a = compose_labeled_grid(
+            rows_1a,
+            out_dir / "tier1a_extremity_b5.png",
+            title="TIER 1A — EXTREMITY FULLNESS B5: CLEAN BEFORE (NO B5) vs CANDIDATE AFTER (B5) + 30-BONE FIST CHECK",
+            tile_w=384,
+            tile_h=448,
+        )
+        outputs.append(b1a)
+
+        # Strip 1B: 1:1 Assembled Neck Seam + 1:1 Sleek LinenBriefs across M000-F000, M050-F000, M050-F050, M100-F100!
+        rows_1b_neck = []
+        rows_1b_br = []
+        for bid in ("M000-F000", "M050-F000", "M050-F050", "M100-F100"):
+            objs = load_assembled_ue5_character(family_dir=after_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=True)
+            scn = bpy.context.scene
+            # 1:1 Assembled Head+Neck+Collar Front & 3/4
+            ntgt = (0.0, -0.02, 1.79)
+            lights = configure_cycles_studio(scn, width=384, height=448, samples=samples, aim_z=ntgt[2], clay_mode=True)
+            pn1 = _render_view(scn, lights, ntgt, 1.85, 0.0, tmp / f"1b_{bid}_neck_f.png", clay_mode=True)
+            pn2 = _render_view(scn, lights, ntgt, 1.85, -35.0, tmp / f"1b_{bid}_neck_34.png", clay_mode=True)
+            rows_1b_neck.append([(f"{bid} | NECK+COLLAR FRONT", pn1), (f"{bid} | NECK+COLLAR 3/4", pn2)])
+
+            # 1:1 Sleek LinenBriefs Front, 3/4, Back, and Arms-Hidden 90° Side
+            ptgt = (0.0, -0.02, 1.06)
+            lights = configure_cycles_studio(scn, width=384, height=448, samples=samples, aim_z=ptgt[2], clay_mode=True)
+            pb_f = _render_view(scn, lights, ptgt, 2.25, 0.0, tmp / f"1b_{bid}_br_f.png", clay_mode=True)
+            pb_34 = _render_view(scn, lights, ptgt, 2.25, -35.0, tmp / f"1b_{bid}_br_34.png", clay_mode=True)
+            pb_bk = _render_view(scn, lights, ptgt, 2.25, 180.0, tmp / f"1b_{bid}_br_bk.png", clay_mode=True)
+            objs_s = load_assembled_ue5_character(family_dir=after_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=True, hide_arms=True)
+            scn_s = bpy.context.scene
+            lights_s = configure_cycles_studio(scn_s, width=384, height=448, samples=samples, aim_z=ptgt[2], clay_mode=True)
+            pb_sd = _render_view(scn_s, lights_s, ptgt, 2.25, -90.0, tmp / f"1b_{bid}_br_sd.png", clay_mode=True)
+            rows_1b_br.append([
+                (f"{bid} | BRIEFS FRONT", pb_f),
+                (f"{bid} | BRIEFS 3/4", pb_34),
+                (f"{bid} | BRIEFS SIDE (NO ARM)", pb_sd),
+                (f"{bid} | BRIEFS BACK", pb_bk),
+            ])
+        # Combine neck rows into 2x4 + briefs 4x4
+        rows_1b = [rows_1b_neck[0] + rows_1b_neck[1], rows_1b_neck[2] + rows_1b_neck[3], *rows_1b_br]
+        b1b = compose_labeled_grid(
+            rows_1b,
+            out_dir / "tier1b_neck_and_briefs.png",
+            title="TIER 1B — 1:1 ASSEMBLED HEAD+NECK COLLAR SEAM & SLEEK LINEN BRIEFS TAILORING (CLAY)",
+            tile_w=384,
+            tile_h=448,
+        )
+        outputs.append(b1b)
+
+    if mode in ("poses", "all"):
+        # Strip 1D: Dynamic Poses on M050-F000 & M100-F100
+        anim_dir = after_dir / "anims"
+        pose_specs = [
+            ("T-POSE 90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.0, False),
+            ("OVERHEAD 150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -25.0, False),
+            ("DEEP SQUAT", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -35.0, False),
+            ("SPLIT LUNGE", "Anim_SplitLunge.fbx", "Anim_HeadSplitLunge.fbx", -35.0, False),
+            ("FIST30 1:1", "Anim_FistClench30.fbx", "Anim_HeadFistClench30.fbx", -25.0, True),
+            ("GRIP30 1:1", "Anim_WeaponGrip30.fbx", "Anim_HeadWeaponGrip30.fbx", -25.0, True),
+        ]
+        rows_1d = []
+        for bid in ("M050-F000", "M100-F100"):
+            row = []
+            for plab, ba, ha, az, is_hand in pose_specs:
+                objs = load_assembled_ue5_character(
+                    family_dir=after_dir, tex_dir=tex_dir, build_id=bid, clay_mode=(tex_dir is None), show_briefs=True,
+                    body_anim_fbx=anim_dir / ba, head_anim_fbx=anim_dir / ha,
+                )
+                scn = bpy.context.scene
+                if is_hand:
+                    tgt = _bone_world_pos(objs["b_arm"], "hand_l")
+                    dist = 1.05
+                else:
+                    pts = _eval_world_verts([objs["b_obj"], objs["h_obj"]])
+                    tgt, dist = compute_framed_camera(pts, width=384, height=480, lens_mm=135.0, margin=1.14)
+                lights = configure_cycles_studio(scn, width=384, height=480, samples=samples, aim_z=tgt[2], clay_mode=(tex_dir is None))
+                p_o = _render_view(scn, lights, tgt, dist, az, tmp / f"1d_{bid}_{plab.replace(' ', '_').replace(':', '')}.png", clay_mode=(tex_dir is None))
+                row.append((f"{bid} | {plab}", p_o))
+            rows_1d.append(row)
+        b1d = compose_labeled_grid(
+            rows_1d,
+            out_dir / "tier1d_poses.png",
+            title="TIER 1D — DYNAMIC RIGGING, RBF, 30-BONE FIST/GRIP & LOCKSTEP BRIEFS CHECK (M050-F000 & M100-F100)",
+            tile_w=384,
+            tile_h=480,
+        )
+        outputs.append(b1d)
+
+    if mode in ("textures", "all") and tex_dir is not None:
+        # Strip 1C: 4K Gradient-Preserving PBR Texture Parity on M050-F000 & M100-F100
+        from runtime_env import resolve_verified_ue5_support_sources
+
+        rows_1c = []
+        for bid in ("M050-F000", "M100-F100"):
+            s_info = resolve_verified_ue5_support_sources(bid, workspace)
+            # Pre-UE5 Stage-B covered.glb Front PBR (exclude any hidden rig-helper meshes like Icosphere!)
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.ops.import_scene.gltf(filepath=str(s_info["linenBriefsSourceGlb"]))
+            _sb_keep = {"bodySkin", "headSkin", "eyeLeft", "eyeRight", "teeth", "oral", "lashes", "linenBriefs"}
+            for o in bpy.context.scene.objects:
+                if o.type == "MESH" and o.name not in _sb_keep:
+                    o.hide_render = True
+            meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name in _sb_keep]
+            pts_sb = _eval_world_verts([o for o in meshes if o.name in ("bodySkin", "headSkin")] or meshes)
+            tgt_sb, dist_sb = compute_framed_camera(pts_sb, width=384, height=512, lens_mm=135.0, margin=1.08)
+            scn = bpy.context.scene
+            lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_sb[2], clay_mode=False)
+            p_sb_f = _render_view(scn, lights, tgt_sb, dist_sb, 0.0, tmp / f"1c_{bid}_sb_front.png", clay_mode=False)
+            p_sb_bk = _render_view(scn, lights, tgt_sb, dist_sb, 180.0, tmp / f"1c_{bid}_sb_back.png", clay_mode=False)
+
+            # New UE5 4K PBR (Relaxed A-Pose)
+            ra_b = after_dir / "anims" / "Anim_RelaxedAPose.fbx"
+            ra_h = after_dir / "anims" / "Anim_HeadRelaxedAPose.fbx"
+            objs = load_assembled_ue5_character(
+                family_dir=after_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
+                body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
+            )
+            scn = bpy.context.scene
+            pts_ue = _eval_world_verts([objs["b_obj"], objs["h_obj"]])
+            tgt_ue, dist_ue = compute_framed_camera(pts_ue, width=384, height=512, lens_mm=135.0, margin=1.10)
+            lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_ue[2], clay_mode=False)
+            p_ue_f = _render_view(scn, lights, tgt_ue, dist_ue, 0.0, tmp / f"1c_{bid}_ue_front.png", clay_mode=False)
+            p_ue_bk = _render_view(scn, lights, tgt_ue, dist_ue, 180.0, tmp / f"1c_{bid}_ue_back.png", clay_mode=False)
+            # 1:1 Collar+Torso & Hands/Feet tone continuity!
+            p_ue_col = _render_view(scn, lights, (0.0, -0.02, 1.66), 2.15, 0.0, tmp / f"1c_{bid}_ue_collar.png", clay_mode=False)
+            hp = _bone_world_pos(objs["b_arm"], "hand_l")
+            p_ue_hd = _render_view(scn, lights, hp, 1.35, -15.0, tmp / f"1c_{bid}_ue_hand.png", clay_mode=False)
+            rows_1c.append([
+                (f"{bid} | STAGE-B PRE-UE5 FRONT", p_sb_f),
+                (f"{bid} | NEW UE5 4K PBR FRONT", p_ue_f),
+                (f"{bid} | STAGE-B PRE-UE5 BACK", p_sb_bk),
+                (f"{bid} | NEW UE5 4K PBR BACK", p_ue_bk),
+                (f"{bid} | 1:1 COLLAR+TORSO TONE", p_ue_col),
+                (f"{bid} | 1:1 HAND+WRIST TONE", p_ue_hd),
+            ])
+        b1c = compose_labeled_grid(
+            rows_1c,
+            out_dir / "tier1c_textures_pbr.png",
+            title="TIER 1C — 4K GRADIENT-PRESERVING SKIN PBR PARITY (STAGE-B PRE-UE5 vs NEW UE5 4K)",
+            tile_w=384,
+            tile_h=512,
+        )
+        outputs.append(b1c)
+
+    print(f"TIER1_STRIPS_OK: {[str(p) for p in outputs]} (elapsed={perf_counter() - t0:.2f}s)", flush=True)
+    return outputs
+
+
+def render_gate1_all_boards(
+    *,
+    workspace: Path,
+    family_dir: Path,
+    tex_dir: Path,
+    stagec_dir: Path,
+    out_dir: Path,
+    samples: int = 40,
+    only_boards: list[str] | None = None,
+) -> list[Path]:
+    """Render ALL 6 Gate 1 matched high-fidelity Blender Cycles comparison boards + 3x3 overview grid."""
+    from runtime_env import resolve_verified_ue5_support_sources
+
+    t0 = perf_counter()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp = out_dir / "_gate1_renders"
+    tmp.mkdir(parents=True, exist_ok=True)
+    cand_dir = workspace / "2026-11-12-body-reference-family" / "study" / "grid-9-20261112" / "candidates"
+    head_src = resolve_verified_ue5_canonical_head_sources(workspace)
+    anim_dir = family_dir / "anims"
+    ra_b = anim_dir / "Anim_RelaxedAPose.fbx"
+    ra_h = anim_dir / "Anim_HeadRelaxedAPose.fbx"
+    wants = set(only_boards) if only_boards else {"1", "2", "3", "3b", "4", "5", "6", "6b"}
+    outputs: list[Path] = []
+
+    all9 = [
+        "M000-F000", "M050-F000", "M100-F000",
+        "M000-F050", "M050-F050", "M100-F050",
+        "M000-F100", "M050-F100", "M100-F100",
+    ]
+    c_sheets = {
+        "M000-F000": cand_dir / "c14-M000-F000.png",
+        "M050-F000": cand_dir / "c15-M050-F000.png",
+        "M100-F000": cand_dir / "c16-M100-F000.png",
+        "M000-F050": cand_dir / "c17-M000-F050.png",
+        "M050-F050": cand_dir / "c18-M050-F050.png",
+        "M100-F050": cand_dir / "c19-M100-F050.png",
+        "M000-F100": cand_dir / "c20-M000-F100.png",
+        "M050-F100": cand_dir / "c21-M050-F100.png",
+        "M100-F100": cand_dir / "c22-M100-F100.png",
+    }
+
+    # --- BOARD 1: Canonical Head Parity (Col 1 Pre-UE5 vs Assembled UE5 Head+Body) + All 9 Builds Neck Seam ---
+    if "1" in wants:
+        tgt_h = (0.0, -0.02, 1.875)
+        dist_h = 1.72
+        # Col 1 Pre-UE5 GLB PBR + Clay
+        for clay_mode in (False, True):
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.ops.import_scene.gltf(filepath=str(head_src["coveredWitnessGlb"]))
+            if "Icosphere" in bpy.data.objects:
+                bpy.data.objects["Icosphere"].hide_render = True
+            for o in bpy.data.objects:
+                if o.type == "ARMATURE":
+                    o.data.pose_position = "REST"
+            if clay_mode:
+                clay = make_clay_material("Col1Clay")
+                for o in bpy.data.objects:
+                    if o.type == "MESH":
+                        if o.name in ("lashes", "oral"):
+                            o.hide_render = True
+                        else:
+                            o.data.materials.clear()
+                            o.data.materials.append(clay)
+                            for p in o.data.polygons:
+                                p.use_smooth = True
+            scn = bpy.context.scene
+            lights = configure_cycles_studio(scn, width=448, height=560, samples=samples, aim_z=tgt_h[2], clay_mode=clay_mode)
+            vlist = [("front", 0.0)] if clay_mode else [("front", 0.0), ("34", -35.0), ("p90", -90.0)]
+            for vt, az in vlist:
+                _render_view(scn, lights, tgt_h, dist_h, az, tmp / f"b1_col1_{'clay' if clay_mode else 'pbr'}_{vt}.png", clay_mode=clay_mode)
+
+        # Assembled New UE5 LOD0 Head+Body (M050-F000 PBR + Clay + Blink + Gaze + TurnNod)
+        for clay_mode in (False, True):
+            objs = load_assembled_ue5_character(family_dir=family_dir, tex_dir=tex_dir, build_id="M050-F000", clay_mode=clay_mode, show_briefs=False, keep_rigged=not clay_mode)
+            scn = bpy.context.scene
+            lights = configure_cycles_studio(scn, width=448, height=560, samples=samples, aim_z=tgt_h[2], clay_mode=clay_mode)
+            vlist = [("front", 0.0)] if clay_mode else [("front", 0.0), ("34", -35.0), ("p90", -90.0)]
+            for vt, az in vlist:
+                _render_view(scn, lights, tgt_h, dist_h, az, tmp / f"b1_ue5_{'clay' if clay_mode else 'pbr'}_{vt}.png", clay_mode=clay_mode)
+            if not clay_mode:
+                tgt_eye = (0.0, -0.075, 1.915)
+                for fm in ("blink", "gaze_left", "gaze_right"):
+                    pose_head_facial_test(objs["h_arm"], fm)
+                    _render_view(scn, lights, tgt_eye, 0.92, 0.0, tmp / f"b1_ue5_{fm}.png", clay_mode=False)
+                pose_head_facial_test(objs["h_arm"], "turn_nod")
+                _copy_armature_pose(objs["h_arm"], objs["b_arm"])
+                _render_view(scn, lights, tgt_h, dist_h, 0.0, tmp / "b1_ue5_turn_nod.png", clay_mode=False)
+
+        # All 9 builds' 1:1 Assembled Head+Neck PBR Front & 90° Profile crops (cranial-locked 1.000x skull + (M, F) soft tissue!)
+        head9_front: dict[str, Path] = {}
+        head9_prof: dict[str, Path] = {}
+        ntgt = (0.0, -0.02, 1.845)
+        for bid in all9:
+            objs = load_assembled_ue5_character(family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=False, keep_rigged=(bid == "M100-F100"))
+            scn = bpy.context.scene
+            lights = configure_cycles_studio(scn, width=448, height=560, samples=samples, aim_z=ntgt[2], clay_mode=False)
+            head9_front[bid] = _render_view(scn, lights, ntgt, 1.82, 0.0, tmp / f"b1_head9_f_{bid}.png", clay_mode=False)
+            head9_prof[bid] = _render_view(scn, lights, ntgt, 1.82, -90.0, tmp / f"b1_head9_p90_{bid}.png", clay_mode=False)
+            if bid == "M100-F100":
+                pose_head_facial_test(objs["h_arm"], "blink")
+                _render_view(scn, lights, (0.0, -0.075, 1.915), 0.92, 0.0, tmp / "b1_ue5_m100f100_blink.png", clay_mode=False)
+
+        rows_b1 = [
+            [
+                ("COL 1 PRE-UE5 | PBR FRONT", tmp / "b1_col1_pbr_front.png"),
+                ("ASSEMBLED UE5 | PBR FRONT", tmp / "b1_ue5_pbr_front.png"),
+                ("COL 1 PRE-UE5 | CLAY FRONT", tmp / "b1_col1_clay_front.png"),
+                ("ASSEMBLED UE5 | CLAY FRONT", tmp / "b1_ue5_clay_front.png"),
+                ("COL 1 PRE-UE5 | PBR 3/4", tmp / "b1_col1_pbr_34.png"),
+                ("ASSEMBLED UE5 | PBR 3/4", tmp / "b1_ue5_pbr_34.png"),
+            ],
+            [
+                ("COL 1 PRE-UE5 | PBR 90 PROFILE", tmp / "b1_col1_pbr_p90.png"),
+                ("ASSEMBLED UE5 | PBR 90 PROFILE", tmp / "b1_ue5_pbr_p90.png"),
+                ("M050-F000 | FACIAL BLINK 1:1", tmp / "b1_ue5_blink.png"),
+                ("M100-F100 | FACIAL BLINK 1:1", tmp / "b1_ue5_m100f100_blink.png"),
+                ("M050-F000 | EYE GAZE +15 L", tmp / "b1_ue5_gaze_left.png"),
+                ("ASSEMBLED UE5 | HEAD TURN+NOD", tmp / "b1_ue5_turn_nod.png"),
+            ],
+            [
+                ("M000-F000 | HEAD+NECK FRONT", head9_front["M000-F000"]),
+                ("M000-F000 | 90 PROFILE", head9_prof["M000-F000"]),
+                ("M050-F000 | ANCHOR FRONT", head9_front["M050-F000"]),
+                ("M050-F000 | ANCHOR 90 PROFILE", head9_prof["M050-F000"]),
+                ("M100-F000 | HEAD+NECK FRONT", head9_front["M100-F000"]),
+                ("M100-F000 | 90 PROFILE", head9_prof["M100-F000"]),
+            ],
+            [
+                ("M000-F050 | HEAD+NECK FRONT", head9_front["M000-F050"]),
+                ("M000-F050 | 90 PROFILE", head9_prof["M000-F050"]),
+                ("M050-F050 | HEAD+NECK FRONT", head9_front["M050-F050"]),
+                ("M050-F050 | 90 PROFILE", head9_prof["M050-F050"]),
+                ("M100-F050 | HEAD+NECK FRONT", head9_front["M100-F050"]),
+                ("M100-F050 | 90 PROFILE", head9_prof["M100-F050"]),
+            ],
+            [
+                ("M000-F100 | HEAD+NECK FRONT", head9_front["M000-F100"]),
+                ("M000-F100 | 90 PROFILE", head9_prof["M000-F100"]),
+                ("M050-F100 | HEAD+NECK FRONT", head9_front["M050-F100"]),
+                ("M050-F100 | 90 PROFILE", head9_prof["M050-F100"]),
+                ("M100-F100 | HEAD+NECK FRONT", head9_front["M100-F100"]),
+                ("M100-F100 | 90 PROFILE", head9_prof["M100-F100"]),
+            ],
+        ]
+
+        outputs.append(
+            compose_labeled_grid(
+                rows_b1,
+                out_dir / "gate1_board1_canonical_head_and_9build_neck.png",
+                title="GATE 1 BOARD 1 — COL 1 ANCHOR PARITY, M050/M100 BLINK & ALL 9 BUILDS CRANIAL-LOCKED (M, F) HEADS + NECKS",
+                tile_w=448,
+                tile_h=560,
+            )
+        )
+
+    # Helper to render comparison rows for Boards 2 (F000), 3 (F050), and 4 (F100)
+    front_pbr_cache: dict[str, Path] = {}
+    front_clay_cache: dict[str, Path] = {}
+
+    def _render_tier_board(tier_builds: list[str], board_num: str, title: str, out_name: str, is_f050: bool) -> Path:
+        rows = []
+        for bid in tier_builds:
+            p2d_f = _crop_2d_panel(c_sheets[bid], 0, tmp / f"b{board_num}_{bid}_2d_f.png", tile_w=384, tile_h=512)
+            p2d_s = _crop_2d_panel(c_sheets[bid], 1, tmp / f"b{board_num}_{bid}_2d_s.png", tile_w=384, tile_h=512)
+            if not is_f050:
+                s_info = resolve_verified_ue5_support_sources(bid, workspace)
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                bpy.ops.import_scene.gltf(filepath=str(s_info["linenBriefsSourceGlb"]))
+                _sb_keep = {"bodySkin", "headSkin", "eyeLeft", "eyeRight", "teeth", "oral", "lashes", "linenBriefs"}
+                for o in bpy.context.scene.objects:
+                    if o.type == "MESH" and o.name not in _sb_keep:
+                        o.hide_render = True
+                meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name in _sb_keep]
+                pts_b = _eval_world_verts([o for o in meshes if o.name in ("bodySkin", "headSkin")] or meshes)
+                tgt_b, dist_b = compute_framed_camera(pts_b, width=384, height=512, lens_mm=135.0, margin=1.08)
+                scn = bpy.context.scene
+                lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_b[2], clay_mode=False)
+                p_ref = _render_view(scn, lights, tgt_b, dist_b, 0.0, tmp / f"b{board_num}_{bid}_ref.png", clay_mode=False)
+                ref_label = f"{bid} | STAGE-B PRE-UE5 PBR"
+            else:
+                # Stage-C raw Meshy 3D donor Front Clay
+                glb_d = stagec_dir / "donors" / bid / "model.glb"
+                bpy.ops.wm.read_factory_settings(use_empty=True)
+                bpy.ops.import_scene.gltf(filepath=str(glb_d))
+                meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+                all_p = np.vstack([[(o.matrix_world @ v.co)[:] for v in o.data.vertices] for o in meshes])
+                lo, hi = all_p.min(axis=0), all_p.max(axis=0)
+                sc_d = 2.03 / max(float(hi[2] - lo[2]), 1e-4)
+                cx_d, cy_d = 0.5 * float(lo[0] + hi[0]), 0.5 * float(lo[1] + hi[1])
+                clay = make_clay_material("StageCRawClay")
+                for o in meshes:
+                    for v in o.data.vertices:
+                        pw = o.matrix_world @ v.co
+                        v.co = o.matrix_world.inverted() @ Vector(((pw.x - cx_d) * sc_d, (pw.y - cy_d) * sc_d, (pw.z - lo[2]) * sc_d))
+                    o.data.update()
+                    o.data.materials.clear()
+                    o.data.materials.append(clay)
+                    for p in o.data.polygons:
+                        p.use_smooth = True
+                pts_d = _eval_world_verts(meshes)
+                tgt_d, dist_d = compute_framed_camera(pts_d, width=384, height=512, lens_mm=135.0, margin=1.10)
+                scn = bpy.context.scene
+                lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_d[2], clay_mode=True)
+                p_ref = _render_view(scn, lights, tgt_d, dist_d, 0.0, tmp / f"b{board_num}_{bid}_ref.png", clay_mode=True)
+                ref_label = f"{bid} | STAGE-C RAW DONOR"
+
+            # New UE5 LOD0 PBR (Relaxed A-Pose: Front, 3/4, Back)
+            objs_p = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
+                body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
+            )
+            pts_u = _eval_world_verts([objs_p["b_obj"], objs_p["h_obj"]])
+            tgt_u, dist_u = compute_framed_camera(pts_u, width=384, height=512, lens_mm=135.0, margin=1.10)
+            scn = bpy.context.scene
+            lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_u[2], clay_mode=False)
+            p_pbr_f = _render_view(scn, lights, tgt_u, dist_u, 0.0, tmp / f"b{board_num}_{bid}_pbr_f.png", clay_mode=False)
+            p_pbr_34 = _render_view(scn, lights, tgt_u, dist_u, -35.0, tmp / f"b{board_num}_{bid}_pbr_34.png", clay_mode=False)
+            p_pbr_bk = _render_view(scn, lights, tgt_u, dist_u, 180.0, tmp / f"b{board_num}_{bid}_pbr_bk.png", clay_mode=False)
+            front_pbr_cache[bid] = p_pbr_f
+
+            # New UE5 LOD0 Clay (Front + Arms-Hidden 90° Side)
+            objs_c = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=True,
+                body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
+            )
+            scn_c = bpy.context.scene
+            lights_c = configure_cycles_studio(scn_c, width=384, height=512, samples=samples, aim_z=tgt_u[2], clay_mode=True)
+            p_cl_f = _render_view(scn_c, lights_c, tgt_u, dist_u, 0.0, tmp / f"b{board_num}_{bid}_clay_f.png", clay_mode=True)
+            front_clay_cache[bid] = p_cl_f
+
+            objs_s = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=True, hide_arms=True,
+            )
+            scn_s = bpy.context.scene
+            lights_s = configure_cycles_studio(scn_s, width=384, height=512, samples=samples, aim_z=tgt_u[2], clay_mode=True)
+            p_cl_sd = _render_view(scn_s, lights_s, tgt_u, dist_u, -90.0, tmp / f"b{board_num}_{bid}_clay_sd.png", clay_mode=True)
+
+            rows.append([
+                (f"{bid} | 2D TARGET FRONT", p2d_f),
+                (ref_label, p_ref),
+                (f"{bid} | NEW UE5 PBR FRONT", p_pbr_f),
+                (f"{bid} | NEW UE5 CLAY FRONT", p_cl_f),
+                (f"{bid} | 2D TARGET SIDE", p2d_s),
+                (f"{bid} | NEW UE5 SIDE (NO ARM)", p_cl_sd),
+                (f"{bid} | NEW UE5 PBR 3/4", p_pbr_34),
+                (f"{bid} | NEW UE5 PBR BACK", p_pbr_bk),
+            ])
+        return compose_labeled_grid(rows, out_dir / out_name, title=title, tile_w=384, tile_h=512)
+
+    if "2" in wants:
+        outputs.append(
+            _render_tier_board(
+                ["M000-F000", "M050-F000", "M100-F000"],
+                "2",
+                "GATE 1 BOARD 2 — F000 LEAN BUILDS: 2D TARGET (c14-c16) vs STAGE-B PRE-UE5 vs NEW UE5 LOD0 PBR & CLAY",
+                "gate1_board2_f000_lean_comparison.png",
+                is_f050=False,
+            )
+        )
+    if "3" in wants:
+        outputs.append(
+            _render_tier_board(
+                ["M000-F050", "M050-F050", "M100-F050"],
+                "3",
+                "GATE 1 BOARD 3 — STAGE C F050 MIDPOINTS: 2D TARGET (c17-c19) vs RAW DONOR vs NEW UE5 LOD0 PBR & CLAY",
+                "gate1_board3_f050_midpoints.png",
+                is_f050=True,
+            )
+        )
+    if "4" in wants:
+        outputs.append(
+            _render_tier_board(
+                ["M000-F100", "M050-F100", "M100-F100"],
+                "4",
+                "GATE 1 BOARD 4 — F100 HEAVY BUILDS: 2D TARGET (c20-c22) vs STAGE-B PRE-UE5 vs NEW UE5 LOD0 PBR & CLAY",
+                "gate1_board4_f100_heavy_comparison.png",
+                is_f050=False,
+            )
+        )
+
+    # --- BOARD 3B: Complete 3x3 (M, F) Grid Front PBR + Clay Overview + Intermediate Slider Sweeps (B4) ---
+    if "3b" in wants:
+        # Ensure all 9 front PBR/Clay renders exist even when `--boards 3b` is called standalone
+        for bid_c in all9:
+            if bid_c not in front_pbr_cache:
+                p_pf = tmp / f"b3b_{bid_c}_pbr_f.png"
+                if not p_pf.is_file():
+                    objs_p = load_assembled_ue5_character(
+                        family_dir=family_dir, tex_dir=tex_dir, build_id=bid_c, clay_mode=False, show_briefs=True,
+                        body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
+                    )
+                    pts_u = _eval_world_verts([objs_p["b_obj"], objs_p["h_obj"]])
+                    tgt_u, dist_u = compute_framed_camera(pts_u, width=384, height=512, lens_mm=135.0, margin=1.10)
+                    scn = bpy.context.scene
+                    lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_u[2], clay_mode=False)
+                    _render_view(scn, lights, tgt_u, dist_u, 0.0, p_pf, clay_mode=False)
+                front_pbr_cache[bid_c] = p_pf
+            if bid_c not in front_clay_cache:
+                p_cf = tmp / f"b3b_{bid_c}_clay_f.png"
+                if not p_cf.is_file():
+                    objs_c = load_assembled_ue5_character(
+                        family_dir=family_dir, tex_dir=None, build_id=bid_c, clay_mode=True, show_briefs=True,
+                        body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
+                    )
+                    pts_u = _eval_world_verts([objs_c["b_obj"], objs_c["h_obj"]])
+                    tgt_u, dist_u = compute_framed_camera(pts_u, width=384, height=512, lens_mm=135.0, margin=1.10)
+                    scn = bpy.context.scene
+                    lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_u[2], clay_mode=True)
+                    _render_view(scn, lights, tgt_u, dist_u, 0.0, p_cf, clay_mode=True)
+                front_clay_cache[bid_c] = p_cf
+
+        # Render continuous bilinear intermediate slider sweeps `(0.25, 0.25)` & `(0.75, 0.75)` (Master Plan B4!)
+        sweep_row = []
+        for s_bid, s_lab in (("M025-F025", "SLIDER (0.25, 0.25)"), ("M075-F075", "SLIDER (0.75, 0.75)")):
+            objs_sp = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=tex_dir, build_id=s_bid, clay_mode=False, show_briefs=True,
+                body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
+            )
+            pts_s = _eval_world_verts([objs_sp["b_obj"], objs_sp["h_obj"]])
+            tgt_s, dist_s = compute_framed_camera(pts_s, width=384, height=512, lens_mm=135.0, margin=1.10)
+            scn_s = bpy.context.scene
+            lights_s = configure_cycles_studio(scn_s, width=384, height=512, samples=samples, aim_z=tgt_s[2], clay_mode=False)
+            p_sp_f = _render_view(scn_s, lights_s, tgt_s, dist_s, 0.0, tmp / f"b3b_{s_bid}_pbr_f.png", clay_mode=False)
+            p_sp_34 = _render_view(scn_s, lights_s, tgt_s, dist_s, -35.0, tmp / f"b3b_{s_bid}_pbr_34.png", clay_mode=False)
+            objs_sc = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=None, build_id=s_bid, clay_mode=True, show_briefs=True,
+                body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
+            )
+            scn_sc = bpy.context.scene
+            lights_sc = configure_cycles_studio(scn_sc, width=384, height=512, samples=samples, aim_z=tgt_s[2], clay_mode=True)
+            p_sc_f = _render_view(scn_sc, lights_sc, tgt_s, dist_s, 0.0, tmp / f"b3b_{s_bid}_clay_f.png", clay_mode=True)
+            sweep_row.extend([
+                (f"{s_lab} | PBR FRONT", p_sp_f),
+                (f"{s_lab} | CLAY FRONT", p_sc_f),
+                (f"{s_lab} | PBR 3/4", p_sp_34),
+            ])
+
+        rows_3b = [
+            [(f"{b} | PBR", front_pbr_cache[b]) for b in ("M000-F000", "M050-F000", "M100-F000")]
+            + [(f"{b} | CLAY", front_clay_cache[b]) for b in ("M000-F000", "M050-F000", "M100-F000")],
+            [(f"{b} | PBR", front_pbr_cache[b]) for b in ("M000-F050", "M050-F050", "M100-F050")]
+            + [(f"{b} | CLAY", front_clay_cache[b]) for b in ("M000-F050", "M050-F050", "M100-F050")],
+            [(f"{b} | PBR", front_pbr_cache[b]) for b in ("M000-F100", "M050-F100", "M100-F100")]
+            + [(f"{b} | CLAY", front_clay_cache[b]) for b in ("M000-F100", "M050-F100", "M100-F100")],
+            sweep_row,
+        ]
+        outputs.append(
+            compose_labeled_grid(
+                rows_3b,
+                out_dir / "gate1_board3b_all9_grid_overview.png",
+                title="GATE 1 BOARD 3B — COMPLETE 3x3 (M, F) GRID OVERVIEW + CONTINUOUS SLIDER SWEEPS (0.25, 0.25) & (0.75, 0.75)",
+                tile_w=384,
+                tile_h=512,
+            )
+        )
+
+    # --- BOARD 5: Bare Pelvis/Glute Clay + Sleek Briefs + All 6 bodyCompression Morphs ---
+    if "5" in wants:
+        rows_b5 = []
+        ptgt = (0.0, -0.02, 1.05)
+        for bid in ("M000-F000", "M050-F000", "M050-F050", "M100-F100"):
+            # Bare Pelvis/Glute Front, Side (No Arm), Back
+            objs_bare = load_assembled_ue5_character(family_dir=family_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=False)
+            scn = bpy.context.scene
+            lights = configure_cycles_studio(scn, width=384, height=448, samples=samples, aim_z=ptgt[2], clay_mode=True)
+            pb_f = _render_view(scn, lights, ptgt, 2.25, 0.0, tmp / f"b5_{bid}_bare_f.png", clay_mode=True)
+            pb_bk = _render_view(scn, lights, ptgt, 2.25, 180.0, tmp / f"b5_{bid}_bare_bk.png", clay_mode=True)
+            objs_bs = load_assembled_ue5_character(family_dir=family_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=False, hide_arms=True)
+            lights_s = configure_cycles_studio(bpy.context.scene, width=384, height=448, samples=samples, aim_z=ptgt[2], clay_mode=True)
+            pb_sd = _render_view(bpy.context.scene, lights_s, ptgt, 2.25, -90.0, tmp / f"b5_{bid}_bare_sd.png", clay_mode=True)
+            # Sleek Briefs Front, Side (No Arm), Back
+            objs_br = load_assembled_ue5_character(family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True)
+            lights_p = configure_cycles_studio(bpy.context.scene, width=384, height=448, samples=samples, aim_z=ptgt[2], clay_mode=False)
+            pg_f = _render_view(bpy.context.scene, lights_p, ptgt, 2.25, 0.0, tmp / f"b5_{bid}_br_f.png", clay_mode=False)
+            pg_bk = _render_view(bpy.context.scene, lights_p, ptgt, 2.25, 180.0, tmp / f"b5_{bid}_br_bk.png", clay_mode=False)
+            objs_brs = load_assembled_ue5_character(family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True, hide_arms=True)
+            lights_ps = configure_cycles_studio(bpy.context.scene, width=384, height=448, samples=samples, aim_z=ptgt[2], clay_mode=False)
+            pg_sd = _render_view(bpy.context.scene, lights_ps, ptgt, 2.25, -90.0, tmp / f"b5_{bid}_br_sd.png", clay_mode=False)
+            rows_b5.append([
+                (f"{bid} | BARE PELVIS FRONT", pb_f),
+                (f"{bid} | BARE PELVIS SIDE", pb_sd),
+                (f"{bid} | BARE GLUTE BACK", pb_bk),
+                (f"{bid} | SLEEK BRIEFS FRONT", pg_f),
+                (f"{bid} | SLEEK BRIEFS SIDE", pg_sd),
+                (f"{bid} | SLEEK BRIEFS BACK", pg_bk),
+            ])
+        # All 6 canonical bodyCompression morphs (`0.0 Off` vs `Active 1.0`) on M050-F000 & M100-F100!
+        comp_specs = [
+            ("compress_waist_belt", False, "WAIST BELT", (0.0, -0.02, 1.18), 2.45, -28.0),
+            ("compress_chest_corset", False, "CHEST CORSET", (0.0, -0.02, 1.38), 2.65, -28.0),
+            ("compress_thigh_tuck", False, "THIGH TUCK", (0.0, -0.02, 0.78), 2.90, -25.0),
+            ("compress_calf_boot", False, "CALF BOOT", (0.0, -0.02, 0.34), 2.35, -25.0),
+            ("compress_cuff_wrist", False, "CUFF WRIST", (0.36, -0.02, 1.02), 1.55, -20.0),
+            ("hat_hair_flatten", True, "HAT HAIR FLATTEN", (0.0, -0.02, 1.91), 1.65, -35.0),
+        ]
+        for bid in ("M050-F000", "M100-F100"):
+            # Master Plan P5 (`scaleByControl: "fullness"`, `minScale: 0.18` on F000 vs `1.00` on F100;
+            # `hat_hair_flatten` stays `1.00` independent of body fullness!)
+            crow_off = []
+            crow_on = []
+            for mkey, is_head_m, mlab, ctgt, cdist, caz in comp_specs:
+                act_w = 1.0 if (is_head_m or bid.endswith("F100")) else 0.25
+                for is_on, dst_row in ((False, crow_off), (True, crow_on)):
+                    objs_m = load_assembled_ue5_character(
+                        family_dir=family_dir,
+                        tex_dir=None,
+                        build_id=bid,
+                        clay_mode=True,
+                        show_briefs=False,
+                        extra_body_morphs=({mkey: act_w} if (is_on and not is_head_m) else None),
+                        extra_head_morphs=({mkey: act_w} if (is_on and is_head_m) else None),
+                    )
+                    tgt_c = ctgt
+                    if mkey == "compress_cuff_wrist":
+                        p_la = _bone_world_pos(objs_m["b_arm"], "lowerarm_l")
+                        p_hd = _bone_world_pos(objs_m["b_arm"], "hand_l")
+                        tgt_c = (0.35 * p_la[0] + 0.65 * p_hd[0], 0.35 * p_la[1] + 0.65 * p_hd[1], 0.35 * p_la[2] + 0.65 * p_hd[2])
+                    scn_m = bpy.context.scene
+                    lights_m = configure_cycles_studio(scn_m, width=384, height=448, samples=samples, aim_z=tgt_c[2], clay_mode=True)
+                    tag_st = f"{act_w:.2f} ON" if is_on else "0.0 OFF"
+                    pm = _render_view(
+                        scn_m,
+                        lights_m,
+                        tgt_c,
+                        cdist,
+                        caz,
+                        tmp / f"b5_{bid}_{mkey}_{'on' if is_on else 'off'}.png",
+                        clay_mode=True,
+                    )
+                    dst_row.append((f"{bid} | {mlab} {tag_st}", pm))
+            rows_b5.append(crow_off)
+            rows_b5.append(crow_on)
+        outputs.append(
+            compose_labeled_grid(
+                rows_b5,
+                out_dir / "gate1_board5_bare_pelvis_and_compression_morphs.png",
+                title="GATE 1 BOARD 5 — BARE PELVIS/GLUTE ANATOMY, SLEEK LINEN BRIEFS & ALL 6 BODY COMPRESSION MORPHS (OFF vs ON)",
+                tile_w=384,
+                tile_h=448,
+            )
+        )
+
+    # --- BOARD 6: Held-Out Dynamic Motion Poses across 5 Contrasting Builds ---
+    if "6" in wants:
+        pose_cols = [
+            ("T-POSE 90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.0, "full", 2),
+            ("OVERHEAD 150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -25.0, "full", 2),
+            ("DEEP SQUAT", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -35.0, "full", 2),
+            ("SPLIT LUNGE", "Anim_SplitLunge.fbx", "Anim_HeadSplitLunge.fbx", -35.0, "full", 2),
+            ("TORSO TWIST 45", "Anim_TorsoTwist45.fbx", "Anim_HeadTorsoTwist45.fbx", -20.0, "full", 2),
+            ("FIST30 1:1", "Anim_FistClench30.fbx", "Anim_HeadFistClench30.fbx", -25.0, "hand", 2),
+            ("GRIP30 1:1", "Anim_WeaponGrip30.fbx", "Anim_HeadWeaponGrip30.fbx", -25.0, "hand", 2),
+            ("HEAD TURN+NOD", "Anim_HeadTurnNod.fbx", "Anim_HeadHeadTurnNod.fbx", -15.0, "head", 2),
+        ]
+        rows_b6 = []
+        for bid in ("M000-F000", "M050-F000", "M100-F000", "M050-F100", "M100-F100"):
+            row = []
+            for plab, ba, ha, az, cam_mode, fr_i in pose_cols:
+                objs = load_assembled_ue5_character(
+                    family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
+                    body_anim_fbx=anim_dir / ba, head_anim_fbx=anim_dir / ha, anim_frame=fr_i,
+                )
+                scn = bpy.context.scene
+                if cam_mode == "hand":
+                    tgt = _bone_world_pos(objs["b_arm"], "hand_l")
+                    dist = 1.05
+                elif cam_mode == "head":
+                    tgt = _bone_world_pos(objs["h_arm"], "head")
+                    tgt = (tgt[0], tgt[1] - 0.02, tgt[2] - 0.02)
+                    dist = 1.85
+                else:
+                    pts = _eval_world_verts([objs["b_obj"], objs["h_obj"]])
+                    tgt, dist = compute_framed_camera(pts, width=384, height=480, lens_mm=135.0, margin=1.14)
+                lights = configure_cycles_studio(scn, width=384, height=480, samples=samples, aim_z=tgt[2], clay_mode=False)
+                p_o = _render_view(scn, lights, tgt, dist, az, tmp / f"b6_{bid}_{plab.replace(' ', '_').replace(':', '')}.png", clay_mode=False)
+                row.append((f"{bid} | {plab}", p_o))
+            rows_b6.append(row)
+        outputs.append(
+            compose_labeled_grid(
+                rows_b6,
+                out_dir / "gate1_board6_dynamic_motion_poses.png",
+                title="GATE 1 BOARD 6 — HELD-OUT DYNAMIC MOTION POSES, 30-BONE FIST/GRIP & ASSEMBLED HEAD/NECK (5 BUILDS)",
+                tile_w=384,
+                tile_h=480,
+            )
+        )
+
+    # --- BOARD 6B: Locomotion Cycles (Idle / Walk / Run) & Facial Blink 1:1 across 5 Contrasting Builds ---
+    if "6b" in wants:
+        loco_dir = anim_dir / "locomotion"
+        loco_cols = [
+            ("IDLE (F8) FRONT", loco_dir / "AS_HumanMale_Idle.fbx", loco_dir / "AS_HumanMale_Head_Idle.fbx", 0.0, "full", 8, None),
+            ("WALK STRIDE (F9) 3/4", loco_dir / "AS_HumanMale_Walk.fbx", loco_dir / "AS_HumanMale_Head_Walk.fbx", -35.0, "full", 9, None),
+            ("WALK STRIDE (F9) SIDE", loco_dir / "AS_HumanMale_Walk.fbx", loco_dir / "AS_HumanMale_Head_Walk.fbx", -90.0, "full", 9, None),
+            ("RUN STRIDE (F7) 3/4", loco_dir / "AS_HumanMale_Run.fbx", loco_dir / "AS_HumanMale_Head_Run.fbx", -35.0, "full", 7, None),
+            ("RUN STRIDE (F7) SIDE", loco_dir / "AS_HumanMale_Run.fbx", loco_dir / "AS_HumanMale_Head_Run.fbx", -90.0, "full", 7, None),
+            ("FACIAL BLINK 1:1", None, None, 0.0, "eye", 2, "blink"),
+        ]
+        rows_b6b = []
+        for bid in ("M000-F000", "M050-F000", "M100-F000", "M050-F100", "M100-F100"):
+            row = []
+            for plab, ba, ha, az, cam_mode, fr_i, fmode in loco_cols:
+                objs = load_assembled_ue5_character(
+                    family_dir=family_dir,
+                    tex_dir=tex_dir,
+                    build_id=bid,
+                    clay_mode=False,
+                    show_briefs=True,
+                    body_anim_fbx=ba,
+                    head_anim_fbx=ha,
+                    head_facial_mode=fmode,
+                    anim_frame=fr_i,
+                )
+                scn = bpy.context.scene
+                if cam_mode == "eye":
+                    tgt = (0.0, -0.075, 1.915)
+                    dist = 0.92
+                else:
+                    pts = _eval_world_verts([objs["b_obj"], objs["h_obj"]])
+                    tgt, dist = compute_framed_camera(pts, width=384, height=480, lens_mm=135.0, margin=1.14)
+                lights = configure_cycles_studio(scn, width=384, height=480, samples=samples, aim_z=tgt[2], clay_mode=False)
+                p_o = _render_view(scn, lights, tgt, dist, az, tmp / f"b6b_{bid}_{plab.replace(' ', '_').replace(':', '').replace('/', '').replace('(', '').replace(')', '')}.png", clay_mode=False)
+                row.append((f"{bid} | {plab}", p_o))
+            rows_b6b.append(row)
+        outputs.append(
+            compose_labeled_grid(
+                rows_b6b,
+                out_dir / "gate1_board6b_locomotion_and_blink.png",
+                title="GATE 1 BOARD 6B — LOCOMOTION CYCLES (IDLE / WALK / RUN) & 1:1 FACIAL BLINK ACROSS 5 BUILDS",
+                tile_w=384,
+                tile_h=480,
+            )
+        )
+
+    print(f"GATE1_BOARDS_OK: {[str(p) for p in outputs]} (elapsed={perf_counter() - t0:.2f}s)", flush=True)
+    return outputs
+
+
+def main() -> int:
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    p1 = sub.add_parser("phase1-head")
+    p1.add_argument("--workspace", type=Path, required=True)
+    p1.add_argument("--phase1-dir", type=Path, required=True)
+    p1.add_argument("--out", type=Path, required=True)
+    p1.add_argument("--samples", type=int, default=48)
+    p2a = sub.add_parser("stageb-baseline")
+    p2a.add_argument("--workspace", type=Path, required=True)
+    p2a.add_argument("--out-dir", type=Path, required=True)
+    p2a.add_argument("--samples", type=int, default=32)
+    p2c = sub.add_parser("stagec-donors")
+    p2c.add_argument("--workspace", type=Path, required=True)
+    p2c.add_argument("--stagec-dir", type=Path, required=True)
+    p2c.add_argument("--out", type=Path, required=True)
+    p2c.add_argument("--samples", type=int, default=32)
+    pt1 = sub.add_parser("tier1-verify")
+    pt1.add_argument("--workspace", type=Path, required=True)
+    pt1.add_argument("--before-dir", type=Path, required=True)
+    pt1.add_argument("--after-dir", type=Path, required=True)
+    pt1.add_argument("--tex-dir", type=Path, default=None)
+    pt1.add_argument("--out-dir", type=Path, required=True)
+    pt1.add_argument("--mode", choices=("geom", "poses", "textures", "all"), default="geom")
+    pt1.add_argument("--samples", type=int, default=32)
+    pg1 = sub.add_parser("gate1-all")
+    pg1.add_argument("--workspace", type=Path, required=True)
+    pg1.add_argument("--family-dir", type=Path, required=True)
+    pg1.add_argument("--tex-dir", type=Path, required=True)
+    pg1.add_argument("--stagec-dir", type=Path, required=True)
+    pg1.add_argument("--out-dir", type=Path, required=True)
+    pg1.add_argument("--samples", type=int, default=40)
+    pg1.add_argument("--boards", nargs="+", default=None)
+    args = p.parse_args(argv)
+    if args.cmd == "phase1-head":
+        render_phase1_head_parity_board(
+            workspace=args.workspace,
+            phase1_dir=args.phase1_dir,
+            out_board=args.out,
+            samples=args.samples,
+        )
+    elif args.cmd == "stageb-baseline":
+        render_stageb_unmodified_baseline(
+            workspace=args.workspace,
+            out_dir=args.out_dir,
+            samples=args.samples,
+        )
+    elif args.cmd == "stagec-donors":
+        render_stagec_raw_donors(
+            workspace=args.workspace,
+            stagec_dir=args.stagec_dir,
+            out_board=args.out,
+            samples=args.samples,
+        )
+    elif args.cmd == "tier1-verify":
+        render_tier1_strips(
+            workspace=args.workspace,
+            before_dir=args.before_dir,
+            after_dir=args.after_dir,
+            tex_dir=args.tex_dir,
+            out_dir=args.out_dir,
+            mode=args.mode,
+            samples=args.samples,
+        )
+    elif args.cmd == "gate1-all":
+        render_gate1_all_boards(
+            workspace=args.workspace,
+            family_dir=args.family_dir,
+            tex_dir=args.tex_dir,
+            stagec_dir=args.stagec_dir,
+            out_dir=args.out_dir,
+            samples=args.samples,
+            only_boards=args.boards,
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
