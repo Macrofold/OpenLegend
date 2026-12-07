@@ -56,7 +56,7 @@ pub(crate) struct CompletedConsolidation {
     pub outcome: Outcome,
     pub actor: String,
     pub retired: Vec<String>,
-    pub protected: bool,
+    pub reconciles_recall: bool,
     _storage: ByteReservation,
 }
 pub(crate) struct ConsolidationCursor {
@@ -211,7 +211,7 @@ impl ConsolidationCursor {
             },
             actor: self.body.request.actor_id.clone(),
             retired,
-            protected: self.protected && ok && code == "consolidated",
+            reconciles_recall: self.protected && ok && code == "consolidated",
             _storage: storage,
         }))
     }

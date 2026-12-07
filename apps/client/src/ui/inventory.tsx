@@ -1,5 +1,5 @@
 import { JadeGlass } from '../design-system/jade-glass';
-import { inventoryCommandStorageKey } from '../inventory-command-record';
+import { inventoryCommandKey } from '../inventory-command-record';
 import { RecipeDetails } from './recipe-details';
 import { namePhrase } from '@open-legend/language';
 import {
@@ -1022,7 +1022,7 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
         ok: false,
         code: operations.pending ? 'unconfirmed' : 'unavailable',
         message: operations.pending
-          ? 'Resolve the retained inventory request before acting again.'
+          ? 'The previous inventory action is being confirmed automatically.'
           : 'This action is not currently available. Nothing was sent.',
       });
     if (tradeScope) {
@@ -1256,23 +1256,9 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
             {operations.pending.request?.label ?? 'an earlier inventory action'} needs confirmation.
             Further inventory actions are paused to avoid repeating it.
           </p>
-          <Button
-            disabled={!connected}
-            busy={operations.pending.status === 'checking'}
-            onPress={() => {
-              if (actionFocus.current)
-                actionInput.current = captureCollectionFocus(actionFocus.current.side);
-              void operations.check();
-            }}
-          >
-            {operations.pending.accepted
-              ? 'Check save'
-              : operations.pending.request
-                ? 'Check result'
-                : 'Read retained request'}
-          </Button>
+
           <p className="ol-caption">
-            Checking reads the existing result. It never sends the action again.
+            The result is checked automatically when connected. The action is never sent again.
           </p>
         </section>
       )}
@@ -1567,7 +1553,7 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
                   recovery={tradeRecovery}
                   endingRecovery={tradeEndingRecovery}
                   inventoryRequestKeys={[
-                    inventoryCommandStorageKey(
+                    inventoryCommandKey(
                       view.access?.commandRecoveryScope,
                       view.worldId,
                       view.player.id,
@@ -1624,7 +1610,7 @@ const InventoryWorkspace = memo(function InventoryWorkspace({
                 />
                 {operations.pending && operations.pending.status !== 'sending' && (
                   <p className="ol-caption">
-                    The original request needs recovery. Use Check result in the inventory.
+                    The previous action is being confirmed automatically.
                   </p>
                 )}
                 {operations.message && <p className="ol-caption">{operations.message}</p>}

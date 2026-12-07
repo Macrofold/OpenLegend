@@ -40,7 +40,7 @@ impl SaveJournal {
         schema.validate_changes(&changes)?;
         let packed = crate::received::pack_temporal_save(
             &cut,
-            &changes,
+            (&changes).into(),
             Some(self.durable_identity_through),
             limits,
             schema,
@@ -124,9 +124,13 @@ impl SaveJournal {
         let (pages, page_owners, page_guard, residency) = packed.into_parts();
         let merged = merge_changes(changes, pages, schema)?;
         let prepared_ledger = ledger.prepare_accepted(candidate, &merged, &observed)?;
+        let presence = PrefixPresence::from_changes(&merged);
+        let row_bytes = changes_heap(&merged).ok_or(SaveError::Capacity)?;
         let prefix = self.finish_prefix(
             &cut,
             merged,
+            presence,
+            row_bytes,
             residency,
             reservation,
             (!source_versions.value.is_empty()).then(|| Arc::clone(&source_versions)),
@@ -203,26 +207,29 @@ impl SaveJournal {
     }
 
     /// Both ordinary capture and protected preparation use this exact factory.
-    /// The caller admitted the complete move/merge/index peak before allocation.
+    /// The caller admitted the complete move/merge/index peak before allocation
+    /// and supplies row charges from its owner. Ordinary capture reuses its
+    /// incrementally maintained charges without traversing row bodies again.
     pub(super) fn finish_prefix(
         &self,
         cut: &TemporalSaveCut<'_>,
         changes: ChangedRows,
+        presence: PrefixPresence,
+        row_bytes: usize,
         temporal_residency: Arc<crate::received::SavedTemporalResidency>,
         mut reservation: ByteReservation,
         source_versions: Option<Arc<SourceVersionCustody>>,
     ) -> Arc<SavePrefix> {
-        let actual = changes_heap(&changes)
-            .and_then(|n| n.checked_add(size_of::<SavePrefix>() + 2 * size_of::<usize>()))
+        let actual = row_bytes
+            .checked_add(size_of::<SavePrefix>() + 2 * size_of::<usize>())
             .and_then(|n| n.checked_add(self.world_id.len()))
             .and_then(|n| n.checked_add(self.generation.len()))
-            .and_then(|n| n.checked_add(prefix_index_bound(&changes)?))
+            .and_then(|n| n.checked_add(presence.bytes()))
             .expect("save prefix bounded by its admitted inputs");
         assert!(
             actual <= reservation.bytes(),
             "save prefix exceeded its admitted peak"
         );
-        let presence = prefix_index(&changes);
         reservation
             .resize(actual)
             .expect("shrinking admitted save prefix");

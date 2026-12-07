@@ -238,9 +238,11 @@ impl Store {
         let store = self.clone();
         self.read_operational(move |tx| {
             Box::pin(async move {
+                let Some(head) = durable_head(tx).await? else { return Ok(None); };
                 store
                     .story_sources_current(
                         tx,
+                        &head,
                         &story,
                         &optional,
                         "running",
@@ -272,6 +274,9 @@ impl Store {
         })).await
     }
 
+    /// Persist an already natively accepted output on the operational writer, without a world
+    /// turn. Exact claim/source/grant checks share this transaction; true means committed visible
+    /// change (including revocation), so the caller may notify presentation only after return.
     pub(crate) async fn finish_story(
         self: &Arc<Self>,
         story: Arc<ClaimedStory>,
@@ -281,6 +286,10 @@ impl Store {
         self.operational(move |tx| Box::pin(async move {
             let world = &story.head.world_id;
             let (owner, _) = story.principal();
+            let Some(head) = durable_head(tx).await? else { return Ok(false); };
+            // A restore may win after native acceptance. Never cancel or restore an old claim
+            // against similarly named jobs belonging to the newly installed generation.
+            if head.world_id != *world || head.generation != story.head.generation { return Ok(false); }
             let Some((mut current, _custody)) = store.story_job(tx, world, owner, story.story_id()).await? else { return Ok(false); };
             if current.state != "running" || current.item.revision != story.job.item.revision { return Ok(false); }
             let optional = match &output {
@@ -288,14 +297,14 @@ impl Store {
                 _ => &[],
             };
             let valid = !matches!(output, StoryOutput::Revoked)
-                && store.story_sources_current(tx, &story, optional, "running", StorySourceScope::Generation)
+                && store.story_sources_current(tx, &head, &story, optional, "running", StorySourceScope::Generation)
                     .await?.is_some();
             if !valid {
                 let restore_previous = current.previous_item.is_some()
-                    && store.story_sources_current(tx, &story, &[], "running", StorySourceScope::RetainedPassage)
+                    && store.story_sources_current(tx, &head, &story, &[], "running", StorySourceScope::RetainedPassage)
                         .await?.is_some();
                 cancel_story(tx, world, &mut current, restore_previous).await?;
-                return Ok(false);
+                return Ok(true);
             }
             // The hidden previous entry still owned its old citations while
             // regeneration was running. Replace them at the same durable
@@ -416,7 +425,7 @@ impl Store {
             let head = durable_head(tx).await?.filter(|head| head.world_id == *world)
                 .ok_or(StoreError::StaleCut)?;
             let story = ClaimedStory { head, grant_revision: Some(scope.grant_revision), job, _custody };
-            if store.story_sources_current(tx, &story, &[], &story.job.state, StorySourceScope::RetainedPassage).await?.is_none() {
+            if store.story_sources_current(tx, &story.head, &story, &[], &story.job.state, StorySourceScope::RetainedPassage).await?.is_none() {
                 return Ok(false);
             }
             job = story.job;
@@ -481,9 +490,12 @@ impl Store {
         Ok(Some((job, custody)))
     }
 
+    // The caller supplies the head read in this same transaction; reuse it for generation and
+    // retained-passage checks instead of fetching the same durable head for each source pass.
     async fn story_sources_current(
         &self,
         tx: &Transaction<'_>,
+        head: &DurableHead,
         story: &ClaimedStory,
         cited_optional: &[OptionalStorySource],
         state: &str,
@@ -491,9 +503,6 @@ impl Store {
     ) -> StoreResult<Option<StoryRevisions>> {
         let (owner, actor) = story.principal();
         let world = &story.head.world_id;
-        let Some(head) = durable_head(tx).await? else {
-            return Ok(None);
-        };
         if head.world_id != *world || head.generation != story.head.generation {
             return Ok(None);
         }

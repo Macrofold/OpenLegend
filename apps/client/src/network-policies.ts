@@ -92,6 +92,7 @@ routes(
     '/api/history',
     '/api/profile',
     '/api/ai/usage',
+    '/api/ai/jobs',
     '/api/world-events',
     '/api/construction',
     '/api/construction/boundaries',

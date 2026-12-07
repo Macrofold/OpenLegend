@@ -1,3 +1,5 @@
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
 import { JadeGlass } from '../design-system/jade-glass';
 import { LoadingDialog, LoadingIndicator } from '../design-system/loading';
 import type {
@@ -8,9 +10,9 @@ import type {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, ModalOverlay } from 'react-aria-components';
 import { Button, Tag } from '../design-system/components';
-import { post, privateDraftScope, worldCreationOperation } from '../api';
+import { AccessError, post, privateDraftScope, worldCreationOperation } from '../api';
 import { WorldAgentPreparationDetails } from './world-agent-work-details';
-import { readLocal, writeLocal } from './storage';
+import { privateStateAccess } from '../private-state';
 import { WorldCreationPreviewView } from './world-creation-preview';
 import { WorldCreationTargetDetails } from './world-creation-target-details';
 import { worldAgentKindLabel } from './world-agent-labels';
@@ -26,6 +28,7 @@ export function WorldAgentReview({
   worldId,
   sessionId,
   planId,
+  connected,
   canApply,
   mutationReason,
   onClose,
@@ -35,6 +38,7 @@ export function WorldAgentReview({
   worldId: string;
   sessionId: string;
   planId: string;
+  connected: boolean;
   canApply: boolean;
   mutationReason?: string;
   onClose(): void;
@@ -65,20 +69,14 @@ export function WorldAgentReview({
   const dialog = useRef<HTMLDivElement>(null);
   const readingPosition = useRef(0);
   const restoringReading = useRef(true);
+  const memory = privateStateAccess();
   const audience = privateDraftScope();
   const scope = authoringKey('review', worldId, audience, sessionId, currentPlanId);
   const applyKey = authoringKey('apply-operation', worldId, audience, sessionId, currentPlanId);
   const readingKey = authoringKey('review-reading', worldId, audience, sessionId, currentPlanId);
   type ApplyMarker = { scope: string; digest: string };
-  const markerValid = (value: unknown): value is ApplyMarker =>
-    !!value &&
-    typeof value === 'object' &&
-    'scope' in value &&
-    value.scope === scope &&
-    'digest' in value &&
-    typeof value.digest === 'string';
-  const [retainedApply, setRetainedApply] = useState(() =>
-    readLocal<ApplyMarker | null>(applyKey, null, markerValid),
+  const [retainedApply, setRetainedApply] = useState(
+    () => pendingRequest<ApplyMarker>(applyKey) ?? null,
   );
   const canRetryApply =
     retainedApply?.scope === scope && retainedApply.digest === review?.plan.digest;
@@ -95,17 +93,13 @@ export function WorldAgentReview({
     const requestScope = scope;
     currentScope.current = requestScope;
     setReview(undefined);
-    readingPosition.current = readLocal(
-      readingKey,
-      0,
-      (value): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0,
-    );
+    readingPosition.current = memory.read(readingKey, 0);
     restoringReading.current = true;
     updateRemovalUnsafe(false);
     updateRemovalCancellationBlocked(false);
     setCreationOutcome(undefined);
     setError('');
-    setRetainedApply(readLocal<ApplyMarker | null>(applyKey, null, markerValid));
+    setRetainedApply(pendingRequest<ApplyMarker>(applyKey) ?? null);
     void post<{ ok: boolean; message?: string; data: WorldAgentReviewView }>(
       '/api/world-agent/session/review',
       body,
@@ -124,7 +118,7 @@ export function WorldAgentReview({
       });
     return () => {
       controller.abort();
-      writeLocal(readingKey, readingPosition.current);
+      memory.write(readingKey, readingPosition.current);
       currentScope.current = '';
     };
   }, [scope]);
@@ -137,7 +131,8 @@ export function WorldAgentReview({
     return () => cancelAnimationFrame(frame);
   }, [scope, review, removalUnsafe]);
   function clearApplyMarker() {
-    writeLocal(applyKey, null);
+    const marker = pendingRequest<ApplyMarker>(applyKey);
+    if (marker) forgetPendingRequest(applyKey, marker);
     setRetainedApply(null);
   }
   function retainCreationOutcome(outcome: WorldCreationOperationView) {
@@ -146,7 +141,7 @@ export function WorldAgentReview({
       outcome.operationId !== review?.plan.creation?.operationId
     )
       throw new Error(
-        'The returned Start outcome does not belong to this exact review. Check its original result again.',
+        'The returned Start outcome does not belong to this exact review. The original outcome is still unconfirmed.',
       );
     setCreationOutcome(outcome);
     if (outcome.status !== 'dispatching' && outcome.status !== 'uncertain') clearApplyMarker();
@@ -171,6 +166,10 @@ export function WorldAgentReview({
       if (!result.ok || !result.data)
         throw new Error(result.message ?? 'The original Start outcome remains unconfirmed.');
     } catch (failure) {
+      if (failure instanceof AccessError) {
+        if (currentScope.current === requestScope) setError(failure.message);
+        return false;
+      }
       if (!signal?.aborted && currentScope.current === requestScope)
         setCreationOutcome((previous) => (previous?.status === 'prepared' ? undefined : previous));
       if (!signal?.aborted && currentScope.current === requestScope)
@@ -181,18 +180,22 @@ export function WorldAgentReview({
         );
     } finally {
       readingCreation.current = false;
-      if (!signal?.aborted && currentScope.current === requestScope) {
+      if (currentScope.current === requestScope) {
         setCreationReading(false);
         restoreFocus();
       }
     }
   }
-  useEffect(() => {
-    if (!review?.plan.creation) return;
-    const controller = new AbortController();
-    void recoverCreation(controller.signal);
-    return () => controller.abort();
-  }, [review?.plan.creation?.operationId]);
+  useAutomaticReconciliation(
+    review?.plan.creation &&
+      !busy &&
+      (!creationOutcome || ['dispatching', 'uncertain'].includes(creationOutcome.status))
+      ? JSON.stringify([scope, review.plan.creation.operationId])
+      : undefined,
+    connected,
+    creationReading,
+    recoverCreation,
+  );
   useEffect(() => {
     if (review?.plan.status === 'applied' && canRetryApply) clearApplyMarker();
   }, [review?.plan.status, canRetryApply, scope]);
@@ -227,13 +230,13 @@ export function WorldAgentReview({
         if (currentScope.current !== requestScope) return;
         if (cancelled.data) retainCreationOutcome(cancelled.data);
         if (!cancelled.ok || !cancelled.data)
-          throw new Error(
-            cancelled.message ??
-              'Cancellation needs confirmation. Check the original start result.',
-          );
+          throw new Error(cancelled.message ?? 'Cancellation is being confirmed automatically.');
       } else if (decision === 'apply') {
-        const marker = { scope, digest: review.plan.digest };
-        writeLocal(applyKey, marker);
+        const marker = pendingRequest<ApplyMarker>(applyKey) ?? {
+          scope,
+          digest: review.plan.digest,
+        };
+        rememberPendingRequest(applyKey, marker);
         setRetainedApply(marker);
         let result: { ok: boolean; message?: string };
         if (review.plan.creation) {
@@ -259,9 +262,7 @@ export function WorldAgentReview({
               plan.digest !== review.plan.digest ||
               plan.status !== 'applied'
             )
-              throw new Error(
-                'The exact Apply result needs confirmation. Check its original result.',
-              );
+              throw new Error('The exact Apply result still needs confirmation.');
             setReview((previous) => previous && { ...previous, plan });
             // A later detail-read failure cannot erase an acknowledged world change.
             acknowledgedPlan = plan;
@@ -644,11 +645,11 @@ export function WorldAgentReview({
               <>
                 <p role="status">
                   {review.plan.removal
-                    ? 'The original removal outcome needs confirmation. Check result retrieves or completes that same approved operation.'
+                    ? 'The original removal outcome needs confirmation. Retry retrieves or completes that same approved removal.'
                     : 'An earlier Apply for this exact review needs confirmation. Retry it to recover the same result; the server still checks whether a new change is permitted.'}
                 </p>
                 <Button busy={busy} disabled={busy} onPress={() => void act('apply', true)}>
-                  {review.plan.removal ? 'Check result' : 'Retry original Apply'}
+                  {review.plan.removal ? 'Retry approved removal' : 'Retry original Apply'}
                 </Button>
               </>
             )}
@@ -690,17 +691,9 @@ export function WorldAgentReview({
                 )}
                 {canRetryApply && (
                   <p role="status">
-                    The original Start needs confirmation. Checking its saved result cannot create
-                    another world.
+                    The original Start is being confirmed automatically. No new world is started.
                   </p>
                 )}
-                <Button
-                  disabled={busy || creationReading}
-                  busy={creationReading}
-                  onPress={() => void recoverCreation()}
-                >
-                  Check original start result
-                </Button>
               </>
             )}
             <Button variant="quiet" disabled={busy} onPress={() => void refreshReview()}>

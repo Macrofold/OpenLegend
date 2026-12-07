@@ -28,7 +28,6 @@ THIRD_PARTY_INCLUDES_END
 #if PLATFORM_WINDOWS
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include "Windows/WindowsHWrapper.h"
-#include <dpapi.h>
 #include <wincred.h>
 #include "Windows/HideWindowsPlatformTypes.h"
 #endif
@@ -107,9 +106,6 @@ bool RedirectCode(const FString& Request, const FString& ExpectedHost, const FSt
         OpenLegendWire::IsSessionCookie(Code);
 }
 
-// A maximum-sized 16 KiB gameplay request plus the pending record metadata.
-constexpr int32 MaxVaultBytes = 17 * 1024;
-
 #if PLATFORM_MAC
 // The lock contains no credentials. Use the account's OS temp directory so different
 // installs of the client serialize changes to the same Keychain entry.
@@ -150,7 +146,7 @@ CFMutableDictionaryRef Entry(const FString& Origin)
     return Query;
 }
 
-FString LoadEntry(const FString& Origin, bool* bReadable = nullptr)
+FString LoadEntry(const FString& Origin)
 {
     CFMutableDictionaryRef Query = Entry(Origin);
     CFDictionarySetValue(Query, kSecReturnData, kCFBooleanTrue);
@@ -161,15 +157,11 @@ FString LoadEntry(const FString& Origin, bool* bReadable = nullptr)
     const auto Bytes = Status == errSecSuccess && Value && CFGetTypeID(Value) == CFDataGetTypeID()
         ? static_cast<CFDataRef>(Value) : nullptr;
     const CFIndex Length = Bytes ? CFDataGetLength(Bytes) : 0;
-    const bool bValid = Length > 0 && Length <= MaxVaultBytes;
+    const bool bValid = Length == OpenLegendWire::SessionCookieLength;
     if (bValid)
     {
         FUTF8ToTCHAR Text(reinterpret_cast<const ANSICHAR*>(CFDataGetBytePtr(Bytes)), static_cast<int32>(Length));
         Cookie = FString(Text.Length(), Text.Get());
-    }
-    if (bReadable)
-    {
-        *bReadable = bValid || Status == errSecItemNotFound;
     }
     if (Value)
     {
@@ -214,74 +206,6 @@ FString CredentialTarget(const FString& Origin)
     return TEXT("OpenLegend desktop ") + Origin;
 }
 
-FString PartName(int32 Index)
-{
-    return FString::Printf(TEXT("OpenLegend_Receipt_%02d"), Index);
-}
-
-DATA_BLOB Blob(const void* Bytes, int32 Count)
-{
-    return {static_cast<decltype(DATA_BLOB::cbData)>(Count),
-        const_cast<uint8*>(static_cast<const uint8*>(Bytes))};
-}
-
-FString DecodeVaultData(const void* Data, int32 Count)
-{
-    if (!Data || Count <= 0 || Count > MaxVaultBytes) return {};
-    const FUTF8ToTCHAR Text(reinterpret_cast<const ANSICHAR*>(Data), Count);
-    return FString(Text.Length(), Text.Get());
-}
-
-FString DecodeVaultEntry(const FString& Origin, const CREDENTIALW& Entry)
-{
-    if (!Entry.CredentialBlob || Entry.CredentialBlobSize == 0
-        || Entry.CredentialBlobSize > CRED_MAX_CREDENTIAL_BLOB_SIZE)
-        return {};
-    if (Entry.AttributeCount == 0)
-        return DecodeVaultData(Entry.CredentialBlob, Entry.CredentialBlobSize);
-    if (!Entry.Attributes || Entry.AttributeCount > CRED_MAX_ATTRIBUTES) return {};
-
-    // Credential attributes are not used as secret plaintext storage. The
-    // entire record is protected by the user's DPAPI key and bound to this entry.
-    constexpr int32 PartWidth = CRED_MAX_VALUE_SIZE;
-    const int32 Parts = Entry.AttributeCount;
-    TArray<uint8> Ciphertext;
-    const int32 First = Entry.CredentialBlobSize;
-    Ciphertext.SetNumUninitialized(First + Parts * PartWidth);
-    FMemory::Memcpy(Ciphertext.GetData(), Entry.CredentialBlob, First);
-    uint64 Seen = 0;
-    int32 Size = 0;
-    for (int32 Offset = 0; Offset < Parts; ++Offset)
-    {
-        const auto& Part = Entry.Attributes[Offset];
-        if (!Part.Keyword || !Part.Value || Part.ValueSize == 0 || Part.ValueSize > PartWidth) return {};
-        const FString Keyword(Part.Keyword);
-        int32 Index = 0;
-        if (!LexTryParseString(Index, *Keyword.Right(2)) || Index < 0 || Index >= Parts
-            || !Keyword.Equals(PartName(Index), ESearchCase::CaseSensitive)
-            || (Seen & (uint64(1) << Index)) || (Index < Parts - 1 && Part.ValueSize != PartWidth))
-            return {};
-        Seen |= uint64(1) << Index;
-        const int32 Start = First + Index * PartWidth;
-        FMemory::Memcpy(Ciphertext.GetData() + Start, Part.Value, Part.ValueSize);
-        if (Index == Parts - 1) Size = Start + Part.ValueSize;
-    }
-    auto Input = Blob(Ciphertext.GetData(), Size);
-    const FTCHARToUTF8 Scope(*Origin, Origin.Len());
-    auto Binding = Blob(Scope.Get(), Scope.Length());
-    DATA_BLOB Plaintext{};
-    if (!::CryptUnprotectData(&Input, nullptr, &Binding, nullptr, nullptr,
-        CRYPTPROTECT_UI_FORBIDDEN, &Plaintext)) return {};
-    const FString Text = Plaintext.cbData <= MaxVaultBytes
-        ? DecodeVaultData(Plaintext.pbData, Plaintext.cbData) : FString();
-    if (Plaintext.pbData)
-    {
-        ::SecureZeroMemory(Plaintext.pbData, Plaintext.cbData);
-        ::LocalFree(Plaintext.pbData);
-    }
-    return Text;
-}
-
 bool WriteVaultEntry(const FString& Origin, const FTCHARToUTF8& Bytes)
 {
     FString Target = CredentialTarget(Origin);
@@ -289,63 +213,20 @@ bool WriteVaultEntry(const FString& Origin, const FTCHARToUTF8& Bytes)
     Entry.Type = CRED_TYPE_GENERIC;
     Entry.TargetName = Target.GetCharArray().GetData();
     Entry.Persist = CRED_PERSIST_LOCAL_MACHINE;
-    if (Bytes.Length() <= CRED_MAX_CREDENTIAL_BLOB_SIZE)
-    {
-        Entry.CredentialBlob = Blob(Bytes.Get(), Bytes.Length()).pbData;
-        Entry.CredentialBlobSize = Bytes.Length();
-        return ::CredWriteW(&Entry, 0) != 0;
-    }
-
-    auto Plaintext = Blob(Bytes.Get(), Bytes.Length());
-    const FTCHARToUTF8 Scope(*Origin, Origin.Len());
-    auto Binding = Blob(Scope.Get(), Scope.Length());
-    DATA_BLOB Protected{};
-    if (!::CryptProtectData(&Plaintext, nullptr, &Binding, nullptr, nullptr,
-        CRYPTPROTECT_UI_FORBIDDEN, &Protected)) return false;
-    constexpr int32 Maximum = CRED_MAX_CREDENTIAL_BLOB_SIZE + CRED_MAX_ATTRIBUTES * CRED_MAX_VALUE_SIZE;
-    bool bWritten = false;
-    if (Protected.cbData > 1 && Protected.cbData <= Maximum)
-    {
-        // One OS write commits the original receipt as a whole, with no
-        // separate records to recover if the process dies mid-write.
-        Entry.CredentialBlob = Protected.pbData;
-        const int32 Count = Protected.cbData;
-        int32 At = FMath::Min<int32>(Count - 1, CRED_MAX_CREDENTIAL_BLOB_SIZE);
-        Entry.CredentialBlobSize = At;
-        FString Names[CRED_MAX_ATTRIBUTES];
-        CREDENTIAL_ATTRIBUTEW Attributes[CRED_MAX_ATTRIBUTES]{};
-        while (At < Count)
-        {
-            const int32 Index = Entry.AttributeCount++;
-            Names[Index] = PartName(Index);
-            auto& Part = Attributes[Index];
-            Part.Keyword = Names[Index].GetCharArray().GetData();
-            Part.ValueSize = FMath::Min<int32>(Count - At, CRED_MAX_VALUE_SIZE);
-            Part.Value = Protected.pbData + At;
-            At += Part.ValueSize;
-        }
-        Entry.Attributes = Attributes;
-        bWritten = ::CredWriteW(&Entry, 0) != 0;
-    }
-    ::LocalFree(Protected.pbData);
-    return bWritten;
+    Entry.CredentialBlob = const_cast<uint8*>(reinterpret_cast<const uint8*>(Bytes.Get()));
+    Entry.CredentialBlobSize = Bytes.Length();
+    return ::CredWriteW(&Entry, 0) != 0;
 }
 
-FString LoadEntry(const FString& Origin, bool* bReadable = nullptr)
+FString LoadEntry(const FString& Origin)
 {
     PCREDENTIALW Entry = nullptr;
-    if (!::CredReadW(*CredentialTarget(Origin), CRED_TYPE_GENERIC, 0, &Entry))
+    if (!::CredReadW(*CredentialTarget(Origin), CRED_TYPE_GENERIC, 0, &Entry)) return {};
+    FString Cookie;
+    if (Entry->CredentialBlob && Entry->CredentialBlobSize == OpenLegendWire::SessionCookieLength)
     {
-        if (bReadable)
-        {
-            *bReadable = ::GetLastError() == ERROR_NOT_FOUND;
-        }
-        return {};
-    }
-    const FString Cookie = DecodeVaultEntry(Origin, *Entry);
-    if (bReadable)
-    {
-        *bReadable = !Cookie.IsEmpty();
+        const FUTF8ToTCHAR Text(reinterpret_cast<const ANSICHAR*>(Entry->CredentialBlob), Entry->CredentialBlobSize);
+        Cookie = FString(Text.Length(), Text.Get());
     }
     ::CredFree(Entry);
     return Cookie;
@@ -492,10 +373,7 @@ namespace
 bool StoreEntry(const FString& Origin, const FString& Text)
 {
     const FTCHARToUTF8 Bytes(*Text, Text.Len());
-    if (Bytes.Length() == 0 || Bytes.Length() > MaxVaultBytes)
-    {
-        return false;
-    }
+    // Save validated the current ASCII session-cookie format before taking this path.
 #if PLATFORM_MAC
     CFMutableDictionaryRef Query = Entry(Origin);
     CFDataRef Data = CFDataCreate(nullptr, reinterpret_cast<const UInt8*>(Bytes.Get()), Bytes.Length());
@@ -544,40 +422,11 @@ bool OpenLegendCredentials::Save(const FString& Origin, const FString& Cookie)
 
 void OpenLegendCredentials::RemoveOwned(const FString& Origin, const FString& Cookie)
 {
-    RemovePending(Origin, Cookie);
-}
-
-FString OpenLegendCredentials::LoadPending(const FString& Key)
-{
-#if PLATFORM_MAC || PLATFORM_WINDOWS
-    return LoadEntry(Key);
-#else
-    return {};
-#endif
-}
-
-bool OpenLegendCredentials::SavePending(const FString& Key, const FString& Encoded)
-{
 #if PLATFORM_MAC || PLATFORM_WINDOWS
     FStoreLock Lock;
-    if (!Lock.IsHeld())
+    if (Lock.IsHeld() && !Cookie.IsEmpty() && LoadEntry(Origin).Equals(Cookie, ESearchCase::CaseSensitive))
     {
-        return false;
-    }
-    bool bReadable = false;
-    return LoadEntry(Key, &bReadable).IsEmpty() && bReadable && StoreEntry(Key, Encoded);
-#else
-    return false;
-#endif
-}
-
-void OpenLegendCredentials::RemovePending(const FString& Key, const FString& Expected)
-{
-#if PLATFORM_MAC || PLATFORM_WINDOWS
-    FStoreLock Lock;
-    if (Lock.IsHeld() && !Expected.IsEmpty() && LoadEntry(Key).Equals(Expected, ESearchCase::CaseSensitive))
-    {
-        DeleteEntry(Key);
+        DeleteEntry(Origin);
     }
 #endif
 }

@@ -34,8 +34,5 @@ namespace OpenLegendCredentials
 FString Load(const FString& Origin);
 bool Save(const FString& Origin, const FString& Cookie);
 void RemoveOwned(const FString& Origin, const FString& Cookie);
-FString LoadPending(const FString& Key);
-bool SavePending(const FString& Key, const FString& Encoded);
-void RemovePending(const FString& Key, const FString& Expected);
 
 }

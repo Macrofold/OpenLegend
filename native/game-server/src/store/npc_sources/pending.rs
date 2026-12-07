@@ -34,7 +34,7 @@ impl Rows {
         store: &Store,
         actor: &str,
         selection: &Selection,
-        rows: &ChangedRows,
+        rows: ChangedRowsRead<'_>,
         custody: &mut ByteReservation,
     ) -> StoreResult<()> {
         if [
@@ -48,7 +48,7 @@ impl Rows {
             "mind_summaries_owners",
         ]
         .into_iter()
-        .any(|table| rows.deletes.contains_key(table))
+        .any(|table| rows.has_deletes(table))
         {
             return Err(StoreError::StaleCut);
         }
@@ -67,7 +67,7 @@ impl Rows {
                             })))
             };
             let at = if kind == Kind::Memory { 2 } else { 3 };
-            for id in rows.deletes.get(table).into_iter().flatten() {
+            for id in rows.deletes(table) {
                 let path = Path::parse(store, id)?;
                 if path.at(at)? == actor && wanted(path.last()?) {
                     grow(
@@ -77,7 +77,8 @@ impl Rows {
                     self.personal.insert((kind, path.last()?.to_owned()), None);
                 }
             }
-            if let Some(writes) = rows.writes.get(table) {
+            let writes = rows.writes(table);
+            if writes.len() != 0 {
                 let table = store.npc_table(table)?;
                 let owner = column(table, "actor_id")?;
                 let source = column(table, "source_id")?;
@@ -106,7 +107,7 @@ impl Rows {
             .map(|receipt| (receipt.batch, receipt.entry))
             .max()
             .ok_or(StoreError::InvalidRecord)?;
-        for row in rows.writes.get(receipts::PAGES).into_iter().flatten() {
+        for row in rows.writes(receipts::PAGES) {
             if value_text(row, actor_column)? == actor
                 && (value_ordinal(row, batch)?, value_ordinal(row, entry)?) <= through
             {
@@ -114,7 +115,7 @@ impl Rows {
                     .insert(row.id.clone(), Some(retain(row, custody)?));
             }
         }
-        for id in rows.deletes.get(receipts::PAGES).into_iter().flatten() {
+        for id in rows.deletes(receipts::PAGES) {
             let path = Path::parse(store, id)?;
             if path.at(4)? == actor {
                 grow(
@@ -130,7 +131,7 @@ impl Rows {
     pub(super) fn values_from(
         &mut self,
         store: &Store,
-        rows: &ChangedRows,
+        rows: ChangedRowsRead<'_>,
         custody: &mut ByteReservation,
     ) -> StoreResult<()> {
         // Value packets are immutable. Only the origins named by an actual
@@ -152,7 +153,7 @@ impl Rows {
         if !needed.is_empty() {
             let table = store.npc_table(receipts::VALUES)?;
             let source = column(table, "source_id")?;
-            for row in rows.writes.get(receipts::VALUES).into_iter().flatten() {
+            for row in rows.writes(receipts::VALUES) {
                 let id = value_text(row, source)?;
                 if needed.contains(id) {
                     self.values
@@ -160,7 +161,7 @@ impl Rows {
                 }
             }
         }
-        for id in rows.deletes.get(receipts::VALUES).into_iter().flatten() {
+        for id in rows.deletes(receipts::VALUES) {
             let path = Path::parse(store, id)?;
             grow(
                 custody,

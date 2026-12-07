@@ -19,6 +19,7 @@ const MAX: i64 = 7 * DAY;
 const MIN: i64 = 5 * MINUTE;
 pub(crate) const HISTORY: usize = 20;
 const MESSAGE: usize = 280;
+const COMMAND_UPKEEP: Duration = Duration::from_secs(60);
 
 pub(super) const HOLD_MESSAGE: &str =
     "The world is paused for maintenance until a creator marks it ready.";
@@ -563,6 +564,10 @@ impl OperatorMaintenance {
 
     pub(crate) async fn run(&self, clock: &GameClock, mut stop: watch::Receiver<bool>) {
         let mut changed = self.current.subscribe();
+        let mut upkeep = tokio::time::interval(COMMAND_UPKEEP);
+        upkeep.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let mut pruned_generation = None;
+        let mut upkeep_failed = false;
         while !*stop.borrow() {
             let delay = changed
                 .borrow_and_update()
@@ -573,13 +578,27 @@ impl OperatorMaintenance {
                         window.notice.starts_at.saturating_sub(now_ms()).max(0) as u64
                     )
                 });
-            let Some(delay) = delay else {
-                tokio::select! { _ = stop.changed() => break, _ = changed.changed() => continue }
-            };
             tokio::select! {
+                biased;
                 _ = stop.changed() => break,
                 _ = changed.changed() => continue,
-                _ = tokio::time::sleep(delay) => {},
+                _ = async {
+                    match delay {
+                        Some(delay) => tokio::time::sleep(delay).await,
+                        None => std::future::pending::<()>().await,
+                    }
+                } => {},
+                _ = upkeep.tick() => {
+                    match clock.maintain_command_identity(&mut pruned_generation).await {
+                        Ok(()) => upkeep_failed = false,
+                        Err(error) if !upkeep_failed => {
+                            eprintln!("Command identity upkeep deferred: {error}");
+                            upkeep_failed = true;
+                        }
+                        Err(_) => {}
+                    }
+                    continue;
+                }
             }
             match self.start_due(clock).await {
                 Ok(()) => {}

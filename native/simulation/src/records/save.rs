@@ -4,6 +4,8 @@
 
 use super::SqlCell;
 use super::merge::{merge_changes, merge_workspace_bound};
+use super::pending::{PendingChanges, PrefixPresence};
+use super::ChangedRowsRead;
 use super::{ChangedRows, RecordEncodingError, RecordSchema, SaveRows};
 use crate::host::retained_size::tree_node_bound;
 use crate::host::{AcceptedCandidate, ByteBudget, ByteReservation, CandidateKey};
@@ -30,7 +32,7 @@ impl From<RecordEncodingError> for SaveError {
 
 pub(crate) struct SavePrefix {
     rows: SaveRows,
-    presence: BTreeMap<String, BTreeMap<String, bool>>,
+    presence: PrefixPresence,
     temporal_residency: Arc<crate::received::SavedTemporalResidency>,
     _source_versions: Option<Arc<SourceVersionCustody>>,
     _reservation: ByteReservation,
@@ -50,10 +52,7 @@ impl SavePrefix {
             .flat_map(|plan| plan.value.archive_changes())
     }
     fn presence(&self, table: &str, id: &str) -> Option<bool> {
-        self.presence
-            .get(table)
-            .and_then(|ids| ids.get(id))
-            .copied()
+        self.presence.get(table, id)
     }
 }
 
@@ -106,7 +105,7 @@ pub(crate) struct SaveJournal {
     through_cut: u64,
     identity_through: u64,
     durable_identity_through: u64,
-    suffix: ChangedRows,
+    suffix: PendingChanges,
     suffix_versions: Option<Arc<SourceVersionCustody>>,
     suffix_reservation: ByteReservation,
     in_flight: Option<Arc<SavePrefix>>,
@@ -176,7 +175,7 @@ impl SaveJournal {
             through_cut,
             identity_through,
             durable_identity_through: identity_through,
-            suffix: ChangedRows::default(),
+            suffix: PendingChanges::default(),
             suffix_versions: None,
             suffix_reservation,
             in_flight: None,
@@ -208,10 +207,10 @@ impl SaveJournal {
 
     /// Borrow ordinary accepted rows only. Candidate changes remain outside
     /// both save owners until settlement.
-    pub(crate) fn pending_read_rows(&self) -> (Option<&ChangedRows>, &ChangedRows) {
+    pub(crate) fn pending_read_rows(&self) -> (Option<ChangedRowsRead<'_>>, ChangedRowsRead<'_>) {
         (
-            self.in_flight.as_ref().map(|prefix| &prefix.rows.changes),
-            &self.suffix,
+            self.in_flight.as_ref().map(|prefix| (&prefix.rows.changes).into()),
+            self.suffix.read(),
         )
     }
 
@@ -272,11 +271,8 @@ impl SaveJournal {
                             // A subsequent metadata write uses the recreation already
                             // accepted into this suffix. Keep its mask so the fold
                             // updates the same complete row and its reference closure.
-                            let recreated = self.suffix.writes.get(table).is_some_and(|rows| {
-                                rows.iter().any(|prior| {
-                                    prior.id == row.id && prior.write_columns.is_none()
-                                })
-                            });
+                            let recreated = self.suffix.get(table, &row.id)
+                                .is_some_and(|prior| prior.write_columns.is_none());
                             if !recreated {
                                 return Err(SaveError::Encoding(RecordEncodingError(
                                     "A row recreated after an in-flight deletion requires its complete body.",
@@ -298,7 +294,7 @@ impl SaveJournal {
         let workspace_bytes = if unchanged {
             0
         } else {
-            merge_workspace_bound(&self.suffix, &changes).ok_or(SaveError::Capacity)?
+            self.suffix.workspace_bound(&changes).ok_or(SaveError::Capacity)?
         };
         let workspace = scratch
             .reserve(workspace_bytes)
@@ -308,6 +304,7 @@ impl SaveJournal {
         } else {
             changes_heap(&changes)
                 .and_then(|n| n.checked_add(workspace_bytes))
+                .and_then(|n| n.checked_add(PendingChanges::incoming_keys_bound(&changes)?))
                 .ok_or(SaveError::Capacity)?
         };
         self.suffix_reservation
@@ -322,6 +319,9 @@ impl SaveJournal {
             .next_admission
             .checked_add(1)
             .ok_or(SaveError::Binding)?;
+        if !unchanged {
+            self.suffix.prepare_capacity(&changes, &mut self.suffix_reservation)?;
+        }
         self.next_admission = serial;
         self.pending_append = Some(PendingAppend {
             candidate,
@@ -368,6 +368,7 @@ impl SaveJournal {
     pub(crate) fn reject_append(&mut self, prepared: PreparedSaveAppend) -> Result<(), SaveError> {
         self.validate_prepared(&prepared)?;
         self.pending_append = None;
+        self.suffix.release_empty_capacity(&mut self.suffix_reservation);
         Ok(())
     }
     /// The caller validates this fixed-size token immediately before the fence
@@ -414,10 +415,8 @@ impl SaveJournal {
             .merge(previous_guard)
             .expect("same pending-save owner, preflighted complete capacity");
         let peak = self.suffix_reservation.bytes();
-        let previous = std::mem::take(&mut self.suffix);
-        self.suffix = merge_changes(previous, pending.changes, &pending.schema)
-            .expect("validated immutable canonical row merge");
-        let actual = changes_heap(&self.suffix).expect("merged output bounded by admitted inputs");
+        self.suffix.append(pending.changes, &pending.schema);
+        let actual = self.suffix.bytes();
         assert!(
             actual <= peak,
             "merged output capacity exceeds its preflight bound"
@@ -457,18 +456,17 @@ impl SaveJournal {
         }
         let pages = crate::received::pack_temporal_save(
             &cut,
-            &self.suffix,
+            self.suffix.read(),
             Some(self.durable_identity_through),
             limits,
             schema,
             scratch,
         )?;
+        schema.validate_changes(pages.changes())?;
         // A real accepted cut can have no gameplay rows while the application
         // still owes its command receipt or control outcome. Give that cut the
         // same immutable SQL prefix/ACK path; never invent host writes here.
-        if self.suffix.writes.is_empty()
-            && self.suffix.deletes.is_empty()
-            && self.suffix.expired.is_empty()
+        if self.suffix.is_empty()
             && pages.changes().rows == 0
             && self.durable_cut() == self.through_cut
         {
@@ -482,48 +480,51 @@ impl SaveJournal {
             .and_then(|n| n.checked_add(self.world_id.len()))
             .and_then(|n| n.checked_add(self.generation.len()))
             .ok_or(SaveError::Capacity)?;
-        let old = changes_heap(&self.suffix).ok_or(SaveError::Capacity)?;
+        // The accepted owner remains untouched until every capture allocation
+        // is funded. A failed capture can be retried at the same or later cut.
         let new = changes_heap(pages.changes()).ok_or(SaveError::Capacity)?;
-        let index = prefix_index_bound(&self.suffix)
-            .and_then(|n| n.checked_add(prefix_index_bound(pages.changes())?))
-            .ok_or(SaveError::Capacity)?;
-        // Fund the complete merge, fixed prefix and its presence index before
+        // Fund the changed-page fold and new row vectors before
         // moving any accepted suffix. A refused capture must not leave packed
         // pages behind to be repacked with later gameplay into overlapping rows.
-        let workspace_bytes =
-            merge_workspace_bound(&self.suffix, pages.changes()).ok_or(SaveError::Capacity)?;
+        // Fold only the packed page changes, then move each live row into the
+        // immutable prefix once. No rich row body is copied during capture.
+        let workspace_bytes = self.suffix.workspace_bound(pages.changes())
+            .ok_or(SaveError::Capacity)?;
         let _workspace = scratch
             .reserve(workspace_bytes)
             .map_err(|_| SaveError::Capacity)?;
-        schema.validate_changes(&self.suffix)?;
+        let materialization = self.suffix.materialization_bound()
+            .and_then(|n| n.checked_add(changes_materialization_bound(pages.changes())?))
+            .ok_or(SaveError::Capacity)?;
         let additional = new
             .checked_add(workspace_bytes)
-            .and_then(|n| n.checked_add(index))
+            .and_then(|n| n.checked_add(PendingChanges::incoming_keys_bound(pages.changes())?))
+            .and_then(|n| n.checked_add(materialization))
             .and_then(|n| n.checked_add(fixed))
             .ok_or(SaveError::Capacity)?;
-        let peak = old.checked_add(additional).ok_or(SaveError::Capacity)?;
         let projection =
             ledger.prepare_temporal_pages(cut.through_cut, pages.changes(), pages.owners())?;
         let additional = self
             .budget
             .reserve(additional)
             .map_err(|_| SaveError::Capacity)?;
+        self.suffix.prepare_capacity(pages.changes(), &mut self.suffix_reservation)?;
         let replacement = self.budget.reserve(0).map_err(|_| SaveError::Capacity)?;
         let (pages, owners, pages_guard, temporal_residency) = pages.into_parts();
         self.suffix_reservation
             .merge(additional)
             .expect("same pending-save owner, preflighted prefix capacity");
-        let previous = std::mem::take(&mut self.suffix);
-        let changes = merge_changes(previous, pages, schema)
-            .expect("validated immutable save inputs with complete capacity admission");
+        self.suffix.append(pages, schema);
+        let (changes, presence, row_bytes) = std::mem::take(&mut self.suffix).into_parts();
         drop(owners);
         drop(pages_guard);
         let reservation = std::mem::replace(&mut self.suffix_reservation, replacement);
-        debug_assert!(reservation.bytes() >= peak);
         let source_versions = self.suffix_versions.take();
         let prefix = self.finish_prefix(
             &cut,
             changes,
+            presence,
+            row_bytes,
             temporal_residency,
             reservation,
             source_versions,
@@ -585,8 +586,7 @@ impl SaveJournal {
         self.pending_append.is_none()
             && self.in_flight.is_none()
             && self.durable_identity_through == self.identity_through
-            && self.suffix.rows == 0
-            && self.suffix.expired.is_empty()
+            && self.suffix.is_empty()
             && self.durable_cut() == self.through_cut
     }
     fn durable_cut(&self) -> u64 {
@@ -599,42 +599,28 @@ impl SaveJournal {
     }
 }
 
-fn prefix_index(changes: &ChangedRows) -> BTreeMap<String, BTreeMap<String, bool>> {
-    let mut index = BTreeMap::new();
-    for (table, rows) in &changes.writes {
-        let ids = index.entry(table.clone()).or_insert_with(BTreeMap::new);
-        for row in rows {
-            ids.insert(row.id.clone(), true);
-        }
-    }
-    for (table, rows) in &changes.deletes {
-        let ids = index.entry(table.clone()).or_insert_with(BTreeMap::new);
-        for id in rows {
-            ids.insert(id.clone(), false);
-        }
-    }
-    index
-}
 fn prefix_index_bound(changes: &ChangedRows) -> Option<usize> {
-    let inner_node = tree_node_bound::<String, bool>()?;
-    let outer_node = tree_node_bound::<String, BTreeMap<String, bool>>()?;
+    // Index keys clone only the used string bytes; their source rows may own
+    // spare capacity, which remains charged separately by changes_heap.
+    let outer_node = tree_node_bound::<String, indexmap::IndexMap<String, usize>>()?;
     let mut bytes = 0_usize;
     for (table, rows) in &changes.writes {
         bytes = bytes
             .checked_add(outer_node)?
-            .checked_add(table.capacity())?;
+            .checked_add(table.len())?
+            .checked_add(crate::host::retained_size::map_storage::<String, usize>(rows.len().checked_mul(2)?.checked_add(4)?)?)?;
         for row in rows {
             bytes = bytes
-                .checked_add(inner_node)?
-                .checked_add(row.id.capacity())?;
+                .checked_add(row.id.len())?;
         }
     }
     for (table, rows) in &changes.deletes {
         bytes = bytes
             .checked_add(outer_node)?
-            .checked_add(table.capacity())?;
+            .checked_add(table.len())?
+            .checked_add(crate::host::retained_size::map_storage::<String, usize>(rows.len().checked_mul(2)?.checked_add(4)?)?)?;
         for id in rows {
-            bytes = bytes.checked_add(inner_node)?.checked_add(id.capacity())?;
+            bytes = bytes.checked_add(id.len())?;
         }
     }
     Some(bytes)
@@ -662,6 +648,37 @@ fn strings_heap(values: &Vec<String>) -> Option<usize> {
         |sum, value| sum.checked_add(value.capacity()),
     )
 }
+pub(super) fn row_heap(row: &super::ChangedRow) -> Option<usize> {
+    let mut bytes = 0usize;
+    for text in [&row.id, &row.parent, &row.slot, &row.payload] {
+        bytes = bytes.checked_add(text.capacity())?;
+    }
+    bytes = bytes.checked_add(row.extra.capacity().checked_mul(size_of::<SqlCell>())?)?;
+    for cell in &row.extra {
+        bytes = bytes.checked_add(cell_heap(cell)?)?;
+    }
+    for strings in [
+        &row.write_columns,
+        &row.received_value_additions,
+        &row.received_value_removals,
+    ].into_iter().flatten() {
+        bytes = bytes.checked_add(strings_heap(strings)?)?;
+    }
+    Some(bytes)
+}
+fn changes_materialization_bound(changes: &ChangedRows) -> Option<usize> {
+    let writes = changes.writes.values().try_fold(0usize, |bytes, rows| {
+        bytes.checked_add(tree_node_bound::<String, Vec<super::ChangedRow>>()?)?
+            .checked_add(rows.len().checked_mul(size_of::<super::ChangedRow>())?)
+    })?;
+    let rows = changes.deletes.values().chain(changes.expired.values()).try_fold(writes, |bytes, rows| {
+        bytes.checked_add(tree_node_bound::<String, Vec<String>>()?)?
+            .checked_add(rows.len().checked_mul(size_of::<String>())?)
+    })?;
+    changes.writes.keys().chain(changes.deletes.keys()).try_fold(rows, |bytes, name| {
+        bytes.checked_add(tree_node_bound::<String, indexmap::IndexMap<String, usize>>()?)?.checked_add(name.len())
+    })
+}
 fn changes_heap(changes: &ChangedRows) -> Option<usize> {
     let writes = tree_heap(&changes.writes, |table, rows| {
         rows.iter().try_fold(
@@ -669,28 +686,7 @@ fn changes_heap(changes: &ChangedRows) -> Option<usize> {
                 rows.capacity()
                     .checked_mul(size_of::<super::ChangedRow>())?,
             )?,
-            |sum, row| {
-                let mut bytes = sum;
-                for text in [&row.id, &row.parent, &row.slot, &row.payload] {
-                    bytes = bytes.checked_add(text.capacity())?;
-                }
-                bytes =
-                    bytes.checked_add(row.extra.capacity().checked_mul(size_of::<SqlCell>())?)?;
-                for cell in &row.extra {
-                    bytes = bytes.checked_add(cell_heap(cell)?)?;
-                }
-                for strings in [
-                    &row.write_columns,
-                    &row.received_value_additions,
-                    &row.received_value_removals,
-                ]
-                .into_iter()
-                .flatten()
-                {
-                    bytes = bytes.checked_add(strings_heap(strings)?)?;
-                }
-                Some(bytes)
-            },
+            |sum, row| sum.checked_add(row_heap(row)?),
         )
     })?;
     let deletes = tree_heap(&changes.deletes, |table, ids| {

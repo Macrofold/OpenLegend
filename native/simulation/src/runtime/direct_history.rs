@@ -1,7 +1,7 @@
 //! A Rust SQL writer retains the real funded history input independently of
 //! the settled candidate. The addon continues to serialize its own handoff.
 
-use super::{NativeWorldSession, RuntimeError, RuntimePreparedProducts, failure};
+use super::{NativeWorldSession, RuntimeError, RuntimePreparedProducts, RuntimeSave, failure};
 use crate::experience::{CapturedHistoryInput, HistoryOriginals, history_account_eligible_at};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::received::TemporalReceipt;
@@ -91,7 +91,7 @@ impl RuntimePreparedProducts<'_> {
             budget,
         )?;
         let recall =
-            RuntimeRecallRead::new(self.state, prefix.through_cut, &prefix.changes, budget)?;
+            RuntimeRecallRead::new(self.state, prefix.through_cut, (&prefix.changes).into(), budget)?;
         Ok(prepare(history, eligibility, recall))
     }
 
@@ -308,7 +308,7 @@ pub struct RuntimeRecallRead<'a> {
     pub generation: &'a str,
     pub through: u64,
     pub hard_bytes: u64,
-    pub changes: &'a crate::records::ChangedRows,
+    pub changes: crate::records::ChangedRowsRead<'a>,
     decoder: RuntimeRecallDecoder<'a>,
 }
 
@@ -320,11 +320,49 @@ pub struct RuntimeRecallDecoder<'a> {
     budget: &'a crate::host::ByteBudget,
 }
 
+/// The immutable installed law for recall derived from one detached save.
+/// This retains authored definitions, never mutable world state or history.
+/// Its original definition custody survives until the worker finishes.
+pub struct RuntimeSaveRecall {
+    world: String,
+    generation: String,
+    through: u64,
+    hard_bytes: u64,
+    installed: std::sync::Arc<crate::simulation::InstalledWorld>,
+    budget: ByteBudget,
+    _custody: ByteReservation,
+}
+
+impl RuntimeSaveRecall {
+    /// Borrow rows from the exact already detached prefix. The returned read
+    /// can run on the host CPU pool without a world turn or native-session lock.
+    pub fn read<'a>(&'a self, save: &'a RuntimeSave) -> Result<RuntimeRecallRead<'a>, RuntimeError> {
+        let rows = save.rows();
+        if rows.world_id != self.world || rows.generation != self.generation
+            || rows.through_cut != self.through
+        {
+            return Err(failure("recall preparation lost its captured save cut"));
+        }
+        Ok(RuntimeRecallRead {
+            world_id: &self.world,
+            generation: &self.generation,
+            through: self.through,
+            hard_bytes: self.hard_bytes,
+            changes: (&rows.changes).into(),
+            decoder: RuntimeRecallDecoder {
+                hard_bytes: self.hard_bytes,
+                account_law: self.installed.account_law(),
+                budget: &self.budget,
+            },
+        })
+    }
+}
+
 impl RuntimeRecallRead<'_> {
     fn new<'a>(
         state: &'a SimulationState,
         through: u64,
-        changes: &'a crate::records::ChangedRows,
+        changes: crate::records::ChangedRowsRead<'a>,
         budget: &'a ByteBudget,
     ) -> Result<RuntimeRecallRead<'a>, RuntimeError> {
         let decoder = RuntimeRecallDecoder::for_state(state, budget)?;
@@ -502,24 +540,36 @@ impl NativeWorldSession {
         derived_hard_bytes(&self.session.accepted().map_err(failure)?.state)
     }
 
-    /// Borrow before detachment in the same accepted application turn. The
-    /// detached writer later checks the selected record bodies and save cut.
-    pub fn with_ordinary_recall<T>(
+    /// Retain the exact installed definitions before detachment. Only selected
+    /// awareness rows need later decoding; an ordinary movement-only save adds
+    /// no recall compute job. Output allocation is funded by the storage owner
+    /// before its worker constructs any projection.
+    pub fn capture_save_recall(
         &self,
         through: u64,
-        read: impl FnOnce(RuntimeRecallRead<'_>) -> T,
-    ) -> Result<T, RuntimeError> {
+    ) -> Result<(u64, Option<std::sync::Arc<RuntimeSaveRecall>>), RuntimeError> {
         self.require_active()?;
         let (state, changes) = self
             .session
             .ordinary_recall_rows(through)
             .map_err(failure)?;
-        Ok(read(RuntimeRecallRead::new(
-            state,
+        let hard_bytes = derived_hard_bytes(state)?;
+        if !changes.has_writes("mind_awareness") {
+            return Ok((hard_bytes, None));
+        }
+        let custody = self.budget.reserve(
+            std::mem::size_of::<RuntimeSaveRecall>() + 2 * std::mem::size_of::<usize>()
+                + state.physical.header.id.len() + state.generation.len(),
+        )?;
+        Ok((hard_bytes, Some(std::sync::Arc::new(RuntimeSaveRecall {
+            world: state.physical.header.id.clone(),
+            generation: state.generation.clone(),
             through,
-            changes,
-            &self.budget,
-        )?))
+            hard_bytes,
+            installed: std::sync::Arc::clone(&state.installed),
+            budget: self.budget.clone(),
+            _custody: custody,
+        }))))
     }
 
     /// Lend the verified installation law to its stopped checkpoint writer.

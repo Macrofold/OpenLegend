@@ -5,8 +5,8 @@ use super::*;
 use crate::{
     authority::Capability,
     player_stream::{PlayerStream, PrepareView, VIEW_CADENCE, ViewAttempt},
-    player_view::{ViewError, capture_host, prepare_view, profile::DisplayPreferencesPatch},
-    store::AiDisplay,
+    player_view::{AiReadState, ViewError, ViewTelemetry, capture_host, prepare_view, profile::DisplayPreferencesPatch},
+    store::{AiDisplay, JobCursor},
     world::PlayerDisclosure,
 };
 use axum::{extract::Query, routing::get};
@@ -16,9 +16,14 @@ use tokio::{
     time::Instant,
 };
 
+mod sections;
+
 struct Views {
     routes: PlayerRoutes,
     lane: Mutex<()>,
+    optional_lane: Mutex<()>,
+    pending_telemetry: Option<Arc<ViewTelemetry>>,
+    unavailable_telemetry: Option<Arc<ViewTelemetry>>,
     streams: Arc<Semaphore>,
     display: AiDisplay,
     god_mode: bool,
@@ -32,9 +37,15 @@ pub(super) fn router(
     god_mode: bool,
     stop: watch::Receiver<bool>,
 ) -> Router {
+    let budget = routes.game.host.budget();
+    let pending_telemetry = display.without_jobs(AiReadState::Pending, budget).ok();
+    let unavailable_telemetry = display.without_jobs(AiReadState::Unavailable, budget).ok();
     let state = Arc::new(Views {
         routes,
         lane: Mutex::new(()),
+        optional_lane: Mutex::new(()),
+        pending_telemetry,
+        unavailable_telemetry,
         streams,
         display,
         god_mode,
@@ -46,6 +57,7 @@ pub(super) fn router(
         .route("/api/profile", get(profile))
         .route("/api/profile/preferences", post(save_profile))
         .route("/api/ai/usage", get(usage))
+        .route("/api/ai/jobs", get(job_page))
         .with_state(state)
 }
 
@@ -85,6 +97,7 @@ impl Views {
         tab: &Tab,
         original: Option<&crate::authority::RequestScope>,
         fresh_state: bool,
+        feed: Option<&sections::Feed>,
     ) -> Result<ViewAttempt, ViewError> {
         openlegend_simulation::profile_body!(VIEW, {
             let _admitted = self
@@ -122,18 +135,13 @@ impl Views {
             authority
                 .current(&scope, Capability::Play, false, |_, _| ())
                 .map_err(world_access)?;
-            let (telemetry, narrator) = game
-                .store
-                .player_view_input(&scope.scope, self.display)
-                .await
-                .map_err(ViewError::Store)?;
+            let telemetry = self.pending_telemetry.clone().ok_or(ViewError::Capacity)?;
             let host = capture_host(
                 authority,
                 scope.clone(),
                 &self.routes.commands,
                 &self.routes.presence,
                 telemetry,
-                narrator,
                 self.god_mode,
                 self.routes.loads.restart_opening(&scope.scope.world_id).is_some(),
                 budget,
@@ -150,8 +158,15 @@ impl Views {
                 host,
             )
             .await?;
-            view.attach_presentation_release(game.installed_assets().map(Arc::as_ref), &game.store)
-                .await?;
+            let section = feed.and_then(|feed| feed.for_view(&scope, view.history_epoch()));
+            if let Some(section) = &section {
+                view.attach_optional(
+                    section.telemetry.clone(),
+                    section.narrator.as_ref(),
+                    budget,
+                );
+            }
+            view.attach_presentation_release(section.as_ref().and_then(|section| section.artwork.as_ref()))?;
             Ok(ViewAttempt {
                 started_at,
                 scope,
@@ -175,7 +190,7 @@ impl Views {
             if refusal.busy() || retry_access(&refusal) {
                 tokio::time::sleep(VIEW_CADENCE).await;
             }
-            let mut attempt = match self.prepare(tab, None, encode_http).await {
+            let mut attempt = match self.prepare(tab, None, encode_http, None).await {
                 Err(error) if error.changed() || error.busy() || retry_access(&error) => {
                     refusal = error;
                     continue;
@@ -343,6 +358,61 @@ async fn usage(State(views): State<Arc<Views>>, headers: HeaderMap) -> Response 
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct JobPageQuery {
+    active: Option<u8>,
+    before_created_at: Option<i64>,
+    before_id: Option<String>,
+}
+
+async fn job_page(
+    State(views): State<Arc<Views>>,
+    Query(query): Query<JobPageQuery>,
+    headers: HeaderMap,
+) -> Response {
+    let before = match (query.before_created_at, query.before_id) {
+        (None, None) => None,
+        (Some(created_at), Some(id)) if created_at >= 0 && !id.is_empty() && id.len() <= 256 => {
+            Some(JobCursor { created_at, id })
+        }
+        _ => return refusal(StatusCode::BAD_REQUEST, "request", "This jobs cursor is invalid."),
+    };
+    // Do not occupy a gameplay request permit while an optional query waits.
+    let scope = match read_scope(&views.routes.authority, &headers).await {
+        Ok(scope) => scope,
+        Err(error) => return access_failure(error),
+    };
+    if scope.scope.world_id != views.routes.expected_world {
+        return access_failure(AccessError::Changed);
+    }
+    if let Err(error) = views.routes.authority.current_view(&scope, |_, _| ()) {
+        return access_failure(error);
+    }
+    let Ok(read) = views.optional_lane.try_lock() else {
+        return busy();
+    };
+    let world = &views.routes.game.world;
+    let authority = &views.routes.authority;
+    let scope = Arc::new(scope);
+    let result = tokio::time::timeout(REQUEST_TIMEOUT, async {
+        let selected = world.capture_transcript(authority.clone(), scope.clone()).await?;
+        let page = views.routes.game.store.player_job_page(
+            scope.scope.clone(), query.active == Some(1), before,
+        ).await?;
+        drop(read);
+        world.disclose_transcript(authority, &scope, &selected, &[], None, |_, _, budget| {
+            wire::encode(&page, b"", b"", budget).map_err(WorldError::Wire)
+        }).await
+    }).await;
+    match result {
+        Ok(Ok(PlayerDisclosure::Published(bytes))) => json_response(StatusCode::OK, bytes),
+        Ok(Ok(PlayerDisclosure::Changed)) => access_failure(AccessError::Changed),
+        Ok(Err(error)) => failed(error),
+        _ => busy(),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct EventQuery {
     client: Option<String>,
     world_id: Option<String>,
@@ -382,14 +452,6 @@ async fn events(
     {
         return stream_access_failure(AccessError::Changed);
     }
-    let prepare: PrepareView = {
-        let views = views.clone();
-        Arc::new(move |original| {
-            let views = views.clone();
-            let tab = tab.clone();
-            Box::pin(async move { views.prepare(&tab, Some(&original.scope), false).await })
-        })
-    };
     let authority = &views.routes.authority;
     let controlling =
         match authority.current(&first.scope, Capability::Play, false, |_, controlling| {
@@ -420,11 +482,23 @@ async fn events(
     } else {
         None
     };
+    let feed = sections::Feed::start(views.clone(), first.scope.clone(), first.view.history_epoch());
+    let optional_updates = feed.revision.clone();
+    let prepare: PrepareView = {
+        let views = views.clone();
+        Arc::new(move |original| {
+            let views = views.clone();
+            let tab = tab.clone();
+            let feed = feed.clone();
+            Box::pin(async move { views.prepare(&tab, Some(&original.scope), false, Some(&feed)).await })
+        })
+    };
     let body = PlayerStream::new(
         views.routes.authority.clone(),
         views.routes.game.world.clone(),
         prepare,
         revisions,
+        optional_updates,
         views.stop.clone(),
         first,
         connection,

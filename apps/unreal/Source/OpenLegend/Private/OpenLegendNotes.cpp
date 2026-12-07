@@ -67,6 +67,20 @@ struct FNickname
     }
 };
 
+struct FNotesDraft final : FOpenLegendPrivateDraft
+{
+    FObject Selected;
+    FString Text, Baseline, Label, NicknameText;
+    FNickname Nickname;
+    bool bDirty = false;
+};
+
+struct FNicknameDraft final : FOpenLegendPrivateDraft
+{
+    FString BodyReference, Text;
+    FNickname Base;
+};
+
 class SOpenLegendNicknameField final : public SCompoundWidget
 {
 public:
@@ -101,8 +115,15 @@ public:
         Editor->SetText(FText::FromString(Base.Text));
     }
 
+    void RestoreDraft(const FNickname& Name, const FString& Text)
+    {
+        Base = Name;
+        Editor->SetText(FText::FromString(Text));
+    }
+
     bool HasEdit() const { return Base.bAvailable && !SameWireText(Base.Text, Value()); }
     FString Value() const { return Editor->GetText().ToString().TrimStartAndEnd(); }
+    FString DraftText() const { return Editor->GetText().ToString(); }
     const FNickname& CurrentBase() const { return Base; }
     void Focus() const { FSlateApplication::Get().SetKeyboardFocus(Editor); }
 
@@ -260,18 +281,19 @@ public:
         {
             Cut = Current();
             if (Cut.Scope.IsEmpty() || Cut.Actor.IsEmpty()) return false;
+            DraftOwner = Session->GetPrivateDraftOwner();
             bOpen = true;
             bPeoplePage = bPeople;
+            RestoreDraft();
             Opened();
             Read();
         }
-        else if (!bWantOpen && !bSaving && !HasEdit()) Close();
-        else if (!bWantOpen && HasEdit())
-            Status = FText::FromString(TEXT("Save or discard your changes before leaving your notes."));
+        else if (!bWantOpen && !bSaving) Close();
         return bOpen == bWantOpen;
     }
     ~SOpenLegendNotes()
     {
+        RetainDraft();
         if (Session.IsValid()) Session->OnViewChanged.RemoveAll(this);
     }
 
@@ -349,6 +371,7 @@ private:
 
     void Close()
     {
+        RetainDraft();
         bOpen = bPending = bSaving = bCurrent = false;
         ++RequestId;
         Mind.Reset();
@@ -365,6 +388,40 @@ private:
         Status = FText::GetEmpty();
         Cursor.Reset();
         ClearPeopleSearch();
+    }
+
+    FString DraftKey() const { return bPeoplePage ? TEXT("notes.people") : TEXT("notes.journal"); }
+
+    void RetainDraft()
+    {
+        if (!bOpen || !Session.IsValid()) return;
+        TSharedPtr<FNotesDraft> Draft;
+        if (HasEdit())
+        {
+            Draft = MakeShared<FNotesDraft>();
+            Draft->Selected = Selected;
+            Draft->Text = Editor->GetText().ToString();
+            Draft->Baseline = Baseline;
+            Draft->Label = SelectionLabel;
+            Draft->Nickname = Name->CurrentBase();
+            Draft->NicknameText = Name->DraftText();
+            Draft->bDirty = bDirty;
+        }
+        Session->RetainPrivateDraft(DraftKey(), DraftOwner, MoveTemp(Draft));
+    }
+
+    void RestoreDraft()
+    {
+        const auto Draft = StaticCastSharedPtr<FNotesDraft>(Session->LoadPrivateDraft(DraftKey()));
+        if (!Draft) return;
+        Selected = Draft->Selected;
+        Baseline = Draft->Baseline;
+        SelectionLabel = Draft->Label;
+        Editor->SetText(FText::FromString(Draft->Text));
+        Name->RestoreDraft(Draft->Nickname, Draft->NicknameText);
+        bDirty = Draft->bDirty;
+        // Fresh reads below compare the saved revision; restored text never grants Save authority.
+        bCurrent = false;
     }
 
     void ClearPeopleSearch()
@@ -478,13 +535,18 @@ private:
             Verify();
             return;
         }
-        const bool bHadDraft = bDirty;
+        const bool bHadDraft = HasEdit();
         const FString PriorText = Editor->GetText().ToString();
         const FObject PriorSelection = Selected;
         Mind = Reply;
         Cut = Now;
         bCurrent = true;
-        if (bPeoplePage) { ReadPeople(nullptr, false, Started); return; }
+        if (bPeoplePage)
+        {
+            if (bHadDraft && Object(Selected, TEXT("subjectId"))) ReadPerson(Object(Selected, TEXT("subjectId")), true);
+            else ReadPeople(nullptr, false, Started);
+            return;
+        }
         if (!Choices->NumSlots()) ReadRegion->Reveal(Started);
         Cursor = String(Object(Mind, TEXT("continuity")), TEXT("cursor"));
         FObject General, Match;
@@ -498,7 +560,7 @@ private:
         Status = ReadStatus(Result);
         const FObject Candidate = Match ? Match : General;
         const FString CurrentText = String(Candidate, TEXT("text"));
-        if (!bHadDraft || (SameSubject(Candidate, PriorSelection) && SameWireText(PriorText, CurrentText)))
+        if (!bHadDraft || (!Name->HasEdit() && SameSubject(Candidate, PriorSelection) && SameWireText(PriorText, CurrentText)))
         {
             Select(Candidate);
             return;
@@ -800,7 +862,7 @@ private:
     TSharedPtr<SMenuReadRegion> ReadRegion;
     FObject Mind, Selected, LatestNote;
     FNickname LatestName;
-    FString Baseline, Cursor, PeopleQuery, NotesQuery, SelectionLabel, LatestLabel;
+    FString Baseline, Cursor, PeopleQuery, NotesQuery, SelectionLabel, LatestLabel, DraftOwner;
     FText Status;
     int32 Characters = 0;
     uint64 RequestId = 0;
@@ -874,6 +936,7 @@ public:
 
     ~SOpenLegendNickname()
     {
+        RetainDraft();
         if (Session.IsValid()) Session->OnViewChanged.RemoveAll(this);
     }
 
@@ -926,6 +989,7 @@ private:
         Close();
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
         Cut = ReadCut(View);
+        DraftOwner = Session.IsValid() ? Session->GetPrivateDraftOwner() : FString();
         Subject = String(Contact, TEXT("id"));
         BodyReference = String(Contact, TEXT("bodyReference"));
         Cut.History.Split(TEXT(":"), &Generation, nullptr);
@@ -933,6 +997,9 @@ private:
             && SetLatest(View, FindPerson(View)))
         {
             bOpen = true;
+            const auto Draft = StaticCastSharedPtr<FNicknameDraft>(Session->LoadPrivateDraft(TEXT("nickname.") + Subject));
+            if (Draft && SameWireText(Draft->BodyReference, BodyReference)) Name->RestoreDraft(Draft->Base, Draft->Text);
+            if (HasConflict()) ReportConflict();
             Opened();
             Name->Focus();
         }
@@ -941,6 +1008,7 @@ private:
 
     void Close()
     {
+        RetainDraft();
         bOpen = bPending = bNeedsRead = false;
         ++RequestId;
         Cut = {};
@@ -951,6 +1019,20 @@ private:
         Latest = {};
         LatestViewRevision = -1;
         Name->SetName({});
+    }
+
+    void RetainDraft()
+    {
+        if (!bOpen || !Session.IsValid()) return;
+        TSharedPtr<FNicknameDraft> Draft;
+        if (Name->HasEdit())
+        {
+            Draft = MakeShared<FNicknameDraft>();
+            Draft->BodyReference = BodyReference;
+            Draft->Text = Name->DraftText();
+            Draft->Base = Name->CurrentBase();
+        }
+        Session->RetainPrivateDraft(TEXT("nickname.") + Subject, DraftOwner, MoveTemp(Draft));
     }
 
     void ViewChanged()
@@ -1086,6 +1168,7 @@ private:
     TSharedPtr<SOpenLegendNicknameField> Name;
     FText Status;
     bool bOpen = false, bPending = false, bNeedsRead = false;
+    FString DraftOwner;
 };
 }
 

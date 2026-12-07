@@ -7,9 +7,8 @@ import type {
 } from '@open-legend/protocol';
 
 import { workspaceStoragePrefix } from './lab-location';
+import { privateStateAccess, type PrivateStateAccess } from './private-state';
 
-type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-type GetStorage = () => DraftStorage;
 export type ComposerMode = 'speak' | 'act';
 export interface ComposerItem {
   itemId: string;
@@ -24,7 +23,7 @@ export interface ComposerDraft {
 export const emptyDraft = (): ComposerDraft => ({ text: '', revision: '' });
 
 /** A pause or connection renewal does not change whose private draft this is.
- * This storage namespace never grants current permission to send. */
+ * This memory namespace never grants current permission to send. */
 export function composerDraftScope(view: GameView): string | null {
   const access = view.access;
   if (!access?.privateDraftScope || access.actorId !== view.player.id) return null;
@@ -178,77 +177,24 @@ export function composerDraftKey(
   return `${workspaceStoragePrefix}composer-draft:${JSON.stringify([scope, mode, recipientId, itemId])}`;
 }
 
-/** Session storage keeps exact text in this tab, for this character and recipient only. */
-export function readDraft(
-  key: string | null,
-  getStorage: GetStorage = () => window.sessionStorage,
-): ComposerDraft {
-  if (!key) return emptyDraft();
-  try {
-    const saved = getStorage().getItem(key);
-    if (!saved) return emptyDraft();
-    const draft: unknown = JSON.parse(saved);
-    if (
-      typeof draft !== 'object' ||
-      draft === null ||
-      !('text' in draft) ||
-      typeof draft.text !== 'string' ||
-      !('revision' in draft) ||
-      typeof draft.revision !== 'string'
-    )
-      return emptyDraft();
-    if ('item' in draft && draft.item !== undefined) {
-      const item = draft.item;
-      if (
-        typeof item !== 'object' ||
-        item === null ||
-        !('itemId' in item) ||
-        typeof item.itemId !== 'string' ||
-        !('name' in item) ||
-        typeof item.name !== 'string'
-      )
-        return emptyDraft();
-      return {
-        text: draft.text,
-        revision: draft.revision,
-        item: { itemId: item.itemId, name: item.name },
-      };
-    }
-    return {
-      text: draft.text,
-      revision: draft.revision,
-      ...('publicAppeal' in draft && typeof draft.publicAppeal === 'string'
-        ? { publicAppeal: draft.publicAppeal }
-        : {}),
-    };
-  } catch {
-    // Privacy and quota failures must not prevent editing in memory.
-    return emptyDraft();
-  }
+/** Same-process text belongs to this character and recipient; restart reads server state. */
+export function readDraft(key: string | null, access: PrivateStateAccess): ComposerDraft {
+  return key ? access.read(key, emptyDraft()) : emptyDraft();
 }
 
-/** Access replacement clears every known private composer key without reading old formats. */
-export function clearDraft(getStorage: GetStorage = () => window.sessionStorage): void {
-  try {
-    const storage = getStorage();
-    for (const key of Object.keys(storage))
-      if (key.startsWith(workspaceStoragePrefix + 'composer-draft:')) storage.removeItem(key);
-  } catch {
-    // Storage can be disabled independently of in-memory editing.
-  }
+/** Access replacement clears composer text without reading or writing persistent storage. */
+export function clearDraft(): void {
+  privateStateAccess().removeMatching((key) =>
+    key.startsWith(workspaceStoragePrefix + 'composer-draft:'),
+  );
 }
 
 export function saveDraft(
   key: string | null,
   draft: ComposerDraft,
-  getStorage: GetStorage = () => window.sessionStorage,
+  access: PrivateStateAccess,
 ): void {
   if (!key) return;
-  try {
-    const storage = getStorage();
-    if (draft.text || draft.item) storage.setItem(key, JSON.stringify(draft));
-    else storage.removeItem(key);
-  } catch {
-    // Storage is optional; never change a draft or its send behavior to fit it.
-  }
+  if (draft.text || draft.item) access.write(key, draft);
+  else access.remove(key);
 }

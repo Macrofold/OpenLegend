@@ -1,18 +1,21 @@
 #include "Net/OpenLegendSession.h"
+#include "OpenLegendPreferences.h"
 
 #include "Net/OpenLegendDesktopLogin.h"
 #include "Net/OpenLegendHttp.h"
 #include "Net/OpenLegendWire.h"
-#include "Async/Async.h"
 #include "Dom/JsonObject.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/Guid.h"
-#include "Misc/DateTime.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
-#include "Tasks/Task.h"
 
 #define LOCTEXT_NAMESPACE "OpenLegendSession"
+
+struct FOpenLegendPendingReceipt
+{
+    FString Owner, Timeline, Route;
+    TSharedPtr<FJsonObject> Body;
+    double CreatedAt = 0;
+};
 
 namespace
 {
@@ -32,12 +35,14 @@ constexpr int32 BootstrapBuffer = 4096;
 
 enum class ERequestKind { Read, OptionalPostRead, Command };
 
-// These player routes use a POST body to select a permitted read. Mixed
-// read/write routes and receipt recovery keep their existing command slots.
+// These routes use a POST body to select a permitted read. Reconciliation uses
+// read capacity so background status checks cannot fill the command slots.
 bool IsOptionalPostRead(const FString& Route)
 {
     static constexpr const TCHAR* Routes[] = {
         TEXT("/api/actions"), TEXT("/api/activity-history"), TEXT("/api/commitments"),
+        TEXT("/api/command/receipt"), TEXT("/api/chat/receipt"),
+        TEXT("/api/action-attempt/receipt"), TEXT("/api/saves/receipt"),
         TEXT("/api/inventory"), TEXT("/api/inventory/bindings"), TEXT("/api/inventory/destinations"),
         TEXT("/api/inventory/history"), TEXT("/api/known-places"), TEXT("/api/memories"),
         TEXT("/api/mind"), TEXT("/api/mind/subjects"), TEXT("/api/saves/list"),
@@ -48,29 +53,6 @@ bool IsOptionalPostRead(const FString& Route)
         if (Route.Equals(Path, ESearchCase::CaseSensitive)) return true;
     }
     return false;
-}
-
-UE::Tasks::FTask& LatestReceiptWrite()
-{
-    static UE::Tasks::FTask Last;
-    return Last;
-}
-
-void QueueReceiptWrite(TUniqueFunction<void()> Write)
-{
-    // An accepted command can be followed immediately by another. Keep its
-    // removal ahead of the next write for the same local vault slot.
-    auto& Last = LatestReceiptWrite();
-    if (Last.IsValid()) Last = UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Write), Last);
-    else Last = UE::Tasks::Launch(UE_SOURCE_LOCATION, MoveTemp(Write));
-}
-
-void FinishQueuedReceiptWrites()
-{
-    // Login, recovery and checkpoints use the same OS credential lock.
-    // Only these occasional synchronous operations need to wait for it.
-    auto& Last = LatestReceiptWrite();
-    if (Last.IsValid()) Last.Wait();
 }
 
 double Now()
@@ -157,23 +139,13 @@ bool ReceiptRouteIsKnown(const FString& Route)
         Route.Equals(TEXT("/api/action-attempt/receipt"), ESearchCase::CaseSensitive);
 }
 
-FString RecoveryKey(const FString& Origin, const TSharedPtr<const FJsonObject>& View, EOpenLegendReceiptGroup Group)
+FString RecoveryScope(const FJsonObject& View, EOpenLegendReceiptGroup Group)
 {
     // The load itself changes timelines. Its separately granted recovery identity survives that change.
-    if (Group == EOpenLegendReceiptGroup::Checkpoint)
-    {
-        const auto* Context = View ? Child(*View, TEXT("checkpoint")) : nullptr;
-        const FString Owner = Context ? Field(*Context, TEXT("recoveryScope")) : FString();
-        return OpenLegendWire::IsSessionCookie(Owner) ? TEXT("checkpoint ") + Origin + TEXT(" ") + Owner : FString();
-    }
-    const auto* Access = View ? Child(*View, TEXT("access")) : nullptr;
-    const FString Owner = Access ? Field(*Access, TEXT("commandRecoveryScope")) : FString();
-    if (!OpenLegendWire::IsSessionCookie(Owner)) return {};
-    const TCHAR* Prefix = Group == EOpenLegendReceiptGroup::Stop ? TEXT("stop receipt ")
-        : Group == EOpenLegendReceiptGroup::Trade ? TEXT("trade receipt ")
-        : Group == EOpenLegendReceiptGroup::TradeEnding ? TEXT("trade ending receipt ")
-        : Group == EOpenLegendReceiptGroup::Journal ? TEXT("journal receipt ") : TEXT("receipt ");
-    return Prefix + Origin + TEXT(" ") + Owner;
+    const bool bCheckpoint = Group == EOpenLegendReceiptGroup::Checkpoint;
+    const auto* Access = Child(View, bCheckpoint ? TEXT("checkpoint") : TEXT("access"));
+    FString Scope = Access ? Field(*Access, bCheckpoint ? TEXT("recoveryScope") : TEXT("commandRecoveryScope")) : FString();
+    return OpenLegendWire::IsSessionCookie(Scope) ? MoveTemp(Scope) : FString();
 }
 
 bool ValidView(const FJsonObject& Object, const FString& Account, const FString& ExpectedWorld)
@@ -198,9 +170,8 @@ bool ValidView(const FJsonObject& Object, const FString& Account, const FString&
 
 bool FOpenLegendReceiptHandle::IsExpired() const
 {
-    constexpr int64 RetryWindow = 24 * 60 * 60;
-    const int64 Now = FDateTime::UtcNow().ToUnixTimestamp();
-    return CreatedAt <= 0 || CreatedAt > Now || Now - CreatedAt >= RetryWindow;
+    constexpr double RetryWindow = 24 * 60 * 60;
+    return !Pending || !Pending->Body || Now() - Pending->CreatedAt >= RetryWindow;
 }
 
 struct UOpenLegendSession::FResult
@@ -228,12 +199,14 @@ UOpenLegendSession::~UOpenLegendSession() = default;
 void UOpenLegendSession::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    OpenLegendPreferences::Initialize();
     Transport = MakeUnique<FOpenLegendHttp>();
     TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UOpenLegendSession::Tick));
 }
 
 void UOpenLegendSession::Deinitialize()
 {
+    OpenLegendPreferences::Flush();
     FTSTicker::GetCoreTicker().RemoveTicker(TickHandle);
     ResetConnection();
     Transport.Reset();
@@ -291,7 +264,6 @@ bool UOpenLegendSession::Bootstrap()
         // Loopback development uses the existing explicit development sign-in route.
         if (Origin.StartsWith(TEXT("https://")))
         {
-            FinishQueuedReceiptWrites();
             Cookie = OpenLegendCredentials::Load(Origin);
         }
         Enter();
@@ -356,14 +328,6 @@ void UOpenLegendSession::SignOut()
 {
     // A signed-out client can still be waiting for the server's bootstrap.
     if (!bProtocolReady) return;
-    FinishQueuedReceiptWrites();
-    for (const auto Group : {EOpenLegendReceiptGroup::Player, EOpenLegendReceiptGroup::Stop, EOpenLegendReceiptGroup::Trade,
-        EOpenLegendReceiptGroup::TradeEnding, EOpenLegendReceiptGroup::Journal, EOpenLegendReceiptGroup::Checkpoint})
-    {
-        const FString Key = RecoveryKey(Origin, View, Group);
-        if (!Key.IsEmpty())
-            OpenLegendCredentials::RemovePending(Key, OpenLegendCredentials::LoadPending(Key));
-    }
     ResetConnection();
     OpenLegendCredentials::RemoveOwned(Origin, Cookie);
     bool bDispatched = false;
@@ -397,6 +361,10 @@ void UOpenLegendSession::Disconnect()
 void UOpenLegendSession::ResetConnection()
 {
     ++Generation;
+    PrivateDraftOwner.Reset();
+    PrivateDrafts.Reset();
+    for (const auto& Entry : PendingReceipts) ClearPendingReceipt(Entry.Value);
+    PendingReceipts.Reset();
     bSigningIn = false;
     bReconnect = false;
     bControlPending = false;
@@ -535,113 +503,50 @@ bool UOpenLegendSession::Read(const FString& Route, FReply Completion)
     });
 }
 
-bool UOpenLegendSession::PreparePendingReceipt(
-    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending, EOpenLegendReceiptGroup Group) const
+bool UOpenLegendSession::RetainPendingReceipt(
+    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle, EOpenLegendReceiptGroup Group)
 {
-    Pending.Key = RecoveryKey(Origin, View, Group);
-    if (Pending.Key.IsEmpty() || !ReceiptRouteIsKnown(Route))
-    {
-        return false;
-    }
-    const FString Timeline = Field(*View, TEXT("saveTimeline"));
-    if (Timeline.IsEmpty())
-    {
-        return false;
-    }
-    Pending.CreatedAt = FDateTime::UtcNow().ToUnixTimestamp();
-    FJsonObject Record;
-    Record.SetStringField(TEXT("id"), FGuid::NewGuid().ToString(EGuidFormats::Digits));
-    Record.SetStringField(TEXT("route"), Route);
-    Record.SetStringField(TEXT("timeline"), Timeline);
-    Record.SetNumberField(TEXT("created"), static_cast<double>(Pending.CreatedAt));
-    Record.SetObjectField(TEXT("body"), MakeShared<FJsonObject>(Body));
-    Pending.Encoded = OpenLegendWire::WriteObject(Record);
-    return true;
-}
-
-bool UOpenLegendSession::StorePendingReceipt(
-    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
-{
-    FOpenLegendReceiptHandle Pending;
-    if (!PreparePendingReceipt(Route, Body, Pending, Route == TEXT("/api/saves/receipt")
-        ? EOpenLegendReceiptGroup::Checkpoint : EOpenLegendReceiptGroup::Player)) return false;
-    FinishQueuedReceiptWrites();
-    if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded)) return false;
-    Handle = MoveTemp(Pending);
-    return true;
-}
-
-bool UOpenLegendSession::StorePendingReceiptAsync(const FString& Route, const FJsonObject& Body, FReceiptStored Completion,
-    EOpenLegendReceiptGroup Group)
-{
-    FOpenLegendReceiptHandle Pending;
-    if (!PreparePendingReceipt(Route, Body, Pending, Group)) return false;
-    Pending.bBackgroundWrite = true;
-    QueueReceiptWrite([Pending = MoveTemp(Pending), Completion = MoveTemp(Completion)]() mutable
-    {
-        if (!OpenLegendCredentials::SavePending(Pending.Key, Pending.Encoded)) Pending = {};
-        AsyncTask(ENamedThreads::GameThread, [Pending = MoveTemp(Pending), Completion = MoveTemp(Completion)]() mutable
-        {
-            Completion(MoveTemp(Pending));
-        });
-    });
+    if (!View || !ReceiptRouteIsKnown(Route)) return false;
+    FString Owner = RecoveryScope(*View, Group);
+    if (Owner.IsEmpty()) return false;
+    auto& Slot = PendingReceipts.FindOrAdd(Group);
+    // A widget cannot overwrite an unresolved request owned by the same scope.
+    if (Slot.Pending && Slot.Pending->Body && Slot.Pending->Owner.Equals(Owner, ESearchCase::CaseSensitive)
+        && (Group == EOpenLegendReceiptGroup::Checkpoint || Slot.Pending->Timeline.Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive))
+        && !Slot.IsExpired()) return false;
+    ClearPendingReceipt(Slot);
+    Slot.Pending = MakeShared<FOpenLegendPendingReceipt>();
+    Slot.Pending->Owner = MoveTemp(Owner);
+    Slot.Pending->Timeline = Field(*View, TEXT("saveTimeline"));
+    Slot.Pending->Route = Route;
+    Slot.Pending->Body = MakeShared<FJsonObject>(Body);
+    Slot.Pending->CreatedAt = Now();
+    Handle = Slot;
     return true;
 }
 
 bool UOpenLegendSession::LoadPendingReceipt(
     FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle, EOpenLegendReceiptGroup Group)
 {
-    FOpenLegendReceiptHandle Pending;
-    Pending.bBackgroundWrite = Group != EOpenLegendReceiptGroup::Checkpoint;
-    Pending.Key = RecoveryKey(Origin, View, Group);
-    if (Pending.Key.IsEmpty())
+    auto* Slot = PendingReceipts.Find(Group);
+    if (!Slot || !Slot->Pending || !Slot->Pending->Body || !View) return false;
+    const auto& Pending = Slot->Pending;
+    if (Slot->IsExpired()
+        || !Pending->Owner.Equals(RecoveryScope(*View, Group), ESearchCase::CaseSensitive)
+        || (Group != EOpenLegendReceiptGroup::Checkpoint && !Pending->Timeline.Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive)))
     {
+        ClearPendingReceipt(*Slot);
         return false;
     }
-    FinishQueuedReceiptWrites();
-    Pending.Encoded = OpenLegendCredentials::LoadPending(Pending.Key);
-    if (Pending.Encoded.IsEmpty())
-    {
-        return false;
-    }
-    TSharedPtr<FJsonObject> Record;
-    uint64 Created;
-    const bool bDecoded = FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Pending.Encoded), Record)
-        && Record && OpenLegendWire::ReadRevision(*Record, TEXT("created"), Created);
-    if (bDecoded)
-    {
-        Pending.CreatedAt = static_cast<int64>(Created);
-    }
-    FString StoredRoute;
-    const TSharedPtr<FJsonObject>* Payload = nullptr;
-    if (!bDecoded || ((Group == EOpenLegendReceiptGroup::Player || Group == EOpenLegendReceiptGroup::Checkpoint) && Pending.IsExpired()) ||
-        (Group != EOpenLegendReceiptGroup::Checkpoint &&
-            !Field(*Record, TEXT("timeline")).Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive)) ||
-        !Record->TryGetStringField(TEXT("route"), StoredRoute) || !ReceiptRouteIsKnown(StoredRoute) ||
-        (StoredRoute == TEXT("/api/saves/receipt")) != (Group == EOpenLegendReceiptGroup::Checkpoint) ||
-        !Record->TryGetObjectField(TEXT("body"), Payload))
-    {
-        ClearPendingReceipt(Pending);
-        return false;
-    }
-    Body = *Payload;
-    Route = MoveTemp(StoredRoute);
-    Handle = MoveTemp(Pending);
+    Route = Pending->Route;
+    Body = Pending->Body;
+    Handle = *Slot;
     return true;
 }
 
 void UOpenLegendSession::ClearPendingReceipt(const FOpenLegendReceiptHandle& Handle)
 {
-    if (Handle.Key.IsEmpty()) return;
-    if (Handle.bBackgroundWrite)
-    {
-        QueueReceiptWrite([Handle] { OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded); });
-    }
-    else
-    {
-        FinishQueuedReceiptWrites();
-        OpenLegendCredentials::RemovePending(Handle.Key, Handle.Encoded);
-    }
+    if (Handle.Pending) Handle.Pending->Body.Reset();
 }
 
 FString UOpenLegendSession::CurrentScope() const
@@ -668,7 +573,6 @@ void UOpenLegendSession::Enter()
     {
         if (Result.Code == 401)
         {
-            FinishQueuedReceiptWrites();
             OpenLegendCredentials::RemoveOwned(Origin, Cookie);
             Cookie.Reset();
             ShowStatus(LOCTEXT("SessionExpired", "Sign in again to play."));
@@ -816,7 +720,6 @@ void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
     ReconnectAt = Now() + RetryDelay;
     if (Code == 401)
     {
-        FinishQueuedReceiptWrites();
         OpenLegendCredentials::RemoveOwned(Origin, Cookie);
         Cookie.Reset();
         ShowStatus(LOCTEXT("Expired", "Sign in again to play."));
@@ -852,11 +755,48 @@ void UOpenLegendSession::Publish(TSharedPtr<const FJsonObject> Next, bool bTempo
 {
     const bool bDiscardSuspendedView = bViewTemporarilyUnavailable && !bTemporaryLoss;
     bViewTemporarilyUnavailable = bTemporaryLoss;
+    // Ordinary position publications share the same access object. Only an owner transition
+    // needs to inspect private-draft identity; a temporary transport gap retains hidden drafts.
+    const auto* NextAccess = Next ? Child(*Next, TEXT("access")) : nullptr;
+    const auto* BeforeAccess = View ? Child(*View, TEXT("access")) : nullptr;
+    if (Next && (!View || NextAccess != BeforeAccess
+        || Next->TryGetField(TEXT("saveTimeline")) != View->TryGetField(TEXT("saveTimeline"))
+        || Next->TryGetField(TEXT("historyEpoch")) != View->TryGetField(TEXT("historyEpoch"))
+        || Next->TryGetField(TEXT("worldId")) != View->TryGetField(TEXT("worldId"))))
+    {
+        const FString Scope = NextAccess ? Field(*NextAccess, TEXT("privateDraftScope")) : FString();
+        const auto* Player = Child(*Next, TEXT("player"));
+        const FString Owner = Scope.IsEmpty() ? FString() : Origin + TEXT("\n") + Scope + TEXT("\n")
+            + Field(*Next, TEXT("worldId")) + TEXT("\n") + Field(*Next, TEXT("saveTimeline")) + TEXT("\n")
+            + Field(*Next, TEXT("historyEpoch")) + TEXT("\n") + (Player ? Field(*Player, TEXT("id")) : FString());
+        if (!OpenLegend::SameWireText(Owner, PrivateDraftOwner)) PrivateDrafts.Reset();
+        PrivateDraftOwner = Owner;
+    }
+    if (!Next && !bTemporaryLoss)
+    {
+        PrivateDraftOwner.Reset();
+        PrivateDrafts.Reset();
+        for (const auto& Entry : PendingReceipts) ClearPendingReceipt(Entry.Value);
+        PendingReceipts.Reset();
+    }
     if (Next || View || bDiscardSuspendedView)
     {
         View = MoveTemp(Next);
         OnViewChanged.Broadcast();
     }
+}
+
+TSharedPtr<FOpenLegendPrivateDraft> UOpenLegendSession::LoadPrivateDraft(const FString& Key) const
+{
+    const auto* Draft = View && !PrivateDraftOwner.IsEmpty() ? PrivateDrafts.Find(Key) : nullptr;
+    return Draft ? *Draft : nullptr;
+}
+
+void UOpenLegendSession::RetainPrivateDraft(const FString& Key, const FString& Owner, TSharedPtr<FOpenLegendPrivateDraft> Draft)
+{
+    if (Owner.IsEmpty() || !OpenLegend::SameWireText(Owner, PrivateDraftOwner)) return;
+    if (Draft) PrivateDrafts.Add(Key, MoveTemp(Draft));
+    else PrivateDrafts.Remove(Key);
 }
 
 UOpenLegendSession::EStreamEvent UOpenLegendSession::StageEvent(
@@ -1144,7 +1084,6 @@ bool UOpenLegendSession::Tick(float)
                     return;
                 }
                 Cookie = MoveTemp(Result.Cookie);
-                FinishQueuedReceiptWrites();
                 if (!OpenLegendCredentials::Save(Origin, Cookie))
                 {
                     ShowStatus(LOCTEXT("SessionOnly", "Signed in for this session. Your device could not save sign-in."));

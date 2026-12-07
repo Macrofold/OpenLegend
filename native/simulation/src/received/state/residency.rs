@@ -68,7 +68,7 @@ impl SavedTemporalResidency {
     pub(super) fn prepare(
         cut: &crate::records::save::TemporalSaveCut<'_>,
         packed: Vec<Arc<TemporalPageRecord>>,
-        existing: &ChangedRows,
+        existing: crate::records::ChangedRowsRead<'_>,
         resident_bytes: usize,
         budget: &ByteBudget,
     ) -> Result<Arc<Self>, RecordEncodingError> {
@@ -132,12 +132,7 @@ impl SavedTemporalResidency {
         affected
             .try_reserve(state.actors.len())
             .map_err(|_| error())?;
-        for row in existing
-            .writes
-            .get("mind_temporal_pages")
-            .into_iter()
-            .flatten()
-        {
+        for row in existing.writes("mind_temporal_pages") {
             let actor = row
                 .extra
                 .first()
@@ -145,18 +140,8 @@ impl SavedTemporalResidency {
                 .ok_or_else(error)?;
             affected.insert(actor.to_owned());
         }
-        for id in existing
-            .deletes
-            .get("mind_temporal_pages")
-            .into_iter()
-            .flatten()
-            .chain(
-                existing
-                    .expired
-                    .get("mind_temporal_pages")
-                    .into_iter()
-                    .flatten(),
-            )
+        for id in existing.deletes("mind_temporal_pages")
+            .chain(existing.expired("mind_temporal_pages"))
         {
             let path: Vec<String> = serde_json::from_str(id).map_err(|_| error())?;
             affected.insert(path.get(4).ok_or_else(error)?.clone());
@@ -195,13 +180,8 @@ impl SavedTemporalResidency {
                 // Only the exact body carried by this immutable SQL prefix can
                 // become acknowledged. A later sparse edit has another marker.
                 if let Some(id) = page.edit_identity().filter(|_| {
-                    existing
-                        .writes
-                        .get("mind_temporal_pages")
-                        .is_some_and(|rows| {
-                            rows.iter()
-                                .any(|row| row.id == page.row_id() && row.payload == page.payload())
-                        })
+                    existing.write("mind_temporal_pages", page.row_id())
+                        .is_some_and(|row| row.payload == page.payload())
                 }) {
                     edits.push(Arc::clone(id));
                 }

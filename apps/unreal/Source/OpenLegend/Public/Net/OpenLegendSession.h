@@ -3,6 +3,7 @@
 #include "Containers/Ticker.h"
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "OpenLegendIdentity.h"
 #include "OpenLegendSession.generated.h"
 
 class FJsonObject;
@@ -10,20 +11,21 @@ class FOpenLegendDesktopLogin;
 class FOpenLegendHttp;
 struct FOpenLegendHttpCall;
 class FOpenLegendEventReader;
+struct FOpenLegendPendingReceipt;
 
-enum class EOpenLegendReceiptGroup { Player, Stop, Trade, TradeEnding, Journal, Checkpoint };
+enum class EOpenLegendReceiptGroup { Player, PointerWalk, Stop, Trade, TradeEnding, Journal, Checkpoint };
 
-/** The exact pending record owned by the local credential vault. */
+// Typed editor snapshots owned by the session, never serialized or used to authorize a write.
+struct FOpenLegendPrivateDraft { virtual ~FOpenLegendPrivateDraft() = default; };
+
+/** Identifies one process-memory request; clearing it cannot clear a replacement request. */
 struct FOpenLegendReceiptHandle
 {
     bool IsExpired() const;
 
 private:
     friend class UOpenLegendSession;
-    FString Key;
-    FString Encoded;
-    int64 CreatedAt = 0;
-    bool bBackgroundWrite = false;
+    TSharedPtr<FOpenLegendPendingReceipt> Pending;
 };
 
 DECLARE_MULTICAST_DELEGATE(FOpenLegendViewChanged);
@@ -43,7 +45,6 @@ public:
     void Deinitialize() override;
 
     using FReply = TFunction<void(int32, TSharedPtr<const FJsonObject>)>;
-    using FReceiptStored = TFunction<void(FOpenLegendReceiptHandle)>;
 
     bool Connect(const FString& ConfiguredOrigin, const FString& ExpectedWorld = FString());
     bool SignIn(const FString& Invitation = FString());
@@ -65,17 +66,23 @@ public:
     bool LoadWorld(TSharedPtr<FJsonObject> Body, bool bRestart, FReply Completion);
     bool Read(const FString& Route, FReply Completion);
 
-    // Commit the viewing owner's one pending record to the local vault before dispatch.
-    bool StorePendingReceipt(const FString& ReceiptRoute, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle);
-    // Prepare the exact record on the game thread and write it away from rendering. An empty
-    // handle in the game-thread completion means storage failed. Wait for it before sending.
-    bool StorePendingReceiptAsync(const FString& ReceiptRoute, const FJsonObject& Body, FReceiptStored Completion,
+    // Keeps one exact request per group in process memory for read-only reconciliation.
+    // No encoding or storage I/O. Leave nested request values unchanged after submission.
+    // Account changes/sign-out discard it; reconnect retains it.
+    bool RetainPendingReceipt(const FString& ReceiptRoute, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle,
         EOpenLegendReceiptGroup Group = EOpenLegendReceiptGroup::Player);
-    // Load the current viewing owner's unexpired vault record to recover it.
+    // Reuses the current owner's memory record after a widget/level is recreated.
     bool LoadPendingReceipt(FString& ReceiptRoute, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle,
         EOpenLegendReceiptGroup Group = EOpenLegendReceiptGroup::Player);
-    // Remove only the exact record, even after the view has changed or disconnected.
+    // Releases only this exact record, even after the view has changed or disconnected.
     static void ClearPendingReceipt(const FOpenLegendReceiptHandle& Handle);
+
+    // Private text may survive widget recreation/reconnect only for this exact private owner.
+    // Callers use distinct editor keys and restore their own typed snapshot, then read fresh server
+    // state before enabling Save. Retention is memory-only and cleared on real owner/timeline loss.
+    const FString& GetPrivateDraftOwner() const { return PrivateDraftOwner; }
+    TSharedPtr<FOpenLegendPrivateDraft> LoadPrivateDraft(const FString& Key) const;
+    void RetainPrivateDraft(const FString& Key, const FString& Owner, TSharedPtr<FOpenLegendPrivateDraft> Draft);
 
     FOpenLegendViewChanged OnViewChanged;
     FOpenLegendStatusChanged OnStatusChanged;
@@ -85,9 +92,6 @@ private:
     struct FResult;
     enum class EStreamEvent { Accepted, Invalid, AccessChanged };
     using FCompletion = TFunction<void(FResult&&)>;
-
-    bool PreparePendingReceipt(const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Pending,
-        EOpenLegendReceiptGroup Group) const;
 
     bool Request(const FString& Route, const TSharedPtr<FJsonObject>& Body, double Timeout,
                  bool bAuthenticated, bool bScoped, FCompletion Completion);
@@ -115,6 +119,9 @@ private:
     TArray<TUniquePtr<FRequest>> Requests;
     TSharedPtr<FOpenLegendHttpCall, ESPMode::ThreadSafe> Stream;
     TSharedPtr<const FJsonObject> View;
+    TMap<EOpenLegendReceiptGroup, FOpenLegendReceiptHandle> PendingReceipts;
+    FString PrivateDraftOwner;
+    OpenLegend::TWireStringMap<TSharedPtr<FOpenLegendPrivateDraft>> PrivateDrafts;
     FTSTicker::FDelegateHandle TickHandle;
     FText Status;
     FString Origin;

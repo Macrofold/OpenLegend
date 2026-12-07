@@ -35,6 +35,29 @@ pub enum RuntimeParticipation {
 }
 
 impl NativeWorldSession {
+    /// Revalidate one elapsed-exit preflight after the application reacquires its protected
+    /// turn. A returned/reassigned actor or a different attempt is an ordinary stale read.
+    pub fn exit_attempt_current(
+        &self,
+        account: &str,
+        actor: &str,
+        attempt: &str,
+    ) -> Result<bool, RuntimeError> {
+        let current = self.session.accepted().map_err(failure)?;
+        Ok(current.require_player_read(account, actor).is_ok()
+            && current
+                .state
+                .physical
+                .entities
+                .get(actor)
+                .and_then(|entity| entity.actor.as_ref())
+                .and_then(|actor| actor.participation.as_ref())
+                .is_some_and(|participation| {
+                    participation.phase == "exiting"
+                        && participation.exit_attempt_id.as_deref() == Some(attempt)
+                }))
+    }
+
     /// Read the installed distinction between physical game-time exposure
     /// and application-owned elapsed departure. Only startup needs this fact.
     pub fn has_simulated_departure(&self) -> Result<bool, RuntimeError> {

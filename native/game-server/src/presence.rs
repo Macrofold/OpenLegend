@@ -18,6 +18,7 @@ const LIVE: Duration = Duration::from_secs(12);
 pub(crate) struct Presence {
     authority: Arc<Authority>,
     state: Mutex<State>,
+    reconciliation: tokio::sync::Mutex<()>,
     capacity: usize,
     budget: ByteBudget,
 }
@@ -27,6 +28,7 @@ struct State {
     custody: ByteReservation,
     next_check: Option<Instant>,
     elapsed_exit: ElapsedExit,
+    elapsed_exit_revision: u64,
     awaiting_restored: bool,
 }
 
@@ -77,8 +79,10 @@ impl Presence {
                 custody,
                 next_check: None,
                 elapsed_exit: ElapsedExit::Disabled,
+                elapsed_exit_revision: 0,
                 awaiting_restored: reconcile_disconnected_players,
             }),
+            reconciliation: tokio::sync::Mutex::new(()),
             capacity,
             budget,
         })
@@ -367,8 +371,14 @@ impl Presence {
         Ok(Self::lost_page(&mut state, now).is_some())
     }
 
-    /// Recheck presence after entering the protected world lane, then fence
-    /// the exact lost controller while holding the same lock as reports.
+    /// Serialize only due-presence preparation across the clock and visibility handlers.
+    /// SQL waits under this guard do not hold gameplay intake or a native world turn.
+    pub(crate) async fn reconcile_guard(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.reconciliation.lock().await
+    }
+
+    /// Recheck presence, then immediately fence the exact lost controller while holding
+    /// the same lock as reports. The later database write repeats that controller identity.
     pub(crate) fn fence_departure(&self) -> Result<Option<DepartureControl>, AccessError> {
         let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
         let scope = Self::lost_page(&mut state, Instant::now()).map(|page| page.scope.clone());
@@ -461,23 +471,38 @@ impl Presence {
         self.elapsed_exit_checked(Some(i64::MIN))
     }
 
-    pub(crate) fn elapsed_exit_due(&self) -> Result<bool, AccessError> {
+    pub(crate) fn elapsed_exit_due_revision(&self) -> Result<Option<u64>, AccessError> {
         let state = self.state.lock().map_err(|_| AccessError::Availability)?;
-        Ok(matches!(state.elapsed_exit, ElapsedExit::Due(deadline) if deadline <= now_ms()))
+        Ok(matches!(state.elapsed_exit, ElapsedExit::Due(deadline) if deadline <= now_ms())
+            .then_some(state.elapsed_exit_revision))
     }
 
+    /// One funded SQL read of the next saved exit. Call before gameplay admission,
+    /// then revalidate the due revision and exact native attempt; the result owns its custody.
     pub(crate) async fn next_elapsed_exit(&self) -> crate::store::StoreResult<Option<PendingExit>> {
         self.authority.next_elapsed_exit().await
     }
 
-    pub(crate) fn elapsed_exit_checked(&self, deadline: Option<i64>) -> Result<(), AccessError> {
+    fn elapsed_exit_checked(&self, deadline: Option<i64>) -> Result<(), AccessError> {
         let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
+        state.elapsed_exit_revision = state.elapsed_exit_revision.checked_add(1).expect("presence revision exhausted");
         state.elapsed_exit = deadline.map_or(ElapsedExit::Idle, ElapsedExit::Due);
         Ok(())
     }
 
+    /// Settle only the exact schedule inspected before SQL. A new committed exit must keep its wake.
+    pub(crate) fn elapsed_exit_checked_after(&self, revision: u64, deadline: Option<i64>) -> Result<bool, AccessError> {
+        let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
+        if state.elapsed_exit_revision != revision { return Ok(false); }
+        state.elapsed_exit_revision = state.elapsed_exit_revision.checked_add(1).expect("presence revision exhausted");
+        state.elapsed_exit = deadline.map_or(ElapsedExit::Idle, ElapsedExit::Due);
+        Ok(true)
+    }
+
     pub(crate) fn installed_exit(&self, deadline: i64) -> Result<(), AccessError> {
         let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
+        // An in-flight empty/future lookup cannot replace this newly committed deadline.
+        state.elapsed_exit_revision = state.elapsed_exit_revision.checked_add(1).expect("presence revision exhausted");
         match state.elapsed_exit {
             ElapsedExit::Disabled => {}
             ElapsedExit::Due(prior) => state.elapsed_exit = ElapsedExit::Due(prior.min(deadline)),

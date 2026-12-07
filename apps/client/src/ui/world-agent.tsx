@@ -6,7 +6,7 @@ import type {
 } from '@open-legend/protocol';
 import { Button, DisclosurePopover, Tag } from '../design-system/components';
 import { post } from '../api';
-import { readLocal, writeLocal } from './storage';
+import { privateStateAccess } from '../private-state';
 import { Inventions } from './inventions';
 import { WorldInspection } from './world-inspection';
 import { WorldAgentSession } from './world-agent-session';
@@ -92,6 +92,7 @@ function WorldAgentPanel(props: Props) {
     conditionPolicyRevision,
     onStatusPolicyChanged,
   } = props;
+  const memory = privateStateAccess();
   const selectionKey = authoringKey(
     'conversation-selection',
     worldId,
@@ -99,12 +100,7 @@ function WorldAgentPanel(props: Props) {
     saveTimeline ?? null,
   );
   const [active, setActive] = useState(
-    () =>
-      readLocal(
-        selectionKey,
-        '',
-        (v): v is string => typeof v === 'string' && /^[\w-]{1,100}$/.test(v),
-      ) || (mode === 'author' ? crypto.randomUUID() : ''),
+    () => memory.read(selectionKey, '') || (mode === 'author' ? crypto.randomUUID() : ''),
   );
   const [sessions, setSessions] = useState<WorldAgentSessionSummary[]>([]);
   const [before, setBefore] = useState<WorldAgentSessionCursor | null>(null);
@@ -140,7 +136,7 @@ function WorldAgentPanel(props: Props) {
     };
   }, []);
   useEffect(() => {
-    if (mode === 'author') writeLocal(selectionKey, active);
+    if (mode === 'author') memory.write(selectionKey, active);
   }, [selectionKey, active, mode]);
   async function list(next?: WorldAgentSessionCursor) {
     if (mode !== 'author' || !connected || listing.current) return;
@@ -305,6 +301,7 @@ function WorldAgentPanel(props: Props) {
         </div>
         {inspectionReview && (
           <WorldAgentReview
+            connected={connected}
             key={authoringKey(
               'inspection-review',
               worldId,

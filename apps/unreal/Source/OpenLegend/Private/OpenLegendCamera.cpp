@@ -4,7 +4,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Framework/Application/SlateApplication.h"
-#include "Misc/ConfigCacheIni.h"
+#include "OpenLegendPreferences.h"
 #include "TimerManager.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SWrapBox.h"
@@ -24,6 +24,7 @@ void AOpenLegendPlayer::UpdateCameraOwner(const FObject& View)
     if (!bLookReady || !SameWireText(CameraPrivateOwner,Private) || !SameWireText(CameraWorld,World) || !SameWireText(CameraTimeline,Save)
         || !SameWireText(CameraBody,Body) || CameraLife!=Life)
     {
+        SaveCameraPreferences();
         CameraWorld=World; CameraTimeline=Save; CameraBody=Body; CameraLife=Life; CameraPrivateOwner=Private;
         bLookReady=false;
         bFollowing=true; bRotationLocked=false; Zoom=5.5;
@@ -150,38 +151,43 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildCameraTools()
 void AOpenLegendPlayer::QueueCameraSave()
 {
     if (!bLookReady || !GetWorld()) return;
-    bCameraPreferencesDirty=true;
-    GetWorldTimerManager().SetTimer(CameraSaveTimer,this,&AOpenLegendPlayer::SaveCameraPreferences,.5f,false);
+    if (!bCameraPreferencesDirty)
+        for (const auto* Key : {TEXT("Camera.View"), TEXT("Camera.Zoom"), TEXT("Camera.Pitch"), TEXT("Camera.Yaw"),
+            TEXT("Camera.RotationLock"), TEXT("Camera.Orthographic"), TEXT("Camera.Follow")})
+            OpenLegendPreferences::KeepCurrentDuringLoad(Key);
+    bCameraPreferencesDirty = true;
+    GetWorldTimerManager().SetTimer(CameraSaveTimer, this, &AOpenLegendPlayer::SaveCameraPreferences, .5f, false);
 }
-
-namespace { constexpr const TCHAR* CameraSection=TEXT("OpenLegend.Camera"); }
 
 void AOpenLegendPlayer::SaveCameraPreferences()
 {
     if (!bCameraPreferencesDirty) return;
-    bCameraPreferencesDirty=false;
-    GConfig->SetInt(CameraSection,TEXT("View"),int32(ViewAngle),GGameUserSettingsIni);
-    GConfig->SetDouble(CameraSection,TEXT("Zoom"),Zoom,GGameUserSettingsIni);
-    GConfig->SetDouble(CameraSection,TEXT("Pitch"),LookPitch,GGameUserSettingsIni);
-    GConfig->SetDouble(CameraSection,TEXT("Yaw"),LookYaw,GGameUserSettingsIni);
-    GConfig->SetBool(CameraSection,TEXT("RotationLock"),bRotationLocked,GGameUserSettingsIni);
-    GConfig->SetBool(CameraSection,TEXT("Orthographic"),bOrthographic,GGameUserSettingsIni);
-    GConfig->SetBool(CameraSection,TEXT("Follow"),bFollowing,GGameUserSettingsIni);
-    GConfig->Flush(false,GGameUserSettingsIni);
+    bCameraPreferencesDirty = false;
+    // Snapshot once after the gesture settles. The common owner coalesces background file work.
+    OpenLegendPreferences::SetNumber(TEXT("Camera.View"), int32(ViewAngle));
+    OpenLegendPreferences::SetNumber(TEXT("Camera.Zoom"), Zoom);
+    OpenLegendPreferences::SetNumber(TEXT("Camera.Pitch"), LookPitch);
+    OpenLegendPreferences::SetNumber(TEXT("Camera.Yaw"), LookYaw);
+    OpenLegendPreferences::SetBoolean(TEXT("Camera.RotationLock"), bRotationLocked);
+    OpenLegendPreferences::SetBoolean(TEXT("Camera.Orthographic"), bOrthographic);
+    OpenLegendPreferences::SetBoolean(TEXT("Camera.Follow"), bFollowing);
 }
 
 void AOpenLegendPlayer::RestoreCameraPreferences()
 {
-    int32 Mode;
-    if (GConfig->GetInt(CameraSection,TEXT("View"),Mode,GGameUserSettingsIni) && Mode>=0 && Mode<=int32(ECamera::Shoulder)) SelectCamera(ECamera(Mode));
-    const auto Number=[&](const TCHAR* Name,double& Value,double Min,double Max){
-        double Saved;
-        if (GConfig->GetDouble(CameraSection,Name,Saved,GGameUserSettingsIni) && FMath::IsFinite(Saved)) Value=FMath::Clamp(Saved,Min,Max);
-    };
-    Number(TEXT("Zoom"),Zoom,4,15); Number(TEXT("Pitch"),LookPitch,-75,-4); Number(TEXT("Yaw"),LookYaw,-180,180);
-    GConfig->GetBool(CameraSection,TEXT("RotationLock"),bRotationLocked,GGameUserSettingsIni);
-    GConfig->GetBool(CameraSection,TEXT("Orthographic"),bOrthographic,GGameUserSettingsIni);
-    GConfig->GetBool(CameraSection,TEXT("Follow"),bFollowing,GGameUserSettingsIni);
-    if (ViewCamera) ViewCamera->GetCameraComponent()->SetProjectionMode(bOrthographic ?
-        ECameraProjectionMode::Orthographic : ECameraProjectionMode::Perspective);
+    const double Mode = OpenLegendPreferences::Number(TEXT("Camera.View"), int32(ViewAngle));
+    if (Mode >= 0 && Mode <= int32(ECamera::Shoulder) && Mode == FMath::FloorToDouble(Mode)) ViewAngle = ECamera(int32(Mode));
+    Zoom = FMath::Clamp(OpenLegendPreferences::Number(TEXT("Camera.Zoom"), Zoom), 4., 15.);
+    LookPitch = FMath::Clamp(OpenLegendPreferences::Number(TEXT("Camera.Pitch"), LookPitch), -75., -4.);
+    LookYaw = FMath::Clamp(OpenLegendPreferences::Number(TEXT("Camera.Yaw"), LookYaw), -180., 180.);
+    bRotationLocked = OpenLegendPreferences::Boolean(TEXT("Camera.RotationLock"), bRotationLocked);
+    bOrthographic = OpenLegendPreferences::Boolean(TEXT("Camera.Orthographic"), bOrthographic);
+    bFollowing = OpenLegendPreferences::Boolean(TEXT("Camera.Follow"), bFollowing);
+    if (ViewCamera)
+    {
+        ViewCamera->GetCameraComponent()->SetFieldOfView(ViewAngle == ECamera::Elevated ? 45 : 70);
+        ViewCamera->GetCameraComponent()->SetProjectionMode(bOrthographic ?
+            ECameraProjectionMode::Orthographic : ECameraProjectionMode::Perspective);
+    }
+    LastCameraTrace.Reset();
 }

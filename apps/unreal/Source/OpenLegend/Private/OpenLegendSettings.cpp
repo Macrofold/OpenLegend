@@ -8,7 +8,7 @@
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Widgets/SWindow.h"
-#include "Misc/ConfigCacheIni.h"
+#include "OpenLegendPreferences.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
@@ -25,28 +25,6 @@
 using namespace OpenLegend;
 namespace
 {
-const TCHAR* Section=TEXT("OpenLegend.Interface");
-struct FPreferences
-{
-    float Scale=0,Reading=1;
-    bool Paused=false,Rate=false;
-    FPreferences()
-    {
-        GConfig->GetFloat(Section,TEXT("Scale"),Scale,GGameUserSettingsIni);
-        GConfig->GetFloat(Section,TEXT("ReadingTime"),Reading,GGameUserSettingsIni);
-        GConfig->GetBool(Section,TEXT("HoldCaptions"),Paused,GGameUserSettingsIni);
-        GConfig->GetBool(Section,TEXT("FrameRate"),Rate,GGameUserSettingsIni);
-    }
-    void Save() const
-    {
-        GConfig->SetFloat(Section,TEXT("Scale"),Scale,GGameUserSettingsIni);
-        GConfig->SetFloat(Section,TEXT("ReadingTime"),Reading,GGameUserSettingsIni);
-        GConfig->SetBool(Section,TEXT("HoldCaptions"),Paused,GGameUserSettingsIni);
-        GConfig->SetBool(Section,TEXT("FrameRate"),Rate,GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
-    }
-};
-FPreferences& Prefs(){static FPreferences P;return P;}
 TSharedRef<STextBlock> Words(const FString& Value,bool Heading=false)
 {
     const auto& S=FMenuStyle::Get();
@@ -250,12 +228,12 @@ private:
         {
             Add(Words(TEXT("Appearance"),true));Add(MakeOpenLegendCharacterFrameSelector());
             Add(Options(TEXT("UI scale"),{{TEXT("Auto"),0},{TEXT("90%"),.9f},{TEXT("100%"),1},{TEXT("115%"),1.15f},{TEXT("130%"),1.3f}},
-                []{return Prefs().Scale;},[](float V){Prefs().Scale=V;Prefs().Save();}));
+                []{return OpenLegendPreferences::Number(TEXT("Interface.Scale"), 0);},[](float V){OpenLegendPreferences::SetNumber(TEXT("Interface.Scale"), V);}));
             Add(Toggle(TEXT("Reduce motion"),[]{return IsGlassMotionReduced();},[](bool B){SetGlassMotionReduced(B);}));
             Add(Words(TEXT("Speech captions"),true));
-            Add(Toggle(TEXT("Pause caption countdowns"),[]{return Prefs().Paused;},[](bool B){Prefs().Paused=B;Prefs().Save();}));
+            Add(Toggle(TEXT("Pause caption countdowns"),[]{return OpenLegendPreferences::Boolean(TEXT("Interface.HoldCaptions"), false);},[](bool B){OpenLegendPreferences::SetBoolean(TEXT("Interface.HoldCaptions"), B);}));
             Add(Options(TEXT("Reading time"),{{TEXT("1×"),1},{TEXT("1.5×"),1.5f},{TEXT("2×"),2},{TEXT("3×"),3}},
-                []{return Prefs().Reading;},[](float V){Prefs().Reading=V;Prefs().Save();}));
+                []{return OpenLegendPreferences::Number(TEXT("Interface.ReadingTime"), 1);},[](float V){OpenLegendPreferences::SetNumber(TEXT("Interface.ReadingTime"), V);}));
         }
         else if (Index == 1)
         {
@@ -283,7 +261,7 @@ private:
                 .Visibility_Lambda([this]{return (!bLoaded || bReadBackNeeded) && !bBusy && !Scope.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed;})
                 .Text(FText::FromString(TEXT("Reload visibility preferences")))
                 .OnClicked_Lambda([this]{ReadProfile();return FReply::Handled();}));
-            Add(Toggle(TEXT("Show rendering rate in the world"),[]{return Prefs().Rate;},[](bool B){Prefs().Rate=B;Prefs().Save();}));
+            Add(Toggle(TEXT("Show rendering rate in the world"),[]{return OpenLegendPreferences::Boolean(TEXT("Interface.FrameRate"), false);},[](bool B){OpenLegendPreferences::SetBoolean(TEXT("Interface.FrameRate"), B);}));
         }
         else
         {
@@ -338,7 +316,10 @@ FVector2D OpenLegendHudViewportSize(const UGameViewportClient& Viewport)
 }
 
 float OpenLegendHudScale(FVector2D Size)
-{ return Prefs().Scale>0?Prefs().Scale:FMath::Clamp(float(FMath::Min(Size.X/1920.,Size.Y/1080.)),.9f,1.f); }
+{
+    const float Scale = OpenLegendPreferences::Number(TEXT("Interface.Scale"), 0);
+    return Scale > 0 ? Scale : FMath::Clamp(float(FMath::Min(Size.X/1920.,Size.Y/1080.)), .9f, 1.f);
+}
 
 float OpenLegendViewportUiScale(const UGameViewportClient& Viewport)
 {
@@ -349,9 +330,9 @@ float OpenLegendViewportUiScale(const UGameViewportClient& Viewport)
     Viewport.GetViewportSize(Size);
     return Backing * OpenLegendHudScale(Size / Backing);
 }
-bool OpenLegendCaptionTimersPaused(){return Prefs().Paused;}
-float OpenLegendCaptionReadingScale(){return Prefs().Reading;}
-bool OpenLegendShowFrameRate(){return Prefs().Rate;}
+bool OpenLegendCaptionTimersPaused(){return OpenLegendPreferences::Boolean(TEXT("Interface.HoldCaptions"), false);}
+float OpenLegendCaptionReadingScale(){return OpenLegendPreferences::Number(TEXT("Interface.ReadingTime"), 1);}
+bool OpenLegendShowFrameRate(){return OpenLegendPreferences::Boolean(TEXT("Interface.FrameRate"), false);}
 TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session, TSharedRef<SWidget> Controls,
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal, FSimpleDelegate OpenActions)
 {

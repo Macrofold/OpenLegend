@@ -88,7 +88,7 @@ pub(super) async fn regenerate(State(state): State<PlayerRoutes>, request: Reque
             .map_err(WorldError::Commit)?;
         if ok {
             state.saves.story_waker().notify_one();
-            state.saves.signal_view();
+            state.game.store.signal_presentation_change(Some(&selected.scope.actor_id));
         }
         Ok::<_, WorldError>(state.authority.current(
             &selected,

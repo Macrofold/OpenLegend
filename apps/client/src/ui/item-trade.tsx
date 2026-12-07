@@ -1338,8 +1338,8 @@ function ItemTradeDetails({
           {(inventoryReceipt || inventoryReadBlocked) && !recovery.pending && (
             <p role="status">
               {inventoryReadBlocked
-                ? 'The original Inventory request could not be read. Restore browser storage and open Inventory to recover it before trading again.'
-                : 'An Inventory trade request needs its original receipt checked. Open Inventory and check the original result before trading again.'}
+                ? 'Reconnect to confirm the previous inventory action before trading again.'
+                : 'The previous inventory trade is being confirmed automatically.'}
             </p>
           )}
           {/* The shared command/receipt area owns its result; keep independent local feedback. */}
@@ -1550,28 +1550,17 @@ export function TradeCommandStatus({
   return (
     <section className="ol-trade-command-result" aria-label="Trade result">
       {recovery.pending && (
-        <>
-          <p role="status">
-            {recovery.pending.status === 'sending'
+        <p role="status">
+          {!connected
+            ? 'The trade result will refresh after reconnecting.'
+            : recovery.pending.status === 'sending'
               ? 'Sending this trade request…'
               : recovery.pending.status === 'checking'
                 ? 'Checking the original trade result…'
                 : recovery.pending.accepted
                   ? 'Waiting for the save.'
-                  : 'Check the original result before trading again.'}
-          </p>
-          <Button
-            variant="quiet"
-            disabled={!connected || recovery.pending.status !== 'unknown'}
-            onPress={() => void recovery.check()}
-          >
-            {recovery.pending.accepted
-              ? 'Check save'
-              : recovery.pending.request
-                ? 'Check original trade result'
-                : 'Read retained trade request'}
-          </Button>
-        </>
+                  : 'The previous trade is being confirmed automatically.'}
+        </p>
       )}
       {recovery.message && <p role="status">{recovery.message}</p>}
     </section>

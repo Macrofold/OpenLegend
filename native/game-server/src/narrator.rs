@@ -112,27 +112,27 @@ pub(crate) async fn run(
         )
         .await;
         let (output, captured) = output?;
-        // Match the ordinary publication boundary without borrowing native
-        // state during SQL. Protected edits and world advances cannot pass
-        // the final check while the short, already prepared write commits.
-        let _ordinary = saves.enter_ordinary().await;
-        let (output, _turn) = if let Some(disclosure) = captured {
+        // This synchronous check is acceptance, just as for ordinary effects.
+        // Release gameplay admission and the native turn before optional SQL.
+        // The single store writer rechecks the exact generation, claim, grant
+        // and sources; later corrections revoke their dependent prose there.
+        let output = if let Some(disclosure) = captured {
+            let _ordinary = saves.enter_ordinary().await;
             let turn = game.world.npc_disclosure_turn().await?;
-            let output = match turn.disclose_story(&disclosure, || ())? {
+            match turn.disclose_story(&disclosure, || ())? {
                 Ok(()) => output,
                 Err(_) => StoryOutput::Revoked,
-            };
-            (output, Some(turn))
+            }
         } else {
-            (output, None)
+            output
         };
         if game
             .store
-            .finish_story(claim, output)
+            .finish_story(claim.clone(), output)
             .await
             .map_err(WorldError::Commit)?
         {
-            saves.signal_view();
+            game.store.signal_presentation_change(Some(claim.principal().1));
         }
     }
     Ok(())

@@ -1,7 +1,9 @@
+import { AccessError, postPrivateRead } from '../api';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
 import { JadeGlass } from '../design-system/jade-glass';
 import { formatDisplayNumber } from '@open-legend/language';
 import { LoadingDialog, LoadingIndicator } from '../design-system/loading';
-import { useLocal } from './storage';
+import { usePrivateState } from '../private-state';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Modal, ModalOverlay } from 'react-aria-components';
 import type {
@@ -39,27 +41,6 @@ type Draft = {
   seedId: string;
   continuation?: InventionContinuation;
 };
-function validDraft(value: unknown): value is Draft {
-  if (!value || typeof value !== 'object') return false;
-  const fields = value as Record<string, unknown>;
-  return (
-    ['text', 'requestId', 'conversationId', 'seedId'].every(
-      (key) => typeof fields[key] === 'string',
-    ) &&
-    (fields['mode'] === undefined || fields['mode'] === 'workshop') &&
-    (fields['candidateJson'] === undefined || typeof fields['candidateJson'] === 'string') &&
-    (fields['continuation'] === undefined ||
-      (!!fields['continuation'] &&
-        typeof fields['continuation'] === 'object' &&
-        typeof (fields['continuation'] as InventionContinuation).parentId === 'string' &&
-        ['clarify', 'revise', 'search', 'new', 'modify', 'reuse', 'apply'].includes(
-          (fields['continuation'] as InventionContinuation).action,
-        )))
-  );
-}
-// Bound recovery parsing while allowing JSON escaping of the full UI
-// 12,000-character proposal, 2,000-character request and identities.
-const recoveryCharacters = 128 * 1024;
 const definiteRefusals = new Set([
   'invalid',
   'invalid-input',
@@ -109,16 +90,15 @@ export function Inventions({
     conversationId: seed?.id ?? crypto.randomUUID(),
     seedId: seed?.id ?? '',
   }));
-  const [form, saveForm] = useLocal<Draft>(
+  const [form, saveForm] = usePrivateState<Draft>(
     `open-legend:invention-draft:${JSON.stringify([worldId, accessScope, timeline])}`,
     initialDraft,
-    validDraft,
   );
   const recoveryKey = timeline
     ? `open-legend:invention-request:${JSON.stringify([worldId, accessScope, timeline])}`
     : undefined;
   const [retained, setRetained] = useState<RetainedRequest<Draft>>(() =>
-    readRetainedRequest(recoveryKey, validDraft, recoveryCharacters),
+    readRetainedRequest<Draft>(recoveryKey),
   );
   const retainedRef = useRef(retained);
   function remember(value: RetainedRequest<Draft>) {
@@ -275,9 +255,9 @@ export function Inventions({
     }
     setError(result.ok ? '' : result.message);
   }
-  async function checkOriginal() {
+  async function checkOriginal(signal?: AbortSignal) {
     if (!connected || checkingRef.current) return;
-    const original = readRetainedRequest(recoveryKey, validDraft, recoveryCharacters);
+    const original = readRetainedRequest<Draft>(recoveryKey);
     remember(original);
     if (original.status !== 'pending' || !timeline) return;
     checkingRef.current = true;
@@ -288,13 +268,13 @@ export function Inventions({
       retainedRef.current.status === 'pending' &&
       retainedRef.current.request.requestId === original.request.requestId;
     try {
-      const result = await post<RequestRecoveryResult>(
+      const result = await postPrivateRead<RequestRecoveryResult>(
         '/api/inventions/receipt',
         {
           requestId: original.request.requestId,
           timeline,
         },
-        AbortSignal.timeout(15000),
+        signal,
       );
       if (!current()) return;
       if (!result.ok) throw new Error(result.message);
@@ -305,6 +285,10 @@ export function Inventions({
         setRetryAllowed(result.status === 'unknown');
       }
     } catch (reason) {
+      if (reason instanceof AccessError) {
+        if (current()) setError(reason.message);
+        return false;
+      }
       if (current()) setError(String(reason));
     } finally {
       if (alive.current && currentScope.current === requestScope) {
@@ -313,6 +297,14 @@ export function Inventions({
       }
     }
   }
+  useAutomaticReconciliation(
+    retained.status === 'pending' && !pending
+      ? JSON.stringify([requestScope, retained.request.requestId])
+      : undefined,
+    connected,
+    pending || checking,
+    checkOriginal,
+  );
   async function submit(submission = formRef.current, retry = false) {
     if (
       (!canAuthor && submission.continuation?.action !== 'reuse') ||
@@ -321,7 +313,7 @@ export function Inventions({
       !submission.text.trim()
     )
       return;
-    const original = readRetainedRequest(recoveryKey, validDraft, recoveryCharacters);
+    const original = readRetainedRequest<Draft>(recoveryKey);
     remember(original);
     if (
       retry
@@ -344,7 +336,7 @@ export function Inventions({
         ? JSON.parse(submission.candidateJson)
         : undefined;
       if (!retry) {
-        retainRequest(recoveryKey, submission, recoveryCharacters);
+        retainRequest(recoveryKey, submission);
         remember({ status: 'pending', request: submission });
       }
       const result = await post(
@@ -366,7 +358,7 @@ export function Inventions({
       else throw new Error(result.message);
     } catch (error) {
       if (current()) {
-        remember(readRetainedRequest(recoveryKey, validDraft, recoveryCharacters));
+        remember(readRetainedRequest<Draft>(recoveryKey));
         setError(String(error));
       }
     } finally {
@@ -479,15 +471,8 @@ export function Inventions({
           {retained.status === 'pending' ? (
             <>
               <p>{retained.request.text}</p>
-              <p>Check whether the original request finished.</p>
-              <Button
-                variant="quiet"
-                disabled={!connected}
-                busy={checking}
-                onPress={() => void checkOriginal()}
-              >
-                Check original invention
-              </Button>
+              <p>The original request is being checked automatically.</p>
+
               {retryAllowed && (canAuthor || retained.request.continuation?.action === 'reuse') && (
                 <Button
                   variant="quiet"
@@ -499,19 +484,7 @@ export function Inventions({
               )}
             </>
           ) : (
-            <>
-              <p>
-                This browser could not read the original request. Restore storage access to check
-                it.
-              </p>
-              <Button
-                variant="quiet"
-                disabled={!connected || checking}
-                onPress={() => void checkOriginal()}
-              >
-                Read retained request
-              </Button>
-            </>
+            <p>Reconnect to confirm the previous invention.</p>
           )}
         </div>
       )}

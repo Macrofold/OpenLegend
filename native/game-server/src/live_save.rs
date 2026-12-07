@@ -7,6 +7,7 @@ use crate::{
     store::{
         AdmittedJob, AdmittedReceipt, CommitError, GameplayReceipt, OrdinaryProjection,
         PreparedMemoryWrites, PreparedRecall, Store, StoreError,
+        recall::consolidation::{ConsolidationCursorWrite, PendingConsolidation},
     },
     world::{HostedWorld, WorldError},
 };
@@ -15,7 +16,7 @@ use openlegend_simulation::{
     host::{ByteBudget, ByteReservation, CapacityError, map_storage},
     runtime::{
         NativeWorldSession, RuntimeError, RuntimeHistory, RuntimeHistoryCuts,
-        RuntimePreparedProducts, RuntimeSave, RuntimeSaveAcknowledgement,
+        RuntimePreparedProducts, RuntimeSave, RuntimeSaveAcknowledgement, RuntimeSaveRecall,
     },
 };
 use openlegend_world_host::pool::HostError;
@@ -31,7 +32,6 @@ use tokio::{
 
 pub const SAVE_INTERVAL: Duration = Duration::from_secs(1);
 const MAX_SAVE_AGE: Duration = Duration::from_secs(5);
-const CHECKPOINT_INTAKE_PROBE: Duration = Duration::from_millis(25);
 
 pub struct AcceptedSaveInput {
     through: u64,
@@ -39,6 +39,7 @@ pub struct AcceptedSaveInput {
     receipt: Option<Arc<AdmittedReceipt>>,
     job: Option<Arc<AdmittedJob>>,
     memory_writes: Option<Arc<PreparedMemoryWrites>>,
+    consolidation: Option<Arc<PendingConsolidation>>,
     wake: Option<ScheduleWake>,
     _custody: ByteReservation,
 }
@@ -73,7 +74,7 @@ impl ProtectedGameplaySave {
         product
             .prepare_protected_gameplay_save(budget, |history, eligibility, recall| {
                 let memory_writes = OrdinaryProjection::validate_candidate(
-                    store, product, recall.changes, &history,
+                    store, product, product.changes(), &history, &[],
                 )?;
                 let recall_hard_bytes =
                     i64::try_from(recall.hard_bytes).map_err(|_| StoreError::Capacity)?;
@@ -151,7 +152,9 @@ struct PreparedPrefix {
     jobs: Vec<Arc<AdmittedJob>>,
     eligibility: Option<RuntimeHistoryCuts>,
     recall: Option<PreparedRecall>,
+    recall_input: Option<Arc<RuntimeSaveRecall>>,
     memory_writes: Vec<Arc<PreparedMemoryWrites>>,
+    consolidations: Vec<Arc<PendingConsolidation>>,
     recall_hard_bytes: i64,
     _custody: ByteReservation,
 }
@@ -170,6 +173,11 @@ pub struct LiveSaves {
     story_wake: Arc<Notify>,
     publications: watch::Sender<u64>,
     schedule: Option<Arc<ScheduleInbox>>,
+}
+
+pub(crate) struct CheckpointTicket {
+    pub(crate) generation: String,
+    through: u64,
 }
 
 impl LiveSaves {
@@ -245,6 +253,21 @@ impl LiveSaves {
         self.intake.read().await
     }
 
+    /// Serialize only the in-memory epoch handoff with ordinary acceptance
+    /// and operator transitions. The caller must finish durable rotation
+    /// before entering and perform no SQL or save drain while holding this.
+    pub(crate) async fn enter_epoch_install(&self) -> RwLockWriteGuard<'_, ()> {
+        self.intake.write().await
+    }
+
+    pub(crate) fn optional_writer_ready(&self) -> bool {
+        self.pending.lock().is_ok_and(|pending| {
+            !pending.fault
+                && pending.requested_cut.is_none()
+                && pending.queue.front().is_none_or(|(at, _)| at.elapsed() < SAVE_INTERVAL)
+        })
+    }
+
     /// Close ordinary admission before draining. The holder retains priority
     /// over new candidates until its protected result settles.
     pub(crate) async fn enter_protected(
@@ -253,26 +276,30 @@ impl LiveSaves {
         self.drain_protected(self.intake.write().await).await
     }
 
-    /// A due automatic checkpoint probes for an opening for one save interval.
-    /// It never queues for intake or repeats a durable drain after a refusal.
-    pub(crate) async fn enter_automatic_checkpoint(
-        self: &Arc<Self>,
-    ) -> Result<Option<RwLockWriteGuard<'_, ()>>, WorldError> {
-        let held = tokio::time::timeout(SAVE_INTERVAL, async {
-            loop {
-                if let Ok(held) = self.intake.try_write() {
-                    return held;
-                }
-                // Probe between the normal 50 ms clock wakes without
-                // holding an intake guard or preparing another checkpoint.
-                tokio::time::sleep(CHECKPOINT_INTAKE_PROBE).await;
-            }
-        })
-        .await;
-        match held {
-            Ok(held) => self.drain_protected(held).await.map(Some),
-            Err(_) => Ok(None),
+    /// Hold only the native read turn to select a fixed manual-save target.
+    pub(crate) async fn checkpoint_ticket(&self) -> Result<CheckpointTicket, WorldError> {
+        self.world.capture(|session| {
+            let progress = session.accepted_progress()?;
+            Ok(CheckpointTicket {
+                generation: progress.generation.to_owned(),
+                through: progress.through_cut,
+            })
+        }).await
+    }
+
+    /// Await this request's accepted prefix via the ordinary writer. The
+    /// checkpoint may use a later covering cut of the same generation.
+    pub(crate) async fn cover_checkpoint(
+        &self,
+        ticket: &CheckpointTicket,
+        until: Instant,
+    ) -> Result<(), WorldError> {
+        self.request_evidence_cut(ticket.through)?;
+        self.world.when_durable(ticket.through, until).await?;
+        if self.has_failed() {
+            return Err(StoreError::WriterUnavailable.into());
         }
+        Ok(())
     }
 
     async fn drain_protected<'a>(
@@ -337,6 +364,13 @@ impl LiveSaves {
         Ok(())
     }
 
+    /// Call once outside intake for a cut already accepted in this generation.
+    /// A timeout reports uncertain durability, never a refusal of the effect.
+    pub(crate) async fn settle_maintenance_cut(&self, cut: u64) -> Result<(), WorldError> {
+        self.request_evidence_cut(cut)?;
+        self.world.when_durable(cut, Instant::now() + MAX_SAVE_AGE).await
+    }
+
     pub(crate) fn publication_revision(&self) -> u64 {
         *self.publications.borrow()
     }
@@ -370,6 +404,30 @@ impl LiveSaves {
         receipt: Option<GameplayReceipt>,
         job: Option<Arc<AdmittedJob>>,
     ) -> Result<Arc<AcceptedSaveInput>, RuntimeError> {
+        self.stage_input(products, receipt, job, None)
+    }
+
+    pub(crate) fn stage_consolidation(
+        &self,
+        products: &RuntimePreparedProducts<'_>,
+        cursor: Option<Arc<ConsolidationCursorWrite>>,
+    ) -> Result<Arc<AcceptedSaveInput>, RuntimeError> {
+        let consolidation = self.store.prepare_consolidation(products)
+            .map_err(RuntimeError::application_refused)?
+            .map(|prepared| Arc::new(PendingConsolidation { prepared, cursor }));
+        if products.outcome().ok && products.outcome().code != "duplicate" && consolidation.is_none() {
+            return Err(RuntimeError::application_refused(StoreError::DerivedProjectionRequired));
+        }
+        self.stage_input(products, None, None, consolidation)
+    }
+
+    fn stage_input(
+        &self,
+        products: &RuntimePreparedProducts<'_>,
+        receipt: Option<GameplayReceipt>,
+        job: Option<Arc<AdmittedJob>>,
+        consolidation: Option<Arc<PendingConsolidation>>,
+    ) -> Result<Arc<AcceptedSaveInput>, RuntimeError> {
         let receipt = receipt
             .map(|receipt| AdmittedReceipt::share_live(receipt, &self.budget))
             .transpose()?;
@@ -383,6 +441,7 @@ impl LiveSaves {
             products,
             products.changes(),
             &history,
+            consolidation.as_slice(),
         )
         .map_err(RuntimeError::application_refused)?;
         let wake = self.stage_schedule(products)?;
@@ -413,6 +472,7 @@ impl LiveSaves {
             receipt,
             job,
             memory_writes,
+            consolidation,
             wake,
             _custody: custody,
         }))
@@ -599,6 +659,21 @@ impl LiveSaves {
                     });
                 }
                 let flight = detached.as_mut().expect("detached save");
+                if let Some(input) = &flight.prepared.recall_input {
+                    let input = Arc::clone(input);
+                    let native = flight.native.clone();
+                    let store = Arc::clone(&self.store);
+                    let prepared = self.world.prepare_save(move || {
+                        let read = input.read(&native)?;
+                        store.prepare_recall(read).map_err(WorldError::from)
+                    }).await;
+                    flight.prepared.recall = match prepared {
+                        Ok(Ok(recall)) => recall,
+                        Ok(Err(error)) | Err(error) if capture_can_wait(&error) => return Err(error),
+                        Ok(Err(error)) | Err(error) => return Err(self.latch_fault(error)),
+                    };
+                    flight.prepared.recall_input = None;
+                }
                 if flight.committed.is_none() {
                     let projection =
                         OrdinaryProjection::new(&self.store, &flight.prepared.histories)
@@ -608,6 +683,7 @@ impl LiveSaves {
                                 self.language.as_deref(),
                             )
                             .with_conversation_jobs(&flight.prepared.jobs)
+                            .with_consolidations(&flight.prepared.consolidations)
                             .with_memory_writes(
                                 &flight.prepared.memory_writes,
                                 flight.prepared.recall_hard_bytes,
@@ -669,6 +745,7 @@ impl LiveSaves {
                 drop(pending);
                 if flight.prepared.recall.is_some()
                     || !flight.prepared.memory_writes.is_empty()
+                    || !flight.prepared.consolidations.is_empty()
                     || flight
                         .prepared
                         .histories
@@ -679,6 +756,9 @@ impl LiveSaves {
                 }
                 if flight.story_enqueued {
                     self.story_wake.notify_one();
+                }
+                for job in &flight.prepared.jobs {
+                    self.store.signal_job_presentation(&job.job);
                 }
                 // Keep the successfully acknowledged prefix if its caller has another
                 // independent read. This writer no longer needs its reference.
@@ -771,6 +851,7 @@ impl LiveSaves {
         let mut receipts_count = 0usize;
         let mut jobs_count = 0usize;
         let mut memory_count = 0usize;
+        let mut consolidation_count = 0usize;
         for input in selected() {
             histories_count += 1;
             bytes = bytes
@@ -796,6 +877,11 @@ impl LiveSaves {
                     .checked_add(std::mem::size_of::<Arc<PreparedMemoryWrites>>())
                     .ok_or(StoreError::Capacity)?;
             }
+            if input.consolidation.is_some() {
+                consolidation_count += 1;
+                bytes = bytes.checked_add(std::mem::size_of::<Arc<PendingConsolidation>>())
+                    .ok_or(StoreError::Capacity)?;
+            }
         }
         let custody = self
             .budget
@@ -816,6 +902,8 @@ impl LiveSaves {
         memory_writes
             .try_reserve_exact(memory_count)
             .map_err(|_| StoreError::Capacity)?;
+        let mut consolidations = Vec::new();
+        consolidations.try_reserve_exact(consolidation_count).map_err(|_| StoreError::Capacity)?;
         for input in selected() {
             histories.push(input.history.clone());
             if let Some(receipt) = &input.receipt {
@@ -827,23 +915,26 @@ impl LiveSaves {
             if let Some(memories) = &input.memory_writes {
                 memory_writes.push(memories.clone());
             }
+            if let Some(consolidation) = &input.consolidation {
+                consolidations.push(consolidation.clone());
+            }
         }
         // Receipt recovery can inspect the pending queue independently while
-        // the world turn prepares history and recall for this owned prefix.
+        // this turn captures history eligibility and the immutable recall law.
         drop(pending);
         let eligibility = session.capture_save_history_cuts(through, &histories)?;
-        let (recall, recall_hard_bytes) = session.with_ordinary_recall(through, |read| {
-            let hard_bytes = i64::try_from(read.hard_bytes).map_err(|_| StoreError::Capacity)?;
-            Ok::<_, StoreError>((self.store.prepare_recall(read)?, hard_bytes))
-        })??;
+        let (recall_hard_bytes, recall_input) = session.capture_save_recall(through)?;
+        let recall_hard_bytes = i64::try_from(recall_hard_bytes).map_err(|_| StoreError::Capacity)?;
         Ok(PreparedPrefix {
             through,
             histories,
             receipts,
             jobs,
             eligibility,
-            recall,
+            recall: None,
+            recall_input,
             memory_writes,
+            consolidations,
             recall_hard_bytes,
             _custody: custody,
         })

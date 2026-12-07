@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ApiResult, PlayerPreferencePatch, PlayerProfile } from '@open-legend/protocol';
-import { getScoped, post } from './api';
+import { AccessError, getScoped, post } from './api';
 
 // A preference write changes the renderer as well as the panel that made it.
 // Listeners request their own permitted copy; no profile travels between tabs.
@@ -36,9 +36,10 @@ export function usePlayerProfile(scope: string | undefined, connected: boolean, 
       try {
         const profile = await getScoped<PlayerProfile>('/api/profile', controller.signal);
         if (!controller.signal.aborted) setResult({ scope: owner, profile });
-      } catch {
+      } catch (failure) {
         if (controller.signal.aborted) return;
-        if (first) retryTimer = setTimeout(() => void load(owner, false), 250);
+        if (failure instanceof AccessError) setResult({ scope: owner, failed: true });
+        else if (first) retryTimer = setTimeout(() => void load(owner, false), 250);
         else
           setResult((value) => ({
             scope: owner,

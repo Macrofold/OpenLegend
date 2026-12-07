@@ -227,15 +227,7 @@ export function AttackControls({
             {controller.message}
           </p>
         )}
-        {controller.pending && (
-          <Button
-            size="sm"
-            disabled={!connected || controller.pending.status !== 'unknown'}
-            onPress={() => void controller.check()}
-          >
-            Check result
-          </Button>
-        )}
+        {controller.pending && <p role="status">The attack result is not confirmed yet.</p>}
       </div>
     </section>
   );

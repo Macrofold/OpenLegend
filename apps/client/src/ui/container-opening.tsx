@@ -1,3 +1,6 @@
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
+import { AccessError, postPrivateRead } from '../api';
 import { useEffect, useRef, useState } from 'react';
 import type {
   CommandReceiptResult,
@@ -55,15 +58,30 @@ export function useContainerOpening(
   connected: boolean,
   dispatch: CommandDispatcher,
 ) {
-  const [opening, setOpening] = useState<Attempt | null>(null);
+  const requestKey = view?.access?.commandRecoveryScope
+    ? 'open-legend:container-request:' +
+      JSON.stringify([
+        view.access.commandRecoveryScope,
+        view.worldId,
+        view.saveTimeline,
+        view.player.id,
+      ])
+    : undefined;
+  const [opening, setOpening] = useState<Attempt | null>(
+    () => pendingRequest<Attempt>(requestKey) ?? null,
+  );
   const [openContainer, setOpenContainer] = useState<OpenContainerRequest>();
-  const current = useRef<Attempt | null>(null);
+  const current = useRef<Attempt | null>(opening);
+  const owner = useRef(requestKey);
   const sequence = useRef(0);
   const read = useRef<AbortController | null>(null);
   const latest = useRef({ view, connected, dispatch });
   latest.current = { view, connected, dispatch };
 
   function retain(value: Attempt | null) {
+    if (owner.current && current.current) forgetPendingRequest(owner.current, current.current);
+    if (requestKey && value) rememberPendingRequest(requestKey, value);
+    owner.current = requestKey;
     current.current = value;
     setOpening(value);
   }
@@ -137,7 +155,7 @@ export function useContainerOpening(
         retain({
           ...current.current!,
           phase: 'unknown',
-          message: 'The inspection response was lost. Check its result before trying again.',
+          message: 'The inspection response was lost. Its result will be confirmed automatically.',
         });
       return;
     }
@@ -146,7 +164,7 @@ export function useContainerOpening(
       retain({
         ...current.current!,
         phase: 'unknown',
-        message: 'The inspection response was lost. Check its result before trying again.',
+        message: 'The inspection response was lost. Its result will be confirmed automatically.',
       });
       return;
     }
@@ -288,21 +306,25 @@ export function useContainerOpening(
       retain({
         ...current.current,
         phase: 'unknown',
-        message: 'The walk response was lost. Check its result before trying again.',
+        message: 'The walk response was lost. Its result will be confirmed automatically.',
       });
     else if (current.current?.cancelRequested) stopFollowing();
     else blocked(moving, result.message);
   }
-  async function checkResult() {
+  async function checkResult(signal?: AbortSignal) {
     const value = current.current;
     if (!value || !sameScope(value)) return;
     if (value.inspection) {
       retain({ ...value, phase: 'checking', message: 'Checking the original inspection…' });
       try {
-        const receipt = await post<CommandReceiptResult>('/api/command/receipt', {
-          ...value.inspection,
-          command: { type: 'inspect-inventory', containerId: value.containerId },
-        });
+        const receipt = await postPrivateRead<CommandReceiptResult>(
+          '/api/command/receipt',
+          {
+            ...value.inspection,
+            command: { type: 'inspect-inventory', containerId: value.containerId },
+          },
+          signal,
+        );
         if (!sameScope(value)) return;
         if (receipt.scope !== value.scope) {
           retain({
@@ -317,8 +339,26 @@ export function useContainerOpening(
           if (receipt.result.ok) finishInspection(value);
           else if (current.current?.cancelRequested) stopFollowing();
           else blocked(value, receipt.result.message);
-        } else retain({ ...current.current!, phase: 'unknown', message: receipt.message });
+        } else {
+          retain({ ...current.current!, phase: 'unknown', message: receipt.message });
+          if (receipt.status === 'expired') {
+            retain({
+              ...current.current!,
+              inspection: undefined,
+              movement: undefined,
+              phase: 'blocked',
+              message: receipt.message,
+            });
+            return false;
+          }
+          if (receipt.status === 'unavailable') return false;
+        }
       } catch (reason) {
+        if (reason instanceof AccessError) {
+          if (sameScope(value))
+            retain({ ...current.current!, phase: 'unknown', message: reason.message });
+          return false;
+        }
         if (sameScope(value))
           retain({ ...current.current!, phase: 'unknown', message: String(reason) });
       }
@@ -328,11 +368,15 @@ export function useContainerOpening(
     const movement = value.movement;
     retain({ ...value, phase: 'checking', message: 'Checking the original walk…' });
     try {
-      const receipt = await post<CommandReceiptResult>('/api/command/receipt', {
-        commandId: movement.commandId,
-        commandEpoch: movement.commandEpoch,
-        command: { type: 'move', position: movement.stance },
-      });
+      const receipt = await postPrivateRead<CommandReceiptResult>(
+        '/api/command/receipt',
+        {
+          commandId: movement.commandId,
+          commandEpoch: movement.commandEpoch,
+          command: { type: 'move', position: movement.stance },
+        },
+        signal,
+      );
       if (!sameScope(value)) return;
       if (receipt.scope !== value.scope)
         return blocked(value, 'Refresh your access and reopen this container.');
@@ -340,9 +384,26 @@ export function useContainerOpening(
         if (receipt.result.ok && receipt.result.actionId)
           await followAdmitted(value, receipt.result.actionId);
         else blocked(value, receipt.result.message);
-      } else if (current.current)
+      } else if (current.current) {
         retain({ ...current.current, phase: 'unknown', message: receipt.message });
+        if (receipt.status === 'expired') {
+          retain({
+            ...current.current!,
+            inspection: undefined,
+            movement: undefined,
+            phase: 'blocked',
+            message: receipt.message,
+          });
+          return false;
+        }
+        if (receipt.status === 'unavailable') return false;
+      }
     } catch (reason) {
+      if (reason instanceof AccessError) {
+        if (sameScope(value))
+          retain({ ...current.current!, phase: 'unknown', message: reason.message });
+        return false;
+      }
       if (sameScope(value) && current.current)
         retain({ ...current.current, phase: 'unknown', message: String(reason) });
     }
@@ -396,7 +457,7 @@ export function useContainerOpening(
       retain({
         ...cancelled,
         phase: 'unknown',
-        message: 'The stop could not be confirmed. Check the original walk before continuing.',
+        message: 'The stop could not be confirmed. The walk will be confirmed automatically.',
       });
     else stopFollowing();
   }
@@ -424,9 +485,47 @@ export function useContainerOpening(
     else if (value.phase === 'unknown') void checkResult();
   }
   useEffect(() => {
+    const original = pendingRequest<Attempt>(requestKey);
+    if (!original || !view?.access?.scope) {
+      if (owner.current !== requestKey) {
+        current.current = null;
+        setOpening(null);
+        owner.current = requestKey;
+      }
+      return;
+    }
+    sequence.current = Math.max(sequence.current, original.token);
+    if (
+      connected &&
+      (owner.current !== requestKey ||
+        original.scope !== view.access.scope ||
+        original.phase === 'checking')
+    ) {
+      retain({
+        ...original,
+        scope: view.access.scope,
+        phase: original.inspection || original.movement ? 'unknown' : original.phase,
+      });
+    }
+  }, [requestKey, view?.access?.scope, connected]);
+  useAutomaticReconciliation(
+    opening &&
+      ['unknown', 'checking'].includes(opening.phase) &&
+      (opening.inspection || opening.movement)
+      ? JSON.stringify([requestKey, view?.access?.scope, opening.token])
+      : undefined,
+    connected,
+    opening?.phase !== 'unknown',
+    checkResult,
+  );
+  useEffect(() => {
     const value = current.current;
     if (!value) return;
-    if (!connected || view?.access?.scope !== value.scope) return stopFollowing();
+    if (!connected) {
+      read.current?.abort();
+      return;
+    }
+    if (view?.access?.scope !== value.scope) return;
     const target = view.entities.find((entity) => entity.id === value.entityId);
     if (
       !target ||
@@ -440,7 +539,7 @@ export function useContainerOpening(
           retain({
             ...value,
             phase: 'unknown',
-            message: 'The container changed. Check the original inspection result.',
+            message: 'The container changed. Confirming the previous inspection automatically.',
           });
       } else if (value.phase !== 'blocked')
         blocked(value, 'The container moved or is no longer visible. Open it again.');
@@ -486,11 +585,6 @@ export function ContainerOpening({
         {value.phase === 'out-of-reach' && (
           <Button variant="primary" disabled={paused} onPress={state.walk}>
             Walk to and open
-          </Button>
-        )}
-        {value.phase === 'unknown' && (
-          <Button onPress={() => void state.checkResult()}>
-            Check {value.inspection ? 'inspection' : 'walking'} result
           </Button>
         )}
         {value.phase === 'blocked' && <Button onPress={state.retry}>Check access again</Button>}

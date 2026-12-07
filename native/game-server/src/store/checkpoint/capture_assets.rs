@@ -11,14 +11,12 @@ use tokio_postgres::Transaction;
 impl Store {
     pub(super) async fn claim_checkpoint(
         &self,
+        tx: &Transaction<'_>,
         world: &str,
         id: &str,
         highest_retained: u64,
     ) -> StoreResult<(DurableHead, u64)> {
-        let mut writer = self.writer.lock().await;
-        self.assert_write_admission()?;
-        let tx = writer.client.transaction().await?;
-        let head = durable_head(&tx).await?.ok_or(StoreError::InvalidRecord)?;
+        let head = durable_head(tx).await?.ok_or(StoreError::InvalidRecord)?;
         if head.world_id != world {
             return Err(StoreError::StaleCut);
         }
@@ -30,7 +28,7 @@ impl Store {
             &[&world, &id],
         ).await?;
         if cleared != 0 {
-            drop_holds(&tx, &owner_id(world, id)?, &["save-capture"]).await?;
+            drop_holds(tx, &owner_id(world, id)?, &["save-capture"]).await?;
         }
         let next = sql_ordinal(
             highest_retained
@@ -43,8 +41,7 @@ impl Store {
             &[&key, &next],
         ).await?.try_get(0)?;
         let sequence = ordinal(sequence)?;
-        self.hold_checkpoint_assets(&tx, &head, id).await?;
-        tx.commit().await?;
+        self.hold_checkpoint_assets(tx, &head, id).await?;
         Ok((head, sequence))
     }
 

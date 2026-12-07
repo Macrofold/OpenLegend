@@ -6,6 +6,8 @@ class FJsonObject;
 
 namespace OpenLegendWire
 {
+// Session credentials are exactly this many lowercase hexadecimal ASCII characters.
+inline constexpr int32 SessionCookieLength = 64;
 TSharedPtr<FJsonObject> ReadObject(const TArray<uint8>& Bytes);
 FString WriteObject(const FJsonObject& Object);
 TSharedPtr<const FJsonObject> Apply(const FJsonObject& Current, const FJsonObject& Patch);

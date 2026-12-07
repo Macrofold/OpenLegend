@@ -938,13 +938,11 @@ export function Plans({
         <div>
           {!draft && showSubmittedGoal && <p>{submittedGoal.objective}</p>}
           {current && !noteDraft && submission?.journal?.text && <p>{submission.journal.text}</p>}
-          <Button
-            variant="quiet"
-            disabled={!connected || pending.status !== 'unknown'}
-            onPress={operation.check}
-          >
-            {pending.accepted ? 'Check save' : 'Check original result'}
-          </Button>
+          <p role="status">
+            {pending.accepted
+              ? 'Waiting for the save.'
+              : 'The plan change is being confirmed automatically.'}
+          </p>
         </div>
       )}
       {page?.scanLimited && (

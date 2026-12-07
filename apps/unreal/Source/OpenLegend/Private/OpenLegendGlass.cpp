@@ -1,6 +1,7 @@
 #include "OpenLegendGlass.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendSettings.h"
+#include "OpenLegendPreferences.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/IMenu.h"
@@ -170,7 +171,7 @@ namespace
 {
     bool bNight = false;
     bool bSystemReduced = false;
-    bool bUserReduced = false;
+
 
     constexpr float PanelShadowOutset = 128.f;
     constexpr float TooltipShadowOutset = 64.f;
@@ -371,17 +372,14 @@ void SetGlassNight(bool bNewNight)
     // the transition, even while the cursor and all visible panes are still.
     if (FSlateApplication::IsInitialized()) FSlateApplication::Get().InvalidateAllWidgets(false);
 }
-bool IsGlassMotionReduced() { return bUserReduced || bSystemReduced; }
+bool IsGlassMotionReduced() { return bSystemReduced || OpenLegendPreferences::Boolean(TEXT("Interface.ReduceMotion")); }
 void SetGlassMotionReduced(bool bReduced)
 {
-    bUserReduced = bReduced;
-    GConfig->SetBool(TEXT("OpenLegend.Interface"), TEXT("ReduceMotion"), bReduced, GGameUserSettingsIni);
-    GConfig->Flush(false, GGameUserSettingsIni);
+    OpenLegendPreferences::SetBoolean(TEXT("Interface.ReduceMotion"), bReduced);
 }
 
 void RefreshSystemGlassMotion()
 {
-    GConfig->GetBool(TEXT("OpenLegend.Interface"), TEXT("ReduceMotion"), bUserReduced, GGameUserSettingsIni);
 #if PLATFORM_MAC
     bSystemReduced = CFPreferencesGetAppBooleanValue(CFSTR("reduceMotion"), CFSTR("com.apple.universalaccess"), nullptr);
 #elif PLATFORM_WINDOWS

@@ -269,8 +269,8 @@ impl NativeWorldSession {
     }
 
     /// Apply the already admitted transport result through the same native
-    /// interpretation owner, with the PostgreSQL writer as its barrier.
-    pub fn begin_protected_reflection(
+    /// interpretation owner and its ordinary accepted-save boundary.
+    pub fn begin_reflection_value(
         &mut self,
         ticket: &RuntimeReflectionTicket,
         proposal: SqlCell,
@@ -290,7 +290,7 @@ impl NativeWorldSession {
             proposal,
             storage,
             &self.budget,
-            true,
+            false,
         )?;
         self.session.begin_reflection(input).map_err(failure)
     }

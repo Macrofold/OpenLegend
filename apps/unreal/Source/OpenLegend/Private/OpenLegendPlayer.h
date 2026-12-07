@@ -6,6 +6,7 @@
 #include "OpenLegendMenuPage.h"
 #include "OpenLegendSteering.h"
 #include "Styling/SlateBrush.h"
+#include "TimerManager.h"
 #include "OpenLegendPlayer.generated.h"
 
 class IMenu;
@@ -53,6 +54,7 @@ private:
     TObjectPtr<AOpenLegendScene> Scene;
     UPROPERTY(Transient)
     TObjectPtr<ULineBatchComponent> WalkMarker;
+    uint64 WalkMarkerGeneration = 0;
     UPROPERTY(Transient)
     TObjectPtr<ULineBatchComponent> AimGuide;
     UPROPERTY()
@@ -94,13 +96,11 @@ private:
     TSharedPtr<SVerticalBox> AppealChoices;
     OpenLegend::FObject SpeechAvailability;
     FString PublicAppeal, AppealWords;
-    TSharedPtr<SButton> CheckResult;
     TSharedPtr<SWidget> CraftingPanel;
     enum class EComposerMode : uint8 { Speak, Act, Describe };
     EComposerMode ComposerMode = EComposerMode::Speak;
     bool bComposerOpen = false;
-    FString SpeechVolume = TEXT("normal"), ComposerReason, SpeechDraftOwner, SpeechDraftTimeline;
-    TMap<FString, FText> ComposerDrafts;
+    FString SpeechVolume = TEXT("normal"), ComposerReason, ComposerOwner;
     TSharedPtr<SVerticalBox> BuildChoices, CampBuildChoices;
     struct FBuildSite
     {
@@ -196,7 +196,7 @@ private:
     FOpenLegendSteering Steering;
     TSharedPtr<FOpenLegendAttack> Attack;
     TSharedPtr<SWidget> AttackReviewPanel;
-    TSharedPtr<SButton> AttackReviewCancel, AttackReviewRecovery;
+    TSharedPtr<SButton> AttackReviewCancel;
     FOpenLegendSteering::FReleaseRenewed AttackRenewed;
     bool bAttackPointerHeld = false, bAttackReviewFocused = false;
     TWeakPtr<SWidget> AttackReviewPreviousFocus;
@@ -215,6 +215,9 @@ private:
     TSharedPtr<SButton> CameraDisclosure;
     bool bExtraCamera = false, bCameraPreferencesDirty = false;
     FTimerHandle CameraSaveTimer;
+    FDelegateHandle PreferencesListener;
+    void ApplySavedPreferences();
+    void RestoreSpeechVolume();
     void QueueCameraSave();
     void SaveCameraPreferences();
     void RestoreCameraPreferences();
@@ -273,7 +276,7 @@ private:
     FVector2D Direction = FVector2D::ZeroVector;
     FString Target, TargetName, TargetRevision;
     uint64 SelectionGeneration = 0, ComposerGeneration = 0;
-    FString SelectedTimeline, SelectionScope, PrivateDraftScope;
+    FString SelectedTimeline, SelectionScope;
     FString Outcome, SessionStatus;
     double OutcomeUntil = 0;
     void ShowOutcome(FString Text);
@@ -286,33 +289,59 @@ private:
     OpenLegend::FObject ReturnAfterDeath;
     TWeakPtr<FJsonValue> SpeechEvents;
     TWeakPtr<FJsonValue> ReplyJobs;
+    FString ReplyJobsReadState, ReplyJobsRequest;
     FString DraftTarget, PendingJob, ReplyWords, FailedReplyId, FailedReplyMessage;
+    FText RecentReplyStatus;
+    FText ActiveReplyStatus, ActiveReplyNotice;
+    OpenLegend::FObject ActiveReplyNext;
+    uint64 ActiveReplyRequest = 0;
+    bool bReplyHistoryOpen = false, bActiveRepliesLoading = false;
+    bool bOnLaterActiveReplyPage = false, bActiveRepliesDirty = false;
     FString ReceiptRoute, ReceiptOwner, ReceiptTimeline;
     FOpenLegendReceiptHandle ReceiptHandle;
     TSharedPtr<FJsonObject> Receipt;
-    bool bSending = false, bRetainingReceipt = false;
+    bool bSending = false;
     double PendingNoticeAt = 0;
     bool ShowsPendingNotice() const;
-    bool CanCheckResult() const { return Receipt && !bSending && !bRetainingReceipt; }
     bool bCheckedReceipt = false;
+    struct FReceiptRetry
+    {
+        double Due = 0;
+        float Delay = 1.5f;
+        bool bSuspended = false;
+    };
+    FReceiptRetry ReceiptRetry;
+    FTimerHandle ReceiptTimer;
+    bool bReceiptReadPending = false, bReplyJobVisible = false;
+    uint64 ReceiptReadGeneration = 0;
     struct FCommandReceipt
     {
         TSharedPtr<FJsonObject> Body;
         FOpenLegendReceiptHandle Handle;
         FString Owner, Timeline;
-        bool bBusy = false, bSubmitting = false, bAccepted = false;
+        bool bBusy = false, bSubmitting = false;
+        FReceiptRetry Retry;
+        uint64 WalkMarkerGeneration = 0;
     };
-    FCommandReceipt StopReceipt, TradeReceipt, TradeEndingReceipt, JournalReceipt;
+    FCommandReceipt PointerWalkReceipt, StopReceipt, TradeReceipt, TradeEndingReceipt, JournalReceipt;
     bool bReply = false;
     bool bMaySpeak = false;
     bool bUnaddressedSpeechDraft = false;
-    uint64 DraftRevision = 0;
-    TOptional<uint64> SubmittedDraft;
+    struct FComposerDraft : FOpenLegendPrivateDraft
+    {
+        explicit FComposerDraft(FText Words) : Text(MoveTemp(Words)) {}
+        FText Text;
+    };
+    struct FSubmittedComposerDraft : FOpenLegendPrivateDraft
+    {
+        FString Key, RequestId;
+        TSharedPtr<FComposerDraft> Draft;
+    };
+    TSharedPtr<FComposerDraft> CurrentComposerDraft;
     struct FSuspendedSpeechDraft
     {
-        FString Owner, Timeline, Target;
-        FText Text;
-        uint64 Revision;
+        FString Owner, Target;
+        TSharedPtr<FComposerDraft> Draft;
         EComposerMode Mode;
     };
     TOptional<FSuspendedSpeechDraft> SuspendedSpeechDraft;
@@ -355,6 +384,7 @@ private:
         double DisplayedAt = 0;
     };
     void ShowWalkMarker(const FSelectionHit& Hit);
+    void ClearWalkMarker();
     TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen,
         FCollisionQueryParams* Cover = nullptr) const;
     TOptional<FSelectionHit> TraceFittedSelection(const FVector2D& Screen,
@@ -419,6 +449,10 @@ private:
     void BeginWorldComposer(EComposerMode Mode, const FString& Contact);
     void CloseWorldComposer();
     void SaveComposerDraft();
+    TSharedPtr<FComposerDraft> CaptureComposerDraft();
+    void ShowComposerDraft(const TSharedPtr<FComposerDraft>& Draft);
+    void RememberSubmittedDraft();
+    void SettleSubmittedDraft(bool bAccepted);
     bool ComposerSubject(EComposerMode Mode, const FString& Id, FString& Label) const;
     TSharedRef<SWidget> ComposerSubjects();
     void RefreshAppeals();
@@ -433,8 +467,12 @@ private:
     void RetryConversation();
     bool CanRetryConversation() const;
     void ApplyReplyJobs(const OpenLegend::FObject& View);
+    bool NeedsRequestReceipt() const;
+    void ReadActiveReplies(bool bMore = false);
+    bool ShowsReplyHistory() const;
     bool FinishReply(const FString& Status, const FString& Message);
-    bool SubmitRetainedRequest(const OpenLegend::FObject& View, const TCHAR* Route, TSharedPtr<FJsonObject> Body);
+    bool SubmitRetainedRequest(const OpenLegend::FObject& View, const TCHAR* Route, TSharedPtr<FJsonObject> Body,
+        bool bSubmitDraft = false);
     /** Sends an admitted write. Its completion belongs only to the exact retained lookup. */
     bool SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJsonObject> Body);
     bool ReceiptOwnerMatches(const OpenLegend::FObject& View) const;
@@ -445,13 +483,18 @@ private:
     bool SendReceiptCommand(EOpenLegendReceiptGroup Group, TSharedPtr<FJsonObject> Command, const FString& Id);
     bool ReceiptOwnerMatches(const FCommandReceipt& Pending, const OpenLegend::FObject& View) const;
     void RestoreCommandReceipts(const OpenLegend::FObject& View);
+    /** Schedules one read-only reconciliation at a time, only while requests remain unresolved. */
+    void ScheduleReceiptCheck();
+    void ReconcileReceipts();
+    void DeferReceiptCheck(FReceiptRetry& Retry);
+    void SuspendReceiptChecks();
     void CheckReceipt(EOpenLegendReceiptGroup Group);
     void FinishReceiptCommand(EOpenLegendReceiptGroup Group, int32 Status, const OpenLegend::FObject& Result, bool bLookup);
     OpenLegend::FObject StopChoice() const;
     bool ExpireReceipt();
     void FinishReceipt(bool bAbandonCommand = false);
     void FinishRequest(int32 Status, const OpenLegend::FObject& Result);
-    void ShowConversationReceipt();
+    void ReconcileReceipt();
     void CancelConversation();
     void ClearSelection(bool bKeepUnaddressedDraft = false, const FString& NextContact = {});
     bool WouldUseKeyboard() const;

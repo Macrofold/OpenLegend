@@ -28,7 +28,7 @@ using namespace OpenLegend;
 
 struct FPlaceKey
 {
-    FString World, Save, Scope, Actor, Epoch, Places;
+    FString World, Save, Scope, Actor, Epoch, Places, PrivateOwner;
 
     bool IsUsable() const
     {
@@ -45,6 +45,12 @@ struct FPlaceKey
     {
         return SameOwner(Other) && Epoch.Equals(Other.Epoch, ESearchCase::CaseSensitive);
     }
+    bool SamePrivateOwner(const FPlaceKey& Other) const
+    {
+        return !PrivateOwner.IsEmpty() && SameWireText(PrivateOwner, Other.PrivateOwner)
+            && SameWireText(World, Other.World) && SameWireText(Save, Other.Save)
+            && SameWireText(Actor, Other.Actor) && SameWireText(Epoch, Other.Epoch);
+    }
     bool operator==(const FPlaceKey& Other) const
     {
         return SamePrivateRead(Other)
@@ -58,7 +64,8 @@ FPlaceKey ReadKey(const FObject& View)
         String(View, TEXT("worldId")), String(View, TEXT("saveTimeline")),
         String(Object(View, TEXT("access")), TEXT("scope")),
         String(Object(View, TEXT("player")), TEXT("id")), String(View, TEXT("historyEpoch")),
-        String(Object(View, TEXT("cartography")), TEXT("placesRevision"))
+        String(Object(View, TEXT("cartography")), TEXT("placesRevision")),
+        String(Object(View, TEXT("access")), TEXT("privateDraftScope"))
     };
 }
 
@@ -193,18 +200,6 @@ public:
                         .IsEnabled(this, &SOpenLegendPlaces::CanNavigate)
                         .OnClicked(this, &SOpenLegendPlaces::Navigate, false)]
                     + SWrapBox::Slot()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Check note")))
-                        .Visibility_Lambda([this] {
-                            return PendingNote ? EVisibility::Visible : EVisibility::Collapsed;
-                        })
-                        .IsEnabled(this, &SOpenLegendPlaces::CanRead)
-                        .OnClicked_Lambda([this] { CheckNote(); return FReply::Handled(); })]
-                    + SWrapBox::Slot()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Check marker")))
-                        .Visibility_Lambda([this] { return MarkerReadback ? EVisibility::Visible : EVisibility::Collapsed; })
-                        .IsEnabled(this, &SOpenLegendPlaces::CanRead)
-                        .OnClicked_Lambda([this] { CheckMarker(); return FReply::Handled(); })]
-                    + SWrapBox::Slot()[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("More places")))
                         .IsEnabled_Lambda([this] { return CanNavigate() && !Cursor.IsEmpty() && !Inspection; })
                         .OnClicked(this, &SOpenLegendPlaces::Navigate, true)]];
@@ -283,6 +278,7 @@ public:
 
     ~SOpenLegendPlaces() override
     {
+        StopRecovery();
         if (auto* Owner = Session.Get()) Owner->OnViewChanged.Remove(ViewChanged);
     }
 
@@ -328,7 +324,7 @@ private:
     }
     EVisibility PanelVisibility() const { return bOpen ? EVisibility::Visible : EVisibility::Collapsed; }
     EVisibility MapVisibility() const { return bShowMap && Map && Map->HasBounds() ? EVisibility::Visible : EVisibility::Collapsed; }
-    bool CanRead() const { return bOpen && Key.IsUsable() && !ActiveRead; }
+    bool CanRead() const { return bOpen && Key.IsUsable() && !bAwaitingView && View() && !ActiveRead; }
     bool CanNavigate() const { return CanRead() && !bNoteDirty && !MarkerDraft; }
     bool CanLeave() const { return !bNoteDirty && !MarkerDraft && (!ActiveRead || bReadingPlaces); }
 
@@ -347,6 +343,7 @@ private:
             Key = Next;
         }
         bOpen = true;
+        ScheduleRecovery();
         Map->SetView(Current);
         if (OnOpen) OnOpen();
         if (bHasPage)
@@ -366,6 +363,7 @@ private:
 
     void Suspend()
     {
+        StopRecovery();
         bOpen = false;
         ActiveRead = 0;
         bReadingPlaces = false;
@@ -377,6 +375,7 @@ private:
         Suspend();
         bTools = bShowList = false;
         PendingNote.Reset();
+        bRecoveryUnavailable = false;
         ClearMarker();
         MarkerReadback.Reset();
         Cartography.Reset();
@@ -407,7 +406,29 @@ private:
     void OnViewChanged()
     {
         const auto Current = View();
+        if (!Current && Session.IsValid() && Session->IsViewTemporarilyUnavailable())
+        {
+            // Transport loss cancels callbacks but does not discard this owner's
+            // unsent draft or uncertain write. Current access is checked on resume.
+            ActiveRead = 0;
+            bReadingPlaces = false;
+            bAwaitingView = true;
+            StopRecovery();
+            return;
+        }
+        const bool bResume = bAwaitingView;
+        bAwaitingView = false;
         const auto Next = ReadKey(Current);
+        const bool bScopeRenewed = !SameWireText(Next.Scope, Key.Scope) && Next.SamePrivateOwner(Key);
+        if (bScopeRenewed)
+        {
+            // A fresh read scope may resume this private owner's observation,
+            // but old-scope completions remain fenced by their read sequence.
+            ActiveRead = 0;
+            bReadingPlaces = false;
+            Key.Scope = Next.Scope;
+            bRecoveryUnavailable = false;
+        }
         if (!bOpen)
         {
             if (!Next.SamePrivateRead(Key))
@@ -469,6 +490,14 @@ private:
             RefreshMarkerRows();
         }
         Key = Next;
+        if (bResume || bScopeRenewed)
+        {
+            if (MarkerReadback) ClearMarker();
+            if (PendingNote) ClearPage();
+            RecoveryDelay = 1.5f;
+            bRecoveryUnavailable = false;
+            ScheduleRecovery();
+        }
     }
 
     FReply SearchPlaces()
@@ -551,6 +580,7 @@ private:
         if (ActiveRead != Read) return;
         ActiveRead = 0;
         bReadingPlaces = false;
+        ScheduleRecovery();
         if (!bOpen || PageGeneration != Generation || Key != ReadKey(View())) return;
         const auto Place = Object(Result, TEXT("place"));
         const TArray<TSharedPtr<FJsonValue>>* Entries = nullptr;
@@ -938,6 +968,8 @@ private:
         }
         const uint64 Save = ++ReadSequence;
         ActiveRead = Save;
+        MarkerReadback = FMarkerCheck{*MarkerDraft, Write};
+        RecoveryDelay = 1.5f;
         Started = FPlatformTime::Seconds();
         Status = FText::GetEmpty();
         if (!Owner->Send(Route, MoveTemp(Body),
@@ -947,6 +979,7 @@ private:
             }))
         {
             ActiveRead = 0;
+            MarkerReadback.Reset();
             Status = FText::FromString(TEXT("The change wasn't sent. Try again."));
         }
         return FReply::Handled();
@@ -959,6 +992,8 @@ private:
         if (!bOpen || !MarkerDraft || !Before.SamePrivateRead(ReadKey(View()))) return;
         if (Code == 200 && Bool(Result, TEXT("ok")))
         {
+            MarkerReadback.Reset();
+            StopRecovery();
             ClearMarker();
             RenderPlaces();
             Status = FText::FromString(Write == EMarkerWrite::Remove ? TEXT("Marker deleted.")
@@ -974,6 +1009,8 @@ private:
             return;
         }
         const auto Reason = String(Result, TEXT("message"));
+        MarkerReadback.Reset();
+        StopRecovery();
         Status = FText::FromString(Reason.IsEmpty() ? TEXT("Could not save the change.") : Reason);
     }
 
@@ -992,7 +1029,8 @@ private:
             }))
         {
             ActiveRead = 0;
-            Status = FText::FromString(TEXT("Save unconfirmed. Use Check marker to try again."));
+            Status = FText::FromString(TEXT("Save unconfirmed. The map will refresh automatically."));
+            ScheduleRecovery();
         }
     }
 
@@ -1004,7 +1042,9 @@ private:
         const auto MapData = Object(Result, TEXT("cartography"));
         if (Code != 200 || !MapData || !Before.SamePrivateRead(ReadKey(Result)))
         {
-            Status = FText::FromString(TEXT("Save unconfirmed. Use Check marker to try again."));
+            bRecoveryUnavailable = Code == 401 || Code == 403;
+            Status = FText::FromString(TEXT("Save unconfirmed. The map will refresh automatically."));
+            ScheduleRecovery();
             return;
         }
         const auto& [Draft, Write] = *MarkerReadback;
@@ -1017,6 +1057,8 @@ private:
                 && SameWireText(String(Marker, TEXT("icon")), Draft.Icon)
                 && SameWireText(String(Marker, TEXT("label")), Draft.Label.TrimStartAndEnd());
         MarkerReadback.Reset();
+        StopRecovery();
+        ScheduleRecovery();
         Status = FText::FromString(bMatches
             ? TEXT("The current map matches your change. Its save is still unconfirmed.")
             : TEXT("The current map differs from your change. Check the marker before editing again."));
@@ -1214,6 +1256,7 @@ private:
         Request->SetNumberField(TEXT("expectedRevision"), *NoteRevision);
         Request->SetStringField(TEXT("text"), Text);
         PendingNote.Emplace(FPlaceNoteCheck{Selection, PageStart, Query, PlacesGeneration, Text, *NoteRevision});
+        RecoveryDelay = 1.5f;
         const uint64 Save = ++ReadSequence;
         ActiveRead = Save;
         Started = FPlatformTime::Seconds();
@@ -1283,7 +1326,8 @@ private:
         if (!bSent)
         {
             ActiveRead = 0;
-            Status = FText::FromString(TEXT("The save is unconfirmed. Use Check note to read it again."));
+            Status = FText::FromString(TEXT("Save unconfirmed. Your note will refresh automatically."));
+            ScheduleRecovery();
         }
     }
 
@@ -1294,13 +1338,14 @@ private:
         if (!bOpen || !PendingNote || !Key.SamePrivateRead(Before) || Key != ReadKey(View())) return;
         if (Before != Key)
         {
-            Status = FText::FromString(TEXT("Known places changed while checking. Use Check note to read it again."));
+            Status = FText::FromString(TEXT("Known places changed while checking. Your note will refresh automatically."));
+            ScheduleRecovery();
             return;
         }
         if (Code == 200 && Bool(Result, TEXT("ok"))
-            && String(Result, TEXT("worldId")).Equals(Key.World, ESearchCase::CaseSensitive)
-            && String(Result, TEXT("generation")).Equals(PendingNote->Generation, ESearchCase::CaseSensitive))
+            && String(Result, TEXT("worldId")).Equals(Key.World, ESearchCase::CaseSensitive))
         {
+            const FString RequestedPage = PendingNote->PageStart;
             for (const auto& Value : Array(Result, TEXT("entries")))
             {
                 const auto Place = Record(Value);
@@ -1313,13 +1358,56 @@ private:
                 const bool bHasChanges = Revision > PendingNote->Before
                     && Text.Equals(PendingNote->Text, ESearchCase::CaseSensitive);
                 PendingNote.Reset();
+                StopRecovery();
+                UsePlacePage(Result, Array(Result, TEXT("entries")), RequestedPage);
                 Status = FText::FromString(bHasChanges
-                    ? TEXT("The current note contains your changes. Refresh places to read it.")
-                    : TEXT("The current note differs from your changes. Refresh places to read it."));
+                    ? TEXT("The current note contains your changes.")
+                    : TEXT("The current note differs from your changes."));
+                ScheduleRecovery();
                 return;
             }
+            // A permitted current page can no longer contain the original
+            // source. It cannot prove failure; show that state without replay.
+            PendingNote.Reset();
+            StopRecovery();
+            UsePlacePage(Result, Array(Result, TEXT("entries")), RequestedPage);
+            Status = FText::FromString(TEXT("The original note is no longer on this page. Its save remains unconfirmed."));
+            ScheduleRecovery();
+            return;
         }
-        Status = FText::FromString(TEXT("The save is unconfirmed. Reopen Known places to find the current note."));
+        bRecoveryUnavailable = Code == 401 || Code == 403;
+        Status = FText::FromString(TEXT("Save unconfirmed. Your note will refresh automatically when available."));
+        ScheduleRecovery();
+    }
+
+    void StopRecovery()
+    {
+        if (const auto Timer = RecoveryTimer.Pin()) UnRegisterActiveTimer(Timer.ToSharedRef());
+        RecoveryTimer.Reset();
+    }
+
+    // Current-state observation only. No timer exists during ordinary map use,
+    // and neither read can repeat the uncertain write.
+    void ScheduleRecovery()
+    {
+        if (!bOpen || bRecoveryUnavailable || (!PendingNote && !MarkerReadback) || !Key.IsUsable()
+            || Key != ReadKey(View()) || RecoveryTimer.IsValid()) return;
+        RecoveryTimer = RegisterActiveTimer(RecoveryDelay, FWidgetActiveTimerDelegate::CreateLambda(
+            [Weak = TWeakPtr<SOpenLegendPlaces>(SharedThis(this))](double, float)
+            {
+                if (const auto Self = Weak.Pin())
+                {
+                    Self->RecoveryTimer.Reset();
+                    Self->RecoveryDelay = FMath::Min(Self->RecoveryDelay * 2.f, 30.f);
+                    if (Self->CanRead())
+                    {
+                        if (Self->MarkerReadback) Self->CheckMarker();
+                        else if (Self->PendingNote) Self->CheckNote();
+                    }
+                    else Self->ScheduleRecovery();
+                }
+                return EActiveTimerReturnType::Stop;
+            }));
     }
 
     bool CanMove() const
@@ -1355,6 +1443,9 @@ private:
     bool bPlacingMarker = false;
     uint64 PageGeneration = 0, ReadSequence = 0, ActiveRead = 0;
     double Started = 0;
+    TWeakPtr<FActiveTimerHandle> RecoveryTimer;
+    float RecoveryDelay = 1.5f;
+    bool bAwaitingView = false, bRecoveryUnavailable = false;
     bool bOpen = false, bReadingPlaces = false, bNoteDirty = false, bStaleDraft = false, bDescribing = false;
 };
 }

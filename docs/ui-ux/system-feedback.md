@@ -40,6 +40,8 @@ Provide recovery: change query, clear filters, widen scope only when supported, 
 
 ## Classify navigation, drafts and persistence
 
+The [gameplay I/O design](../projects/gameplay-io-isolation-tech-design.md#client) separates request reconciliation from local persistence. Converted pending requests survive same-process reconnect through their scoped owner without a disk/vault prerequisite for dispatch or completion; a full client restart obtains current server state without replaying forgotten intentions. The client reconciliation slice is implemented: outcomes appear automatically in the relevant screen, with no **Check original result**, **Check result**, or equivalent request-recovery button. Keep truthful uncertainty and deliberate Retry/Cancel/Apply actions distinct from read-only reconciliation. Browser creator requests and unsent private drafts now use scoped process memory through panel changes/reconnect, losing them on reload or exit; explicitly server-saved drafts remain. Device preferences use the [asynchronous snapshot adapter](../../apps/client/src/preferences.ts). These source changes still require the project’s final correctness and isolated performance qualification.
+
 Do not adopt “put all state in the URL.” Decide what the state means, who may see it, how long it persists and what restoration does. Vercel's deep-link guidance is useful for navigation, not a reason to expose private work. [S07](research.md#s07)
 
 | State                                              | Appropriate ownership                               | Boundary                                                                                                       |
@@ -87,6 +89,8 @@ Group by goals: controls/camera, readability/accessibility, audio/captions, game
 
 Show current value and explain its effect. Reversible local appearance can preview immediately with reset; coordinated/consequential changes use staged Apply/Save. Do not silently mix models. **Reset this section** differs from **Reset all settings**; presentation reset is not a world reset.
 
+Browser preference changes apply immediately and coalesce after 250 ms without another change; camera gestures offer their final snapshot only when the camera actually changed. This provisional persistence delay is not an input delay. One IndexedDB writer retains only the latest dirty value per existing key. Private drafts, request bodies and credentials never enter that store; failures can lose a recent preference, not undo the live choice. Late initial reads cannot override a newer choice, and account-owned handles are revoked on owner loss.
+
 Account/device presentation preferences stay separate from gameplay saves where the owner specifies. Rewind must not restore someone else's UI scale, sensitivity or accessibility setup. Autosave operator controls and creator permissions retain their authority boundaries.
 
 Advanced is for specialist options with summaries of hidden non-defaults. Do not bury text size, captions, camera recovery, help or the only load/recovery route behind unlabeled overflow. Essential configuration should not require console commands or pasted scripts; Blizzard's Classic UI follow-up illustrates replacing temporary script workarounds with discoverable settings. This is a design direction, not authorization to add every imagined setting. [F16](research.md#f16) [S20](research.md#s20)
@@ -111,7 +115,7 @@ Validate current-format integrity before presenting a save as loadable. Follow t
 
 If preserving the current world fails, do not imply load can safely proceed. An uncertain restore outcome stays uncertain until reconciled, rather than guessing success and resuming against inconsistent data. Reconnect/retry must establish actual world/save identity before another destructive operation.
 
-Keep a confirmed server result known when browser cleanup fails. Retain the exact-request guard until matching cleanup succeeds; a later unavailable receipt read must not erase that confirmation. Optional draft caching cannot substitute for verified retention of a consequential request. [OL03](research.md#ol03)
+Keep a confirmed server result known even if an optional local write fails; no browser-storage cleanup gates completion. Release only the matching in-memory request, so an older completion cannot clear a newer operation. A later unavailable read must not erase confirmed success. [OL03](research.md#ol03) records the earlier cleanup failure that this boundary removes.
 
 Future cloud-conflict UI should compare meaningful identities/timestamps, offer deliberate choices and preserve versions where supported. That is a future pattern, not authorization to add cloud sync or invent its guarantees.
 

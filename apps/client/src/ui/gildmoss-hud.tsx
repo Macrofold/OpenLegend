@@ -1,3 +1,4 @@
+import { usePreference } from '../preferences';
 import { JadeGlass } from '../design-system/jade-glass';
 import { assetUrl } from '../asset-files';
 import { ProgressRing } from '../design-system/progress-ring';
@@ -165,22 +166,15 @@ export function QuickSlots({
 }) {
   const privateScope = composerDraftScope(view);
   const storageKey = privateScope ? `open-legend:quick-slots:${privateScope}` : null;
-  const [slots, setSlots] = useState<Array<string | null>>(() => {
-    try {
-      const saved: unknown = JSON.parse(
-        (storageKey && sessionStorage.getItem(storageKey)) || 'null',
-      );
-      if (
-        Array.isArray(saved) &&
-        saved.length === 10 &&
-        saved.every((id) => id === null || typeof id === 'string')
-      )
-        return saved;
-    } catch {
-      /* Optional browser storage never grants item access. */
-    }
-    return Array.from({ length: 10 }, (_, index) => view.player.inventory[index]?.id ?? null);
-  });
+  const [slots, setSlots] = usePreference<Array<string | null>>(
+    storageKey ?? 'open-legend:quick-slots:unavailable',
+    Array.from({ length: 10 }, (_, index) => view.player.inventory[index]?.id ?? null),
+    (value): value is Array<string | null> =>
+      Array.isArray(value) &&
+      value.length === 10 &&
+      value.every((id) => id === null || typeof id === 'string'),
+    true,
+  );
   const buttons = useRef<HTMLDivElement>(null);
   const [refresh, setRefresh] = useState(0);
   const [bindings, setBindings] = useState<{
@@ -233,13 +227,6 @@ export function QuickSlots({
     if (item) browse(item, opener);
     else setEditing(index);
   };
-  useEffect(() => {
-    try {
-      if (storageKey) sessionStorage.setItem(storageKey, JSON.stringify(slots));
-    } catch {
-      /* Keep bindings usable in memory. */
-    }
-  }, [storageKey, slots]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (

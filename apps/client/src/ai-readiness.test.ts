@@ -4,6 +4,7 @@ import { aiSetupReason } from './ai-readiness';
 
 const configured: GameView['ai'] = {
   mode: 'live',
+  readState: 'ready',
   jevConfigured: true,
   llmConfigured: true,
   message: 'Configured',

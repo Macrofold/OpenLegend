@@ -9,7 +9,7 @@ use openlegend_simulation::encoding::{json_record, sha256_hex};
 use openlegend_simulation::experience::{PersonalSourceKind as Kind, PersonalSourceRef};
 use openlegend_simulation::geometry::GeometryBinding;
 use openlegend_simulation::host::ByteReservation;
-use openlegend_simulation::records::{ChangedRow, ChangedRows, InstalledRow, SqlCell};
+use openlegend_simulation::records::{ChangedRow, ChangedRows, ChangedRowsRead, InstalledRow, SqlCell};
 use openlegend_simulation::runtime::{
     NpcArchivedSourceRow, NpcPersonalSourceRow, NpcReceiptSelection, NpcSourceRows,
     RuntimeNpcSourceRead, RuntimeProviderInput, RuntimeRecentSourceRead,
@@ -46,8 +46,8 @@ pub(crate) struct PreparedSourceCut {
 }
 
 struct PendingSourceRows<'a> {
-    detached: Option<&'a ChangedRows>,
-    suffix: &'a ChangedRows,
+    detached: Option<ChangedRowsRead<'a>>,
+    suffix: ChangedRowsRead<'a>,
     temporal: Option<&'a ChangedRows>,
 }
 
@@ -256,9 +256,9 @@ impl Store {
         }
         suffix.merge(self, actor, selection, rows.suffix, custody)?;
         if let Some(temporal) = rows.temporal {
-            suffix.merge(self, actor, selection, temporal, custody)?;
+            suffix.merge(self, actor, selection, temporal.into(), custody)?;
             suffix.values_from(self, rows.suffix, custody)?;
-            suffix.values_from(self, temporal, custody)?;
+            suffix.values_from(self, temporal.into(), custody)?;
         }
         Ok((prefix, suffix))
     }

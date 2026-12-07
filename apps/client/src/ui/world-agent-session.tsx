@@ -1,4 +1,6 @@
 import { browserSubscription } from '../browser-network';
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
 import type { Subscription } from '@open-legend/network';
 import type {
   WorldAgentReply,
@@ -18,8 +20,8 @@ import {
   TextTooltip,
 } from '../design-system/components';
 import { revealHorizontalChild } from '../design-system/horizontal-reveal';
-import { post, worldAgentProgressUrl } from '../api';
-import { readLocal, writeLocal } from './storage';
+import { AccessError, post, postPrivateRead, worldAgentProgressUrl } from '../api';
+import { privateStateAccess, usePrivateState } from '../private-state';
 import { ConversationComposer, ConversationMessage, ConversationThread } from './conversation';
 import { WorldAgentQuestionCard } from './world-agent-question';
 import { WorldAgentReview } from './world-agent-review';
@@ -32,24 +34,6 @@ type Pending = { id: string; text: string };
 type Page<T> = { ok: boolean; message?: string; data: T };
 const errorText = (e: unknown) =>
   e instanceof Error ? e.message : 'The request could not be confirmed.';
-const pendingValue = (v: unknown): v is Pending | null =>
-  v === null ||
-  (!!v &&
-    typeof v === 'object' &&
-    'id' in v &&
-    typeof v.id === 'string' &&
-    'text' in v &&
-    typeof v.text === 'string');
-type PendingRead = { value: Pending | null; unreadable: boolean };
-function readPending(key: string): PendingRead {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-    if (!pendingValue(value)) throw new Error('Invalid pending request.');
-    return { value, unreadable: false };
-  } catch {
-    return { value: null, unreadable: true };
-  }
-}
 const samePending = (a: Pending | null, b: Pending | null) =>
   a === b || (!!a && !!b && a.id === b.id && a.text === b.text);
 
@@ -81,42 +65,29 @@ export function WorldAgentSession({
   onCreated(): void;
   onStatusPolicyChanged(): void;
 }) {
+  const memory = privateStateAccess();
   const key = authoringKey('session', worldId, accessScope, sessionId);
   const recordKey = (record: string) =>
     authoringKey('session-record', worldId, accessScope, sessionId, record);
   const [initialPurpose] = useState(
-    () =>
-      purpose ??
-      readLocal<'invention' | 'creation' | null>(
-        recordKey('purpose'),
-        null,
-        (v): v is 'invention' | 'creation' => v === 'invention' || v === 'creation',
-      ),
+    () => purpose ?? memory.read<'invention' | 'creation' | null>(recordKey('purpose'), null),
   );
   const [initialNativeCreation] = useState(
-    () =>
-      nativeCreation ??
-      readLocal(recordKey('native-creation'), false, (v): v is boolean => typeof v === 'boolean'),
+    () => nativeCreation ?? memory.read(recordKey('native-creation'), false),
   );
   const [initialFreshRecovery] = useState(
-    () =>
-      freshRecovery ??
-      readLocal(recordKey('fresh-recovery'), false, (v): v is boolean => typeof v === 'boolean'),
+    () => freshRecovery ?? memory.read(recordKey('fresh-recovery'), false),
   );
   useEffect(() => {
-    writeLocal(recordKey('fresh-recovery'), initialFreshRecovery);
-    writeLocal(recordKey('purpose'), initialPurpose);
-    writeLocal(recordKey('native-creation'), initialNativeCreation);
+    memory.write(recordKey('fresh-recovery'), initialFreshRecovery);
+    memory.write(recordKey('purpose'), initialPurpose);
+    memory.write(recordKey('native-creation'), initialNativeCreation);
   }, [key, initialPurpose, initialNativeCreation, initialFreshRecovery]);
-  const [text, setText] = useState(() =>
-    readLocal(recordKey('draft'), '', (v): v is string => typeof v === 'string'),
-  );
+  const [text, setText] = usePrivateState(recordKey('draft'), '');
   const textRevision = useRef(0);
-  const [initialPending] = useState(() => readPending(recordKey('pending')));
-  const [pending, setPending] = useState(initialPending.value);
+  const pendingKey = recordKey('pending');
+  const [pending, setPending] = useState(() => pendingRequest<Pending>(pendingKey) ?? null);
   const pendingRef = useRef(pending);
-  const [pendingUnreadable, setPendingUnreadable] = useState(initialPending.unreadable);
-  const pendingUnreadableRef = useRef(pendingUnreadable);
   const [status, setStatus] = useState<WorldAgentSessionStatus>();
   const [turns, setTurns] = useState<WorldAgentTurnView[]>([]);
   const [before, setBefore] = useState<WorldAgentTurnCursor | null>(null);
@@ -142,9 +113,7 @@ export function WorldAgentSession({
   const refreshAgain = useRef(false),
     statusRef = useRef(status);
   const input = useRef<HTMLTextAreaElement>(null);
-  const [initialSeed] = useState(() =>
-    readLocal(recordKey('seed'), '', (v): v is string => typeof v === 'string'),
-  );
+  const [initialSeed] = useState(() => memory.read(recordKey('seed'), ''));
   const lastSeed = useRef(initialSeed);
   const historyInitialized = useRef(false);
   const prefix = { worldId, sessionId };
@@ -155,54 +124,18 @@ export function WorldAgentSession({
     };
   }, []);
   useEffect(() => {
-    writeLocal(recordKey('draft'), text);
-  }, [key, text]);
-  useEffect(() => {
     if (seed && lastSeed.current !== seed.id) {
       lastSeed.current = seed.id;
-      writeLocal(recordKey('seed'), seed.id);
+      memory.write(recordKey('seed'), seed.id);
       textRevision.current++;
       setText((previous) => (previous ? `${previous}\n${seed.text}` : seed.text));
     }
   }, [seed]);
-  function pendingAccess(unreadable: boolean) {
-    pendingUnreadableRef.current = unreadable;
-    if (alive.current) setPendingUnreadable(unreadable);
-  }
-  function adoptPending(value: Pending | null) {
+  function retainPending(value: Pending | null) {
+    if (value) rememberPendingRequest(pendingKey, value);
+    else if (pendingRef.current) forgetPendingRequest(pendingKey, pendingRef.current);
     pendingRef.current = value;
     if (alive.current) setPending(value);
-  }
-  function inspectPending() {
-    const stored = readPending(recordKey('pending'));
-    const changed =
-      !!pendingRef.current && !!stored.value && !samePending(pendingRef.current, stored.value);
-    pendingAccess(stored.unreadable || changed);
-    if (!stored.unreadable && !changed && !pendingRef.current) adoptPending(stored.value);
-    return stored;
-  }
-  function retainPending(value: Pending | null) {
-    const stored = inspectPending();
-    if (pendingUnreadableRef.current)
-      throw new Error('The original request could not be read safely. Nothing new was sent.');
-    if (stored.value && !samePending(stored.value, value ?? pendingRef.current)) {
-      pendingAccess(true);
-      throw new Error('Another request remains unresolved. Check its saved result first.');
-    }
-    // Unlike optional draft text, this identity must survive a lost acknowledgement.
-    // docs/world-agent-runtime.md#durable-turn-delivery
-    writeLocal(recordKey('pending'), value);
-    const confirmed = readPending(recordKey('pending'));
-    if (confirmed.unreadable || !samePending(confirmed.value, value)) {
-      pendingAccess(true);
-      throw new Error(
-        value
-          ? 'This browser could not retain the exact request. Nothing new was sent.'
-          : 'The saved result is known, but this browser could not clear its recovery record. Check the saved result again after restoring storage.',
-      );
-    }
-    pendingAccess(false);
-    adoptPending(value);
   }
   function mergeTurns(values: WorldAgentTurnView[]) {
     setTurns((previous) => {
@@ -222,11 +155,15 @@ export function WorldAgentSession({
         .slice(-256);
     });
   }
-  async function read<T>(suffix: 'turns' | 'turn', body: unknown): Promise<T> {
-    const result = await post<Page<T>>(
+  async function read<T>(
+    suffix: 'turns' | 'turn',
+    body: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    const result = await postPrivateRead<Page<T>>(
       `/api/world-agent/session/${suffix}`,
       body,
-      AbortSignal.timeout(15000),
+      signal,
     );
     if (!result.ok) throw new Error(result.message ?? 'Session read unavailable.');
     return result.data;
@@ -239,7 +176,6 @@ export function WorldAgentSession({
     }
     refreshing.current = true;
     try {
-      inspectPending();
       const response = await post<WorldAgentSessionStatus & { ok: boolean; message?: string }>(
         '/api/world-agent/session/status',
         prefix,
@@ -273,17 +209,8 @@ export function WorldAgentSession({
         }
         const unconfirmed = pendingRef.current;
         if (unconfirmed) {
-          const found =
-            history.turns.find((turn) => turn.id === unconfirmed.id) ??
-            (await read<WorldAgentTurnView | null>('turn', {
-              ...prefix,
-              requestId: unconfirmed.id,
-            }));
-          if (!alive.current) return;
-          if (found) {
-            mergeTurns([found]);
-            retainPending(null);
-          }
+          const found = history.turns.find((turn) => turn.id === unconfirmed.id);
+          if (found && pendingRef.current === unconfirmed) retainPending(null);
         }
       }
     } catch (e) {
@@ -296,6 +223,36 @@ export function WorldAgentSession({
       }
     }
   }
+  async function reconcilePending(signal: AbortSignal) {
+    const original = pendingRef.current;
+    if (!original || working.current || !connected) return;
+    try {
+      const found = await read<WorldAgentTurnView | null>(
+        'turn',
+        {
+          ...prefix,
+          requestId: original.id,
+        },
+        signal,
+      );
+      if (!alive.current || signal.aborted || pendingRef.current !== original) return;
+      if (found) {
+        mergeTurns([found]);
+        setError('');
+        retainPending(null);
+      }
+    } catch (failure) {
+      if (alive.current && !signal.aborted && pendingRef.current === original)
+        setError(errorText(failure));
+      if (failure instanceof AccessError) return false;
+    }
+  }
+  useAutomaticReconciliation(
+    pending ? JSON.stringify([key, pending.id]) : undefined,
+    visible && connected && !busy,
+    busy,
+    reconcilePending,
+  );
   async function reconnect() {
     subscriptionAccess.current.stopped = false;
     await refresh();
@@ -469,7 +426,6 @@ export function WorldAgentSession({
       current.data.activeTurn ||
       current.data.question ||
       current.data.budget.availableUsd <= 0 ||
-      pendingUnreadableRef.current ||
       (existing && !samePending(existing, pendingRef.current)) ||
       (!existing && pendingRef.current) ||
       (!existing && !text.trim())
@@ -478,7 +434,7 @@ export function WorldAgentSession({
     await perform(async () => {
       const request = existing ?? { id: crypto.randomUUID(), text: text.trim() };
       const submittedRevision = textRevision.current;
-      // Persist the identity before dispatch. A lost acknowledgement never creates a new paid ID.
+      // Keep the exact identity in this page's session owner before immediate dispatch.
       retainPending(request);
       if (!existing) setText((previous) => (previous.trim() === request.text ? '' : previous));
       const reply = await post<WorldAgentReply>('/api/world-agent/messages', {
@@ -498,6 +454,9 @@ export function WorldAgentSession({
         }
         throw new Error(reply.message);
       }
+      // The ordinary acknowledgement resolves delivery. Progress comes from the
+      // existing session stream; exact lookup is reserved for a missing reply.
+      if (pendingRef.current === request) retainPending(null);
     });
   }
   async function cancel() {
@@ -564,6 +523,7 @@ export function WorldAgentSession({
                 worldId={worldId}
                 sessionId={sessionId}
                 connected={connected}
+                visible={readingVisible && view === 'conversation'}
                 canAnswer={
                   session?.question?.question.turnId === turn.id
                     ? session.question.canAnswer
@@ -582,6 +542,32 @@ export function WorldAgentSession({
                     : undefined
                 }
                 onChanged={() => void refresh()}
+                onObserved={(observed) => {
+                  mergeTurns([observed]);
+                  const current = statusRef.current;
+                  const currentQuestion = current?.data?.question?.question;
+                  // A read may finish after a newer stream snapshot. Adopt only
+                  // this answer or its direct successor, never an older answer.
+                  if (
+                    observed.question &&
+                    current?.data?.question &&
+                    currentQuestion?.turnId === observed.id &&
+                    currentQuestion.digest === observed.question.digest &&
+                    (!currentQuestion.answer ||
+                      currentQuestion.answer.id === observed.question.answer?.id ||
+                      observed.question.answer?.supersedes === currentQuestion.answer.id)
+                  ) {
+                    const next = {
+                      ...current,
+                      data: {
+                        ...current.data,
+                        question: { ...current.data.question, question: observed.question },
+                      },
+                    };
+                    statusRef.current = next;
+                    setStatus(next);
+                  }
+                }}
               />
             ),
           },
@@ -942,14 +928,13 @@ export function WorldAgentSession({
                 </p>
                 {pending && (
                   <div className="ol-notice" role="status">
-                    <p>Checking acknowledgement for: {pending.text}</p>
+                    <p>Confirming your request automatically: {pending.text}</p>
                     <p>No replacement run is started automatically.</p>
                     <Button
                       size="sm"
                       disabled={
                         !connected ||
                         busy ||
-                        pendingUnreadable ||
                         !!session.activeTurn ||
                         !session.available ||
                         !status.availability.configured
@@ -958,23 +943,6 @@ export function WorldAgentSession({
                     >
                       Resubmit the same request
                     </Button>
-                    <Button size="sm" variant="quiet" onPress={() => void reconnect()}>
-                      Check saved result
-                    </Button>
-                  </div>
-                )}
-                {pendingUnreadable && (
-                  <div className="ol-notice" role="alert">
-                    <p>
-                      This browser could not read or update the original request’s recovery record.
-                      Restore browser storage access, then check the saved result. Another request
-                      will stay blocked until it can be checked.
-                    </p>
-                    {!pending && (
-                      <Button size="sm" variant="quiet" onPress={() => void reconnect()}>
-                        Check saved result
-                      </Button>
-                    )}
                   </div>
                 )}
 
@@ -1029,7 +997,6 @@ export function WorldAgentSession({
                 !!session.activeTurn ||
                 !!session.question ||
                 !!pending ||
-                pendingUnreadable ||
                 !session.available ||
                 !status.availability.configured ||
                 session.budget.availableUsd <= 0 ||
@@ -1045,6 +1012,7 @@ export function WorldAgentSession({
           worldId={worldId}
           sessionId={sessionId}
           planId={review}
+          connected={connected}
           canApply={connected && !!session?.available}
           mutationReason={
             !connected

@@ -3,7 +3,7 @@
 
 use super::*;
 use openlegend_simulation::received::SourceVersionArchiveChange;
-use openlegend_simulation::records::ChangedRows;
+use openlegend_simulation::records::ChangedRowsRead;
 use serde_json::value::RawValue;
 
 #[derive(Default)]
@@ -31,7 +31,7 @@ pub(super) struct Overlay<'a> {
 impl Owner {
     pub(super) fn prepare<'a>(
         store: &Store,
-        rows: Option<&ChangedRows>,
+        rows: Option<ChangedRowsRead<'_>>,
         archives: impl Iterator<Item = SourceVersionArchiveChange<'a>>,
         selected: &BTreeMap<String, BTreeSet<String>>,
         custody: &mut ByteReservation,
@@ -47,7 +47,7 @@ impl Owner {
                 "mind_summaries_owners",
             ]
             .into_iter()
-            .any(|name| rows.deletes.contains_key(name))
+            .any(|name| rows.has_deletes(name))
             {
                 // An accepted replacement must provide scoped descendant
                 // deletions before these rows can serve the archive reader.
@@ -56,7 +56,7 @@ impl Owner {
             for kind in KINDS {
                 let table = kind.table();
                 let columns = store.source_columns(kind)?;
-                for id in rows.deletes.get(table).into_iter().flatten() {
+                for id in rows.deletes(table) {
                     let _temporary = store
                         .budget
                         .reserve(
@@ -72,7 +72,7 @@ impl Owner {
                         owner.accounts.insert(source, None);
                     }
                 }
-                for row in rows.writes.get(table).into_iter().flatten() {
+                for row in rows.writes(table) {
                     let value = |at: usize| row.extra.get(at).ok_or(StoreError::InvalidRecord);
                     let text = |at| value(at)?.as_str().ok_or(StoreError::InvalidRecord);
                     let actor = text(columns.actor)?;

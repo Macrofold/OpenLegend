@@ -13,7 +13,7 @@ export function EvasionCooldown({ evasion }: { evasion: GameView['player']['evas
 
 export function AiConnectionNotice({ ai, open }: { ai: GameView['ai']; open(): void }) {
   const needsSetup = !!aiSetupReason(ai);
-  if (!needsSetup && !ai.jobs.some((job) => job.status === 'failed')) return null;
+  if (!needsSetup && !ai.jobs?.some((job) => job.status === 'failed')) return null;
   return (
     <Button id="aiLabel" size="sm" variant="quiet" onPress={open}>
       {needsSetup ? 'AI needs setup' : 'AI request failed'}

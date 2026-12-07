@@ -22,8 +22,8 @@ impl RuntimeSourceVersionRead<'_> {
     pub fn pending_rows(
         &self,
     ) -> (
-        Option<&crate::records::ChangedRows>,
-        &crate::records::ChangedRows,
+        Option<crate::records::ChangedRowsRead<'_>>,
+        crate::records::ChangedRowsRead<'_>,
     ) {
         self.save.pending_read_rows()
     }
@@ -72,8 +72,8 @@ pub struct RuntimeAppraisalOutcomesRead<'a> {
     pub maximum_transfer_bytes: usize,
     pub durable_revision: u64,
     pub in_flight_through: Option<u64>,
-    pub detached: Option<&'a crate::records::ChangedRows>,
-    pub suffix: &'a crate::records::ChangedRows,
+    pub detached: Option<crate::records::ChangedRowsRead<'a>>,
+    pub suffix: crate::records::ChangedRowsRead<'a>,
 }
 
 impl NativeWorldSession {
@@ -128,16 +128,16 @@ pub struct RuntimeActivityRowsRead<'a> {
     pub maximum_bytes: usize,
     pub durable_revision: u64,
     pub in_flight_through: Option<u64>,
-    pub detached: Option<&'a crate::records::ChangedRows>,
-    pub suffix: &'a crate::records::ChangedRows,
+    pub detached: Option<crate::records::ChangedRowsRead<'a>>,
+    pub suffix: crate::records::ChangedRowsRead<'a>,
 }
 
 impl RuntimeActivityHistoryRead<'_> {
     pub fn pending_rows(
         &self,
     ) -> (
-        Option<&crate::records::ChangedRows>,
-        &crate::records::ChangedRows,
+        Option<crate::records::ChangedRowsRead<'_>>,
+        crate::records::ChangedRowsRead<'_>,
     ) {
         self.save.pending_read_rows()
     }
@@ -209,8 +209,8 @@ impl RuntimeNpcSourceRead<'_> {
     pub fn pending_rows(
         &self,
     ) -> (
-        Option<&crate::records::ChangedRows>,
-        &crate::records::ChangedRows,
+        Option<crate::records::ChangedRowsRead<'_>>,
+        crate::records::ChangedRowsRead<'_>,
     ) {
         self.save.pending_read_rows()
     }
@@ -320,8 +320,8 @@ pub struct RuntimeKnownPlaceRead<'a> {
     pub durable_cut: u64,
     pub in_flight_through: Option<u64>,
     pub privacy: &'a crate::experience::ActorPrivacy,
-    pub detached: Option<&'a crate::records::ChangedRows>,
-    pub suffix: &'a crate::records::ChangedRows,
+    pub detached: Option<crate::records::ChangedRowsRead<'a>>,
+    pub suffix: crate::records::ChangedRowsRead<'a>,
 }
 
 #[derive(Deserialize)]

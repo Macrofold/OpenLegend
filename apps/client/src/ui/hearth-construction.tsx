@@ -302,22 +302,13 @@ export function HearthConstruction({
       {operations.pending && (
         <div role="status">
           <p>
-            {operations.pending.request?.label ?? 'Earlier construction action'}:{' '}
+            {operations.pending.request.label}:{' '}
             {operations.pending.status === 'sending'
               ? 'Sending'
               : operations.pending.status === 'checking'
                 ? 'Checking the original result'
-                : 'Original request needs recovery'}
+                : 'Result not confirmed yet'}
           </p>
-          <Button
-            disabled={!connected || operations.pending.status !== 'unknown'}
-            onPress={() => void operations.check()}
-          >
-            {operations.pending.request ? 'Check result' : 'Read retained request'}
-          </Button>
-          {!operations.pending.request && (
-            <p>The original action could not be read. New construction remains blocked.</p>
-          )}
         </div>
       )}
       {operations.message && <p role="status">{operations.message}</p>}

@@ -309,6 +309,7 @@ function publicView(): import('@open-legend/protocol').GameView {
     milestones: [],
     ai: {
       mode: 'unconfigured',
+      readState: 'ready',
       jevConfigured: false,
       llmConfigured: false,
       message: '',
@@ -538,36 +539,24 @@ it('keeps inventory preparation stable through received movement but updates rel
 });
 
 it('clears private drafts on logout or ownership replacement, but preserves ordinary Resume', async () => {
-  const data: Record<string, string> = {};
-  const storage = {
-    getItem: (key: string) => data[key] ?? null,
-    setItem: (key: string, value: string) => {
-      data[key] = value;
-      Object.defineProperty(storage, key, { value, enumerable: true, configurable: true });
-    },
-    removeItem: (key: string) => {
-      delete data[key];
-      Reflect.deleteProperty(storage, key);
-    },
-  };
-  vi.stubGlobal('localStorage', storage);
-  vi.stubGlobal('sessionStorage', storage);
-  vi.stubGlobal('window', { sessionStorage: storage });
   const { acceptAccess, clearAccess } = await import('./api.js');
   const { composerDraftKey, composerDraftScope, emptyDraft, readDraft, saveDraft } = await import(
     './draft.js'
   );
+  const { privateStateAccess } = await import('./private-state.js');
+  const { pendingRequest, rememberPendingRequest } = await import('./pending-requests.js');
   const view = publicView();
   acceptAccess(view);
   const draft = { text: 'Unfinished private text', revision: 'edit-1' };
   const key = composerDraftKey(composerDraftScope(view), 'act', null);
-  saveDraft(key, draft);
+  saveDraft(key, draft, privateStateAccess());
   const agreementKey = 'open-legend:agreement-command:original-private-request';
-  storage.setItem(agreementKey, JSON.stringify({ requestId: 'original-agreement' }));
+  const agreement = { requestId: 'original-agreement' };
+  rememberPendingRequest(agreementKey, agreement);
   const resumed = { ...view, access: { ...view.access!, scope: 'scope:2', controlGeneration: 2 } };
   acceptAccess(resumed);
-  expect(readDraft(key)).toEqual(draft);
-  expect(storage.getItem(agreementKey)).not.toBeNull();
+  expect(readDraft(key, privateStateAccess())).toEqual(draft);
+  expect(pendingRequest(agreementKey)).toBeDefined();
   for (const replace of [
     () => clearAccess(),
     () =>
@@ -582,12 +571,12 @@ it('clears private drafts on logout or ownership replacement, but preserves ordi
       }),
     () => acceptAccess({ ...view, historyEpoch: 'new:1', saveTimeline: 'timeline:2' }),
   ]) {
-    saveDraft(key, draft);
-    storage.setItem(agreementKey, JSON.stringify({ requestId: 'original-agreement' }));
+    acceptAccess(view);
+    saveDraft(key, draft, privateStateAccess());
+    rememberPendingRequest(agreementKey, agreement);
     replace();
-    expect(storage.getItem(agreementKey)).toBeNull();
-    expect(readDraft(key)).toEqual(emptyDraft());
-    expect(storage.getItem(key!)).toBeNull();
+    expect(pendingRequest(agreementKey)).toBeUndefined();
+    expect(readDraft(key, privateStateAccess())).toEqual(emptyDraft());
   }
 });
 

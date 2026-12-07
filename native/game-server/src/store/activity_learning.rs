@@ -6,7 +6,7 @@ use super::{Store, StoreError, StoreResult, durable_head};
 use openlegend_simulation::{
     encoding::{json_record, json_record_len},
     host::ByteReservation,
-    records::{ChangedRows, InstalledRow, SqlCell},
+    records::{ChangedRowsRead, InstalledRow, SqlCell},
     runtime::{RuntimeActivityHistoryRead, RuntimeActivityRowsRead, RuntimeProviderInput},
 };
 use serde::Serialize;
@@ -266,26 +266,18 @@ impl Store {
 }
 
 fn retain_overlay(
-    changes: &ChangedRows,
+    changes: ChangedRowsRead<'_>,
     request: &RuntimeActivityRowsRead<'_>,
     parent: &str,
     [actor, source]: [usize; 2],
     custody: &mut ByteReservation,
 ) -> StoreResult<Overlay> {
-    if changes
-        .deletes
-        .get("activity_occurrences_owners")
-        .is_some_and(|owners| owners.iter().any(|owner| owner == parent))
+    if changes.deletes("activity_occurrences_owners").any(|owner| owner == parent)
     {
         return Err(StoreError::StaleCut);
     }
     let mut rows = Overlay::new();
-    for id in changes
-        .deletes
-        .get(TABLE)
-        .into_iter()
-        .flatten()
-        .chain(changes.expired.get(TABLE).into_iter().flatten())
+    for id in changes.deletes(TABLE).chain(changes.expired(TABLE))
     {
         if id
             .strip_prefix(&parent[..parent.len() - 1])
@@ -295,11 +287,7 @@ fn retain_overlay(
             rows.insert(id.clone(), None);
         }
     }
-    for row in changes
-        .writes
-        .get(TABLE)
-        .into_iter()
-        .flatten()
+    for row in changes.writes(TABLE)
         .filter(|row| row.parent == parent)
     {
         let field = |at| {

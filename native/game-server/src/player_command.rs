@@ -718,21 +718,6 @@ impl PlayerCommands {
                 permits.current(&scope, Capability::Play, !recovery, |_, _| ())?;
                 input.check()?;
                 let world_id = &scope.scope.world_id;
-                if !recovery && self.identity.lock().await.due() {
-                    let _protected = self.saves.enter_protected().await?;
-                    let mut identity = self.identity.lock().await;
-                    identity
-                        .refresh(&self.game.store, world_id)
-                        .await
-                        .map_err(WorldError::Commit)?;
-                }
-                // Recovering an existing result cannot admit a mutation. Do not keep
-                // a protected save waiting for this independent receipt read.
-                let mut intake = if recovery {
-                    None
-                } else {
-                    Some(self.saves.enter_ordinary().await)
-                };
                 let epoch = {
                     let identity = self.identity.lock().await;
                     (
@@ -742,6 +727,10 @@ impl PlayerCommands {
                 };
                 let budget = self.game.host.budget();
                 let facts = Arc::new(input.prepare(&scope.scope, epoch.0, body, budget)?);
+                // Keep a live watch from before the database read through acceptance.
+                // A concurrent acceptance stays pinned even if a save acknowledges
+                // it while this request waits to enter ordinary intake.
+                // docs/projects/gameplay-io-isolation-tech-design.md#admission
                 let watch = self.saves.read_receipt(&facts.id)?;
                 let mut prior = self.read_original_receipt(world_id, &facts.id, &watch).await?;
                 if recovery || prior.is_some() || !epoch.1 {
@@ -754,17 +743,18 @@ impl PlayerCommands {
                         report(prior.as_ref(), &facts, scope, fresh_epoch, recovery, budget)
                     })?;
                 }
-                if let Some(control @ AttackControl::Cancel { .. }) = &facts.request.command.execution {
-                    self.inputs.cancel_gesture(
-                        &scope, control, facts.request.command.expected_action_id.as_deref(),
-                    )?;
+                let cancellation = match &facts.request.command.execution {
+                    Some(control @ AttackControl::Cancel { .. }) => Some(control),
+                    _ => None,
+                };
+                if cancellation.is_none() {
+                    self.maintenance.allow_ordinary(permits, &scope)?;
+                    self.saves.check_admission(tokio::time::Instant::now())?;
                 }
-                self.maintenance.allow_ordinary(permits, &scope)?;
-                self.saves.check_admission(tokio::time::Instant::now())?;
                 // A recovered receipt above grants no new speech. For a new
                 // utterance, use the same allowance gate as the Speak control.
-                let speech_reply = if matches!(facts.request.command.kind, CommandKind::Say) {
-                    let available = decisions
+                let speech = if matches!(facts.request.command.kind, CommandKind::Say) {
+                    Some(decisions
                         .availability(
                             scope.clone(),
                             self.references.clone(),
@@ -772,17 +762,7 @@ impl PlayerCommands {
                             facts.request.command.target_id.clone(),
                             false,
                         )
-                        .await?;
-                    if !available.available {
-                        let refused = ResultOwner::Refused(
-                            available.code,
-                            available.reason.unwrap_or("Your character cannot speak now."),
-                        );
-                        return permits.current(&scope, Capability::Play, true, |scope, _| {
-                            report(Some(&refused), &facts, scope, true, false, budget)
-                        })?;
-                    }
-                    Some(available.reply)
+                        .await?)
                 } else {
                     None
                 };
@@ -802,6 +782,9 @@ impl PlayerCommands {
                     }
                     Some(selection)
                 } else { None };
+                let material_revision = (gate.is_some() || impact.is_some()
+                    || matches!(facts.request.command.kind, CommandKind::Gather | CommandKind::PlaceHearth | CommandKind::Construction | CommandKind::PlaceAssembly))
+                    .then(|| self.game.material_revision());
                 let materials = if let Some(impact) = &impact {
                     Some(self.game.store.gate_authority(world_id, &impact.intent.assembly_id).await?)
                 } else if let Some(gate) = &gate {
@@ -823,13 +806,6 @@ impl PlayerCommands {
                         .and_then(|gift| gift.requested_items.as_deref())
                         .filter(|items| !items.is_empty()),
                 );
-                let reads_retained = remembered || requested_trade.is_some();
-                if reads_retained {
-                    // These reads may wait for PostgreSQL and an ordinary save.
-                    // Keep their exact evidence without blocking protected edits
-                    // or recovery on ordinary intake.
-                    drop(intake.take());
-                }
                 let selected_place = match reference {
                     Some(reference) => {
                         let until = tokio::time::Instant::now() + REQUEST_TIMEOUT;
@@ -858,17 +834,42 @@ impl PlayerCommands {
                     Some((contact, items)) => self.read_trade_evidence(&scope, contact, items).await?,
                     None => None,
                 };
-                if reads_retained {
-                    intake = Some(self.saves.enter_ordinary().await);
-                    permits.current(&scope, Capability::Play, true, |_, _| ())?;
-                    if self.identity.lock().await.epoch.token != facts.request.command_epoch {
-                        let receipt = self.read_original_receipt(world_id, &facts.id, &watch).await?;
-                        return permits.current(&scope, Capability::Play, true, |scope, _| {
-                            report(receipt.as_ref(), &facts, scope, false, false, budget)
-                        })?;
-                    }
-                    self.maintenance.allow_ordinary(permits, &scope)?;
-                    self.saves.check_admission(tokio::time::Instant::now())?;
+                // Preparation may touch storage, but no new simulation effect
+                // can take ownership until all its live witnesses are checked.
+                let intake = self.saves.enter_ordinary().await;
+                permits.current(&scope, Capability::Play, true, |_, _| ())?;
+                if self.identity.lock().await.epoch.token != facts.request.command_epoch {
+                    drop(intake);
+                    let receipt = self.read_original_receipt(world_id, &facts.id, &watch).await?;
+                    return permits.current(&scope, Capability::Play, true, |scope, _| {
+                        report(receipt.as_ref(), &facts, scope, false, false, budget)
+                    })?;
+                }
+                if let Some((value, saved)) = watch.accepted_status()? {
+                    let result = if saved { ResultOwner::Acknowledged(value) } else { ResultOwner::Accepted(value) };
+                    return permits.current(&scope, Capability::Play, true, |scope, _| {
+                        report(Some(&result), &facts, scope, true, false, budget)
+                    })?;
+                }
+                if let Some(control) = cancellation {
+                    self.inputs.cancel_gesture(
+                        &scope, control, facts.request.command.expected_action_id.as_deref(),
+                    )?;
+                }
+                self.maintenance.allow_ordinary(permits, &scope)?;
+                self.saves.check_admission(tokio::time::Instant::now())?;
+                if let Some(available) = speech.as_ref().filter(|speech| !speech.available) {
+                    let refused = ResultOwner::Refused(
+                        available.code,
+                        available.reason.unwrap_or("Your character cannot speak now."),
+                    );
+                    return permits.current(&scope, Capability::Play, true, |scope, _| {
+                        report(Some(&refused), &facts, scope, true, false, budget)
+                    })?;
+                }
+                let speech_reply = speech.map(|available| available.reply);
+                if material_revision.is_some_and(|revision| revision != self.game.material_revision()) {
+                    return Err(AccessError::Changed.into());
                 }
                 let _intake = intake;
                 let prepare = facts.clone();

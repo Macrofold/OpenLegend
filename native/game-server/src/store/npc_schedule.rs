@@ -370,6 +370,7 @@ impl Store {
                 super::reflection::queue_cue(tx, &world, &generation, &actor, cue).await?;
             }
             Ok(())
-        })).await
+        })).await?;
+        Ok(())
     }
 }

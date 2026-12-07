@@ -2,7 +2,7 @@ import { JadeGlass } from '../design-system/jade-glass';
 import { useEffect, useState } from 'react';
 import type { MaintenanceWindowView } from '@open-legend/protocol';
 import { Button } from '../design-system/components';
-import { useLocal } from './storage';
+import { usePreference } from '../preferences';
 import { formatWindow, maintenanceHeadline } from './maintenance-time';
 import './operations.css';
 
@@ -22,7 +22,7 @@ export function useMinuteClock(): number {
 export function MaintenanceNotice({ maintenance }: { maintenance?: MaintenanceWindowView | null }) {
   const now = useMinuteClock();
   const [expanded, setExpanded] = useState(false);
-  const [dismissed, setDismissed] = useLocal(
+  const [dismissed, setDismissed] = usePreference(
     'open-legend:maintenance-dismissed',
     '',
     (value): value is string => typeof value === 'string',

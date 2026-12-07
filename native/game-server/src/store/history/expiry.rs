@@ -11,10 +11,16 @@ use std::collections::BTreeMap;
 const TABLE: &str = "mind_awareness";
 const BATCH: usize = 128;
 
-pub(super) fn missing_proof(changes: &ChangedRows, history: &RuntimeHistory) -> bool {
+pub(super) fn missing_proof(
+    changes: &ChangedRows,
+    history: &RuntimeHistory,
+    consolidations: &[Arc<PendingConsolidation>],
+) -> bool {
     changes.deletes.get(TABLE).is_some_and(|ids| {
         ids.iter().any(|id| {
-            if history
+            if consolidations.iter().any(|value| {
+                value.removes(openlegend_simulation::experience::PersonalSourceKind::Awareness, id)
+            }) || history
                 .aged_account(
                     openlegend_simulation::experience::PersonalSourceKind::Awareness,
                     id,
@@ -45,6 +51,7 @@ impl Store {
         transaction: &Transaction<'_>,
         save: &SaveRows,
         histories: &[RuntimeHistory],
+        consolidations: &[Arc<PendingConsolidation>],
     ) -> StoreResult<()> {
         let Some(deleted) = save.changes.deletes.get(TABLE) else {
             return Ok(());
@@ -71,7 +78,9 @@ impl Store {
                 batch
                     .iter()
                     .filter(|id| {
-                        !histories.iter().any(|history| {
+                        !consolidations.iter().any(|value| value.removes(
+                            openlegend_simulation::experience::PersonalSourceKind::Awareness, id,
+                        )) && !histories.iter().any(|history| {
                             history.aged_account(
                     openlegend_simulation::experience::PersonalSourceKind::Awareness, id,
                 ).is_some_and(|aged| aged.removed)

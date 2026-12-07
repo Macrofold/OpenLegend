@@ -461,15 +461,6 @@ void AOpenLegendPlayer::BuildHud()
         auto* Player = Weak.Get();
         return Player ? Player->SampleAttackAim(Input, true) : TOptional<FOpenLegendAim>{};
     });
-    const auto CheckOriginalResult = [this, &Style]
-    {
-        return SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
-            .Visibility_Lambda([this] { return Receipt ? EVisibility::Visible : EVisibility::Collapsed; })
-            .IsEnabled_Lambda([this] { return CanCheckResult(); })
-            .Text(FText::FromString(TEXT("Check original result")))
-            .OnClicked_Lambda([this] { ShowConversationReceipt(); return FReply::Handled(); });
-    };
-    AttackReviewRecovery = CheckOriginalResult();
     AttackReviewPanel = SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[MakeOpenLegendAttackReview(Attack.ToSharedRef(), AttackReviewCancel)]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[
@@ -480,8 +471,7 @@ void AOpenLegendPlayer::BuildHud()
             })
             .Text_Lambda([this] {
                 return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game…"));
-            })]
-        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[AttackReviewRecovery.ToSharedRef()];
+            })];
     FString SealPath;
     if (GConfig->GetString(TEXT("OpenLegend.Art"), TEXT("MenuSeal"), SealPath, GGameIni))
     {
@@ -565,8 +555,7 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBox).Visibility_Lambda([this] {
                 return Target.IsEmpty() || IsTradeOpen() ? EVisibility::Collapsed : EVisibility::Visible;
             })[NicknamePanel.ToSharedRef()]]
-        + SVerticalBox::Slot().AutoHeight()[TradePanel.ToSharedRef()]
-        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[CheckOriginalResult()];
+        + SVerticalBox::Slot().AutoHeight()[TradePanel.ToSharedRef()];
 
     const auto Go = [this](EMenu Page)
     {
@@ -621,12 +610,6 @@ void AOpenLegendPlayer::BuildHud()
         return SNew(STextBlock).Text(FText::FromString(Label)).Font(Style.Body(10)).ColorAndOpacity(Style.Muted);
     };
     const auto Paused = [WorldView] { return Bool(Object(WorldView(), TEXT("clock")), TEXT("paused")); };
-    const auto CheckWorldReceipt = [this]
-    {
-        const bool bReceiptControlInPanel = bComposerOpen || MenuPage == EMenu::Crafting
-            || (MenuPage == EMenu::Closed && !DeathMessage.IsEmpty());
-        return Receipt && !bSending && !bRetainingReceipt && !bReceiptControlInPanel;
-    };
     const auto ReviewReminder = [this] {
         const auto View = Session() ? Session()->GetView() : nullptr;
         return MenuPage != EMenu::Journal && !!Object(Object(View, TEXT("player")), TEXT("journalReminder"));
@@ -1068,10 +1051,6 @@ void AOpenLegendPlayer::BuildHud()
                             if (Command && Bool(ReturnAfterDeath, TEXT("enabled"))) SubmitCommand(MakeShared<FJsonObject>(*Command));
                             return FReply::Handled();
                         })]
-                    + SVerticalBox::Slot().AutoHeight()[
-                        SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Check result")))
-                        .Visibility_Lambda([this] { return Receipt && !bSending ? EVisibility::Visible : EVisibility::Collapsed; })
-                        .OnClicked_Lambda([this] { ShowConversationReceipt(); return FReply::Handled(); })]
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[
                         SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
                         .Visibility_Lambda([this] { return ReturnAfterDeath && !Bool(ReturnAfterDeath, TEXT("enabled"))
@@ -1079,13 +1058,9 @@ void AOpenLegendPlayer::BuildHud()
                         .Text_Lambda([this] { return FText::FromString(String(ReturnAfterDeath, TEXT("reason"))); })]]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(14)[
             SNew(SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
-            .Visibility_Lambda([this, AtEntry, CheckWorldReceipt, ReviewReminder, ShowStopChoice] {
+            .Visibility_Lambda([this, AtEntry, ReviewReminder, ShowStopChoice] {
                 if (AtEntry()) return EVisibility::Collapsed;
-                if (CheckWorldReceipt() || ReviewReminder() || ShowStopChoice()
-                    || CanCheckReceipt(EOpenLegendReceiptGroup::Stop)
-                    || CanCheckReceipt(EOpenLegendReceiptGroup::Trade)
-                    || CanCheckReceipt(EOpenLegendReceiptGroup::TradeEnding)
-                    || CanCheckReceipt(EOpenLegendReceiptGroup::Journal)) return EVisibility::Visible;
+                if (ReviewReminder() || ShowStopChoice()) return EVisibility::Visible;
                 return HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty()
                     ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
             })[SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
@@ -1093,12 +1068,6 @@ void AOpenLegendPlayer::BuildHud()
                     .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()
                         ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
                     .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game…")); })]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 4, 0, 0)[
-                    SNew(SMenuCrestButton).Text(NSLOCTEXT("OpenLegend", "WorldReceipt", "Check result"))
-                    .Visibility_Lambda([CheckWorldReceipt] {
-                        return CheckWorldReceipt() ? EVisibility::Visible : EVisibility::Collapsed;
-                    })
-                    .OnClicked_Lambda([this] { ShowConversationReceipt(); return FReply::Handled(); })]
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
                     SNew(SMenuCrestButton).Text_Lambda([this] { return FText::FromString(String(StopChoice(), TEXT("label"))); })
                     .Visibility_Lambda([ShowStopChoice] { return ShowStopChoice() ? EVisibility::Visible : EVisibility::Collapsed; })
@@ -1107,40 +1076,6 @@ void AOpenLegendPlayer::BuildHud()
                         const auto Choice = StopChoice();
                         if (const auto Command = Object(Choice, TEXT("command")); Command && Bool(Choice, TEXT("enabled")))
                             SubmitCommand(MakeShared<FJsonObject>(*Command));
-                        return FReply::Handled();
-                    })]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
-                    SNew(SMenuCrestButton).Text(NSLOCTEXT("OpenLegend", "CheckStop", "Check stop result"))
-                    .Visibility_Lambda([this] { return CanCheckReceipt(EOpenLegendReceiptGroup::Stop)
-                        ? EVisibility::Visible : EVisibility::Collapsed; })
-                    .OnClicked_Lambda([this] { CheckReceipt(EOpenLegendReceiptGroup::Stop); return FReply::Handled(); })]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
-                    SNew(SMenuCrestButton).Text_Lambda([this] { return TradeReceipt.bAccepted
-                        ? NSLOCTEXT("OpenLegend", "CheckTradeSave", "Check trade save")
-                        : NSLOCTEXT("OpenLegend", "CheckTradeResult", "Check trade result"); })
-                    .Visibility_Lambda([this] { return CanCheckReceipt(EOpenLegendReceiptGroup::Trade)
-                        ? EVisibility::Visible : EVisibility::Collapsed; })
-                    .OnClicked_Lambda([this] { CheckReceipt(EOpenLegendReceiptGroup::Trade); return FReply::Handled(); })]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
-                    SNew(SMenuCrestButton).Text_Lambda([this] { return TradeEndingReceipt.bAccepted
-                        ? NSLOCTEXT("OpenLegend", "CheckTradeEndingSave", "Check offer ending save")
-                        : NSLOCTEXT("OpenLegend", "CheckTradeEnding", "Check offer ending result"); })
-                    .Visibility_Lambda([this] { return CanCheckReceipt(EOpenLegendReceiptGroup::TradeEnding)
-                        ? EVisibility::Visible : EVisibility::Collapsed; })
-                    .OnClicked_Lambda([this] { CheckReceipt(EOpenLegendReceiptGroup::TradeEnding); return FReply::Handled(); })]
-                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
-                    SNew(SMenuCrestButton).Text_Lambda([this] { return JournalReceipt.bAccepted
-                        ? NSLOCTEXT("OpenLegend", "CheckJournalSave", "Check Journal save")
-                        : NSLOCTEXT("OpenLegend", "CheckJournalResult", "Check Journal result"); })
-                    .Visibility_Lambda([this] { return CanCheckReceipt(EOpenLegendReceiptGroup::Journal)
-                        ? EVisibility::Visible : EVisibility::Collapsed; })
-                    .OnClicked_Lambda([this] {
-                        ShowMenu(EMenu::Journal);
-                        if (MenuPage == EMenu::Journal && ReadingPanel)
-                        {
-                            OpenOpenLegendPlans(*ReadingPanel);
-                            CheckReceipt(EOpenLegendReceiptGroup::Journal);
-                        }
                         return FReply::Handled();
                     })]
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
@@ -1219,17 +1154,11 @@ void AOpenLegendPlayer::BuildHud()
                     }))[SNew(SOverlay)
                         + SOverlay::Slot()[SNew(SVerticalBox).Visibility_Lambda([this]
                             { return IsRecord(MenuPage) && MenuPage != EMenu::Crafting ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-                            + SVerticalBox::Slot().FillHeight(1)[ReadingPanel.ToSharedRef()]
-                            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SNew(SBox)
-                                .Visibility(VisibleWhen(EMenu::Character))[CheckOriginalResult()]]]
+                            + SVerticalBox::Slot().FillHeight(1)[ReadingPanel.ToSharedRef()]]
                         + SOverlay::Slot()[SNew(SVerticalBox).Visibility(VisibleWhen(EMenu::Crafting))
                             + SVerticalBox::Slot().FillHeight(1)[CraftingPanel.ToSharedRef()]
                             + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
-                                .Text_Lambda([this]{return FText::FromString(Outcome);})]
-                            + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
-                                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;})
-                                .IsEnabled_Lambda([this]{return !bSending;}).Text(FText::FromString(TEXT("Check original result")))
-                                .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]]
+                                .Text_Lambda([this]{return FText::FromString(Outcome);})]]
                         + SOverlay::Slot()[SNew(SBox).Visibility_Lambda([IsSettings] {
                             return IsSettings() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
                         })[SettingsPanel.ToSharedRef()]]
@@ -1241,8 +1170,7 @@ void AOpenLegendPlayer::BuildHud()
                                 ? EVisibility::Visible : EVisibility::Collapsed;
                         })[CheckpointsPanel.ToSharedRef()]]
                         + SScrollBox::Slot()[SNew(SVerticalBox).Visibility(VisibleWhen(EMenu::Building))
-                            + SVerticalBox::Slot().AutoHeight()[BuildConstructionPanel()]
-                            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[CheckOriginalResult()]]
+                            + SVerticalBox::Slot().AutoHeight()[BuildConstructionPanel()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Allowance))[SNew(SVerticalBox)
                             + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[SNew(STextBlock)
                                 .Font(Style.Title(15)).ColorAndOpacity(Style.Ink)

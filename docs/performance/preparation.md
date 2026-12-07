@@ -6,6 +6,8 @@ Separate finishing the available candidate pass from proving complete source cov
 
 ## Growing command-result collections
 
+For the proposed separation of typed accepted state from SQL encoding and accumulated-save preparation, use [IO04](../projects/gameplay-io-isolation-tech-design.md#save-preparation). Its live-reader and resource-ownership conversion must precede removal of the current encoded-row dependency; an asynchronous SQL write alone does not remove preparation from native publication.
+
 Recording or checking one prior command must not copy every previous result merely to obtain a writable snapshot. The current exact-key command collection shares unchanged balanced-tree branches; its lookup, update, deletion, enumeration and current-format validation have one owner. Saved logical record IDs/bodies remain independent of this runtime layout, and the existing canonical record codec still owns database/checkpoint reconstruction. Receipt insertion order is irrelevant, so only this collection uses neutral storage positions. Entity and history order are unchanged, and no retained command is pruned.
 
 The measured benefit is age-dependent: fresh fixed-work CPU is neutral; the compared older-world fixed workload uses4.93%less total CPU. Real older service phases also improve but complete different work. Neither result establishes smooth3×or fixes database waits. [Complete experiment and limits](../verification/performance/18-command-record-layout.md).

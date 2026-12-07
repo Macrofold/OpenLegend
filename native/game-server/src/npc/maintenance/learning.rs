@@ -5,9 +5,8 @@ use super::super::{Director, USEFUL_LIFETIME};
 use crate::{
     decision_dispatch::{CallFailure, PreparedCall, ProviderDisclosure, decode_provider_bound},
     decision_render::provider::{self, Judgment, JudgmentState},
-    live_save::ProtectedGameplaySave,
     store::{AttemptRequest, InferenceClass, StoreError},
-    world::{NpcDisclosure, NpcDisclosureTurn, ProtectedCommit, WorldError},
+    world::{ApplicationStart, NpcDisclosure, NpcDisclosureTurn, WorldError},
 };
 use openlegend_simulation::{
     activity::LearningJudgment,
@@ -50,7 +49,7 @@ struct LearningDisclosure {
 
 impl ProviderDisclosure for Arc<LearningDisclosure> {
     async fn grant_for_send(&self) -> Result<Option<OwnedMutexGuard<()>>, CallFailure> {
-        self.publish(Vec::new(), true)
+        self.record_attempt()
             .await
             .map_err(CallFailure::World)?;
         Ok(None)
@@ -79,6 +78,12 @@ impl ProviderDisclosure for Arc<LearningDisclosure> {
 }
 
 impl LearningDisclosure {
+    /// The exact source-attempt marker has to be durable before provider POST.
+    /// A durable spending reservation alone cannot prevent another assessment.
+    async fn record_attempt(&self) -> Result<(), WorldError> {
+        self.publish(Vec::new(), true).await
+    }
+
     async fn publish(
         &self,
         judgments: Vec<LearningJudgment>,
@@ -93,14 +98,11 @@ impl LearningDisclosure {
         check(&self.stopped, self.deadline)?;
         let game = &self.director.game;
         let saves = &self.director.saves;
-        let _resolution = game.world.begin_source_edit(self.read.actor_id()?)?;
-        let _barrier = saves.enter_protected().await?;
         let read = self.read.clone();
         let admission = self.admission.clone();
-        let writer = game.store.clone();
-        let staging = writer.clone();
         let provider = game.clone();
-        let language = game.language().cloned();
+        let stage = saves.clone();
+        let publish = saves.clone();
         let stopped = self.stopped.clone();
         let before = stopped.clone();
         let deadline = self.deadline;
@@ -109,41 +111,49 @@ impl LearningDisclosure {
             .budget()
             .reserve(judgments.capacity() * size_of::<LearningJudgment>())
             .map_err(RuntimeError::from)?;
-        let prepared = game
-            .world
-            .execute_protected(
+        let accepted = {
+            let _resolution = game.world.begin_source_edit(self.read.actor_id()?)?;
+            let _ordinary = saves.enter_ordinary().await;
+            saves.check_admission(Instant::now())?;
+            game.world.execute_and_publish(
+                #[cfg(feature = "profile-campaign")]
+                openlegend_simulation::profile::sites::TURN_NPC,
                 move |world| {
-                    check(&before, deadline).map_err(RuntimeError::application_refused)?;
+                    check(&before, deadline)?;
                     let _judgment_storage = judgment_storage;
-                    world.begin_activity_learning_direct(&read, judgments, dispatched, &admission)
+                    Ok(ApplicationStart::Candidate(world.begin_activity_learning_direct(
+                        &read, judgments, dispatched, &admission,
+                    )?))
                 },
                 move |question| {
                     let provider = provider.clone();
                     async move { provider.answer_operation(question).await }
                 },
-                move |output, budget| {
+                move |output, _| {
                     let RuntimeDirectOutput::Prepared(product) = output else {
                         return Err(RuntimeError::application_refused(StoreError::InvalidRecord));
                     };
                     if !product.outcome().ok {
                         return Err(RuntimeError::application_refused(StoreError::StaleCut));
                     }
-                    ProtectedGameplaySave::prepare(&product, &staging, budget)
+                    stage.stage(&product, None)
                 },
-                move || check(&stopped, deadline),
-                move |prepared, prefix| -> ProtectedCommit<'_> {
-                    Box::pin(async move {
-                        let projection = prepared.projection(&writer, language.as_deref());
-                        let acknowledged = writer.commit_save(prefix, &[], &projection).await?;
-                        prepared.record_commit(&projection);
-                        Ok(acknowledged)
-                    })
+                move |fence, key, _| {
+                    check(&stopped, deadline)?;
+                    Ok(fence.settle(key, true)?)
                 },
-            )
-            .await?
-            .ok_or(StoreError::StaleCut)?;
-        prepared.acknowledged(saves);
-        Ok(())
+                move |accepted| publish.accept(accepted),
+            ).await?.ok_or(StoreError::StaleCut)?
+        };
+        // The maintenance task keeps its existing owner through settlement.
+        // Only the fixed-cut waiter remains while storage catches up.
+        let cut = accepted.through_cut();
+        if dispatched {
+            saves.request_evidence_cut(cut)?;
+            game.world.when_durable(cut, deadline).await
+        } else {
+            saves.settle_maintenance_cut(cut).await
+        }
     }
 }
 

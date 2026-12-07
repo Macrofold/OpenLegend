@@ -3,7 +3,10 @@
 
 use super::{
     AdmittedJob, PrefixProjection, PreparedRecall, Store, StoreError, StoreResult, postgres_text,
-    recall::memory_writes::{self, PreparedMemoryWrites},
+    recall::{
+        consolidation::PendingConsolidation,
+        memory_writes::{self, PreparedMemoryWrites},
+    },
     sql_ordinal,
 };
 use crate::language::{LanguageProvider, canonical::KeyOrder};
@@ -41,6 +44,7 @@ pub struct OrdinaryProjection<'a> {
     jobs: &'a [Arc<AdmittedJob>],
     memory_writes: &'a [Arc<PreparedMemoryWrites>],
     memory_write_hard_bytes: i64,
+    consolidations: &'a [Arc<PendingConsolidation>],
     story_enqueued: AtomicBool,
 }
 
@@ -55,12 +59,18 @@ impl<'a> OrdinaryProjection<'a> {
             jobs: &[],
             memory_writes: &[],
             memory_write_hard_bytes: 0,
+            consolidations: &[],
             story_enqueued: AtomicBool::new(false),
         }
     }
 
     pub(crate) fn with_conversation_jobs(mut self, jobs: &'a [Arc<AdmittedJob>]) -> Self {
         self.jobs = jobs;
+        self
+    }
+
+    pub(crate) fn with_consolidations(mut self, values: &'a [Arc<PendingConsolidation>]) -> Self {
+        self.consolidations = values;
         self
     }
 
@@ -99,9 +109,10 @@ impl<'a> OrdinaryProjection<'a> {
         product: &openlegend_simulation::runtime::RuntimePreparedProducts<'_>,
         changes: &ChangedRows,
         history: &RuntimeHistory,
+        consolidations: &[Arc<PendingConsolidation>],
     ) -> StoreResult<Option<Arc<PreparedMemoryWrites>>> {
-        if unsupported_rows(changes, std::slice::from_ref(history))
-            || expiry::missing_proof(changes, history)
+        if unsupported_rows(changes, std::slice::from_ref(history), consolidations)
+            || expiry::missing_proof(changes, history, consolidations)
         {
             return Err(StoreError::DerivedProjectionRequired);
         }
@@ -118,7 +129,11 @@ impl<'a> OrdinaryProjection<'a> {
     }
 }
 
-fn unsupported_rows(changes: &ChangedRows, histories: &[RuntimeHistory]) -> bool {
+fn unsupported_rows(
+    changes: &ChangedRows,
+    histories: &[RuntimeHistory],
+    consolidations: &[Arc<PendingConsolidation>],
+) -> bool {
     use openlegend_simulation::experience::PersonalSourceKind;
     let leaf = changes
         .writes
@@ -139,7 +154,8 @@ fn unsupported_rows(changes: &ChangedRows, histories: &[RuntimeHistory]) -> bool
         .any(|kind| {
             changes.deletes.get(kind.table()).is_some_and(|ids| {
                 ids.iter().any(|id| {
-                    !histories.iter().any(|history| {
+                    !consolidations.iter().any(|value| value.removes(kind, id))
+                    && !histories.iter().any(|history| {
                         history
                             .aged_account(kind, id)
                             .is_some_and(|aged| aged.removed)
@@ -150,7 +166,10 @@ fn unsupported_rows(changes: &ChangedRows, histories: &[RuntimeHistory]) -> bool
     leaf || awareness_update
         || changes
             .writes
-            .contains_key(PersonalSourceKind::Summary.table())
+            .get(PersonalSourceKind::Summary.table())
+            .is_some_and(|rows| rows.iter().any(|row| {
+                !consolidations.iter().any(|value| value.writes_summary(row))
+            }))
         || unsupported_removal
         || [
             "data_world",
@@ -182,7 +201,7 @@ impl PrefixProjection for OrdinaryProjection<'_> {
         {
             return Err(StoreError::StaleCut);
         }
-        if unsupported_rows(&rows.changes, self.histories)
+        if unsupported_rows(&rows.changes, self.histories, self.consolidations)
             || rows.changes.writes.contains_key("mind_awareness") != self.recall.is_some()
             || self
                 .histories
@@ -192,8 +211,11 @@ impl PrefixProjection for OrdinaryProjection<'_> {
         {
             return Err(StoreError::DerivedProjectionRequired);
         }
+        for consolidation in self.consolidations {
+            consolidation.before_records(self.store, transaction, rows).await?;
+        }
         self.store
-            .expire_sensory(transaction, rows, self.histories)
+            .expire_sensory(transaction, rows, self.histories, self.consolidations)
             .await?;
         self.store
             .expire_accounts(transaction, rows, self.histories)
@@ -231,11 +253,15 @@ impl PrefixProjection for OrdinaryProjection<'_> {
                     self.memory_writes,
                     self.memory_write_hard_bytes,
                     self.histories,
+                    self.consolidations,
                 )
                 .await?;
         }
         for job in self.jobs {
             self.store.write_conversation_job(transaction, job).await?;
+        }
+        for consolidation in self.consolidations {
+            consolidation.after_records(self.store, transaction, rows).await?;
         }
         Ok(())
     }

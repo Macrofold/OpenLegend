@@ -23,7 +23,7 @@ use std::error::Error;
 use std::future::Future;
 use std::io::{Read, Take};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 use tokio_postgres::Config;
 use tokio_postgres_rustls::MakeRustlsConnect;
 use tokio_util::task::AbortOnDropHandle;
@@ -221,6 +221,7 @@ pub struct CurrentServer {
     pub verified: VerifiedOpening,
     construction_scope: openlegend_simulation::construction_gather::ConstructionScope,
     ordinary_materials: Option<Arc<openlegend_simulation::construction_gather::MaterialGrants>>,
+    material_revision: AtomicU64,
 }
 
 pub(crate) struct StartupStorage {
@@ -444,6 +445,16 @@ impl CurrentServer {
         self.ordinary_materials.clone()
     }
 
+    /// Operational grants are prepared outside intake. The protected grant
+    /// writer advances this witness before reopening ordinary admission.
+    pub(crate) fn material_revision(&self) -> u64 {
+        self.material_revision.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn material_authority_changed(&self) {
+        self.material_revision.fetch_add(1, Ordering::AcqRel);
+    }
+
     pub(crate) async fn construction_materials(
         &self,
         actor: &str,
@@ -580,6 +591,7 @@ impl CurrentServer {
             verified,
             construction_scope,
             ordinary_materials,
+            material_revision: AtomicU64::new(0),
         })
     }
 

@@ -189,7 +189,7 @@ impl NativeWorldSession {
         let request = crate::activity::LearningPublicationRequest {
             judgments,
             dispatched,
-            protected: true,
+            protected: false,
         };
         let state = &self.session.accepted().map_err(failure)?.state;
         if state

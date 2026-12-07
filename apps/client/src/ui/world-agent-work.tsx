@@ -1,3 +1,4 @@
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
 import { JadeGlass } from '../design-system/jade-glass';
 import { LoadingDialog, LoadingIndicator } from '../design-system/loading';
 import { useEffect, useRef, useState } from 'react';
@@ -16,7 +17,7 @@ import type {
 import { Modal, ModalOverlay } from 'react-aria-components';
 import { Button, EmptyState, Icon, Tag } from '../design-system/components';
 import { post, privateDraftScope } from '../api';
-import { readLocal, writeLocal } from './storage';
+import { privateStateAccess } from '../private-state';
 import { WorldAgentPreparationDetails } from './world-agent-work-details';
 import {
   WorldAgentDraftEditor,
@@ -45,52 +46,19 @@ const errorText = (error: unknown) =>
   error instanceof Error
     ? error.message
     : 'Saved work is unavailable. Try this exact request again.';
-const selectionValid = (value: unknown): value is { id: string; revision: number } =>
-  !!value &&
-  typeof value === 'object' &&
-  'id' in value &&
-  typeof value.id === 'string' &&
-  'revision' in value &&
-  typeof value.revision === 'number' &&
-  Number.isSafeInteger(value.revision) &&
-  value.revision > 0;
 const displayValue = (value: unknown, present: boolean) =>
   !present ? 'Not present' : typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-type PrepareOperation = { body: string; id: string };
+type PrepareOperation = {
+  body: { draftId: string; revision: number; targetId?: string };
+  id: string;
+};
 function readPrepare(key: string): PrepareOperation | null {
-  const text = localStorage.getItem(key);
-  if (text === null) return null;
-  const value: unknown = JSON.parse(text);
-  if (value === null) return null;
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('body' in value) ||
-    typeof value.body !== 'string' ||
-    !('id' in value) ||
-    typeof value.id !== 'string'
-  )
-    throw new Error(
-      'The retained Prepare request is unreadable. Restore storage and refresh this exact revision.',
-    );
-  return { body: value.body, id: value.id };
+  return pendingRequest<PrepareOperation>(key) ?? null;
 }
-const samePrepare = (a: PrepareOperation, b: PrepareOperation) =>
-  a.body === b.body && a.id === b.id;
+const samePrepare = (a: PrepareOperation, b: PrepareOperation) => a === b;
 function writePrepare(key: string, operation: PrepareOperation, clear = false) {
-  // A native review needs its original request identity after a lost reply;
-  // optional reading-position storage cannot own consequential preparation.
-  const current = readPrepare(key);
-  if (current && !samePrepare(current, operation))
-    throw new Error(
-      'A different Prepare request remains retained. Check its original result before continuing.',
-    );
-  const text = JSON.stringify(clear ? null : operation);
-  localStorage.setItem(key, text);
-  if (localStorage.getItem(key) !== text)
-    throw new Error(
-      'This browser could not retain or clear the exact Prepare request. Restore storage and retry the original Prepare.',
-    );
+  if (clear) forgetPendingRequest(key, operation);
+  else rememberPendingRequest(key, operation);
 }
 
 /** Human inspection shares the session/draft owner. Local state never grants permission.
@@ -99,12 +67,13 @@ function writePrepare(key: string, operation: PrepareOperation, clear = false) {
 export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
   const { worldId, sessionId, accessScope, session, connected, visible, onRefresh, onOpenReview } =
     props;
+  const memory = privateStateAccess();
   const scope = authoringKey('work', worldId, accessScope, sessionId);
   // Local recovery survives a new connection; requests still use the full access scope.
   const audience = privateDraftScope();
   const key = authoringKey('work-selection', worldId, audience, sessionId);
   const [selected, setSelected] = useState(() =>
-    readLocal<{ id: string; revision: number } | null>(key, null, selectionValid),
+    memory.read<{ id: string; revision: number } | null>(key, null),
   );
   const [rows, setRows] = useState<WorldAgentDraftView[]>(session.drafts);
   const [next, setNext] = useState(session.nextDraft);
@@ -161,7 +130,7 @@ export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
   );
 
   useEffect(() => {
-    setTargetId(readLocal(targetKey, '', (value): value is string => typeof value === 'string'));
+    setTargetId(memory.read(targetKey, ''));
     setEligibleTarget(undefined);
   }, [targetKey]);
   useEffect(() => {
@@ -186,7 +155,7 @@ export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
     if (!paged.current) setNext(session.nextDraft);
   }, [session.drafts, session.nextDraft]);
   useEffect(() => {
-    writeLocal(key, selected);
+    memory.write(key, selected);
   }, [key, selected]);
   useEffect(() => {
     if (!selected || !visible) return;
@@ -315,7 +284,7 @@ export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
     setError('');
   }
   async function perform(work: (requestIdentity: string) => Promise<void>) {
-    if (working.current) return;
+    if (working.current || !memory.isCurrent()) return;
     working.current = true;
     const sequence = ++workSequence.current;
     const restoreFocus = holdActionFocus(
@@ -433,19 +402,16 @@ export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
   const prepareBody = selected
     ? { draftId: selected.id, revision: selected.revision, ...(opening ? { targetId } : {}) }
     : null;
-  const prepareSerialized = JSON.stringify(prepareBody);
-  let storedPrepare: PrepareOperation | null = null;
-  let prepareUnreadable = false;
-  try {
-    if (prepareKey) storedPrepare = readPrepare(prepareKey);
-  } catch {
-    prepareUnreadable = true;
-  }
-  // Unavailable rereads or failed cleanup must not erase the known original.
+  const storedPrepare = prepareKey ? readPrepare(prepareKey) : null;
   const retainedPrepare = knownPrepare?.key === prepareKey ? knownPrepare.operation : storedPrepare;
   const prepareConflict =
     !!storedPrepare && !!retainedPrepare && !samePrepare(storedPrepare, retainedPrepare);
-  const canRetryPrepare = retainedPrepare?.body === prepareSerialized;
+  const canRetryPrepare =
+    !!retainedPrepare &&
+    !!prepareBody &&
+    retainedPrepare.body.draftId === prepareBody.draftId &&
+    retainedPrepare.body.revision === prepareBody.revision &&
+    retainedPrepare.body.targetId === prepareBody.targetId;
   async function prepare(retry = false) {
     // Guard before retaining an ID: a second press must not replace the first
     // request's recovery identity while that request is still pending.
@@ -469,17 +435,15 @@ export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
           (current && (!retry || !retainedPrepare || !samePrepare(current, retainedPrepare))) ||
           (retry && !retainedPrepare)
         )
-          throw new Error('Check the original Prepare request before preparing another review.');
+          throw new Error('Resolve the original Prepare request before preparing another review.');
         const operation =
-          retry && retainedPrepare
-            ? retainedPrepare
-            : { body: JSON.stringify(body), id: crypto.randomUUID() };
+          retry && retainedPrepare ? retainedPrepare : { body, id: crypto.randomUUID() };
         writePrepare(prepareKey, operation);
         setKnownPrepare({ key: prepareKey, operation });
         dispatched = true;
         const response = await post<WorldAgentWorkResult<WorldAgentPlanView>>(
           '/api/world-agent/session/draft-prepare',
-          { worldId, sessionId, ...body, operationId: operation.id },
+          { worldId, sessionId, ...operation.body, operationId: operation.id },
         );
         if (identityRef.current !== requestIdentity) return;
         if (!response.ok || !response.data) {
@@ -873,7 +837,7 @@ export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
                         selectedId={targetId}
                         onSelect={(id) => {
                           setTargetId(id);
-                          writeLocal(targetKey, id);
+                          memory.write(targetKey, id);
                         }}
                         onEligible={setEligibleTarget}
                       />
@@ -881,10 +845,10 @@ export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
                     {error && <p role="alert">{error}</p>}
                     {notice && <p role="status">{notice}</p>}
                     {mutationReason && <p role="status">{mutationReason}</p>}
-                    {(prepareUnreadable || prepareConflict) && (
+                    {prepareConflict && (
                       <p role="status">
-                        The original Prepare record cannot be safely read. Restore storage and
-                        refresh this exact revision before preparing another review.
+                        A different Prepare request is still unresolved. Retry that original request
+                        before preparing another review.
                       </p>
                     )}
                     {dirty && (
@@ -910,7 +874,6 @@ export function WorldAgentWorkView(props: WorldAgentWorkViewProps) {
                           !!mutationReason ||
                           !!historical ||
                           canRetryPrepare ||
-                          prepareUnreadable ||
                           prepareConflict ||
                           !!retainedPrepare ||
                           (opening && eligibleTarget?.id !== targetId)

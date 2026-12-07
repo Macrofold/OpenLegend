@@ -184,7 +184,7 @@ export function browserRequest(
         throw new BrowserRequestError(
           error.dispatch === 'not_started'
             ? 'This change was not sent. Refresh before trying again.'
-            : 'This change is unconfirmed. Check its saved result or current state before sending another change.',
+            : 'This change is unconfirmed. Its current outcome is not yet available.',
           error,
         );
       throw new BrowserRequestError(

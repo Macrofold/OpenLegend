@@ -294,6 +294,11 @@ impl Store {
         .await
         .map_err(|_| StoreError::Cancelled)?
         .map_err(|_| StoreError::InvalidRecord)?;
-        Ok(self.claim_checkpoint(&world, id, highest).await?.1)
+        let mut writer = self.writer.lock().await;
+        self.assert_write_admission()?;
+        let claim = writer.client.transaction().await?;
+        let (_, sequence) = self.claim_checkpoint(&claim, &world, id, highest).await?;
+        claim.commit().await?;
+        Ok(sequence)
     }
 }

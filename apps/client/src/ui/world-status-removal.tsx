@@ -12,7 +12,8 @@ import { Button } from '../design-system/components';
 import { post, privateDraftScope } from '../api';
 import { authoringKey } from './world-agent-identity';
 import { holdActionFocus } from './action-focus';
-import { readLocal, writeLocal } from './storage';
+import { privateStateAccess } from '../private-state';
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
 
 const failureText = (failure: unknown) =>
   failure instanceof Error ? failure.message : 'This removal review is unavailable.';
@@ -20,58 +21,12 @@ const sameSelection = (left: string[], right: string[]) =>
   left.length === right.length && left.every((id) => right.includes(id));
 type PrepareRequest = { sessionId: string; operationId: string };
 type RevisionRequest = { id: string; optionalIds: string[] };
-const isPrepareRequest = (value: unknown): value is PrepareRequest =>
-  !!value &&
-  typeof value === 'object' &&
-  'sessionId' in value &&
-  typeof value.sessionId === 'string' &&
-  'operationId' in value &&
-  typeof value.operationId === 'string';
-const isRevisionRequest = (value: unknown): value is RevisionRequest =>
-  !!value &&
-  typeof value === 'object' &&
-  'id' in value &&
-  typeof value.id === 'string' &&
-  'optionalIds' in value &&
-  Array.isArray(value.optionalIds) &&
-  value.optionalIds.every((id) => typeof id === 'string');
-// These records identify native writes; optional choices/reading-position storage
-// cannot replace them. docs/world-agent-runtime.md#durable-write-sessions
-function readOperation<T>(key: string, valid: (value: unknown) => value is T): T | null {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-    if (value === null || valid(value)) return value;
-  } catch {
-    // An unreadable original is not evidence that no operation was sent.
-  }
-  throw new Error('The original removal request could not be read. Restore storage and check it.');
+function readOperation<T>(key: string): T | null {
+  return pendingRequest<T>(key) ?? null;
 }
-function restoreOperation<T>(key: string, valid: (value: unknown) => value is T) {
-  try {
-    return readOperation(key, valid);
-  } catch {
-    return 'unreadable' as const;
-  }
-}
-function writeOperation<T>(
-  key: string,
-  request: T,
-  valid: (value: unknown) => value is T,
-  clear = false,
-) {
-  const current = readOperation(key, valid);
-  if (current && JSON.stringify(current) !== JSON.stringify(request))
-    throw new Error('A different removal request remains retained. Check its original result.');
-  const text = JSON.stringify(clear ? null : request);
-  try {
-    localStorage.setItem(key, text);
-    if (localStorage.getItem(key) === text) return;
-  } catch {
-    // Retention and matching cleanup are required for these native operation IDs.
-  }
-  throw new Error(
-    'The exact removal request could not be retained or cleared. Restore storage and check its original result.',
-  );
+function writeOperation<T>(key: string, request: T, clear = false) {
+  if (clear) forgetPendingRequest(key, request);
+  else rememberPendingRequest(key, request);
 }
 const sections: Array<{ id: WorldStatusRemovalSection; label: string }> = [
   { id: 'definitions', label: 'Conditions to remove' },
@@ -103,7 +58,7 @@ export function WorldStatusRemovalButton({
     sessionId ?? null,
     definitionId,
   );
-  const [retained, setRetained] = useState(() => restoreOperation(scope, isPrepareRequest));
+  const [retained, setRetained] = useState(() => readOperation<PrepareRequest>(scope));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const currentScope = useRef(scope);
@@ -122,20 +77,13 @@ export function WorldStatusRemovalButton({
     setError('');
     const requestScope = scope;
     try {
-      const stored = readOperation(scope, isPrepareRequest);
-      if (retained === 'unreadable' && !stored) {
-        setRetained(null);
-        setError(
-          'Storage is readable and no original removal request is retained. Nothing was sent.',
-        );
-        return;
-      }
-      const request = (retained !== 'unreadable' && retained) ||
+      const stored = readOperation<PrepareRequest>(scope);
+      const request = retained ||
         stored || {
           sessionId: sessionId ?? crypto.randomUUID(),
           operationId: crypto.randomUUID(),
         };
-      writeOperation(scope, request, isPrepareRequest);
+      writeOperation(scope, request);
       setRetained(request);
       const result = await post<WorldAgentWorkResult<WorldAgentPlanView>>(
         '/api/world-agent/session/removal',
@@ -143,19 +91,19 @@ export function WorldStatusRemovalButton({
       );
       if (currentScope.current !== requestScope) return;
       if (result.data?.removal) {
-        writeOperation(scope, request, isPrepareRequest, true);
+        writeOperation(scope, request, true);
         setRetained(null);
         onPrepared(request.sessionId, result.data);
       } else {
         if (result.status !== 'unavailable') {
-          writeOperation(scope, request, isPrepareRequest, true);
+          writeOperation(scope, request, true);
           setRetained(null);
         }
         throw new Error(result.message ?? 'A complete saved removal review could not be prepared.');
       }
     } catch (failure) {
       if (currentScope.current === requestScope) {
-        setRetained((current) => current ?? restoreOperation(scope, isPrepareRequest));
+        setRetained((current) => current ?? readOperation<PrepareRequest>(scope));
         setError(failureText(failure));
       }
     } finally {
@@ -166,7 +114,7 @@ export function WorldStatusRemovalButton({
   return (
     <div className="ol-status-removal-entry">
       <Button size="sm" disabled={disabled} busy={busy} onPress={() => void prepare()}>
-        {retained ? 'Check original removal preparation' : 'Review removal'}
+        {retained ? 'Retry removal preparation' : 'Review removal'}
       </Button>
       <p className="ol-caption">
         Review removing {label} and any conditions that require it. No paid calls.
@@ -227,18 +175,12 @@ export function WorldStatusRemovalDetails({
     plan.id,
     removal.binding,
   );
+  const memory = privateStateAccess();
   const [pendingRevision, setPendingRevision] = useState(() =>
-    restoreOperation(operationKey, isRevisionRequest),
+    readOperation<RevisionRequest>(operationKey),
   );
   const [selected, setSelected] = useState(
-    () =>
-      (pendingRevision !== 'unreadable' && pendingRevision?.optionalIds) ||
-      readLocal<string[]>(
-        scope,
-        removal.optionalIds,
-        (value): value is string[] =>
-          Array.isArray(value) && value.every((id) => typeof id === 'string'),
-      ),
+    () => pendingRevision?.optionalIds || memory.read<string[]>(scope, removal.optionalIds),
   );
   type Reading = {
     section: WorldStatusRemovalSection;
@@ -246,24 +188,7 @@ export function WorldStatusRemovalDetails({
     pageIndex: number;
   };
   const [reading, setReading] = useState(() =>
-    readLocal<Reading>(
-      readingKey,
-      { section: 'definitions', cursors: [null], pageIndex: 0 },
-      (value): value is Reading =>
-        !!value &&
-        typeof value === 'object' &&
-        'section' in value &&
-        sections.some((entry) => entry.id === value.section) &&
-        'cursors' in value &&
-        Array.isArray(value.cursors) &&
-        value.cursors.length > 0 &&
-        value.cursors.every((cursor) => cursor === null || typeof cursor === 'string') &&
-        'pageIndex' in value &&
-        typeof value.pageIndex === 'number' &&
-        Number.isSafeInteger(value.pageIndex) &&
-        value.pageIndex >= 0 &&
-        value.pageIndex < value.cursors.length,
-    ),
+    memory.read<Reading>(readingKey, { section: 'definitions', cursors: [null], pageIndex: 0 }),
   );
   const { section, cursors, pageIndex } = reading;
   const [page, setPage] = useState<WorldStatusRemovalPage>();
@@ -302,7 +227,7 @@ export function WorldStatusRemovalDetails({
   useEffect(() => {
     if (plan.status === 'rejected' || plan.status === 'applied') {
       setSelected(removal.optionalIds);
-      writeLocal(scope, null);
+      memory.remove(scope);
     }
   }, [plan.status]);
   useEffect(
@@ -368,7 +293,7 @@ export function WorldStatusRemovalDetails({
       ? [...new Set([...selected, id])]
       : selected.filter((value) => value !== id);
     setSelected(next);
-    writeLocal(scope, next);
+    memory.write(scope, next);
   }
   function navigate(next: Reading) {
     if (
@@ -379,7 +304,7 @@ export function WorldStatusRemovalDetails({
       return;
     onUnsafeChange(true);
     setReading(next);
-    writeLocal(readingKey, next);
+    memory.write(readingKey, next);
   }
   async function saveChoices(refresh = false) {
     if ((!dirty && !pendingRevision && !refresh) || !editable || working.current || busy) return;
@@ -392,21 +317,13 @@ export function WorldStatusRemovalDetails({
     const requestScope = scope;
     let retainedAfter = pendingRevision;
     try {
-      const stored = readOperation(operationKey, isRevisionRequest);
-      if (pendingRevision === 'unreadable' && !stored) {
-        retainedAfter = null;
-        setPendingRevision(null);
-        setError(
-          'Storage is readable and no original removal revision is retained. Nothing was sent.',
-        );
-        return;
-      }
-      const request = (pendingRevision !== 'unreadable' && pendingRevision) ||
+      const stored = readOperation<RevisionRequest>(operationKey);
+      const request = pendingRevision ||
         stored || {
           id: crypto.randomUUID(),
           optionalIds: selected,
         };
-      writeOperation(operationKey, request, isRevisionRequest);
+      writeOperation(operationKey, request);
       retainedAfter = request;
       setPendingRevision(request);
       setSelected(request.optionalIds);
@@ -425,20 +342,20 @@ export function WorldStatusRemovalDetails({
       if (currentScope.current !== requestScope) return;
       if (!result.data?.removal) {
         if (result.status !== 'unavailable') {
-          writeOperation(operationKey, request, isRevisionRequest, true);
+          writeOperation(operationKey, request, true);
           retainedAfter = null;
           setPendingRevision(null);
         }
         throw new Error(result.message ?? 'The revised removal review could not be saved.');
       }
-      writeOperation(operationKey, request, isRevisionRequest, true);
+      writeOperation(operationKey, request, true);
       retainedAfter = null;
       setPendingRevision(null);
-      writeLocal(scope, null);
+      memory.remove(scope);
       onRevised(result.data);
     } catch (failure) {
       if (currentScope.current === requestScope) {
-        retainedAfter ??= restoreOperation(operationKey, isRevisionRequest);
+        retainedAfter ??= readOperation<RevisionRequest>(operationKey);
         setPendingRevision(retainedAfter);
         setError(failureText(failure));
       }
@@ -446,8 +363,8 @@ export function WorldStatusRemovalDetails({
       working.current = false;
       if (currentScope.current === requestScope) {
         setSaving(false);
-        // A pre-dispatch storage failure can batch both saving updates away, so
-        // its synchronous parent guard must settle even without another Effect.
+        // A pre-dispatch refusal can batch both saving updates away, so the
+        // synchronous parent guard settles even without another Effect.
         onCancellationBlocked(!!retainedAfter);
         restoreFocus();
       }
@@ -662,8 +579,8 @@ export function WorldStatusRemovalDetails({
           )}
           {pendingRevision && (
             <p role="status">
-              The revised removal review needs confirmation. Check it before changing optional
-              removals.
+              The revised removal review needs confirmation. Retry the saved choices before changing
+              optional removals.
             </p>
           )}
           <Button
@@ -672,7 +589,7 @@ export function WorldStatusRemovalDetails({
             busy={saving}
             onPress={() => void saveChoices()}
           >
-            {pendingRevision ? 'Check original review revision' : 'Save removal choices and review'}
+            {pendingRevision ? 'Retry saved removal choices' : 'Save removal choices and review'}
           </Button>
           <Button
             size="sm"
@@ -693,7 +610,7 @@ export function WorldStatusRemovalDetails({
               disabled={saving || busy}
               onPress={() => {
                 setSelected(removal.optionalIds);
-                writeLocal(scope, null);
+                memory.remove(scope);
               }}
             >
               Discard optional changes

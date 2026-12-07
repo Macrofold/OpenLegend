@@ -1,7 +1,9 @@
+import { adoptPrivateStateOwner, clearPrivateState } from './private-state';
+import { releaseAccountPreferences } from './preferences';
 import { runtimeApiPath } from './network-policies';
-import { inCognitionLab, workspaceStoragePrefix } from './lab-location';
-import { browserRequest } from './browser-network';
-import { pruneWorldRequests } from './retained-request';
+import { inCognitionLab } from './lab-location';
+import { browserRequest, type BrowserReply } from './browser-network';
+import { pruneAccessRequests } from './retained-request';
 import type { AssetRevisionReference } from '@open-legend/assets';
 import type {
   ApiResult,
@@ -35,8 +37,8 @@ let presenceSequence = 0;
 let worldGeneration = '';
 let viewScope = '';
 let privateDraftNamespace = '';
-let privateDraftTimeline = '';
 let pendingStreamRecoveryOwner: string | undefined;
+let pendingMemoryOwner: string | undefined;
 let pendingComposerOwner: string | null = null;
 let accessGeneration = 0;
 let currentContacts = new Set<string>();
@@ -64,36 +66,14 @@ export class WorldCreationHostError extends Error {
 /** A restore is still replacing the world; entry must wait for a fresh view. */
 export class WorldLoadingError extends Error {}
 export class LabUnavailableError extends Error {}
-function clearSessionDrafts(
-  preservePendingCommands = false,
-  preserveCheckpointResults = false,
-): void {
-  try {
-    for (const key of Object.keys(sessionStorage))
-      if (
-        key.startsWith('open-legend:composer-draft:') ||
-        key.startsWith('open-legend:action-draft:') ||
-        key.startsWith('open-legend:creation-request:') ||
-        (!preserveCheckpointResults && key.startsWith('open-legend:checkpoint-request:')) ||
-        (!preserveCheckpointResults && key.startsWith('open-legend:asset-selection:')) ||
-        (!preservePendingCommands &&
-          (key.startsWith('open-legend:action-request:') ||
-            key.startsWith('open-legend:inventory-command:') ||
-            key.startsWith('open-legend:invention-request:') ||
-            key.startsWith('open-legend:activity-command:') ||
-            key.startsWith('open-legend:agreement-command:')))
-      )
-        sessionStorage.removeItem(key);
-  } catch {
-    /* Browser storage is optional. */
-  }
-}
 export function clearAccess(options?: {
   preservePendingCommands?: boolean;
   preserveLabComposer?: boolean;
   preserveCheckpointResultsFor?: string;
   suspendJournalDraftsFor?: string | null;
 }): void {
+  pruneAccessRequests(!!options?.preservePendingCommands, options?.preserveCheckpointResultsFor);
+  if (!options?.preservePendingCommands) pendingMemoryOwner = undefined;
   pendingStreamRecoveryOwner = undefined;
   pendingComposerOwner = null;
   accessGeneration++;
@@ -101,45 +81,13 @@ export function clearAccess(options?: {
   viewScope = '';
   currentContacts.clear();
   privateDraftNamespace = '';
-  privateDraftTimeline = '';
   resetJournalDraftAccess(options?.suspendJournalDraftsFor);
-  if (inCognitionLab) {
-    if (!options?.preserveLabComposer) clearDraft();
-    try {
-      for (const key of Object.keys(sessionStorage))
-        if (
-          key.startsWith(workspaceStoragePrefix + 'checkpoint-request:') &&
-          key !==
-            workspaceStoragePrefix + 'checkpoint-request:' + options?.preserveCheckpointResultsFor
-        )
-          sessionStorage.removeItem(key);
-    } catch {
-      /* Browser storage is optional. */
-    }
-    return;
-  }
-  clearTradeDrafts();
-  // Each store can be unavailable independently; local storage must not prevent session cleanup.
-  clearSessionDrafts(options?.preservePendingCommands, !!options?.preserveCheckpointResultsFor);
-  pruneWorldRequests(options?.preserveCheckpointResultsFor);
-  try {
-    if (!options?.preservePendingCommands) sessionStorage.removeItem('open-legend:private-owner');
-  } catch {
-    /* Session storage can fail independently of local storage. */
-  }
-  try {
-    for (const key of Object.keys(localStorage))
-      if (
-        key.startsWith('open-legend:world-agent:') ||
-        key.startsWith('open-legend:authoring:') ||
-        key.startsWith('open-legend:invention-draft:')
-      )
-        localStorage.removeItem(key);
-    // The caller may retain unresolved receipts only after proving the same native private owner
-    // and save timeline. Keep that owner marker so the next view does not erase those receipts.
-    if (!options?.preservePendingCommands) localStorage.removeItem('open-legend:private-owner');
-  } catch {
-    /* Browser storage is optional. */
+  const preservePrivate =
+    options?.preservePendingCommands || (inCognitionLab && options?.preserveLabComposer);
+  if (!preservePrivate) {
+    clearPrivateState();
+    clearTradeDrafts();
+    releaseAccountPreferences();
   }
 }
 
@@ -170,17 +118,22 @@ export function invalidateStreamAccess(view: GameView): void {
 }
 
 export function acceptAccess(view: GameView): void {
-  if (pendingComposerOwner && pendingComposerOwner !== composerDraftScope(view)) clearDraft();
+  const nextPendingOwner = commandRecoveryOwner(view);
+  const nextDraftOwner = composerDraftScope(view);
+  const pendingOwnerChanged = !!pendingMemoryOwner && pendingMemoryOwner !== nextPendingOwner;
+  const checkpointScope = view.checkpoint?.recoveryScope;
+  if (pendingComposerOwner && pendingComposerOwner !== nextDraftOwner) clearDraft();
   pendingComposerOwner = null;
   if (pendingStreamRecoveryOwner) {
-    if (pendingStreamRecoveryOwner !== commandRecoveryOwner(view))
+    if (pendingStreamRecoveryOwner !== nextPendingOwner)
       clearAccess({
-        preserveCheckpointResultsFor: view.checkpoint?.recoveryScope,
-        preserveLabComposer: inCognitionLab && !!composerDraftScope(view),
-        suspendJournalDraftsFor: inCognitionLab ? null : composerDraftScope(view),
+        preserveCheckpointResultsFor: checkpointScope,
+        preserveLabComposer: inCognitionLab && !!nextDraftOwner,
+        suspendJournalDraftsFor: inCognitionLab ? null : nextDraftOwner,
       });
     pendingStreamRecoveryOwner = undefined;
   }
+  pendingMemoryOwner = nextPendingOwner;
   if (!inCognitionLab) acceptJournalDraftAccess(view);
   currentContacts = new Set(
     view.entities.flatMap((entity) => [
@@ -188,71 +141,23 @@ export function acceptAccess(view: GameView): void {
       ...(entity.assembly?.parts.map((part) => part.id) ?? []),
     ]),
   );
+  const draftOwnerChanged = adoptPrivateStateOwner(nextDraftOwner);
+  if (draftOwnerChanged) {
+    clearTradeDrafts();
+    releaseAccountPreferences();
+  }
+  const keepCommands = !pendingOwnerChanged && !draftOwnerChanged;
   const generation = view.historyEpoch?.split(':')[0] ?? '';
   const scope = view.access?.scope ?? '';
-  if (generation === worldGeneration && scope === viewScope) return;
+  if (generation === worldGeneration && scope === viewScope) {
+    if (!keepCommands) pruneAccessRequests(false, checkpointScope);
+    return;
+  }
   accessGeneration++;
   worldGeneration = generation;
   viewScope = scope;
-  // The Lab document uses native scope-keyed drafts and receipts. Opening it must
-  // never clear the playable world's recovery records or change its storage owner.
-  if (inCognitionLab) {
-    privateDraftNamespace = view.access?.privateDraftScope ?? '';
-    privateDraftTimeline = view.saveTimeline ?? '';
-    return;
-  }
-  // In-memory sharing also expires when browser storage is unavailable.
-  if (
-    (privateDraftNamespace && privateDraftNamespace !== view.access?.privateDraftScope) ||
-    (privateDraftTimeline && privateDraftTimeline !== view.saveTimeline)
-  ) {
-    clearTradeDrafts();
-    clearDraft();
-  }
   privateDraftNamespace = view.access?.privateDraftScope ?? '';
-  pruneWorldRequests(view.checkpoint?.recoveryScope);
-  privateDraftTimeline = view.saveTimeline ?? '';
-  const owner = JSON.stringify([
-    view.worldId,
-    view.access?.accountId ?? 'local-player',
-    view.access?.actorId ?? view.player.id,
-  ]);
-  const timelineKey = `open-legend:save-timeline:${view.worldId}`;
-  // Each store owns its markers. Failure in one must never erase recovery in the other.
-  try {
-    const previousOwner = sessionStorage.getItem('open-legend:private-owner');
-    const previousTimeline = sessionStorage.getItem(timelineKey);
-    if (previousOwner !== owner || (previousTimeline && previousTimeline !== view.saveTimeline)) {
-      clearTradeDrafts();
-      // A load can itself replace the timeline. Keep only the same owner's read-only
-      // checkpoint outcome description; never restore an executable old-world request.
-      clearSessionDrafts(false, true);
-    }
-    sessionStorage.setItem('open-legend:private-owner', owner);
-    if (view.saveTimeline) sessionStorage.setItem(timelineKey, view.saveTimeline);
-  } catch {
-    /* Session storage is optional; local cleanup still runs. */
-  }
-  try {
-    const previousOwner = localStorage.getItem('open-legend:private-owner');
-    const previousTimeline = localStorage.getItem(timelineKey);
-    if (previousOwner !== owner) {
-      for (const key of Object.keys(localStorage))
-        if (
-          key.startsWith('open-legend:world-agent:') ||
-          key.startsWith('open-legend:authoring:') ||
-          key.startsWith('open-legend:invention-draft:')
-        )
-          localStorage.removeItem(key);
-    } else if (previousTimeline && previousTimeline !== view.saveTimeline) {
-      localStorage.removeItem(`open-legend:world-agent:${view.worldId}`);
-      localStorage.removeItem(`open-legend:invention-draft:${view.worldId}`);
-    }
-    localStorage.setItem('open-legend:private-owner', owner);
-    if (view.saveTimeline) localStorage.setItem(timelineKey, view.saveTimeline);
-  } catch {
-    /* Local storage is optional and cannot invalidate session recovery. */
-  }
+  pruneAccessRequests(keepCommands, checkpointScope);
 }
 export function eventsUrl(view: GameView): string {
   return `/api/events?client=${tabClientId()}&scope=${view.access?.scope ?? ''}&revision=${view.revision}`;
@@ -278,7 +183,8 @@ export function worldCreationOperation(
   planId: string,
   signal?: AbortSignal,
 ): Promise<WorldAgentWorkResult<WorldCreationOperationView>> {
-  return post(`/api/world-agent/creation/${operation}`, { worldId, sessionId, planId }, signal);
+  const send = operation === 'recover' ? postPrivateRead : post;
+  return send(`/api/world-agent/creation/${operation}`, { worldId, sessionId, planId }, signal);
 }
 
 export function setWorldPaused(paused: boolean): Promise<ApiResult> {
@@ -374,11 +280,12 @@ export async function changeTabControl(
   return result;
 }
 /** Operator/spectator console state. It opens no event stream and never counts as presence. */
-export async function getOperations(): Promise<OperationsView> {
+export async function getOperations(signal?: AbortSignal): Promise<OperationsView> {
   const generation = accessGeneration;
   const response = await browserRequest(
     '/api/operations',
     {
+      signal,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { 'X-OL-Client': tabClientId() },
@@ -396,8 +303,9 @@ export async function getOperations(): Promise<OperationsView> {
     throw new AccessError(result.message ?? 'This account has no access to this world.');
   if (!response.ok || !result.ok)
     throw new Error(result.message ?? 'World operations could not be loaded. Try again.');
+  signal?.throwIfAborted();
   const view = result as OperationsView;
-  if (!inCognitionLab) pruneWorldRequests(view.checkpoint?.recoveryScope);
+  if (!inCognitionLab) pruneAccessRequests(true, view.checkpoint?.recoveryScope);
   // Mutations carry this audience; a changed scope or world generation invalidates in-flight work.
   if (view.generation !== worldGeneration || view.scope !== viewScope) {
     accessGeneration++;
@@ -409,6 +317,20 @@ export async function getOperations(): Promise<OperationsView> {
 /** A remembered or inspected role is not a live body; only contact tokens expire here. */
 export const currentContactAvailable = (reference: string): boolean =>
   !/^(contact|part)-[a-f0-9]{64}$/.test(reference) || currentContacts.has(reference);
+
+/** Private readers distinguish lost permission from an unavailable refresh, including
+ * when the server's error body is unreadable. Only the former revokes retained data. */
+function requirePrivateReadAccess(generation: number, response: BrowserReply): void {
+  if (generation !== accessGeneration)
+    throw new AccessScopeChangedError('Your access or world changed. Refresh before continuing.');
+  if (response.status === 401) throw new SignInRequiredError('Sign in to continue.');
+  if (response.status !== 403) return;
+  const error = response.body as { code?: unknown; message?: unknown } | null | undefined;
+  const message = typeof error?.message === 'string' ? error.message : undefined;
+  if (error?.code === 'stale-scope')
+    throw new AccessScopeChangedError(message ?? 'Your access changed. Refresh before continuing.');
+  throw new AccessError(message ?? 'This account has no access to this information.');
+}
 
 /** Private reads carry this tab's audience and discard responses from a prior scope. */
 export async function getScoped<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -426,15 +348,13 @@ export async function getScoped<T>(path: string, signal?: AbortSignal): Promise<
     undefined,
     prepareTabHeaders,
   );
+  requirePrivateReadAccess(generation, response);
   if (!response.ok)
     throw new Error(`The requested information is unavailable (${response.status}).`);
   if (response.body === undefined) throw new Error('The requested information could not be read.');
-  const result = response.body as T;
-  if (generation !== accessGeneration)
-    throw new Error('Your access or world changed. Reload this information.');
   if (contactReferences.some((reference) => !currentContacts.has(reference)))
     throw new Error('That observed target is no longer available.');
-  return result;
+  return response.body as T;
 }
 function applyFields<T extends object>(
   current: T,
@@ -563,6 +483,7 @@ async function sendPost<T extends { ok: boolean; message?: string }>(
   path: string,
   body: unknown,
   signal?: AbortSignal,
+  readGeneration?: number,
 ): Promise<{ response: { ok: boolean; status: number }; result: T }> {
   const response = await browserRequest(
     path,
@@ -581,6 +502,7 @@ async function sendPost<T extends { ok: boolean; message?: string }>(
     body,
     prepareTabHeaders,
   );
+  if (readGeneration !== undefined) requirePrivateReadAccess(readGeneration, response);
   if (response.body === undefined)
     throw new Error(`The server returned an unreadable response (${response.status}).`);
   const result = response.body as T;
@@ -606,24 +528,14 @@ export async function postPrivateRead<T extends { ok: boolean; message?: string;
   body: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const generation = accessGeneration;
-  const { response, result } = await sendPost<T>(path, body, signal);
-  if (generation !== accessGeneration)
-    throw new AccessScopeChangedError('Your access or world changed. Refresh before continuing.');
-  if (response.status === 401) throw new SignInRequiredError('Sign in to continue.');
-  if (response.status === 403 && result.code === 'stale-scope')
-    throw new AccessScopeChangedError(
-      result.message ?? 'Your access changed. Refresh before continuing.',
-    );
-  if (response.status === 403)
-    throw new AccessError(result.message ?? 'This account has no access to this information.');
+  const { response, result } = await sendPost<T>(path, body, signal, accessGeneration);
   if (!response.ok && !result.message)
     throw new Error(`The request was not accepted (${response.status}).`);
   return result;
 }
 
-/** Read-only POSTs share contact-loss fencing with scoped GETs. Write receipts
- * deliberately use post(): losing a contact cannot erase a committed result. */
+/** Read-only POSTs share contact-loss fencing with scoped GETs. Committed
+ * write receipts have their own disclosure rules and do not use this helper. */
 export async function postContactRead<T extends { ok: boolean; message?: string }>(
   path: string,
   body: unknown,
@@ -638,7 +550,7 @@ export async function postContactRead<T extends { ok: boolean; message?: string 
     else if (value && typeof value === 'object') Object.values(value).forEach(collect);
   };
   collect(body);
-  const result = await post<T>(path, body, signal);
+  const result = await postPrivateRead<T>(path, body, signal);
   if (
     [...selected].some(
       (reference) => reference !== undefined && !currentContactAvailable(reference),
@@ -689,7 +601,8 @@ export function selectInstalledArtwork(
   signal?: AbortSignal,
 ) {
   const { requestId, ...selection } = request;
-  return post<{
+  const send = operation === 'selection-result' ? postPrivateRead : post;
+  return send<{
     ok: boolean;
     reference?: AssetRevisionReference;
     completedUnavailable?: boolean;

@@ -257,6 +257,7 @@ async fn complete(
     };
     if matches!(&result, Ok(ReuseOutcome::Completed { written: true, .. })) {
         state.saves.signal_view();
+        state.game.store.signal_presentation_change(Some(&access.scope.actor_id));
     }
     match state
         .authority

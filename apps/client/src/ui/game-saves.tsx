@@ -1,8 +1,9 @@
+import { AccessError, postPrivateRead } from '../api';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
 import { inCognitionLab } from '../lab-location';
 import { LoadingIndicator } from '../design-system/loading';
 import {
   checkpointRequestKey,
-  boundedText,
   readRetainedRequest,
   retainRequest,
   releaseRequest,
@@ -26,21 +27,6 @@ import { getOperations, loadGameSave, post } from '../api';
 import { Button, Section } from '../design-system/components';
 import './lifecycle.css';
 
-function validCheckpointRequest(value: unknown): value is CheckpointRequest {
-  if (!value || typeof value !== 'object') return false;
-  return (
-    'requestId' in value &&
-    boundedText(value.requestId, 200) &&
-    'label' in value &&
-    boundedText(value.label, 80) &&
-    'timeline' in value &&
-    boundedText(value.timeline, 200) &&
-    'operation' in value &&
-    (value.operation === 'create' ||
-      (value.operation === 'load' && 'saveId' in value && boundedText(value.saveId, 200)))
-  );
-}
-
 type SettingsDraft = { enabled: boolean; intervalMinutes: string; retain: string };
 const settingsDraft = (settings: AutosaveSettings): SettingsDraft => ({
   enabled: settings.enabled,
@@ -62,16 +48,18 @@ const bytesLabel = (bytes: number) =>
 
 export function GameSavesPanel({
   context,
+  connected = true,
   visible = true,
   timeDisplay = 'world-clock',
 }: {
   context: CheckpointContext;
+  connected?: boolean;
   visible?: boolean;
   timeDisplay?: 'world-clock' | 'elapsed';
 }) {
   const recoveryKey = checkpointRequestKey(context.recoveryScope);
   const [retained, setRetained] = useState<RetainedRequest<CheckpointRequest>>(() =>
-    readRetainedRequest(recoveryKey, validCheckpointRequest),
+    readRetainedRequest<CheckpointRequest>(recoveryKey),
   );
   const pending = useRef(retained);
   const mutationActive = useRef(false);
@@ -230,7 +218,7 @@ export function GameSavesPanel({
     } catch (error) {
       if (alive.current) {
         if (pending.current.status === 'empty')
-          remember(readRetainedRequest(recoveryKey, validCheckpointRequest));
+          remember(readRetainedRequest<CheckpointRequest>(recoveryKey));
         setMessage(
           error instanceof Error
             ? error.message
@@ -322,7 +310,7 @@ export function GameSavesPanel({
       if (alive.current) {
         if (!request) setRowUncertain({ action: 'delete', save });
         else if (pending.current.status === 'empty')
-          remember(readRetainedRequest(recoveryKey, validCheckpointRequest));
+          remember(readRetainedRequest<CheckpointRequest>(recoveryKey));
         setMessage(
           error instanceof Error
             ? error.message
@@ -335,7 +323,7 @@ export function GameSavesPanel({
       if (alive.current) setRowBusy(false);
     }
   }
-  async function checkOriginalCheckpoint() {
+  async function checkOriginalCheckpoint(signal?: AbortSignal) {
     if (mutationActive.current || pending.current.status !== 'pending') return;
     const request = pending.current.request;
     mutationActive.current = true;
@@ -344,11 +332,17 @@ export function GameSavesPanel({
       // The operations screen opens no stream. A load may have replaced its
       // scope while its first response was lost. Read the current permission
       // before asking about this same retained request.
-      const current = request.operation === 'load' ? (await getOperations()).checkpoint : context;
+      const current =
+        request.operation === 'load' ? (await getOperations(signal)).checkpoint : context;
+      signal?.throwIfAborted();
       if (!current || current.recoveryScope !== context.recoveryScope)
-        throw new Error('Checkpoint access changed. Refresh before checking the original result.');
+        throw new AccessError('Checkpoint access changed. Reconnect to confirm the result.');
       if (!alive.current) return;
-      const result = await post<RequestRecoveryResult>('/api/saves/receipt', request);
+      const result = await postPrivateRead<RequestRecoveryResult>(
+        '/api/saves/receipt',
+        request,
+        signal,
+      );
       if (
         !alive.current ||
         pending.current.status !== 'pending' ||
@@ -360,7 +354,7 @@ export function GameSavesPanel({
         return;
       }
       if (result.scope !== current.scope)
-        throw new Error('Checkpoint access changed. Refresh before checking the original result.');
+        throw new AccessError('Checkpoint access changed. Reconnect to confirm the result.');
       if (result.status === 'resolved') {
         settle(result.result, request);
         if (request.operation === 'load' && result.result.ok) {
@@ -370,6 +364,10 @@ export function GameSavesPanel({
         await refresh();
       } else setMessage(result.message);
     } catch (error) {
+      if (error instanceof AccessError) {
+        if (alive.current) setMessage(error.message);
+        return false;
+      }
       if (alive.current)
         setMessage(
           error instanceof Error
@@ -438,6 +436,12 @@ export function GameSavesPanel({
     Number.isInteger(Number(draft.retain)) &&
     Number(draft.retain) >= 1 &&
     Number(draft.retain) <= 20;
+  useAutomaticReconciliation(
+    pendingRequest ? JSON.stringify([context.scope, pendingRequest.requestId]) : undefined,
+    connected && visible,
+    creating || rowBusy || checking,
+    checkOriginalCheckpoint,
+  );
   const unresolved = retained.status !== 'empty' || !!rowUncertain;
   return (
     <div className="ol-checkpoints">
@@ -482,23 +486,14 @@ export function GameSavesPanel({
                   {pendingRequest.operation === 'load' ? 'Loading' : 'Creating'} “
                   {pendingRequest.label}” has an unresolved original request.
                 </p>
-                <Button
-                  busy={checking}
-                  disabled={creating || rowBusy}
-                  onPress={() => void checkOriginalCheckpoint()}
-                >
-                  Check original checkpoint result
-                </Button>
+
                 <p className="ol-caption">
-                  Checking does not create or load a checkpoint again. Your original protection
-                  checkpoint is not replaced.
+                  The result is checked automatically when connected. No checkpoint is created or
+                  loaded again.
                 </p>
               </>
-            ) : retained.status === 'unreadable' ? (
-              <p>
-                This browser could not read its retained checkpoint request. Restore browser storage
-                access and reload before making another checkpoint change.
-              </p>
+            ) : retained.status === 'unavailable' ? (
+              <p>Reconnect before making another checkpoint change.</p>
             ) : rowUncertain ? (
               <>
                 <p>Deleting “{rowUncertain.save.label}” did not return a confirmed result.</p>

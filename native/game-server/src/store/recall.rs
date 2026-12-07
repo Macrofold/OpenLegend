@@ -108,17 +108,16 @@ fn serialize_search_text<S: Serializer>(text: &JsText, serializer: S) -> Result<
 }
 
 impl Store {
-    /// Prebuild only actual accepted awareness rows, with the same current
-    /// cut and selected law as the pending canonical prefix. Rust takes
-    /// custody of the small SQL projections independently of those rows.
+    /// Decode selected accepted awareness and build its SQL projections under
+    /// bounded output/parse custody. Ordinary saves call this on the host CPU
+    /// pool using the detached prefix and its captured immutable installed law.
+    /// Protected candidates retain their synchronous preparation boundary.
     pub fn prepare_recall(
         &self,
         read: RuntimeRecallRead<'_>,
     ) -> StoreResult<Option<PreparedRecall>> {
-        let Some(rows) = read.changes.writes.get(TABLE) else {
-            return Ok(None);
-        };
-        if rows.is_empty() {
+        let rows = read.changes.writes(TABLE);
+        if rows.len() == 0 {
             return Ok(None);
         }
         let columns = self
@@ -138,7 +137,7 @@ impl Store {
         let source_index = index("source_id")?;
         let revision_index = index("account_revision")?;
         let bytes = rows
-            .iter()
+            .clone()
             .try_fold(
                 2048usize + read.world_id.len() + read.generation.len(),
                 |size, row| {

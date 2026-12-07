@@ -9,7 +9,7 @@ use openlegend_simulation::experience::{
 };
 use openlegend_simulation::host::{ByteBudget, ByteReservation};
 use openlegend_simulation::reception::{EvidenceFamily, ObserverLife, SourceRevision};
-use openlegend_simulation::records::{ChangedRows, InstalledRow, SqlCell};
+use openlegend_simulation::records::{ChangedRows, ChangedRowsRead, InstalledRow, SqlCell};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use tokio_postgres::Transaction;
@@ -30,22 +30,13 @@ struct SupportPlacement {
 }
 
 impl PendingSupports {
-    pub(super) fn prepare(store: &Store, actor: &str, changes: &ChangedRows) -> StoreResult<Self> {
-        let writes = changes
-            .writes
-            .get(SUPPORT_TABLE)
-            .map_or(&[][..], Vec::as_slice);
-        let deletes = changes
-            .deletes
-            .get(SUPPORT_TABLE)
-            .map_or(&[][..], Vec::as_slice);
+    pub(super) fn prepare(store: &Store, actor: &str, changes: ChangedRowsRead<'_>) -> StoreResult<Self> {
         Self::from_rows(
             store,
             Some(actor),
-            writes
-                .iter()
+            changes.writes(SUPPORT_TABLE)
                 .map(|row| (row.id.as_str(), row.payload.as_str(), row.extra.as_slice())),
-            deletes,
+            changes.deletes(SUPPORT_TABLE),
         )
     }
 
@@ -53,13 +44,13 @@ impl PendingSupports {
         store: &Store,
         actor: Option<&str>,
         writes: impl ExactSizeIterator<Item = (&'a str, &'a str, &'a [SqlCell])>,
-        deletes: &[String],
+        deletes: impl ExactSizeIterator<Item = &'a String>,
     ) -> StoreResult<Self> {
         let mut result = Self {
             rows: BTreeMap::new(),
             _custody: store.budget.reserve(0).map_err(|_| StoreError::Capacity)?,
         };
-        if writes.len() == 0 && deletes.is_empty() {
+        if writes.len() == 0 && deletes.len() == 0 {
             return Ok(result);
         }
         let table = store
@@ -193,7 +184,7 @@ impl Store {
                 chunk
                     .iter()
                     .map(|row| (row.id.as_str(), row.payload.as_str(), row.extra.as_slice())),
-                &[],
+                std::iter::empty(),
             )?;
             self.place_support_rows(transaction, world, &pending)
                 .await?;
@@ -216,7 +207,7 @@ impl Store {
                 chunk
                     .iter()
                     .map(|row| (row.id.as_str(), row.payload.as_str(), row.extra.as_slice())),
-                &[],
+                std::iter::empty(),
             )?;
             self.place_support_rows(tx, world, &pending).await?;
         }

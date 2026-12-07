@@ -350,8 +350,8 @@ void AOpenLegendPlayer::ShowBuildReview()
         .Text_Lambda([Weak]
         {
             if (!Weak.IsValid() || !Weak->BuildDraft) return FText::GetEmpty();
-            if (Weak->BuildDraft->SubmittedCommand && !Weak->bSending && !Weak->bRetainingReceipt)
-                return FText::FromString(TEXT("Check the original result before starting again."));
+            if (Weak->BuildDraft->SubmittedCommand && !Weak->bSending)
+                return FText::FromString(TEXT("Waiting for the game to confirm this work."));
             const auto View = Weak->Session() ? Weak->Session()->GetView() : nullptr;
             return FText::FromString(Bool(Object(View, TEXT("clock")), TEXT("paused"))
                 ? FString(TEXT("Resume the world to start building.")) : Weak->BuildDraft->Status);

@@ -13,8 +13,8 @@ pub struct RuntimeMemoryPageRead<'a> {
     pub in_flight_through: Option<u64>,
     pub life: u64,
     pub sequence: u64,
-    pub detached: Option<&'a crate::records::ChangedRows>,
-    pub suffix: &'a crate::records::ChangedRows,
+    pub detached: Option<crate::records::ChangedRowsRead<'a>>,
+    pub suffix: crate::records::ChangedRowsRead<'a>,
 }
 
 impl NativeWorldSession {

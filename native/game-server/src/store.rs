@@ -40,7 +40,7 @@ mod source_versions;
 mod view_cognition;
 mod view_profile;
 mod write;
-pub(crate) use view_cognition::AiDisplay;
+pub(crate) use view_cognition::{AiDisplay, JobCursor};
 
 pub(crate) use appraisal_outcomes::PreparedAppraisalOutcomes;
 pub use history::OrdinaryProjection;
@@ -58,7 +58,6 @@ pub(crate) use npc_sources::{PreparedNpcSources, PreparedSourceCut, RecallScope}
 pub(crate) use privacy_edit::PreparedPrivacyEdit;
 pub use read::{AdmittedReceipt, CurrentOpening, GameplayReceipt};
 pub use recall::PreparedRecall;
-pub(crate) use recall::consolidation::PreparedConsolidation;
 pub(crate) use recall::memory_writes::PreparedMemoryWrites;
 pub use schema::StorageSchema;
 pub(crate) use source_versions::PreparedSourceVersions;
@@ -174,6 +173,7 @@ pub struct Store {
     checkpoint_connection: (Config, MakeRustlsConnect),
     scenario_namespace: std::sync::OnceLock<uuid::Uuid>,
     local_allowance: std::sync::OnceLock<Arc<str>>,
+    presentation_changes: tokio::sync::broadcast::Sender<Option<Arc<str>>>,
     admitted: AtomicBool,
     writer_connected: Arc<AtomicBool>,
     budget: ByteBudget,
@@ -238,6 +238,7 @@ impl Store {
             checkpoint_connection: (config, tls),
             scenario_namespace: std::sync::OnceLock::new(),
             local_allowance: std::sync::OnceLock::new(),
+            presentation_changes: tokio::sync::broadcast::channel(64).0,
             admitted: AtomicBool::new(true),
             writer_connected,
             budget,
@@ -418,6 +419,19 @@ impl Store {
 
     pub fn database_schema(&self) -> &str {
         &self.schema.version
+    }
+
+    pub(crate) fn presentation_changes(&self) -> tokio::sync::broadcast::Receiver<Option<Arc<str>>> {
+        self.presentation_changes.subscribe()
+    }
+
+    /// Wake only the interested actor's views after a committed change. An
+    /// unowned reply can name the original occurrence without its author;
+    /// those notices reach all views, which still apply their own disclosure.
+    pub(crate) fn signal_presentation_change(&self, actor: Option<&str>) {
+        if self.presentation_changes.receiver_count() != 0 {
+            let _ = self.presentation_changes.send(actor.map(Arc::from));
+        }
     }
 
     /// Gameplay admission checks the original writer after taking its world

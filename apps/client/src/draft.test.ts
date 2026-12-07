@@ -1,43 +1,35 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearDraft, composerDraftKey, emptyDraft, readDraft, saveDraft } from './draft';
+import { adoptPrivateStateOwner, clearPrivateState, privateStateAccess } from './private-state';
 
-function memoryStorage(initial: Array<[string, string]> = []) {
-  const data = new Map(initial);
-  const storage = () => ({
-    ...Object.fromEntries(data),
-    getItem: (key: string) => data.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      data.set(key, value);
-    },
-    removeItem: (key: string) => {
-      data.delete(key);
-    },
-  });
-  return { data, storage };
-}
+beforeEach(() => {
+  clearPrivateState();
+  adoptPrivateStateOwner('test-owner');
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe('local composer draft', () => {
   it('restores exact text in its selected mode, then removes a cleared draft', () => {
-    const { data, storage } = memoryStorage();
+    const memory = privateStateAccess();
     const key = composerDraftKey('private-owner', 'act', null);
     const draft = { text: '  Could we make a sling?\n', revision: 'edit-1' };
-    saveDraft(key, draft, storage);
-    expect(readDraft(key, storage)).toEqual(draft);
-    saveDraft(key, { text: '', revision: 'edit-2' }, storage);
-    expect(readDraft(key, storage)).toEqual(emptyDraft());
-    expect(data.size).toBe(0);
+    saveDraft(key, draft, memory);
+    expect(readDraft(key, memory)).toEqual(draft);
+    saveDraft(key, { text: '', revision: 'edit-2' }, memory);
+    expect(readDraft(key, memory)).toEqual(emptyDraft());
+    expect(memory.read(key!, null)).toBeNull();
   });
 
   it('keeps recipients, private owners and action drafts separate without choosing a person', () => {
-    const { data, storage } = memoryStorage();
+    const memory = privateStateAccess();
     const key = composerDraftKey('owner-a', 'speak', 'person-a');
     const draft = {
       text: 'What do you think?',
       revision: 'edit-1',
       item: { itemId: 'permitted-item', name: 'Copper cup' },
     };
-    saveDraft(key, draft, storage);
-    expect(readDraft(key, storage)).toEqual(draft);
+    saveDraft(key, draft, memory);
+    expect(readDraft(key, memory)).toEqual(draft);
     for (const other of [
       composerDraftKey('owner-a', 'speak', 'person-b'),
       composerDraftKey('owner-b', 'speak', 'person-a'),
@@ -45,63 +37,64 @@ describe('local composer draft', () => {
       composerDraftKey('owner-a', 'speak', null),
       composerDraftKey(null, 'speak', 'person-a'),
     ])
-      expect(readDraft(other, storage)).toEqual(emptyDraft());
-    saveDraft(null, draft, storage);
-    expect(data.size).toBe(1);
+      expect(readDraft(other, memory)).toEqual(emptyDraft());
+    saveDraft(null, draft, memory);
+    expect(readDraft(key, memory)).toEqual(draft);
   });
 
   it('clears private composer drafts for every recipient and owner on access replacement', () => {
+    const memory = privateStateAccess();
     const firstKey = composerDraftKey('owner-a', 'speak', 'person-a')!;
     const secondKey = composerDraftKey('owner-b', 'act', null)!;
-    const { data, storage } = memoryStorage([
-      [firstKey, JSON.stringify({ text: 'First private draft', revision: 'edit-1' })],
-      [secondKey, JSON.stringify({ text: 'Second private draft', revision: 'edit-2' })],
-      ['unrelated-preference', 'preserved'],
-    ]);
-    clearDraft(storage);
-    expect(readDraft(firstKey, storage)).toEqual(emptyDraft());
-    expect(readDraft(secondKey, storage)).toEqual(emptyDraft());
-    expect([...data]).toEqual([['unrelated-preference', 'preserved']]);
+    saveDraft(firstKey, { text: 'First private draft', revision: 'edit-1' }, memory);
+    saveDraft(secondKey, { text: 'Second private draft', revision: 'edit-2' }, memory);
+    memory.write('unrelated-state', 'preserved');
+    clearDraft();
+    expect(readDraft(firstKey, memory)).toEqual(emptyDraft());
+    expect(readDraft(secondKey, memory)).toEqual(emptyDraft());
+    expect(memory.read('unrelated-state', '')).toBe('preserved');
   });
 
   it.each([
     '{broken',
     '{"text":"Missing revision"}',
     '{"text":"Wrong item","revision":"edit-1","item":{}}',
-  ])('rejects a malformed current record without reading another draft: %s', (saved) => {
+  ])('never adopts an obsolete persistent draft record: %s', (saved) => {
+    const getItem = vi.fn(() => saved);
+    vi.stubGlobal('sessionStorage', { getItem });
+    const memory = privateStateAccess();
     const key = composerDraftKey('owner-a', 'speak', 'person-a')!;
     const otherKey = composerDraftKey('owner-a', 'speak', 'person-b')!;
-    const { storage } = memoryStorage([
-      [key, saved],
-      [otherKey, JSON.stringify({ text: 'Another person', revision: 'edit-1' })],
-    ]);
-    expect(readDraft(key, storage)).toEqual(emptyDraft());
-    expect(readDraft(otherKey, storage).text).toBe('Another person');
+    saveDraft(otherKey, { text: 'Another person', revision: 'edit-1' }, memory);
+    expect(readDraft(key, memory)).toEqual(emptyDraft());
+    expect(readDraft(otherKey, memory).text).toBe('Another person');
+    expect(getItem).not.toHaveBeenCalled();
   });
 
   it('does not block editing when browser privacy policy rejects storage access', () => {
-    const unavailable = () => {
+    const getItem = vi.fn(() => {
       throw new Error('Storage is unavailable');
-    };
-    expect(readDraft('scoped-draft', unavailable)).toEqual(emptyDraft());
+    });
+    vi.stubGlobal('sessionStorage', { getItem });
+    const memory = privateStateAccess();
+    expect(readDraft('scoped-draft', memory)).toEqual(emptyDraft());
     expect(() =>
-      saveDraft('scoped-draft', { text: 'Keep writing', revision: 'edit-1' }, unavailable),
+      saveDraft('scoped-draft', { text: 'Keep writing', revision: 'edit-1' }, memory),
     ).not.toThrow();
-    expect(() => clearDraft(unavailable)).not.toThrow();
+    expect(() => clearDraft()).not.toThrow();
+    expect(getItem).not.toHaveBeenCalled();
   });
 
-  it('does not block editing when storage quota is exhausted', () => {
-    const existing = { text: 'Existing draft', revision: 'edit-1' };
-    const full = () => ({
-      getItem: () => JSON.stringify(existing),
-      setItem: () => {
-        throw new Error('Quota exceeded');
-      },
-      removeItem: () => undefined,
+  it('keeps the newest in-memory edit when persistent storage quota is exhausted', () => {
+    const setItem = vi.fn(() => {
+      throw new Error('Quota exceeded');
     });
-    expect(() =>
-      saveDraft('scoped-draft', { text: 'A new draft', revision: 'edit-2' }, full),
-    ).not.toThrow();
-    expect(readDraft('scoped-draft', full)).toEqual(existing);
+    vi.stubGlobal('sessionStorage', { setItem });
+    const memory = privateStateAccess();
+    saveDraft('scoped-draft', { text: 'Existing draft', revision: 'edit-1' }, memory);
+    const next = { text: 'A new draft', revision: 'edit-2' };
+    expect(() => saveDraft('scoped-draft', next, memory)).not.toThrow();
+    expect(readDraft('scoped-draft', memory)).toEqual(next);
+    expect(setItem).not.toHaveBeenCalled();
   });
 });

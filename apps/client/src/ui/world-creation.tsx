@@ -7,42 +7,20 @@ import type {
 } from '@open-legend/protocol';
 import { Button } from '../design-system/components';
 import { getScoped, post, privateDraftScope } from '../api';
-import { readLocal } from './storage';
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
+import { privateStateAccess } from '../private-state';
 import { holdActionFocus } from './action-focus';
 import { authoringKey } from './world-agent-identity';
 import './world-creation.css';
 
 type Selection = { openingId: string; operationId: string };
-const retainedSelection = (value: unknown): value is Selection | null =>
-  value === null ||
-  (!!value &&
-    typeof value === 'object' &&
-    'openingId' in value &&
-    typeof value.openingId === 'string' &&
-    'operationId' in value &&
-    typeof value.operationId === 'string');
 function readSelection(key: string): Selection | null {
-  const raw = localStorage.getItem(key);
-  if (raw === null) return null;
-  const value: unknown = JSON.parse(raw);
-  if (!retainedSelection(value))
-    throw new Error('The original selection could not be read. Restore storage and reload.');
-  return value;
+  return pendingRequest<Selection>(key) ?? null;
 }
-const sameSelection = (a: Selection, b: Selection) =>
-  a.openingId === b.openingId && a.operationId === b.operationId;
+const sameSelection = (a: Selection, b: Selection) => a === b;
 function writeSelection(key: string, selection: Selection, clear = false) {
-  const current = readSelection(key);
-  if (current && !sameSelection(current, selection))
-    throw new Error(
-      'Another opening selection remains unresolved. Reload and check its original result.',
-    );
-  const text = JSON.stringify(clear ? null : selection);
-  localStorage.setItem(key, text);
-  if (localStorage.getItem(key) !== text)
-    throw new Error(
-      'The exact opening selection could not be retained or cleared. Restore storage and check its original result.',
-    );
+  if (clear) forgetPendingRequest(key, selection);
+  else rememberPendingRequest(key, selection);
 }
 
 /** Choosing a supplied opening retains a draft through the current authoring owner. */
@@ -66,10 +44,9 @@ export function WorldCreationSelector({
   onSelected(draft: WorldAgentExactDraftView): void;
 }) {
   const key = authoringKey('opening-selection', worldId, privateDraftScope(), sessionId);
+  const memory = privateStateAccess();
   const [choices, setChoices] = useState<WorldCreationOpeningChoice[]>();
-  const [retained, setRetained] = useState(() =>
-    readLocal<Selection | null>(key, null, retainedSelection),
-  );
+  const [retained, setRetained] = useState(() => readSelection(key));
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -127,13 +104,14 @@ export function WorldCreationSelector({
       const stored = readSelection(key);
       if (stored && (!retry || !retained || !sameSelection(stored, retained))) {
         setRetained(stored);
-        throw new Error('Check the original opening selection before preparing another one.');
+        throw new Error('Resolve the original opening selection before preparing another one.');
       }
       const selection = retry ? retained : { openingId, operationId: crypto.randomUUID() };
       if (!selection) return;
       writeSelection(key, selection);
       setRetained(selection);
       await ensureSession();
+      if (!alive.current || !memory.isCurrent()) return;
       dispatched = true;
       const result = await post<WorldAgentWorkResult<WorldAgentExactDraftView>>(
         '/api/world-agent/creation/draft',
@@ -213,7 +191,7 @@ export function WorldCreationSelector({
             busy={busy}
             onPress={() => void select(retained.openingId, true)}
           >
-            Check original selection
+            Retry original selection
           </Button>
         </div>
       )}

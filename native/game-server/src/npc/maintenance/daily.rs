@@ -1,5 +1,5 @@
 //! A due completed-day review retains its selection and progress even if a
-//! funded partition fails. Its successful effects use one protected save.
+//! funded partition fails. Its successful effects use the ordered save.
 
 use super::super::settings::SummaryModel;
 use super::hourly::{collect, following, prepare_inference, require_live, save_marker};
@@ -77,7 +77,7 @@ pub(super) async fn run(
     let prepared = prepare_inference(game, ticket, true).await?;
     require_live(&stopped, deadline)?;
     // Keep the last committed position as the failure cursor until both the
-    // inference and its protected publication have completed.
+    // inference and its ordered publication have completed.
     let marker = save_marker(game, &head, review.write(&attempt)?).await?;
     let answer = match collect(model, dispatch, game, &stopped, deadline, &job, prepared).await {
         Ok(answer) => answer,
@@ -107,6 +107,7 @@ pub(super) async fn run(
     {
         Ok(ConsolidationOutcome::Published) if next.completed => Ok(tomorrow),
         Ok(ConsolidationOutcome::Published) => Ok(0.),
+        Ok(ConsolidationOutcome::AcceptedPending(error)) => Err(error),
         Err(error @ WorldError::Commit(CommitError::Unknown(_))) => Err(error),
         Err(error) => {
             eprintln!("Daily memory publication refused: {error}");

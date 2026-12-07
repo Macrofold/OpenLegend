@@ -2204,7 +2204,7 @@ test('signed Rust Lab replies, compares two independent checkpoint restores and 
   };
   const completed = async (id: string) => {
     await expect
-      .poll(async () => (await lab.view()).ai.jobs.find((job) => job.id === id)?.status, {
+      .poll(async () => (await lab.view()).ai.jobs?.find((job) => job.id === id)?.status, {
         timeout: 60_000,
       })
       .toBe('completed');

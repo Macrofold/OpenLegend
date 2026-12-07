@@ -850,7 +850,7 @@ FText FOpenLegendAttack::Status() const
     if (!Message.IsEmpty()) return FText::FromString(Message);
     if (Renewal) return FText::FromString(TEXT("Release requested."));
     if (Attempt && Attempt->bCancelRequested) return FText::FromString(TEXT("Waiting for the original result before cancelling."));
-    if (Attempt && Attempt->bBeginUnconfirmed) return FText::FromString(TEXT("Check the original result before continuing."));
+    if (Attempt && Attempt->bBeginUnconfirmed) return FText::FromString(TEXT("Waiting for the game to confirm this attack."));
     const auto Source = Object(Player(), TEXT("attackSource"));
     const bool bOwnAction = OfferedRelease().IsValid();
     const auto Read = bOwnAction ? OwnAction() : Source;

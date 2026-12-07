@@ -1,3 +1,11 @@
+import { privateStateAccess } from '../private-state';
+import {
+  pendingRequest as readPendingRequest,
+  rememberPendingRequest,
+  forgetPendingRequest,
+} from '../pending-requests';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
+import { AccessError, postPrivateRead } from '../api';
 import { JadeGlass } from '../design-system/jade-glass';
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -17,7 +25,7 @@ import { Portrait } from '../design-system/portrait';
 import { ConversationComposer } from './conversation';
 import { LoadingScope, LoadingIndicator } from '../design-system/loading';
 import { namePhrase } from '@open-legend/language';
-import { useLocal } from './storage';
+import { usePreference } from '../preferences';
 import {
   composerDraftKey,
   composerDraftScope,
@@ -105,6 +113,7 @@ function ScopedWorldComposer({
   portalTarget,
   onAcceptedJob,
 }: WorldComposerProps) {
+  const draftMemory = privateStateAccess();
   const [drafts, setDrafts] = useState<Record<string, ComposerDraft>>({});
   const latestDrafts = useRef(drafts);
   latestDrafts.current = drafts;
@@ -112,18 +121,21 @@ function ScopedWorldComposer({
     const next = { ...latestDrafts.current, [key]: draft };
     latestDrafts.current = next;
     setDrafts(next);
-    saveDraft(key, draft);
+    saveDraft(key, draft, draftMemory);
   }
   const [sendingState, setSending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [uncertainAttempt, setUncertain] = useState<Attempt | null>(null);
+  const requestKey = 'open-legend:composer-request:' + composerDraftScope(view);
+  const [uncertainAttempt, setUncertain] = useState<Attempt | null>(
+    () => readPendingRequest<Attempt>(requestKey) ?? null,
+  );
   const [submitted, setSubmitted] = useState<Record<string, { jobId: string; attempt: Attempt }>>(
     {},
   );
   const [failedReplies, setFailedReplies] = useState<
     Record<string, { jobId: string; scope: string; retryId: string; attempt: Attempt }>
   >({});
-  const [volume, setVolume] = useLocal<SpeechVolume>(
+  const [volume, setVolume] = usePreference<SpeechVolume>(
     'open-legend:speech-volume',
     'normal',
     (value): value is SpeechVolume => volumes.includes(value as SpeechVolume),
@@ -152,7 +164,7 @@ function ScopedWorldComposer({
       intent?.item?.id ?? null,
     ) ?? '';
   const [preparedIntent, setPreparedIntent] = useState<WorldIntent | null>(null);
-  let draft = drafts[key] ?? readDraft(key);
+  let draft = drafts[key] ?? readDraft(key, draftMemory);
   const freshIntent = preparedIntent !== intent;
   if (freshIntent) setPreparedIntent(intent);
   // A new explicit Talk about choice restores its chip after a completed send,
@@ -200,7 +212,7 @@ function ScopedWorldComposer({
     view.ai.jevConfigured,
     view.ai.llmConfigured,
     view.ai.allowanceLimitUsd,
-    view.ai.jobs.map((job) => [job.id, job.status]),
+    view.ai.jobs?.map((job) => [job.id, job.status]),
     availabilityRefresh,
   ]);
   const [availability, setAvailability] = useState<{
@@ -300,16 +312,16 @@ function ScopedWorldComposer({
     if (visible && intent && !uncertain) input.current?.focus();
   }, [visible, key, intent?.mode, intent?.targetId]);
   useLayoutEffect(() => {
-    // A result check may replace its button. Return only the focus it still owns;
-    // a player who moved into another task keeps that newer focus.
+    // Return only the focus this surface still owns after confirmation; a player
+    // who moved into another task keeps that newer focus.
     if (!uncertain && visible && document.activeElement === surface.current) input.current?.focus();
   }, [uncertain, visible]);
   useEffect(() => {
-    if (!Object.keys(submitted).length) return;
-    const jobs = new Map(view.ai.jobs.map((job) => [job.id, job]));
+    if (!Object.keys(submitted).length || view.ai.jobs === null) return;
+    const jobs = new Map(view.ai.jobs?.map((job) => [job.id, job]));
     const finished: string[] = [];
     // A different recipient is a different draft. Their pending reply must not
-    // replace the earlier person's recovery controls while both are working.
+    // replace the earlier person's pending state while both are working.
     for (const [draftKey, submission] of Object.entries(submitted)) {
       const { attempt } = submission;
       const job = jobs.get(submission.jobId);
@@ -325,7 +337,7 @@ function ScopedWorldComposer({
         return next;
       });
   }, [view.ai.jobs, submitted, scope]);
-  async function send(reconcile?: Attempt, recovery = false) {
+  async function send(reconcile?: Attempt, recovery = false, signal?: AbortSignal) {
     if (
       pendingRequest.current?.scope === scope ||
       (!recovery && !!reconcile?.retryOf && !canRetryReply) ||
@@ -358,15 +370,14 @@ function ScopedWorldComposer({
       };
     }
     if (!recovery && attempt.scope !== scope) {
-      setError('Control changed. Check the previous send before repeating it.');
+      setError('Control changed. The previous send will be confirmed automatically.');
       return;
     }
     const request = { scope, attempt };
     pendingRequest.current = request;
     setSending(true);
     setError('');
-    if (reconcile) surface.current?.focus({ preventScroll: true });
-    else input.current?.focus();
+    if (!recovery) input.current?.focus();
     try {
       const command = {
         type: 'say' as const,
@@ -377,7 +388,7 @@ function ScopedWorldComposer({
       };
       let result: ApiResult;
       if (recovery) {
-        const receipt = await post<RequestRecoveryResult | CommandReceiptResult>(
+        const receipt = await postPrivateRead<RequestRecoveryResult | CommandReceiptResult>(
           attempt.directReply
             ? '/api/chat/receipt'
             : attempt.intent.mode === 'act'
@@ -395,6 +406,7 @@ function ScopedWorldComposer({
                   ...(attempt.intent.targetId ? { targetId: attempt.intent.targetId } : {}),
                 }
               : { commandId: attempt.id, commandEpoch: attempt.commandEpoch, command },
+          signal,
         );
         if (pendingRequest.current !== request) return;
         if (currentScope.current !== scope) {
@@ -407,10 +419,27 @@ function ScopedWorldComposer({
             'message' in receipt ? receipt.message : 'Reconnect before checking this send.',
             attempt.key,
           );
+          if ('status' in receipt && receipt.status === 'expired') {
+            forgetPendingRequest(requestKey, attempt);
+            setUncertain(null);
+            setSubmitted((previous) => {
+              if (previous[attempt.key]?.attempt !== attempt) return previous;
+              const next = { ...previous };
+              delete next[attempt.key];
+              return next;
+            });
+            return false;
+          }
+          if (
+            ('status' in receipt && receipt.status === 'unavailable') ||
+            ('scope' in receipt && receipt.scope !== view.access?.scope)
+          )
+            return false;
           return;
         }
         result = receipt.result;
-      } else
+      } else {
+        rememberPendingRequest(requestKey, attempt);
         result = await post<ApiResult>(
           attempt.retryOf
             ? '/api/chat/retry'
@@ -445,10 +474,11 @@ function ScopedWorldComposer({
                     ...(attempt.intent.targetId ? { targetId: attempt.intent.targetId } : {}),
                   },
         );
+      }
       if (pendingRequest.current !== request) return;
       if (currentScope.current !== scope) {
         setUncertain(attempt);
-        setError('Control changed. Check Events before repeating this request.');
+        setError('Control changed. The previous send will be confirmed automatically.');
         return;
       }
       if (['unconfirmed', 'expired', 'idempotency-conflict'].includes(result.code)) {
@@ -456,6 +486,7 @@ function ScopedWorldComposer({
         setError(result.message);
         return;
       }
+      forgetPendingRequest(requestKey, attempt);
       setUncertain(null);
       if (!result.ok && !result.jobStatus) {
         if (result.code === 'ai-unavailable')
@@ -498,15 +529,20 @@ function ScopedWorldComposer({
         } else setSubmitted((previous) => ({ ...previous, [attempt.key]: { jobId, attempt } }));
       }
     } catch (reason) {
+      if (reason instanceof AccessError) {
+        if (pendingRequest.current === request && currentScope.current === scope)
+          setError(reason.message, attempt.key);
+        return false;
+      }
       if (pendingRequest.current !== request) return;
       if (currentScope.current !== scope) {
         setUncertain(attempt);
-        setError('Control changed. Check Events before repeating this request.');
+        setError('Control changed. The previous send will be confirmed automatically.');
         return;
       }
       setUncertain(attempt);
       setError(
-        `Send could not be confirmed. Check the same send before trying again. ${String(reason)}`,
+        `Send could not be confirmed yet. It will be checked automatically. ${String(reason)}`,
       );
     } finally {
       if (pendingRequest.current === request) {
@@ -515,6 +551,17 @@ function ScopedWorldComposer({
       }
     }
   }
+  const missingJob = Object.values(submitted).find(
+    (submission) =>
+      view.ai.jobs !== null && !view.ai.jobs.some((job) => job.id === submission.jobId),
+  );
+  const awaiting = uncertain ?? missingJob?.attempt;
+  useAutomaticReconciliation(
+    awaiting ? JSON.stringify([scope, awaiting.id]) : undefined,
+    connected,
+    sending,
+    (signal) => (awaiting ? send(awaiting, true, signal) : Promise.resolve()),
+  );
   const composer = (
     <section
       ref={surface}
@@ -657,7 +704,7 @@ function ScopedWorldComposer({
                   revision: crypto.randomUUID(),
                 })
               }
-              onSubmit={() => send()}
+              onSubmit={() => void send()}
               inputDisabled={!!uncertain}
               busy={sending}
               disabled={
@@ -675,7 +722,7 @@ function ScopedWorldComposer({
           {(blocked || error || waitingForAct || uncertain) && (
             <p role="status" className="ol-meta">
               {uncertain
-                ? 'A previous send is unconfirmed. Check it before sending again.'
+                ? 'The previous send is being confirmed automatically.'
                 : error ||
                   (waitingForAct
                     ? currentSubmission?.attempt.directReply
@@ -683,15 +730,6 @@ function ScopedWorldComposer({
                       : 'Describing your action…'
                     : blocked)}
             </p>
-          )}
-          {uncertain && (
-            <Button
-              size="sm"
-              onPress={() => void send(uncertain, true)}
-              disabled={sending || !connected}
-            >
-              Check previous send
-            </Button>
           )}
           {failedReply && (
             <Button
@@ -709,16 +747,6 @@ function ScopedWorldComposer({
               }
             >
               Retry their reply
-            </Button>
-          )}
-          {currentSubmission && !view.ai.jobs.some((job) => job.id === currentSubmission.jobId) && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={sending || !connected || !!uncertain}
-              onPress={() => void send(currentSubmission.attempt, true)}
-            >
-              Check {currentSubmission.attempt.directReply ? 'reply' : 'action'} status
             </Button>
           )}
           {needsAi && (

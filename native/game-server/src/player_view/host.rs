@@ -23,8 +23,7 @@ pub(crate) struct ViewHostInput {
     pub(super) maintenance_revision: u64,
     maintenance: Option<Arc<crate::operator_maintenance::Window>>,
     pub(crate) paused_stop: Option<PausedStop>,
-    telemetry: ViewTelemetry,
-    narrator: Option<NarrationBanner>,
+    telemetry: Arc<ViewTelemetry>,
     custody: ByteReservation,
 }
 
@@ -52,8 +51,7 @@ pub(crate) async fn capture_host(
     audience: Arc<AuthorizedScope>,
     commands: &PlayerCommands,
     presence: &Presence,
-    telemetry: ViewTelemetry,
-    narrator: Option<NarrationBanner>,
+    telemetry: Arc<ViewTelemetry>,
     god_mode: bool,
     can_restart: bool,
     budget: &ByteBudget,
@@ -126,7 +124,6 @@ pub(crate) async fn capture_host(
         maintenance,
         paused_stop: None,
         telemetry,
-        narrator,
         custody,
         audience,
     })
@@ -143,7 +140,7 @@ impl ViewHostInput {
         read: &RuntimePlayerRead,
         policy: &PlayerViewPolicy,
         references: &PlayerReferences<'_>,
-    ) -> Result<(ViewHostFacts, Option<NarrationBanner>), ViewError> {
+    ) -> Result<ViewHostFacts, ViewError> {
         let input = read.view_source().map_err(runtime)?;
         let control = read.control_facts().map_err(runtime)?;
         let history_revision = format!("{}:{}", control.generation, input.history_order);
@@ -219,6 +216,6 @@ impl ViewHostInput {
             telemetry,
             custody: self.custody,
         };
-        Ok((facts, self.narrator))
+        Ok(facts)
     }
 }

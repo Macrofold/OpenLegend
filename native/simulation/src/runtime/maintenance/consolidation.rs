@@ -337,8 +337,8 @@ impl NativeWorldSession {
         self.begin_consolidation_owned(owner, input.groups, dream, false)
     }
 
-    /// Starts a whole protected consolidation from caller-funded groups.
-    /// SQL publication and acceptance must settle together for this candidate.
+    /// Starts direct consolidation with caller-funded groups and exact recall
+    /// reconciliation retained for the covering ordered save.
     pub fn begin_consolidation_direct(
         &mut self,
         owner: &mut Option<RuntimeConsolidationTicket>,
@@ -348,7 +348,7 @@ impl NativeWorldSession {
     }
 
     /// The first daily provider answer travels as an admitted Rust value.
-    /// Summary coverage and interpretation settle in the same protected save.
+    /// Summary coverage and interpretation belong to the same accepted cut.
     pub fn begin_daily_consolidation_direct(
         &mut self,
         owner: &mut Option<RuntimeConsolidationTicket>,

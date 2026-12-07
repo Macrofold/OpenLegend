@@ -225,10 +225,21 @@ impl Store {
         record: Arc<AdmittedJob>,
     ) -> Result<(), CommitError> {
         let store = self.clone();
+        let saved = record.clone();
         self.operational(move |tx| {
-            Box::pin(async move { store.write_conversation_job(tx, &record).await })
+            Box::pin(async move { store.write_conversation_job(tx, &saved).await })
         })
-        .await
+        .await?;
+        self.signal_job_presentation(&record.job);
+        Ok(())
+    }
+
+    pub(crate) fn signal_job_presentation(&self, job: &ConversationJob) {
+        if let Some(scope) = &job.authority {
+            self.signal_presentation_change(Some(&scope.actor_id));
+        } else if job.kind == "chat" && job.player_speech_event_id.is_some() {
+            self.signal_presentation_change(None);
+        }
     }
 
     /// An explicit retry can supersede only the latest failed attempt for
@@ -244,8 +255,9 @@ impl Store {
         if *stopped.borrow() {
             return Ok(false);
         }
+        let notice = record.clone();
         let store = self.clone();
-        self.operational(move |tx| {
+        let accepted = self.operational(move |tx| {
             Box::pin(async move {
                 if *stopped.borrow() {
                     return Err(StoreError::Cancelled);
@@ -315,7 +327,11 @@ impl Store {
         .or_else(|error| match error {
             CommitError::RolledBack(StoreError::Cancelled) => Ok(false),
             other => Err(other),
-        })
+        })?;
+        if accepted {
+            self.signal_job_presentation(&notice.job);
+        }
+        Ok(accepted)
     }
 
     /// Reserve temporary SQL encoding space using the admitted body's exact

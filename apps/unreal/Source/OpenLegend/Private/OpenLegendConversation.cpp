@@ -2,10 +2,11 @@
 #include "OpenLegendArt.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendGlass.h"
+#include "OpenLegendDisclosure.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "OpenLegendScene.h"
 #include "Framework/Application/SlateApplication.h"
-#include "Misc/ConfigCacheIni.h"
+#include "OpenLegendPreferences.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -174,15 +175,67 @@ private:
 
 FString AOpenLegendPlayer::ComposerDraftKey() const
 {
-    return FString::FromInt(static_cast<int32>(ComposerMode)) + TEXT("|") + DraftTarget;
+    return TEXT("composer.") + FString::FromInt(static_cast<int32>(ComposerMode)) + TEXT("|") + DraftTarget;
+}
+
+namespace
+{
+FString DraftRequestId(const FObject& Receipt)
+{
+    FString Id = String(Receipt, TEXT("commandId"));
+    return Id.IsEmpty() ? String(Receipt, TEXT("requestId")) : MoveTemp(Id);
+}
+}
+
+TSharedPtr<AOpenLegendPlayer::FComposerDraft> AOpenLegendPlayer::CaptureComposerDraft()
+{
+    if (!CurrentComposerDraft && Composer && !Composer->GetText().IsEmpty())
+        CurrentComposerDraft = MakeShared<FComposerDraft>(Composer->GetText());
+    return CurrentComposerDraft;
+}
+
+void AOpenLegendPlayer::ShowComposerDraft(const TSharedPtr<FComposerDraft>& Draft)
+{
+    Composer->SetText(Draft ? Draft->Text : FText::GetEmpty());
+    CurrentComposerDraft = Draft;
 }
 
 void AOpenLegendPlayer::SaveComposerDraft()
 {
-    if (!Composer || !bComposerOpen || PrivateDraftScope.IsEmpty() || bUnaddressedSpeechDraft) return;
-    const FText Words = Composer->GetText();
-    if (Words.IsEmpty()) ComposerDrafts.Remove(ComposerDraftKey());
-    else ComposerDrafts.Add(ComposerDraftKey(), Words);
+    if (auto* Owner = Session(); Owner && Composer && bComposerOpen && !bUnaddressedSpeechDraft)
+        Owner->RetainPrivateDraft(ComposerDraftKey(), ComposerOwner, CaptureComposerDraft());
+}
+
+void AOpenLegendPlayer::RememberSubmittedDraft()
+{
+    if (auto* Owner = Session(); Owner && bComposerOpen && !bUnaddressedSpeechDraft)
+    {
+        auto Draft = MakeShared<FSubmittedComposerDraft>();
+        Draft->Key = ComposerDraftKey();
+        Draft->RequestId = DraftRequestId(Receipt);
+        Draft->Draft = CaptureComposerDraft();
+        Owner->RetainPrivateDraft(Draft->Key, ComposerOwner, Draft->Draft);
+        Owner->RetainPrivateDraft(TEXT("composer.submitted"), ComposerOwner, MoveTemp(Draft));
+    }
+}
+
+void AOpenLegendPlayer::SettleSubmittedDraft(bool bAccepted)
+{
+    auto* Owner = Session();
+    const auto Submitted = Owner ? StaticCastSharedPtr<FSubmittedComposerDraft>(
+        Owner->LoadPrivateDraft(TEXT("composer.submitted"))) : nullptr;
+    if (!Submitted || !SameWireText(Submitted->RequestId, DraftRequestId(Receipt))) return;
+    Owner->RetainPrivateDraft(TEXT("composer.submitted"), Owner->GetPrivateDraftOwner(), nullptr);
+    if (!bAccepted || !Submitted->Draft) return;
+    // The snapshot survives closing the editor. A later edit gets its own identity,
+    // including when the player happens to type the same words again.
+    if (Owner->LoadPrivateDraft(Submitted->Key) == Submitted->Draft)
+        Owner->RetainPrivateDraft(Submitted->Key, Owner->GetPrivateDraftOwner(), nullptr);
+    if (Composer && CurrentComposerDraft == Submitted->Draft)
+    {
+        bUnaddressedSpeechDraft = false;
+        ShowComposerDraft(nullptr);
+    }
 }
 
 void AOpenLegendPlayer::CloseWorldComposer()
@@ -335,7 +388,7 @@ void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, const FString& Co
     const FString Reference=Mode==EComposerMode::Speak ? String(Body,TEXT("communicationReference")) : FString();
     FString Recipient=Contact, RememberedLabel;
     if (!Reference.IsEmpty() && ComposerSubject(Mode,Reference,RememberedLabel)) { Recipient=Reference; Label=RememberedLabel; }
-    const FText Unaddressed = bComposerOpen && bUnaddressedSpeechDraft && Mode==ComposerMode ? Composer->GetText() : FText::GetEmpty();
+    const auto Unaddressed = bComposerOpen && bUnaddressedSpeechDraft && Mode == ComposerMode ? CaptureComposerDraft() : nullptr;
     SaveComposerDraft();
     if (!ShowMenu(EOpenLegendMenuPage::Closed)) return;
     // A changing contact must not let an old action catalogue clear this composer.
@@ -348,10 +401,12 @@ void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, const FString& Co
     TargetRevision = String(Body, TEXT("contextActionRevision"));
     bComposerOpen = true;
     bUnaddressedSpeechDraft = false;
+    ComposerOwner = Session()->GetPrivateDraftOwner();
     SetComposerPortraitContact(Body ? Contact : FString(), Session()->GetView());
-    ++DraftRevision;
-    Composer->SetText(Unaddressed.IsEmpty() ? ComposerDrafts.FindRef(ComposerDraftKey()) : Unaddressed);
+    ShowComposerDraft(Unaddressed ? MakeShared<FComposerDraft>(Unaddressed->Text) : StaticCastSharedPtr<FComposerDraft>(
+        Session()->LoadPrivateDraft(ComposerDraftKey())));
     ReadSpeechAvailability();
+    if (ShowsReplyHistory()) ReadActiveReplies();
     FSlateApplication::Get().SetKeyboardFocus(Composer);
 }
 
@@ -371,16 +426,19 @@ void AOpenLegendPlayer::SubmitTypedWords(const FString& Words)
     Receipt->SetStringField(TEXT("mode"), TEXT("enqueue"));
     Receipt->SetStringField(TEXT("timeline"), String(View, TEXT("saveTimeline")));
     if (bExpression) Receipt->SetBoolField(TEXT("expression"), true);
-    SubmittedDraft = DraftRevision;
-    SubmitRetainedRequest(View, bExpression ? TEXT("/api/expression") : TEXT("/api/action-attempt"), MoveTemp(Request));
+    SubmitRetainedRequest(View, bExpression ? TEXT("/api/expression") : TEXT("/api/action-attempt"), MoveTemp(Request), true);
+}
+
+void AOpenLegendPlayer::RestoreSpeechVolume()
+{
+    const FString Saved = OpenLegendPreferences::String(TEXT("Input.SpeechVolume"));
+    if (Saved == TEXT("normal") || Saved == TEXT("whisper") || Saved == TEXT("shout")) SpeechVolume = Saved;
 }
 
 TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()> AvailableSpace)
 {
     const auto& Style = FMenuStyle::Get();
-    FString Setting;
-    if (GConfig->GetString(TEXT("OpenLegend.Input"),TEXT("SpeechVolume"),Setting,GGameUserSettingsIni)
-        && (Setting == TEXT("normal") || Setting == TEXT("whisper") || Setting == TEXT("shout"))) SpeechVolume = Setting;
+    RestoreSpeechVolume();
     const auto SubmitText = [this]() -> FText
     {
         return FText::FromString(ComposerMode == EComposerMode::Speak ? TEXT("Say") :
@@ -401,12 +459,8 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
             .HAlign(HAlign_Center).VAlign(VAlign_Center).AccessibleText(Name).ToolTip(MakeJadeToolTip(Name))
             .NormalPaddingOverride(FMargin(0)).PressedPaddingOverride(FMargin(0))
             .OnClicked_Lambda([this,Id] {
-                if (SpeechVolume != Id)
-                {
-                    SpeechVolume = Id;
-                    GConfig->SetString(TEXT("OpenLegend.Input"), TEXT("SpeechVolume"), *Id, GGameUserSettingsIni);
-                    GConfig->Flush(false, GGameUserSettingsIni);
-                }
+                SpeechVolume = Id;
+                OpenLegendPreferences::Set(TEXT("Input.SpeechVolume"), Id);
                 return FReply::Handled();
             })[SNew(SBox).WidthOverride(16).HeightOverride(16)[
                 SNew(SImage).Image_Lambda([this, Id, Silver, Gold] { return SpeechVolume == Id ? Gold : Silver; })]];
@@ -466,7 +520,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
             .HintText_Lambda([this] { return FText::FromString(ComposerMode == EComposerMode::Speak
                 ? TEXT("Say something…") : TEXT("Describe your action…")); })
             .OnTextChanged_Lambda([this](const FText& Value) {
-                ++DraftRevision;
+                CurrentComposerDraft.Reset();
                 if (!SameWireText(Value.ToString(), AppealWords)) { PublicAppeal.Reset(); AppealWords.Reset(); }
             })
             .OnKeyDownHandler(FOnKeyDown::CreateWeakLambda(this, [this](const FGeometry&, const FKeyEvent& Event)
@@ -492,6 +546,25 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[
                     SNew(STextBlock).TextStyle(&Style.Label).Text_Lambda(SubmitText)]]];
 
+    const auto ReplyHistory = SNew(SVerticalBox)
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+            .Text_Lambda([this] { return RecentReplyStatus; })]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 4)[SNew(STextBlock).TextStyle(&Style.Label)
+            .Text(FText::FromString(TEXT("Active replies")))]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+            .Text_Lambda([this] { return ActiveReplyStatus; })]
+        + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+            .Text_Lambda([this] { return ActiveReplyNotice; })
+            .Visibility_Lambda([this] { return ActiveReplyNotice.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+                .Text(FText::FromString(TEXT("Refresh active replies"))).IsEnabled_Lambda([this] { return !bActiveRepliesLoading; })
+                .OnClicked_Lambda([this] { ReadActiveReplies(); return FReply::Handled(); })]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+                .Text(FText::FromString(TEXT("More active replies")))
+                .Visibility_Lambda([this] { return ActiveReplyNext ? EVisibility::Visible : EVisibility::Collapsed; })
+                .IsEnabled_Lambda([this] { return !bActiveRepliesLoading; })
+                .OnClicked_Lambda([this] { ReadActiveReplies(true); return FReply::Handled(); })]];
     const auto Width = [AvailableSpace] { return FMath::Clamp(AvailableSpace().X - 48., 1., 986.); };
     const auto CanCheckAvailability = [this] {
         return bComposerOpen && SpeechAvailability && !bMaySpeak && !bUnaddressedSpeechDraft && CanSubmitCommand();
@@ -506,6 +579,17 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
         + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
             .Text_Lambda([this]{return FText::FromString(ComposerReason);})
             .Visibility_Lambda([this]{return ComposerReason.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[SNew(SMenuDisclosure).InitiallyCollapsed(true)
+            .Visibility_Lambda([this] { return ComposerMode == EComposerMode::Speak
+                ? EVisibility::Visible : EVisibility::Collapsed; })
+            .OnAreaExpansionChanged_Lambda([this](bool bOpen) {
+                bReplyHistoryOpen = bOpen;
+                if (ShowsReplyHistory()) ReadActiveReplies();
+            })
+            .HeaderContent()[SNew(STextBlock).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Recent replies")))]
+            .BodyContent()[SNew(SBox).MaxDesiredHeight(160)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
+                .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+                + SScrollBox::Slot()[ReplyHistory]]]]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[SNew(SWrapBox).UseAllottedSize(true)
             + SWrapBox::Slot()[SNew(SBox).MinDesiredWidth(200)
                 .Visibility_Lambda([CanCheckAvailability] { return CanCheckAvailability() ? EVisibility::Visible : EVisibility::Collapsed; })[
@@ -520,9 +604,6 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                     return String(SpeechAvailability, TEXT("code")) == TEXT("ai-unavailable") ? EVisibility::Visible : EVisibility::Collapsed;
                 })
                 .OnClicked_Lambda([this] { ShowMenu(EOpenLegendMenuPage::Allowance); return FReply::Handled(); })]
-            + SWrapBox::Slot()[SAssignNew(CheckResult,SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Check result")))
-                .Visibility_Lambda([this]{return Receipt ? EVisibility::Visible : EVisibility::Collapsed;}).IsEnabled_Lambda([this]{return !bSending && !bRetainingReceipt;})
-                .OnClicked_Lambda([this]{ShowConversationReceipt();return FReply::Handled();})]
             + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Cancel reply")))
                 .Visibility_Lambda([this]{return PendingJob.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})
                 .OnClicked_Lambda([this]{CancelConversation();return FReply::Handled();})]

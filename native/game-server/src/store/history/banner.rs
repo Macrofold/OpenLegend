@@ -20,6 +20,8 @@ pub(crate) struct NarrationBanner {
 impl PartialEq for NarrationBanner {
     fn eq(&self, other: &Self) -> bool {
         self.item == other.item
+            && self.privacy_revision == other.privacy_revision
+            && self.temporal == other.temporal
     }
 }
 
@@ -30,19 +32,23 @@ impl Serialize for NarrationBanner {
 }
 
 impl NarrationBanner {
-    pub(crate) fn select(
+    pub(crate) fn project(
         &mut self,
-        player: &mut openlegend_simulation::runtime::RuntimePlayerRead,
         actor: &str,
         references: &crate::player_references::PlayerReferences<'_>,
+    ) -> Result<(), crate::world::WorldError> {
+        self.item.project_impacts(actor, references)?;
+        Ok(())
+    }
+
+    /// Every delivered view reuses projected wording but must bind its own
+    /// exact live privacy and temporal evidence fence.
+    pub(crate) fn bind(
+        &self,
+        player: &mut openlegend_simulation::runtime::RuntimePlayerRead,
         budget: &openlegend_simulation::host::ByteBudget,
     ) -> Result<bool, crate::world::WorldError> {
-        if !player.bind_narrator(self.privacy_revision, &self.temporal, budget)? {
-            return Ok(false);
-        }
-        self.temporal = Vec::new();
-        self.item.project_impacts(actor, references)?;
-        Ok(true)
+        Ok(player.bind_narrator(self.privacy_revision, &self.temporal, budget)?)
     }
 }
 

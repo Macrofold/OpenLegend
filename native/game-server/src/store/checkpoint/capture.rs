@@ -1,9 +1,9 @@
 //! One retained checkpoint. SQL pages keep their own admission until their
-//! bytes are handed to the file worker. The gameplay save gate ends at the
-//! first read in the dedicated repeatable-read transaction.
+//! bytes are handed to the file worker. The ordered writer serializes the
+//! custody claim and the first read in the repeatable-read transaction.
 
 use super::{CheckpointFormat, FILE_BUFFER, Header, Metadata, MetadataKind};
-use crate::live_save::LiveSaves;
+use crate::live_save::{CheckpointTicket, LiveSaves};
 use crate::store::{StorageSchema, Store, StoreError, durable_head};
 use crate::world::WorldError;
 use openlegend_simulation::encoding::hex_bytes;
@@ -30,7 +30,6 @@ pub(crate) enum CaptureError {
     File(io::Error),
     Format,
     Busy,
-    IntakeBusy,
     Conflict,
     Referenced,
     Deadline,
@@ -43,7 +42,6 @@ impl std::fmt::Display for CaptureError {
             Self::File(error) => error.kind().fmt(out),
             Self::Format => out.write_str("Checkpoint output could not be completed"),
             Self::Busy => out.write_str("A checkpoint is already waiting to be saved"),
-            Self::IntakeBusy => out.write_str("Gameplay is still using the save gate."),
             Self::Conflict => out.write_str("Save identity conflicts"),
             Self::Referenced => out.write_str("The Lab is using this saved checkpoint."),
             Self::Deadline => out.write_str("Checkpoint capture reached its time limit"),
@@ -55,7 +53,7 @@ impl std::error::Error for CaptureError {}
 
 impl CaptureError {
     pub(super) fn is_admission_refusal(&self) -> bool {
-        matches!(self, Self::IntakeBusy)
+        matches!(self, Self::Busy)
             || matches!(self, Self::World(error) if error.is_admission_refusal())
     }
 }
@@ -81,13 +79,19 @@ impl From<io::Error> for CaptureError {
     }
 }
 
+pub(super) enum CaptureCut<'a> {
+    Automatic(&'a LiveSaves),
+    Requested(&'a LiveSaves, CheckpointTicket),
+    Stopped,
+}
+
 impl Store {
-    /// Stream a fresh package without loading the gameplay state. Drain
-    /// earlier accepted writes, hold asset custody and pin the read snapshot
-    /// under the barrier, then let new gameplay and ordinary saves proceed.
+    /// Stream one committed cut. Automatic captures accept the current
+    /// durable head. Manual captures await their fixed ticket independently
+    /// of ordinary admission. Neither path holds the writer during streaming.
     pub(super) async fn capture_local_checkpoint(
         self: &Arc<Self>,
-        saves: Option<&Arc<LiveSaves>>,
+        cut: CaptureCut<'_>,
         root: PathBuf,
         staged_root: Option<PathBuf>,
         world: &str,
@@ -113,21 +117,34 @@ impl Store {
             self.checkpoint_connection.1.clone(),
         )
         .await?;
-        // Recovery runs after the old listener, clock and final save have
-        // joined. Running-world callers always pass the accepted-save owner.
-        let barrier = match saves {
-            Some(saves) if kind == MetadataKind::Auto => Some(
-                saves
-                    .enter_automatic_checkpoint()
-                    .await?
-                    .ok_or(CaptureError::IntakeBusy)?,
-            ),
-            Some(saves) => Some(saves.enter_protected().await?),
-            None if kind == MetadataKind::Recovery => None,
-            None => return Err(CaptureError::Format),
+        let mut writer = match &cut {
+            CaptureCut::Automatic(saves) => {
+                if !saves.optional_writer_ready() {
+                    return Err(CaptureError::Busy);
+                }
+                self.writer.try_lock().map_err(|_| CaptureError::Busy)?
+            }
+            CaptureCut::Requested(saves, ticket) => {
+                saves.cover_checkpoint(ticket, opened + CAPTURE_TIME).await?;
+                tokio::time::timeout_at(opened + CAPTURE_TIME, self.writer.lock())
+                    .await
+                    .map_err(|_| CaptureError::Deadline)?
+            }
+            CaptureCut::Stopped => self.writer.lock().await,
         };
+        self.assert_write_admission()?;
         validate()?;
-        let (expected, sequence) = self.claim_checkpoint(world, &id, highest).await?;
+        let claim = writer.client.transaction().await?;
+        let (expected, sequence) = self.claim_checkpoint(&claim, world, &id, highest).await?;
+        if let CaptureCut::Requested(saves, ticket) = &cut {
+            if expected.generation != ticket.generation {
+                return Err(StoreError::StaleCut.into());
+            }
+            if saves.has_failed() {
+                return Err(StoreError::WriterUnavailable.into());
+            }
+        }
+        claim.commit().await?;
         let result: Result<Metadata, CaptureError> = async {
             let tx = reader
                 .client
@@ -141,7 +158,7 @@ impl Store {
                 return Err(StoreError::StaleCut.into());
             }
             validate()?;
-            drop(barrier);
+            drop(writer);
             let mut capture = SnapshotCapture::new(&self.schema, &self.budget, opened);
             if let Some(namespace) = self.scenario_namespace.get() {
                 capture.scenario = Some(crate::lab::scenario::Snapshot::capture(&tx, *namespace).await?);

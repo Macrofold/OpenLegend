@@ -5,7 +5,7 @@ use super::{Store, StoreError, StoreResult, durable_head, ordinal, sql_ordinal};
 use openlegend_simulation::experience::{KnownPlaceCapsule, PersonalSourceKind};
 use openlegend_simulation::geometry::GeometryBinding;
 use openlegend_simulation::host::ByteReservation;
-use openlegend_simulation::records::ChangedRows;
+use openlegend_simulation::records::ChangedRowsRead;
 use openlegend_simulation::runtime::{RuntimeKnownPlaceRead, RuntimeProviderInput};
 use tokio_postgres::types::ToSql;
 
@@ -138,7 +138,7 @@ impl Store {
         })
     }
 
-    fn changes_place_owner(&self, actor: &str, changes: &ChangedRows) -> StoreResult<bool> {
+    fn changes_place_owner(&self, actor: &str, changes: ChangedRowsRead<'_>) -> StoreResult<bool> {
         if [
             "data_world",
             "world_settings",
@@ -146,7 +146,7 @@ impl Store {
             "mind_temporal_state",
         ]
         .iter()
-        .any(|table| changes.deletes.contains_key(*table))
+        .any(|table| changes.has_deletes(table))
         {
             return Ok(true);
         }
@@ -155,7 +155,7 @@ impl Store {
             // additional indexed rows beyond explicit leaf writes/deletes.
             if !name.ends_with("_owners")
                 && name != "mind_temporal_actors"
-                && let Some(writes) = changes.writes.get(name)
+                && changes.has_writes(name)
             {
                 let table = self
                     .schema
@@ -167,7 +167,7 @@ impl Store {
                     .columns
                     .iter()
                     .position(|column| column.name == "actor_id");
-                for row in writes {
+                for row in changes.writes(name) {
                     if let Some(id) = actor_column
                         .and_then(|at| row.extra.get(at))
                         .and_then(|value| value.as_str())
@@ -180,7 +180,7 @@ impl Store {
                     }
                 }
             }
-            for id in changes.deletes.get(name).into_iter().flatten() {
+            for id in changes.deletes(name) {
                 if row_owner(&self.budget, id, actor_at, actor)? {
                     return Ok(true);
                 }

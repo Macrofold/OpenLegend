@@ -23,7 +23,7 @@ import {
   type UiScalePreference,
 } from './design-system/ui-scale';
 import { useInventoryCommand } from './ui/use-inventory-command';
-import { inventoryCommandStorageKey } from './inventory-command-record';
+import { inventoryCommandKey } from './inventory-command-record';
 import { browserSubscription } from './browser-network';
 import type { Subscription } from '@open-legend/network';
 import { sunlightAtHour } from './sunlight';
@@ -154,7 +154,7 @@ import { CampActivity, type ActivityEntry } from './ui/camp-activity';
 import { WorkBatches, type WorkBatchEntry } from './ui/work-batches';
 import { ContainerOpening, useContainerOpening } from './ui/container-opening';
 import { Diagnostics, Mind, type DiagnosticSelection } from './ui/diagnostics';
-import { useLocal } from './ui/storage';
+import { usePreference } from './preferences';
 import './design-system/tokens/tokens.css';
 import './design-system/components.css';
 import './design-system/layout.css';
@@ -408,13 +408,13 @@ function App({
     [speedPending, setSpeedPending] = useState(false),
     [width, setWidth] = useState(innerWidth),
     [height, setHeight] = useState(innerHeight);
-  const [actionInput, setActionInput] = useLocal<ActionInputPreferences>(
+  const [actionInput, setActionInput] = usePreference<ActionInputPreferences>(
     'open-legend:action-input',
     DEFAULT_ACTION_INPUT,
     isActionInputPreferences,
   );
-  const [theme, setTheme] = useLocal('open-legend:theme', 'gildmoss', isTheme);
-  const [characterPanelStyle, setCharacterPanelStyle] = useLocal(
+  const [theme, setTheme] = usePreference('open-legend:theme', 'gildmoss', isTheme);
+  const [characterPanelStyle, setCharacterPanelStyle] = usePreference(
     'open-legend:character-panel-style',
     '',
     (value): value is string => typeof value === 'string',
@@ -448,44 +448,44 @@ function App({
     setTradeNegotiation(null);
     setBagSheetVisible(false);
   }, [view?.worldId, view?.saveTimeline, view?.player.id, view?.access?.privateDraftScope]);
-  const [scalePreference, setScalePreference] = useLocal<UiScalePreference>(
+  const [scalePreference, setScalePreference] = usePreference<UiScalePreference>(
     'open-legend:ui-scale',
     'auto',
     isUiScalePreference,
   );
   const scale = resolveUiScale(scalePreference, width, height);
   const characterPanel = useCharacterPanelArt(characterPanelStyle, theme === 'gildmoss', scale);
-  const [reduce, setReduce] = useLocal(
+  const [reduce, setReduce] = usePreference(
     'open-legend:reduce-motion',
     false,
     (v): v is boolean => typeof v === 'boolean',
   );
-  const [visionGuide, setVisionGuide] = useLocal(
+  const [visionGuide, setVisionGuide] = usePreference(
     'open-legend:vision-guide',
     false,
     (value): value is boolean => typeof value === 'boolean',
   );
-  const [hearingGuide, setHearingGuide] = useLocal(
+  const [hearingGuide, setHearingGuide] = usePreference(
     'open-legend:hearing-guide',
     false,
     (value): value is boolean => typeof value === 'boolean',
   );
-  const [shadowQuality, setShadowQuality] = useLocal<ShadowQuality>(
+  const [shadowQuality, setShadowQuality] = usePreference<ShadowQuality>(
     'open-legend:shadow-quality',
     'economy',
     (v): v is ShadowQuality => v === 'detailed' || v === 'economy',
   );
-  const [captionsPaused, setCaptionsPaused] = useLocal(
+  const [captionsPaused, setCaptionsPaused] = usePreference(
     'open-legend:captions-paused',
     false,
     (v): v is boolean => typeof v === 'boolean',
   );
-  const [captionReadingScale, setCaptionReadingScale] = useLocal(
+  const [captionReadingScale, setCaptionReadingScale] = usePreference(
     'open-legend:caption-reading',
     1,
     (v): v is number => typeof v === 'number' && [1, 1.5, 2, 3].includes(v),
   );
-  const [performance, setPerformance] = useLocal(
+  const [performance, setPerformance] = usePreference(
     'open-legend:show-performance',
     false,
     (value): value is boolean => typeof value === 'boolean',
@@ -1353,7 +1353,7 @@ function App({
     // here would close that presence and interrupt the player's ongoing work.
   });
   const tradeRequestKey = view
-    ? inventoryCommandStorageKey(
+    ? inventoryCommandKey(
         view.access?.commandRecoveryScope,
         view.worldId,
         view.player.id,
@@ -2388,7 +2388,7 @@ function App({
             endingRecovery={tradeEndOperations}
             onNegotiationTarget={registerTradeNegotiation}
             inventoryRequestKeys={[
-              inventoryCommandStorageKey(
+              inventoryCommandKey(
                 view.access?.commandRecoveryScope,
                 view.worldId,
                 view.player.id,
@@ -2681,7 +2681,14 @@ function App({
           />
         );
       case 'ai':
-        return <AiSettings view={view} usage={aiUsage} />;
+        return (
+          <AiSettings
+            view={view}
+            usage={aiUsage}
+            connected={transportReady && !tabPaused}
+            visible={visible}
+          />
+        );
       case 'events':
         return (
           <WorldEvents
@@ -2797,6 +2804,7 @@ function App({
                 <AssetReleaseControl
                   key={view.checkpoint.recoveryScope}
                   context={view.checkpoint}
+                  connected={connected}
                   selected={view.presentationRelease}
                   revision={view.presentationReleaseRevision ?? 0}
                 />
@@ -2885,6 +2893,7 @@ function App({
           <GameSavesPanel
             key={view.checkpoint.recoveryScope}
             context={view.checkpoint}
+            connected={connected}
             visible={visible}
           />
         ) : null;
@@ -3179,15 +3188,10 @@ function App({
                   </Button>
                 )}
                 {stopOperations.pending?.status === 'unknown' && (
-                  <Button
-                    size="sm"
-                    variant="quiet"
-                    disabled={!connected}
-                    onPress={stopOperations.check}
-                  >
-                    Check stop result
-                  </Button>
+                  <p role="status">The previous stop is not confirmed yet.</p>
                 )}
+                {stopOperations.message && <p role="status">{stopOperations.message}</p>}
+                {tradeEndOperations.message && <p role="status">{tradeEndOperations.message}</p>}
                 {stopChoice && !stopOperations.pending && (
                   <Button
                     size="sm"
@@ -3199,14 +3203,7 @@ function App({
                   </Button>
                 )}
                 {tradeEndOperations.pending?.status === 'unknown' && (
-                  <Button
-                    size="sm"
-                    variant="quiet"
-                    disabled={!connected}
-                    onPress={tradeEndOperations.check}
-                  >
-                    Check trade result
-                  </Button>
+                  <p role="status">The offer change is not confirmed yet.</p>
                 )}
               </div>
             </div>

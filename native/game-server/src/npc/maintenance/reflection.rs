@@ -6,7 +6,6 @@ mod worktree;
 use super::super::{ADMISSION_WAIT, Director, decide::prepare::reflection as prepare};
 use crate::{
     decision_dispatch::CallFailure,
-    live_save::ProtectedGameplaySave,
     network::NetworkError,
     provider_transport::{
         PreparedProviderRequest,
@@ -17,7 +16,7 @@ use crate::{
         AttemptAdmission, AttemptRequest, InferenceClass, ModelReceipt, ModelUsage, StoreError,
         reflection::{ReflectionCue, ReflectionScope},
     },
-    world::{NpcDisclosure, NpcDisclosureTurn, ProtectedCommit, WorldError},
+    world::{ApplicationStart, NpcDisclosure, NpcDisclosureTurn, WorldError},
 };
 use chrono::{SecondsFormat, Utc};
 use openlegend_simulation::{
@@ -714,45 +713,41 @@ async fn publish(
     check(&stopped, deadline)?;
     let game = &director.game;
     let saves = &director.saves;
-    let _resolution = game.world.begin_source_edit(ticket.actor_id())?;
-    let _barrier = saves.enter_protected().await?;
-    let writer = game.store.clone();
-    let storage_owner = writer.clone();
-    let language = game.language().cloned();
-    let provider = game.clone();
     let before = stopped.clone();
-    let result = game
-        .world
-        .execute_protected(
+    let provider = game.clone();
+    let stage = saves.clone();
+    let publish = saves.clone();
+    let accepted = {
+        let _resolution = game.world.begin_source_edit(ticket.actor_id())?;
+        let _ordinary = saves.enter_ordinary().await;
+        saves.check_admission(Instant::now())?;
+        game.world.execute_and_publish(
+            #[cfg(feature = "profile-campaign")]
+            openlegend_simulation::profile::sites::TURN_NPC,
             move |world| {
-                check(&before, deadline).map_err(RuntimeError::application_refused)?;
-                world.begin_protected_reflection(&ticket, proposal, storage)
+                check(&before, deadline)?;
+                Ok(ApplicationStart::Candidate(world.begin_reflection_value(&ticket, proposal, storage)?))
             },
             move |question| {
                 let provider = provider.clone();
                 async move { provider.answer_operation(question).await }
             },
-            move |output, budget| {
+            move |output, _| {
                 let RuntimeDirectOutput::Prepared(product) = output else {
                     return Err(RuntimeError::application_refused(StoreError::InvalidRecord));
                 };
                 if !product.outcome().ok {
                     return Err(RuntimeError::application_refused(StoreError::StaleCut));
                 }
-                ProtectedGameplaySave::prepare(&product, &storage_owner, budget)
+                stage.stage(&product, None)
             },
-            move || check(&stopped, deadline),
-            move |prepared, prefix| -> ProtectedCommit<'_> {
-                Box::pin(async move {
-                    let projection = prepared.projection(&writer, language.as_deref());
-                    let acknowledged = writer.commit_save(prefix, &[], &projection).await?;
-                    prepared.record_commit(&projection);
-                    Ok(acknowledged)
-                })
+            move |fence, key, _| {
+                check(&stopped, deadline)?;
+                Ok(fence.settle(key, true)?)
             },
-        )
-        .await?
-        .ok_or(StoreError::StaleCut)?;
-    result.acknowledged(saves);
-    Ok(())
+            move |accepted| publish.accept(accepted),
+        ).await?.ok_or(StoreError::StaleCut)?
+    };
+    // Own the final effect until its ordinary save covers this attempt.
+    saves.settle_maintenance_cut(accepted.through_cut()).await
 }

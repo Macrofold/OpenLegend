@@ -47,7 +47,7 @@ The accepted feature is camera-relative WASD, visible and personally triggered a
 
 In the bundled world, the [final-blow rule](../worlds/base/player-danger.md#final-blow-confirmation) asks once when selecting an eligible target already immobilized at zero health. Confirmation records approval for the pair of lives, ends the old gesture, and leaves the player to start a fresh attack. It spends nothing. Canceling an attempt retains approval for that life. Release proceeds without a second confirmation.
 
-Resolve an uncertain attack with **Check result** before retrying. A held preparation that legitimately survives input loss returns unarmed; its explicit controls permit a fresh ordinary **Release** or exact **Cancel** under current authority. Reconnection never replays or rescores the old gesture.
+Resolve an uncertain attack through [automatic original-result reconciliation](gameplay-io-isolation-tech-design.md#automatic-reconciliation) before retrying; show its status without a request-recovery button. A held preparation that legitimately survives input loss returns unarmed; its explicit controls permit a fresh ordinary **Release** or exact **Cancel** under current authority. Reconnection never replays or rescores the old gesture.
 
 The mode indicator and cursor should communicate **what will happen on a primary click**. Mode toggling is a reversible player-control choice; whether it stays active after a threat, the player switches it off, disconnects or opens a text editor must be deliberate and comprehensible. The first slice holds manual mode until explicitly toggled and auto-enters only on a new qualifying event; it must not repeatedly override a deliberate off choice because an old hostility window remains open.
 

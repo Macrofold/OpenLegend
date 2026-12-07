@@ -1,6 +1,8 @@
+import { usePrivateState } from '../private-state';
+import { AccessError, postPrivateRead } from '../api';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
 import { LoadingIndicator } from '../design-system/loading';
 import {
-  boundedText,
   readRetainedRequest,
   retainRequest,
   releaseRequest,
@@ -23,23 +25,6 @@ type PendingAction = {
   subjectLabel: string;
   timeline: string;
 };
-function validPendingAction(value: unknown): value is PendingAction {
-  if (!value || typeof value !== 'object') return false;
-  return (
-    'requestId' in value &&
-    boundedText(value.requestId, 200) &&
-    'text' in value &&
-    boundedText(value.text, 500) &&
-    'mode' in value &&
-    typeof value.mode === 'string' &&
-    ['enqueue', 'replace', 'interrupt'].includes(value.mode) &&
-    'subjectLabel' in value &&
-    boundedText(value.subjectLabel, 500) &&
-    'timeline' in value &&
-    boundedText(value.timeline, 200) &&
-    (!('targetId' in value) || value.targetId === undefined || boundedText(value.targetId, 200))
-  );
-}
 const STATE_LABELS: Record<WorkState, [string, string]> = {
   queued: ['Queued', 'neutral'],
   running: ['Running', 'accent'],
@@ -110,7 +95,7 @@ export function ActionAttempts({
       ? `open-legend:action-request:${JSON.stringify([view.access.privateDraftScope, view.worldId, view.player.id, view.saveTimeline])}`
       : undefined;
   const [retained, setRetained] = useState<RetainedRequest<PendingAction>>(() =>
-    readRetainedRequest(recoveryKey, validPendingAction),
+    readRetainedRequest<PendingAction>(recoveryKey),
   );
   const retainedRef = useRef(retained);
   function remember(next: RetainedRequest<PendingAction>) {
@@ -121,13 +106,7 @@ export function ActionAttempts({
   const draftKey = view.access?.privateDraftScope
     ? `open-legend:action-draft:${view.access.privateDraftScope}:${view.worldId}:${view.saveTimeline}:${view.player.id}`
     : null;
-  const [text, setText] = useState(() => {
-    try {
-      return draftKey ? (sessionStorage.getItem(draftKey) ?? '') : '';
-    } catch {
-      return '';
-    }
-  });
+  const [text, setText] = usePrivateState(draftKey ?? 'open-legend:action-draft:unavailable', '');
   const [editing, setEditing] = useState(!!text);
   const [mode, setMode] = useState<Mode>('enqueue');
   const [busy, setBusy] = useState(false);
@@ -139,6 +118,18 @@ export function ActionAttempts({
   const openerId = useId();
   const returnToOpener = useRef(false);
   const inFlight = useRef(false);
+  const requestAccess = JSON.stringify([view.access?.scope, connected]);
+  const latestAccess = useRef(requestAccess);
+  latestAccess.current = requestAccess;
+  const requestAttempt = useRef(0);
+  const isCurrent = (ticket: number) =>
+    alive.current && latestAccess.current === requestAccess && requestAttempt.current === ticket;
+  useEffect(() => {
+    requestAttempt.current++;
+    inFlight.current = false;
+    setBusy(false);
+    setRequestPhase(null);
+  }, [requestAccess]);
   const submission = useRef<PendingAction | null>(
     retained.status === 'pending' ? retained.request : null,
   );
@@ -147,7 +138,7 @@ export function ActionAttempts({
     key: string;
     epoch?: string;
   } | null>(null);
-  const job = view.ai.jobs.find((entry) => entry.id === requestId && entry.kind === 'action');
+  const job = view.ai.jobs?.find((entry) => entry.id === requestId && entry.kind === 'action');
   const unavailable = !connected
     ? 'Reconnect to act.'
     : view.access?.controlling === false
@@ -190,14 +181,6 @@ export function ActionAttempts({
     };
   }, []);
   useEffect(() => {
-    if (!draftKey) return;
-    try {
-      sessionStorage.setItem(draftKey, text);
-    } catch {
-      /* Optional browser storage. */
-    }
-  }, [text, draftKey]);
-  useEffect(() => {
     if (job) setMessage(job.message);
   }, [job?.id, job?.status, job?.message]);
   useEffect(() => {
@@ -230,6 +213,7 @@ export function ActionAttempts({
       !text.trim()
     )
       return;
+    const ticket = ++requestAttempt.current;
     inFlight.current = true;
     setBusy(true);
     const submitted: PendingAction = {
@@ -247,7 +231,7 @@ export function ActionAttempts({
       setRequestPhase('sending');
       const { timeline: _timeline, subjectLabel: _subjectLabel, ...body } = submitted;
       const result = await post('/api/action-attempt', body);
-      if (!alive.current || submission.current?.requestId !== submitted.requestId) return;
+      if (!isCurrent(ticket) || submission.current?.requestId !== submitted.requestId) return;
       setMessage(result.message);
       // A failed transport, changed authority or ambiguous storage response is not a refusal
       // of the original action. Only the original explicit admission/refusal settles it.
@@ -266,30 +250,35 @@ export function ActionAttempts({
       )
         settle(result, submitted);
     } catch (error) {
-      if (alive.current) {
-        if (!submission.current) remember(readRetainedRequest(recoveryKey, validPendingAction));
+      if (isCurrent(ticket)) {
+        if (!submission.current) remember(readRetainedRequest<PendingAction>(recoveryKey));
         setMessage(
           error instanceof Error ? error.message : 'The original action result is not confirmed.',
         );
       }
     } finally {
-      inFlight.current = false;
-      if (alive.current) {
+      if (isCurrent(ticket)) {
+        inFlight.current = false;
         setRequestPhase(null);
         setBusy(false);
       }
     }
   };
-  async function checkOriginalAction() {
+  async function checkOriginalAction(signal?: AbortSignal) {
     const submitted = submission.current;
     if (inFlight.current || !submitted || !connected) return;
+    const ticket = ++requestAttempt.current;
     inFlight.current = true;
     setBusy(true);
     try {
       setRequestPhase('checking');
       const { subjectLabel: _subjectLabel, ...request } = submitted;
-      const outcome = await post<RequestRecoveryResult>('/api/action-attempt/receipt', request);
-      if (!alive.current || submission.current?.requestId !== submitted.requestId) return;
+      const outcome = await postPrivateRead<RequestRecoveryResult>(
+        '/api/action-attempt/receipt',
+        request,
+        signal,
+      );
+      if (!isCurrent(ticket) || submission.current?.requestId !== submitted.requestId) return;
       if (!outcome.ok) {
         setMessage(outcome.message);
         return;
@@ -299,24 +288,37 @@ export function ActionAttempts({
       if (outcome.status === 'resolved') settle(outcome.result, submitted);
       else setMessage(outcome.message);
     } catch (error) {
-      if (alive.current)
+      if (error instanceof AccessError) {
+        if (isCurrent(ticket)) setMessage(error.message);
+        return false;
+      }
+      if (isCurrent(ticket))
         setMessage(
           error instanceof Error ? error.message : 'The original result is still unknown.',
         );
     } finally {
-      inFlight.current = false;
-      if (alive.current) {
+      if (isCurrent(ticket)) {
+        inFlight.current = false;
         setRequestPhase(null);
         setBusy(false);
       }
     }
   }
+  useAutomaticReconciliation(
+    retained.status === 'pending' && requestPhase !== 'sending'
+      ? JSON.stringify([view.access?.scope, retained.request.requestId])
+      : undefined,
+    connected,
+    busy,
+    checkOriginalAction,
+  );
   /** One idempotent native command per explicit attempt decision. */
   const command = async (key: string, input: Record<string, unknown>, done: string) => {
     if (inFlight.current || unavailable) return;
     if (!decision.current || decision.current.key !== key)
       decision.current = { id: crypto.randomUUID(), key, epoch: view.commandEpoch };
     const submitted = decision.current;
+    const ticket = ++requestAttempt.current;
     inFlight.current = true;
     setBusy(true);
     try {
@@ -325,15 +327,15 @@ export function ActionAttempts({
         commandEpoch: submitted.epoch,
         command: input,
       });
-      if (!alive.current) return;
+      if (!isCurrent(ticket)) return;
       setRequestId(null);
       setMessage(result.message ?? done);
       decision.current = null;
       // The shared authoritative state stream updates work and pending cards after commit.
     } catch (error) {
-      if (alive.current) setMessage(error instanceof Error ? error.message : 'Request failed.');
+      if (isCurrent(ticket)) setMessage(error instanceof Error ? error.message : 'Request failed.');
     } finally {
-      if (alive.current) {
+      if (isCurrent(ticket)) {
         inFlight.current = false;
         setBusy(false);
       }
@@ -372,19 +374,9 @@ export function ActionAttempts({
                     : 'After current work'}
                 .
               </p>
-              <Button
-                variant="quiet"
-                disabled={!connected || busy}
-                onPress={() => void checkOriginalAction()}
-              >
-                Check original action
-              </Button>
             </>
           ) : (
-            <p>
-              This browser could not read the retained request. Restore browser storage access and
-              reload before sending another action.
-            </p>
+            <p>Reconnect before sending another action.</p>
           )}
           <p className="ol-caption">
             Your draft can change, but another action will not be submitted until the original

@@ -59,7 +59,7 @@ impl RestoreReadProjection {
                 identity_through: core.state.physical.identity.next_id(),
                 temporal: &core.state.temporal,
             },
-            rows.changes(),
+            rows.changes().into(),
             Some(floor),
             limits,
             &core.state.installed.schema,

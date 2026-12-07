@@ -8,68 +8,64 @@ import type {
 } from '@open-legend/protocol';
 import { Button } from '../design-system/components';
 import { post, privateDraftScope } from '../api';
-import { readLocal } from './storage';
+import { privateStateAccess, type PrivateStateAccess } from '../private-state';
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
 import { WorldAgentPreparationDetails } from './world-agent-work-details';
 import { WorldCreationPreviewView } from './world-creation-preview';
 import { authoringKey } from './world-agent-identity';
 import { holdActionFocus } from './action-focus';
 
+type SaveOperation = {
+  body: {
+    worldId: string;
+    sessionId: string;
+    draftId: string;
+    expectedRevision: number;
+    candidate: unknown;
+    intent?: string;
+  };
+  id: string;
+  signature: string;
+};
 type LocalEdit = {
   fields: Record<string, string>;
   intent: string;
-  operation?: { body: string; id: string };
+  operation?: SaveOperation;
 };
 type EditorField = WorldAgentDraftEditorView['fields'][number];
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object';
-function localEdit(value: unknown): value is LocalEdit {
-  return (
-    record(value) &&
-    record(value.fields) &&
-    Object.values(value.fields).every((field) => typeof field === 'string') &&
-    typeof value.intent === 'string' &&
-    (value.operation === undefined ||
-      (record(value.operation) &&
-        typeof value.operation.body === 'string' &&
-        typeof value.operation.id === 'string'))
-  );
-}
-function readEdit(key: string): LocalEdit | null {
-  const raw = localStorage.getItem(key);
-  if (raw === null) return null;
-  const value: unknown = JSON.parse(raw);
-  if (value === null) return null;
-  if (!localEdit(value))
-    throw new Error('The retained edit is unreadable. Restore it before saving.');
-  return value;
+function readEdit(memory: PrivateStateAccess, key: string): LocalEdit | null {
+  const draft = memory.read<Omit<LocalEdit, 'operation'> | null>(key, null);
+  return draft && { ...draft, operation: pendingRequest<NonNullable<LocalEdit['operation']>>(key) };
 }
 function sameOperation(a: LocalEdit['operation'], b: LocalEdit['operation']) {
-  return !!a && !!b && a.id === b.id && a.body === b.body;
+  return !!a && a === b;
 }
-/** Optional drafts must not erase an unresolved native Save. Dispatch and cleanup
- * use the same owner with mandatory readback, without imposing a new content cap. */
+/** Keep editable fields separate from the exact submitted Save. Neither waits for storage. */
 function writeEdit(
+  memory: PrivateStateAccess,
   key: string,
   edit: LocalEdit | null,
   settled?: LocalEdit['operation'],
-  verify = true,
 ) {
-  const current = readEdit(key);
-  if (current?.operation && !sameOperation(current.operation, settled ?? edit?.operation))
-    throw new Error('An earlier Save remains unresolved. Reload and check that original Save.');
-  const text = JSON.stringify(edit);
-  localStorage.setItem(key, text);
-  if (verify && localStorage.getItem(key) !== text)
-    throw new Error(
-      'This browser could not retain the exact Save record. Restore storage and check the original Save before continuing.',
-    );
+  if (!memory.isCurrent()) return;
+  const current = pendingRequest<NonNullable<LocalEdit['operation']>>(key);
+  if (current && !sameOperation(current, settled ?? edit?.operation))
+    throw new Error('An earlier Save remains unresolved. Retry that original Save.');
+  if (settled) forgetPendingRequest(key, settled);
+  if (edit) {
+    const { operation, ...draft } = edit;
+    if (operation && !settled) rememberPendingRequest(key, operation);
+    memory.write(key, draft);
+  } else memory.remove(key);
 }
 export function discardRetainedDraftEdit(key: string): void {
-  if (readEdit(key)?.operation)
+  if (pendingRequest(key))
     throw new Error(
       'The original Save needs confirmation. Keep editing and retry that Save before discarding.',
     );
-  writeEdit(key, null);
+  privateStateAccess().remove(key);
 }
 function valueAt(candidate: unknown, path: string[]): unknown {
   let value = candidate;
@@ -109,7 +105,7 @@ function changedEdit(edit: LocalEdit, draft: WorldAgentExactDraftView): boolean 
   );
 }
 export function hasRetainedDraftEdit(draft: WorldAgentExactDraftView, key: string): boolean {
-  const retained = readLocal<LocalEdit | null>(key, null, localEdit);
+  const retained = readEdit(privateStateAccess(), key);
   return !!retained && (!!retained.operation || changedEdit(retained, draft));
 }
 function replaceAt(candidate: unknown, path: string[], value: string | number | boolean): boolean {
@@ -183,6 +179,7 @@ export function WorldAgentDraftEditor({
   onSaved(draft: WorldAgentExactDraftView): void;
   onRebased(draft: WorldAgentExactDraftView): void;
 }) {
+  const memory = privateStateAccess();
   const audience = privateDraftScope();
   const key = authoringKey(
     'draft-edit',
@@ -195,7 +192,7 @@ export function WorldAgentDraftEditor({
   );
   const subject = draft.kind === 'world-opening' ? 'opening' : 'recipe';
   const initial = useMemo(() => initialEdit(draft), [draft]);
-  const [edit, setEdit] = useState(() => readLocal(key, initial, localEdit));
+  const [edit, setEdit] = useState(() => readEdit(memory, key) ?? initial);
   const [preview, setPreview] = useState<{ signature: string; data: WorldAgentDraftPreviewView }>();
   const [pending, setPending] = useState<'preview' | 'save' | 'latest' | null>(null);
   const [error, setError] = useState('');
@@ -249,11 +246,10 @@ export function WorldAgentDraftEditor({
   useEffect(() => {
     onDirty(dirty);
     try {
-      // Optional typing persistence needs the conflict guard, not dispatch readback.
-      writeEdit(key, dirty ? edit : null, undefined, false);
+      // Typing retains private fields; the submitted Save keeps its separate guard.
+      writeEdit(memory, key, dirty ? edit : null);
     } catch {
-      // Unsent drafts remain optional; the dispatch boundary refuses unavailable
-      // storage and never overwrites a different unresolved operation.
+      // A competing unresolved Save never gets replaced by a later edit.
     }
   }, [dirty, edit, key]);
   useEffect(() => {
@@ -269,27 +265,18 @@ export function WorldAgentDraftEditor({
     setError('');
     setNotice('');
   }
-  function saveBody() {
-    return {
-      worldId,
-      sessionId,
-      draftId: base.id,
-      expectedRevision: base.revision,
-      candidate,
-      ...(edit.intent !== base.intent ? { intent: edit.intent } : {}),
-    };
-  }
   async function acceptSave(
     response: WorldAgentWorkResult<WorldAgentExactDraftView>,
     submittedSignature: string,
-    submittedBody: string,
+    original: SaveOperation,
   ) {
-    if (!alive.current || candidateIdentity.current !== submittedSignature) return;
+    if (!alive.current || !memory.isCurrent() || candidateIdentity.current !== submittedSignature)
+      return;
     const settle = (keepDraft: boolean) => {
       const { operation, ...retained } = editRef.current;
-      if (!operation || operation.body !== submittedBody)
+      if (operation !== original)
         throw new Error('The original Save identity changed. Its result must be checked.');
-      writeEdit(key, keepDraft ? retained : null, operation);
+      writeEdit(memory, key, keepDraft ? retained : null, operation);
       editRef.current = retained;
       setEdit(retained);
     };
@@ -328,7 +315,7 @@ export function WorldAgentDraftEditor({
         'The retained Save returned a different draft. Your local fields remain here.',
       );
     setNotice(`The original Save created revision ${response.data.revision}.`);
-    if (submittedBody !== JSON.stringify(saveBody())) {
+    if (original.signature !== candidateIdentity.current) {
       settle(true);
       setNewer(response.data);
       setNotice(
@@ -342,16 +329,9 @@ export function WorldAgentDraftEditor({
   }
   async function retrySave() {
     const operation = editRef.current.operation;
-    if (working.current || !connected || !operation) return;
-    let body: unknown;
-    try {
-      body = JSON.parse(operation.body);
-    } catch {
-      setError('The retained Save request cannot be read. Your local fields remain here.');
-      return;
-    }
+    if (working.current || !connected || !operation || !memory.isCurrent()) return;
+    const body = operation.body;
     if (
-      !record(body) ||
       body.worldId !== worldId ||
       body.sessionId !== sessionId ||
       body.draftId !== base.id ||
@@ -368,13 +348,13 @@ export function WorldAgentDraftEditor({
     const submittedSignature = signature;
     let dispatched = false;
     try {
-      writeEdit(key, editRef.current);
+      writeEdit(memory, key, editRef.current);
       dispatched = true;
       const response = await post<WorldAgentWorkResult<WorldAgentExactDraftView>>(
         '/api/world-agent/session/draft-save',
         { ...body, operationId: operation.id },
       );
-      await acceptSave(response, submittedSignature, operation.body);
+      await acceptSave(response, submittedSignature, operation);
     } catch (failure) {
       if (alive.current && candidateIdentity.current === submittedSignature)
         setError(
@@ -391,6 +371,7 @@ export function WorldAgentDraftEditor({
   async function perform(kind: 'preview' | 'save') {
     if (
       working.current ||
+      !memory.isCurrent() ||
       !connected ||
       problems.length ||
       !metadata ||
@@ -427,33 +408,26 @@ export function WorldAgentDraftEditor({
           );
         setPreview({ signature: submittedSignature, data: response.data });
       } else {
-        const stored = readEdit(key);
+        const stored = readEdit(memory, key);
         if (stored?.operation && !sameOperation(stored.operation, editRef.current.operation)) {
           const retained = { ...editRef.current, operation: stored.operation };
           editRef.current = retained;
           setEdit(retained);
           throw new Error(
-            'An earlier Save remains unresolved. Check the original Save before saving these changes.',
+            'An earlier Save remains unresolved. Retry that original Save before saving these changes.',
           );
         }
-        const operationBody = JSON.stringify(body);
-        const operationId =
-          editRef.current.operation?.body === operationBody
-            ? editRef.current.operation.id
-            : crypto.randomUUID();
-        const retained = {
-          ...editRef.current,
-          operation: { body: operationBody, id: operationId },
-        };
-        writeEdit(key, retained);
+        const operation = { body, id: crypto.randomUUID(), signature: submittedSignature };
+        const retained = { ...editRef.current, operation };
+        writeEdit(memory, key, retained);
         editRef.current = retained;
         setEdit(retained);
         dispatched = true;
         const response = await post<WorldAgentWorkResult<WorldAgentExactDraftView>>(
           '/api/world-agent/session/draft-save',
-          { ...body, operationId },
+          { ...operation.body, operationId: operation.id },
         );
-        await acceptSave(response, submittedSignature, operationBody);
+        await acceptSave(response, submittedSignature, operation);
       }
     } catch (failure) {
       if (alive.current && candidateIdentity.current === submittedSignature)
@@ -542,7 +516,7 @@ export function WorldAgentDraftEditor({
           onPress={() => {
             change(initial);
             try {
-              writeEdit(key, null);
+              writeEdit(memory, key, null);
             } catch {
               /* Keep any unresolved native Save. */
             }
@@ -563,8 +537,8 @@ export function WorldAgentDraftEditor({
         Edit {subject}, based on revision {base.revision}
       </h4>
       <p className="ol-caption">
-        Changes stay on this device until Save creates a new revision. Native preview and Save use
-        no model call. Review and activation remain separate.
+        Changes stay in this page until Save creates a new revision. Native preview and Save use no
+        model call. Review and activation remain separate.
       </p>
       {!!missingFields.length && (
         <>
@@ -773,8 +747,8 @@ export function WorldAgentDraftEditor({
                 newer.kind,
               );
               try {
-                writeEdit(nextKey, reapplied);
-                writeEdit(key, null);
+                writeEdit(memory, nextKey, reapplied);
+                writeEdit(memory, key, null);
                 onRebased(newer);
               } catch (failure) {
                 setError(
@@ -837,7 +811,7 @@ export function WorldAgentDraftEditor({
               setPreview(undefined);
               change(initial);
               try {
-                writeEdit(key, null);
+                writeEdit(memory, key, null);
               } catch {
                 /* Keep any unresolved native Save. */
               }

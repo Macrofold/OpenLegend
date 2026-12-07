@@ -434,7 +434,7 @@ pub(crate) fn preview_temporal_rows(
 /// prefix to PostgreSQL. A retry reuses its fixed EncodedRows/SavePrefix bytes.
 pub(crate) fn pack_temporal_save(
     cut: &crate::records::save::TemporalSaveCut<'_>,
-    existing_changes: &crate::records::ChangedRows,
+    existing_changes: crate::records::ChangedRowsRead<'_>,
     acknowledged_before: Option<u64>,
     limits: TemporalSaveLimits,
     schema: &RecordSchema,

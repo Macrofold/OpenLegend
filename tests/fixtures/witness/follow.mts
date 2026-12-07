@@ -241,6 +241,7 @@ try {
                 mode: 'replace',
                 expectedRevision: 0,
                 goalId: null,
+                watch: null,
                 steps: selected.map(({ alias }) => ({
                   actionId: alias,
                   itemFromStep: null,

@@ -13,7 +13,7 @@ use uuid::Uuid;
 pub(crate) const RETRY_MS: i64 = 24 * 60 * 60 * 1_000;
 const METADATA_BYTES: i32 = 256;
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CommandEpoch {
     pub generation: u64,
@@ -21,6 +21,7 @@ pub struct CommandEpoch {
     pub token: String,
 }
 
+#[derive(Clone, Eq, PartialEq)]
 pub struct RequestIdentity {
     pub timeline: String,
     pub epoch: CommandEpoch,
@@ -78,21 +79,60 @@ impl RequestIdentity {
         })
     }
 
-    /// The accepted-operation turn calls this before resolving new commands.
-    /// Keep the prior live token if the required durable rotation rolls back.
-    pub async fn refresh(&mut self, store: &Store, world: &str) -> Result<bool, CommitError> {
-        let now = now_ms();
-        if now.saturating_sub(self.epoch.opened_at) < RETRY_MS {
-            return Ok(false);
-        }
-        self.epoch = store
+    /// Rotate only the durable identity the timer observed. Startup, restore,
+    /// and operator transitions may already have moved past it.
+    pub async fn rotate_if_current(
+        self,
+        store: &Store,
+        world: &str,
+    ) -> Result<Option<CommandEpoch>, CommitError> {
+        store
             .operational(move |tx| {
                 let world = world.to_owned();
-                Box::pin(async move { rotate(tx, &world, now).await })
+                Box::pin(async move {
+                    let timeline = read::<String>(tx, &format!("integration:world-timeline:{world}")).await?;
+                    let key = format!("integration:command-epoch:{world}");
+                    let current = read::<CommandEpoch>(tx, &key).await?;
+                    if timeline.as_ref() != Some(&self.timeline) || current.as_ref() != Some(&self.epoch) {
+                        return Ok(None);
+                    }
+                    write_next_epoch(tx, &key, current, now_ms()).await.map(Some)
+                })
             })
-            .await?;
-        Ok(true)
+            .await
     }
+}
+
+const PRUNE_PAGE: i64 = 256;
+
+/// Return true when another bounded cleanup page may be due. The live
+/// generation and its immediate predecessor stay intact even if a receipt
+/// has already expired. Epoch-zero receipts belong to protected operations.
+pub(crate) async fn prune(
+    store: &Store,
+    world: &str,
+    live_generation: u64,
+) -> Result<bool, CommitError> {
+    if live_generation <= 2 {
+        return Ok(false);
+    }
+    store.operational(move |tx| {
+        let world = world.to_owned();
+        Box::pin(async move {
+            let first_retained = live_generation as i64 - 1;
+            let deleted = tx.execute(
+                "WITH expired AS (
+                     SELECT id FROM gameplay_receipts
+                     WHERE world_id=$1 AND epoch>0 AND epoch<$2 AND expires_at<=$3
+                     ORDER BY epoch,expires_at LIMIT $4
+                 )
+                 DELETE FROM gameplay_receipts AS receipt USING expired
+                 WHERE receipt.world_id=$1 AND receipt.id=expired.id",
+                &[&world, &first_retained, &now_ms(), &PRUNE_PAGE],
+            ).await?;
+            Ok(deleted == PRUNE_PAGE as u64)
+        })
+    }).await
 }
 
 pub(crate) async fn rotate(
@@ -102,6 +142,15 @@ pub(crate) async fn rotate(
 ) -> StoreResult<CommandEpoch> {
     let key = format!("integration:command-epoch:{world}");
     let previous = read::<CommandEpoch>(tx, &key).await?;
+    write_next_epoch(tx, &key, previous, now).await
+}
+
+async fn write_next_epoch(
+    tx: &Transaction<'_>,
+    key: &str,
+    previous: Option<CommandEpoch>,
+    now: i64,
+) -> StoreResult<CommandEpoch> {
     if previous.as_ref().is_some_and(|epoch| {
         !(0..=MAX_SAFE_INTEGER as i64).contains(&epoch.opened_at)
             || Uuid::parse_str(&epoch.token).is_err()
@@ -118,13 +167,7 @@ pub(crate) async fn rotate(
         opened_at: now,
         token: Uuid::new_v4().to_string(),
     };
-    write(tx, &key, &epoch).await?;
-    let earliest = generation as i64 - 1;
-    tx.execute(
-        "DELETE FROM gameplay_receipts WHERE world_id=$1 AND epoch>0 AND epoch<$2 AND expires_at<=$3",
-        &[&world, &earliest, &now],
-    )
-    .await?;
+    write(tx, key, &epoch).await?;
     Ok(epoch)
 }
 

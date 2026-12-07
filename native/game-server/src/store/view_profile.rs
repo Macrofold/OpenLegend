@@ -1,4 +1,4 @@
-//! Account preferences and live narrator eligibility have separate callers.
+//! Account preferences remain separate from gameplay saves.
 
 use super::{CommitError, Store, StoreError, StoreResult};
 use crate::{
@@ -6,7 +6,6 @@ use crate::{
     player_view::profile::{PlayerProfile, Preferences, Reveal, Voice, narrator_voice},
 };
 use openlegend_simulation::encoding::json_record;
-use tokio_postgres::Transaction;
 
 impl Store {
     /// Store a selected display preference in the existing account profile
@@ -128,31 +127,5 @@ impl Store {
             })
         })
         .await
-    }
-
-    /// Keep the current narrator in the view's operational
-    /// snapshot even when the player has no Settings panel open.
-    pub(super) async fn read_view_narrator(
-        &self,
-        tx: &Transaction<'_>,
-        account: &str,
-        world: &str,
-        actor: &str,
-    ) -> StoreResult<Option<super::NarrationBanner>> {
-        let _transfer = self
-            .budget
-            .reserve(4096)
-            .map_err(|_| StoreError::Capacity)?;
-        let row = tx
-            .query_one(
-                "SELECT EXISTS(SELECT 1 FROM story_banners WHERE world_id=$1 AND owner_id=$2)",
-                &[&world, &account],
-            )
-            .await?;
-        if row.try_get(0)? {
-            self.latest_banner(tx, world, account, actor).await
-        } else {
-            Ok(None)
-        }
     }
 }

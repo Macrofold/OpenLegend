@@ -1174,6 +1174,13 @@ export interface AiJobView {
   message: string;
 }
 
+/** One permitted active or recent page. Its cursor is exclusive. */
+export interface AiJobPage {
+  scope: string;
+  jobs: AiJobView[];
+  next?: { createdAt: number; id: string };
+}
+
 export interface GameView {
   /** Native simulation time through which this acquired projection is complete. */
   evaluationCut: number;
@@ -1471,11 +1478,12 @@ export interface GameView {
   events: PublicEvent[];
   conversation: ChatMessage[];
   ai: {
-    mode: 'live' | 'unconfigured' | 'degraded' | 'fixture';
+    mode: 'live' | 'unconfigured' | 'degraded' | 'fixture' | 'unknown';
+    readState: 'pending' | 'ready' | 'unavailable';
     jevConfigured: boolean;
     llmConfigured: boolean;
-    message: string;
-    jobs: AiJobView[];
+    message?: string;
+    jobs: AiJobView[] | null;
     allowanceLimitUsd: number;
   };
   milestones: Array<{ id: string; label: string; done: boolean }>;

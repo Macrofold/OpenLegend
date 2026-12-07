@@ -2,6 +2,7 @@ import type {
   WorldAgentQuestion,
   WorldAgentQuestionAnswer,
   WorldAgentReply,
+  WorldAgentTurnView,
 } from '@open-legend/protocol';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -14,8 +15,10 @@ import {
   TextField,
 } from 'react-aria-components';
 import { Button } from '../design-system/components';
-import { post, privateDraftScope } from '../api';
-import { readLocal, writeLocal } from './storage';
+import { AccessError, post, postPrivateRead, privateDraftScope } from '../api';
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
+import { privateStateAccess } from '../private-state';
 import { authoringKey } from './world-agent-identity';
 
 type Answers = WorldAgentQuestionAnswer['answers'];
@@ -25,50 +28,12 @@ type Pending = {
   supersedes?: string;
   continueIfReady: boolean;
 };
-const answersValue = (value: unknown): value is Answers =>
-  Array.isArray(value) &&
-  value.length <= 3 &&
-  value.every(
-    (answer) =>
-      answer &&
-      typeof answer === 'object' &&
-      typeof answer.questionId === 'string' &&
-      (answer.kind === 'text'
-        ? typeof answer.text === 'string'
-        : answer.kind === 'options' &&
-          Array.isArray(answer.optionIds) &&
-          answer.optionIds.every((id: unknown) => typeof id === 'string')),
-  );
-const pendingValue = (value: unknown): value is Pending =>
-  !!value &&
-  typeof value === 'object' &&
-  'answerId' in value &&
-  typeof value.answerId === 'string' &&
-  'answers' in value &&
-  answersValue(value.answers) &&
-  (!('supersedes' in value) || typeof value.supersedes === 'string') &&
-  'continueIfReady' in value &&
-  typeof value.continueIfReady === 'boolean';
 function readPending(key: string): Pending | null {
-  const text = localStorage.getItem(key);
-  if (text === null) return null;
-  const value: unknown = JSON.parse(text);
-  if (value === null) return null;
-  if (!pendingValue(value))
-    throw new Error('The original answer record is unreadable. Restore storage before sending.');
-  return value;
+  return pendingRequest<Pending>(key) ?? null;
 }
-const samePending = (a: Pending, b: Pending) => JSON.stringify(a) === JSON.stringify(b);
 function writePending(key: string, value: Pending, clear = false) {
-  const current = readPending(key);
-  if (current && !samePending(current, value))
-    throw new Error('A different original answer remains retained. Check its saved result first.');
-  const text = JSON.stringify(clear ? null : value);
-  localStorage.setItem(key, text);
-  if (localStorage.getItem(key) !== text)
-    throw new Error(
-      'This browser could not retain or clear the original answer record. Restore storage and check its saved result.',
-    );
+  if (clear) forgetPendingRequest(key, value);
+  else rememberPendingRequest(key, value);
 }
 const message = (error: unknown) =>
   error instanceof Error ? error.message : 'The answer could not be confirmed.';
@@ -83,7 +48,9 @@ export function WorldAgentQuestionCard({
   canContinue,
   reason,
   connected,
+  visible,
   onChanged,
+  onObserved,
 }: {
   question: WorldAgentQuestion;
   worldId: string;
@@ -92,10 +59,13 @@ export function WorldAgentQuestionCard({
   canContinue: boolean;
   reason?: string;
   connected: boolean;
+  visible: boolean;
   onChanged(): void;
+  onObserved(turn: WorldAgentTurnView): void;
 }) {
   // The server must authorize this session/question before rendering the card.
   // Connection IDs change on reload; using them here would lose unsent answers.
+  const memory = privateStateAccess();
   const audience = privateDraftScope();
   const recordKey = (record: string) =>
     authoringKey(
@@ -108,11 +78,9 @@ export function WorldAgentQuestionCard({
       record,
     );
   const [answers, setAnswers] = useState<Answers>(() =>
-    readLocal(recordKey('draft'), question.answer?.answers ?? [], answersValue),
+    memory.read(recordKey('draft'), question.answer?.answers ?? []),
   );
-  const [pending, setPending] = useState<Pending | null>(() =>
-    readLocal(recordKey('pending'), null, pendingValue),
-  );
+  const [pending, setPending] = useState<Pending | null>(() => readPending(recordKey('pending')));
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
   const [editingRequested, setEditing] = useState(!question.answer);
@@ -132,9 +100,9 @@ export function WorldAgentQuestionCard({
   const [notice, setNotice] = useState('');
   // A different accepted successor resolves a race. Keep our draft for an explicit
   // correction; only an unchanged predecessor leaves the send outcome uncertain.
-  const needsConfirmation = (value: Pending) =>
-    value.answerId !== question.answer?.id &&
-    (!question.answer || value.supersedes === question.answer.id);
+  const needsConfirmation = (value: Pending, observed = question) =>
+    value.answerId !== observed.answer?.id &&
+    (!observed.answer || value.supersedes === observed.answer.id);
   const unconfirmed = pending && needsConfirmation(pending) ? pending : null;
   function rememberPending(value: Pending | null) {
     pendingRef.current = value;
@@ -146,7 +114,7 @@ export function WorldAgentQuestionCard({
     if (!original) return;
     if (needsConfirmation(original))
       throw new Error(
-        'Check the original answer before changing it. Your later draft remains here.',
+        'The original answer is still being confirmed. Your later draft remains here.',
       );
     writePending(recordKey('pending'), original, true);
     rememberPending(null);
@@ -158,7 +126,7 @@ export function WorldAgentQuestionCard({
   function update(answer: Answers[number]) {
     const next = [...answers.filter((a) => a.questionId !== answer.questionId), answer];
     setAnswers(next);
-    writeLocal(recordKey('draft'), next);
+    memory.write(recordKey('draft'), next);
   }
   async function act(work: () => Promise<void>) {
     if (working.current || !alive.current) return;
@@ -188,7 +156,7 @@ export function WorldAgentQuestionCard({
         if (!saved && (pendingRef.current || stored)) {
           if (!pendingRef.current && stored) rememberPending(stored);
           throw new Error(
-            'Check the original answer before sending another one. Your later draft remains here.',
+            'The original answer is still being confirmed. Your later draft remains here.',
           );
         }
         const value = saved ?? {
@@ -218,7 +186,7 @@ export function WorldAgentQuestionCard({
           }
           throw new Error(reply.message);
         }
-        // An acknowledged native answer stays known even if browser cleanup fails.
+        // Only this exact acknowledged answer releases the shared pending record.
         setNotice(reply.message);
         setEditing(false);
         writePending(recordKey('pending'), value, true);
@@ -239,6 +207,59 @@ export function WorldAgentQuestionCard({
       if (!reply.ok) throw new Error(reply.message);
     });
   }
+  useEffect(() => {
+    const original = pendingRef.current;
+    if (original && !needsConfirmation(original)) {
+      writePending(recordKey('pending'), original, true);
+      rememberPending(null);
+    }
+  }, [question.answer?.id]);
+  async function reconcileAnswer(signal: AbortSignal) {
+    const original = pendingRef.current;
+    if (!original || working.current || !connected) return;
+    try {
+      const result = await postPrivateRead<{
+        ok: boolean;
+        message?: string;
+        data: WorldAgentTurnView | null;
+      }>(
+        '/api/world-agent/session/turn',
+        {
+          worldId,
+          sessionId,
+          requestId: question.turnId,
+        },
+        signal,
+      );
+      if (!alive.current || signal.aborted || pendingRef.current !== original) return;
+      if (!result.ok) throw new Error(result.message ?? 'The answer is not confirmed yet.');
+      const observed = result.data;
+      if (!observed?.question || observed.question.digest !== question.digest) return;
+      if (!needsConfirmation(original, observed.question)) {
+        setEditing(false);
+        setError('');
+        onObserved(observed);
+        writePending(recordKey('pending'), original, true);
+        rememberPending(null);
+        setNotice(
+          observed.question.answer?.id === original.answerId
+            ? 'Your answer was saved.'
+            : 'The current saved answer is shown. Your later draft remains here.',
+        );
+        onChanged();
+      }
+    } catch (failure) {
+      if (alive.current && !signal.aborted && pendingRef.current === original)
+        setError(message(failure));
+      if (failure instanceof AccessError) return false;
+    }
+  }
+  useAutomaticReconciliation(
+    pending ? JSON.stringify([recordKey('pending'), pending.answerId]) : undefined,
+    visible && connected && !busy,
+    busy,
+    reconcileAnswer,
+  );
   const editable = canAnswer && editing && !unconfirmed;
   return (
     <section className="ol-agent-question" aria-label="Question from the world agent">
@@ -378,24 +399,13 @@ export function WorldAgentQuestionCard({
           <p>
             {unconfirmed
               ? 'Checking whether your answer was saved. Your choices are retained.'
-              : 'The current saved answer is shown. Check saved answer before changing it.'}
+              : 'The current saved answer is shown. Your later draft remains here.'}
           </p>
           {unconfirmed && (
             <Button disabled={busy || !connected} onPress={() => void send(unconfirmed)}>
               Resend the same answer
             </Button>
           )}
-          <Button
-            variant="quiet"
-            disabled={busy}
-            onPress={() =>
-              void act(async () => {
-                if (!unconfirmed) settleConfirmedAnswer();
-              })
-            }
-          >
-            Check saved answer
-          </Button>
         </div>
       )}
       {reason && (

@@ -1,12 +1,12 @@
 //! The maintenance scheduler can prepare and use exact native personal
-//! evidence while leaving the world open during inference. Only final
-//! publication closes ordinary admission long enough for the protected save.
+//! evidence while leaving the world open during inference and saving. The
+//! accepted consolidation transfers its exact recall and cursor to the writer.
 
 use crate::{
     boot::CurrentServer,
-    live_save::LiveSaves,
+    live_save::{AcceptedSaveInput, LiveSaves},
     store::{
-        CommitError, DurableHead, PreparedConsolidation, StoreError, durable_head,
+        DurableHead, StoreError, durable_head,
         recall::{
             consolidation::ConsolidationCursorWrite,
             maintenance_scan::{
@@ -14,7 +14,7 @@ use crate::{
             },
         },
     },
-    world::{ProtectedCommit, WorldError},
+    world::{ApplicationStart, WorldError},
 };
 use openlegend_simulation::{
     encoding::{json_record, json_record_len, sha256_hex},
@@ -215,6 +215,7 @@ pub(crate) async fn review_protected_day(
             Ok(ReviewFollowUp::Tomorrow(tomorrow))
         }
         ConsolidationOutcome::Published => Ok(ReviewFollowUp::NextPartition),
+        ConsolidationOutcome::AcceptedPending(error) => Err(error),
         ConsolidationOutcome::Duplicate | ConsolidationOutcome::Refused { .. } => {
             Err(StoreError::StaleCut.into())
         }
@@ -249,6 +250,7 @@ pub(crate) async fn prepare(
 #[derive(Debug)]
 pub(crate) enum ConsolidationOutcome {
     Published,
+    AcceptedPending(WorldError),
     Duplicate,
     Refused {
         reason: JsText,
@@ -258,7 +260,7 @@ pub(crate) enum ConsolidationOutcome {
 
 struct Finish {
     outcome: ConsolidationOutcome,
-    projection: Option<PreparedConsolidation>,
+    accepted: Arc<AcceptedSaveInput>,
 }
 
 pub(crate) struct PublicationConsent {
@@ -289,28 +291,32 @@ pub(crate) async fn apply(
     cursor: Option<ConsolidationCursorWrite>,
 ) -> Result<ConsolidationOutcome, WorldError> {
     consent.current()?;
-    let _source_edit = game.world.begin_source_edit(ticket.actor_id())?;
-    let _barrier = saves.enter_protected().await?;
-    let source = game.clone();
-    let writer = game.store.clone();
-    let stage = writer.clone();
+    let deadline = consent.deadline;
     let before_begin = PublicationConsent {
         stop: consent.stop.clone(),
-        deadline: consent.deadline,
+        deadline,
     };
-    let finish = game
-        .world
-        .execute_protected(
+    let actor = ticket.actor_id().to_owned();
+    let source = game.clone();
+    let stage = saves.clone();
+    let publisher = saves.clone();
+    let cursor = cursor.map(ConsolidationCursorWrite::share).transpose()?;
+    let finish = {
+        let _source_edit = game.world.begin_source_edit(&actor)?;
+        let _ordinary = saves.enter_ordinary().await;
+        saves.check_admission(Instant::now())?;
+        game.world.execute_and_publish(
+            #[cfg(feature = "profile-campaign")]
+            openlegend_simulation::profile::sites::TURN_NPC,
             move |world| {
-                before_begin
-                    .current()
-                    .map_err(RuntimeError::application_refused)?;
+                before_begin.current()?;
                 let _allocation = allocation;
-                if let Some(dream) = dream {
-                    world.begin_daily_consolidation_direct(&mut Some(ticket), groups, dream)
+                let key = if let Some(dream) = dream {
+                    world.begin_daily_consolidation_direct(&mut Some(ticket), groups, dream)?
                 } else {
-                    world.begin_consolidation_direct(&mut Some(ticket), groups)
-                }
+                    world.begin_consolidation_direct(&mut Some(ticket), groups)?
+                };
+                Ok(ApplicationStart::Candidate(key))
             },
             move |question| {
                 let source = source.clone();
@@ -318,52 +324,33 @@ pub(crate) async fn apply(
             },
             move |output, budget| {
                 let RuntimeDirectOutput::Prepared(product) = output else {
-                    unreachable!("consolidation never previews effects")
+                    return Err(RuntimeError::application_refused(StoreError::DerivedProjectionRequired));
                 };
                 let outcome = if !product.outcome().ok {
                     let message = &product.outcome().message;
                     let custody = budget.reserve(message.storage_bytes())?;
-                    ConsolidationOutcome::Refused {
-                        reason: message.clone(),
-                        _custody: custody,
-                    }
+                    ConsolidationOutcome::Refused { reason: message.clone(), _custody: custody }
                 } else if product.outcome().code == "duplicate" {
                     ConsolidationOutcome::Duplicate
                 } else {
                     ConsolidationOutcome::Published
                 };
-                let projection = stage
-                    .prepare_consolidation(&product)
-                    .map_err(RuntimeError::application_refused)?;
-                if matches!(outcome, ConsolidationOutcome::Published) && projection.is_none() {
-                    return Err(RuntimeError::application_refused(
-                        StoreError::DerivedProjectionRequired,
-                    ));
-                }
-                Ok(Finish {
-                    outcome,
-                    projection,
-                })
+                let accepted = stage.stage_consolidation(&product, cursor.clone())?;
+                Ok(Finish { outcome, accepted })
             },
-            move || consent.current(),
-            move |finish, prefix| -> ProtectedCommit<'_> {
-                Box::pin(async move {
-                    let prepared = finish.projection.as_ref().ok_or(CommitError::RolledBack(
-                        StoreError::DerivedProjectionRequired,
-                    ))?;
-                    let mut projection = prepared.projection(&writer);
-                    if let Some(cursor) = &cursor {
-                        projection = projection.with_cursor(cursor);
-                    }
-                    writer.commit_save(prefix, &[], &projection).await
-                })
+            move |fence, key, _| {
+                consent.current()?;
+                Ok(fence.settle(key, true)?)
             },
-        )
-        .await?
-        .ok_or(StoreError::StaleCut)?;
-    if matches!(finish.outcome, ConsolidationOutcome::Published) {
-        saves.signal_view();
-        saves.signal_recall_change();
+            move |finish| publisher.accept(&finish.accepted),
+        ).await?.ok_or(StoreError::StaleCut)?
+    };
+    if matches!(finish.outcome, ConsolidationOutcome::Published)
+        && let Err(error) = saves.settle_maintenance_cut(finish.accepted.through_cut()).await
+    {
+        // The prefix already owns the cursor. The caller may observe its
+        // eventual status but must never replace it with a refusal marker.
+        return Ok(ConsolidationOutcome::AcceptedPending(error));
     }
     Ok(finish.outcome)
 }

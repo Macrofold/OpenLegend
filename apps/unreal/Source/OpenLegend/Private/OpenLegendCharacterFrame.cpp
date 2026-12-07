@@ -11,7 +11,7 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/Texture2D.h"
-#include "Misc/ConfigCacheIni.h"
+#include "OpenLegendPreferences.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
@@ -49,8 +49,7 @@ struct FFrameCatalog
         if (!FFileHelper::LoadFileToString(Json, *(FPaths::ProjectContentDir() / TEXT("Slate/Gildmoss/CharacterFrames.json")))
             || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Catalog) || !Catalog) return;
         Colors = Object(Catalog, TEXT("colors"));
-        FString Preferred;
-        GConfig->GetString(TEXT("OpenLegend.Interface"), TEXT("CharacterFrame"), Preferred, GGameUserSettingsIni);
+        const FString Preferred = OpenLegendPreferences::String(TEXT("Interface.CharacterFrame"));
         for (const auto& Entry : Array(Catalog, TEXT("styles")))
         {
             const auto Frame = Record(Entry);
@@ -58,17 +57,29 @@ struct FFrameCatalog
             const auto Id = String(Frame, TEXT("id"));
             if (Id == Preferred || (!Current && Id == String(Catalog, TEXT("default")))) Current = Frame;
         }
+        OpenLegendPreferences::Loaded().AddRaw(this, &FFrameCatalog::RestorePreference);
+    }
+
+    void RestorePreference()
+    {
+        const FString Preferred = OpenLegendPreferences::String(TEXT("Interface.CharacterFrame"));
+        for (const auto& Choice : Choices)
+            if (String(Choice, TEXT("id")) == Preferred && Choice != Current)
+            {
+                Current = Choice;
+                Changed.Broadcast();
+                break;
+            }
     }
 
     static FFrameCatalog& Get() { static FFrameCatalog Catalog; return Catalog; }
 
     void Select(const FObject& Choice)
     {
-        if (!Choice || Choice == Current) return;
+        if (!Choice) return;
+        OpenLegendPreferences::Set(TEXT("Interface.CharacterFrame"), String(Choice, TEXT("id")));
+        if (Choice == Current) return;
         Current = Choice;
-        GConfig->SetString(TEXT("OpenLegend.Interface"), TEXT("CharacterFrame"),
-            *String(Choice, TEXT("id")), GGameUserSettingsIni);
-        GConfig->Flush(false, GGameUserSettingsIni);
         Changed.Broadcast();
     }
 };

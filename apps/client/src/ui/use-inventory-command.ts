@@ -1,6 +1,8 @@
+import { AccessError, postPrivateRead } from '../api';
+import { rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ActionOption, ApiResult, CommandReceiptResult } from '@open-legend/protocol';
-import { post } from '../api';
 import {
   retainTradeInventoryReceipt,
   prepareTradeInventoryReceiptResolution,
@@ -8,23 +10,16 @@ import {
 } from '../trade-drafts';
 import type { CommandDispatcher, CommandRequestIdentity } from '../command-request';
 import {
-  inventoryCommandStorageKey,
+  inventoryCommandKey,
   readInventoryCommand as restore,
   type PendingCommand,
 } from '../inventory-command-record';
 
 type PendingState = {
-  request?: PendingCommand;
+  request: PendingCommand;
   status: 'sending' | 'unknown' | 'checking';
   accepted?: boolean;
 };
-const sameRequest = (left: PendingCommand, right: PendingCommand) =>
-  left.commandId === right.commandId &&
-  left.commandEpoch === right.commandEpoch &&
-  left.label === right.label &&
-  left.tradeScope === right.tradeScope &&
-  JSON.stringify(left.command) === JSON.stringify(right.command);
-
 /** Keep uncertain gameplay commands across permitted reconnects. A missing receipt
  * cannot prove that the earlier action did not happen or justify repeating it. */
 export function useInventoryCommand({
@@ -58,7 +53,7 @@ export function useInventoryCommand({
   command: CommandDispatcher;
   onResolved?(result: ApiResult, request: PendingCommand): void;
 }) {
-  const storageKey = inventoryCommandStorageKey(recoveryScope, worldId, actorId, timeline, task);
+  const requestKey = inventoryCommandKey(recoveryScope, worldId, actorId, timeline, task);
   const taskName =
     task === 'work-batch'
       ? 'selected work'
@@ -68,9 +63,9 @@ export function useInventoryCommand({
   const waitForSave = (request: PendingCommand) =>
     task === 'plans' || task === 'trade' || task === 'trade-ending' || !!request.tradeScope;
   const [pending, setPending] = useState<PendingState | undefined>(() =>
-    storageKey ? restore(storageKey) : undefined,
+    requestKey ? restore(requestKey) : undefined,
   );
-  const messageOwner = JSON.stringify([storageKey, scope]);
+  const messageOwner = JSON.stringify([requestKey, scope]);
   const [messageState, setMessageState] = useState({ owner: messageOwner, text: '' });
   const message = messageState.owner === messageOwner ? messageState.text : '';
   // Public command results can still name private possessions. An old async
@@ -80,12 +75,11 @@ export function useInventoryCommand({
   const activeCommandId = useRef(pending?.request?.commandId);
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
-  const access = JSON.stringify([storageKey, scope, connected]);
+  const access = JSON.stringify([requestKey, scope, connected]);
   const currentAccess = useRef(access);
   currentAccess.current = access;
-  const previousAccess = useRef({ access, storageKey });
+  const previousAccess = useRef({ access, requestKey });
   const attempt = useRef(0);
-  const definiteResult = useRef<{ commandId: string; message: string } | undefined>(undefined);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -99,23 +93,21 @@ export function useInventoryCommand({
     attempt.current++;
     // A renewed connection may check the original receipt without waiting for a
     // request on the abandoned connection. Retention still blocks a new command.
-    const retained = storageKey ? restore(storageKey) : undefined;
+    const retained = requestKey ? restore(requestKey) : undefined;
     const original =
       retained ??
-      (previousAccess.current.storageKey === storageKey ? pendingRef.current : undefined);
-    previousAccess.current = { access, storageKey };
+      (previousAccess.current.requestKey === requestKey ? pendingRef.current : undefined);
+    previousAccess.current = { access, requestKey };
     guard.current = !!original;
     activeCommandId.current = original?.request?.commandId;
-    if (definiteResult.current?.commandId !== activeCommandId.current)
-      definiteResult.current = undefined;
     setPending(original ? { ...original, status: 'unknown' } : undefined);
-  }, [access, storageKey]);
+  }, [access, requestKey]);
 
   useLayoutEffect(() => {
-    if (storageKey) refreshTradeInventoryRecovery(storageKey);
+    if (requestKey) refreshTradeInventoryRecovery(requestKey);
     const request = pending?.request;
     if (request?.tradeScope) retainTradeInventoryReceipt(request.tradeScope, request.commandId);
-  }, [storageKey]);
+  }, [requestKey]);
 
   function isCurrent(ticket: number, commandId: string) {
     return (
@@ -128,46 +120,22 @@ export function useInventoryCommand({
 
   function finish(result: ApiResult, request: PendingCommand, ticket: number, recovered = false) {
     const { commandId, tradeScope } = request;
-    if (!storageKey || !isCurrent(ticket, commandId)) return;
-    if (result.code !== 'expired') definiteResult.current = { commandId, message: result.message };
-    // If storage becomes unavailable, retain the guard. The native result remains
-    // recoverable, and a remount cannot accidentally repeat the unresolved request.
-    const saved = restore(storageKey);
-    if (saved && !saved.request)
-      throw new Error(`The retained ${taskName} request could not be read.`);
-    if (saved?.request && !sameRequest(saved.request, request))
-      throw new Error(
-        `The retained ${taskName} request changed. Its original result must be checked.`,
-      );
+    if (!requestKey || !isCurrent(ticket, commandId)) return;
     // A response from a former component can arrive after reconnect recovered that
     // command and the current component started another one. It cannot erase the latter.
     const releaseTrade = tradeScope
       ? prepareTradeInventoryReceiptResolution(request, result, recovered)
       : undefined;
-    if (saved?.request?.commandId === commandId) {
-      sessionStorage.removeItem(storageKey);
-      if (sessionStorage.getItem(storageKey) !== null)
-        throw new Error(
-          `The retained ${taskName} request could not be cleared. Check its result again.`,
-        );
-    }
+    forgetPendingRequest(requestKey, request);
     releaseTrade?.();
-    refreshTradeInventoryRecovery(storageKey);
+    refreshTradeInventoryRecovery(requestKey);
     activeCommandId.current = undefined;
-    definiteResult.current = undefined;
     guard.current = false;
     if (alive.current) {
       setPending(undefined);
       setMessage(result.message);
       onResolved?.(result, request);
     }
-  }
-
-  function recoveryMessage(reason: string, commandId: string) {
-    const known = definiteResult.current;
-    return known?.commandId === commandId
-      ? `${known.message} The original result is known, but its browser recovery record still needs to be cleared. ${reason}`
-      : reason;
   }
 
   async function dispatch(
@@ -187,10 +155,10 @@ export function useInventoryCommand({
         ok: false,
         code: guard.current ? 'unconfirmed' : 'unavailable',
         message: guard.current
-          ? `Resolve the retained ${taskName} request before acting again.`
+          ? `Waiting for the previous ${taskName} action to finish.`
           : 'Reconnect with current character control before acting. Nothing was sent.',
       };
-    if (!storageKey) {
+    if (!requestKey) {
       const message = `Refresh character access before ${task ? 'starting this work' : 'changing possessions'}.`;
       setMessage(message);
       return {
@@ -199,17 +167,17 @@ export function useInventoryCommand({
         message: `${message} Nothing was sent.`,
       };
     }
-    const previous = restore(storageKey);
+    const previous = restore(requestKey);
     if (previous) {
       guard.current = true;
       activeCommandId.current = previous.request?.commandId;
       setPending(previous);
-      refreshTradeInventoryRecovery(storageKey);
-      setMessage(`The original ${taskName} request must be read and resolved before acting again.`);
+      refreshTradeInventoryRecovery(requestKey);
+      setMessage(`The previous ${taskName} action is still being confirmed.`);
       return {
         ok: false,
         code: 'unconfirmed',
-        message: `The original ${taskName} request must be read and resolved. Nothing was sent.`,
+        message: `The previous ${taskName} action is still being confirmed. Nothing was sent.`,
       };
     }
     guard.current = true;
@@ -220,27 +188,7 @@ export function useInventoryCommand({
       label: action.label,
       ...(tradeScope ? { tradeScope } : {}),
     };
-    try {
-      const serialized = JSON.stringify(request);
-      sessionStorage.setItem(storageKey, serialized);
-      if (sessionStorage.getItem(storageKey) !== serialized)
-        throw new Error(`The exact ${taskName} request was not retained.`);
-    } catch {
-      const saved = restore(storageKey);
-      guard.current = !!saved;
-      activeCommandId.current = saved?.request?.commandId;
-      setPending(saved);
-      refreshTradeInventoryRecovery(storageKey);
-      const message = saved
-        ? `This browser could not retain the new request. No new request was sent. The earlier ${taskName} request still needs recovery.`
-        : 'This browser could not retain the new request. No new request was sent.';
-      setMessage(message);
-      return {
-        ok: false,
-        code: 'unavailable',
-        message,
-      };
-    }
+    rememberPendingRequest(requestKey, request);
     if (tradeScope) retainTradeInventoryReceipt(tradeScope, request.commandId);
     activeCommandId.current = request.commandId;
     const ticket = ++attempt.current;
@@ -249,7 +197,7 @@ export function useInventoryCommand({
     let outcome: ApiResult = {
       ok: false,
       code: 'unconfirmed',
-      message: 'The outcome is unknown. Check the original receipt before acting again.',
+      message: 'The outcome is not confirmed yet. Reconnecting will refresh it automatically.',
     };
     try {
       const result = await command(action, request);
@@ -267,11 +215,8 @@ export function useInventoryCommand({
       setMessage(result.message);
     } catch (error: unknown) {
       if (!isCurrent(ticket, request.commandId)) return outcome;
-      refreshTradeInventoryRecovery(storageKey);
-      const message = recoveryMessage(
-        error instanceof Error ? error.message : 'The outcome is unknown.',
-        request.commandId,
-      );
+      refreshTradeInventoryRecovery(requestKey);
+      const message = error instanceof Error ? error.message : 'The outcome is unknown.';
       outcome = {
         ok: false,
         code: 'unconfirmed',
@@ -283,41 +228,24 @@ export function useInventoryCommand({
     return outcome;
   }
 
-  async function check() {
+  async function check(signal?: AbortSignal) {
     if (!connected || pending?.status !== 'unknown' || currentAccess.current !== access) return;
     const ticket = ++attempt.current;
-    let request = pending.request;
-    if (!request) {
-      const saved = storageKey ? restore(storageKey) : { status: 'unknown' as const };
-      guard.current = !!saved;
-      activeCommandId.current = saved?.request?.commandId;
-      setPending(saved);
-      if (storageKey) refreshTradeInventoryRecovery(storageKey);
-      request = saved?.request;
-      if (!request) {
-        setMessage(
-          saved
-            ? `The original ${taskName} request still cannot be read. Restore browser storage and read it again.`
-            : 'Browser storage is readable and no original request is retained. No new request was sent.',
-        );
-        return;
-      }
-    }
+    const request = pending.request;
     setPending({ request, status: 'checking', accepted: pending.accepted });
     try {
-      const receipt = await post<CommandReceiptResult>('/api/command/receipt', {
-        commandId: request.commandId,
-        commandEpoch: request.commandEpoch,
-        command: request.command,
-      });
+      const receipt = await postPrivateRead<CommandReceiptResult>(
+        '/api/command/receipt',
+        {
+          commandId: request.commandId,
+          commandEpoch: request.commandEpoch,
+          command: request.command,
+        },
+        signal,
+      );
       if (!isCurrent(ticket, request.commandId)) return;
       if (receipt.scope !== scope) {
-        setMessage(
-          recoveryMessage(
-            'Character access changed. Reconnect before checking the result.',
-            request.commandId,
-          ),
-        );
+        setMessage('Character access changed. Reconnecting will refresh the result.');
       } else if (receipt.status === 'resolved') {
         if (waitForSave(request) && receipt.result.ok && receipt.saveStatus !== 'saved') {
           setPending({ request, status: 'unknown', accepted: true });
@@ -331,56 +259,42 @@ export function useInventoryCommand({
         // request's guard, preserving the draft and the unknown outcome.
         finish({ ok: false, code: 'expired', message: receipt.message }, request, ticket, true);
         return;
-      } else setMessage(recoveryMessage(receipt.message, request.commandId));
+      } else {
+        setMessage(receipt.message);
+        if (receipt.status === 'unavailable') {
+          setPending({ request, status: 'unknown', accepted: pending.accepted });
+          return false;
+        }
+      }
     } catch (error: unknown) {
+      if (error instanceof AccessError) {
+        if (isCurrent(ticket, request.commandId)) {
+          setPending({ request, status: 'unknown', accepted: pending.accepted });
+          setMessage(error.message);
+        }
+        return false;
+      }
       if (!isCurrent(ticket, request.commandId)) return;
-      if (storageKey) refreshTradeInventoryRecovery(storageKey);
-      setMessage(
-        recoveryMessage(
-          error instanceof Error ? error.message : 'The result is still unknown.',
-          request.commandId,
-        ),
-      );
+      if (requestKey) refreshTradeInventoryRecovery(requestKey);
+      if (!signal?.aborted)
+        setMessage(error instanceof Error ? error.message : 'The result is still unknown.');
     }
     if (isCurrent(ticket, request.commandId))
       setPending({ request, status: 'unknown', accepted: pending.accepted });
   }
 
-  // A lost reply can first need a read to establish acceptance. Once accepted,
-  // check once more after giving the save time to finish. Keep slower saves
-  // available for a manual check without resending the command.
-  const checkRef = useRef(check);
-  checkRef.current = check;
-  const checked = useRef<string | undefined>(undefined);
-  const knownAccepted = pending?.accepted === true;
-  const recoveryCheck =
-    pending?.request && waitForSave(pending.request)
-      ? JSON.stringify([access, pending.request.commandId, knownAccepted])
-      : undefined;
-  useEffect(() => {
-    if (
-      !connected ||
-      !recoveryCheck ||
-      pending?.status !== 'unknown' ||
-      checked.current === recoveryCheck
-    )
-      return;
-    const timer = window.setTimeout(
-      () => {
-        checked.current = recoveryCheck;
-        void checkRef.current();
-      },
-      knownAccepted ? 1500 : 0,
-    );
-    return () => window.clearTimeout(timer);
-  }, [recoveryCheck, knownAccepted, connected, pending?.status]);
+  useAutomaticReconciliation(
+    pending?.request && pending.status !== 'sending'
+      ? JSON.stringify([access, pending.request.commandId])
+      : undefined,
+    connected,
+    pending?.status !== 'unknown',
+    check,
+  );
 
-  return { pending, message, dispatch, check, setMessage };
+  return { pending, message, dispatch, setMessage };
 }
 
 /** Several trade entrances observe one command owner; none owns a second sender. */
 export type InventoryCommandOperations = ReturnType<typeof useInventoryCommand>;
-export type InventoryCommandRecovery = Pick<
-  InventoryCommandOperations,
-  'pending' | 'message' | 'check'
->;
+export type InventoryCommandRecovery = Pick<InventoryCommandOperations, 'pending' | 'message'>;

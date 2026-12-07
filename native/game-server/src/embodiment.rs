@@ -198,8 +198,13 @@ pub(crate) async fn reconcile(
     presence: &Arc<Presence>,
     grace: Duration,
 ) -> Result<(), WorldError> {
+    if !presence.departure_due()? && presence.elapsed_exit_due_revision()?.is_none() {
+        return Ok(());
+    }
+    let _reconciliation = presence.reconcile_guard().await;
     while presence.departure_due()? {
-        let _barrier = saves.enter_protected().await?;
+        // A busy fence leaves this departure due. The clock preserves elapsed
+        // time and retries before advancing the actor.
         let Some(control) = presence.fence_departure()? else {
             break;
         };
@@ -208,6 +213,9 @@ pub(crate) async fn reconcile(
             presence.departure_finished(&scope)?;
             continue;
         }
+        // The exact controller is already fenced. This optional selection read held neither
+        // gameplay intake nor a native turn; the protected write repeats its identity.
+        let _barrier = saves.enter_protected().await?;
         let candidate = begin_absence(game, saves, presence, control, Exit::new(grace)).await?;
         if !candidate.outcome.ok {
             // Gameplay already denies an otherwise current loss, e.g. a
@@ -215,19 +223,25 @@ pub(crate) async fn reconcile(
             presence.departure_finished(&scope)?;
         }
     }
-    while presence.elapsed_exit_due()? {
-        let _barrier = saves.enter_protected().await?;
-        if !presence.elapsed_exit_due()? {
-            return Ok(());
-        }
+    while let Some(revision) = presence.elapsed_exit_due_revision()? {
         let next = presence.next_elapsed_exit().await?;
         let Some(pending) = next else {
-            presence.elapsed_exit_checked(None)?;
-            return Ok(());
+            if presence.elapsed_exit_checked_after(revision, None)? { return Ok(()); }
+            continue;
         };
         if pending.deadline > now_ms() {
-            presence.elapsed_exit_checked(Some(pending.deadline))?;
-            return Ok(());
+            if presence.elapsed_exit_checked_after(revision, Some(pending.deadline))? { return Ok(()); }
+            continue;
+        }
+        let _barrier = saves.enter_protected().await?;
+        if presence.elapsed_exit_due_revision()? != Some(revision) {
+            continue;
+        }
+        let (account, actor, attempt) = (pending.account.clone(), pending.actor.clone(), pending.id.clone());
+        if !game.world.capture(move |world| world.exit_attempt_current(&account, &actor, &attempt)).await? {
+            // Returning while the read was pending is expected. The next preflight reads the
+            // protected writer's current phase; do not depart the replacement participant.
+            continue;
         }
         let operation = RuntimeParticipation::Depart(pending.id.clone());
         let candidate = apply(
@@ -257,6 +271,7 @@ pub(crate) async fn reconcile_restored(
     if !presence.restored_due()? {
         return Ok(());
     }
+    let _reconciliation = presence.reconcile_guard().await;
     let _barrier = saves.enter_protected().await?;
     if !presence.restored_due()?
         || {

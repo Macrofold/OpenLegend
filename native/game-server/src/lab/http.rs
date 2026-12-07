@@ -178,6 +178,7 @@ fn lab_path(path: &str) -> bool {
             | "/api/control"
             | "/api/presence"
             | "/api/ai/usage"
+            | "/api/ai/jobs"
             | "/api/operations"
             | "/api/history"
             | "/api/world-events"

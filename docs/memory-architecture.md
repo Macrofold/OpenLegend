@@ -744,6 +744,8 @@ Before any recall schema mutation, startup checks an existing text projection ag
 
 ### Maintenance storage failures
 
+The [gameplay I/O isolation plan](projects/gameplay-io-isolation-tech-design.md#background-maintenance-and-required-cold-preparation) proposes moving ordinary reflection/learning/consolidation publication to the accepted-cut owner while retaining source fencing, exact saved cursors and durable financial/privacy boundaries. This is an unimplemented IO06 experiment; it does not relax the current failure and generation rules below.
+
 Each intake pass considers immediate personal opportunities before offering new idle maintenance. Background preparation cannot win that same pass merely because it was launched first; the character still chooses whether and how to respond.
 
 Asynchronous maintenance scheduling retains the world generation that selected its work. Every later scheduling write, including consuming a reflection request and recording daily/hourly progress, enters the existing serialized publication lane and rejects a replaced generation. Starting the work retains that same generation; a restore cannot relabel old work as current or let an old read erase a newly queued request. Pending admission remains cancellable while its metadata writes wait, and a failed write cannot leave maintenance permanently active. The existing real-time last-start throttle remains operational state outside gameplay rewind. No extra SQL reads, scheduling queue or provider retry is introduced. [Follow-up evidence](verification/foundation-hardening.md#requested-follow-up-review).

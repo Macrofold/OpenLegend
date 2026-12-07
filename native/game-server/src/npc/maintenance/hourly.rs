@@ -1,5 +1,5 @@
 //! One durable hourly attempt, its bounded provider partitions and the
-//! protected save that publishes complete coverage of the original sources.
+//! ordered save that publishes complete coverage of the original sources.
 
 mod prompt;
 
@@ -209,6 +209,7 @@ pub(super) async fn run(
             .await
             {
                 Ok(ConsolidationOutcome::Published) => return Ok(next_hour),
+                Ok(ConsolidationOutcome::AcceptedPending(error)) => return Err(error),
                 Ok(_) => (),
                 Err(error @ WorldError::Commit(CommitError::Unknown(_))) => return Err(error),
                 Err(error) => eprintln!("Hourly memory publication refused: {error}"),

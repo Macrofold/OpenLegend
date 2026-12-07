@@ -334,6 +334,7 @@ impl Store {
         prepared: &[Arc<PreparedMemoryWrites>],
         hard_bytes: i64,
         histories: &[openlegend_simulation::runtime::RuntimeHistory],
+        consolidations: &[Arc<super::consolidation::PendingConsolidation>],
     ) -> StoreResult<()> {
         let rows = save
             .changes
@@ -374,7 +375,10 @@ impl Store {
             for row in &candidate.rows {
                 // A legitimate later retirement can fold away this earlier
                 // unsaved create or update. No other missing placement is valid.
-                if aging
+                if consolidations.iter().any(|value| {
+                    value.through_cut() > candidate.through
+                        && value.removes(PersonalSourceKind::Memory, &row.record_id)
+                }) || aging
                     && histories.iter().any(|history| {
                         history.base_cut() >= candidate.through
                             && history

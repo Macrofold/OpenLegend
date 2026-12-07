@@ -307,7 +307,7 @@ FString OpenLegendWire::HistoryGeneration(const FString& Epoch)
 
 bool OpenLegendWire::IsSessionCookie(const FString& Value)
 {
-    return Value.Len() == 64 && Value.FindLastCharByPredicate([](TCHAR Unit)
+    return Value.Len() == SessionCookieLength && Value.FindLastCharByPredicate([](TCHAR Unit)
     {
         return !((Unit >= TEXT('0') && Unit <= TEXT('9')) || (Unit >= TEXT('a') && Unit <= TEXT('f')));
     }) == INDEX_NONE;

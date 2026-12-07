@@ -17,6 +17,6 @@ public class OpenLegend : ModuleRules
         if (target.Platform == UnrealTargetPlatform.Mac)
             PublicFrameworks.Add("Security");
         if (target.Platform == UnrealTargetPlatform.Win64)
-            PublicSystemLibraries.AddRange(new[] { "Advapi32.lib", "Crypt32.lib" });
+            PublicSystemLibraries.Add("Advapi32.lib");
     }
 }

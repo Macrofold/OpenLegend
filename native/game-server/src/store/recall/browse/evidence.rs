@@ -4,7 +4,7 @@
 use super::*;
 use openlegend_simulation::{
     encoding::{json_record, json_record_len},
-    records::{ChangedRows, SqlCell},
+    records::{ChangedRowsRead, SqlCell},
     runtime::RuntimeMemoryPageRead,
 };
 use std::collections::BTreeMap;
@@ -242,7 +242,7 @@ impl Store {
 
 impl Overlay {
     fn from_rows(
-        changes: &ChangedRows,
+        changes: ChangedRowsRead<'_>,
         parent: &str,
         actor: &str,
         [actor_column, id_column, at_column, revision_column]: [usize; 4],
@@ -251,25 +251,17 @@ impl Overlay {
     ) -> StoreResult<Self> {
         if ["data_world", "world_settings"]
             .into_iter()
-            .any(|table| changes.deletes.contains_key(table))
+            .any(|table| changes.has_deletes(table))
         {
             return Err(StoreError::StaleCut);
         }
-        let cleared = changes
-            .deletes
-            .get(OWNERS)
-            .is_some_and(|keys| keys.iter().any(|key| key == parent));
+        let cleared = changes.deletes(OWNERS).any(|key| key == parent);
         let mut output = Self {
             cleared,
             ..Self::default()
         };
         let prefix = parent.strip_suffix(']').ok_or(StoreError::InvalidRecord)?;
-        for key in changes
-            .deletes
-            .get(TABLE)
-            .into_iter()
-            .flatten()
-            .chain(changes.expired.get(TABLE).into_iter().flatten())
+        for key in changes.deletes(TABLE).chain(changes.expired(TABLE))
         {
             if !key
                 .strip_prefix(prefix)
@@ -294,11 +286,7 @@ impl Overlay {
             let [_, _, _, id] = path;
             output.slots.insert(id, None);
         }
-        for row in changes
-            .writes
-            .get(TABLE)
-            .into_iter()
-            .flatten()
+        for row in changes.writes(TABLE)
             .filter(|row| row.parent == parent)
         {
             // The underlying SQL writer removes a deleted parent after all

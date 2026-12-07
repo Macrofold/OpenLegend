@@ -38,8 +38,8 @@ pub struct RuntimeRecentSourceRead<'a> {
     pub durable_revision: u64,
     pub in_flight_through: Option<u64>,
     pub receipts: &'a [NpcReceiptSelection],
-    pub detached: Option<&'a crate::records::ChangedRows>,
-    pub suffix: &'a crate::records::ChangedRows,
+    pub detached: Option<crate::records::ChangedRowsRead<'a>>,
+    pub suffix: crate::records::ChangedRowsRead<'a>,
     pub temporal: Option<&'a crate::records::ChangedRows>,
 }
 

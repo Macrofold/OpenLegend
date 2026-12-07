@@ -273,6 +273,39 @@ impl GameClock {
         self.saves.latch_fault(error);
     }
 
+    /// Idle-safe upkeep on the operator timer. Keep the identity lock and
+    /// ordinary intake free during PostgreSQL work.
+    pub(crate) async fn maintain_command_identity(
+        &self,
+        pruned_generation: &mut Option<u64>,
+    ) -> Result<(), WorldError> {
+        if !self.saves.optional_writer_ready() {
+            return Ok(());
+        }
+        let world = self.game.world_id();
+        let prior = self.identity.lock().await.clone();
+        if prior.due()
+            && let Some(next) = prior.clone().rotate_if_current(&self.game.store, world).await
+                .map_err(WorldError::Commit)?
+        {
+            let _install = self.saves.enter_epoch_install().await;
+            let mut identity = self.identity.lock().await;
+            if *identity == prior {
+                identity.epoch = next;
+                self.saves.signal_view();
+            }
+        }
+        let generation = self.identity.lock().await.epoch.generation;
+        if *pruned_generation != Some(generation) && self.saves.optional_writer_ready() {
+            let more = crate::command_epoch::prune(&self.game.store, world, generation).await
+                .map_err(WorldError::Commit)?;
+            if !more {
+                *pruned_generation = Some(generation);
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) async fn set_maintenance(
         &self,
         snapshot: Arc<Snapshot>,
@@ -402,6 +435,8 @@ impl GameClock {
 
     async fn clock_with_presence(&self) -> Result<(RuntimeClock, bool), WorldError> {
         if let Some(presence) = &self.presence {
+            // Due-presence SQL prepares outside gameplay intake. Its required transition still
+            // precedes this offer; the independent sampler preserves elapsed debt while it waits.
             crate::embodiment::reconcile(&self.game, &self.saves, presence, self.exit_grace)
                 .await?;
         }
@@ -832,14 +867,19 @@ impl GameClock {
     ) -> Result<Option<Advance>, WorldError> {
         // The ordinary candidate already rolled back before we wait here.
         // No earlier accepted time or input is lost when this attempt refuses.
-        let _protected = self.saves.enter_protected().await?;
+        let material_revision = self.game.material_revision();
         let materials = self.game.store.construction_materials(self.game.world_id(), None).await?;
+        let _protected = self.saves.enter_protected().await?;
+        if self.game.material_revision() != material_revision {
+            return Err(WorldError::ClockChanged);
+        }
         let game = self.game.clone();
         let store = self.game.store.clone();
         let language = self.game.language().cloned();
         let staging_store = store.clone();
         let staging_saves = self.saves.clone();
         let accepted_saves = self.saves.clone();
+        let material_authority = self.game.clone();
         let inputs = self.inputs.clone();
         let settlement = inputs.as_ref().map(|_| Arc::new(Mutex::new(None::<InputSnapshot>)));
         let capture = settlement.clone();
@@ -914,6 +954,9 @@ impl GameClock {
                 })
             },
             move |candidate| {
+                if !candidate.acquisitions.is_empty() {
+                    material_authority.material_authority_changed();
+                }
                 publish_accepted_inputs(
                     publication_inputs.as_ref(),
                     clock.at,

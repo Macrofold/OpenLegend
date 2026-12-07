@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     host::retained_size::HeapBytes,
-    records::{ChangedRows, SqlCell},
+    records::{ChangedRowsRead, SqlCell},
     state::{LineageKind, ObjectLineage},
     text::JsText,
 };
@@ -187,7 +187,7 @@ fn related(object: Option<&str>, source: &str, target: Option<&str>) -> bool {
 }
 
 fn select_pending(
-    changes: &ChangedRows,
+    changes: ChangedRowsRead<'_>,
     state: &crate::simulation::SimulationState,
     actor: &str,
     after: &str,
@@ -197,19 +197,15 @@ fn select_pending(
 ) -> Result<Vec<RuntimeObjectHistoryEntry>, RuntimeError> {
     // Ordinary custody appends observations. A world replacement changes the
     // generation instead of publishing deletions against this accepted cut.
-    if [&changes.deletes, &changes.expired]
-        .into_iter()
-        .any(|changes| {
-            [TABLE, "sim_object_lineage_owners"]
-                .into_iter()
-                .any(|table| changes.get(table).is_some_and(|rows| !rows.is_empty()))
-        })
+    if [TABLE, "sim_object_lineage_owners"].into_iter()
+        .any(|table| changes.has_deletes(table) || changes.expired(table).len() != 0)
     {
         return Err(failure("unexpected object history removal"));
     }
-    let Some(writes) = changes.writes.get(TABLE).filter(|rows| !rows.is_empty()) else {
+    let writes = changes.writes(TABLE);
+    if writes.len() == 0 {
         return Ok(Vec::new());
-    };
+    }
     let count = writes.len().min(OBJECT_HISTORY_SELECTION);
     custody.resize(
         custody

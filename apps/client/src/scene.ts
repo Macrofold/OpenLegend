@@ -1,3 +1,4 @@
+import { preference } from './preferences';
 import { studyAppearance } from './study-assets';
 import structureColors from '@open-legend/domain/base-structure-colors';
 import { isCurrentAssetRelease } from './asset-files';
@@ -205,6 +206,10 @@ export class WildernessScene implements WorldRenderer {
   private textures: pc.Texture[] = [];
   private materials: pc.StandardMaterial[] = [];
   private cameraSettings = initialCamera();
+  private cameraPreference?: { get(): unknown; set(value: unknown): void };
+  private stopCameraPreference?: () => void;
+  private cameraEdited = false;
+  private cameraPreferenceDirty = false;
   private constructionPreview?: pc.Entity;
   private constructionPreviewMaterial?: pc.StandardMaterial;
   private geometryMeshes: pc.Mesh[] = [];
@@ -343,14 +348,23 @@ export class WildernessScene implements WorldRenderer {
     } = {},
   ) {
     this.externalAssetsAllowed = isCurrentAssetRelease(options.studyRelease);
-    try {
-      this.cameraSettings = restoreCameraPreferences(
-        options.rememberCamera === false
-          ? null
-          : JSON.parse(localStorage.getItem('open-legend:camera-v1') ?? 'null'),
+    if (options.rememberCamera !== false) {
+      const owner = preference<unknown>(
+        'open-legend:camera',
+        null,
+        (value): value is unknown => value !== undefined,
       );
-    } catch {
-      /* Camera preference storage is optional. */
+      this.cameraPreference = owner;
+      this.cameraSettings = restoreCameraPreferences(owner.get());
+      this.stopCameraPreference = owner.subscribe(() => {
+        if (this.destroyed || this.cameraEdited) return;
+        this.cameraSettings = {
+          ...restoreCameraPreferences(owner.get()),
+          focus: this.cameraSettings.focus,
+        };
+        this.placeCamera();
+        this.callbacks.cameraChanged?.(this.cameraState());
+      });
     }
     this.app = new pc.Application(canvas, {
       graphicsDeviceOptions: {
@@ -1111,6 +1125,8 @@ export class WildernessScene implements WorldRenderer {
   }
   cameraCommand(command: CameraCommand): void {
     if (!this.view) return;
+    this.cameraEdited = true;
+    this.cameraPreferenceDirty ||= command.type !== 'focus';
     this.cameraSettings = updateCamera(this.cameraSettings, command);
     if (command.type === 'follow' && this.cameraSettings.following && this.view)
       this.cameraSettings = updateCamera(this.cameraSettings, {
@@ -1123,15 +1139,9 @@ export class WildernessScene implements WorldRenderer {
     this.callbacks.cameraChanged?.(this.cameraState());
   }
   private saveCameraPreferences(): void {
-    if (this.options.rememberCamera === false) return;
-    try {
-      localStorage.setItem(
-        'open-legend:camera-v1',
-        JSON.stringify(cameraPreferences(this.cameraSettings)),
-      );
-    } catch {
-      /* Optional local presentation preference. */
-    }
+    if (!this.cameraPreferenceDirty || !this.cameraPreference) return;
+    this.cameraPreferenceDirty = false;
+    this.cameraPreference.set(cameraPreferences(this.cameraSettings));
   }
   private updateEntityPresentation(): void {
     for (const entry of this.actors.values()) {
@@ -3685,6 +3695,8 @@ export class WildernessScene implements WorldRenderer {
     this.landscapeOcclusion.length = 0;
     if (this.destroyed) return;
     this.destroyed = true;
+    this.stopCameraPreference?.();
+    this.stopCameraPreference = undefined;
     this.loadingGeneration++;
     this.loadingTasks.clear();
     this.suspended = true;

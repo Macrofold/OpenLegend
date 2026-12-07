@@ -1,3 +1,4 @@
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
 import { JadeGlass } from '../design-system/jade-glass';
 import { LoadingDialog } from '../design-system/loading';
 import { useEffect, useRef, useState } from 'react';
@@ -17,7 +18,6 @@ export type CreationDraft = {
 };
 type Request = CreationDraft & {
   body: Record<string, unknown> & { id: string };
-  outcome?: ApiResult;
 };
 type State = {
   key: string | null;
@@ -27,7 +27,6 @@ type State = {
   visible: boolean;
   message: string;
 };
-const maximumRetainedLength = 32768;
 const paths = { item: '/api/god/items', person: '/api/god/person', environment: '/api/god/spawn' };
 const spawnRefusals = new Set([
   'identity',
@@ -87,7 +86,7 @@ function validResult(value: unknown, kind: Kind): value is ApiResult {
 function validRequest(value: unknown): value is Request {
   if (
     !object(value) ||
-    !keys(value, ['kind', 'body', 'label', 'destinationLabel'], ['outcome']) ||
+    !keys(value, ['kind', 'body', 'label', 'destinationLabel']) ||
     (value.kind !== 'item' && value.kind !== 'person' && value.kind !== 'environment') ||
     !text(value.label, 400) ||
     !text(value.destinationLabel, 400) ||
@@ -97,11 +96,6 @@ function validRequest(value: unknown): value is Request {
     return false;
   const body = value.body,
     kind = value.kind;
-  if (
-    value.outcome !== undefined &&
-    (!validResult(value.outcome, kind) || (!value.outcome.ok && !refused(kind, value.outcome.code)))
-  )
-    return false;
   if (kind === 'item')
     return (
       keys(body, ['id', 'definitionId', 'quantity', 'destination']) &&
@@ -142,34 +136,17 @@ function validRequest(value: unknown): value is Request {
   });
 }
 function read(key: string): Request | undefined {
-  const raw = sessionStorage.getItem(key);
-  if (raw === null) return;
-  if (raw.length > maximumRetainedLength)
-    throw new Error('The retained creation is too large to read safely. No new creation was sent.');
-  const value: unknown = JSON.parse(raw);
-  if (!validRequest(value))
-    throw new Error('The retained creation could not be read safely. No new creation was sent.');
-  return value;
+  return pendingRequest<Request>(key);
 }
 function initial(key: string | null): State {
-  try {
-    return {
-      key,
-      request: key ? read(key) : undefined,
-      blocked: !key,
-      busy: false,
-      visible: false,
-      message: key ? '' : 'Refresh character access before creating.',
-    };
-  } catch {
-    return {
-      key,
-      blocked: true,
-      busy: false,
-      visible: false,
-      message: 'This browser could not read the retained creation. No new creation was sent.',
-    };
-  }
+  return {
+    key,
+    request: key ? read(key) : undefined,
+    blocked: !key,
+    busy: false,
+    visible: false,
+    message: key ? '' : 'Reconnect before creating.',
+  };
 }
 const same = (a: Request, b?: Request) =>
   !!b && a.kind === b.kind && JSON.stringify(a.body) === JSON.stringify(b.body);
@@ -177,7 +154,11 @@ const same = (a: Request, b?: Request) =>
 /** One retained creator request across the three real creation entries. Reading never dispatches.
  * docs/projects/game-interaction-redesign-tech-design.md#recover-item-person-and-environment-creation
  */
-export function useCreationRequest(view: GameView | null, connected: boolean, personCreation?: { enabled: boolean; traits?: ReadonlyArray<{id: string}> }) {
+export function useCreationRequest(
+  view: GameView | null,
+  connected: boolean,
+  personCreation?: { enabled: boolean; traits?: ReadonlyArray<{ id: string }> },
+) {
   const namespace = view?.access?.privateDraftScope;
   const key =
     namespace && view?.saveTimeline
@@ -210,7 +191,9 @@ export function useCreationRequest(view: GameView | null, connected: boolean, pe
     setStored(latest.current);
   }
   function available() {
-    return live() && connected && (personCreation?.enabled ?? view?.godMode) && view?.access?.controlling;
+    return (
+      live() && connected && (personCreation?.enabled ?? view?.godMode) && view?.access?.controlling
+    );
   }
   function refresh() {
     if (latest.current.busy) return;
@@ -225,7 +208,7 @@ export function useCreationRequest(view: GameView | null, connected: boolean, pe
       return;
     }
     update({
-      request: retained?.outcome ? retained : (found.request ?? retained),
+      request: found.request ?? retained,
       blocked: found.blocked,
       message: found.message,
       visible: !!(found.blocked || found.request || retained),
@@ -237,46 +220,14 @@ export function useCreationRequest(view: GameView | null, connected: boolean, pe
       !latest.current.busy && !latest.current.blocked && !latest.current.request && available()
     );
   }
-  function persist(request: Request, serialized: string) {
+  function retain(request: Request) {
     if (!key || !live())
       throw new Error('Character access changed. Reopen creation after reconnecting.');
-    const existing = read(key);
-    if (existing && !same(request, existing))
-      throw new Error('Another creation remains unresolved. Nothing new was sent.');
-    sessionStorage.setItem(key, serialized);
-    if (sessionStorage.getItem(key) !== serialized)
-      throw new Error('This browser could not retain the exact creation. Nothing was sent.');
+    rememberPendingRequest(key, request);
   }
   function finish(request: Request, outcome: ApiResult): ApiResult | undefined {
     if (!live() || !same(request, latest.current.request)) return;
-    const resolved = { ...request, outcome };
-    // Keep the confirmed native result in memory even if saving/removing its local record fails.
-    update({ request: resolved, busy: false, message: outcome.message });
-    try {
-      const existing = read(key!);
-      if (existing && !same(request, existing)) throw new Error('The retained creation changed.');
-      try {
-        const serialized = JSON.stringify(resolved);
-        // Keep the original request readable if its confirmed result would
-        // exceed the same recovery boundary. Memory still owns the outcome.
-        if (serialized.length <= maximumRetainedLength) sessionStorage.setItem(key!, serialized);
-      } catch {
-        // A full store may reject the larger confirmed result but still allow deletion.
-        // Memory keeps the result; matching removal and its read-back remain mandatory.
-      }
-      const retained = read(key!);
-      if (retained && !same(request, retained)) throw new Error('The retained creation changed.');
-      sessionStorage.removeItem(key!);
-      if (sessionStorage.getItem(key!) !== null) throw new Error('The retained record remains.');
-    } catch {
-      update({
-        blocked: true,
-        visible: true,
-        message:
-          'This browser could not clear the retained request. Retry local cleanup before creating again.',
-      });
-      return;
-    }
+    if (key) forgetPendingRequest(key, request);
     update({
       request: undefined,
       blocked: false,
@@ -295,7 +246,13 @@ export function useCreationRequest(view: GameView | null, connected: boolean, pe
         request.body.type !== 'person' &&
         !!tools?.spawnOptions.some((entry) => entry.id === request.body.type)
       );
-    if (personCreation) return !!personCreation.traits && (request.body.traitIds as string[]).every(id => personCreation.traits!.some(trait => trait.id === id));
+    if (personCreation)
+      return (
+        !!personCreation.traits &&
+        (request.body.traitIds as string[]).every((id) =>
+          personCreation.traits!.some((trait) => trait.id === id),
+        )
+      );
     return (
       !!tools?.spawnOptions.some((entry) => entry.id === 'person') &&
       (request.body.traitIds as string[]).every((trait) =>
@@ -321,16 +278,9 @@ export function useCreationRequest(view: GameView | null, connected: boolean, pe
       });
       return;
     }
-    const serialized = JSON.stringify(request);
-    if (serialized.length > maximumRetainedLength)
-      return {
-        ok: false,
-        code: 'invalid',
-        message: 'These creation details are too large to retain safely. Nothing was sent.',
-      };
     update({ request, busy: true, blocked: false, message: '' });
     try {
-      persist(request, serialized);
+      retain(request);
     } catch (reason) {
       update({
         busy: false,
@@ -379,23 +329,8 @@ export function useCreationRequest(view: GameView | null, connected: boolean, pe
   }
   async function retry() {
     const request = latest.current.request;
-    if (!request || request.outcome || latest.current.busy) return;
-    try {
-      const stored = key ? read(key) : undefined;
-      if (same(request, stored) && stored?.outcome) return finish(stored, stored.outcome);
-    } catch {
-      update({
-        blocked: true,
-        message: 'This browser could not read the original creation. Nothing was sent.',
-      });
-      return;
-    }
+    if (!request || latest.current.busy) return;
     return dispatch(request, false);
-  }
-  function cleanup() {
-    const request = latest.current.request;
-    if (!request?.outcome || latest.current.busy || !live()) return;
-    return finish(request, request.outcome);
   }
   return {
     ...current,
@@ -403,8 +338,6 @@ export function useCreationRequest(view: GameView | null, connected: boolean, pe
     openEntry,
     create,
     retry,
-    cleanup,
-    refresh,
     hide: () => update({ visible: false }),
   };
 }
@@ -455,9 +388,8 @@ export function CreationRecoveryModal({
                 <h3>{request.label}</h3>
                 <p>{request.destinationLabel}</p>
                 <p>
-                  {request.outcome
-                    ? request.outcome.message
-                    : 'The original result is not confirmed. Retry may recover a completed creation or perform this original creation if it was never received.'}
+                  The original result is not confirmed. Retry may recover a completed creation or
+                  perform this original creation if it was never received.
                 </p>
               </>
             )}
@@ -466,7 +398,7 @@ export function CreationRecoveryModal({
               available from any creation entry.
             </p>
             {recovery.message && <p role="status">{recovery.message}</p>}
-            {!request?.outcome && !recovery.enabled && (
+            {!recovery.enabled && (
               <p>Reconnect with control of this character and God mode to retry creation.</p>
             )}
           </div>
@@ -474,17 +406,7 @@ export function CreationRecoveryModal({
             <Button variant="quiet" disabled={recovery.busy} onPress={close}>
               Close
             </Button>
-            {request?.outcome ? (
-              <Button
-                disabled={recovery.busy}
-                onPress={() => {
-                  const result = recovery.cleanup();
-                  if (result) resolved(result);
-                }}
-              >
-                Retry local cleanup
-              </Button>
-            ) : request ? (
+            {request && (
               <Button
                 busy={recovery.busy}
                 disabled={!recovery.enabled}
@@ -495,10 +417,6 @@ export function CreationRecoveryModal({
                 }
               >
                 Retry original creation
-              </Button>
-            ) : (
-              <Button disabled={recovery.busy} onPress={recovery.refresh}>
-                Read retained creation again
               </Button>
             )}
           </footer>

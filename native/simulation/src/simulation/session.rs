@@ -378,7 +378,7 @@ impl Session {
     pub(crate) fn ordinary_recall_rows(
         &self,
         through: u64,
-    ) -> Result<(&SimulationState, &crate::records::ChangedRows), SessionError> {
+    ) -> Result<(&SimulationState, crate::records::ChangedRowsRead<'_>), SessionError> {
         let state = &self.accepted()?.state;
         let metadata = self.save.read_metadata()?;
         let (detached, rows) = self.save.pending_read_rows();
@@ -397,8 +397,8 @@ impl Session {
             &SimulationState,
             crate::records::save::SaveReadMetadata,
             (
-                Option<&crate::records::ChangedRows>,
-                &crate::records::ChangedRows,
+                Option<crate::records::ChangedRowsRead<'_>>,
+                crate::records::ChangedRowsRead<'_>,
             ),
         ),
         SessionError,
@@ -428,8 +428,8 @@ impl Session {
             crate::records::save::SaveReadMetadata,
             &crate::experience::ActorPrivacy,
             (
-                Option<&crate::records::ChangedRows>,
-                &crate::records::ChangedRows,
+                Option<crate::records::ChangedRowsRead<'_>>,
+                crate::records::ChangedRowsRead<'_>,
             ),
         ),
         SessionError,
@@ -1452,8 +1452,7 @@ impl Session {
                         || matches!(&result, CompletedOperation::KnowledgeEdit(done) if done.requires_protected_save())
                         || matches!(&result, CompletedOperation::ActivityLearning(done) if done.protected && done.outcome.ok)
                         || matches!(&result, CompletedOperation::Reflection(done) if done.protected && done.outcome.ok)
-                        || matches!(&result, CompletedOperation::Response(done) if done.protected())
-                        || matches!(&result, CompletedOperation::Consolidation(done) if done.protected);
+                        || matches!(&result, CompletedOperation::Response(done) if done.protected());
                     let source_versions = preparing.driver.take_source_versions();
                     let (source_plan, _source_storage) = source_versions.map_or_else(
                         || (crate::received::SourceVersionPlan::empty(), None),

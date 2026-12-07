@@ -1,8 +1,8 @@
 //! Running-wall-time recovery points are operational policy. The clock feeds
 //! one coalesced opportunity and never waits for storage or file output.
 
-use super::{MetadataKind, capture::CaptureError};
-use crate::live_save::LiveSaves;
+use super::{MetadataKind, capture::{CaptureCut, CaptureError}};
+use crate::live_save::{CheckpointTicket, LiveSaves};
 use crate::store::{MAX_SAFE_INTEGER, Store, StoreError, StoreResult};
 use crate::world::WorldError;
 use serde::{Deserialize, Serialize};
@@ -212,6 +212,7 @@ impl CheckpointSchedule {
             // The admitted operation outlives its HTTP subscribers. The same
             // ID receives the original outcome while it is waiting or running.
             tokio::spawn(async move {
+                let ticket = schedule.saves.checkpoint_ticket().await;
                 let slot = schedule.slot.lock().await;
                 if let Ok(mut manual) = schedule.manual.lock() {
                     manual.running = manual.waiting.take();
@@ -219,7 +220,7 @@ impl CheckpointSchedule {
                     done.send_replace(Some(Err(Arc::new(CaptureError::Format))));
                     return;
                 }
-                let result = schedule.capture_manual(id, label, kind, &validate).await;
+                let result = schedule.capture_manual(id, label, kind, ticket, &validate).await;
                 if let Err(error) = &result
                     && !matches!(error, CaptureError::Busy | CaptureError::Conflict)
                     && !matches!(error, CaptureError::World(reason)
@@ -251,6 +252,7 @@ impl CheckpointSchedule {
         id: Uuid,
         label: String,
         kind: MetadataKind,
+        ticket: Result<CheckpointTicket, WorldError>,
         validate: impl Fn() -> Result<(), WorldError> + Sync,
     ) -> Result<(), CaptureError> {
         let id = id.to_string();
@@ -286,7 +288,7 @@ impl CheckpointSchedule {
             Ok(false) => self
                 .store
                 .capture_local_checkpoint(
-                    Some(&self.saves),
+                    CaptureCut::Requested(&self.saves, ticket?),
                     self.directory.clone(),
                     None,
                     &self.world,
@@ -349,7 +351,7 @@ impl CheckpointSchedule {
             let result = self
                 .store
                 .capture_local_checkpoint(
-                    Some(&self.saves),
+                    CaptureCut::Automatic(&self.saves),
                     self.directory.clone(),
                     None,
                     &self.world,

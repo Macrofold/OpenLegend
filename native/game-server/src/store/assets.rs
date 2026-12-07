@@ -292,6 +292,18 @@ impl Store {
         let reader = self.reader.lock().await;
         permitted_asset(&reader.client, account, release, file).await
     }
+
+    /// An optional world presentation read never occupies the gameplay or
+    /// receipt readers. The selected download still authorizes itself.
+    pub(crate) async fn permit_presentation_release(
+        &self,
+        account: String,
+        release: AssetRevision,
+    ) -> StoreResult<Option<i64>> {
+        self.read_isolated(move |tx| Box::pin(async move {
+            permitted_asset(tx, &account, &release, None).await
+        })).await
+    }
 }
 
 async fn permitted_asset(

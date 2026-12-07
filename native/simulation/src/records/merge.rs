@@ -93,7 +93,7 @@ pub(crate) fn merge_workspace_bound(previous: &ChangedRows, next: &ChangedRows) 
     Some(bytes)
 }
 
-fn fold_row(previous: &mut ChangedRow, mut next: ChangedRow, columns: &[String]) {
+pub(super) fn fold_row(previous: &mut ChangedRow, mut next: ChangedRow, columns: &[String]) {
     let known_previous = previous.received_uses_changed == Some(false)
         || previous.received_value_additions.is_some();
     let known_next =

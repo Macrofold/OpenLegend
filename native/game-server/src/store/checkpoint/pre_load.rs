@@ -1,7 +1,7 @@
 //! A protected pointer selects the recoverable point immediately before the
 //! last installed load. The package itself uses the ordinary checkpoint writer.
 
-use super::{Metadata, MetadataKind, capture::CaptureError};
+use super::{Metadata, MetadataKind, capture::{CaptureCut, CaptureError}};
 use crate::store::{Store, StoreError, StoreResult};
 use openlegend_simulation::encoding::{json_record, sha256_hex};
 use serde::{Deserialize, Serialize};
@@ -92,7 +92,7 @@ impl Store {
         id: String,
     ) -> Result<BeforeLoad, CaptureError> {
         self.capture_local_checkpoint(
-            None,
+            CaptureCut::Stopped,
             directory.to_owned(),
             staged,
             world,

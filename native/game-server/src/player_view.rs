@@ -162,17 +162,19 @@ pub struct HistoryViewFacts {
     pub epoch: String,
     pub memory_revision: String,
     pub places_revision: String,
-    pub(crate) narrator: Option<NarrationBanner>,
+    pub(crate) narrator: Option<Arc<NarrationBanner>>,
 }
 
 #[derive(Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AiView {
     pub mode: AiMode,
+    pub read_state: AiReadState,
     pub jev_configured: bool,
     pub llm_configured: bool,
-    pub message: JsText,
-    pub jobs: Vec<AiJob>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<JsText>,
+    pub jobs: Option<Vec<AiJob>>,
     pub allowance_limit_usd: f64,
 }
 
@@ -191,6 +193,15 @@ pub enum AiMode {
     Unconfigured,
     Degraded,
     Fixture,
+    Unknown,
+}
+
+#[derive(Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AiReadState {
+    Pending,
+    Ready,
+    Unavailable,
 }
 
 #[derive(Serialize, PartialEq)]
@@ -249,6 +260,12 @@ pub struct ViewTelemetry {
     pub custody: ByteReservation,
 }
 
+#[derive(Clone)]
+pub(crate) struct PresentationPermission {
+    pub release: crate::store::assets::AssetRevision,
+    pub encoded: Arc<RawValue>,
+}
+
 pub struct ViewHostFacts {
     pub revision: u64,
     pub access: PlayerAccess,
@@ -264,7 +281,7 @@ pub struct ViewHostFacts {
     pub presentation_release: Option<Arc<RawValue>>,
     pub presentation_release_revision: Option<u64>,
     pub milestones: Vec<Milestone>,
-    pub telemetry: ViewTelemetry,
+    pub telemetry: Arc<ViewTelemetry>,
     pub custody: ByteReservation,
 }
 
@@ -447,16 +464,7 @@ pub(crate) async fn prepare_view(
                     .map_err(runtime)?;
             }
             let scoped = references.scoped(scope).map_err(ViewError::Encoding)?;
-            let (mut host, narrator) =
-                host.assemble(revision, save_failed, &read, &policy, &scoped)?;
-            if let Some(mut banner) = narrator {
-                if banner
-                    .select(&mut read, &scope.actor_id, &scoped, &budget)
-                    .map_err(ViewError::World)?
-                {
-                    host.history.narrator = Some(banner);
-                }
-            }
+            let host = host.assemble(revision, save_failed, &read, &policy, &scoped)?;
             let perception = read.perception().map_err(runtime)?;
             own.name_action_target(&policy.scene.self_view, &perception)
                 .map_err(ViewError::Capture)?;
@@ -707,13 +715,29 @@ impl PreparedPlayerView {
         self.owned.events.event_ids()
     }
 
-    /// Read the current installed-artwork grant only for the accepted saved
-    /// binding. Call after other async projection reads and immediately before
-    /// the current session/native publication gate.
-    pub(crate) async fn attach_presentation_release(
+    pub(crate) fn history_epoch(&self) -> &str {
+        &self.owned.host.history.epoch
+    }
+
+    pub(crate) fn attach_optional(
         &mut self,
-        installed: Option<&crate::player_http::assets::InstalledAssets>,
-        store: &crate::store::Store,
+        telemetry: Arc<ViewTelemetry>,
+        narrator: Option<&Arc<NarrationBanner>>,
+        budget: &ByteBudget,
+    ) {
+        self.owned.host.telemetry = telemetry;
+        if let Some(narrator) = narrator
+            && narrator.bind(&mut self.read, budget).unwrap_or(false)
+        {
+            self.owned.host.history.narrator = Some(Arc::clone(narrator));
+        }
+    }
+
+    /// Attach an already authorized catalog reference if it matches the
+    /// accepted world's exact binding. Catalog access stays off the view lane.
+    pub(crate) fn attach_presentation_release(
+        &mut self,
+        allowed: Option<&crate::player_view::PresentationPermission>,
     ) -> Result<(), ViewError> {
         let source = self.read.view_source().map_err(runtime)?;
         if self.owned.host.access.can_manage_saves {
@@ -721,20 +745,13 @@ impl PreparedPlayerView {
             // using its revision without receiving its private identity.
             self.owned.host.presentation_release_revision = Some(source.presentation_release_revision.unwrap_or(0));
         }
-        let (Some(raw), Some(installed)) = (source.presentation_release(), installed) else {
+        let (Some(raw), Some(allowed)) = (source.presentation_release(), allowed) else {
             return Ok(());
         };
-        let release =
-            crate::store::assets::AssetRevision::from_current(raw).map_err(ViewError::Store)?;
-        if installed
-            .permitted_release(store, &self.owned.host.access.account_id, &release)
-            .await
-            .map_err(ViewError::Store)?
-            .is_some()
+        if crate::store::assets::AssetRevision::from_current(raw)
+            .is_ok_and(|release| release == allowed.release)
         {
-            // The independent host view owns this small exact reference even
-            // after the native capture is released on stream handoff.
-            self.owned.host.presentation_release = Some(Arc::from(raw.to_owned()));
+            self.owned.host.presentation_release = Some(Arc::clone(&allowed.encoded));
             self.owned.host.presentation_release_revision = source.presentation_release_revision;
         }
         Ok(())

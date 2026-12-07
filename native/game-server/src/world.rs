@@ -810,9 +810,21 @@ impl HostedWorld {
         self.call(NativeWorldSession::capture_save).await
     }
 
-    /// Stage all fallible application work at the exact accepted cut before
-    /// detaching the native prefix. The caller keeps the returned products
-    /// alive across SQL and does not hold the world turn while awaiting it.
+    /// Run already owned save preparation on the shared bounded CPU pool.
+    /// The closure must hold no native-session borrow or gameplay turn. Pool
+    /// admission refusal leaves the caller's immutable save owner retryable.
+    pub(crate) async fn prepare_save<T>(
+        &self,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> Result<T, WorldError>
+    where T: Send + 'static,
+    {
+        self.host.compute(work).await
+    }
+
+    /// Capture application inputs at the exact accepted cut before detaching
+    /// the native prefix. The caller retains both owners while independently
+    /// preparing projections and writing SQL, without the world turn.
     pub(crate) async fn capture_save_with<T>(
         self: &Arc<Self>,
         prepare: impl FnOnce(&NativeWorldSession) -> Result<T, WorldError> + Send + 'static,

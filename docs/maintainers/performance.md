@@ -1,5 +1,7 @@
 # Performance implementation tracker
 
+[Gameplay I/O isolation](production-data.md#gameplay-io-isolation) owns the December 7 design and proposed IO02–IO07 implementation for recovery records, save preparation and optional I/O on live paths. Reuse its [source inventory and isolated comparisons](../projects/gameplay-io-isolation-tech-design.md); the PF criteria below retain their broader qualification scope.
+
 ## PF17 — Performance overhaul ideas
 
 **Completed safeguards follow-up:** [PSF01–PSF06](performance-safeguards.md) implement six targeted reductions in repeated validation and read/save preparation, with a [plain-language specification](../projects/completed/performance-safeguards-feature-spec.md) and [implementation design](../projects/completed/performance-safeguards-tech-design.md). Focused behavior checks and finite comparisons are complete; benefits are workload-specific and ordinary eligible-save cost remains inconclusive. The separate [optional-profiling package](profiling-controls.md) has finished code and focused checks, with both additional 60-second off/on observations recorded, but their materially different successful activity leaves its required matched comparison unqualified. Neither package extends that allowance or establishes smooth 3× gameplay.
@@ -985,13 +987,13 @@ Exit: sustained fixture tracing cannot grow memory without bound or violate nati
 
 ## PF07 — Group queued commands
 
-Dependencies: PF01, PF00 evidence that per-transaction cost still dominates bursts.
+Dependencies: PF01 and PF00 evidence that recurring work still dominates bursts. [BK14's live-acceptance contract](../save-and-load.md#background-and-synchronous-world-saves) already batches storage behind ordinary responses; [IO04](production-data.md#gameplay-io-isolation) owns further save-preparation isolation. Reuse that buffer and writer rather than add another command-storage queue.
 
-- [ ] Evaluate already-queued discrete commands in deterministic order in a bounded candidate batch; preserve per-command receipts and causal intermediate events. Keep immediate flush for a lone idle command and one durable commit in flight.
-- [ ] Initially test upper bounds of 10 ms grouping delay, 64 commands and 256 KiB prepared changes, flushing at the first bound. Reject an oversized single command before admission rather than silently splitting its atomic effects; existing permitted larger editor operations need a separate explicit path. Tune only from recorded workloads.
+- [ ] Evaluate grouping already-queued native work only if attribution shows a remaining benefit beyond existing save batching. Preserve each command's validation, rollback, receipt and causal intermediate events; a lone idle command proceeds immediately without a batching delay or forced save.
+- [ ] Keep the existing [pending-work and save bounds](../limits/persistence.md#bks-l08--ordinary-live-acceptance-target), including pre-effect refusal or the explicit durable path for an oversized indivisible operation. These replace the earlier speculative 10 ms/64-command/256 KiB grouping proposal; introduce another bound only for a demonstrated need.
 - [ ] Test lost replies, duplicate/conflicting IDs, pickup→craft, repeated consumption, pause/stop barriers, queue saturation and final-item contention. Movement supersession applies only to an explicit unsent-steering contract.
 
-Exit: better burst throughput within single-command latency budgets, finite pending bytes/age, fair admission and identical committed outcomes. No final success before durable commit. Skip if its added coordination buys no measured benefit.
+Exit: better burst throughput within single-command latency budgets, finite pending bytes/age, fair admission and identical outcomes. Ordinary success follows complete live acceptance; protected success retains its durable barrier. Skip additional grouping if its coordination buys no measured benefit.
 
 ## PF08 — Long-lived worlds, hot state and checkpoints
 

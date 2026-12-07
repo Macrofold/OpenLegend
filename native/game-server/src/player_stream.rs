@@ -42,18 +42,20 @@ type NextFrame = Pin<Box<dyn Future<Output = Next> + Send>>;
 enum Next {
     Stop,
     Heartbeat,
-    View(Result<(ViewAttempt, PlayerDisclosureTurn), ViewError>),
+    View(Result<(ViewAttempt, PlayerDisclosureTurn, u64), ViewError>),
 }
 
 pub(crate) struct PlayerStream {
     authority: Arc<Authority>,
     world: Arc<HostedWorld>,
     revisions: watch::Receiver<u64>,
+    optional_updates: watch::Receiver<u64>,
     stop: watch::Receiver<bool>,
     pending: Option<NextFrame>,
     first: Option<ViewAttempt>,
     previous: Option<PreviousView>,
     covered_revision: Option<u64>,
+    covered_optional_revision: u64,
     scope: Arc<AuthorizedScope>,
     after: Instant,
     heartbeat: Instant,
@@ -73,6 +75,7 @@ impl PlayerStream {
         world: Arc<HostedWorld>,
         prepare: PrepareView,
         revisions: watch::Receiver<u64>,
+        optional_updates: watch::Receiver<u64>,
         stop: watch::Receiver<bool>,
         first: ViewAttempt,
         permit: OwnedSemaphorePermit,
@@ -83,12 +86,14 @@ impl PlayerStream {
             authority,
             world,
             revisions,
+            optional_updates,
             stop,
             pending: None,
             scope: first.scope.clone(),
             first: Some(first),
             previous: None,
             covered_revision: None,
+            covered_optional_revision: 0,
             after: now,
             heartbeat: now + HEARTBEAT,
             fresh_attempt: false,
@@ -102,6 +107,8 @@ impl PlayerStream {
     fn next(&mut self) -> NextFrame {
         let mut stop = self.stop.clone();
         let mut revisions = self.revisions.clone();
+        let mut optional_updates = self.optional_updates.clone();
+        let covered_optional = self.covered_optional_revision;
         let after = self.after;
         let heartbeat = self.heartbeat;
         let prepare = self.prepare.clone();
@@ -112,22 +119,30 @@ impl PlayerStream {
         Box::pin(async move {
             let shutdown = async { while !*stop.borrow() && stop.changed().await.is_ok() {} };
             let view = async {
-                let attempt = match first {
-                    Some(first) => first,
+                let (attempt, optional_revision) = match first {
+                    Some(first) => (first, 0),
                     None => {
                         // A newer notice can arrive during or just after disclosure.
                         // Wait for a revision beyond the view we actually covered.
-                        if let Some(revision) = covered
-                            && revisions
-                                .wait_for(|latest| *latest > revision)
-                                .await
-                                .is_err()
-                        {
-                            return Next::Stop;
+                        if let Some(revision) = covered {
+                            tokio::select! {
+                                result = revisions.wait_for(|latest| *latest > revision) => {
+                                    if result.is_err() { return Next::Stop; }
+                                }
+                                _ = async {
+                                    if optional_updates.wait_for(|latest| *latest > covered_optional).await.is_err() {
+                                        // Optional worker shutdown does not end the basic stream.
+                                        std::future::pending::<()>().await;
+                                    }
+                                } => {},
+                            }
                         }
                         sleep_until(after).await;
+                        // A heartbeat may cancel preparation. Cover only the
+                        // revision sampled before a view we actually hand off.
+                        let optional_revision = *optional_updates.borrow();
                         match prepare(scope).await {
-                            Ok(attempt) => attempt,
+                            Ok(attempt) => (attempt, optional_revision),
                             Err(error) => return Next::View(Err(error)),
                         }
                     }
@@ -138,7 +153,7 @@ impl PlayerStream {
                     world
                         .player_disclosure_turn()
                         .await
-                        .map(|turn| (attempt, turn))
+                        .map(|turn| (attempt, turn, optional_revision))
                         .map_err(ViewError::World),
                 )
             };
@@ -251,8 +266,11 @@ impl Body for PlayerStream {
                     self.end();
                     return Poll::Ready(None);
                 }
-                Next::View(Ok((mut attempt, turn))) => {
+                Next::View(Ok((mut attempt, turn, optional_revision))) => {
                     let revision = attempt.view.revision();
+                    attempt.view.order_stream_revision(
+                        self.previous.as_ref(), self.covered_revision == Some(revision),
+                    );
                     // Start-to-start cadence gives preparation and disclosure their
                     // share of the same publication window.
                     self.after = attempt.started_at + VIEW_CADENCE;
@@ -304,10 +322,12 @@ impl Body for PlayerStream {
                         }
                         Ok(PlayerDisclosure::Unchanged) => {
                             self.covered_revision = Some(revision);
+                            self.covered_optional_revision = optional_revision;
                             self.fresh_attempt = false;
                         }
                         Ok(PlayerDisclosure::Published(bytes)) => {
                             self.covered_revision = Some(revision);
+                            self.covered_optional_revision = optional_revision;
                             self.fresh_attempt = false;
                             self.scope = attempt.scope;
                             self.previous = Some(attempt.view.into_previous(inventory, review));

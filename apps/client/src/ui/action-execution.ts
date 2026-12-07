@@ -936,7 +936,6 @@ export function useActionExecution({
     pending: receipt.pending,
     hasLiveAttempt,
     liveReleaseRequested: !!pendingRelease.current || presentation?.status === 'release-requested',
-    check: receipt.check,
     profile,
     toggle() {
       if (mode) {

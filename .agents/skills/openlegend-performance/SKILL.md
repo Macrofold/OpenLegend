@@ -21,7 +21,7 @@ Use [Verification](../../rules/verification.md#choose-the-execution-location) fo
 Load only the matching detailed contract below. An ordinary feature reads this core, not every performance chapter or historical report. Relevant high-risk behavior still requires its full contract.
 
 - For repeated collection work, staged preparation or optional enrichment, caches, retained data or changed prepared reads, read [Preparation, reuse and retained data](../../../docs/performance/preparation.md).
-- For queues, workers, asynchronous coordination or recurring scheduling, read [Scheduling, admission and fairness](../../../docs/performance/scheduling.md).
+- For queues, workers, asynchronous coordination, recurring scheduling or changes to storage, recovery or optional data waits on gameplay input or publication, read [work placement](../../../docs/performance/scheduling.md#work-placement-and-buffering) and the applicable scheduling sections. This includes a caller that introduces a wait through an existing helper.
 - When adding, changing or diagnosing a runtime limit, read [Limit rationale and revision](../../../docs/limits/README.md#entry-structure) and the affected inventory, including provisional defaults.
 - For database access and its callers, schema/indexes, saved-record codecs/diffs, snapshots or persistence preparation, read [Storage execution and transactional persistence](../../../docs/performance/storage.md).
 - For movement, geometry, navigation preparation or sensory candidate work, read [Spatial, navigation and sensory performance](../../../docs/performance/spatial.md).

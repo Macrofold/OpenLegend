@@ -48,7 +48,7 @@ pub use control::RuntimeClock;
 mod direct_history;
 pub use direct_history::{
     HistoryAccount, HistoryTemporal, RuntimeHistory, RuntimeHistoryCuts,
-    RuntimeMetadataPersistence, RuntimeRecallDecoder, RuntimeRecallRead, metadata_rows,
+    RuntimeMetadataPersistence, RuntimeRecallDecoder, RuntimeRecallRead, RuntimeSaveRecall, metadata_rows,
 };
 mod inspection;
 pub use inspection::{
@@ -1828,7 +1828,7 @@ impl NativeWorldSession {
         ) = self.session.prepared_products(key).map_err(failure)?;
         let restore = self.session.prepared_restore_facts(key).map_err(failure)?;
         let consolidation_recall = match operation {
-            CompletedOperation::Consolidation(done) if done.protected => {
+            CompletedOperation::Consolidation(done) if done.reconciles_recall => {
                 Some(RuntimeRecallDecoder::for_state(state, &self.budget)?)
             }
             _ => None,
@@ -1980,6 +1980,7 @@ pub struct RuntimeSaveAcknowledgement {
     pub through_cut: u64,
     pub identity_through: u64,
 }
+#[derive(Clone)]
 pub struct RuntimeSave {
     prefix: Arc<crate::records::save::SavePrefix>,
 }

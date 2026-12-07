@@ -9,7 +9,7 @@ use openlegend_simulation::{
     encoding::json_record,
     geometry::GeometryBinding,
     host::ByteReservation,
-    records::{ChangedRows, InstalledRow},
+    records::{ChangedRowsRead, InstalledRow},
     runtime::{RuntimeAppraisalOutcomesRead, RuntimeProviderInput},
 };
 use std::{
@@ -200,18 +200,13 @@ impl Store {
 }
 
 fn capture_overlay(
-    changes: &ChangedRows,
+    changes: ChangedRowsRead<'_>,
     parent: &str,
     ids: &BTreeSet<String>,
     custody: &mut ByteReservation,
 ) -> StoreResult<Overlay> {
     let removals = |table| {
-        changes
-            .deletes
-            .get(table)
-            .into_iter()
-            .flatten()
-            .chain(changes.expired.get(table).into_iter().flatten())
+        changes.deletes(table).chain(changes.expired(table))
     };
     if removals("mind_appraisals_owners").any(|id| id == parent) {
         return Err(StoreError::StaleCut);
@@ -221,7 +216,7 @@ fn capture_overlay(
         grow(custody, id.len() + size_of::<InstalledRow>() + 128)?;
         rows.insert(id.clone(), None);
     }
-    for row in changes.writes.get(TABLE).into_iter().flatten() {
+    for row in changes.writes(TABLE) {
         if !ids.contains(&row.id) {
             continue;
         }

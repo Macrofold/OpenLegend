@@ -25,6 +25,23 @@ pub(crate) enum ViewSelection<'a> {
 }
 
 impl PreparedPlayerView {
+    /// Wire ordering is local to this stream. A private section can advance
+    /// it without waking other audiences or changing the native wake revision.
+    pub(crate) fn order_stream_revision(&mut self, previous: Option<&PreviousView>, same_source: bool) {
+        let Some(previous) = previous else { return };
+        let before = &previous.data.host;
+        let after = &mut self.owned.host;
+        if after.revision > before.revision {
+            return;
+        }
+        let changed = !same_source
+            || (!Arc::ptr_eq(&before.telemetry, &after.telemetry) && before.telemetry.ai != after.telemetry.ai)
+            || before.history.narrator != after.history.narrator
+            || raw(before.presentation_release.as_ref()) != raw(after.presentation_release.as_ref())
+            || before.presentation_release_revision != after.presentation_release_revision;
+        after.revision = before.revision + u64::from(changed);
+    }
+
     /// Choose the wire packet from this stream's last handed-off view. Called
     /// only inside the current disclosure callback, before the wire encoder.
     pub(crate) fn select<'a>(
@@ -117,7 +134,8 @@ fn same_output(
         && before.host.history.places_revision == after.host.history.places_revision
         && before.events.journal() == after.events.journal()
         && before.events.conversation() == after.events.conversation()
-        && before.host.telemetry.ai == after.host.telemetry.ai
+        && (Arc::ptr_eq(&before.host.telemetry, &after.host.telemetry)
+            || before.host.telemetry.ai == after.host.telemetry.ai)
         && before.host.milestones == after.host.milestones
         && before.host.persistence == after.host.persistence
 }
@@ -133,6 +151,8 @@ struct Removed {
     player: Vec<&'static str>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     clock: Vec<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    ai: Vec<&'static str>,
 }
 #[derive(Serialize)]
 struct EntityUpdate<'a> {
@@ -212,6 +232,11 @@ impl<'a> GamePatch<'a> {
         let removed = Removed {
             player: player.removed(),
             clock: clock.removed(),
+            ai: if before.host.telemetry.ai.message.is_some() && after.host.telemetry.ai.message.is_none() {
+                vec!["message"]
+            } else {
+                Vec::new()
+            },
         };
         Ok(Self {
             before,
@@ -241,7 +266,7 @@ impl Serialize for GamePatch<'_> {
                 &after.contacts.sight_confirmed_through,
             )?;
         }
-        if !self.removed.player.is_empty() || !self.removed.clock.is_empty() {
+        if !self.removed.player.is_empty() || !self.removed.clock.is_empty() || !self.removed.ai.is_empty() {
             map.serialize_entry("remove", &self.removed)?;
         }
         if before.own.communication_references != after.own.communication_references {
@@ -280,7 +305,9 @@ impl Serialize for GamePatch<'_> {
         if before.events.conversation() != after.events.conversation() {
             map.serialize_entry("conversation", after.events.conversation())?;
         }
-        if before.host.telemetry.ai != after.host.telemetry.ai {
+        if !Arc::ptr_eq(&before.host.telemetry, &after.host.telemetry)
+            && before.host.telemetry.ai != after.host.telemetry.ai
+        {
             map.serialize_entry("ai", &after.host.telemetry.ai)?;
         }
         if before.host.milestones != after.host.milestones {

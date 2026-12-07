@@ -98,10 +98,6 @@ public:
                 }).Visibility_Lambda([this] {
                     return Status.IsEmpty() && Busy != ESaveOp::List ? EVisibility::Collapsed : EVisibility::HitTestInvisible;
                 })]
-            + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 6, 8)[SNew(SBox).HAlign(HAlign_Left)
-                .Visibility_Lambda([this] { return Pending ? EVisibility::Visible : EVisibility::Collapsed; })[
-                    Button(TEXT("Check original result"), [this] { CheckReceipt(); }, [this] { return Idle() && Pending; },
-                        TEXT("Look up the original checkpoint request without sending it again."), ESaveButton::Quiet)]]
             + SVerticalBox::Slot().AutoHeight().Padding(6, 8)[SNew(SBox).Visibility(Catalog)[SaveDivider()]]
             + SVerticalBox::Slot().AutoHeight().Padding(6, 0, 6, 5)[SAssignNew(Rows, SVerticalBox).Visibility(Catalog)]];
         Owner.OnViewChanged.AddSP(this, &SCheckpoints::OnView);
@@ -109,6 +105,7 @@ public:
 
     ~SCheckpoints() override
     {
+        StopRecovery();
         if (Session.IsValid()) Session->OnViewChanged.RemoveAll(this);
     }
 
@@ -137,6 +134,7 @@ public:
             return false;
         }
         bOpen = false;
+        StopRecovery();
         ++Sequence;
         Busy = ESaveOp::Idle;
         bRestartFinished = false;
@@ -181,6 +179,9 @@ private:
 
     void Clear()
     {
+        StopRecovery();
+        RecoveryDelay = 1.5f;
+        bRecoveryUnavailable = false;
         ++Sequence;
         Key = {};
         Busy = ESaveOp::Idle;
@@ -208,7 +209,7 @@ private:
         Pending.Reset();
         if (Session->LoadPendingReceipt(Route, Pending, Handle, EOpenLegendReceiptGroup::Checkpoint))
         {
-            Status = TEXT("Check the result of your earlier checkpoint request.");
+            Status = TEXT("Confirming your earlier checkpoint request.");
             if (bRestartOnly) { CheckReceipt(); return; }
         }
         ReadList();
@@ -234,6 +235,7 @@ private:
                 if (!(Self->Key == Self->Access())) { Self->OnView(); return; }
                 Self->Busy = ESaveOp::Idle;
                 Done(Code, MoveTemp(Result));
+                Self->ScheduleRecovery();
             };
         const bool bLoad = Op == ESaveOp::Restart || Op == ESaveOp::Load;
         const bool bStarted = Session.IsValid() && (bLoad
@@ -243,6 +245,7 @@ private:
         {
             Busy = ESaveOp::Idle;
             Done(0, nullptr);
+            ScheduleRecovery();
         }
     }
 
@@ -342,9 +345,10 @@ private:
             Body->SetStringField(TEXT("id"), Target);
             Body->SetStringField(TEXT("requestId"), Id);
         }
-        if (!Session->StorePendingReceipt(ReceiptRoute, *Request, Handle))
+        if (!Session->RetainPendingReceipt(ReceiptRoute, *Request, Handle, EOpenLegendReceiptGroup::Checkpoint))
         { Status = TEXT("The checkpoint request could not be kept for recovery."); return; }
         Pending = Request;
+        RecoveryDelay = 1.5f;
         if (!Create) Status = Restart ? TEXT("Restarting the scenario…") : TEXT("Loading the checkpoint…");
         Send(Op, Create ? TEXT("/api/saves/create") : TEXT("/api/saves/load"), Body,
             [this, Create](int32, FObject Result)
@@ -358,12 +362,13 @@ private:
                     if (Create && bApplied) Label->SetText(FText::GetEmpty());
                     ReadList();
                 }
-                else { Message(Result, TEXT("Check the original result before trying again.")); CheckReceipt(); }
+                else { Message(Result, TEXT("The checkpoint result is unconfirmed. Checking automatically.")); CheckReceipt(); }
             });
     }
 
     void Settle(const FObject& Result)
     {
+        StopRecovery();
         bRestartFinished = Bool(Result, TEXT("ok")) && String(Pending, TEXT("saveId")) == ScenarioStart;
         Session->ClearPendingReceipt(Handle);
         Pending.Reset();
@@ -375,6 +380,15 @@ private:
     void CheckReceipt()
     {
         if (!Idle() || !Pending) return;
+        if (Handle.IsExpired())
+        {
+            Session->ClearPendingReceipt(Handle);
+            Pending.Reset();
+            StopRecovery();
+            Status = TEXT("The checkpoint result could not be confirmed. Your game may already reflect it.");
+            ReadList();
+            return;
+        }
         Send(ESaveOp::Check, ReceiptRoute, Pending, [this](int32 Code, FObject Result)
         {
             if (Code == 200 && Bool(Result, TEXT("ok")) && SameWireText(String(Result, TEXT("scope")), Key.Scope)
@@ -383,8 +397,36 @@ private:
                 Settle(Object(Result, TEXT("result")));
                 ReadList();
             }
-            else Message(Result, TEXT("The original result is still unknown. Check again."));
+            else
+            {
+                bRecoveryUnavailable = Code == 401 || Code == 403;
+                Message(Result, TEXT("The checkpoint result is still unconfirmed. It will update when available."));
+            }
         });
+    }
+
+    void StopRecovery()
+    {
+        if (const auto Timer = RecoveryTimer.Pin()) UnRegisterActiveTimer(Timer.ToSharedRef());
+        RecoveryTimer.Reset();
+    }
+
+    // Observe only an unresolved request while this screen has current access.
+    // The existing session bounds each read; this timer never repeats a mutation.
+    void ScheduleRecovery()
+    {
+        if (!Idle() || !Pending || bRecoveryUnavailable || !(Key == Access()) || RecoveryTimer.IsValid()) return;
+        RecoveryTimer = RegisterActiveTimer(RecoveryDelay, FWidgetActiveTimerDelegate::CreateLambda(
+            [Weak = TWeakPtr<SCheckpoints>(SharedThis(this))](double, float)
+            {
+                if (const auto Self = Weak.Pin())
+                {
+                    Self->RecoveryTimer.Reset();
+                    Self->RecoveryDelay = FMath::Min(Self->RecoveryDelay * 2.f, 30.f);
+                    Self->CheckReceipt();
+                }
+                return EActiveTimerReturnType::Stop;
+            }));
     }
 
     void ResetPolicy()
@@ -537,6 +579,9 @@ private:
     FOpenLegendReceiptHandle Handle;
     ESaveOp Busy = ESaveOp::Idle, ConfirmOp = ESaveOp::Idle;
     uint64 Sequence = 0;
+    TWeakPtr<FActiveTimerHandle> RecoveryTimer;
+    float RecoveryDelay = 1.5f;
+    bool bRecoveryUnavailable = false;
     FString Status, ReturnSave;
     bool bOpen = false, bRestartOnly = false, bRestartFinished = false;
     bool bPolicyOpen = false, bPolicyDirty = false, bAutomatic = false;

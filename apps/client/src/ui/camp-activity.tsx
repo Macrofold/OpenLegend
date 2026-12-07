@@ -1,3 +1,7 @@
+import { privateStateAccess } from '../private-state';
+import { AccessError, postPrivateRead } from '../api';
+import { pendingRequest, rememberPendingRequest, forgetPendingRequest } from '../pending-requests';
+import { useAutomaticReconciliation } from './use-automatic-reconciliation';
 import { LoadingIndicator } from '../design-system/loading';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
@@ -34,69 +38,11 @@ type Props = {
 };
 type PendingTask = { request: CommandRequestIdentity; action: ActionOption };
 
-function record(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-function storedCommand(value: unknown): value is CommandInput {
-  if (!record(value)) return false;
-  if (value.type === 'activity-request')
-    return (
-      typeof value.activityFamilyId === 'string' &&
-      (value.purpose === undefined ||
-        (typeof value.purpose === 'string' && value.purpose.length <= 120)) &&
-      record(value.activityArguments) &&
-      Object.values(value.activityArguments).every(
-        (item) =>
-          typeof item === 'string' ||
-          typeof item === 'boolean' ||
-          (typeof item === 'number' && Number.isFinite(item)),
-      )
-    );
-  if (value.type === 'inspect-inventory')
-    return (
-      typeof value.containerId === 'string' &&
-      (value.after === undefined || typeof value.after === 'string') &&
-      (value.expectedScope === undefined || typeof value.expectedScope === 'string') &&
-      (value.expectedRevision === undefined || Number.isSafeInteger(value.expectedRevision))
-    );
-  const position = value.position;
-  return (
-    value.type === 'move' &&
-    record(position) &&
-    ['x', 'y', 'z'].every(
-      (axis) => typeof position[axis] === 'number' && Number.isFinite(position[axis]),
-    ) &&
-    typeof position.surfaceId === 'string'
-  );
-}
-function validPending(value: unknown): value is PendingTask {
-  return (
-    record(value) &&
-    record(value.request) &&
-    record(value.action) &&
-    typeof value.request.commandId === 'string' &&
-    typeof value.request.commandEpoch === 'string' &&
-    typeof value.action.id === 'string' &&
-    typeof value.action.label === 'string' &&
-    value.action.enabled === true &&
-    storedCommand(value.action.command)
-  );
-}
 function readPending(key: string | undefined): RetainedRequest<PendingTask> {
-  if (!key) return { status: 'unreadable' };
-  try {
-    const text = sessionStorage.getItem(key);
-    if (text === null) return { status: 'empty' };
-    const value: unknown = JSON.parse(text);
-    return validPending(value) ? { status: 'pending', request: value } : { status: 'unreadable' };
-  } catch {
-    return { status: 'unreadable' };
-  }
+  if (!key) return { status: 'unavailable' };
+  const request = pendingRequest<PendingTask>(key);
+  return request ? { status: 'pending', request } : { status: 'empty' };
 }
-const samePending = (a: PendingTask, b: PendingTask) =>
-  a.request.commandId === b.request.commandId &&
-  a.request.commandEpoch === b.request.commandEpoch &&
-  JSON.stringify(a.action.command) === JSON.stringify(b.action.command);
 
 /** Exact-target discovery uses authored role predicates; opening a task is only a read.
  * docs/projects/parallel-batch-01-playable-week/camp-activities.md#observation-memory-and-ordinary-ui */
@@ -203,22 +149,6 @@ export function ActivityEntries({
   );
 }
 
-function readDraft(key: string): Record<string, string> {
-  try {
-    const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-    if (
-      value &&
-      typeof value === 'object' &&
-      !Array.isArray(value) &&
-      Object.values(value).every((entry) => typeof entry === 'string')
-    )
-      return value as Record<string, string>;
-  } catch {
-    /* Private draft storage is optional; it never grants access. */
-  }
-  return {};
-}
-
 /** Renewed control refreshes reads without discarding this exact owner's local draft. */
 export function CampActivity(props: Props) {
   const { view, entry } = props;
@@ -237,14 +167,11 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
   const draftKey = `open-legend:action-draft:camp-task:${view.access?.privateDraftScope}:${view.worldId}:${view.saveTimeline}:${view.player.id}:${entry?.familyId}:${entry?.targetId}`;
   const recoveryScope = view.access?.commandRecoveryScope;
   const pendingKey = `open-legend:activity-command:${recoveryScope}:${view.worldId}:${view.saveTimeline}:${view.player.id}`;
-  const [draft, setDraft] = useState(() => readDraft(draftKey));
-  const [preparing, setPreparing] = useState(() => {
-    try {
-      return sessionStorage.getItem(`${draftKey}:presentation`) !== 'current';
-    } catch {
-      return true;
-    }
-  });
+  const draftMemory = privateStateAccess();
+  const [draft, setDraft] = useState(() => draftMemory.read<Record<string, string>>(draftKey, {}));
+  const [preparing, setPreparing] = useState(() =>
+    draftMemory.read(`${draftKey}:presentation`, true),
+  );
   const mode: WorkMode =
     draft[':workMode'] === 'replace' || draft[':workMode'] === 'interrupt'
       ? draft[':workMode']
@@ -278,6 +205,7 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
   taskVisible.current = visible;
   if (!visible) focusOwner.current = null;
   const pending = useRef<string | undefined>(undefined);
+  const operationSequence = useRef(0);
   const statusTicket = useRef(0);
   const statusAbort = useRef<AbortController | undefined>(undefined);
   const currentAccess = useRef(view.access?.scope);
@@ -378,19 +306,11 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
     setDraft(next);
     setError('');
     setMessage('');
-    try {
-      sessionStorage.setItem(draftKey, JSON.stringify(next));
-    } catch {
-      /* Optional private storage. */
-    }
+    draftMemory.write(draftKey, next);
   }
   function showPreparation(value: boolean) {
     setPreparing(value);
-    try {
-      sessionStorage.setItem(`${draftKey}:presentation`, value ? 'prepare' : 'current');
-    } catch {
-      /* Hiding still retains this presentation while the task is mounted. */
-    }
+    draftMemory.write(`${draftKey}:presentation`, value);
   }
   function rememberFocus() {
     focusOwner.current = task.current?.contains(document.activeElement)
@@ -443,10 +363,11 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
     focusOwner.current = null;
     // The original request still guards dispatch, but renewed control can read
     // its receipt without waiting for the previous connection's promise.
+    operationSequence.current++;
     pending.current = undefined;
     setOperation(null);
     setRecovering(false);
-  }, [view.access?.scope]);
+  }, [view.access?.scope, connected]);
   useEffect(() => {
     if (!visible || unavailable) return;
     const abort = new AbortController();
@@ -607,26 +528,15 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
     const previous = readPending(pendingKey);
     if (previous.status !== 'empty') {
       remember(previous);
-      setError('Check the original task request before starting other work. Nothing was sent.');
+      setError('The previous task is being confirmed automatically. Nothing was sent.');
       return undefined;
     }
     const request = { commandId: crypto.randomUUID(), commandEpoch: view.commandEpoch };
     const saved = { request, action };
-    // Retention must survive reload before dispatch; a different or unreadable original
-    // cannot authorize a replacement. docs/save-and-load.md#continuation-and-identity
-    try {
-      const serialized = JSON.stringify(saved);
-      sessionStorage.setItem(pendingKey, serialized);
-      if (sessionStorage.getItem(pendingKey) !== serialized)
-        throw new Error('The exact task request was not retained.');
-    } catch {
-      remember(readPending(pendingKey));
-      setError(
-        'This browser could not retain the exact task request. Nothing was sent. Restore session storage before starting work.',
-      );
-      return undefined;
-    }
+    // The session retains the exact intention across task-panel changes.
+    rememberPendingRequest(pendingKey, saved);
     remember({ status: 'pending', request: saved });
+    const ticket = ++operationSequence.current;
     pending.current = request.commandId;
     if (kind === 'start') rememberFocus();
     setOperation(kind);
@@ -635,18 +545,18 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
     try {
       const result = await command(action, request);
       if (
+        ticket !== operationSequence.current ||
         !alive.current ||
         currentAccess.current !== view.access?.scope ||
         pending.current !== request.commandId
       )
         return result;
       if (['unconfirmed', 'expired', 'idempotency-conflict'].includes(result.code))
-        setError(
-          `${result.message} Check this exact request before starting other work; its outcome remains unconfirmed.`,
-        );
+        setError(`${result.message} Its outcome is being confirmed automatically.`);
       else acceptReceipt(result, request.commandId, action.command);
       await refreshStatus();
       if (
+        ticket === operationSequence.current &&
         alive.current &&
         currentAccess.current === view.access?.scope &&
         pending.current === request.commandId
@@ -655,6 +565,7 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
       return result;
     } catch (reason) {
       if (
+        ticket === operationSequence.current &&
         alive.current &&
         currentAccess.current === view.access?.scope &&
         pending.current === request.commandId
@@ -665,7 +576,11 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
       }
       return undefined;
     } finally {
-      if (currentAccess.current === view.access?.scope && pending.current === request.commandId) {
+      if (
+        ticket === operationSequence.current &&
+        currentAccess.current === view.access?.scope &&
+        pending.current === request.commandId
+      ) {
         pending.current = undefined;
         if (alive.current) setOperation(null);
       }
@@ -675,23 +590,7 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
     if (!alive.current || pending.current !== commandId) return;
     const current = retainedRef.current;
     if (current.status !== 'pending' || current.request.request.commandId !== commandId) return;
-    try {
-      const stored = readPending(pendingKey);
-      if (
-        stored.status === 'unreadable' ||
-        (stored.status === 'pending' && !samePending(current.request, stored.request))
-      )
-        throw new Error('The retained task request changed or could not be read.');
-      sessionStorage.removeItem(pendingKey);
-      if (sessionStorage.getItem(pendingKey) !== null)
-        throw new Error('The confirmed request could not be cleared.');
-    } catch {
-      setMessage(result.message);
-      setError(
-        'The original task result is known, but its recovery record could not be cleared. Restore session storage and check the request result again before starting other work.',
-      );
-      return;
-    }
+    forgetPendingRequest(pendingKey, current.request);
     remember({ status: 'empty' });
     if (result.ok) {
       setError('');
@@ -710,7 +609,7 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
       }
     } else setError(result.message);
   }
-  async function recover() {
+  async function recover(signal?: AbortSignal) {
     if (unavailable || recovering || pending.current) return;
     let current = retainedRef.current;
     if (current.status !== 'pending') {
@@ -720,15 +619,20 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
     if (current.status !== 'pending') return;
     const original = current.request;
     const commandId = original.request.commandId;
-    rememberFocus();
+    const ticket = ++operationSequence.current;
     pending.current = commandId;
     setRecovering(true);
     try {
-      const receipt = await post<CommandReceiptResult>('/api/command/receipt', {
-        ...original.request,
-        command: original.action.command,
-      });
+      const receipt = await postPrivateRead<CommandReceiptResult>(
+        '/api/command/receipt',
+        {
+          ...original.request,
+          command: original.action.command,
+        },
+        signal,
+      );
       if (
+        ticket !== operationSequence.current ||
         !alive.current ||
         currentAccess.current !== view.access?.scope ||
         pending.current !== commandId
@@ -740,26 +644,53 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
         acceptReceipt(receipt.result, commandId, original.action.command);
         await refreshStatus();
         if (
+          ticket === operationSequence.current &&
           alive.current &&
           currentAccess.current === view.access?.scope &&
           pending.current === commandId
         )
           setRefresh((value) => value + 1);
-      } else setError(receipt.message);
+      } else {
+        setError(receipt.message);
+        if (receipt.status === 'expired') {
+          acceptReceipt(
+            { ok: false, code: 'expired', message: receipt.message },
+            commandId,
+            original.action.command,
+          );
+        } else if (receipt.status === 'unavailable') return false;
+      }
     } catch (reason) {
+      if (reason instanceof AccessError) {
+        if (ticket === operationSequence.current && alive.current) setError(reason.message);
+        return false;
+      }
       if (
+        ticket === operationSequence.current &&
         alive.current &&
         currentAccess.current === view.access?.scope &&
         pending.current === commandId
       )
         setError(reason instanceof Error ? reason.message : 'This request could not be checked.');
     } finally {
-      if (currentAccess.current === view.access?.scope && pending.current === commandId) {
+      if (
+        ticket === operationSequence.current &&
+        currentAccess.current === view.access?.scope &&
+        pending.current === commandId
+      ) {
         pending.current = undefined;
         if (alive.current) setRecovering(false);
       }
     }
   }
+  useAutomaticReconciliation(
+    unresolved && !operation
+      ? JSON.stringify([view.access?.scope, unresolved.request.commandId])
+      : undefined,
+    !unavailable,
+    !!operation || recovering,
+    recover,
+  );
   async function start() {
     if (
       !ready ||
@@ -962,24 +893,10 @@ function ActivityTask({ view, connected, visible = true, entry, command }: Props
       {retained.status !== 'empty' && (
         <div className="ol-task-recovery" role="status">
           {unresolved ? (
-            <p>
-              Awaiting the exact result of {unresolved.action.label}. Current work alone does not
-              prove whether this request arrived.
-            </p>
+            <p>Confirming {unresolved.action.label} automatically.</p>
           ) : (
-            <p>
-              This browser could not read the original task request. Restore session storage and
-              check the retained request before starting other work.
-            </p>
+            <p>Reconnect to confirm the previous task.</p>
           )}
-          <Button
-            variant="quiet"
-            disabled={unavailable || !!operation || recovering}
-            busy={recovering}
-            onPress={() => void recover()}
-          >
-            {unresolved ? 'Check request result' : 'Read retained request'}
-          </Button>
         </div>
       )}
       {(!entry || activity || working || !preparing) && (

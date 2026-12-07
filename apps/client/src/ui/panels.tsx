@@ -1,3 +1,4 @@
+import { AiRequestHistory } from './ai-request-history';
 import { post } from '../api';
 import { playerActionStatusKey } from '../action-browser';
 import type { InventoryCommandOperations } from './use-inventory-command';
@@ -256,7 +257,7 @@ export function Crafting({
     ? selected?.ingredients.find((item) => item.available < item.quantity * count)
     : undefined;
   const reason = operations.pending
-    ? 'Check the original result before crafting again.'
+    ? 'The previous crafting action is being confirmed automatically.'
     : !connected
       ? 'Reconnect to craft.'
       : !validCount
@@ -585,13 +586,6 @@ export function Crafting({
                     ? 'Checking your original crafting result.'
                     : 'The original crafting result is unconfirmed.'}
               </p>
-              <Button
-                variant="quiet"
-                disabled={!connected || operations.pending.status !== 'unknown'}
-                onPress={() => void operations.check()}
-              >
-                Check result
-              </Button>
             </div>
           )}
           {operations.message && <p role="status">{operations.message}</p>}
@@ -1123,15 +1117,34 @@ export function Character({
     </div>
   );
 }
-type AiSettingsView = Pick<GameView, 'ai' | 'godMode'> & {
+type AiSettingsView = Pick<GameView, 'ai' | 'godMode' | 'access' | 'historyEpoch'> & {
   player: Pick<GameView['player'], 'id'>;
   entities: Array<Pick<EntityView, 'id' | 'name'>>;
 };
 export const AiSettings = memo(
-  function AiSettings({ view, usage }: { view: AiSettingsView; usage: PlayerAiUsage }) {
+  function AiSettings({
+    view,
+    usage,
+    connected,
+    visible,
+  }: {
+    view: AiSettingsView;
+    usage: PlayerAiUsage;
+    connected: boolean;
+    visible: boolean;
+  }) {
     const ai = view.ai,
       b = usage.value?.budget;
     const account = b?.accounts[view.player.id];
+    const requests = (
+      <AiRequestHistory
+        key={JSON.stringify([view.access?.scope, view.historyEpoch])}
+        scope={view.access?.scope}
+        summary={ai.jobs}
+        connected={connected}
+        visible={visible}
+      />
+    );
     const retry = usage.unavailable && (
       <Button size="sm" onPress={usage.retry}>
         Reload allowance
@@ -1140,6 +1153,7 @@ export const AiSettings = memo(
     if (!view.godMode)
       return (
         <>
+          {requests}
           <Section title="Your allowance">
             <UsageRemaining
               limit={ai.allowanceLimitUsd}
@@ -1162,7 +1176,7 @@ export const AiSettings = memo(
               {ai.mode === 'fixture'
                 ? 'This world is using test replies.'
                 : ai.llmConfigured
-                  ? 'Intelligence is connected.'
+                  ? 'Intelligence is configured.'
                   : 'Intelligence is unavailable. The world owner can configure it.'}
             </p>
           </Section>
@@ -1170,8 +1184,17 @@ export const AiSettings = memo(
       );
     return (
       <>
-        <Tag>{ai.mode === 'fixture' ? 'Test fixtures — not live AI' : ai.mode}</Tag>
-        <p>{ai.message}</p>
+        {requests}
+        {ai.readState !== 'pending' && (
+          <Tag>
+            {ai.mode === 'fixture'
+              ? 'Test fixtures — not live AI'
+              : ai.mode === 'unknown'
+                ? 'Status unavailable'
+                : ai.mode}
+          </Tag>
+        )}
+        {ai.message && <p>{ai.message}</p>}
         <Section title="Connect intelligence">
           <p>
             On the computer running Open Legend, configure the backend in <code>.env</code> and
@@ -1228,18 +1251,23 @@ export const AiSettings = memo(
               Last latency {(usage.value.usage.lastLatencyMs / 1000).toFixed(1)}s
             </p>
           )}
-          {ai.jobs
-            .filter((job) => job.status === 'failed')
-            .map((job) => (
-              <p key={job.id}>
-                <Tag>Failed</Tag> {job.message}
-              </p>
-            ))}
         </details>
       </>
     );
   },
-  ({ view: previous, usage: previousUsage }, { view: next, usage: nextUsage }) =>
+  (
+    {
+      view: previous,
+      usage: previousUsage,
+      connected: previousConnected,
+      visible: previousVisible,
+    },
+    { view: next, usage: nextUsage, connected: nextConnected, visible: nextVisible },
+  ) =>
+    previousConnected === nextConnected &&
+    previousVisible === nextVisible &&
+    previous.access?.scope === next.access?.scope &&
+    previous.historyEpoch === next.historyEpoch &&
     previousUsage.value === nextUsage.value &&
     previousUsage.unavailable === nextUsage.unavailable &&
     previous.ai === next.ai &&

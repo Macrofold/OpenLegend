@@ -14,7 +14,7 @@ import { AssetReleaseControl } from './asset-release-control';
 import { AccessSection } from './operations-access';
 import { MaintenanceNotice } from './maintenance-notice';
 import { MaintenanceSection } from './operations-maintenance';
-import { useLocal } from './storage';
+import { usePreference } from '../preferences';
 import './operations.css';
 
 /** Characterless sessions poll instead of streaming: no presence, no control lease. */
@@ -29,8 +29,8 @@ const PAUSE_TEXT = {
 /** World operations for operators, spectators and creators; see
  * docs/projects/completed/multiplayer-entry-maintenance.md. */
 export function OperationsConsole() {
-  const [theme] = useLocal('open-legend:theme', 'gildmoss', isTheme);
-  const [reduceMotion] = useLocal(
+  const [theme] = usePreference('open-legend:theme', 'gildmoss', isTheme);
+  const [reduceMotion] = usePreference(
     'open-legend:reduce-motion',
     false,
     (value): value is boolean => typeof value === 'boolean',
