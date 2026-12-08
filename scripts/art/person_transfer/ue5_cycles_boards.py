@@ -313,21 +313,28 @@ def assign_ue5_head_materials(
 
     h_bc_p = tex_dir / "T_HumanMale_Head_BaseColor.png"
     h_nm_p = tex_dir / "T_HumanMale_Head_Normal.png"
+    h_mk_p = tex_dir / "T_HumanMale_Head_SkinMasks.png"
     if build_id:
-        _f_suf = None
-        if build_id.endswith("F100") or build_id.endswith("F075"):
-            _f_suf = "F100"
-        elif build_id.endswith("F050") or build_id.endswith("F025"):
-            _f_suf = "F050"
-        if _f_suf is not None:
-            cand_bc = tex_dir / f"T_HumanMale_Head_BaseColor_{_f_suf}.png"
-            cand_nm = tex_dir / f"T_HumanMale_Head_Normal_{_f_suf}.png"
+        bid_u = build_id.replace("-", "_")
+        _mv_h, _fv_h = _parse_mf_coords(build_id)
+        _m_nh = "M000" if _mv_h < 0.25 else ("M050" if _mv_h <= 0.75 else "M100")
+        _f_nh = "F000" if _fv_h < 0.25 else ("F050" if _fv_h <= 0.75 else "F100")
+        near_h = f"{_m_nh}_{_f_nh}"
+        for cand_tag in (bid_u, near_h, _f_nh):
+            cand_bc = tex_dir / f"T_HumanMale_Head_BaseColor_{cand_tag}.png"
             if cand_bc.is_file():
                 h_bc_p = cand_bc
+                break
+        for cand_tag in (bid_u, near_h, _f_nh):
+            cand_nm = tex_dir / f"T_HumanMale_Head_Normal_{cand_tag}.png"
             if cand_nm.is_file():
                 h_nm_p = cand_nm
-
-    h_mk_p = tex_dir / "T_HumanMale_Head_SkinMasks.png"
+                break
+        for cand_tag in (bid_u, near_h, _f_nh):
+            cand_mk = tex_dir / f"T_HumanMale_Head_SkinMasks_{cand_tag}.png"
+            if cand_mk.is_file():
+                h_mk_p = cand_mk
+                break
     mat_skin = make_pbr_material(
         "UE5_HeadSkin",
         base_color_png=h_bc_p,

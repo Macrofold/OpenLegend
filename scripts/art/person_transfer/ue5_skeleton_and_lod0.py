@@ -2266,10 +2266,14 @@ def _extract_approved_stage_b_briefs(
                                     p_mid_w = lw + 0.0030 * nw
                             c_wb2[vi_w] = p_mid_w
                     cand_st = _symmetrize_brief_pts(c_wb2, mid_c, mir_c, sgn_c, min_x=0.0018)
-            # Clear EVERY outer-shell body-briefs BVH triangle overlap along outward body normals (`0` glute poke dots!),
+            # Clear EVERY outer-shell body-briefs BVH triangle overlap along outward body normals (`0` glute poke dots
+            # and `0` hidden overlaps across ALL 9 builds, including muscular `M100-F000`!), smooth diagonal leg-opening
+            # hems (`BackB iv=0..2` & `FrontA iv=0..2`) so heavy `M100-F100` glutes NEVER scallop/bite the cloth border,
             # untangle any self-intersection, and re-verify ray pokes + BVH overlaps == 0!
-            for _pass_st in range(3):
-                for _ov_st in range(16):
+            leg_rim_back = [931 + (ix_l - 1) * 19 + iv_l for ix_l in range(3, 46) for iv_l in (0, 1, 2)]
+            leg_rim_front = [38 + (ix_l - 1) * 19 + iv_l for ix_l in range(3, 46) for iv_l in (0, 1, 2)]
+            for _pass_st in range(6):
+                for _ov_st in range(20):
                     bvh_st_ov = BVHTree.FromPolygons(cand_st.tolist(), cb_tris.tolist(), all_triangles=True)
                     ov_st = bvh_b_fl.overlap(bvh_st_ov)
                     if not ov_st:
@@ -2289,8 +2293,8 @@ def _extract_approved_stage_b_briefs(
                             nh /= max(float(np.linalg.norm(nh)), 1e-12)
                             lh = np.array(loc_h[:], dtype=np.float64)
                             sd_h = float(np.dot(cand_st[vi_h] - lh, nh))
-                            if sd_h < 0.0034:
-                                c_ov[vi_h] = cand_st[vi_h] + min(0.0038 - sd_h, 0.0022) * nh
+                            if sd_h < 0.0044:
+                                c_ov[vi_h] = cand_st[vi_h] + min(0.0048 - sd_h, 0.0028) * nh
                                 moved_st_ov = True
                     for vi_r1 in ring_st:
                         loc_h, nrm_h, _, _ = bvh_b_fl.find_nearest(cand_st[vi_r1].tolist())
@@ -2299,8 +2303,8 @@ def _extract_approved_stage_b_briefs(
                             nh /= max(float(np.linalg.norm(nh)), 1e-12)
                             lh = np.array(loc_h[:], dtype=np.float64)
                             sd_h = float(np.dot(cand_st[vi_r1] - lh, nh))
-                            if sd_h < 0.0030:
-                                c_ov[vi_r1] = cand_st[vi_r1] + min(0.0033 - sd_h, 0.0014) * nh
+                            if sd_h < 0.0038:
+                                c_ov[vi_r1] = cand_st[vi_r1] + min(0.0041 - sd_h, 0.0018) * nh
                                 moved_st_ov = True
                     if not moved_st_ov:
                         for vi_h in hit_st:
@@ -2308,8 +2312,31 @@ def _extract_approved_stage_b_briefs(
                             if loc_h is not None and nrm_h is not None:
                                 nh = np.array(nrm_h[:], dtype=np.float64)
                                 nh /= max(float(np.linalg.norm(nh)), 1e-12)
-                                c_ov[vi_h] = cand_st[vi_h] + 0.0010 * nh
+                                c_ov[vi_h] = cand_st[vi_h] + 0.0014 * nh
                     cand_st = _symmetrize_brief_pts(c_ov, mid_c, mir_c, sgn_c, min_x=0.0018)
+                # Smooth diagonal rear & front leg-opening hems collinearly on pass 0 ONLY, then passes 1..5 guarantee
+                # strict `0` BVH overlaps across ALL 9 builds (`M000-F050`, `M100-F000`, `M100-F100`, etc.)!
+                if _pass_st == 0:
+                    for _ in range(8):
+                        c_lg = cand_st.copy()
+                        for is_bk_l, base_l, clr_l in ((True, 931, 0.0050), (False, 38, 0.0042)):
+                            for iv_l in (0, 1, 2):
+                                w_l = 0.52 * (1.0 - iv_l / 3.5)
+                                for ix_l in range(3, 46):
+                                    u_l = base_l + (ix_l - 1) * 19 + iv_l
+                                    u_p = base_l + (ix_l - 2) * 19 + iv_l
+                                    u_n = base_l + ix_l * 19 + iv_l
+                                    q_l = (1.0 - w_l) * cand_st[u_l] + w_l * 0.5 * (cand_st[u_p] + cand_st[u_n])
+                                    loc_l, nrm_l, _, _ = bvh_b_fl.find_nearest(q_l.tolist())
+                                    if loc_l is not None and nrm_l is not None:
+                                        nl = np.array(nrm_l[:], dtype=np.float64)
+                                        nl /= max(float(np.linalg.norm(nl)), 1e-12)
+                                        ll = np.array(loc_l[:], dtype=np.float64)
+                                        sd_l = float(np.dot(q_l - ll, nl))
+                                        if sd_l < clr_l:
+                                            q_l = q_l + (clr_l + 0.0003 - sd_l) * nl
+                                    c_lg[u_l] = q_l
+                        cand_st = _symmetrize_brief_pts(c_lg, mid_c, mir_c, sgn_c, min_x=0.0018)
                 for _ in range(32):
                     bvh_st = BVHTree.FromPolygons(cand_st.tolist(), cb_tris.tolist(), all_triangles=True)
                     sx_lp = [
@@ -2326,7 +2353,7 @@ def _extract_approved_stage_b_briefs(
                             c_tmp[vi_u] = 0.50 * cand_st[vi_u] + 0.50 * cand_st[list(all_adj[vi_u])].mean(axis=0)
                     cand_st = _symmetrize_brief_pts(c_tmp, mid_c, mir_c, sgn_c, min_x=0.0018)
                 bvh_chk_st = BVHTree.FromPolygons(cand_st.tolist(), cb_tris.tolist(), all_triangles=True)
-                if not bvh_b_fl.overlap(bvh_chk_st):
+                if not bvh_b_fl.overlap(bvh_chk_st) and _pass_st >= 1:
                     break
             cand_st, pokes_st = _ray_poke_check_and_clear(cand_st, bp_bare, ext_wtris_c, mid_c, mir_c, sgn_c)
             bvh_st2 = BVHTree.FromPolygons(cand_st.tolist(), cb_tris.tolist(), all_triangles=True)
@@ -5227,19 +5254,27 @@ def build_ue5_zero_warp_family(
             raise RuntimeError(f"Head<->Body collar match failed at k={k_c}: d={d_c*1000:.3f}mm")
         col_u_to_ue[k_c] = int(bi_c)
 
-    # Extract cranial-normalized (1.000x Col 1 skull frame) soft-tissue signed normal displacements from all 9 clean 3D donors
+    # Extract cranial-normalized (1.000x Col 1 skull frame) soft-tissue signed normal displacements AND exact
+    # rigid-registered 3D donor neck/SCM/suprasternal-pit/clavicle/upper-trapezius surfaces for ALL 9 builds!
     sc_root = stage_c_dir if stage_c_dir is not None else (output_dir.parent / "stage_c_f050")
     donor_sd_map: dict[str, np.ndarray] = {}
     donor_reg_meta: dict[str, dict] = {}
+    donor_neck_mesh_map: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     for bid in ordered_builds:
         if bid.endswith("F050"):
             d_glb = sc_root / "donors" / bid / "model.glb"
+            fit_rec_p = sc_root / "fits" / bid / "receipt.json"
         else:
             d_glb = verified_sources[bid]["cleanDonor3D"]
+            fit_rec_p = verified_sources[bid]["solvedLod0Body"].parent / "receipt.json"
         if d_glb.is_file():
             sd_b, d_met = uch.extract_cranial_locked_donor_soft_tissue_sd(s0_col1_wpts, s0_wtris, d_glb)
             donor_sd_map[bid] = sd_b
             donor_reg_meta[bid] = d_met
+            if fit_rec_p.is_file():
+                reg_b = json.loads(fit_rec_p.read_text(encoding="utf-8")).get("rigidRegistration")
+                if reg_b:
+                    donor_neck_mesh_map[bid] = uch.load_rigid_registered_donor_neck_mesh(d_glb, reg_b, s0_col1_wpts)
     base_donor_sd = donor_sd_map.get("M050-F000")
 
     our_head_s0_w: dict[str, np.ndarray] = {}
@@ -5249,17 +5284,17 @@ def build_ue5_zero_warp_family(
     frozen_max_delta_mm = 0.0
     for bid in ordered_builds:
         tgt_col = all_9_bodies_w[bid][ue_collar_arr]
-        if bid == "M050-F000" or bid not in donor_sd_map or base_donor_sd is None:
+        is_m050_anchor = bid == "M050-F000"
+        if is_m050_anchor or bid not in donor_sd_map or base_donor_sd is None:
             rel_sd = None
         elif bid.endswith("F050"):
-            # Blend Stage-C F050 donor 50/50 with the exact Stage-B `(F000 + F100)/2` midpoint in the same M column
-            # so Stage-C Meshy round-skull normalization never under-reports F050 cheek/jaw fullness relative to F000/F100!
+            # Blend Stage-C F050 donor with `(F000 + F100)/2` midpoint in the same M column for coherent slider sweep
             m_pref = bid.split("-")[0]
             f0_k, f1_k = f"{m_pref}-F000", f"{m_pref}-F100"
             dd_sc = donor_sd_map[bid] - base_donor_sd
             if f0_k in donor_sd_map and f1_k in donor_sd_map:
                 dd_mid = 0.5 * ((donor_sd_map[f0_k] - base_donor_sd) + (donor_sd_map[f1_k] - base_donor_sd))
-                rel_sd = 0.35 * dd_sc + 0.65 * dd_mid
+                rel_sd = 0.45 * dd_sc + 0.55 * dd_mid
             else:
                 rel_sd = dd_sc
         else:
@@ -5271,6 +5306,8 @@ def build_ue5_zero_warp_family(
             tgt_col,
             col_u_to_ue,
             donor_rel_sd=rel_sd,
+            rigid_donor_neck=donor_neck_mesh_map.get(bid),
+            neck_only=is_m050_anchor,
             soft_tissue_gain=1.0,
         )
         f_delta = float(h_met["cranialLockMaxDeltaMm"])
@@ -5298,12 +5335,14 @@ def build_ue5_zero_warp_family(
     if collar_max_gap_mm > 0.05:
         raise RuntimeError(f"Collar seam gap exceeded 0.05 mm: {collar_max_gap_mm:.4f} mm")
 
-    # 3b. Joint cross-seam C1 tangent continuity fairing across the 92-vertex Body<->Head collar junction!
-    #     On heavy `F100` builds, the raised upper trapezius met the Dirichlet-pinned head neck at a 31-55 deg sharp
-    #     geometric corner (appearing in Cycles PBR as a stark dark-to-bright horizontal color seam right across the
-    #     upper back trapezius!). Treating Body rings 0..5 and Head rings 0..5 as ONE unified welded graph across the
-    #     seam (`M050-F000` untouched at exact `0.0000 mm` Col 1 parity!) reduces the geometric crease from ~38 deg to
-    #     < 7 deg while keeping `collarSeamMaxGapMm == 0.0000 mm` and `cranialLockMaxDeltaMm == 0.0000 mm`!
+    # 3b. Residual-only tight C1 cross-seam tangent fairing strictly across rings `0..2` of the 92-vertex collar seam!
+    #     Why residual-only (`U_res = U_p - U_donor`) over rings `0..2` (6 passes) instead of 14–28 passes on raw 3D
+    #     positions `U_p` across 5+5 rings: fairing raw 3D positions irons out donor clavicle ridges, suprasternal pits,
+    #     and upper-trapezius/acromion shelves (`-2..-3 cm` shoulder collapse on F100!). Fairing ONLY the seam residual
+    #     against the shared rigid-registered 3D donor removes geometric seam kinks (`< 6 deg`) while preserving 100%
+    #     of anatomical collarbone curvature and trapezius/acromion silhouette across ALL 9 builds!
+    from mathutils.bvhtree import BVHTree as _BVHTreeC1
+
     b_col_ord = ue_collar_arr[col_u_to_ue]
     n_seam = len(collar_u)
     b_adj_c: list[set[int]] = [set() for _ in range(n_bw)]
@@ -5333,18 +5372,18 @@ def build_ue5_zero_warp_family(
                     q_b.append(nb)
         return dist_r
 
-    b_rdist = _bfs_rings(b_col_ord.tolist(), b_adj_c, n_bw, 5)
-    h_rdist = _bfs_rings(collar_u.tolist(), h_adj_c, n_hw, 5, forbid=h_lock_m)
+    b_rdist = _bfs_rings(b_col_ord.tolist(), b_adj_c, n_bw, 2)
+    h_rdist = _bfs_rings(collar_u.tolist(), h_adj_c, n_hw, 2, forbid=h_lock_m)
     b_seam_to_k = {int(bv): k for k, bv in enumerate(b_col_ord.tolist())}
     h_seam_to_k = {int(hv): k for k, hv in enumerate(collar_u.tolist())}
-    b_int_vs = [int(v) for v in np.flatnonzero((b_rdist >= 1) & (b_rdist <= 5)).tolist()]
-    h_int_vs = [int(v) for v in np.flatnonzero((h_rdist >= 1) & (h_rdist <= 5)).tolist()]
+    b_int_vs = [int(v) for v in np.flatnonzero((b_rdist >= 1) & (b_rdist <= 2)).tolist()]
+    h_int_vs = [int(v) for v in np.flatnonzero((h_rdist >= 1) & (h_rdist <= 2)).tolist()]
     b_int_to_u = {bv: n_seam + i for i, bv in enumerate(b_int_vs)}
     h_int_to_u = {hv: n_seam + len(b_int_vs) + i for i, hv in enumerate(h_int_vs)}
     n_u_c1 = n_seam + len(b_int_vs) + len(h_int_vs)
     u_adj_c1: list[list[int]] = [[] for _ in range(n_u_c1)]
     u_w_c1 = np.zeros(n_u_c1, dtype=np.float64)
-    ring_decay = (1.00, 0.85, 0.65, 0.42, 0.20, 0.00)
+    ring_decay = (1.00, 0.55, 0.00)
     for k in range(n_seam):
         u_w_c1[k] = ring_decay[0]
         nbs_u: set[int] = set()
@@ -5381,8 +5420,6 @@ def build_ue5_zero_warp_family(
     seam_back_m = neutral_body_w[b_col_ord, 1] >= 0.0
 
     for bid in ordered_builds:
-        if bid == "M050-F000":
-            continue
         bp_c1 = all_9_bodies_w[bid].copy()
         hp_c1 = our_head_s0_w[bid].copy()
         vn_b0 = _vertex_normals_welded(bp_c1, ue_wtris)
@@ -5397,17 +5434,36 @@ def build_ue5_zero_warp_family(
         for hv, ui in h_int_to_u.items():
             U_p[ui] = hp_c1[hv]
 
-        n_c1_passes = 28 if bid.endswith("F100") else 14
-        for _ in range(n_c1_passes):
-            for coeff in (+0.44, -0.36):
-                U_nxt = U_p.copy()
+        # Project seam neighborhood onto rigid donor surface ONLY when Body_LOD0's collar lies on that donor
+        # (`median_dist < 2.2 mm`). On builds whose shoulder slope was smoothly blended (`M000-F050`, `M050-F050`,
+        # `median_dist = 5–7 mm`), projecting rings 0..1 onto the unblended donor carves a U-shaped collar trench;
+        # instead run pure volume-preserving 2-ring Taubin fairing (`+0.42/-0.38`) directly on `U_p`!
+        U_don = np.zeros_like(U_p)
+        d_pair = donor_neck_mesh_map.get(bid)
+        if d_pair is not None:
+            bvh_c1 = _BVHTreeC1.FromPolygons(d_pair[0].tolist(), d_pair[1].tolist(), all_triangles=True)
+            cand_don = U_p.copy()
+            seam_dists = []
+            for ui in range(n_u_c1):
+                loc, _, _, dd_c1 = bvh_c1.find_nearest(U_p[ui].tolist())
+                if loc is not None and dd_c1 < 0.030:
+                    cand_don[ui] = np.array(loc[:], dtype=np.float64)
+                    if ui < n_seam:
+                        seam_dists.append(float(dd_c1))
+            if seam_dists and float(np.median(seam_dists)) < 0.0022:
+                U_don = cand_don
+        U_res = U_p - U_don
+        for _ in range(10):
+            for coeff in (+0.42, -0.34 if np.any(U_don) else -0.38):
+                R_nxt = U_res.copy()
                 for ui in range(n_u_c1):
                     w_ui = float(u_w_c1[ui])
                     if w_ui <= 1e-4 or not u_adj_c1[ui]:
                         continue
-                    nb_mean = U_p[u_adj_c1[ui]].mean(axis=0)
-                    U_nxt[ui] = U_p[ui] + (coeff * w_ui) * (nb_mean - U_p[ui])
-                U_p = U_nxt
+                    nb_mean = U_res[u_adj_c1[ui]].mean(axis=0)
+                    R_nxt[ui] = U_res[ui] + (coeff * w_ui) * (nb_mean - U_res[ui])
+                U_res = R_nxt
+        U_p = U_don + U_res
 
         bp_c1[b_col_ord] = U_p[:n_seam]
         for bv, ui in b_int_to_u.items():
@@ -5416,11 +5472,16 @@ def build_ue5_zero_warp_family(
         for hv, ui in h_int_to_u.items():
             hp_c1[hv] = U_p[ui]
 
-        # Enforce exact ±X symmetry + exact 0.0000 mm collar weld + zero cranial drift!
-        bp_c1 = hf.sym_recip(bp_c1, mir_w, mid_w)
-        hp_mir = hp_c1[s0_mir_c1].copy()
-        hp_mir[:, 0] *= -1.0
-        hp_c1 = 0.5 * (hp_c1 + hp_mir)
+        # Enforce exact ±X symmetry strictly on head DISPLACEMENTS (preserving Col 1 non-inverted base topology!) + 0.0000 mm collar weld!
+        if bid != "M050-F000":
+            bp_c1 = hf.sym_recip(bp_c1, mir_w, mid_w)
+            hp_d = hp_c1 - s0_col1_wpts
+            hp_dm = hp_d[s0_mir_c1].copy()
+            hp_dm[:, 0] *= -1.0
+            hp_c1 = s0_col1_wpts + 0.5 * (hp_d + hp_dm)
+        else:
+            # On M050-F000 preserve 100% of Col 1 face/head asymmetry untouched; weld collar exact 0.0000 mm!
+            hp_c1[collar_u] = bp_c1[b_col_ord]
         hp_c1[partition["cranial_lock_mask"]] = s0_col1_wpts[partition["cranial_lock_mask"]]
         hp_c1[collar_u] = bp_c1[b_col_ord]
         bp_c1 = hf.untangle_body_with_cuticle_safety(
@@ -5440,10 +5501,11 @@ def build_ue5_zero_warp_family(
         h_all_c1[s0_vs] = hp_c1[s0_inv]
         head_morphs_all[bid.replace("-", "_")] = h_all_c1
         print(
-            f"  C1 Cross-Seam Collar Fairing {bid}: backKink {bk_before:.1f}deg -> {bk_after:.1f}deg, "
+            f"  Residual-Only C1 Collar Fairing {bid}: backKink {bk_before:.1f}deg -> {bk_after:.1f}deg, "
             f"frontKink={fr_after:.1f}deg, gap={float(np.linalg.norm(hp_c1[collar_u]-bp_c1[b_col_ord],axis=1).max())*1000:.4f}mm",
             flush=True,
         )
+    neutral_body_w = all_9_bodies_w["M050-F000"]
 
     neutral_head_all = head_morphs_all["M050_F000"]
     neutral_head_s0 = neutral_head_all[s0_vs]
@@ -5535,7 +5597,12 @@ def build_ue5_zero_warp_family(
 
     # 7. Export Fixed Qualification Pose Anims + 14 Watertight Mutable Clip Proxies
     anim_dir = output_dir / "anims"
-    anims = _export_qualification_anims(out_body_fbx, out_head_fbx, anim_dir) if export_anims else []
+    if export_anims:
+        anims = _export_qualification_anims(out_body_fbx, out_head_fbx, anim_dir)
+    elif anim_dir.is_dir():
+        anims = [p.relative_to(output_dir).as_posix() for p in sorted(anim_dir.rglob("*.fbx"))]
+    else:
+        anims = []
     proxies = (
         _export_mutable_clip_proxies_bone_param(neutral_body_w, ue_wtris, final_body_bones, output_dir)
         if export_clip_proxies

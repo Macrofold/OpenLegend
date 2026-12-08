@@ -39,8 +39,8 @@
   },
   "activeUe5CharacterFamily": {
     "familyId": "ue5-character-v2",
-    "revisionId": "ue5-character-v2-20261207-gate1-locked",
-    "status": "gate1_locked_pending_s3_upload",
+    "revisionId": "ue5-character-v2-20261208-gate1-revisit",
+    "status": "gate1_provisional_pending_owner_review_and_s3_upload",
     "workspaceRootRel": "ue5-character-v2/family_9build",
     "nativeRestStatureMetres": 2.0321,
     "targetStatureMetres": 1.78,
@@ -56,28 +56,28 @@
     "deliverables": {
       "bodyFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Body_LOD0.fbx",
-        "bytes": 13089420,
-        "sha256": "33d7fc3e302a4b2584cd6bf04f7345500343a7a0c3a72d2fb50430f80dc89b3c"
+        "bytes": 13089164,
+        "sha256": "77d69d9ce3584a5f77e113ed9207a22b4827ca6446d6a39c8ef9ef2e9464493a"
       },
       "headFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Head_LOD0.fbx",
-        "bytes": 10676188,
-        "sha256": "2a6f113a18a660c7e713d5d11f2026536069185a2931211b000b1536cfb710b9"
+        "bytes": 10084604,
+        "sha256": "937bd2d2a157a5febd8c647db820f706420ae006e901b99cae4d7b19decf49c5"
       },
       "briefsFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_LinenBriefs.fbx",
-        "bytes": 1448732,
-        "sha256": "f38d585f9d54f1b7a8c2ef098028428c64eb17483d4e731b234f7470704a7400"
+        "bytes": 1448380,
+        "sha256": "73862d1ddeeea9ea1d11eff180421c33b5b72d2dac262fbc4375190f651cc2a6"
       },
       "gridPackageNpz": {
         "workspaceRel": "ue5-character-v2/family_9build/ue5_lod0_grid_package.npz",
-        "bytes": 10241302,
-        "sha256": "f7e08b1a9e76c7e5786dc265878081ff79dce907929f8a1b73e306e7a7315d9a"
+        "bytes": 10306491,
+        "sha256": "3fa4217a7feb0cbd4bdd25b60a8f53cd2376293be243a0fd2daecb31fdc6d7b5"
       },
       "transferReceiptJson": {
         "workspaceRel": "ue5-character-v2/family_9build/lod0_transfer_receipt.json",
-        "bytes": 15106,
-        "sha256": "9c9a83a79c8022574b55c5b8ff114243224eebe364c63eb645d0cb949cb998fa"
+        "bytes": 16179,
+        "sha256": "67a53919fbcf5f880fb9e9b0e35f1f18db5e5e6a3296efa246504fb4864a86aa"
       }
     }
   },

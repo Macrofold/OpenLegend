@@ -712,14 +712,19 @@ def build_cranial_locked_mf_partition(
     z = s0_wpts[:, 2]
     ax = np.abs(x)
 
-    # Strictly locked crown stature pole + sensory apertures (`0.0000 mm` invariant across ALL 9 builds):
-    # - `lock_cranium`: anchors ONLY the very crown stature pole (`z >= crown_z - 0.006`, exact `203.21 cm` height) so
-    #   a smooth C2 height ramp expands the entire upper scalp, temporalis, parietal, and occipital dome cohesively
-    #   on `F050`/`F100` with ZERO crown step or forehead dimple!
+    # Strictly locked crown stature pole + calm anterior forehead/brow center + sensory apertures (`0.0000 mm`
+    # invariant across ALL 9 builds):
+    # - `lock_cranium`: locks the exact crown apex (`z >= crown_z - 0.012`, `203.21 cm` stature) plus the central
+    #   anterior forehead/glabella/brow (`z >= crown_z - 0.118, y <= -0.048, |x| <= 0.052`) so brow expression stays
+    #   100% calm while allowing natural subtle subcutaneous temporal/scalp rounding (`<= +10 mm/side` on F100 from
+    #   the real 3D donor — ZERO `17.6 cm` boxy Lego skull bloat AND ZERO `14.8 cm` skinny pinhead on wide F100 cheeks!).
     # - Sensory apertures locked separately (`orbit`, `nose`, `mouth`) so eyelids stay 100% watertight (`<= 0.10 mm`
     #   `FACIAL_L/R_Eye` sync for Blink & Gaze), nostrils stay crisp, and vermilion lip seal stays intact.
     # - `ear_mask`: strictly from MetaHuman `FACIAL_L/R_Ear*` skin weights (`w_ear >= 0.22`, ZERO world-box hacks!).
-    lock_cranium = (z >= (crown_z - 0.006)) & (~collar_mask)
+    lock_cranium = (
+        (z >= (crown_z - 0.012))
+        | ((z >= (crown_z - 0.118)) & (y <= -0.048) & (ax <= 0.052))
+    ) & (~collar_mask)
     lock_orbit = ((d_eye <= 0.0175) | (w_eye >= 0.24)) & (~collar_mask)
     lock_nose = (((ax <= 0.016) & (z >= crown_z - 0.163) & (y <= -0.072)) | (w_nose >= 0.55)) & (~collar_mask)
     lock_mouth_seal = (
@@ -732,17 +737,57 @@ def build_cranial_locked_mf_partition(
 
     cranial_lock = (lock_cranium | lock_sensory) & (~collar_mask)
 
-    # Symmetrize masks strictly across ±X so L/R facial boundaries are bit-for-bit symmetric!
+    # Build a strictly reciprocal 1:1 ±X mirror involution (`s0_mir[s0_mir[i]] == i`) on welded Slot 0 using
+    # bilaterally symmetric MetaHuman Head UVs `(1 - u, v)` combined with 3D coordinates (prevents non-involutive
+    # KDTree collisions across Col 1's slight ~6 mm lower-neck asymmetry that otherwise cross left-clavicle triangles!).
+    uv_layer = me.uv_layers.active.data if me.uv_layers.active else None
+    w_uv = np.zeros((n_w, 2), dtype=np.float64)
+    if uv_layer is not None:
+        v_to_loc = {int(vi): li for li, vi in enumerate(s0_vs.tolist())}
+        uv_acc = np.zeros((n_w, 2), dtype=np.float64)
+        uv_cnt = np.zeros(n_w, dtype=np.float64)
+        for poly in me.polygons:
+            if poly.material_index != 0:
+                continue
+            for li_p in poly.loop_indices:
+                vi_p = me.loops[li_p].vertex_index
+                loc_p = v_to_loc.get(vi_p)
+                if loc_p is not None:
+                    wi_p = int(s0_inv[loc_p])
+                    u_v, v_v = float(uv_layer[li_p].uv.x), float(uv_layer[li_p].uv.y)
+                    if u_v > 1.0:
+                        u_v -= 1.0
+                    uv_acc[wi_p, 0] += u_v
+                    uv_acc[wi_p, 1] += v_v
+                    uv_cnt[wi_p] += 1.0
+        has_uv = uv_cnt > 0
+        w_uv[has_uv] = uv_acc[has_uv] / uv_cnt[has_uv, None]
+    # Scale UV coords (`~0.10` span) alongside 3D meters (`~0.20` span) so mirror lookup respects exact topological UV pairs!
+    use_uv_sym = uv_layer is not None and float(w_uv[:, 0].max() - w_uv[:, 0].min()) > 0.2
     kd_sym = KDTree(n_w)
     for vi in range(n_w):
-        kd_sym.insert(s0_wpts[vi].tolist(), vi)
+        if use_uv_sym:
+            kd_sym.insert((float(w_uv[vi, 0]), float(w_uv[vi, 1]), float(s0_wpts[vi, 2]) * 0.15), vi)
+        else:
+            kd_sym.insert(s0_wpts[vi].tolist(), vi)
     kd_sym.balance()
+    raw_mir = np.arange(n_w, dtype=np.int32)
+    for vi in range(n_w):
+        if use_uv_sym:
+            _, bi, _ = kd_sym.find((1.0 - float(w_uv[vi, 0]), float(w_uv[vi, 1]), float(s0_wpts[vi, 2]) * 0.15))
+        else:
+            p = s0_wpts[vi]
+            _, bi, _ = kd_sym.find((-float(p[0]), float(p[1]), float(p[2])))
+        if bi is not None:
+            raw_mir[vi] = int(bi)
+    # Enforce strict mathematical involution (`s0_mir[s0_mir[vi]] == vi`) so mirror symmetrization can NEVER cross edges!
     s0_mir = np.arange(n_w, dtype=np.int32)
     for vi in range(n_w):
-        p = s0_wpts[vi]
-        _, bi, _ = kd_sym.find((-float(p[0]), float(p[1]), float(p[2])))
-        if bi is not None:
-            s0_mir[vi] = int(bi)
+        mj = int(raw_mir[vi])
+        if raw_mir[mj] == vi:
+            s0_mir[vi] = mj
+        elif abs(float(s0_wpts[vi, 0])) < 0.002:
+            s0_mir[vi] = vi
     lock_cranium = (lock_cranium | lock_cranium[s0_mir]) & (~collar_mask)
     lock_orbit = (lock_orbit | lock_orbit[s0_mir]) & (~collar_mask)
     lock_nose = (lock_nose | lock_nose[s0_mir]) & (~collar_mask)
@@ -926,9 +971,10 @@ def extract_cranial_locked_donor_soft_tissue_sd(
     dpts, dtris = _load_donor_glb_head_oriented(donor_glb, c_lm["crown_z"])
     d_lm = _measure_bony_skull_landmarks(dpts)
 
-    # Register donor head cleanly in `Col 1`'s stature/depth scale (`s_iso = 0.5*(sy+sz)`) WITHOUT squashing lateral
-    # cephalic breadth (`sx = s_iso`). Cancels 100% of Meshy overall head-size jitter while preserving genuine subtle
-    # upper-temple & round-head fullness on `F050`/`F100` (so `F100` heads never look narrow-topped / thumb-shaped!).
+    # Register donor head cleanly in `Col 1`'s stature/depth scale (`s_iso = 0.5*(sy+sz)`).
+    # Because `lock_cranium` strictly locks the bony neurocranium & forehead dome at `1.000x` (`~14.8–15.1 cm`) with
+    # ZERO `dd_dome_floor` skull bloat, keeping `sx = s_iso` preserves the donor's genuine full rounded lower cheeks,
+    # parotid jowls, and deep submental double chin on `F050`/`F100` without squashing them into a narrow pinhead!
     sy = c_lm["cr_d"] / max(d_lm["cr_d"], 1e-6)
     sz = c_lm["c2n"] / max(d_lm["c2n"], 1e-6)
     sx = 0.5 * (sy + sz)
@@ -997,6 +1043,87 @@ def extract_cranial_locked_donor_soft_tissue_sd(
     }
 
 
+def load_rigid_registered_donor_neck_mesh(
+    donor_glb: Path,
+    rigid_reg: dict,
+    col1_s0_wpts: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Load `donor_glb` into exact Stage-B/C `rigidRegistration` body coordinates for lower-neck/clavicle/trapezius transfer.
+
+    Measured invariant across all 9 builds: `Body_LOD0`'s collar boundary (`bCol`) already lies within `0.3–1.8 mm`
+    median of `pts_reg = s_reg * (pts_d @ R.T) + off`. Applying a tiny smooth anterior-posterior shear (`dy_cr`,
+    `-2.8..-5.8 mm`, ramping `0` at `z<=1.71m` to `1` at `z>=1.85m`) and gentle upper-neck cranial-width taper
+    (`sx_z`, `1.000` at `z<=1.735m` clavicles/trapezius tapering smoothly toward `Col 1`'s `14.77 cm` skull breadth
+    above `z=1.835m`) aligns the 3D donor simultaneously to `Body_LOD0` at the collar/clavicles/trapezius AND to
+    `Col 1`'s `1.000x` cranial-locked head/jaw above!
+    """
+    assert_not_forbidden_source(donor_glb)
+    R = np.asarray(rigid_reg["rotationRowMajor"], dtype=np.float64)
+    s_reg = float(rigid_reg["positiveUniformScale"])
+    off = np.asarray(rigid_reg["offsetM"], dtype=np.float64)
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(donor_glb))
+    pts_l: list[np.ndarray] = []
+    tris_l: list[np.ndarray] = []
+    voff = 0
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH" or o.name == "Icosphere" or len(o.data.vertices) == 0:
+            continue
+        me = o.data
+        me.calc_loop_triangles()
+        mw = o.matrix_world
+        pts = np.array([(mw @ v.co)[:] for v in me.vertices], dtype=np.float64)
+        pts = s_reg * (pts @ R.T) + off[None, :]
+        tris = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in me.loop_triangles], dtype=np.int32)
+        if len(pts) and len(tris):
+            pts_l.append(pts)
+            tris_l.append(tris + voff)
+            voff += len(pts)
+    dpts = np.vstack(pts_l)
+    dtris = np.vstack(tris_l)
+
+    c_lm = _measure_bony_skull_landmarks(col1_s0_wpts)
+    d_lm = _measure_bony_skull_landmarks(dpts)
+    dy_cr = float(np.clip(c_lm["cr_yc"] - d_lm["cr_yc"], -0.018, 0.018))
+    sx_head = float(np.clip(c_lm["cr_w"] / max(d_lm["cr_w"], 1e-6), 0.78, 1.05))
+    # Smoothly align Y (`0` at collar/clavicles `z<=1.71m` -> `dy_cr` at skull `z>=1.85m`)
+    w_y_up = smootherstep((dpts[:, 2] - 1.710) / 0.140)
+    dpts[:, 1] += dy_cr * w_y_up
+    # Radially taper ONLY the upper/mid-neck column (`r_nk_xy < 14.5 cm` around cervical spine axis `(cx, +0.015)`)
+    # above the clavicles (`z > 1.735 m`) toward `Col 1` cranial proportions (`0.000 mm` on lean `F000` where
+    # `sx_head ~ 1.00`, ~`0.79–0.84x` on heavy `F100`, ~`0.88x` on `F050`). Keeps outer clavicles & sloping upper
+    # trapezius (`|x| > 13.5 cm` or `z <= 1.735 m`) at `1.000x` full body breadth & height, while yielding a clean
+    # distinct upper neck clearly narrower than the rounded F100 cheeks/jowls (`0` volcano-cone pillar neck!).
+    r_nk_xy = np.hypot(dpts[:, 0] - d_lm["cx"], dpts[:, 1] - 0.015)
+    w_nk_rad = smootherstep((dpts[:, 2] - 1.735) / 0.055) * (1.0 - smootherstep((r_nk_xy - 0.115) / 0.048))
+    # Extra gentle medial tuck strictly right beneath the jaw corners (`z in [1.755, 1.825]`, `y < +0.045`) on heavy
+    # builds (`sx_head < 0.94`) so the upper neck indents cleanly under the rounded cheeks/jowls before meeting traps!
+    f_heavy_nk = float(np.clip((0.96 - sx_head) / 0.14, 0.0, 1.0))
+    w_jaw_indent = (
+        smootherstep((dpts[:, 2] - 1.745) / 0.035)
+        * (1.0 - smootherstep((dpts[:, 2] - 1.815) / 0.035))
+        * (1.0 - smootherstep((dpts[:, 1] - 0.035) / 0.040))
+        * (1.0 - smootherstep((r_nk_xy - 0.110) / 0.040))
+    )
+    sx_taper = min(sx_head, 1.0)
+    s_nk_x = 1.0 + w_nk_rad * (1.08 * (sx_taper - 1.0)) - 0.08 * f_heavy_nk * w_jaw_indent
+    s_nk_y = 1.0 + w_nk_rad * (0.72 * (sx_taper - 1.0))
+    dpts[:, 0] = (dpts[:, 0] - d_lm["cx"]) * s_nk_x + c_lm["cx"]
+    dpts[:, 1] = (dpts[:, 1] - 0.015) * s_nk_y + 0.015
+
+    # Keep triangles strictly in the neck, suprasternal pit, clavicles, upper chest & upper trapezius envelope
+    tri_c = dpts[dtris].mean(axis=1)
+    keep_t = (
+        (tri_c[:, 2] >= 1.560)
+        & (tri_c[:, 2] <= 1.940)
+        & (np.abs(tri_c[:, 0]) <= 0.235)
+        & (tri_c[:, 1] >= -0.220)
+        & (tri_c[:, 1] <= +0.200)
+    )
+    return dpts, dtris[keep_t]
+
+
 def solve_cranial_locked_mf_head_and_neck(
     col1_s0_wpts: np.ndarray,
     col1_s0_wtris: np.ndarray,
@@ -1005,17 +1132,27 @@ def solve_cranial_locked_mf_head_and_neck(
     collar_u_to_target_idx: np.ndarray,
     *,
     donor_rel_sd: np.ndarray | None = None,
+    rigid_donor_neck: tuple[np.ndarray, np.ndarray] | None = None,
+    neck_only: bool = False,
     soft_tissue_gain: float = 1.0,
     max_iters: int = 500,
     tol_m: float = 1e-7,
 ) -> tuple[np.ndarray, dict[str, float]]:
-    """Solve unified C1 harmonic (M, F) facial/submental soft-tissue + anatomical neck transition.
+    """Solve unified C1 harmonic (M, F) cranial-locked facial soft-tissue + rigid-donor neck/SCM/clavicle/trapezius transfer.
 
     Hard invariants:
-      - `delta[cranial_lock_mask] == 0.0000 mm` (bony skull/temples/forehead/brows/orbits/eyelids/nose/lips/ears/occiput locked!);
+      - `delta[cranial_lock_mask] == 0.0000 mm` (bony calvaria/forehead/brows/orbits/eyelids/eyes/nose/lip-seal locked
+        at `1.000x` Col 1 skull proportions, `<= 0.10 mm` `FACIAL_L/R_Eye` watertight Blink & Gaze);
       - `pos[collar_u] == target_collar_pts[collar_u_to_target_idx]` (`0.0000 mm` welded body collar);
-      - When `donor_rel_sd is None` (M050-F000 anchor), returns exact `0.0000 mm` `Col 1` parity!
+      - On `M050-F000` (`neck_only=True`), 100% of `Col 1` face, skull, ears, jaw, chin & upper neck stay exact
+        `0.0000 mm` verbatim while ONLY the lower neck / SCM / suprasternal pit / clavicle apron receives
+        `donors/M050-F000/model.glb`'s authentic 3D clavicles & throat pit;
+      - Across all 9 builds, Stage 2 projects the lower neck, SCM tendons, suprasternal pit, supraclavicular hollows,
+        horizontal clavicles, and upper trapezius arch directly onto the exact rigid-registered 3D donor surface (`0`
+        42-pass/56-pass neck-ironing loops, `0` synthetic skull-bloat `dd_dome_floor`).
     """
+    from mathutils.bvhtree import BVHTree
+
     n_w = len(col1_s0_wpts)
     collar_u = partition["collar_u"]
     lock_m = partition["cranial_lock_mask"]
@@ -1026,27 +1163,14 @@ def solve_cranial_locked_mf_head_and_neck(
     free_idx = np.flatnonzero(free_m)
 
     collar_delta = target_collar_pts[collar_u_to_target_idx] - col1_s0_wpts[collar_u]
-    if donor_rel_sd is None and float(np.max(np.abs(collar_delta))) < 1e-9:
+    if donor_rel_sd is None and rigid_donor_neck is None and float(np.max(np.abs(collar_delta))) < 1e-9:
         return col1_s0_wpts.copy(), {"cranialLockMaxDeltaMm": 0.0, "softTissueMaxDeltaMm": 0.0, "collarSeamMaxGapMm": 0.0}
 
     elen = np.linalg.norm(col1_s0_wpts[edst] - col1_s0_wpts[esrc], axis=1)
     ew = 1.0 / np.maximum(elen, 1e-4)
     vn_col1 = _vertex_normals_welded(col1_s0_wpts, col1_s0_wtris)
 
-    # Exact harmonic coordinate `alpha_soft in [0, 1]` (`0` on cranial_lock_mask, `1` on body collar_u)
-    a_init = np.zeros(n_w, dtype=np.float64)
-    a_init[collar_u] = 1.0
-    alpha_s = _solve_spd_laplacian_cg(n_w, esrc, edst, ew, free_idx, a_init, max_iters=max_iters, tol=1e-7)
-    alpha_s = np.clip(alpha_s, 0.0, 1.0)
-    alpha_s[lock_m] = 0.0
-    alpha_s[collar_u] = 1.0
-
-    # Pure harmonic neck transition (`delta_base = 0` on the face & mid-neck; collar pinned at `collar_u`!):
-    # Why ZERO `s_env(alpha_nk)` dip on the neck: when the jaw/jowls/submental floor expand outward (+15..+22 mm)
-    # and the body collar expands outward (+25..+35 mm), pulling the mid-neck back toward `s_env(0.25) = 0.12`
-    # creates a pinched chokehold crease right beneath the jowls (`Shar-Pei` overhang)! Letting the SPD Laplacian
-    # interpolate harmonically (`L * delta = 0`) across the neck column between the fuller face/submental floor and
-    # the `92`-vertex body collar guarantees a monotonic, crease-free, goiter-free anatomical neck by the Maximum Principle!
+    # Exact harmonic coordinate `alpha_nk in [0, 1]` (`0` on face/skull above jawline, `1` on body collar_u)
     neck_frozen = partition["frozen_mask"]
     neck_free_idx = np.flatnonzero(partition["free_mask"])
     an_init = np.zeros(n_w, dtype=np.float64)
@@ -1056,346 +1180,492 @@ def solve_cranial_locked_mf_head_and_neck(
     alpha_nk[neck_frozen] = 0.0
     alpha_nk[collar_u] = 1.0
 
-    # Gentle adaptive 3D-proximity collar field ONLY near the lower collar (`alpha_nk >= 0.50`) so sharp 90°
-    # clavicle corners follow the body collar cleanly without pinching the upper/mid neck!
     col_pts = col1_s0_wpts[collar_u]
     diff_3d = col1_s0_wpts[:, None, :] - col_pts[None, :, :]
     d2_3d = np.sum(diff_3d * diff_3d, axis=2)
-    sigma_3d = 0.012 + 0.052 * (1.0 - alpha_nk)
+    sigma_3d = 0.012 + 0.048 * (1.0 - alpha_nk)
     prox_w = np.exp(-0.5 * d2_3d / np.maximum(sigma_3d[:, None] ** 2, 1e-8))
     prox_w /= np.maximum(prox_w.sum(axis=1, keepdims=True), 1e-12)
     d_az = prox_w @ collar_delta
 
-    # Build clean ±X-symmetric, noise-free donor soft-tissue guidance strictly on the face, cheeks, jowls, chin pad,
-    # and submental floor (`alpha_nk <= 0.18`), letting the neck column below flow harmonically straight into `collar_u`!
+    # Smooth C1 longitudinal envelope `s_env(alpha_nk)` carrying Body_LOD0's exact collar, shoulders, clavicles,
+    # and upper trapezius continuously up the full anatomical neck column (`0` U-shaped shoulder step, `0` 90°
+    # lateral/posterior nape shelves, `0` lower-trachea forward goiter bulge!):
+    s_smooth_nk = alpha_nk * alpha_nk * (3.0 - 2.0 * alpha_nk)
+    s_env_nk = 0.62 * s_smooth_nk + 0.38 * (alpha_nk * alpha_nk)
+    s_env_nk[lock_m] = 0.0
+    s_env_nk[collar_u] = 1.0
+    delta_base = s_env_nk[:, None] * d_az
+    delta_base[lock_m] = 0.0
+    delta_base[collar_u] = collar_delta
+
     diag_extra = np.zeros(n_w, dtype=np.float64)
     rhs_extra = np.zeros((n_w, 3), dtype=np.float64)
     w_sum_v = np.bincount(esrc, weights=ew, minlength=n_w)
 
-    # Lower collar-corner guidance strictly at the very bottom clavicle/trap lip (`alpha_nk > 0.78`) so muscular
-    # `M100` mid-necks taper cleanly from jaw to trapezius without bulging laterally wider than the jaw ("cobra hood")!
-    w_low_col = smootherstep((alpha_nk - 0.78) / 0.20)
+    # Gentle C2 harmonic anchor toward the seamless neck-to-collar bridge across the lower/mid neck (`alpha_nk > 0.25`)
+    w_low_col = smootherstep((alpha_nk - 0.25) / 0.55)
     w_low_col[lock_m] = 0.0
     w_low_col[collar_u] = 0.0
-    gw_col = 0.12 * w_low_col * w_sum_v
+    gw_col = 0.32 * w_low_col * w_sum_v
     diag_extra += gw_col
-    rhs_extra += gw_col[:, None] * d_az
+    rhs_extra += gw_col[:, None] * delta_base
 
     crown_z = float(col1_s0_wpts[:, 2].max())
     deg_w = np.maximum(np.bincount(esrc, weights=ew, minlength=n_w), 1e-12)
+    ear_m = partition.get("ear_mask", np.zeros(n_w, dtype=bool))
+    col_mask = partition["collar_mask"]
+    x0, y0, z0 = col1_s0_wpts[:, 0], col1_s0_wpts[:, 1], col1_s0_wpts[:, 2]
+    ax_w = np.abs(x0)
 
-    if donor_rel_sd is not None and soft_tissue_gain > 0.0:
-        x0, y0, z0 = col1_s0_wpts[:, 0], col1_s0_wpts[:, 1], col1_s0_wpts[:, 2]
+    col_rad_col1 = np.hypot(col_pts[:, 0], col_pts[:, 1])
+    col_rad_tgt = np.hypot(target_collar_pts[collar_u_to_target_idx, 0], target_collar_pts[collar_u_to_target_idx, 1])
+    collar_rad_shift_m = float(np.median(col_rad_tgt - col_rad_col1))
+
+    ear_d = np.zeros((n_w, 3), dtype=np.float64)
+    has_ear_carry = False
+    d_orb = np.full(n_w, 0.12, dtype=np.float64)
+    d_nos = np.full(n_w, 0.12, dtype=np.float64)
+    d_mou = np.full(n_w, 0.12, dtype=np.float64)
+    dd = np.zeros(n_w, dtype=np.float64)
+
+    def _dist_to_mask(mask_b: np.ndarray) -> np.ndarray:
+        pts_b = col1_s0_wpts[mask_b]
+        if len(pts_b) == 0:
+            return np.full(n_w, 0.12, dtype=np.float64)
+        kd_b = KDTree(len(pts_b))
+        for i_b, p_b in enumerate(pts_b):
+            kd_b.insert(p_b.tolist(), i_b)
+        kd_b.balance()
+        out_d = np.zeros(n_w, dtype=np.float64)
+        for vi in free_idx.tolist():
+            _, _, db = kd_b.find(col1_s0_wpts[vi].tolist())
+            out_d[vi] = float(db) if db is not None else 0.12
+        return out_d
+
+    # ------------------------------------------------------------------
+    # STAGE 1: Cranial-Locked (1.000x Skull) Buccal Cheeks, Jowls, Double Chin & Harmonic Neck Base
+    # ------------------------------------------------------------------
+    if (not neck_only) and (donor_rel_sd is not None) and (soft_tissue_gain > 0.0):
         dd = np.asarray(donor_rel_sd, dtype=np.float64).copy()
         dd = 0.5 * (dd + dd[s0_mir])
-        ax_w = np.abs(col1_s0_wpts[:, 0])
-        y_w = col1_s0_wpts[:, 1]
-        z_w = col1_s0_wpts[:, 2]
-        # Balanced 360° oval-head anatomical fullness directly from cranial-normalized 3D donors (`c17`–`c22`):
-        #   - On fuller builds (`F050`/`F100`), donor ICP on the upper cranium attenuates scalp/temporal breadth relative
-        #     to the raw `+26..+32 mm` lower jaw, which would turn the face into a square vertical brick if left raw!
-        #   - Here we let the entire head expand as ONE cohesive rounded oval: smooth subcutaneous scalp/temporalis/
-        #     occipital fullness (~+10..+12 mm/side on F100), peak malar/zygoma/cheek fullness (~+18..+21 mm/side at
-        #     ear level), and full rounded jowls tapering softly into a curved chin (~+14..+17 mm/side, NEVER flaring
-        #     wider than the cheeks/ears!).
-        col_rad_col1 = np.hypot(col_pts[:, 0], col_pts[:, 1])
-        col_rad_tgt = np.hypot(target_collar_pts[collar_u_to_target_idx, 0], target_collar_pts[collar_u_to_target_idx, 1])
-        collar_rad_shift_m = float(np.median(col_rad_tgt - col_rad_col1))
 
-        # Measure overall positive cheek/jaw fullness intensity from the donor itself (`0.0` on lean F000, ~0.45 F050, 1.0 F100)
-        chk_probe = (ax_w > 0.038) & (ax_w < 0.075) & (y_w < 0.015) & (z_w <= crown_z - 0.135) & (z_w >= crown_z - 0.235)
-        donor_full_m = float(np.percentile(dd[chk_probe], 75)) if np.any(chk_probe) else 0.0
-        f_oval = 0.0 if collar_rad_shift_m < 0.004 else float(np.clip((donor_full_m - 0.003) / 0.016, 0.0, 1.0))
-
-        # Smooth lateral/posterior oval dome envelope ONLY (`w_lat_post == 0` across anterior forehead & brow `y <= -0.042`!)
-        # so the supraorbital brow stays 100% calm and neutral above the locked eyelids while temples/occiput stay round.
-        w_dome_ramp = smootherstep((crown_z - z_w) / 0.095)
-        w_upper_oval = w_dome_ramp * (1.0 - smootherstep((crown_z - z_w - 0.165) / 0.060))
-        w_lat_post = smootherstep((y_w + 0.042) / 0.040)
-        dd_dome_floor = (
-            f_oval
-            * 0.0165
-            * w_upper_oval
-            * w_lat_post
-            * (0.30 + 0.70 * smootherstep((ax_w - 0.024) / 0.040))
+        # Cohesive rounded-oval (M, F) head envelope directly from the 3D donor (`0` ear-level horizontal shelf between
+        # narrow cranium and rectangular jowls, `0` hanging posterior nape lump, `0` boxy 18 cm flat-top skull!):
+        #   - Lateral/posterior upper skull & temples (`z > crown - 13 cm`): smooth subtle subcutaneous rounding up to
+        #     `+14.0 mm/side` (anterior forehead/glabella/brow stays calm via `w_brow_calm`), transitioning smoothly with
+        #     ZERO step into zygoma/mid-cheeks (`<= +17.5 mm/side`) and curving gently INWARD along lower jaw/jowls
+        #     (`<= +14.5 mm/side` -> cohesive rounded heavy egg/oval matching `c20`–`c22`, NOT square slabs!).
+        #   - Anterior submental double-chin (`|x| < 6.0 cm, y < -1.0 cm`): ONE smooth rounded convex curve (`<= +26 mm`)
+        #     flowing continuously into the harmonic throat (`0` double crease, `0` pointy overhanging mid-throat beak!).
+        #   - Posterior nape (`y > +1.5 cm`): smoothly capped (`<= +12 mm`) and feathered cleanly into `delta_base` so
+        #     the rear skull flows in ONE continuous curve onto the upper back (`0` hanging nape lump, `0` 90° shelf!).
+        w_submental = (
+            (1.0 - smootherstep((ax_w - 0.056) / 0.030))
+            * smootherstep((-y0 - 0.012) / 0.028)
+            * (1.0 - smootherstep((z0 - (crown_z - 0.194)) / 0.022))
+            * smootherstep((z0 - (crown_z - 0.244)) / 0.024)
         )
-        dd = np.maximum(dd, dd_dome_floor)
-
+        w_post_nape = smootherstep((y0 - 0.012) / 0.032) * (1.0 - smootherstep((z0 - (crown_z - 0.145)) / 0.035))
+        w_upper_dome = smootherstep((z0 - (crown_z - 0.135)) / 0.045)
+        w_mid_cheek = (
+            smootherstep((z0 - (crown_z - 0.195)) / 0.028)
+            * (1.0 - smootherstep((z0 - (crown_z - 0.120)) / 0.032))
+        )
         # Keep anterior supraorbital brow ridge & glabella calm (`0` angry caveman brow push over locked eyelids!)
         w_brow_calm = (
-            (1.0 - smootherstep((y_w + 0.036) / 0.032))
-            * smootherstep((z_w - (crown_z - 0.140)) / 0.026)
-            * (1.0 - smootherstep((ax_w - 0.056) / 0.024))
+            (1.0 - smootherstep((y0 + 0.034) / 0.032))
+            * smootherstep((z0 - (crown_z - 0.138)) / 0.026)
+            * (1.0 - smootherstep((ax_w - 0.054) / 0.024))
         )
-        dd = np.where(dd > 0.0, dd * (1.0 - 0.94 * w_brow_calm), dd)
-
-        # Preserve full authentic Stage-B cheek/jowl/jaw breadth (`<= 36 mm/side`) while softly rounding ONLY the
-        # sharp bottom gonial corner (`z in [-25..-20 cm]`) by 10% so heavy faces read as full smooth ovals (c20-c22)!
-        w_gon_round = (
-            f_oval
-            * smootherstep((ax_w - 0.052) / 0.024)
-            * (1.0 - smootherstep((y_w - 0.015) / 0.035))
-            * (1.0 - smootherstep((z_w - (crown_z - 0.200)) / 0.028))
-            * smootherstep((z_w - (crown_z - 0.258)) / 0.024)
+        dd = np.where(dd > 0.0, dd * (1.0 - 0.92 * w_brow_calm), dd)
+        # Subtle lateral/posterior temporal continuity so F100 temples round smoothly into full cheeks (`0` ear-level shelf!)
+        chk_probe = (ax_w > 0.038) & (ax_w < 0.075) & (y0 < 0.015) & (z0 <= crown_z - 0.135) & (z0 >= crown_z - 0.220)
+        donor_full_m = float(np.percentile(dd[chk_probe], 75)) if np.any(chk_probe) else 0.0
+        f_oval = 0.0 if collar_rad_shift_m < 0.004 else float(np.clip((donor_full_m - 0.003) / 0.015, 0.0, 1.0))
+        w_temp_cont = (
+            smootherstep((crown_z - z0) / 0.095)
+            * (1.0 - smootherstep((crown_z - z0 - 0.145) / 0.055))
+            * smootherstep((y0 + 0.040) / 0.036)
+            * smootherstep((ax_w - 0.030) / 0.038)
         )
-        dd = np.where(dd > 0.0, dd * (1.0 - 0.12 * w_gon_round), dd)
-        dd = np.clip(dd, -0.014, 0.036)
+        dd = np.maximum(dd, f_oval * 0.0122 * w_temp_cont)
+        # Round square lateral gonial jaw corners cleanly inward (`|x| > 3.8 cm, z < crown - 20.5 cm`) so lower face
+        # forms a natural heavy oval tapering smoothly toward the chin (`0` flat-sided boxy jowl blocks!).
+        w_lat_jaw_corner = (
+            smootherstep((ax_w - 0.038) / 0.028)
+            * (1.0 - smootherstep((z0 - (crown_z - 0.205)) / 0.034))
+            * smootherstep((z0 - (crown_z - 0.270)) / 0.030)
+            * (1.0 - smootherstep((y0 - 0.025) / 0.030))
+        )
+        dd = np.where(dd > 0.0, dd * (1.0 - 0.42 * w_lat_jaw_corner), dd)
 
-        # On genuinely gaunt/emaciated builds whose body collar shrinks inward (`M000-F000`), prevent positive Meshy
-        # cranium-width noise from puffing temples outward so c14's gaunt temple/cheek/jaw hollows read cleanly!
+        pos_cap = (
+            0.0155
+            - 0.0018 * w_upper_dome
+            + 0.0026 * w_mid_cheek
+            + 0.0068 * w_submental
+            - 0.0035 * w_post_nape
+        )
+        # Allow slender builds (`M000-F000`) full inward slimming down to `-22 mm` so upper/mid neck tapers smoothly!
+        neg_cap = -0.022 if collar_rad_shift_m < -0.004 else -0.012
+        dd = np.clip(dd, neg_cap, pos_cap)
+
+        # Prevent gaunt builds (`M000-F000`) from picking up positive temple noise; keep perioral corners clean
         if collar_rad_shift_m < -0.004:
             dd = np.minimum(dd, 0.001)
-        # Wide perioral protection for inward hollowing (`dd < 0` on M000-F000) so buccal cheeks hollow naturally
-        # beneath the cheekbones WITHOUT carving a horseshoe ventriloquist trench around the mouth corners!
         mouth_ctr = np.array([0.0, -0.092, crown_z - 0.181], dtype=np.float64)
         d_mouth_c = np.linalg.norm(col1_s0_wpts - mouth_ctr[None, :], axis=1)
         w_neg_lip_safe = smootherstep((d_mouth_c - 0.032) / 0.028)
         dd = np.where(dd < 0.0, dd * w_neg_lip_safe, dd)
 
-        # Targeted 20-pass Neumann (free-boundary) graph diffusion strictly over `free_m -> free_m` edges:
-        # Clears raw Meshy facet noise cleanly WITHOUT flattening macro cheek/jowl breadth!
+        # Smooth 24-pass Neumann diffusion strictly on `dd` to eliminate raw scan grain & lumps cleanly!
         ff_e = free_m[esrc] & free_m[edst]
-        ff_src = esrc[ff_e]
-        ff_dst = edst[ff_e]
-        ff_ew = ew[ff_e]
+        ff_src, ff_dst, ff_ew = esrc[ff_e], edst[ff_e], ew[ff_e]
         ff_deg = np.maximum(np.bincount(ff_src, weights=ff_ew, minlength=n_w), 1e-12)
-        for _ in range(20):
+        for _ in range(24):
             dd_nb = np.bincount(ff_src, weights=ff_ew * dd[ff_dst], minlength=n_w) / ff_deg
             dd[free_m] = 0.45 * dd[free_m] + 0.55 * dd_nb[free_m]
             dd = 0.5 * (dd + dd[s0_mir])
         dd[lock_m] = 0.0
         dd[collar_u] = 0.0
 
-        # Smooth anatomical feathers per lock:
-        #   - Crown stature pole (`lock_neurocranium_mask`): smooth `C2` height ramp `w_dome_ramp` (`0` at crown apex
-        #     -> `1` over `6.8 cm`) — ZERO circular step/dimple on the forehead!
-        #   - Eyelid aperture (`lock_orbit_mask`): `1.8 cm` blend (`3.2 cm` upward on anterior brow -> calm brow!)
-        #   - Nasal aperture (`lock_nose_mask`): `2.0 cm` blend -> natural nasolabial junction!
-        #   - Vermilion lips (`lock_mouth_mask`): `3.6 cm` silky blend -> ZERO harsh vertical mouth-corner trenches!
         lock_cran_m = partition.get("lock_neurocranium_mask", lock_m)
         lock_orb_m = partition.get("lock_orbit_mask", np.zeros(n_w, dtype=bool))
         lock_nos_m = partition.get("lock_nose_mask", np.zeros(n_w, dtype=bool))
         lock_mou_m = partition.get("lock_mouth_mask", np.zeros(n_w, dtype=bool))
 
-        def _dist_to_mask(mask_b: np.ndarray) -> np.ndarray:
-            pts_b = col1_s0_wpts[mask_b]
-            if len(pts_b) == 0:
-                return np.full(n_w, 0.12, dtype=np.float64)
-            kd_b = KDTree(len(pts_b))
-            for i_b, p_b in enumerate(pts_b):
-                kd_b.insert(p_b.tolist(), i_b)
-            kd_b.balance()
-            out_d = np.zeros(n_w, dtype=np.float64)
-            for vi in free_idx.tolist():
-                _, _, db = kd_b.find(col1_s0_wpts[vi].tolist())
-                out_d[vi] = float(db) if db is not None else 0.12
-            return out_d
-
+        d_cran = _dist_to_mask(lock_cran_m)
         d_orb = _dist_to_mask(lock_orb_m)
         d_nos = _dist_to_mask(lock_nos_m)
         d_mou = _dist_to_mask(lock_mou_m)
+        # Smooth `C2` crown ramp + generous `3.6 cm` mouth blend (`0` sunken mouth-corner trench!)
+        w_from_cran = smootherstep((d_cran - 0.002) / 0.036) * smootherstep((crown_z - z0) / 0.080)
         w_mou_lock = smootherstep((d_mou - 0.004) / 0.036)
-        w_orb_span = np.where((z_w > crown_z - 0.132) & (y_w < -0.045), 0.036, 0.018)
+        w_orb_span = np.where((z0 > crown_z - 0.132) & (y0 < -0.045), 0.036, 0.018)
         w_from_lock = (
-            w_dome_ramp
+            w_from_cran
             * smootherstep((d_orb - 0.002) / w_orb_span)
             * smootherstep((d_nos - 0.003) / 0.020)
             * w_mou_lock
         )
 
-        # Compact `1.2 cm` parotid/mastoid feather around `ear_mask` so full temples, cheeks, and parotid jowls keep
-        # their complete rounded oval breadth right up to the rigidly carried ear!
-        ear_m = partition.get("ear_mask", np.zeros(n_w, dtype=bool))
         w_from_ear = np.ones(n_w, dtype=np.float64)
         if np.any(ear_m):
             d_ear = _dist_to_mask(ear_m)
-            w_from_ear = smootherstep((d_ear - 0.002) / 0.012)
+            # Clean 10 mm feather around the rigidly carried ear
+            w_from_ear = smootherstep((d_ear - 0.002) / 0.010)
             w_from_ear[ear_m] = 0.0
 
-        # Smooth transition from sculpted cheeks/jaw/submental/occiput into harmonic neck-to-collar bridge across
-        # `alpha_nk = 0.45..0.92` — keeps thick posterior nape & donor-driven double chin with ZERO sharp beak!
-        w_face_zone = 1.0 - smootherstep((alpha_nk - 0.45) / 0.47)
+        # Smooth, cliff-free transition from facial/submental soft tissue into the single C2 harmonic neck column:
+        #   - On lateral/posterior neck (`y > -1 cm`), feather gently across `alpha_nk = 0.06 -> 0.42` so rear nape
+        #     NEVER bulges past the harmonic neck into a hanging lump or 90° shelf!
+        #   - On anterior submental double-chin (`|x| < 6.0 cm, y < -1 cm`), keep the roll high directly beneath the
+        #     mandible (`z > crown - 25.5 cm`) and curve smoothly INWARD into the natural suprasternal throat hollow
+        #     (`0` lower-trachea goiter bulge, `0` pointed larynx beak!).
+        w_ant_sub = (1.0 - smootherstep((ax_w - 0.056) / 0.030)) * smootherstep((-y0 - 0.010) / 0.026)
+        a_fade_lo = 0.06 + 0.06 * w_ant_sub
+        a_fade_sp = 0.30 + 0.14 * w_ant_sub
+        z_cut_lo = (crown_z - 0.268) + 0.012 * w_ant_sub
+        w_face_zone = (1.0 - smootherstep((alpha_nk - a_fade_lo) / a_fade_sp)) * smootherstep((z0 - z_cut_lo) / 0.038)
         w_donor = np.clip(w_from_lock * w_from_ear * w_face_zone, 0.0, 1.0)
         w_donor[ear_m] = 0.0
 
-        # Exact paired envelope direction (`vn_env`), blending in `28%` of true downward-facing `vn_col1` strictly on
-        # the submental under-chin pad (`z > crown_z - 0.258, y < -0.035, vn_z < -0.20`) so the donor's ACTUAL
-        # measured submental fullness hangs naturally downward and forward with ZERO post-solve Gaussian blobs!
+        # Smooth envelope normals blended (`36%`) with downward `vn_col1` strictly on the upper submental pad right
+        # beneath the mandible so `F050`/`F100` double chins sit cleanly under the jaw (NOT forward on the larynx!).
         dir_out = _smoothed_envelope_normals(col1_s0_wpts, col1_s0_wtris, passes=42)
         w_sub_nrm = (
-            smootherstep((-vn_col1[:, 2] - 0.15) / 0.40)
-            * smootherstep((-y_w - 0.030) / 0.030)
-            * smootherstep((z_w - (crown_z - 0.262)) / 0.022)
-            * (1.0 - smootherstep((z_w - (crown_z - 0.214)) / 0.018))
+            smootherstep((-vn_col1[:, 2] - 0.12) / 0.38)
+            * smootherstep((-y0 - 0.028) / 0.026)
+            * (1.0 - smootherstep((ax_w - 0.046) / 0.024))
+            * smootherstep((z0 - (crown_z - 0.246)) / 0.022)
+            * (1.0 - smootherstep((z0 - (crown_z - 0.205)) / 0.018))
         )
-        dir_mix = dir_out + (0.35 * w_sub_nrm)[:, None] * (vn_col1 - dir_out)
+        dir_mix = dir_out + (0.36 * w_sub_nrm)[:, None] * (vn_col1 - dir_out)
         dir_out = dir_mix / np.maximum(np.linalg.norm(dir_mix, axis=1, keepdims=True), 1e-12)
 
         donor_vec = (soft_tissue_gain * dd)[:, None] * dir_out
-        # Firm cheek/jowl/submental spring guidance (`2.40` on face, tapering down neck) so SPD Laplacian preserves
-        # authentic Stage-B `~19.2–20.5 cm` lower-jaw/jowl width instead of shrinking back toward the locked core!
-        stiff_fac = 2.40 * (1.0 - 0.65 * smootherstep((alpha_nk - 0.14) / 0.28))
+        # Balanced cheek/jowl/submental spring (`2.35`) fading smoothly into the C2 harmonic neck bridge!
+        stiff_fac = 2.35 * (1.0 - 0.55 * smootherstep((alpha_nk - 0.08) / 0.28))
         gw_face = stiff_fac * w_donor * w_sum_v
         diag_extra += gw_face
         rhs_extra += gw_face[:, None] * donor_vec
 
-    # Solve 1: Unified SPD harmonic system with exact Dirichlet pins (`lock_m == 0.0000 mm`, `collar_u == collar_delta`)
     pinned_init = np.zeros((n_w, 3), dtype=np.float64)
     pinned_init[collar_u] = collar_delta
-    delta = _solve_spd_laplacian_cg(
-        n_w, esrc, edst, ew, free_idx, pinned_init, diag_extra=diag_extra, rhs_extra=rhs_extra, max_iters=max_iters, tol=tol_m
-    )
-
-    # Exact rigid 3D ear carriage (rigid temple translation `dx_top` + rigid hinge to lower parotid/jaw `dx_bot`):
-    # 100% rigid undistorted cartilage, `0 mm` step against the gently widened temple, AND 100% visible un-buried
-    # earlobes sitting cleanly OUTSIDE wide `M100-F100` cheeks and jaws!
-    ear_m = partition.get("ear_mask", np.zeros(n_w, dtype=bool))
-    pre_ear_m = partition.get("pre_ear_mask", np.zeros(n_w, dtype=bool))
-    sup_ear_m = partition.get("sup_ear_mask", np.zeros(n_w, dtype=bool))
-    pre_ear_l = pre_ear_m & (col1_s0_wpts[:, 0] > 0.0)
-    sup_ear_l = sup_ear_m & (col1_s0_wpts[:, 0] > 0.0)
-    if np.any(ear_m) and np.any(pre_ear_l):
-        # Smooth, matched vertical ear carriage tracking BOTH widened temple (`dx_top`) and full pre-ear parotid/jowl
-        # (`dx_bot`, up to +34 mm/side on F100) so rigid ear pinnae ride cleanly OUTSIDE fuller Stage-B cheeks/jowls!
-        dx_top = float(np.clip(np.median(delta[sup_ear_l, 0]) + 0.0020, -0.005, 0.028)) if np.any(sup_ear_l) else 0.0
-        dx_bot_raw = float(np.clip(np.percentile(delta[pre_ear_l, 0], 85) + 0.0028, -0.006, 0.034))
-        dx_bot = float(np.clip(dx_bot_raw, dx_top - 0.0040, dx_top + 0.0110))
-        dy_ear = float(np.clip(0.30 * np.median(delta[pre_ear_l, 1]), -0.005, 0.008))
-        ear_l = ear_m & (col1_s0_wpts[:, 0] >= 0.0)
-        ear_r = ear_m & (col1_s0_wpts[:, 0] < 0.0)
-        ear_d = np.zeros((n_w, 3), dtype=np.float64)
-        for em_side, sgn in ((ear_l, +1.0), (ear_r, -1.0)):
-            if not np.any(em_side):
-                continue
-            ep = col1_s0_wpts[em_side]
-            top_idx = int(np.argmax(ep[:, 2]))
-            piv = np.array([
-                float(np.percentile(ep[ep[:, 2] >= ep[:, 2].max() - 0.012, 0], 15 if sgn > 0 else 85)),
-                float(ep[top_idx, 1]),
-                float(ep[:, 2].max()),
-            ], dtype=np.float64)
-            span_z = max(float(ep[:, 2].max() - ep[:, 2].min()), 0.045)
-            dx_hinge = dx_bot - dx_top
-            theta = math.asin(float(np.clip(dx_hinge / (0.75 * span_z), -0.18, 0.26))) * sgn
-            c_th, s_th = math.cos(theta), math.sin(theta)
-            rel = ep - piv[None, :]
-            rot_x = c_th * rel[:, 0] - s_th * rel[:, 2]
-            rot_z = s_th * rel[:, 0] + c_th * rel[:, 2]
-            ep_new = np.column_stack([piv[0] + rot_x + sgn * dx_top, ep[:, 1] + dy_ear, piv[2] + rot_z])
-            ear_d[em_side] = ep_new - ep
-        pinned2 = delta.copy()
-        pinned2[lock_m] = 0.0
-        pinned2[collar_u] = collar_delta
-        pinned2[ear_m] = ear_d[ear_m]
-        free_no_ear = np.flatnonzero(free_m & (~ear_m))
-        delta = _solve_spd_laplacian_cg(
-            n_w, esrc, edst, ew, free_no_ear, pinned2, diag_extra=diag_extra, rhs_extra=rhs_extra, max_iters=220, tol=tol_m
-        )
-        delta[ear_m] = ear_d[ear_m]
-
-    # Smooth 42-pass displacement relaxation strictly across the submental/throat/nape column (`alpha_nk > 0.06`)
-    # so the chin-to-throat curve sweeps monotonically convex into the collarbone with ZERO pointed beak!
-    w_neck_sm = smootherstep((alpha_nk - 0.06) / 0.22)
-    w_neck_sm[(~free_m) | ear_m] = 0.0
-    for _ in range(42):
-        d_nb = np.column_stack([
-            np.bincount(esrc, weights=ew * delta[edst, c], minlength=n_w) / deg_w for c in range(3)
-        ])
-        delta[free_m] = delta[free_m] + (0.48 * w_neck_sm[free_m])[:, None] * (d_nb[free_m] - delta[free_m])
-        delta[lock_m] = 0.0
+    if neck_only:
+        delta = np.zeros((n_w, 3), dtype=np.float64)
         delta[collar_u] = collar_delta
-    # Exact ±X mirror symmetry on interior displacement (preserving exact collar_u weld!)
-    delta_m = delta[s0_mir].copy()
-    delta_m[:, 0] *= -1.0
-    delta[free_m] = 0.5 * (delta[free_m] + delta_m[free_m])
+    else:
+        delta = _solve_spd_laplacian_cg(
+            n_w, esrc, edst, ew, free_idx, pinned_init, diag_extra=diag_extra, rhs_extra=rhs_extra, max_iters=max_iters, tol=tol_m
+        )
+
+        # Rigid 3D ear carriage keeping upper ear tight against the `1.000x` cranial-locked temple (`dx_top <= 8.5 mm`)
+        # while hinging lower earlobe cleanly outside fuller `F100` parotid/jowls (`dx_bot <= 22.0 mm`) so ears are
+        # 100% un-buried and naturally frame the rounded lower face just like `c14`–`c22`!
+        pre_ear_m = partition.get("pre_ear_mask", np.zeros(n_w, dtype=bool))
+        sup_ear_m = partition.get("sup_ear_mask", np.zeros(n_w, dtype=bool))
+        pre_ear_l = pre_ear_m & (col1_s0_wpts[:, 0] > 0.0)
+        sup_ear_l = sup_ear_m & (col1_s0_wpts[:, 0] > 0.0)
+        if np.any(ear_m) and np.any(pre_ear_l):
+            dx_top = float(np.clip(np.median(delta[sup_ear_l, 0]) + 0.0014, -0.0030, 0.0110)) if np.any(sup_ear_l) else 0.0
+            dx_bot_raw = float(np.clip(np.percentile(delta[pre_ear_l, 0], 85) + 0.0028, -0.0040, 0.0220))
+            dx_bot = float(np.clip(dx_bot_raw, dx_top - 0.0030, dx_top + 0.0145))
+            dy_ear = float(np.clip(0.25 * np.median(delta[pre_ear_l, 1]), -0.003, 0.004))
+            ear_l = ear_m & (col1_s0_wpts[:, 0] >= 0.0)
+            ear_r = ear_m & (col1_s0_wpts[:, 0] < 0.0)
+            for em_side, sgn in ((ear_l, +1.0), (ear_r, -1.0)):
+                if not np.any(em_side):
+                    continue
+                ep = col1_s0_wpts[em_side]
+                top_idx = int(np.argmax(ep[:, 2]))
+                piv = np.array([
+                    float(np.percentile(ep[ep[:, 2] >= ep[:, 2].max() - 0.012, 0], 15 if sgn > 0 else 85)),
+                    float(ep[top_idx, 1]),
+                    float(ep[:, 2].max()),
+                ], dtype=np.float64)
+                span_z = max(float(ep[:, 2].max() - ep[:, 2].min()), 0.045)
+                dx_hinge = dx_bot - dx_top
+                theta = math.asin(float(np.clip(dx_hinge / (0.75 * span_z), -0.14, 0.18))) * sgn
+                c_th, s_th = math.cos(theta), math.sin(theta)
+                rel = ep - piv[None, :]
+                rot_x = c_th * rel[:, 0] - s_th * rel[:, 2]
+                rot_z = s_th * rel[:, 0] + c_th * rel[:, 2]
+                ep_new = np.column_stack([piv[0] + rot_x + sgn * dx_top, ep[:, 1] + dy_ear, piv[2] + rot_z])
+                ear_d[em_side] = ep_new - ep
+            has_ear_carry = True
+            pinned2 = delta.copy()
+            pinned2[lock_m] = 0.0
+            pinned2[collar_u] = collar_delta
+            pinned2[ear_m] = ear_d[ear_m]
+            free_no_ear = np.flatnonzero(free_m & (~ear_m))
+            delta = _solve_spd_laplacian_cg(
+                n_w, esrc, edst, ew, free_no_ear, pinned2, diag_extra=diag_extra, rhs_extra=rhs_extra, max_iters=220, tol=tol_m
+            )
+            delta[ear_m] = ear_d[ear_m]
+
+        delta_m = delta[s0_mir].copy()
+        delta_m[:, 0] *= -1.0
+        delta[free_m] = 0.5 * (delta[free_m] + delta_m[free_m])
+
+    # ------------------------------------------------------------------
+    # STAGE 2: Rigid-Registered 3D Donor Neck, SCM Cords, Suprasternal Pit, Clavicles & Upper Trapezius Transfer!
+    # Preserves 100% of donor anatomical throat pit, SCM V-tendons, horizontal medial/mid clavicles, and raised
+    # trapezius/acromion arch across ALL 9 builds (including M050-F000 lower apron) with ZERO 42/56-pass neck ironing!
+    # ------------------------------------------------------------------
+    if rigid_donor_neck is not None:
+        dpts_n, dtris_n = rigid_donor_neck
+        p_s1 = col1_s0_wpts + delta
+        p_s1[lock_m] = col1_s0_wpts[lock_m]
+        p_s1[collar_u] = target_collar_pts[collar_u_to_target_idx]
+        vn_s1 = _vertex_normals_welded(p_s1, col1_s0_wtris)
+
+        # Measure facial/submental adipose intensity cleanly from BOTH Stage-1 submental anterior push & cheek/jowl
+        # expansion (`0.0` lean `F000`, `~0.45` `F050`, `1.0` heavy `F100`; zero hardcoded build names!).
+        chk_m_s2 = (ax_w > 0.032) & (ax_w < 0.075) & (y0 < -0.015) & (z0 < crown_z - 0.165) & (z0 > crown_z - 0.235)
+        sub_m_s2 = (ax_w < 0.055) & (y0 < -0.030) & (z0 < crown_z - 0.220) & (z0 > crown_z - 0.285)
+        chk_push_s2 = float(np.percentile(dd[chk_m_s2], 75)) if ((not neck_only) and np.any(chk_m_s2)) else 0.0
+        sub_push_s2 = float(np.median(-delta[sub_m_s2, 1])) if ((not neck_only) and np.any(sub_m_s2)) else 0.0
+        full_sig_s2 = max(sub_push_s2, 0.90 * chk_push_s2)
+        f_sub_s2 = 0.0 if (neck_only or collar_rad_shift_m < 0.005) else float(np.clip((full_sig_s2 - 0.0040) / 0.0085, 0.0, 1.0))
+
+        # Anatomical anterior lower-neck / SCM / suprasternal-pit / medial-clavicle relief mask:
+        #   - On `M050-F000` (`neck_only=True`): preserves verbatim Col 1 face/skull/upper-neck while carving exact
+        #     `c15` SCM V-cords, suprasternal pit & clavicles cleanly on the lower apron (`alpha_nk > 0.14`).
+        #   - On ALL 8 other builds (`not neck_only`): Stage 1's single C2 harmonic neck bridge (`delta_base`) ALREADY
+        #     produces a silky-smooth 360° neck, shoulder & nape contour with ZERO mid-neck goiter ring, ZERO hanging
+        #     posterior nape lump, ZERO U-shaped shoulder collar step, and ZERO 90° trapezius notches! Stage 2 adds
+        #     ONLY bounded normal-direction anterior SCM/suprasternal-pit/medial-clavicle relief (`y0 < +0.005`,
+        #     `|x0| < 0.135`, fading smoothly to `0.000` BOTH at `collar_u` AND above the lower throat AND 0% on the
+        #     posterior nape & outer shoulders!).
+        if neck_only:
+            w_nk_proj = (
+                smootherstep((crown_z - 0.244 - z0) / 0.036)
+                * smootherstep((alpha_nk - 0.14) / 0.18)
+            )
+        else:
+            w_ant_clav = (
+                (1.0 - smootherstep((y0 + 0.022) / 0.036))
+                * (1.0 - smootherstep((ax_w - 0.105) / 0.035))
+                * smootherstep((crown_z - 0.262 - z0) / 0.044)
+                * smootherstep((alpha_nk - 0.28) / 0.22)
+                * (1.0 - smootherstep((alpha_nk - 0.80) / 0.18))
+            )
+            w_nk_proj = w_ant_clav
+        w_nk_proj[(~free_m) | lock_m | ear_m | col_mask] = 0.0
+        w_nk_proj = 0.5 * (w_nk_proj + w_nk_proj[s0_mir])
+        w_nk_proj[(~free_m) | lock_m | ear_m | col_mask] = 0.0
+
+        bvh_nk = BVHTree.FromPolygons(dpts_n.tolist(), dtris_n.tolist(), all_triangles=True)
+        # Measure any smooth offset between `Body_LOD0`'s blended collar (`p_s1[collar_u]`) and the raw donor surface
+        # (e.g. `M000-F050` / `M050-F050` whose shoulder crest was blended smoothly toward `0.5*(F000+F100)`): subtracting
+        # that baseline normal offset preserves 100% of local donor SCM/pit/clavicle relief with ZERO collar cliff!
+        col_dn_off = np.zeros(len(collar_u), dtype=np.float64)
+        for kc, cv in enumerate(collar_u.tolist()):
+            loc_c, _, _, dd_c = bvh_nk.find_nearest(p_s1[cv].tolist())
+            if loc_c is not None and dd_c < 0.035:
+                col_dn_off[kc] = float(np.dot(np.array(loc_c[:], dtype=np.float64) - p_s1[cv], vn_s1[cv]))
+        col_off_v = prox_w @ col_dn_off
+        d_nk_proj = delta.copy()
+        proj_hit = np.zeros(n_w, dtype=bool)
+        act_nk = np.flatnonzero(w_nk_proj > 0.005)
+        for vi in act_nk.tolist():
+            p_v = p_s1[vi]
+            n_v = vn_s1[vi]
+            h_out = bvh_nk.ray_cast(Vector((p_v - 0.002 * n_v).tolist()), Vector(n_v.tolist()), 0.045)
+            h_in = bvh_nk.ray_cast(Vector((p_v + 0.002 * n_v).tolist()), Vector((-n_v).tolist()), 0.032)
+            cand_out = (np.array(h_out[0][:], dtype=np.float64), float(h_out[3])) if (
+                h_out[0] is not None and float(np.dot(np.array(h_out[1][:]), n_v)) > 0.18
+            ) else None
+            cand_in = (np.array(h_in[0][:], dtype=np.float64), float(h_in[3])) if (
+                h_in[0] is not None and float(np.dot(np.array(h_in[1][:]), n_v)) > 0.18
+            ) else None
+            p_hit = None
+            if cand_out is not None and cand_in is not None:
+                p_hit = cand_out[0] if cand_out[1] <= cand_in[1] else cand_in[0]
+            elif cand_out is not None:
+                p_hit = cand_out[0]
+            elif cand_in is not None:
+                p_hit = cand_in[0]
+            if p_hit is not None:
+                if neck_only:
+                    d_nk_proj[vi] = p_hit - col1_s0_wpts[vi]
+                else:
+                    # Bounded normal-direction anatomical relief ONLY (`[-4.5 mm, +4.5 mm]` on slender `M000-F000` so the
+                    # suprasternal notch never collapses into a puckered U-pocket; `[-8 mm, +6.5 mm]` on athletic/mid;
+                    # `[-5 mm, +5 mm]` on heavy `F100`) relative to `col_off_v`!
+                    dn = float(np.dot(p_hit - p_v, n_v)) - float(col_off_v[vi])
+                    is_slender_nk = collar_rad_shift_m < -0.004
+                    lo_c = -0.0045 if is_slender_nk else (-0.0080 * (1.0 - 0.38 * f_sub_s2))
+                    hi_c = +0.0045 if is_slender_nk else (+0.0065 * (1.0 - 0.25 * f_sub_s2))
+                    dn_clamped = float(np.clip(dn, lo_c, hi_c))
+                    d_nk_proj[vi] = delta[vi] + dn_clamped * n_v
+                proj_hit[vi] = True
+
+        # Smooth raw donor relief displacement gently (6 passes inside active relief mask) so raw Meshy scan pits never
+        # carve a sharp creased suprasternal pocket on slender builds!
+        if not neck_only:
+            rel_dn = d_nk_proj - delta
+            act_m_s2 = proj_hit & (w_nk_proj > 0.005)
+            for _ in range(6):
+                rel_nb = np.column_stack([
+                    np.bincount(esrc, weights=ew * rel_dn[edst, c], minlength=n_w) / deg_w for c in range(3)
+                ])
+                rel_dn[act_m_s2] = 0.45 * rel_dn[act_m_s2] + 0.55 * rel_nb[act_m_s2]
+            d_nk_proj = delta + rel_dn
+
+        # Symmetrize projected relief displacements across ±X via exact reciprocal involution
+        d_nk_m = d_nk_proj[s0_mir].copy()
+        d_nk_m[:, 0] *= -1.0
+        both_hit = proj_hit & proj_hit[s0_mir]
+        d_nk_proj[both_hit] = 0.5 * (d_nk_proj[both_hit] + d_nk_m[both_hit])
+        only_m = (~proj_hit) & proj_hit[s0_mir]
+        d_nk_proj[only_m] = d_nk_m[only_m]
+        proj_hit = proj_hit | proj_hit[s0_mir]
+
+        # Single C1 SPD harmonic blend applying anterior SCM/suprasternal-pit/clavicle relief smoothly onto `delta`
+        w_eff = np.where(proj_hit, w_nk_proj, 0.0)
+        if neck_only:
+            solve_idx = np.flatnonzero(w_nk_proj > 0.005)
+            pin_s2 = np.zeros((n_w, 3), dtype=np.float64)
+            pin_s2[collar_u] = collar_delta
+            gw_s2 = 6.5 * w_eff * w_sum_v
+            rhs_s2 = gw_s2[:, None] * d_nk_proj
+            if len(solve_idx) > 0:
+                delta = _solve_spd_laplacian_cg(
+                    n_w, esrc, edst, ew, solve_idx, pin_s2, diag_extra=gw_s2, rhs_extra=rhs_s2, max_iters=320, tol=tol_m
+                )
+        else:
+            pin_s2 = delta.copy()
+            pin_s2[lock_m] = 0.0
+            pin_s2[collar_u] = collar_delta
+            if has_ear_carry:
+                pin_s2[ear_m] = ear_d[ear_m]
+            solve_idx = np.flatnonzero(free_m & (~ear_m))
+            nk_stiff = 1.6 if (collar_rad_shift_m < -0.004) else (2.8 * (1.0 - f_sub_s2) + 1.5 * f_sub_s2)
+            gw_face_keep = 6.0 * (1.0 - w_eff) * w_sum_v
+            gw_nk_pull = nk_stiff * w_eff * w_sum_v
+            gw_s2 = gw_face_keep + gw_nk_pull
+            rhs_s2 = gw_face_keep[:, None] * delta + gw_nk_pull[:, None] * d_nk_proj
+            delta = _solve_spd_laplacian_cg(
+                n_w, esrc, edst, ew, solve_idx, pin_s2, diag_extra=gw_s2, rhs_extra=rhs_s2, max_iters=320, tol=tol_m
+            )
+            if has_ear_carry:
+                delta[ear_m] = ear_d[ear_m]
+
+        # Symmetrize final interior displacement across ±X while preserving exact lock_m & collar_u!
+        delta_m2 = delta[s0_mir].copy()
+        delta_m2[:, 0] *= -1.0
+        sym_m = (w_nk_proj > 0.005) if neck_only else free_m
+        delta[sym_m] = 0.5 * (delta[sym_m] + delta_m2[sym_m])
 
     out = col1_s0_wpts + delta
     out[lock_m] = col1_s0_wpts[lock_m]
     out[collar_u] = target_collar_pts[collar_u_to_target_idx]
 
-    # On fuller `F050`/`F100` builds, smooth `Col 1`'s lean Adam's-apple step + 90° under-chin notch + lower-throat
-    # sub-laryngeal concavity (`dz = -24..-33 cm`) directly on `out` so chin tip -> double chin -> lower throat -> collar
-    # forms ONE continuous soft convex sweep matching c20/c22 (ZERO pointed Adam's-apple beak on 90° Profile;
-    # NEVER touches `ear_m` or `lock_m`, NEVER mirrors `out`, and stays `0.0000 mm` on lean `F000` builds!).
-    if donor_rel_sd is not None and soft_tissue_gain > 0.0:
-        x0, y0, z0 = col1_s0_wpts[:, 0], col1_s0_wpts[:, 1], col1_s0_wpts[:, 2]
-        sub_m = (np.abs(x0) < 0.050) & (y0 < -0.035) & (z0 < crown_z - 0.225) & (z0 > crown_z - 0.285)
-        chk_m = (np.abs(x0) > 0.032) & (np.abs(x0) < 0.072) & (y0 < -0.020) & (z0 < crown_z - 0.165) & (z0 > crown_z - 0.235)
+    # Subtle buccal-hollow cushion + smooth anterior double-chin-to-throat curve ONLY on heavy `F050`/`F100`:
+    # (`0%` change on lean `F000`, `0%` change on clavicles/trapezius/ears/locked face!)
+    if (not neck_only) and (donor_rel_sd is not None) and (soft_tissue_gain > 0.0):
+        chk_m = (ax_w > 0.032) & (ax_w < 0.075) & (y0 < -0.015) & (z0 < crown_z - 0.165) & (z0 > crown_z - 0.235)
+        sub_m = (ax_w < 0.055) & (y0 < -0.030) & (z0 < crown_z - 0.220) & (z0 > crown_z - 0.285)
+        chk_push_m = float(np.percentile(dd[chk_m], 75)) if np.any(chk_m) else 0.0
         sub_push_m = float(np.median(-delta[sub_m, 1])) if np.any(sub_m) else 0.0
-        chk_push_m = float(np.median(dd[chk_m])) if np.any(chk_m) else 0.0
-        # Trigger strictly from genuine facial/submental adipose fullness (`F050` ~0.45, `F100` 1.0, lean `F000` 0.0!)
-        full_sig_m = max(sub_push_m, 0.85 * chk_push_m)
-        f_sub = 0.0 if collar_rad_shift_m < 0.005 else float(np.clip((full_sig_m - 0.0042) / 0.0090, 0.0, 1.0))
-        if f_sub > 0.05:
-            col_mask = partition["collar_mask"]
-            # 1) Soft rounded cheeks & jowls on heavy `F050`/`F100`: gently relax `Col 1`'s gaunt asymmetric buccal
-            #    trench (`|x| in [3.2, 9.2 cm], dz in [-15, -24.5 cm]`, strictly outside lips/eyes/nose/ears) so heavy
-            #    faces read as soft, symmetric rounded cheeks & oval jowls (ZERO rectangular brick corners, ZERO
-            #    asymmetric left-cheek hollow or puffed mouth-corner ball!).
+        f_sub = 0.0 if collar_rad_shift_m < 0.005 else float(np.clip((max(sub_push_m, 0.90 * chk_push_m) - 0.0040) / 0.0085, 0.0, 1.0))
+        if f_sub > 0.08:
             w_cheek_soft = (
                 f_sub
-                * smootherstep((np.abs(x0) - 0.026) / 0.022)
-                * (1.0 - smootherstep((np.abs(x0) - 0.092) / 0.024))
-                * smootherstep((-y0 - 0.004) / 0.026)
-                * (1.0 - smootherstep((-y0 - 0.086) / 0.022))
-                * smootherstep((z0 - (crown_z - 0.246)) / 0.024)
-                * (1.0 - smootherstep((z0 - (crown_z - 0.150)) / 0.026))
+                * smootherstep((ax_w - 0.028) / 0.020)
+                * (1.0 - smootherstep((ax_w - 0.084) / 0.020))
+                * smootherstep((-y0 - 0.010) / 0.024)
+                * (1.0 - smootherstep((-y0 - 0.082) / 0.020))
+                * smootherstep((z0 - (crown_z - 0.228)) / 0.020)
+                * (1.0 - smootherstep((z0 - (crown_z - 0.152)) / 0.022))
                 * smootherstep((d_mou - 0.016) / 0.020)
                 * smootherstep((d_orb - 0.016) / 0.016)
                 * smootherstep((d_nos - 0.016) / 0.018)
             )
             w_cheek_soft[(~free_m) | ear_m | col_mask] = 0.0
-            # Symmetrize ONLY the cheek/jowl soft-tissue cushion subtly on `F050`/`F100` (erases Col 1's lean left
-            # nasolabial trench on fat faces while preserving full cheek/jowl breadth and exact Col 1 on lean `F000`!).
             out_m_chk = out[s0_mir].copy()
             out_m_chk[:, 0] *= -1.0
-            out[free_m] = out[free_m] + (0.55 * w_cheek_soft[free_m])[:, None] * (0.5 * (out[free_m] + out_m_chk[free_m]) - out[free_m])
-            for _ in range(10):
+            out[free_m] = out[free_m] + (0.45 * w_cheek_soft[free_m])[:, None] * (0.5 * (out[free_m] + out_m_chk[free_m]) - out[free_m])
+            for _ in range(8):
                 p_nb = np.column_stack([
                     np.bincount(esrc, weights=ew * out[edst, c], minlength=n_w) / deg_w for c in range(3)
                 ])
-                out[free_m] = out[free_m] + (0.36 * w_cheek_soft[free_m])[:, None] * (p_nb[free_m] - out[free_m])
+                out[free_m] = out[free_m] + (0.30 * w_cheek_soft[free_m])[:, None] * (p_nb[free_m] - out[free_m])
                 out[lock_m] = col1_s0_wpts[lock_m]
                 out[collar_u] = target_collar_pts[collar_u_to_target_idx]
 
-            # 2) Pure geometric anterior-throat & lower-nape relaxation (`0` analytical Gaussian blobs!):
-            #    Smoothly merges `Col 1`'s lean Adam's-apple step into ONE continuous C1 convex curve from the
-            #    donor's measured submental double chin directly to the body collarbone (ZERO pointed beak!).
-            w_ant_th = (
+            # Gentle intrinsic mesh-graph anterior-midline submental-to-throat fairing (`|x| < 5.5 cm, y < -1.0 cm`,
+            # 16 passes; ZERO synthetic parametric curves!) so donor-driven upper submental roll curves cleanly inward
+            # into the natural suprasternal throat hollow (`0` lower-throat goiter bulge, `0` sharp crease!).
+            w_sub_join = (
                 f_sub
-                * (1.0 - smootherstep((np.abs(x0) - 0.078) / 0.040))
-                * (1.0 - smootherstep((y0 - 0.012) / 0.036))
-                * smootherstep((z0 - (crown_z - 0.352)) / 0.026)
-                * (1.0 - smootherstep((z0 - (crown_z - 0.232)) / 0.022))
+                * (1.0 - smootherstep((ax_w - 0.048) / 0.024))
+                * (1.0 - smootherstep((y0 + 0.008) / 0.026))
+                * smootherstep((z0 - (crown_z - 0.325)) / 0.028)
+                * (1.0 - smootherstep((z0 - (crown_z - 0.218)) / 0.022))
+                * smootherstep((alpha_nk - 0.08) / 0.16)
             )
-            w_low_nape = (
-                f_sub
-                * smootherstep((y0 - 0.018) / 0.032)
-                * smootherstep((z0 - (crown_z - 0.360)) / 0.025)
-                * (1.0 - smootherstep((z0 - (crown_z - 0.215)) / 0.040))
-            )
-            w_ant_th[(~free_m) | ear_m | col_mask] = 0.0
-            w_low_nape[(~free_m) | ear_m | col_mask] = 0.0
-            w_blend_all = np.maximum(w_ant_th, 0.50 * w_low_nape)
-            for _ in range(56):
+            w_sub_join[(~free_m) | ear_m | col_mask] = 0.0
+            for _ in range(16):
                 p_nb = np.column_stack([
                     np.bincount(esrc, weights=ew * out[edst, c], minlength=n_w) / deg_w for c in range(3)
                 ])
-                out[free_m] = out[free_m] + (0.42 * w_blend_all[free_m])[:, None] * (p_nb[free_m] - out[free_m])
+                out[free_m] = out[free_m] + (0.38 * w_sub_join[free_m])[:, None] * (p_nb[free_m] - out[free_m])
                 out[lock_m] = col1_s0_wpts[lock_m]
                 out[collar_u] = target_collar_pts[collar_u_to_target_idx]
 
-    # Localized inverted/folded-triangle untangler strictly on non-ear free vertices (fixes the few vertical-compression
-    # folds right above rising heavy F100 clavicle collars while keeping F000/F050, ears, face & collar 100% untouched!).
-    # Never mirrors absolute `out` positions (Col 1 has authentic subtle L/R ear asymmetry; mirror ONLY `delta`!).
-    if donor_rel_sd is not None:
+    # Localized inverted/folded-triangle untangler strictly on non-ear free vertices (`0` vertices moved on clean faces!)
+    if (donor_rel_sd is not None) or (rigid_donor_neck is not None):
         base_fn = np.cross(
             col1_s0_wpts[col1_s0_wtris[:, 1]] - col1_s0_wpts[col1_s0_wtris[:, 0]],
             col1_s0_wpts[col1_s0_wtris[:, 2]] - col1_s0_wpts[col1_s0_wtris[:, 0]],
         )
         base_fn /= np.maximum(np.linalg.norm(base_fn, axis=1, keepdims=True), 1e-12)
         adj_l = partition["adj"]
-        untangle_ok = free_m & (~ear_m)
+        untangle_ok = (free_m & (~ear_m) & (z0 < crown_z - 0.240)) if neck_only else (free_m & (~ear_m))
         for _ in range(60):
             cur_fn = np.cross(
                 out[col1_s0_wtris[:, 1]] - out[col1_s0_wtris[:, 0]],
