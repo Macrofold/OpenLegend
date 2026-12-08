@@ -153,7 +153,7 @@ def clear_morphs_outside_host(
 ):
     if outer_obj.data.shape_keys is None or host_obj.data.shape_keys is None:
         return
-    bnames = (('Basis',) if include_basis else ()) + (*wc.CORNER_BUILDS, 'M050_F100')
+    bnames = tuple(dict.fromkeys((('Basis',) if include_basis else ()) + (*wc.CORNER_BUILDS,)))
     for bname in bnames:
         okb, hkb = outer_obj.data.shape_keys.key_blocks.get(bname), host_obj.data.shape_keys.key_blocks.get(bname)
         if okb is None or hkb is None:
@@ -255,11 +255,10 @@ def make_exact_preskinned_body_liner(
     liner = wc._keep_bone_subset_copy(b_uncomp, name, bone_filter)
     liner.modifiers.clear()
     liner.shape_key_clear()
-    bm = bmesh.new()
-    bm.from_mesh(liner.data)
-    bm.normal_update()
-    me_b = b_uncomp.data
-    me_b.calc_loop_triangles()
+    bm = bmesh.new(); bm.from_mesh(liner.data)
+    # Weld MetaHuman unwelded UV seams (belly x=0, ankle, heel/sole!) before offsetting -> 0 zipper splits!
+    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0006); bm.normal_update()
+    me_b = b_uncomp.data; me_b.calc_loop_triangles()
     bvh_b = BVHTree.FromPolygons([v.co[:] for v in me_b.vertices], [[t.vertices[0], t.vertices[1], t.vertices[2]] for t in me_b.loop_triangles], all_triangles=True)
     dots_w = [float(f.normal.dot(nb)) for f in bm.faces if (nb := bvh_b.find_nearest(f.calc_center_median()[:])[1]) is not None]
     if dots_w and (sum(dots_w) / len(dots_w)) < 0.0:

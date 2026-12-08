@@ -149,18 +149,20 @@ def _calibrate_set_a_pbr(
         is_dark_cloth = fg & (metal < 0.30) & (lum < 0.085)
         is_metal = fg & (~is_leather) & (~is_dark_cloth)
         med_s = max(float(np.median(lum[is_metal])) if np.any(is_metal) else 0.28, 0.08)
-        rel_s = np.clip(lum / med_s, 0.18, 1.38) ** 0.85
-        st_gunmetal = np.clip(np.stack([rel_s * 0.34, rel_s * 0.345, rel_s * 0.36], axis=-1), 0.04, 0.48)
+        rel_s = np.clip(lum / med_s, 0.20, 1.42) ** 0.85
+        st_gunmetal = np.clip(np.stack([rel_s * 0.42, rel_s * 0.425, rel_s * 0.44], axis=-1), 0.05, 0.60)
         non_metal = np.clip((np.maximum(rgb, 0.0) ** 0.94) * 1.03, 0.03, 0.38)
         bc[:, :, :3] = np.where(fg[..., None], np.where(is_metal[..., None], st_gunmetal, non_metal), bc[:, :, :3])
-        orm[:, :, 0] = np.clip(orm[:, :, 0], 0.48, 1.0)
-        orm[:, :, 1] = np.where(is_metal, np.clip(rough, 0.28, 0.44), np.clip(rough, 0.62, 0.84))
-        orm[:, :, 2] = np.where(is_metal, np.clip(np.maximum(metal, 0.86), 0.86, 0.95), 0.0)
+        orm[:, :, 0] = np.clip(orm[:, :, 0], 0.52, 1.0)
+        orm[:, :, 1] = np.where(is_metal, np.clip(rough, 0.24, 0.40), np.clip(rough, 0.62, 0.84))
+        orm[:, :, 2] = np.where(is_metal, np.clip(np.maximum(metal, 0.88), 0.88, 0.96), 0.0)
     else:
         # Preserve `gate1`'s genuine 4K-baked rich dark oiled brown leather patina, cream stitching, muted sage-olive
-        # quilted cloth, and antique brass buckles (ZERO chalky bleaching or `+0.08` matte roughness washout!).
-        is_brz = fg & (metal > 0.42)
-        lifted = np.clip((np.maximum(rgb, 0.0) ** 0.96) * 1.02, 0.0, 0.76)
+        # quilted cloth, and crisp hammered antique brass buckles (NEVER clamping metallic buckles to matte mud!).
+        is_brz = fg & ((metal > 0.28) | ((rgb[:, :, 0] > 0.34) & (rgb[:, :, 1] > 0.24) & ((rgb[:, :, 0] - rgb[:, :, 2]) > 0.15) & (metal > 0.12)))
+        lifted = np.clip((np.maximum(rgb, 0.0) ** 0.96) * 1.02, 0.0, 0.78)
+        brz_col = np.clip(np.stack([rgb[:, :, 0] * 1.24 + 0.06, rgb[:, :, 1] * 1.18 + 0.04, rgb[:, :, 2] * 0.96 + 0.01], axis=-1), 0.18, 0.86)
+        lifted = np.where(is_brz[..., None], brz_col, lifted)
         red_lth = fg & (~is_brz) & (lifted[:, :, 0] > lifted[:, :, 1] * 1.30)
         lifted[:, :, 0] = np.where(red_lth, lifted[:, :, 0] * 0.86 + lifted[:, :, 1] * 1.26 * 0.14, lifted[:, :, 0])
         if allow_olive_mask is not None:
@@ -175,10 +177,10 @@ def _calibrate_set_a_pbr(
         orm[:, :, 0] = np.clip(orm[:, :, 0], 0.62, 1.0)
         is_cloth = fg & (~is_brz) & (rough > 0.74) & (allow_olive_mask if allow_olive_mask is not None else True)
         orm[:, :, 1] = np.where(
-            is_brz, np.clip(rough, 0.34, 0.48),
+            is_brz, np.clip(rough, 0.28, 0.42),
             np.where(is_cloth, np.clip(rough, 0.80, 0.92), np.clip(rough, 0.50, 0.74)),
         )
-        orm[:, :, 2] = np.where(is_brz, np.clip(metal, 0.84, 0.95), 0.0)
+        orm[:, :, 2] = np.where(is_brz, np.clip(np.maximum(metal, 0.86), 0.86, 0.95), 0.0)
     bc[:, :, 3] = 1.0
     orm[:, :, 3] = 1.0
     return bc, orm
@@ -228,8 +230,8 @@ def export_gate1_direct_maps(
     detail_dst_name: str,
     gate1_dir: Path | None = None,
 ) -> dict:
-    """Transfer fresh 4K-baked `gate1_9model` 2K textures directly + derive exact full-res `DyeWearMask`."""
-    g1_root = gate1_dir if gate1_dir is not None else (default_workspace() / 'ue5-wardrobe-v1' / 'gate1_9model' / kit_slug)
+    """Transfer fresh 4K-baked `ue5-wardrobe-v2/gate1` 2K textures directly + derive exact full-res `DyeWearMask`."""
+    g1_root = gate1_dir if gate1_dir is not None else (default_workspace() / 'ue5-wardrobe-v2' / 'gate1' / kit_slug)
     g1_tex = g1_root / 'textures'
     assert_not_forbidden_source(g1_tex)
     out_tex_dir.mkdir(parents=True, exist_ok=True)
@@ -254,9 +256,9 @@ def export_gate1_direct_maps(
     if src_piece == 'p01_helm':
         # Keep Closed/Open Armet forged steel 100% uniform metallic & smooth roughness across breath-hole cheek (`0` white patches!)
         fg_h = bc_arr[:, :, :3].max(axis=2) >= 0.006
-        orm_cal[:, :, 1] = np.where(fg_h, np.clip(orm_cal[:, :, 1], 0.30, 0.36), orm_cal[:, :, 1])
-        orm_cal[:, :, 2] = np.where(fg_h, np.clip(np.maximum(orm_cal[:, :, 2], 0.90), 0.90, 0.95), orm_cal[:, :, 2])
-        bc_cal[:, :, :3] = np.where(fg_h[..., None], np.clip(bc_cal[:, :, :3], 0.04, 0.40), bc_cal[:, :, :3])
+        orm_cal[:, :, 1] = np.where(fg_h, np.clip(orm_cal[:, :, 1], 0.26, 0.34), orm_cal[:, :, 1])
+        orm_cal[:, :, 2] = np.where(fg_h, np.clip(np.maximum(orm_cal[:, :, 2], 0.90), 0.90, 0.96), orm_cal[:, :, 2])
+        bc_cal[:, :, :3] = np.where(fg_h[..., None], np.clip(bc_cal[:, :, :3], 0.05, 0.56), bc_cal[:, :, :3])
     _save_rgba_raw(bc_cal, dst_bc)
     if kit_kind == 'p01_metal':
         # Preserve crisp sculpted 4K plate ridges, fluting, knee poleyn edges, leather straps & rivets (`0.92x`, NEVER `0.24x` flattening!)
@@ -268,8 +270,22 @@ def export_gate1_direct_maps(
             n_arr[:, :, 2] = np.sqrt(np.clip(1.0 - nx * nx - ny * ny, 0.04, 1.0)) * 0.5 + 0.5
             _save_rgba_raw(n_arr, dst_n)
     else:
-        shutil.copy2(src_ndx, dst_ndx)
-        shutil.copy2(src_ngl, dst_ngl)
+        # Sanitize any occluded back-facing bake texels (`B < 0.55`, e.g., inner crotch/finger creases) onto the
+        # positive tangent hemisphere (`Z > 0`) so Cycles never shades them solid black while keeping valid pixels exact.
+        for src_n, dst_n in ((src_ndx, dst_ndx), (src_ngl, dst_ngl)):
+            n_arr = _load_rgba_noncolor(src_n)
+            bad = n_arr[:, :, 2] < 0.55
+            if np.any(bad):
+                nx = np.clip((n_arr[:, :, 0] - 0.5) * 2.0, -0.85, 0.85)
+                ny = np.clip((n_arr[:, :, 1] - 0.5) * 2.0, -0.85, 0.85)
+                nz = np.sqrt(np.clip(1.0 - nx * nx - ny * ny, 0.08, 1.0)) * 0.5 + 0.5
+                n_arr[bad, 0] = nx[bad] * 0.5 + 0.5
+                n_arr[bad, 1] = ny[bad] * 0.5 + 0.5
+                n_arr[bad, 2] = nz[bad]
+                n_arr[:, :, 3] = 1.0
+                _save_rgba_raw(n_arr, dst_n)
+            else:
+                shutil.copy2(src_n, dst_n)
     _save_rgba_raw(orm_cal, dst_orm)
     _build_pixel_dye_wear_mask(bc_cal[:, :, :3], orm_cal[:, :, :3], kit_kind, dst_mask)
 
@@ -355,391 +371,6 @@ def assert_all_uv_audits_passed(obj_or_receipt, kit_name: str, _prefix: str = ''
         raise RuntimeError(f'[{kit_name}] UV audit FAILED on {len(failures)} piece(s):\n  ' + '\n  '.join(failures))
 
 
-def enforce_all_build_body_clearance(
-    garment_obj,
-    body_obj,
-    *,
-    min_clearance_m: float = 0.008,
-    compression_weights: dict[str, float] | None = None,
-    include_basis: bool = True,
-    ground_sole_zero: bool = False,
-    z_bounds: tuple[float, float] | None = None,
-    max_abs_x: float | None = None,
-    skip_verts: set[int] | None = None,
-    smooth_iters: int = 3,
-    max_search_m: float = 0.22,
-    extra_morphs: tuple[str, ...] = (),
-    head_obj=None,
-    tuck_inner_walls: bool = True,
-) -> dict[str, int]:
-    """Two-way outward-shell (Garment->Body AND Body->Garment) clearance across Basis, `(M, F)` & extra morphs.
-
-    Filters inward-facing inner-wall triangles on solidified/double-walled Meshy shells so inner linings NEVER shadow
-    outer triangles AND NEVER blow outward through the outer shell (creating black holes, sternum diamonds, or ankle
-    flanges). When `head_obj` is provided, welds its exterior Slot-0 skin onto the per-build body BVH so collar/neck
-    clearance sees one continuous watertight body+head surface instead of snapping to `body_obj`'s open collar hole.
-    """
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
-    import ue5_wardrobe_core as wc
-
-    b_me, b_mw = body_obj.data, body_obj.matrix_world
-    b_me.calc_loop_triangles()
-    b_tris = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in b_me.loop_triangles]
-    b_basis = np.array([(b_mw @ v.co)[:] for v in b_me.vertices], dtype=np.float64)
-    comp_d = np.zeros_like(b_basis)
-    if b_me.shape_keys is not None:
-        for cname, cw in (compression_weights or {}).items():
-            if (kb_c := b_me.shape_keys.key_blocks.get(cname)) is not None and float(cw) > 0.0:
-                pts_c = np.array([(b_mw @ kb_c.data[i].co)[:] for i in range(len(b_me.vertices))], dtype=np.float64)
-                comp_d += (pts_c - b_basis) * float(cw)
-
-    # Precompute exterior Slot-0 triangles for optional `head_obj` so combined body+head clearance is 100% watertight
-    h_tris_off: list[list[int]] = []
-    h_mw = head_obj.matrix_world if head_obj is not None else None
-    h_basis: np.ndarray | None = None
-    h_kbs = None
-    if head_obj is not None:
-        head_obj.data.calc_loop_triangles()
-        n_bv = len(b_me.vertices)
-        h_basis = np.array([(h_mw @ v.co)[:] for v in head_obj.data.vertices], dtype=np.float64)
-        h_tris_off = [
-            [lt.vertices[0] + n_bv, lt.vertices[1] + n_bv, lt.vertices[2] + n_bv]
-            for lt in head_obj.data.loop_triangles
-            if head_obj.data.polygons[lt.polygon_index].material_index == 0
-        ]
-        h_kbs = head_obj.data.shape_keys.key_blocks if head_obj.data.shape_keys is not None else None
-
-    def _head_pts_for(bname: str) -> np.ndarray | None:
-        if head_obj is None or h_basis is None:
-            return None
-        if h_kbs is not None:
-            hkb = h_kbs.get(bname)
-            if hkb is None and bname == 'M050_F100' and h_kbs.get('M000_F100') and h_kbs.get('M100_F100'):
-                return np.array(
-                    [(h_mw @ (0.5 * (h_kbs['M000_F100'].data[i].co + h_kbs['M100_F100'].data[i].co)))[:] for i in range(len(head_obj.data.vertices))],
-                    dtype=np.float64,
-                )
-            if hkb is not None:
-                return np.array([(h_mw @ hkb.data[i].co)[:] for i in range(len(head_obj.data.vertices))], dtype=np.float64)
-        return h_basis
-
-    g_mw, n_gv = garment_obj.matrix_world, len(garment_obj.data.vertices)
-    g_inv = g_mw.inverted()
-    garment_obj.data.calc_loop_triangles()
-    g_tris = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in garment_obj.data.loop_triangles]
-    adj: list[list[int]] = [[] for _ in range(n_gv)]
-    edge_cnt: dict[tuple[int, int], int] = {}
-    for p_g in garment_obj.data.polygons:
-        vs_p = list(p_g.vertices)
-        for k_e in range(len(vs_p)):
-            a_e, b_e = int(vs_p[k_e]), int(vs_p[(k_e + 1) % len(vs_p)])
-            ek = (a_e, b_e) if a_e < b_e else (b_e, a_e)
-            edge_cnt[ek] = edge_cnt.get(ek, 0) + 1
-    bndry_vs: set[int] = set()
-    for (a_e, b_e), cnt_e in edge_cnt.items():
-        adj[a_e].append(b_e)
-        adj[b_e].append(a_e)
-        if cnt_e <= 1:
-            bndry_vs.add(a_e)
-            bndry_vs.add(b_e)
-
-    skip_s = skip_verts or set()
-
-    def _clear_pts(pts: np.ndarray, b_ref: np.ndarray, h_ref: np.ndarray | None = None) -> tuple[np.ndarray, int]:
-        if h_ref is not None and h_tris_off:
-            ref_pts = np.vstack([b_ref, h_ref])
-            ref_tris = b_tris + h_tris_off
-            has_head = True
-        else:
-            ref_pts = b_ref
-            ref_tris = b_tris
-            has_head = False
-        bvh = BVHTree.FromPolygons(ref_pts.tolist(), ref_tris, all_triangles=True)
-        b_zmax = float(b_ref[:, 2].max())
-        b_neck_cut = b_zmax - 0.028
-        pushed = np.zeros(n_gv, dtype=bool)
-        orig_pts = pts.copy()
-
-        # Classify strictly outward triangles (`g_out_tris`) vs strictly interior double-wall lining vertices (`v_inner`)
-        # so inner lining walls NEVER get pushed outward through the outer garment shell!
-        g_out_tris: list[list[int]] = []
-        v_has_out: set[int] = set()
-        v_has_in: set[int] = set()
-        if g_tris and n_gv:
-            for ta, tb, tc in g_tris:
-                fc = (pts[ta] + pts[tb] + pts[tc]) / 3.0
-                fn = np.cross(pts[tb] - pts[ta], pts[tc] - pts[ta])
-                fn_len = float(np.linalg.norm(fn))
-                if fn_len < 1e-12:
-                    continue
-                fn /= fn_len
-                loc_f, bn_f, _, d_f = bvh.find_nearest(fc.tolist())
-                if loc_f is None or d_f > 0.18:
-                    g_out_tris.append([ta, tb, tc])
-                    v_has_out.update((ta, tb, tc))
-                    continue
-                bn_v = np.array(bn_f[:], dtype=np.float64)
-                bn_v /= max(float(np.linalg.norm(bn_v)), 1e-8)
-                dot_fb = float(np.dot(fn, bn_v))
-                if dot_fb > -0.10:
-                    g_out_tris.append([ta, tb, tc])
-                    v_has_out.update((ta, tb, tc))
-                else:
-                    v_has_in.update((ta, tb, tc))
-            if not g_out_tris:
-                g_out_tris = g_tris
-        v_inner = (v_has_in - v_has_out) - bndry_vs
-
-        def _g2b_pass(pad: float) -> None:
-            for i in range(n_gv):
-                if i in skip_s or i in v_inner:
-                    continue
-                if not has_head:
-                    if pts[i, 2] > b_neck_cut and abs(pts[i, 0]) < 0.195:
-                        continue
-                    if pts[i, 2] > b_zmax - 0.068 and abs(pts[i, 0]) < 0.185:
-                        # Guard against snapping collar vertices onto `b_ref`'s open neck-hole rim!
-                        loc_g, _, _, d_g = bvh.find_nearest(pts[i].tolist())
-                        if loc_g is not None and (float(loc_g[2]) > b_zmax - 0.012 or d_g > 0.022):
-                            continue
-                if z_bounds is not None and not (z_bounds[0] <= pts[i, 2] <= z_bounds[1]):
-                    continue
-                if max_abs_x is not None and abs(pts[i, 0]) > max_abs_x:
-                    continue
-                loc, nrm, _, dist = bvh.find_nearest(pts[i].tolist())
-                if loc is None or dist > max_search_m:
-                    continue
-                lp, nv = np.array(loc[:], dtype=np.float64), np.array(nrm[:], dtype=np.float64)
-                nv /= max(float(np.linalg.norm(nv)), 1e-8)
-                if float(np.dot(pts[i] - lp, nv)) < min_clearance_m:
-                    cand = lp + nv * (min_clearance_m + pad)
-                    dv = cand - pts[i]
-                    dlen = float(np.linalg.norm(dv))
-                    if dlen > 0.032:
-                        cand = pts[i] + dv * (0.032 / dlen)
-                    pts[i] = cand
-                    pushed[i] = True
-
-        b_nrm = np.zeros_like(ref_pts)
-        cand_b = np.empty(0, dtype=np.int64)
-        if g_out_tris and n_gv:
-            gmin, gmax = pts.min(axis=0) - 0.045, pts.max(axis=0) + 0.045
-            for ta, tb, tc in ref_tris:
-                fn = np.cross(ref_pts[tb] - ref_pts[ta], ref_pts[tc] - ref_pts[ta])
-                b_nrm[ta] += fn
-                b_nrm[tb] += fn
-                b_nrm[tc] += fn
-            b_nrm /= np.maximum(np.linalg.norm(b_nrm, axis=1, keepdims=True), 1e-8)
-            cand_b = np.where(np.all((ref_pts >= gmin) & (ref_pts <= gmax), axis=1))[0]
-
-        def _b2g_passes(n_passes: int, pad: float) -> None:
-            if not g_out_tris or len(cand_b) == 0:
-                return
-            for _ in range(n_passes):
-                bvh_g = BVHTree.FromPolygons(pts.tolist(), g_out_tris, all_triangles=True)
-                push_v: dict[int, np.ndarray] = {}
-                for bi in cand_b:
-                    bp, bn = ref_pts[int(bi)], b_nrm[int(bi)]
-                    if (not has_head) and bp[2] > b_neck_cut and abs(bp[0]) < 0.195:
-                        continue
-                    if z_bounds is not None and not (z_bounds[0] <= bp[2] <= z_bounds[1]):
-                        continue
-                    if max_abs_x is not None and abs(bp[0]) > max_abs_x:
-                        continue
-                    # Cast strictly along +/- body normal so bare skin past open cuffs/hems/boot-tops NEVER spikes rims!
-                    need = 0.0
-                    tidx = None
-                    hit_in = bvh_g.ray_cast((bp + bn * 0.001).tolist(), (-bn).tolist(), 0.032)
-                    if hit_in[0] is not None and hit_in[2] is not None:
-                        gn = np.array(hit_in[1][:], dtype=np.float64)
-                        gn /= max(float(np.linalg.norm(gn)), 1e-8)
-                        if float(np.dot(gn, bn)) >= 0.20:
-                            need = min(max(float(hit_in[3]) - 0.001, 0.0) + min_clearance_m + pad, 0.018)
-                            tidx = int(hit_in[2])
-                    if tidx is None:
-                        hit_out = bvh_g.ray_cast((bp - bn * 0.001).tolist(), bn.tolist(), min_clearance_m + 0.001)
-                        if hit_out[0] is not None and hit_out[2] is not None:
-                            gn = np.array(hit_out[1][:], dtype=np.float64)
-                            gn /= max(float(np.linalg.norm(gn)), 1e-8)
-                            if float(np.dot(gn, bn)) >= 0.20:
-                                rem = (min_clearance_m + pad) - max(float(hit_out[3]) - 0.001, 0.0)
-                                if rem > 0.0:
-                                    need = min(rem, 0.014)
-                                    tidx = int(hit_out[2])
-                    if tidx is not None and need > 1e-4:
-                        dv = bn * need
-                        for vi in g_out_tris[tidx]:
-                            if vi not in push_v or need > float(np.linalg.norm(push_v[vi])):
-                                push_v[vi] = dv
-                if not push_v:
-                    break
-                for vi, dv in push_v.items():
-                    if vi in skip_s or vi in v_inner or ((not has_head) and pts[vi, 2] > b_neck_cut and abs(pts[vi, 0]) < 0.195) or (max_abs_x is not None and abs(pts[vi, 0]) > max_abs_x):
-                        continue
-                    pts[vi] += dv
-                    pushed[vi] = True
-
-        _g2b_pass(0.0014)
-        _b2g_passes(4, 0.0018)
-        if np.any(pushed) and smooth_iters > 0:
-            halo = set(np.flatnonzero(pushed).tolist())
-            for _ in range(2):
-                halo.update(nb for ii in list(halo) for nb in adj[ii])
-            halo -= v_inner
-            p_idx = np.array(sorted(halo), dtype=np.int32)
-            for _ in range(smooth_iters):
-                nxt = pts.copy()
-                for ii in p_idx:
-                    nbs_o = [nb for nb in adj[int(ii)] if nb not in v_inner]
-                    if nbs_o:
-                        nxt[int(ii)] = 0.62 * pts[int(ii)] + 0.38 * pts[nbs_o].mean(axis=0)
-                pts = nxt
-                _g2b_pass(0.0006)
-        _b2g_passes(2, 0.0010)
-        _g2b_pass(0.0004)
-        # Keep strictly interior double-wall lining vertices cleanly tucked `-4.8 mm` behind the outer shell BVH
-        # -> mathematically prevents black holes, sternum diamonds, thigh slits, instep tears, & ankle spikes!
-        if tuck_inner_walls and v_inner and g_out_tris:
-            bvh_out = BVHTree.FromPolygons(pts.tolist(), g_out_tris, all_triangles=True)
-            for vi in v_inner:
-                if vi in skip_s:
-                    continue
-                if z_bounds is not None and not (z_bounds[0] <= orig_pts[vi, 2] <= z_bounds[1]):
-                    continue
-                loc_o, nrm_o, _, d_o = bvh_out.find_nearest(pts[vi].tolist())
-                if loc_o is not None and nrm_o is not None and d_o < 0.045:
-                    lo_v = np.array(loc_o[:], dtype=np.float64)
-                    no_v = np.array(nrm_o[:], dtype=np.float64)
-                    no_v /= max(float(np.linalg.norm(no_v)), 1e-8)
-                    if float(np.dot(pts[vi] - lo_v, no_v)) > -0.0042:
-                        pts[vi] = lo_v - no_v * 0.0048
-        if skip_s:
-            for vi in skip_s:
-                pts[vi] = orig_pts[vi]
-        if max_abs_x is not None:
-            far_m = np.abs(orig_pts[:, 0]) > max_abs_x
-            pts[far_m] = orig_pts[far_m]
-        if ground_sole_zero and n_gv:
-            pts[:, 2] = np.maximum(pts[:, 2], 0.0)
-        return pts, int(pushed.sum())
-
-    stats: dict[str, int] = {}
-    if include_basis:
-        g_pts, cnt = _clear_pts(np.array([(g_mw @ v.co)[:] for v in garment_obj.data.vertices], dtype=np.float64), b_basis + comp_d, _head_pts_for('Basis'))
-        stats['Basis'] = cnt
-        for i, v in enumerate(garment_obj.data.vertices):
-            v.co = g_inv @ Vector(g_pts[i].tolist())
-        if garment_obj.data.shape_keys is not None and 'Basis' in garment_obj.data.shape_keys.key_blocks:
-            for i in range(n_gv):
-                garment_obj.data.shape_keys.key_blocks['Basis'].data[i].co = garment_obj.data.vertices[i].co.copy()
-        garment_obj.data.update()
-    if garment_obj.data.shape_keys is not None and b_me.shape_keys is not None:
-        for bname in dict.fromkeys((*wc.CORNER_BUILDS, 'M050_F100')):
-            gkb, bkb = garment_obj.data.shape_keys.key_blocks.get(bname), b_me.shape_keys.key_blocks.get(bname)
-            if gkb is None or bkb is None:
-                continue
-            b_tgt = np.array([(b_mw @ bkb.data[i].co)[:] for i in range(len(b_me.vertices))], dtype=np.float64) + comp_d
-            pts_k, cnt = _clear_pts(np.array([(g_mw @ gkb.data[i].co)[:] for i in range(n_gv)], dtype=np.float64), b_tgt, _head_pts_for(bname))
-            stats[bname] = cnt
-            for i in range(n_gv):
-                gkb.data[i].co = g_inv @ Vector(pts_k[i].tolist())
-        for ename in extra_morphs:
-            ekb = garment_obj.data.shape_keys.key_blocks.get(ename)
-            if ekb is None:
-                continue
-            pts_e, cnt = _clear_pts(np.array([(g_mw @ ekb.data[i].co)[:] for i in range(n_gv)], dtype=np.float64), b_basis + comp_d, _head_pts_for('Basis'))
-            stats[ename] = cnt
-            for i in range(n_gv):
-                ekb.data[i].co = g_inv @ Vector(pts_e[i].tolist())
-    return stats
-
-
-def smooth_30bone_hand_weights(obj, jpos: dict, iters: int = 4, skip_vert_start: int | None = None, protect_distal: bool = True) -> None:
-    """Strictly isolate `thumb` from the 4 fingers (0 opposing-curl spikes!) and lightly smooth only 4-finger knuckle bridges."""
-    four_fams = ('index', 'middle', 'ring', 'pinky')
-    vg_names = {vg.index: vg.name.lower() for vg in obj.vertex_groups}
-    n_v = len(obj.data.vertices)
-    lim_v = min(n_v, skip_vert_start) if skip_vert_start is not None else n_v
-
-    # 1. Hard-isolate `thumb_*` from `index/middle/ring/pinky_*` on EVERY vertex so WeaponGrip30 never twists thumb into index!
-    for vi in range(lim_v):
-        v = obj.data.vertices[vi]
-        w_thumb = sum(g.weight for g in v.groups if vg_names.get(g.group, '').startswith('thumb_'))
-        w_four = sum(g.weight for g in v.groups if any(vg_names.get(g.group, '').startswith(f + '_') for f in four_fams))
-        if w_thumb > 1e-4 and w_four > 1e-4:
-            drop_thumb = w_four >= w_thumb
-            kept = []
-            for g in v.groups:
-                nm = vg_names.get(g.group, '')
-                if drop_thumb and nm.startswith('thumb_'):
-                    continue
-                if (not drop_thumb) and any(nm.startswith(f + '_') for f in four_fams):
-                    continue
-                if g.weight > 1e-5:
-                    kept.append((g.group, float(g.weight)))
-            tot = sum(w for _, w in kept)
-            for g in list(v.groups):
-                obj.vertex_groups[g.group].remove([vi])
-            if tot > 1e-6:
-                for gi, w in kept:
-                    obj.vertex_groups[gi].add([vi], w / tot, 'REPLACE')
-
-    adj: list[list[int]] = [[] for _ in range(n_v)]
-
-    def _dom_four(vi: int) -> str | None:
-        best, bw = None, 0.0
-        for g in obj.data.vertices[vi].groups:
-            nm = vg_names.get(g.group, '')
-            if nm.startswith('thumb_') and g.weight > 0.15:
-                return None
-            for fm in four_fams:
-                if nm.startswith(fm + '_') and g.weight > bw:
-                    best, bw = fm, g.weight
-        return best
-
-    df = [_dom_four(i) if i < lim_v else None for i in range(n_v)]
-    bridge_v: set[int] = set()
-    for e in obj.data.edges:
-        a, b = e.vertices[0], e.vertices[1]
-        if a < lim_v and b < lim_v:
-            adj[a].append(b); adj[b].append(a)
-            if df[a] and df[b] and df[a] != df[b]:
-                bridge_v.add(a); bridge_v.add(b)
-    if not bridge_v:
-        return
-    # Protect thumb always, and optionally distal phalanges (`02`/`03`) when `protect_distal=True`
-    thumb_v = {vi for vi in range(lim_v) if any((vg_names.get(g.group, '').startswith('thumb_') or (protect_distal and ('_02_' in vg_names.get(g.group, '') or '_03_' in vg_names.get(g.group, '')))) and g.weight > 0.15 for g in obj.data.vertices[vi].groups)}
-    bridge_v -= thumb_v
-    bridge_v.update(nb for vi in list(bridge_v) for nb in adj[vi] if nb < lim_v and nb not in thumb_v)
-    w_map = [{g.group: float(g.weight) for g in v.groups if g.weight > 1e-5} for v in obj.data.vertices]
-    for _ in range(iters):
-        nxt = {}
-        for vi in bridge_v:
-            nbs = [nb for nb in adj[vi] if nb not in thumb_v]
-            if not nbs:
-                continue
-            acc: dict[int, float] = {}
-            for g, w in w_map[vi].items():
-                acc[g] = acc.get(g, 0.0) + w * 0.50
-            inv = 0.50 / len(nbs)
-            for nb in nbs:
-                for g, w in w_map[nb].items():
-                    if not vg_names.get(g, '').startswith('thumb_'):
-                        acc[g] = acc.get(g, 0.0) + w * inv
-            top = sorted(((g, w) for g, w in acc.items() if w > 1e-4), key=lambda x: -x[1])[:8]
-            tot = sum(w for _, w in top)
-            if tot > 1e-8:
-                nxt[vi] = {g: w / tot for g, w in top}
-        for vi, wm in nxt.items():
-            w_map[vi] = wm
-    for vg in obj.vertex_groups:
-        vg.remove(list(bridge_v))
-    for vi in bridge_v:
-        for g, w in w_map[vi].items():
-            obj.vertex_groups[g].add([vi], w, 'REPLACE')
-
-
 def find_dense_patch_uv(img_path: Path, mask_fn, fallback: tuple[float, float] = (0.15, 0.15)) -> tuple[float, float]:
     """Find the UV center `(u, v)` of the densest matching 48x48 pixel interior region on a baked BaseColor map."""
     arr = _load_rgba_noncolor(img_path)
@@ -755,146 +386,12 @@ def find_dense_patch_uv(img_path: Path, mask_fn, fallback: tuple[float, float] =
     )
 
 
-def build_head_trapezius_collar(
-    head_obj, rig, jpos: dict, mat_slots: list, *, name: str, slot_idx: int = 0,
-    uv_center: tuple[float, float] = (0.5, 0.5), uv_span: float = 0.020,
-    z_rear_max: float, z_front_max: float, offset_m: float = 0.0072, max_abs_x: float | None = None,
-):
-    """Clone `head_obj`'s exact lower neck + trapezius + clavicle skin (`Slot 0`) onto `UVMap` with outward normals."""
-    import bmesh
-    from mathutils import Vector
-
-    nk, sp_x = jpos['neck_01'], float(jpos['pelvis'].x)
-    col = head_obj.copy(); col.data = head_obj.data.copy(); col.name = name
-    bpy.context.collection.objects.link(col)
-    if col.data.shape_keys is not None:
-        for kb in list(col.data.shape_keys.key_blocks)[::-1]:
-            col.shape_key_remove(kb)
-    # Normalize UV layer name strictly to `UVMap` BEFORE writing UVs so joining into garments NEVER leaves `UVMap=(0,0)`!
-    while len(col.data.uv_layers) > 1:
-        col.data.uv_layers.remove(col.data.uv_layers[-1])
-    if col.data.uv_layers:
-        col.data.uv_layers[0].name = 'UVMap'
-    else:
-        col.data.uv_layers.new(name='UVMap')
-    col.data.uv_layers.active = col.data.uv_layers['UVMap']
-    bm = bmesh.new(); bm.from_mesh(col.data); bm.normal_update()
-    drop_f = []
-    for f in bm.faces:
-        if f.material_index != 0:
-            drop_f.append(f); continue
-        c = f.calc_center_median()
-        front_f = min(max((float(nk.y) - float(c.y) - 0.005) / 0.075, 0.0), 1.0)
-        z_lim = z_rear_max * (1.0 - front_f) + z_front_max * front_f
-        if float(c.z) > z_lim or (max_abs_x is not None and abs(float(c.x) - sp_x) > max_abs_x):
-            drop_f.append(f)
-    if drop_f and len(drop_f) < len(bm.faces):
-        bmesh.ops.delete(bm, geom=drop_f, context='FACES')
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0015)
-    bm.normal_update()
-    # Guarantee outward-facing normals (prevent backface culling or inward offset on cloned head collar!)
-    out_d = sum(float(f.normal.dot(Vector((f.calc_center_median().x - sp_x, f.calc_center_median().y - float(nk.y), 0.0)).normalized())) for f in bm.faces if Vector((f.calc_center_median().x - sp_x, f.calc_center_median().y - float(nk.y), 0.0)).length > 0.015)
-    if out_d < 0.0:
-        bmesh.ops.reverse_faces(bm, faces=list(bm.faces))
-        bm.normal_update()
-    for v in bm.verts:
-        v.co += v.normal * offset_m
-    b_vs = [v for v in bm.verts if v.is_boundary and float(v.co.z) > float(nk.z) - 0.035]
-    for _ in range(4):
-        nxt = {}
-        for bv in b_vs:
-            nbs = [e.other_vert(bv) for e in bv.link_edges if e.is_boundary]
-            if len(nbs) == 2:
-                nxt[bv] = bv.co.lerp(0.5 * (nbs[0].co + nbs[1].co), 0.45)
-        for bv, co_n in nxt.items():
-            bv.co = co_n
-    uv_l = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.new('UVMap')
-    cu, cv = uv_center
-    half_s = 0.5 * uv_span
-    xs = [v.co.x for v in bm.verts]; zs = [v.co.z for v in bm.verts]
-    x0, xsp = (min(xs), max(max(xs) - min(xs), 1e-4)) if xs else (0.0, 1.0)
-    z0, zsp = (min(zs), max(max(zs) - min(zs), 1e-4)) if zs else (0.0, 1.0)
-    for f in bm.faces:
-        f.material_index = slot_idx; f.smooth = True
-        for lp in f.loops:
-            lp[uv_l].uv = (
-                min(max(cu - half_s + uv_span * ((lp.vert.co.x - x0) / xsp), 0.02), 0.98),
-                min(max(cv - half_s + uv_span * ((lp.vert.co.z - z0) / zsp), 0.02), 0.98),
-            )
-    bm.normal_update(); bm.to_mesh(col.data); bm.free(); col.data.update()
-    col.data.materials.clear()
-    for m in mat_slots:
-        col.data.materials.append(m)
-    valid_bones = set(rig.data.bones.keys())
-    for vg in list(col.vertex_groups):
-        if vg.name not in valid_bones:
-            col.vertex_groups.remove(vg)
-    vg_nk = col.vertex_groups.get('neck_01') or col.vertex_groups.new(name='neck_01')
-    vg_sp = col.vertex_groups.get('spine_05') or col.vertex_groups.new(name='spine_05')
-    for v in col.data.vertices:
-        kept = [(g.group, g.weight) for g in v.groups if g.weight > 1e-4]
-        tot = sum(w for _, w in kept)
-        for g in list(v.groups):
-            col.vertex_groups[g.group].remove([v.index])
-        if tot > 0.15:
-            for gi, w in kept:
-                col.vertex_groups[gi].add([v.index], w / tot, 'REPLACE')
-        else:
-            (vg_nk if v.co.z >= float(nk.z) - 0.02 else vg_sp).add([v.index], 1.0, 'REPLACE')
-    col.parent = rig; col.matrix_parent_inverse = rig.matrix_world.inverted()
-    return col
-
-
-def enforce_all_build_head_clearance(garment_obj, head_obj, min_clearance_m: float = 0.0062, z_min: float = 1.62) -> None:
-    """Keep neck/trapezius outer garment vertices `>= min_clearance_m` outside `head_obj` across ALL `(M, F)` builds."""
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
-
-    if head_obj is None or garment_obj.data.shape_keys is None:
-        return
-    h_mw = head_obj.matrix_world
-    h_z_all = [(h_mw @ v.co).z for v in head_obj.data.vertices]
-    h_z_min = min(h_z_all) if h_z_all else 1.64
-    # Skip open bottom collar-rim polygons within 12 mm of `h_z_min` so `find_nearest` never teleports verts onto the open seam!
-    h_polys = [
-        list(p.vertices) for p in head_obj.data.polygons
-        if p.material_index == 0 and float((h_mw @ p.center).z) > h_z_min + 0.012
-    ]
-    if not h_polys:
-        return
-    g_kbs = garment_obj.data.shape_keys.key_blocks
-    h_kbs = head_obj.data.shape_keys.key_blocks if head_obj.data.shape_keys else None
-    g_base = g_kbs['Basis']
-    cand_vi = [i for i, p in enumerate(g_base.data) if float(p.co.z) >= z_min]
-    if not cand_vi:
-        return
-    for bn in ('Basis', 'M000_F000', 'M100_F000', 'M000_F100', 'M050_F100', 'M100_F100'):
-        g_kb = g_kbs.get(bn)
-        if g_kb is None:
-            continue
-        h_kb = h_kbs.get(bn) if h_kbs is not None else None
-        if h_kb is None and bn == 'M050_F100' and h_kbs is not None and h_kbs.get('M000_F100') and h_kbs.get('M100_F100'):
-            h_vs = [(h_mw @ (0.5 * (h_kbs['M000_F100'].data[i].co + h_kbs['M100_F100'].data[i].co)))[:] for i in range(len(head_obj.data.vertices))]
-        elif h_kb is not None:
-            h_vs = [(h_mw @ h_kb.data[i].co)[:] for i in range(len(head_obj.data.vertices))]
-        else:
-            h_vs = [(h_mw @ v.co)[:] for v in head_obj.data.vertices]
-        bvh_h = BVHTree.FromPolygons(h_vs, h_polys)
-        for vi in cand_vi:
-            pt = g_kb.data[vi].co
-            loc, nrm, _, dist = bvh_h.find_nearest(pt[:])
-            if loc is not None and nrm is not None and dist < 0.032:
-                sd = float((pt - loc).dot(nrm))
-                if sd < min_clearance_m:
-                    new_pt = loc + nrm * min_clearance_m
-                    dv = new_pt - pt
-                    if dv.length > 0.022:
-                        new_pt = pt + dv.normalized() * 0.022
-                    g_kb.data[vi].co = new_pt
-                    if bn == 'Basis':
-                        garment_obj.data.vertices[vi].co = new_pt
-    garment_obj.data.update()
+from ue5_armor_clearance import (  # noqa: E402, F401
+    build_head_trapezius_collar,
+    enforce_all_build_body_clearance,
+    enforce_all_build_head_clearance,
+    smooth_30bone_hand_weights,
+)
 
 
 

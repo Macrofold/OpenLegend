@@ -676,12 +676,16 @@ def boundary_loops(bm: bmesh.types.BMesh) -> list[list[bmesh.types.BMVert]]:
     return loops
 
 
-def _mf_morph_weights(muscle: float, fullness: float) -> dict[str, float]:
-    """Bilinearly map `(muscle, fullness)` in `[0, 1]` to the 6-support UE5 LOD0 body morph targets."""
+def _mf_morph_weights(muscle: float, fullness: float, *, available_keys: set[str] | None = None) -> dict[str, float]:
+    """Piecewise-bilinearly map `(muscle, fullness)` in `[0, 1]` to the 9-support (or 6-support) UE5 LOD0 morphs."""
     m = min(max(float(muscle), 0.0), 1.0)
     f = min(max(float(fullness), 0.0), 1.0)
     wm = {'M000': max(0.0, 1.0 - 2.0 * m), 'M050': 1.0 - abs(2.0 * m - 1.0), 'M100': max(0.0, 2.0 * m - 1.0)}
-    wf = {'F000': 1.0 - f, 'F100': f}
+    has_f050 = available_keys is None or any(k.endswith('_F050') for k in available_keys)
+    if has_f050:
+        wf = {'F000': max(0.0, 1.0 - 2.0 * f), 'F050': 1.0 - abs(2.0 * f - 1.0), 'F100': max(0.0, 2.0 * f - 1.0)}
+    else:
+        wf = {'F000': 1.0 - f, 'F100': f}
     out = {}
     for mk, wmv in wm.items():
         for fk, wfv in wf.items():
@@ -700,15 +704,16 @@ def load_ue5_master_body(
     compression_weights: dict[str, float] | None = None,
     pose_json: Path | None = None,
 ):
-    """Import pinned UE 5.8 LOD0 body FBX (341 bones, 30 fingers, 8-inf, 6 compression morphs) + posed collider."""
+    """Import pinned UE 5.8 LOD0 body FBX (341 bones, 30 fingers, 8-inf, 9 builds, 6 compression morphs) + posed collider."""
     bpy.ops.import_scene.fbx(filepath=str(body_fbx))
     rig = next(o for o in bpy.context.scene.objects if o.type == 'ARMATURE')
     bobj = max((o for o in bpy.context.scene.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
     if bobj.data.shape_keys is not None:
         kbs = bobj.data.shape_keys.key_blocks
+        avail_k = set(kbs.keys())
         for kb in kbs:
             kb.value = 0.0
-        for mname, mw in _mf_morph_weights(muscle, fullness).items():
+        for mname, mw in _mf_morph_weights(muscle, fullness, available_keys=avail_k).items():
             if mname in kbs:
                 kbs[mname].value = mw
         for cname, cw in (compression_weights or {}).items():
@@ -740,9 +745,22 @@ def load_ue5_master_body(
         head_obj = max((o for o in added if o.type == 'MESH'), key=lambda o: len(o.data.vertices), default=None)
         bpy.context.view_layer.update()
         if head_obj is not None:
-            mw_h = head_obj.matrix_world.copy(); head_obj.parent = None; head_obj.modifiers.clear(); head_obj.shape_key_clear()
-            head_obj.data.transform(mw_h); head_obj.matrix_world = Matrix.Identity(4)
-            if max((v.co.length for v in head_obj.data.vertices), default=0.0) > 5.0: head_obj.data.transform(Matrix.Scale(0.01, 4))
+            mw_h = head_obj.matrix_world.copy()
+            head_obj.parent = None
+            head_obj.modifiers.clear()
+            raw_max = max(((mw_h @ v.co).length for v in head_obj.data.vertices), default=0.0)
+            xform_h = (Matrix.Scale(0.01, 4) @ mw_h) if raw_max > 5.0 else mw_h
+            head_obj.matrix_world = Matrix.Identity(4)
+            if head_obj.data.shape_keys is not None:
+                for kb_h in head_obj.data.shape_keys.key_blocks:
+                    for pt_h in kb_h.data:
+                        pt_h.co = xform_h @ pt_h.co
+                    kb_h.value = 0.0
+                for vi_h, v_h in enumerate(head_obj.data.vertices):
+                    v_h.co = head_obj.data.shape_keys.key_blocks['Basis'].data[vi_h].co.copy()
+                head_obj.data.update()
+            else:
+                head_obj.data.transform(xform_h)
         for o in added:
             if o.type == 'ARMATURE':
                 bpy.data.objects.remove(o, do_unlink=True)

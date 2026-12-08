@@ -637,16 +637,71 @@ def _render_gate1_boards(lod_obj, maps: dict, out_dir: Path, pid: str, frame_sin
     return turn_path, maps_path
 
 
+def _build_ue5_combined_body_for_align(body_fbx: Path, head_fbx: Path):
+    """Load locked UE 5.8 LOD0 Body + Head FBX into one aligned collider mesh with exact `head` & body groups."""
+    rig, _, b_posed, jpos, head_obj = garment_body.load_ue5_master_body(body_fbx, head_fbx=head_fbx)
+    if head_obj is not None:
+        h_cp = head_obj.copy()
+        h_cp.data = head_obj.data.copy()
+        h_cp.shape_key_clear()
+        bpy.context.collection.objects.link(h_cp)
+        bm_h = bmesh.new()
+        bm_h.from_mesh(h_cp.data)
+        drop_h = [f for f in bm_h.faces if f.material_index != 0]
+        if drop_h and len(drop_h) < len(bm_h.faces):
+            bmesh.ops.delete(bm_h, geom=drop_h, context='FACES')
+            bmesh.ops.delete(bm_h, geom=[v for v in bm_h.verts if not v.link_faces], context='VERTS')
+        bm_h.to_mesh(h_cp.data)
+        bm_h.free()
+        h_cp.data.update()
+        h_cp.vertex_groups.clear()
+        vg_hd = h_cp.vertex_groups.new(name='head')
+        vg_hd.add(list(range(len(h_cp.data.vertices))), 1.0, 'REPLACE')
+        if 'head' not in b_posed.vertex_groups:
+            b_posed.vertex_groups.new(name='head')
+        bpy.ops.object.select_all(action='DESELECT')
+        h_cp.select_set(True)
+        b_posed.select_set(True)
+        bpy.context.view_layer.objects.active = b_posed
+        bpy.ops.object.join()
+        bpy.data.objects.remove(head_obj, do_unlink=True)
+    for o in list(bpy.context.scene.objects):
+        if o not in (rig, b_posed):
+            bpy.data.objects.remove(o, do_unlink=True)
+    rig.hide_render = True
+    b_posed.hide_render = True
+    return rig, b_posed, jpos
+
+
 def run_prep(args) -> int:
     t0 = time.monotonic()
     desc = json.loads(Path(args.set_desc).read_text(encoding='utf-8'))
     out_dir = external_output(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    pkg_path = Path(args.base_pkg).expanduser().resolve() if args.base_pkg else people.resolve_default_body_family(workspace=args.workspace)
-    pkg = people.load_family(pkg_path)
-    family = pkg['compiled']
-    body_summary = people.validate_body_family(family, compiled_sha256=pkg['manifest'].get('compiled', {}).get('sha256'))
+    use_ue5_body = bool(args.ue5_body_fbx)
+    ue5_body_fbx = Path(args.ue5_body_fbx).expanduser().resolve() if use_ue5_body else None
+    ue5_head_fbx = Path(args.ue5_head_fbx).expanduser().resolve() if args.ue5_head_fbx else (ue5_body_fbx.with_name('SK_HumanMale_Head_LOD0.fbx') if ue5_body_fbx else None)
+
+    if use_ue5_body:
+        import ue5_armor_maps as am
+        am.assert_not_forbidden_source(ue5_body_fbx)
+        if ue5_head_fbx is not None:
+            am.assert_not_forbidden_source(ue5_head_fbx)
+        kit_key = 'a01' if desc['setId'].startswith('a01') else ('p01' if desc['setId'].startswith('p01') else None)
+        verified_sources = am.verify_wardrobe_kit_sources(kit_key) if kit_key else {}
+        body_summary = {
+            'mode': 'ue5_lod0_fbx',
+            'bodyFbx': ue5_body_fbx.as_posix(),
+            'headFbx': ue5_head_fbx.as_posix() if ue5_head_fbx else None,
+            'verifiedSources': verified_sources,
+        }
+        family = None
+    else:
+        pkg_path = Path(args.base_pkg).expanduser().resolve() if args.base_pkg else people.resolve_default_body_family(workspace=args.workspace)
+        pkg = people.load_family(pkg_path)
+        family = pkg['compiled']
+        body_summary = people.validate_body_family(family, compiled_sha256=pkg['manifest'].get('compiled', {}).get('sha256'))
 
     only_set = set(args.pieces.split(',')) if args.pieces else None
     tex_dir = out_dir / 'textures'
@@ -659,12 +714,15 @@ def run_prep(args) -> int:
         if only_set is not None and pid not in only_set:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        rig, body_obj, _, jpos, _, _ = garment_body.build_rig_and_body(family, muscle=0.5, fullness=0.0, pose_json=None, include_shorts=False)
-        rig.hide_render = True
-        body_obj.hide_render = True
-        for o in list(bpy.context.scene.objects):
-            if o.name == 'BodyPosed':
-                bpy.data.objects.remove(o, do_unlink=True)
+        if use_ue5_body:
+            rig, body_obj, jpos = _build_ue5_combined_body_for_align(ue5_body_fbx, ue5_head_fbx)
+        else:
+            rig, body_obj, _, jpos, _, _ = garment_body.build_rig_and_body(family, muscle=0.5, fullness=0.0, pose_json=None, include_shorts=False)
+            rig.hide_render = True
+            body_obj.hide_render = True
+            for o in list(bpy.context.scene.objects):
+                if o.name == 'BodyPosed':
+                    bpy.data.objects.remove(o, do_unlink=True)
 
         high_obj = _import_donor_merged(Path(pcfg['donorGlb']), f'{pid}_high')
         armor_align.register_piece(high_obj, jpos, body_obj, pcfg)
@@ -673,11 +731,12 @@ def run_prep(args) -> int:
 
         is_pair = bool(pcfg.get('mirrorPair', False))
         single_tris = int(pcfg['targetTris']) // 2 if is_pair else int(pcfg['targetTris'])
+        seal_mm = 0.0 if args.no_voxel_seal else float(pcfg.get('sealMailVoxelMm', 0.0))
         lod_obj, n_islands, n_fallback = _build_lod0_from_high(
             high_obj,
             single_tris,
             pid,
-            seal_voxel_mm=float(pcfg.get('sealMailVoxelMm', 0.0)),
+            seal_voxel_mm=seal_mm,
             smooth_left_visor=bool(pcfg.get('smoothLeftVisorCheek', False)),
             max_islands=36 if is_pair else 44,
         )
@@ -725,6 +784,9 @@ def main(argv: list[str]) -> int:
     p.add_argument('--out-dir', required=True)
     p.add_argument('--pieces', default=None)
     p.add_argument('--base-pkg', default=None)
+    p.add_argument('--ue5-body-fbx', default=None)
+    p.add_argument('--ue5-head-fbx', default=None)
+    p.add_argument('--no-voxel-seal', action='store_true')
     p.add_argument('--workspace', default=None)
     return run_prep(p.parse_args(args_list))
 

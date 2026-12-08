@@ -25,7 +25,7 @@ from mathutils.bvhtree import BVHTree
 import garment_bake
 import garment_body
 
-CORNER_BUILDS = ('M000_F000', 'M100_F000', 'M000_F100', 'M050_F100', 'M100_F100')
+CORNER_BUILDS = ('M000_F000', 'M100_F000', 'M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100')
 STATURE_SCALE_RATIO = 2.10 / 1.7845
 
 ARM_PREFIXES = ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'wrist', 'elbow')
