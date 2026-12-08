@@ -34,11 +34,13 @@ import armor_rig  # noqa: E402
 import garment_bake  # noqa: E402
 import garment_body  # noqa: E402
 import ue5_archer_cowl as ac  # noqa: E402
+import ue5_archer_polish as ap  # noqa: E402
 import ue5_armor_clearance as ac_clr  # noqa: E402
 import ue5_armor_helpers as ah  # noqa: E402
 import ue5_armor_maps as am  # noqa: E402
 import ue5_donor_upgrade as du  # noqa: E402
 import ue5_hand_collar_ops as hco  # noqa: E402
+import ue5_hand_pose_register as hpr  # noqa: E402
 import ue5_hand_rigging as hr  # noqa: E402
 import ue5_plate_kit as pk  # noqa: E402
 import ue5_rig_hygiene as rh  # noqa: E402
@@ -353,24 +355,7 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
         if abs(float(v_gr.co.x) - sp_x4) < 0.085 and (pel_z4 - 0.18) < float(v_gr.co.z) < (pel_z4 - 0.03) and float(v_gr.co.y) < sp_y4 + 0.02:
             v_gr.co += v_gr.normal.normalized() * 0.0080
     maps_l = am.export_gate1_direct_maps('a01', 'a01_legs', tex_dir, 'a01_Legs', kit_kind='a01_leather_cloth', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
-    bc_lp = Path(maps_l['baseColor'])
-    if bc_lp.is_file() and legs.data.uv_layers:
-        bc_la = am._load_rgba_noncolor(bc_lp)
-        hl_a, wl_a = bc_la.shape[:2]
-        uv_la = legs.data.uv_layers['UVMap'].data
-        th_mask = np.zeros((hl_a, wl_a), dtype=bool)
-        for p_la in legs.data.polygons:
-            c_la = p_la.center
-            if float(c_la.y) < -0.01 and 0.025 < abs(float(c_la.x) - sp_x4) < 0.15 and 0.62 < float(c_la.z) < 0.90:
-                us = [float(uv_la[li].uv.x) for li in p_la.loop_indices]
-                vs = [float(uv_la[li].uv.y) for li in p_la.loop_indices]
-                x0, x1 = max(0, int(math.floor(min(us) * (wl_a - 1))) - 3), min(wl_a - 1, int(math.ceil(max(us) * (wl_a - 1))) + 3)
-                y0, y1 = max(0, int(math.floor(min(vs) * (hl_a - 1))) - 3), min(hl_a - 1, int(math.ceil(max(vs) * (hl_a - 1))) + 3)
-                th_mask[y0 : y1 + 1, x0 : x1 + 1] = True
-        yel_m = th_mask & (bc_la[:, :, 0] > 0.32) & (bc_la[:, :, 1] > 0.21) & ((bc_la[:, :, 0] - bc_la[:, :, 2]) > 0.18) & ((bc_la[:, :, 1] - bc_la[:, :, 2]) > 0.08)
-        if np.any(yel_m):
-            bc_la[yel_m, 0], bc_la[yel_m, 1], bc_la[yel_m, 2] = 0.25, 0.17, 0.135
-            am._save_rgba_raw(bc_la, bc_lp)
+    ap.polish_archer_leg_maps(legs, maps_l, jpos)
     am.assign_unified_pbr_slot(legs, 'MI_a01_Legs', maps_l)
     uv_l = garment_bake.check_contiguous_uv_charts(legs, max_islands=48, min_fill=0.45)
     # Exact 341-bone `b_posed` weights (`calf_knee_*`, `thigh_fwd/bck/in/out_*` preserved -> 0 bare kneecaps / groin hole in DeepSquat!)
@@ -477,12 +462,17 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
     maps_g = am.export_gate1_direct_maps('a01', 'a01_gloves', tex_dir, 'a01_Gloves', kit_kind='a01_leather_cloth', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     am.assign_unified_pbr_slot(gloves, 'MI_a01_GloveLeather', maps_g)
     uv_g = garment_bake.check_contiguous_uv_charts(gloves, max_islands=84, min_fill=0.45, mirrored_uv=True)
-    hco.align_donor_hand_scale_to_body(gloves, b_posed_g, jpos)
+    hpr.register_donor_hand_and_fingers_3d(gloves, b_posed_g, jpos, slim_fingers=True, preserve_hard_surface=False)
     hr.skin_30bone_hand_topological(gloves, b_posed_g, rig, jpos, rigid_plates=False, complete_distal=False)
-    hco.fit_donor_30bone_hand_over_body(gloves, b_posed_g, jpos, min_clr=0.0022, preserve_hard_surface=False, enclose_bare_skin=False)
+    hco.fit_donor_30bone_hand_over_body(gloves, b_posed_g, jpos, min_clr=0.0020, preserve_hard_surface=False, enclose_bare_skin=False)
     n_fingers = hr.skin_30bone_hand_topological(gloves, b_posed_g, rig, jpos, rigid_plates=False, complete_distal=True)
     import ue5_hand_polish as hp_a
-    hp_a.untangle_folded_hand_triangles(gloves, jpos, passes=2)
+    hp_a.clean_bracer_cuff_spikes(gloves, jpos)
+    ap.smooth_bracer_cuff_rim(gloves, jpos)
+    hp_a.enforce_zero_poke_curled_hand(gloves, b_posed_g, rig, jpos, min_clr=0.0022, max_total_push=0.0040)
+    ap.smooth_palm_thumb_crease(gloves, jpos)
+    hp_a.untangle_folded_hand_triangles(gloves, jpos, passes=3)
+    ap.assert_clean_skinning_and_edges(gloves, 'SK_a01_GlovesBracers')
     morphs_g = wc.transfer_multibuild_morphs_from_body(gloves, b_master, clearance_m=0.0028, compression_weights={'compress_cuff_wrist': 1.0})
     rh.regularize_morph_deltas(gloves, iters=8)
     # Sleekly scale laced forearm bracers around forearm bone axis across Basis & all 9 builds (preserves crisp laced bracer silhouette!)
@@ -575,6 +565,7 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
                 if float(avg.z) > float(p_af.z): nxt_af.append((v_af, Vector((p_af.x, p_af.y, float(p_af.z) * 0.45 + float(avg.z) * 0.55))))
         for v_af, co_af in nxt_af: v_af.co = co_af
     bm_tc.normal_update(); bm_tc.to_mesh(torso.data); bm_tc.free(); torso.data.update()
+    ap.smooth_archer_sleeves_and_belt_tongue(torso, b_posed, jpos, v_is_olive)
     import ue5_hand_polish as hp_t
     hp_t.untangle_folded_surface_faces(torso, sp_xt, sp_yt, z_min=pel_z - 0.30, z_max=pel_z - 0.005, y_max=sp_yt - 0.02, passes=4)
     _keep_top_n_components(torso, n_keep=4)
@@ -591,36 +582,14 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
     if host_legs is not None:
         du.clear_mesh_outside_surface(torso, host_legs, min_clearance_m=0.0030, max_search_m=0.032, smooth_iters=0, z_bounds=(pel_z - 0.35, pel_z + 0.14), max_push_m=0.012)
     wc.skin_ue5_garment(torso, b_posed, rig, jpos, mode='sleeved_torso', smooth_iters=6)
-    arm_g_ids = {vg.index for vg in torso.vertex_groups if vg.name.lower().startswith(('upperarm', 'lowerarm', 'hand'))}
-    vg_sp5 = torso.vertex_groups.get('spine_05') or torso.vertex_groups.new(name='spine_05')
-    vg_pel_a = torso.vertex_groups.get('pelvis') or torso.vertex_groups.new(name='pelvis')
-    vg_thl_a = torso.vertex_groups.get('thigh_l') or torso.vertex_groups.new(name='thigh_l')
-    vg_thr_a = torso.vertex_groups.get('thigh_r') or torso.vertex_groups.new(name='thigh_r')
-    for vt in torso.data.vertices:
-        ax_vt = abs(float(vt.co.x) - sp_xt)
-        if float(vt.co.z) < pel_z - 0.012 and float(vt.co.y) < sp_yt + 0.035 and ax_vt < 0.28:
-            t_hf = min(max((pel_z - 0.012 - float(vt.co.z)) / 0.085, 0.0), 1.0); w_th = 0.84 * t_hf * t_hf * (3.0 - 2.0 * t_hf)
-            vg_ts = vg_thl_a if float(vt.co.x) >= sp_xt else vg_thr_a
-            for g in list(vt.groups): torso.vertex_groups[g.group].remove([vt.index])
-            vg_pel_a.add([vt.index], 1.0 - w_th, 'REPLACE')
-            if w_th > 1e-5: vg_ts.add([vt.index], w_th, 'REPLACE')
-        # Keep torso cuirass & side lacing (`z < ua_z - 0.195`) arm-free while smoothly hinging BOTH pauldrons (`0.0 -> 0.88 upperarm`) -> 0 Overhead crumple/jut!
-        elif (float(vt.co.z) < ua_z_t - 0.195 and ax_vt < ua_x_t + 0.048 and ((vt.index < len(v_is_olive) and not v_is_olive[vt.index]) or float(vt.co.y) > sp_yt - 0.085)) or (float(vt.co.z) < ua_z_t + 0.020 and ax_vt < ua_x_t - 0.018):
-            kept = [(g.group, g.weight) for g in vt.groups if g.group not in arm_g_ids and g.weight > 1e-5]
-            tw = sum(w for _, w in kept)
-            for g in list(vt.groups): torso.vertex_groups[g.group].remove([vt.index])
-            if tw > 1e-5:
-                for gi, wn in kept: torso.vertex_groups[gi].add([vt.index], wn / tw, 'REPLACE')
-            else: vg_sp5.add([vt.index], 1.0, 'REPLACE')
-        elif float(vt.co.z) >= ua_z_t - 0.195 and ax_vt >= ua_x_t - 0.018 and ax_vt < ua_x_t + 0.135 and (vt.index < len(v_is_olive) and not v_is_olive[vt.index]):
-            sd_ap = 'l' if float(vt.co.x) >= sp_xt else 'r'
-            t_ap = min(max((ax_vt - (ua_x_t - 0.018)) / 0.086, 0.0), 1.0); w_ap = 0.88 * t_ap * t_ap * (3.0 - 2.0 * t_ap)
-            vg_cl_a = torso.vertex_groups.get(f'clavicle_{sd_ap}') or torso.vertex_groups.new(name=f'clavicle_{sd_ap}')
-            vg_ua_a = torso.vertex_groups.get(f'upperarm_{sd_ap}') or torso.vertex_groups.new(name=f'upperarm_{sd_ap}')
-            for g in list(vt.groups): torso.vertex_groups[g.group].remove([vt.index])
-            vg_cl_a.add([vt.index], 1.0 - w_ap, 'REPLACE'); vg_ua_a.add([vt.index], w_ap, 'REPLACE')
+    ap.rig_archer_cuirass_and_pauldrons(torso, rig, jpos, v_is_olive)
     under_v0 = len(torso.data.vertices)
     o_under = hco.build_archer_olive_undertunic_and_collar(b_posed, head_obj, torso, rig, jpos, Path(maps_t['baseColor']), list(torso.data.materials))
+    # Fill dark right-armpit shadow cavity cleanly with proud olive cloth strictly under the lateral right pauldron rim (never front chest!)
+    for v_au in o_under.data.vertices:
+        if float(v_au.co.x) < sp_xt - ua_x_t + 0.005 and (ua_z_t - 0.145) < float(v_au.co.z) < (ua_z_t + 0.010) and float(v_au.co.y) < sp_yt + 0.015:
+            v_au.co += v_au.normal.normalized() * 0.0045
+    o_under.data.update()
     _join_preserving_weights(torso, o_under)
     br_u, br_v = am.find_dense_patch_uv(
         Path(maps_t['baseColor']),
@@ -636,10 +605,10 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
     bm_bb = bmesh.new()
     bm_bb.from_mesh(o_belt_bk.data)
     uv_bb = bm_bb.loops.layers.uv.get('UVMap') or bm_bb.loops.layers.uv.new('UVMap')
-    # Keep 360-deg dark-brown leather waist backing (`pel_z - 0.050 .. +0.090` front/sides, up to `+0.155` rear) -> 0 DeepSquat hip skin!
+    # Keep 360-deg dark-brown leather waist backing strictly BEHIND waist belt (`pel_z - 0.008` front so it NEVER pokes front skirt flaps!)
     drop_bb = [
         f for f in bm_bb.faces
-        if f.calc_center_median().z < pel_z - 0.052
+        if f.calc_center_median().z < (pel_z - 0.008 if f.calc_center_median().y < sp_yt + 0.010 else pel_z - 0.048)
         or f.calc_center_median().z > (pel_z + 0.155 if f.calc_center_median().y >= sp_yt + 0.010 else pel_z + 0.092)
     ]
     if drop_bb and len(drop_bb) < len(bm_bb.faces) - 10:
@@ -658,7 +627,7 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
                 ctr_bb = Vector((sp_xt, sp_yt, float(v_bb.co.z)))
                 ho_bb = bvh_tb.ray_cast(ctr_bb + rd_bb * 0.35, -rd_bb, 0.35)[0]
                 if ho_bb is not None:
-                    r_lim_bb = float((ho_bb - ctr_bb).dot(rd_bb)) - 0.0065
+                    r_lim_bb = float((ho_bb - ctr_bb).dot(rd_bb)) - 0.0130
                     if rad_bb.length > r_lim_bb and r_lim_bb > 0.04:
                         v_bb.co.x, v_bb.co.y = ctr_bb.x + rd_bb.x * r_lim_bb, ctr_bb.y + rd_bb.y * r_lim_bb
     for f_bb in bm_bb.faces:
@@ -670,7 +639,7 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
     bm_bb.free()
     o_belt_bk.data.update()
     _join_preserving_weights(torso, o_belt_bk)
-    # Keep `o_under` axillary weights intact & drop tiny <20-face detached scraps
+    # Keep `o_under` axillary weights intact & drop tiny <40-face detached scraps
     torso.data.update(); bm_df = bmesh.new(); bm_df.from_mesh(torso.data); bm_df.faces.ensure_lookup_table()
     vis_df, drop_df = set(), []
     for f_df in bm_df.faces:
@@ -679,7 +648,7 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
         while st_d:
             cf = st_d.pop(); cp_d.append(cf)
             for nf in (n for e in cf.edges for n in e.link_faces if n.index not in vis_df): vis_df.add(nf.index); st_d.append(nf)
-        if len(cp_d) < 20: drop_df.extend(cp_d)
+        if len(cp_d) < 40: drop_df.extend(cp_d)
     if drop_df and len(drop_df) < len(bm_df.faces) - 100:
         bmesh.ops.delete(bm_df, geom=drop_df, context='FACES')
         bmesh.ops.delete(bm_df, geom=[v for v in bm_df.verts if not v.link_faces], context='VERTS')
@@ -706,8 +675,20 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
         wc.transfer_multibuild_morphs_from_body(host_legs, b_master, clearance_m=0.0040, compression_weights={'compress_thigh_tuck': 1.0, 'compress_waist_belt': 1.0})
         ah.clear_morphs_outside_host(torso, host_legs, min_clr=0.0135, include_basis=True, smooth_iters=1, z_bounds=(pel_z - 0.38, pel_z + 0.24))
         bpy.data.objects.remove(host_legs, do_unlink=True)
+    # Recess any inward-facing front-skirt inner-lining backfaces (`normal.y > 0.30`) cleanly behind outer front leather skirt flaps (`0` dark triangle shadows!)
+    torso.data.update()
+    for iv_sk, v_sk in enumerate(torso.data.vertices[:under_v0]):
+        if float(v_sk.co.z) < pel_z + 0.016 and float(v_sk.co.y) < sp_yt - 0.045 and abs(float(v_sk.co.x) - sp_xt) < 0.22 and float(v_sk.normal.y) > 0.30:
+            for kb_sk in torso.data.shape_keys.key_blocks:
+                kb_sk.data[iv_sk].co.y += 0.0075
+            v_sk.co.y += 0.0075
     hco.clamp_undertunic_inside_outer_all_builds(torso, under_v0, jpos, b_master=b_master, head_obj=head_obj)
-    hp_t.polish_archer_m000_armpit_and_squat(torso, under_v0, b_master, jpos); hp_t.polish_archer_torso_skirt_and_buckles(torso, maps_t, jpos, under_v0=under_v0)
+    hp_t.polish_archer_m000_armpit_and_squat(torso, under_v0, b_master, jpos)
+    ap.polish_archer_sleeve_twist_and_f100_tassets(torso, jpos, under_v0=under_v0)
+    ap.polish_archer_torso_maps_and_quilted_sleeves(
+        torso, maps_t, jpos, under_v0=under_v0, v_is_olive=v_is_olive,
+        macro_path=Path(r'C:\dev\Art\OpenLegend-art\2026-11-29-modular-armor-sets\refs\a01-setB\a01_macro.png'),
+    )
     for bn_uf in ('M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100'):
         if (kb_uf := torso.data.shape_keys.key_blocks.get(bn_uf)) is not None:
             y_push = 0.026 if 'F100' in bn_uf else 0.014
@@ -760,6 +741,7 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
     ah.enforce_all_build_body_clearance(torso, b_master, min_clearance_m=0.0085, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 0.0}, include_basis=False, smooth_iters=2, z_bounds=(pel_z - 0.04, pel_z + 0.16), max_abs_x=0.22)
     _build_tucked_sleeve_morph(torso, b_posed, b_master, jpos, host_gloves=host_gloves)
     ac.build_crisp_archer_brass_buckles(torso, maps_t, jpos, under_v0=under_v0)
+    ap.assert_clean_skinning_and_edges(torso, 'SK_a01_Cuirass')
     if host_gloves is not None: bpy.data.objects.remove(host_gloves, do_unlink=True)
     cp_t = rh.build_enclosed_torso_sleeve_clip_proxy(b_posed, jpos, wrist_u_max=0.70, name='SM_a01_Cuirass_ClipProxy')
     wc.export_ue5_static_fbx(cp_t, out_dir / 'SM_a01_Cuirass_ClipProxy.fbx'); wc.export_ue5_skeletal_fbx([torso], rig, out_dir / 'SK_a01_Cuirass.fbx', body_obj=b_master); bpy.ops.wm.save_as_mainfile(filepath=str(out_dir / 'a01_cuirass.blend'))

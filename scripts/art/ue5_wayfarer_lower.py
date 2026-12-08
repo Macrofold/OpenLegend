@@ -28,6 +28,7 @@ import ue5_rig_hygiene as rh
 import ue5_wardrobe_core as wc
 import ue5_wardrobe_templates as wt
 import ue5_wayfarer_maps as wm
+import ue5_wayfarer_polish as wp
 
 
 def _outward_shell_copy(src_obj, cx: float, cy: float, max_abs_x: float | None = None):
@@ -66,11 +67,14 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
             v.co.z = max(0.0, v.co.z - min_z4)
         o.data.update()
     g04, soles, hw_4 = objs_4['g04_boots_shaft'], objs_4['g04_boots_soles'], objs_4['g04_hardware']
+    wm.subdivide_once_preserve_uvs(g04)
     z_top4 = max(v.co.z for v in g04.data.vertices)
     z_ft4 = float(jpos['foot_l'].z)
-    # Enforce zero toe/vamp skin poke (`2.8 mm`) & sleek top calf cuff clearance (`2.5 mm`) while preserving crisp boot form
-    du.clear_mesh_outside_surface(g04, b_posed_4, min_clearance_m=0.0028, max_search_m=0.032, smooth_iters=1, max_push_m=0.012)
-    du.clear_mesh_outside_surface(g04, b_posed_4, min_clearance_m=0.0025, max_search_m=0.042, smooth_iters=1, z_bounds=(z_top4 - 0.055, z_top4 + 0.02))
+    # Sculpt Set-A folded cuff ledge, instep compression creases, sleeker toe, flatter strap & visible outer brass buckle,
+    # then enforce strict zero toe/vamp skin poke (`3.0 mm`) & clean top calf cuff clearance over `b_posed_4`!
+    wp.sculpt_g04_cuff_creases_and_buckle(g04, hw_4, b_posed_4, jpos)
+    du.clear_mesh_outside_surface(g04, b_posed_4, min_clearance_m=0.0032, max_search_m=0.032, smooth_iters=1, max_push_m=0.012)
+    du.clear_mesh_outside_surface(g04, b_posed_4, min_clearance_m=0.0028, max_search_m=0.042, smooth_iters=1, z_bounds=(z_top4 - 0.055, z_top4 + 0.02))
     bvh_4p = BVHTree.FromPolygons([v.co[:] for v in g04.data.vertices], [list(p.vertices) for p in g04.data.polygons])
     for vh4 in hw_4.data.vertices:
         sd4 = 'l' if vh4.co.x >= float(jpos['pelvis'].x) else 'r'
@@ -289,8 +293,9 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
                 kb3_f.data[vi3].co = co3
     ah.enforce_all_build_body_clearance(g03, b_master, min_clearance_m=0.0090, compression_weights={'compress_thigh_tuck': 1.0}, include_basis=False, smooth_iters=6)
     for i3 in range(len(kb_b3.data)):
-        if float(kb_b3.data[i3].co.z) >= z_cuff + 0.090:
+        if float(kb_b3.data[i3].co.z) >= z_cuff + 0.145:
             kb_tk3.data[i3].co = kb_b3.data[i3].co.copy()
+    wp.sculpt_g03_knee_and_ankle_folds(g03, jpos, z_cuff)
     host_g04_sk = wm.load_blend_objs(out_dir / 'g04_scout_boots.blend', ('SK_g04_ScoutBoots',), keep_shape_keys=True)['SK_g04_ScoutBoots']
     host_g04_sk.data.calc_loop_triangles()
     g4_l_tris = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in host_g04_sk.data.loop_triangles if host_g04_sk.data.polygons[lt.polygon_index].center.x >= sp_x3]
@@ -422,14 +427,7 @@ def build_g03_g04_g05(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
         rh.keep_cloak_hood_above_mantle(ck_o, sp_x5, sp_y5, neck_z5, ck_hood_set)
         wm.fair_collar_rim(ck_o, neck_z5 - 0.025, iters=6)
         du.clear_mesh_outside_surface(ck_o, o21_5, min_clearance_m=0.0065, max_search_m=0.065, smooth_iters=3, z_bounds=(pel_z5 + 0.08, neck_z5 + 0.04))
-        for vi_h in ck_hood_set:
-            vh = ck_o.data.vertices[vi_h]
-            if abs(float(vh.co.x) - sp_x5) < 0.15:
-                if float(vh.co.y) < sp_y5 + 0.024:
-                    vh.co.y = sp_y5 + 0.024
-                if float(vh.co.z) > neck_z5 + 0.008:
-                    vh.co.z = neck_z5 + 0.008
-        ck_o.data.update()
+        wp.shape_g05_visible_hood_and_brooch(ck_o, ck_hood_set, jpos, hw_5=(hw_5 if ck_o is ren_o else None))
     bpy.data.objects.remove(g01_out5, do_unlink=True)
     bpy.data.objects.remove(g02_out5, do_unlink=True)
 

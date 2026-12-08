@@ -103,7 +103,7 @@ def _head_tracking_upper_hood(obj, head_obj, z_neck: float, cx: float) -> None:
                     ) / 3.0
                     p_tgt = pt_b0.co + d_hd * 1.15
             elif 'F100' in bnm_hd or 'F050' in bnm_hd:
-                fac = 0.04 if 'F100' in bnm_hd else 0.02
+                fac = 0.08 if 'F100' in bnm_hd else 0.04
                 p_tgt.x = cx + (p_tgt.x - cx) * (1.0 + fac * (1.0 - wh_lk))
             kb_hd.data[iv_hd].co = kb_hd.data[iv_hd].co.lerp(p_tgt, wh_lk)
 
@@ -136,13 +136,13 @@ def build_a01_hooded_cowl(
     else:
         hx_min, hx_max, hy_min, hy_max, hz_max = -0.09, 0.09, -0.12, 0.11, float(head.z) + 0.15
     cx, cy = 0.5 * (hx_min + hx_max), 0.5 * (hy_min + hy_max)
-    # Generous natural medieval ranger hood framing forehead & cheeks cleanly (zero vacuum-sealed rubber balaclava!),
+    # Generous natural medieval ranger hood framing forehead & cheeks comfortably (zero tight egg-shell balaclava!),
     # with front leather-trimmed mantle rim raised cleanly ABOVE the diagonal chest strap & brass baldric buckle!
-    rx_hd = max(0.5 * (hx_max - hx_min), 0.084) + 0.026
-    ry_hd = max(0.5 * (hy_max - hy_min), 0.100) + 0.026
-    rx_nk = max(0.5 * (hx_max - hx_min), 0.080) + 0.020
-    ry_nk = max(0.5 * (hy_max - hy_min), 0.094) + 0.020
-    z_crown, z_neck, z_cape = hz_max + 0.032, float(neck.z) - 0.004, float(neck.z) - 0.082
+    rx_hd = max(0.5 * (hx_max - hx_min), 0.084) + 0.036
+    ry_hd = max(0.5 * (hy_max - hy_min), 0.100) + 0.028
+    rx_nk = max(0.5 * (hx_max - hx_min), 0.080) + 0.029
+    ry_nk = max(0.5 * (hy_max - hy_min), 0.094) + 0.022
+    z_crown, z_neck, z_cape = hz_max + 0.038, float(neck.z) - 0.004, float(neck.z) - 0.086
     bvh_ht = pk._bvh_from_mesh(host_torso)
 
     bm = bmesh.new()
@@ -194,18 +194,19 @@ def build_a01_hooded_cowl(
             th = (r - r_chin) / float(nv_p - r_chin)
             swell = math.sin(math.pi * min(th / 0.76, 1.0)) ** 0.80
             face_open = math.sin(math.pi * min(max((th - 0.04) / 0.92, 0.0), 1.0)) ** 0.78
-            # Comfortable natural medieval face framing (`0.455`, relaxed around cheeks/jaw), gentle brow (`-5 mm`), & soft rear fold
-            half_arc = math.pi * (1.0 - 0.455 * face_open - 0.03 * (th ** 2))
+            # Comfortable wide draped medieval face framing (`0.415`, soft cheek drape with 0 tight egg-shell pinch!)
+            half_arc = math.pi * (1.0 - 0.415 * face_open - 0.025 * (th ** 2))
             ang_b = -half_arc + 2.0 * half_arc * tu
-            arc_r = math.cos(0.5 * math.pi * (th ** 1.55))
-            rx_cur = rx_nk + (rx_hd - rx_nk) * swell
+            arc_r = math.cos(0.5 * math.pi * (th ** 1.60))
+            rx_cur = rx_nk + (rx_hd - rx_nk) * swell + 0.007 * math.sin(math.pi * th)
             ry_cur = ry_nk + (ry_hd - ry_nk) * swell
-            brow_visor = -0.005 * (max(0.0, -math.cos(ang_b)) ** 1.4) * (min(max((th - 0.42) / 0.58, 0.0), 1.0) ** 1.1)
-            # Soft subtle vertical cloth folds along nape & shoulders so mantle reads as draped wool (0 beak or dome dents!)
-            drape_wave = 0.0018 * math.sin(6.0 * ang_b) * (1.0 - 0.5 * th) * max(0.0, math.cos(ang_b))
-            z_p = z_neck + (z_crown - z_neck) * (math.sin(0.5 * math.pi * th) ** 0.80) - 0.008 * (max(0.0, -math.cos(ang_b)) ** 2) * (th ** 1.8)
-            x_p = cx + (rx_cur + drape_wave) * (0.34 + 0.66 * arc_r) * math.sin(ang_b)
-            y_back = 0.086 * math.sin(math.pi * (th ** 0.88)) * max(0.0, math.cos(ang_b))
+            brow_visor = -0.006 * (max(0.0, -math.cos(ang_b)) ** 1.4) * (min(max((th - 0.42) / 0.58, 0.0), 1.0) ** 1.1)
+            # Soft subtle asymmetric wool drape folds along cheeks & nape so hood frames face organically (0 stiff egg-oval!)
+            asym_drape = 0.0055 * math.exp(-((th - 0.34) / 0.22) ** 2) * (1.0 if ang_b > 0.0 else -0.55)
+            drape_wave = 0.0020 * math.sin(6.0 * ang_b) * (1.0 - 0.5 * th) * max(0.0, math.cos(ang_b))
+            z_p = z_neck + (z_crown - z_neck) * (math.sin(0.5 * math.pi * th) ** 0.80) - 0.008 * (max(0.0, -math.cos(ang_b)) ** 2) * (th ** 1.8) + 0.003 * asym_drape
+            x_p = cx + (rx_cur + drape_wave + asym_drape) * (0.38 + 0.62 * arc_r) * math.sin(ang_b)
+            y_back = 0.078 * math.sin(math.pi * (th ** 0.94)) * max(0.0, math.cos(ang_b))
             y_p = cy + (ry_cur * (0.40 + 0.60 * arc_r) + y_back + drape_wave) * math.cos(ang_b) + brow_visor
             row.append(bm.verts.new(Vector((x_p, y_p, z_p))))
         grid.append(row)
@@ -470,7 +471,7 @@ def build_a01_hooded_cowl(
     wool_macro = Path(r'C:\dev\Art\OpenLegend-art\2026-11-25-garment-authoring-proof\archive-v4\refs\g05-setB\g05-setB-macro.png')
     a01_macro = Path(r'C:\dev\Art\OpenLegend-art\2026-11-29-modular-armor-sets\refs\a01-setB\a01_macro.png')
     p01_macro = Path(r'C:\dev\Art\OpenLegend-art\2026-11-29-modular-armor-sets\refs\p01-setB\p01_macro.png')
-    maps = wc.bake_pbr_set_from_swatch(obj, tex_dir, 'a01_CowlCloth', base_srgb=(0.165, 0.195, 0.140), roughness=0.88, macro_path=wool_macro, macro_crop=(0.06, 0.06, 0.62), normal_gain=2.0, ao_floor=0.78, res=1024)
+    maps = wc.bake_pbr_set_from_swatch(obj, tex_dir, 'a01_CowlCloth', base_srgb=(0.185, 0.215, 0.148), roughness=0.88, macro_path=wool_macro, macro_crop=(0.06, 0.06, 0.62), normal_gain=2.0, ao_floor=0.82, res=1024)
     maps_leather = wc.bake_pbr_set_from_swatch(obj, tex_dir, 'a01_CowlLeather', base_srgb=(0.24, 0.18, 0.145), roughness=0.64, macro_path=a01_macro, macro_crop=(0.04, 0.08, 0.36), normal_gain=1.8, ao_floor=0.76, res=512, bake_cycles_ao=False)
     wc.bake_pbr_set_from_swatch(None, tex_dir, 'a01_Brass', base_srgb=(0.64, 0.50, 0.28), roughness=0.34, metallic=0.92, macro_path=p01_macro, macro_crop=(0.04, 0.08, 0.36), normal_gain=1.2, ao_floor=0.82, res=512, bake_cycles_ao=False)
     slot_cnt_c = {i: sum(1 for p in obj.data.polygons if p.material_index == i) for i in range(len(obj.data.materials))}
@@ -505,7 +506,7 @@ def build_crisp_archer_brass_buckles(torso, maps_t: dict, jpos: dict, *, under_v
     sp_x, sp_y, pel_z = float(jpos['pelvis'].x), float(jpos['pelvis'].y), float(jpos['pelvis'].z)
     strap_u, strap_v = am.find_dense_patch_uv(
         bc_path,
-        lambda a: (a[:, :, 0] > 0.10) & (a[:, :, 0] < 0.23) & (a[:, :, 1] > 0.08) & (a[:, :, 1] < 0.21) & (a[:, :, 2] > 0.07) & (a[:, :, 2] < 0.20) & (np.abs(a[:, :, 0] - a[:, :, 2]) < 0.05),
+        lambda a: (a[:, :, 0] > 0.14) & (a[:, :, 0] < 0.28) & (a[:, :, 0] > a[:, :, 2] * 1.45) & (a[:, :, 1] > a[:, :, 2] * 1.12),
         fallback=(0.20, 0.20),
     )
 
@@ -513,8 +514,8 @@ def build_crisp_archer_brass_buckles(torso, maps_t: dict, jpos: dict, *, under_v
     uvl = torso.data.uv_layers.active.data
     specs = [
         # (name, x_lo, x_hi, z_lo, z_hi, raw_tangent, half_len, half_wid, bar_w, thick, recess_m)
-        ('baldric', sp_x - 0.050, sp_x + 0.068, pel_z + 0.365, pel_z + 0.495, Vector((0.82, -0.14, -0.55)), 0.025, 0.020, 0.0052, 0.0058, 0.0045),
-        ('waist', sp_x - 0.048, sp_x + 0.055, pel_z + 0.015, pel_z + 0.095, Vector((1.0, 0.0, 0.0)), 0.024, 0.019, 0.0050, 0.0058, 0.0040),
+        ('baldric', sp_x - 0.050, sp_x + 0.068, pel_z + 0.365, pel_z + 0.495, Vector((0.82, -0.14, -0.55)), 0.026, 0.021, 0.0054, 0.0062, 0.0065),
+        ('waist', sp_x - 0.048, sp_x + 0.055, pel_z + 0.015, pel_z + 0.095, Vector((1.0, 0.0, 0.0)), 0.026, 0.020, 0.0052, 0.0062, 0.0062),
     ]
     # Reserve a guaranteed-unused `12x12` texel patch in the UV gutter so brass paint NEVER bleeds onto any leather strap!
     occ = np.zeros((64, 64), dtype=bool)
@@ -531,9 +532,9 @@ def build_crisp_archer_brass_buckles(torso, maps_t: dict, jpos: dict, *, under_v
     bu0, bv0 = brass_uv_box
     x_b0, x_b1 = max(int(bu0 * (w - 1)) - 8, 0), min(int(bu0 * (w - 1)) + 9, w)
     y_b0, y_b1 = max(int(bv0 * (h - 1)) - 8, 0), min(int(bv0 * (h - 1)) + 9, h)
-    bc[y_b0:y_b1, x_b0:x_b1, :3] = (0.62, 0.47, 0.22)
-    orm[y_b0:y_b1, x_b0:x_b1, 0] = 0.94
-    orm[y_b0:y_b1, x_b0:x_b1, 1] = 0.30
+    bc[y_b0:y_b1, x_b0:x_b1, :3] = (0.68, 0.52, 0.25)
+    orm[y_b0:y_b1, x_b0:x_b1, 0] = 0.96
+    orm[y_b0:y_b1, x_b0:x_b1, 1] = 0.28
     orm[y_b0:y_b1, x_b0:x_b1, 2] = 0.94
     for np_p in (ngl_path, ndx_path):
         if np_p.is_file():
@@ -583,6 +584,35 @@ def build_crisp_archer_brass_buckles(torso, maps_t: dict, jpos: dict, *, under_v
         for kb in torso.data.shape_keys.key_blocks:
             kb.data[vi].co += dv
         torso.data.vertices[vi].co = base_kb.data[vi].co.copy()
+    # Eliminate bright orange/gold bake-bleed halo around the waist/baldric buckles AND recolor crumpled grey waist-belt lump
+    # to rich matte dark-walnut saddle leather (keeping our clean `(bu0, bv0)` 3D brass gutter swatch 100% untouched!).
+    import ue5_archer_polish as ap_b
+    belt_halo_polys = [
+        p for p in torso.data.polygons
+        if all(vi < under_v0 for vi in p.vertices)
+        and float(p.center.y) < sp_y - 0.05
+        and (
+            (abs(float(p.center.x) - sp_x) < 0.155 and (pel_z - 0.025) < float(p.center.z) < (pel_z + 0.115))
+            or (abs(float(p.center.x) - sp_x) < 0.085 and (pel_z + 0.35) < float(p.center.z) < (pel_z + 0.56))
+        )
+    ]
+    if belt_halo_polys:
+        bh_mask = ap_b._rasterize_tri_mask(belt_halo_polys, uvl, w, h, pad_px=3)
+        bh_mask[y_b0:y_b1, x_b0:x_b1] = False
+        lum_bh = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
+        # Clean glowing orange/gold bake-bleed halo (`bc[0] > 0.22 & bc[0] > bc[2]*1.42` or `metallic > 0.18`) + dark cool-grey belt knot!
+        is_halo = bh_mask & (
+            (orm[:, :, 2] > 0.18)
+            | ((bc[:, :, 0] > 0.22) & (bc[:, :, 0] > bc[:, :, 2] * 1.42))
+            | ((bc[:, :, 0] - bc[:, :, 2]) < 0.058)
+        )
+        if np.any(is_halo):
+            rel_bh = np.clip(lum_bh[is_halo] / 0.20, 0.55, 1.12) ** 0.65
+            bc[is_halo, 0] = np.clip(rel_bh * 0.185, 0.075, 0.25)
+            bc[is_halo, 1] = np.clip(rel_bh * 0.118, 0.048, 0.17)
+            bc[is_halo, 2] = np.clip(rel_bh * 0.088, 0.036, 0.13)
+            orm[is_halo, 1] = np.clip(orm[is_halo, 1], 0.54, 0.70)
+            orm[is_halo, 2] = 0.0
     am._save_rgba_raw(bc, bc_path)
     am._save_rgba_raw(orm, orm_path)
 
@@ -627,13 +657,32 @@ def build_crisp_archer_brass_buckles(torso, maps_t: dict, jpos: dict, *, under_v
         for _ in range(len(bm.verts) - v0):
             new_v_anchors.append((anc_i, n_a))
 
-    for ctr, u_a, v_a, n_a, anc_vi, hl, hw, bw, thk in anchors:
+    for idx_a, (ctr, u_a, v_a, n_a, anc_vi, hl, hw, bw, thk) in enumerate(anchors):
         # 4 outer bars forming a genuinely hollow rectangular buckle frame + center tongue prong
         _add_beveled_bar(ctr + v_a * (hw - 0.5 * bw), u_a, v_a, n_a, hl, 0.5 * bw, thk, anc_vi)
         _add_beveled_bar(ctr - v_a * (hw - 0.5 * bw), u_a, v_a, n_a, hl, 0.5 * bw, thk, anc_vi)
         _add_beveled_bar(ctr + u_a * (hl - 0.5 * bw), u_a, v_a, n_a, 0.5 * bw, hw - bw, thk, anc_vi)
         _add_beveled_bar(ctr - u_a * (hl - 0.5 * bw), u_a, v_a, n_a, 0.5 * bw, hw - bw, thk, anc_vi)
         _add_beveled_bar(ctr + u_a * (0.05 * hl), u_a, v_a, n_a, hl - 0.6 * bw, 0.0019, thk * 0.72, anc_vi)
+        # Add `ref_seta.png`'s flat vertical hanging dark-brown leather belt tongue + keeper loop immediately to viewer's right (`+u_a`) of waist buckle!
+        if float(ctr.z) < pel_z + 0.15:
+            # Ensure horizontal `+u_a` points toward `+X` (viewer's right) and `+v_a` points upward (`+Z`)
+            u_r = u_a if float(u_a.x) >= 0.0 else -u_a
+            v_u = v_a if float(v_a.z) >= 0.0 else -v_a
+            # Keeper loop + crisp flat hanging belt tongue (`~2.2 cm` wide x `~8.8 cm` long) mapped to clean dark-walnut leather UV `(strap_u, strap_v)`!
+            for c_st, du_s, dv_s, dn_s in (
+                (ctr + u_r * (hl + 0.017) + n_a * 0.0035, 0.0060, hw * 0.96, 0.0030),
+                (ctr + u_r * (hl + 0.020) - v_u * 0.044 + n_a * 0.0052, 0.0112, 0.045, 0.0022),
+            ):
+                v0_s = len(bm.verts)
+                _add_beveled_bar(c_st, u_r, v_u, n_a, du_s, dv_s, dn_s, anc_vi)
+                bm.verts.ensure_lookup_table()
+                st_vs = set(range(v0_s, len(bm.verts)))
+                for f_st in bm.faces:
+                    if all(v.index in st_vs for v in f_st.verts):
+                        f_st.smooth = True
+                        for lp_st in f_st.loops:
+                            lp_st[uv_bm].uv = (strap_u, strap_v)
 
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bm.normal_update()

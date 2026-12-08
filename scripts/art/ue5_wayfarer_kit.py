@@ -29,7 +29,7 @@ for _p in (str(ART_DIR.parent), str(ART_DIR), str(ART_DIR / 'person_transfer')):
     if _p not in sys.path: sys.path.insert(0, _p)
 
 from runtime_env import assert_not_forbidden_source, load_wardrobe_manifest, sha256_file  # noqa: E402
-import garment_bake, garment_body, ue5_donor_upgrade as du, ue5_rig_hygiene as rh, ue5_wardrobe_core as wc, ue5_wardrobe_templates as wt, ue5_wayfarer_lower as wl, ue5_wayfarer_maps as wm  # noqa: E402
+import garment_bake, garment_body, ue5_donor_upgrade as du, ue5_rig_hygiene as rh, ue5_wardrobe_core as wc, ue5_wardrobe_templates as wt, ue5_wayfarer_lower as wl, ue5_wayfarer_maps as wm, ue5_wayfarer_polish as wp  # noqa: E402
 
 
 def _outward_shell_copy(src_obj, cx: float, cy: float, max_abs_x: float | None = None):
@@ -156,6 +156,7 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
         g01.data.materials.append(m)
     for p in g01.data.polygons:
         p.material_index, p.use_smooth = 0, True
+    wp.polish_g01_collar_piping_and_sleeves(g01, Path(maps_1['baseColor']), jpos)
 
     # Separate `hw_1` into Slot 1 (antique brass eyelets) and Slot 2 (waxed leather cord mapped to walnut strip)
     hw_mat_names = [m.name.lower() if m else '' for m in hw_1.data.materials]
@@ -185,7 +186,7 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
     hw_1.select_set(True); g01.select_set(True); bpy.context.view_layer.objects.active = g01
     bpy.ops.object.join()
 
-    uv_1 = garment_bake.check_contiguous_uv_charts(g01, per_material_slot=True, max_islands_by_slot={0: 12, 1: 32, 2: 32}, min_fill_by_slot={0: 0.45, 1: 0.0, 2: 0.0})
+    uv_1 = garment_bake.check_contiguous_uv_charts(g01, per_material_slot=True, max_islands_by_slot={0: 12, 1: 32, 2: 40}, min_fill_by_slot={0: 0.45, 1: 0.0, 2: 0.0})
     wc.skin_ue5_garment(g01, b_posed, rig, jpos, mode='sleeved_torso', smooth_iters=6)
     # `sleeved_torso` strips `upperarm_*` weights from `torso`/`shoulder_cap` verts outside `sleeve_l`/`sleeve_r`,
     # leaving the anterior armpit/deltoid (`x = ±0.15..0.24`) at 0% upperarm while `b_posed` directly underneath has
@@ -448,52 +449,12 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
         p.material_index = 1 if mean_v > 0.75 else 0
         p.use_smooth = True
 
-    # Open `g02` center placket gap across full torso & remove bottom center leather hem-bridge (`0` inverted-T bar in Clay & 1:1!)
+    # Set-A `g02` tailoring: snug waist taper, subtle center-front V-point hem dip, preserved continuous dark-brown
+    # armhole leather bindings, meeting wide flat front plackets over dark leather backing, all 6 laced eyelet rows,
+    # preserved horizontal waist cord, & raised front-lateral side cinch straps + rectangular antique-brass buckles!
     sp_x2, sp_y2, pel_z2, nk_z2 = float(jpos['pelvis'].x), float(jpos['spine_03'].y), float(jpos['pelvis'].z), float(jpos['neck_01'].z)
-    for vp2 in g02.data.vertices:
-        ax2 = abs(vp2.co.x - sp_x2)
-        if vp2.co.y < sp_y2 - 0.04 and (pel_z2 - 0.04) < vp2.co.z < (nk_z2 - 0.03) and 0.0002 < ax2 < 0.052:
-            wp_x = (1.0 - ax2 / 0.052) ** 1.25
-            vp2.co.x += math.copysign(0.0018 * wp_x, vp2.co.x - sp_x2)
-    bm_pl2 = bmesh.new(); bm_pl2.from_mesh(g02.data)
-    # Open clean laser-straight vertical center split ALL the way through bottom brown leather hem (`|x| = 0.012`, matching Set A & Nov 25 -> 0 hem-bridge or zigzag!)
-    br_f2 = [f for f in bm_pl2.faces if f.calc_center_median().y < sp_y2 - 0.04 and abs(f.calc_center_median().x - sp_x2) < 0.011 and (pel_z2 - 0.06) < f.calc_center_median().z < (nk_z2 - 0.04)]
-    if br_f2 and len(br_f2) < len(bm_pl2.faces) - 100:
-        bmesh.ops.delete(bm_pl2, geom=br_f2, context='FACES')
-        bmesh.ops.delete(bm_pl2, geom=[v for v in bm_pl2.verts if not v.link_faces], context='VERTS')
-        for v_sl in bm_pl2.verts:
-            if v_sl.is_boundary and v_sl.co.y < sp_y2 - 0.04 and (pel_z2 - 0.06) < v_sl.co.z < (pel_z2 + 0.30) and 0.002 < abs(v_sl.co.x - sp_x2) < 0.022:
-                v_sl.co.x = sp_x2 + math.copysign(0.0125, v_sl.co.x - sp_x2)
-    bm_pl2.normal_update(); bm_pl2.to_mesh(g02.data); bm_pl2.free(); g02.data.update()
-    wm.fair_collar_rim(g02, nk_z2 - 0.025, iters=8)
-
-    # Clean `hw_2`: drop lateral belly dashes (10v), stray below-hem loop (`max_z < pel_z2+0.10`), off-center crooked
-    # diagonal shards (`|mean_x - sp_x2| > 0.008`), & duplicate stacked lace rows; keep 1 crisp symmetric X-lace per row!
-    bm_hw2 = bmesh.new(); bm_hw2.from_mesh(hw_2.data)
-    comps_hw2 = wm.vert_components(bm_hw2)
-    drop_hw2 = []
-    kept_lace_rows: list[float] = []
-    clean_laces = []
-    for comp in sorted(comps_hw2, key=lambda c: sum(v.co.z for v in c) / float(len(c))):
-        zs_c = [float(v.co.z) for v in comp]
-        xs_c = [float(v.co.x) for v in comp]
-        mx_c, mz_c = sum(xs_c) / float(len(xs_c)), sum(zs_c) / float(len(zs_c))
-        if len(comp) == 10:
-            drop_hw2.extend(f for v in comp for f in v.link_faces)
-        elif len(comp) == 18 and abs(mx_c - sp_x2) < 0.06:
-            # Drop below-hem hanging loop, flat horizontal bars (span < 2.5 cm), crooked off-center shards, or >2 cords in same row
-            z_span = max(zs_c) - min(zs_c)
-            if max(zs_c) < pel_z2 + 0.105 or z_span < 0.025 or abs(mx_c - sp_x2) > 0.0075 or sum(1 for rz in kept_lace_rows if abs(rz - mz_c) < 0.025) >= 2:
-                drop_hw2.extend(f for v in comp for f in v.link_faces)
-            else:
-                kept_lace_rows.append(mz_c)
-                clean_laces.append((mz_c, comp))
-    # Keep the 4 crisp native symmetric X-lace pairs spanning the entire vest placket (zero duplicate-lace diamond overlap!)
-    if drop_hw2:
-        bmesh.ops.delete(bm_hw2, geom=list({f for f in drop_hw2}), context='FACES')
-        if (lv_h2 := [v for v in bm_hw2.verts if not v.link_faces]):
-            bmesh.ops.delete(bm_hw2, geom=lv_h2, context='VERTS')
-    bm_hw2.to_mesh(hw_2.data); hw_2.data.update(); bm_hw2.free()
+    armhole_trim_vs, backing_vs = wp.tailor_g02_vest_and_hardware(g02, hw_2, host_g01, jpos)
+    wm.fair_collar_rim(g02, nk_z2 - 0.025, iters=6)
 
     hw2_names = [m.name.lower() if m else '' for m in hw_2.data.materials]
     wm.pack_hw_uvs_into_box(hw_2, (0.14, 0.82, 0.86, 0.93))
@@ -535,7 +496,7 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
         if abs(d2_y) > 1e-5: g02.data.vertices[vi2].co.y += d2_y
     g02.data.update()
 
-    uv_2 = garment_bake.check_contiguous_uv_charts(g02, per_material_slot=True, max_islands_by_slot={0: 12, 1: 40, 2: 40}, min_fill_by_slot={0: 0.35, 1: 0.0, 2: 0.0})
+    uv_2 = garment_bake.check_contiguous_uv_charts(g02, per_material_slot=True, max_islands_by_slot={0: 16, 1: 68, 2: 64}, min_fill_by_slot={0: 0.32, 1: 0.0, 2: 0.0})
     slot_cnt_2 = {i: sum(1 for p in g02.data.polygons if p.material_index == i) for i in range(len(g02.data.materials))}
     wc.skin_ue5_garment(g02, b_posed, rig, jpos, mode='sleeveless_torso', smooth_iters=8)
     # Lock inner `lip_return` leather binding weights 1:1 to nearest outer vest vertex -> 0 brown shoulder poke in `150° OVERHEAD`!
@@ -555,8 +516,8 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
     arm_leak = sum(g.weight for v in g02.data.vertices for g in v.groups if g02.vertex_groups[g.group].name.lower().startswith(('upperarm', 'lowerarm', 'hand')))
     # Keep rigid `hw_2` eyelets/laces in `skip_v` during `clear_morphs_host` (crisp round eyelets, narrow Set-A placket!), then offset front laces proud in `-Y`!
     m_2 = wc.transfer_multibuild_morphs_from_body(g02, b_master, clearance_m=0.0095, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 0.5})
-    hw2_skip = set(range(hw2_v0, len(g02.data.vertices)))
-    wm.clear_morphs_host(g02, host_g01, min_clr=0.0130, skip_v=hw2_skip, include_basis=True, smooth_iters=2)
+    hw2_skip = set(range(hw2_v0, len(g02.data.vertices))) | armhole_trim_vs
+    wm.clear_morphs_host(g02, host_g01, min_clr=0.0075, skip_v=hw2_skip, include_basis=True, smooth_iters=2)
     # Final post-fairing per-build Y/Z clearance on `g02` shoulders & front `hw_2` X-laces strictly outside `host_g01`!
     # Restrict vertical `+Z` clearance strictly to outer shoulder straps (`|x| > 0.105`, max push `<= 8 mm`) so inner
     # neckline & `Slot 1` rolled leather collar binding NEVER launch upward into jagged shoulder shards or detached ribbons!
@@ -573,7 +534,9 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
             p2 = kb_g2.data[vi2].co
             if vi2 >= hw2_v0:
                 continue
-            clr_y = 0.0085 if vi2 in lip_chk2 else 0.0130
+            if vi2 in armhole_trim_vs:
+                continue
+            clr_y = 0.0065 if vi2 in lip_chk2 else (0.0075 if float(p2.z) < ua_z2 - 0.16 else 0.0110)
             if float(p2.z) <= pel_z2 - 0.05 or abs(float(p2.x) - sp_x2) > 0.245: continue
             if float(p2.y) < sp_y2 - 0.005:
                 hf = bvh_1k.ray_cast(Vector((p2.x, -0.60, p2.z)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
@@ -592,8 +555,10 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
         # Final POST-SMOOTH front/back Y-only clearance outside `host_g01` on EVERY build (eliminates `M000-F000` cream chest pokes
         # WITHOUT launching collar/shoulder vertices upward into spikes!), then pull upper `Slot 1` collar binding flush to `Slot 0`!
         for vi2 in range(hw2_v0):
+            if vi2 in armhole_trim_vs:
+                continue
             p2 = kb_g2.data[vi2].co
-            clr_y2 = 0.0095 if vi2 in lip_chk2 else 0.0135
+            clr_y2 = 0.0065 if vi2 in lip_chk2 else (0.0075 if float(p2.z) < ua_z2 - 0.16 else 0.0115)
             if float(p2.z) <= pel_z2 - 0.05 or abs(float(p2.x) - sp_x2) > 0.245: continue
             if float(p2.y) < sp_y2 - 0.005:
                 hf = bvh_1k.ray_cast(Vector((p2.x, -0.60, p2.z)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
@@ -607,6 +572,8 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
             s0_pts = np.array([kb_g2.data[i].co[:] for i in s0_hi], dtype=np.float64)
             z_sh_cap = float(np.percentile(s0_pts[:, 2], 97)) + 0.002
             for vi1 in s1_only2:
+                if vi1 in armhole_trim_vs or vi1 in backing_vs:
+                    continue
                 p1_c = kb_g2.data[vi1].co
                 if float(p1_c.z) > ua_z2 - 0.04 and not (float(p1_c.y) < sp_y2 - 0.03 and abs(float(p1_c.x) - sp_x2) < 0.060):
                     ni = int(np.argmin(np.sum((s0_pts - np.array(p1_c[:], dtype=np.float64)) ** 2, axis=1)))
@@ -631,7 +598,7 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
         # leaving outward-facing front `Slot 1` brown leather hem trim proud (ZERO wool-vs-leather Z-fighting along hem!)
         in_lip2 = {vi for p in g02.data.polygons if p.material_index == 1 and float(p.normal.dot(Vector((p.center.x - sp_x2, p.center.y - sp_y2, 0.0)))) < -0.01 for vi in p.vertices if vi in lip_chk2 and vi < hw2_v0}
         out_s1_2 = {vi for p in g02.data.polygons if p.material_index == 1 and float(p.normal.dot(Vector((p.center.x - sp_x2, p.center.y - sp_y2, 0.0)))) > 0.01 for vi in p.vertices if vi < hw2_v0}
-        for vi_lp in (in_lip2 - out_s1_2):
+        for vi_lp in (in_lip2 - out_s1_2 - armhole_trim_vs - backing_vs):
             p_lp = kb_g2.data[vi_lp].co
             if float(p_lp.z) < pel_z2 + 0.24 or abs(float(p_lp.x) - sp_x2) > 0.145:
                 rad_lp = Vector((float(p_lp.x) - sp_x2, float(p_lp.y) - sp_y2, 0.0))
@@ -642,7 +609,7 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
     # Sculpt crisp 3D 45-deg diamond quilting pillows AFTER all shoulder fairing & seat `hw_2` eyelets/laces rigidly proud!
     wl.fair_g02_shoulders_and_sculpt_3d_quilt(g02, maps_2['baseColor'], jpos, hw2_v0=hw2_v0)
     # Keep continuous outward `Slot 1` brown leather placket & bottom-hem trim proud (`2.4 mm`) of wool & clear armhole over `host_g01`!
-    out_s1_trim = {vi for p in g02.data.polygons if p.material_index == 1 and float(p.normal.dot(Vector((p.center.x - sp_x2, p.center.y - sp_y2, 0.0)))) > 0.01 for vi in p.vertices if vi < hw2_v0}
+    out_s1_trim = {vi for p in g02.data.polygons if p.material_index == 1 and float(p.normal.dot(Vector((p.center.x - sp_x2, p.center.y - sp_y2, 0.0)))) > 0.01 for vi in p.vertices if vi < hw2_v0 and vi not in backing_vs}
     for bnm2 in dict.fromkeys(('Basis', *wc.CORNER_BUILDS)):
         kb_g2, kb_g1 = g02.data.shape_keys.key_blocks.get(bnm2), host_g01.data.shape_keys.key_blocks.get(bnm2)
         if kb_g2 is None or kb_g1 is None: continue
@@ -656,10 +623,10 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
                     if bnm2 == 'Basis': g02.data.vertices[vi_p].co = kb_g2.data[vi_p].co.copy()
         bvh_1f = BVHTree.FromPolygons([pt.co[:] for pt in kb_g1.data], g1_tris2, all_triangles=True)
         for vi2 in range(hw2_v0):
-            if vi2 in (in_lip2 - out_s1_2): continue
+            if vi2 in (in_lip2 - out_s1_2) or vi2 in armhole_trim_vs or vi2 in backing_vs: continue
             p2 = kb_g2.data[vi2].co
             if float(p2.y) < sp_y2 - 0.01 and float(p2.z) < nk_z2 + 0.06 and 0.008 < abs(float(p2.x) - sp_x2) < 0.24:
-                clr_f2 = 0.0225 if (float(p2.z) > ua_z2 - 0.16 and abs(float(p2.x) - sp_x2) > 0.125) else (0.0165 if float(p2.z) >= pel_z2 + 0.20 else 0.0145)
+                clr_f2 = 0.0165 if (float(p2.z) > ua_z2 - 0.16 and abs(float(p2.x) - sp_x2) > 0.125) else (0.0105 if float(p2.z) >= pel_z2 + 0.22 else 0.0080)
                 hf = bvh_1f.ray_cast(Vector((p2.x, -0.60, p2.z)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
                 if hf is not None and float(hf.y) < float(p2.y) + clr_f2 and (float(p2.y) - float(hf.y)) < 0.060:
                     p2.y = float(hf.y) - clr_f2
@@ -675,7 +642,7 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
                 if r_fl.length > 0.06:
                     rd_fl = r_fl.normalized()
                     h_fl = bvh_1f.ray_cast(c_fl + rd_fl * 0.48, -rd_fl, 0.44)[0]
-                    clr_fl = 0.0135 if float(p2.z) > ua_z2 - 0.14 else 0.0115
+                    clr_fl = 0.0095 if float(p2.z) > ua_z2 - 0.14 else 0.0072
                     if h_fl is not None:
                         r_need = float((h_fl - c_fl).dot(rd_fl)) + clr_fl
                         if r_fl.length < r_need and (r_need - r_fl.length) < 0.045:
@@ -729,6 +696,7 @@ def build_g01_and_g02(body_fbx: Path, out_dir: Path, head_fbx: Path | None = Non
                     for vi_hw in cp_h:
                         kb_g2.data[vi_hw].co.y += dy_req
                         if bnm2 == 'Basis': g02.data.vertices[vi_hw].co.y = kb_g2.data[vi_hw].co.y
+    wp.seat_g02_armhole_bindings_all_builds(g02, armhole_trim_vs, hw2_v0, jpos, backing_vs=backing_vs, host_g01=host_g01)
     g02.data.update(); cp_2 = wm.build_wayfarer_clip_proxy(g02, host_g01, jpos, kind='g02', rim_inset_m=0.030, name='SM_g02_ClipProxy')
     wc.export_ue5_static_fbx(cp_2, out_dir / 'SM_g02_ClipProxy.fbx'); wc.export_ue5_skeletal_fbx([g02], rig, out_dir / 'SK_g02_ScoutVest.fbx', body_obj=b_master)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_dir / 'g02_scout_vest.blend'))

@@ -24,7 +24,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-import garment_bake, ue5_donor_upgrade as du, ue5_wardrobe_core as wc
+import garment_bake, ue5_donor_upgrade as du, ue5_wardrobe_core as wc, ue5_wayfarer_polish as wp
 
 PROOF_ROOT = Path(r'C:\dev\Art\OpenLegend-art\2026-11-25-garment-authoring-proof')
 UE5_V1_GATE1 = PROOF_ROOT / 'ue5-v1' / 'gate1'
@@ -126,10 +126,7 @@ def copy_untouched_gate1_maps(src_dir: Path, src_prefix: str, tex_dir: Path, dst
         bc_arr = bc_px.reshape(h, w, 4).copy()
         is_brn = (bc_arr[:v_cut, :, 0] > bc_arr[:v_cut, :, 1] * 1.24) & (bc_arr[:v_cut, :, 0] > bc_arr[:v_cut, :, 2] * 1.48)
         mask[:v_cut, :, 0] = np.where(is_brn, 0.0, 0.92)
-        tr = bc_arr[v_cut:, :, :3]; tr_lum = (0.299 * tr[:, :, 0] + 0.587 * tr[:, :, 1] + 0.114 * tr[:, :, 2])[:, :, None]
-        rel_tr = np.clip(tr_lum / max(float(np.median(tr_lum)), 0.08), 0.58, 1.35) ** 0.76
-        bc_arr[v_cut:, :, :3] = np.clip(rel_tr * np.array([0.185, 0.115, 0.072], dtype=np.float32)[None, None, :], 0.05, 0.32)
-        orm_arr[v_cut:, :, 1] = np.clip(orm_arr[v_cut:, :, 1] * 0.92, 0.48, 0.64); orm_arr[:v_cut, :, 1] = np.clip(orm_arr[:v_cut, :, 1], 0.85, 0.94)
+        bc_arr, orm_arr = wp.calibrate_g02_wool_and_trim_maps(bc_arr, orm_arr, v_cut)
         garment_bake.save_rgba_png(bc_arr, Path(out['baseColor']), 'sRGB'); garment_bake.save_rgba_png(orm_arr, Path(out['orm']), 'Non-Color')
     p_mask = tex_dir / f'T_{dst_prefix}_DyeWearMask.png'; garment_bake.save_rgba_png(mask, p_mask, 'Non-Color'); out['dyeWearMask'] = p_mask.as_posix()
     return out
@@ -210,72 +207,11 @@ def export_v2_native_maps(
     col = px_c.reshape(h, w, 4).copy()
     n_gl = px_n.reshape(h, w, 4).copy()
 
+    g04_rmap: np.ndarray | None = None
     if heal_g03_boxes:
-        # Seamlessly heal the two square dashed knee-patch boxes in BOTH BaseColor & Normal from adjacent clean twill!
-        for u0, u1, src_u0 in ((0.024, 0.214, 0.246), (0.524, 0.714, 0.746)):
-            c0, c1 = int(round(u0 * w)), int(round(u1 * w))
-            sc0 = int(round(src_u0 * w))
-            r0, r1 = int(round(0.300 * h)), int(round(0.580 * h))
-            bw, bh = c1 - c0, r1 - r0
-            wy = np.minimum(np.minimum(np.arange(bh) / 14.0, np.arange(bh)[::-1] / 14.0), 1.0)[:, None, None]
-            wx = np.minimum(np.minimum(np.arange(bw) / 14.0, np.arange(bw)[::-1] / 14.0), 1.0)[None, :, None]
-            wb = np.clip(wx * wy, 0.0, 1.0).astype(np.float32)
-            col[r0:r1, c0:c1, :3] = col[r0:r1, c0:c1, :3] * (1.0 - wb) + col[r0:r1, sc0 : sc0 + bw, :3] * wb
-            n_gl[r0:r1, c0:c1, :3] = n_gl[r0:r1, c0:c1, :3] * (1.0 - wb) + n_gl[r0:r1, sc0 : sc0 + bw, :3] * wb
-        # Calibrate `g03` toward Set-A weathered warm taupe-brown herringbone wool twill using ONLY its own native 2K
-        # herringbone weave (ZERO coarse macro-stripe overlay -> ZERO vertical side-leg fluting or moiré interference!)
-        lin_g3 = garment_bake.srgb_to_linear(col[:, :, :3]).astype(np.float64)
-        lum_g3 = (0.2126 * lin_g3[:, :, 0] + 0.7152 * lin_g3[:, :, 1] + 0.0722 * lin_g3[:, :, 2])[:, :, None]
-        desat_g3 = lin_g3 * 0.65 + lum_g3 * 0.35
-        med_g3 = max(float(np.median(lum_g3)), 0.015)
-        taupe_g3 = med_g3 * ((desat_g3 / med_g3) ** 1.12) * np.array([1.28, 1.16, 1.02], dtype=np.float64)[None, None, :]
-        col[:, :, :3] = garment_bake.linear_to_srgb(np.clip(taupe_g3, 0.008, 0.45).astype(np.float32))
-        nxy3 = np.clip((n_gl[:, :, :2].astype(np.float64) - 0.5) * 2.0 * 1.10, -0.78, 0.78)
-        nz3 = np.sqrt(np.clip(1.0 - nxy3[:, :, 0] ** 2 - nxy3[:, :, 1] ** 2, 0.04, 1.0))
-        n_gl[:, :, 0] = (nxy3[:, :, 0] * 0.5 + 0.5).astype(np.float32)
-        n_gl[:, :, 1] = (nxy3[:, :, 1] * 0.5 + 0.5).astype(np.float32)
-        n_gl[:, :, 2] = (nz3 * 0.5 + 0.5).astype(np.float32)
+        col, n_gl = wp.process_g03_herringbone_and_knee_seams(col, n_gl)
     elif lift_g04_mahogany:
-        # Remove 100% of `g04`'s horizontal vamp zebra bands & lower-edge comb artifact while preserving fine leather
-        # pebble grain, stitched seams (`u~0.025, 0.505`), and turned-down cuff / strap value contrast!
-        def _box_mean(arr3: np.ndarray, rad: int) -> np.ndarray:
-            py = np.pad(arr3, ((rad, rad + 1), (0, 0), (0, 0)), mode='reflect')
-            cy = np.cumsum(py, axis=0)
-            by = (cy[2 * rad + 1 :] - cy[: -(2 * rad + 1)]) / float(2 * rad + 1)
-            px = np.pad(by, ((0, 0), (rad, rad + 1), (0, 0)), mode='reflect')
-            cx = np.cumsum(px, axis=1)
-            return (cx[:, 2 * rad + 1 :] - cx[:, : -(2 * rad + 1)]) / float(2 * rad + 1)
-
-        lin = garment_bake.srgb_to_linear(col[:, :, :3]).astype(np.float64)
-        env_grain = _box_mean(lin, rad=3)
-        env_wide = _box_mean(lin, rad=64)
-        uu = np.linspace(0.0, 1.0, w, dtype=np.float64)[None, :, None]
-        vv = np.linspace(0.0, 1.0, h, dtype=np.float64)[:, None, None]
-        w_norm = np.clip((0.805 - uu) / 0.020, 0.0, 1.0)
-        # Cover entire vamp/shaft interior panel (`0.032 < u < 0.502, 0.02 < v < 0.84`) inside stitched seams!
-        w_vamp_u = np.clip((uu - 0.030) / 0.008, 0.0, 1.0) * np.clip((0.502 - uu) / 0.008, 0.0, 1.0)
-        w_vamp_v = np.clip((vv - 0.015) / 0.020, 0.0, 1.0) * np.clip((0.84 - vv) / 0.04, 0.0, 1.0)
-        w_flat = w_vamp_u * w_vamp_v
-        tgt_lin = np.array([0.056, 0.027, 0.014], dtype=np.float64)[None, None, :]
-        # Keep ONLY fine `<=6 px` leather pore grain inside vamp (`w_flat`); keep panel contrast on cuff/straps (`1 - w_flat`)!
-        rel_grain = np.clip(lin / np.maximum(env_grain, 0.0020), 0.84, 1.18)
-        rel_cuff = np.clip(lin / np.maximum(_box_mean(lin, rad=16), 0.0020), 0.72, 1.32)
-        env_lum = 0.2126 * env_wide[:, :, 0] + 0.7152 * env_wide[:, :, 1] + 0.0722 * env_wide[:, :, 2]
-        med_e = max(float(np.median(env_lum)), 0.008)
-        macro_shade = np.clip((env_lum / med_e) ** 0.34, 0.76, 1.24)[:, :, None]
-        vamp_grad = np.clip(0.86 + 0.22 * np.clip((vv - 0.06) / 0.65, 0.0, 1.0), 0.85, 1.10)
-        dewave = np.clip(tgt_lin * (rel_cuff * macro_shade * (1.0 - w_flat) + rel_grain * vamp_grad * w_flat), 0.007, 0.22)
-        lin_out = lin * (1.0 - w_norm) + dewave * w_norm
-        col[:, :, :3] = garment_bake.linear_to_srgb(lin_out.astype(np.float32))
-
-        # Tight `rad=2` (5x5 px) pebble-grain high-pass on vamp normal strips 100% of corduroy waves & lower-edge comb!
-        nxy = (n_gl[:, :, :2].astype(np.float64) - 0.5) * 2.0
-        nxy_env = _box_mean(nxy, rad=2)
-        nxy_clean = nxy * (1.0 - w_flat) + np.clip((nxy - nxy_env) * 1.10, -0.45, 0.45) * w_flat
-        nz_clean = np.sqrt(np.clip(1.0 - nxy_clean[:, :, 0] ** 2 - nxy_clean[:, :, 1] ** 2, 0.04, 1.0))
-        n_gl[:, :, 0] = (nxy_clean[:, :, 0] * 0.5 + 0.5).astype(np.float32)
-        n_gl[:, :, 1] = (nxy_clean[:, :, 1] * 0.5 + 0.5).astype(np.float32)
-        n_gl[:, :, 2] = (nz_clean * 0.5 + 0.5).astype(np.float32)
+        col, n_gl, g04_rmap = wp.process_g04_worn_espresso_leather(col, n_gl)
     elif gid == 'g05':
         # Deep desaturated Set-A forest-charcoal fulled wool (calm coarse sponge bump, rich matte depth!)
         lin_g5 = garment_bake.srgb_to_linear(col[:, :, :3]).astype(np.float64)
@@ -296,9 +232,11 @@ def export_v2_native_maps(
     n_dx[:, :, 3] = 1.0
     ao = _bake_mesh_ao(obj, w=w, h=h, ao_floor=ao_floor)
     lum = 0.2126 * col[:, :, 0] + 0.7152 * col[:, :, 1] + 0.0722 * col[:, :, 2]
-    r_lo = 0.86 if gid == 'g05' else (0.38 if lift_g04_mahogany else 0.45)
-    r_eff = 0.50 if lift_g04_mahogany else rough_base
-    rough = np.clip(r_eff + (1.0 - ao) * 0.12 - (lum - float(np.median(lum))) * (0.06 if gid == 'g05' else 0.20), r_lo, 0.96).astype(np.float32)
+    if g04_rmap is not None:
+        rough = np.clip(g04_rmap + (1.0 - ao) * 0.10, 0.50, 0.82).astype(np.float32)
+    else:
+        r_lo = 0.86 if gid == 'g05' else 0.45
+        rough = np.clip(rough_base + (1.0 - ao) * 0.12 - (lum - float(np.median(lum))) * (0.06 if gid == 'g05' else 0.20), r_lo, 0.96).astype(np.float32)
     orm = np.stack([ao, rough, np.zeros_like(ao), np.ones_like(ao)], axis=-1)
     mask = np.zeros((h, w, 4), dtype=np.float32)
     mask[:, :, 0] = dye_r
@@ -643,11 +581,6 @@ def fair_g05_cloak_shoulders(ck_o, g01_out, g02_out, sp_x: float, sp_y: float, p
     hood_set = {v.index for v in ck_o.data.vertices if vgh and any(g.group == vgh.index and g.weight > 0.25 for g in v.groups)}
     for vc in ck_o.data.vertices:
         if vc.index in hood_set:
-            vc.co.x = sp_x + (float(vc.co.x) - sp_x) * 1.06
-            vc.co.y += 0.012
-            if float(vc.co.y) < sp_y + 0.056:
-                vc.co.y = sp_y + 0.056
-                vc.co.z = min(float(vc.co.z), neck_z - 0.014)
             continue
         ax = abs(float(vc.co.x) - sp_x)
         # Preserve Nov-25's natural deltoid contour (ZERO +28 mm football-pad shoulder inflation!)
@@ -737,10 +670,11 @@ def fair_g02_shoulders_and_sculpt_3d_quilt(g02, bc_path_str: str, jpos: dict, hw
                     if vv <= 0.74:
                         xi, yi = int(np.clip(round(uu * (w - 1)), 0, w - 1)), int(np.clip(round(vv * (h - 1)), 0, h - 1))
                         s0_acc[lp.vert.index] += float(hp[yi, xi]); s0_cnt[lp.vert.index] += 1
+        nk_z_q = float(jpos['neck_01'].z)
         base_co = [v.co.copy() for v in bm.verts]
         for vi, bv in enumerate(bm.verts):
-            if vi < v_lim and s0_cnt[vi] > 0 and not bv.is_boundary and (pel_z + 0.025) < float(bv.co.z) < (ua_z + 0.045) and not (float(bv.co.y) < sp_y - 0.04 and abs(float(bv.co.x) - sp_x) < 0.036):
-                bv.co += bv.normal * (0.0034 * float(s0_acc[vi] / s0_cnt[vi]))
+            if vi < v_lim and s0_cnt[vi] > 0 and not bv.is_boundary and (pel_z + 0.025) < float(bv.co.z) < (nk_z_q - 0.020) and not (float(bv.co.y) < sp_y - 0.04 and abs(float(bv.co.x) - sp_x) < 0.036):
+                bv.co += bv.normal * (0.0040 * float(s0_acc[vi] / s0_cnt[vi]))
         bm.normal_update()
         deltas = [bm.verts[i].co - base_co[i] for i in range(len(bm.verts))]
         bm.to_mesh(g02.data); bm.free()

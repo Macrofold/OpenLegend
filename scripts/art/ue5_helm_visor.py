@@ -379,7 +379,12 @@ def derive_sculpted_open_visor_helm(
                 nxt_v[vv_t] = vv_t.co + (sum(nbs_t, Vector()) / float(len(nbs_t)) - vv_t.co) * (-0.37)
         for vv_t, co_t in nxt_v.items():
             vv_t.co = co_t
-    _smooth_open_cut_border(bm_v, iters=28)
+    _smooth_open_cut_border(bm_v, iters=32)
+    # Fair 2-ring strip adjacent to raised visor cut rim -> razor-smooth brow lip with 0 bright jagged highlight!
+    vr1 = {e.other_vert(bv) for bv in vb_adj for e in bv.link_edges if e.other_vert(bv) not in vb_adj}
+    vr2 = vr1 | {e.other_vert(v) for v in vr1 for e in v.link_edges if v not in vb_adj and not e.other_vert(v).is_boundary}
+    for _ in range(3):
+        bmesh.ops.smooth_vert(bm_v, verts=list(vr2), factor=0.32, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     p_bot0, p_botn = planes[1]
     for vv_b in bm_v.verts:
         if any(len(e.link_faces) == 1 for e in vv_b.link_edges):

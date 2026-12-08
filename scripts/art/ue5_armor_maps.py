@@ -261,11 +261,12 @@ def export_gate1_direct_maps(
         bc_cal[:, :, :3] = np.where(fg_h[..., None], np.clip(bc_cal[:, :, :3], 0.05, 0.56), bc_cal[:, :, :3])
     _save_rgba_raw(bc_cal, dst_bc)
     if kit_kind == 'p01_metal':
-        # Preserve crisp sculpted 4K plate ridges, fluting, knee poleyn edges, leather straps & rivets (`0.92x`, NEVER `0.24x` flattening!)
+        # Preserve crisp sculpted 4K plate ridges (`0.92x`) while calming noisy high-freq crinkled-foil toe ripples on `p01_sabatons` (`0.52x`)!
+        n_gain = 0.52 if src_piece == 'p01_sabatons' else 0.92
         for src_n, dst_n in ((src_ndx, dst_ndx), (src_ngl, dst_ngl)):
             n_arr = _load_rgba_noncolor(src_n)
-            n_arr[:, :, 0] = 0.5 + 0.92 * (n_arr[:, :, 0] - 0.5)
-            n_arr[:, :, 1] = 0.5 + 0.92 * (n_arr[:, :, 1] - 0.5)
+            n_arr[:, :, 0] = 0.5 + n_gain * (n_arr[:, :, 0] - 0.5)
+            n_arr[:, :, 1] = 0.5 + n_gain * (n_arr[:, :, 1] - 0.5)
             nx, ny = (n_arr[:, :, 0] - 0.5) * 2.0, (n_arr[:, :, 1] - 0.5) * 2.0
             n_arr[:, :, 2] = np.sqrt(np.clip(1.0 - nx * nx - ny * ny, 0.04, 1.0)) * 0.5 + 0.5
             _save_rgba_raw(n_arr, dst_n)

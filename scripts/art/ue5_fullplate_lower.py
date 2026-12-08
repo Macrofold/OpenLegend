@@ -29,7 +29,9 @@ import ue5_armor_clearance as ac_clr
 import ue5_armor_helpers as ah
 import ue5_armor_maps as am
 import ue5_donor_upgrade as du
+import ue5_fullplate_polish as fpp
 import ue5_hand_collar_ops as hco
+import ue5_hand_pose_register as hpr
 import ue5_hand_rigging as hr
 import ue5_plate_kit as pk
 import ue5_rig_hygiene as rh
@@ -48,25 +50,15 @@ def fresh_mat(name: str):
 
 
 def load_host_blend(blend_path: Path, obj_name: str):
-    if not blend_path.is_file():
-        return None
+    if not blend_path.is_file(): return None
     with bpy.data.libraries.load(str(blend_path), link=False) as (src_h, dst_h):
-        if obj_name in src_h.objects:
-            dst_h.objects = [obj_name]
-    if not dst_h.objects:
-        return None
-    o = dst_h.objects[0]
-    bpy.context.collection.objects.link(o)
-    mw = o.matrix_world.copy()
-    o.parent = None
-    o.modifiers.clear()
-    o.shape_key_clear()
-    o.matrix_world.identity()
+        if obj_name in src_h.objects: dst_h.objects = [obj_name]
+    if not dst_h.objects: return None
+    o = dst_h.objects[0]; bpy.context.collection.objects.link(o)
+    mw = o.matrix_world.copy(); o.parent = None; o.modifiers.clear(); o.shape_key_clear(); o.matrix_world.identity()
     sc = 0.01 if max(v.co.z for v in o.data.vertices) > 5.0 else 1.0
-    for vh in o.data.vertices:
-        vh.co = (mw @ vh.co) * sc
-    o.data.update()
-    return o
+    for vh in o.data.vertices: vh.co = (mw @ vh.co) * sc
+    o.data.update(); return o
 
 
 def load_gate1_p01(stem: str, dst_name: str, gate1_dir: Path):
@@ -108,22 +100,12 @@ def remove_tiny_fragments(obj, min_faces: int = 25) -> int:
 
 def crisp_plate_normals(obj) -> None:
     """Keep 100% smooth shading matching Gate 1 Cycles normal-map tangent basis (zero post-bake split facets)."""
-    bm_s = bmesh.new()
-    bm_s.from_mesh(obj.data)
-    bm_s.edges.ensure_lookup_table()
-    bm_s.normal_update()
-    for f in bm_s.faces:
-        f.smooth = True
-    for e in bm_s.edges:
-        e.smooth = True
-    bm_s.to_mesh(obj.data)
-    bm_s.free()
-    obj.data.update()
-    bpy.ops.object.select_all(action='DESELECT')
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    if obj.data.has_custom_normals:
-        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    bm_s = bmesh.new(); bm_s.from_mesh(obj.data); bm_s.edges.ensure_lookup_table(); bm_s.normal_update()
+    for f in bm_s.faces: f.smooth = True
+    for e in bm_s.edges: e.smooth = True
+    bm_s.to_mesh(obj.data); bm_s.free(); obj.data.update()
+    bpy.ops.object.select_all(action='DESELECT'); obj.select_set(True); bpy.context.view_layer.objects.active = obj
+    if obj.data.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
 
 
 
@@ -253,6 +235,7 @@ def build_p01_legs_gauntlets_helms(body_fbx: Path, head_fbx: Path, out_dir: Path
             for g in list(legs.data.vertices[vi].groups): legs.vertex_groups[g.group].remove([vi])
             for bn_a, wv_a in aw[li].items(): (legs.vertex_groups.get(bn_a) or legs.vertex_groups.new(name=bn_a)).add([vi], wv_a, 'REPLACE')
     import ue5_hand_polish as hp_lg
+    fpp.fair_plate_rear_knee_and_ankle_rim(legs, jpos)
     hp_lg.polish_plate_legs_rear_heels(legs, jpos, maps_s=maps_s)
     crisp_plate_normals(legs)
     rh.fold_unposed_helper_weights(legs, rig, strict_lr_x=True, mid_x=mid_xs, preserve_all_rig_bones=True)
@@ -281,16 +264,21 @@ def build_p01_legs_gauntlets_helms(body_fbx: Path, head_fbx: Path, out_dir: Path
     ah.keep_top_n_components(gaunt, n_keep=2)
     # Recess strictly hidden deep-interior gauntlet cuff plugs/walls radially inward (preserves 100% UV islands & 0 cuff thorns!)
     hr.strip_forearm_inner_cuff_plugs(gaunt, jpos, u_max=0.84)
+    fpp.decimate_preserving_uvs(gaunt, 0.56, name='_GauntBudget')
     maps_g = am.export_gate1_direct_maps('p01', 'p01_gauntlets', tex_dir, 'p01_Gauntlets', kit_kind='p01_metal', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     am.assign_unified_pbr_slot(gaunt, 'MI_p01_GauntletsSteel', maps_g)
     crisp_plate_normals(gaunt)
     uv_g = garment_bake.check_contiguous_uv_charts(gaunt, max_islands=84, min_fill=0.45, mirrored_uv=True)
     import ue5_hand_polish as hp_p
-    hco.align_donor_hand_scale_to_body(gaunt, b_posed_g, jpos)
+    hpr.register_donor_hand_and_fingers_3d(gaunt, b_posed_g, jpos, slim_fingers=False, preserve_hard_surface=True)
     hr.skin_30bone_hand_topological(gaunt, b_posed_g, rig, jpos, rigid_plates=True, complete_distal=False)
     hco.fit_donor_30bone_hand_over_body(gaunt, b_posed_g, jpos, min_clr=0.0022, preserve_hard_surface=True, enclose_bare_skin=False)
     n_fingers = hr.skin_30bone_hand_topological(gaunt, b_posed_g, rig, jpos, rigid_plates=True, complete_distal=True)
-    hp_p.untangle_folded_hand_triangles(gaunt, jpos, passes=2)
+    met_vs_g = hp_p.metallic_vertex_set(gaunt, maps_g['orm'], thresh=0.35)
+    hpr.apply_rigid_gauntlet_phalanx_weights(gaunt, rig, jpos, maps_g['orm'])
+    hp_p.clean_bracer_cuff_spikes(gaunt, jpos)
+    hp_p.enforce_zero_poke_curled_hand(gaunt, b_posed_g, rig, jpos, min_clr=0.0024, max_total_push=0.0040, skip_verts=met_vs_g)
+    hp_p.untangle_folded_hand_triangles(gaunt, jpos, passes=3)
     morphs_g = wc.transfer_multibuild_morphs_from_body(gaunt, b_master, clearance_m=0.0030, compression_weights={'compress_cuff_wrist': 1.0})
     rh.regularize_morph_deltas(gaunt, iters=8)
     # Smoothly scale flared hourglass steel cuffs around forearm bone axis across all 9 builds (preserves crisp hourglass cuff!)
@@ -354,6 +342,7 @@ def build_p01_legs_gauntlets_helms(body_fbx: Path, head_fbx: Path, out_dir: Path
     armor_rig.skin_armor_piece(h_closed, b_uncomp, rig, jpos, 'rigid_helm_gorget')
     h_closed.matrix_parent_inverse = rig.matrix_world.inverted()
     h_open = ah.derive_sculpted_open_visor_helm(h_closed, head_obj, h_ctr, jpos, name='SK_p01_HelmOpen')
+    fpp.decimate_preserving_uvs(h_open, 0.74, name='_HelmOpenBudget')
     m0_ho = {vi for p in h_open.data.polygons if p.material_index == 0 for vi in p.vertices}
     m1_ho = {vi for p in h_open.data.polygons if p.material_index == 1 for vi in p.vertices}
     for vi_in in sorted(m1_ho - m0_ho):
@@ -520,13 +509,14 @@ def tuck_doublet_and_mail_inside_plate(body_fbx: Path, out_dir: Path) -> None:
     # `open_vs` (which skipped plate tucking and blew arm chainmail `+8.5 mm` straight through steel rerebraces & couters!)
     ua_x_t = 0.5 * abs(float(ua_l.x) - float(ua_r.x))
     open_vs, groin_vs, axilla_vs, foot_vs = set(), set(), set(), set()
+    is_mail_v = {vi for p in dbl.data.polygons if p.material_index == 1 for vi in p.vertices}
     for i, pt in enumerate(b_dk.data):
         p = pt.co
         ax_p = abs(float(p.x) - sp_x)
         if float(p.z) > float(nk.z) - 0.058 and ax_p < 0.115: open_vs.add(i)
-        elif (float(ua_l.z) - 0.315) < float(p.z) < (float(ua_l.z) + 0.035) and 0.095 < ax_p < ua_x_t + 0.048: axilla_vs.add(i)
+        elif (float(ua_l.z) - 0.315) < float(p.z) < (float(ua_l.z) + 0.050) and 0.090 < ax_p < ua_x_t + 0.045: axilla_vs.add(i)
         elif (float(pel.z) - 0.175) < float(p.z) < (float(pel.z) - 0.020) and ax_p < 0.135: open_vs.add(i); groin_vs.add(i)
-        elif float(p.z) < float(ft_l.z) + 0.140: foot_vs.add(i)
+        elif float(p.z) < float(ft_l.z) + 0.095: foot_vs.add(i)
 
     b_mw_d = b_master.matrix_world
     b_master.data.calc_loop_triangles()
@@ -632,30 +622,29 @@ def tuck_doublet_and_mail_inside_plate(body_fbx: Path, out_dir: Path) -> None:
             zb = float(b_dk.data[i].co.z)
             ax_b = abs(float(b_dk.data[i].co.x) - sp_x)
             cand = p.copy()
-            in_open_groin, in_open_ax, in_open_ft = False, False, False
+            in_open_groin, in_open_ax, in_open_ft, in_open_arm = False, False, False, False
             if i in axilla_vs and bvh_t is not None:
-                # Tuck behind steel plate; mark open armpit if NO steel hits OR at lateral breastplate rim (`|x| > 0.145` & `ht_a.y > cand.y + 0.015`)!
+                # Front breastplate (`ht_a.y < sp_y + 0.025`) vs rear backplate (`ht_b.y > sp_y - 0.025`): ALWAYS tuck behind steel!
                 if float(cand.y) < sp_y + 0.02:
                     ht_a = bvh_t.ray_cast(Vector((cand.x, -0.58, cand.z)), Vector((0.0, 1.0, 0.0)), 0.68)[0]
-                    if ht_a is not None and float(ht_a.y) < float(cand.y) + 0.045:
-                        cand.y = max(float(cand.y), float(ht_a.y) + 0.0055)
-                        if ax_b >= 0.125 and ax_b < 0.295:
-                            req_ax_f = 0.0145 if 'F100' in bn else 0.0105
-                            lb_a, nb_a, _, db_a = bvh_b_raw.find_nearest(cand[:])
-                            if lb_a is not None and nb_a is not None and db_a < 0.045 and float((cand - lb_a).dot(nb_a)) < req_ax_f:
-                                cand = lb_a + nb_a * req_ax_f
-                    else:
-                        in_open_ax = True
+                    if ht_a is not None and float(ht_a.y) < sp_y + 0.025:
+                        cand.y = max(float(cand.y), float(ht_a.y) + 0.0060)
+                        if 0.125 <= ax_b < 0.295:
+                            req_ax_f = 0.0145 if 'F100' in bn else 0.0105; lb_a, nb_a, _, db_a = bvh_b_raw.find_nearest(cand[:])
+                            if lb_a is not None and nb_a is not None and db_a < 0.045 and float((cand - lb_a).dot(nb_a)) < req_ax_f: cand = lb_a + nb_a * req_ax_f
+                        if ax_b < 0.165: cand.y = max(float(cand.y), float(ht_a.y) + 0.0060)
+                        else:
+                            cand.y = max(float(cand.y), float(ht_a.y) + 0.0035); lb_ap, nb_ap, _, db_ap = bvh_b_raw.find_nearest(cand[:])
+                            if lb_ap is not None and nb_ap is not None and db_ap < 0.045 and float((cand - lb_ap).dot(nb_ap)) < 0.0065: cand = lb_ap + nb_ap * 0.0065
+                    else: in_open_ax = True
                 else:
                     ht_b = bvh_t.ray_cast(Vector((cand.x, 0.58, cand.z)), Vector((0.0, -1.0, 0.0)), 0.68)[0]
-                    if ht_b is not None and float(ht_b.y) > float(cand.y) - 0.045:
-                        cand.y = min(float(cand.y), float(ht_b.y) - 0.0065)
-                        req_ax_b = 0.0145 if 'F100' in bn else 0.0095
+                    if ht_b is not None and float(ht_b.y) > sp_y - 0.025:
+                        cand.y = min(float(cand.y), float(ht_b.y) - 0.0065); req_ax_b = 0.0145 if 'F100' in bn else 0.0095
                         lb_b, nb_b, _, db_b = bvh_b_raw.find_nearest(cand[:])
-                        if lb_b is not None and nb_b is not None and db_b < 0.045 and float((cand - lb_b).dot(nb_b)) < req_ax_b:
-                            cand = lb_b + nb_b * req_ax_b
-                    else:
-                        in_open_ax = True
+                        if lb_b is not None and nb_b is not None and db_b < 0.045 and float((cand - lb_b).dot(nb_b)) < req_ax_b: cand = lb_b + nb_b * req_ax_b
+                        cand.y = min(float(cand.y), float(ht_b.y) - 0.0065)
+                    else: in_open_ax = True
             elif i in foot_vs and bvh_l is not None:
                 # Horizontal ankle raycast above `foot_z` (spherical below) so greave rim above Achilles V-notch never
                 # pulls open rear Achilles wool hose inside bare skin!
@@ -670,15 +659,14 @@ def tuck_doublet_and_mail_inside_plate(body_fbx: Path, out_dir: Path) -> None:
                     r_sk_f = float((hb_f - c_ft).dot(rdf)) if (hb_f is not None and (float(hb_f.x) >= sp_x) == (sd_f == 'l')) else 0.0
                     hl_ok = hl_f is not None and (float(hl_f.x) >= sp_x) == (sd_f == 'l')
                     if hl_ok and float((hl_f - c_ft).dot(rdf)) > r_sk_f + 0.0020:
-                        r_lim_f = max(r_sk_f + 0.0025, float((hl_f - c_ft).dot(rdf)) - 0.0105)
-                        if rf.length > r_lim_f:
-                            cand = c_ft + rdf * r_lim_f
-                        elif r_sk_f > 0.01 and rf.length < r_sk_f + 0.0038:
-                            cand = c_ft + rdf * (r_sk_f + 0.0038)
+                        r_hl_f = float((hl_f - c_ft).dot(rdf))
+                        is_ach = (float(cand.y) > float(c_ft.y) + 0.006) and (float(cand.z) < float(ft_l.z) + 0.088) and (r_hl_f < r_sk_f + 0.0105)
+                        r_lim_f = max(r_sk_f + 0.0052, r_hl_f - 0.0040) if is_ach else max(0.018, r_hl_f - 0.0105)
+                        if rf.length > r_lim_f: cand = c_ft + rdf * r_lim_f
+                        elif is_ach and r_sk_f > 0.01 and rf.length < r_sk_f + 0.0052: cand = c_ft + rdf * (r_sk_f + 0.0052)
                     else:
                         in_open_ft = True
-                        if r_sk_f > 0.01 and rf.length < r_sk_f + 0.0052:
-                            cand = c_ft + rdf * (r_sk_f + 0.0052)
+                        if r_sk_f > 0.01 and rf.length < r_sk_f + 0.0062: cand = c_ft + rdf * (r_sk_f + 0.0062)
             elif i in groin_vs:
                 c_z = Vector((sp_x, sp_y, float(cand.z)))
                 rad_g = Vector((float(cand.x) - sp_x, float(cand.y) - sp_y, 0.0))
@@ -709,70 +697,84 @@ def tuck_doublet_and_mail_inside_plate(body_fbx: Path, out_dir: Path) -> None:
                             rdir = rad.normalized()
                             r_max = min(0.115, max(0.06, abs(float(ctr.x) - sp_x) - 0.004)) if (rdir.x * (float(ctr.x) - sp_x) < -0.15) else 0.24
                             hit = bvh.ray_cast(ctr + rdir * r_max, -rdir, r_max - 0.010)[0]
+                            hb_lg = bvh_b_raw.ray_cast(ctr + rdir * r_max, -rdir, r_max - 0.010)[0]
+                            r_bare_lg = float((hb_lg - ctr).dot(rdir)) if (hb_lg is not None and ((float(hb_lg.x) >= sp_x) == (sd_lg == 'l'))) else 0.018
                             if hit is not None and ((float(hit.x) >= sp_x) == (sd_lg == 'l')):
-                                r_lim = max(0.018, float((hit - ctr).dot(rdir)) - 0.0140)
-                                if rad.length > r_lim:
-                                    cand.x, cand.y = float(ctr.x) + rdir.x * r_lim, float(ctr.y) + rdir.y * r_lim
-                            elif (float(jpos['calf_l'].z) - 0.075) < zb < (float(jpos['calf_l'].z) + 0.005) and float(p.y) < float(ctr.y):
-                                # Tuck upper front-shin doublet `-6 mm` inward so it never dots through the curved poleyn/greave lip!
-                                cand.x, cand.y = float(ctr.x) + rdir.x * max(0.018, rad.length - 0.0065), float(ctr.y) + rdir.y * max(0.018, rad.length - 0.0065)
-                            if (float(jpos['calf_l'].z) + 0.015) < zb < (float(pel.z) - 0.14) and (hit is None or abs(float(p.x) - sp_x) < 0.130):
-                                # Open medial cuisse gap: keep dark charcoal arming hose cleanly `+10.5 mm` outside bare inner-thigh skin!
-                                lb_th, nb_th, _, db_th = bvh_b_raw.find_nearest(cand[:])
-                                if lb_th is not None and nb_th is not None and db_th < 0.055 and float((cand - lb_th).dot(nb_th)) < 0.0105:
-                                    cand = lb_th + nb_th * 0.0105
+                                # Recess strictly `-10.5 mm` inside closed steel greaves & front/outer cuisses (`0` dark-cloth bleed in `cu_legs_back` & `fp_squat`!);
+                                # keep bare-skin floor ONLY on medial `F100` inner thigh edges (`ax <= 0.158`) where cuisse margins are tight!
+                                r_hit_lg = float((hit - ctr).dot(rdir))
+                                is_med_f100 = ('F100' in bn) and (zb > float(jpos['calf_l'].z) + 0.065) and (abs(float(p.x) - sp_x) <= 0.158)
+                                r_lim = max(r_bare_lg + 0.0045, r_hit_lg - 0.0085) if is_med_f100 else max(0.018, r_hit_lg - 0.0105)
+                                if r_hit_lg > r_lim + 0.0038: r_lim = min(r_lim, r_hit_lg - 0.0038)
+                                if rad.length > r_lim: cand.x, cand.y = float(ctr.x) + rdir.x * r_lim, float(ctr.y) + rdir.y * r_lim
+                                elif is_med_f100 and rad.length < r_bare_lg + 0.0045: cand.x, cand.y = float(ctr.x) + rdir.x * (r_bare_lg + 0.0045), float(ctr.y) + rdir.y * (r_bare_lg + 0.0045)
+                            else:
+                                # TRUE open gap (rear knee, open medial thigh): keep Slot 1 mail `+2.2 mm` prouder than Slot 0 cloth (`0` matte knee patches!)
+                                r_open = r_bare_lg + (0.0086 if i in is_mail_v else 0.0062)
+                                if rad.length < r_open: cand.x, cand.y = float(ctr.x) + rdir.x * r_open, float(ctr.y) + rdir.y * r_open
+                                if abs(zb - float(jpos['calf_l'].z)) < 0.115 or ((float(jpos['calf_l'].z) + 0.015) < zb < (float(pel.z) - 0.14)):
+                                    lb_op, nb_op, _, db_op = bvh_b_raw.find_nearest(cand[:])
+                                    req_op = 0.0096 if i in is_mail_v else 0.0072
+                                    if lb_op is not None and nb_op is not None and db_op < 0.055 and float((cand - lb_op).dot(nb_op)) < req_op: cand = lb_op + nb_op * req_op
                     else:
                         tucked = False
-                        if ax_b < 0.205 and zb < float(pel.z) + 0.30:
+                        ax_w_lim = 0.285 if 'F100' in bn else 0.220
+                        if ax_b < ax_w_lim and zb < float(pel.z) + 0.30:
                             c_z = Vector((sp_x, sp_y, float(p.z))); rad = Vector((float(p.x) - sp_x, float(p.y) - sp_y, 0.0))
                             if rad.length > 0.04:
                                 rdir = rad.normalized(); hit = bvh.ray_cast(c_z + rdir * 0.48, -rdir, 0.46)[0]
+                                hb_w = bvh_b_raw.ray_cast(c_z + rdir * 0.48, -rdir, 0.46)[0]
+                                r_bw = (float((hb_w - c_z).dot(rdir)) + 0.0055) if hb_w is not None else 0.04
                                 if hit is not None:
-                                    r_lim = max(0.04, float((hit - c_z).dot(rdir)) - 0.0052)
+                                    r_hw = float((hit - c_z).dot(rdir)); r_lim = max(0.04, r_hw - 0.0052)
+                                    if 'F100' in bn and r_hw < r_bw + 0.0040: r_lim = max(r_lim, r_bw)
                                     if rad.length > r_lim: cand.x, cand.y = sp_x + rdir.x * r_lim, sp_y + rdir.y * r_lim; tucked = True
+                                elif rad.length < r_bw:
+                                    cand.x, cand.y = sp_x + rdir.x * r_bw, sp_y + rdir.y * r_bw; tucked = True
                         in_ax_v = (0.125 < ax_b < 0.232) and ((float(jpos['upperarm_l'].z) - 0.305) < zb < (float(jpos['upperarm_l'].z) + 0.035))
                         if (not tucked) and (not in_ax_v) and ((ax_b >= 0.175 and zb > float(pel.z) + 0.16) or (ax_b >= 0.30 and zb > float(pel.z) - 0.05)):
                             sd_ar = 'l' if float(b_dk.data[i].co.x) >= sp_x else 'r'
                             ua_ar, la_ar, ha_ar = jpos[f'upperarm_{sd_ar}'], jpos[f'lowerarm_{sd_ar}'], jpos[f'hand_{sd_ar}']
-                            ax_au = la_ar - ua_ar; tu_a = float((p - ua_ar).dot(ax_au) / max(float(ax_au.length_squared), 1e-6))
+                            ax_au = la_ar - ua_ar; tu_a = float((p - ua_ar).dot(ax_au) / max(float(ax_au.length_squared), 1e-6)); u_la = 0.0
                             if tu_a <= 1.0: ca_r = ua_ar + ax_au * min(max(tu_a, 0.0), 1.0)
-                            else: ax_al = ha_ar - la_ar; ca_r = la_ar + ax_al * min(max(float((p - la_ar).dot(ax_al) / max(float(ax_al.length_squared), 1e-6)), 0.0), 1.0)
+                            else: ax_al = ha_ar - la_ar; u_la = float((p - la_ar).dot(ax_al) / max(float(ax_al.length_squared), 1e-6)); ca_r = la_ar + ax_al * min(max(u_la, 0.0), 1.0)
                             rv_ar = p - ca_r
                             if rv_ar.length > 0.015:
                                 rd_ar = rv_ar.normalized()
-                                lb_a2, nb_a2, _, db_a2 = bvh_b_raw.find_nearest(p[:])
-                                r_sk_ar = (float((lb_a2 - ca_r).dot(rd_ar)) + 0.0085) if (lb_a2 is not None and db_a2 < 0.045) else 0.028
+                                hb_ar = bvh_b_raw.ray_cast(ca_r + rd_ar * 0.125, -rd_ar, 0.115)[0]
+                                r_sk_ar = (float((hb_ar - ca_r).dot(rd_ar)) + 0.0072) if hb_ar is not None else 0.032
                                 hit_ar = bvh.ray_cast(ca_r + rd_ar * 0.125, -rd_ar, 0.110)[0]
                                 if hit_ar is not None and abs(float(hit_ar.x) - sp_x) > ua_x_t - 0.015:
-                                    r_lim_ar = max(r_sk_ar, float((hit_ar - ca_r).dot(rd_ar)) - 0.0045)
+                                    r_hit_ar = float((hit_ar - ca_r).dot(rd_ar))
+                                    # Distal forearm (`u_la >= 0.40`, enclosed inside steel vambrace) ALWAYS recesses `-5.5 mm` inside steel (`0` gauntlet/vambrace bleed!)
+                                    if u_la >= 0.40: r_lim_ar = max(0.018, r_hit_ar - 0.0055)
+                                    else:
+                                        r_lim_ar = max(r_sk_ar, r_hit_ar - 0.0055)
+                                        if r_hit_ar > r_sk_ar + 0.0032: r_lim_ar = min(r_lim_ar, r_hit_ar - 0.0032)
                                     if rv_ar.length > r_lim_ar: cand = ca_r + rd_ar * r_lim_ar
-                                    elif rv_ar.length < r_sk_ar: cand = ca_r + rd_ar * r_sk_ar
+                                    elif u_la < 0.40 and rv_ar.length < r_sk_ar: cand = ca_r + rd_ar * r_sk_ar
                                     tucked = True
-                                elif lb_a2 is not None and nb_a2 is not None and db_a2 < 0.045 and float((cand - lb_a2).dot(nb_a2)) < 0.0085:
-                                    cand = lb_a2 + nb_a2 * 0.0085; tucked = True
+                                else:
+                                    in_open_arm = u_la < 0.45
+                                    if in_open_arm and rv_ar.length < r_sk_ar + 0.0025: cand = ca_r + rd_ar * (r_sk_ar + 0.0025); tucked = True
                         if not tucked:
                             loc, nrm, _, dist = bvh.find_nearest(p[:])
                             if loc is not None and nrm is not None and dist < 0.028 and float((p - loc).dot(nrm)) > -0.0045: cand = loc - nrm * 0.0050
             if i in open_vs and i not in groin_vs:
-                req_o = 0.0085 if ax_b > 0.16 else 0.0055
-                lb, nb, _, db = bvh_b_raw.find_nearest(cand[:])
+                req_o = 0.0085 if ax_b > 0.16 else 0.0055; lb, nb, _, db = bvh_b_raw.find_nearest(cand[:])
                 if lb is not None and nb is not None and db < 0.035 and float((cand - lb).dot(nb)) < req_o: cand = lb + nb * req_o
             elif in_open_ax:
-                req_oax = 0.0145 if 'F100' in bn else 0.0105
-                lb, nb, _, db = bvh_b_raw.find_nearest(cand[:])
+                req_oax = 0.0145 if 'F100' in bn else 0.0105; lb, nb, _, db = bvh_b_raw.find_nearest(cand[:])
                 if lb is not None and nb is not None and db < 0.045 and float((cand - lb).dot(nb)) < req_oax: cand = lb + nb * req_oax
-            elif in_open_ft or i in foot_vs:
-                req_ft = 0.0058 if in_open_ft else 0.0042
+            elif in_open_ft:
                 lb, nb, _, db = bvh_b_raw.find_nearest(cand[:])
-                if lb is not None and nb is not None and db < 0.035 and float((cand - lb).dot(nb)) < req_ft: cand = lb + nb * req_ft
+                if lb is not None and nb is not None and db < 0.035 and float((cand - lb).dot(nb)) < 0.0058: cand = lb + nb * 0.0058
             elif in_open_groin:
                 lb, nb, _, db = bvh_b_cmp.find_nearest(cand[:])
                 if lb is not None and nb is not None and db < 0.035 and float((cand - lb).dot(nb)) < 0.0042: cand = lb + nb * 0.0042
-            elif ax_b > 0.215 and zb > float(pel.z) + 0.14:
-                # Guarantee continuous dark arming sleeve over inner bicep/elbow crease (`0` peach skin in DeepSquat!)
+            elif in_open_arm:
                 lb_arm, nb_arm, _, db_arm = bvh_b_raw.find_nearest(cand[:])
-                if lb_arm is not None and nb_arm is not None and db_arm < 0.042 and float((cand - lb_arm).dot(nb_arm)) < 0.0082:
-                    cand = lb_arm + nb_arm * 0.0082
+                if lb_arm is not None and nb_arm is not None and db_arm < 0.048 and float((cand - lb_arm).dot(nb_arm)) < 0.0115: cand = lb_arm + nb_arm * 0.0115
             else:
                 lb, nb, _, db = bvh_b_cmp.find_nearest(cand[:])
                 if lb is not None and nb is not None and db < 0.030 and float((cand - lb).dot(nb)) < 0.0020:

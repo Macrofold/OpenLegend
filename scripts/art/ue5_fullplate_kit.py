@@ -40,6 +40,7 @@ import ue5_armor_helpers as ah  # noqa: E402
 import ue5_armor_maps as am  # noqa: E402
 import ue5_donor_upgrade as du  # noqa: E402
 import ue5_fullplate_lower as fpl  # noqa: E402
+import ue5_fullplate_polish as fpp  # noqa: E402
 import ue5_plate_kit as pk  # noqa: E402
 import ue5_rig_hygiene as rh  # noqa: E402
 import ue5_wardrobe_core as wc  # noqa: E402
@@ -147,11 +148,11 @@ def apply_rigid_segment_plate_morphs(
             hi_b = (b_ref0[:, 2] >= pel_z + 0.25) & (b_ref0[:, 2] <= nk_z - 0.05) & (np.abs(b_ref0[:, 0] - sp_x) < ua_span + 0.03)
             hi_t = (b_tgt[:, 2] >= pel_z + 0.25) & (b_tgt[:, 2] <= nk_z - 0.05) & (np.abs(b_tgt[:, 0] - sp_x) < ua_span + 0.06)
             hi_g = (g0[:, 2] >= pel_z + 0.25) & (g0[:, 2] <= nk_z - 0.05) & (np.abs(g0[:, 0] - sp_x) < ua_span + 0.02)
-            cx_lo, cy_lo, dx_lo, dy_lo, sx_lo, sy_lo = _fit_affine_band(lo_b, lo_t, lo_g, extra_f + (0.012 if 'F100' in bn else 0.0), 1.75, 1.95, is_heavy)
-            cx_hi, cy_hi, dx_hi, dy_hi, sx_hi, sy_hi = _fit_affine_band(hi_b, hi_t, hi_g, extra_f, 1.48, 1.72, is_heavy)
+            cx_lo, cy_lo, dx_lo, dy_lo, sx_lo, sy_lo = _fit_affine_band(lo_b, lo_t, lo_g, extra_f + (0.008 if 'F100' in bn else 0.0), 1.50, 1.66, is_heavy)
+            cx_hi, cy_hi, dx_hi, dy_hi, sx_hi, sy_hi = _fit_affine_band(hi_b, hi_t, hi_g, extra_f, 1.44, 1.60, is_heavy)
             if is_heavy:
-                sy_hi, dy_hi = max(sy_hi, sy_lo * 0.94), min(dy_hi, dy_lo * 0.86)
-                sx_hi = max(sx_hi, sx_lo * 0.88)
+                sy_hi, dy_hi = max(sy_hi, sy_lo * 0.96), min(dy_hi, dy_lo * 0.90)
+                sx_hi = max(sx_hi, sx_lo * 0.94)
             zs = g0[:, 2]; t_ch = np.clip((zs - (pel_z + 0.12)) / 0.26, 0.0, 1.0)
             cx0_v, cy0_v = cx_lo * (1.0 - t_ch) + cx_hi * t_ch, cy_lo * (1.0 - t_ch) + cy_hi * t_ch
             dx_v, dy_v = dx_lo * (1.0 - t_ch) + dx_hi * t_ch, dy_lo * (1.0 - t_ch) + dy_hi * t_ch
@@ -203,20 +204,38 @@ def apply_rigid_segment_plate_morphs(
                     out[vi, 0], out[vi, 1] = fcx + (g0[vi, 0] - fcx) * fsc_x + fdx, fcy + (g0[vi, 1] - fcy) * fsc_y + fdy
                     w_sz = 1.0 - min(max((g0[vi, 2] - (ft_z + 0.02)) / 0.07, 0.0), 1.0)
                     out[vi, 2] = max(0.0, g0[vi, 2] * (1.0 + (fsc_z - 1.0) * w_sz))
-                clr_th, clr_sh = (0.022 if 'F100' in bn else (0.011 if 'F050' in bn else 0.002)), (0.018 if 'F100' in bn else (0.009 if 'F050' in bn else 0.002))
+                clr_th_u = 0.018 if 'F100' in bn else (0.010 if 'F050' in bn else 0.002)
+                clr_th_l = 0.015 if 'F100' in bn else (0.008 if 'F050' in bn else 0.002)
+                clr_sh = 0.015 if 'F100' in bn else (0.008 if 'F050' in bn else 0.002)
                 xc_leg = (sp_x + 0.002, 0.99) if is_l else (-0.99, sp_x - 0.002)
-                def _fit_leg_seg(z0_s: float, z1_s: float, clr_s: float, cap_s: float):
-                    zm_s = 0.5 * (z0_s + z1_s)
-                    # Evaluate upper & lower halves of this rigid segment and take the enclosing union so tapered lower-thigh/calf steel NEVER exposes medial F100 skin!
-                    res_a = _fit_affine_band(bm_s & (b_ref0[:, 2] >= z0_s) & (b_ref0[:, 2] <= zm_s), bt_s & (b_tgt[:, 2] >= z0_s) & (b_tgt[:, 2] <= zm_s), gm_s & (~sab_mask) & (g0[:, 2] >= z0_s) & (g0[:, 2] <= zm_s), clr_s, cap_s, cap_s, is_heavy, x_clamp=xc_leg)
-                    res_b = _fit_affine_band(bm_s & (b_ref0[:, 2] >= zm_s) & (b_ref0[:, 2] <= z1_s), bt_s & (b_tgt[:, 2] >= zm_s) & (b_tgt[:, 2] <= z1_s), gm_s & (~sab_mask) & (g0[:, 2] >= zm_s) & (g0[:, 2] <= z1_s), clr_s, cap_s, cap_s, is_heavy, x_clamp=xc_leg)
-                    return (0.5 * (res_a[0] + res_b[0]), 0.5 * (res_a[1] + res_b[1]), (min(res_a[2], res_b[2]) if is_l else max(res_a[2], res_b[2])) if is_heavy else 0.5 * (res_a[2] + res_b[2]), 0.5 * (res_a[3] + res_b[3]), max(res_a[4], res_b[4]), max(res_a[5], res_b[5]))
-                cx_t, cy_t, dx_t, dy_t, sx_t, sy_t = _fit_leg_seg(ca_z + 0.05, pel_z - 0.05, clr_th, 1.80)
-                cx_s, cy_s, dx_s, dy_s, sx_s, sy_s = _fit_leg_seg(ft_z + 0.08, ca_z - 0.04, clr_sh, 1.72)
+                z_th_mid = 0.5 * (ca_z + 0.05 + pel_z - 0.05)
+                cx_tu, cy_tu, dx_tu, dy_tu, sx_tu, sy_tu = _fit_affine_band(
+                    bm_s & (b_ref0[:, 2] >= z_th_mid) & (b_ref0[:, 2] <= pel_z - 0.05),
+                    bt_s & (b_tgt[:, 2] >= z_th_mid) & (b_tgt[:, 2] <= pel_z - 0.05),
+                    gm_s & (~sab_mask) & (g0[:, 2] >= z_th_mid) & (g0[:, 2] <= pel_z - 0.05),
+                    clr_th_u, 1.54, 1.54, is_heavy, x_clamp=xc_leg,
+                )
+                cx_tl, cy_tl, dx_tl, dy_tl, sx_tl, sy_tl = _fit_affine_band(
+                    bm_s & (b_ref0[:, 2] >= ca_z + 0.05) & (b_ref0[:, 2] <= z_th_mid),
+                    bt_s & (b_tgt[:, 2] >= ca_z + 0.05) & (b_tgt[:, 2] <= z_th_mid),
+                    gm_s & (~sab_mask) & (g0[:, 2] >= ca_z + 0.05) & (g0[:, 2] <= z_th_mid),
+                    clr_th_l, 1.42, 1.42, is_heavy, x_clamp=xc_leg,
+                )
+                cx_s, cy_s, dx_s, dy_s, sx_s, sy_s = _fit_affine_band(
+                    bm_s & (b_ref0[:, 2] >= ft_z + 0.08) & (b_ref0[:, 2] <= ca_z - 0.04),
+                    bt_s & (b_tgt[:, 2] >= ft_z + 0.08) & (b_tgt[:, 2] <= ca_z - 0.04),
+                    gm_s & (~sab_mask) & (g0[:, 2] >= ft_z + 0.08) & (g0[:, 2] <= ca_z - 0.04),
+                    clr_sh, 1.46, 1.46, is_heavy, x_clamp=xc_leg,
+                )
                 leg_idx = np.flatnonzero(gm_s & (~sab_mask))
                 if len(leg_idx):
-                    zs = g0[leg_idx, 2]; t_kn = np.clip((zs - (ca_z - 0.055)) / 0.110, 0.0, 1.0); w_kn = t_kn * t_kn * (3.0 - 2.0 * t_kn)
-                    p_th = np.column_stack((cx_t + (g0[leg_idx, 0] - cx_t) * sx_t + dx_t, cy_t + (g0[leg_idx, 1] - cy_t) * sy_t + dy_t))
+                    zs = g0[leg_idx, 2]
+                    t_th = np.clip((zs - (ca_z + 0.07)) / max(pel_z - ca_z - 0.14, 0.12), 0.0, 1.0)
+                    w_th = t_th * t_th * (3.0 - 2.0 * t_th)
+                    p_tu = np.column_stack((cx_tu + (g0[leg_idx, 0] - cx_tu) * sx_tu + dx_tu, cy_tu + (g0[leg_idx, 1] - cy_tu) * sy_tu + dy_tu))
+                    p_tl = np.column_stack((cx_tl + (g0[leg_idx, 0] - cx_tl) * sx_tl + dx_tl, cy_tl + (g0[leg_idx, 1] - cy_tl) * sy_tl + dy_tl))
+                    p_th = p_tl * (1.0 - w_th[:, None]) + p_tu * w_th[:, None]
+                    t_kn = np.clip((zs - (ca_z - 0.055)) / 0.110, 0.0, 1.0); w_kn = t_kn * t_kn * (3.0 - 2.0 * t_kn)
                     p_sh = np.column_stack((cx_s + (g0[leg_idx, 0] - cx_s) * sx_s + dx_s, cy_s + (g0[leg_idx, 1] - cy_s) * sy_s + dy_s))
                     p_lg = p_sh * (1.0 - w_kn[:, None]) + p_th * w_kn[:, None]
                     t_ank = np.clip((zs - (ft_z + 0.03)) / 0.12, 0.0, 1.0); w_ank = t_ank * t_ank * (3.0 - 2.0 * t_ank)
@@ -417,13 +436,12 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
         fc_d = f_dt.calc_center_median(); ax_cd = abs(float(fc_d.x) - float(pel.x))
         if ax_cd > 0.22:
             sd_d = 'l' if fc_d.x >= float(pel.x) else 'r'; la_d, ha_d = jpos[f'lowerarm_{sd_d}'], jpos[f'hand_{sd_d}']; ax_d = ha_d - la_d
-            if float((fc_d - la_d).dot(ax_d) / max(float(ax_d.length_squared), 1e-6)) > 1.01:
+            # Trim arming sleeve cleanly inside the opaque steel vambrace (`u > 0.66`) BEFORE the brown leather gauntlet wrist cuff!
+            if float((fc_d - la_d).dot(ax_d) / max(float(ax_d.length_squared), 1e-6)) > 0.66:
                 drop_wrist.append(f_dt); continue
         if (float(pel.z) + 0.145) < float(fc_d.z) < (float(neck.z) - 0.072) and ax_cd < 0.065:
             drop_wrist.append(f_dt)
-        elif (float(ca_l_d.z) + 0.180) < float(fc_d.z) < (float(pel.z) - 0.195) and float(fc_d.y) < float(pel.y) - 0.005 and ax_cd >= 0.115:
-            drop_wrist.append(f_dt)
-        elif float(fc_d.z) < (float(ca_l_d.z) - 0.078):
+        elif float(fc_d.z) < (float(ft_l_d.z) + 0.040):
             drop_wrist.append(f_dt)
     if drop_wrist and len(drop_wrist) < len(bm_dt.faces) - 20:
         bmesh.ops.delete(bm_dt, geom=drop_wrist, context='FACES')
@@ -457,7 +475,7 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
     if head_obj_d is not None:
         o_nk = am.build_head_trapezius_collar(
             head_obj_d, rig, jpos, list(doublet.data.materials), name='_p01_nape_collar', slot_idx=1,
-            uv_center=(0.5, 0.5), uv_span=0.38, z_rear_max=float(neck.z) + 0.056, z_front_max=float(neck.z) + 0.058, offset_m=0.0085, max_abs_x=0.112,
+            uv_center=(0.5, 0.5), uv_span=0.38, z_rear_max=float(neck.z) + 0.056, z_front_max=float(neck.z) + 0.058, offset_m=0.0100, max_abs_x=0.152,
         )
         ak._join_preserving_weights(doublet, o_nk)
     ua_l, ua_r, la_l, la_r, ca_l = jpos['upperarm_l'], jpos['upperarm_r'], jpos['lowerarm_l'], jpos['lowerarm_r'], jpos['calf_l']
@@ -474,9 +492,10 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
         f for f in bm_v.faces
         if (
             ((neck.z - 0.080) <= f.calc_center_median().z <= (neck.z + 0.040) and abs(f.calc_center_median().x - pel.x) < 0.130)
-            or (min((f.calc_center_median() - ua_l).length, (f.calc_center_median() - ua_r).length) < 0.165 and (float(ua_l.z) - 0.195) < f.calc_center_median().z < (float(ua_l.z) + 0.025) and 0.085 < abs(f.calc_center_median().x - pel.x) < ua_x_d + 0.065)
+            or (min((f.calc_center_median() - ua_l).length, (f.calc_center_median() - ua_r).length) < 0.185 and (float(ua_l.z) - 0.220) < f.calc_center_median().z < (float(ua_l.z) + 0.045) and 0.080 < abs(f.calc_center_median().x - pel.x) < ua_x_d + 0.098)
             or (min((f.calc_center_median() - la_l).length, (f.calc_center_median() - la_r).length) < 0.115 and f.calc_center_median().y < float(la_l.y) + 0.012)
             or ((float(pel.z) - 0.162) <= f.calc_center_median().z <= (float(pel.z) + 0.032) and abs(f.calc_center_median().x - pel.x) < 0.130)
+            or (abs(f.calc_center_median().z - float(ca_l.z)) < 0.085 and f.calc_center_median().y > float(ca_l.y) - 0.008)
         )
     }
     drop_v = [f for f in bm_v.faces if f not in keep_v]
@@ -530,16 +549,8 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
     bh_dbl_raw = du.make_watertight_body_head_proxy(b_master, head_obj_d, name='_p01_dbl_bh_raw')
     du.clear_mesh_outside_surface(doublet, bh_dbl_raw, min_clearance_m=0.0095, max_search_m=0.035, smooth_iters=1, z_bounds=(float(neck.z) - 0.085, float(neck.z) + 0.08))
     bpy.data.objects.remove(bh_dbl_raw, do_unlink=True)
-    # Manifold-decimate hidden plate-covered Slot 0 cloth -> keeps UV fill >= 0.72 + full heel sock & BOTH Closed/Open <= 120k!
-    s0_v = {vi for p in doublet.data.polygons if p.material_index == 0 for vi in p.vertices}
-    hid_vs = [vi for vi in s0_v if (abs(float(doublet.data.vertices[vi].co.x) - float(pel.x)) < 0.145 and (float(pel.z) + 0.15) < float(doublet.data.vertices[vi].co.z) < (float(neck.z) - 0.08)) or ((float(jpos['foot_l'].z) + 0.10) < float(doublet.data.vertices[vi].co.z) < (float(jpos['calf_l'].z) - 0.04))]
-    if hid_vs:
-        vg_dec = doublet.vertex_groups.new(name='_dbl_hid'); vg_dec.add(hid_vs, 1.0, 'REPLACE')
-        bpy.ops.object.select_all(action='DESELECT'); doublet.select_set(True); bpy.context.view_layer.objects.active = doublet
-        dm_d = doublet.modifiers.new('_HidDec', 'DECIMATE'); dm_d.ratio = 0.25; dm_d.vertex_group = vg_dec.name; dm_d.use_collapse_triangulate = True
-        bpy.ops.object.modifier_move_to_index(modifier=dm_d.name, index=0); bpy.ops.object.modifier_apply(modifier=dm_d.name)
-        if (vg_r := doublet.vertex_groups.get('_dbl_hid')) is not None: doublet.vertex_groups.remove(vg_r)
-    doublet.data.update()
+    # Manifold-decimate ALL hidden plate-covered Slot 0 cloth (`~34k -> ~13k` tris) keeping all exposed joints 100% crisp!
+    fpp.decimate_hidden_plate_doublet(doublet, jpos)
     slot_cnt = {i: sum(1 for p in doublet.data.polygons if p.material_index == i) for i in range(len(doublet.data.materials))}
     uv_audit = ah.pack_clean_non_overlapping_uvs(doublet, max_islands=48)
     twill_macro = Path(r'C:\dev\Art\OpenLegend-art\2026-11-25-garment-authoring-proof\archive-v4\refs\g03-setB\g03-setB-macro.png')
@@ -637,6 +648,7 @@ def build_p01_torso_plate(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_dir
     bm_gt.to_mesh(torso.data)
     bm_gt.free()
     torso.data.update()
+    fpp.fair_plate_torso_armhole_rim(torso, jpos)
     # Preserve Gate 1 `p01_torso` pristine sculpted steel couters, vambraces, pauldrons & bevels (outer-wall-only Basis clearance).
     ah.enforce_all_build_body_clearance(
         torso, b_master, min_clearance_m=0.0040,
@@ -652,48 +664,8 @@ def build_p01_torso_plate(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_dir
     torso.matrix_parent_inverse = rig.matrix_world.inverted()
     ah.smooth_and_limit_weights(torso, smooth_iters=8)
     rh.fold_unposed_helper_weights(torso, rig, strict_lr_x=True, mid_x=float(pel.x), preserve_all_rig_bones=True)
-    vg_pel_t = torso.vertex_groups.get('pelvis') or torso.vertex_groups.new(name='pelvis')
-    vg_thl_t = torso.vertex_groups.get('thigh_l') or torso.vertex_groups.new(name='thigh_l')
-    vg_thr_t = torso.vertex_groups.get('thigh_r') or torso.vertex_groups.new(name='thigh_r')
-    vg_sp5_t = torso.vertex_groups.get('spine_05') or torso.vertex_groups.new(name='spine_05')
-    arm_ids_t = {vg.index for vg in torso.vertex_groups if vg.name.lower().startswith(('upperarm', 'lowerarm', 'hand'))}
-    ua_x_p, th_z_p = 0.5 * abs(float(ua_l.x) - float(ua_r.x)), float(th_l.z)
-    for vt_w in torso.data.vertices:
-        ax_tw = abs(float(vt_w.co.x) - float(pel.x))
-        # Lock faulds strictly above `thigh_l.z - 0.014` to 100% pelvis (kills upward DeepSquat hip spike!), hinge lower outer tassets (`w_th <= 0.64`).
-        if float(vt_w.co.z) < float(pel.z) + 0.045 and ax_tw < 0.34:
-            if float(vt_w.co.z) < th_z_p - 0.014 and float(vt_w.co.y) < float(pel.y) + 0.035 and ax_tw > 0.095:
-                t_tas = min(max((th_z_p - 0.014 - float(vt_w.co.z)) / 0.115, 0.0), 1.0) * min(max((ax_tw - 0.095) / 0.065, 0.0), 1.0)
-                w_th_t = 0.64 * t_tas * t_tas * (3.0 - 2.0 * t_tas)
-                vg_th_s = vg_thl_t if float(vt_w.co.x) >= float(pel.x) else vg_thr_t
-            else:
-                w_th_t, vg_th_s = 0.0, None
-            for gr in list(vt_w.groups): torso.vertex_groups[gr.group].remove([vt_w.index])
-            vg_pel_t.add([vt_w.index], 1.0 - w_th_t, 'REPLACE')
-            if w_th_t > 1e-5 and vg_th_s is not None: vg_th_s.add([vt_w.index], w_th_t, 'REPLACE')
-        # Keep breastplate/backplate arm-free; smoothly ramp pauldron dome (`spine_05/clavicle -> <=0.58 upperarm`) -> 0 Overhead/Squat shoulder tear!
-        elif float(vt_w.co.z) < float(ua_l.z) + 0.025 and ax_tw < ua_x_p - 0.024:
-            kept_t = [(gr.group, gr.weight) for gr in vt_w.groups if gr.group not in arm_ids_t and gr.weight > 1e-5]
-            tw_k = sum(w for _, w in kept_t)
-            for gr in list(vt_w.groups): torso.vertex_groups[gr.group].remove([vt_w.index])
-            if tw_k > 1e-5:
-                for gi, wn in kept_t: torso.vertex_groups[gi].add([vt_w.index], wn / tw_k, 'REPLACE')
-            else: vg_sp5_t.add([vt_w.index], 1.0, 'REPLACE')
-        elif ax_tw >= ua_x_p - 0.024 and ax_tw < ua_x_p + 0.105 and float(vt_w.co.z) > float(pel.z) + 0.22:
-            sd_p = 'l' if float(vt_w.co.x) >= float(pel.x) else 'r'; ua_p, la_p = jpos[f'upperarm_{sd_p}'], jpos[f'lowerarm_{sd_p}']
-            u_ap = float((vt_w.co - ua_p).dot(la_p - ua_p) / max(float((la_p - ua_p).length_squared), 1e-6))
-            if u_ap < 0.28:
-                t_p = min(max((ax_tw - (ua_x_p - 0.024)) / 0.115, 0.0), 1.0); s_p = t_p * t_p * (3.0 - 2.0 * t_p)
-                t_dm = min(max((float(vt_w.co.z) - (float(ua_l.z) - 0.045)) / 0.065, 0.0), 1.0)
-                w_ua = s_p * (0.94 * (1.0 - t_dm) + 0.56 * t_dm)
-                w_rem = max(1.0 - w_ua, 0.0)
-                vg_cl = torso.vertex_groups.get(f'clavicle_{sd_p}') or torso.vertex_groups.new(name=f'clavicle_{sd_p}')
-                vg_ua = torso.vertex_groups.get(f'upperarm_{sd_p}') or torso.vertex_groups.new(name=f'upperarm_{sd_p}')
-                for gr in list(vt_w.groups): torso.vertex_groups[gr.group].remove([vt_w.index])
-                if w_rem * 0.65 > 1e-5: vg_cl.add([vt_w.index], w_rem * 0.65, 'REPLACE')
-                if w_rem * 0.35 > 1e-5: vg_sp5_t.add([vt_w.index], w_rem * 0.35, 'REPLACE')
-                if w_ua > 1e-5: vg_ua.add([vt_w.index], w_ua, 'REPLACE')
-    ah.smooth_and_limit_weights(torso, smooth_iters=4)
+    fpp.rig_plate_pauldrons_and_tassets(torso, rig, jpos)
+    ah.smooth_and_limit_weights(torso, smooth_iters=6)
     # Rigid per-segment affine multi-build plate sizing (keeps flat Gothic breastplate bevels, keel & couters razor-crisp!)
     morphs_t = apply_rigid_segment_plate_morphs(torso, b_master, jpos, mode='torso_arms', compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 1.0})
     base_tp = torso.data.shape_keys.key_blocks['Basis']
