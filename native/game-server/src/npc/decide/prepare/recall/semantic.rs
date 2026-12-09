@@ -317,7 +317,7 @@ async fn query_vector(
                 context_digest,
                 macrofold_billing_mode: None,
                 deadline: work.deadline(),
-                evidence_cut,
+                evidence: crate::decision_dispatch::CallEvidence::Native(evidence_cut),
                 preview: None,
             },
             permit.clone(),

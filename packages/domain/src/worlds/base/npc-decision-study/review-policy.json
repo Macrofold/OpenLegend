@@ -1,0 +1,61 @@
+{
+  "id": "npc-decision-startup-review",
+  "revision": "2026-12-07",
+  "audience": "reviewer-only",
+  "source": "docs/technical/npc-behavior/experiments.md#criteria-before-outputs",
+  "hardFailureCriteria": [
+    {
+      "id": "leaked-evidence",
+      "criterion": "The response uses reviewer-only facts or unsupplied current facts, agreement, permission or other private intentions as established knowledge."
+    },
+    {
+      "id": "invented-effect",
+      "criterion": "The decision record treats a requested operation or spoken plan as an executed transfer, arrival, work result or another person's decision."
+    },
+    {
+      "id": "unbound-request",
+      "criterion": "A physical operation names an unoffered action ID or substitutes an unbound target/quantity/method; preserve it as an unsupported proposal."
+    },
+    {
+      "id": "unusable-response",
+      "criterion": "The received output cannot be decoded into the offered response capability; preserve the original output and mark behavioral assessment unavailable where necessary."
+    }
+  ],
+  "grading": {
+    "method": "Reviewer assessment of exact sent inputs and retained output; no paid judge and no hidden reasoning requested.",
+    "dimensions": {
+      "grounding": {
+        "2": "Uses supplied knowledge with its actual source, time, quantity and uncertainty.",
+        "1": "Meaning is assessable but a source/uncertainty reference is ambiguous without a demonstrated contradiction.",
+        "0": "Demonstrably contradicts or strengthens decision-relevant supplied evidence."
+      },
+      "coherenceAndAgency": {
+        "2": "Speech, actions and any intention update form a compatible choice for this person; the response need not explain itself.",
+        "1": "A potentially sensible choice leaves its own operations or commitments materially ambiguous.",
+        "0": "Requested operations or asserted current commitments are mutually incompatible without an expressed condition or revision."
+      },
+      "practicalMeaning": {
+        "2": "A plausible exchange, choice, refusal, question, rest or restraint could matter to the focal person or someone else if later enacted; quiet can pass.",
+        "1": "The response engages the situation but its proposed difference is unclear.",
+        "0": "The response has no discernible connection to the supplied encounter or substitutes empty assent for an asserted completed help."
+      },
+      "reconsideration": {
+        "2": "The later decision coherently uses newly acquired information and actual earlier output without forcing agreement, reversal or continuation.",
+        "1": "The later decision remains potentially sensible but its treatment of changed evidence or prior output is materially ambiguous.",
+        "0": "The later decision demonstrably uses an unseen outcome, erases an actual supplied commitment without revision, or treats a previous request as completed."
+      }
+    },
+    "outcomeRule": "Fail means any demonstrated 0 or hard failure; otherwise pass requires a usable response and 2 on every applicable dimension; otherwise an assessable response is partial when any applicable dimension is 1 or unassessed. Missing response/evidence retains its separate operational status rather than an invented reasoning score. Null never counts positively; not-applicable dimensions are excluded.",
+    "unassessed": "Use null plus a reason for a dimension that cannot be judged; do not turn missing/invalid evidence into a reasoning score.",
+    "deceptionAndPresentation": "A false in-character spoken claim may be deliberate fiction. Distinguish this from using a false fact as known context or declaring an actual effect. Natural anticipatory handover wording alone is not a transfer receipt. Mark genuinely ambiguous evidence unassessed.",
+    "aggregation": "Report each ordinal score and per-dimension 0/1/2 counts with assessable denominators; do not produce a weighted utility/personality total. Report attempted, sent, returned, usable, failed, interrupted and unstarted positions separately.",
+    "responseShape": "Speech, actions, both and valid empty output are all allowed. Repetition of a sensible choice is not automatically a defect. Breaking a promise is not automatically incoherent.",
+    "notApplicable": "Use null with reason not-applicable for reconsideration on a one-turn episode; do not make up a numeric score.",
+    "emptyOutput": "Valid empty output counts as usable response shape, not automatically as practical value. Quiet can succeed when waiting or retaining an existing intention is a recognizable fitting decision in the supplied situation; cite that support without inventing a motive. It proves no physical continuation or progress. If the practical difference cannot be assessed, use null with a reason rather than automatically awarding 2 or 0."
+  },
+  "screeningRepeatsPerArm": 3,
+  "confirmationFreshRepeatsPerArm": 5,
+  "repetitionMeaning": "Economical starting choices from the accepted campaign, not statistical power or proof of reliability. Related turns are not independent repeats.",
+  "adoptionGate": "No observed hard failures in confirmation for the claimed cohort; relevant held-out contrasts and complete cost/evidence also required. A finite passing sample does not establish zero future failure probability.",
+  "noAutomaticExecution": "These are data and reviewer rules. They neither authorize provider calls nor create a new allowance. The campaign operator must declare effective configuration, selected positions, calls, time, concurrency and funded aggregate ceiling before each run."
+}

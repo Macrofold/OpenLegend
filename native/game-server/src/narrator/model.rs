@@ -423,7 +423,7 @@ impl NarratorModel {
             // The recipient-bound SQL source projections were already
             // durable before this claim. Its live witness is separate.
             deadline,
-            evidence_cut: 0,
+            evidence: crate::decision_dispatch::CallEvidence::Native(0),
             preview: None,
         };
         drop(prompt);

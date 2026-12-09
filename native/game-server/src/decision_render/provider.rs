@@ -116,6 +116,12 @@ fn deployment_route<'a>(
     }
 }
 
+pub(crate) struct PreparedJudgment {
+    pub(crate) request: PreparedProviderRequest,
+    /// The cap encoded by the selected transport, if its wire format carries one.
+    pub(crate) output_tokens: Option<usize>,
+}
+
 pub(crate) fn deployment_judgment_request(
     destination: &ProviderDestination,
     owner: &Arc<Deployment>,
@@ -124,7 +130,7 @@ pub(crate) fn deployment_judgment_request(
     output_tokens: usize,
     request_id: &str,
     budget: &ByteBudget,
-) -> Result<PreparedProviderRequest, NetworkError> {
+) -> Result<PreparedJudgment, NetworkError> {
     // The deployed native inference fee is zero. The caller still reserves
     // its full configured positive judgment allowance before any POST.
     judgment_request(
@@ -136,7 +142,10 @@ pub(crate) fn deployment_judgment_request(
         request_id,
         budget,
     )
-    .map(|request| request.for_deployment(owner))
+    .map(|mut prepared| {
+        prepared.request = prepared.request.for_deployment(owner);
+        prepared
+    })
 }
 
 pub(crate) fn judgment_request(
@@ -147,7 +156,7 @@ pub(crate) fn judgment_request(
     max_output_tokens: usize,
     request_id: &str,
     budget: &ByteBudget,
-) -> Result<PreparedProviderRequest, NetworkError> {
+) -> Result<PreparedJudgment, NetworkError> {
     let questions = judgment
         .questions
         .as_object()
@@ -156,15 +165,19 @@ pub(crate) fn judgment_request(
         return Err(NetworkError::Transfer);
     }
     if destination.route() == crate::provider_transport::ProviderRoute::WorkerJudge {
-        return destination.worker_request(request_id, &judgment, budget);
+        return Ok(PreparedJudgment {
+            request: destination.worker_request(request_id, &judgment, budget)?,
+            output_tokens: None,
+        });
     }
-    if let Some(route) = macrofold {
+    let (request, output_tokens) = if let Some(route) = macrofold {
         let output = max_output_tokens.min(1024.max(questions.len().saturating_mul(64)));
-        destination.inference(
+        let request = destination.inference(
             &route.body(judgment, output, false),
             Some(request_id),
             budget,
-        )
+        )?;
+        (request, Some(output))
     } else {
         #[derive(Serialize)]
         struct Direct<'a> {
@@ -172,15 +185,17 @@ pub(crate) fn judgment_request(
             #[serde(flatten)]
             input: Judgment<'a>,
         }
-        destination.inference(
+        let request = destination.inference(
             &Direct {
                 model,
                 input: judgment,
             },
             None,
             budget,
-        )
-    }
+        )?;
+        (request, None)
+    };
+    Ok(PreparedJudgment { request, output_tokens })
 }
 
 pub(crate) struct Generation<'a> {
@@ -610,7 +625,16 @@ pub(crate) struct GenerationOutput {
     custody: ByteReservation,
 }
 
+impl Serialize for GenerationOutput {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.value.serialize(serializer)
+    }
+}
+
 impl GenerationOutput {
+    pub(crate) fn value(&self) -> &SqlCell {
+        &self.value
+    }
     pub(crate) fn into_parts(self) -> (SqlCell, ByteReservation) {
         (self.value, self.custody)
     }

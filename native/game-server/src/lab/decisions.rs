@@ -44,12 +44,16 @@ impl HoldTime {
     }
 }
 
+pub(super) mod authored;
+
 pub(crate) struct DecisionControl {
     pub(crate) namespace: String,
     // Prepared requests already belong to bounded native jobs. At most one
     // request holds the operator's attention and a preview at a time.
     turn: Semaphore,
     comparison: Arc<Semaphore>,
+    authored_slots: Option<Arc<Semaphore>>,
+    authored_active: Mutex<std::collections::HashMap<authored::ActiveTurn, watch::Sender<bool>>>,
     state: Mutex<ControlState>,
     transition: tokio::sync::Mutex<()>,
 }
@@ -137,13 +141,33 @@ impl Drop for Holding<'_> {
 }
 
 impl DecisionControl {
-    pub(crate) fn new(namespace: &str) -> Self {
+    pub(crate) fn new(namespace: &str, provider_capacity: usize) -> Self {
+        let authored_limit = std::env::var("OPEN_LEGEND_LAB_AUTHORED_CONCURRENCY")
+            .ok().and_then(|value|value.parse::<usize>().ok())
+            .unwrap_or(1).min(provider_capacity);
         Self {
             namespace: namespace.to_owned(),
             turn: Semaphore::new(1),
             comparison: Arc::new(Semaphore::new(1)),
+            authored_slots: (authored_limit > 1).then(|| Arc::new(Semaphore::new(authored_limit))),
+            authored_active: Mutex::default(),
             state: Mutex::default(),
             transition: tokio::sync::Mutex::default(),
+        }
+    }
+
+    /// A one-turn Lab shares its comparison slot. Wider authored campaigns
+    /// use their own bounded task permits while sharing network admission.
+    fn authored_slot(&self) -> Result<tokio::sync::OwnedSemaphorePermit, tokio::sync::TryAcquireError> {
+        self.authored_slots.as_ref().unwrap_or(&self.comparison).clone().try_acquire_owned()
+    }
+
+    /// End authored work after the director has closed task admission.
+    /// The existing jobs retain ownership until their attempts settle.
+    pub(crate) fn cancel_authored(&self) {
+        let active = self.authored_active.lock().unwrap_or_else(|e| e.into_inner());
+        for stop in active.values() {
+            stop.send_replace(true);
         }
     }
 
@@ -278,6 +302,7 @@ pub(crate) fn router() -> Router<Arc<LabRuntime>> {
         .merge(participants::router())
         .merge(stimuli::router())
         .merge(rerun::router())
+        .merge(authored::router())
         .route("/guides",get(guides))
         .route("/decisions", get(inspect))
         .route("/decisions/control", post(control))

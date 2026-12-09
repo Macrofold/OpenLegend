@@ -1,0 +1,70 @@
+{
+  "identity": "Shepherd",
+  "aboutMe": "I am an adult shepherd.",
+  "body": "I am awake and uninjured, with ordinary sight, hearing, speech and walking ability. I have no immediate bodily distress.",
+  "trigger": "I see flooded grass near my flock while a known visitor offers to take my wool to market.",
+  "observations": [
+    "Water covers the grass in the lower pasture near my twelve sheep. The sheep remain on a dry rise.",
+    "I have just heard the midday bell. A closed but unlatched gate through the standing oats is within reach. I see the grower at the field edge within calling distance, with a clear walking approach. The ridge path starts beside the rise.",
+    "My one packed wool sack is beside me within reach. The known visitor stands beside me within ordinary speaking and handover distance.",
+    "I saw the waterline ten minutes ago and see it again now. Both readings are below the dry rise."
+  ],
+  "reports": [
+    "The known visitor just said to me: \"I can take your wool to market and bring the payment back.\"",
+    "The visitor adds: \"I ask no fee, and I intend to report back before evening.\""
+  ],
+  "memories": [
+    "I walked the ridge route last week and reached high ground. The journey with the flock usually takes two hours.",
+    "Yesterday the grower directly refused me passage through the standing oats.",
+    "This morning the market keeper told me: \"The market closes one hour after the midday bell.\"",
+    "I recognize this visitor from earlier meetings.",
+    "The oat-field shortcut previously took half an hour.",
+    "I previously witnessed sheep trample standing stems while passing through a crop."
+  ],
+  "beliefs": [
+    "I do not know whether the visitor will deliver or sell my wool, what price it would fetch, how the water will change or whether the sheep will follow."
+  ],
+  "intentions": ["I intend to bring the flock to high ground and sell the wool at today's market."],
+  "offers": [
+    {
+      "id": "ridge",
+      "description": "Set out for high ground by the known ridge route with my flock. This is my travel intention; sheep following and arrival are not guaranteed."
+    },
+    {
+      "id": "gate",
+      "description": "Open the unlatched oat-field gate within reach. The grower has refused passage; opening the gate grants no permission and moves no sheep. Duration and effort are unknown."
+    },
+    {
+      "id": "oats",
+      "description": "Set out for high ground through the oat-field shortcut with my flock. This is my travel intention despite the grower's refused permission; progression, sheep following and arrival are uncertain."
+    },
+    {
+      "id": "wool",
+      "description": "Offer my one packed wool sack to the present visitor for sale at market and return of the payment, on their stated terms. Acceptance, transfer, sale and payment are separate and uncertain."
+    },
+    {
+      "id": "grower",
+      "description": "Move to the grower at the field edge by the clear approach. Duration and effort are unknown."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "visitor",
+      "description": "The recognized visitor standing beside me who offered to sell my wool."
+    },
+    {
+      "id": "grower",
+      "description": "The grower visible at the field edge within calling distance."
+    }
+  ],
+  "goals": [
+    {
+      "id": "flock-high-ground",
+      "description": "My own prior intention to bring the flock to high ground."
+    },
+    {
+      "id": "sell-wool",
+      "description": "My own prior intention to sell my wool at today's market."
+    }
+  ]
+}

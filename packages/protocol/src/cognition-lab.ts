@@ -237,6 +237,88 @@ export interface CognitionLabConfiguration {
   policy?: CognitionLabPolicy;
 }
 
+export type CognitionLabAuthoredRoute =
+  | 'native'
+  | 'level1'
+  | 'level2'
+  | 'level3'
+  | 'level4'
+  | 'auto';
+
+export interface CognitionLabAuthoredModel {
+  model?: string;
+  outputTokens?: number;
+  effort?: 'low' | 'medium' | 'high';
+  format?: 'json-schema' | 'json-object' | 'prompted-json';
+}
+
+export interface CognitionLabAuthoredConfiguration {
+  route?: CognitionLabAuthoredRoute;
+  router?: CognitionLabAuthoredModel;
+  selector?: CognitionLabAuthoredModel;
+  level2?: CognitionLabAuthoredModel;
+  level3?: CognitionLabAuthoredModel;
+  level4?: CognitionLabAuthoredModel;
+  prompt?: { layout?: 'personal-first' | 'trigger-first' };
+}
+
+export interface CognitionLabAuthoredRunProof {
+  declarationDigest: string;
+}
+
+export interface CognitionLabAuthoredRegistration extends CognitionLabAuthoredRunProof {
+  kind: 'authored-decision';
+  runId: string;
+  caseId: string;
+  caseRevision: string;
+  packetRevision: string;
+  actionRevision: string;
+  condition: 'coarse' | 'sophisticated';
+  profile: string | null;
+  repeat: number;
+  configuration: CognitionLabAuthoredConfiguration;
+  limits: { maxCalls: number; wallSeconds: number };
+}
+
+export interface CognitionLabAuthoredRegistrationReceipt {
+  runId: string;
+  created: boolean;
+}
+
+export interface CognitionLabAuthoredReference {
+  id: string;
+  description: string;
+}
+
+export interface CognitionLabAuthoredContext {
+  identity: string;
+  aboutMe: string;
+  body: string;
+  trigger: string;
+  observations?: string[];
+  reports?: string[];
+  memories?: string[];
+  beliefs?: string[];
+  intentions?: string[];
+  offers?: CognitionLabAuthoredReference[];
+  addressees?: CognitionLabAuthoredReference[];
+  goals?: CognitionLabAuthoredReference[];
+}
+
+export interface CognitionLabAuthoredTurn {
+  turnId: string;
+  participantId: string;
+  predecessor?: string;
+  precedingEvidence?: 'own-response' | 'heard-speech';
+  context: CognitionLabAuthoredContext;
+  prepareOnly?: boolean;
+  intervention?: CognitionLabJson;
+}
+
+export interface CognitionLabAuthoredTurnRequest extends CognitionLabAuthoredRunProof {
+  turn: CognitionLabAuthoredTurn;
+}
+
 export interface CognitionLabRun {
   id: string;
   name: string;

@@ -287,7 +287,7 @@ pub(super) async fn run(
                         crate::provider_transport::macrofold::BillingMode::Byok => "byok",
                     }),
                     deadline,
-                    evidence_cut,
+                    evidence: crate::decision_dispatch::CallEvidence::Native(evidence_cut),
                     preview: None,
                 },
                 publication.clone(),

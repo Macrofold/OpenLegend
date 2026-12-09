@@ -1,0 +1,10 @@
+{
+  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "expectedPositions": 4,
+  "episodes": [
+    "S96-locked-control-coarse-r01.json",
+    "S96-locked-control-sophisticated-r01.json",
+    "S189-missed-appointment-control-coarse-r01.json",
+    "S189-missed-appointment-control-sophisticated-r01.json"
+  ]
+}

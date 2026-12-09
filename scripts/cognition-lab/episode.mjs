@@ -6,6 +6,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { json } from '../verification-workers/files.mjs';
 import { openLab } from './session.mjs';
+import { validateAuthored, runAuthored } from './authored.mjs';
 
 const digest = (text) => createHash('sha256').update(text).digest('hex');
 export const episodeDigest = (spec) => digest(JSON.stringify(spec));
@@ -18,6 +19,7 @@ const fields = (value, keys) =>
   Object.keys(value).every((k) => keys.includes(k));
 
 export function validateEpisode(spec) {
+  if (spec?.kind === 'authored-decision') return validateAuthored(spec);
   if (
     !fields(spec, [
       'id',
@@ -109,8 +111,15 @@ async function restore(host, checkpoint, requestId, deadline) {
   }, deadline);
 }
 
-export async function runEpisode(spec, { address, output, execute, initializeSource = false }) {
+export async function runEpisode(
+  spec,
+  { address, output, execute, initializeSource = false, sourceRevision },
+) {
   validateEpisode(spec);
+  if (spec.kind === 'authored-decision') {
+    if (initializeSource) throw new Error('Authored decisions do not initialize a native world.');
+    return runAuthored(spec, { address, output, execute, sourceRevision });
+  }
   await mkdir(output, { mode: 0o700 });
   // Creation is exclusive. A second process cannot repeat an uncertain paid
   // attempt under a new identity after an interrupt or an ambiguous response.

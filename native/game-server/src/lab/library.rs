@@ -25,7 +25,7 @@ use uuid::Uuid;
 
 pub(super) fn router() -> Router<Arc<LabRuntime>> {
     Router::new()
-        .route("/runs", get(list).post(retain))
+        .route("/runs", get(list).post(register))
         .route("/runs/{id}", delete(remove))
         .route("/runs/{id}/replay/{load}", post(replay::repeat))
         .route("/comparisons", post(compare))
@@ -168,6 +168,26 @@ fn publish(operator: &LabOperator, lab: &LabRuntime, value: impl Serialize) -> R
             }
         })
         .unwrap_or_else(access_failure)
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Registration {
+    Authored(super::decisions::authored::Registration),
+    Native(Retain),
+}
+
+async fn register(
+    State(lab): State<Arc<LabRuntime>>,
+    Extension(operator): Extension<LabOperator>,
+    Json(input): Json<Registration>,
+) -> Response {
+    match input {
+        Registration::Authored(input) =>
+            super::decisions::authored::register(lab,operator,input).await,
+        Registration::Native(input) =>
+            retain(State(lab),Extension(operator),Json(input)).await,
+    }
 }
 
 async fn retain(

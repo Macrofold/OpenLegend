@@ -3,6 +3,8 @@
 
 mod apply;
 mod authored;
+mod authored_study;
+pub(crate) use authored_study::{AuthoredDecisionConfig, AuthoredRoute, AuthoredStage, AuthoredStageOutput};
 mod comparison;
 mod decide;
 pub(crate) mod discovery;
@@ -1086,6 +1088,9 @@ impl Director {
             .map_err(|_| StoreError::WriterUnavailable)?
             .take()
             .ok_or(StoreError::WriterUnavailable)?;
+        if let Some(control) = self.lab_controls() {
+            control.cancel_authored();
+        }
         self.slots.stop().await?;
         let mut failed = false;
         while let Some(result) = tasks.join_next().await {

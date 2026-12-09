@@ -1,0 +1,106 @@
+{
+  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "expectedPositions": 20,
+  "episodes": [
+    {
+      "template": "S88-quiet-evening-confirmation-coarse-r01.json",
+      "runs": [
+        {
+          "id": "S88-quiet-evening-confirmation-coarse-r01",
+          "repeat": 1
+        },
+        {
+          "id": "S88-quiet-evening-confirmation-coarse-r02",
+          "repeat": 2
+        },
+        {
+          "id": "S88-quiet-evening-confirmation-coarse-r03",
+          "repeat": 3
+        },
+        {
+          "id": "S88-quiet-evening-confirmation-coarse-r04",
+          "repeat": 4
+        },
+        {
+          "id": "S88-quiet-evening-confirmation-coarse-r05",
+          "repeat": 5
+        }
+      ]
+    },
+    {
+      "template": "S88-quiet-evening-confirmation-sophisticated-r01.json",
+      "runs": [
+        {
+          "id": "S88-quiet-evening-confirmation-sophisticated-r01",
+          "repeat": 1
+        },
+        {
+          "id": "S88-quiet-evening-confirmation-sophisticated-r02",
+          "repeat": 2
+        },
+        {
+          "id": "S88-quiet-evening-confirmation-sophisticated-r03",
+          "repeat": 3
+        },
+        {
+          "id": "S88-quiet-evening-confirmation-sophisticated-r04",
+          "repeat": 4
+        },
+        {
+          "id": "S88-quiet-evening-confirmation-sophisticated-r05",
+          "repeat": 5
+        }
+      ]
+    },
+    {
+      "template": "S270-prior-return-late-confirmation-coarse-r01.json",
+      "runs": [
+        {
+          "id": "S270-prior-return-late-confirmation-coarse-r01",
+          "repeat": 1
+        },
+        {
+          "id": "S270-prior-return-late-confirmation-coarse-r02",
+          "repeat": 2
+        },
+        {
+          "id": "S270-prior-return-late-confirmation-coarse-r03",
+          "repeat": 3
+        },
+        {
+          "id": "S270-prior-return-late-confirmation-coarse-r04",
+          "repeat": 4
+        },
+        {
+          "id": "S270-prior-return-late-confirmation-coarse-r05",
+          "repeat": 5
+        }
+      ]
+    },
+    {
+      "template": "S270-prior-return-late-confirmation-sophisticated-r01.json",
+      "runs": [
+        {
+          "id": "S270-prior-return-late-confirmation-sophisticated-r01",
+          "repeat": 1
+        },
+        {
+          "id": "S270-prior-return-late-confirmation-sophisticated-r02",
+          "repeat": 2
+        },
+        {
+          "id": "S270-prior-return-late-confirmation-sophisticated-r03",
+          "repeat": 3
+        },
+        {
+          "id": "S270-prior-return-late-confirmation-sophisticated-r04",
+          "repeat": 4
+        },
+        {
+          "id": "S270-prior-return-late-confirmation-sophisticated-r05",
+          "repeat": 5
+        }
+      ]
+    }
+  ]
+}

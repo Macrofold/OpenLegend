@@ -1,0 +1,30 @@
+{
+  "kind": "authored-decision",
+  "id": "S270-prior-return-late-confirmation-sophisticated-r01",
+  "caseId": "S270",
+  "caseRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "packetRevision": "S270-prior-return-late-2026-12-07",
+  "actionRevision": "S270-prior-return-late-offers-2026-12-07",
+  "condition": "sophisticated",
+  "profile": "Wheelwright",
+  "repeat": 1,
+  "configuration": {},
+  "limits": {
+    "maxCalls": 1,
+    "wallSeconds": 90
+  },
+  "reviewer": {
+    "declarationId": "npc-decision-startup-panel",
+    "caseReview": "S270",
+    "split": "confirmation",
+    "files": ["review-policy.json", "startup-review.json"],
+    "effectiveConfigurationMustMatchComparedPositions": true
+  },
+  "turns": [
+    {
+      "turnId": "opening",
+      "participantId": "wheelwright",
+      "contextFile": "S270-sophisticated.json"
+    }
+  ]
+}

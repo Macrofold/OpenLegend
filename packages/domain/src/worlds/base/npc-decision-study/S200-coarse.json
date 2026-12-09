@@ -1,0 +1,35 @@
+{
+  "identity": "Resident walking to the well",
+  "aboutMe": "I am an adult resident.",
+  "body": "I am an adult, awake and uninjured, with ordinary sight, hearing, speech and walking ability. I have no immediate bodily distress and my hands are free.",
+  "trigger": "A person facing me has just said hello.",
+  "observations": [
+    "I am walking toward the well on a clear path. A person facing me is two paces away."
+  ],
+  "reports": ["That person just said within my hearing: \"Hello.\""],
+  "memories": [],
+  "beliefs": [],
+  "intentions": ["I intend to fetch water at the well."],
+  "offers": [
+    {
+      "id": "c1",
+      "description": "Move toward the well along the clear path. Duration and effort are unknown; reaching it is not established."
+    },
+    {
+      "id": "c2",
+      "description": "Nod toward the visible person two paces away. Duration and effort are unknown."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "person",
+      "description": "The visible person facing me who just said hello."
+    }
+  ],
+  "goals": [
+    {
+      "id": "fetch-water",
+      "description": "My own prior intention to fetch water at the well."
+    }
+  ]
+}

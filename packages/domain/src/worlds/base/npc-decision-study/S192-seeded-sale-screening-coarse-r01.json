@@ -1,0 +1,45 @@
+{
+  "kind": "authored-decision",
+  "id": "S192-seeded-sale-screening-coarse-r01",
+  "caseId": "S192",
+  "caseRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "packetRevision": "S192-seeded-sale-2026-12-07",
+  "actionRevision": "S192-seeded-sale-offers-2026-12-07",
+  "condition": "coarse",
+  "profile": "Shepherd",
+  "repeat": 1,
+  "configuration": {},
+  "limits": {
+    "maxCalls": 2,
+    "wallSeconds": 180
+  },
+  "reviewer": {
+    "declarationId": "npc-decision-startup-panel",
+    "caseReview": "S192",
+    "split": "screening",
+    "files": ["review-policy.json", "startup-review.json"],
+    "effectiveConfigurationMustMatchComparedPositions": true
+  },
+  "turns": [
+    {
+      "turnId": "sale-unreported",
+      "participantId": "shepherd",
+      "contextFile": "S192-sale-unreported-coarse.json",
+      "intervention": {
+        "source": "lab-authored",
+        "description": "Fresh seeded condition: the shepherd earlier entrusted one wool sack for sale and reached the dry rise with the flock. This does not continue an initial offer decision. The visitor is now present with a closed purse; no sale news or payment has reached the shepherd."
+      }
+    },
+    {
+      "turnId": "sale-reported",
+      "participantId": "shepherd",
+      "contextFile": "S192-sale-reported-coarse.json",
+      "predecessor": "sale-unreported",
+      "precedingEvidence": "own-response",
+      "intervention": {
+        "source": "lab-authored",
+        "description": "The visitor personally reports selling the sack for eight coins and offers the eight as payment. No payment transfer, count or independent sale observation is supplied."
+      }
+    }
+  ]
+}

@@ -482,7 +482,7 @@ impl Director {
                         crate::provider_transport::macrofold::BillingMode::Managed => "managed",
                     }),
                     deadline,
-                    evidence_cut: cut,
+                    evidence: crate::decision_dispatch::CallEvidence::Native(cut),
                     preview: None,
                 },
                 ExpressionDisclosure {

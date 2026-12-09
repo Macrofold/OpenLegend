@@ -52,6 +52,7 @@ pub(crate) struct BoundSchema {
     _custody: ByteReservation,
     remembered_places: bool,
     trade_baskets: bool,
+    authored: bool,
 }
 
 impl BoundSchema {
@@ -82,11 +83,9 @@ impl BoundSchema {
                 .get("queries")
                 .and_then(SqlCell::as_array)
                 .is_some_and(|queries| !queries.is_empty());
-            if !requests
-                || value
-                    .get("operations")
-                    .and_then(SqlCell::as_array)
-                    .is_some_and(<[SqlCell]>::is_empty)
+            let operations = value.get("operations").and_then(SqlCell::as_array);
+            if (!requests || operations.is_some_and(<[SqlCell]>::is_empty))
+                && (!self.authored || operations.is_some_and(valid_authored_dependencies))
             {
                 return Ok(());
             }
@@ -99,6 +98,7 @@ impl BoundSchema {
     /// malformed annotations or other invalid operations still fail.
     pub(crate) fn validate_generation(&self, value: &mut SqlCell) -> Result<(), RenderError> {
         let strict = self.validate(value);
+        if self.authored { return strict; }
         if strict.is_ok() {
             return strict;
         }
@@ -209,6 +209,57 @@ impl BoundSchema {
     }
 }
 
+/// The authored path ends before native ActorResponse admission. Apply the
+/// same earlier-operation rule here to record a usable proposal, without
+/// fetching state or treating any dependency as accepted.
+fn valid_authored_dependencies(operations: &[SqlCell]) -> bool {
+    operations.iter().enumerate().all(|(position, operation)| {
+        let earlier = &operations[..position];
+        let find = |id: &str| {
+            earlier
+                .iter()
+                .find(|previous| previous.get("localId").and_then(SqlCell::as_str) == Some(id))
+        };
+        let Some(id) = operation.get("localId").and_then(SqlCell::as_str) else {
+            return false;
+        };
+        let Some(required) = operation
+            .get("requiresAccepted")
+            .and_then(SqlCell::as_array)
+        else {
+            return false;
+        };
+        if find(id).is_some()
+            || required.iter().enumerate().any(|(index, dependency)| {
+                required[..index].contains(dependency)
+                    || !dependency.as_str().is_some_and(|id| find(id).is_some())
+            })
+        {
+            return false;
+        }
+        let Some(goal) = operation.get("goal") else {
+            return true;
+        };
+        ["goalId", "parentId"].iter().all(|field| {
+            let Some(alias) = goal
+                .get(field)
+                .and_then(SqlCell::as_str)
+                .and_then(|id| id.strip_prefix('$'))
+            else {
+                return true;
+            };
+            required
+                .iter()
+                .any(|dependency| dependency.as_str() == Some(alias))
+                && find(alias)
+                    .and_then(|previous| previous.get("goal"))
+                    .and_then(|goal| goal.get("operation"))
+                    .and_then(SqlCell::as_str)
+                    == Some("create")
+        })
+    })
+}
+
 impl DecisionPolicy {
     pub(crate) fn reflection_schema(
         &self,
@@ -247,8 +298,8 @@ impl DecisionPolicy {
         Ok(BoundSchema {
             value,
             _custody: custody,
-            remembered_places: false,
-            trade_baskets: false,
+            authored: false,
+            remembered_places: false,            trade_baskets: false,
         })
     }
 
@@ -444,6 +495,7 @@ impl DecisionPolicy {
         Ok(BoundSchema {
             value,
             _custody: custody,
+            authored: false,
             remembered_places,
             trade_baskets: queries && references.trade_baskets,
         })
@@ -899,4 +951,78 @@ fn within_count(count: usize, minimum: &Value, maximum: &Value) -> bool {
         && maximum
             .as_u64()
             .is_none_or(|maximum| count as u64 <= maximum)
+}
+
+
+impl DecisionPolicy {
+    /// Bind only model-visible authored aliases. No runtime response ticket is
+    /// created. Missing choices remove their operation rather than inventing a
+    /// target; private thoughts and unaddressed speech remain possible.
+    pub(crate) fn authored_schema(
+        &self,
+        context: &super::AuthoredContext,
+        budget: &ByteBudget,
+    ) -> Result<BoundSchema, RenderError> {
+        let entities = context
+            .addressees
+            .iter()
+            .map(|r| r.id.clone())
+            .collect::<Vec<_>>();
+        let actions = context
+            .offers
+            .iter()
+            .map(|r| r.id.clone())
+            .collect::<Vec<_>>();
+        let goals = context
+            .goals
+            .iter()
+            .map(|r| r.id.clone())
+            .collect::<Vec<_>>();
+        let references = ResponseReferences {
+            entity: &entities,
+            action: &actions,
+            goal: &goals,
+            knowledge: &[],
+            identity: &[],
+            thought: &[],
+            physical: &[],
+            attention: &[],
+            retention: &[],
+            condition: &[],
+            visit: &[],
+            activity_attempt: &[],
+            activity_family: &[],
+            trade_baskets: false,
+            appraisal: None,
+            remembered_places: &[],
+        };
+        let template = &self.authored.schema;
+        let custody = budget
+            .reserve(bound_bytes(template, &references, self))
+            .map_err(|_| RenderError::Capacity)?;
+        let mut value = template.clone();
+        if entities.is_empty() {
+            let variants = value
+                .pointer_mut("/properties/operations/items/anyOf")
+                .and_then(Value::as_array_mut)
+                .ok_or(RenderError::Contract)?;
+            for variant in variants {
+                if let Some(ids) =
+                    variant.pointer_mut("/properties/think/properties/aboutEntityIds")
+                {
+                    *ids = json!({"type":"array","items":{"type":"string"},"maxItems":0});
+                }
+            }
+        }
+        if !bind_references(&mut value, &references, self) {
+            return Err(RenderError::Contract);
+        }
+        Ok(BoundSchema {
+            value,
+            _custody: custody,
+            remembered_places: false,
+            trade_baskets: false,
+            authored: true,
+        })
+    }
 }

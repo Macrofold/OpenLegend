@@ -1,8 +1,8 @@
 # Compelling characters — integrated product and behavior specification
 
-| Status      | Current progress                                                                                                                                   | Last updated |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Bounded PG02 behavior and model-specific response formats are delivered; controlled decision study designed; broader behavior remains unqualified. | 2026-12-06   |
+| Status      | Current progress                                                                                                                                           | Last updated |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Bounded PG02 behavior and model-specific response formats are delivered; controlled Lab preparation and export work; broader behavior remains unqualified. | 2026-12-06   |
 
 **Accepted product direction, October 3, 2026; proposed delivery choices.** Mike requires multidimensional characters whose embodied experience, inner life, attention, choices and consequences work together. This is a product-design assignment, not permission to implement or run paid experiments. The authorship clarification is developed in the [scoped technical design](compelling-characters-tech-design.md). [Emotional physiology and adaptive reappraisal](emotional-physiology-feature-spec.md) specifies the selected general emotion system; broader psychological-needs mechanics and automatic personality development remain separately scoped. Existing implemented foundations and their unfinished acceptance retain their recorded status.
 

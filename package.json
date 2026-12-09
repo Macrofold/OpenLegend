@@ -29,6 +29,7 @@
     "network:generate": "tsx scripts/generate-study-access.ts",
     "tokens:generate": "tsx scripts/generate-interface-tokens.ts",
     "tokens:check": "tsx scripts/generate-interface-tokens.ts --check",
+    "cognition:campaign": "node --import tsx scripts/cognition-lab/campaign.mjs",
     "verify:worker": "node --import tsx scripts/verification-workers/cli.mjs",
     "verify:execution": "node --import tsx scripts/verification-workers/serve-execution.ts"
   },

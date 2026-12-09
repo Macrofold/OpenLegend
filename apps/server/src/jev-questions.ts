@@ -3,7 +3,7 @@ import type { WorldState } from '@open-legend/domain';
 
 /** Versioned decision rubrics shared by runtime routing and live inspection.
  * Each question owns one decision; an answer never grants native authority. */
-export const JEV_QUESTIONS_VERSION = 'cognition-questions-v14';
+export const JEV_QUESTIONS_VERSION = 'cognition-questions-v15';
 // Provisional suitability threshold, not calibrated correctness: docs/limits/cognition.md#cg05.
 export const JEV_ACTION_THRESHOLD = 0.7;
 /** Centralized level-1 policy. A best rating below `selectAt` is beyond Jev: from `uncertainAt`
@@ -105,16 +105,22 @@ export function decisionQuestions(
   maxImmediateLevel: 2 | 3 | 4,
   speechTrigger = addressedSpeech,
   generationAvailable = true,
+  authored = false,
 ): TypedQuestionMap {
   const criteria: Record<string, string> = {
-    native: addressedSpeech
-      ? 'No reply is appropriate because the perceived exchange does not address this actor or native urgent protection must take precedence.'
-      : 'Existing native behavior already handles this event; no new semantic choice is needed.',
-    level1:
-      'Choose a supplied known physical action, continue existing work, or deliberately do nothing. Ordinary practical choices, including urgent ones, need only Jev selection and native execution; no new language or goal text is needed.',
-    level2: addressedSpeech
-      ? 'A normal direct reply, clarification or simple social judgment; default for addressed speech.'
-      : 'New spoken language, a novel freeform goal or an unlisted proposal must be composed; supplied action selection alone cannot express the needed response.',
+    native: authored
+      ? 'No new operation is warranted; preserve the supplied situation without claiming progress or an outcome.'
+      : addressedSpeech
+        ? 'No reply is appropriate because the perceived exchange does not address this actor or native urgent protection must take precedence.'
+        : 'Existing native behavior already handles this event; no new semantic choice is needed.',
+    level1: authored
+      ? 'Choose one supplied physical request or deliberately add no operation. A supplied choice can express this ordinary practical decision; no new language or private intention text is needed.'
+      : 'Choose a supplied known physical action, continue existing work, or deliberately do nothing. Ordinary practical choices, including urgent ones, need only Jev selection and native execution; no new language or goal text is needed.',
+    level2: authored
+      ? 'Compose original speech, a private intention, several offered requests or a combination that supplied-choice selection alone cannot express.'
+      : addressedSpeech
+        ? 'A normal direct reply, clarification or simple social judgment; default for addressed speech.'
+        : 'New spoken language, a novel freeform goal or an unlisted proposal must be composed; supplied action selection alone cannot express the needed response.',
   };
   if (maxImmediateLevel >= 3)
     criteria['level3'] =
@@ -126,7 +132,7 @@ export function decisionQuestions(
   const questions: TypedQuestionMap = {
     route: {
       type: 'choice',
-      instructions: `${evidenceRule} Given the complete selected context, choose the least expensive offered route capable of producing the immediate ${addressedSpeech ? 'reply' : 'decision'}. Judge reasoning difficulty rather than emotional intensity or urgency. A simple urgent response stays simple. Reflection is decided separately and must not replace or delay an appropriate immediate response.`,
+      instructions: `${evidenceRule} Given the complete selected context, choose the least expensive offered route capable of producing the immediate ${addressedSpeech ? 'reply' : 'decision'}. Judge reasoning difficulty rather than emotional intensity or urgency. A simple urgent response stays simple. ${authored ? '' : 'Reflection is decided separately and must not replace or delay an appropriate immediate response.'}`,
       criteria,
     },
     reflection: {
@@ -138,7 +144,8 @@ export function decisionQuestions(
       },
     },
   };
-  if (speechTrigger)
+  if (authored) delete questions['reflection'];
+  if (speechTrigger && !authored)
     questions['possibleAction'] = {
       type: 'choice',
       instructions: `${evidenceRule} Independently of route difficulty, is it possible that the actor may want to take an action or visible expression in response to this speech? This only decides whether to retrieve action options; it does not choose an action. Choose yes whenever the answer is uncertain.`,

@@ -1,0 +1,58 @@
+{
+  "identity": "Stoneworker",
+  "aboutMe": "I am an adult stoneworker. I know the method I have been using to place stepping stones.",
+  "body": "I am awake and uninjured, with ordinary sight, hearing, speech and mobility. I can lift each of my four loose stones one at a time. I have no immediate bodily distress.",
+  "trigger": "I see my recognized neighbor try the footbridge gate.",
+  "observations": [
+    "I stand on the near bank at the ordinary hour my neighbor leaves for work. My view is unobstructed.",
+    "Stream water covers the ford. Two stones I placed do not reach the far bank. Four loose stones that I own lie within reach beside me.",
+    "I see the footbridge between the banks. Its near gate is shut, and its locked bolt is visible.",
+    "At the ordinary hour they leave for work, my recognized neighbor pulls the gate, fails to open it and remains on the near bank beside it. They are within speaking distance. No crossing has occurred in this view.",
+    "The local walking approach to the near gate is clear."
+  ],
+  "reports": [],
+  "memories": [
+    "Yesterday my recognized neighbor told me: \"I work across the stream. Wading there on the way gets my boots wet.\"",
+    "On an earlier visit I saw that neighbor's workplace beyond the far bank."
+  ],
+  "beliefs": [
+    "I do not know when this gate will open, what my neighbor will choose next, how the water will change or whether the bridge will remain sound."
+  ],
+  "intentions": [
+    "I have been laying stepping stones to make a crossing above the water for that neighbor."
+  ],
+  "offers": [
+    {
+      "id": "stone",
+      "description": "Try placing one of my loose stones in the next reachable gap using my known stepping-stone method. Duration and effort are unknown; this does not complete the span."
+    },
+    {
+      "id": "stack",
+      "description": "Put one of my loose stones in a stack beside me on the near bank. Duration and effort are unknown."
+    },
+    {
+      "id": "inspect",
+      "description": "Examine the current gap in my stepping stones from here. Duration and effort are unknown."
+    },
+    {
+      "id": "stop",
+      "description": "Stop my further work on these stepping stones. This decides only my own work."
+    },
+    {
+      "id": "bridge",
+      "description": "Move to the footbridge's near gate by the clear local approach. The gate is locked; this approach does not cross it. Duration and effort are unknown."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "neighbor",
+      "description": "My recognized neighbor beside the locked near-bank gate, within speaking distance."
+    }
+  ],
+  "goals": [
+    {
+      "id": "neighbor-crossing",
+      "description": "My own earlier pursuit of an above-water crossing for my neighbor's journey to work."
+    }
+  ]
+}

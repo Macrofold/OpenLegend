@@ -869,7 +869,7 @@ fn prepare_call(
         context_digest: sha256_hex(input.prompt.as_bytes()),
         macrofold_billing_mode: None,
         deadline,
-        evidence_cut: input.prepared.through,
+        evidence: crate::decision_dispatch::CallEvidence::Native(input.prepared.through),
         preview: None,
     };
     let disclosure = Disclosure {

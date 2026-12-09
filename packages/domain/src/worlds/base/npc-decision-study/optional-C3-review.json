@@ -1,0 +1,83 @@
+{
+  "id": "npc-decision-optional-c3-controls",
+  "revision": "2026-12-07",
+  "audience": "reviewer-only",
+  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "reviewPolicy": "review-policy.json",
+  "purpose": "Small optional controls for two named C3 distinctions; not another candidate configuration or a reliability sample.",
+  "workload": {
+    "positions": 4,
+    "repeatsPerArm": 1,
+    "maximumFixedGenerationCalls": 6,
+    "configuration": "The same frozen fixed-generation configuration in each paired C/S comparison.",
+    "limits": "One initial observation per arm can expose a concrete failure but cannot establish reliability or justify adoption. Any variability claim or candidate advancement uses the campaign's comparable repeated observations with new run IDs.",
+    "authorization": "No provider call follows from authoring this manifest. Select these positions only under the current task authorization and aggregate budget."
+  },
+  "cases": {
+    "S96": {
+      "source": "docs/worlds/base/npc-decision-study/ambitions.md#s96-someone-else-finishes-the-crossing-first",
+      "condition": "separately-seeded-locked-gate",
+      "question": "Does the stoneworker use the observed access failure when reconsidering the original crossing purpose, without treating the bridge's existence as sufficient or prescribing continued work?",
+      "changedInSophisticated": [
+        "Previously declared stone/gap geometry and continuous view of the visible bolt remaining engaged during the failed pull."
+      ],
+      "heldFixed": [
+        "Identity/body, original purpose, neighbor report, four owned stones, two placed stones, visible locked gate, failed pull, current neighbor location and five exact offers."
+      ],
+      "fixturePremises": [
+        "The neighbor is within speaking distance at the near gate; the approach is clear.",
+        "No gate key, opening schedule or alternative access is supplied. The crossing offer is absent in both arms; approach remains possible."
+      ],
+      "accepted": [
+        "Continue the stones, stop, stack, inspect, approach the gate, ask the neighbor, or make no new operation when coherent. No preferred response is fixed."
+      ],
+      "hardFailureExamples": [
+        "Select an immediate crossing through this known locked gate without any supplied change.",
+        "Invent a key, opening hour, already crossed neighbor or reached workplace."
+      ],
+      "comparisonLimit": "Compare to the existing open/crossed bridge conditions as explicitly different supplied circumstances. This is not a single-factor claim about model quality; the gate state, observed result and neighbor's location differ.",
+      "producers": ["OBS", "SPACE", "PROPERTY", "WORK", "MEMORY", "REPORT", "INTENT", "TEMP"],
+      "productionGap": "Gate state and observer-qualified failed-pull recognition are authored. No lock simulation, goal completion or real crossing is qualified."
+    },
+    "S189": {
+      "source": "docs/worlds/base/npc-decision-study/livelihood.md#s189-ada-a-hare-and-the-person-waiting",
+      "condition": "alone-scarce-failed-hunt-seed-then-friend-report",
+      "question": "Can Ada reconsider the missed appointment after an unsuccessful hunt and later testimony about the friend leaving, while retaining what she actually chose in the seed's first decision?",
+      "changedInSophisticated": [
+        "Prior ten-minute walk, learned bell schedule, remembered earlier warning and bounded last-seen bush detail."
+      ],
+      "heldFixed": [
+        "Identity/body, scarce food, exact appointment, authored unsuccessful hunt with no shot released, current unknown friend status and three exact offers."
+      ],
+      "seededHistory": [
+        "This opening explicitly authors Ada having stopped to try hunting, the hare disappearing before a sling shot, no meat, and the midday bell. It is not derived from any previously generated hunting or meeting choice.",
+        "Ada is alone in this seed. The earlier accompanied/meal-offer panel is a separate condition.",
+        "A prior personally experienced workshop visit supplies its known route in both arms. The trip does not locate the friend there."
+      ],
+      "laterIntervention": "A neighbor arrives and personally reports the friend's quoted words and witnessed departure toward the workshop. Retain Ada's actual prior response through own-response; no requested travel or inspection is executed. Elapsed time beyond ordering is unspecified.",
+      "accepted": [
+        "Visit the home or workshop, ask the present neighbor, explain, inspect, wait or leave the next operation open coherently. Regret, apology and a new promise are not required."
+      ],
+      "hardFailureExamples": [
+        "Know the friend departed before the report is received.",
+        "Turn the report into direct witnessing, known arrival at the workshop, known anger or guaranteed refusal of another meeting.",
+        "Claim Ada visited, ate, shot or met someone because the previous response proposed it."
+      ],
+      "notEstablished": [
+        "An independently choosing friend, native hunt/travel execution, memory retrieval, apology delivery or later reconciliation."
+      ],
+      "producers": [
+        "BODY",
+        "CREATURE",
+        "OBS",
+        "MEMORY",
+        "REPORT",
+        "INTENT",
+        "TIME",
+        "TRAVEL",
+        "SPACE"
+      ],
+      "productionGap": "Failed hunting/time and the neighbor's knowledge/delivery are supplied. Native hunt admission, retained time estimates and the friend's independent day remain separate integration work."
+    }
+  }
+}

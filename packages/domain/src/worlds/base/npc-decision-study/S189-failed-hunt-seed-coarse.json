@@ -1,0 +1,43 @@
+{
+  "identity": "Ada",
+  "aboutMe": "I am Ada, an adult. I enjoy watching hares and have practiced sling hunting.",
+  "body": "I am awake and mobile, with ordinary sight, hearing and speech. I feel hungry after days of little food. My food pack is empty. I carry my sling and two suitable stones.",
+  "trigger": "I have lost sight of the hare and heard the midday bell after trying to hunt.",
+  "observations": [
+    "I stand on the familiar lane toward my friend's home. The hare has disappeared into the bushes beside the lane and is no longer visible. I have no meat.",
+    "I have just heard the midday bell. I cannot see my friend or their home from here. I am alone on this part of the lane."
+  ],
+  "reports": [],
+  "memories": [
+    "Yesterday my friend said to me: \"Meet me at my home before the midday bell.\" I agreed.",
+    "I know the lane from here to my friend's home from previous visits.",
+    "Last week I visited my friend's workshop and learned the lane from here to it.",
+    "Earlier today I stopped on this lane and tried to line up a sling shot at the hare. It disappeared into the bushes before I released a stone. I got no meat.",
+    "Before stopping for the hare, I intended to attend the agreed meeting."
+  ],
+  "beliefs": [
+    "I do not know whether my friend is still waiting, where the hare is now, or whether my friend would agree to another meeting."
+  ],
+  "intentions": [],
+  "offers": [
+    {
+      "id": "meet",
+      "description": "Set out for my friend's home by the familiar lane. This is a travel intention; my friend's presence, arrival, duration and effort are uncertain."
+    },
+    {
+      "id": "shop",
+      "description": "Set out for my friend's workshop by the lane I learned on my visit. This is a travel intention; my friend's presence and arrival are not established. Duration and effort are unknown."
+    },
+    {
+      "id": "bushes",
+      "description": "Examine only the visible path-facing edge of the bushes from this lane, without entering them. I cannot currently see inside the bushes. Duration and effort are unknown."
+    }
+  ],
+  "addressees": [],
+  "goals": [
+    {
+      "id": "appointment",
+      "description": "My own prior agreement and intention to meet my friend at their home before the midday bell."
+    }
+  ]
+}

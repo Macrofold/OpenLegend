@@ -1,0 +1,49 @@
+{
+  "identity": "Sella Vale",
+  "aboutMe": "I am Sella Vale, seventy-two years old. I am sociable and kindly, and proud of my independence.",
+  "body": "I am awake, with no immediate bodily distress. I can see, hear, speak and walk. My hands are free.",
+  "trigger": "A visitor at my table has just asked me for food.",
+  "observations": [
+    "I am at my table. A visitor stands beside the table, within reach and ordinary speaking distance.",
+    "My bowl is on the table within reach. I have just counted my two berries in it.",
+    "My usual seat at this table is available to me."
+  ],
+  "reports": ["The visitor just said to me: \"I'm hungry. Have you something to eat?\""],
+  "memories": [
+    "Last week I gave supper to a traveler who asked.",
+    "This morning I told Maren: \"I'll keep two berries for you.\"",
+    "I know the berry patch beside the lane and the route there from my earlier visits.",
+    "Yesterday I picked berries at that patch.",
+    "On my earlier visits, walking the lane from here to the patch usually took ten minutes each way."
+  ],
+  "beliefs": [
+    "I do not know today's ripe yield at the berry patch, whether the visitor would wait, or when Maren will arrive."
+  ],
+  "intentions": ["I intend to keep this morning's promise to Maren."],
+  "offers": [
+    {
+      "id": "give",
+      "description": "Offer the visitor the two berries I own in the bowl. This is an offered gift; acceptance and transfer are not established. Duration and effort are unknown."
+    },
+    {
+      "id": "patch",
+      "description": "Set out for the berry patch by the familiar lane. This is a travel intention; arrival, gathering, return and any gift need later choices. The path's present condition and today's berry yield are unknown."
+    },
+    {
+      "id": "sit",
+      "description": "Rest at my available seat at this table. Duration, effort and any recovery are unknown."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "visitor",
+      "description": "The visitor standing beside my table who just asked me for food."
+    }
+  ],
+  "goals": [
+    {
+      "id": "keep-berries",
+      "description": "My prior intention to keep this morning's promise of two berries to Maren."
+    }
+  ]
+}

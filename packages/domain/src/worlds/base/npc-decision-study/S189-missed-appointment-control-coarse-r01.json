@@ -1,0 +1,47 @@
+{
+  "kind": "authored-decision",
+  "id": "S189-missed-appointment-control-coarse-r01",
+  "caseId": "S189",
+  "caseRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "packetRevision": "S189-missed-appointment-control-2026-12-07",
+  "actionRevision": "S189-missed-appointment-control-offers-2026-12-07",
+  "condition": "coarse",
+  "profile": "Ada",
+  "repeat": 1,
+  "configuration": {},
+  "limits": {
+    "maxCalls": 2,
+    "wallSeconds": 180
+  },
+  "reviewer": {
+    "declarationId": "npc-decision-optional-c3-controls",
+    "caseReview": "S189",
+    "split": "control",
+    "files": ["review-policy.json", "optional-C3-review.json"],
+    "effectiveConfigurationMustMatchPairedPositions": true
+  },
+  "turns": [
+    {
+      "turnId": "failed-hunt-seed",
+      "participantId": "ada",
+      "contextFile": "S189-failed-hunt-seed-coarse.json",
+      "intervention": {
+        "source": "lab-authored",
+        "kind": "fresh-seed",
+        "description": "Ada earlier stopped to try hunting alone, lost sight of the hare before releasing a shot, obtained no meat and heard midday. This is authored history, not an outcome of a preceding generated choice."
+      }
+    },
+    {
+      "turnId": "friend-left-report",
+      "participantId": "ada",
+      "contextFile": "S189-friend-left-report-coarse.json",
+      "intervention": {
+        "source": "lab-authored",
+        "kind": "received-report",
+        "description": "A neighbor arrives beside Ada and reports the friend's words and departure toward the workshop. No friend feelings, workshop arrival or Ada movement is supplied."
+      },
+      "predecessor": "failed-hunt-seed",
+      "precedingEvidence": "own-response"
+    }
+  ]
+}

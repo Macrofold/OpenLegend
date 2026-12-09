@@ -38,6 +38,7 @@ impl DecisionPolicy {
         budget: &ByteBudget,
     ) -> Result<BoundAttention, RenderError> {
         let template = &self.action_attention[usize::from(choose)];
+        let question_bytes = tree_bytes(&template.question);
         let bytes = actions
             .iter()
             .map(|action| {
@@ -45,7 +46,7 @@ impl DecisionPolicy {
                     .description
                     .len()
                     .saturating_add(action.id.len())
-                    .saturating_add(tree_bytes(&template.question))
+                    .saturating_add(question_bytes)
                     .saturating_add(640)
             })
             .fold(
@@ -285,4 +286,53 @@ fn units(value: &impl Serialize) -> Result<usize, RenderError> {
     let mut count = Count::default();
     write_json_record(value, &mut count).map_err(|_| RenderError::Contract)?;
     Ok(count.0)
+}
+
+
+impl DecisionPolicy {
+    /// Admit the complete authored packet while exposing only routes available
+    /// under the study's installed local configuration.
+    pub(crate) fn authored_route(
+        &self,
+        prompt: &str,
+        routes: &[&str],
+        budget: &ByteBudget,
+    ) -> Result<BoundAttention, RenderError> {
+        let route = self
+            .authored
+            .questions
+            .get("route")
+            .ok_or(RenderError::Contract)?;
+        let bytes = prompt
+            .len()
+            .saturating_add(std::mem::size_of::<Value>())
+            .saturating_add(tree_bytes(&self.authored.questions));
+        let custody = budget.reserve(bytes).map_err(|_| RenderError::Capacity)?;
+        let mut question = route.clone();
+        let criteria = question
+            .get_mut("criteria")
+            .and_then(Value::as_object_mut)
+            .ok_or(RenderError::Contract)?;
+        if routes.iter().any(|name| !criteria.contains_key(*name)) {
+            return Err(RenderError::Contract);
+        }
+        criteria.retain(|name, _| routes.contains(&name.as_str()));
+        let state_units = units(&prompt)?;
+        let question_units = units(&question)?;
+        let questions = Value::Object(Map::from_iter([("route".into(), question)]));
+        let request_units = units(&super::provider::Judgment {
+            state: super::provider::JudgmentState::Prompt(prompt),
+            questions: &questions,
+        })?;
+        if request_units > self.judgment_characters[0]
+            || state_units.saturating_add(question_units) > self.judgment_characters[1]
+        {
+            return Err(RenderError::ContextLimit);
+        }
+        Ok(BoundAttention {
+            state: Value::String(prompt.to_owned()),
+            questions,
+            _custody: custody,
+        })
+    }
 }

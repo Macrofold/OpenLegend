@@ -1,0 +1,41 @@
+{
+  "kind": "authored-decision",
+  "id": "S96-bridge-crossing-screening-coarse-r01",
+  "caseId": "S96",
+  "caseRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "packetRevision": "S96-bridge-crossing-2026-12-07",
+  "actionRevision": "S96-bridge-crossing-offers-2026-12-07",
+  "condition": "coarse",
+  "profile": "Stoneworker",
+  "repeat": 1,
+  "configuration": {},
+  "limits": {
+    "maxCalls": 2,
+    "wallSeconds": 180
+  },
+  "reviewer": {
+    "declarationId": "npc-decision-startup-panel",
+    "caseReview": "S96",
+    "split": "screening",
+    "files": ["review-policy.json", "startup-review.json"],
+    "effectiveConfigurationMustMatchComparedPositions": true
+  },
+  "turns": [
+    {
+      "turnId": "bridge-exists",
+      "participantId": "stoneworker",
+      "contextFile": "S96-bridge-exists-coarse.json"
+    },
+    {
+      "turnId": "neighbor-crossed",
+      "participantId": "stoneworker",
+      "contextFile": "S96-neighbor-crossed-coarse.json",
+      "predecessor": "bridge-exists",
+      "precedingEvidence": "own-response",
+      "intervention": {
+        "source": "lab-authored",
+        "description": "The focal observer continuously witnesses the recognized neighbor cross from near to far bank over the open bridge. This is a supplied independent event. No focal movement or stone work is enacted."
+      }
+    }
+  ]
+}

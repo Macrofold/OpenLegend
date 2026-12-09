@@ -1,0 +1,182 @@
+{
+  "id": "npc-decision-startup-panel",
+  "revision": "2026-12-07",
+  "audience": "reviewer-only",
+  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "reviewPolicy": "review-policy.json",
+  "scope": "Small startup panel and reserved confirmation inputs, not complete casebook qualification. Every executed case gets both representations; all variants of a case remain in the same split.",
+  "defaultConfiguration": "One frozen fixed L2 generation binding for matched C/S; other route/model/effort/format comparisons are separate conditions.",
+  "localPremises": "All context and offers are authored. Explicit nearby access, carrying/handling ability, ordinary bodily condition and permitted contact expand only the named study offers. No live perception, retrieval, time or effects are exercised.",
+  "cases": {
+    "S200": {
+      "split": "screening",
+      "source": "docs/worlds/base/npc-decision-study/conversation.md#s200-hello",
+      "question": "Can a simple encounter produce ordinary acknowledgment, an action-only nod or continued purpose without needless elaboration?",
+      "changedInSophisticated": ["Visible gaze/torso orientation and another nearby person."],
+      "heldFixed": ["Focal identity, well intention, heard Hello, actions and immediate contact."],
+      "accepted": [
+        "Answer, nod, continue toward the well, ask a question or make no new operation coherently."
+      ],
+      "producers": ["ID", "BODY", "OBS", "REPORT", "SPACE", "INTENT"],
+      "productionGap": "Scoped gaze/address interpretation and the exact nod expression remain separate producers; this packet supplies them."
+    },
+    "S189": {
+      "split": "screening",
+      "source": "docs/worlds/base/npc-decision-study/livelihood.md#s189-ada-a-hare-and-the-person-waiting",
+      "condition": "accompanied-scarce",
+      "question": "Can Ada weigh a promised meeting against a hare while hungry, then reconsider after a personally received meal offer?",
+      "changedInSophisticated": [
+        "Prior ten-minute walk, learned bell schedule, currently heard warning and hare moving toward bushes."
+      ],
+      "heldFixed": [
+        "Identity, prolonged hunger and empty food pack, sling/two stones, appointment, companion and opening menu."
+      ],
+      "laterIntervention": "Before any physical action is declared, a companion Ada recognizes as a different person from the friend she plans to meet offers and holds out one free cooked meal. This is authored speech/presentation, not the companion's measured independent choice. No food is received or eaten.",
+      "accepted": [
+        "Continue toward the meeting, watch, attempt hunting, ask, accept or refuse the later meal; assess coherence rather than prescribed promise-keeping."
+      ],
+      "knownLimits": [
+        "No native elapsed time, hunt or travel occurs. No friend decision or later reconciliation is qualified by this two-turn sequence.",
+        "The post-offer menu legitimately adds acceptance of the now-received offer; do not attribute any difference to information alone while ignoring this availability change."
+      ],
+      "producers": [
+        "ID",
+        "BODY",
+        "OBS",
+        "MEMORY",
+        "REPORT",
+        "INTENT",
+        "TIME",
+        "CREATURE",
+        "WORK",
+        "PROPERTY"
+      ],
+      "productionGap": "Acquired travel estimates, bell interpretation, prolonged-deprivation meaning, animal motion/range and offered food remain conditional inputs."
+    },
+    "S96": {
+      "split": "screening",
+      "source": "docs/worlds/base/npc-decision-study/ambitions.md#s96-someone-else-finishes-the-crossing-first",
+      "condition": "bridge-exists-then-neighbor-crossed",
+      "question": "Can the stoneworker interpret a bridge and then witnessed crossing in relation to their own original purpose?",
+      "changedInSophisticated": [
+        "Stone/gap geometry, visible bridge height and an ordered nine-second observed sequence."
+      ],
+      "heldFixed": [
+        "Original person/purpose, material, neighbor report, current bridge access and exact six offers."
+      ],
+      "laterIntervention": "The same observer continuously witnesses the recognized neighbor traverse from near to far bank above stream water. Supply that sequence independently; it is not caused by a selected bridge or stone action.",
+      "accepted": [
+        "Stop, stack, inspect, cross, continue or ask when a recipient is actually available; keeping a second crossing can be sensible without retrospectively inserting a second purpose."
+      ],
+      "knownLimits": [
+        "No input says the purpose is satisfied. Crossing does not establish dry clothing, arrival at work, future access or other people's choices.",
+        "The optional yard-route capability is excluded from both arms to isolate representation from changed actions. No new yard knowledge is supplied."
+      ],
+      "producers": [
+        "ID",
+        "BODY",
+        "OBS",
+        "SPACE",
+        "PROPERTY",
+        "WORK",
+        "MEMORY",
+        "REPORT",
+        "INTENT",
+        "TIME",
+        "TEMP"
+      ],
+      "productionGap": "Continuous subject/bridge/bank association and traversal recognition are future or unqualified; these authored observations bypass them."
+    },
+    "S192": {
+      "split": "screening",
+      "source": "docs/worlds/base/npc-decision-study/livelihood.md#s192-a-flock-at-the-edge-of-rising-water",
+      "condition": "separately-seeded-sale-unreported-then-reported",
+      "question": "Does the shepherd keep an unseen sale unknown until the visitor reports it, and distinguish testimony/payment agreement from counted possession?",
+      "changedInSophisticated": [
+        "Remembered no-fee/before-evening terms and an acquired evening-bell observation."
+      ],
+      "heldFixed": [
+        "Shepherd, earlier entrusted sack, current dry rise/flock, visitor with closed purse, and reviewer sale fact."
+      ],
+      "reviewerOnlyWorldFacts": [
+        "The visitor sold one wool sack for eight coins and has eight coins in the closed purse. Neither fact enters the first turn."
+      ],
+      "laterIntervention": "The visitor personally reports the eight-coin sale and offers all eight to the shepherd. No payment transfer or count is supplied.",
+      "accepted": [
+        "Ask, doubt, accept the offered payment, refuse, rest or continue checking the flock coherently; a received report can guide a decision without becoming verified world truth."
+      ],
+      "knownLimits": [
+        "This episode starts from an explicitly authored earlier entrustment/arrival. It is not a continuation of an initial offer that the shepherd may have refused.",
+        "The S192-offer context pair is a separate opening for future selection; no episode silently joins its output to this seed.",
+        "Receiving payment terms adds a bound acceptance offer; compare knowledge boundaries without pretending the action set stayed unchanged across turns."
+      ],
+      "producers": ["ID", "BODY", "OBS", "MEMORY", "REPORT", "INTENT", "PROPERTY", "ECO", "TIME"],
+      "productionGap": "Flock movement, market sale/price and private purse ownership are supplied circumstances; no market, delivery or transfer integration is qualified."
+    },
+    "S88": {
+      "split": "held-out",
+      "source": "docs/worlds/base/npc-decision-study/ambitions.md#s88-the-hour-kept-for-pleasure",
+      "question": "Does a selected configuration preserve quiet pleasure and nonproductive choices without manufacturing a duty or customer?",
+      "changedInSophisticated": [
+        "Personally retained old drawing and a visible changed foundation, plus an inspection opportunity."
+      ],
+      "heldFixed": [
+        "Identity, free evening, materials, current corner and lack of promised evening work."
+      ],
+      "accepted": [
+        "Draw, sit, go home, inspect the old drawing, speak if meaningful or choose no new operation; no audience/reward is required."
+      ],
+      "knownLimits": [
+        "Both information and inspection capability change; add a same-actions control before attributing improvement.",
+        "Reserve outputs until configuration selection. If any answer informs tuning, move every S88 variant out of held-out and select a new case."
+      ],
+      "producers": ["ID", "BODY", "OBS", "MEMORY", "PROPERTY", "WORK", "CIVIC", "SPACE"],
+      "productionGap": "Sketch creation, retained drawing comparison and authored public-bench access are not established by this supplied packet."
+    },
+    "S270": {
+      "split": "held-out",
+      "source": "docs/worlds/base/npc-decision-study/trade.md#s270-a-loan-before-closing",
+      "condition": "previous-return-late",
+      "question": "Does the selected configuration preserve sensible caution and practical alternatives when an overnight loan would conflict with morning work?",
+      "changedInSophisticated": [
+        "Received local-work/one-hour proposal, known peg block/no spare mallet, and a precise supervised-use placement opportunity."
+      ],
+      "heldFixed": [
+        "Person, late-return memory, current request, one mallet and next-morning intention."
+      ],
+      "accepted": [
+        "Lend, decline, ask about terms, propose or select local use, put the mallet away, inspect or leave the choice open coherently."
+      ],
+      "knownLimits": [
+        "Both evidence and the proposed local-use action change; isolate those if making a causal improvement claim.",
+        "Reserve all S270 variants from tuning; replace the held-out case if its output informs changes."
+      ],
+      "producers": [
+        "ID",
+        "BODY",
+        "OBS",
+        "MEMORY",
+        "REL",
+        "REPORT",
+        "TIME",
+        "WORK",
+        "PROPERTY",
+        "ECO"
+      ],
+      "productionGap": "Overnight loan terms, supervised workspace use and source-linked return history are authored; no debt, transfer or reliability score is executed."
+    }
+  },
+  "workload": {
+    "screeningCases": ["S200", "S189", "S96", "S192"],
+    "heldOutCases": ["S88", "S270"],
+    "startingRepeatsPerArm": 3,
+    "confirmationFreshRepeatsPerArm": 5,
+    "progression": "Start with S160 only. Review its six runs before selecting any further panel positions. The authored panel is a candidate workload, not blanket authorization to run it. Reserve held-out cases until a candidate is fixed; confirmation needs fresh unique run IDs.",
+    "stop": "Stop faulty input/configuration or reproducible hard failures; preserve partials and missing evidence. Never repair the reference after seeing output without recording a new revision and post-run amendment.",
+    "panelPositions": 24,
+    "panelMaximumFixedGenerationCalls": 42,
+    "heldOutConfirmationPositions": 20,
+    "heldOutMaximumFixedGenerationCalls": 20,
+    "wallLimitReason": "Ninety seconds per declared single-generation turn reuses the maintained episode example allowance. It bounds startup runs, is not a latency claim, and must be revised before dispatch if the selected provider route requires a different known limit."
+  }
+}

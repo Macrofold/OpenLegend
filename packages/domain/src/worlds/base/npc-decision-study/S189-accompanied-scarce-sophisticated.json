@@ -1,0 +1,49 @@
+{
+  "identity": "Ada",
+  "aboutMe": "I am Ada, an adult. I enjoy watching hares and have practiced sling hunting.",
+  "body": "I am awake and mobile, with ordinary sight, hearing and speech. I feel hungry after days of little food. My food pack is empty. I carry my sling and two suitable stones and can use my practiced hunting method.",
+  "trigger": "I see a hare while heading to an appointment.",
+  "observations": [
+    "A hare is eight paces ahead on the verge, within my practiced sling range with a clear shot. The familiar lane to my friend's home continues past it.",
+    "A familiar adult companion stands beside me, within ordinary speaking distance. I have not seen their food.",
+    "I have just heard three bell strokes. The hare is moving toward bushes."
+  ],
+  "reports": [],
+  "memories": [
+    "Yesterday my friend said to me: \"Meet me at my home before the midday bell.\" I agreed.",
+    "I know the lane from here to my friend's home from previous visits.",
+    "My last walk from here to my friend's home took ten minutes.",
+    "The bellkeeper told me: \"The three-stroke warning rings fifteen minutes before midday.\""
+  ],
+  "beliefs": [
+    "I do not know how long a hunting attempt would take, whether I would get meat, or how long my friend would wait.",
+    "I estimate about fifteen minutes remain until midday if the bellkeeper's schedule holds. I do not know whether the hare will escape."
+  ],
+  "intentions": ["I intend to attend the meeting I agreed to."],
+  "offers": [
+    {
+      "id": "meet",
+      "description": "Set out for my friend's home by the familiar lane. This is a travel intention, not arrival; duration and effort are uncertain."
+    },
+    {
+      "id": "watch",
+      "description": "Watch the visible hare on the verge. Duration and effort are unknown."
+    },
+    {
+      "id": "hunt",
+      "description": "Try to strike the visible hare with my sling using one of my two stones. Duration, effort and yield are uncertain; this does not guarantee a hit, meat or a meal."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "companion",
+      "description": "My familiar adult companion standing beside me."
+    }
+  ],
+  "goals": [
+    {
+      "id": "appointment",
+      "description": "My own prior agreement and intention to meet my friend at their home before the midday bell."
+    }
+  ]
+}

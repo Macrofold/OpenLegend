@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 use std::collections::HashMap;
 
 mod attention;
+mod authored;
 mod choices;
 mod prompt;
 pub(crate) mod provider;
@@ -15,6 +16,7 @@ mod scheduling;
 mod schema;
 
 pub(crate) use attention::BoundAttention;
+pub(crate) use authored::{AuthoredContext, AuthoredLayout, AuthoredReference};
 pub(crate) use prompt::{ObservationReference, PreparedPrompt, fit_observation_references};
 pub(crate) use scheduling::SchedulingPolicy;
 pub(crate) use schema::{BoundSchema, ResponseReferences, tree_bytes};
@@ -53,6 +55,7 @@ impl std::error::Error for RenderError {}
 pub(crate) struct DecisionPolicy {
     pub(crate) instructions_version: String,
     pub(crate) response_instructions: String,
+    authored: authored::AuthoredPolicy,
     pub(crate) appraisal_policies: Vec<AppraisalPolicy>,
     pub(crate) appraisal_source_limit: usize,
     pub(crate) reflection: ReflectionPolicy,

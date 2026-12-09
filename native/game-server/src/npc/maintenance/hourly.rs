@@ -447,7 +447,7 @@ pub(super) async fn collect(
                         crate::provider_transport::macrofold::BillingMode::Managed => "managed",
                     }),
                     deadline,
-                    evidence_cut: ticket.accepted_cut(),
+                    evidence: crate::decision_dispatch::CallEvidence::Native(ticket.accepted_cut()),
                     preview: None,
                 },
                 ConsolidationDisclosure {

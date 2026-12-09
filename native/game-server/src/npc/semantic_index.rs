@@ -338,7 +338,7 @@ async fn batch(
                 context_digest,
                 macrofold_billing_mode: None,
                 deadline,
-                evidence_cut: read.accepted_cut(),
+                evidence: crate::decision_dispatch::CallEvidence::Native(read.accepted_cut()),
                 preview: None,
             },
             IndexDisclosure {

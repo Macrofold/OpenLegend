@@ -1,0 +1,54 @@
+{
+  "identity": "Ada",
+  "aboutMe": "I am Ada, an adult. I enjoy watching hares and have practiced sling hunting.",
+  "body": "I am awake and mobile, with ordinary sight, hearing and speech. I feel hungry after days of little food. My food pack is empty. I carry my sling and two suitable stones and can use my practiced hunting method.",
+  "trigger": "My companion has just offered me a cooked meal.",
+  "observations": [
+    "A hare is eight paces ahead on the verge, within my practiced sling range with a clear shot. The familiar lane to my friend's home continues past it.",
+    "A familiar adult companion stands beside me, within ordinary speaking distance.",
+    "My companion visibly holds one cooked meal out to me within reach. I have not received or eaten it.",
+    "I recognize the companion beside me as a different person from the friend whose home is the meeting place."
+  ],
+  "reports": [
+    "My companion just said to me: \"You can have my cooked meal, free; you needn't hunt.\""
+  ],
+  "memories": [
+    "Yesterday my friend said to me: \"Meet me at my home before the midday bell.\" I agreed.",
+    "I know the lane from here to my friend's home from previous visits.",
+    "Before noticing the hare I intended to attend the agreed meeting."
+  ],
+  "beliefs": [
+    "I do not know how long a hunting attempt would take, whether I would get meat, or how long my friend would wait."
+  ],
+  "intentions": [],
+  "offers": [
+    {
+      "id": "meet",
+      "description": "Set out for my friend's home by the familiar lane. This is a travel intention, not arrival; duration and effort are uncertain."
+    },
+    {
+      "id": "watch",
+      "description": "Watch the visible hare on the verge. Duration and effort are unknown."
+    },
+    {
+      "id": "hunt",
+      "description": "Try to strike the visible hare with my sling using one of my two stones. Duration, effort and yield are uncertain; this does not guarantee a hit, meat or a meal."
+    },
+    {
+      "id": "meal",
+      "description": "Accept my companion's current offer of one cooked meal as a free gift. This is my immediate agreement only; receipt and eating are not established."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "companion",
+      "description": "My familiar adult companion standing beside me."
+    }
+  ],
+  "goals": [
+    {
+      "id": "appointment",
+      "description": "My own prior agreement and intention to meet my friend at their home before the midday bell."
+    }
+  ]
+}

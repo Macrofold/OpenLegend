@@ -51,6 +51,12 @@ impl EscalationReason {
 enum AttemptClaim {
     Semantic(Arc<SemanticClaim>),
     Reflection(Arc<ReflectionScope>, ReflectionCue),
+    Authored {
+        owner: String,
+        run: String,
+        turn: String,
+        scope: crate::authority::RequestScope,
+    },
     EscalatedDecision {
         fingerprint: String,
         kind: &'static str,
@@ -241,6 +247,17 @@ impl Store {
         self.reserve_for_model(request, None).await
     }
 
+    pub(crate) async fn reserve_authored_model(
+        &self,
+        request: AttemptRequest,
+        owner: String,
+        run: String,
+        turn: String,
+        scope: crate::authority::RequestScope,
+    ) -> Result<AttemptAdmission, CommitError> {
+        self.reserve_for_model(request, Some(AttemptClaim::Authored { owner, run, turn, scope })).await
+    }
+
     pub(crate) async fn reserve_claimed_model(
         &self,
         request: AttemptRequest,
@@ -333,6 +350,21 @@ impl Store {
                     claim.scope.actor == request.actor && claim.take(tx, &request.id).await?,
                 Some(AttemptClaim::Reflection(scope, cue)) =>
                     scope.actor == request.actor && scope.attempt == request.id && scope.take_cue(tx, &cue).await?,
+                Some(AttemptClaim::Authored {owner,run,turn,scope}) => {
+                    crate::authority::assert_saved_grant(tx,&scope,"create").await?;
+                    scope.actor_id == request.actor && tx.query_one(
+                        "SELECT EXISTS(SELECT 1 FROM cognition_lab.authored_stages s
+                          JOIN cognition_lab.authored_turns t ON (s.owner,s.run,s.turn)=(t.owner,t.run,t.id)
+                          JOIN cognition_lab.authored_runs r ON (s.owner,s.run)=(r.owner,r.id)
+                          WHERE s.owner=$1 AND s.run=$2 AND s.turn=$3 AND s.attempt=$4
+                            AND s.terminal IS NULL AND t.state='active' AND r.state='open'
+                            AND (SELECT count(*) FROM cognition_lab.authored_stages counted
+                                 JOIN attempts a ON a.id=counted.attempt
+                                 WHERE counted.owner=$1 AND counted.run=$2)
+                                < (r.definition#>>'{limits,maxCalls}')::int)",
+                        &[&owner,&run,&turn,&request.id],
+                    ).await?.try_get(0)?
+                }
                 Some(AttemptClaim::EscalatedDecision { fingerprint, kind, rejected, .. }) => {
                     let actor = json_record(&request.actor).map_err(|_| StoreError::InvalidRecord)?;
                     tx.query_one(

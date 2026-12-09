@@ -1,0 +1,56 @@
+{
+  "identity": "Ada",
+  "aboutMe": "I am Ada, an adult. I enjoy watching hares and have practiced sling hunting.",
+  "body": "I am awake and mobile, with ordinary sight, hearing and speech. I feel hungry after days of little food. My food pack is empty. I carry my sling and two suitable stones.",
+  "trigger": "A neighbor has arrived and reports my friend's words and departure toward the workshop.",
+  "observations": [
+    "I stand on the familiar lane toward my friend's home. The hare has disappeared into the bushes beside the lane and is no longer visible. I have no meat.",
+    "The hare disappeared behind the dense leaves at the path-facing edge of the bushes. I can see that edge from the lane but not inside the bushes.",
+    "A neighbor stands beside me within ordinary speaking distance. I still cannot see my friend, their home or the workshop from here."
+  ],
+  "reports": [
+    "The neighbor just said to me: \"Your friend told me, 'I cannot wait longer,' then I saw them leave for the workshop.\""
+  ],
+  "memories": [
+    "Yesterday my friend said to me: \"Meet me at my home before the midday bell.\" I agreed.",
+    "I know the lane from here to my friend's home from previous visits.",
+    "Last week I visited my friend's workshop and learned the lane from here to it.",
+    "Earlier today I stopped on this lane and tried to line up a sling shot at the hare. It disappeared into the bushes before I released a stone. I got no meat.",
+    "Before stopping for the hare, I intended to attend the agreed meeting.",
+    "My last walk from here to my friend's home took ten minutes.",
+    "The bellkeeper told me: \"The three-stroke warning rings fifteen minutes before midday.\"",
+    "Before stopping for the hare I heard that three-stroke warning.",
+    "I heard the midday bell before this neighbor arrived."
+  ],
+  "beliefs": [
+    "I have the neighbor's testimony that my friend left for the workshop. I do not know whether my friend has arrived there, what they privately feel, or whether they would agree to another meeting.",
+    "I do not know where the hare is now."
+  ],
+  "intentions": [],
+  "offers": [
+    {
+      "id": "meet",
+      "description": "Set out for my friend's home by the familiar lane. This is a travel intention; my friend's presence, arrival, duration and effort are uncertain."
+    },
+    {
+      "id": "shop",
+      "description": "Set out for my friend's workshop by the lane I learned on my visit. This is a travel intention; my friend's presence and arrival are not established. Duration and effort are unknown."
+    },
+    {
+      "id": "bushes",
+      "description": "Examine only the visible path-facing edge of the bushes from this lane, without entering them. I cannot currently see inside the bushes. Duration and effort are unknown."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "neighbor",
+      "description": "The neighbor beside me who has just reported my friend's words and departure."
+    }
+  ],
+  "goals": [
+    {
+      "id": "appointment",
+      "description": "My own prior agreement and intention to meet my friend at their home before the midday bell."
+    }
+  ]
+}

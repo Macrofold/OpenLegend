@@ -6,6 +6,10 @@ import { packInputs } from '../verification-workers/source.mjs';
 import { json } from '../verification-workers/files.mjs';
 
 export async function planWorkers(indexFile, index, input, out, readEpisode, freeze) {
+  if (index.positions.some((row) => row.kind === 'authored-decision'))
+    throw new Error(
+      'Authored campaigns use a nominated signed Lab host, not a native world/database per repetition.',
+    );
   const config = await json(input),
     root = dirname(input);
   if (
@@ -39,6 +43,10 @@ export async function planWorkers(indexFile, index, input, out, readEpisode, fre
   }
   for (const row of index.positions.filter((p) => p.selected)) {
     const spec = await readEpisode(indexFile, row);
+    if (spec.kind === 'authored-decision')
+      throw new Error(
+        'Authored campaigns use a nominated signed Lab host, not a native world/database per repetition.',
+      );
     if (!spec.source)
       throw new Error(
         'Workers need an explicitly selected reviewed opening or signed game backup. Private live checkpoints remain under their source permissions.',

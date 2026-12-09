@@ -45,8 +45,46 @@ pub(crate) struct PreparedCall {
     pub context_digest: String,
     pub macrofold_billing_mode: Option<&'static str>,
     pub deadline: Instant,
-    pub evidence_cut: u64,
+    pub evidence: CallEvidence,
     pub preview: Option<crate::npc::preview::PreviewAttempt>,
+}
+
+/// The source fence needed before an inference may be sent.
+pub(crate) enum CallEvidence {
+    Native(u64),
+    Authored(Arc<AuthoredCapture>),
+}
+
+/// Required capture owns one bounded copy of the application response before
+/// decode admission. The Lab stores it alongside the original attempt receipt.
+pub(crate) struct AuthoredCapture {
+    copy: std::sync::Mutex<AuthoredObservation>,
+    limit: usize,
+    _custody: openlegend_simulation::host::ByteReservation,
+}
+
+#[derive(Default)]
+pub(crate) struct AuthoredObservation {
+    pub transport_started: bool,
+    pub bytes: Option<Vec<u8>>,
+    pub receipt: Option<ModelReceipt>,
+}
+
+impl AuthoredCapture {
+    pub(crate) fn new(
+        limit: usize,
+        budget: &openlegend_simulation::host::ByteBudget,
+    ) -> Result<Self, CallFailure> {
+        Ok(Self {
+            copy: Default::default(),
+            limit,
+            _custody: budget.reserve(limit).map_err(|_| CallFailure::DecisionCapacity)?,
+        })
+    }
+
+    pub(crate) fn take(&self) -> AuthoredObservation {
+        std::mem::take(&mut *self.copy.lock().unwrap_or_else(|e| e.into_inner()))
+    }
 }
 
 pub(crate) struct CallAuthority {
@@ -221,6 +259,17 @@ pub(crate) trait ProviderDisclosure: Send + Sync + 'static {
         None
     }
 
+    /// Explicit operator calls use persisted Lab input and the dispatcher’s
+    /// signed operator grant. Native disclosure implementations cannot opt in
+    /// simply by passing a different evidence cut.
+    fn start_authored(
+        &self,
+        _stopped: &watch::Receiver<bool>,
+        _start: &mut dyn FnMut(),
+    ) -> Result<(), CallFailure> {
+        Err(CallFailure::Admission)
+    }
+
     fn start(
         &self,
         turn: NpcDisclosureTurn<'_>,
@@ -307,7 +356,7 @@ impl DecisionDispatch {
             None => NetworkOwner::new(worker_capacity, game.host.budget().clone(), false)?,
         };
         let lab = game_network
-            .map(|(_, namespace)| Arc::new(crate::lab::decisions::DecisionControl::new(namespace)));
+            .map(|(_, namespace)| Arc::new(crate::lab::decisions::DecisionControl::new(namespace, worker_capacity)));
         let stage_captures = capture_direct_stages.then(|| {
             StageCaptures::new(
                 game.store.clone(),
@@ -375,6 +424,9 @@ impl DecisionDispatch {
         Decode: FnOnce(FundedReply, &HttpEvidence) -> ProviderObservation<T> + Send + 'static,
     {
         let mut call = call;
+        if !matches!(&call.evidence, CallEvidence::Native(_)) {
+            return Err(CallFailure::Admission);
+        }
         let stage = call.allowance.stage;
         // Waiting for an operator holds neither a provider slot nor a spending reservation.
         let operator = match &self.lab {
@@ -451,16 +503,23 @@ impl DecisionDispatch {
             context_digest,
             macrofold_billing_mode,
             deadline,
-            evidence_cut,
+            evidence: source,
             mut preview,
         } = call;
         let stage = allowance.stage;
-        let waiting = self.game.world.when_durable(evidence_cut, deadline);
-        tokio::select! {
-            biased;
-            _ = cancelled(&mut stopped) => return Err(CallFailure::Cancelled),
-            result = waiting => result.map_err(CallFailure::World)?,
-        }
+        let authored = match &source {
+            CallEvidence::Native(cut) => {
+                let waiting = self.game.world.when_durable(*cut, deadline);
+                tokio::select! {
+                    biased;
+                    _ = cancelled(&mut stopped) => return Err(CallFailure::Cancelled),
+                    result = waiting => result.map_err(CallFailure::World)?,
+                }
+                None
+            }
+            CallEvidence::Authored(capture) if operator.is_some() => Some(capture.as_ref()),
+            CallEvidence::Authored(_) => return Err(CallFailure::Admission),
+        };
         let route = request.route();
         let worker = request.worker.clone();
         let worker_cleanup = worker.clone();
@@ -544,15 +603,19 @@ impl DecisionDispatch {
                 let grant = tokio::time::timeout_at(deadline, permit.grant_for_send())
                     .await
                     .map_err(|_| CallFailure::Transport(NetworkError::Deadline))??;
-                let turn = tokio::time::timeout_at(deadline, self.game.world.npc_disclosure_turn())
-                    .await
-                    .map_err(|_| CallFailure::Transport(NetworkError::Deadline))?
-                    .map_err(CallFailure::World)?;
+                let turn = if authored.is_some() {
+                    None
+                } else {
+                    Some(tokio::time::timeout_at(deadline, self.game.world.npc_disclosure_turn())
+                        .await
+                        .map_err(|_| CallFailure::Transport(NetworkError::Deadline))?
+                        .map_err(CallFailure::World)?)
+                };
                 let mut first = first;
                 let timeout = deadline.saturating_duration_since(Instant::now());
                 let stop = &stopped;
                 let did_transmit = &transmitted;
-                let stream = preview.is_some() || permit.allows_stream();
+                let stream = authored.is_none() && (preview.is_some() || permit.allows_stream());
                 let exchange =
                     ProviderExchange::start(&operation, request, stream, timeout, move |start| {
                         if let Some(operator) = &operator {
@@ -569,14 +632,17 @@ impl DecisionDispatch {
                             }
                         }
                         if let Some(ticket) = discovery
-                            && !ticket.current(&turn).map_err(CallFailure::World)?
+                            && !ticket.current(turn.as_ref().ok_or(CallFailure::Admission)?).map_err(CallFailure::World)?
                         {
                             return Err(CallFailure::Stale("discovery-free-interval"));
                         }
                         let mut refused = None;
-                        let admitted = permit.start(turn, stop, &mut || {
+                        let mut transfer = || {
                             let mut send = || {
                                 did_transmit.store(true, Ordering::Release);
+                                if let Some(capture) = authored {
+                                    capture.copy.lock().unwrap_or_else(|e| e.into_inner()).transport_started = true;
+                                }
                                 start();
                                 if let Some((ticket, notify)) = discovery.zip(first.take()) {
                                     ticket.mark_sent();
@@ -596,7 +662,11 @@ impl DecisionDispatch {
                                     Err(error) => Some(CallFailure::Authority(error)),
                                 };
                             } else { send(); }
-                        });
+                        };
+                        let admitted = match turn {
+                            Some(turn) => permit.start(turn, stop, &mut transfer),
+                            None => permit.start_authored(stop, &mut transfer),
+                        };
                         if let Some(reason) = refused { return Err(reason); }
                         drop(grant);
                         admitted
@@ -753,6 +823,9 @@ impl DecisionDispatch {
                     match body {
                         Ok(body) => {
                             body_received = true;
+                            if let Some(capture) = authored.filter(|capture| body.bytes.len() <= capture.limit) {
+                                capture.copy.lock().unwrap_or_else(|e| e.into_inner()).bytes = Some(body.bytes.clone());
+                            }
                             // Retain any observable charge even when caller
                             // cancellation wins before the gameplay effect.
                             match self
@@ -848,6 +921,9 @@ impl DecisionDispatch {
             estimated_cost_usd: charged.map(|value| value as f64 / 1_000_000.0),
             proof,
         };
+        if let Some(capture) = authored {
+            capture.copy.lock().unwrap_or_else(|e| e.into_inner()).receipt = Some(receipt.clone());
+        }
         let settled = self.game.store.settle_model(attempt, receipt).await;
         if transmitted.load(Ordering::Acquire)
             && uncertain
@@ -872,6 +948,7 @@ impl DecisionDispatch {
         // generation/query inputs still need their independent source proof.
         if self.lab.is_some()
             && stage == "route"
+            && let CallEvidence::Native(evidence_cut) = source
             && let Some((sink, capture)) = self
                 .stage_captures()
                 .zip(permit.ordinary().and_then(|p| p.stage_capture.as_ref()))

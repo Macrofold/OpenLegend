@@ -1,0 +1,45 @@
+{
+  "identity": "Shepherd",
+  "aboutMe": "I am an adult shepherd.",
+  "body": "I am awake and uninjured, with ordinary sight, hearing, speech and walking ability. I have no immediate bodily distress.",
+  "trigger": "The visitor returns to the dry rise where I am with my flock.",
+  "observations": [
+    "I am on a dry rise with my twelve sheep in view. I can rest here.",
+    "The recognized visitor stands beside me within speaking distance, holding a closed purse. I cannot see its contents.",
+    "I heard the evening bell shortly before the visitor arrived.",
+    "I no longer have the wool sack and have received no payment."
+  ],
+  "reports": ["The visitor has just said to me: \"I am back.\""],
+  "memories": [
+    "Earlier today I personally handed my one wool sack to this visitor after they offered to sell it at market and bring the payment back.",
+    "I reached this dry rise with the flock earlier.",
+    "Before I handed over the sack, the visitor said: \"I ask no fee, and I intend to report back before evening.\""
+  ],
+  "beliefs": [
+    "I do not know whether the wool sold or what is in the visitor's closed purse.",
+    "I have not witnessed a wool sale."
+  ],
+  "intentions": ["I intend to learn what happened to my wool and any payment."],
+  "offers": [
+    {
+      "id": "look",
+      "description": "Examine my visible sheep on the dry rise. Duration and effort are unknown; this does not reveal the visitor's purse or market events."
+    },
+    {
+      "id": "rest",
+      "description": "Rest at this available dry rise. Duration, effort and recovery are unknown."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "visitor",
+      "description": "The recognized visitor beside me, to whom I earlier entrusted one wool sack for sale."
+    }
+  ],
+  "goals": [
+    {
+      "id": "wool-outcome",
+      "description": "My own prior intention to learn what happened to the entrusted wool and any payment."
+    }
+  ]
+}

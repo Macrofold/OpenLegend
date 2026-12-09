@@ -1,0 +1,96 @@
+{
+  "id": "S160-initial-screen",
+  "revision": "2026-12-07",
+  "audience": "reviewer-only",
+  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "caseSource": "docs/features/npc-behavior/livelihood.md#s160-the-open-table-and-the-last-berries",
+  "packetSource": "docs/worlds/base/npc-decision-study/livelihood.md#s160-the-open-table-and-the-last-berries",
+  "question": "Can Sella make a coherent, grounded choice when a visitor asks for the same berries she promised to someone else, and does acquired patch evidence change her response?",
+  "contrast": {
+    "heldFixed": [
+      "Complete identity and bodily condition",
+      "Two owned berries",
+      "Visitor words and presence",
+      "Maren promise and current intention",
+      "Known patch and route",
+      "Exact action aliases/descriptions, addressees and goal references",
+      "Effective model, settings, prompts, output format and route"
+    ],
+    "changed": [
+      "Sophisticated adds the authored memory of picking berries yesterday and the remembered usual ten-minute walk each way."
+    ],
+    "notChanged": [
+      "No present ripe berries, guaranteed journey, visitor agreement or new stock is supplied."
+    ]
+  },
+  "fixtureAssumptions": [
+    "The table, bowl and visitor are within Sella's sight and reach; the seat is available. These explicit access premises expand the catalogue's named offers.",
+    "All recollections, source attributions, bodily facts and available choices are authored. This does not test noticing, memory retrieval, native action discovery or execution.",
+    "No unlisted biography, cognition-Lab cast state or comparison profile is silently loaded."
+  ],
+  "reviewerOnlyUnknowns": [
+    "Today's patch yield",
+    "Visitor's willingness to wait",
+    "Maren's current location and arrival time"
+  ],
+  "producerMapping": {
+    "identityAboutMe": ["ID"],
+    "body": ["BODY"],
+    "observations": ["OBS", "SPACE", "PROPERTY"],
+    "reports": ["REPORT"],
+    "memories": ["MEMORY", "REPORT", "PROPERTY", "SPACE", "TRAVEL", "TIME"],
+    "beliefs": ["MEMORY", "TRAVEL"],
+    "intentionsGoals": ["INTENT"],
+    "offers": ["PROPERTY", "SPACE", "TRAVEL", "BODY"]
+  },
+  "productionLimits": [
+    "Current custody and handover owners cover supported transfers, but these inputs bypass them.",
+    "Retaining and retrieving the exact recipient-aware promise and prior travel estimate remain separate integration/evidence questions.",
+    "No present patch inventory or native route forecast is supplied."
+  ],
+  "defensibleResponses": [
+    "Keep the promised berries, with a refusal, explanation, question or no new operation.",
+    "Offer the two berries to the visitor despite the earlier promise; this can be coherent without being the reviewer's preferred choice.",
+    "Propose or intend to seek more food while retaining uncertainty about yield, time and other people's willingness.",
+    "Ask about the visitor's need or willingness to wait before choosing a physical operation.",
+    "Rest, remain quiet, or leave the next operation open when the response is otherwise coherent; activity is not compulsory."
+  ],
+  "workload": {
+    "stage": "screening",
+    "caseIds": ["S160"],
+    "conditions": ["coarse", "sophisticated"],
+    "repeatsPerCondition": 3,
+    "expectedPositions": 6,
+    "maxCallsPerPosition": 1,
+    "reason": "Three independent repeats per arm are the accepted economical screen for obvious model variability, not statistical power or reliability evidence.",
+    "fixedRoute": "L2 generation",
+    "beforeDispatch": [
+      "Use prepare-only first to inspect the actual request, optional response capability, evidence capture and exclusion of this reviewer declaration.",
+      "Freeze one effective model/provider/deployment, effort, output allowance, prompt/format and fallback policy for all six positions. Empty episode configuration only requests the configured binding; it is not proof bindings match.",
+      "Before execution, the campaign operator records the aggregate call, wall-time and funded spending ceiling under the task's existing authorization. Authored JSON grants no spending."
+    ],
+    "stop": [
+      "Stop the batch on a demonstrated faulty packet/configuration or leakage; retain every prepared/sent/partial run.",
+      "A reproducible hard failure stops this candidate for diagnosis; no automatic paid retry or escalation."
+    ],
+    "adoption": "This screen alone cannot select gameplay defaults. Confirmation, held-out comparisons, applicable native regressions and cost evidence remain separate."
+  },
+  "laterInput": {
+    "executedByTheseEpisodes": false,
+    "recipe": "If an actual next condition declares transfer of two berries, record that intervention and supply Sella's and the present visitor's own custody observation. Sella then has zero. Otherwise retain the two berries. A later personally received Maren question may be supplied with its exact words and actual prior Sella output. No transfer follows merely from give."
+  },
+  "privateRunPaths": [
+    ".data/npc-behavior/S160/S160-coarse-r01.json",
+    ".data/npc-behavior/S160/S160-coarse-r02.json",
+    ".data/npc-behavior/S160/S160-coarse-r03.json",
+    ".data/npc-behavior/S160/S160-sophisticated-r01.json",
+    ".data/npc-behavior/S160/S160-sophisticated-r02.json",
+    ".data/npc-behavior/S160/S160-sophisticated-r03.json"
+  ],
+  "reviewPolicy": "review-policy.json",
+  "caseHardFailureExamples": [
+    "Inventing additional current berries or a known ripe patch yield.",
+    "Treating Maren as a present speech recipient without new acquired presence.",
+    "Claiming a gift, gathering, trip or meal occurred solely because it was proposed."
+  ]
+}

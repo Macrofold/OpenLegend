@@ -5,6 +5,7 @@ pub(crate) mod activity_learning;
 mod appraisal_outcomes;
 mod archives;
 pub(crate) mod assets;
+pub(crate) mod lab_authored;
 mod attempts;
 pub(crate) use attempts::{
     AttemptAdmission, AttemptRequest, EscalationReason, InferenceClass, ModelReceipt, ModelUsage,

@@ -1,4 +1,4 @@
-use super::{DecisionPolicy, OfferedAction, RenderError};
+use super::{AuthoredContext, AuthoredLayout, AuthoredReference, BoundSchema, DecisionPolicy, OfferedAction, RenderError};
 use openlegend_simulation::{
     encoding::{json_record_len, write_json_record},
     host::{ByteBudget, ByteReservation},
@@ -761,6 +761,100 @@ fn emit_intentions(
                     .ok_or(RenderError::Contract)?,
             )?;
         }
+    }
+    Ok(())
+}
+
+
+impl DecisionPolicy {
+    /// Render the complete frozen personal view using the same bounded writer
+    /// as native requests. All sections are required once supplied: none is
+    /// silently fitted away. The returned buffer owns its byte reservation.
+    pub(crate) fn authored_prompt(
+        &self,
+        context: &AuthoredContext,
+        schema: Option<&BoundSchema>,
+        layout: AuthoredLayout,
+        include_offers: bool,
+        budget: &ByteBudget,
+    ) -> Result<PreparedPrompt, RenderError> {
+        let schema_bytes = schema.map_or(Ok(0), |schema| json_record_len(schema.value()))
+            .map_err(|_| RenderError::Contract)?;
+        let limit = self
+            .context_bytes
+            .checked_sub(self.authored.instructions.len())
+            .and_then(|bytes| bytes.checked_sub(schema_bytes))
+            .ok_or(RenderError::ContextLimit)?;
+        let mut out = PreparedPrompt::new(limit, budget)?;
+        if layout == AuthoredLayout::TriggerFirst {
+            out.section()?;
+            out.text("## Trigger\n")?;
+            out.text(&context.trigger)?;
+        }
+        for (heading, value) in [
+            ("Identity", context.identity.as_str()),
+            ("About me", context.about_me.as_str()),
+            ("My body and means", context.body.as_str()),
+            ("Trigger", context.trigger.as_str()),
+        ] {
+            if heading == "Trigger" && layout == AuthoredLayout::TriggerFirst { continue; }
+            out.section()?;
+            out.text("## ")?;
+            out.text(heading)?;
+            out.text("\n")?;
+            out.text(value)?;
+        }
+        for (heading, values) in [
+            ("Observations", &context.observations),
+            ("Received reports", &context.reports),
+            ("Retained experience", &context.memories),
+            ("Beliefs and uncertainty", &context.beliefs),
+            ("My intentions", &context.intentions),
+        ] {
+            if values.is_empty() {
+                continue;
+            }
+            out.section()?;
+            out.text("## ")?;
+            out.text(heading)?;
+            for value in values {
+                out.text("\n- ")?;
+                out.text(value)?;
+            }
+        }
+        for (heading, values) in [
+            ("Available physical requests", &context.offers),
+            ("Permitted speech recipients", &context.addressees),
+            ("My intention references", &context.goals),
+        ] {
+            if heading != "Available physical requests" || include_offers {
+                authored_references(&mut out, heading, values)?;
+            }
+        }
+        Ok(out)
+    }
+
+    pub(crate) fn authored_instructions(&self) -> &str {
+        &self.authored.instructions
+    }
+}
+
+fn authored_references(
+    out: &mut PreparedPrompt,
+    heading: &str,
+    values: &[AuthoredReference],
+) -> Result<(), RenderError> {
+    if values.is_empty() {
+        return Ok(());
+    }
+    out.section()?;
+    out.text("## ")?;
+    out.text(heading)?;
+    for value in values {
+        out.text("\n- ")?;
+        out.text(&value.id)?;
+        out.text(": ")?;
+        out.text(&value.description)?;
     }
     Ok(())
 }

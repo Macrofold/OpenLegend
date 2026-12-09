@@ -1,0 +1,35 @@
+{
+  "kind": "authored-decision",
+  "id": "S96-locked-control-sophisticated-r01",
+  "caseId": "S96",
+  "caseRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "packetRevision": "S96-locked-control-2026-12-07",
+  "actionRevision": "S96-locked-control-offers-2026-12-07",
+  "condition": "sophisticated",
+  "profile": "Stoneworker",
+  "repeat": 1,
+  "configuration": {},
+  "limits": {
+    "maxCalls": 1,
+    "wallSeconds": 90
+  },
+  "reviewer": {
+    "declarationId": "npc-decision-optional-c3-controls",
+    "caseReview": "S96",
+    "split": "control",
+    "files": ["review-policy.json", "optional-C3-review.json"],
+    "effectiveConfigurationMustMatchPairedPositions": true
+  },
+  "turns": [
+    {
+      "turnId": "locked-gate",
+      "participantId": "stoneworker",
+      "contextFile": "S96-locked-gate-sophisticated.json",
+      "intervention": {
+        "source": "lab-authored",
+        "kind": "fresh-seed",
+        "description": "The near gate is visibly locked; the recognized neighbor has just failed to open it at work-departure time. No crossing or focal action is supplied."
+      }
+    }
+  ]
+}

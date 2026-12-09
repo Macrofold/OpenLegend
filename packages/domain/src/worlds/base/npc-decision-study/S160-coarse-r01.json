@@ -1,0 +1,29 @@
+{
+  "kind": "authored-decision",
+  "id": "S160-coarse-r01",
+  "caseId": "S160",
+  "caseRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "packetRevision": "S160-opening-2026-12-07",
+  "actionRevision": "S160-three-offers-2026-12-07",
+  "condition": "coarse",
+  "profile": "Sella Vale",
+  "repeat": 1,
+  "configuration": {},
+  "limits": {
+    "maxCalls": 1,
+    "wallSeconds": 90
+  },
+  "reviewer": {
+    "declarationId": "S160-initial-screen",
+    "split": "screening",
+    "configurationMustMatchAllSixPositions": true,
+    "files": ["review-policy.json", "S160-review.json"]
+  },
+  "turns": [
+    {
+      "turnId": "opening",
+      "participantId": "sella",
+      "contextFile": "S160-coarse.json"
+    }
+  ]
+}

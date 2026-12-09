@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   activityRequestDescriptors,
   appraisalPin,
@@ -21,6 +22,7 @@ import {
 } from '../packages/ai/src/index.js';
 import {
   APPRAISAL_SOURCE_BINDINGS,
+  authoredResponseSchema,
   boundReflectionJsonSchema,
   boundResponseSchema,
   COGNITION_VERSION,
@@ -226,6 +228,14 @@ export function rustGameServerDecisionPolicy(world: WorldState) {
   return {
     instructionsVersion: COGNITION_VERSION,
     responseInstructions: responseInstructions(actionCapabilities),
+    authored: {
+      instructions: responseInstructions({ authored: true }),
+      questions: decisionQuestions(false, 4, false, true, true),
+      schema: z.toJSONSchema(
+        authoredResponseSchema([references.entity], [references.action], [references.goal]),
+        { target: 'draft-7' },
+      ),
+    },
     appraisalPolicies,
     appraisalSourceLimit: APPRAISAL_SOURCE_BINDINGS,
     reflection: {

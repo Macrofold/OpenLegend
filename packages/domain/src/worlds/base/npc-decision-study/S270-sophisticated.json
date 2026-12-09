@@ -1,0 +1,50 @@
+{
+  "identity": "Wheelwright",
+  "aboutMe": "I am an adult wheelwright.",
+  "body": "I am an adult, awake and uninjured, with ordinary sight, hearing, speech and walking ability. I have no immediate bodily distress and my hands are free.",
+  "trigger": "A customer asks to borrow my mallet overnight.",
+  "observations": [
+    "My mallet rests on my bench within reach. My open toolbox is beside it. The customer stands within reach, holding a wheel peg.",
+    "The yard is open and I can see its workbench."
+  ],
+  "reports": [
+    "The customer just said to me: \"Could I borrow that mallet until morning?\"",
+    "The customer adds: \"I want to fit one wheel peg tonight. I can work here before you close in an hour.\""
+  ],
+  "memories": [
+    "On the last loan, I waited until the next afternoon before this customer returned my tool.",
+    "I have a spare peg block here and no second mallet."
+  ],
+  "beliefs": ["I do not know when this customer would return the mallet this time."],
+  "intentions": ["I intend to use this mallet tomorrow morning."],
+  "offers": [
+    {
+      "id": "lend",
+      "description": "Offer the customer my one mallet as a loan until morning. Acceptance, transfer and return are not established. Duration and effort are unknown."
+    },
+    {
+      "id": "store",
+      "description": "Put my mallet in my open toolbox beside the bench. Duration and effort are unknown."
+    },
+    {
+      "id": "look",
+      "description": "Examine the wheel peg visible in the customer's hand. This does not give me possession. Duration and effort are unknown."
+    },
+    {
+      "id": "bench",
+      "description": "Put my mallet on the yard workbench for proposed supervised use here. The customer still chooses whether to accept that arrangement. Duration and effort are unknown."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "customer",
+      "description": "The customer beside my bench who requests the overnight loan."
+    }
+  ],
+  "goals": [
+    {
+      "id": "morning-work",
+      "description": "My prior intention to use this mallet tomorrow morning."
+    }
+  ]
+}

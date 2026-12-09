@@ -233,6 +233,7 @@ pub(crate) async fn make_routes(
     runtime: Arc<LabRuntime>,
 ) -> Result<Router, LabError> {
     library::initialize(&runtime.game.store).await?;
+    decisions::authored::initialize(&runtime.game.store).await?;
     super::fields::initialize(&runtime.game.store).await?;
     let possible = runtime.game.store.read_operational(|tx|Box::pin(async move {
         Ok(tx.query_one("SELECT EXISTS (SELECT 1 FROM cognition_lab.fields f JOIN cognition_lab.field_selection s ON f.scenario=s.scenario WHERE f.since<=s.revision AND (f.until_revision IS NULL OR f.until_revision>s.revision))",&[]).await?.get::<_,bool>(0))

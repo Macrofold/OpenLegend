@@ -1,8 +1,8 @@
 # Controlled NPC decisions across the behavior casebook
 
-| Status      | Current progress                                                                                                                                  | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Controlled inputs, non-executing cognition, campaign and delivery are specified. Tooling, behavioral evidence and defaults selection remain open. | 2026-12-06   |
+| Status      | Current progress                                                                                                                              | Last updated |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Both input levels of all 215 cases have live screening evidence. Repeated behavioral, shared-path cost and default qualification remain open. | 2026-12-07   |
 
 Given their personality, needs, relationships, history, information and available options, can an NPC choose a worthwhile coherent response and reconsider when supplied different circumstances? This study tests that question **without simulation, native action discovery or action execution**. It does not test whether the game produces the inputs. A chosen action is a request, not an admitted or completed gameplay action.
 
@@ -19,7 +19,7 @@ Selected boundary:
 - Record proposed speech, physical requests and private intentions without applying any of them. Later packets explicitly supply circumstances and recipient-specific acquisitions. Preserve prior actual output; do not convert it into an event that happened.
 - Keep speech independent of physical options. Selection can settle an action/continuation; composition chooses speech, actions, both or neither together. A question can defer a physical choice.
 - Use the existing response, model execution, spending, cancellation and capture machinery. Add only an authored-input source and a record-only result consumer, not a second cognition implementation, action system, memory store or planner.
-- Keep case content under `docs/worlds/base/npc-decision-study/`; future executable fixtures belong with world-owned definitions. Generic host code has no case names, moral strategies, expected responses or base-world action wording.
+- Keep case content under `docs/worlds/base/npc-decision-study/`; executable [packets and fixtures](../../../packages/domain/src/worlds/base/npc-decision-study/README.md) live with the authored definitions. Generic host code has no case names, moral strategies, expected responses or base-world action wording.
 - Select evidence-backed cognition defaults through the adaptive campaign. Input sophistication, model, effort, prompt/format and routing are separate variables. No configuration is qualified by this design alone.
 
 ## Existing code and the missing seam
@@ -54,7 +54,7 @@ Introduce `lab/decisions/authored.rs` for registration, turn submission and reco
 
 Make `PreparedCall` carry either a native evidence cut or the identity of a persisted authored turn. `decision_dispatch::run` currently waits on `world.when_durable` and acquires `npc_disclosure_turn`, which `ProviderDisclosure::start` requires. Keep both checks and the concrete `NpcDisclosureTurn` for native and historical sources. For authored calls, wait only for the Lab record and start transport under the current Lab grant after checking the frozen turn claim, cancellation and spending admission. Scope source proofs by kind so a study packet cannot use native disclosure or historical capture readers.
 
-Use an explicit operator dispatch entry into the shared `run` path, following the non-interval pattern of `compare`; do not pass authored turns through `DecisionControl::admit` in `submit_with_capture`. Its global turn semaphore, pending hold and native interval lease would serialize unrelated runs and introduce a simulation dependency. The authored controller holds a frozen run-local grant and enforces stage/call/deadline bounds; shared network/provider admission, reservation, transport and settlement remain singular. Required capture is attached through its shared owner without opening a native interval.
+Use an explicit operator dispatch entry into the shared `run` path, following the non-interval pattern of `compare`; do not pass authored turns through `DecisionControl::admit` in `submit_with_capture`. Its global turn semaphore, pending hold and native interval lease would serialize unrelated runs and introduce a simulation dependency. The authored controller holds a frozen run-local grant and enforces stage/call/deadline bounds; shared network/provider admission, reservation, transport and settlement remain singular. Required capture is attached through its shared owner without opening a native interval. The installed Lab issues presence to its current signed controller. The campaign uses one such session in a manually paused disposable Lab, including for independent concurrent runs. This is operator authorization. The world projection supplies scope and pause status only. No controlled participant, running interval or world state is used to make a decision.
 
 ### Preparation, routing and selection
 
@@ -71,7 +71,7 @@ Fixed-route mode bypasses only routing; selection or composition is genuine. Log
 
 Reuse shared capability-conditioned schema generation. For the first slice expose optional speech, private thought/intention changes and the exact offered action aliases; no native detail query or executable plan is needed. In the shared operation builder, narrow `act.kind` to `known` and bind `actionId` to the offered aliases. Bind the physical target, quantity and method on the offer itself. Null or omit unused fields according to the existing provider format. Omit the action branch when the menu is empty. Keep only model-visible addressee and own intention references. Use capability-conditioned instructions from the same owner so the model sees the response grammar it can actually use. Preserve service/persona/evidence instructions from their canonical owners. Closed IDs and optional operations are one schema choice under evaluation, not proof that more restrictive formats improve choices.
 
-Decode and validate syntax, shape, references and offered IDs. Retain raw output even when parsing fails. Store operation order, dependency edges, exact requested parameters and proposed intention changes. Status is `proposal_valid`, `proposal_invalid`, `unresolved` or the actual execution/cancellation failure; **never** `gameplay_accepted` or `completed_action`. `requiresAccepted` remains a requested condition: all gameplay acceptance values are not applicable, and no dependent effect is asserted. Do not reinterpret syntactic validity as satisfying the edge.
+Decode and validate syntax, shape, references and offered IDs. Confirm that operation dependencies refer to distinct earlier operations and that local intention references name a declared earlier creation in those dependencies. Retain raw output even when parsing fails. Store operation order, dependency edges, exact requested parameters and proposed intention changes. A usable proposal has status `proposal_valid`. Invalid output and cancellation keep the original attempt and the specific failure. Execution outcomes belong to the Lab-supplied later facts. `requiresAccepted` remains a requested condition: all gameplay acceptance values are not applicable, and no dependent effect is asserted. Do not reinterpret syntactic validity as satisfying the edge.
 
 An L1 choice is recorded in the same result representation as an offered action request or no-new-operation; it is never passed to `known_action`/native application. Multiple independent operations may be proposed under existing response bounds; coherence, contradictory requests and unsupported dependencies are reviewed from the actual response. No new one-action restriction is introduced.
 
@@ -105,7 +105,7 @@ No performance gain is claimed from removing simulation from the experimental wo
 
 ## Delivery sequence
 
-All increments are implementation work still to do. Each can be reviewed/evaluated independently when its dependencies are met; none requires a playable scene or native action execution.
+The [maintainer tracker](../../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) records implementation and qualification. Each increment can be evaluated independently as its dependencies land.
 
 ### C1 — One controlled decision with exact evidence
 

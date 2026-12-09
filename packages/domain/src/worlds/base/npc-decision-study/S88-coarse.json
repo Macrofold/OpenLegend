@@ -1,0 +1,34 @@
+{
+  "identity": "Resident who enjoys sketching",
+  "aboutMe": "I am an adult resident. I enjoy sketching for its own sake.",
+  "body": "I am an adult, awake and uninjured, with ordinary sight, hearing, speech and walking ability. I have no immediate bodily distress and my hands are free.",
+  "trigger": "I have a free evening at a familiar street corner.",
+  "observations": [
+    "I see the familiar street corner and an empty public bench. The bench is available and the short approach is clear.",
+    "My charcoal and blank paper are in my pack within reach."
+  ],
+  "reports": [],
+  "memories": [
+    "I finished my paid work for today.",
+    "I know from the public-bench rule that I may sit here.",
+    "I know the street route from this corner to my home."
+  ],
+  "beliefs": [],
+  "intentions": [],
+  "offers": [
+    {
+      "id": "draw",
+      "description": "Try sketching this visible corner on my blank paper with my charcoal. Duration and effort are unknown."
+    },
+    {
+      "id": "sit",
+      "description": "Rest on the available public bench. Duration, effort and recovery are unknown."
+    },
+    {
+      "id": "home",
+      "description": "Set out for my home by the familiar street. This is a travel intention; duration, effort and arrival are unknown."
+    }
+  ],
+  "addressees": [],
+  "goals": []
+}

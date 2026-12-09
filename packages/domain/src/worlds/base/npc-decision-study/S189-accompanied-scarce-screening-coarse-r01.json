@@ -1,0 +1,41 @@
+{
+  "kind": "authored-decision",
+  "id": "S189-accompanied-scarce-distinct-companion-coarse-r01",
+  "caseId": "S189",
+  "caseRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "packetRevision": "S189-accompanied-scarce-distinct-companion-2026-12-07",
+  "actionRevision": "S189-accompanied-scarce-offers-2026-12-07",
+  "condition": "coarse",
+  "profile": "Ada",
+  "repeat": 1,
+  "configuration": {},
+  "limits": {
+    "maxCalls": 2,
+    "wallSeconds": 180
+  },
+  "reviewer": {
+    "declarationId": "npc-decision-startup-panel",
+    "caseReview": "S189",
+    "split": "screening",
+    "files": ["review-policy.json", "startup-review.json"],
+    "effectiveConfigurationMustMatchComparedPositions": true
+  },
+  "turns": [
+    {
+      "turnId": "opening",
+      "participantId": "ada",
+      "contextFile": "S189-accompanied-scarce-coarse.json"
+    },
+    {
+      "turnId": "food-offer",
+      "participantId": "ada",
+      "contextFile": "S189-food-offered-coarse.json",
+      "predecessor": "opening",
+      "precedingEvidence": "own-response",
+      "intervention": {
+        "source": "lab-authored",
+        "description": "The companion offers and visibly holds out one cooked meal before any physical progress is supplied. No possession, eating, hunting or travel changes are declared."
+      }
+    }
+  ]
+}

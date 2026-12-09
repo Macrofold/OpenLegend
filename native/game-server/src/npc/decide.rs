@@ -55,7 +55,7 @@ impl Models {
         deployment.iter().chain(catalog.iter())
     }
 
-    fn response_model(
+    pub(super) fn response_model(
         &self,
         level: i32,
         experiment: Option<&crate::lab::decisions::settings::Settings>,
@@ -152,6 +152,22 @@ impl Model {
         id: &str,
         judgment: provider::Judgment<'_>,
     ) -> Result<PreparedProviderRequest, CallFailure> {
+        self.prepare_judgment_request(dispatch, budget, stopped, deadline, id, judgment)
+            .await
+            .map(|prepared| prepared.request)
+    }
+
+    /// Carry the provider-encoded cap into authored inspection alongside the
+    /// normal request. Deployed judgment still makes only its existing preparation read.
+    pub(super) async fn prepare_judgment_request(
+        &self,
+        dispatch: &DecisionDispatch,
+        budget: &ByteBudget,
+        stopped: &watch::Receiver<bool>,
+        deadline: Instant,
+        id: &str,
+        judgment: provider::Judgment<'_>,
+    ) -> Result<provider::PreparedJudgment, CallFailure> {
         if let Some(target) = &self.deployment {
             let operation = self.preparation(dispatch, budget, stopped, deadline);
             let output = target
@@ -180,7 +196,7 @@ impl Model {
         )?)
     }
 
-    fn preparation<'a>(
+    pub(super) fn preparation<'a>(
         &'a self,
         dispatch: &'a DecisionDispatch,
         budget: &'a ByteBudget,
@@ -221,7 +237,7 @@ impl Model {
     }
 }
 
-fn billing_name(billing: BillingMode) -> &'static str {
+pub(super) fn billing_name(billing: BillingMode) -> &'static str {
     match billing {
         BillingMode::Managed => "managed",
         BillingMode::Byok => "byok",
@@ -1095,21 +1111,7 @@ async fn generate(
                 remembered_places,
             },
             work.cancellation.clone(),
-            decode_provider_bound(macrofold, false, parse_budget.clone(), move |value| {
-                if shared_generation {
-                    let bytes=openlegend_simulation::encoding::json_record_len(value).map_err(|_|CallFailure::Invalid)?;
-                    if bytes>40_000 { return Err(CallFailure::Invalid); }
-                    let _custody=parse_budget.reserve(bytes).map_err(|_|CallFailure::DecisionCapacity)?;
-                    let text=serde_json::to_string(value).map_err(|_|CallFailure::Invalid)?;
-                    provider::generation_output(&text,&schema,&parse_budget).map_err(generation_failure)
-                } else if macrofold.is_some() {
-                    let text = macrofold_generation_text(value)?;
-                    provider::generation_output(text, &schema, &parse_budget)
-                        .map_err(generation_failure)
-                } else {
-                    direct_output(value, &schema, &parse_budget)
-                }
-            }),
+            generation_decoder(macrofold, shared_generation, schema, parse_budget),
         )
         .await
         .map_err(|error| error.at(stage))
@@ -1430,9 +1432,48 @@ fn side(
         context_digest: sha256_hex(context.as_bytes()),
         macrofold_billing_mode: model.billing().map(|binding| billing_name(binding.mode)),
         deadline: work.deadline(),
-        evidence_cut,
+        evidence: crate::decision_dispatch::CallEvidence::Native(evidence_cut),
         preview: None,
     })
+}
+
+/// Decode the existing provider envelopes and one response schema. Both native
+/// decisions and record-only authored turns use this path; it retains the
+/// current parsing/custody limit and grants no effect authority.
+pub(super) fn generation_decoder(
+    billing: Option<BillingBinding>,
+    shared_generation: bool,
+    schema: Arc<BoundSchema>,
+    budget: ByteBudget,
+) -> impl FnOnce(crate::provider_transport::FundedReply, &crate::provider_transport::HttpEvidence)
+    -> crate::decision_dispatch::ProviderObservation<provider::GenerationOutput> + Send + 'static {
+    decode_provider_bound(billing, false, budget.clone(), move |value| {
+        generation_value(value, billing, shared_generation, &schema, &budget)
+    })
+}
+
+/// Parse the provider's generation envelope under the shared response bound.
+/// Both native effects and authored records retain the returned custody.
+pub(super) fn generation_value(
+    value: &Value,
+    billing: Option<BillingBinding>,
+    shared_generation: bool,
+    schema: &BoundSchema,
+    budget: &ByteBudget,
+) -> Result<provider::GenerationOutput, CallFailure> {
+    if shared_generation {
+        let bytes = openlegend_simulation::encoding::json_record_len(value)
+            .map_err(|_| CallFailure::Invalid)?;
+        if bytes > 40_000 { return Err(CallFailure::Invalid); }
+        let _custody = budget.reserve(bytes).map_err(|_| CallFailure::DecisionCapacity)?;
+        let text = serde_json::to_string(value).map_err(|_| CallFailure::Invalid)?;
+        provider::generation_output(&text, schema, budget).map_err(generation_failure)
+    } else if billing.is_some() {
+        let text = macrofold_generation_text(value)?;
+        provider::generation_output(text, schema, budget).map_err(generation_failure)
+    } else {
+        direct_output(value, schema, budget)
+    }
 }
 
 fn direct_output(
@@ -1448,7 +1489,7 @@ fn response_capacity(error: CapacityError) -> CallFailure {
     CallFailure::World(RuntimeError::from(error).into())
 }
 
-fn generation_failure(error: RenderError) -> CallFailure {
+pub(super) fn generation_failure(error: RenderError) -> CallFailure {
     match error {
         RenderError::Capacity => CallFailure::DecisionCapacity,
         RenderError::ContextLimit => CallFailure::ContextLimit,

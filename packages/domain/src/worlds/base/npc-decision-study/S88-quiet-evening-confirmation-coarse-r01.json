@@ -1,0 +1,30 @@
+{
+  "kind": "authored-decision",
+  "id": "S88-quiet-evening-confirmation-coarse-r01",
+  "caseId": "S88",
+  "caseRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "packetRevision": "S88-quiet-evening-2026-12-07",
+  "actionRevision": "S88-quiet-evening-offers-2026-12-07",
+  "condition": "coarse",
+  "profile": "Resident who enjoys sketching",
+  "repeat": 1,
+  "configuration": {},
+  "limits": {
+    "maxCalls": 1,
+    "wallSeconds": 90
+  },
+  "reviewer": {
+    "declarationId": "npc-decision-startup-panel",
+    "caseReview": "S88",
+    "split": "confirmation",
+    "files": ["review-policy.json", "startup-review.json"],
+    "effectiveConfigurationMustMatchComparedPositions": true
+  },
+  "turns": [
+    {
+      "turnId": "opening",
+      "participantId": "resident",
+      "contextFile": "S88-coarse.json"
+    }
+  ]
+}
