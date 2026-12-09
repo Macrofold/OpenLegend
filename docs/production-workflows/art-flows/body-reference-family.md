@@ -1,11 +1,11 @@
 # Build an adjustable body family from visual references
 
-**Design for a bounded experiment; production qualification remains gated.** This **Level 3C** procedure authors corresponding, reference-led multi-build `(muscleMass, fullness)` body grids and compiles them into OpenLegend's character evaluator and **Unreal Engine 5 (`UE 5.8`)** Skeletal Mesh Morph Targets / **Mutable** `Customizable Object`s. [MHP10](../../maintainers/art/metahuman-poc.md#peacock-anatomy-controls) owns first body/shirt acceptance; [PPL05–PPL07](../../maintainers/art/people.md#family-asset-delivery) own broader sex-base, age, and structural coverage; the [family authoring contract](../../projects/people-from-parts-authoring-contract.md) owns file schemas.
+**Design for a bounded experiment; production qualification remains gated.** This **Level-3 human-body-grid** procedure authors corresponding, reference-led multi-build `(muscleMass, fullness)` body grids and compiles them into OpenLegend's character evaluator and **Unreal Engine 5 (`UE 5.8`)** Skeletal Mesh Morph Targets / **Mutable** `Customizable Object`s (see [How to read the art workflow docs](reading-guide.md)). [MHP10](../../maintainers/art/metahuman-poc.md#peacock-anatomy-controls) owns first body/shirt acceptance; [PPL05–PPL07](../../maintainers/art/people.md#family-asset-delivery) own broader sex-base, age, and structural coverage; the [family authoring contract](../../projects/people-from-parts-authoring-contract.md) owns file schemas. _(Skip this page when authoring clothing or armor—use [wardrobe.md](wardrobe.md) instead.)_
 
 **Read companion owners instead of duplicating rules inline:**
 
-- **Anatomical, sex/frame (`masculine` vs. `feminine`), build-archetype (`M000`, `M100`, `F050`, `F100`) & regional sub-anatomy rules:** [Character anatomy](character-anatomy.md)
-- **UE 5.8 MetaHuman `LOD0` topology, `.dna` skeleton, `875`-bone facial rig & `4K` bake mechanics:** [Meshy-to-UE5 transfer (Tiers 1 & 3)](meshy-to-ue5-transfer.md)
+- **Human anatomical, sex-frame (`masculine` vs. `feminine`), physique-regime (`M000`, `M100`, `F050`, `F100`, `Age`) & 7-region checklist:** [Character anatomy](character-anatomy.md)
+- **UE 5.8 MetaHuman `LOD0` topology, `.dna` skeleton, `875`-bone facial rig & `4K` bake mechanics:** [Meshy-to-UE5 transfer (Parts 1–3)](meshy-to-ue5-transfer.md)
 - **Universal visual comparison loop, cold check & blind critique:** [Art workflow §5](README.md#5-review-with-the-human-developer)
 
 ## Contents
@@ -63,7 +63,7 @@ Normalized control values run `0…1` (`0%` and `100%` authored as visibly disti
 
 ### Muscle relief follows from the two sliders
 
-Surface muscle definition has **no third slider** (which would double support sculpts from 6 to 12 for `~1–5 mm` of surface groove change already muted at high fullness). Lean references (`F = 0`) carry clear muscle bellies and skeletal landmarks scaled by `M`; increasing `F` adds smooth adipose thickness that softens relief naturally, keeping `M100-F100` visibly powerful and thick rather than either cut like `M100-F000` or soft-framed like `M000-F100` ([Character anatomy §3](character-anatomy.md#3-build-archetype-guidance-slender-muscular-midpoint-heavy)).
+Surface muscle definition has **no third slider** (which would double support sculpts from 6 to 12 for `~1–5 mm` of surface groove change already muted at high fullness). Lean references (`F = 0`) carry clear muscle bellies and skeletal landmarks scaled by `M`; increasing `F` adds smooth adipose thickness that softens relief naturally, keeping `M100-F100` visibly powerful and thick rather than either cut like `M100-F000` or soft-framed like `M000-F100` ([Character anatomy §3](character-anatomy.md#3-build-archetype-guidance-slender-muscular-midpoint-heavy-and-age)).
 
 ---
 
@@ -88,7 +88,7 @@ For one adult base/age/frame, the validation matrix is the `3 × 3` Cartesian gr
 ## 5. Concept generation and source admission
 
 1. **Orthographic 3-view turnaround sheets (`Front`, unobstructed `90° Side`, `Back`):** Equal scale and floor line, bald neutral canonical head, neutral spine/pelvis, `12°–16°` near-orthographic framing, even diffuse studio lighting (`0` cast shadows, `0` rim glow, full crown-to-toe visibility), wearing world-selected [fitted baseline coverage](../../worlds/base/people-appearance.md#baseline-coverage) (`linenBriefs` for masculine—never prompt `"braies"`; opaque linen `bra` + `briefs` for feminine). Verify whole-person endpoint contrast against interior builds and ruler-check all three views before Meshy spend.
-2. **Auxiliary `90°` T-pose & `150°` overhead 2D pose references (`--generate-tpose-ref`):** For contrasting endpoint builds (`M000-F000`, `M050-F000`, `M100-F000`, `M100-F100`), generate matched-stature orthographic `Front`/`Back` raised-arm reference sheets (`90°` horizontal T-pose and `150°` overhead reach) to govern qualitative deltoid/trapezius contraction, axillary hollowing vs. `F100` adipose drape, and flank taper when tuning skin weights and **Pose-Space RBF (`Pose Driver`)** shoulder corrective morphs ([Character anatomy §4.3](character-anatomy.md#43-shoulders-axillae-and-flesh-deformation-at-pose-extremes-90-and-150)). Never commission conflicting posed 3D Meshy meshes or warp bone lengths to 2D pixel diffs.
+2. **Auxiliary `90°` T-pose & `150°` overhead 2D pose references (`--generate-tpose-ref`):** For contrasting endpoint builds (`M000-F000`, `M050-F000`, `M100-F000`, `M100-F100`), generate matched-stature orthographic `Front`/`Back` raised-arm reference sheets (`90°` horizontal T-pose and `150°` overhead reach) to govern qualitative deltoid/trapezius contraction, axillary hollowing vs. `F100` adipose drape, and flank taper when tuning skin weights and **Pose-Space RBF (`Pose Driver`)** shoulder corrective morphs ([Character anatomy §4.2](character-anatomy.md#42-neck-and-shoulder-girdle)). Never commission conflicting posed 3D Meshy meshes or warp bone lengths to 2D pixel diffs.
 3. **3D donor generation & cold clay audit:** Submit clean `Front / Side / Back` crops to Meshy Multi-Image-to-3D (`4K` PBR), archive raw `donors/<ID>/model.glb` + task metadata immediately, and audit raw untextured clay cold against the 2D sheet ([Meshy-to-UE5 Step 1.2](meshy-to-ue5-transfer.md#step-12--cold-raw-donor-audit-in-blender-cycles-before-any-retopo-or-fitting)) before running `person-transfer.py`.
 
 ---
@@ -118,7 +118,7 @@ Measure **2D target → registered 3D donor → solved `LOD0` master → UE5 imp
 
 ## 7. Transfer the entire reliable surface
 
-Execute surface transfer in [`scripts/art/person-transfer.py`](../../../scripts/art/person-transfer.py) (`scripts/art/person_transfer/`) obeying [Meshy-to-UE5 Tier 3](meshy-to-ue5-transfer.md#tier-3--body-and-head-donor-transfer-onto-ue5-canonical-topology-and-metahuman-rig) and [Character anatomy](character-anatomy.md):
+Execute surface transfer in [`scripts/art/person-transfer.py`](../../../scripts/art/person-transfer.py) (`scripts/art/person_transfer/`) obeying [Meshy-to-UE5 Part 3](meshy-to-ue5-transfer.md#part-3--body-and-head-donor-transfer-onto-ue5-canonical-topology-and-metahuman-rig) and the full 7-region checklist in [Character anatomy (§1–§4)](character-anatomy.md#4-complete-7-region-part-by-part-anatomical-review-checklist):
 
 1. **Topological & joint-parameterized masks (`0` world-meter boxes or lean `0.0 mm` hard pins):**
    - Duplicate the canonical `LOD0` containers with frozen vertex order and UVs. Enforce `1D` crown height (`max Z == referenceStatureMetres`), `1D` plantar sole contact (`ΔZ = 0`, horizontal `X/Y` free to widen/slim), and sagittal midline `X = 0`.
@@ -240,7 +240,7 @@ Always run [`scripts/art/person-transfer.py`](../../../scripts/art/person-transf
 
 1. **Bootstrap & `--plan` (`$0`):** Set `OPEN_LEGEND_ASSET_WORKSPACE` outside Git, run `python3 scripts/art/person-transfer.py bootstrap --workspace "$OPEN_LEGEND_ASSET_WORKSPACE"`, then `python3 scripts/art/person-transfer.py --subject-id <ID> --revision f01 --mode signoff --plan` to confirm pinned hashes and `$0`/bounded spend.
 2. **Prepare views, pose refs & 3D donor:** Reuse verified turnarounds, `90°`/`150°` pose sheets, and Meshy donors; pass `--generate-tpose-ref` or `--generate-donor` only when missing and within budget, auditing raw donor clay cold first.
-3. **Fast inner loop (`--mode fast` `~12–15 s` or `--mode pelvis` `~45–60 s`):** Run `--subject-id <ID> --revision fNN --mode fast` (incrementing `fNN` monotonically), inspecting `fast-1to1-iteration-sheet.png` cold across silhouette, `LOD0` clay relief, head/neck/clavicles, extremities, covered/bare pelvis, and `90°`/`150°` raised-arm crops.
+3. **Fast inner loop (`--mode fast` `~12–15 s` or `--mode pelvis` `~45–60 s`):** Run `--subject-id <ID> --revision fNN --mode fast` (incrementing `fNN` monotonically), inspecting `fast-1to1-iteration-sheet.png` cold across all 7 anatomical regions in [Character anatomy §4](character-anatomy.md#4-complete-7-region-part-by-part-anatomical-review-checklist) (cranium/face/eyes, neck/clavicles/shoulders, chest/back, abdomen/flanks, covered & bare pelvis/glutes, upper/lower limbs, `30`-bone hands/feet, and `90°`/`150°` raised-arm crops).
 4. **Full sign-off & live non-regression (`--mode signoff`):** Run `--mode signoff` (adding `--sync-fit-dir` once clean), inspect all rendered boards **cold before reading `gate_summary.json`**, and confirm `allNumericGatesPass == true` (`0` bad faces, `0.000 mm` collar gap, `≤ 2%` sections, `80–120%` `LOD0` relief, clean 10-pose + RBF clay/PBR, `≤ 0.50 mm` live non-regression).
 5. **Blind critique, inline presentation & S3 archival:** Run a fresh read-only subagent on `blind_critique_prompt.md`, fix all Blocking defects at their source, present `coreSignoffPresentationBoards` inline for Human Developer sign-off, and archive to private S3 (`art-studies` / `curated-private`) with restore-hash verification.
 

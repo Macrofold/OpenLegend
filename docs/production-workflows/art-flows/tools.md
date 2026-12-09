@@ -191,7 +191,7 @@ The recipe below made replacement study heads. For an adjustable family head, us
 
 The [head pass](3d-models.md#give-a-person-a-generated-head) gave Sela and seven more people sculpted heads in November 2026 (the [character fixes study](../../../art-direction/studies/2026-11-03-character-fixes/README.md#faces-for-the-rest-of-the-cast) holds the recipes):
 
-- **Views:** GPT Image 2.5 with `--quality high --resolution 2k --aspect_ratio 3:4 --background opaque`, 2.75 credits each ([what to show](3d-models.md#head-views)). The front takes the sheet as `--image`, when there is one; the other views take the front view and the sheet.
+- **Views:** GPT Image 2.5 with `--quality high --resolution 2k --aspect_ratio 3:4 --background opaque`, 2.75 credits each ([what to show](people.md#from-a-description-to-separate-parts)). The front takes the sheet as `--image`, when there is one; the other views take the front view and the sheet.
 - **Head:** Tripo H3.1 Multiview with the views as **left, back, right, front**, `--geometry_quality detailed --texture_quality detailed --texture_alignment geometry --pbr false --face_limit 20000`, 18 credits. All eight heads came back facing the front with 16,900–19,400 triangles and one 4096² map, which the graft reduces to 2048².
 - **Not picked:** Hunyuan3D v3 from the front view (`--face_count 40000`, its minimum; 15 credits) gave a strong face but a smooth helmet of hair with two lumps at the back, and blotched cheeks.
 - **One historical head pass** cost about 29 credits (four views and one head), roughly $1.15–1.40; mirroring the left view for the right saves 2.75. One head serves all that person's outfits.
