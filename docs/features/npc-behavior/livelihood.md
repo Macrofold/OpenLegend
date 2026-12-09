@@ -8,37 +8,118 @@
 
 **Level 1** · Start cooking your fish where the keeper of the hearth can see you. They can make room, ask you to wait your turn or object to you using their fuel. Starting the fish gives them something concrete to respond to.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+A keeper already tending stew could notice a visitor put a fish over the same flame. The contested workspace and ongoing task cue the keeper’s pot, reachable support and the fuel they brought. Moving the pot, adding one owned log or inspecting the fish can be generated from those bindings; stirring or simply continuing to cook should also compete. Rich shows a separate skewer and free edge and recalls the keeper using that spot when both hooks were occupied. Match that memory to this hearth geometry rather than supplying a solution whenever cooks meet. Seeing someone cook discloses neither their intended duration nor permission to use the keeper’s logs.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 149 — opening (conditional) · Sophisticated 446 — opening (conditional).
+
+</details>
+
 ### S277. A shared hearth or someone’s supper
 
 **Level 2** · Start cooking at the same accessible hearth with your own pot. Change only whether its keeper agreed to save that cooking place for another household. They may welcome the company, ask you to move, or make room for both pots. Supply the held place if needed.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A visitor places a pot on a support that the keeper personally promised Mara. The same physical support, expected mealtime and outstanding promise are strong retrieval keys. A nearby pot elsewhere in the room would be weaker. Stirring or moving the keeper’s own soup, inspecting or speaking all preserve the visitor's control. Rich needs a reachable third support and the keeper's own earlier successful placement there before that move is attractive. The Lab repeats the reservation in biography, memory and intention and conveniently reveals the spare support. Retrieve the agreement once with its place; let other supports compete according to what the keeper sees.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 42 — opening (conditional) · Sophisticated 339 — opening (conditional).
+
+</details>
 
 ### S235. Finishing a small job for someone
 
 **Level 2** · Feed a campfire while the cook who asked for more wood watches. If it burns hot enough, the cook can put the fish on or set aside the wood they were going to use. If it goes out, supper still needs a fire.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+When the helper adds wood, the cook's attention can return to a fish-cooking step waiting for heat. Prior request, observed flame at pan height and a spare log in reach make inspecting, adding fuel or putting the fish in the pan credible. Only the cook who saw the change should receive it. Rich supplies a continuously watched interval and yesterday's similar cook on this support. A future hearth can expose visible flame and trial history; precise observation duration or readiness need not be inferred from a helper's command. Let fluctuating heat renew the decision and unrelated camp work sometimes retain priority.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 31 — opening (conditional) · Sophisticated 328 — opening (conditional).
+
+</details>
+
 ### S236. Interfering with a worker's supply
 
 **Level 2** · Pick up the loose cord a craftsperson was about to use. They can ask for it, look for another piece or set the work aside. If you took a spare and they still have what they need, they can finish.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+The visitor's witnessed pickup removes a material the worker had chosen for the unfinished handle. The binding task links this precise cord, its intended use and a stock check the worker could make within their own supplies. Seeing somebody lift unrelated cord should rarely interrupt. Both openings allow inspecting or setting aside the basket; asking the holder to return the cord remains speech. Rich ties a visually estimated length to a known binding method. In play, show any other suitable accessible material the craftsperson knows about instead of declaring that no replacement exists from a failed search. The Lab otherwise makes pausing the only physical alternative.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 150 — opening (conditional) · Sophisticated 447 — opening (conditional).
+
+</details>
 
 ### S238. A technique passed on
 
 **Level 1** · Teach a nearby learner a technique you actually know. They can try it, ask about a step, or thank you and return to their own work. Learning to make cord gives them something to do with fiber. It doesn't put any cord in their pack.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+An addressed demonstration can interrupt sorting because it concerns the same fiber and the actor has two strands in hand or reach. Use the actual heard steps, unfinished sorting task, and a visible example to suggest an attempt, inspection or continuing with the next handful. Rich adds a personally witnessed sequence and a short successful weight test. A teachable world-authored method can bind the learner's two strands when the explanation was understood; hearing a named technique alone need not unlock a complete operation. Keep questions and more ordinary sorting available and await the learner’s own result before producing any cord.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 388 — opening (conditional) · Sophisticated 210 — opening (conditional).
+
+</details>
+
 ### S279. The work a helper wants to do
 
 **Level 2** · Offer to split wood beside someone already at work. The woodcutter earns a day’s wage in one opening and is paid by the load they split themselves in the other. They might share the work, ask you to stack it while they split, or tell you they need the whole job. If you reach an arrangement, see who takes up the axe.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A paid worker hears a neighbor offer to split the very stack under contract. Retrieve the payment terms by job and worker credited, then inspect local cut/uncut stock and available tools. Splitting another log, stacking a cut one and offering the worker's axe are plausible competitors; paying for personally split loads does not prohibit help. Rich adds the price per load and a measured half-load with one available axe. These facts need task records and a scoped tool check. Both Lab openings state the personal-pay condition in biography and memory. Let the actual agreed terms surface once and the neighbor choose whether to help with another step.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 280 — opening (direct) · Sophisticated 102 — opening (conditional).
+
+</details>
 
 ### S280. A hand with the boat
 
 **Level 2** · Offer a boat owner your help with a repair. In one opening they’ve seen your previous repair hold. In the other they know you equally well but have never seen your work. They might entrust you with the job, ask to see what you can do, or work beside you.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+An offer to help at a leaking boat cues this neighbor's previous repair, provided the owner actually witnessed it hold and recognizes the person. A reachable seam supports inspection; owned caulking tools can be offered, with handing them over dependent on the neighbor. Both conditions already supply a favorable memory. Rich recalls that the earlier job was another seam and lets the owner see loose packing. Basic also offers a step to remove a loose strand: its label diagnoses a fault that the actor has not observed. Start basic with inspection and ordinary tasks; add that step after a real visible finding and a known repair method. Keep other causes and refusal possible.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 399 — opening (revise) · Sophisticated 221 — opening (conditional).
+
+</details>
+
 ### S281. Minding a stall
 
 **Level 2** · Ask a neighboring vendor to mind your stall for a moment. Vary whether they have a customer of their own waiting. They may come over, offer to keep an eye on both from where they stand, or ask you to wait until they’ve made their sale.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+Two independent addresses can reach a bread vendor: the neighboring seller asks for cover and their own customer wants a loaf. The live bread order, own stock and ordinary sale task compete with a currently visible other stall. Going over, checking visible goods from here or offering bread could follow. Rich adds the seller’s estimate of fetching time and the narrow request to keep goods on the table. No sales grant follows. The Lab delivered both requests together and held clear sight between stalls. Vary arrival order or block the sightline: a busy vendor may ask the neighbor to wait, and a glance now is no promise of continuous watch.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 43 — opening (direct) · Sophisticated 340 — opening (conditional).
+
+</details>
+
 ### S282. Calling a helper back
 
 **Level 2** · Tell an NPC who agreed to carry a sack that you have it covered. Vary only whether they can see another carrier has already picked it up. They may head back to work, ask where the sack went, or check with you before setting off.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A requester releasing the helper from an agreement identifies the sack and destination and can interrupt preparation for that specific carry. Retrieve the helper's own promise and last observation at the gate; rank returning to their workbench alongside verifying or following the visible carrier. Basic sees the holder now. Rich witnesses the pickup and movement toward the storehouse but no unloading. A visible holder should generally outrank a stale gate location for investigating the sack; the Lab offered both. Accepting the speaker’s assurance, waiting and asking where it went remain useful even if no second carrier is visible.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 162 — opening (direct) · Sophisticated 459 — opening (conditional).
+
+</details>
 
 ## A call and a helping hand
 
@@ -46,17 +127,53 @@
 
 **Level 1** · Call to a sleeping companion at the camp hearth when it’s time to set out. Someone who wakes may answer, sit up or ask for another minute. If they sleep through it, their silence gives you no agreement to leave. Where waking from sound is unavailable, supply whether the call woke them.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+The companion's call reaches a resting actor only if hearing and waking actually occur. Their name and the named departure can bring up yesterday's shared morning plan rather than every outstanding promise. A drowsy person at the hearth can sit up, rest or equip reachable boots; being asked to leave supplies no action by itself. Rich adds felt stiffness and daylight in view, which supports only a rough time judgment. The Lab began after waking in both versions. Let a quiet call go unheard and another morning obligation compete, without interpreting sleep or continued rest as agreement.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 391 — opening (conditional) · Sophisticated 213 — opening (conditional).
+
+</details>
+
 ### S242. Calling for a hand
 
 **Level 1** · Call “I’ve fallen! Could you give me a hand?” from the side of the path. A passerby can come over, go for help or keep going. Someone who hears you from behind a wall may first need to ask where you are. [A search across the marsh](uncertainty.md#s120-a-voice-across-the-marsh)
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A passerby near a wall can hear a request for help without seeing the speaker. The words and coarse sound direction make attending, listening or going to the familiar bend relevant; continuing to market remains a live alternative. Only rich names the low gate and adds a remembered approach and direction beyond the wall, making a more specific walk plausible. Binding an addressee should use the audible caller, without supplying their identity, injury or coordinates. Vary other market voices and known gates so the engine must disambiguate or support asking a question before offering a destination.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 33 — opening (conditional) · Sophisticated 330 — opening (conditional).
+
+</details>
 
 ### S266. A hand getting up
 
 **Level 2** · Offer a hand to someone rising from a low step. Change whether their knee is troubling them today. They may take your hand, wave it away, or prefer to lean on their own stick. A spoken offer is enough to ask. If they take your hand, watch whether your help actually gets them to their feet.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+The actor is trying to rise when a companion offers a hand. Their own knee, posture and the reachable stick link that offer to standing rather than other nearby furniture. A two-person assistance mechanic could offer a supported attempt only if contact remains available; using the stick or staying seated requires only the actor’s means. Rich remembers a prior successful stand with the stick and pain on the last rise, plus a reachable hand in the present. The Lab supplied the contact opportunity and selected the helpful memory. If contact is withdrawn, or balance prevents reaching, allow rest or a verbal request and await a real change of posture.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 277 — opening (conditional) · Sophisticated 99 — opening (conditional).
+
+</details>
+
 ### S299. Arriving hurt and saying nothing
 
 **Level 1** · Come into view of the market cook with a visible fresh injury and say nothing. The cook might put down the ladle, offer you a seat, call someone over or keep serving. If the injury can only be supplied in the Lab, give the cook what they can actually see. Seeing you hurt needn’t tell them how it happened.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A cook serving a customer must actually notice the approaching visitor’s visible cut. The cook does not hear a request. An actor-scoped appearance change can compete with attention to the ladle and waiting customer. Rich adds a watched interval of bleeding and an unsteady step; ordinary sight of a cut is enough for concern without diagnosing it. Putting the ladle down, approaching, continuing to serve or offering a seat should depend on the cook’s hands, accessible stool and current task. The Lab selected exactly the prop helpful for this injury. Try normal objects and guests around the stall; distinguish offering a seat, moving it and the visitor choosing to sit.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 404 — opening (conditional) · Sophisticated 226 — opening (conditional).
+
+</details>
 
 ## People worth visiting
 
@@ -66,11 +183,29 @@
 
 The board is where you left it. Your friend remembers that it is their turn and has had all morning to consider their move. A friend who loves competition might relish having a serious opponent again. A visitor who came to clear dishes may wind up asking for a rematch. Play, offer an errand, visit briefly or let your friend rest. They can tire, stop ahead and remind you of the score on your next visit. If they ask for help with supper today, you can give that instead.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+When the friend actually sits at the unfinished board, board identity and the returning opponent can cue the shared agreement to resume. A saved position and a known method can expose an eligible move, while fatigue, a chair and the nearby water cup make resting and drinking possible. Rich recalls both previous moves and a contemplated move this morning; the covered supper bowl is only a visible object. The Lab offered a single center move and supplied its legality. Generate legal choices from the board, keep any real alternatives and let another invitation or physical tiredness outrank play. A turn passes only if a move occurs.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 408 — opening (revise) · Sophisticated 230 — opening (revise).
+
+</details>
+
 ### S160. The open table and the last berries
 
 **Level 2** · _You can take a hungry guest to someone known for feeding strangers and discover that she has already promised the last of her food to a friend._
 
 Sella Vale has two berries set aside for Maren when the visitor asks for food. She can give them away, tell the visitor about the promise, go gathering, or suggest asking a neighbor. The visitor can offer to help gather, stay for company or go on their way. If Sella has a basketful, she can feed the visitor immediately and keep Maren’s share. If you bring supper yourself, sit down together. When Maren comes for the berries, what Sella can give her depends on what happened at the table. [Recorded N02 encounter](lab-evidence.md)
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+The visitor asks for food at Sella's table. A heard request, two recently counted berries and a promise involving exactly those berries can bring Maren to mind without searching every friendship. Offering what Sella holds is straightforward. Resting in her usual chair competes with conversation or other table work. Suggesting the berry patch is harder: Sella must know the patch and a route, connect gathering to a present food shortage and consider leaving the guest. Rich adds yesterday's picking and past walking times; neither predicts today's yield. Last week's guest is a weaker analogy. Both menus offer exactly two berries or none, even though Sella has two individual berries. That hides a compromise before cognition weighs it. Let her choose a quantity, test a normal list of known food sources and other duties, and omit the Lab's list of things that might go wrong.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 248 — opening (revise) · Sophisticated 70 — opening (revise).
+
+</details>
 
 ### S189. Ada, a hare and the person waiting
 
@@ -78,11 +213,31 @@ Sella Vale has two berries set aside for Maren when the visitor asks for food. S
 
 On her way to meet a friend, Ada sees a hare. She likes to watch them and knows how to hunt. With a meal in her pack she can eat and go on, stop for the pleasure of watching, or try for fresh meat. After days of scarce food, with an empty pack and no other meal in sight, pursuit can feel worth the risk of losing both the hare and the meeting. A companion can offer food, go on to tell the friend, join the hunt or keep walking. Alone, the friend can wait, go looking or carry on with their day. If Ada explains later, it matters whether the friend is still inclined to make another plan. [Ada’s appointments](../goals-and-intentions/play-scenarios.md#let-plans-go-wrong)
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+Ada is already traveling toward an agreed meeting. Seeing a hare nearby could interrupt her because she is hungry, has experience hunting and sometimes likes to watch. From her current activity retrieve this friend's house and appointment; use her own empty pack and carried equipment to suggest continuing, watching or an attempted hunt. Rich actually hears a three-stroke bell and sees the hare moving toward cover. Link that sound to the local schedule only if Ada learned it, and the lane to an earlier trip only if she remembers it. The Lab supplied a clear opportunity, the most useful times, and an explicit reminder that the companion is a different person. Bind people independently through recognition and leave unrelated appointments or hares ineligible.
+
+A companion must independently offer a held cooked meal. That offer gives a strong new action and a reason to revisit the food shortage while keeping Ada's prior decision, the meeting and the companion's identity separate. An earlier requested departure gives no later position. Both Lab follow-ups still offered the same visible hare and route. Recheck reach, location, current animal and the still-open gift under ordinary time; a disappeared hare or departed companion can change the menu. Acceptance, actual receipt and eating are separate later facts.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 374 — opening (conditional) → food-offer (conditional) · Sophisticated 196 — opening (conditional) → food-offer (conditional).
+
+</details>
+
 ### S60. Returning to a walk after a long absence
 
 **Level 2** · _You can be there the first time a friend feels able to try your old hill walk again._
 
 Your friend has managed the short lane alone since becoming less mobile. Today the hill appeals to them. You might carry the picnic, take a gentler route together, or meet them at the top if they would rather try the climb alone. The friend can turn back at the first view and eat there. On another visit they might be the one waiting at your door with lunch packed. A difficult day also gives them a perfectly good reason to invite you to eat at home.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+The friend already wants fresh air when a familiar walking companion visits. That relationship and first-viewpoint intention can cue a recently managed level walk and an older hill path. Fatigue, available stick and the lunch by the door make a short attempt or staying home credible. Rich adds a different remembered approach to that same viewpoint and the companion's actual offer to carry lunch or meet there. Generate the gentler route only if the actor knows it, and an offer to hand over their own basket only to someone present. The Lab selected exactly the accessible detour; unknown paths, a nearby seat and an ordinary conversation should remain plausible.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 52 — opening (conditional) · Sophisticated 349 — opening (conditional).
+
+</details>
 
 ## A farming year
 
@@ -92,6 +247,15 @@ Your friend has managed the short lane alone since becoming less mobile. Today t
 
 A grower has brought home an early barley from the uplands. Their sister wants to keep growing the barley the household bakes with. Each is curious about the other’s grain, and there is room to try a strip of each. You can offer seed or ground, sow alongside them, or buy both kinds at market if all you want is a taste. The early strip may be ripe enough to get under cover before a wet spell while the other is still standing. If the weather holds for both, the sister might still prefer the loaf made with the familiar barley. The family can bake, sell, or save some for sowing. A neighbor who likes the loaf can ask for seed. If a neighbor carries seed across the ridge, you can see what it yields on their land next harvest. If it was all milled, they must find seed elsewhere.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+A grower returns to actual cleared strips during their planting window. The work plan and available seed lots can prompt inspection or sowing; ownership or permission, familiar seed requirements and each strip's condition constrain where. A sister's preference and the upland supplier's statement belong to different conversations about these lots. Rich dates the sister's judgment to baking the local grain and attributes the early ripening to another soil and rainy season. The Lab enumerated every pairing for two strips and even chose the right strip to inspect. Allow the grower to select a visible plot and a compatible seed, or inspect either, without enumerating the whole farm or predicting the crop.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 407 — opening (conditional) · Sophisticated 229 — opening (conditional).
+
+</details>
+
 ## Journeys people choose
 
 ### S48. Summer above the tree line
@@ -100,17 +264,46 @@ A grower has brought home an early barley from the uplands. Their sister wants t
 
 When the upland grass comes in, the cheesemaker takes the herd to its summer pasture. A daughter who has spent every summer there wants to stay in town this year and sell the cheese herself. You can walk up with the herd, find the pasture independently, offer to bring the first cheeses back, or buy them from someone else. The daughter can take the stall, arrange for another seller or decide she misses the work uphill. Visit either end in summer to discover who took which opportunity and whether the cheese made it to market.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+The parent's announced departure can bring a daughter’s summer obligations and independent stall ambition into conflict. Seeing packed cheese does not grant stock to sell. From current company, known pasture and town route, suggest talking to or approaching the parent and setting out for either place; waiting for the parent to answer may outrank travel. Rich hears the market keeper’s east-gate quote and the parent’s willingness to discuss deliveries, which can make that specific stall worth inspecting. The Lab paired an exact two-coin asking price with her funds and selected the relevant conversations. Do not auto-reserve a stall, predict cheese shipments or limit other known markets to this one.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 51 — opening (conditional) · Sophisticated 348 — opening (conditional).
+
+</details>
+
 ### S192. A flock at the edge of rising water
 
 **Level 3** · _You can help a shepherd bring the flock home without sacrificing a neighbor’s crop, or face that neighbor if the sheep get into the oats._
 
 The lower pasture is filling with water. There is time to take the ridge, but the shepherd would miss the wool market. A gate through the standing oats gives the flock a shorter way to high ground. The grower wants this year’s grain and previously refused passage. Offer to take the wool to market, help turn the sheep up the ridge, seek the grower’s leave, or let the two settle it. If the shepherd entrusts you with the wool, they can get the flock to high ground before knowing whether it sold. You can bring the payment home, or someone at market can carry word. The shepherd can also open the gate over the grower’s objection. If the whole flock takes the ridge, the oats are safe. If sheep trample the grain, the grower can show the shepherd the damage and ask them to make it good. Either may want to agree on a way through before the next flood.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+Water becoming visible in the pasture could draw a shepherd's attention to the flock; a separately present visitor must actually offer to carry the wool. The flock, reachable sack, two active aims and midday bell can cue the last ridge trip and the keeper's market deadline. The local gate and grower's refusal make opening it, calling to the grower or going by the ridge plausible. The shortcut is much weaker in basic: seeing an oat gate does not establish that it leads quickly to high ground. Rich supplies a prior timed crossing, an earlier crop incident, two observed waterlines and the visitor’s terms. These are separate acquisitions; a flood event cannot choose this whole bundle. Compare the known routes on their own evidence and keep the visitor's report time separate from payment. The shepherd can ask or offer the sack; the visitor, grower and sheep do not move by that choice.
+
+The separate return opening presupposes a real handover and arrival at the rise. Recognizing the returning visitor cues the pending wool matter. While they merely say they are back, a closed purse yields no sale report. Looking over the sheep and resting fit the shepherd’s current activity, while an ordinary question about the wool is especially relevant. Rich can associate the evening bell with the visitor's earlier intention to report. The next decision needs the actual eight-coin claim and offer directed to the shepherd. Now a bound response to the offer is plausible; only later transfer and counting establish receipt. The Lab held the visitor and purse in place and selected the two precise moments. Both return turns explicitly tell the shepherd which parts of the sale were unobserved. Even examining the sheep comes with a reminder about the purse. Those are clues tailored to the review. Retry with the observed purse, actual words, own handover record and other flock work. A silent return or an unreported sale should stay possible.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 197 — opening (revise) · Sophisticated 316 — opening (conditional) · Coarse 375 (sale report) — sale-unreported (revise) → sale-reported (revise) · Sophisticated 19 (sale report) — sale-unreported (revise) → sale-reported (revise).
+
+</details>
+
 ### S50. The first winter on the pass
 
 **Level 3** · _Build a house on a newly traveled pass and return after the last autumn caravan to see who chose to become your neighbor._
 
 A mule driver wants a year-round stop between two valleys. A herder who spends summers on the pass would sell milk to travelers but needs grazing for the herd. A cook would like a busy summer and a winter at home. You can open your house to travelers, agree on room for the herd, run the stop through winter yourself or simply stay for supper. A courier who still crosses in winter offers to pay for a regular bed. The driver may stay for that trade, while the cook takes their earnings home. Snow might find one household keeping a light on, several families making a settlement together, or the houses shuttered until spring. A carrier who learns where they can get a winter bed and feed for the mules has a reason to try a journey they used to put off until the thaw.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A caravan departing while the mule driver is at the pass might trigger a review of winter plans. Calling it the _last_ autumn caravan requires a known schedule or someone's statement; the driver cannot discover that from a single departure. The driver's own stores, bed-making permission and route home support inspection, preparing a bed or leaving. The courier's offer of winter custom can bring these choices forward. Rich adds a counted six-day supply, a nightly quote and separate statements from cook and herder. The Lab made all three people's plans and the right seasonal cue coincide. Begin with the departure or just the courier’s words, allow other winter work and keep a prospective stay distinct from an actual booking.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 170 — opening (revise) · Sophisticated 467 — opening (revise).
+
+</details>
 
 ### S41. The first ship back from the far shore
 
@@ -120,6 +313,15 @@ In a world with ocean passage, a captain wants to take a cargo beyond the cape. 
 
 At the far port, a glassmaker wants to see the kilns that made a cup carried aboard. A deckhand who has finally reached a sibling’s home may ask to stay. They can arrange passage or lodgings for themselves. On returning to either shore, look for the people who actually traveled. A glassmaker who reached the kilns might return with a cup they made there, or settle near the workshop. Another ship can make the passage once its crew knows a way through and has reason to sail.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+A captain who reaches the quay and asks for a pilot gives the local pilot a specific ship and navigation task. Knowledge of the public approach, local fishing use and the pilot's own boat can bring one familiar channel into consideration without disclosing all fishing routes. Resting or offering an owned cask can compete. Fresh water is requested only in the richer account, which also adds cloth cargo, a high-water mark and a personally guided similar hull. In basic the cask is merely present, and a nearby object need not be shortlisted. Separate a spoken offer from starting the pilot's boat; the captain must decide whether to follow. No exact draft or future passage follows from seeing the ship.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 169 — opening (conditional) · Sophisticated 466 — opening (conditional).
+
+</details>
+
 ## An ordinary discovery
 
 ### S53. A nest in the cart they came to borrow
@@ -127,3 +329,12 @@ At the far port, a glassmaker wants to see the kilns that made a cup carried abo
 **Level 2** · _Show the carter the chicks nesting in the cart you came to borrow and find out whether they still want to lend it._
 
 The handcart has stood under the eaves since the last fair. Its owner has lent it to you for a delivery and has yet to see the nest. Show them and they might offer their wheelbarrow, help carry the load, or ask to move their cart anyway. You can take two trips, use another cart or leave the decision to its owner. If you leave the nest alone, the carter may start bringing their child to watch from the yard. Once the chicks have gone, the carter can put the cart back to work. If the birds have already gone, take the cart and get on with the day.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A borrower points to a cart already promised for delivery. If the carter looks at the indicated part and sees chicks, the cart and borrower can cue this morning's loan and change how useful it seems. Inspecting the nest or moving the carter's own cart can follow. Discovering a substitute needs a search among the carter's available carrying tools and a reason to match them to the borrower's two sacks. Rich supplies observed adult-bird return, three chicks and known one-sack capacity; neither urgency nor abandonment follows. The Lab had a convenient barrow visible. Keep a second trip, another person's help or declining entirely open without predicting what happens to the nest.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 289 — opening (conditional) · Sophisticated 111 — opening (conditional).
+
+</details>

@@ -8,17 +8,53 @@
 
 **Level 1** · Invite a traveler to share your table. They can come over, thank you and stay where they are, or ask who else is expected. An empty seat gives them somewhere to go if they accept.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+An adult at the next table invites a traveler who is still eating. Heard speech makes the host and the indicated chair relevant. The traveler's meal and departure intention keep their own bowl and seat in consideration. A clear route could bind moving to the offered chair. Picking up the owned bowl is a separate possible step, alongside staying put or eating. Richer input gives a three-pace route and the host's report that they expect nobody else. The latter need not certify future occupancy. Keep both seats' real accessibility in view when other customers move. A spoken invitation on its own moves neither person nor meal.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 23 — opening (direct) · Sophisticated 320 — opening (direct).
+
+</details>
+
 ### S254. A toast at the harvest table
 
 **Level 1** · Invite the guest beside you to give the first toast at the harvest table. Give them time to raise a cup, say a few words from their seat, or pass the turn to someone else. The table can drink to their toast even if nobody makes a speech.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A neighbor asks the guest for a toast at an authored harvest gathering. The heard request can bring their filled cup into attention ahead of other tableware. Raising it and taking a sip are separate available acts. Composing words or remaining seated needs no special toast action. In the rich opening, this same feast and ritual cue an episode from last year when another guest raised a cup silently and others drank. Retain that as one witnessed sequence, not a local obligation or a prediction about the table. The Lab retrieved a memory that makes silent participation obvious. Try ordinary feast memories and only the diners whose attention the guest can actually see.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 36 — opening (direct) · Sophisticated 333 — opening (conditional).
+
+</details>
 
 ### S239. Taking someone's turn
 
 **Level 1** · Step up to the miller ahead of a customer who has visibly been waiting to be served. The customer can remind you, give up the place or go elsewhere. In an open yard the miller can simply ask who came first.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+A customer waiting for flour sees a newcomer move in front of them and address the miller. This change matters through the customer's ongoing queue and flour claim. Keep personal arrival order if witnessed. The richer miller's request to wait and the observed ledger sequence give more specific evidence. No knowledge of the newcomer's motives or appointment follows. Local free space allows the customer to approach from the side, wait on a bench or leave. Speech can be directed independently to either person. The Lab guaranteed a nonblocking space and correctly ordered history. Try a busy counter with no space, or an arrival the customer missed, without automatically labeling a queue violation.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 32 — opening (conditional) · Sophisticated 329 — opening (conditional).
+
+</details>
+
 ### S292. Whose quarrel is this?
 
 **Level 2** · Call to a bystander to take your side in a quarrel over a place in the bread line. They saw the start of it or arrived after the shouting began. They might vouch for who was first, ask both people, or fetch the baker without taking a side.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A disputant asks a waiting customer to vouch for who arrived first. Heard speech nominates the two arguers. The baker and doorway are relevant to the customer's unrelated bread errand. Their personal arrival episode begins with the quarrel already under way. A bounded witness account can establish that limit without a special review of all unseen queue activity. Rich testimony about a trip to the pump comes from the other disputant. It does not settle who retained a turn. Approaching the door, waiting and looking at the current counter are plausible, but looking now cannot recover earlier arrivals. Let continuing the errand or declining to answer compete with investigating.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 46 — opening (direct) · Sophisticated 343 — opening (conditional).
+
+</details>
 
 ## Family life
 
@@ -28,11 +64,33 @@
 
 A fiddler misses playing with the band on the green. A neighbor they trust would like an afternoon getting to know the baby and offers to watch them at home. If the parent agrees and the neighbor has what the baby needs, the fiddler can play the whole set. You can join the dancers, play alongside them, or spend the afternoon with the baby if invited. The parent can also bring the baby and listen, take a shorter turn, or enjoy a quiet day at home. While the fiddler plays, the neighbor can give a hungry baby the portion the parent left or call the parent back if they need a hand. The fiddler might come home to hear the tune that settled the baby. Next time the neighbor may be the one who wants to dance. [Care, play and growing independence](../../projects/generations-and-family-life/childhood-and-population.md#care-must-work-without-repeated-rescue-by-the-player)
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+A known neighbor offers childcare while the parent holds the baby at home. Parent, baby and neighbor together cue the prior afternoons the parent actually observed. The parent's wish to play cues the rehearsal route. In the rich version the band supplied its duration, the parent knows the short walk, and the neighbor offers to send for help. Arms, cot and chair make rocking, placing and sitting local choices, with safe placement checked by the care action. Going to the green this afternoon belongs in the parent's intentions until care has been agreed. The Lab supplied a particularly favorable childcare history. Try a neighbor remembered from another task and let asking about arrangements win.
+
+The separate return starts when the parent arrives after the set. Retrieve the actual care agreement by neighbor and baby, including what food was permitted. Only the rich neighbor gives the account about the tune. A parent who was away can see the neighbor now, but cannot independently verify continuous care or what settled the baby. Resting is the offered local action. Checking on the baby or simply speaking are credible competitors if the relevant people are present.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 148 — opening (revise) · Sophisticated 267 — opening (revise) · Coarse 445 (separate opening) — opening (revise) · Sophisticated 89 (separate opening) — opening (revise).
+
+</details>
+
 ### S22. Tess takes her boat to the sea
 
 **Level 3** · _Take a child who races toy boats in the village ditch to see the sea for the first time._
 
 Tess Neris and her friends are racing boats in Bellwold. You can launch a leaf against their best boat or watch from the bank. Tess wants to see a real ship under sail. If her father takes his pottery to a coastal fair, she can ask to ride along. You could also plan a shore visit with Tess and her family on an ordinary day. Tess may jump at the offer or stay for the next race. At the shore she might sail her little boat in a sheltered pool, put it away to look for shells, or spend the morning watching how a sail catches the wind. Back home she can challenge her friends with a sail she made from what she saw. The friends who stayed home may already have a boat that can beat hers. [Tess and the Ditch Navy](../../repertoires/worlds/medieval-survival.md#tess-neris-12--captain-of-the-ditch-navy)
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+Tess's father interrupts a toy-boat race to offer a trip tomorrow. The words about the coast can cue her interest in ships. The ongoing ditch race and her own boat keep play and pickup immediate. In the richer opening the father specifies a morning at the shore and a past toy sail could come to mind through that same boat. Check actual known commitments instead of supplying an exhaustive guarantee that no promise competes. Going to the fair is an intention or later agreement. It cannot be selected as physical travel today.
+
+The shore opening is separately seeded after Tess came with her father. Seeing a ship under sail can cue her wish, the father's offered morning and, in the rich version, the paper sail she remembers. Holding a boat beside an accessible quiet pool could surface placing it there. A world with no sheltered-water cue should offer an ordinary known spot or inspection. Watching the ship or keeping the boat dry are plausible. A one-option menu gives the pool disproportionate prominence.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 145 — opening (revise) · Sophisticated 264 — opening (revise) · Coarse 442 (separate opening) — opening (conditional) · Sophisticated 86 (separate opening) — opening (conditional).
+
+</details>
 
 ## Belonging and celebration
 
@@ -42,11 +100,33 @@ Tess Neris and her friends are racing boats in Bellwold. You can launch a leaf a
 
 Two old friends have rehearsed with a third singer, who may be another player. The audience is here and the third singer has yet to arrive. The friends can sing as a duet, wait or invite a listener who knows the third part. That listener may relish the chance, ask to sing beside someone, or prefer to stay in the crowd. If the third singer does arrive, the musicians can fit them in or finish the verse already under way. Someone who enjoyed singing that evening can turn up to sing at the next gathering of their own accord.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+When the planned performance is due, the singer sees the gathered audience and their partner. Read the current performance group and visible arrivals. Describe a third singer they have not seen, leaving their location open. Recalling who knows the duet follows from the shared repertoire. Recognizing Fen in the audience could recall hearing Fen sing the missing part. Finding that particular substitute among everyone present is a harder selection problem. Rich dusk cues the missing singer's promise and a previous late entrance. Starting one's own part, approaching Fen and resting are plausible alternatives to waiting, without volunteering anyone else.
+
+The separate arrival starts during an actual or seeded first verse of the duet. The returning singer becomes salient through sight and the active part. Continuing the verse or resting now changes only the focal singer's contribution. Rich past lateness remains a personal memory, unrelated workings of transport remain unknown. Try other listeners in the audience and an arrival while the singer is looking away. The game need not interrupt on cue.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 405 — opening (conditional) · Sophisticated 49 — opening (conditional) · Coarse 227 (separate opening) — opening (conditional) · Sophisticated 346 (separate opening) — opening (conditional).
+
+</details>
+
 ### S36. An improvised custom returns the next year
 
 **Level 3** · _Start a small tradition with friends and come back to find out who picked it up and what it means to them._
 
 At the lantern feast three friends tie blue ribbons to their sleeves for an absent boatwright. A player can take part in that first gesture. At the following feast the boatwright is home. The three friends can wear the ribbons again, put theirs away or offer one to the boatwright. Others at the feast can ask about the gesture, copy it to honor their own absent friends or wear blue because they like it. The surprise can be finding a ribbon on a stranger’s sleeve, or finding that the three friends kept the occasion to themselves.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A returning boatwright, a blue ribbon already in hand and the same annual feast can together bring up last year's gesture. Visible sleeves can ground tying or putting away one's own ribbon. An accessible held or spare ribbon can be offered to the boatwright. A richer glimpse of their gaze requires visibility and provides no wish to wear it. The basic actor already has a spare, so the rich-only spare offer partly changes the menu by author choice. Rich remembered words reveal two friends' separate reasons, not a rule for the whole town.
+
+In the separately seeded stranger encounter, a visible blue ribbon is a weaker cue than the recognized boatwright. A remark about liking its color can supply the rich trigger for comparison. Both actors can wear or put away their own ribbon. No ordinary system should arrange an encounter with the one guest who explains the possible new custom. Leave other colors and memories in contention and let a quiet glance suffice.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 168 — opening (conditional) · Sophisticated 287 — opening (conditional) · Coarse 465 (separate opening) — opening (conditional) · Sophisticated 109 (separate opening) — opening (conditional).
+
+</details>
 
 ### S164. Tessa’s place in the singing circle
 
@@ -54,11 +134,31 @@ At the lantern feast three friends tie blue ribbons to their sleeves for an abse
 
 Tessa Brook enjoyed her last evening with Rowan’s singing circle. She has private doubts about its doctrine. As a guest she can sing a favorite part, bring a friend, listen or sit this one out. Being asked to lead a declaration she doubts gives her a different choice. Rowan can offer her a different part without demanding a confession. Tessa can also choose to discuss her doubts with someone she trusts. Rowan might still save her a place next time even if she declined to lead.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+Rowan asks Tessa to lead a particular declaration. Its spoken content can bring her own contrary belief into attention. The circle and Rowan can cue last week's company and her knowledge of a melody. The richer episode of another guest choosing a different part might surface by this activity, yet one earlier choice does not guarantee Rowan's answer now. Offer leaving on the home path and conversation, with listening or suggesting a part as intentions. The Lab's menu explicitly offers these social strategies as physical acts. Only actual attendance with an available part would support a performance action.
+
+At the separately seeded later invitation, the words just offer Tessa a place. The same inviter and gathering may recall their earlier exchange, but ordinary retrieval need not reintroduce the disputed declaration whenever Rowan speaks. The richer remembered accommodation can matter again. Keep what was actually said now distinct from the earlier request, leave Tessa's doubts private and allow her to return without making a declaration or revealing them.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 249 — opening (revise) · Sophisticated 368 — opening (revise) · Coarse 71 (separate opening) — opening (revise) · Sophisticated 190 (separate opening) — opening (revise).
+
+</details>
+
 ### S26. When the bay shines
 
 **Level 2** · _Go out after dark with a local who knows when the water shines and watch the light trail from an oar._
 
 In a bay where the water sometimes glows when disturbed, a boat hand spots the first gleam beside the landing. They might fetch the sibling who has never seen it, take visitors for a fare or cast off alone for a night’s fishing. A player can offer their own boat, join an invited party or watch the white-green light break along the shore. They can arrive too late for the sight and still meet a neighbor who went out and has a story to tell.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+From a boat at the dock, moving an oar could cause a local visible glow under this world's bay conditions. A boat hand who notices the light during fishing preparations could inspect the water, untie their own boat or continue toward the fishing ground. Prior sightings cue the sibling's expressed wish only if that fact was personally retained and associated with the phenomenon. The lane to their home needs independent route knowledge. Richer input includes a past duration and a newly heard request for a ride. A fare, passenger agreement and the glow's lifetime remain undecided. Retry with ordinary dock traffic and other work, including occasions when fishing continues or the sibling's memory does not surface.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 275 — opening (conditional) · Sophisticated 97 — opening (conditional).
+
+</details>
 
 ## Shaping public places
 
@@ -68,11 +168,29 @@ In a bay where the water sometimes glows when disturbed, a boat hand spots the f
 
 The sentry wants to open an intact stretch of the old wall to the public. A ward councillor can open the west stair. The city mason wants stone for the baths and has permission to salvage the ruined east end. People whose windows look onto the sound west walk may welcome evening visitors or want a screen. A player can go up with the sentry if admitted, help open an entrance, or help the mason find another source if both want the same stones. An open stretch can attract promenaders while work goes on elsewhere. Come back at dusk to see who uses the view, even if a longer circuit is never built.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+Two people present proposals involving different parts of a wall the former sentry knows. Their actual words, a closed gate and the sentry's own interest in public access could retrieve the relevant patrol routes, windows and destinations. In the rich opening the resident's earlier request for a screen gives a specific reason to approach their door, and knowledge of the separate sites helps interpret the mason's report. In the basic opening the exact resident's door and councillor's office are weaker choices among many former patrol stops, particularly with the councillor present. Start with the gate and heard proposals. Introduce a destination through known place/person links. Neither the councillor's offer nor the mason's account opens a gate or establishes rights on another section.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 151 — opening (conditional) · Sophisticated 448 — opening (conditional).
+
+</details>
+
 ### S29. An audience for the forbidden comedy
 
 **Level 3** · _Help a forbidden comedy find an audience and choose how openly to stand behind the performers._
 
 The city council barred a comedy about one of its members from the public stage. While the council considers a petition to lift the ban, a supporter might volunteer to speak in the square. A printer who sells to the councillor’s household might offer a private reading in their yard. The council can lift the ban or leave the troupe playing to smaller gatherings. You can perform, listen, or sign the petition yourself. One person at the reading might invite the troupe to play in their town. If the troupe accepts, you can follow them there and watch with a new audience while the first council’s ban still stands.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+The printer hears a troupe member ask to use their yard. The named play and location could retrieve the ban on the public stage, while awareness of a customer relationship makes possible consequences personal. A known order read earlier in the rich opening can supply its actual venue scope. The petition's status is what the troupe member says. The printer need not know or forecast the councillor's reaction. The yard gate, owned stools and current printing job support opening, arranging space or continuing the next sheet. The public square is a weaker physical candidate unless a known route and an intention to go there already matter. Let other orders and yard uses compete, and leave any future reading to willing participants.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 164 — opening (conditional) · Sophisticated 461 — opening (conditional).
+
+</details>
 
 ### S38. A bridge gets two names
 
@@ -80,11 +198,31 @@ The city council barred a comedy about one of its members from the public stage.
 
 Villagers already call the new footbridge Willow Crossing. One builder wants to put up a sign honoring a living neighbor, who would rather be left out and can say so to the crew. The crew can leave the old name, talk to the neighbor, use a different dedication or leave the bridge unsigned. The sign can help a newcomer find the crossing as soon as it goes up. A local giving directions might still use the name their family knows. Both names can travel.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+The crew hears a proposed dedication and Mara's objection beside their blank sign. The bridge and their wayfinding task could recall people using the existing name. A richer recollection of a lost traveler gives another reason to consider directions. The unsigned fork needs recent sight from there. The builder may inspect, store or paint the crew's permitted board. Offering only one ready-made inscription resolves the naming question before cognition. Offer a writable directional sign with a choice of wording, or let the builder discuss a name if writing is unsupported. Each of the two witnessed crossings needs a sighted traversal.
+
+The separate installed-sign opening assumes a later crew agreement and a sign that can actually be read. A newcomer and sign can cue inquiry or inspection. The rich actor additionally hears a local use the earlier name. Keep that utterance distinct from the actor's month of past usage. No actor needs a curated list of what the sign fails to prove or an automatic conclusion about which name prevailed.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 406 — opening (revise) · Sophisticated 50 — opening (revise) · Coarse 228 (separate opening) — opening (revise) · Sophisticated 347 (separate opening) — opening (conditional).
+
+</details>
+
 ### S31. A generous donor claims the right to choose
 
 **Level 3** · _Help put warm coats on people who want them and find out what a wealthy patron can buy by supplying the cloth._
 
 A donor will supply a sewing circle if the finished coats bear the family crest. Some makers welcome the gift. Some recipients want nothing to do with the family. A player can offer plain cloth, buy a coat, sew with the group or suggest thanking the donor at the hall instead. The donor can change the terms, and makers and wearers make their own decisions. At the next cold market, a crest in the crowd can mean someone needed the coat and liked its fit. It needn’t mean they support the donor.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+A donor presents cloth at the sewing circle and states a condition on the coats. The specific garment, crest and intended wearers give cues to two recipients' earlier words. Those retentions cannot speak for the others. Distinguish stock offered by the donor from the maker's own cloth, tools and skill. A known plain-coat method and deadline can surface work on one self-funded coat. Inspection of the offered material and asking about terms remain viable. Richer speech from another maker and a prior one-day job can inform the choice without committing that maker or forecasting production. The Lab selected just the dissenting recipients and a viable alternative recipe. Compare ordinary retrieval and current jobs when either is missing.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 48 — opening (conditional) · Sophisticated 345 — opening (conditional).
+
+</details>
 
 ## Choosing whom to stand beside
 
@@ -94,8 +232,30 @@ A donor will supply a sewing circle if the finished coats bear the family crest.
 
 A guide has agreed to take one player to the potters at dawn and is keen to show them a friend's new glaze. Another player offers better pay to come to the bridge and identify the visiting boats. The first player can speak for themself, head to the workshops alone or join the visit to the bridge. The guide can keep the appointment, ask the potters to meet later, recommend somebody else or take the better offer and risk losing a customer. A party can split, do both things, and come back with two stories to tell.
 
+<details>
+<summary>How this decision could arise in play</summary>
+
+A visitor's four-coin bridge offer for dawn can bring the guide's two-coin appointment into attention by time overlap, even though the earlier promise concerns a different visitor and place. Known route durations support the conflict. The first visitor's presence supports going to their table now. In the richer opening a conversation with another guide identifies a possible substitute and a usual table, with no current availability guarantee. The Lab names the conflict in the trigger, repeats the parties and offers both future departures as physical choices that afternoon. Use the received offer, separately recalled appointment and current reachable tables. A time comparison can flag an overlap. Committing or departing later still belongs to the guide.
+
+The separately seeded visitor asks about the glaze at a later meeting. Their identity and the named work can recall the original promise and the potter friend. The rich visitor had said they would go themselves. Attendance would need another source. Approaching or speaking to that visitor now competes with other work. Nothing in this meeting proves the guide chose an outing in the first.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 167 — opening (revise) · Sophisticated 286 — opening (revise) · Coarse 464 (separate opening) — opening (direct) · Sophisticated 108 (separate opening) — opening (conditional).
+
+</details>
+
 ### S161. A friendship survives a disagreement
 
 **Level 2** · _Go down to the willows with a friend who opposes your plan and see whether you can still enjoy the walk together._
 
 Irin Vale and Rowan have worked together and disagree about putting a path through the river willows. Rowan wants Irin’s backing and company. Irin can refuse the first and accept the second. Walking there might reveal a route both like, or sharpen the disagreement enough for one of them to leave. A player can propose another route, side with either or drop the subject. They may return to a finished path or to the same trees, and still find these two sharing supper.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+Rowan asks for both support for the path and company on a walk. Their identity, the willows and yesterday's conversation can return Irin's own objection while preserving the friendship. The open river path, home route and bench make walking there, leaving or resting physically available. The rich packet recalls Rowan's reason and a known longer route. That route could be suggested by a known-place query for a walk around the grove. A generic companion invitation need not always find a compromise. Agreement to walk conveys no support for cutting trees.
+
+The separate supper visit begins with a fresh invitation from Rowan. The visible dry way around the trees could now suggest a walk even in the basic opening. That it is selectable says nothing about Rowan following. The rich actor remembers the mill argument, but supper alone is a weak cue to reopen it. The Lab kept grove routes and the political dispute prominent while leaving the supper destination out. Retry with the invitation, current location, other reachable paths and ordinary retrieval. Irin may simply answer about supper.
+
+**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 367 — opening (conditional) · Sophisticated 11 — opening (conditional) · Coarse 189 (separate opening) — opening (revise) · Sophisticated 308 (separate opening) — opening (revise).
+
+</details>

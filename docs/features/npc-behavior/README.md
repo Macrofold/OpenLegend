@@ -1,14 +1,14 @@
 # NPCs with lives worth sharing
 
-| Status      | Current progress                                                                                              | Last updated         |
-| ----------- | ------------------------------------------------------------------------------------------------------------- | -------------------- |
-| In progress | All cases have a controlled decision assessment. Their consequences in play and player enjoyment remain open. | 2026-12-08 22:55 EST |
+| Status      | Current progress                                                                                                                                                         | Last updated         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| In progress | All cases have a controlled decision assessment and an assessment of how the input could arise. Native selection, consequences in play and player enjoyment remain open. | 2026-12-09 01:30 EST |
 
 Build a bridge and a neighbor can take it to work tomorrow. Someone who was laying stepping stones may be glad to spend the afternoon on something else. That first crossing can be the whole story. If people start taking the path to market, come back later and see who sells food there, who still uses the ford, or who has made a friend on the walk.
 
 ## In this folder
 
-The [11 scenario chapters](#find-a-situation) hold all 215 cases. Alongside them are [authoring-principles.md](authoring-principles.md), [comparisons.md](comparisons.md) for the five profiles, and [play-throughs.md](play-throughs.md) for connected encounters. **[lessons.md](lessons.md)** holds the findings to use when building NPC behavior. **[input-audit/](input-audit/README.md)** has the feasibility review for every sent field and action, with notes for all 215 cases. [lab-evidence.md](lab-evidence.md) shows how to open a case's exact inputs and replies.
+The [11 scenario chapters](#find-a-situation) hold all 215 cases. Open **How this decision could arise in play** under any case for its trigger, competing memories and actions, where the Lab helped, and the assessed turns. The [assessment guide](input-audit/README.md#would-this-decision-arise-in-play) explains the verdicts. Alongside them are [authoring-principles.md](authoring-principles.md), [comparisons.md](comparisons.md) for the five profiles, and [play-throughs.md](play-throughs.md) for connected encounters. **[lessons.md](lessons.md)** holds the findings to use when building NPC behavior. **[input-audit/](input-audit/README.md)** has the feasibility review for every sent field and action, with notes for all 215 cases. [lab-evidence.md](lab-evidence.md) shows how to open a case's exact inputs and replies.
 
 The [technical design and experiment plan](../../technical/npc-behavior/README.md) live in `docs/technical/npc-behavior/`. The [base-world inputs and action sets](../../worlds/base/npc-decision-study/README.md) live in `docs/worlds/base/npc-decision-study/`, organized by the same chapter names.
 
