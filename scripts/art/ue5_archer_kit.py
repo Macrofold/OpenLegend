@@ -95,19 +95,19 @@ def _build_tucked_sleeve_morph(torso, b_posed, b_master, jpos, host_gloves=None)
                 hit_b = bvh_b.ray_cast(ctr + rdir * 0.14, -rdir, 0.14)[0]
                 r_body = float((hit_b - ctr).dot(rdir)) if hit_b is not None else 0.026
                 bvh_g = bvh_gl if side == 'l' else bvh_gr
-                if u >= 0.34:
-                    # Exact measured `SK_a01_GlovesBracers` starts at `u = 0.36`: cast BOTH inward & outward rays so overhanging buckles NEVER trap sleeve at `70 mm` outside lacing slot!
+                if u >= 0.355:
+                    # Exact measured `SK_a01_GlovesBracers` bisected rim starts at `u = 0.405`: taper smoothly from `u = 0.355` inside cuff!
                     g_hits = [float((h - ctr).dot(rdir)) for h in ((bvh_g.ray_cast(ctr + rdir * 0.16, -rdir, 0.16)[0], bvh_g.ray_cast(ctr, rdir, 0.16)[0]) if bvh_g is not None else ()) if h is not None]
-                    r_br = (min(g_hits) - 0.0085) if g_hits else (r_body + 0.0022)
-                    r_tgt = min(rad.length, max(r_body + 0.0018, min(r_br, r_body + 0.0028)))
-                    w_tk = min(max((u - 0.34) / 0.08, 0.0), 1.0); w_tk = w_tk * w_tk * (3.0 - 2.0 * w_tk)
+                    r_br = (min(g_hits) - 0.0105) if g_hits else (r_body + 0.0030)
+                    r_tgt = min(rad.length, max(r_body + 0.0024, min(r_br, r_body + 0.0032)))
+                    w_tk = min(max((u - 0.355) / 0.052, 0.0), 1.0); w_tk = w_tk * w_tk * (3.0 - 2.0 * w_tk)
                     p = ctr + rdir * (rad.length * (1.0 - w_tk) + r_tgt * w_tk)
                 else:
-                    # Above bracer cuff (`0.08 < u < 0.34`): keep >=11 mm forearm clearance (0 elbow skin in DeepSquat!) while gently tapering flare
-                    t_c = min(max((u - 0.08) / 0.26, 0.0), 1.0)
-                    r_cap_c = r_body + 0.0155 * (1.0 - 0.28 * t_c)
-                    if rad.length > r_cap_c:
-                        p = ctr + rdir * (rad.length * (1.0 - 0.45 * t_c) + r_cap_c * (0.45 * t_c))
+                    # Above bracer cuff (`0.08 < u < 0.355`): keep >= 7.2 mm forearm clearance while smoothly tapering into rolled cuff
+                    t_c = min(max((u - 0.08) / 0.275, 0.0), 1.0)
+                    r_cap_c = r_body + 0.0145 * (1.0 - 0.30 * t_c)
+                    if rad.length < r_body + 0.0068: p = ctr + rdir * (r_body + 0.0068)
+                    elif rad.length > r_cap_c: p = ctr + rdir * (rad.length * (1.0 - 0.45 * t_c) + r_cap_c * (0.45 * t_c))
         sk_tk.data[i].co = p
     # Ensure every (M, F) build tucked sleeve stays tightly inside bracer (`r_body + 3.6 mm`) across straps AND open lacing slits!
     if host_gloves is not None and host_gloves.data.shape_keys is not None:
@@ -140,7 +140,7 @@ def _build_tucked_sleeve_morph(torso, b_posed, b_master, jpos, host_gloves=None)
                 la, ha = jpos[f'lowerarm_{side}'], jpos[f'hand_{side}']
                 ax = ha - la; seg_l = max(float(ax.length), 1e-4)
                 u = float((p0 - la).dot(ax) / (seg_l * seg_l))
-                if 0.34 < u < 1.25:
+                if 0.40 < u < 1.25:
                     p_ev = kb_t.data[i].co + (sk_tk.data[i].co - p0)
                     ctr = la + ax * min(max(u, 0.0), 1.0); rad = p_ev - ctr
                     if 0.016 < rad.length < 0.165:
@@ -148,10 +148,10 @@ def _build_tucked_sleeve_morph(torso, b_posed, b_master, jpos, host_gloves=None)
                         bg_s = b_gl if side == 'l' else b_gr
                         gh_k = [float((h - ctr).dot(rdir)) for h in (bg_s.ray_cast(ctr + rdir * 0.18, -rdir, 0.18)[0], bg_s.ray_cast(ctr, rdir, 0.18)[0]) if h is not None]
                         hb_k = bvh_bk.ray_cast(ctr + rdir * 0.16, -rdir, 0.16)[0]
-                        r_sk_k = (float((hb_k - ctr).dot(rdir)) + 0.0018) if hb_k is not None else 0.025
+                        r_sk_k = (float((hb_k - ctr).dot(rdir)) + 0.0028) if hb_k is not None else 0.026
                         r_lim_br = (min(gh_k) - 0.0085) if gh_k else (r_sk_k + 0.0010)
                         r_tgt_k = max(r_sk_k, min(r_lim_br, r_sk_k + 0.0014))
-                        w_k = min(max((u - 0.34) / 0.08, 0.0), 1.0); w_k = w_k * w_k * (3.0 - 2.0 * w_k)
+                        w_k = min(max((u - 0.40) / 0.06, 0.0), 1.0); w_k = w_k * w_k * (3.0 - 2.0 * w_k)
                         if rad.length > r_tgt_k:
                             kb_t.data[i].co += ((ctr + rdir * r_tgt_k) - p_ev) * w_k
                         elif rad.length < r_sk_k:
@@ -229,7 +229,8 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig, b_master, b_posed_b, jpos, _ = garment_body.load_ue5_master_body(body_fbx, compression_weights={'compress_calf_boot': 1.0})
     boots, _ = _load_gate1_a01('a01_boots', 'SK_a01_RangerBoots', gate1_dir)
-    ac_clr.align_footwear_to_body_leg(boots, b_posed_b, jpos, foot_pad_m=0.0112, shaft_pad_m=0.0085)
+    # Preserve `a01_boots_gate1`'s sleek angular split-cuff ranger silhouette (zero bulbous shin pad inflation!)
+    ac_clr.align_footwear_to_body_leg(boots, b_posed_b, jpos, foot_pad_m=0.0068, shaft_pad_m=0.0046)
     mid_x_bt = float(jpos['pelvis'].x)
     z_ft_a = float(jpos['foot_l'].z)
     # Rigidly scale Basis boot instep Z (+8.5 mm over bare dorsal foot) & seat sole 0.000 m with 0 ankle/sole poke!
@@ -251,7 +252,7 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
         z_new = v.co.z - min_zb
         v.co.z = max(0.0, z_new - 0.0048 * max(0.0, 1.0 - z_new / 0.036))
     boots.data.update()
-    du.clear_mesh_outside_surface(boots, b_posed_b, min_clearance_m=0.0085, max_search_m=0.042, smooth_iters=3, z_bounds=(0.028, z_ft_a + 0.14), max_push_m=0.014)
+    du.clear_mesh_outside_surface(boots, b_posed_b, min_clearance_m=0.0068, max_search_m=0.038, smooth_iters=2, z_bounds=(0.007, z_ft_a + 0.14), max_push_m=0.015)
     z_btop = max(v.co.z for v in boots.data.vertices)
     maps_b = am.export_gate1_direct_maps('a01', 'a01_boots', tex_dir, 'a01_Boots', kit_kind='a01_leather_cloth', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     am.assign_unified_pbr_slot(boots, 'MI_a01_BootLeather', maps_b)
@@ -279,7 +280,7 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
         bkb_bt = b_master.data.shape_keys.key_blocks.get(bn_bt) if b_master.data.shape_keys else None
         if kb_bt is None: continue
         b_p1_bt = np.array([(b_mw_bt @ pt.co)[:] for pt in bkb_bt.data], dtype=np.float64) if bkb_bt else b_p0_bt
-        ef_bt = 0.022 if 'F100' in bn_bt else (0.011 if 'F050' in bn_bt else 0.002)
+        ef_bt = 0.014 if 'F100' in bn_bt else (0.007 if 'F050' in bn_bt else 0.001)
         out_bt = g0_bt.copy()
         for sd_bt in ('l', 'r'):
             is_lb = sd_bt == 'l'
@@ -461,20 +462,22 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
     hr.strip_forearm_inner_cuff_plugs(gloves, jpos, u_max=0.82)
     maps_g = am.export_gate1_direct_maps('a01', 'a01_gloves', tex_dir, 'a01_Gloves', kit_kind='a01_leather_cloth', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     am.assign_unified_pbr_slot(gloves, 'MI_a01_GloveLeather', maps_g)
-    uv_g = garment_bake.check_contiguous_uv_charts(gloves, max_islands=84, min_fill=0.45, mirrored_uv=True)
     hpr.register_donor_hand_and_fingers_3d(gloves, b_posed_g, jpos, slim_fingers=True, preserve_hard_surface=False)
+    hpr.bisect_and_roll_bracer_proximal_rim(gloves, jpos, maps_g, u_cut=0.405); ap.polish_archer_bracer_rim_maps(gloves, maps_g, jpos)
+    uv_g = garment_bake.check_contiguous_uv_charts(gloves, max_islands=84, min_fill=0.45, mirrored_uv=True)
     hr.skin_30bone_hand_topological(gloves, b_posed_g, rig, jpos, rigid_plates=False, complete_distal=False)
-    hco.fit_donor_30bone_hand_over_body(gloves, b_posed_g, jpos, min_clr=0.0020, preserve_hard_surface=False, enclose_bare_skin=False)
+    hco.fit_donor_30bone_hand_over_body(gloves, b_posed_g, jpos, min_clr=0.0020, preserve_hard_surface=False, enclose_bare_skin=True)
     n_fingers = hr.skin_30bone_hand_topological(gloves, b_posed_g, rig, jpos, rigid_plates=False, complete_distal=True)
     import ue5_hand_polish as hp_a
-    hp_a.clean_bracer_cuff_spikes(gloves, jpos)
+    hp_a.clean_bracer_cuff_spikes(gloves, jpos); ap.recess_inner_sleeve_or_bracer_wall(gloves, jpos, u_min=0.28, u_max=0.86, recess_m=0.0052)
     ap.smooth_bracer_cuff_rim(gloves, jpos)
-    hp_a.enforce_zero_poke_curled_hand(gloves, b_posed_g, rig, jpos, min_clr=0.0022, max_total_push=0.0040)
+    hp_a.enforce_zero_poke_curled_hand(gloves, b_posed_g, rig, jpos, min_clr=0.0020, max_total_push=0.0048)
     ap.smooth_palm_thumb_crease(gloves, jpos)
     hp_a.untangle_folded_hand_triangles(gloves, jpos, passes=3)
     ap.assert_clean_skinning_and_edges(gloves, 'SK_a01_GlovesBracers')
     morphs_g = wc.transfer_multibuild_morphs_from_body(gloves, b_master, clearance_m=0.0028, compression_weights={'compress_cuff_wrist': 1.0})
     rh.regularize_morph_deltas(gloves, iters=8)
+    hco.clear_hand_morphs_all_builds(gloves, b_master, jpos, min_clr=0.0026)
     # Sleekly scale laced forearm bracers around forearm bone axis across Basis & all 9 builds (preserves crisp laced bracer silhouette!)
     hr.scale_forearm_cuffs_smoothly_all_builds(
         gloves, b_master, jpos, ease_m=0.0058, heavy_ease_extra_m=0.0058, max_scale=1.23,
@@ -666,9 +669,27 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
                 wz_c = min(max((float(pt_b.co.z) - (neck_z - 0.085)) / 0.055, 0.0), 1.0) * min(max((0.175 - abs(float(pt_b.co.x) - sp_xt)) / 0.045, 0.0), 1.0)
                 if wz_c > 1e-4 and ((is_cap and kb_c.data[iv_c].co.z > pt_b.co.z + dz_lim) or ((not is_cap) and kb_c.data[iv_c].co.z < pt_b.co.z + dz_lim)):
                     kb_c.data[iv_c].co.z = kb_c.data[iv_c].co.z * (1.0 - wz_c) + (pt_b.co.z + dz_lim) * wz_c
-    rh.regularize_morph_deltas(torso, iters=18)
+    rh.regularize_morph_deltas(torso, iters=8)
     # Run sleeve/body clearance AFTER morph regularization so muscular M100 sleeves NEVER shrink back inside forearms/biceps!
     ah.enforce_all_build_body_clearance(torso, b_master, min_clearance_m=0.0095, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 0.0}, include_basis=False, smooth_iters=2, head_obj=head_obj)
+    # Bridge structured front cuirass leather smoothly over F050/F100 belly curve (monotonic convex saddle leather, 0 spandex belly crease!)
+    for bn_sl in ('M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100'):
+        if (kb_sl := torso.data.shape_keys.key_blocks.get(bn_sl)) is None:
+            continue
+        f_pts = np.array([pt.co[:] for pt in kb_sl.data[:under_v0]], dtype=np.float64)
+        b_pts0 = np.array([pt.co[:] for pt in base_t_kb.data[:under_v0]], dtype=np.float64)
+        fr_m = (b_pts0[:, 1] < sp_yt - 0.03) & (np.abs(b_pts0[:, 0] - sp_xt) < 0.175) & (b_pts0[:, 2] >= pel_z + 0.02) & (b_pts0[:, 2] <= ua_z_t - 0.06)
+        if np.any(fr_m):
+            # Compute smooth forwardmost Y profile across X bins so stiff leather bridges smoothly over belly curve!
+            for xb in np.linspace(-0.16, 0.16, 17):
+                col_m = fr_m & (np.abs(b_pts0[:, 0] - (sp_xt + xb)) < 0.022)
+                if np.sum(col_m) < 6:
+                    continue
+                y_env = float(np.percentile(f_pts[col_m, 1], 6))
+                for vi_f in np.flatnonzero(col_m):
+                    if b_pts0[vi_f, 2] < pel_z + 0.24 and f_pts[vi_f, 1] > y_env:
+                        w_cv = min(max((pel_z + 0.24 - b_pts0[vi_f, 2]) / 0.18, 0.0), 1.0)
+                        kb_sl.data[vi_f].co.y = float(f_pts[vi_f, 1] * (1.0 - 0.65 * w_cv) + y_env * (0.65 * w_cv))
     non_arm_skip = {i for i, pt in enumerate(base_t_kb.data) if abs(float(pt.co.x) - sp_xt) < 0.215 or float(pt.co.z) > ua_z_t - 0.015}
     ah.enforce_all_build_body_clearance(torso, b_master, min_clearance_m=0.0135, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 0.0}, include_basis=True, smooth_iters=2, skip_verts=non_arm_skip)
     if host_legs is not None:
@@ -737,9 +758,16 @@ def build_a01_sculpted_pieces(body_fbx: Path, head_fbx: Path, out_dir: Path, tex
                     nxt_fa[iv_a] = base_t_kb.data[iv_a].co + d_cur.lerp(d_avg, 0.40)
                 for iv_a, p_fa in nxt_fa.items():
                     kb_fa.data[iv_a].co = p_fa
-    # Final post-belt-fairing belly clearance so F100 belt never dips inside belly skin!
+    # Final post-belt-fairing belly clearance so F100 belt never dips inside belly skin, and keep F050/F100 chest baldric proud!
     ah.enforce_all_build_body_clearance(torso, b_master, min_clearance_m=0.0085, compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 0.0}, include_basis=False, smooth_iters=2, z_bounds=(pel_z - 0.04, pel_z + 0.16), max_abs_x=0.22)
+    for bn_bd in ('M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100'):
+        if (kb_bd := torso.data.shape_keys.key_blocks.get(bn_bd)) is not None:
+            ex_bd = 0.0042 if 'F100' in bn_bd else 0.0022
+            for vi_bd in range(under_v0):
+                p0_bd = base_t_kb.data[vi_bd].co
+                if (pel_z + 0.18) < float(p0_bd.z) < (neck_z - 0.02) and float(p0_bd.y) < sp_yt - 0.07 and abs((float(p0_bd.x) - sp_xt) + 0.65 * (float(p0_bd.z) - (pel_z + 0.42))) < 0.055: kb_bd.data[vi_bd].co.y -= ex_bd
     _build_tucked_sleeve_morph(torso, b_posed, b_master, jpos, host_gloves=host_gloves)
+    import ue5_fullplate_polish as fpp_a; _uax_t, _uaz_t = abs(float(jpos['upperarm_l'].x) - sp_xt), float(jpos['upperarm_l'].z); fpp_a.transfer_body_rbf_morphs(torso, b_master, prefixes=('rbf_arm_',), scale=0.52, smooth_rings=8, skip_verts={i for i in range(under_v0) if not v_is_olive[i] and not (abs(float(base_t_kb.data[i].co.x) - sp_xt) > _uax_t - 0.015 and float(base_t_kb.data[i].co.z) > _uaz_t - 0.115)})
     ac.build_crisp_archer_brass_buckles(torso, maps_t, jpos, under_v0=under_v0)
     ap.assert_clean_skinning_and_edges(torso, 'SK_a01_Cuirass')
     if host_gloves is not None: bpy.data.objects.remove(host_gloves, do_unlink=True)

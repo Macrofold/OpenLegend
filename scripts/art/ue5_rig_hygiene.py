@@ -577,18 +577,15 @@ def build_cloak_over_plate_morph(ren_o, p01_bl, rig, jpos: dict[str, Vector], cl
             if p_c.y > sp_y5 + 0.065 and (pel_z5 - 0.72) < p_c.z < (neck_z5 + 0.05):
                 for bvh in bvhs:
                     hp_b = bvh.ray_cast(Vector((p_c.x, sp_y5 + 0.65, p_c.z)), Vector((0.0, -1.0, 0.0)), 0.80)[0]
-                    if hp_b is not None and float(p_c.y) < float(hp_b.y) + 0.028:
-                        p_c.y = float(hp_b.y) + 0.028
-            # Lift & expand upper shoulder yoke symmetrically over BOTH steel pauldrons (`+24 mm Z`, `+26 mm ±X` -> 0 right pauldron burst in `fp_mix_g05`!)
-            if (neck_z5 - 0.30) < p_c.z < (neck_z5 + 0.10) and abs(float(p_c.x) - sp_x5) > 0.08:
+                    if hp_b is not None and float(p_c.y) < float(hp_b.y) + 0.028: p_c.y = float(hp_b.y) + 0.028
+            # Lift & expand upper shoulder yoke symmetrically over BOTH steel pauldrons (`+36 mm Z`, `+38 mm ±X` -> 0 pauldron burst!)
+            if (neck_z5 - 0.32) < p_c.z < (neck_z5 + 0.14) and abs(float(p_c.x) - sp_x5) > 0.08:
                 sgn_s = 1.0 if p_c.x >= sp_x5 else -1.0
                 for bvh in bvhs:
-                    hz_s = bvh.ray_cast(Vector((p_c.x, p_c.y, neck_z5 + 0.38)), Vector((0.0, 0.0, -1.0)), 0.65)[0]
-                    if hz_s is not None and float(p_c.z) < float(hz_s.z) + 0.024 and (float(hz_s.z) - float(p_c.z)) < 0.16:
-                        p_c.z = float(hz_s.z) + 0.024
-                    hx_s = bvh.ray_cast(Vector((sp_x5 + sgn_s * 0.58, p_c.y, p_c.z)), Vector((-sgn_s, 0.0, 0.0)), 0.54)[0]
-                    if hx_s is not None and abs(float(p_c.x) - sp_x5) < abs(float(hx_s.x) - sp_x5) + 0.026:
-                        p_c.x = sp_x5 + sgn_s * (abs(float(hx_s.x) - sp_x5) + 0.026)
+                    hz_s = bvh.ray_cast(Vector((p_c.x, p_c.y, neck_z5 + 0.42)), Vector((0.0, 0.0, -1.0)), 0.72)[0]
+                    if hz_s is not None and float(p_c.z) < float(hz_s.z) + 0.036 and (float(hz_s.z) - float(p_c.z)) < 0.20: p_c.z = float(hz_s.z) + 0.036
+                    hx_s = bvh.ray_cast(Vector((sp_x5 + sgn_s * 0.60, p_c.y, p_c.z)), Vector((-sgn_s, 0.0, 0.0)), 0.56)[0]
+                    if hx_s is not None and abs(float(p_c.x) - sp_x5) < abs(float(hx_s.x) - sp_x5) + 0.038: p_c.x = sp_x5 + sgn_s * (abs(float(hx_s.x) - sp_x5) + 0.038)
         for _ in range(10):
             nxt_p = [tmp_c.data.vertices[i].co.copy() for i in range(clasp_start)]
             for vi in range(clasp_start):
@@ -599,24 +596,68 @@ def build_cloak_over_plate_morph(ren_o, p01_bl, rig, jpos: dict[str, Vector], cl
                 tmp_c.data.vertices[vi].co = nxt_p[vi]
         tmp_c.data.update()
         for h in hosts:
-            du.clear_mesh_outside_surface(tmp_c, h, min_clearance_m=0.018, max_search_m=0.110, smooth_iters=3, z_bounds=(pel_z5 - 0.72, neck_z5 + 0.08))
+            du.clear_mesh_outside_surface(tmp_c, h, min_clearance_m=0.028, max_search_m=0.145, smooth_iters=4, z_bounds=(pel_z5 - 0.72, neck_z5 + 0.16), max_push_m=0.085)
     if hood_v_set: keep_cloak_hood_above_mantle(tmp_c, sp_x5, sp_y5, neck_z5, hood_v_set)
-    # Drape front `g05` collar wrap (`|x| < 0.16`) cleanly OVER gorget while resting shoulder yoke symmetrically ABOVE & BEHIND both steel pauldrons!
-    cl_z_ref = sum(float(base_kb.data[vi].co.z) for vi in range(clasp_start, len(ren_o.data.vertices))) / float(max(len(ren_o.data.vertices) - clasp_start, 1))
+    # Drape front `g05` collar wrap & native brass clasp cleanly OVER steel gorget (`+12 mm Z`, `-34 mm Y`) & clear pauldrons (`+36 mm`)!
+    cl_z_ref = (sum(float(base_kb.data[vi].co.z) for vi in range(clasp_start, len(ren_o.data.vertices))) / float(len(ren_o.data.vertices) - clasp_start)) if clasp_start < len(ren_o.data.vertices) else (neck_z5 - 0.082)
     for vi in range(clasp_start):
         pv = tmp_c.data.vertices[vi].co.copy(); ax_o = abs(float(pv.x) - sp_x5)
-        if ax_o < 0.170 and pv.y < sp_y5 + 0.045 and pv.z > cl_z_ref - 0.130:
-            t_col = 1.0 - min(ax_o / 0.170, 1.0); pv.z += 0.022 * t_col
-            ys_c = [float(hp.y) for bvh in bvhs if (hp := bvh.ray_cast(Vector((pv.x, -0.65, pv.z)), Vector((0.0, 1.0, 0.0)), 0.78)[0]) is not None]
-            if ys_c: pv.y = min(float(pv.y), min(ys_c) - 0.038)
-        elif ax_o >= 0.135 and pv.z > neck_z5 - 0.28:
-            zs_p = [float(hp.z) for bvh in bvhs if (hp := bvh.ray_cast(Vector((pv.x, pv.y, neck_z5 + 0.40)), Vector((0.0, 0.0, -1.0)), 0.65)[0]) is not None]
-            if zs_p and float(pv.z) < max(zs_p) + 0.026 and (max(zs_p) - float(pv.z)) < 0.155: pv.z = max(zs_p) + 0.026
-            if pv.z < neck_z5 - 0.08:
+        if ax_o < 0.165 and pv.y < sp_y5 + 0.015 and pv.z > cl_z_ref - 0.120:
+            t_col = 1.0 - min(ax_o / 0.165, 1.0); pv.z += 0.010 * t_col; pv.y -= 0.036 * t_col
+            # Wrap front green wool lapels cleanly INWARD across steel gorget into the back of the bronze ring (`0` floating brooch!)
+            if ax_o > 0.008 and pv.z > cl_z_ref - 0.055:
+                pv.x = sp_x5 + (float(pv.x) - sp_x5) * (1.0 - 0.48 * t_col)
+            ys_c = [float(hp.y) for bvh in bvhs if (hp := bvh.ray_cast(Vector((pv.x, -0.65, pv.z)), Vector((0.0, 1.0, 0.0)), 0.80)[0]) is not None]
+            if ys_c: pv.y = min(float(pv.y), min(ys_c) - 0.032)
+        elif pv.y >= sp_y5 + 0.015 and pv.z > neck_z5 - 0.10:
+            pv.y += 0.030 * min(max((pv.z - (neck_z5 - 0.10)) / 0.10, 0.0), 1.0)
+        elif ax_o >= 0.110 and pv.z > neck_z5 - 0.32:
+            zs_p = [float(hp.z) for bvh in bvhs if (hp := bvh.ray_cast(Vector((pv.x, pv.y, neck_z5 + 0.42)), Vector((0.0, 0.0, -1.0)), 0.72)[0]) is not None]
+            if zs_p and float(pv.z) < max(zs_p) + 0.036 and (max(zs_p) - float(pv.z)) < 0.20: pv.z = max(zs_p) + 0.036
+            if pv.y < sp_y5 + 0.06:
+                yf_p = [float(hp.y) for bvh in bvhs if (hp := bvh.ray_cast(Vector((pv.x, -0.65, pv.z)), Vector((0.0, 1.0, 0.0)), 0.80)[0]) is not None]
+                if yf_p and float(pv.y) > min(yf_p) - 0.034 and (float(pv.y) - min(yf_p)) < 0.125: pv.y = min(yf_p) - 0.034
+            if pv.z < neck_z5 - 0.06:
                 yb_p = [float(hp.y) for bvh in bvhs if (hp := bvh.ray_cast(Vector((pv.x, sp_y5 + 0.65, pv.z)), Vector((0.0, -1.0, 0.0)), 0.80)[0]) is not None]
-                if yb_p and float(pv.y) < max(yb_p) + 0.020: pv.y = max(yb_p) + 0.020
+                if yb_p and float(pv.y) < max(yb_p) + 0.028: pv.y = max(yb_p) + 0.028
         kb_op.data[vi].co = pv
-    # Smooth outer lateral drape 6 passes & keep brass clasp lifted `+14 mm Z` flush over collar wrap!
+    # Target-level triangle centroid & edge-midpoint clearance over massive steel pauldrons (`0` steel poke AND `0` shoulder spikes!)
+    for _pass_op in range(2):
+        for poly_op in ren_o.data.polygons:
+            v_op = [i for i in poly_op.vertices if i < clasp_start]
+            if not v_op: continue
+            pts_op = [kb_op.data[i].co for i in v_op]
+            fc_op = sum(pts_op, Vector()) / float(len(v_op))
+            if abs(float(fc_op.x) - sp_x5) > 0.10 and float(fc_op.z) > neck_z5 - 0.32 and float(fc_op.y) < sp_y5 + 0.15:
+                samps_op = [fc_op] + [0.5 * (pts_op[k] + pts_op[(k + 1) % len(pts_op)]) for k in range(len(pts_op))]
+                for sp_op in samps_op:
+                    zs_o = [float(hp.z) for bvh in bvhs if (hp := bvh.ray_cast(Vector((sp_op.x, sp_op.y, neck_z5 + 0.42)), Vector((0.0, 0.0, -1.0)), 0.72)[0]) is not None]
+                    if zs_o:
+                        z_req_op = min(max(zs_o) + 0.026, (neck_z5 + 0.048) - max(0.0, abs(float(sp_op.x) - sp_x5) - 0.165) * 0.56)
+                        for vi in v_op:
+                            if float(kb_op.data[vi].co.z) < z_req_op:
+                                kb_op.data[vi].co.z = z_req_op
+                    sgn_op = 1.0 if float(sp_op.x) >= sp_x5 else -1.0
+                    xs_o = [abs(float(hp.x) - sp_x5) for bvh in bvhs if (hp := bvh.ray_cast(Vector((sp_x5 + sgn_op * 0.62, sp_op.y, sp_op.z)), Vector((-sgn_op, 0.0, 0.0)), 0.58)[0]) is not None]
+                    if xs_o:
+                        x_req_op = max(xs_o) + 0.024
+                        for vi in v_op:
+                            if abs(float(kb_op.data[vi].co.x) - sp_x5) < x_req_op:
+                                kb_op.data[vi].co.x = sp_x5 + sgn_op * x_req_op
+                    if float(sp_op.y) < sp_y5 + 0.06:
+                        yf_o = [float(hp.y) for bvh in bvhs if (hp := bvh.ray_cast(Vector((sp_op.x, -0.65, sp_op.z)), Vector((0.0, 1.0, 0.0)), 0.80)[0]) is not None]
+                        if yf_o:
+                            y_req_op = min(yf_o) - 0.026
+                            for vi in v_op:
+                                if float(kb_op.data[vi].co.y) > y_req_op:
+                                    kb_op.data[vi].co.y = y_req_op
+    # Curve outer `over_plate` shoulder overhangs smoothly down over steel pauldrons (0 boxy horizontal wings!)
+    for vi in range(clasp_start):
+        p_o = kb_op.data[vi].co
+        ax_o2 = abs(float(p_o.x) - sp_x5)
+        if ax_o2 > 0.165 and float(p_o.z) > neck_z5 - 0.22 and float(p_o.y) < sp_y5 + 0.12:
+            p_o.z = min(float(p_o.z), (neck_z5 + 0.048) - (ax_o2 - 0.165) * 0.56)
+    # Smooth outer lateral drape 6 passes & keep brass clasp flush on green collar wrap over steel gorget!
     for _ in range(6):
         nxt_dr = {vi: kb_op.data[vi].co.lerp(sum((kb_op.data[j].co for j in adj_op[vi]), Vector()) / float(len(adj_op[vi])), 0.42) for vi in range(clasp_start) if adj_op[vi] and abs(float(kb_op.data[vi].co.x) - sp_x5) > 0.18 and float(kb_op.data[vi].co.z) < neck_z5 - 0.18}
         for vi, co_d in nxt_dr.items(): kb_op.data[vi].co = co_d
@@ -624,11 +665,11 @@ def build_cloak_over_plate_morph(ren_o, p01_bl, rig, jpos: dict[str, Vector], cl
         w_tr_op = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in (ren_o.data.calc_loop_triangles() or ren_o.data.loop_triangles) if lt.vertices[0] < clasp_start and lt.vertices[1] < clasp_start and lt.vertices[2] < clasp_start]
         bvh_w_op = BVHTree.FromPolygons([kb_op.data[i].co[:] for i in range(clasp_start)], w_tr_op, all_triangles=True) if w_tr_op else None
         cl_pts_o = [base_kb.data[vi].co for vi in range(clasp_start, len(ren_o.data.vertices))]
-        cl_z_o, cl_my_o = sum(float(p.z) for p in cl_pts_o) / float(len(cl_pts_o)) + 0.014, max(float(p.y) for p in cl_pts_o)
+        cl_z_o, cl_my_o = sum(float(p.z) for p in cl_pts_o) / float(len(cl_pts_o)) + 0.008, max(float(p.y) for p in cl_pts_o)
         ys_cp = [float(hp.y) for bvh in ([bvh_w_op] if bvh_w_op else []) + bvhs for dx_c in (-0.022, 0.0, 0.022) for dz_c in (-0.014, 0.0, 0.014) if (hp := bvh.ray_cast(Vector((sp_x5 + dx_c, -0.65, cl_z_o + dz_c)), Vector((0.0, 1.0, 0.0)), 0.78)[0]) is not None]
         dy_cp = ((min(ys_cp) - 0.0055) - cl_my_o) if ys_cp else -0.030
         for vi in range(clasp_start, len(ren_o.data.vertices)):
-            kb_op.data[vi].co = Vector((base_kb.data[vi].co.x, base_kb.data[vi].co.y + dy_cp, base_kb.data[vi].co.z + 0.014))
+            kb_op.data[vi].co = Vector((base_kb.data[vi].co.x, base_kb.data[vi].co.y + dy_cp, base_kb.data[vi].co.z + 0.008))
     bpy.data.objects.remove(tmp_c, do_unlink=True)
     for h in hosts: bpy.data.objects.remove(h, do_unlink=True)
 
@@ -712,85 +753,3 @@ def seal_g01_wrist_cuffs_and_m000_collar(g01, b_master, jpos: dict[str, Vector],
                     if float(pt_b.co.y) < float(jpos['spine_03'].y) and 0.032 < abs(float(pt_b.co.x) - sp_x) < 0.155 and float(pt_b.co.z) > nk_z - 0.155:
                         gkb.data[vi].co.z = min(float(gkb.data[vi].co.z), float(pt_b.co.z) - 0.004)
     g01.data.update()
-
-
-def add_g05_front_collar_wrap(ren_o, host_g02, clasp_pts_np, jpos: dict[str, Vector]) -> None:
-    """Build sleek Set-A front wool shawl collar wrapping over vest shoulders into brass ring clasp."""
-    import bmesh
-    sp_x, sp_y, nk_z = float(jpos['spine_03'].x), float(jpos['spine_03'].y), float(jpos['neck_01'].z)
-    cl_y, cl_z = float(clasp_pts_np[:, 1].mean()), float(clasp_pts_np[:, 2].mean())
-    bvh_g2 = BVHTree.FromPolygons([v.co[:] for v in host_g02.data.vertices], [list(p.vertices) for p in host_g02.data.polygons])
-    bm = bmesh.new(); bm.from_mesh(ren_o.data); uv_l = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')
-    nu, nv, rings = 24, 5, []
-    for r in range(nv + 1):
-        tv, row = r / float(nv), []
-        for c in range(nu + 1):
-            s_ang = (c / float(nu) - 0.5) * 2.0; abs_s = abs(s_ang); ang = s_ang * math.pi * 0.62
-            px = sp_x + (0.095 + 0.092 * tv) * math.sin(ang)
-            if abs_s < 0.45:
-                tc = abs_s / 0.45
-                py_b = cl_y + 0.004 + (0.048 * (tc ** 1.6)) + 0.012 * tv * tc
-                pz_b = cl_z + 0.012 - 0.036 * tv * (1.0 - 0.35 * tc) + 0.088 * (tc ** 1.35)
-            else:
-                ts = (abs_s - 0.45) / 0.55
-                py_b = cl_y + 0.052 + 0.145 * (ts ** 1.15) + 0.012 * tv
-                pz_b = (cl_z + 0.100 - 0.024 * tv) - 0.048 * (ts ** 1.35) - 0.022 * tv * ts
-            p_cand = Vector((px, py_b, pz_b)); loc, nrm, _, d = bvh_g2.find_nearest(p_cand[:])
-            if loc is not None and nrm is not None and d < 0.048:
-                od = Vector((px - sp_x, py_b - sp_y, max(pz_b - (nk_z - 0.12), 0.0) * 1.3)).normalized()
-                if float(nrm.dot(od)) < 0.0: nrm = -nrm
-                if float((p_cand - loc).dot(nrm)) < 0.0085: p_cand = loc + nrm * 0.0085
-            hz_g2 = bvh_g2.ray_cast(Vector((p_cand.x, p_cand.y, nk_z + 0.30)), Vector((0.0, 0.0, -1.0)), 0.45)[0]
-            if hz_g2 is not None and float(p_cand.z) < float(hz_g2.z) + 0.0085: p_cand.z = float(hz_g2.z) + 0.0085
-            if abs_s < 0.14: p_cand.y = max(p_cand.y, cl_y + 0.005 * (1.0 - abs_s / 0.14))
-            row.append(bm.verts.new(p_cand))
-        rings.append(row)
-    new_fs = []
-    for r in range(nv):
-        for c in range(nu):
-            f = bm.faces.new((rings[r][c], rings[r][c + 1], rings[r + 1][c + 1], rings[r + 1][c])); f.material_index = 0; f.smooth = True
-            u0, u1, v0, v1 = 0.46 + 0.08 * (c / float(nu)), 0.46 + 0.08 * ((c + 1) / float(nu)), 0.50 + 0.06 * (r / float(nv)), 0.50 + 0.06 * ((r + 1) / float(nv))
-            for lp, uv_c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))): lp[uv_l].uv = uv_c
-            new_fs.append(f)
-    bm.normal_update()
-    if sum(float(f.normal.dot(Vector((f.calc_center_median().x - sp_x, f.calc_center_median().y - sp_y, max(f.calc_center_median().z - (nk_z - 0.12), 0.0))).normalized())) for f in new_fs) < 0.0:
-        bmesh.ops.reverse_faces(bm, faces=new_fs)
-    bm.normal_update(); bm.to_mesh(ren_o.data); bm.free(); ren_o.data.update()
-
-
-def pin_g05_clasp_to_collar_all_builds(ren_o, clasp_start: int, jpos: dict[str, Vector], host_g02=None) -> None:
-    """Keep `g05` shoulders sleek (`8 mm`) over `host_g02` across all 9 builds & seat clasp below F050/F100 chin."""
-    if ren_o.data.shape_keys is None or clasp_start >= len(ren_o.data.vertices): return
-    sp_x, sp_y, nk_z, kbs = float(jpos['spine_03'].x), float(jpos['spine_03'].y), float(jpos['neck_01'].z), ren_o.data.shape_keys.key_blocks
-    g2_tris = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in (host_g02.data.calc_loop_triangles() or host_g02.data.loop_triangles)] if (host_g02 and host_g02.data.shape_keys) else None
-    b_kb = kbs['Basis']; cl_b = [b_kb.data[i].co.copy() for i in range(clasp_start, len(ren_o.data.vertices))]
-    cl_y0, cl_z0 = sum(p.y for p in cl_b) / float(len(cl_b)), sum(p.z for p in cl_b) / float(len(cl_b))
-    apex_vs = [i for i in range(clasp_start) if abs(float(b_kb.data[i].co.x) - sp_x) < 0.032 and float(b_kb.data[i].co.y) < sp_y - 0.02 and abs(float(b_kb.data[i].co.z) - cl_z0) < 0.055]
-    for bname in ('Basis', 'M000_F000', 'M100_F000', 'M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100'):
-        if (kb := kbs.get(bname)) is None: continue
-        if g2_tris and (kb_g2 := host_g02.data.shape_keys.key_blocks.get(bname)) is not None:
-            bvh_2 = BVHTree.FromPolygons([pt.co[:] for pt in kb_g2.data], g2_tris, all_triangles=True)
-            for vi in range(clasp_start):
-                p = kb.data[vi].co
-                if float(p.z) > nk_z - 0.24 and abs(float(p.x) - sp_x) < 0.26:
-                    hz = bvh_2.ray_cast(Vector((p.x, p.y, nk_z + 0.35)), Vector((0.0, 0.0, -1.0)), 0.55)[0]
-                    if hz is not None and float(p.z) < float(hz.z) + 0.0085 and (float(hz.z) - float(p.z)) < 0.075: p.z = float(hz.z) + 0.0085
-                    if float(p.y) < sp_y:
-                        hf = bvh_2.ray_cast(Vector((p.x, -0.60, p.z)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
-                        if hf is not None and float(p.y) > float(hf.y) - 0.0080 and (float(p.y) - float(hf.y)) < 0.055: p.y = float(hf.y) - 0.0080
-                if bname == 'Basis': ren_o.data.vertices[vi].co = p.copy()
-        if not apex_vs: continue
-        ay, az = min(float(kb.data[i].co.y) for i in apex_vs), sum(float(kb.data[i].co.z) for i in apex_vs) / float(len(apex_vs))
-        f_dz, f_dy = (-0.020, -0.024) if 'F100' in bname else ((-0.010, -0.012) if 'F050' in bname else ((-0.006, -0.012) if bname == 'M100_F000' else (0.0, 0.0)))
-        if f_dy < 0.0:
-            for vi in apex_vs: kb.data[vi].co.y += f_dy; kb.data[vi].co.z += f_dz
-            ay += f_dy; az += f_dz
-        if g2_tris and (kb_g2 := host_g02.data.shape_keys.key_blocks.get(bname)) is not None:
-            for dx_c in (-0.026, 0.0, 0.026):
-                hf_c = bvh_2.ray_cast(Vector((sp_x + dx_c, -0.60, az)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
-                if hf_c is not None: ay = min(ay, float(hf_c.y) - 0.0075)
-        dy, dz = (ay - 0.0110) - cl_y0, ((az - cl_z0) if bname != 'Basis' else 0.0)
-        for j, vi in enumerate(range(clasp_start, len(ren_o.data.vertices))):
-            kb.data[vi].co = Vector((cl_b[j].x, cl_b[j].y + dy, cl_b[j].z + dz))
-            if bname == 'Basis': ren_o.data.vertices[vi].co = kb.data[vi].co.copy()
-    ren_o.data.update()

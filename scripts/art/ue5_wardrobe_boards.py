@@ -163,6 +163,7 @@ def _attach_garment_fbx(
     added = [o for o in bpy.data.objects if o not in before]
     g_arms = [o for o in added if o.type == 'ARMATURE']
     g_meshes = [o for o in added if o.type == 'MESH']
+    is_hand_fbx = any(k in fbx_path.name.lower() for k in ('glove', 'gauntlet'))
     for gm in g_meshes:
         cb._set_build_shape_key(gm, build_id, extra_morphs, bake_into_mesh=True)
         gm.parent = b_arm
@@ -170,9 +171,11 @@ def _attach_garment_fbx(
         for m in list(gm.modifiers):
             if m.type == 'ARMATURE':
                 m.object = b_arm
+                m.use_deform_preserve_volume = not is_hand_fbx
         if not any(m.type == 'ARMATURE' for m in gm.modifiers):
             mod = gm.modifiers.new('Armature', 'ARMATURE')
             mod.object = b_arm
+            mod.use_deform_preserve_volume = not is_hand_fbx
         if clay_mat is not None:
             if gm.data.materials:
                 for si in range(len(gm.data.materials)):
@@ -194,24 +197,18 @@ def _attach_garment_fbx(
 
 
 def _wayfarer_piece_specs(kit_dir: Path, *, include_cloak: bool = True, over_plate: bool = False) -> tuple[list[dict], dict[str, float]]:
-    """Build piece loading & PBR material specs from `wayfarer_build_receipt.json`."""
+    """Build piece loading & unified 2K Gate 1 donor PBR material specs for Wayfarer (`g01`-`g05`)."""
     tex = kit_dir / 'textures'
-    brs = {'base_color': tex / 'T_Wayfarer_Brass_BaseColor.png', 'normal_gl': tex / 'T_Wayfarer_Brass_Normal_GL.png', 'orm': tex / 'T_Wayfarer_Brass_ORM.png', 'metallic_override': 0.92}
-    g02_m = {'base_color': tex / 'T_g02_BaseColor.png', 'normal_gl': tex / 'T_g02_Normal_GL.png', 'orm': tex / 'T_g02_ORM.png'}
     pieces = [
         {
             'fbx': kit_dir / 'SK_g01_LinenTunic.fbx',
             'morphs': {},
-            'slots': [
-                {'base_color': tex / 'T_g01_BaseColor.png', 'normal_gl': tex / 'T_g01_Normal_GL.png', 'orm': tex / 'T_g01_ORM.png'},
-                brs,
-                {**g02_m, 'rough_scale': 0.85},
-            ],
+            'slots': [{'base_color': tex / 'T_g01_BaseColor.png', 'normal_gl': tex / 'T_g01_Normal_GL.png', 'orm': tex / 'T_g01_ORM.png'}],
         },
         {
             'fbx': kit_dir / 'SK_g02_ScoutVest.fbx',
             'morphs': {},
-            'slots': [g02_m, {**g02_m, 'rough_scale': 0.85}, brs],
+            'slots': [{'base_color': tex / 'T_g02_BaseColor.png', 'normal_gl': tex / 'T_g02_Normal_GL.png', 'orm': tex / 'T_g02_ORM.png'}],
         },
         {
             'fbx': kit_dir / 'SK_g03_Trousers.fbx',
@@ -221,20 +218,14 @@ def _wayfarer_piece_specs(kit_dir: Path, *, include_cloak: bool = True, over_pla
         {
             'fbx': kit_dir / 'SK_g04_ScoutBoots.fbx',
             'morphs': {},
-            'slots': [
-                {'base_color': tex / 'T_g04_Leather_BaseColor.png', 'normal_gl': tex / 'T_g04_Leather_Normal_GL.png', 'orm': tex / 'T_g04_Leather_ORM.png'},
-                brs,
-            ],
+            'slots': [{'base_color': tex / 'T_g04_Leather_BaseColor.png', 'normal_gl': tex / 'T_g04_Leather_Normal_GL.png', 'orm': tex / 'T_g04_Leather_ORM.png'}],
         },
     ]
     if include_cloak:
         pieces.append({
             'fbx': kit_dir / 'SK_g05_CloakRender.fbx',
             'morphs': {'over_plate': 1.0} if over_plate else {},
-            'slots': [
-                {'base_color': tex / 'T_g05_CloakWool_BaseColor.png', 'normal_gl': tex / 'T_g05_CloakWool_Normal_GL.png', 'orm': tex / 'T_g05_CloakWool_ORM.png'},
-                brs,
-            ],
+            'slots': [{'base_color': tex / 'T_g05_CloakWool_BaseColor.png', 'normal_gl': tex / 'T_g05_CloakWool_Normal_GL.png', 'orm': tex / 'T_g05_CloakWool_ORM.png'}],
         })
     comp = {'compress_chest_corset': 1.0, 'compress_waist_belt': 0.5, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0, 'compress_under_briefs': 0.0}
     return pieces, comp
@@ -320,7 +311,6 @@ def _fullplate_piece_specs(kit_dir: Path, *, helm_mode: str = 'closed', add_wayf
             'morphs': {'over_plate': 1.0},
             'slots': [
                 {'base_color': w_tex / 'T_g05_CloakWool_BaseColor.png', 'normal_gl': w_tex / 'T_g05_CloakWool_Normal_GL.png', 'orm': w_tex / 'T_g05_CloakWool_ORM.png'},
-                {'base_color': w_tex / 'T_Wayfarer_Brass_BaseColor.png', 'normal_gl': w_tex / 'T_Wayfarer_Brass_Normal_GL.png', 'orm': w_tex / 'T_Wayfarer_Brass_ORM.png', 'metallic_override': 0.92},
             ],
         })
     comp = {'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0, 'compress_cuff_wrist': 1.0}
@@ -366,9 +356,11 @@ def render_dressed_views(
 
     g_clay = cb.make_clay_material('WardrobeClay', rgb=(0.54, 0.525, 0.505), roughness=0.46) if clay_mode else None
     all_objs = [o for o in (b_obj, h_obj) if o is not None and not o.hide_render]
+    rbf_m = loaded.get('active_rbf_morphs') or {}
     for idx, ps in enumerate(pieces):
         mats = None if clay_mode else [_make_garment_pbr_mat(f'WM_{idx}_{si}', **sd) for si, sd in enumerate(ps['slots'])]
-        gms = _attach_garment_fbx(ps['fbx'], b_arm, build_id, extra_morphs=ps.get('morphs'), slot_materials=mats, clay_mat=g_clay)
+        em = {**rbf_m, **(ps.get('morphs') or {})} if rbf_m else ps.get('morphs')
+        gms = _attach_garment_fbx(ps['fbx'], b_arm, build_id, extra_morphs=em, slot_materials=mats, clay_mat=g_clay)
         all_objs.extend(gms)
 
     bpy.context.view_layer.update()
@@ -414,7 +406,8 @@ def render_tier1_strip(kit: str, out_dir: Path, samples: int = 16) -> Path:
     tmp.mkdir(parents=True, exist_ok=True)
     w, h = 420, 640
     relaxed = WARDROBE_V2 / 'wayfarer' / 'Anim_RelaxedStand_SetA.fbx'
-    anim = relaxed if relaxed.is_file() else (CHAR_V2_DIR / 'anims' / 'Anim_Idle.fbx')
+    # Match each kit's exact Set A neutral arm pose: Wayfarer ~21° relaxed stand vs Archer/Full Plate canonical ~40° A-pose!
+    anim = relaxed if (kit == 'wayfarer' and relaxed.is_file()) else None
 
     if kit == 'wayfarer':
         kit_dir = WARDROBE_V2 / 'wayfarer'

@@ -1,35 +1,37 @@
 #!/usr/bin/env python3
-"""Texture, UV, and `pose-rig-calibration.json` helpers for the UE 5.8 Wayfarer Wardrobe (`g01`-`g05`).
+"""Gate 1 Meshy donor map calibration, UV, clip-proxy & pose helpers for UE 5.8 Wayfarer (`g01`-`g05`).
 
-Encoded learnings & invariants:
-  - Never repack curved 3D garment UVs with non-uniform `blend_rect` stretching or procedural `np.sin`/`rng.normal` wipes.
-  - `g01` & `g02` copy untouched 2048x2048 `ue5-v1/gate1` PBR + `DetailNormal_DX` maps and author exact UV-row
-    `DyeWearMask` (`V <= 0.75` quilted wool dyeable on `g02`; `V > 0.75` walnut leather trim strictly `R=0.0`).
-  - `g03`, `g04`, `g05` preserve intact `v2/work` native 2048x2048 maps + Cycles self-AO + real Set-B macro
-    `DetailNormal_DX` maps, seamlessly healing `g03`'s square dashed knee boxes from adjacent herringbone twill and
-    lifting `g04`'s deep mahogany leather out of shadow crush without losing stitched seam or welt detail.
-  - `export_relaxed_stand_setA_anim` converts `pose-rig-calibration.json['m_skin_bl']` (`21.0°` arm-lowering from
-    42° A-pose) into a reusable UE5 animation asset (`Anim_RelaxedStand_SetA.fbx`).
+Encoded learnings & invariants (`SK_HumanMale_Body_LOD0.fbx` 203.21 cm locked `ue5-character-v2` rest space):
+  - All 5 Wayfarer garments (`g01_tunic`, `g02_vest`, `g03_trousers`, `g04_boots`, `g05_cloak`) load directly
+    from native 2K Gate 1 Meshy donor bakes (`ue5-wardrobe-v2/gate1/wayfarer/`) with ZERO legacy `ue5-v1`/`v2`
+    procedural mesh or texture fallback.
+  - `g02` separates solid walnut leather piping/plackets/waist-straps (morphological box-mean of warm-brown mask)
+    and brass eyelets/buckles (`metallic=0.88`) from quilted wool panels so brown weathering speckles inside the
+    wool diamonds are neutralized to Set-A deep matte olive-moss while 100% of 3D diamond quilting stitch shadows,
+    leather trim, eyelets, lacing, and continuous waist straps stay razor-sharp with zero false metallic leather.
+  - `g03` composites real Set-B macro (`g03-setB-macro.png`) fine diagonal dark walnut-charcoal herringbone tweed
+    weave + high-pass tangent normal detail over the baked 3D donor trouser folds, pockets, and articulated knee
+    panels (ZERO fake horizontal thigh lines!).
+  - `g04` & `g05` grade non-metallic leather/wool cleanly to Set-A deep espresso leather & deep forest-pine wool
+    while preserving metallic brass ankle buckles and throat ring-pin clasp untouched via `ORM.B` masks.
+  - `export_relaxed_stand_setA_anim` exports `21.0°` lowered arms matching Wayfarer `kit-setA-front.png`.
 """
 from __future__ import annotations
 
-import json
 import math
-import shutil
 from pathlib import Path
 
 import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
 
-import garment_bake, ue5_donor_upgrade as du, ue5_wardrobe_core as wc, ue5_wayfarer_polish as wp
+import garment_bake
+import ue5_donor_upgrade as du
+import ue5_wardrobe_core as wc
 
 PROOF_ROOT = Path(r'C:\dev\Art\OpenLegend-art\2026-11-25-garment-authoring-proof')
-UE5_V1_GATE1 = PROOF_ROOT / 'ue5-v1' / 'gate1'
-UE5_V1_GATE2 = PROOF_ROOT / 'ue5-v1' / 'gate2'
-V2_WORK = PROOF_ROOT / 'v2' / 'work'
+GATE1_WAYFARER = Path(r'C:\dev\Art\OpenLegend-art\ue5-wardrobe-v2\gate1\wayfarer')
 MACRO_REFS = PROOF_ROOT / 'archive-v4' / 'refs'
 
 
@@ -44,214 +46,277 @@ def fresh_mat(name: str):
     return bpy.data.materials.new(name)
 
 
-def vert_components(bm: bmesh.types.BMesh) -> list[list[bmesh.types.BMVert]]:
-    bm.verts.ensure_lookup_table()
-    vis, out = [False] * len(bm.verts), []
-    for vi, bv in enumerate(bm.verts):
-        if vis[vi]: continue
-        st, comp, vis[vi] = [bv], [], True
-        while st:
-            cur = st.pop(); comp.append(cur)
-            for e in cur.link_edges:
-                nb = e.other_vert(cur)
-                if not vis[nb.index]: vis[nb.index] = True; st.append(nb)
-        out.append(comp)
-    return out
+def _box_mean2d(arr: np.ndarray, rad: int) -> np.ndarray:
+    """Separable reflect-padded box mean over `(H, W)` or `(H, W, C)` float64 array."""
+    if arr.ndim == 2:
+        py = np.pad(arr, ((rad, rad + 1), (0, 0)), mode='reflect')
+        cy = np.cumsum(py, axis=0)
+        by = (cy[2 * rad + 1 :] - cy[: -(2 * rad + 1)]) / float(2 * rad + 1)
+        px = np.pad(by, ((0, 0), (rad, rad + 1)), mode='reflect')
+        cx = np.cumsum(px, axis=1)
+        return (cx[:, 2 * rad + 1 :] - cx[:, : -(2 * rad + 1)]) / float(2 * rad + 1)
+    py = np.pad(arr, ((rad, rad + 1), (0, 0), (0, 0)), mode='reflect')
+    cy = np.cumsum(py, axis=0)
+    by = (cy[2 * rad + 1 :] - cy[: -(2 * rad + 1)]) / float(2 * rad + 1)
+    px = np.pad(by, ((0, 0), (rad, rad + 1), (0, 0)), mode='reflect')
+    cx = np.cumsum(px, axis=1)
+    return (cx[:, 2 * rad + 1 :] - cx[:, : -(2 * rad + 1)]) / float(2 * rad + 1)
 
 
-def load_blend_objs(blend_path: Path, names: tuple[str, ...], *, keep_shape_keys: bool = False) -> dict[str, bpy.types.Object]:
-    """Append approved objects from `blend_path` in world meters (`UVMap` normalized; optional preserved shape keys)."""
-    if not blend_path.is_file(): raise FileNotFoundError(f'Missing approved Wayfarer source blend: {blend_path}')
-    with bpy.data.libraries.load(str(blend_path), link=False) as (src, dst):
-        dst.objects = [n for n in src.objects if n in names]
-    out: dict[str, bpy.types.Object] = {}
-    for o in [x for x in dst.objects if x is not None]:
-        bpy.context.collection.objects.link(o)
-        mw = o.matrix_world.copy(); o.parent = None; o.modifiers.clear()
-        if not keep_shape_keys: o.shape_key_clear()
-        o.matrix_world.identity()
-        sc = 0.01 if max((abs((mw @ v.co).z) for v in o.data.vertices), default=0.0) > 5.0 else 1.0
-        for v in o.data.vertices: v.co = (mw @ v.co) * sc
-        if keep_shape_keys and o.data.shape_keys is not None:
-            for kb in o.data.shape_keys.key_blocks:
-                for pt in kb.data: pt.co = (mw @ pt.co) * sc
-        else:
-            bm = bmesh.new(); bm.from_mesh(o.data)
-            if (loose := [v for v in bm.verts if not v.link_faces]):
-                bmesh.ops.delete(bm, geom=loose, context='VERTS'); bm.to_mesh(o.data)
-            bm.free()
-        if o.data.uv_layers:
-            o.data.uv_layers[0].name = 'UVMap'
-            for ul in [u for u in o.data.uv_layers if u.name != 'UVMap']: o.data.uv_layers.remove(ul)
-        o.data.update(); out[o.name] = o
-    return out
+def _load_rgba_raw(path: Path) -> np.ndarray:
+    im = bpy.data.images.load(str(path), check_existing=False)
+    im.colorspace_settings.name = 'Non-Color'
+    w, h = im.size[0], im.size[1]
+    px = np.empty(w * h * 4, dtype=np.float32)
+    im.pixels.foreach_get(px)
+    bpy.data.images.remove(im)
+    return px.reshape(h, w, 4).copy()
 
 
-def pack_hw_uvs_into_box(hw_obj, box: tuple[float, float, float, float]) -> None:
-    """Pack connected hardware components cleanly into `box = (u0, v0, u1, v1)` with zero per-face confetti."""
-    u0, v0, u1, v1 = box
-    bm = bmesh.new(); bm.from_mesh(hw_obj.data)
-    uv_l = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.new('UVMap')
-    comps = vert_components(bm); n_c = max(len(comps), 1)
-    cols = max(1, int(math.ceil(math.sqrt(n_c)))); rows = max(1, int(math.ceil(n_c / float(cols))))
-    du_c, dv_c = (u1 - u0) / float(cols), (v1 - v0) / float(rows)
-    v2cell: dict[int, tuple[float, float]] = {}
-    for idx, comp in enumerate(comps):
-        r_i, c_i = divmod(idx, cols)
-        cu0, cv0, cw, ch = u0 + (c_i + 0.12) * du_c, v0 + (r_i + 0.12) * dv_c, du_c * 0.76, dv_c * 0.76
-        xs = [v.co.x + 0.37 * v.co.y for v in comp]; zs = [v.co.z + 0.23 * v.co.y for v in comp]
-        x_lo, x_sp, z_lo, z_sp = min(xs), max(max(xs) - min(xs), 1e-4), min(zs), max(max(zs) - min(zs), 1e-4)
-        for v, xv, zv in zip(comp, xs, zs): v2cell[v.index] = (cu0 + ((xv - x_lo) / x_sp) * cw, cv0 + ((zv - z_lo) / z_sp) * ch)
-    for f in bm.faces:
-        f.smooth = True
-        for lp in f.loops: lp[uv_l].uv = v2cell.get(lp.vert.index, (0.5 * (u0 + u1), 0.5 * (v0 + v1)))
-    bm.to_mesh(hw_obj.data); bm.free(); hw_obj.data.update()
-
-
-def copy_untouched_gate1_maps(src_dir: Path, src_prefix: str, tex_dir: Path, dst_prefix: str, *, dye_mode: str) -> dict[str, str]:
-    """Copy 100% untouched 2048x2048 `ue5-v1/gate1` PBR + DetailNormal maps and author accurate DyeWearMask."""
-    tex_dir.mkdir(parents=True, exist_ok=True); out: dict[str, str] = {}
-    for s_suf, d_suf, key in (('BaseColor', 'BaseColor', 'baseColor'), ('Normal_DX', 'Normal_DX', 'normalDX'), ('Normal_GL', 'Normal_GL', 'normalGL'), ('ORM', 'ORM', 'orm'), ('DetailNormal_DX', 'DetailNormal_DX', 'detailNormalDX')):
-        sp, dp = src_dir / f'T_{src_prefix}_{s_suf}.png', tex_dir / f'T_{dst_prefix}_{d_suf}.png'
-        if sp.is_file(): shutil.copy2(sp, dp); out[key] = dp.as_posix()
-    orm_im = bpy.data.images.load(out['orm'], check_existing=False); orm_im.colorspace_settings.name = 'Non-Color'
-    w, h = orm_im.size[0], orm_im.size[1]; px = np.empty(w * h * 4, dtype=np.float32); orm_im.pixels.foreach_get(px); bpy.data.images.remove(orm_im)
-    orm_arr = px.reshape(h, w, 4).copy(); ao = orm_arr[:, :, 0]
-    mask = np.zeros((h, w, 4), dtype=np.float32); mask[:, :, 3] = 1.0; mask[:, :, 2] = np.clip((1.0 - ao) * 1.45, 0.04, 0.92)
-    if dye_mode == 'full': mask[:, :, 0] = 0.88
-    elif dye_mode == 'g02_wool_only':
-        v_cut = int(round(0.75 * h)); mask[:v_cut, :, 0] = 0.92
-        bc_im = bpy.data.images.load(out['baseColor'], check_existing=False); bc_im.colorspace_settings.name = 'Non-Color'
-        bc_px = np.empty(w * h * 4, dtype=np.float32); bc_im.pixels.foreach_get(bc_px); bpy.data.images.remove(bc_im)
-        bc_arr = bc_px.reshape(h, w, 4).copy()
-        is_brn = (bc_arr[:v_cut, :, 0] > bc_arr[:v_cut, :, 1] * 1.24) & (bc_arr[:v_cut, :, 0] > bc_arr[:v_cut, :, 2] * 1.48)
-        mask[:v_cut, :, 0] = np.where(is_brn, 0.0, 0.92)
-        bc_arr, orm_arr = wp.calibrate_g02_wool_and_trim_maps(bc_arr, orm_arr, v_cut)
-        garment_bake.save_rgba_png(bc_arr, Path(out['baseColor']), 'sRGB'); garment_bake.save_rgba_png(orm_arr, Path(out['orm']), 'Non-Color')
-    p_mask = tex_dir / f'T_{dst_prefix}_DyeWearMask.png'; garment_bake.save_rgba_png(mask, p_mask, 'Non-Color'); out['dyeWearMask'] = p_mask.as_posix()
-    return out
+def _mirror_tile_macro(macro_path: Path, h: int, w: int, crop: tuple[float, float, float], tile_px: int = 256) -> np.ndarray:
+    """Extract a seamless mirror-tiled `tile_px` macro swatch tiled cleanly to `(h, w, 3)` linear RGB."""
+    raw = garment_bake._tile_macro_patch(macro_path, tile_px, crop, repeats=1)[:, :, :3]
+    lin = garment_bake.srgb_to_linear(raw).astype(np.float64)
+    mt = np.concatenate([lin, lin[:, ::-1, :]], axis=1)
+    mt = np.concatenate([mt, mt[::-1, :, :]], axis=0)
+    th, tw = mt.shape[0], mt.shape[1]
+    return np.tile(mt, (h // th + 2, w // tw + 2, 1))[:h, :w, :]
 
 
 def bake_detail_normal_dx_from_macro(macro_path: Path, dst_path: Path, crop: tuple[float, float, float], repeats: int = 4, gain: float = 2.2) -> str:
     """Derive seamless 1024x1024 `DetailNormal_DX` directly from an approved Set-B macro swatch."""
     raw = garment_bake._tile_macro_patch(macro_path, 1024, crop, repeats=repeats)
-    lum = 0.2126 * raw[:, :, 0] + 0.7152 * raw[:, :, 1] + 0.0722 * raw[:, :, 2]; blur = lum.copy()
+    lum = 0.2126 * raw[:, :, 0] + 0.7152 * raw[:, :, 1] + 0.0722 * raw[:, :, 2]
+    blur = lum.copy()
     for _ in range(3):
         blur = (np.roll(blur, -2, axis=0) + blur + np.roll(blur, 2, axis=0)) / 3.0
         blur = (np.roll(blur, -2, axis=1) + blur + np.roll(blur, 2, axis=1)) / 3.0
-    hp = lum - blur; gx, gy = (np.roll(hp, -1, axis=1) - np.roll(hp, 1, axis=1)) * gain, (np.roll(hp, -1, axis=0) - np.roll(hp, 1, axis=0)) * gain
-    nx, ny, nz = -gx, gy, np.ones_like(gx); inv = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz)
-    garment_bake.save_rgba_png(np.stack([nx * inv * 0.5 + 0.5, ny * inv * 0.5 + 0.5, nz * inv * 0.5 + 0.5, np.ones_like(nx)], axis=-1), dst_path, 'Non-Color')
+    hp = lum - blur
+    gx = (np.roll(hp, -1, axis=1) - np.roll(hp, 1, axis=1)) * gain
+    gy = (np.roll(hp, -1, axis=0) - np.roll(hp, 1, axis=0)) * gain
+    nz = np.ones_like(gx)
+    inv = 1.0 / np.sqrt(gx * gx + gy * gy + nz * nz)
+    garment_bake.save_rgba_png(
+        np.stack([-gx * inv * 0.5 + 0.5, gy * inv * 0.5 + 0.5, nz * inv * 0.5 + 0.5, np.ones_like(gx)], axis=-1),
+        dst_path,
+        'Non-Color',
+    )
     return dst_path.as_posix()
 
 
-def _bake_mesh_ao(obj, w: int = 2048, h: int = 2048, ao_floor: float = 0.70) -> np.ndarray:
-    """Bake self-AO onto `obj`'s active UVMap via Cycles GPU at exact `(h, w)` resolution."""
-    scene = bpy.context.scene
-    garment_bake.enable_cycles_gpu(scene, samples=20)
-    orig_mats = list(obj.data.materials)
-    orig_idx = [p.material_index for p in obj.data.polygons]
-    bmat = bpy.data.materials.new('_TmpAO')
-    obj.data.materials.clear()
-    obj.data.materials.append(bmat)
-    tn = bmat.node_tree.nodes.new('ShaderNodeTexImage')
-    bmat.node_tree.nodes.active = tn
-    ao_im = bpy.data.images.new('_TmpAOImg', width=w, height=h, alpha=True, float_buffer=True)
-    ao_im.colorspace_settings.name = 'Non-Color'
-    tn.image = ao_im
-    scene.render.bake.use_selected_to_active = False
-    scene.render.bake.margin = 16
-    scene.render.bake.margin_type = 'EXTEND'
-    prev_hide = {o: o.hide_render for o in bpy.data.objects}
-    for o in bpy.data.objects:
-        o.hide_render = (o is not obj)
-    bpy.ops.object.select_all(action='DESELECT')
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.bake(type='AO')
-    px = np.empty(w * h * 4, dtype=np.float32)
-    ao_im.pixels.foreach_get(px)
-    arr = px.reshape(h, w, 4)
-    ao = np.clip(ao_floor + (1.0 - ao_floor) * np.where(arr[:, :, 3] > 0.5, arr[:, :, 0], 1.0), ao_floor, 1.0)
-    bpy.data.images.remove(ao_im)
-    for o, hv in prev_hide.items():
-        if o.name in bpy.data.objects:
-            o.hide_render = hv
-    obj.data.materials.clear()
-    for m in orig_mats:
-        obj.data.materials.append(m)
-    for p, mi in zip(obj.data.polygons, orig_idx):
-        p.material_index = mi
-    bpy.data.materials.remove(bmat)
-    return ao
+def load_blend_objs(blend_path: Path, names: tuple[str, ...], *, keep_shape_keys: bool = False) -> dict[str, bpy.types.Object]:
+    """Append approved objects from `blend_path` in world meters (`UVMap` normalized; optional preserved shape keys)."""
+    if not blend_path.is_file():
+        raise FileNotFoundError(f'Missing approved Wayfarer source blend: {blend_path}')
+    with bpy.data.libraries.load(str(blend_path), link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n in names]
+    out: dict[str, bpy.types.Object] = {}
+    for o in [x for x in dst.objects if x is not None]:
+        bpy.context.collection.objects.link(o)
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.modifiers.clear()
+        if not keep_shape_keys:
+            o.shape_key_clear()
+        o.matrix_world.identity()
+        sc = 0.01 if max((abs((mw @ v.co).z) for v in o.data.vertices), default=0.0) > 5.0 else 1.0
+        for v in o.data.vertices:
+            v.co = (mw @ v.co) * sc
+        if keep_shape_keys and o.data.shape_keys is not None:
+            for kb in o.data.shape_keys.key_blocks:
+                for pt in kb.data:
+                    pt.co = (mw @ pt.co) * sc
+        else:
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            if (loose := [v for v in bm.verts if not v.link_faces]):
+                bmesh.ops.delete(bm, geom=loose, context='VERTS')
+                bm.to_mesh(o.data)
+            bm.free()
+        if o.data.uv_layers:
+            o.data.uv_layers[0].name = 'UVMap'
+            for ul in [u for u in o.data.uv_layers if u.name != 'UVMap']:
+                o.data.uv_layers.remove(ul)
+        o.data.update()
+        out[o.name] = o
+    return out
 
 
-def export_v2_native_maps(
-    obj, gid: str, tex_dir: Path, prefix: str, *,
-    ao_floor: float, rough_base: float, dye_r: float, heal_g03_boxes: bool = False, lift_g04_mahogany: bool = False,
-    macro_name: str, macro_crop: tuple[float, float, float],
+def export_wayfarer_gate1_maps(
+    pid_g1: str,
+    dst_prefix: str,
+    tex_dir: Path,
+    *,
+    kind: str,
+    macro_name: str,
+    macro_crop: tuple[float, float, float],
+    gate1_dir: Path = GATE1_WAYFARER,
 ) -> dict[str, str]:
-    """Preserve intact `v2` 2048x2048 native maps + Cycles AO + real macro DetailNormal_DX (0 UV repack distortion!)."""
-    src_tdir = V2_WORK / gid / 'textures'
-    im_c = bpy.data.images.load(str(src_tdir / f'{gid}-color.png'), check_existing=False)
-    im_c.colorspace_settings.name = 'Non-Color'
-    im_n = bpy.data.images.load(str(src_tdir / f'{gid}-normal.png'), check_existing=False)
-    im_n.colorspace_settings.name = 'Non-Color'
-    w, h = im_c.size[0], im_c.size[1]
-    px_c = np.empty(w * h * 4, dtype=np.float32)
-    px_n = np.empty(im_n.size[0] * im_n.size[1] * 4, dtype=np.float32)
-    im_c.pixels.foreach_get(px_c)
-    im_n.pixels.foreach_get(px_n)
-    bpy.data.images.remove(im_c)
-    bpy.data.images.remove(im_n)
-    col = px_c.reshape(h, w, 4).copy()
-    n_gl = px_n.reshape(h, w, 4).copy()
+    """Export calibrated 2K PBR + DetailNormal + DyeWearMask directly from Gate 1 Wayfarer Meshy donor maps."""
+    src_tex = gate1_dir / 'textures'
+    tex_dir.mkdir(parents=True, exist_ok=True)
+    col = _load_rgba_raw(src_tex / f'T_{pid_g1}_BaseColor.png')
+    n_gl = _load_rgba_raw(src_tex / f'T_{pid_g1}_Normal_GL.png')
+    orm = _load_rgba_raw(src_tex / f'T_{pid_g1}_ORM.png')
+    h, w = col.shape[0], col.shape[1]
+    ao = np.clip(orm[:, :, 0].astype(np.float64), 0.52, 1.0)
+    rough = orm[:, :, 1].astype(np.float64)
+    metal = orm[:, :, 2].astype(np.float64)
+    lin = garment_bake.srgb_to_linear(col[:, :, :3]).astype(np.float64)
+    nxy = (n_gl[:, :, :2].astype(np.float64) - 0.5) * 2.0
+    nz_mask = (col[:, :, :3].sum(axis=-1) > 0.015)
+    dye_r = np.zeros((h, w), dtype=np.float32)
+    macro_p = MACRO_REFS / f'{macro_name}-setB' / f'{macro_name}-setB-macro.png'
 
-    g04_rmap: np.ndarray | None = None
-    if heal_g03_boxes:
-        col, n_gl = wp.process_g03_herringbone_and_knee_seams(col, n_gl)
-    elif lift_g04_mahogany:
-        col, n_gl, g04_rmap = wp.process_g04_worn_espresso_leather(col, n_gl)
-    elif gid == 'g05':
-        # Deep desaturated Set-A forest-charcoal fulled wool (calm coarse sponge bump, rich matte depth!)
-        lin_g5 = garment_bake.srgb_to_linear(col[:, :, :3]).astype(np.float64)
-        lum_g5 = (0.2126 * lin_g5[:, :, 0] + 0.7152 * lin_g5[:, :, 1] + 0.0722 * lin_g5[:, :, 2])[:, :, None]
-        sage_g5 = (lin_g5 * 0.48 + lum_g5 * 0.52) * np.array([0.84, 0.86, 0.78], dtype=np.float64)[None, None, :]
-        col[:, :, :3] = garment_bake.linear_to_srgb(np.clip(sage_g5, 0.005, 0.34).astype(np.float32))
-        nxy5 = (n_gl[:, :, :2].astype(np.float64) - 0.5) * 2.0 * 0.58
-        nz5 = np.sqrt(np.clip(1.0 - nxy5[:, :, 0] ** 2 - nxy5[:, :, 1] ** 2, 0.04, 1.0))
-        n_gl[:, :, 0] = (nxy5[:, :, 0] * 0.5 + 0.5).astype(np.float32)
-        n_gl[:, :, 1] = (nxy5[:, :, 1] * 0.5 + 0.5).astype(np.float32)
-        n_gl[:, :, 2] = (nz5 * 0.5 + 0.5).astype(np.float32)
-    else:
-        col[:, :, :3] = np.clip(col[:, :, :3] * 1.12, 0.04, 0.88)
+    if kind == 'g01_linen':
+        # Warm natural oatmeal woven linen matching kit-setA (`~[0.74, 0.69, 0.61]` sRGB) + subtle linen macro weave
+        lum = 0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2]
+        med_l = max(float(np.median(lum[nz_mask])) if np.any(nz_mask) else 0.45, 0.05)
+        # Preserve darker laced cord / eyelets (`lum < 0.35 * med_l`) untouched while warming oatmeal linen cloth
+        is_cord = lum < (0.42 * med_l)
+        mac_l = _mirror_tile_macro(macro_p, h, w, macro_crop, tile_px=192)
+        mac_lum = 0.2126 * mac_l[:, :, 0] + 0.7152 * mac_l[:, :, 1] + 0.0722 * mac_l[:, :, 2]
+        mac_hp = np.clip(mac_lum / np.maximum(_box_mean2d(mac_lum, rad=10), 0.02), 0.80, 1.22)
+        linen_lin = lin * np.array([0.96, 0.90, 0.78], dtype=np.float64)[None, None, :] * (0.78 + 0.22 * mac_hp[:, :, None])
+        lin = np.where(is_cord[:, :, None], lin * np.array([0.85, 0.78, 0.68])[None, None, :], linen_lin)
+        # Add gentle linen weave micro-normal on cloth only
+        gx_m = (np.roll(mac_hp, -1, axis=1) - np.roll(mac_hp, 1, axis=1)) * 0.45
+        gy_m = (np.roll(mac_hp, -1, axis=0) - np.roll(mac_hp, 1, axis=0)) * 0.45
+        nxy[:, :, 0] = np.clip(nxy[:, :, 0] + np.where(is_cord, 0.0, -gx_m), -0.85, 0.85)
+        nxy[:, :, 1] = np.clip(nxy[:, :, 1] + np.where(is_cord, 0.0, -gy_m), -0.85, 0.85)
+        rough = np.where(is_cord, np.clip(rough, 0.65, 0.85), np.clip(0.84 + (1.0 - ao) * 0.12, 0.82, 0.95))
+        metal = np.zeros_like(metal)
+        dye_r = np.where(is_cord, 0.0, 0.88).astype(np.float32)
 
-    col[:, :, 3] = 1.0
-    n_dx = n_gl.copy()
-    n_dx[:, :, 1] = 1.0 - n_dx[:, :, 1]
-    n_dx[:, :, 3] = 1.0
-    ao = _bake_mesh_ao(obj, w=w, h=h, ao_floor=ao_floor)
-    lum = 0.2126 * col[:, :, 0] + 0.7152 * col[:, :, 1] + 0.0722 * col[:, :, 2]
-    if g04_rmap is not None:
-        rough = np.clip(g04_rmap + (1.0 - ao) * 0.10, 0.50, 0.82).astype(np.float32)
-    else:
-        r_lo = 0.86 if gid == 'g05' else 0.45
-        rough = np.clip(rough_base + (1.0 - ao) * 0.12 - (lum - float(np.median(lum))) * (0.06 if gid == 'g05' else 0.20), r_lo, 0.96).astype(np.float32)
-    orm = np.stack([ao, rough, np.zeros_like(ao), np.ones_like(ao)], axis=-1)
-    mask = np.zeros((h, w, 4), dtype=np.float32)
-    mask[:, :, 0] = dye_r
-    mask[:, :, 2] = np.clip((1.0 - ao) * 1.40, 0.04, 0.90)
-    mask[:, :, 3] = 1.0
+    elif kind == 'g02_vest':
+        # Surgical separation of solid walnut leather trim/plackets/waist-straps + brass eyelets/buckles vs quilted wool!
+        # Solid leather bands have warm brown chroma (`r > b + 0.085 & r > g * 1.12`) across a continuous >=12px width,
+        # whereas muddy splatters inside the quilted wool diamonds fail the spatial continuity density threshold!
+        srgb = col[:, :, :3].astype(np.float64)
+        lum_s = 0.299 * srgb[:, :, 0] + 0.587 * srgb[:, :, 1] + 0.114 * srgb[:, :, 2]
+        # True walnut leather trim/piping/placket/straps are rich saturated chestnut (`R-B > 0.155 & R > 1.26*G`);
+        # morphological opening (`erode rad=4 -> dilate rad=3`) erases ragged V-neck & back speckles cleanly!
+        warm_brn = ((srgb[:, :, 0] - srgb[:, :, 2]) > 0.155) & (srgb[:, :, 0] > srgb[:, :, 1] * 1.26) & (lum_s > 0.17) & nz_mask
+        core_lth = _box_mean2d(warm_brn.astype(np.float64), rad=4) > 0.74
+        is_leather = (_box_mean2d(core_lth.astype(np.float64), rad=3) > 0.18) & (warm_brn | (_box_mean2d(warm_brn.astype(np.float64), rad=8) > 0.68))
+        # Antique brass eyelets & rectangular side belt buckle frames sit bright golden-amber inside leather zones
+        is_brass = (
+            (_box_mean2d(is_leather.astype(np.float64), rad=6) > 0.12)
+            & (srgb[:, :, 0] > 0.36)
+            & (srgb[:, :, 1] > 0.24)
+            & ((srgb[:, :, 0] - srgb[:, :, 2]) > 0.15)
+            & (lum_s > 0.28)
+        )
+        # Wool panels: preserve 100% of baked 3D diamond quilting stitch shadows (neutralized green-channel luminance!)
+        # while erasing muddy reddish splatters and dialing strictly to Set-A deep matte olive-moss wool!
+        g_lin = np.clip(lin[:, :, 1], 0.002, 0.60)
+        wool_mask = nz_mask & (~is_leather) & (~is_brass)
+        med_g = max(float(np.median(g_lin[wool_mask])) if np.any(wool_mask) else 0.048, 0.015)
+        # Neutralize local reddish dirt darkening inside wool by replacing warm speck pixels' low-frequency drop gently
+        rel_q = np.clip(g_lin / med_g, 0.25, 1.55)
+        # Neutralize all muddy brown weathering spots inside wool diamonds while keeping 100% of diamond stitch shadows!
+        is_mud = wool_mask & ((srgb[:, :, 0] - srgb[:, :, 2]) > 0.030) & (srgb[:, :, 0] > srgb[:, :, 1] * 1.03)
+        q_env = _box_mean2d(rel_q, rad=8)
+        rel_q_clean = np.where(is_mud, np.maximum(rel_q, q_env * 0.96), rel_q) ** 0.92
+        olive_tgt = np.array([0.031, 0.039, 0.017], dtype=np.float64)[None, None, :]  # Deep Set-A forest-olive moss!
+        wool_lin = np.clip(olive_tgt * rel_q_clean[:, :, None], 0.004, 0.19)
+        # Rich dark matte-satin walnut leather trim/straps/laces (ZERO false bronze metallic sheen!)
+        lth_lum = np.clip(0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2], 0.004, 0.40)
+        med_lth = max(float(np.median(lth_lum[is_leather])) if np.any(is_leather) else 0.045, 0.015)
+        rel_lth = np.clip(lth_lum / med_lth, 0.35, 1.45) ** 0.82
+        lth_lin = np.clip(np.array([0.068, 0.032, 0.015], dtype=np.float64)[None, None, :] * rel_lth[:, :, None], 0.006, 0.20)
+        # Antique brass hardware
+        brs_lin = np.clip(lin * np.array([1.15, 1.02, 0.65], dtype=np.float64)[None, None, :], 0.04, 0.55)
+        lin = np.where(is_brass[:, :, None], brs_lin, np.where(is_leather[:, :, None], lth_lin, wool_lin))
+        rough = np.where(is_brass, 0.34, np.where(is_leather, np.clip(0.64 + (1.0 - ao) * 0.12, 0.58, 0.76), np.clip(0.88 + (1.0 - ao) * 0.10, 0.85, 0.96)))
+        metal = np.where(is_brass, 0.88, 0.0)
+        dye_r = np.where(wool_mask, 0.90, 0.0).astype(np.float32)
+
+    elif kind == 'g03_trousers':
+        # Composite real Set-B fine dark walnut-charcoal herringbone tweed weave + high-pass detail normal over donor folds!
+        lum = 0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2]
+        med_l = max(float(np.median(lum[nz_mask])) if np.any(nz_mask) else 0.075, 0.015)
+        rel_fold = np.clip(lum / med_l, 0.35, 1.45) ** 0.88
+        # Tile fine 2x herringbone tweed cleanly across 2K UV space (`tile_px=128` -> crisp Set-A diagonal twill!)
+        mac_l = _mirror_tile_macro(macro_p, h, w, macro_crop, tile_px=128)
+        mac_lum = 0.2126 * mac_l[:, :, 0] + 0.7152 * mac_l[:, :, 1] + 0.0722 * mac_l[:, :, 2]
+        mac_med = max(float(np.median(mac_lum)), 0.01)
+        mac_hp = np.clip(mac_lum / np.maximum(_box_mean2d(mac_lum, rad=8), 0.008), 0.55, 1.55)
+        # Deep charcoal-walnut Set-A herringbone tweed modulated by baked folds & crisp diagonal twill!
+        tweed_col = np.array([0.042, 0.035, 0.030], dtype=np.float64)[None, None, :]
+        mac_col_norm = np.clip((mac_l / mac_med) ** 1.35, 0.42, 1.75)
+        lin = np.clip(tweed_col * (0.20 + 0.80 * mac_col_norm) * rel_fold[:, :, None], 0.004, 0.24)
+        gx_t = (np.roll(mac_hp, -1, axis=1) - np.roll(mac_hp, 1, axis=1)) * 1.25
+        gy_t = (np.roll(mac_hp, -1, axis=0) - np.roll(mac_hp, 1, axis=0)) * 1.25
+        nxy[:, :, 0] = np.clip(nxy[:, :, 0] * 0.92 - gx_t, -0.82, 0.82)
+        nxy[:, :, 1] = np.clip(nxy[:, :, 1] * 0.92 - gy_t, -0.82, 0.82)
+        rough = np.clip(0.86 + (1.0 - ao) * 0.10, 0.84, 0.95)
+        metal = np.zeros_like(metal)
+        dye_r = np.full((h, w), 0.88, dtype=np.float32)
+
+    elif kind == 'g04_boots':
+        # Rich Set-A dark espresso-chestnut worn leather (eliminating plum cast) + untouched antique brass ankle buckle!
+        is_brass = metal > 0.25
+        lum = 0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2]
+        lth_m = nz_mask & (~is_brass)
+        med_l = max(float(np.median(lum[lth_m])) if np.any(lth_m) else 0.036, 0.008)
+        rel_b = np.clip(lum / med_l, 0.32, 1.65) ** 0.86
+        esp_lin = np.clip(np.array([0.044, 0.020, 0.0105], dtype=np.float64)[None, None, :] * rel_b[:, :, None], 0.003, 0.22)
+        brs_lin = np.clip(lin * np.array([1.20, 1.05, 0.62], dtype=np.float64)[None, None, :], 0.04, 0.55)
+        lin = np.where(is_brass[:, :, None], brs_lin, esp_lin)
+        # Matte-satin saddle leather (`0.54-0.74`, subtle burnish on brighter crests, 0 plastic sheen!)
+        rough = np.where(is_brass, 0.34, np.clip(0.64 + (1.0 - ao) * 0.14 - (rel_b - 1.0) * 0.08, 0.52, 0.76))
+        metal = np.where(is_brass, 0.88, 0.0)
+        dye_r = np.zeros((h, w), dtype=np.float32)
+
+    elif kind == 'g05_cloak':
+        # Set-A deep forest-pine fulled wool + fine brushed wool macro texture + untouched antique brass throat ring-pin clasp!
+        # Fill isolated black Cycles bake ray-miss pinholes inside valid wool UV islands cleanly from pine-wool base!
+        miss_g05 = (~nz_mask) & (_box_mean2d(nz_mask.astype(np.float64), rad=6) > 0.35)
+        nz_mask = nz_mask | miss_g05
+        srgb = col[:, :, :3].astype(np.float64)
+        is_brass = (~miss_g05) & ((metal > 0.20) | ((srgb[:, :, 0] > srgb[:, :, 1] * 1.16) & ((srgb[:, :, 0] - srgb[:, :, 2]) > 0.09) & nz_mask))
+        lum = 0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2]
+        wool_m = nz_mask & (~is_brass) & (~miss_g05)
+        med_l = max(float(np.median(lum[wool_m])) if np.any(wool_m) else 0.034, 0.008)
+        lum = np.where(miss_g05, med_l, lum)
+        rel_c = np.clip(lum / med_l, 0.38, 1.48) ** 0.90
+        mac_l = _mirror_tile_macro(macro_p, h, w, macro_crop, tile_px=192)
+        mac_lum = 0.2126 * mac_l[:, :, 0] + 0.7152 * mac_l[:, :, 1] + 0.0722 * mac_l[:, :, 2]
+        mac_hp = np.clip(mac_lum / np.maximum(_box_mean2d(mac_lum, rad=10), 0.008), 0.82, 1.18)
+        pine_lin = np.clip(np.array([0.022, 0.033, 0.020], dtype=np.float64)[None, None, :] * rel_c[:, :, None] * (0.80 + 0.20 * mac_hp[:, :, None]), 0.004, 0.18)
+        brs_lin = np.clip(np.array([0.36, 0.24, 0.08], dtype=np.float64)[None, None, :] * np.clip(lum[:, :, None] / max(med_l, 0.02), 0.5, 1.5), 0.06, 0.58)
+        lin = np.where(is_brass[:, :, None], brs_lin, pine_lin)
+        nxy = np.where(miss_g05[:, :, None], 0.0, nxy)
+        gx_c = (np.roll(mac_hp, -1, axis=1) - np.roll(mac_hp, 1, axis=1)) * 0.40
+        gy_c = (np.roll(mac_hp, -1, axis=0) - np.roll(mac_hp, 1, axis=0)) * 0.40
+        nxy[:, :, 0] = np.clip(nxy[:, :, 0] + np.where(is_brass, 0.0, -gx_c), -0.82, 0.82)
+        nxy[:, :, 1] = np.clip(nxy[:, :, 1] + np.where(is_brass, 0.0, -gy_c), -0.82, 0.82)
+        rough = np.where(is_brass, 0.32, np.clip(0.88 + (1.0 - ao) * 0.10, 0.85, 0.96))
+        metal = np.where(is_brass, 0.88, 0.0)
+        dye_r = np.where(is_brass, 0.0, 1.0).astype(np.float32)
+
+    col_out = np.ones((h, w, 4), dtype=np.float32)
+    col_out[:, :, :3] = np.where(nz_mask[:, :, None], garment_bake.linear_to_srgb(np.clip(lin, 0.0, 1.0).astype(np.float32)), col[:, :, :3])
+    nz_n = np.sqrt(np.clip(1.0 - nxy[:, :, 0] ** 2 - nxy[:, :, 1] ** 2, 0.04, 1.0))
+    ngl_out = np.stack([(nxy[:, :, 0] * 0.5 + 0.5), (nxy[:, :, 1] * 0.5 + 0.5), (nz_n * 0.5 + 0.5), np.ones((h, w))], axis=-1).astype(np.float32)
+    ndx_out = ngl_out.copy()
+    ndx_out[:, :, 1] = 1.0 - ndx_out[:, :, 1]
+    orm_out = np.stack([ao, rough, metal, np.ones((h, w))], axis=-1).astype(np.float32)
+    mask_out = np.zeros((h, w, 4), dtype=np.float32)
+    mask_out[:, :, 0] = dye_r
+    mask_out[:, :, 2] = np.clip((1.0 - ao) * 1.40, 0.04, 0.90).astype(np.float32)
+    mask_out[:, :, 3] = 1.0
 
     p_bc, p_ngl, p_ndx, p_orm, p_mask, p_det = (
-        tex_dir / f'T_{prefix}_{s}.png' for s in ('BaseColor', 'Normal_GL', 'Normal_DX', 'ORM', 'DyeWearMask', 'DetailNormal_DX')
+        tex_dir / f'T_{dst_prefix}_{s}.png' for s in ('BaseColor', 'Normal_GL', 'Normal_DX', 'ORM', 'DyeWearMask', 'DetailNormal_DX')
     )
-    garment_bake.save_rgba_png(col, p_bc, 'sRGB')
-    garment_bake.save_rgba_png(n_gl, p_ngl, 'Non-Color')
-    garment_bake.save_rgba_png(n_dx, p_ndx, 'Non-Color')
-    garment_bake.save_rgba_png(orm, p_orm, 'Non-Color')
-    garment_bake.save_rgba_png(mask, p_mask, 'Non-Color')
-    bake_detail_normal_dx_from_macro(MACRO_REFS / f'{macro_name}-setB' / f'{macro_name}-setB-macro.png', p_det, macro_crop)
+    garment_bake.save_rgba_png(col_out, p_bc, 'sRGB')
+    garment_bake.save_rgba_png(ngl_out, p_ngl, 'Non-Color')
+    garment_bake.save_rgba_png(ndx_out, p_ndx, 'Non-Color')
+    garment_bake.save_rgba_png(orm_out, p_orm, 'Non-Color')
+    garment_bake.save_rgba_png(mask_out, p_mask, 'Non-Color')
+    bake_detail_normal_dx_from_macro(macro_p, p_det, macro_crop)
     return {
         'baseColor': p_bc.as_posix(), 'normalGL': p_ngl.as_posix(), 'normalDX': p_ndx.as_posix(),
         'orm': p_orm.as_posix(), 'dyeWearMask': p_mask.as_posix(), 'detailNormalDX': p_det.as_posix(),
@@ -296,45 +361,15 @@ def wire_cycles_preview_mat(mat, maps: dict[str, str], rough_scale: float = 1.0,
         nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
 
 
-def fair_collar_rim(obj, z_min_collar: float, iters: int = 8) -> None:
-    """Tangentially smooth top collar boundary rims & clamp isolated +Z horn spikes above `z_min_collar`."""
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bm.verts.ensure_lookup_table()
-    for _ in range(iters):
-        nxt: dict[int, Vector] = {}
-        for v in bm.verts:
-            if float(v.co.z) < z_min_collar:
-                continue
-            nbs = [e.other_vert(v) for e in v.link_edges if (not v.is_boundary or e.is_boundary)]
-            if len(nbs) >= 2:
-                avg = sum((nb.co for nb in nbs), Vector()) / float(len(nbs))
-                co_n = v.co.lerp(avg, 0.55 if v.is_boundary else 0.28)
-                max_nb_z = max(float(nb.co.z) for nb in nbs)
-                if float(co_n.z) > max_nb_z + 0.0015:
-                    co_n.z = max_nb_z + 0.0015
-                nxt[v.index] = co_n
-        for vi, co_n in nxt.items():
-            bm.verts[vi].co = co_n
-    bm.normal_update()
-    bm.to_mesh(obj.data)
-    bm.free()
-    obj.data.update()
-
-
-def subdivide_once_preserve_uvs(obj) -> None:
-    bpy.ops.object.select_all(action='DESELECT')
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    sub = obj.modifiers.new('Sub1', 'SUBSURF')
-    sub.levels = sub.render_levels = 1
-    sub.uv_smooth = 'PRESERVE_BOUNDARIES'
-    bpy.ops.object.modifier_apply(modifier=sub.name)
-    for p in obj.data.polygons:
-        p.use_smooth = True
-
-
-def clear_morphs_host(outer_obj, host_obj, min_clr: float = 0.0055, skip_v: set[int] | None = None, include_basis: bool = False, smooth_iters: int = 2) -> None:
+def clear_morphs_host(
+    outer_obj,
+    host_obj,
+    min_clr: float = 0.0055,
+    skip_v: set[int] | None = None,
+    include_basis: bool = False,
+    smooth_iters: int = 1,
+    max_abs_x: float | None = None,
+) -> None:
     """Guarantee `outer_obj`'s multi-build morph targets stay outside `host_obj`'s matching morph targets."""
     if outer_obj.data.shape_keys is None or host_obj.data.shape_keys is None:
         return
@@ -347,14 +382,23 @@ def clear_morphs_host(outer_obj, host_obj, min_clr: float = 0.0055, skip_v: set[
         th, to = host_obj.copy(), outer_obj.copy()
         th.data, to.data = host_obj.data.copy(), outer_obj.data.copy()
         th.shape_key_clear(); to.shape_key_clear()
-        for i, pt in enumerate(hkb.data): th.data.vertices[i].co = pt.co.copy()
-        for i, pt in enumerate(okb.data): to.data.vertices[i].co = pt.co.copy()
+        for i, pt in enumerate(hkb.data):
+            th.data.vertices[i].co = pt.co.copy()
+        for i, pt in enumerate(okb.data):
+            to.data.vertices[i].co = pt.co.copy()
         th.data.update(); to.data.update()
-        # Strip inward-facing double-wall lining on `th` so outer vest/cloak NEVER snaps to inner tunic walls!
+        # Strip inward-facing double-wall lining (and optional arm sleeves `|x| > max_abs_x`) on `th`!
         bm_th = bmesh.new(); bm_th.from_mesh(th.data); bm_th.normal_update()
         cx_h = sum(v.co.x for v in bm_th.verts) / max(len(bm_th.verts), 1)
         cy_h = sum(v.co.y for v in bm_th.verts) / max(len(bm_th.verts), 1)
-        drop_h = [f for f in bm_th.faces if f.normal.z < 0.35 and Vector((f.calc_center_median().x - cx_h, f.calc_center_median().y - cy_h, 0.35 * max(f.calc_center_median().z - 1.50, 0.0))).dot(f.normal) < 0.05]
+        drop_h = [
+            f for f in bm_th.faces
+            if (max_abs_x is not None and abs(float(f.calc_center_median().x) - cx_h) > max_abs_x)
+            or (
+                f.normal.z < 0.35
+                and Vector((f.calc_center_median().x - cx_h, f.calc_center_median().y - cy_h, 0.35 * max(f.calc_center_median().z - 1.50, 0.0))).dot(f.normal) < 0.05
+            )
+        ]
         if drop_h and len(drop_h) < len(bm_th.faces) - 20:
             bmesh.ops.delete(bm_th, geom=drop_h, context='FACES')
             bm_th.to_mesh(th.data); th.data.update()
@@ -371,56 +415,50 @@ def clear_morphs_host(outer_obj, host_obj, min_clr: float = 0.0055, skip_v: set[
         outer_obj.data.update()
 
 
-def consolidate_lip_uv_islands(obj) -> None:
-    """Snap tiny 1-ring inward hem/waist lip UVs to their adjacent outer-panel UV seam (0 pixel shift on outer cloth!)."""
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    uv_l = bm.loops.layers.uv.get('UVMap')
-    if uv_l is None:
-        bm.free()
+def apply_g01_f100_gravity_belly_drape(g01, jpos: dict[str, Vector]) -> None:
+    """Hang `g01` lower front linen skirt smoothly down from widest F050/F100 belly equator (0 belly dimpling!)."""
+    if g01.data.shape_keys is None or 'Basis' not in g01.data.shape_keys.key_blocks:
         return
-    bm.faces.ensure_lookup_table()
-    uv_vis: set[int] = set()
-    islands: list[list[bmesh.types.BMFace]] = []
-    for f in bm.faces:
-        if f.index in uv_vis:
+    pel = jpos['pelvis']
+    sp_x, sp_y, pel_z = float(pel.x), float(pel.y), float(pel.z)
+    base_kb = g01.data.shape_keys.key_blocks['Basis']
+    n_pts = np.array([pt.co[:] for pt in base_kb.data], dtype=np.float64)
+    eq_m = (n_pts[:, 2] >= pel_z + 0.040) & (n_pts[:, 2] <= pel_z + 0.165) & (np.abs(n_pts[:, 0] - sp_x) < 0.25)
+    sk_ids = np.where((n_pts[:, 2] < pel_z + 0.095) & (np.abs(n_pts[:, 0] - sp_x) < 0.28))[0]
+    if not np.any(eq_m) or len(sk_ids) == 0:
+        return
+    n_bins = 36
+    ang_e = np.arctan2(n_pts[eq_m, 1] - sp_y, n_pts[eq_m, 0] - sp_x)
+    bins_e = np.floor((ang_e + math.pi) / (2.0 * math.pi) * n_bins).astype(np.int32) % n_bins
+    for bname in ('M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100'):
+        kb = g01.data.shape_keys.key_blocks.get(bname)
+        if kb is None:
             continue
-        st, comp = [f], []
-        uv_vis.add(f.index)
-        while st:
-            cur = st.pop()
-            comp.append(cur)
-            cur_uvs = {(lp.vert.index, round(float(lp[uv_l].uv.x), 4), round(float(lp[uv_l].uv.y), 4)) for lp in cur.loops}
-            for e in cur.edges:
-                for nb in e.link_faces:
-                    if nb.index in uv_vis:
-                        continue
-                    nb_uvs = {(lp.vert.index, round(float(lp[uv_l].uv.x), 4), round(float(lp[uv_l].uv.y), 4)) for lp in nb.loops}
-                    if len(cur_uvs & nb_uvs) >= 2:
-                        uv_vis.add(nb.index)
-                        st.append(nb)
-        islands.append(comp)
-    big_faces = {f.index for isl in islands if len(isl) >= 30 for f in isl}
-    if big_faces:
-        v2uv: dict[int, Vector] = {}
-        for fid in big_faces:
-            for lp in bm.faces[fid].loops:
-                v2uv[lp.vert.index] = lp[uv_l].uv.copy()
+        pts = np.array([pt.co[:] for pt in kb.data], dtype=np.float64)
+        r1_e = np.hypot(pts[eq_m, 0] - sp_x, pts[eq_m, 1] - sp_y)
+        r_max_b = np.zeros(n_bins, dtype=np.float64)
+        dy_min_b = np.zeros(n_bins, dtype=np.float64)
+        for b in range(n_bins):
+            sel = bins_e == b
+            if np.any(sel):
+                r_max_b[b] = float(np.percentile(r1_e[sel], 92))
+                dy_min_b[b] = float(np.percentile(pts[eq_m][sel, 1], 8))
         for _ in range(4):
-            for isl in islands:
-                if len(isl) >= 30:
-                    continue
-                for f in isl:
-                    known = [v2uv[lp.vert.index] for lp in f.loops if lp.vert.index in v2uv]
-                    if known:
-                        avg = sum(known, Vector((0.0, 0.0))) / float(len(known))
-                        for lp in f.loops:
-                            u_t = v2uv.get(lp.vert.index, avg)
-                            lp[uv_l].uv = u_t
-                            v2uv.setdefault(lp.vert.index, u_t.copy())
-    bm.to_mesh(obj.data)
-    bm.free()
-    obj.data.update()
+            r_max_b = 0.5 * r_max_b + 0.25 * np.roll(r_max_b, -1) + 0.25 * np.roll(r_max_b, 1)
+            dy_min_b = 0.5 * dy_min_b + 0.25 * np.roll(dy_min_b, -1) + 0.25 * np.roll(dy_min_b, 1)
+        for vi in sk_ids:
+            wh = min(max((pel_z + 0.095 - n_pts[vi, 2]) / 0.11, 0.0), 1.0)
+            wh = wh * wh * (3.0 - 2.0 * wh)
+            b = int(math.floor((math.atan2(n_pts[vi, 1] - sp_y, n_pts[vi, 0] - sp_x) + math.pi) / (2.0 * math.pi) * n_bins)) % n_bins
+            rc = math.hypot(pts[vi, 0] - sp_x, pts[vi, 1] - sp_y)
+            r_tgt = max(rc, r_max_b[b] + 0.004)
+            if rc > 1e-4 and r_tgt > rc:
+                pts[vi, 0] += ((pts[vi, 0] - sp_x) / rc) * (r_tgt - rc) * (0.90 * wh)
+                pts[vi, 1] += ((pts[vi, 1] - sp_y) / rc) * (r_tgt - rc) * (0.90 * wh)
+            if n_pts[vi, 1] < sp_y - 0.02 and pts[vi, 1] > dy_min_b[b]:
+                pts[vi, 1] += (dy_min_b[b] - pts[vi, 1]) * (0.90 * wh)
+        for i in range(len(pts)):
+            kb.data[i].co = Vector(pts[i].tolist())
 
 
 def build_wayfarer_clip_proxy(src_obj, host_obj, jpos: dict[str, Vector], *, kind: str, rim_inset_m: float, name: str):
@@ -435,14 +473,13 @@ def build_wayfarer_clip_proxy(src_obj, host_obj, jpos: dict[str, Vector], *, kin
     for f in bm.faces:
         fc = f.calc_center_median()
         if kind == 'g01':
-            if fc.z > nk_z - 0.22 and fc.y < sp_y and abs(fc.x - sp_x) < 0.032:
+            if fc.z > nk_z - 0.22 and fc.y < sp_y and abs(fc.x - sp_x) < 0.036:
                 drop.append(f); continue
             if abs(fc.x - sp_x) > ua_sp + 0.08:
                 sd = 'l' if fc.x >= sp_x else 'r'
                 la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
                 ax = ha - la
-                # Stop `SM_g01_ClipProxy` at mid-forearm (`u <= 0.40`) so ZERO wrist skin pixels are ever clipped in Mutable!
-                if float((fc - la).dot(ax) / max(float(ax.length_squared), 1e-6)) > 0.40:
+                if float((fc - la).dot(ax) / max(float(ax.length_squared), 1e-6)) > 0.42:
                     drop.append(f)
         else:
             if (fc.z > nk_z - 0.235 and fc.y < sp_y and abs(fc.x - sp_x) < 0.068) or fc.z < min_z + 0.038:
@@ -453,20 +490,22 @@ def build_wayfarer_clip_proxy(src_obj, host_obj, jpos: dict[str, Vector], *, kin
             bmesh.ops.delete(bm, geom=lv, context='VERTS')
     bm.to_mesh(cp_src.data); bm.free(); cp_src.data.update()
     cp = garment_body.build_mutable_clip_proxy(cp_src, host_obj, rim_inset_m=rim_inset_m, name=name)
-    # Watertight clamp on `SM_g01_ClipProxy` forearms (`u <= 0.48`) -> 0 unclosed warnings AND 0 clipped wrist pixels in Mutable!
     if kind == 'g01':
         for vc_p in cp.data.vertices:
             if abs(vc_p.co.x - sp_x) > ua_sp + 0.08:
-                sd = 'l' if vc_p.co.x >= sp_x else 'r'; la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
-                ax = ha - la; u = float((vc_p.co - la).dot(ax) / max(float(ax.length_squared), 1e-6))
-                if u > 0.48: vc_p.co = (la + ax * 0.48) + (vc_p.co - (la + ax * min(u, 1.0))) * 0.85
+                sd = 'l' if vc_p.co.x >= sp_x else 'r'
+                la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
+                ax = ha - la
+                u = float((vc_p.co - la).dot(ax) / max(float(ax.length_squared), 1e-6))
+                if u > 0.48:
+                    vc_p.co = (la + ax * 0.48) + (vc_p.co - (la + ax * min(u, 1.0))) * 0.85
         cp.data.update()
     bpy.data.objects.remove(cp_src, do_unlink=True)
     return cp
 
 
 def export_relaxed_stand_setA_anim(body_fbx: Path, out_fbx: Path) -> str:
-    """Export 2-frame `Anim_RelaxedStand_SetA.fbx` lowering 42° A-pose arms by `21.0°` around world Y (`pose-rig-calibration.json`)."""
+    """Export 2-frame `Anim_RelaxedStand_SetA.fbx` lowering 42° A-pose arms by `21.0°` around world Y."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(body_fbx))
     rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
@@ -504,219 +543,241 @@ def export_relaxed_stand_setA_anim(body_fbx: Path, out_fbx: Path) -> str:
     return out_fbx.as_posix()
 
 
-def apply_g01_f100_gravity_belly_drape(g01, jpos: dict[str, Vector]) -> None:
-    """Hang `g01` lower front linen skirt straight down from widest F100 belly equator (0 belly fold/pinch!)."""
-    if g01.data.shape_keys is None or 'Basis' not in g01.data.shape_keys.key_blocks:
-        return
-    pel = jpos['pelvis']
-    sp_x, sp_y, pel_z = float(pel.x), float(pel.y), float(pel.z)
-    base_kb = g01.data.shape_keys.key_blocks['Basis']
-    n_pts = np.array([pt.co[:] for pt in base_kb.data], dtype=np.float64)
-    eq_m = (n_pts[:, 2] >= pel_z + 0.040) & (n_pts[:, 2] <= pel_z + 0.165) & (np.abs(n_pts[:, 0] - sp_x) < 0.25)
-    sk_ids = np.where((n_pts[:, 2] < pel_z + 0.095) & (np.abs(n_pts[:, 0] - sp_x) < 0.28))[0]
-    if not np.any(eq_m) or len(sk_ids) == 0:
-        return
-    n_bins = 36
-    ang_e = np.arctan2(n_pts[eq_m, 1] - sp_y, n_pts[eq_m, 0] - sp_x)
-    bins_e = np.floor((ang_e + math.pi) / (2.0 * math.pi) * n_bins).astype(np.int32) % n_bins
-    r0_e = np.hypot(n_pts[eq_m, 0] - sp_x, n_pts[eq_m, 1] - sp_y)
-    for bname in ('M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100'):
-        kb = g01.data.shape_keys.key_blocks.get(bname)
-        if kb is None:
+def polish_g05_shoulders_clasp_and_back(ren_o, sim_o, host_g02, maps_5: dict, jpos: dict, host_g01_21=None) -> int:
+    """Clear `g05` cloak shoulders smoothly over `host_g02` & `g01` (`0` pokes, `0` spikes), repaint smeared collar yellow to wool, and seat crisp vertical 3D bronze penannular brooch (`spine_05` rigid)."""
+    from mathutils.bvhtree import BVHTree
+
+    sp_x, sp_y = float(jpos['spine_03'].x), float(jpos['spine_03'].y)
+    ua_z, nk_z = float(jpos['upperarm_l'].z), float(jpos['neck_01'].z)
+    host_g02.data.calc_loop_triangles()
+    g2_tris = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in host_g02.data.loop_triangles]
+    g1_pts_21, g1_tris_21 = [], []
+    if host_g01_21 is not None:
+        host_g01_21.data.calc_loop_triangles()
+        g1_pts_21 = [v.co[:] for v in host_g01_21.data.vertices]
+        g1_tris_21 = [
+            [lt.vertices[0], lt.vertices[1], lt.vertices[2]]
+            for lt in host_g01_21.data.loop_triangles
+            if float(host_g01_21.data.polygons[lt.polygon_index].center.z) > ua_z - 0.16
+            and abs(float(host_g01_21.data.polygons[lt.polygon_index].center.x) - sp_x) < 0.34
+        ]
+
+    # Repaint stretched flat Meshy yellow throat smear back to forest-green wool & stamp clean 24×24 bronze swatch at corner `(0.004..0.010)`!
+    bc_path, orm_path, nrm_gl_p, nrm_dx_p = maps_5.get('baseColor', ''), maps_5.get('orm', ''), maps_5.get('normalGL', ''), maps_5.get('normalDX', '')
+    if bc_path and Path(bc_path).is_file() and ren_o.data.uv_layers.active is not None:
+        im_bc = bpy.data.images.load(bc_path, check_existing=False)
+        w5, h5 = im_bc.size
+        bc5 = np.empty(w5 * h5 * 4, dtype=np.float32); im_bc.pixels.foreach_get(bc5); bc5 = bc5.reshape((h5, w5, 4))
+        im_or = bpy.data.images.load(orm_path, check_existing=False) if (orm_path and Path(orm_path).is_file()) else None
+        or5 = None
+        if im_or is not None:
+            or5 = np.empty(im_or.size[0] * im_or.size[1] * 4, dtype=np.float32); im_or.pixels.foreach_get(or5); or5 = or5.reshape((im_or.size[1], im_or.size[0], 4))
+        uvl = ren_o.data.uv_layers.active.data
+        for poly in ren_o.data.polygons:
+            if float(poly.center.z) > 1.50 and float(poly.center.y) < sp_y - 0.03:
+                us = [float(uvl[li].uv.x) for li in poly.loop_indices]
+                vs = [float(uvl[li].uv.y) for li in poly.loop_indices]
+                x0, x1 = max(0, int(min(us) * (w5 - 1)) - 12), min(w5, int(max(us) * (w5 - 1)) + 13)
+                y0, y1 = max(0, int(min(vs) * (h5 - 1)) - 12), min(h5, int(max(vs) * (h5 - 1)) + 13)
+                sub = bc5[y0:y1, x0:x1]
+                ym = (sub[:, :, 0] > 0.28) & (sub[:, :, 1] > 0.20) & ((sub[:, :, 0] - sub[:, :, 2]) > 0.10)
+                if np.any(ym):
+                    lum_y = np.clip((0.30 * sub[:, :, 0] + 0.59 * sub[:, :, 1] + 0.11 * sub[:, :, 2])[ym] / 0.32, 0.65, 1.15)
+                    sub[ym, 0], sub[ym, 1], sub[ym, 2] = np.clip(lum_y * 0.165, 0.08, 0.22), np.clip(lum_y * 0.215, 0.10, 0.28), np.clip(lum_y * 0.145, 0.07, 0.19)
+                    if or5 is not None and or5.shape[:2] == bc5.shape[:2]:
+                        sub_o = or5[y0:y1, x0:x1]; sub_o[ym, 1] = 0.86; sub_o[ym, 2] = 0.0
+        # Write clean burnished-bronze swatch in bottom-left margin (`0..28 px`) for the 1-island 3D penannular brooch
+        sw_n = max(16, min(32, w5 // 64))
+        bc5[:sw_n, :sw_n, 0], bc5[:sw_n, :sw_n, 1], bc5[:sw_n, :sw_n, 2], bc5[:sw_n, :sw_n, 3] = 0.72, 0.54, 0.24, 1.0
+        im_bc.pixels.foreach_set(bc5.ravel()); im_bc.save(); bpy.data.images.remove(im_bc)
+        if im_or is not None and or5 is not None:
+            sw_o = max(16, min(32, or5.shape[1] // 64))
+            or5[:sw_o, :sw_o, 0], or5[:sw_o, :sw_o, 1], or5[:sw_o, :sw_o, 2], or5[:sw_o, :sw_o, 3] = 0.92, 0.30, 0.94, 1.0
+            im_or.pixels.foreach_set(or5.ravel()); im_or.save(); bpy.data.images.remove(im_or)
+        for np_p in (nrm_gl_p, nrm_dx_p):
+            if np_p and Path(np_p).is_file():
+                im_n = bpy.data.images.load(np_p, check_existing=False)
+                wn, hn = im_n.size; sw_nn = max(16, min(32, wn // 64))
+                an = np.empty(wn * hn * 4, dtype=np.float32); im_n.pixels.foreach_get(an); an = an.reshape((hn, wn, 4))
+                an[:sw_nn, :sw_nn, 0], an[:sw_nn, :sw_nn, 1], an[:sw_nn, :sw_nn, 2], an[:sw_nn, :sw_nn, 3] = 0.5, 0.5, 1.0, 1.0
+                im_n.pixels.foreach_set(an.ravel()); im_n.save(); bpy.data.images.remove(im_n)
+
+    for ck in (ren_o, sim_o):
+        if ck is None or ck.data.shape_keys is None or host_g02.data.shape_keys is None:
             continue
-        pts = np.array([pt.co[:] for pt in kb.data], dtype=np.float64)
-        r1_e = np.hypot(pts[eq_m, 0] - sp_x, pts[eq_m, 1] - sp_y)
-        r_max_b = np.zeros(n_bins, dtype=np.float64)
-        dy_min_b = np.zeros(n_bins, dtype=np.float64)
-        for b in range(n_bins):
-            sel = bins_e == b
-            if np.any(sel):
-                r_max_b[b] = float(np.percentile(r1_e[sel], 92))
-                dy_min_b[b] = float(np.percentile(pts[eq_m][sel, 1], 8))
-        for _ in range(4):
-            r_max_b = 0.5 * r_max_b + 0.25 * np.roll(r_max_b, -1) + 0.25 * np.roll(r_max_b, 1)
-            dy_min_b = 0.5 * dy_min_b + 0.25 * np.roll(dy_min_b, -1) + 0.25 * np.roll(dy_min_b, 1)
-        for vi in sk_ids:
-            wh = min(max((pel_z + 0.095 - n_pts[vi, 2]) / 0.11, 0.0), 1.0)
-            wh = wh * wh * (3.0 - 2.0 * wh)
-            b = int(math.floor((math.atan2(n_pts[vi, 1] - sp_y, n_pts[vi, 0] - sp_x) + math.pi) / (2.0 * math.pi) * n_bins)) % n_bins
-            rc = math.hypot(pts[vi, 0] - sp_x, pts[vi, 1] - sp_y)
-            r_tgt = max(rc, r_max_b[b] + 0.004)
-            if rc > 1e-4 and r_tgt > rc:
-                pts[vi, 0] += ((pts[vi, 0] - sp_x) / rc) * (r_tgt - rc) * (0.92 * wh)
-                pts[vi, 1] += ((pts[vi, 1] - sp_y) / rc) * (r_tgt - rc) * (0.92 * wh)
-            if n_pts[vi, 1] < sp_y - 0.02 and pts[vi, 1] > dy_min_b[b]:
-                pts[vi, 1] += (dy_min_b[b] - pts[vi, 1]) * (0.92 * wh)
-        for i in range(len(pts)):
-            kb.data[i].co = Vector(pts[i].tolist())
-
-
-def shape_g01_collar_and_drape(g01, b_posed, jpos: dict[str, Vector], head_obj=None) -> None:
-    """Preserve `g01`'s intact Nov-25 crew neck & shoulders clear of seamless watertight `body+head`, plus Walk Stride ease."""
-    sp_x, sp_y, nk_z, pel_z = float(jpos['pelvis'].x), float(jpos['pelvis'].y), float(jpos['neck_01'].z), float(jpos['pelvis'].z)
-    for v in g01.data.vertices:
-        if float(v.co.z) < pel_z + 0.05 and float(v.co.y) < sp_y + 0.03:
-            # +30 mm forward skirt ease so advancing Walk Stride thigh trousers NEVER cut through tunic hem!
-            ws_f = min(max((pel_z + 0.05 - float(v.co.z)) / 0.15, 0.0), 1.0)
-            v.co.y -= 0.030 * ws_f
-    g01.data.update()
-    bh_proxy = du.make_watertight_body_head_proxy(b_posed, head_obj, name='_g01_watertight_bh')
-    du.clear_mesh_outside_surface(g01, bh_proxy, min_clearance_m=0.0072, max_search_m=0.038, smooth_iters=4, z_bounds=(nk_z - 0.18, nk_z + 0.06), max_push_m=0.025)
-    bm_g1c = bmesh.new(); bm_g1c.from_mesh(g01.data)
-    rear_col_vs = [
-        v for v in bm_g1c.verts
-        if float(v.co.z) > nk_z - 0.14 and not (abs(float(v.co.x) - sp_x) < 0.048 and float(v.co.y) < sp_y)
-    ]
-    for _ in range(5):
-        bmesh.ops.smooth_vert(bm_g1c, verts=[v for v in rear_col_vs if not v.is_boundary], factor=0.30, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    bm_g1c.normal_update(); bm_g1c.to_mesh(g01.data); bm_g1c.free(); g01.data.update()
-    du.clear_mesh_outside_surface(g01, bh_proxy, min_clearance_m=0.0070, max_search_m=0.038, smooth_iters=3, z_bounds=(nk_z - 0.18, nk_z + 0.06), max_push_m=0.022)
-    bpy.data.objects.remove(bh_proxy, do_unlink=True)
-    fair_collar_rim(g01, nk_z - 0.045, iters=4)
-
-
-def fair_g05_cloak_shoulders(ck_o, g01_out, g02_out, sp_x: float, sp_y: float, pel_z: float, neck_z: float) -> set[int]:
-    """Preserve Nov-25 sleek natural cloak shoulder seating, resting hood drape, & smooth calf-length hem (0 football pads!)."""
-    vgh = ck_o.vertex_groups.get('_g05_hood')
-    hood_set = {v.index for v in ck_o.data.vertices if vgh and any(g.group == vgh.index and g.weight > 0.25 for g in v.groups)}
-    for vc in ck_o.data.vertices:
-        if vc.index in hood_set:
-            continue
-        ax = abs(float(vc.co.x) - sp_x)
-        # Preserve Nov-25's natural deltoid contour (ZERO +28 mm football-pad shoulder inflation!)
-        # Gently extend hem to Set-A mid-calf length with continuous curve from waist down (`0` rear calf kink)
-        if vc.co.z < pel_z + 0.34:
-            wd = min(max((pel_z + 0.34 - vc.co.z) / 0.34, 0.0), 1.0)
-            wd_sm = wd * wd * (3.0 - 2.0 * wd)
-            hem_f = min(max((pel_z + 0.30 - vc.co.z) / 0.78, 0.0), 1.0)
-            hem_sm = hem_f * hem_f * (3.0 - 2.0 * hem_f)
-            vc.co.z -= 0.022 * hem_sm
-            if vc.co.y > sp_y + 0.02:
-                vc.co.y += 0.028 * hem_sm
-            x_cap = 0.315 + 0.070 * hem_sm
-            if ax > x_cap:
-                vc.co.x = sp_x + math.copysign(ax * (1.0 - wd_sm) + (x_cap + 0.30 * (ax - x_cap)) * wd_sm, vc.co.x - sp_x)
-            if ax > 0.175 and vc.co.y < sp_y + 0.165:
-                wy_arm = min(max((ax - 0.175) / 0.075, 0.0), 1.0) * wd_sm
-                vc.co.y = vc.co.y * (1.0 - wy_arm) + (sp_y + 0.165) * wy_arm
-    ck_o.data.update()
-    z_min_c = min((float(v.co.z) for v in ck_o.data.vertices if v.index not in hood_set), default=0.34)
-    du.clear_mesh_outside_surface(ck_o, g01_out, min_clearance_m=0.0055, max_search_m=0.055, smooth_iters=3)
-    du.clear_mesh_outside_surface(ck_o, g02_out, min_clearance_m=0.0065, max_search_m=0.060, smooth_iters=3)
-    bm = bmesh.new(); bm.from_mesh(ck_o.data); bm.verts.ensure_lookup_table()
-    for bv in bm.verts:
-        if bv.index not in hood_set and bv.is_boundary and bv.co.z <= z_min_c + 0.085:
-            bv.co.z = z_min_c + 0.020
-    for _ in range(10):
-        nxt: dict[int, Vector] = {}
-        for bv in bm.verts:
-            if bv.index in hood_set:
+        n_v = len(ck.data.vertices)
+        adj: list[list[int]] = [[] for _ in range(n_v)]
+        for e in ck.data.edges:
+            adj[e.vertices[0]].append(e.vertices[1]); adj[e.vertices[1]].append(e.vertices[0])
+        b_ck = ck.data.shape_keys.key_blocks['Basis']
+        for kb_c in ck.data.shape_keys.key_blocks:
+            bn = kb_c.name
+            kb_2 = host_g02.data.shape_keys.key_blocks.get(bn)
+            if kb_2 is None:
                 continue
-            in_sh = bv.co.z >= pel_z + 0.22
-            in_hem = bv.co.z <= z_min_c + 0.26
-            if not (in_sh or in_hem):
-                continue
-            nbs = [e.other_vert(bv) for e in bv.link_edges if (not bv.is_boundary or e.is_boundary)]
-            if len(nbs) >= 2:
-                avg = sum((nb.co for nb in nbs), Vector()) / float(len(nbs))
-                nxt[bv.index] = bv.co.lerp(avg, 0.45 if bv.is_boundary else 0.32)
-        for vi, co_s in nxt.items():
-            bm.verts[vi].co = co_s
-    bm.normal_update(); bm.to_mesh(ck_o.data); bm.free(); ck_o.data.update()
-    du.clear_mesh_outside_surface(ck_o, g02_out, min_clearance_m=0.0060, max_search_m=0.055, smooth_iters=2)
-    du.clear_mesh_outside_surface(ck_o, g01_out, min_clearance_m=0.0050, max_search_m=0.050, smooth_iters=2)
-    return hood_set
+            pts_u = [pt.co[:] for pt in kb_2.data]
+            tris_u = list(g2_tris)
+            if bn == 'Basis' and g1_pts_21 and g1_tris_21:
+                off1 = len(pts_u); pts_u.extend(g1_pts_21)
+                tris_u.extend([[t[0] + off1, t[1] + off1, t[2] + off1] for t in g1_tris_21])
+            bvh2 = BVHTree.FromPolygons(pts_u, tris_u, all_triangles=True)
+            z_base_c = 1.772 if bn == 'Basis' else (1.800 if 'F100' in bn else 1.786)
+            x_sh_lim = 0.242 if bn == 'Basis' else (0.282 if 'F100' in bn else 0.262)
+            # Curve shoulder ceiling downward past `g02`'s shoulder crest (`ax > 0.200`) & tuck origami flaps (`> x_sh_lim`)!
+            for vi in range(n_v):
+                p0, pv_i = b_ck.data[vi].co, kb_c.data[vi].co
+                ax_i = abs(float(pv_i.x) - sp_x)
+                if ax_i > 0.105 and float(p0.y) < sp_y + 0.115 and float(pv_i.z) > 1.54:
+                    if ax_i > x_sh_lim:
+                        w_in = min(max((float(pv_i.z) - 1.54) / 0.14, 0.0), 1.0)
+                        pv_i.x = sp_x + math.copysign(x_sh_lim + (ax_i - x_sh_lim) * (1.0 - 0.68 * w_in), float(pv_i.x) - sp_x)
+                        ax_i = abs(float(pv_i.x) - sp_x)
+                    z_cap_i = z_base_c - max(0.0, ax_i - 0.200) * 0.82
+                    if float(pv_i.z) > z_cap_i:
+                        pv_i.z = z_cap_i
+            for _pass_sh in range(3):
+                need = np.zeros((n_v, 3), dtype=np.float64)
+                # Restrict lift to front/top (`y < sp_y+0.095` center, `sp_y+0.125` outer shoulder cap `ax>0.175`) -> 0 back-clay bleed & 0 g02 shoulder poke!
+                for vi in range(n_v):
+                    p0 = b_ck.data[vi].co
+                    ax0 = abs(float(p0.x) - sp_x)
+                    y_lim_v = (sp_y + 0.125) if ax0 > 0.175 else (sp_y + 0.095)
+                    if float(p0.z) < ua_z - 0.18 or ax0 > 0.36 or float(p0.y) >= y_lim_v:
+                        continue
+                    w_y = 1.0 - min(max((float(p0.y) - (y_lim_v - 0.050)) / 0.050, 0.0), 1.0)
+                    w_y = w_y * w_y * (3.0 - 2.0 * w_y)
+                    if w_y <= 1e-4:
+                        continue
+                    pv = kb_c.data[vi].co
+                    z_cap_v = z_base_c - max(0.0, abs(float(pv.x) - sp_x) - 0.215) * 0.78
+                    hz = bvh2.ray_cast((pv.x, pv.y, pv.z - 0.045), (0.0, 0.0, 1.0), 0.145)[0]
+                    if hz is not None:
+                        z_req = min(float(hz.z) + 0.0155, z_cap_v)
+                        if float(pv.z) < z_req:
+                            need[vi, 2] = max(need[vi, 2], (z_req - float(pv.z)) * w_y)
+                    if ax0 > 0.13 and float(p0.z) > ua_z - 0.12:
+                        sgn_v = 1.0 if float(pv.x) >= sp_x else -1.0
+                        hx = bvh2.ray_cast((sp_x + sgn_v * 0.55, pv.y, pv.z), (-sgn_v, 0.0, 0.0), 0.50)[0]
+                        if hx is not None and abs(float(pv.x) - sp_x) < abs(float(hx.x) - sp_x) + 0.0145:
+                            dx_r = ((abs(float(hx.x) - sp_x) + 0.0145) - abs(float(pv.x) - sp_x)) * w_y
+                            if dx_r > abs(float(need[vi, 0])):
+                                need[vi, 0] = sgn_v * min(dx_r, 0.036)
+                for poly_c in ck.data.polygons:
+                    v_ids = list(poly_c.vertices)
+                    c0 = sum((b_ck.data[i].co for i in v_ids), Vector()) / float(len(v_ids))
+                    y_lim_c = (sp_y + 0.125) if abs(float(c0.x) - sp_x) > 0.175 else (sp_y + 0.095)
+                    if float(c0.z) < ua_z - 0.16 or abs(float(c0.x) - sp_x) > 0.36 or float(c0.y) >= y_lim_c:
+                        continue
+                    w_yc = 1.0 - min(max((float(c0.y) - (y_lim_c - 0.050)) / 0.050, 0.0), 1.0)
+                    w_yc = w_yc * w_yc * (3.0 - 2.0 * w_yc)
+                    if w_yc <= 1e-4:
+                        continue
+                    pts_tri = [kb_c.data[i].co for i in v_ids]
+                    samps = [sum(pts_tri, Vector()) / float(len(pts_tri))] + [0.5 * (pts_tri[k] + pts_tri[(k + 1) % len(pts_tri)]) for k in range(len(pts_tri))]
+                    for sp_t in samps:
+                        hz_t = bvh2.ray_cast((sp_t.x, sp_t.y, sp_t.z - 0.045), (0.0, 0.0, 1.0), 0.145)[0]
+                        if hz_t is not None and float(sp_t.z) < float(hz_t.z) + 0.015:
+                            z_req_t = min(float(hz_t.z) + 0.0165, z_base_c - max(0.0, abs(float(sp_t.x) - sp_x) - 0.215) * 0.78)
+                            for vi in v_ids:
+                                if float(kb_c.data[vi].co.z) < z_req_t:
+                                    need[vi, 2] = max(need[vi, 2], (z_req_t - float(kb_c.data[vi].co.z)) * w_yc)
+                        if abs(float(sp_t.x) - sp_x) > 0.14 and float(sp_t.z) > ua_z - 0.12:
+                            sgn_t = 1.0 if float(sp_t.x) >= sp_x else -1.0
+                            hx_t = bvh2.ray_cast((sp_x + sgn_t * 0.55, sp_t.y, sp_t.z), (-sgn_t, 0.0, 0.0), 0.50)[0]
+                            if hx_t is not None and abs(float(sp_t.x) - sp_x) < abs(float(hx_t.x) - sp_x) + 0.0145:
+                                x_req_t = abs(float(hx_t.x) - sp_x) + 0.0150
+                                for vi in v_ids:
+                                    if abs(float(kb_c.data[vi].co.x) - sp_x) < x_req_t:
+                                        dx_t = (x_req_t - abs(float(kb_c.data[vi].co.x) - sp_x)) * w_yc
+                                        if dx_t > abs(float(need[vi, 0])):
+                                            need[vi, 0] = sgn_t * min(dx_t, 0.038)
+                if np.any(np.abs(need) > 1e-5):
+                    sm = need.copy()
+                    for it in range(8):
+                        nxt = sm.copy()
+                        for vi in range(n_v):
+                            y_lm = (sp_y + 0.125) if abs(float(b_ck.data[vi].co.x) - sp_x) > 0.175 else (sp_y + 0.095)
+                            if adj[vi] and float(b_ck.data[vi].co.y) < y_lm:
+                                bl = 0.40 * sm[vi] + 0.60 * sm[adj[vi]].mean(axis=0)
+                                nxt[vi] = np.where(np.abs(need[vi]) > np.abs(bl), need[vi], bl) if it < 6 else bl
+                        sm = nxt
+                    for vi in range(n_v):
+                        y_lm = (sp_y + 0.125) if abs(float(b_ck.data[vi].co.x) - sp_x) > 0.175 else (sp_y + 0.095)
+                        if float(b_ck.data[vi].co.y) < y_lm and float(np.dot(sm[vi], sm[vi])) > 1e-10:
+                            kb_c.data[vi].co += Vector(sm[vi].tolist())
+                            if abs(float(kb_c.data[vi].co.x) - sp_x) > 0.105 and float(b_ck.data[vi].co.y) < y_lm:
+                                kb_c.data[vi].co.z = min(float(kb_c.data[vi].co.z), z_base_c - max(0.0, abs(float(kb_c.data[vi].co.x) - sp_x) - 0.215) * 0.78)
+            if bn == 'Basis':
+                for vi in range(n_v): ck.data.vertices[vi].co = kb_c.data[vi].co.copy()
+        # Preserve double-walled `ren_o` outer/inner wall separation (never apply unguarded `smooth_vert` on solidified cloak!)
+        ck.data.update()
 
+    # Append crisp vertical 3.6 cm burnished-bronze penannular ring-pin brooch (`2` welded UV islands <= 48, `100%` rigid `spine_05`, proud of throat!)
+    clasp_start = len(ren_o.data.vertices)
+    if ren_o.data.shape_keys is not None:
+        b_ren = ren_o.data.shape_keys.key_blocks['Basis']
+        cl_z0 = nk_z - 0.040
+        col_vs = [i for i in range(clasp_start) if abs(float(b_ren.data[i].co.x) - sp_x) < 0.052 and float(b_ren.data[i].co.y) < sp_y - 0.04 and abs(float(b_ren.data[i].co.z) - cl_z0) < 0.042]
+        g2_b0 = host_g02.data.shape_keys.key_blocks['Basis']
+        bvh_g2_b0 = BVHTree.FromPolygons([pt.co[:] for pt in g2_b0.data], g2_tris, all_triangles=True)
+        ys_col = [float(b_ren.data[i].co.y) for i in col_vs] if col_vs else [sp_y - 0.100]
+        hg2_c = bvh_g2_b0.ray_cast(Vector((sp_x, -0.60, cl_z0)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
+        cl_y0 = min(min(ys_col), (float(hg2_c.y) if hg2_c is not None else sp_y - 0.100)) - 0.0065
+        # Pull front green cloak collar lapels (`0.01..0.145`) directly into the bronze brooch on the collar join (`0` floating gap!)
+        for kb_lp in ren_o.data.shape_keys.key_blocks:
+            for i_lp in range(clasp_start):
+                p_lp = kb_lp.data[i_lp].co
+                ax_lp = abs(float(p_lp.x) - sp_x)
+                if 0.008 < ax_lp < 0.145 and float(p_lp.y) < sp_y - 0.015 and (cl_z0 - 0.045) < float(p_lp.z) < (cl_z0 + 0.055):
+                    w_lp = (1.0 - min(max((ax_lp - 0.008) / 0.137, 0.0), 1.0)) * (1.0 - min(abs(float(p_lp.z) - cl_z0) / 0.052, 1.0))
+                    p_lp.x = sp_x + (float(p_lp.x) - sp_x) * (1.0 - 0.48 * w_lp)
+                    p_lp.y = float(p_lp.y) * (1.0 - 0.72 * w_lp) + (cl_y0 + 0.0045) * (0.72 * w_lp)
+                    p_lp.z = float(p_lp.z) * (1.0 - 0.55 * w_lp) + cl_z0 * (0.55 * w_lp)
+                    if kb_lp.name == 'Basis': ren_o.data.vertices[i_lp].co = p_lp.copy()
+        saved_kbs_c = {kb.name: [pt.co.copy() for pt in kb.data] for kb in ren_o.data.shape_keys.key_blocks}
+        ren_o.shape_key_clear(); bm_b = bmesh.new(); bm_b.from_mesh(ren_o.data)
+        uv_b = bm_b.loops.layers.uv.active or bm_b.loops.layers.uv.new('UVMap')
+        n_maj, n_min, r_maj, r_min, tilt, ctr_cl = 24, 8, 0.0175, 0.0028, Matrix.Rotation(math.radians(14.0), 3, 'X'), Vector((sp_x, cl_y0, cl_z0))
+        def _brooch_uv(v_co: Vector) -> tuple[float, float]:
+            rel = v_co - ctr_cl
+            return (0.0042 + max(min((rel.x + 0.028) / 0.056, 1.0), 0.0) * 0.0026, 0.0042 + max(min((rel.z + 0.028) / 0.056, 1.0), 0.0) * 0.0026)
 
-def ensure_wayfarer_brass_maps(tex_dir: Path) -> dict[str, str]:
-    """Bake real macro-backed antique brass 512px PBR swatch maps locally (zero external kit dependency)."""
-    p_bc = tex_dir / 'T_Wayfarer_Brass_BaseColor.png'
-    p_orm = tex_dir / 'T_Wayfarer_Brass_ORM.png'
-    if not (p_bc.is_file() and p_orm.is_file()):
-        from ue5_swatch_baker import bake_pbr_set_from_swatch
-        macro = MACRO_REFS / 'g02-setB' / 'g02-setB-macro.png'
-        bake_pbr_set_from_swatch(
-            None, tex_dir, 'Wayfarer_Brass', base_srgb=(0.62, 0.48, 0.24),
-            roughness=0.34, metallic=0.92, macro_path=macro, res=512, bake_cycles_ao=False,
-        )
-    return {'baseColor': p_bc.as_posix(), 'orm': p_orm.as_posix()}
-
-
-def fair_g02_shoulders_and_sculpt_3d_quilt(g02, bc_path_str: str, jpos: dict, hw2_v0: int | None = None) -> None:
-    """Sculpt crisp 3D 45-deg diamond quilting pillows from BaseColor stitch lines & seat `hw_2` eyelets/laces rigidly."""
-    ua_z, pel_z = float(jpos['upperarm_l'].z), float(jpos['pelvis'].z)
-    sp_x, sp_y = float(jpos['pelvis'].x), float(jpos['spine_03'].y)
-    v_lim = hw2_v0 if (hw2_v0 is not None and 0 < hw2_v0 < len(g02.data.vertices)) else len(g02.data.vertices)
-    bm = bmesh.new(); bm.from_mesh(g02.data); bm.verts.ensure_lookup_table(); bm.normal_update()
-    bc_p = Path(bc_path_str)
-    if bc_p.is_file() and g02.data.uv_layers:
-        im = bpy.data.images.load(str(bc_p), check_existing=False); im.colorspace_settings.name = 'Non-Color'
-        w, h = im.size[0], im.size[1]; px = np.empty(w * h * 4, dtype=np.float32); im.pixels.foreach_get(px); bpy.data.images.remove(im)
-        rgb = px.reshape(h, w, 4)[:, :, :3]
-        lum = (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]).astype(np.float64)
-        rad = 18
-        py = np.pad(lum, ((rad, rad + 1), (0, 0)), mode='reflect'); cy = np.cumsum(py, axis=0)
-        by = (cy[2 * rad + 1 :] - cy[: -(2 * rad + 1)]) / float(2 * rad + 1)
-        pxp = np.pad(by, ((0, 0), (rad, rad + 1)), mode='reflect'); cx = np.cumsum(pxp, axis=1)
-        blur = (cx[:, 2 * rad + 1 :] - cx[:, : -(2 * rad + 1)]) / float(2 * rad + 1)
-        hp = np.clip((lum - blur) / 0.085, -1.0, 1.0)
-        uv_l = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.active
-        s0_acc, s0_cnt = np.zeros(len(bm.verts), dtype=np.float64), np.zeros(len(bm.verts), dtype=np.int32)
-        for f in bm.faces:
-            if f.material_index != 0: continue
-            for lp in f.loops:
-                if lp.vert.index < v_lim:
-                    uu, vv = float(lp[uv_l].uv.x), float(lp[uv_l].uv.y)
-                    if vv <= 0.74:
-                        xi, yi = int(np.clip(round(uu * (w - 1)), 0, w - 1)), int(np.clip(round(vv * (h - 1)), 0, h - 1))
-                        s0_acc[lp.vert.index] += float(hp[yi, xi]); s0_cnt[lp.vert.index] += 1
-        nk_z_q = float(jpos['neck_01'].z)
-        base_co = [v.co.copy() for v in bm.verts]
-        for vi, bv in enumerate(bm.verts):
-            if vi < v_lim and s0_cnt[vi] > 0 and not bv.is_boundary and (pel_z + 0.025) < float(bv.co.z) < (nk_z_q - 0.020) and not (float(bv.co.y) < sp_y - 0.04 and abs(float(bv.co.x) - sp_x) < 0.036):
-                bv.co += bv.normal * (0.0040 * float(s0_acc[vi] / s0_cnt[vi]))
-        bm.normal_update()
-        deltas = [bm.verts[i].co - base_co[i] for i in range(len(bm.verts))]
-        bm.to_mesh(g02.data); bm.free()
-        if g02.data.shape_keys is not None:
-            for kb in g02.data.shape_keys.key_blocks:
-                for i, dv in enumerate(deltas):
-                    kb.data[i].co = g02.data.vertices[i].co.copy() if kb.name == 'Basis' else (kb.data[i].co + dv)
-    else:
-        bm.to_mesh(g02.data); bm.free()
-    if v_lim < len(g02.data.vertices) and g02.data.shape_keys is not None:
-        g02.data.calc_loop_triangles()
-        body_tris = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in g02.data.loop_triangles if lt.vertices[0] < v_lim and lt.vertices[1] < v_lim and lt.vertices[2] < v_lim]
-        adj_hw: dict[int, list[int]] = {i: [] for i in range(v_lim, len(g02.data.vertices))}
-        for e in g02.data.edges:
-            if e.vertices[0] >= v_lim and e.vertices[1] >= v_lim:
-                adj_hw[e.vertices[0]].append(e.vertices[1]); adj_hw[e.vertices[1]].append(e.vertices[0])
-        vis_h, hw_comps = set(), []
-        for i0 in range(v_lim, len(g02.data.vertices)):
-            if i0 in vis_h: continue
-            st, cp = [i0], []; vis_h.add(i0)
-            while st:
-                cu = st.pop(); cp.append(cu)
-                for nb in adj_hw[cu]:
-                    if nb not in vis_h: vis_h.add(nb); st.append(nb)
-            hw_comps.append(cp)
-        if body_tris:
-            for kb in g02.data.shape_keys.key_blocks:
-                bvh_v = BVHTree.FromPolygons([kb.data[i].co[:] for i in range(len(g02.data.vertices))], body_tris, all_triangles=True)
-                for cp in hw_comps:
-                    ctr_c = sum((kb.data[vi].co for vi in cp), Vector()) / float(len(cp))
-                    loc_v, nrm_v, _, d_v = bvh_v.find_nearest(ctr_c[:])
-                    if loc_v is None or nrm_v is None or d_v > 0.085: continue
-                    nrm_u = nrm_v.normalized()
-                    if float(nrm_u.dot(Vector((float(loc_v.x) - sp_x, float(loc_v.y) - sp_y, 0.0)))) < 0.0: nrm_u = -nrm_u
-                    if abs(float(ctr_c.x) - sp_x) > 0.09: d_s = float(np.clip(0.0105 - float((ctr_c - loc_v).dot(nrm_u)), -0.012, 0.016))
-                    else:
-                        nrm_u = Vector((0.0, -1.0, 0.0))
-                        d_s = float(np.clip(0.0022 - min(float((kb.data[vi].co - loc_v).dot(nrm_u)) for vi in cp), -0.010, 0.016))
-                    if abs(d_s) > 0.0004:
-                        shift = nrm_u * d_s
-                        for vi in cp:
-                            kb.data[vi].co += shift
-                            if kb.name == 'Basis': g02.data.vertices[vi].co = kb.data[vi].co.copy()
-    g02.data.update()
-
+        ring_grid = [[bm_b.verts.new(ctr_cl + tilt @ Vector(((r_maj + r_min * math.cos(2.0 * math.pi * j / n_min)) * math.cos(2.0 * math.pi * i / n_maj), r_min * math.sin(2.0 * math.pi * j / n_min), (r_maj + r_min * math.cos(2.0 * math.pi * j / n_min)) * math.sin(2.0 * math.pi * i / n_maj)))) for j in range(n_min)] for i in range(n_maj)]
+        for i_m in range(n_maj):
+            ni = (i_m + 1) % n_maj
+            for j_m in range(n_min):
+                nj = (j_m + 1) % n_min
+                f_r = bm_b.faces.new((ring_grid[i_m][j_m], ring_grid[ni][j_m], ring_grid[ni][nj], ring_grid[i_m][nj])); f_r.smooth, f_r.material_index = True, 0
+                for lp_r in f_r.loops: lp_r[uv_b].uv = _brooch_uv(lp_r.vert.co)
+        pin_dir, pin_perp, pin_nrm = Vector((0.88, 0.0, 0.47)).normalized(), Vector((-0.47, 0.0, 0.88)).normalized(), Vector((0.0, -1.0, 0.0))
+        pin_rings = [[bm_b.verts.new(ctr_cl + tilt @ (pin_dir * t_p + (pin_perp * math.cos(2.0 * math.pi * k / 6.0) + pin_nrm * math.sin(2.0 * math.pi * k / 6.0)) * 0.0022 + Vector((0.0, -0.0018, 0.0)))) for k in range(6)] for t_p in (-0.023, 0.023)]
+        for k_p in range(6):
+            nk = (k_p + 1) % 6
+            fp_b = bm_b.faces.new((pin_rings[0][k_p], pin_rings[1][k_p], pin_rings[1][nk], pin_rings[0][nk])); fp_b.smooth, fp_b.material_index = True, 0
+            for lp_p in fp_b.loops: lp_p[uv_b].uv = _brooch_uv(lp_p.vert.co)
+        for end_i in (0, 1):
+            fe_b = bm_b.faces.new(tuple(pin_rings[end_i] if end_i == 1 else reversed(pin_rings[end_i]))); fe_b.smooth, fe_b.material_index = True, 0
+            for lp_e in fe_b.loops: lp_e[uv_b].uv = _brooch_uv(lp_e.vert.co)
+        bm_b.normal_update(); bm_b.to_mesh(ren_o.data); bm_b.free(); ren_o.data.update()
+        vg_sp5_b = ren_o.vertex_groups.get('spine_05') or ren_o.vertex_groups.new(name='spine_05')
+        for vi_b in range(clasp_start, len(ren_o.data.vertices)): vg_sp5_b.add([vi_b], 1.0, 'REPLACE')
+        ren_o.shape_key_add(name='Basis', from_mix=False)
+        brooch_b0 = [ren_o.data.vertices[i].co.copy() for i in range(clasp_start, len(ren_o.data.vertices))]
+        for kname, pts_old in saved_kbs_c.items():
+            if kname == 'Basis': continue
+            kb_new = ren_o.shape_key_add(name=kname, from_mix=False)
+            for i_k in range(clasp_start): kb_new.data[i_k].co = pts_old[i_k].copy()
+            kb2_k = host_g02.data.shape_keys.key_blocks.get(kname)
+            dy_k, dz_k = 0.0, 0.0
+            if col_vs:
+                y_col_k, z_col_k = min(float(pts_old[i].y) for i in col_vs), sum(float(pts_old[i].z) for i in col_vs) / float(len(col_vs))
+                dz_k = (z_col_k - sum(float(saved_kbs_c['Basis'][i].z) for i in col_vs) / float(len(col_vs))) - (0.012 if 'F100' in kname else (0.006 if 'F050' in kname else 0.0))
+                y_tgt_k = y_col_k - 0.0085
+                if kb2_k is not None:
+                    h2k = BVHTree.FromPolygons([pt.co[:] for pt in kb2_k.data], g2_tris, all_triangles=True).ray_cast(Vector((sp_x, -0.60, cl_z0 + dz_k)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
+                    if h2k is not None: y_tgt_k = min(y_tgt_k, float(h2k.y) - 0.0085)
+                dy_k = y_tgt_k - cl_y0
+            for j_b, vi_b in enumerate(range(clasp_start, len(ren_o.data.vertices))):
+                kb_new.data[vi_b].co = Vector((brooch_b0[j_b].x, brooch_b0[j_b].y + dy_k, brooch_b0[j_b].z + dz_k))
+        ren_o.data.update()
+    return clasp_start

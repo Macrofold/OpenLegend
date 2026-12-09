@@ -251,6 +251,33 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
             charts.append(members)
         return chart_id, charts
 
+    def absorb_micro_charts(cur_bm, min_f: int = 24) -> None:
+        """Merge tiny `<min_f`-face seam slivers created by plane cuts back into their largest adjacent chart."""
+        for _ in range(4):
+            cid_of, chs = label_charts(cur_bm)
+            merged_any = False
+            for ci, mem in enumerate(chs):
+                if len(mem) >= min_f:
+                    continue
+                nb_edges: dict[int, list] = {}
+                for cf in mem:
+                    for ed in cf.edges:
+                        if not ed.seam or len(ed.link_faces) != 2:
+                            continue
+                        other = ed.link_faces[0] if ed.link_faces[1] == cf else ed.link_faces[1]
+                        nc = cid_of[other.index]
+                        if nc != ci:
+                            nb_edges.setdefault(nc, []).append(ed)
+                if nb_edges:
+                    best_nc = max(nb_edges, key=lambda k: (len(nb_edges[k]), len(chs[k])))
+                    for ed in nb_edges[best_nc]:
+                        ed.seam = False
+                    merged_any = True
+            if not merged_any:
+                break
+
+    absorb_micro_charts(bm, min_f=24)
+
     # Bisect non-disk tubes LENGTHWISE (2nd-longest axis -> opens tubes into flat disks with ~0 UV overlap!)
     # and huge elongated disks across their longest axis, while keeping `len(charts) <= max_islands - 14`!
     for _ in range(2):
@@ -265,7 +292,13 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
             c_pts = np.array([tuple(cf.calc_center_median()) for cf in members], dtype=np.float64)
             span = c_pts.max(axis=0) - c_pts.min(axis=0)
             ax = int(np.argsort(span)[1]) if not _is_topological_disk(members) else int(np.argmax(span))
+            prev_seams = [e.seam for e in bm.edges]
             _bisect_chart_seams(members, (ax,))
+            absorb_micro_charts(bm, min_f=24)
+            _, chk_charts = label_charts(bm)
+            if len(chk_charts) > max_islands - 8:
+                for e, s0 in zip(bm.edges, prev_seams):
+                    e.seam = s0
 
     bm.to_mesh(lod_obj.data)
     bm.free()
@@ -327,14 +360,23 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
         span = c_pts.max(axis=0) - c_pts.min(axis=0)
         order_ax = np.argsort(span)
         ax = int(order_ax[0]) if (ov_iter % 2 == 0) else int(order_ax[2])
+        prev_seams = [e.seam for e in bm_ov.edges]
         _bisect_chart_seams(worst_ch, (ax,))
+        absorb_micro_charts(bm_ov, min_f=24)
+        _, chk_ov = label_charts(bm_ov)
+        if len(chk_ov) > max_islands - 6:
+            for e, s0 in zip(bm_ov.edges, prev_seams):
+                e.seam = s0
+            bm_ov.free()
+            break
         bm_ov.to_mesh(lod_obj.data)
         bm_ov.free()
         lod_obj.data.update()
         aud_cur = _best_unwrap()
 
-    if aud_cur['uvAreaFill'] < 0.50:
-        for _ in range(4):
+    if aud_cur['uvAreaFill'] < 0.52:
+        lim_isl = max(max_islands + 2, 46)
+        for _ in range(8):
             bm_d = bmesh.new()
             bm_d.from_mesh(lod_obj.data)
             bm_d.faces.ensure_lookup_table()
@@ -345,8 +387,13 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
             for ch in d_charts:
                 ca = 0.0
                 us, vs = [], []
+                f_uv: dict[int, tuple[float, float]] = {}
                 for cf in ch:
                     uvs = [l[uv_d].uv for l in cf.loops]
+                    f_uv[cf.index] = (
+                        sum(float(p.x) for p in uvs) / max(len(uvs), 1),
+                        sum(float(p.y) for p in uvs) / max(len(uvs), 1),
+                    )
                     for u_v in uvs:
                         us.append(float(u_v.x))
                         vs.append(float(u_v.y))
@@ -356,24 +403,50 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
                 w_u = (max(us) - min(us)) if us else 0.0
                 h_v = (max(vs) - min(vs)) if vs else 0.0
                 ba = max(w_u * h_v, 1e-9)
+                diag = float(np.hypot(w_u, h_v))
                 aspect = max(w_u, h_v) / max(min(w_u, h_v), 1e-5)
-                if len(ch) >= 16 and (ba > 2.5 * max(ca, 1e-9) or aspect > 4.5 or not _is_topological_disk(ch)):
-                    bad_d.append((max(ba - ca, max(w_u, h_v) * 0.25), ch))
-            if tot_area >= 0.48 or not bad_d or aud_cur['islandCount'] >= max_islands + 2:
+                if len(ch) >= 24 and (ba > 2.2 * max(ca, 1e-9) or aspect > 3.5 or diag > 0.50 or not _is_topological_disk(ch)):
+                    bad_d.append((max(ba - ca, diag * 0.45), ch, f_uv))
+            if tot_area >= 0.52 or not bad_d or aud_cur['islandCount'] >= lim_isl:
                 bm_d.free()
                 break
             bad_d.sort(key=lambda x: x[0], reverse=True)
-            for _, ch in bad_d[:1]:
-                c_pts = np.array([tuple(cf.calc_center_median()) for cf in ch], dtype=np.float64)
-                span = c_pts.max(axis=0) - c_pts.min(axis=0)
-                # Cut elongated/needled charts across longest axis; open closed tubes lengthwise
-                ax = int(np.argmax(span)) if _is_topological_disk(ch) else int(np.argsort(span)[1])
-                _bisect_chart_seams(ch, (ax,))
+            did_cut = False
+            for _, ch, f_uv in bad_d[:2]:
+                prev_seams = [e.seam for e in bm_d.edges]
+                # Always bisect elongated/diagonal ribbons right across their longest 2D UV principal axis!
+                uv_arr = np.array([f_uv[cf.index] for cf in ch], dtype=np.float64)
+                uv_c = uv_arr - uv_arr.mean(axis=0)
+                eigvals, eigvecs = np.linalg.eigh((uv_c.T @ uv_c) / max(len(uv_c), 1))
+                ev = eigvecs[:, int(np.argmax(eigvals))]
+                proj = {cf.index: float(uv_c[k, 0] * ev[0] + uv_c[k, 1] * ev[1]) for k, cf in enumerate(ch)}
+                med_p = float(np.median(list(proj.values())))
+                mset = set(proj.keys())
+                for cf in ch:
+                    pa = proj[cf.index] - med_p
+                    for ed in cf.edges:
+                        if ed.seam or len(ed.link_faces) != 2:
+                            continue
+                        nb = ed.link_faces[0] if ed.link_faces[1] == cf else ed.link_faces[1]
+                        if nb.index in mset:
+                            pb = proj[nb.index] - med_p
+                            if (pa <= 0.0 < pb) or (pb <= 0.0 < pa):
+                                ed.seam = True
+                absorb_micro_charts(bm_d, min_f=24)
+                _, chk_d = label_charts(bm_d)
+                if len(chk_d) > lim_isl:
+                    for e, s0 in zip(bm_d.edges, prev_seams):
+                        e.seam = s0
+                else:
+                    did_cut = True
+            if not did_cut:
+                bm_d.free()
+                break
             bm_d.to_mesh(lod_obj.data)
             bm_d.free()
             lod_obj.data.update()
             aud_cur = _best_unwrap()
-            if aud_cur['uvAreaFill'] >= 0.48:
+            if aud_cur['uvAreaFill'] >= 0.52:
                 break
 
     aud = garment_bake.check_contiguous_uv_charts(lod_obj, max_islands=max_islands, min_fill=0.45)

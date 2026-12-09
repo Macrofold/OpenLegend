@@ -101,14 +101,15 @@ def rig_archer_cuirass_and_pauldrons(torso, rig, jpos: dict, v_is_olive: list[bo
         px, py, pz = float(vt.co.x), float(vt.co.y), float(vt.co.z)
         ax = abs(px - sp_x)
         is_ol = vt.index < len(v_is_olive) and v_is_olive[vt.index]
-        # 1) Front lower leather tassets track hip flexion cleanly in `DeepSquat`
-        if pz < pel_z - 0.012 and py < sp_y + 0.035 and ax < 0.28:
-            t_hf = min(max((pel_z - 0.012 - pz) / 0.085, 0.0), 1.0)
-            w_th = 0.84 * t_hf * t_hf * (3.0 - 2.0 * t_hf)
+        # 1) Front lower leather tassets track hip flexion 1:1 (`100% thigh_l/r` below `pel_z - 0.017`) -> ZERO DeepSquat thigh clip!
+        if pz < pel_z + 0.028 and py < sp_y + 0.042 and ax < 0.28:
+            t_hf = min(max((pel_z + 0.028 - pz) / 0.045, 0.0), 1.0)
+            w_th = t_hf * t_hf * (3.0 - 2.0 * t_hf)
             vg_ts = vg_thl if px >= sp_x else vg_thr
             for g in list(vt.groups):
                 torso.vertex_groups[g.group].remove([vt.index])
-            vg_pel.add([vt.index], 1.0 - w_th, 'REPLACE')
+            if 1.0 - w_th > 1e-5:
+                vg_pel.add([vt.index], 1.0 - w_th, 'REPLACE')
             if w_th > 1e-5:
                 vg_ts.add([vt.index], w_th, 'REPLACE')
             continue
@@ -150,21 +151,22 @@ def rig_archer_cuirass_and_pauldrons(torso, rig, jpos: dict, v_is_olive: list[bo
         if is_ol:
             continue
 
-        if pz >= z_paul_lo and u_arm < 0.36 and ax >= ua_x + 0.012 and ax < ua_x + 0.145:
-            # 3) Asymmetric right 3-tier pauldron & left shoulder cap: hinged `clavicle_*`-dominant (`<= 0.28 upperarm` on outer lower lame)
+        if pz >= z_paul_lo and u_arm < 0.42 and ax >= ua_x + 0.008 and ax < ua_x + 0.165:
+            # 3) Asymmetric right 3-tier pauldron & left shoulder cap: rigid tier-by-tier hinge weights (`0` spine_05 drag!)
+            #    so leather pauldron tiers elevate cleanly OVER raised olive sleeves in `150° Overhead`!
             vg_cl = torso.vertex_groups.get(f'clavicle_{sd}') or torso.vertex_groups.new(name=f'clavicle_{sd}')
             vg_ua = torso.vertex_groups.get(f'upperarm_{sd}') or torso.vertex_groups.new(name=f'upperarm_{sd}')
-            t_lat = min(max((ax - (ua_x + 0.018)) / 0.095, 0.0), 1.0)
-            t_low = min(max((ua_z + 0.055 - pz) / 0.130, 0.0), 1.0)
-            w_ua = 0.28 * (t_lat * t_lat * (3.0 - 2.0 * t_lat)) * (0.45 + 0.55 * t_low)
+            if pz > ua_z - 0.012 and ax < ua_x + 0.075:
+                w_cl, w_ua = 0.42, 0.58
+            else:
+                w_cl, w_ua = 0.10, 0.90
             for g in list(vt.groups):
                 torso.vertex_groups[g.group].remove([vt.index])
-            vg_cl.add([vt.index], 1.0 - w_ua, 'REPLACE')
-            if w_ua > 1e-4:
-                vg_ua.add([vt.index], w_ua, 'REPLACE')
+            vg_cl.add([vt.index], w_cl, 'REPLACE')
+            vg_ua.add([vt.index], w_ua, 'REPLACE')
 
-    # Smooth the FULL armpit crease (`ua_z - 0.250 .. ua_z - 0.032`) over 16 Laplacian passes so the `d_arm` torso/sleeve
-    # split never creates a 34 cm razor-straight diagonal fin blade in `150° Overhead` while keeping the front breastplate fixed!
+    # Smooth armpit crease weights STRICTLY on olive cloth sleeves/gussets (`is_ol_s == True`) so the leather cuirass
+    # trunk below the pauldron NEVER receives leaked upperarm/clavicle weights that cause a 150° Overhead V-flare!
     adj_w: list[list[int]] = [[] for _ in range(len(torso.data.vertices))]
     for e_w in torso.data.edges:
         adj_w[e_w.vertices[0]].append(e_w.vertices[1])
@@ -173,14 +175,12 @@ def rig_archer_cuirass_and_pauldrons(torso, rig, jpos: dict, v_is_olive: list[bo
     for v in torso.data.vertices:
         if not adj_w[v.index]:
             continue
+        is_ol_s = v.index < len(v_is_olive) and v_is_olive[v.index]
+        if not is_ol_s:
+            continue
         ax_s = abs(float(v.co.x) - sp_x)
         pz_s = float(v.co.z)
-        py_s = float(v.co.y)
-        is_ol_s = v.index < len(v_is_olive) and v_is_olive[v.index]
-        # Keep upper front chest leather (`pz >= ua_z - 0.035, py < sp_y + 0.01, not is_ol`) anchored so `o_under` never pokes!
-        if (not is_ol_s) and pz_s >= (ua_z - 0.035) and py_s < (sp_y + 0.01) and ax_s < (ua_x + 0.025):
-            continue
-        if not ((ua_x - 0.010) <= ax_s <= (ua_x + 0.135) and (ua_z - 0.250) < pz_s < (ua_z + 0.042)):
+        if not ((ua_x - 0.015) <= ax_s <= (ua_x + 0.135) and (ua_z - 0.250) < pz_s < (ua_z + 0.042)):
             continue
         sd_s = 'l' if float(v.co.x) >= sp_x else 'r'
         ua_s, la_s = jpos[f'upperarm_{sd_s}'], jpos[f'lowerarm_{sd_s}']
@@ -190,12 +190,15 @@ def rig_archer_cuirass_and_pauldrons(torso, rig, jpos: dict, v_is_olive: list[bo
             scye_ids.append(v.index)
     if scye_ids:
         cur_ws = [{g.group: float(g.weight) for g in v.groups if g.weight > 1e-5} for v in torso.data.vertices]
-        for _ in range(16):
+        for _ in range(12):
             nxt_ws: dict[int, dict[int, float]] = {}
             for vi in scye_ids:
-                comb: dict[int, float] = {gi: wv * 0.46 for gi, wv in cur_ws[vi].items()}
-                inv_n = 0.54 / float(len(adj_w[vi]))
-                for nb in adj_w[vi]:
+                ol_nbs = [nb for nb in adj_w[vi] if nb < len(v_is_olive) and v_is_olive[nb]]
+                if not ol_nbs:
+                    continue
+                comb: dict[int, float] = {gi: wv * 0.50 for gi, wv in cur_ws[vi].items()}
+                inv_n = 0.50 / float(len(ol_nbs))
+                for nb in ol_nbs:
                     for gi, wv in cur_ws[nb].items():
                         comb[gi] = comb.get(gi, 0.0) + wv * inv_n
                 top4 = sorted(comb.items(), key=lambda kv: kv[1], reverse=True)[:4]
@@ -210,6 +213,22 @@ def rig_archer_cuirass_and_pauldrons(torso, rig, jpos: dict, v_is_olive: list[bo
                 torso.vertex_groups[g.group].remove([vi])
             for gi, wn in cur_ws[vi].items():
                 torso.vertex_groups[gi].add([vi], wn, 'REPLACE')
+    # Hard-lock non-olive leather cuirass trunk & lateral ribcage strictly below pauldrons (`z < ua_z - 0.065, ax < ua_x + 0.055`)
+    # 100% arm-free (`spine_03/04/05`) so 150° Overhead NEVER flares the cuirass side panels outward!
+    arm_leaks = {vg.index for vg in torso.vertex_groups if vg.name.lower().startswith(('upperarm', 'lowerarm', 'hand', 'clavicle'))}
+    for vt in torso.data.vertices:
+        is_ol_c = vt.index < len(v_is_olive) and v_is_olive[vt.index]
+        if (not is_ol_c) and float(vt.co.z) < (ua_z - 0.065) and abs(float(vt.co.x) - sp_x) < (ua_x + 0.055):
+            kept = [(g.group, float(g.weight)) for g in vt.groups if g.group not in arm_leaks and g.weight > 1e-5]
+            if len(kept) < len(vt.groups):
+                tw = sum(w for _, w in kept)
+                for g in list(vt.groups):
+                    torso.vertex_groups[g.group].remove([vt.index])
+                if tw > 1e-5:
+                    for gi, wn in kept:
+                        torso.vertex_groups[gi].add([vt.index], wn / tw, 'REPLACE')
+                else:
+                    vg_sp4.add([vt.index], 1.0, 'REPLACE')
 
 
 def smooth_archer_sleeves_and_belt_tongue(torso, b_posed, jpos: dict, v_is_olive: list[bool]) -> None:
@@ -596,3 +615,154 @@ def polish_archer_sleeve_twist_and_f100_tassets(torso, jpos: dict, *, under_v0: 
                     w_t = w_t * w_t * (3.0 - 2.0 * w_t)
                     kb.data[vi].co.x -= math.copysign(0.026 * w_t, float(p0.x) - sp_x)
     torso.data.update()
+
+
+def recess_inner_sleeve_or_bracer_wall(
+    obj,
+    jpos: dict,
+    *,
+    u_min: float = 0.30,
+    u_max: float = 0.86,
+    recess_m: float = 0.0048,
+    full_arm: bool = False,
+) -> int:
+    """Recess strictly inward-facing forearm/arm lining vertices inside the outer shell (`0` dark inner-wall creases!)."""
+    sp_x = float(jpos['pelvis'].x)
+    obj.data.update()
+    in_v: set[int] = set()
+    out_v: set[int] = set()
+    out_tris: list[list[int]] = []
+
+    def _arm_axis_and_u(pt: Vector):
+        sd = 'l' if float(pt.x) >= sp_x else 'r'
+        ua, la, ha = jpos[f'upperarm_{sd}'], jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
+        ax_f = ha - la
+        u_f = float((pt - la).dot(ax_f) / max(float(ax_f.length_squared), 1e-6))
+        if not full_arm:
+            return la + ax_f * min(max(u_f, 0.0), 1.0), u_f, (u_min <= u_f <= u_max)
+        ax_u = la - ua
+        u_u = float((pt - ua).dot(ax_u) / max(float(ax_u.length_squared), 1e-6))
+        c1 = ua + ax_u * min(max(u_u, 0.0), 1.0)
+        c2 = la + ax_f * min(max(u_f, 0.0), 1.0)
+        if (pt - c1).length <= (pt - c2).length:
+            return c1, u_u, (0.08 <= u_u <= 1.0)
+        return c2, u_f, (0.0 <= u_f <= u_max)
+
+    for p in obj.data.polygons:
+        c = p.center
+        if abs(float(c.x) - sp_x) < 0.22:
+            out_v.update(p.vertices)
+            continue
+        ctr, _, in_rng = _arm_axis_and_u(c)
+        rv = c - ctr
+        if not in_rng or rv.length < 0.015 or rv.length > 0.125:
+            out_v.update(p.vertices)
+            continue
+        d_n = float(p.normal.dot(rv.normalized()))
+        if d_n < -0.18:
+            in_v.update(p.vertices)
+        else:
+            out_v.update(p.vertices)
+            if d_n > 0.15:
+                for k in range(1, len(p.vertices) - 1):
+                    out_tris.append([p.vertices[0], p.vertices[k], p.vertices[k + 1]])
+
+    pure_in = in_v - out_v
+    moved = 0
+    if pure_in and out_tris:
+        bvh_o = BVHTree.FromPolygons([v.co[:] for v in obj.data.vertices], out_tris, all_triangles=True)
+        for vi in pure_in:
+            v = obj.data.vertices[vi]
+            ctr, _, in_rng = _arm_axis_and_u(v.co)
+            if not in_rng:
+                continue
+            rv = v.co - ctr
+            if rv.length < 0.022 or rv.length > 0.125:
+                continue
+            rd = rv.normalized()
+            ho = bvh_o.ray_cast((ctr + rd * 0.14)[:], (-rd)[:], 0.14)[0]
+            r_lim = max(0.020, (float((ho - ctr).dot(rd)) - recess_m) if ho is not None else (rv.length - recess_m))
+            if rv.length > r_lim:
+                delta = (ctr + rd * r_lim) - v.co
+                v.co += delta
+                if obj.data.shape_keys is not None:
+                    for kb in obj.data.shape_keys.key_blocks:
+                        kb.data[vi].co += delta
+                moved += 1
+        obj.data.update()
+    if not full_arm:
+        # Unfold pinched outer forearm bracer crease triangles (`dot(f.normal, neighbor_avg) < 0.05` or `dot(f.normal, rad) < -0.10`)
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.verts.ensure_lookup_table()
+        bm.faces.ensure_lookup_table()
+        bm.normal_update()
+        for _ in range(10):
+            fold_vs: set[int] = set()
+            for f in bm.faces:
+                fc = f.calc_center_median()
+                if abs(float(fc.x) - sp_x) < 0.28:
+                    continue
+                ctr, _, in_rng = _arm_axis_and_u(fc)
+                rv = fc - ctr
+                if not in_rng or rv.length < 0.022 or rv.length > 0.110:
+                    continue
+                nbs = [lf.normal for e in f.edges for lf in e.link_faces if lf != f]
+                an = sum(nbs, Vector())
+                bad_ang = (len(nbs) >= 2 and an.length > 1e-6 and float(f.normal.dot(an.normalized())) < 0.12)
+                if bad_ang or float(f.normal.dot(rv.normalized())) < -0.10:
+                    fold_vs.update(v.index for v in f.verts if not v.is_boundary)
+            if not fold_vs:
+                break
+            halo = fold_vs | {e.other_vert(bm.verts[i]).index for i in fold_vs for e in bm.verts[i].link_edges if not e.other_vert(bm.verts[i]).is_boundary}
+            bmesh.ops.smooth_vert(bm, verts=[bm.verts[i] for i in halo], factor=0.52, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            bm.normal_update()
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.update()
+    return moved
+
+
+def polish_archer_bracer_rim_maps(gloves, maps_g: dict, jpos: dict) -> None:
+    """Clean orange-tan raw-donor fringe bleeding along proximal bracer cuff opening & wrist seam (`T_a01_Gloves_*`)."""
+    bc_p, orm_p = Path(maps_g['baseColor']), Path(maps_g['orm'])
+    if not bc_p.is_file() or not orm_p.is_file() or gloves.data.uv_layers.active is None:
+        return
+    bc, orm = am._load_rgba_noncolor(bc_p), am._load_rgba_noncolor(orm_p)
+    h, w = bc.shape[:2]
+    uvl = gloves.data.uv_layers.active.data
+    sp_x = float(jpos['pelvis'].x)
+    prox_polys, wrist_polys = [], []
+    for p in gloves.data.polygons:
+        c = p.center
+        if abs(float(c.x) - sp_x) < 0.26:
+            continue
+        sd = 'l' if float(c.x) >= sp_x else 'r'
+        la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
+        ax = ha - la
+        u = float((c - la).dot(ax) / max(float(ax.length_squared), 1e-6))
+        if u < 0.51:
+            prox_polys.append(p)
+        elif 0.83 < u < 0.99:
+            wrist_polys.append(p)
+    if not prox_polys and not wrist_polys:
+        return
+    lum = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
+    # Clean ALL pale gray-tan / olive sleeve bake-bleed streaks along the proximal cuff rim (`u < 0.51`, before brass laces!)
+    # AND pale tan/orange spikes on wrist seam (`0.83 < u < 0.99`) into matching dark walnut leather (`0` fake metallic!)
+    fringe = np.zeros((h, w), dtype=bool)
+    if prox_polys:
+        prox_m = _rasterize_tri_mask(prox_polys, uvl, w, h, pad_px=6)
+        fringe |= prox_m & ((lum > 0.145) | (bc[:, :, 0] > 0.21) | (bc[:, :, 2] > 0.105) | (orm[:, :, 2] > 0.15))
+    if wrist_polys:
+        wrist_m = _rasterize_tri_mask(wrist_polys, uvl, w, h, pad_px=4)
+        fringe |= wrist_m & (bc[:, :, 0] > 0.25) & ((bc[:, :, 0] - bc[:, :, 2]) > 0.09)
+    if np.any(fringe):
+        rel = np.clip(lum[fringe] / 0.26, 0.55, 1.00) ** 0.65
+        bc[fringe, 0] = np.clip(rel * 0.178, 0.07, 0.21)
+        bc[fringe, 1] = np.clip(rel * 0.116, 0.045, 0.145)
+        bc[fringe, 2] = np.clip(rel * 0.088, 0.035, 0.112)
+        orm[fringe, 1] = np.clip(orm[fringe, 1], 0.58, 0.72)
+        orm[fringe, 2] = 0.0
+        am._save_rgba_raw(bc, bc_p)
+        am._save_rgba_raw(orm, orm_p)

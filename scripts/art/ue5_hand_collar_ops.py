@@ -120,9 +120,9 @@ def _reverse_enclose_hand_skin(
         is_l = sd == 'l'
         la, ha = np.array(jpos[f'lowerarm_{sd}'][:], dtype=np.float64), np.array(jpos[f'hand_{sd}'][:], dtype=np.float64)
         ax = ha - la; sl2 = max(float(np.dot(ax, ax)), 1e-6)
-        b_hand_side[sd] = [i for i in range(len(b_pts)) if ((b_pts[i, 0] >= sp_x) == is_l) and abs(b_pts[i, 0] - sp_x) > 0.34 and float(np.dot(b_pts[i] - la, ax) / sl2) >= 0.84]
-        g_hand_side[sd] = [i for i in range(len(g_pts)) if ((g_pts[i, 0] >= sp_x) == is_l) and abs(g_pts[i, 0] - sp_x) > 0.34 and float(np.dot(g_pts[i] - la, ax) / sl2) >= 0.80]
-    exposed_last, rad_cap, clr_t = 0, 0.020, min_clr + 0.0042
+        b_hand_side[sd] = [i for i in range(len(b_pts)) if ((b_pts[i, 0] >= sp_x) == is_l) and abs(b_pts[i, 0] - sp_x) > 0.34 and float(np.dot(b_pts[i] - la, ax) / sl2) >= 0.66]
+        g_hand_side[sd] = [i for i in range(len(g_pts)) if ((g_pts[i, 0] >= sp_x) == is_l) and abs(g_pts[i, 0] - sp_x) > 0.34 and float(np.dot(g_pts[i] - la, ax) / sl2) >= 0.62]
+    exposed_last, rad_cap, clr_t = 0, 0.024, min_clr + 0.0016
     for p_i in range(passes):
         gbvh = BVHTree.FromPolygons(g_pts.tolist(), g_tris, all_triangles=True)
         # Compute approximate per-vertex outward normals on garment hand so palmar skin NEVER pulls dorsal knuckles!
@@ -151,11 +151,11 @@ def _reverse_enclose_hand_skin(
                 # (never dorsal steel thanks to `same_side`), fixing MCP palm crease pokes without gluing fingers!
                 fam_ok = np.array([(gf == bf or gf is None) for gf in gh_fam], dtype=bool) if bf is not None else np.ones(len(gh_fam), dtype=bool)
                 sel = np.where((dists < rad_cap) & fam_ok & same_side)[0]
-                if len(sel) == 0: sel = np.where((dists < 0.026) & fam_ok & ((gh_nrm @ nrm) > -0.10))[0]
+                if len(sel) == 0: sel = np.where((dists < 0.044) & fam_ok & ((gh_nrm @ nrm) > -0.15))[0]
                 for si in sel:
                     need = clr_t - float(np.dot(gh_pts[si] - co, nrm))
                     if need > 0.0002:
-                        w = max(1.0 - float(dists[si]) / rad_cap, 0.12) ** 2
+                        w = max(1.0 - float(dists[si]) / max(rad_cap, 0.044), 0.14) ** 2
                         acc[si] += nrm * (need * w); wsum[si] += w
             for k, gi in enumerate(gh_ids):
                 if wsum[k] > 1e-6 and not (skip_verts and gi in skip_verts):
@@ -346,14 +346,14 @@ def fit_donor_30bone_hand_over_body(
             p_ctr = 0.5 * (p_hd + p_m1)
             palm_bv = {
                 i for i in range(len(b_pts))
-                if ((b_pts[i, 0] >= sp_x) == is_l) and abs(b_pts[i, 0] - sp_x) > 0.36
-                and float(np.dot(b_pts[i] - p_la, ax_fa) / fa_l2) >= 0.90
+                if ((b_pts[i, 0] >= sp_x) == is_l) and abs(b_pts[i, 0] - sp_x) > 0.34
+                and float(np.dot(b_pts[i] - p_la, ax_fa) / fa_l2) >= 0.68
             }
             palm_btris = [t for t in b_all_tris if t[0] in palm_bv or t[1] in palm_bv or t[2] in palm_bv]
             palm_gv = [
                 i for i in range(n_gv)
-                if ((g_pts[i, 0] >= sp_x) == is_l) and abs(g_pts[i, 0] - sp_x) > 0.36
-                and float(np.dot(g_pts[i] - p_la, ax_fa) / fa_l2) >= 0.86
+                if ((g_pts[i, 0] >= sp_x) == is_l) and abs(g_pts[i, 0] - sp_x) > 0.34
+                and float(np.dot(g_pts[i] - p_la, ax_fa) / fa_l2) >= 0.64
                 and (g_fam[i] is None or g_fam[i] == 'thumb')
             ]
             if palm_btris and palm_gv:

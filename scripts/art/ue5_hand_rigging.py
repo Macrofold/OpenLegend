@@ -30,7 +30,7 @@ FAMS = ('thumb', 'index', 'middle', 'ring', 'pinky')
 
 
 def strip_forearm_inner_cuff_plugs(outer_obj, jpos: dict, *, u_max: float = 0.84) -> int:
-    """Recess strictly hidden deep-interior forearm plugs/inner cuff walls radially inward (preserves 100% UV islands!)."""
+    """Cleanly delete hidden closed inner forearm end-cap plugs & deep inner lining while preserving the rolled cuff rim."""
     sp_x = float(jpos['pelvis'].x)
     bm = bmesh.new()
     bm.from_mesh(outer_obj.data)
@@ -44,44 +44,51 @@ def strip_forearm_inner_cuff_plugs(outer_obj, jpos: dict, *, u_max: float = 0.84
         u = float((v.co - la).dot(ax) / max(float(ax.length_squared), 1e-6))
         if u < u_min_side[sd]:
             u_min_side[sd] = u
-    outer_verts: set[int] = set()
-    inner_verts: set[int] = set()
+    drop_set: set[int] = set()
     for f in bm.faces:
         c = f.calc_center_median()
         sd = 'l' if c.x >= sp_x else 'r'
         la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
         ax = ha - la
-        ax_u = ax.normalized()
         u = float((c - la).dot(ax) / max(float(ax.length_squared), 1e-6))
-        if not (0.02 < u < u_max):
-            outer_verts.update(v.index for v in f.verts)
-            continue
-        ctr = la + ax * min(max(u, 0.0), 1.0)
-        rv = c - ctr
-        rn = float(rv.length)
-        is_cap = abs(float(f.normal.dot(ax_u))) > 0.56 and rn < 0.044
-        is_deep_in = rn < 1e-4 or (float(f.normal.dot(rv / rn)) < -0.22 and u > (u_min_side[sd] + 0.09))
-        if is_cap or is_deep_in:
-            inner_verts.update(v.index for v in f.verts)
-        else:
-            outer_verts.update(v.index for v in f.verts)
-    recess_ids = inner_verts - outer_verts
-    bm.verts.ensure_lookup_table()
-    for vi in recess_ids:
-        v = bm.verts[vi]
-        sd = 'l' if v.co.x >= sp_x else 'r'
-        la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
-        ax = ha - la
-        u = float((v.co - la).dot(ax) / max(float(ax.length_squared), 1e-6))
-        ctr = la + ax * min(max(u, 0.0), 1.0)
-        rv = v.co - ctr
-        if rv.length > 0.008:
-            v.co = ctr + rv * 0.45
+        if not (0.02 < u < u_max): continue
+        rn = float((c - (la + ax * min(max(u, 0.0), 1.0))).length)
+        # Delete ONLY strictly deep-interior closed forearm end-cap disk (`rn < 0.034`, NEVER outer bracer lacing at `rn ~ 0.045`!)
+        if (abs(float(f.normal.dot(ax.normalized()))) > 0.62 and rn < 0.034 and u > u_min_side[sd] + 0.02) or (rn < 0.026 and u > u_min_side[sd] + 0.10):
+            drop_set.add(f.index)
+    # Absorb 1-2 face boundary slivers whose >=2 edges border deleted cap faces so UV island count stays <= 84!
+    for _ in range(3):
+        add_s = {f.index for f in bm.faces if f.index not in drop_set and sum(1 for e in f.edges if any(nf.index in drop_set for nf in e.link_faces)) >= 2}
+        if not add_s: break
+        drop_set |= add_s
+    drop_faces = [bm.faces[i] for i in drop_set]
+    n_drop = len(drop_faces)
+    if drop_faces and n_drop < len(bm.faces) - 100:
+        bmesh.ops.delete(bm, geom=drop_faces, context='FACES')
+        if (lv := [v for v in bm.verts if not v.link_faces]): bmesh.ops.delete(bm, geom=lv, context='VERTS')
+        bm.faces.ensure_lookup_table()
+        seen_c, comps_c = set(), []
+        for f0 in bm.faces:
+            if f0.index in seen_c: continue
+            stk, cmp_f = [f0], []; seen_c.add(f0.index)
+            while stk:
+                cf = stk.pop(); cmp_f.append(cf)
+                for ed in cf.edges:
+                    for nf in ed.link_faces:
+                        if nf.index not in seen_c: seen_c.add(nf.index); stk.append(nf)
+            comps_c.append(cmp_f)
+        if len(comps_c) > 2:
+            comps_c.sort(key=len, reverse=True)
+            sh_drop = [cf for cmp_f in comps_c[2:] if len(cmp_f) < 60 for cf in cmp_f]
+            if sh_drop and len(sh_drop) < len(bm.faces) - 100:
+                bmesh.ops.delete(bm, geom=sh_drop, context='FACES')
+                if (lv2 := [v for v in bm.verts if not v.link_faces]): bmesh.ops.delete(bm, geom=lv2, context='VERTS')
+                n_drop += len(sh_drop)
     bm.normal_update()
     bm.to_mesh(outer_obj.data)
     bm.free()
     outer_obj.data.update()
-    return len(recess_ids)
+    return n_drop
 
 
 def _finger_chains(jpos: dict, sd: str) -> dict[str, tuple[list[tuple[np.ndarray, np.ndarray]], float, np.ndarray]]:
@@ -413,19 +420,7 @@ def skin_30bone_hand_topological(
             if f_tris:
                 bvh_map[(sd, fm)] = (BVHTree.FromPolygons(b_pts_list, f_tris, all_triangles=True), f_tris)
 
-    palm_prefixes = (
-        'lowerarm', 'wrist', 'hand', 'thumb_01',
-        'index_metacarpal', 'middle_metacarpal', 'ring_metacarpal', 'pinky_metacarpal',
-    )
-
-    def _allowed_bone(bn: str, sd: str, fm: str | None) -> bool:
-        bl = bn.lower()
-        if not bl.endswith(f'_{sd}') or 'upperarm' in bl or 'clavicle' in bl or 'spine' in bl:
-            return False
-        if fm is None:
-            # Allow palm-level MetaHuman corrective bones (`_palm`, `_mcp`, `_side_`) so glove palm tracks folded skin 1:1 in WeaponGrip30!
-            return bl.startswith(palm_prefixes) or any(t in bl for t in ('_palm', '_mcp', '_side_'))
-        return bl.startswith(f'{fm}_') or bl.startswith(('hand_', 'wrist_'))
+    import ue5_hand_pose_register as hpr_f
 
     v_weights: list[dict[str, float]] = [{} for _ in range(n_v)]
     for vi in range(n_v):
@@ -433,14 +428,17 @@ def skin_30bone_hand_topological(
         la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']; ax_fa = ha - la
         u_fa = float((p_w - la).dot(ax_fa) / max(float(ax_fa.length_squared), 1e-6))
         c_fa = la + ax_fa * min(max(u_fa, 0.0), 1.0)
-        if fm is None and u_fa < 0.74:
-            b_tw2 = f'lowerarm_twist_02_{sd}' if f'lowerarm_twist_02_{sd}' in rig_bones else f'lowerarm_{sd}'
-            b_tw1 = f'lowerarm_twist_01_{sd}' if f'lowerarm_twist_01_{sd}' in rig_bones else f'lowerarm_{sd}'
-            t_tw = min(max((u_fa - 0.15) / 0.55, 0.0), 1.0)
-            v_weights[vi] = {b_tw2: 0.20 + 0.80 * t_tw, b_tw1: 0.80 * (1.0 - t_tw)} if b_tw1 != b_tw2 else {b_tw2: 1.0}
+        b_tw2 = f'lowerarm_twist_02_{sd}' if f'lowerarm_twist_02_{sd}' in rig_bones else f'lowerarm_{sd}'
+        b_tw1 = f'lowerarm_twist_01_{sd}' if f'lowerarm_twist_01_{sd}' in rig_bones else f'lowerarm_{sd}'
+        b_hd = f'hand_{sd}'
+        if fm is None and u_fa < 0.92:
+            if u_fa < 0.72 or (0.02 < u_fa < 0.84 and (p_w - c_fa).length < 0.022):
+                t_tw = min(max((u_fa - 0.15) / 0.55, 0.0), 1.0)
+                v_weights[vi] = {b_tw2: 0.20 + 0.80 * t_tw, b_tw1: 0.80 * (1.0 - t_tw)} if b_tw1 != b_tw2 else {b_tw2: 1.0}
+            else:
+                t_wr = (u_fa - 0.72) / 0.20; w_hd = t_wr * t_wr * (3.0 - 2.0 * t_wr)
+                v_weights[vi] = {b_tw2: 1.0 - w_hd, b_hd: w_hd}
             continue
-        if fm is None and 0.02 < u_fa < 0.86 and (p_w - c_fa).length < 0.022:
-            v_weights[vi] = {f'lowerarm_twist_02_{sd}' if f'lowerarm_twist_02_{sd}' in rig_bones else f'lowerarm_{sd}': 1.0}; continue
         entry = bvh_map.get((sd, fm)) or bvh_map.get((sd, None))
         wmap: dict[str, float] = {}
         if entry is not None:
@@ -453,8 +451,8 @@ def skin_30bone_hand_topological(
                     if bw <= 1e-5:
                         continue
                     for bn, wv in b_vweights[b_idx].items():
-                        if _allowed_bone(bn, sd, fm):
-                            wmap[bn] = wmap.get(bn, 0.0) + wv * bw
+                        for dst_bn, frac in hpr_f.fold_hand_helper_bone_to_core(bn, sd, fm, rig_bones):
+                            wmap[dst_bn] = wmap.get(dst_bn, 0.0) + wv * bw * frac
         if not wmap:
             if fm is not None:
                 _, s_f = _proj_chain(pts[vi], chains_lr[sd][fm][0])
@@ -486,23 +484,24 @@ def skin_30bone_hand_topological(
                         clean_r = sorted(((k, v) for k, v in acc_r.items() if v > 1e-5), key=lambda kv: -kv[1])[:6]
                         if (tw_r := sum(v for _, v in clean_r)) > 1e-6: v_weights[vi_r] = {k: v / tw_r for k, v in clean_r}
 
-    # Continuity Pass 1: smooth palm-to-finger seams smoothly (`4` passes -> 0 thumb-base separation!)
+    # Continuity Pass 1: smooth palm-to-finger seams AND intra-finger longitudinal phalanx ramps (`0` FistClench30 knuckle pinch!)
     seam_vs = {
         i for i in range(n_v)
         if any(v_fam[nb] != v_fam[i] and (v_fam[i] is None or v_fam[nb] is None) for nb in adj_idx[i])
     }
-    seam_halo = seam_vs | {nb for i in seam_vs for nb in adj_idx[i]}
-    for _ in range(4):
+    hand_smooth_vs = seam_vs | {i for i in range(n_v) if abs(pts[i, 0] - sp_x) > 0.36}
+    for _ in range(10):
         snap = [dict(w) for w in v_weights]
-        for vi in seam_halo:
-            nbs = adj_idx[vi]
+        for vi in hand_smooth_vs:
+            # Strict intra-family neighbor filter: NEVER bleed weights across neighboring fingers (`index <-> middle`)!
+            nbs = [nb for nb in adj_idx[vi] if v_fam[nb] == v_fam[vi] or v_fam[vi] is None or v_fam[nb] is None]
             if not nbs: continue
-            b_self = 0.52 if vi in seam_vs else 0.72
+            b_self = 0.52 if vi in seam_vs else 0.62
             acc = {k: v * b_self for k, v in snap[vi].items()}
             inv_n = (1.0 - b_self) / float(len(nbs))
             for nb in nbs:
                 for k, v in snap[nb].items(): acc[k] = acc.get(k, 0.0) + v * inv_n
-            clean = sorted(((k, v) for k, v in acc.items() if v > 1e-5), key=lambda kv: -kv[1])[:6]
+            clean = sorted(((k, v) for k, v in acc.items() if v > 1e-5), key=lambda kv: -kv[1])[:4]
             if (tw := sum(v for _, v in clean)) > 1e-6: v_weights[vi] = {k: v / tw for k, v in clean}
 
     # Continuity Pass 2 (Cliff Killer): eliminate ANY edge with L1 weight jump > 0.72 (0 40 mm thumb-index tears in FistClench30!)

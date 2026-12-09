@@ -510,7 +510,7 @@ def transfer_multibuild_morphs_from_body(
                 valid_r = r_n > 0.015
                 s_xy = float(np.clip(np.percentile(r_t[valid_r] / np.maximum(r_n[valid_r], 1e-4), 80), 0.94, 1.24)) if np.any(valid_r) else 1.0
                 pts_rig = ctr_c + d_shift + np.column_stack([rel_c[:, 0] * s_xy, rel_c[:, 1] * s_xy, rel_c[:, 2]])
-                pts_tgt[idx] = 0.58 * pts_rig + 0.42 * (c_pts + sm_r[idx])
+                pts_tgt[idx] = pts_rig
         else:
             # Smooth barycentric displacement field to keep seams & cloth panels wrinkle-free
             sm = delta.copy()

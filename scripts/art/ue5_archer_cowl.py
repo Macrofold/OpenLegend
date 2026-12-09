@@ -136,13 +136,13 @@ def build_a01_hooded_cowl(
     else:
         hx_min, hx_max, hy_min, hy_max, hz_max = -0.09, 0.09, -0.12, 0.11, float(head.z) + 0.15
     cx, cy = 0.5 * (hx_min + hx_max), 0.5 * (hy_min + hy_max)
-    # Generous natural medieval ranger hood framing forehead & cheeks comfortably (zero tight egg-shell balaclava!),
+    # Soft organic draped medieval ranger hood hugging cranium & occiput naturally (~1.8-2.4 cm wool loft, 0 helmet dome!),
     # with front leather-trimmed mantle rim raised cleanly ABOVE the diagonal chest strap & brass baldric buckle!
-    rx_hd = max(0.5 * (hx_max - hx_min), 0.084) + 0.036
-    ry_hd = max(0.5 * (hy_max - hy_min), 0.100) + 0.028
-    rx_nk = max(0.5 * (hx_max - hx_min), 0.080) + 0.029
-    ry_nk = max(0.5 * (hy_max - hy_min), 0.094) + 0.022
-    z_crown, z_neck, z_cape = hz_max + 0.038, float(neck.z) - 0.004, float(neck.z) - 0.086
+    rx_hd = max(0.5 * (hx_max - hx_min), 0.084) + 0.019
+    ry_hd = max(0.5 * (hy_max - hy_min), 0.100) + 0.015
+    rx_nk = max(0.5 * (hx_max - hx_min), 0.080) + 0.021
+    ry_nk = max(0.5 * (hy_max - hy_min), 0.094) + 0.017
+    z_crown, z_neck, z_cape = hz_max + 0.017, float(neck.z) - 0.004, float(neck.z) - 0.086
     bvh_ht = pk._bvh_from_mesh(host_torso)
 
     bm = bmesh.new()
@@ -201,12 +201,12 @@ def build_a01_hooded_cowl(
             rx_cur = rx_nk + (rx_hd - rx_nk) * swell + 0.007 * math.sin(math.pi * th)
             ry_cur = ry_nk + (ry_hd - ry_nk) * swell
             brow_visor = -0.006 * (max(0.0, -math.cos(ang_b)) ** 1.4) * (min(max((th - 0.42) / 0.58, 0.0), 1.0) ** 1.1)
-            # Soft subtle asymmetric wool drape folds along cheeks & nape so hood frames face organically (0 stiff egg-oval!)
-            asym_drape = 0.0055 * math.exp(-((th - 0.34) / 0.22) ** 2) * (1.0 if ang_b > 0.0 else -0.55)
-            drape_wave = 0.0020 * math.sin(6.0 * ang_b) * (1.0 - 0.5 * th) * max(0.0, math.cos(ang_b))
-            z_p = z_neck + (z_crown - z_neck) * (math.sin(0.5 * math.pi * th) ** 0.80) - 0.008 * (max(0.0, -math.cos(ang_b)) ** 2) * (th ** 1.8) + 0.003 * asym_drape
+            # Soft organic asymmetric wool drape folds along cheeks & nape so hood drapes like heavy cloth (0 stiff helmet!)
+            asym_drape = 0.0068 * math.exp(-((th - 0.36) / 0.22) ** 2) * (1.0 if ang_b > 0.0 else -0.65)
+            drape_wave = 0.0032 * math.sin(5.0 * ang_b + 1.4 * th) * (1.0 - 0.45 * th) * (0.35 + 0.65 * max(0.0, math.cos(ang_b)))
+            z_p = z_neck + (z_crown - z_neck) * (math.sin(0.5 * math.pi * th) ** 0.84) - 0.010 * (max(0.0, -math.cos(ang_b)) ** 2) * (th ** 1.6) + 0.003 * asym_drape
             x_p = cx + (rx_cur + drape_wave + asym_drape) * (0.38 + 0.62 * arc_r) * math.sin(ang_b)
-            y_back = 0.078 * math.sin(math.pi * (th ** 0.94)) * max(0.0, math.cos(ang_b))
+            y_back = 0.022 * math.sin(math.pi * (th ** 0.94)) * max(0.0, math.cos(ang_b))
             y_p = cy + (ry_cur * (0.40 + 0.60 * arc_r) + y_back + drape_wave) * math.cos(ang_b) + brow_visor
             row.append(bm.verts.new(Vector((x_p, y_p, z_p))))
         grid.append(row)
@@ -313,7 +313,7 @@ def build_a01_hooded_cowl(
     morphs.append('hat_hair_flatten')
     rh.regularize_morph_deltas(obj, iters=12)
     _head_tracking_upper_hood(obj, head_obj, z_neck, cx)
-    ah.clear_morphs_outside_host(obj, host_torso, min_clr=0.0155, include_basis=True, smooth_iters=6)
+    ah.clear_morphs_outside_host(obj, host_torso, min_clr=0.0205, include_basis=True, smooth_iters=6)
     if obj.data.shape_keys is not None and host_torso.data.shape_keys is not None:
         host_torso.data.calc_loop_triangles()
         ht_tris = [
@@ -335,7 +335,7 @@ def build_a01_hooded_cowl(
             if okb is None or hkb is None:
                 continue
             bvh_hb = BVHTree.FromPolygons([pt.co[:] for pt in hkb.data], ht_tris, all_triangles=True)
-            clr_f = 0.0165 if bnm == 'M000_F000' else 0.0145
+            clr_f = 0.0215 if bnm == 'M000_F000' else 0.0195
             for _pass_c in range(2):
                 for iv_c in cape_ids:
                     pc = okb.data[iv_c].co
@@ -345,8 +345,8 @@ def build_a01_hooded_cowl(
                             pc.y = float(hf.y) - clr_f
                     if abs(float(pc.x) - cx) > 0.050:
                         ht_z = bvh_hb.ray_cast(Vector((pc.x, pc.y, z_neck + 0.18)), Vector((0.0, 0.0, -1.0)), 0.38)[0]
-                        if ht_z is not None and float(pc.z) < float(ht_z.z) + 0.0145 and float(pc.z) > float(ht_z.z) - 0.065:
-                            pc.z = float(ht_z.z) + 0.0145
+                        if ht_z is not None and float(pc.z) < float(ht_z.z) + 0.0195 and float(pc.z) > float(ht_z.z) - 0.075:
+                            pc.z = float(ht_z.z) + 0.0195
                     loc_h, nrm_h, _, d_h = bvh_hb.find_nearest(pc[:])
                     if loc_h is not None and nrm_h is not None and d_h < 0.032:
                         rad_c = Vector((float(pc.x) - cx, float(pc.y) - cy, 0.35 * max(float(pc.z) - (z_neck - 0.18), 0.0)))
@@ -401,7 +401,12 @@ def build_a01_hooded_cowl(
                     obj.data.vertices[iv_c].co = okb.data[iv_c].co.copy()
         obj.data.update()
         import ue5_hand_polish as hp_cw
-        hp_cw.untangle_folded_surface_faces(obj, cx, cy, z_min=z_neck - 0.18, z_max=z_neck + 0.12, passes=4)
+        hp_cw.untangle_folded_surface_faces(obj, cx, cy, z_min=z_neck - 0.18, z_max=z_neck + 0.16, passes=12)
+        bm_nt = bmesh.new(); bm_nt.from_mesh(obj.data)
+        nt_vs = [v for v in bm_nt.verts if not v.is_boundary and (z_neck - 0.03) < float(v.co.z) < (z_neck + 0.16)]
+        for _ in range(10):
+            if nt_vs: bmesh.ops.smooth_vert(bm_nt, verts=nt_vs, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm_nt.normal_update(); bm_nt.to_mesh(obj.data); bm_nt.free(); obj.data.update()
         for iv_c in range(len(obj.data.vertices)):
             obj.data.shape_keys.key_blocks['Basis'].data[iv_c].co = obj.data.vertices[iv_c].co.copy()
     if head_obj is not None:
@@ -417,9 +422,62 @@ def build_a01_hooded_cowl(
     bm_sh.faces.ensure_lookup_table()
     bm_sh.normal_update()
     uv_sh = bm_sh.loops.layers.uv.get('UVMap') or bm_sh.loops.layers.uv.active
+    # Smooth outer normals over 2 neighbor rings & guarantee strictly outward orientation so inner lining NEVER pokes pinholes!
     outer_nrms_b = [v.normal.copy() for v in bm_sh.verts]
-    in_verts = [bm_sh.verts.new(v.co - v.normal * 0.0028) for v in list(bm_sh.verts)]
+    for i_n, v_n in enumerate(bm_sh.verts):
+        ref_o = Vector((float(v_n.co.x) - cx, float(v_n.co.y) - cy, max(float(v_n.co.z) - (z_neck + 0.06), -0.04)))
+        if ref_o.length > 1e-4 and float(outer_nrms_b[i_n].dot(ref_o.normalized())) < 0.0:
+            outer_nrms_b[i_n] = -outer_nrms_b[i_n]
+    for _ in range(2):
+        sm_n = []
+        for v_n in bm_sh.verts:
+            acc = outer_nrms_b[v_n.index].copy()
+            for e_n in v_n.link_edges:
+                acc += outer_nrms_b[e_n.other_vert(v_n).index] * 0.5
+            sm_n.append(acc.normalized() if acc.length > 1e-6 else outer_nrms_b[v_n.index].copy())
+        outer_nrms_b = sm_n
+    in_verts = [bm_sh.verts.new(v.co - outer_nrms_b[v.index] * 0.0040) for v in list(bm_sh.verts)]
+    bm_sh.verts.ensure_lookup_table()
     outer_faces = list(bm_sh.faces)
+    # Clamp EVERY inner lining vertex strictly >= 3.8 mm INSIDE the outer hood radially toward head center (0 pinholes!)
+    out_tris_sh = [[f.verts[0].index, f.verts[k].index, f.verts[k + 1].index] for f in outer_faces for k in range(1, len(f.verts) - 1)]
+    bvh_sh_o = BVHTree.FromPolygons([bm_sh.verts[i].co[:] for i in range(n_out_v)], out_tris_sh, all_triangles=True)
+    in_extra_d = [Vector((0.0, 0.0, 0.0)) for _ in range(n_out_v)]
+    for i_in, iv_sh in enumerate(in_verts):
+        p_out_i = bm_sh.verts[i_in].co
+        if float(p_out_i.z) > z_neck - 0.04:
+            ctr_h = Vector((cx, cy, min(float(p_out_i.z), z_neck + 0.12)))
+            rad_h = p_out_i - ctr_h
+            if rad_h.length > 0.03:
+                rd_h = rad_h.normalized()
+                # Pull radially inward strictly inside outer wall (`min(ray_hits) - 4.5 mm`) so concave creases NEVER poke!
+                p_cand = ctr_h + rd_h * max(0.025, rad_h.length - 0.0048)
+                h_in = bvh_sh_o.ray_cast(ctr_h + rd_h * 0.015, rd_h, 0.25)[0]
+                if h_in is not None:
+                    r_lim = max(0.025, float((h_in - ctr_h).dot(rd_h)) - 0.0045)
+                    if float((p_cand - ctr_h).dot(rd_h)) > r_lim:
+                        p_cand = ctr_h + rd_h * r_lim
+                in_extra_d[i_in] = p_cand - iv_sh.co
+                iv_sh.co = p_cand
+    # Final inward radial + 3D nearest-surface clamp across ALL inner lining verts -> `0` hood side-wall pinholes!
+    for i_in, iv_sh in enumerate(in_verts):
+        p_cur = iv_sh.co.copy()
+        ctr_c = Vector((cx, cy, min(float(p_cur.z), z_neck + 0.14)))
+        rv_c = Vector((float(p_cur.x) - cx, float(p_cur.y) - cy, 0.0))
+        if rv_c.length > 0.03 and float(p_cur.z) > z_neck - 0.05:
+            rd_c = rv_c.normalized()
+            ho_c = bvh_sh_o.ray_cast(Vector((cx, cy, p_cur.z)) + rd_c * 0.40, -rd_c, 0.39)[0]
+            if ho_c is not None:
+                r_lim_c = max(0.025, float((ho_c - Vector((cx, cy, p_cur.z))).dot(rd_c)) - 0.0055)
+                if rv_c.length > r_lim_c:
+                    p_cur.x, p_cur.y = cx + rd_c.x * r_lim_c, cy + rd_c.y * r_lim_c
+        loc_o, nrm_o, _, d_o = bvh_sh_o.find_nearest(p_cur[:])
+        if loc_o is not None and nrm_o is not None and d_o < 0.025:
+            ref_no = Vector((float(loc_o.x) - cx, float(loc_o.y) - cy, max(float(loc_o.z) - (z_neck + 0.06), -0.04)))
+            if ref_no.length > 1e-4 and float(nrm_o.dot(ref_no)) < 0.0: nrm_o = -nrm_o
+            if float((p_cur - loc_o).dot(nrm_o)) > -0.0045: p_cur = loc_o - nrm_o * 0.0050
+        in_extra_d[i_in] += p_cur - iv_sh.co
+        iv_sh.co = p_cur
     outer_b_edges = [e for e in bm_sh.edges if len(e.link_faces) == 1]
     for f_o in outer_faces:
         try:
@@ -464,7 +522,7 @@ def build_a01_hooded_cowl(
         for i_k in range(n_out_v):
             po = pts_o[i_k]
             kb_n.data[i_k].co = po.copy()
-            kb_n.data[n_out_v + i_k].co = po - outer_nrms_b[i_k] * 0.0028
+            kb_n.data[n_out_v + i_k].co = po - outer_nrms_b[i_k] * 0.0040 + in_extra_d[i_k]
     uv_audit = garment_bake.check_contiguous_uv_charts(obj, max_islands=28, min_fill=0.45)
     if not uv_audit.get('passed', False):
         uv_audit = ah.pack_clean_non_overlapping_uvs(obj, max_islands=28)

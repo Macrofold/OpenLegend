@@ -10,17 +10,11 @@ Usage:
 """
 from __future__ import annotations
 
-import argparse
-import json
-import math
-import sys
-import time
+import argparse, json, math, sys, time
 from collections import deque
 from pathlib import Path
 
-import bmesh
-import bpy
-import numpy as np
+import bmesh, bpy, numpy as np
 from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
@@ -108,7 +102,7 @@ def _import_donor_merged(glb_path: Path, name: str):
     return obj
 
 
-def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: float = 0.0, smooth_left_visor: bool = False, max_islands: int = 40):
+def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: float = 0.0, solidify_before_voxel: bool = True, smooth_left_visor: bool = False, max_islands: int = 40, strip_inner_cavity: bool = False):
     """Create curvature-preserving UE5 LOD0 (<= 15k tris) with clean low-fragmentation 2K chart UVs."""
     if smooth_left_visor:
         armor_align.smooth_left_visor_cheek_geom(high_obj, iterations=22)
@@ -127,22 +121,32 @@ def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: 
     # solidifying strictly INWARD (offset=-1.0) guarantees every thin sheet-metal plate & mail layer exceeds
     # 3x voxel width so VOXEL REMESH produces a 100% solid zero-hole surface while preserving exact outer silhouette!
     if seal_voxel_mm > 0.0:
-        sol = lod.modifiers.new('ThickenInward', 'SOLIDIFY')
-        sol.thickness = max(seal_voxel_mm * 0.0022, 0.007)
-        sol.offset = -1.0
-        sol.use_even_offset = False
-        sol.use_rim = True
-        bpy.ops.object.modifier_apply(modifier=sol.name)
+        if solidify_before_voxel:
+            sol = lod.modifiers.new('ThickenInward', 'SOLIDIFY')
+            sol.thickness = max(seal_voxel_mm * 0.0022, 0.007)
+            sol.offset = -1.0
+            sol.use_even_offset = False
+            sol.use_rim = True
+            bpy.ops.object.modifier_apply(modifier=sol.name)
         rm = lod.modifiers.new('SealMail', 'REMESH')
         rm.mode = 'VOXEL'
         rm.voxel_size = seal_voxel_mm * 0.001
         rm.use_smooth_shade = True
         bpy.ops.object.modifier_apply(modifier=rm.name)
 
-    # Exact triangle count measurement
+    else:
+        # glTF splits vertices along UV/normal seams (up to 500k+ fake boundary edges on 2M-tri Meshy sculpts),
+        # which prevents QEM decimation from collapsing cleanly across seams -> weld lod BEFORE decimation
+        # (high_obj keeps its untouched glTF UVs for Cycles high-to-low baking!).
+        wld = lod.modifiers.new('WeldBeforeDecimate', 'WELD')
+        wld.merge_threshold = 0.00015
+        bpy.ops.object.modifier_apply(modifier=wld.name)
+
+    # Exact triangle count measurement (oversample 1.85x before stripping hidden interior cavity so outer shell keeps full target_tris!)
     lod.data.calc_loop_triangles()
     cur_tris = len(lod.data.loop_triangles)
-    ratio = min(max(float(target_tris) / max(cur_tris, 1), 0.005), 1.0)
+    eff_target = int(target_tris * 1.85) if strip_inner_cavity else int(target_tris)
+    ratio = min(max(float(eff_target) / max(cur_tris, 1), 0.001), 1.0)
     if ratio < 0.999:
         dec = lod.modifiers.new('DecimateLOD0', 'DECIMATE')
         dec.decimate_type = 'COLLAPSE'
@@ -151,6 +155,8 @@ def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: 
         dec.delimit = set()
         dec.use_collapse_triangulate = True
         bpy.ops.object.modifier_apply(modifier=dec.name)
+    if strip_inner_cavity:
+        print(f'[Gate1 Cavity] {name}: stripped {armor_align.strip_inner_cavity_wall(lod)} hidden inner-wall faces')
 
     bm = bmesh.new()
     bm.from_mesh(lod.data)
@@ -285,8 +291,8 @@ def _bake_native_2k_pbr(high_obj, lod_obj, pcfg: dict, detail_maps: tuple[Path, 
     scene.render.bake.use_selected_to_active = True
     is_sealed = float(pcfg.get('sealMailVoxelMm', 0.0)) > 0.0
     is_thin_pair = bool(pcfg.get('mirrorPair', False))
-    scene.render.bake.cage_extrusion = 0.013 if is_sealed else (0.0055 if is_thin_pair else 0.008)
-    scene.render.bake.max_ray_distance = 0.030 if is_sealed else (0.016 if is_thin_pair else 0.022)
+    scene.render.bake.cage_extrusion = 0.018 if is_sealed else (0.0055 if is_thin_pair else 0.008)
+    scene.render.bake.max_ray_distance = 0.036 if is_sealed else (0.016 if is_thin_pair else 0.022)
     scene.render.bake.margin = 16
     scene.render.bake.margin_type = 'EXTEND'
     scene.render.bake.use_pass_direct = False
@@ -733,12 +739,10 @@ def run_prep(args) -> int:
         single_tris = int(pcfg['targetTris']) // 2 if is_pair else int(pcfg['targetTris'])
         seal_mm = 0.0 if args.no_voxel_seal else float(pcfg.get('sealMailVoxelMm', 0.0))
         lod_obj, n_islands, n_fallback = _build_lod0_from_high(
-            high_obj,
-            single_tris,
-            pid,
-            seal_voxel_mm=seal_mm,
+            high_obj, single_tris, pid, seal_voxel_mm=seal_mm,
+            solidify_before_voxel=not bool(pcfg.get('skipSolidifyBeforeVoxel', False)),
             smooth_left_visor=bool(pcfg.get('smoothLeftVisorCheek', False)),
-            max_islands=36 if is_pair else 44,
+            max_islands=36 if is_pair else 44, strip_inner_cavity=bool(pcfg.get('stripInnerCavity', False)),
         )
         maps = _bake_native_2k_pbr(high_obj, lod_obj, pcfg, detail_maps, tex_dir)
         if is_pair:

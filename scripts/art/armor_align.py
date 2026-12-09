@@ -94,6 +94,42 @@ def align_torso_sleeves(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg
         ua = np.array(jpos[f'upperarm_{side}'], dtype=np.float64)
         la = np.array(jpos[f'lowerarm_{side}'], dtype=np.float64)
         ha = np.array(jpos[f'hand_{side}'], dtype=np.float64)
+        if pcfg.get('pivotSleeves', False):
+            # Smooth rigid 3D shoulder-pivot raise for steeper arms-down donors (preserves cylindrical sleeves & creases!)
+            arm_mask = (out[:, 0] * sign > abs(ua[0]) * 0.88) & (out[:, 2] > float(jpos['pelvis'].z) - 0.35)
+            if not np.any(arm_mask):
+                continue
+            arm_ids = np.where(arm_mask)[0]
+            arm_pts = out[arm_ids]
+            rad_x = arm_pts[:, 0] * sign - abs(ua[0])
+            cuff_sel = rad_x > float(np.percentile(rad_x, 94))
+            cuff_ctr = arm_pts[cuff_sel].mean(axis=0)
+            v_cur = cuff_ctr - ua
+            v_tgt = (ha - ua) * float(pcfg.get('sleeveLenFrac', 0.96))
+            lc, lt = max(float(np.linalg.norm(v_cur)), 1e-4), max(float(np.linalg.norm(v_tgt)), 1e-4)
+            u_cur, u_tgt = v_cur / lc, v_tgt / lt
+            axis = np.cross(u_cur, u_tgt)
+            an = float(np.linalg.norm(axis))
+            ang_full = math.acos(max(-1.0, min(1.0, float(np.dot(u_cur, u_tgt))))) if an > 1e-6 else 0.0
+            ax_u = axis / an if an > 1e-6 else np.array([0.0, 1.0, 0.0], dtype=np.float64)
+            s_len = float(np.clip(lt / lc, 0.82, 1.18))
+            for idx in arm_ids:
+                rel = out[idx] - ua
+                proj = float(np.dot(rel, u_cur))
+                t_a = min(max((out[idx, 0] * sign - abs(ua[0]) * 0.88) / max(abs(ua[0]) * 0.42, 0.06), 0.0), 1.0)
+                w = t_a * t_a * (3.0 - 2.0 * t_a)
+                # Scale slightly along sleeve axis so cuff lands right at wrist joint
+                rel_s = rel + u_cur * (proj * (s_len - 1.0) * w)
+                th = ang_full * w
+                ct, st = math.cos(th), math.sin(th)
+                rot = rel_s * ct + np.cross(ax_u, rel_s) * st + ax_u * float(np.dot(ax_u, rel_s)) * (1.0 - ct)
+                # Subtle elbow bend matching canonical 2-bone elbow curve
+                t_el_p = min(max(float(np.dot(rot, u_tgt)) / lt, 0.0), 1.05)
+                el_proj = ua + u_tgt * (t_el_p * lt)
+                t_el_f = float(np.linalg.norm(la - ua)) / max(float(np.linalg.norm(la - ua)) + float(np.linalg.norm(ha - la)), 1e-4)
+                canon_pt = (ua + (la - ua) * (t_el_p / max(t_el_f, 1e-4))) if t_el_p <= t_el_f else (la + (ha - la) * min((t_el_p - t_el_f) / max(1.0 - t_el_f, 1e-4), 1.05))
+                out[idx] = ua + rot + (canon_pt - el_proj) * (w * 0.85)
+            continue
         arm_span_x = abs(float(ha[0] - ua[0]))
         arm_mask = (out[:, 0] * sign > abs(ua[0]) * 0.92) & (out[:, 2] > float(jpos['pelvis'].z) - 0.10)
         if not np.any(arm_mask):
@@ -442,11 +478,186 @@ def mirror_pair_mesh(obj):
     obj.data.update()
 
 
+def align_vest(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg: dict) -> np.ndarray:
+    """Register sleeveless sculpted vest cleanly to canonical neck, chest Y envelope, and pelvis hem."""
+    pmin, pmax = pts.min(axis=0), pts.max(axis=0)
+    span_z = max(float(pmax[2] - pmin[2]), 1e-4)
+    collar_top_z = float(jpos['neck_01'].z) + float(pcfg.get('collarTopOffsetM', 0.006))
+    hem_bot_z = float(jpos['pelvis'].z) - float(pcfg.get('hemDropBelowPelvisM', 0.040))
+    scale_z = (collar_top_z - hem_bot_z) / span_z
+
+    z_rel = (pts[:, 2] - pmin[2]) / span_z
+    chest_pts = pts[(z_rel > 0.35) & (z_rel < 0.78)]
+    trunk_y_ctr = float(0.5 * (chest_pts[:, 1].min() + chest_pts[:, 1].max())) if len(chest_pts) else float(0.5 * (pmin[1] + pmax[1]))
+    donor_y_span = max(float(chest_pts[:, 1].max() - chest_pts[:, 1].min()), 0.14) if len(chest_pts) else 0.24
+    trunk_x_ctr = float(0.5 * (pmin[0] + pmax[0]))
+
+    bpts = mesh_pts(body_obj)
+    b_ch = bpts[(bpts[:, 2] >= float(jpos['spine_02'].z)) & (bpts[:, 2] <= float(jpos['neck_01'].z) - 0.04) & (np.abs(bpts[:, 0] - float(jpos['spine_03'].x)) < 0.18)]
+    if len(b_ch) >= 20:
+        body_y_min = float(np.percentile(b_ch[:, 1], 1))
+        body_y_max = float(np.percentile(b_ch[:, 1], 99))
+        body_y_ctr = 0.5 * (body_y_min + body_y_max)
+        min_sy = ((body_y_max - body_y_min) + 0.044) / donor_y_span
+    else:
+        body_y_ctr = float(jpos['spine_04'].y)
+        min_sy = scale_z
+
+    s_x = scale_z * float(pcfg.get('widthScale', 0.86))
+    s_y = max(scale_z * float(pcfg.get('depthScale', 0.90)), min_sy)
+    out = np.empty_like(pts)
+    out[:, 0] = (pts[:, 0] - trunk_x_ctr) * s_x + float(jpos['spine_03'].x)
+    out[:, 1] = (pts[:, 1] - trunk_y_ctr) * s_y + body_y_ctr + float(pcfg.get('frontShiftM', 0.0))
+    out[:, 2] = (pts[:, 2] - pmax[2]) * scale_z + collar_top_z
+    return out
+
+
+def align_cloak(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg: dict) -> np.ndarray:
+    """Register hooded cloak onto shoulders/neck with preserved wavy bottom hem, clasp & open front lapels."""
+    pmin, pmax = pts.min(axis=0), pts.max(axis=0)
+    span_x0 = max(float(pmax[0] - pmin[0]), 1e-4)
+    x_ctr = 0.5 * float(pmin[0] + pmax[0])
+    sh_sel = (np.abs(pts[:, 0] - x_ctr) > 0.18 * span_x0) & (np.abs(pts[:, 0] - x_ctr) < 0.34 * span_x0)
+    sh_z_donor = float(np.percentile(pts[sh_sel, 2], 99.5)) if np.any(sh_sel) else float(pmax[2] - 0.05 * (pmax[2] - pmin[2]))
+    span_sh_hem = max(sh_z_donor - float(pmin[2]), 1e-4)
+
+    sh_top_tgt = float(jpos['neck_01'].z) + float(pcfg.get('shoulderTopOffsetM', -0.015))
+    hem_bot_tgt = float(jpos['calf_l'].z) * float(pcfg.get('hemCalfFrac', 0.58))
+    scale_z = (sh_top_tgt - hem_bot_tgt) / span_sh_hem
+
+    # Align front clasp & shoulders cleanly to body chest/neck Y
+    bpts = mesh_pts(body_obj)
+    b_ch = bpts[(bpts[:, 2] >= float(jpos['spine_03'].z)) & (bpts[:, 2] <= float(jpos['neck_01'].z) - 0.03) & (np.abs(bpts[:, 0] - float(jpos['spine_03'].x)) < 0.22)]
+    body_y_ctr = 0.5 * (float(np.percentile(b_ch[:, 1], 1)) + float(np.percentile(b_ch[:, 1], 99))) if len(b_ch) >= 20 else float(jpos['spine_04'].y)
+    # Measure donor neck-clasp + shoulder Y center near top of cloak (excluding lowered rear hood bulge!)
+    top_sh = pts[(pts[:, 2] > sh_z_donor - 0.22 * span_sh_hem) & (np.abs(pts[:, 0] - x_ctr) > 0.16 * span_x0)]
+    y_ctr_d = float(np.median(top_sh[:, 1])) if len(top_sh) >= 20 else float(0.5 * (pmin[1] + pmax[1]))
+
+    s_x = scale_z * float(pcfg.get('widthScale', 1.02))
+    s_y = scale_z * float(pcfg.get('depthScale', 1.00))
+    out = np.empty_like(pts)
+    out[:, 0] = (pts[:, 0] - x_ctr) * s_x + float(jpos['spine_03'].x)
+    out[:, 1] = (pts[:, 1] - y_ctr_d) * s_y + body_y_ctr + float(pcfg.get('frontShiftM', 0.015))
+    out[:, 2] = (pts[:, 2] - sh_z_donor) * scale_z + sh_top_tgt
+
+    open_rad = float(pcfg.get('lapelOpenRad', 1.44))
+    if open_rad > 1e-4:
+        sp_x, sp_y = float(jpos['spine_03'].x), body_y_ctr
+        clasp_z = float(jpos['neck_01'].z) + 0.030
+        clasp_pt_y = body_y_ctr - 0.12
+        clasp_pt_z = float(jpos['neck_01'].z) - 0.045
+        for i in range(len(out)):
+            zi = float(out[i, 2])
+            if zi >= clasp_z: continue
+            dx, dy = float(out[i, 0]) - sp_x, float(out[i, 1]) - sp_y
+            r = math.hypot(dx, dy)
+            if r < 0.03: continue
+            # Smooth 3D spherical anchor on the brass throat clasp & collarbone yoke (`< 8.5 cm` fixed, fading over `9 cm`)
+            # with NO sharp horizontal Z-cutoff at deltoid height -> zero cap-sleeve overhang lip in front/side/back!
+            d_clasp = math.hypot(dx, abs(zi - clasp_pt_z) * 1.15, abs(dy - (clasp_pt_y - sp_y)) * 0.45)
+            wc = min(max((d_clasp - 0.085) / 0.095, 0.0), 1.0); wc = wc * wc * (3.0 - 2.0 * wc)
+            tz = min(max((clasp_z - zi) / 0.055, 0.0), 1.0); wz = tz * tz * (3.0 - 2.0 * tz) * wc
+            phi = math.atan2(dx, -dy); aphi = abs(phi)
+            dphi = open_rad * wz * ((1.0 - aphi / math.pi) ** 1.24)
+            phi_new = math.copysign(min(aphi + dphi, math.pi), phi) if aphi > 1e-5 else 0.0
+            # Smooth C2 lateral flare (`z <= 1.72`) compensating for `sin(phi_new)` so shoulder->bicep->elbow->hem
+            # widens monotonically outside both 21-deg sleeves while sitting cleanly behind the entire arm in side view!
+            arm_w = min(max((float(jpos['neck_01'].z) - 0.025 - zi) / 0.30, 0.0), 1.0); arm_w = arm_w * arm_w * (3.0 - 2.0 * arm_w)
+            hem_w = min(max((clasp_z - 0.22 - zi) / max(clasp_z - hem_bot_tgt, 0.4), 0.0), 1.0)
+            lat_w = math.sin(abs(phi_new)) ** 2
+            r_new = r * (1.0 + (0.175 * arm_w * lat_w + 0.045 * hem_w) * wz)
+            out[i, 0] = sp_x + r_new * math.sin(phi_new)
+            out[i, 1] = sp_y - r_new * math.cos(phi_new)
+            if zi < 1.38 and out[i, 1] < sp_y + 0.055:
+                out[i, 1] += 0.024 * min(max((1.38 - zi) / 0.14, 0.0), 1.0)
+
+    # Organic heavy-wool wavy bottom hem driven by vertical organ-pipe flutes + soft corner drape hang (~2.5-3.6 cm wave!)
+    hem_wave = float(pcfg.get('hemWaveM', 0.036))
+    if hem_wave > 1e-4:
+        sp_x, sp_y = float(jpos['spine_03'].x), body_y_ctr
+        z_hem_min = float(out[:, 2].min())
+        hem_sel = out[:, 2] < (z_hem_min + 0.12)
+        if np.any(hem_sel):
+            n_bins = 64
+            ang_h = np.arctan2(out[hem_sel, 0] - sp_x, -(out[hem_sel, 1] - sp_y))
+            r_h = np.hypot(out[hem_sel, 0] - sp_x, out[hem_sel, 1] - sp_y)
+            b_idx = np.floor((ang_h + math.pi) / (2.0 * math.pi) * n_bins).astype(np.int32) % n_bins
+            r_bin = np.array([float(np.median(r_h[b_idx == b])) if np.any(b_idx == b) else float(np.median(r_h)) for b in range(n_bins)])
+            r_sm = r_bin.copy()
+            for _ in range(12): r_sm = 0.5 * r_sm + 0.25 * np.roll(r_sm, -1) + 0.25 * np.roll(r_sm, 1)
+            r_std = max(float(np.std(r_bin - r_sm)), 0.008)
+            for i in range(len(out)):
+                zi = float(out[i, 2])
+                if zi >= z_hem_min + 0.38: continue
+                t_w = 1.0 - min(max((zi - z_hem_min) / 0.38, 0.0), 1.0); w_z = t_w * t_w * (3.0 - 2.0 * t_w)
+                ai = math.atan2(float(out[i, 0]) - sp_x, -(float(out[i, 1]) - sp_y))
+                ri = math.hypot(float(out[i, 0]) - sp_x, float(out[i, 1]) - sp_y)
+                bi = int(math.floor((ai + math.pi) / (2.0 * math.pi) * n_bins)) % n_bins
+                flute_u = float(np.clip((ri - r_sm[bi]) / (1.5 * r_std), -1.0, 1.0))
+                corner_hang = -0.45 * math.exp(-((abs(ai) - 1.55) / 0.42) ** 2)
+                wave_u = 0.55 * flute_u + 0.45 * (0.70 * math.sin(6.0 * ai + 0.4) + 0.30 * math.cos(11.0 * ai - 0.7)) + corner_hang
+                out[i, 2] += hem_wave * wave_u * w_z
+    return out
+
+
+def strip_inner_cavity_wall(lod_obj) -> int:
+    """Delete hidden interior-cavity lining faces on double-walled AI shells (`g02_vest`) while keeping rolled rims."""
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new()
+    bm.from_mesh(lod_obj.data)
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+    pts = np.array([v.co[:] for v in bm.verts], dtype=np.float64)
+    if len(pts) < 20: bm.free(); return 0
+    cx, cy = float(pts[:, 0].mean()), float(pts[:, 1].mean())
+    z_lo, z_hi = float(pts[:, 2].min()), float(pts[:, 2].max())
+    bvh = BVHTree.FromBMesh(bm)
+    in_f = []
+    for f in bm.faces:
+        fc = f.calc_center_median()
+        rad = Vector((float(fc.x) - cx, float(fc.y) - cy, 0.0))
+        if rad.length < 0.02 or float(fc.z) > z_hi - 0.018 or float(fc.z) < z_lo + 0.015: continue
+        rdir = rad.normalized()
+        if float(f.normal.dot(rdir)) < -0.42:
+            h_loc, h_nrm, _, _ = bvh.ray_cast(fc + rdir * 0.0015, rdir, 0.040)
+            if h_loc is not None and h_nrm is not None and float(h_nrm.dot(rdir)) > 0.20: in_f.append(f)
+    n_drop = len(in_f)
+    if in_f and n_drop < len(bm.faces) - 200:
+        bmesh.ops.delete(bm, geom=in_f, context='FACES')
+        if (lv := [v for v in bm.verts if not v.link_faces]):
+            bmesh.ops.delete(bm, geom=lv, context='VERTS')
+        # Drop tiny detached inner-wall micro-shards (< 24 faces) so UV islands stay clean & unfragmented
+        bm.faces.ensure_lookup_table()
+        seen_f, drop_sh = set(), []
+        for f0 in bm.faces:
+            if f0.index in seen_f: continue
+            stk, comp = [f0], []
+            seen_f.add(f0.index)
+            while stk:
+                cf = stk.pop(); comp.append(cf)
+                for ed in cf.edges:
+                    for nf in ed.link_faces:
+                        if nf.index not in seen_f: seen_f.add(nf.index); stk.append(nf)
+            if len(comp) < 24: drop_sh.extend(comp)
+        if drop_sh and len(drop_sh) < len(bm.faces) - 200:
+            bmesh.ops.delete(bm, geom=drop_sh, context='FACES')
+            if (lv2 := [v for v in bm.verts if not v.link_faces]):
+                bmesh.ops.delete(bm, geom=lv2, context='VERTS')
+            n_drop += len(drop_sh)
+        bm.normal_update(); bm.to_mesh(lod_obj.data); lod_obj.data.update()
+    bm.free()
+    return n_drop
+
+
 def register_piece(high_obj, jpos: dict[str, Vector], body_obj, pcfg: dict):
     pts = apply_yaw(mesh_pts(high_obj), float(pcfg.get('yawDeg', 0.0)))
     kind = pcfg['kind']
     if kind == 'torso_sleeves':
         pts = align_torso_sleeves(pts, jpos, body_obj, pcfg)
+    elif kind == 'vest':
+        pts = align_vest(pts, jpos, body_obj, pcfg)
+    elif kind == 'cloak':
+        pts = align_cloak(pts, jpos, body_obj, pcfg)
     elif kind == 'legs':
         pts = align_legs(pts, jpos, body_obj, pcfg)
     elif kind == 'helm':

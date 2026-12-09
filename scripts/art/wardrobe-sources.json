@@ -32,7 +32,12 @@
       "pieces": {
         "g01": {
           "name": "Wayfarer Woven-Linen Field Tunic",
-          "authoringMethod": "2d_sewing_pattern_drape_on_pinned_ue5_lod0_body",
+          "authoringMethod": "retopo_and_4k_to_2k_native_bake_from_highpoly_meshy_donor_slim_1.5_to_3mm_ease",
+          "authoritativeHighPolyDonor3D": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/donors/g01-meshy/model.glb",
+            "bytes": 31658896,
+            "sha256": "8f58fdf516a8f4443506c105f546f2d091f450b8fc97e37a532ce03b1e6b63ad"
+          },
           "visualTargetsSetA": [
             {
               "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g01-setA/g01-setA-front.png",
@@ -69,7 +74,12 @@
         },
         "g02": {
           "name": "Quilted Wool & Leather Scout Vest",
-          "authoringMethod": "2d_sewing_pattern_45deg_diamond_quilt_over_armless_g01_dress_form",
+          "authoringMethod": "retopo_and_4k_to_2k_native_bake_from_highpoly_meshy_donor_over_armless_g01_dress_form",
+          "authoritativeHighPolyDonor3D": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/donors/g02-meshy/model.glb",
+            "bytes": 49963636,
+            "sha256": "c4aa0f799c8318b6c22b2a13eb68f1cdfc7f6f489e2555ccbd571eefaf8053ab"
+          },
           "visualTargetsSetA": [
             {
               "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g02-setA/g02-setA-front.png",
@@ -106,7 +116,12 @@
         },
         "g03": {
           "name": "Wayfarer Tailored Field Trousers",
-          "authoringMethod": "2d_sewing_pattern_drape_untucked_and_tucked_variants",
+          "authoringMethod": "retopo_and_4k_to_2k_native_bake_from_highpoly_meshy_donor_untucked_and_tucked_variants",
+          "authoritativeHighPolyDonor3D": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/donors/g03-meshy/model.glb",
+            "bytes": 20801580,
+            "sha256": "3275931a6ea16dbda90ab2b58595626b5cf18ea3c46617dfafb77130f0917d5a"
+          },
           "visualTargetsSetA": [
             {
               "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g03-setA/g03-setA-front.png",
@@ -138,7 +153,12 @@
         },
         "g04": {
           "name": "Wayfarer Mid-Calf Leather Scout Boots",
-          "authoringMethod": "single_boot_sculpt_retopo_mirror_paired",
+          "authoringMethod": "single_left_meshy_boot_retopo_native_4k_to_2k_bake_then_mirror_paired",
+          "authoritativeHighPolyDonor3D": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/donors/g04-meshy/model.glb",
+            "bytes": 24164740,
+            "sha256": "092a8563295121a56b7f8211ea556ed68a5a887ad85c16c708fa8deba88b63ed"
+          },
           "visualTargetsSetA": [
             {
               "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g04-setA/g04-setA-front.png",
@@ -170,7 +190,12 @@
         },
         "g05": {
           "name": "Wayfarer Hooded Cloak / Mantle",
-          "authoringMethod": "2d_cloak_panel_arms_down_usd_to_ue5_chaos_cloth_asset",
+          "authoringMethod": "retopo_and_4k_to_2k_native_bake_from_highpoly_meshy_donor_usd_to_ue5_chaos_cloth_asset",
+          "authoritativeHighPolyDonor3D": {
+            "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/donors/g05-meshy/model.glb",
+            "bytes": 77731136,
+            "sha256": "87a94f8e05d44876f1754531982936d43eeda69d0ea06b88fc0dae2204a9560e"
+          },
           "visualTargetsSetA": "Use kitVisualTargets2D (kit-setA-front/left/back/front34.png) paired with setBOrthographics",
           "setBOrthographics": [
             {

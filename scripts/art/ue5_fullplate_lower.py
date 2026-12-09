@@ -262,9 +262,9 @@ def build_p01_legs_gauntlets_helms(body_fbx: Path, head_fbx: Path, out_dir: Path
     rig, b_master, b_posed_g, jpos, _ = garment_body.load_ue5_master_body(body_fbx, compression_weights={'compress_cuff_wrist': 1.0})
     gaunt, _ = load_gate1_p01('p01_gauntlets', 'SK_p01_Gauntlets30', gate1_dir)
     ah.keep_top_n_components(gaunt, n_keep=2)
-    # Recess strictly hidden deep-interior gauntlet cuff plugs/walls radially inward (preserves 100% UV islands & 0 cuff thorns!)
+    # Delete hidden deep-interior gauntlet forearm end-cap plugs while preserving rolled steel hourglass cuff rim!
     hr.strip_forearm_inner_cuff_plugs(gaunt, jpos, u_max=0.84)
-    fpp.decimate_preserving_uvs(gaunt, 0.56, name='_GauntBudget')
+    fpp.decimate_preserving_uvs(gaunt, 0.72, name='_GauntBudget')
     maps_g = am.export_gate1_direct_maps('p01', 'p01_gauntlets', tex_dir, 'p01_Gauntlets', kit_kind='p01_metal', detail_src_name=det_src, detail_dst_name=det_dst, gate1_dir=gate1_dir)
     am.assign_unified_pbr_slot(gaunt, 'MI_p01_GauntletsSteel', maps_g)
     crisp_plate_normals(gaunt)
@@ -272,18 +272,19 @@ def build_p01_legs_gauntlets_helms(body_fbx: Path, head_fbx: Path, out_dir: Path
     import ue5_hand_polish as hp_p
     hpr.register_donor_hand_and_fingers_3d(gaunt, b_posed_g, jpos, slim_fingers=False, preserve_hard_surface=True)
     hr.skin_30bone_hand_topological(gaunt, b_posed_g, rig, jpos, rigid_plates=True, complete_distal=False)
-    hco.fit_donor_30bone_hand_over_body(gaunt, b_posed_g, jpos, min_clr=0.0022, preserve_hard_surface=True, enclose_bare_skin=False)
+    met_vs_g = hp_p.metallic_vertex_set(gaunt, maps_g['orm'], thresh=0.35)
+    hco.fit_donor_30bone_hand_over_body(gaunt, b_posed_g, jpos, min_clr=0.0020, preserve_hard_surface=True, skip_verts=met_vs_g, enclose_bare_skin=True)
     n_fingers = hr.skin_30bone_hand_topological(gaunt, b_posed_g, rig, jpos, rigid_plates=True, complete_distal=True)
     met_vs_g = hp_p.metallic_vertex_set(gaunt, maps_g['orm'], thresh=0.35)
     hpr.apply_rigid_gauntlet_phalanx_weights(gaunt, rig, jpos, maps_g['orm'])
     hp_p.clean_bracer_cuff_spikes(gaunt, jpos)
-    hp_p.enforce_zero_poke_curled_hand(gaunt, b_posed_g, rig, jpos, min_clr=0.0024, max_total_push=0.0040, skip_verts=met_vs_g)
-    hp_p.untangle_folded_hand_triangles(gaunt, jpos, passes=3)
+    hp_p.enforce_zero_poke_curled_hand(gaunt, b_posed_g, rig, jpos, min_clr=0.0024, max_total_push=0.0045, skip_verts=met_vs_g)
+    hp_p.untangle_folded_hand_triangles(gaunt, jpos, passes=3, skip_verts=met_vs_g)
     morphs_g = wc.transfer_multibuild_morphs_from_body(gaunt, b_master, clearance_m=0.0030, compression_weights={'compress_cuff_wrist': 1.0})
     rh.regularize_morph_deltas(gaunt, iters=8)
-    # Smoothly scale flared hourglass steel cuffs around forearm bone axis across all 9 builds (preserves crisp hourglass cuff!)
+    # Smoothly scale flared hourglass steel cuffs around forearm bone axis across all 9 builds (0 M100-F100 wrist poke!)
     hr.scale_forearm_cuffs_smoothly_all_builds(
-        gaunt, b_master, jpos, ease_m=0.0040, heavy_ease_extra_m=0.0040, max_scale=1.18,
+        gaunt, b_master, jpos, ease_m=0.0055, heavy_ease_extra_m=0.0130, max_scale=1.36,
         compression_weights={'compress_cuff_wrist': 1.0},
     )
     cp_g = rh.build_enclosed_hand_clip_proxy(gaunt, b_posed_g, jpos, wrist_inset_m=0.024, name='SM_p01_Gauntlets_ClipProxy')
@@ -347,26 +348,21 @@ def build_p01_legs_gauntlets_helms(body_fbx: Path, head_fbx: Path, out_dir: Path
     m1_ho = {vi for p in h_open.data.polygons if p.material_index == 1 for vi in p.vertices}
     for vi_in in sorted(m1_ho - m0_ho):
         pv_in = h_open.data.vertices[vi_in].co
-        if float(pv_in.y) > float(h_ctr.y) or float(pv_in.z) > float(jpos['head'].z) + 0.12:
-            dv_in = pv_in - h_ctr
-            if dv_in.length > 0.04:
-                h_open.data.vertices[vi_in].co -= dv_in.normalized() * 0.0070
-    h_open.data.update()
-    h_closed.data.calc_loop_triangles()
+        if (float(pv_in.y) > float(h_ctr.y) or float(pv_in.z) > float(jpos['head'].z) + 0.12) and (dv_in := pv_in - h_ctr).length > 0.04:
+            h_open.data.vertices[vi_in].co -= dv_in.normalized() * 0.0070
+    for p_ho in h_open.data.polygons:
+        if p_ho.material_index == 1 and float(p_ho.normal.dot((p_ho.center - h_ctr).normalized())) > 0.15: p_ho.material_index = 0
+    h_open.data.update(); h_closed.data.calc_loop_triangles()
     bvh_hc = BVHTree.FromPolygons([v.co[:] for v in h_closed.data.vertices], [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in h_closed.data.loop_triangles], all_triangles=True)
-    bm_hb = bmesh.new()
-    bm_hb.from_mesh(h_closed.data)
+    bm_hb = bmesh.new(); bm_hb.from_mesh(h_closed.data)
     uv_hb = bm_hb.loops.layers.uv.active or bm_hb.loops.layers.uv.new('UVMap')
-    z_oc0, z_oc1 = float(jpos['head'].z) + 0.024, float(jpos['head'].z) + 0.066
-    angs_oc = (-0.72, -0.48, -0.24, 0.0, 0.24, 0.48, 0.72)
-    b_arc = []
+    z_oc0, z_oc1, angs_oc, b_arc = float(jpos['head'].z) + 0.024, float(jpos['head'].z) + 0.066, (-0.72, -0.48, -0.24, 0.0, 0.24, 0.48, 0.72), []
     for z_oc in (z_oc0, z_oc1):
         c_oc = Vector((h_ctr.x, h_ctr.y, z_oc))
         for a in angs_oc:
             rdir = Vector((math.sin(a), -math.cos(a), 0.0)).normalized()
             hit_hc = bvh_hc.ray_cast(c_oc + rdir * 0.30, -rdir, 0.30)[0]
-            r_in = max(0.055, (float((hit_hc - c_oc).dot(rdir)) - 0.018) if hit_hc is not None else 0.090)
-            b_arc.append(bm_hb.verts.new(c_oc + rdir * r_in))
+            b_arc.append(bm_hb.verts.new(c_oc + rdir * max(0.055, (float((hit_hc - c_oc).dot(rdir)) - 0.018) if hit_hc is not None else 0.090)))
     n_ac = len(angs_oc)
     for k_b in range(n_ac - 1):
         fb = bm_hb.faces.new((b_arc[k_b], b_arc[k_b + 1], b_arc[k_b + 1 + n_ac], b_arc[k_b + n_ac]))
@@ -485,7 +481,6 @@ def tuck_doublet_and_mail_inside_plate(body_fbx: Path, out_dir: Path) -> None:
     sp_x, sp_y = float(pel.x), float(pel.y)
     import ue5_fullplate_kit as fpk
     fpk.tuck_vambrace_inside_gauntlets(tp, gt, jpos)
-    if gt is not None: bpy.data.objects.remove(gt, do_unlink=True)
 
     def _out_tris(o):
         o.data.calc_loop_triangles()
@@ -703,11 +698,11 @@ def tuck_doublet_and_mail_inside_plate(body_fbx: Path, out_dir: Path) -> None:
                                 # Recess strictly `-10.5 mm` inside closed steel greaves & front/outer cuisses (`0` dark-cloth bleed in `cu_legs_back` & `fp_squat`!);
                                 # keep bare-skin floor ONLY on medial `F100` inner thigh edges (`ax <= 0.158`) where cuisse margins are tight!
                                 r_hit_lg = float((hit - ctr).dot(rdir))
-                                is_med_f100 = ('F100' in bn) and (zb > float(jpos['calf_l'].z) + 0.065) and (abs(float(p.x) - sp_x) <= 0.158)
-                                r_lim = max(r_bare_lg + 0.0045, r_hit_lg - 0.0085) if is_med_f100 else max(0.018, r_hit_lg - 0.0105)
+                                is_med_f100 = ('F100' in bn) and (zb > float(jpos['calf_l'].z) - 0.055) and (abs(float(p.x) - sp_x) <= 0.180)
+                                r_lim = max(r_bare_lg + 0.0062, r_hit_lg - 0.0085) if is_med_f100 else max(0.018, r_hit_lg - 0.0105)
                                 if r_hit_lg > r_lim + 0.0038: r_lim = min(r_lim, r_hit_lg - 0.0038)
                                 if rad.length > r_lim: cand.x, cand.y = float(ctr.x) + rdir.x * r_lim, float(ctr.y) + rdir.y * r_lim
-                                elif is_med_f100 and rad.length < r_bare_lg + 0.0045: cand.x, cand.y = float(ctr.x) + rdir.x * (r_bare_lg + 0.0045), float(ctr.y) + rdir.y * (r_bare_lg + 0.0045)
+                                elif is_med_f100 and rad.length < r_bare_lg + 0.0062: cand.x, cand.y = float(ctr.x) + rdir.x * (r_bare_lg + 0.0062), float(ctr.y) + rdir.y * (r_bare_lg + 0.0062)
                             else:
                                 # TRUE open gap (rear knee, open medial thigh): keep Slot 1 mail `+2.2 mm` prouder than Slot 0 cloth (`0` matte knee patches!)
                                 r_open = r_bare_lg + (0.0086 if i in is_mail_v else 0.0062)
@@ -746,13 +741,13 @@ def tuck_doublet_and_mail_inside_plate(body_fbx: Path, out_dir: Path) -> None:
                                 hit_ar = bvh.ray_cast(ca_r + rd_ar * 0.125, -rd_ar, 0.110)[0]
                                 if hit_ar is not None and abs(float(hit_ar.x) - sp_x) > ua_x_t - 0.015:
                                     r_hit_ar = float((hit_ar - ca_r).dot(rd_ar))
-                                    # Distal forearm (`u_la >= 0.40`, enclosed inside steel vambrace) ALWAYS recesses `-5.5 mm` inside steel (`0` gauntlet/vambrace bleed!)
-                                    if u_la >= 0.40: r_lim_ar = max(0.018, r_hit_ar - 0.0055)
+                                    # Distal forearm (`u_la >= 0.40`) recesses inside steel EXCEPT where `F100` steel margin leaves bare skin exposed!
+                                    if u_la >= 0.40: r_lim_ar = max(r_sk_ar - 0.0018, r_hit_ar - 0.0055) if ('F100' in bn and r_hit_ar < r_sk_ar - 0.0010) else max(0.018, r_hit_ar - 0.0055)
                                     else:
                                         r_lim_ar = max(r_sk_ar, r_hit_ar - 0.0055)
                                         if r_hit_ar > r_sk_ar + 0.0032: r_lim_ar = min(r_lim_ar, r_hit_ar - 0.0032)
                                     if rv_ar.length > r_lim_ar: cand = ca_r + rd_ar * r_lim_ar
-                                    elif u_la < 0.40 and rv_ar.length < r_sk_ar: cand = ca_r + rd_ar * r_sk_ar
+                                    elif (u_la < 0.40 or ('F100' in bn and r_hit_ar < r_sk_ar - 0.0010)) and rv_ar.length < r_lim_ar: cand = ca_r + rd_ar * r_lim_ar
                                     tucked = True
                                 else:
                                     in_open_arm = u_la < 0.45
@@ -786,12 +781,14 @@ def tuck_doublet_and_mail_inside_plate(body_fbx: Path, out_dir: Path) -> None:
             kb_d.data[i].co = cand
             if bn == 'Basis': dbl.data.vertices[i].co = cand.copy()
 
+    sk_cov = fpp.tuck_doublet_strictly_inside_steel(dbl, tp, lg, gt, jpos, b_master=b_master); (bpy.data.objects.remove(gt, do_unlink=True) if gt is not None else None)
     for mo, fbx_n in ((m_sim, 'SK_p01_MailSkirtSim.fbx'), (m_ren, 'SK_p01_MailSkirtRender.fbx'), (tp, 'SK_p01_TorsoPlate.fbx'), (lg, 'SK_p01_LegPlateSabatons.fbx')):
         if mo is not None:
             mo.data.update(); mo.parent = rig; mo.matrix_parent_inverse = rig.matrix_world.inverted()
             if not any(m.type == 'ARMATURE' for m in mo.modifiers): mo.modifiers.new('Armature', 'ARMATURE').object = rig
             wc.export_ue5_skeletal_fbx([mo], rig, out_dir / fbx_n, body_obj=b_master); bpy.data.objects.remove(mo, do_unlink=True)
-    dbl.data.update(); dbl.parent = rig; dbl.matrix_parent_inverse = rig.matrix_world.inverted()
+    dbl.data.update(); fpp.transfer_body_rbf_morphs(dbl, b_master, prefixes=('rbf_arm_', 'rbf_knee_'), scale=0.72, smooth_rings=8, skip_verts=sk_cov)
+    dbl.parent = rig; dbl.matrix_parent_inverse = rig.matrix_world.inverted()
     if not any(m.type == 'ARMATURE' for m in dbl.modifiers): dbl.modifiers.new('Armature', 'ARMATURE').object = rig
     wc.export_ue5_skeletal_fbx([dbl], rig, out_dir / 'SK_p01_ArmingDoubletMail.fbx', body_obj=b_master)
     tmp_blend = out_dir / '_p01_dbl_tmp.blend'; bpy.ops.wm.save_as_mainfile(filepath=str(tmp_blend))

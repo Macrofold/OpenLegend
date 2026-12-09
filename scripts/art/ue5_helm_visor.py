@@ -115,12 +115,14 @@ def derive_sculpted_open_visor_helm(
         h_open.data.materials.append(bpy.data.materials.new('MI_p01_ArmingDoublet'))
 
     z_hd = float(jpos['head'].z)
-    # Open brow arch cleanly ABOVE eyebrows (`z_hd + 0.118`) and lower chin cut cleanly below lower lip (`z_hd - 0.024`)
+    # Classic 15th-century arched Gothic open-armet aperture: clean arched brow above eyebrows (`z_hd + 0.114`),
+    # close-hugging sculpted steel cheekplates (`±0.076` curving cleanly along jawline -> ZERO wide black scuba-hood gap!),
+    # and gleaming convex chin bevor (`z_hd - 0.028`)!
     planes = [
-        (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd + 0.118)), Vector((0.0, -0.26, -0.9656)).normalized()),
-        (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd - 0.024)), Vector((0.0, -0.28, 0.9600)).normalized()),
-        (Vector((h_ctr.x + 0.092, h_ctr.y - 0.035, z_hd + 0.036)), Vector((-0.955, -0.22, -0.198)).normalized()),
-        (Vector((h_ctr.x - 0.092, h_ctr.y - 0.035, z_hd + 0.036)), Vector((0.955, -0.22, -0.198)).normalized()),
+        (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd + 0.114)), Vector((0.0, -0.26, -0.9656)).normalized()),
+        (Vector((h_ctr.x, h_ctr.y - 0.030, z_hd - 0.028)), Vector((0.0, -0.24, 0.9708)).normalized()),
+        (Vector((h_ctr.x + 0.076, h_ctr.y - 0.035, z_hd + 0.036)), Vector((-0.945, -0.22, -0.242)).normalized()),
+        (Vector((h_ctr.x - 0.076, h_ctr.y - 0.035, z_hd + 0.036)), Vector((0.945, -0.22, -0.242)).normalized()),
     ]
 
     def _in_opening(pt: Vector) -> bool:
@@ -215,12 +217,17 @@ def derive_sculpted_open_visor_helm(
         bmesh.ops.delete(bm, geom=win_f, context='FACES')
         if (lv := [v for v in bm.verts if not v.link_faces]):
             bmesh.ops.delete(bm, geom=lv, context='VERTS')
-    # Lower the front chin bevor cleanly below the jawline & keep +3 mm forward clearance (0 chin clipping sliver!)
+    # Gently hug steel cheekplates close along cheekbones/jawline (eliminating wide dark cheek gap) & angle chin bevor to catch light!
     for vb_c in bm.verts:
         if float(vb_c.co.y) < h_ctr.y - 0.015 and (z_gorget_cut + 0.010) < float(vb_c.co.z) < (z_hd - 0.012):
             w_chin = min(max((float(vb_c.co.z) - (z_gorget_cut + 0.010)) / 0.055, 0.0), 1.0)
-            vb_c.co.y -= 0.004 * w_chin
-            vb_c.co.z -= 0.008 * w_chin
+            vb_c.co.y -= 0.002 * w_chin
+            vb_c.co.z -= 0.005 * w_chin
+        if float(vb_c.co.y) < h_ctr.y - 0.012 and (z_hd - 0.038) < float(vb_c.co.z) < (z_hd + 0.085):
+            dx_ck = float(vb_c.co.x) - h_ctr.x
+            if abs(dx_ck) > 0.068:
+                w_ck = min(max((h_ctr.y - 0.012 - float(vb_c.co.y)) / 0.055, 0.0), 1.0) * min(max((abs(dx_ck) - 0.068) / 0.025, 0.0), 1.0)
+                vb_c.co.x -= math.copysign(0.0075 * w_ck, dx_ck)
     bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0012)
     # Mirror-symmetrize the open skull bowl cleanly from its smoother +X half onto -X BEFORE smoothing
     # the face-window rim so left and right brow/cheek arches are 100% identical with ZERO sawtooth split!
@@ -278,12 +285,12 @@ def derive_sculpted_open_visor_helm(
     sk_in_map: dict[int, bmesh.types.BMVert] = {}
     for v_s in list(bm.verts):
         inw_s = (cav_ctr - v_s.co).normalized() if (cav_ctr - v_s.co).length > 1e-4 else Vector((0.0, 1.0, 0.0))
-        sk_in_map[v_s.index] = bm.verts.new(v_s.co + inw_s * 0.0030)
+        # Crisp 2.0 mm hammered steel plate rim thickness (eliminates thick dark blobby cheek/chin ring!)
+        sk_in_map[v_s.index] = bm.verts.new(v_s.co + inw_s * 0.0020)
     for f_o in outer_faces:
-        # Keep continuous dark inner lining strictly behind the rear skull/nape (fc_o.y >= h_ctr.y + 0.048)
-        # so ZERO inner-wall cheek flaps or front-crown/forehead dark specks ever protrude through the steel helm!
+        # Keep continuous dark inner lining strictly recessed behind rear skull/nape (`y >= h_ctr.y + 0.068`, never visible around cheeks!)
         fc_o = f_o.calc_center_median()
-        if fc_o.y < h_ctr.y + 0.048:
+        if fc_o.y < h_ctr.y + 0.068:
             continue
         ivs_o = [sk_in_map[v.index] for v in reversed(f_o.verts)]
         try:
@@ -450,7 +457,7 @@ def derive_sculpted_open_visor_helm(
         vv.co = p_rot
     # Compute single uniform rigid lift vector along `(0, -0.35, 0.937)` so entire visor clears helmet crown cleanly
     lift_dir = Vector((0.0, -0.35, 0.9367)).normalized()
-    max_need = 0.008
+    max_need = 0.012
     for vv in bm_v.verts:
         loc_b, nrm_b, _, d_b = bvh_bowl.find_nearest(vv.co[:])
         if loc_b is not None and nrm_b is not None and d_b < 0.045:
@@ -533,7 +540,7 @@ def derive_sculpted_open_visor_helm(
             if f.material_index != 0 or fc_c.z < float(jpos['neck_01'].z) - 0.006:
                 drop_c.append(f)
                 continue
-            if fc_c.y < h_ctr.y + 0.036:
+            if fc_c.y < h_ctr.y + 0.056:
                 drop_c.append(f)
                 continue
             if fc_c.y < h_ctr.y + 0.020:

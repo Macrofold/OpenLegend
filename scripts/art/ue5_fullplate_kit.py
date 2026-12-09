@@ -158,7 +158,7 @@ def apply_rigid_segment_plate_morphs(
             dx_v, dy_v = dx_lo * (1.0 - t_ch) + dx_hi * t_ch, dy_lo * (1.0 - t_ch) + dy_hi * t_ch
             sx_v, sy_v = sx_lo * (1.0 - t_ch) + sx_hi * t_ch, sy_lo * (1.0 - t_ch) + sy_hi * t_ch
             t_ts = np.clip((pel_z + 0.04 - zs) / 0.12, 0.0, 1.0)
-            sx_v = sx_v * (1.0 - t_ts) + np.minimum(sx_v, 1.16) * t_ts
+            sx_v = sx_v * (1.0 - t_ts) + np.minimum(sx_v, 1.12) * t_ts
             tr_pts = g0.copy(); tr_pts[:, 0] = cx0_v + (g0[:, 0] - cx0_v) * sx_v + dx_v; tr_pts[:, 1] = cy0_v + (g0[:, 1] - cy0_v) * sy_v + dy_v; out[:] = tr_pts
             for sd in ('l', 'r'):
                 is_l = sd == 'l'
@@ -204,44 +204,56 @@ def apply_rigid_segment_plate_morphs(
                     out[vi, 0], out[vi, 1] = fcx + (g0[vi, 0] - fcx) * fsc_x + fdx, fcy + (g0[vi, 1] - fcy) * fsc_y + fdy
                     w_sz = 1.0 - min(max((g0[vi, 2] - (ft_z + 0.02)) / 0.07, 0.0), 1.0)
                     out[vi, 2] = max(0.0, g0[vi, 2] * (1.0 + (fsc_z - 1.0) * w_sz))
-                clr_th_u = 0.018 if 'F100' in bn else (0.010 if 'F050' in bn else 0.002)
-                clr_th_l = 0.015 if 'F100' in bn else (0.008 if 'F050' in bn else 0.002)
-                clr_sh = 0.015 if 'F100' in bn else (0.008 if 'F050' in bn else 0.002)
-                xc_leg = (sp_x + 0.002, 0.99) if is_l else (-0.99, sp_x - 0.002)
-                z_th_mid = 0.5 * (ca_z + 0.05 + pel_z - 0.05)
-                cx_tu, cy_tu, dx_tu, dy_tu, sx_tu, sy_tu = _fit_affine_band(
-                    bm_s & (b_ref0[:, 2] >= z_th_mid) & (b_ref0[:, 2] <= pel_z - 0.05),
-                    bt_s & (b_tgt[:, 2] >= z_th_mid) & (b_tgt[:, 2] <= pel_z - 0.05),
-                    gm_s & (~sab_mask) & (g0[:, 2] >= z_th_mid) & (g0[:, 2] <= pel_z - 0.05),
-                    clr_th_u, 1.54, 1.54, is_heavy, x_clamp=xc_leg,
+                clr_th = 0.024 if 'F100' in bn else (0.010 if 'F050' in bn else (0.008 if 'M100' in bn else 0.002))
+                clr_sh = 0.021 if 'F100' in bn else (0.011 if 'F050' in bn else (0.008 if 'M100' in bn else 0.002))
+                xc_leg = (sp_x + 0.001, 0.99) if is_l else (-0.99, sp_x - 0.001)
+                cap_lg = 1.42 if 'F100' in bn else (1.32 if 'F050' in bn else 1.24)
+                # Rigid forged-steel uniform XY scaling coupled across cuisse & greave (`<= 1.42` on F100 -> 0 inner-thigh/shin bare skin!)
+                cx_t, cy_t, dx_t, dy_t, sx_t, sy_t = _fit_affine_band(
+                    bm_s & (b_ref0[:, 2] >= ca_z + 0.05) & (b_ref0[:, 2] <= pel_z - 0.05),
+                    bt_s & (b_tgt[:, 2] >= ca_z + 0.05) & (b_tgt[:, 2] <= pel_z - 0.05),
+                    gm_s & (~sab_mask) & (g0[:, 2] >= ca_z + 0.05) & (g0[:, 2] <= pel_z - 0.05),
+                    clr_th, cap_lg, cap_lg, is_heavy, x_clamp=xc_leg,
                 )
-                cx_tl, cy_tl, dx_tl, dy_tl, sx_tl, sy_tl = _fit_affine_band(
-                    bm_s & (b_ref0[:, 2] >= ca_z + 0.05) & (b_ref0[:, 2] <= z_th_mid),
-                    bt_s & (b_tgt[:, 2] >= ca_z + 0.05) & (b_tgt[:, 2] <= z_th_mid),
-                    gm_s & (~sab_mask) & (g0[:, 2] >= ca_z + 0.05) & (g0[:, 2] <= z_th_mid),
-                    clr_th_l, 1.42, 1.42, is_heavy, x_clamp=xc_leg,
-                )
+                dx_t = float(np.clip(dx_t, -0.028, 0.028))
+                s_th_u = min(max(sx_t, sy_t), cap_lg)
                 cx_s, cy_s, dx_s, dy_s, sx_s, sy_s = _fit_affine_band(
-                    bm_s & (b_ref0[:, 2] >= ft_z + 0.08) & (b_ref0[:, 2] <= ca_z - 0.04),
-                    bt_s & (b_tgt[:, 2] >= ft_z + 0.08) & (b_tgt[:, 2] <= ca_z - 0.04),
-                    gm_s & (~sab_mask) & (g0[:, 2] >= ft_z + 0.08) & (g0[:, 2] <= ca_z - 0.04),
-                    clr_sh, 1.46, 1.46, is_heavy, x_clamp=xc_leg,
+                    bm_s & (b_ref0[:, 2] >= ft_z + 0.04) & (b_ref0[:, 2] <= ca_z - 0.04),
+                    bt_s & (b_tgt[:, 2] >= ft_z + 0.04) & (b_tgt[:, 2] <= ca_z - 0.04),
+                    gm_s & (~sab_mask) & (g0[:, 2] >= ft_z + 0.04) & (g0[:, 2] <= ca_z - 0.04),
+                    clr_sh, cap_lg, cap_lg, is_heavy, x_clamp=xc_leg,
                 )
+                s_sh_u = max(min(max(sx_s, sy_s), cap_lg), s_th_u * 0.96)
                 leg_idx = np.flatnonzero(gm_s & (~sab_mask))
                 if len(leg_idx):
                     zs = g0[leg_idx, 2]
-                    t_th = np.clip((zs - (ca_z + 0.07)) / max(pel_z - ca_z - 0.14, 0.12), 0.0, 1.0)
-                    w_th = t_th * t_th * (3.0 - 2.0 * t_th)
-                    p_tu = np.column_stack((cx_tu + (g0[leg_idx, 0] - cx_tu) * sx_tu + dx_tu, cy_tu + (g0[leg_idx, 1] - cy_tu) * sy_tu + dy_tu))
-                    p_tl = np.column_stack((cx_tl + (g0[leg_idx, 0] - cx_tl) * sx_tl + dx_tl, cy_tl + (g0[leg_idx, 1] - cy_tl) * sy_tl + dy_tl))
-                    p_th = p_tl * (1.0 - w_th[:, None]) + p_tu * w_th[:, None]
-                    t_kn = np.clip((zs - (ca_z - 0.055)) / 0.110, 0.0, 1.0); w_kn = t_kn * t_kn * (3.0 - 2.0 * t_kn)
-                    p_sh = np.column_stack((cx_s + (g0[leg_idx, 0] - cx_s) * sx_s + dx_s, cy_s + (g0[leg_idx, 1] - cy_s) * sy_s + dy_s))
+                    p_th = np.column_stack((cx_t + (g0[leg_idx, 0] - cx_t) * s_th_u + dx_t, cy_t + (g0[leg_idx, 1] - cy_t) * s_th_u + dy_t))
+                    t_kn = np.clip((zs - (ca_z - 0.08)) / 0.22, 0.0, 1.0); w_kn = t_kn * t_kn * (3.0 - 2.0 * t_kn)
+                    p_sh = np.column_stack((cx_s + (g0[leg_idx, 0] - cx_s) * s_sh_u + dx_s, cy_s + (g0[leg_idx, 1] - cy_s) * s_sh_u + dy_s))
                     p_lg = p_sh * (1.0 - w_kn[:, None]) + p_th * w_kn[:, None]
-                    t_ank = np.clip((zs - (ft_z + 0.03)) / 0.12, 0.0, 1.0); w_ank = t_ank * t_ank * (3.0 - 2.0 * t_ank)
-                    p_ft = np.column_stack((fcx + (g0[leg_idx, 0] - fcx) * fsc + fdx, fcy + (g0[leg_idx, 1] - fcy) * fsc + fdy))
+                    t_ank = np.clip((zs - (ft_z + 0.01)) / 0.07, 0.0, 1.0); w_ank = t_ank * t_ank * (3.0 - 2.0 * t_ank)
+                    fsc_ank = max(fsc, s_sh_u * 0.96)
+                    p_ft = np.column_stack((fcx + (g0[leg_idx, 0] - fcx) * fsc_ank + fdx, fcy + (g0[leg_idx, 1] - fcy) * fsc_ank + fdy))
                     out[leg_idx, :2] = p_ft * (1.0 - w_ank[:, None]) + p_lg * w_ank[:, None]
                     out[leg_idx, 2] = np.maximum(0.0, g0[leg_idx, 2])
+                    # Guarantee solid forged steel encloses heavy-build inner thigh/shin skin (`0` M100/F100 bare skin!)
+                    if is_heavy or 'M100' in bn:
+                        b_master.data.calc_loop_triangles()
+                        b_tr_lg = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in b_master.data.loop_triangles if (b_tgt[lt.vertices[0], 2] < pel_z + 0.04) and ((b_tgt[lt.vertices[0], 0] >= sp_x) == is_l)]
+                        if b_tr_lg:
+                            bvh_bl = BVHTree.FromPolygons(b_tgt.tolist(), b_tr_lg, all_triangles=True)
+                            for _p_lg in range(2):
+                                for vi_lg in leg_idx:
+                                    p_lgv = Vector(out[vi_lg].tolist())
+                                    lb_l, nb_l, _, db_l = bvh_bl.find_nearest(p_lgv[:])
+                                    if lb_l is not None and nb_l is not None and db_l < 0.042:
+                                        ctr_l = pk._leg_axis_point(float(p_lgv.z), jpos, sd)
+                                        od_l = Vector((p_lgv.x - ctr_l.x, p_lgv.y - ctr_l.y, 0.0))
+                                        if od_l.length > 1e-4 and float(nb_l.dot(od_l)) < 0.0: nb_l = -nb_l
+                                        if float((p_lgv - lb_l).dot(nb_l)) < 0.0135:
+                                            p_push = lb_l + nb_l * 0.0145
+                                            if (p_push.x >= sp_x + 0.001) if is_l else (p_push.x <= sp_x - 0.001):
+                                                out[vi_lg, 0], out[vi_lg, 1] = float(p_push.x), float(p_push.y)
         for i in range(len(out)):
             kb.data[i].co = Vector(out[i].tolist())
         names.append(bn)
@@ -436,8 +448,8 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
         fc_d = f_dt.calc_center_median(); ax_cd = abs(float(fc_d.x) - float(pel.x))
         if ax_cd > 0.22:
             sd_d = 'l' if fc_d.x >= float(pel.x) else 'r'; la_d, ha_d = jpos[f'lowerarm_{sd_d}'], jpos[f'hand_{sd_d}']; ax_d = ha_d - la_d
-            # Trim arming sleeve cleanly inside the opaque steel vambrace (`u > 0.66`) BEFORE the brown leather gauntlet wrist cuff!
-            if float((fc_d - la_d).dot(ax_d) / max(float(ax_d.length_squared), 1e-6)) > 0.66:
+            # Stop arming doublet sleeve cleanly inside steel vambrace/gauntlet cuff (`u > 0.78`) -> ZERO wrist leather pokes!
+            if float((fc_d - la_d).dot(ax_d) / max(float(ax_d.length_squared), 1e-6)) > 0.78:
                 drop_wrist.append(f_dt); continue
         if (float(pel.z) + 0.145) < float(fc_d.z) < (float(neck.z) - 0.072) and ax_cd < 0.065:
             drop_wrist.append(f_dt)
@@ -492,10 +504,10 @@ def build_p01_arming_doublet_and_mail(body_fbx: Path, head_fbx: Path, out_dir: P
         f for f in bm_v.faces
         if (
             ((neck.z - 0.080) <= f.calc_center_median().z <= (neck.z + 0.040) and abs(f.calc_center_median().x - pel.x) < 0.130)
-            or (min((f.calc_center_median() - ua_l).length, (f.calc_center_median() - ua_r).length) < 0.185 and (float(ua_l.z) - 0.220) < f.calc_center_median().z < (float(ua_l.z) + 0.045) and 0.080 < abs(f.calc_center_median().x - pel.x) < ua_x_d + 0.098)
+            or (min((f.calc_center_median() - ua_l).length, (f.calc_center_median() - ua_r).length) < 0.205 and (float(ua_l.z) - 0.230) < f.calc_center_median().z < (float(ua_l.z) + 0.048) and 0.080 < abs(f.calc_center_median().x - pel.x) < ua_x_d + 0.128)
             or (min((f.calc_center_median() - la_l).length, (f.calc_center_median() - la_r).length) < 0.115 and f.calc_center_median().y < float(la_l.y) + 0.012)
             or ((float(pel.z) - 0.162) <= f.calc_center_median().z <= (float(pel.z) + 0.032) and abs(f.calc_center_median().x - pel.x) < 0.130)
-            or (abs(f.calc_center_median().z - float(ca_l.z)) < 0.085 and f.calc_center_median().y > float(ca_l.y) - 0.008)
+            or (abs(f.calc_center_median().z - float(ca_l.z)) < 0.095 and (f.calc_center_median().y > float(ca_l.y) - 0.042 or abs(f.calc_center_median().x - pel.x) < 0.145))
         )
     }
     drop_v = [f for f in bm_v.faces if f not in keep_v]
@@ -602,13 +614,13 @@ def build_p01_torso_plate(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_dir
     phat_path.write_text(json.dumps(phat_spec, indent=2) + '\n', encoding='utf-8')
 
     torso, _ = fpl.load_gate1_p01('p01_torso', 'SK_p01_TorsoPlate', gate1_dir)
-    fpl.remove_tiny_fragments(torso, min_faces=18)
+    fpl.remove_tiny_fragments(torso, min_faces=48)
     bm_gt = bmesh.new()
     bm_gt.from_mesh(torso.data)
     bmesh.ops.bisect_plane(bm_gt, geom=list(bm_gt.verts) + list(bm_gt.edges) + list(bm_gt.faces), dist=1e-5, plane_co=Vector((float(pel.x), float(pel.y), float(neck.z) - 0.004)), plane_no=Vector((0.0, 0.0, 1.0)), clear_outer=True)
     bm_gt.normal_update()
-    # Recess strictly interior back-facing chest/back inner wall inward (keeps 100% of arm plates, couters & hip tassets intact!).
-    in_v_tp, out_v_tp = set(), set()
+    # Recess strictly interior back-facing chest/back inner wall AND inner-elbow back-facing arm scraps (0 clay shards!).
+    in_v_tp, out_v_tp, in_v_arm, out_v_arm = set(), set(), set(), set()
     for f in bm_gt.faces:
         c = f.calc_center_median()
         ax_f = abs(float(c.x) - float(pel.x))
@@ -616,12 +628,28 @@ def build_p01_torso_plate(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_dir
             rad_f = Vector((float(c.x) - float(pel.x), float(c.y) - float(pel.y), 0.0))
             is_in_t = (float(pel.z) + 0.12) < float(c.z) < (float(neck.z) - 0.04) and rad_f.length > 0.04 and float(f.normal.dot(rad_f.normalized())) < -0.25
             (in_v_tp if is_in_t else out_v_tp).update(v.index for v in f.verts)
+        elif float(c.z) > float(pel.z) + 0.10:
+            sd_f = 'l' if float(c.x) >= float(pel.x) else 'r'
+            ua_f, la_f, ha_f = jpos[f'upperarm_{sd_f}'], jpos[f'lowerarm_{sd_f}'], jpos[f'hand_{sd_f}']
+            au_f = la_f - ua_f; tu_f = float((c - ua_f).dot(au_f) / max(float(au_f.length_squared), 1e-6))
+            ca_f = (ua_f + au_f * min(max(tu_f, 0.0), 1.0)) if tu_f <= 1.0 else (la_f + (ha_f - la_f) * min(max(float((c - la_f).dot(ha_f - la_f) / max(float((ha_f - la_f).length_squared), 1e-6)), 0.0), 1.0))
+            rf_a = c - ca_f
+            is_in_a = rf_a.length > 0.020 and float(f.normal.dot(rf_a.normalized())) < -0.35
+            (in_v_arm if is_in_a else out_v_arm).update(v.index for v in f.verts)
     bm_gt.verts.ensure_lookup_table()
     for vi_in in (in_v_tp - out_v_tp):
         v = bm_gt.verts[vi_in]
         rad_v = Vector((float(v.co.x) - float(pel.x), float(v.co.y) - float(pel.y), 0.0))
         if rad_v.length > 0.04:
             v.co -= rad_v.normalized() * 0.018
+    for vi_ia in (in_v_arm - out_v_arm):
+        v = bm_gt.verts[vi_ia]
+        sd_a = 'l' if float(v.co.x) >= float(pel.x) else 'r'
+        ua_a, la_a, ha_a = jpos[f'upperarm_{sd_a}'], jpos[f'lowerarm_{sd_a}'], jpos[f'hand_{sd_a}']
+        au_a = la_a - ua_a; tu_a = float((v.co - ua_a).dot(au_a) / max(float(au_a.length_squared), 1e-6))
+        ca_a = (ua_a + au_a * min(max(tu_a, 0.0), 1.0)) if tu_a <= 1.0 else (la_a + (ha_a - la_a) * min(max(float((v.co - la_a).dot(ha_a - la_a) / max(float((ha_a - la_a).length_squared), 1e-6)), 0.0), 1.0))
+        rv_a = v.co - ca_a
+        if rv_a.length > 0.025: v.co -= rv_a.normalized() * min(0.014, rv_a.length - 0.020)
     # Clamp excessive elbow couter overhang (<= 68 mm -> 0 dangling triangular elbow blade in DeepSquat & Run!) & fair
     # isolated >8.5 mm pauldron/bicep outlier spikes (0 bright floating shard on right pauldron lower edge in `open_cu.png`!)
     for vt_e in bm_gt.verts:
@@ -635,15 +663,20 @@ def build_p01_torso_plate(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_dir
                 rv_e = vt_e.co - c_e
                 if rv_e.length > 0.068:
                     vt_e.co = c_e + rv_e.normalized() * 0.068
-    for _ in range(3):
+    for _ in range(5):
         nxt_ps = []
         for vt_p in bm_gt.verts:
-            if abs(float(vt_p.co.x) - float(pel.x)) > 0.165 and float(vt_p.co.z) > float(pel.z) + 0.18 and vt_p.link_edges:
+            if abs(float(vt_p.co.x) - float(pel.x)) > 0.165 and float(vt_p.co.z) > float(pel.z) + 0.14 and vt_p.link_edges:
                 nbs = [e.other_vert(vt_p).co for e in vt_p.link_edges]
                 avg = sum(nbs, Vector()) / float(len(nbs))
-                if (vt_p.co - avg).length > 0.0085:
+                if (vt_p.co - avg).length > 0.0052:
                     nxt_ps.append((vt_p, vt_p.co.lerp(avg, 0.72)))
         for vt_p, co_p in nxt_ps: vt_p.co = co_p
+    # Fair crumpled rerebrace/couter/vambrace steel surfaces smoothly (`|x| > 0.225`, non-boundary -> tubular forged plate!)
+    arm_sm_vs = [v for v in bm_gt.verts if not v.is_boundary and abs(float(v.co.x) - float(pel.x)) > 0.225 and float(v.co.z) > float(pel.z) + 0.10]
+    if arm_sm_vs:
+        for _ in range(4):
+            bmesh.ops.smooth_vert(bm_gt, verts=arm_sm_vs, factor=0.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm_gt.normal_update()
     bm_gt.to_mesh(torso.data)
     bm_gt.free()
@@ -659,13 +692,14 @@ def build_p01_torso_plate(body_fbx: Path, head_fbx: Path, out_dir: Path, tex_dir
     import ue5_hand_polish as hp_tp; hp_tp.neutralize_plate_inner_bicep_gap_tex(torso, maps_t, jpos)
     am.assign_unified_pbr_slot(torso, 'MI_p01_TorsoSteel', maps_t)
     fpl.crisp_plate_normals(torso)
-    uv_t = garment_bake.check_contiguous_uv_charts(torso, max_islands=48, min_fill=0.45)
     armor_rig.skin_armor_piece(torso, b_posed, rig, jpos, 'decoupled_torso_sleeves_plate')
     torso.matrix_parent_inverse = rig.matrix_world.inverted()
     ah.smooth_and_limit_weights(torso, smooth_iters=8)
     rh.fold_unposed_helper_weights(torso, rig, strict_lr_x=True, mid_x=float(pel.x), preserve_all_rig_bones=True)
     fpp.rig_plate_pauldrons_and_tassets(torso, rig, jpos)
-    ah.smooth_and_limit_weights(torso, smooth_iters=6)
+    uv_t = garment_bake.check_contiguous_uv_charts(torso, max_islands=48, min_fill=0.45)
+    # Keep `smooth_iters=0` AFTER rigid pauldron/tasset/breastplate assignment so arm/thigh weights NEVER smear onto steel!
+    ah.smooth_and_limit_weights(torso, smooth_iters=0)
     # Rigid per-segment affine multi-build plate sizing (keeps flat Gothic breastplate bevels, keel & couters razor-crisp!)
     morphs_t = apply_rigid_segment_plate_morphs(torso, b_master, jpos, mode='torso_arms', compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 1.0})
     base_tp = torso.data.shape_keys.key_blocks['Basis']
@@ -710,15 +744,17 @@ def tuck_vambrace_inside_gauntlets(tp, gt, jpos: dict) -> None:
             if abs(float(pt0_t.co.x) - sp_x) <= 0.30 or float(pt0_t.co.z) <= pel_z - 0.05: continue
             sd_t = 'l' if float(pt0_t.co.x) >= sp_x else 'r'; la_t, ha_t = jpos[f'lowerarm_{sd_t}'], jpos[f'hand_{sd_t}']; ax_t = ha_t - la_t
             if (u_t := float((pt0_t.co - la_t).dot(ax_t) / max(float(ax_t.length_squared), 1e-6))) < 0.42: continue
-            if u_t >= 0.60:
-                p_t = kb_tp.data[iv_t].co; c_t = la_t + ax_t * min(max(u_t, 0.0), 0.78); rv_t = p_t - (la_t + ax_t * min(max(u_t, 0.0), 1.0))
+            if u_t >= 0.54:
+                p_t = kb_tp.data[iv_t].co; c_t = la_t + ax_t * min(max(u_t, 0.0), 0.73); rv_t = p_t - (la_t + ax_t * min(max(u_t, 0.0), 1.0))
                 if rv_t.length > 0.014:
                     rd_t = rv_t.normalized(); bv_g = bv_gl if sd_t == 'l' else bv_gr
                     rs_g = [float((h - c_t).dot(rd_t)) for h in (bv_g.ray_cast(c_t + rd_t * 0.18, -rd_t, 0.17)[0], bv_g.ray_cast(c_t, rd_t, 0.17)[0]) if h is not None]
-                    if rs_g or u_t >= 0.64:
-                        tw_u = min(max((u_t - 0.62) / 0.16, 0.0), 1.0); tw_u = tw_u * tw_u * (3.0 - 2.0 * tw_u)
-                        r_cap = 0.044 * (1.0 - tw_u) + 0.036 * tw_u; r_lim_g = max(0.033, min((min(rs_g) - 0.0065) if rs_g else r_cap, r_cap))
-                        if rv_t.length > r_lim_g or u_t > 0.78: kb_tp.data[iv_t].co = c_t + rd_t * min(rv_t.length, r_lim_g)
+                    if rs_g or u_t >= 0.68:
+                        ex_r = (0.012 if 'F100' in bn_g else 0.005 if 'F050' in bn_g else 0.0) + (0.006 if 'M100' in bn_g else 0.0)
+                        tw_u = min(max((u_t - 0.56) / 0.17, 0.0), 1.0); tw_u = tw_u * tw_u * (3.0 - 2.0 * tw_u)
+                        r_cap = (0.042 + ex_r) * (1.0 - tw_u) + (0.032 + ex_r) * tw_u
+                        r_lim_g = max(0.028 + ex_r * 0.6, min((min(rs_g) - 0.0085) if rs_g else r_cap, r_cap))
+                        if rv_t.length > r_lim_g or u_t > 0.73: kb_tp.data[iv_t].co = c_t + rd_t * min(rv_t.length, r_lim_g)
             if bn_g == 'Basis':
                 tp.data.vertices[iv_t].co = kb_tp.data[iv_t].co.copy()
                 t_twv = min(max((u_t - 0.42) / 0.34, 0.0), 1.0); t_twv = t_twv * t_twv * (3.0 - 2.0 * t_twv)

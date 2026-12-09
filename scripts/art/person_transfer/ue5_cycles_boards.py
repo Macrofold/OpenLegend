@@ -1415,7 +1415,10 @@ def load_assembled_ue5_character(
         h_obj.data.normals_split_custom_set_from_vertices([tuple((inv_h3 @ Vector(n.tolist())).normalized()) for n in nh_uni])
 
     bpy.context.view_layer.update()
-    return {"b_arm": b_arm, "b_obj": b_obj, "h_arm": h_arm, "h_obj": h_obj, "g_arm": g_arm, "g_obj": g_obj}
+    return {
+        "b_arm": b_arm, "b_obj": b_obj, "h_arm": h_arm, "h_obj": h_obj, "g_arm": g_arm, "g_obj": g_obj,
+        "active_rbf_morphs": {k: v for k, v in merged_body_morphs.items() if k.startswith("rbf_")},
+    }
 
 
 def _render_view(

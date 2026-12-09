@@ -35,9 +35,16 @@ def _dom_fam_vert(v, vg_map: dict[int, str], min_w: float) -> str | None:
     return best
 
 
-def untangle_folded_hand_triangles(outer_obj, jpos: dict, *, passes: int = 4) -> int:
-    """Relax isolated folded/inverted triangles on hands/thumbs (`dot < -0.15` vs neighbors) cleanly."""
+def untangle_folded_hand_triangles(
+    outer_obj,
+    jpos: dict,
+    *,
+    passes: int = 4,
+    skip_verts: set[int] | None = None,
+) -> int:
+    """Relax isolated folded/inverted triangles on hands/thumbs (`dot < -0.15` vs neighbors), skipping rigid `skip_verts`."""
     sp_x = float(jpos['pelvis'].x)
+    skip = skip_verts or set()
     bm = bmesh.new()
     bm.from_mesh(outer_obj.data)
     bm.verts.ensure_lookup_table()
@@ -49,6 +56,8 @@ def untangle_folded_hand_triangles(outer_obj, jpos: dict, *, passes: int = 4) ->
         bad_verts: set[int] = set()
         flip_faces = []
         for f in bm.faces:
+            if skip and any(v.index in skip for v in f.verts):
+                continue
             c = f.calc_center_median()
             if abs(float(c.x) - sp_x) < 0.36:
                 continue
@@ -61,7 +70,8 @@ def untangle_folded_hand_triangles(outer_obj, jpos: dict, *, passes: int = 4) ->
             avg_u = avg_n.normalized()
             if float(f.normal.dot(avg_u)) < -0.15:
                 for v in f.verts:
-                    bad_verts.add(v.index)
+                    if v.index not in skip:
+                        bad_verts.add(v.index)
                 if all(float(f.normal.dot(n)) < -0.30 for n in nbs):
                     flip_faces.append(f)
         if flip_faces:
@@ -70,7 +80,10 @@ def untangle_folded_hand_triangles(outer_obj, jpos: dict, *, passes: int = 4) ->
         if not bad_verts:
             break
         fixed_total += len(bad_verts)
-        halo = bad_verts | {e.other_vert(bm.verts[i]).index for i in bad_verts for e in bm.verts[i].link_edges}
+        halo = {
+            vi for vi in (bad_verts | {e.other_vert(bm.verts[i]).index for i in bad_verts for e in bm.verts[i].link_edges})
+            if vi not in skip
+        }
         nxt = {}
         for vi in halo:
             v = bm.verts[vi]

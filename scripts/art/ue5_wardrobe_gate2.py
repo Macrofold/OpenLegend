@@ -41,7 +41,7 @@ def _simulate_g05_cloak_drape(
     cloak: bpy.types.Object,
     colliders: list[bpy.types.Object],
     *,
-    ramp_frames: int = 14,
+    ramp_frames: int = 18,
     settle_frames: int = 6,
 ) -> None:
     """Drape `SK_g05_CloakRender` over dynamic poses via genuine Blender Cloth + Collision from Rest Pose.
@@ -60,45 +60,41 @@ def _simulate_g05_cloak_drape(
     ua_z = float((b_arm.matrix_world @ ua_b.head_local).z) if ua_b is not None else 1.50
     sp_x = float((b_arm.matrix_world @ sp_b.head_local).x) if sp_b is not None else 0.0
 
-    clasp_vs = {vi for p in cloak.data.polygons if p.material_index == 1 for vi in p.vertices}
     vg_pin = cloak.vertex_groups.get('_g05_cloth_pin') or cloak.vertex_groups.new(name='_g05_cloth_pin')
-    vg_sm = cloak.vertex_groups.get('_g05_wool_sm') or cloak.vertex_groups.new(name='_g05_wool_sm')
     mw_c = cloak.matrix_world
-    inv_mw_c = mw_c.inverted()
     for v in cloak.data.vertices:
         pw = mw_c @ v.co
-        if v.index in clasp_vs:
-            pw_pin = 1.0
-        else:
-            if float(pw.z) < ua_z - 0.04:
-                vg_sm.add([v.index], 1.0, 'REPLACE')
-            # Smoothly ease upper shoulder yoke `+6.5 mm` outward & pin across shoulder caps (`|x| <= 0.220 -> 0.265`) -> 0 specks & 0 origami cones!
-            if float(pw.z) >= ua_z - 0.070:
-                w_sh = min(max((float(pw.z) - (ua_z - 0.070)) / 0.055, 0.0), 1.0)
-                n_w = (mw_c.to_3x3() @ v.normal).normalized()
-                v.co = inv_mw_c @ (pw + n_w * (0.0065 * w_sh * w_sh * (3.0 - 2.0 * w_sh)))
-                pw = mw_c @ v.co
-            t_z = min(max((float(pw.z) - (ua_z - 0.065)) / 0.065, 0.0), 1.0)
-            pw_pin = t_z * t_z * (3.0 - 2.0 * t_z)
-            ax_c = abs(float(pw.x) - sp_x)
-            if ax_c > 0.220:
-                t_x = min(max((0.265 - ax_c) / 0.045, 0.0), 1.0)
-                pw_pin *= t_x * t_x * (3.0 - 2.0 * t_x)
+        ax_c = abs(float(pw.x) - sp_x)
+        # Pin strictly throat clasp, collar & lowered hood (`|x| <= 0.112 -> 0.145`) so outer shoulder mantle (`|x| > 0.140`)
+        # collides & drapes freely over forward-reaching `g01` sleeves in `DeepSquat` & `Run` (`0` sleeve-through-cloak punch!)
+        t_z = min(max((float(pw.z) - (ua_z - 0.042)) / 0.052, 0.0), 1.0)
+        pw_pin = t_z * t_z * (3.0 - 2.0 * t_z)
+        if ax_c > 0.112:
+            t_x = min(max((0.145 - ax_c) / 0.033, 0.0), 1.0)
+            pw_pin *= t_x * t_x * (3.0 - 2.0 * t_x)
         if pw_pin > 1e-4:
             vg_pin.add([v.index], float(pw_pin), 'REPLACE')
     cloak.data.update()
 
-    for col_o in colliders:
+    # Detect extreme overhead arm raise (`upperarm_l` rotated > 70 deg): keep `g01` colliding cleanly in Walk/Run/DeepSquat,
+    # and in `150° Overhead` let free outer cloak mantle drape naturally behind the raised arms (`+Y`) with zero arm clipping!
+    pb_ual = b_arm.pose.bones.get('upperarm_l')
+    is_overhead = pb_ual is not None and pb_ual.rotation_quaternion.angle > math.radians(70.0)
+    active_cols = [
+        o for o in colliders
+        if (not is_overhead) or any(k in o.name.lower() for k in ('g02', 'g03', 'g04', 'vest', 'trouser', 'boot'))
+    ]
+    for col_o in active_cols:
         cm = col_o.modifiers.new('G2ClothCol', 'COLLISION')
-        col_o.collision.thickness_outer = 0.0075
-        col_o.collision.thickness_inner = 0.004
+        col_o.collision.thickness_outer = 0.0090 if 'g01' in col_o.name.lower() else 0.0075
+        col_o.collision.thickness_inner = 0.0045
         col_o.collision.damping = 0.65
         col_o.collision.cloth_friction = 12.0
         _ = cm
 
     cl_mod = cloak.modifiers.new('G2ClothSim', 'CLOTH')
     cs = cl_mod.settings
-    cs.quality = 7
+    cs.quality = 8
     cs.mass = 0.72
     cs.tension_stiffness = 24.0
     cs.compression_stiffness = 24.0
@@ -109,13 +105,8 @@ def _simulate_g05_cloak_drape(
     cc = cl_mod.collision_settings
     cc.use_collision = True
     cc.use_self_collision = False
-    cc.distance_min = 0.0075
-    cc.collision_quality = 5
-    # Heavy-wool fairing strictly below shoulder saddle (`z < ua_z - 0.04`) keeps shoulders crisp while smoothing free cape folds!
-    sm_mod = cloak.modifiers.new('G2WoolSmooth', 'SMOOTH')
-    sm_mod.factor = 0.45
-    sm_mod.iterations = 6
-    sm_mod.vertex_group = vg_sm.name
+    cc.distance_min = 0.0070
+    cc.collision_quality = 6
 
     total_frames = ramp_frames + settle_frames
     scn.frame_start = 1
@@ -251,9 +242,11 @@ def _render_views(
     g_clay = cb.make_clay_material('WardrobeClay', rgb=(0.54, 0.525, 0.505), roughness=0.46) if clay_mode else None
     _apply_closed_hand_clip_proxies(b_obj, pieces)
     all_objs = [o for o in (b_obj, h_obj) if o is not None and not o.hide_render]
+    rbf_m = loaded.get('active_rbf_morphs') or {}
     for idx, ps in enumerate(pieces):
         mats = None if clay_mode else [wb._make_garment_pbr_mat(f'G2M_{idx}_{si}', **sd) for si, sd in enumerate(ps['slots'])]
-        all_objs.extend(wb._attach_garment_fbx(ps['fbx'], b_arm, build_id, extra_morphs=ps.get('morphs'), slot_materials=mats, clay_mat=g_clay))
+        em = {**rbf_m, **(ps.get('morphs') or {})} if rbf_m else ps.get('morphs')
+        all_objs.extend(wb._attach_garment_fbx(ps['fbx'], b_arm, build_id, extra_morphs=em, slot_materials=mats, clay_mat=g_clay))
 
     bpy.context.view_layer.update()
     scn = bpy.context.scene
@@ -336,7 +329,8 @@ def render_board2_archer(out_dir: Path, samples: int, w: int, h: int) -> Path:
     tmp = out_dir / '_gate2_renders' / 'b2_archer'
     tmp.mkdir(parents=True, exist_ok=True)
     kit = wb.WARDROBE_V2 / 'archer'
-    anim = wb.WARDROBE_V2 / 'wayfarer' / 'Anim_RelaxedStand_SetA.fbx'
+    # Canonical ~40° A-pose matching `a01-setA-front.png` 1:1 (NEVER lower arms into Wayfarer's 21° pose!)
+    anim = None
     p_base, comp = wb._archer_piece_specs(kit, include_cowl=False)
     p_cowl, _ = wb._archer_piece_specs(kit, include_cowl=True)
     ref_t = wb._fit_panel_image(wb.SETA_ARCHER / 'a01-setA-front.png', tmp / 'ref_seta.png', w, h)
@@ -368,7 +362,8 @@ def render_board3_fullplate(out_dir: Path, samples: int, w: int, h: int) -> Path
     tmp = out_dir / '_gate2_renders' / 'b3_fullplate'
     tmp.mkdir(parents=True, exist_ok=True)
     kit = wb.WARDROBE_V2 / 'fullplate'
-    anim = wb.WARDROBE_V2 / 'wayfarer' / 'Anim_RelaxedStand_SetA.fbx'
+    # Canonical ~40° A-pose matching `p01-setA-front.png` 1:1 (NEVER lower arms into Wayfarer's 21° pose!)
+    anim = None
     p_cl, comp = wb._fullplate_piece_specs(kit, helm_mode='closed')
     p_op, _ = wb._fullplate_piece_specs(kit, helm_mode='open')
     ref_t = wb._fit_panel_image(wb.SETA_PLATE / 'p01-setA-front.png', tmp / 'ref_seta.png', w, h)
@@ -419,12 +414,12 @@ def render_board4_multibuild_and_mix(out_dir: Path, samples: int, w: int, h: int
 
     for bid, use_cowl in (('M000-F000', False), ('M050-F000', True), ('M100-F000', False), ('M050-F050', True), ('M050-F100', False), ('M100-F100', True)):
         p2 = tmp / f'ar_{bid}.png'
-        _render_views(build_id=bid, pieces=ar_w if use_cowl else ar_b, comp_morphs=ar_c, body_anim=anim, samples=samples, width=w, height=h, views=[(bid, 0.0, p2)])
+        _render_views(build_id=bid, pieces=ar_w if use_cowl else ar_b, comp_morphs=ar_c, body_anim=None, samples=samples, width=w, height=h, views=[(bid, 0.0, p2)])
         row2.append((f'Archer {bid}{" +Cowl" if use_cowl else ""}', p2))
 
     for bid, hm in (('M000-F000', 'closed'), ('M050-F000', 'open'), ('M100-F000', 'closed'), ('M050-F050', 'open'), ('M100-F100', 'closed')):
         p3 = tmp / f'fp_{bid}.png'
-        _render_views(build_id=bid, pieces=fp_cl if hm == 'closed' else fp_op, comp_morphs=fp_c, body_anim=anim, samples=samples, width=w, height=h, hide_head=(hm == 'closed'), views=[(bid, 0.0, p3)])
+        _render_views(build_id=bid, pieces=fp_cl if hm == 'closed' else fp_op, comp_morphs=fp_c, body_anim=None, samples=samples, width=w, height=h, hide_head=(hm == 'closed'), views=[(bid, 0.0, p3)])
         row3.append((f'Plate {bid} ({hm.title()})', p3))
     p_mix = tmp / 'fp_mix_g05.png'
     _render_views(build_id='M050-F000', pieces=fp_mx, comp_morphs=fp_c, body_anim=anim, samples=samples, width=w, height=h, views=[('mix', -28.0, p_mix)])
@@ -499,8 +494,10 @@ def render_board5_motion_and_hands(out_dir: Path, samples: int, w: int, h: int) 
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(description='Render full 40-spp Gate 2 Cycles comparison boards.')
-    ap.add_argument('--boards', default='1,2,3,4,5', help='Comma-separated board indices (1..5)')
+    import ue5_wardrobe_gate2_1to1 as g2_1to1
+
+    ap = argparse.ArgumentParser(description='Render full 40-spp Gate 2 Cycles comparison boards + 1:1 close-ups.')
+    ap.add_argument('--boards', default='1,2,3,4,5,1to1_wf,1to1_ar,1to1_fp', help='Comma-separated board keys (1..5,1to1_wf,1to1_ar,1to1_fp)')
     ap.add_argument('--out-dir', default=str(wb.WARDROBE_V2 / 'gate2_boards'))
     ap.add_argument('--samples', type=int, default=40)
     ap.add_argument('--tile-w', type=int, default=480)
@@ -509,11 +506,14 @@ def main(argv: list[str]) -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     dispatch = {
-        '1': render_board1_wayfarer,
-        '2': render_board2_archer,
-        '3': render_board3_fullplate,
-        '4': render_board4_multibuild_and_mix,
-        '5': render_board5_motion_and_hands,
+        '1': lambda d, s, tw, th: render_board1_wayfarer(d, s, tw, th),
+        '2': lambda d, s, tw, th: render_board2_archer(d, s, tw, th),
+        '3': lambda d, s, tw, th: render_board3_fullplate(d, s, tw, th),
+        '4': lambda d, s, tw, th: render_board4_multibuild_and_mix(d, s, tw, th),
+        '5': lambda d, s, tw, th: render_board5_motion_and_hands(d, s, tw, th),
+        '1to1_wf': lambda d, s, tw, th: g2_1to1.render_1to1_wayfarer(_render_views, d, s),
+        '1to1_ar': lambda d, s, tw, th: g2_1to1.render_1to1_archer(_render_views, ANIMS, d, s),
+        '1to1_fp': lambda d, s, tw, th: g2_1to1.render_1to1_fullplate(_render_views, ANIMS, d, s),
     }
     for key in [s.strip() for s in args.boards.split(',') if s.strip()]:
         if key in dispatch:
