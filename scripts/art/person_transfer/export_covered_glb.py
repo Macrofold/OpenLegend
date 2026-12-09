@@ -3161,7 +3161,7 @@ def bake_ue5_4k_skin_and_linen_maps(
         * (1.0 - smootherstep((bx_3d - 0.375) / 0.050))
         * smootherstep((bz_3d - 1.22) / 0.055)
         * (1.0 - smootherstep((bz_3d - 1.62) / 0.045))
-        * smootherstep((by_3d + 0.132) / 0.032)
+        * smootherstep((by_3d + 0.155) / 0.032)
         * (1.0 - smootherstep((by_3d - 0.115) / 0.042))
         * (1.0 - nip_prot_3d)
         * w_arm_med_mask
@@ -3492,12 +3492,19 @@ def bake_ue5_4k_skin_and_linen_maps(
             * (1.0 - smootherstep((ax_p5 - 0.375) / 0.055))
             * smootherstep((pz_512 - 1.20) / 0.065)
             * (1.0 - smootherstep((pz_512 - 1.62) / 0.055))
-            * smootherstep((py_512 + 0.095) / 0.045)
+            * smootherstep((py_512 + 0.145) / 0.042)
             * (1.0 - smootherstep((py_512 - 0.115) / 0.045))
         ).astype(np.float32)[:, :, None],
         radius=5,
         passes=2,
     )[:, :, 0]
+    # Subcutaneous lower-leg softness mask (`z < 0.90 m`, excluding feet) for `F050` & `F100` normal/AO harmonization
+    leg_soft_512 = _box_blur_rgb(
+        ((1.0 - smootherstep((pz_512 - 0.88) / 0.14)) * (1.0 - foot_ex_512)).astype(np.float32)[:, :, None],
+        radius=5,
+        passes=2,
+    )[:, :, 0]
+    leg_soft_4k = _resize_bilinear_hwc(leg_soft_512[:, :, None], skin_res, skin_res)[:, :, 0]
     arm_rib_ex_4k = _resize_bilinear_hwc(arm_rib_ex_512[:, :, None], skin_res, skin_res)[:, :, 0]
     contact_ao_ex_4k = _resize_bilinear_hwc(np.clip(np.maximum(inner_thigh_ex_512, arm_rib_ex_512), 0.0, 1.0)[:, :, None], skin_res, skin_res)[:, :, 0]
     rear_sacrum_ex_512 = (smootherstep((phi_br_512 + 0.048) / 0.036) * smootherstep((py_512 - 0.020) / 0.035)).astype(np.float32)
@@ -3786,7 +3793,10 @@ def bake_ue5_4k_skin_and_linen_maps(
         col_build_4k = _dilate_uv_gutter(col_build_4k, bcov_512, iters=24)
 
         # DirectX -Y 4K Normal (preserving full donor clavicle/chest/muscle macro sculpture + fine epidermal pores!)
-        w_nrm = donor_keep_4k * nz_valid_nrm * (1.0 - pel_ex_total) * (1.0 - rib_ex_build)
+        # Gently soften overly sharp 0%-fat lower-leg macro creases on `F050` (-28%) & `F100` (-48%) matching `c19`–`c22`
+        # while keeping `F000` (0%) and epidermal pore detail (`body_hp_4k`) 100% untouched!
+        leg_nrm_atten = (0.48 if is_full else (0.28 if is_mid else 0.0)) * leg_soft_4k
+        w_nrm = donor_keep_4k * nz_valid_nrm * (1.0 - pel_ex_total) * (1.0 - rib_ex_build) * (1.0 - leg_nrm_atten)
         nxy_f = nrm_raw[:, :, :2] * 2.0 - 1.0
         nxy_cap = 0.65 if is_full else 0.78
         nxy_f = nxy_cap * np.tanh(nxy_f / nxy_cap)
@@ -3801,7 +3811,8 @@ def bake_ue5_4k_skin_and_linen_maps(
         nrm_comp = np.clip(0.5 * nv_c + 0.5, 0.0, 1.0).astype(np.float32)
 
         # SkinMasks with `0.55` cavity floor (preserving donor clavicular & suprasternal cavity AO right to the seam!)
-        w_ao = donor_keep_4k * nz_valid * (1.0 - contact_ao_ex_4k) * (1.0 - pel_ex_total) * (1.0 - rib_ex_build)
+        leg_ao_atten = (0.45 if is_full else (0.25 if is_mid else 0.0)) * leg_soft_4k
+        w_ao = donor_keep_4k * nz_valid * (1.0 - contact_ao_ex_4k) * (1.0 - pel_ex_total) * (1.0 - rib_ex_build) * (1.0 - leg_ao_atten)
         ao_fill = _box_blur_rgb(ao_raw[:, :, None], radius=max(8, skin_res // 128), passes=3)[:, :, 0]
         ao_valid_mix = nz_valid * ao_raw + (1.0 - nz_valid) * ao_fill
         ao_clean = (1.0 - w_ao) * 0.96 + w_ao * ao_valid_mix

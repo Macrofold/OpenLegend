@@ -13,9 +13,10 @@ and `docs/production-workflows/art-flows/README.md#matched-scale-comparison`):
     (`1.0 - G`) on UE5 maps so normal shading matches `Col 1` / `Stage-B` glTF OpenGL normals 1:1.
   - **Two-tier speed & live UE5 rig parity:** Supports fast single-specimen Tier 1 strips (`Target | Clean Before | Candidate After`,
     ~5-10 s on RTX 5080) as well as full Phase 1 parity and Gate 1 9-board suites (`1, 2, 3, 3b, 4, 5, 6, 6b`, plus
-    `6c` side-by-side 2D-vs-3D `90° T-Pose` & `150° Overhead` raised-arm comparison). Applies synchronized `head`-bone
-    fullness scale (`1.0 + 0.056 * F`) on both `Body` and `Head` armatures and evaluates live Pose-Space RBF shoulder-elevation
-    morph targets (`rbf_arm_raise_90_l/r`, `rbf_arm_overhead_150_l/r`) directly from posed `upperarm_l/r` elevation angles.
+    `6c` side-by-side 2D-vs-3D `90° T-Pose` & `150° Overhead` raised-arm comparison and `1:1` regional close-up boards). Applies synchronized
+    `head`-bone fullness scale (`1.0 + 0.056 * F`) on both `Body` and `Head` armatures and evaluates live regime-aware Pose-Space RBF
+    morph targets (`rbf_arm_raise_90`, `_muscle`, `_heavy`, `rbf_arm_overhead_150`, `_heavy`, `rbf_knee_squat`, `_heavy`) directly
+    from posed `upperarm_l/r` elevation and `calf_l/r` flexion angles, plus composed distributed cervical `turn_nod`.
 """
 from __future__ import annotations
 
@@ -437,13 +438,16 @@ def pose_head_facial_test(arm: bpy.types.Object, mode: str) -> None:
                 if bn in arm.pose.bones:
                     _apply_world_bone_rot(arm, arm.pose.bones[bn], (1.0, 0.0, 0.0), deg_x)
     elif mode == "turn_nod":
-        if "neck_01" in arm.pose.bones:
-            _apply_world_bone_rot(arm, arm.pose.bones["neck_01"], (0.0, 0.0, 1.0), +12.0)
-        if "neck_02" in arm.pose.bones:
-            _apply_world_bone_rot(arm, arm.pose.bones["neck_02"], (0.0, 0.0, 1.0), +10.0)
-        if "head" in arm.pose.bones:
-            _apply_world_bone_rot(arm, arm.pose.bones["head"], (0.0, 0.0, 1.0), +10.0)
-            _apply_world_bone_rot(arm, arm.pose.bones["head"], (1.0, 0.0, 0.0), -10.0)
+        # Smooth distributed upper-thoracic + cervical yaw & downward nod (`+31 deg` yaw, `+15 deg` downward nod)
+        # using parent-aware composed matrices (`RotZ(yaw) @ RotX(+pitch)` — never overwriting yaw!) -> ZERO collar twist step!
+        import ue5_skeleton_and_lod0 as _usl_tn
+
+        for bn, yaw_d, pitch_d in (("spine_05", 3.0, 0.0), ("neck_01", 7.0, 3.0), ("neck_02", 9.0, 5.0), ("head", 12.0, 7.0)):
+            if bn in arm.pose.bones:
+                w_m = Matrix.Rotation(math.radians(yaw_d), 3, Vector((0.0, 0.0, 1.0))) @ Matrix.Rotation(
+                    math.radians(pitch_d), 3, Vector((1.0, 0.0, 0.0))
+                )
+                _usl_tn._apply_posed_world_rot(arm, arm.pose.bones[bn], w_m)
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.context.view_layer.update()
 
@@ -1174,19 +1178,22 @@ def load_assembled_ue5_character(
 
     # 3c. Coupled uniform `head`-complex fullness scale (`1.000` at F000 -> `1.028` at F050 -> `1.056` at F100):
     #     Synchronized identically on `BodyArm.head` and `HeadArm.head` (exact UE5 `Modify Bone: head Scale` node!).
-    _, _f_head_sc = _parse_mf_coords(build_id)
+    _m_rbf_c, _f_head_sc = _parse_mf_coords(build_id)
     _head_s = 1.0 + 0.056 * _f_head_sc
     if abs(_head_s - 1.0) > 1e-4:
         for _arm_sc in (b_arm, h_arm):
             if _arm_sc is not None and "head" in _arm_sc.pose.bones:
                 _arm_sc.pose.bones["head"].scale = (_head_s, _head_s, _head_s)
 
-    # 3d. Evaluate live Pose-Space RBF shoulder-elevation morph weights from posed `upperarm_l/r` elevation angles!
-    #     (`0.000` for rest A-pose / Walk / Run / Squat / Lunge / Fist / Grip <= 55°; peaks 1.0 at T-Pose 90° and Overhead 150°!)
+    # 3d. Evaluate live regime-aware Pose-Space RBF shoulder-elevation morph weights from posed `upperarm_l/r` angles!
+    #     (`0.000` for rest A-pose / Walk / Run / Squat / Lunge / Fist / Grip <= 52°; peaks 1.0 at T-Pose 90° and Overhead 150°!)
     merged_body_morphs = dict(extra_body_morphs or {})
     if b_obj.data.shape_keys is not None and "rbf_arm_raise_90_l" in b_obj.data.shape_keys.key_blocks:
         bpy.context.view_layer.update()
-        full_rbf_mod = 1.0 - 0.25 * _f_head_sc
+        sk_keys = b_obj.data.shape_keys.key_blocks
+        base_90_mod = 0.40 + 0.60 * min(1.0, _m_rbf_c + _f_head_sc)
+        muscle_90_mod = _m_rbf_c * (1.0 - 0.55 * _f_head_sc)
+        heavy_mod = _f_head_sc
         for side in ("l", "r"):
             ua_bn, la_bn = f"upperarm_{side}", f"lowerarm_{side}"
             if ua_bn in b_arm.pose.bones and la_bn in b_arm.pose.bones:
@@ -1196,18 +1203,47 @@ def load_assembled_ue5_character(
                 if d_u.length > 1e-5:
                     d_u.normalize()
                     elev_deg = math.degrees(math.acos(float(np.clip(-d_u.z, -1.0, 1.0))))
-                    if elev_deg > 54.0:
-                        if elev_deg <= 92.0:
-                            t90 = float(np.clip((elev_deg - 54.0) / 36.0, 0.0, 1.0))
+                    if elev_deg > 52.0:
+                        if elev_deg <= 88.0:
+                            t90 = float(np.clip((elev_deg - 52.0) / 32.0, 0.0, 1.0))
                             w90 = t90 * t90 * (3.0 - 2.0 * t90)
                             w150 = 0.0
                         else:
-                            t150 = float(np.clip((elev_deg - 92.0) / 42.0, 0.0, 1.0))
+                            t150 = float(np.clip((elev_deg - 88.0) / 42.0, 0.0, 1.0))
                             s150 = t150 * t150 * (3.0 - 2.0 * t150)
                             w90 = 1.0 - s150
                             w150 = s150
-                        merged_body_morphs.setdefault(f"rbf_arm_raise_90_{side}", float(w90 * full_rbf_mod))
-                        merged_body_morphs.setdefault(f"rbf_arm_overhead_150_{side}", float(w150 * full_rbf_mod))
+                        merged_body_morphs.setdefault(f"rbf_arm_raise_90_{side}", float(w90 * base_90_mod))
+                        if f"rbf_arm_raise_90_muscle_{side}" in sk_keys:
+                            merged_body_morphs.setdefault(f"rbf_arm_raise_90_muscle_{side}", float(w90 * muscle_90_mod))
+                        if f"rbf_arm_raise_90_heavy_{side}" in sk_keys:
+                            merged_body_morphs.setdefault(f"rbf_arm_raise_90_heavy_{side}", float(w90 * heavy_mod))
+                        merged_body_morphs.setdefault(f"rbf_arm_overhead_150_{side}", float(w150))
+                        if f"rbf_arm_overhead_150_heavy_{side}" in sk_keys:
+                            merged_body_morphs.setdefault(f"rbf_arm_overhead_150_heavy_{side}", float(w150 * heavy_mod))
+            # Live Pose-Space RBF knee-flexion correctives (`0.000` for standing/walk < 45°, peaks at DeepSquat `-108°`!)
+            th_bn, cf_bn, ft_bn = f"thigh_{side}", f"calf_{side}", f"foot_{side}"
+            if (
+                f"rbf_knee_squat_{side}" in sk_keys
+                and th_bn in b_arm.pose.bones
+                and cf_bn in b_arm.pose.bones
+                and ft_bn in b_arm.pose.bones
+            ):
+                p_th = b_arm.matrix_world @ b_arm.pose.bones[th_bn].head
+                p_cf = b_arm.matrix_world @ b_arm.pose.bones[cf_bn].head
+                p_ft = b_arm.matrix_world @ b_arm.pose.bones[ft_bn].head
+                v_th = p_cf - p_th
+                v_cf = p_ft - p_cf
+                if v_th.length > 1e-5 and v_cf.length > 1e-5:
+                    v_th.normalize()
+                    v_cf.normalize()
+                    kn_flex_deg = math.degrees(math.acos(float(np.clip(v_th.dot(v_cf), -1.0, 1.0))))
+                    if kn_flex_deg > 45.0:
+                        t_kn = float(np.clip((kn_flex_deg - 45.0) / 60.0, 0.0, 1.0))
+                        w_kn = t_kn * t_kn * (3.0 - 2.0 * t_kn)
+                        merged_body_morphs.setdefault(f"rbf_knee_squat_{side}", float(w_kn * (1.0 - 0.55 * heavy_mod)))
+                        if f"rbf_knee_squat_heavy_{side}" in sk_keys:
+                            merged_body_morphs.setdefault(f"rbf_knee_squat_heavy_{side}", float(w_kn * heavy_mod))
 
     _set_build_shape_key(b_obj, build_id, merged_body_morphs)
     _set_build_shape_key(h_obj, build_id, extra_head_morphs)
@@ -1636,7 +1672,7 @@ def render_gate1_all_boards(
     anim_dir = family_dir / "anims"
     ra_b = anim_dir / "Anim_RelaxedAPose.fbx"
     ra_h = anim_dir / "Anim_HeadRelaxedAPose.fbx"
-    wants = set(only_boards) if only_boards else {"1", "2", "3", "3b", "4", "5", "6", "6b", "6c"}
+    wants = set(only_boards) if only_boards else {"1", "2", "3", "3b", "4", "5", "6", "6b", "6c", "1to1"}
     outputs: list[Path] = []
 
     all9 = [
@@ -2230,6 +2266,144 @@ def render_gate1_all_boards(
                 title="GATE 1 BOARD 6C — RAISED ARMS 2D REFERENCE vs 3D UE5 PBR/CLAY (90 T-POSE & 150 OVERHEAD + 1:1 AXILLA)",
                 tile_w=tw6c,
                 tile_h=th6c,
+            )
+        )
+
+    # --- DEDICATED 1:1 FULL-RESOLUTION REGIONAL CLOSE-UP BOARDS (Never judge anatomy solely on downscaled contact sheets!) ---
+    if "1to1" in wants:
+        tw1, th1 = 540, 620
+        # 1) 1:1 Head, Jawline, Double-Chin & Nape Close-Ups (`M100-F050`, `M000-F100`, `M100-F100` + `Turn+Nod`)
+        rows_h1 = []
+        for bid in ("M100-F050", "M000-F100", "M100-F100"):
+            objs = load_assembled_ue5_character(family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=False)
+            scn = bpy.context.scene
+            tgt_h = (0.0, -0.02, 1.855)
+            lights_h = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=tgt_h[2], clay_mode=False)
+            p_f = _render_view(scn, lights_h, tgt_h, 1.62, 0.0, tmp / f"1to1_head_{bid}_f.png", clay_mode=False)
+            p_34 = _render_view(scn, lights_h, tgt_h, 1.62, -32.0, tmp / f"1to1_head_{bid}_34.png", clay_mode=False)
+            p_90 = _render_view(scn, lights_h, tgt_h, 1.62, -90.0, tmp / f"1to1_head_{bid}_p90.png", clay_mode=False)
+            p_bk = _render_view(scn, lights_h, tgt_h, 1.62, 180.0, tmp / f"1to1_head_{bid}_bk.png", clay_mode=False)
+            rows_h1.append([
+                (f"{bid} | 1:1 HEAD FRONT", p_f),
+                (f"{bid} | 1:1 HEAD 3/4", p_34),
+                (f"{bid} | 1:1 HEAD 90 PROFILE", p_90),
+                (f"{bid} | 1:1 HEAD & NAPE BACK", p_bk),
+            ])
+        outputs.append(
+            compose_labeled_grid(
+                rows_h1,
+                out_dir / "gate1_1to1_head_jaw_nape.png",
+                title="GATE 1 1:1 CLOSE-UPS — F050 & F100 HEAD, JAWLINE, SUBMENTAL DOUBLE-CHIN & FULL NAPE",
+                tile_w=tw1,
+                tile_h=th1,
+            )
+        )
+
+        # 2) 1:1 Raised-Arm Axilla & Overhead Wrist/Hand Close-Ups (`M000-F000`, `M100-F000`, `M100-F100`)
+        rows_a1 = []
+        for bid in ("M000-F000", "M100-F000", "M100-F100"):
+            objs90 = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
+                body_anim_fbx=anim_dir / "Anim_TPose90.fbx", head_anim_fbx=anim_dir / "Anim_HeadTPose90.fbx", anim_frame=2,
+            )
+            scn = bpy.context.scene
+            sh_z90 = _bone_world_pos(objs90["b_arm"], "upperarm_l")[2]
+            ax90_t = (0.0, -0.02, sh_z90 - 0.06)
+            l90 = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=ax90_t[2], clay_mode=False)
+            p_90f = _render_view(scn, l90, ax90_t, 3.50, 0.0, tmp / f"1to1_arm90_{bid}_f.png", clay_mode=False)
+            p_90b = _render_view(scn, l90, ax90_t, 3.50, 180.0, tmp / f"1to1_arm90_{bid}_b.png", clay_mode=False)
+
+            objs150 = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
+                body_anim_fbx=anim_dir / "Anim_OverheadReach.fbx", head_anim_fbx=anim_dir / "Anim_HeadOverheadReach.fbx", anim_frame=2,
+            )
+            scn = bpy.context.scene
+            sh_z150 = _bone_world_pos(objs150["b_arm"], "upperarm_l")[2]
+            ax150_t = (0.0, -0.02, sh_z150 + 0.02)
+            l150 = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=ax150_t[2], clay_mode=False)
+            p_150f = _render_view(scn, l150, ax150_t, 3.50, 0.0, tmp / f"1to1_arm150_{bid}_f.png", clay_mode=False)
+            p_hd150 = _bone_world_pos(objs150["b_arm"], "hand_l")
+            l150w = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=p_hd150[2], clay_mode=False)
+            p_150w = _render_view(scn, l150w, p_hd150, 1.55, 0.0, tmp / f"1to1_arm150_{bid}_wrist.png", clay_mode=False)
+            rows_a1.append([
+                (f"{bid} | 90 T-POSE AXILLA FRONT", p_90f),
+                (f"{bid} | 90 T-POSE BACK & COLLAR", p_90b),
+                (f"{bid} | 150 OVERHEAD AXILLA FRONT", p_150f),
+                (f"{bid} | 150 OVERHEAD WRIST & HAND 1:1", p_150w),
+            ])
+        outputs.append(
+            compose_labeled_grid(
+                rows_a1,
+                out_dir / "gate1_1to1_raised_arms_and_wrists.png",
+                title="GATE 1 1:1 CLOSE-UPS — 90 T-POSE & 150 OVERHEAD ARMS, AXILLA, BACK ROLLS & WRISTS",
+                tile_w=tw1,
+                tile_h=th1,
+            )
+        )
+
+        # 3) 1:1 Briefs (Waistband, Leg-Hem, Continuous Slider 0.75) + Dynamic Pose Close-Ups (Squat, Lunge, Fist30, Turn+Nod)
+        def _ren_1to1_briefs(bid_b: str, az: float, *, hide_arms: bool = False, tag_s: str = "") -> Path:
+            objs = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=tex_dir, build_id=bid_b, clay_mode=False, show_briefs=True, hide_arms=hide_arms
+            )
+            scn = bpy.context.scene
+            pts_g = _eval_world_verts([objs["g_obj"]])
+            cz = 0.5 * (float(pts_g[:, 2].min()) + float(pts_g[:, 2].max())) + 0.015
+            cy = float(pts_g[:, 1].mean())
+            l_b = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=cz, clay_mode=False)
+            return _render_view(scn, l_b, (0.0, cy, cz), 1.65 if abs(az) > 45 else 1.55, az, tmp / f"1to1_br_{tag_s}.png", clay_mode=False)
+
+        def _ren_1to1_pose(bid_p: str, ba_n: str | None, ha_n: str | None, az: float, mode_c: str, tag_s: str, fmode: str | None = None) -> Path:
+            objs = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=tex_dir, build_id=bid_p, clay_mode=False, show_briefs=(mode_c != "head"),
+                body_anim_fbx=(anim_dir / ba_n) if ba_n else None,
+                head_anim_fbx=(anim_dir / ha_n) if ha_n else None,
+                head_facial_mode=fmode,
+                anim_frame=2,
+            )
+            scn = bpy.context.scene
+            if mode_c == "hand":
+                p_h = _bone_world_pos(objs["b_arm"], "hand_l")
+                p_m = _bone_world_pos(objs["b_arm"], "middle_02_l")
+                tgt = (0.5 * (p_h[0] + p_m[0]), 0.5 * (p_h[1] + p_m[1]), 0.5 * (p_h[2] + p_m[2]))
+                dist = 0.92
+            elif mode_c == "head":
+                p_h = _bone_world_pos(objs["h_arm"], "head")
+                tgt = (0.0, -0.02, p_h[2] - 0.01)
+                dist = 1.55
+            else:
+                pts = _eval_world_verts([objs["b_obj"], objs["h_obj"]])
+                tgt, dist = compute_framed_camera(pts, width=tw1, height=th1, lens_mm=135.0, margin=1.10)
+            l_p = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=tgt[2], clay_mode=False)
+            return _render_view(scn, l_p, tgt, dist, az, tmp / f"1to1_pose_{tag_s}.png", clay_mode=False)
+
+        rows_p1 = [
+            [
+                ("M000-F050 | 1:1 BRIEFS FRONT", _ren_1to1_briefs("M000-F050", 0.0, tag_s="M000_F050_f")),
+                ("M050-F050 | 1:1 BRIEFS SIDE", _ren_1to1_briefs("M050-F050", 90.0, hide_arms=True, tag_s="M050_F050_sd")),
+                ("M100-F100 | 1:1 BRIEFS FRONT", _ren_1to1_briefs("M100-F100", 0.0, tag_s="M100_F100_f")),
+                ("M100-F100 | 1:1 BRIEFS SIDE", _ren_1to1_briefs("M100-F100", 90.0, hide_arms=True, tag_s="M100_F100_sd")),
+            ],
+            [
+                ("SLIDER (0.75, 0.75) | BRIEFS FRONT", _ren_1to1_briefs("M075-F075", 0.0, tag_s="M075_F075_f")),
+                ("SLIDER (0.75, 0.75) | BRIEFS 3/4", _ren_1to1_briefs("M075-F075", -32.0, tag_s="M075_F075_34")),
+                ("M100-F000 | DEEP SQUAT 1:1", _ren_1to1_pose("M100-F000", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -30.0, "full", "sq_M100F0")),
+                ("M100-F100 | DEEP SQUAT 1:1", _ren_1to1_pose("M100-F100", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -30.0, "full", "sq_M100F1")),
+            ],
+            [
+                ("M100-F100 | SPLIT LUNGE 1:1", _ren_1to1_pose("M100-F100", "Anim_SplitLunge.fbx", "Anim_HeadSplitLunge.fbx", -30.0, "full", "lg_M100F1")),
+                ("M050-F000 | FIST30 THUMB 1:1", _ren_1to1_pose("M050-F000", "Anim_FistClench30.fbx", "Anim_HeadFistClench30.fbx", -25.0, "hand", "fist_M050F0")),
+                ("M100-F100 | FIST30 THUMB 1:1", _ren_1to1_pose("M100-F100", "Anim_FistClench30.fbx", "Anim_HeadFistClench30.fbx", -25.0, "hand", "fist_M100F1")),
+                ("M050-F000 | HEAD TURN+NOD 1:1", _ren_1to1_pose("M050-F000", None, None, 0.0, "head", "turn_nod", fmode="turn_nod")),
+            ],
+        ]
+        outputs.append(
+            compose_labeled_grid(
+                rows_p1,
+                out_dir / "gate1_1to1_briefs_and_poses.png",
+                title="GATE 1 1:1 CLOSE-UPS — CONTINUOUS BRIEFS, DEEP SQUAT, SPLIT LUNGE, FIST30 & HEAD TURN+NOD",
+                tile_w=tw1,
+                tile_h=th1,
             )
         )
 
