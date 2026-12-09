@@ -12,12 +12,13 @@ Principles 4 & 5, Category A `H1`–`H3`, and `docs/production-workflows/art-flo
     Zero donor-head NICP, zero `+15.5%` scale inflation, zero Gaussian facial surgery, zero synthetic eyelid squint,
     and zero UE 5.8 `import_from_template` PCA face auto-conformer warping.
   - **Cranial-locked `(M, F)` facial/submental soft-tissue variation + smooth neck-to-collar transition (`H2`, Principle 4):**
-    Holds `M050-F000` at exact `0.0000 mm` `Col 1` parity, and across ALL 9 `(M, F)` builds holds the bony cranium/calvarium
-    & temple breadth (`0%` cranial bloat), forehead, brow ridge, orbital rims/eyelids, `eyeLeft`/`eyeRight` (`<= 0.10 mm`
-    `FACIAL_L/R_Eye`), nose, lips/mouth, `teeth`/`oral`/`lashes`, upper ears, and upper occiput at exact `0.0000 mm` delta,
-    while shaping lower buccal/masseter cheeks, jowls, mandibular soft-tissue contour, submental/under-chin adipose pad, and
-    the full anatomical neck column (`neck_*`/`clavicle_*`/`spine_*`) from cranial-scale-normalized (`1.000x` `Col 1` skull
-    frame) 3D donors matching `c14`–`c22` down to `0.0000 mm` positional and normal continuity at each build's 92-vertex collar.
+    Holds `M050-F000` at exact `0.0000 mm` `Col 1` parity, and across ALL 9 `(M, F)` builds holds the sensory identity
+    features — brow ridge, orbital rims/eyelids, `eyeLeft`/`eyeRight` (`<= 0.10 mm` `FACIAL_L/R_Eye`), nose, lips/mouth,
+    and `teeth`/`oral`/`lashes` — at exact `0.0000 mm` delta. On `F > 0` builds, pairs a smooth C2-diffused `360°`
+    isotropic subcutaneous cranial/scalp/temple/occipital envelope (`+6.2 mm * F`, ramped strictly above the anterior
+    supraorbital brow ridge `crown - 10.2 cm` so brow stays calm) with lower buccal/masseter cheeks, jowls, rounded
+    submental adipose roll, and the full anatomical neck column welded at `0.0000 mm` positional and normal continuity
+    onto each build's 92-vertex collar.
   - **Measured rest-frame 342/875-bone armature synchronization (`H3`, Principle 5):** Copies all 31 shared bones
     (`pelvis..head`, `clavicle_*`, `upperarm_*`) bit-for-bit (`0.000 mm / 0.000°`) from the UE 5.8 conformed
     `342`-bone Body armature (`MH_Conformed9Model_Body.fbx`), locks `FACIAL_L/R_Eye` and `FACIAL_L/R_EyeParallel`
@@ -834,6 +835,7 @@ def build_cranial_locked_mf_partition(
 
     out = dict(base_part)
     out["cranial_lock_mask"] = cranial_lock
+    out["sensory_lock_mask"] = cranial_lock & (~lock_cranium)
     out["lock_neurocranium_mask"] = lock_cranium & cranial_lock
     out["lock_sensory_mask"] = lock_sensory & cranial_lock
     out["lock_orbit_mask"] = lock_orbit & cranial_lock
@@ -1135,28 +1137,35 @@ def solve_cranial_locked_mf_head_and_neck(
     rigid_donor_neck: tuple[np.ndarray, np.ndarray] | None = None,
     neck_only: bool = False,
     soft_tissue_gain: float = 1.0,
+    fullness_f: float = 0.0,
     max_iters: int = 500,
     tol_m: float = 1e-7,
 ) -> tuple[np.ndarray, dict[str, float]]:
-    """Solve unified C1 harmonic (M, F) cranial-locked facial soft-tissue + rigid-donor neck/SCM/clavicle/trapezius transfer.
+    """Solve unified C1 harmonic (M, F) facial soft-tissue + 360° F>0 cranial envelope + rigid-donor neck transfer.
 
     Hard invariants:
-      - `delta[cranial_lock_mask] == 0.0000 mm` (bony calvaria/forehead/brows/orbits/eyelids/eyes/nose/lip-seal locked
-        at `1.000x` Col 1 skull proportions, `<= 0.10 mm` `FACIAL_L/R_Eye` watertight Blink & Gaze);
-      - `pos[collar_u] == target_collar_pts[collar_u_to_target_idx]` (`0.0000 mm` welded body collar);
-      - On `M050-F000` (`neck_only=True`), 100% of `Col 1` face, skull, ears, jaw, chin & upper neck stay exact
-        `0.0000 mm` verbatim while ONLY the lower neck / SCM / suprasternal pit / clavicle apron receives
-        `donors/M050-F000/model.glb`'s authentic 3D clavicles & throat pit;
-      - Across all 9 builds, Stage 2 projects the lower neck, SCM tendons, suprasternal pit, supraclavicular hollows,
-        horizontal clavicles, and upper trapezius arch directly onto the exact rigid-registered 3D donor surface (`0`
-        42-pass/56-pass neck-ironing loops, `0` synthetic skull-bloat `dd_dome_floor`).
+      - `F == 0` builds: `delta[cranial_lock_mask] == 0.0000 mm` (`M050-F000` verbatim Col 1 skull/face/eyes);
+      - `F > 0` builds (`F050`/`F100`): sensory apertures (`sensory_lock_mask`: orbits/eyelids/eyes/nose/lip-seal and
+        interior pockets) stay strictly locked at `0.0000 mm` (`<= 0.10 mm` `FACIAL_L/R_Eye` watertight Blink & Gaze),
+        while the upper scalp dome, temples, lateral forehead, and occiput expand **isotropically along 3D outward
+        normals (`~+6.2 mm` at `F100`, scaled smoothly with `F`)** — paired with coupled uniform `head`-bone scale
+        (`1.0 + 0.052 * F`) for natural heavy-build head proportions matching `c20`–`c22`!
+      - `pos[collar_u] == target_collar_pts[collar_u_to_target_idx]` (`0.0000 mm` welded body collar).
     """
     from mathutils.bvhtree import BVHTree
 
     n_w = len(col1_s0_wpts)
     collar_u = partition["collar_u"]
-    lock_m = partition["cranial_lock_mask"]
-    free_m = partition["soft_free_mask"]
+    full_f = float(np.clip(fullness_f, 0.0, 1.0))
+    if full_f > 0.01 and not neck_only:
+        lock_m = partition.get(
+            "sensory_lock_mask",
+            partition["cranial_lock_mask"] & (~partition.get("lock_neurocranium_mask", np.zeros(n_w, dtype=bool))),
+        )
+        free_m = (~lock_m) & (~partition["collar_mask"])
+    else:
+        lock_m = partition["cranial_lock_mask"]
+        free_m = partition["soft_free_mask"]
     s0_mir = partition["s0_mir"]
     esrc = partition["edge_src"]
     edst = partition["edge_dst"]
@@ -1340,15 +1349,21 @@ def solve_cranial_locked_mf_head_and_neck(
         d_nos = _dist_to_mask(lock_nos_m)
         d_mou = _dist_to_mask(lock_mou_m)
         # Smooth `C2` crown ramp + generous `3.6 cm` mouth blend (`0` sunken mouth-corner trench!)
-        w_from_cran = smootherstep((d_cran - 0.002) / 0.036) * smootherstep((crown_z - z0) / 0.080)
-        w_mou_lock = smootherstep((d_mou - 0.004) / 0.036)
-        w_orb_span = np.where((z0 > crown_z - 0.132) & (y0 < -0.045), 0.036, 0.018)
-        w_from_lock = (
-            w_from_cran
-            * smootherstep((d_orb - 0.002) / w_orb_span)
-            * smootherstep((d_nos - 0.003) / 0.020)
+        # On `F > 0` (`full_f > 0.01`), `lock_cran_m` is released smoothly for the 360° isotropic subcutaneous scalp/temple/
+        # occipital envelope (`env_360`), while `d_orb`, `d_nos`, `d_mou` remain 100% strictly locked at `0.0000 mm`!
+        w_from_cran = (
+            np.ones(n_w, dtype=np.float64)
+            if full_f > 0.01
+            else (smootherstep((d_cran - 0.002) / 0.036) * smootherstep((crown_z - z0) / 0.080))
+        )
+        w_mou_lock = smootherstep((d_mou - 0.004) / 0.044)
+        w_orb_span = np.where((z0 > crown_z - 0.132) & (y0 < -0.045), 0.042, 0.020)
+        w_from_sensory = (
+            smootherstep((d_orb - 0.002) / w_orb_span)
+            * smootherstep((d_nos - 0.003) / 0.022)
             * w_mou_lock
         )
+        w_from_lock = w_from_cran * w_from_sensory
 
         w_from_ear = np.ones(n_w, dtype=np.float64)
         if np.any(ear_m):
@@ -1358,11 +1373,6 @@ def solve_cranial_locked_mf_head_and_neck(
             w_from_ear[ear_m] = 0.0
 
         # Smooth, cliff-free transition from facial/submental soft tissue into the single C2 harmonic neck column:
-        #   - On lateral/posterior neck (`y > -1 cm`), feather gently across `alpha_nk = 0.06 -> 0.42` so rear nape
-        #     NEVER bulges past the harmonic neck into a hanging lump or 90° shelf!
-        #   - On anterior submental double-chin (`|x| < 6.0 cm, y < -1 cm`), keep the roll high directly beneath the
-        #     mandible (`z > crown - 25.5 cm`) and curve smoothly INWARD into the natural suprasternal throat hollow
-        #     (`0` lower-trachea goiter bulge, `0` pointed larynx beak!).
         w_ant_sub = (1.0 - smootherstep((ax_w - 0.056) / 0.030)) * smootherstep((-y0 - 0.010) / 0.026)
         a_fade_lo = 0.06 + 0.06 * w_ant_sub
         a_fade_sp = 0.30 + 0.14 * w_ant_sub
@@ -1384,8 +1394,50 @@ def solve_cranial_locked_mf_head_and_neck(
         dir_mix = dir_out + (0.36 * w_sub_nrm)[:, None] * (vn_col1 - dir_out)
         dir_out = dir_mix / np.maximum(np.linalg.norm(dir_mix, axis=1, keepdims=True), 1e-12)
 
-        donor_vec = (soft_tissue_gain * dd)[:, None] * dir_out
-        # Balanced cheek/jowl/submental spring (`2.35`) fading smoothly into the C2 harmonic neck bridge!
+        # 360° ISOTROPIC OUTWARD-NORMAL SUBCUTANEOUS CRANIAL/SCALP/TEMPLE/OCCIPITAL ENVELOPE ON F > 0 (`~+6.2 mm` at F100):
+        # Expands the entire cranial dome, temples, lateral forehead, and occiput isotropically along true 3D outward
+        # normals (NEVER 1D horizontal X stretch!), blending smoothly into full cheeks/jowls/un-buried ears while keeping
+        # sensory eyes/eyelids/nose/lips locked at `0.0000 mm` and central supraorbital brow calm!
+        if full_f > 0.01:
+            cran_ctr = np.array([0.0, +0.008, crown_z - 0.105], dtype=np.float64)
+            v_rad = col1_s0_wpts - cran_ctr[None, :]
+            v_rad /= np.maximum(np.linalg.norm(v_rad, axis=1, keepdims=True), 1e-12)
+            n_cran_iso = 0.55 * dir_out + 0.45 * v_rad
+            n_cran_iso /= np.maximum(np.linalg.norm(n_cran_iso, axis=1, keepdims=True), 1e-12)
+            # Active over upper skull dome, temples & occiput (`z > crown - 15.5 cm`), while ramping smoothly ABOVE the
+            # anterior supraorbital brow ridge (`y0 < -0.045`: starts cleanly above `crown - 10.2 cm`) so eyes stay
+            # 100% calm and natural with ZERO furrowed brow overhang or vertical outer-brow temple crease!
+            w_ant_face = 1.0 - smootherstep((y0 + 0.055) / 0.048)
+            z_cran_lo = (crown_z - 0.165) * (1.0 - w_ant_face) + (crown_z - 0.102) * w_ant_face
+            z_cran_sp = 0.050 * (1.0 - w_ant_face) + 0.068 * w_ant_face
+            w_cran_zone = (
+                smootherstep((z0 - z_cran_lo) / z_cran_sp)
+                * (1.0 - 0.85 * w_brow_calm)
+                * w_from_sensory
+                * w_from_ear
+                * (1.0 - smootherstep((alpha_nk - 0.04) / 0.20))
+            )
+            w_cran_zone[lock_m | ear_m | col_mask] = 0.0
+            # Diffuse `w_cran_zone` softly on welded head graph (10 passes) so forehead-to-temple gradient is C2-smooth!
+            for _ in range(10):
+                wz_nb = np.bincount(esrc, weights=ew * w_cran_zone[edst], minlength=n_w) / deg_w
+                w_cran_zone[free_m] = 0.45 * w_cran_zone[free_m] + 0.55 * wz_nb[free_m]
+                w_cran_zone = 0.5 * (w_cran_zone + w_cran_zone[s0_mir])
+                w_cran_zone[lock_m | ear_m | col_mask] = 0.0
+            # Target isotropic cranial soft-tissue thickness (`+6.2 mm` at `F100`, `+3.1 mm` at `F050`):
+            env_mm = 0.0062 * full_f
+            dd_base = np.where(w_cran_zone > 0.02, np.maximum(dd, env_mm * w_cran_zone), dd)
+            # Blend normal direction smoothly from `dir_out` (cheeks/chin) to `n_cran_iso` (upper cranial dome)
+            w_iso_n = smootherstep((z0 - (crown_z - 0.135)) / 0.045)
+            dir_eff = (1.0 - w_iso_n)[:, None] * dir_out + w_iso_n[:, None] * n_cran_iso
+            dir_eff /= np.maximum(np.linalg.norm(dir_eff, axis=1, keepdims=True), 1e-12)
+            donor_vec = (soft_tissue_gain * dd_base)[:, None] * dir_eff
+            w_donor = np.clip(np.maximum(w_donor, 0.92 * w_cran_zone), 0.0, 1.0)
+            w_donor[lock_m | ear_m | col_mask] = 0.0
+        else:
+            donor_vec = (soft_tissue_gain * dd)[:, None] * dir_out
+
+        # Balanced cheek/jowl/submental/cranial spring (`2.35`) fading smoothly into the C2 harmonic neck bridge!
         stiff_fac = 2.35 * (1.0 - 0.55 * smootherstep((alpha_nk - 0.08) / 0.28))
         gw_face = stiff_fac * w_donor * w_sum_v
         diag_extra += gw_face

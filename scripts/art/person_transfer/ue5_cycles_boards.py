@@ -11,8 +11,11 @@ and `docs/production-workflows/art-flows/README.md#matched-scale-comparison`):
   - **Accurate DirectX `-Y` vs. OpenGL `+Y` normal decoding:** UE 5.8 textures store DirectX `-Y` tangent
     normals, while Blender Cycles expects OpenGL `+Y`; this module automatically flips the green channel
     (`1.0 - G`) on UE5 maps so normal shading matches `Col 1` / `Stage-B` glTF OpenGL normals 1:1.
-  - **Two-tier speed:** Supports fast single-specimen Tier 1 strips (`Target | Clean Before | Candidate After`,
-    ~5-10 s on RTX 5080) as well as full Phase 1 parity and Gate 1 6-board suites.
+  - **Two-tier speed & live UE5 rig parity:** Supports fast single-specimen Tier 1 strips (`Target | Clean Before | Candidate After`,
+    ~5-10 s on RTX 5080) as well as full Phase 1 parity and Gate 1 9-board suites (`1, 2, 3, 3b, 4, 5, 6, 6b`, plus
+    `6c` side-by-side 2D-vs-3D `90° T-Pose` & `150° Overhead` raised-arm comparison). Applies synchronized `head`-bone
+    fullness scale (`1.0 + 0.056 * F`) on both `Body` and `Head` armatures and evaluates live Pose-Space RBF shoulder-elevation
+    morph targets (`rbf_arm_raise_90_l/r`, `rbf_arm_overhead_150_l/r`) directly from posed `upperarm_l/r` elevation angles.
 """
 from __future__ import annotations
 
@@ -637,6 +640,49 @@ def _crop_2d_panel(sheet_png: Path, panel_idx: int, out_png: Path, tile_w: int =
     return out_png
 
 
+def _crop_2d_two_panel(
+    sheet_png: Path,
+    side_idx: int,
+    out_png: Path,
+    tile_w: int = 464,
+    tile_h: int = 520,
+) -> Path:
+    """Extract Front (`0`) or Back (`1`) panel from a 2-panel raised-arm reference sheet with `0.00%` aspect squish."""
+    im = Image.open(sheet_png).convert("RGB")
+    rgb = np.asarray(im, dtype=np.uint8)
+    w, h = im.size
+    bg_strip = np.concatenate([rgb[4:18, :, :], rgb[h - 18 : h - 4, :, :]], axis=0)
+    bg_med = np.median(bg_strip.reshape(-1, 3), axis=0)
+    bg_rgb = tuple(int(round(v)) for v in bg_med)
+    fg = np.max(np.abs(rgb.astype(np.float32) - bg_med[None, None, :]), axis=2) > 14.0
+    col_fg = fg.sum(axis=0)
+    x_lo = int(0.42 * w)
+    x_hi = int(0.58 * w)
+    split_x = x_lo + int(np.argmin(col_fg[x_lo:x_hi])) if x_hi > x_lo else (w // 2)
+    hx0, hx1 = (0, split_x) if side_idx == 0 else (split_x, w)
+    fg_h = fg[:, hx0:hx1]
+    ys, xs = np.where(fg_h)
+    if len(xs) > 64:
+        pad_x = max(8, int(round(0.04 * (xs.max() - xs.min() + 1))))
+        pad_y = max(8, int(round(0.04 * (ys.max() - ys.min() + 1))))
+        cx0 = max(hx0, hx0 + int(xs.min()) - pad_x)
+        cx1 = min(hx1, hx0 + int(xs.max()) + 1 + pad_x)
+        cy0 = max(0, int(ys.min()) - pad_y)
+        cy1 = min(h, int(ys.max()) + 1 + pad_y)
+        sub = im.crop((cx0, cy0, cx1, cy1))
+    else:
+        sub = im.crop((hx0, 0, hx1, h))
+    scale = min((tile_w * 0.94) / sub.width, (tile_h * 0.94) / sub.height)
+    nw = max(1, int(round(sub.width * scale)))
+    nh = max(1, int(round(sub.height * scale)))
+    sub_r = sub.resize((nw, nh), Image.Resampling.LANCZOS)
+    tile = Image.new("RGB", (tile_w, tile_h), bg_rgb)
+    tile.paste(sub_r, ((tile_w - nw) // 2, (tile_h - nh) // 2))
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    tile.save(out_png, format="PNG")
+    return out_png
+
+
 def compute_framed_camera(
     pts_w: np.ndarray,
     *,
@@ -1085,7 +1131,6 @@ def load_assembled_ue5_character(
     b_obj = max((o for o in bpy.context.scene.objects if o.type == "MESH"), key=lambda o: len(o.data.vertices))
     b_arm.name = "BodyArmature"
     b_obj.name = "BodyMesh"
-    _set_build_shape_key(b_obj, build_id, extra_body_morphs)
 
     # 2. Import Head
     before_h = set(bpy.data.objects)
@@ -1095,7 +1140,6 @@ def load_assembled_ue5_character(
     h_obj = max((o for o in added_h if o.type == "MESH"), key=lambda o: len(o.data.vertices))
     h_arm.name = "HeadArmature"
     h_obj.name = "HeadMesh"
-    _set_build_shape_key(h_obj, build_id, extra_head_morphs)
 
     # 3. Import LinenBriefs (optional)
     g_arm = None
@@ -1109,6 +1153,65 @@ def load_assembled_ue5_character(
         if g_arm is not None:
             g_arm.name = "BriefsArmature"
         g_obj.name = "BriefsMesh"
+
+    # 3b. Apply synchronized animations FIRST so Pose-Space RBF shoulder-elevation drivers evaluate live from
+    #     posed `upperarm_l/r` bone elevation angles (matching UE5 `ABP_Body_PostProcess` `Pose Driver` 1:1!)
+    if body_anim_fbx is not None and body_anim_fbx.is_file():
+        _apply_anim_fbx(b_arm, body_anim_fbx, frame=anim_frame)
+        if g_arm is not None:
+            _copy_armature_pose(b_arm, g_arm)
+        if head_anim_fbx is not None and head_anim_fbx.is_file():
+            _apply_anim_fbx(h_arm, head_anim_fbx, frame=anim_frame)
+        else:
+            _copy_armature_pose(b_arm, h_arm)
+    elif head_anim_fbx is not None and head_anim_fbx.is_file():
+        _apply_anim_fbx(h_arm, head_anim_fbx, frame=anim_frame)
+
+    if head_facial_mode is not None:
+        pose_head_facial_test(h_arm, head_facial_mode)
+        if head_facial_mode == "turn_nod":
+            _copy_armature_pose(h_arm, b_arm)
+
+    # 3c. Coupled uniform `head`-complex fullness scale (`1.000` at F000 -> `1.028` at F050 -> `1.056` at F100):
+    #     Synchronized identically on `BodyArm.head` and `HeadArm.head` (exact UE5 `Modify Bone: head Scale` node!).
+    _, _f_head_sc = _parse_mf_coords(build_id)
+    _head_s = 1.0 + 0.056 * _f_head_sc
+    if abs(_head_s - 1.0) > 1e-4:
+        for _arm_sc in (b_arm, h_arm):
+            if _arm_sc is not None and "head" in _arm_sc.pose.bones:
+                _arm_sc.pose.bones["head"].scale = (_head_s, _head_s, _head_s)
+
+    # 3d. Evaluate live Pose-Space RBF shoulder-elevation morph weights from posed `upperarm_l/r` elevation angles!
+    #     (`0.000` for rest A-pose / Walk / Run / Squat / Lunge / Fist / Grip <= 55°; peaks 1.0 at T-Pose 90° and Overhead 150°!)
+    merged_body_morphs = dict(extra_body_morphs or {})
+    if b_obj.data.shape_keys is not None and "rbf_arm_raise_90_l" in b_obj.data.shape_keys.key_blocks:
+        bpy.context.view_layer.update()
+        full_rbf_mod = 1.0 - 0.25 * _f_head_sc
+        for side in ("l", "r"):
+            ua_bn, la_bn = f"upperarm_{side}", f"lowerarm_{side}"
+            if ua_bn in b_arm.pose.bones and la_bn in b_arm.pose.bones:
+                p_u = b_arm.matrix_world @ b_arm.pose.bones[ua_bn].head
+                p_l = b_arm.matrix_world @ b_arm.pose.bones[la_bn].head
+                d_u = p_l - p_u
+                if d_u.length > 1e-5:
+                    d_u.normalize()
+                    elev_deg = math.degrees(math.acos(float(np.clip(-d_u.z, -1.0, 1.0))))
+                    if elev_deg > 54.0:
+                        if elev_deg <= 92.0:
+                            t90 = float(np.clip((elev_deg - 54.0) / 36.0, 0.0, 1.0))
+                            w90 = t90 * t90 * (3.0 - 2.0 * t90)
+                            w150 = 0.0
+                        else:
+                            t150 = float(np.clip((elev_deg - 92.0) / 42.0, 0.0, 1.0))
+                            s150 = t150 * t150 * (3.0 - 2.0 * t150)
+                            w90 = 1.0 - s150
+                            w150 = s150
+                        merged_body_morphs.setdefault(f"rbf_arm_raise_90_{side}", float(w90 * full_rbf_mod))
+                        merged_body_morphs.setdefault(f"rbf_arm_overhead_150_{side}", float(w150 * full_rbf_mod))
+
+    _set_build_shape_key(b_obj, build_id, merged_body_morphs)
+    _set_build_shape_key(h_obj, build_id, extra_head_morphs)
+    if g_obj is not None:
         _set_build_shape_key(g_obj, build_id)
 
     # 4. Hide arms cleanly on `b_obj` via vertex weights (works identically posed/unposed!)
@@ -1173,22 +1276,7 @@ def load_assembled_ue5_character(
             g_obj.data.materials.clear()
             g_obj.data.materials.append(mat_br)
 
-    # 6. Apply synchronized animations across Body, Briefs, and Head FIRST!
-    if body_anim_fbx is not None and body_anim_fbx.is_file():
-        _apply_anim_fbx(b_arm, body_anim_fbx, frame=anim_frame)
-        if g_arm is not None:
-            _copy_armature_pose(b_arm, g_arm)
-        if head_anim_fbx is not None and head_anim_fbx.is_file():
-            _apply_anim_fbx(h_arm, head_anim_fbx, frame=anim_frame)
-        else:
-            _copy_armature_pose(b_arm, h_arm)
-    elif head_anim_fbx is not None and head_anim_fbx.is_file():
-        _apply_anim_fbx(h_arm, head_anim_fbx, frame=anim_frame)
-
-    if head_facial_mode is not None:
-        pose_head_facial_test(h_arm, head_facial_mode)
-        if head_facial_mode == "turn_nod":
-            _copy_armature_pose(h_arm, b_arm)
+    # (Animations, head-complex fullness scale & live Pose-Space RBF shoulder morphs already evaluated in steps 3b-3d!)
 
     # 7. Unify welded UV-seam & Body<->Head collar normals!
     #    In Blender 5.2, evaluating ShapeKeys + Armature on unwelded FBX UV islands recomputes split-island
@@ -1548,7 +1636,7 @@ def render_gate1_all_boards(
     anim_dir = family_dir / "anims"
     ra_b = anim_dir / "Anim_RelaxedAPose.fbx"
     ra_h = anim_dir / "Anim_HeadRelaxedAPose.fbx"
-    wants = set(only_boards) if only_boards else {"1", "2", "3", "3b", "4", "5", "6", "6b"}
+    wants = set(only_boards) if only_boards else {"1", "2", "3", "3b", "4", "5", "6", "6b", "6c"}
     outputs: list[Path] = []
 
     all9 = [
@@ -1627,7 +1715,7 @@ def render_gate1_all_boards(
             head9_prof[bid] = _render_view(scn, lights, ntgt, 1.82, -90.0, tmp / f"b1_head9_p90_{bid}.png", clay_mode=False)
             if bid == "M100-F100":
                 pose_head_facial_test(objs["h_arm"], "blink")
-                _render_view(scn, lights, (0.0, -0.075, 1.915), 0.92, 0.0, tmp / "b1_ue5_m100f100_blink.png", clay_mode=False)
+                _render_view(scn, lights, (0.0, -0.079, 1.919), 0.92, 0.0, tmp / "b1_ue5_m100f100_blink.png", clay_mode=False)
 
         rows_b1 = [
             [
@@ -2042,7 +2130,8 @@ def render_gate1_all_boards(
                 )
                 scn = bpy.context.scene
                 if cam_mode == "eye":
-                    tgt = (0.0, -0.075, 1.915)
+                    _, _fc_eye = _parse_mf_coords(bid)
+                    tgt = (0.0, -0.075 - 0.004 * _fc_eye, 1.915 + 0.004 * _fc_eye)
                     dist = 0.92
                 else:
                     pts = _eval_world_verts([objs["b_obj"], objs["h_obj"]])
@@ -2058,6 +2147,89 @@ def render_gate1_all_boards(
                 title="GATE 1 BOARD 6B — LOCOMOTION CYCLES (IDLE / WALK / RUN) & 1:1 FACIAL BLINK ACROSS 5 BUILDS",
                 tile_w=384,
                 tile_h=480,
+            )
+        )
+
+    # --- BOARD 6C: Dedicated 2D vs 3D Raised-Arm Comparison (90° T-Pose & 150° Overhead Reach) ---
+    if "6c" in wants:
+        ref90_dir = (
+            workspace
+            / "2026-11-12-body-reference-family"
+            / "stage-b-6support-restored"
+            / "family-20261113"
+            / "references"
+        )
+        ref150_dir = workspace / "ue5-character-v2" / "references" / "overhead_150"
+        b6c_specs = [
+            ("90 T-POSE", "M000-F000", ref90_dir / "M000-F000-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", -0.05),
+            ("90 T-POSE", "M100-F000", ref90_dir / "M100-F000-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", -0.05),
+            ("90 T-POSE", "M100-F100", ref90_dir / "M100-F100-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", -0.05),
+            ("150 OVERHEAD", "M050-F000", ref150_dir / "M050-F000-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -0.02),
+            ("150 OVERHEAD", "M100-F000", ref150_dir / "M100-F000-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -0.02),
+            ("150 OVERHEAD", "M100-F100", ref150_dir / "M100-F100-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -0.02),
+        ]
+        tw6c, th6c = 464, 520
+        rows_b6c = []
+        for pose_tag, bid, ref_png, ba_name, ha_name, ax_dz in b6c_specs:
+            slug = f"{pose_tag.split()[0]}_{bid}"
+            p_2d_f = _crop_2d_two_panel(ref_png, 0, tmp / f"b6c_2df_{slug}.png", tile_w=tw6c, tile_h=th6c)
+            p_2d_b = _crop_2d_two_panel(ref_png, 1, tmp / f"b6c_2db_{slug}.png", tile_w=tw6c, tile_h=th6c)
+
+            # 3D PBR Front, Back & 1:1 Axilla closeup
+            objs = load_assembled_ue5_character(
+                family_dir=family_dir,
+                tex_dir=tex_dir,
+                build_id=bid,
+                clay_mode=False,
+                show_briefs=True,
+                body_anim_fbx=anim_dir / ba_name,
+                head_anim_fbx=anim_dir / ha_name,
+                anim_frame=2,
+            )
+            scn = bpy.context.scene
+            pts = _eval_world_verts([objs["b_obj"], objs["h_obj"]])
+            tgt, dist = compute_framed_camera(pts, width=tw6c, height=th6c, lens_mm=135.0, margin=1.12)
+            lights = configure_cycles_studio(scn, width=tw6c, height=th6c, samples=samples, aim_z=tgt[2], clay_mode=False)
+            p_3d_f = _render_view(scn, lights, tgt, dist, 0.0, tmp / f"b6c_3df_{slug}.png", clay_mode=False)
+            p_3d_b = _render_view(scn, lights, tgt, dist, 180.0, tmp / f"b6c_3db_{slug}.png", clay_mode=False)
+            p_ual = _bone_world_pos(objs["b_arm"], "upperarm_l")
+            p_uar = _bone_world_pos(objs["b_arm"], "upperarm_r")
+            sh_z = 0.5 * (p_ual[2] + p_uar[2])
+            ax_tgt = (0.0, -0.02, sh_z + ax_dz)
+            lights_ax = configure_cycles_studio(scn, width=tw6c, height=th6c, samples=samples, aim_z=ax_tgt[2], clay_mode=False)
+            p_ax = _render_view(scn, lights_ax, ax_tgt, 3.55, 0.0, tmp / f"b6c_ax_{slug}.png", clay_mode=False)
+
+            # 3D Clay Front
+            objs_c = load_assembled_ue5_character(
+                family_dir=family_dir,
+                tex_dir=None,
+                build_id=bid,
+                clay_mode=True,
+                show_briefs=True,
+                body_anim_fbx=anim_dir / ba_name,
+                head_anim_fbx=anim_dir / ha_name,
+                anim_frame=2,
+            )
+            scn_c = bpy.context.scene
+            lights_c = configure_cycles_studio(scn_c, width=tw6c, height=th6c, samples=samples, aim_z=tgt[2], clay_mode=True)
+            p_clay_f = _render_view(scn_c, lights_c, tgt, dist, 0.0, tmp / f"b6c_clayf_{slug}.png", clay_mode=True)
+
+            rows_b6c.append([
+                (f"{bid} | 2D {pose_tag} FRONT", p_2d_f),
+                (f"{bid} | 3D {pose_tag} PBR FRONT", p_3d_f),
+                (f"{bid} | 2D {pose_tag} BACK", p_2d_b),
+                (f"{bid} | 3D {pose_tag} PBR BACK", p_3d_b),
+                (f"{bid} | 3D {pose_tag} CLAY FRONT", p_clay_f),
+                (f"{bid} | 3D 1:1 AXILLA PBR", p_ax),
+            ])
+
+        outputs.append(
+            compose_labeled_grid(
+                rows_b6c,
+                out_dir / "gate1_board6c_raised_arms_2d_vs_3d.png",
+                title="GATE 1 BOARD 6C — RAISED ARMS 2D REFERENCE vs 3D UE5 PBR/CLAY (90 T-POSE & 150 OVERHEAD + 1:1 AXILLA)",
+                tile_w=tw6c,
+                tile_h=th6c,
             )
         )
 

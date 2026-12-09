@@ -3145,14 +3145,26 @@ def bake_ue5_4k_skin_and_linen_maps(
         * (1.0 - smootherstep((by_3d - 0.105) / 0.035))
         * (1.0 - nip_prot_3d)
     ).astype(np.float32)
+    # Extend `w_arm_rib_3d` smoothly along the medial/inferior underside of the proximal upper arm (`bx <= 0.375 m`)
+    # so heavy `M100-F100` A-pose inner-bicep self-contact shadow strips are cleaned 100% cleanly when arms raise
+    # to `T-Pose 90` & `Overhead 150` (strictly keeping sunlit outer deltoid/bicep untouched!).
+    _tv3 = body_neutral_w[ue_wtris_c]
+    _fn3 = np.cross(_tv3[:, 1] - _tv3[:, 0], _tv3[:, 2] - _tv3[:, 0])
+    vn_3d = np.zeros_like(body_neutral_w)
+    for _c3 in range(3):
+        np.add.at(vn_3d, ue_wtris_c[:, _c3], _fn3)
+    vn_3d /= np.maximum(np.linalg.norm(vn_3d, axis=1, keepdims=True), 1e-12)
+    arm_medial_3d = smootherstep((-np.sign(body_neutral_w[:, 0]) * vn_3d[:, 0] - (-0.15)) / 0.45)
+    w_arm_med_mask = np.where(bx_3d > 0.255, arm_medial_3d, 1.0)
     w_arm_rib_3d = (
         smootherstep((bx_3d - 0.132) / 0.032)
-        * (1.0 - smootherstep((bx_3d - 0.305) / 0.045))
+        * (1.0 - smootherstep((bx_3d - 0.375) / 0.050))
         * smootherstep((bz_3d - 1.22) / 0.055)
-        * (1.0 - smootherstep((bz_3d - 1.61) / 0.045))
+        * (1.0 - smootherstep((bz_3d - 1.62) / 0.045))
         * smootherstep((by_3d + 0.132) / 0.032)
-        * (1.0 - smootherstep((by_3d - 0.110) / 0.042))
+        * (1.0 - smootherstep((by_3d - 0.115) / 0.042))
         * (1.0 - nip_prot_3d)
+        * w_arm_med_mask
     ).astype(np.float32)
 
     def _project_3d_to_uv512(v_vals: np.ndarray) -> np.ndarray:
@@ -3387,7 +3399,7 @@ def bake_ue5_4k_skin_and_linen_maps(
     ).astype(np.float32)
     ax_eq_512 = (
         smootherstep((np.abs(px_512) - 0.115) / 0.035)
-        * (1.0 - smootherstep((np.abs(px_512) - 0.315) / 0.045))
+        * (1.0 - smootherstep((np.abs(px_512) - 0.375) / 0.050))
         * smootherstep((pz_512 - 1.18) / 0.065)
         * (1.0 - smootherstep((pz_512 - 1.65) / 0.045))
     ).astype(np.float32)
@@ -3477,9 +3489,9 @@ def bake_ue5_4k_skin_and_linen_maps(
     arm_rib_ex_512 = _box_blur_rgb(
         (
             smootherstep((ax_p5 - 0.132) / 0.042)
-            * (1.0 - smootherstep((ax_p5 - 0.315) / 0.055))
+            * (1.0 - smootherstep((ax_p5 - 0.375) / 0.055))
             * smootherstep((pz_512 - 1.20) / 0.065)
-            * (1.0 - smootherstep((pz_512 - 1.61) / 0.055))
+            * (1.0 - smootherstep((pz_512 - 1.62) / 0.055))
             * smootherstep((py_512 + 0.095) / 0.045)
             * (1.0 - smootherstep((py_512 - 0.115) / 0.045))
         ).astype(np.float32)[:, :, None],
