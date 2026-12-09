@@ -44,7 +44,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **C packet.** Focal adult sibling; trigger: troupe asks them to carry an offer. R(now, troupe leader→sibling): “Tell your sibling there is a place for them if they answer before we leave tomorrow.” M: sibling personally heard performer's longstanding wish to join this troupe. I: privately hopes performer stays nearby; no intention to conceal is supplied. O: troupe is packing at square; performer was seen at home this morning, current presence unknown.
 
-**S delta.** R(leader): work includes carrying scenery and one song in each show; answer wanted by dusk. M: home is ten minutes away on sibling's known route. Same offer, with detailed terms.
+**S delta.** R(leader): work includes carrying scenery and one song in each show; answer wanted by dusk today, with departure tomorrow. M: home is ten minutes away on sibling's known route. Same offer, with detailed terms.
 
 **Actions C/S.** `home→TRAVEL(performer_home,known_lane)`; `troupe→MOVE(troupe_leader_at_square)`; `ownwork→TRAVEL(own_workshop,known_lane)`. Conveying or withholding words is an independent speech/communication choice; travel does not deliver them.
 
@@ -122,7 +122,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/ambitions.md#s297-the-apprentice-who-made-the-latch)
 
-**C packet.** Focal smith; trigger: customer praises latch in apprentice's presence. R(now, customer→smith): “That's a fine latch you made.” O: finished latch and its fitting demonstration plate are on bench; apprentice stands beside it; smith's own unfinished blank and file are on the next bench. M(condition apprentice): smith watched apprentice form this latch yesterday. Condition smith: smith personally formed it while apprentice watched. Present praise and object are identical.
+**C packet.** Focal smith; trigger: customer praises latch in apprentice's presence. R(now, customer→smith): “That's a fine latch you made.” O: finished latch and its fitting demonstration plate are on bench; apprentice stands beside it; smith's own unfinished blank and file are on the next bench. The smith has yet to test how the latch fits. M(condition apprentice): smith watched apprentice form this latch yesterday. Condition smith: smith personally formed it while apprentice watched. Present praise and object are identical.
 
 **S delta.** M preserves specific contribution sequence: maker shaped hook and drilled plate; the other person held work briefly. This distinguishes help from authorship without prescribing a credit response. O: maker's tool marks are visible, not readable proof to every observer.
 
@@ -142,7 +142,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** R(miller): confinement is not required; feeding it near sheds is acceptable even if it flies freely. M: focal once watched bird return after a short outdoor flight. Same bird and need, no guaranteed return.
 
-**Actions C/S.** `food→PLACE(own_bird_food,1_portion,perch_dish)`; `window→USE(window,close)`; `away→MOVE(room_door)`; `miller→ACCEPT(miller_stated_payment_offer)` expresses own agreement only, without controlling bird.
+**Actions C/S.** `food→PLACE(own_bird_food,1_portion,perch_dish inside the room)`; `window→USE(window,close)`; `away→MOVE(room_door)`; `miller→ACCEPT(miller_stated_payment_offer)` expresses own agreement only, without controlling bird.
 
 **Hidden.** Recovery beyond shown flight, future hunting/return and miller's payment.
 

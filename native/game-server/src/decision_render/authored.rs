@@ -2,7 +2,7 @@
 //! authority, and contains no reviewer metadata. The Lab owns its immutable run.
 use super::{DecisionPolicy, RenderError};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -40,6 +40,7 @@ pub(crate) struct AuthoredContext {
 #[serde(deny_unknown_fields)]
 pub(super) struct AuthoredPolicy {
     pub(super) instructions: String,
+    pub(super) variants: HashMap<String, String>,
     pub(super) schema: serde_json::Value,
     pub(super) questions: serde_json::Value,
 }
@@ -92,4 +93,5 @@ pub(crate) enum AuthoredLayout {
     #[default]
     PersonalFirst,
     TriggerFirst,
+    HistoryFirst,
 }

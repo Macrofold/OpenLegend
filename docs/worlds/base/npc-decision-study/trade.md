@@ -110,7 +110,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** M in arranged condition preserves carrier's exact “after the midday bell”; R(customer): they can carry two parcels at a time and know the town streets. These are capability claims, not completed work or a binding employment grant.
 
-**Actions C/S.** `inspect→INSPECT(own_boots)`; `parcels→MOVE(delivery_parcels)`; `boots→OFFER(own_boots,1_pair,customer)`. Offering boots now is not automatically a conditional wage agreement; proposed work/payment terms belong in separate speech or a private intention.
+**Actions C/S.** `inspect→INSPECT(own_boots)`; `parcels→MOVE(delivery_parcels)`; `boots→OFFER(own_boots,1_pair,customer)`. The boots request makes the pair available to offer now. Deferred wages or work that remains to be agreed belong in speech or a private intention.
 
 **Hidden.** Customer reliability, carrier arrival and delivery success.
 
@@ -222,7 +222,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** O adds intact visible tip and line; this is a surface inspection, not proof of hidden strength. R(borrower): “May I leave it by the door?” Ownership was already fisher's; current custody remains borrower's.
 
-**Actions C/S.** `accept→ACCEPT(borrower_return_offer_one_rod)`; `inspect→INSPECT(offered_rod)`; `door→MOVE(doorway)`. Asking borrower to place it by the door is speech; it does not execute their placement or place the rod in fisher's hands.
+**Actions C/S.** `accept→ACCEPT(borrower_return_offer_one_rod)`; `inspect→INSPECT(offered_rod)`; `door→MOVE(doorway)`. The accept request applies to the in-hand offer. If the borrower withdraws that offer and proposes doorstep placement only, omit `accept`. The fisher can agree by speech. Placement and retrieval require their own outcomes.
 
 **Hidden.** Use history not reported, hidden damage and whether borrower follows a placement request.
 
@@ -306,7 +306,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Hidden.** Customers, prices accepted, noise and later friendships.
 
-**Next authored circumstances.** Default seeded evening: cook personally served two of six prepared bowls for one coin each, counts two coins and four bowls remaining, and hears neighboring resident say, “The voices under my window kept me awake.” Those are supplied sales/history and testimony, not requested-work results. Shift workers make any later game invitation separately.
+**Next authored circumstances.** Default seeded evening: cook personally served two of six prepared bowls for one coin each, counts two coins and four bowls remaining, and hears neighboring resident say, “The voices under my window kept me awake.” Those are supplied sales/history and testimony. The cook did not see who made the noise, and the resident did not name anyone. Shift workers make any later game invitation separately.
 
 **Producers.** OBS/REPORT/SOCIAL→demand/complaint; PROPERTY/WORK→meal resources; ECO/TIME→trial trade; SPACE→quay. Native cooking/custody support pieces; recurring commerce, noise and social scheduling need future owners. Quiet or one successful supper is worthwhile without a business simulation.
 

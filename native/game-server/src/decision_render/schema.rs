@@ -98,9 +98,35 @@ impl BoundSchema {
     /// malformed annotations or other invalid operations still fail.
     pub(crate) fn validate_generation(&self, value: &mut SqlCell) -> Result<(), RenderError> {
         let strict = self.validate(value);
-        if self.authored { return strict; }
         if strict.is_ok() {
             return strict;
+        }
+        if self.authored {
+            // An omitted dependency array makes no prerequisite claim in a
+            // recorded proposal. Explicit dependencies still require exact
+            // earlier IDs, and an omitted array cannot authorize a local goal reference.
+            return if matches_object(&self.value, value, |field, schema, value| {
+                if field == "operations" {
+                    matches_array_members(schema, value, |schema, operation| {
+                        schema["anyOf"].as_array().is_some_and(|branches| {
+                            branches.iter().any(|branch| {
+                                matches_object_with_optional_field(
+                                    branch,
+                                    operation,
+                                    Some("requiresAccepted"),
+                                    |_, contract, member| matches_schema(contract, member),
+                                )
+                            })
+                        })
+                    }) && value.as_array().is_some_and(valid_authored_dependencies)
+                } else {
+                    matches_schema(schema, value)
+                }
+            }) {
+                Ok(())
+            } else {
+                strict
+            };
         }
         if self.discard_unoffered_thought_annotations(value) && self.validate(value).is_ok() {
             return Ok(());
@@ -223,11 +249,14 @@ fn valid_authored_dependencies(operations: &[SqlCell]) -> bool {
         let Some(id) = operation.get("localId").and_then(SqlCell::as_str) else {
             return false;
         };
-        let Some(required) = operation
-            .get("requiresAccepted")
-            .and_then(SqlCell::as_array)
-        else {
-            return false;
+        let required = match operation.get("requiresAccepted") {
+            Some(value) => {
+                let Some(dependencies) = value.as_array() else {
+                    return false;
+                };
+                dependencies
+            }
+            None => &[],
         };
         if find(id).is_some()
             || required.iter().enumerate().any(|(index, dependency)| {
@@ -921,6 +950,15 @@ fn matches_type(kind: &str, schema: &Value, value: &impl SchemaValue) -> bool {
 fn matches_object<T: SchemaValue>(
     schema: &Value,
     value: &T,
+    matches_member: impl FnMut(&str, &Value, &T) -> bool,
+) -> bool {
+    matches_object_with_optional_field(schema, value, None, matches_member)
+}
+
+fn matches_object_with_optional_field<T: SchemaValue>(
+    schema: &Value,
+    value: &T,
+    optional_field: Option<&str>,
     mut matches_member: impl FnMut(&str, &Value, &T) -> bool,
 ) -> bool {
     let (Some(mut members), Some(properties)) =
@@ -936,7 +974,10 @@ fn matches_object<T: SchemaValue>(
     schema["additionalProperties"] == json!(false)
         && required
             .iter()
-            .all(|key| key.as_str().is_some_and(|key| value.field(key).is_some()))
+            .all(|key| {
+                key.as_str()
+                    .is_some_and(|key| Some(key) == optional_field || value.field(key).is_some())
+            })
         && members.all(|(key, value)| {
             properties
                 .get(key)

@@ -22,6 +22,7 @@ import {
 } from '../packages/ai/src/index.js';
 import {
   APPRAISAL_SOURCE_BINDINGS,
+  authoredDecisionInstructions,
   authoredResponseSchema,
   boundReflectionJsonSchema,
   boundResponseSchema,
@@ -229,7 +230,7 @@ export function rustGameServerDecisionPolicy(world: WorldState) {
     instructionsVersion: COGNITION_VERSION,
     responseInstructions: responseInstructions(actionCapabilities),
     authored: {
-      instructions: responseInstructions({ authored: true }),
+      ...authoredDecisionInstructions(),
       questions: decisionQuestions(false, 4, false, true, true),
       schema: z.toJSONSchema(
         authoredResponseSchema([references.entity], [references.action], [references.goal]),

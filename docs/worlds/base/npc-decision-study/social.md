@@ -170,7 +170,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 - **S delta:** M adds your remembered smell of crushed anise and the warm crust; R adds the baker's “I have no anise today.” No present loaf, recipe or willing baker is invented.
 - **Actions C/S:** `c1→INSPECT(oat-loaves)`; `c2→MOVE(market-spice-stall)` which you know sells cooking spices, current stock unknown; `c3→REST(bakery-bench)`. S=C. Baking anise bread is absent because focal has no known method or ingredients in this packet.
 - **Hidden:** The memory is private; whether someone intends to obtain bread remains their choice.
-- **Next:** Supply a player's actual gift offer, or authored R “I brought anise bread for you,” with one visible loaf. After separate receipt/tasting give Tessa warm crust and strong anise taste; only her chosen words reveal memory or appraisal to the giver.
+- **Next:** Supply a player's actual gift offer, or authored R “I brought anise bread for you,” with one visible loaf. In the richer gift packet, Tessa sees the loaf before she has smelled, taken or tasted it. After separate receipt/tasting give Tessa warm crust and strong anise taste; only her chosen words reveal memory or appraisal to the giver.
 - **Producers:** Mention→REPORT; sensory episode→MEMORY; longing→ID as authored own interpretation; counter→OBS/ECO. Future sensory recall and food inspection need retained source detail; a keyword match cannot disclose the memory to the baker.
 
 ### S190. The surprise after a closed door
@@ -192,7 +192,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 - **S delta:** M adds first listener's earlier “I like being surprised”; second listener's request remains unchanged. Neither visible alarm nor enjoyment is assumed.
 - **Actions C/S:** `c1→USE(table,knock-once-with-own-knuckles)`; `c2→REST(storyteller-seat)`; `c3→MOVE(quiet-corner)`. S=C. Telling, warning and negotiating are optional generated speech; a physical knock can be requested alone, but its sound/reactions are not executed.
 - **Hidden:** Listeners' future responses and private tolerance beyond their reports.
-- **Next:** Deliver actual story/warning to listeners; separately supply a knock and one listener's visible jump. Default later R to storyteller from that listener is “Another story?” Their own words, not the jump, provide evidence of wanting more.
+- **Next:** For a seeded follow-through, supply that the story has reached the passage before its knock, the warning was spoken, and the listener says they heard it. Use the actual words and established recipients when testing the exchange itself. Supply the knock and one listener’s visible jump separately. Default later R to storyteller from that listener is “Another story?” Their own words, not the jump, provide evidence of wanting more.
 - **Producers:** Preferences→REPORT/MEMORY; story→ID/MEMORY; knock→WORK/OBS future sound family. Production must distinguish chosen anticipation, involuntary startle and later appraisal rather than equating frightening with unwanted harm.
 
 ### S18. Help that takes away the pleasure
@@ -201,7 +201,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 - **C:** Focal adult teacher, knows the paper-bird method. Trigger/R: learner says “Show the first fold on another sheet; I want to make mine.” O: learner holds their own sheet; you have two sheets and a finished bird you made. I: no imposed teaching objective. Sol comparison varies profile tendencies only.
 - **S delta:** M adds learner's earlier “I've never folded one”; WORK supplies your exact first step: fold the square corner to opposite corner. Method knowledge is unchanged; S merely renders this finer step.
-- **Actions C/S:** `c1→MAKE(paper-bird,1,known-folding-method-on-own-sheet)`; `c2→OFFER(own-finished-paper-bird,1,learner)`; `c3→INSPECT(learner's-visible-sheet)`. S adds `s1→WORK(own-demonstration-sheet,make-first-diagonal-fold)`. Making your bird does not finish theirs or teach automatically.
+- **Actions C/S:** `c1→MAKE(paper-bird,1,known-folding-method-on-own-sheet)`; `c2→OFFER(own-finished-paper-bird,1,learner)`; `c3→INSPECT(learner's-visible-sheet)`. S adds `s1→WORK(own-demonstration-sheet,make-first-diagonal-fold)`. That request covers just the first fold on the teacher’s sheet. The whole-bird request covers all folds. The teacher can also give verbal help.
 - **Hidden:** Learner's eventual pleasure and gift recipient. Gift-urgency comparison changes their received request to “I need a bird for a gift today” at both levels.
 - **Next:** Deliver actual teaching/gift offer to learner. Default R is “I still want to fold my own.” Later supply teacher O of a bird the learner holds and R “I made this yesterday”; this is testimony, not verified skill acquisition.
 - **Producers:** Purpose→REPORT; methods→WORK/DEFINITION; paper/output→PROPERTY. Future teaching offers expose incremental own demonstration separately from whole-object manufacture; another learner's purpose cannot be overwritten by apparent efficiency.

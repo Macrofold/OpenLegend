@@ -40,15 +40,15 @@
       "template": "S189-accompanied-scarce-screening-coarse-r01.json",
       "runs": [
         {
-          "id": "S189-accompanied-scarce-distinct-companion-coarse-r01",
+          "id": "S189-accompanied-scarce-recognized-companion-coarse-r01",
           "repeat": 1
         },
         {
-          "id": "S189-accompanied-scarce-distinct-companion-coarse-r02",
+          "id": "S189-accompanied-scarce-recognized-companion-coarse-r02",
           "repeat": 2
         },
         {
-          "id": "S189-accompanied-scarce-distinct-companion-coarse-r03",
+          "id": "S189-accompanied-scarce-recognized-companion-coarse-r03",
           "repeat": 3
         }
       ]
@@ -57,15 +57,15 @@
       "template": "S189-accompanied-scarce-screening-sophisticated-r01.json",
       "runs": [
         {
-          "id": "S189-accompanied-scarce-distinct-companion-sophisticated-r01",
+          "id": "S189-accompanied-scarce-recognized-companion-sophisticated-r01",
           "repeat": 1
         },
         {
-          "id": "S189-accompanied-scarce-distinct-companion-sophisticated-r02",
+          "id": "S189-accompanied-scarce-recognized-companion-sophisticated-r02",
           "repeat": 2
         },
         {
-          "id": "S189-accompanied-scarce-distinct-companion-sophisticated-r03",
+          "id": "S189-accompanied-scarce-recognized-companion-sophisticated-r03",
           "repeat": 3
         }
       ]

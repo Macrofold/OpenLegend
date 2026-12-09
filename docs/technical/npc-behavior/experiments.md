@@ -30,6 +30,8 @@ Before sending requests, freeze the required cohorts, comparison arms, eligible 
 
 Score each run once against the rubric, using the sent packet, raw response and any attributable later turns. Record acceptable, unacceptable or unassessable with a short reason and evidence reference. Review response quality without the candidate model and settings labels where feasible. Keep operational failures, unstarted positions and behavior scores visible over the full planned denominator. Confirmation requires the declared coverage and success floors and zero observed hard failures for the applicable cohort. This is a finite sample. Do not infer a future failure rate of zero or impose a scene ending as the expected action.
 
+For a decision that changes materially with different information or available actions, record the exact compared run paths, the changed sent fields and the observed choice. Link the narrow capability and its world or engine owner. Say whether the comparison isolated it or left other explanations open. Use the [producer findings](../../verification/cognition-lab/2026/authored-npc-decisions.md#findings-for-future-game-systems) to connect the tested change to future work.
+
 Among configurations that qualify the same required cohorts, prefer the least costly within the declared latency and behavior limits. An upgrade must meet the recorded practical gain threshold at an acceptable total cost. Ties retain the simpler configuration. A failed gate leaves its cohort unresolved. A partial default may explicitly cover only the qualified cohorts.
 
 ## Staged adaptive sequence
@@ -80,6 +82,8 @@ Before each batch declare selected positions, maximum calls, wall deadline, admi
 - Keep a valid result unless its packet, configuration, prompt, adapter or relevant shared behavior changed, or its sample is insufficient for the specific comparison. An unrelated case edit does not invalidate the campaign.
 
 ## Isolated implementation and behavior experiments
+
+Set `configuration.prompt.instructionsVariant` to a name installed with the reviewed server release for an authored generation comparison. Omit it for the baseline. The variant supplies only the generation instructions and counts toward the existing context limit. Routing and selection keep their own instructions. The Lab rejects an unknown name before registering a run. Compare rendered requests in preparation mode before dispatch and retain the exact instructions from the export. Compare an individual instruction first when attribution matters. A combined candidate needs confirmation for its combined effect. The separate `prompt.layout` control can move the trigger first, or place retained experience ahead of current observations and reports with `history-first`. Test layout with the same evidence and instructions. An ordering improvement for one reconsideration case does not qualify it across all decisions.
 
 The X items specify the isolated comparisons and adoption gates. Correctness requirements must pass; performance/quality measurements may be inconclusive. A required capability that fails remains open. Use existing focused checks or small manual fixture scenarios when implementation is authorized; automated suites remain paused. Fixture comparisons establish mechanics only. Live repetitions require separate authorization.
 

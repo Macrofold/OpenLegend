@@ -259,7 +259,10 @@ export interface CognitionLabAuthoredConfiguration {
   level2?: CognitionLabAuthoredModel;
   level3?: CognitionLabAuthoredModel;
   level4?: CognitionLabAuthoredModel;
-  prompt?: { layout?: 'personal-first' | 'trigger-first' };
+  prompt?: {
+    layout?: 'personal-first' | 'trigger-first' | 'history-first';
+    instructionsVariant?: string;
+  };
 }
 
 export interface CognitionLabAuthoredRunProof {

@@ -775,6 +775,7 @@ impl DecisionPolicy {
         context: &AuthoredContext,
         schema: Option<&BoundSchema>,
         layout: AuthoredLayout,
+        instructions: &str,
         include_offers: bool,
         budget: &ByteBudget,
     ) -> Result<PreparedPrompt, RenderError> {
@@ -782,7 +783,7 @@ impl DecisionPolicy {
             .map_err(|_| RenderError::Contract)?;
         let limit = self
             .context_bytes
-            .checked_sub(self.authored.instructions.len())
+            .checked_sub(instructions.len())
             .and_then(|bytes| bytes.checked_sub(schema_bytes))
             .ok_or(RenderError::ContextLimit)?;
         let mut out = PreparedPrompt::new(limit, budget)?;
@@ -804,13 +805,19 @@ impl DecisionPolicy {
             out.text("\n")?;
             out.text(value)?;
         }
-        for (heading, values) in [
+        let mut sections = [
             ("Observations", &context.observations),
             ("Received reports", &context.reports),
             ("Retained experience", &context.memories),
             ("Beliefs and uncertainty", &context.beliefs),
             ("My intentions", &context.intentions),
-        ] {
+        ];
+        if layout == AuthoredLayout::HistoryFirst {
+            // Keep earlier proposals and recollections ahead of the current
+            // observations without changing the source labels or the text.
+            sections.rotate_left(2);
+        }
+        for (heading, values) in sections {
             if values.is_empty() {
                 continue;
             }
@@ -834,8 +841,13 @@ impl DecisionPolicy {
         Ok(out)
     }
 
-    pub(crate) fn authored_instructions(&self) -> &str {
-        &self.authored.instructions
+    /// Borrow only reviewed instructions installed with this release. Lab clients
+    /// can name a variant, but cannot supply or replace trusted instructions.
+    pub(crate) fn authored_instructions(&self, variant: Option<&str>) -> Option<&str> {
+        match variant {
+            Some(id) => self.authored.variants.get(id).map(String::as_str),
+            None => Some(&self.authored.instructions),
+        }
     }
 }
 

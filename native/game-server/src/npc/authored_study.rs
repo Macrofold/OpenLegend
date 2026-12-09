@@ -147,6 +147,8 @@ impl AuthoredModelConfig {
 pub(crate) struct AuthoredPromptConfig {
     #[serde(default)]
     pub(crate) layout: AuthoredLayout,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) instructions_variant: Option<String>,
 }
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -439,6 +441,17 @@ impl Director {
             .then(|| authored_route_names(models, config))
             .transpose()?;
         let policy = &self.game.cognition;
+        let instruction_variant = config.prompt.instructions_variant.as_deref();
+        let instructions = policy
+            .authored_instructions(instruction_variant)
+            .ok_or(CallFailure::Deployment("authored-instructions-unavailable"))?;
+        let stage_instructions = if stage.judgment() {
+            policy
+                .authored_instructions(None)
+                .ok_or(CallFailure::Invalid)?
+        } else {
+            instructions
+        };
         let budget = self.game.host.budget();
         let schema = if stage.judgment() {
             None
@@ -454,6 +467,7 @@ impl Director {
                 context,
                 schema.as_deref(),
                 config.prompt.layout,
+                stage_instructions,
                 stage != AuthoredStage::Selection,
                 budget,
             )
@@ -461,10 +475,15 @@ impl Director {
         let mut settings = json!({
             "stage": stage, "model": model.requested, "outputTokens": model.output_tokens,
             "requestedReasoningEffort": model.effort, "effectiveReasoningEffort": null,
-            "effortEvidence": "not-reported", "prompt": config.prompt,
+            "effortEvidence": "not-reported", "prompt": { "layout": config.prompt.layout },
             "requestedFormat": config.model(stage).format,
             "instructionsVersion": policy.instructions_version,
         });
+        if !stage.judgment() {
+            if let Some(id) = instruction_variant {
+                settings["prompt"]["instructionsVariant"] = id.into();
+            }
+        }
         let (request, decode, digest) = if stage.judgment() {
             let (attention, order, noop) = if let Some(routes) = routes {
                 (
@@ -566,7 +585,7 @@ impl Director {
             let generation = provider::Generation {
                 schema_name: "npc_response",
                 schema: schema.value(),
-                instructions: policy.authored_instructions(),
+                instructions: stage_instructions,
                 prompt: prompt.as_str(),
                 effort: model.effort,
                 max_output_tokens: output_tokens,

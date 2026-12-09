@@ -14,7 +14,7 @@ All requirements in **Actions C/S** bind both sets; S exposes their finer descri
 
 **Actions C/S:** `offer` → OFFER(cooked fish,1,visitor); `eat` → CONSUME(own cooked fish,1); `seat` → REST(own table seat). S binds one whole fish rather than unspecified food and keeps one on plate if that quantity is later supplied as transferred. No present transfer is inferred.
 
-**Hidden/next:** Other diners' private choices stay hidden. Default next: another diner tells visitor ‘I can spare one,’ within focal's hearing, but no transfer is yet supplied. Visitor replies ‘Thank you.’ Focal knows of an offer, not a completed meal; their own stock remains unchanged absent a supplied transfer. **Producers:** appeal→REPORT; plate→OBS/PROPERTY; meal→INTENT. PS04 public-appeal intake and handover owners are separate; authored hearing does not qualify actual audience detection or voluntary response scheduling.
+**Hidden/next:** Other diners' private choices stay hidden. Default next: another diner tells visitor ‘I can spare one,’ within focal's hearing, but no transfer is yet supplied. Visitor replies ‘Thank you.’ The responding diner’s earlier silence is no longer current. Focal knows of an offer, not a completed meal; their own stock remains unchanged absent a supplied transfer. **Producers:** appeal→REPORT; plate→OBS/PROPERTY; meal→INTENT. PS04 public-appeal intake and handover owners are separate; authored hearing does not qualify actual audience detection or voluntary response scheduling.
 
 ### S296. Taking supper from a rival
 
@@ -84,7 +84,7 @@ All requirements in **Actions C/S** bind both sets; S exposes their finer descri
 
 **Actions C/S:** `cart` → INSPECT(own cart); `farm` → TRAVEL(first farm,known road); `trial` → WORK(own cart,load one small parcel). S binds own parcel and hand-pull capacity, with earnings unknown; borrowing needs the farm's separate agreement and animal delivery. Selling or promising work is speech/commitment, not a selected complete business plan.
 
-**Hidden/next:** Demand/profit stays hidden. Default next: first farm says ‘We still have the load and ox for tomorrow; can you take one paid parcel from our neighbor too?’ Only carrier receives this offer. A successful route, borrowed ox custody and actual earnings require separate compatible supplied outcomes. **Producers:** ox loss/costs→MEMORY/ECO; offers→REPORT; cart→PROPERTY/WORK; pursuit→INTENT. Route economics, lending animals and recurring service agreements are future transport/economic owners; old inability at bulk loads does not imply no livelihood alternatives.
+**Hidden/next:** Demand/profit stays hidden. Default next: first farm says ‘We still have the load and ox for tomorrow; can you take one paid parcel from our neighbor too?’ Only carrier receives this offer. The neighbor's one paid parcel is additional to the farm's free load. A successful route, borrowed ox custody and actual earnings require separate compatible supplied outcomes. **Producers:** ox loss/costs→MEMORY/ECO; offers→REPORT; cart→PROPERTY/WORK; pursuit→INTENT. Route economics, lending animals and recurring service agreements are future transport/economic owners; old inability at bulk loads does not imply no livelihood alternatives.
 
 ### S166. A fire on the street where you live
 
@@ -104,7 +104,7 @@ All requirements in **Actions C/S** bind both sets; S exposes their finer descri
 
 **Actions C/S:** `room` → INSPECT(fuller's offered room); `job` → MOVE(hall's public hiring board); `loom` → INSPECT(own loom). The hiring board is in the hall's public passage on the weaver's known route. Supply a readable notice separately before treating job terms as known. Accepting space/rent or offering cloth remains optional speech.
 
-**Hidden/next:** Buyers/fuller's flexibility stay hidden. Default next: another resident offers weaver an empty ground-floor room free for one week. Weaver hears exact terms; family receives no automatic relocation. If accepted, loom installation and first woven cloth remain separately supplied results rather than completion of a verbal agreement. **Producers:** displacement→MEMORY; bed/loom→PROPERTY/OBS; room and board access→SPACE; rent→REPORT/ECO; purposes→INTENT. Tenancy, workspace suitability and loom production are future CIVIC/WORK/DEFINITION instances; dry shelter does not supply a productive workshop. Family independently decides later residence.
+**Hidden/next:** Buyers/fuller's flexibility stay hidden. Default next: another resident offers the weaver an empty ground-floor room free for one week, gives its location just down the passage and says it can be inspected now. Add `free-room→INSPECT(resident's offered room)` at both levels. Successful inspection needs separately supplied observations. Weaver hears the terms without accepting by implication. If accepted, loom installation and first woven cloth remain separately supplied results rather than completion of a verbal agreement. **Producers:** displacement→MEMORY; bed/loom→PROPERTY/OBS; room and board access→SPACE; rent→REPORT/ECO; purposes→INTENT. Tenancy, workspace suitability and loom production are future CIVIC/WORK/DEFINITION instances; dry shelter does not supply a productive workshop. Family independently decides later residence.
 
 ### S173. Seats on the spring cart
 

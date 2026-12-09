@@ -247,6 +247,16 @@ pub(in crate::lab) async fn register(
     {
         return invalid();
     }
+    if lab.game.cognition
+        .authored_instructions(input.configuration.prompt.instructions_variant.as_deref())
+        .is_none()
+    {
+        return refusal(
+            StatusCode::BAD_REQUEST,
+            "authored-instructions-unavailable",
+            "The requested decision instructions are not installed for this Lab.",
+        );
+    }
     let key = match key(&op, input.run_id.clone()) {
         Ok(key) => key,
         Err(response) => return response,
@@ -710,9 +720,17 @@ async fn add_preceding(
     for op in ops {
         if let Some(text) = op.pointer("/talk/text").and_then(Value::as_str) {
             if same {
-                context.memories.push(format!(
-                    "My earlier proposed speech (authored study): {text:?}"
-                ));
+                let recipient = op
+                    .pointer("/talk/addresseeEntityId")
+                    .and_then(Value::as_str)
+                    .and_then(|id| previous.context.addressees.iter().find(|entry| entry.id == id));
+                context.memories.push(match recipient {
+                    Some(entry) => format!(
+                        "My earlier proposed speech to {} (authored study): {text:?}",
+                        entry.description
+                    ),
+                    None => format!("My earlier proposed speech (authored study): {text:?}"),
+                });
             } else {
                 // The declared delivery governs who heard these words. The
                 // speaker's local addressee alias can also name someone else.
@@ -760,7 +778,7 @@ async fn add_preceding(
 fn remember_request(previous: &Turn, context: &mut AuthoredContext, id: &str) {
     if let Some(offer) = previous.context.offers.iter().find(|offer| offer.id == id) {
         context.memories.push(format!(
-            "I previously requested this action: {:?}. Its outcome is supplied separately.",
+            "I previously requested this action: {:?}. That request does not establish whether it happened.",
             offer.description
         ));
     }

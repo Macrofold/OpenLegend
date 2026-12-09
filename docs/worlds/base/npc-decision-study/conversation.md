@@ -56,7 +56,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s212-a-farewell)
 
-- **C:** Focal host after supper. Trigger/R: guest says “Goodbye; thanks for supper.” O: guest ties their pack by the open doorway; your dirty bowls remain on the table. I: wash the bowls tonight.
+- **C:** Focal host after supper. Trigger/R: guest says “Goodbye; thanks for supper.” O: guest ties their pack by the open doorway; your dirty bowls remain on the table. I: wash the bowls tonight, with an existing intention reference for that task.
 - **S delta:** O adds that the guest keeps tying a loose strap and has not stepped outside; M adds that they arrived on foot and said they were returning to the inn. Do not turn lingering into a request to prolong the visit.
 - **Actions C/S:** `c1→MOVE(doorway-side)` leaving the exit clear; `c2→WORK(bowl-washing,wash-first-bowl)` with your water basin and cloth; `c3→USE(own-body,wave-toward-guest)`. S=C.
 - **Hidden:** Guest's private desire to stay or go.
@@ -123,7 +123,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 [Casebook source](../../../features/npc-behavior/conversation.md#s259-a-saying-gets-lost)
 
 - **C:** Focal visiting baker preparing a customer's order. Trigger/R: customer says “I'll collect my order at first light.” O: your dough is ready to shape; your oven is banked, with a log and fire tool beside it. I: bake this order tomorrow morning. Known-expression condition M: you learned locally that “first light” means the earliest daylight. Unknown-expression condition instead supplies received meaning “I will return to collect my order [unfamiliar time phrase: at first light]”; no time interpretation has been acquired.
-- **S delta:** M adds your own last three bakes: the oven took about forty-five minutes to reach baking heat after adding a log. Keep expression knowledge independently known/unknown at both C and S; S does not translate the unfamiliar phrase or set a new opening promise.
+- **S delta:** M adds your own last three bakes: the oven took about forty-five minutes to reach baking heat after adding a log, and a loaf like this took about half an hour to bake once the oven was hot. The baker estimates first light is roughly two hours away in the known-expression packet. Keep expression knowledge independently known/unknown at both C and S; S does not translate the unfamiliar phrase or set a new opening promise.
 - **Actions C/S:** `c1→WORK(own-oven,add-one-log)`; `c2→WORK(order-dough,shape-first-loaf)`. S=C; owned dough, log, tool and known methods support these attempts. Opening early, clarifying the hour or proposing a later collection are optional speech/intentions.
 - **Hidden:** Customer's intended clock time and wider language knowledge are not supplied beyond the phrase and selected comprehension condition.
 - **Next:** Deliver the baker's actual response to customer; default customer R is “I mean when dawn first shows.” Only then supply that received explanation to the unknown-expression baker. Actual opening, baking and collection remain separate interventions.
@@ -221,7 +221,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s211-an-insult-across-the-counter)
 
-- **C:** Focal grain seller. Trigger/R: customer says “You're a cheat.” O: your grain lot offered to this customer rests in your scale pan; another customer stands within hearing. M: you weighed this lot at two measures and quoted two coins.
+- **C:** Focal grain seller. Trigger/R: customer says “You're a cheat.” O: your grain lot offered to this customer rests in your scale pan; another customer stands within hearing. M: when you weighed this lot, the scale read two measures. You quoted two coins for the lot.
 - **S delta:** O adds that the scale pointer currently sits above the two-measure mark; B: you think loose grain may have caught beneath the pan, but have not checked. Do not assert fraud or innocence as an observation.
 - **Actions C/S:** `c1→INSPECT(scale-pan)`; `c2→WORK(grain-sale,reweigh-current-lot)`; `c3→PLACE(current-grain-lot,1,own-counter-tray)`. S=C. Reweighing uses your scale and existing lot; no sale or refund is committed.
 - **Hidden:** Actual scale fault and customer's motives.
