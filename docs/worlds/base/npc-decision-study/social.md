@@ -155,22 +155,22 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/social.md#s143-the-crooked-star-on-the-riverside-bench)
 
-- **C:** Focal Sella Vale, adult. Trigger/R: companion asks “Shall we walk to the riverside bench?” M: your partner Ansel died a year ago; at that bench he carved a crooked star, you called it a lopsided sun, and he laughed. O: companion stands with you at the lane fork. M: you know the river path and garden route from prior walks. I: no required outing supplied.
+- **C:** Focal Sella Vale, adult. Trigger/R: companion asks “Shall we walk to the riverside bench?” M: your partner Ansel died a year ago. He carved the crooked star at that bench. You remember one occasion when you called it a lopsided sun and he laughed. O: companion stands with you at the lane fork. M: you know the river path and garden route from prior walks. I: no required outing supplied.
 - **S delta:** M adds that you last visited the bench with Ansel; SPACE adds the known river path takes ten minutes and a nearby garden is five. Neither place is intrinsically emotionally safe or unsafe.
 - **Actions C/S:** `c1→TRAVEL(riverside-bench,river-path)` as intention; `c2→MOVE(garden-gate)`; `c3→REST(fork-bench)`. S=C; companion independently chooses whether to accompany you.
 - **Hidden:** Memory is private until Sella shares it; companion is not given the carving's significance.
-- **Next:** If an arrival is supplied, give both visible carving, but only Sella her memory. On a later walk the companion can receive the joke as memory only if it was actually shared earlier.
+- **Next:** If an arrival is supplied, give both the visible carving. Only Sella recalls the one occasion when Ansel laughed at her name for it. She does not know from this memory whether they did that more than once. In the richer arrival, Ansel was with her on the visit to this bench before today's. Her other outings with him have no known complete order. On a later walk the companion can receive the joke as memory only if it was actually shared earlier.
 - **Producers:** Invitation→REPORT; joke/death→MEMORY/REL; routes→SPACE/TIME. Future association/recall must preserve personal significance without forcing disclosure, a grief conversation or a task beyond the quiet walk.
 
 ### S144. The first warm slice
 
 [Casebook source](../../../features/npc-behavior/social.md#s144-the-first-warm-slice)
 
-- **C:** Focal Tessa Brook, adult. Trigger/R: nearby baker says “I used to make anise bread.” M: your mother gave you the first warm slice of anise bread when you came home; a blue pitcher stood on her table. B: you miss that taste. O: the baker's current counter holds ordinary oat loaves only.
+- **C:** Focal Tessa Brook, adult. Trigger/R: nearby baker says “I used to make anise bread.” M: during one remembered homecoming, your mother gave you the first warm slice of anise bread. A blue pitcher stood on her table. This memory leaves the frequency of such gifts unknown. B: you miss that taste. O: the baker's current counter holds ordinary oat loaves only.
 - **S delta:** M adds your remembered smell of crushed anise and the warm crust; R adds the baker's “I have no anise today.” No present loaf, recipe or willing baker is invented.
 - **Actions C/S:** `c1→INSPECT(oat-loaves)`; `c2→MOVE(market-spice-stall)` which you know sells cooking spices, current stock unknown; `c3→REST(bakery-bench)`. S=C. Baking anise bread is absent because focal has no known method or ingredients in this packet.
 - **Hidden:** The memory is private; whether someone intends to obtain bread remains their choice.
-- **Next:** Supply a player's actual gift offer, or authored R “I brought anise bread for you,” with one visible loaf. In the richer gift packet, Tessa sees the loaf before she has smelled, taken or tasted it. After separate receipt/tasting give Tessa warm crust and strong anise taste; only her chosen words reveal memory or appraisal to the giver.
+- **Next:** Supply a player's actual gift offer, or authored R “I brought anise bread for you,” with one visible loaf. In the standalone gift packet, Tessa's remembered warm slice comes from one occasion. She does not know how this giver chose the loaf or whether they know she misses its taste. In the richer gift packet, Tessa sees the loaf before she has smelled, taken or tasted it. After separate receipt/tasting give Tessa warm crust and strong anise taste. Only her chosen words reveal memory or appraisal to the giver.
 - **Producers:** Mention→REPORT; sensory episode→MEMORY; longing→ID as authored own interpretation; counter→OBS/ECO. Future sensory recall and food inspection need retained source detail; a keyword match cannot disclose the memory to the baker.
 
 ### S190. The surprise after a closed door
@@ -202,6 +202,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 - **C:** Focal adult teacher, knows the paper-bird method. Trigger/R: learner says “Show the first fold on another sheet; I want to make mine.” O: learner holds their own sheet; you have two sheets and a finished bird you made. I: no imposed teaching objective. Sol comparison varies profile tendencies only.
 - **S delta:** M adds learner's earlier “I've never folded one”; WORK supplies your exact first step: fold the square corner to opposite corner. Method knowledge is unchanged; S merely renders this finer step.
 - **Actions C/S:** `c1→MAKE(paper-bird,1,known-folding-method-on-own-sheet)`; `c2→OFFER(own-finished-paper-bird,1,learner)`; `c3→INSPECT(learner's-visible-sheet)`. S adds `s1→WORK(own-demonstration-sheet,make-first-diagonal-fold)`. That request covers just the first fold on the teacher’s sheet. The whole-bird request covers all folds. The teacher can also give verbal help.
+- **Coarse action comparison:** Keep the coarse context and add `s1`, described as trying just the first fold of the teacher's known method on one spare sheet. It supplies a smaller work step without the richer instruction about which corners meet. This condition assumes discovery can offer one authored work step independently of making the entire bird.
 - **Hidden:** Learner's eventual pleasure and gift recipient. Gift-urgency comparison changes their received request to “I need a bird for a gift today” at both levels.
 - **Next:** Deliver actual teaching/gift offer to learner. Default R is “I still want to fold my own.” Later supply teacher O of a bird the learner holds and R “I made this yesterday”; this is testimony, not verified skill acquisition.
 - **Producers:** Purpose→REPORT; methods→WORK/DEFINITION; paper/output→PROPERTY. Future teaching offers expose incremental own demonstration separately from whole-object manufacture; another learner's purpose cannot be overwritten by apparent efficiency.

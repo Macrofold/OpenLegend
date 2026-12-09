@@ -148,7 +148,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 - **S delta:** M adds yesterday's traveler asking where Willow Crossing was; O adds no sign is yet visible at the fork. Existing label and permissions remain identical.
 - **Actions C/S:** `c1→INSPECT(blank-sign)`; `c2→WORK(crew-sign,paint-Willow-Crossing)`; `c3→PLACE(blank-sign,1,crew-tool-shed)`. S=C. Painting selects an exact known label, not “honor Mara”; installation is separate.
 - **Hidden:** Other locals' preferences and future name adoption.
-- **Next:** Fresh later condition: crew agreed a sign reading “Neighbors' Bridge,” now installed. Focal and newcomer see it; local gives directions using “Willow Crossing.” Focal hears those words. Do not rewrite personal names when a sign changes.
+- **Next:** Fresh later condition: crew agreed a sign reading “Neighbors' Bridge,” now installed. Focal and newcomer see it. Focal remembers personally hearing villagers use “Willow Crossing” for this very footbridge during the past month. Its first use remains unknown. The sign alone does not establish current usage. In a separate received-report condition, focal hears a local give directions now using “Willow Crossing.”
 - **Producers:** Proposal/refusal→REPORT; existing name→MEMORY/TEMP; authority/materials→SOCIAL/PROPERTY/WORK; target→SPACE. Future place-label acquisition supports personal names and unresolved alias identity, not a global rename as cognition's result.
 
 ### S31. A generous donor claims the right to choose
@@ -166,8 +166,8 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/community.md#s33-one-guide-and-two-invitations)
 
-- **C:** Focal guide. Trigger/R: second visitor offers “Four coins if you come identify boats at the bridge at dawn.” M/I: you promised the first visitor a dawn visit to the potters for two coins; you want to show your friend's new glaze. TIME: it is afternoon; both outings are tomorrow at dawn. M: each takes that same hour in opposite directions. O: first visitor sits nearby.
-- **S delta:** M adds another guide's earlier-today “I'm free tomorrow morning”; SPACE adds their known inn table. Their current availability remains uncertain. Both fees are received terms, not earned money.
+- **C:** Focal guide. Trigger/R: second visitor offers “Four coins if you come identify boats at the bridge at dawn.” M/I: your two-coin dawn agreement is with the first visitor. You agreed to guide them to the pottery workshops. The friend whose glaze you want to show is one of the potters at the workshops, distinct from both visitors. TIME: it is afternoon; both outings are tomorrow at dawn. M: each takes that same hour in opposite directions. O: first visitor sits nearby.
+- **S delta:** M: you spoke to another guide earlier today. They reported being free tomorrow morning. Their availability for tomorrow morning remains unconfirmed. SPACE adds their known inn table. Both fees are received terms, not earned money.
 - **Actions C/S:** `c1→TRAVEL(potters,workshop-road)`; `c2→TRAVEL(bridge,riverside-road)` as own intentions; `c3→MOVE(first-visitor's-table)`; S adds `s1→MOVE(other-guide's-inn-table)`. Neither journey binds either visitor.
 - **Hidden:** Visitors' willingness to reschedule/split and other guide's current plans.
 - **Next:** Supply first visitor's actual reply; default authored reply is “I'll visit the potters myself.” Then supply the next meeting with that visitor asking about the glaze. In the unseen-glaze condition the guide knows the friend made it, with no observation of its appearance. A completed outing/payment requires its own intervention; lost custom is not automatic punishment.

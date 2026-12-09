@@ -11,6 +11,18 @@ const archive = '.data/cognition-lab/npc-decision-study';
 const rawRoot = '.data/npc-behavior';
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const pointerKey = (key) => String(key).replaceAll('~', '~0').replaceAll('/', '~1');
+// The reviewed row owns these links. The lookup displays them without opening
+// any additional raw exports or choosing one review over another.
+const runRelations = [
+  'previousPath',
+  'previousRunPath',
+  'originalPath',
+  'selectedPath',
+  'priorPath',
+  'comparedFullPath',
+  'initialUnsentPath',
+  'originalPreparedOnlyPath',
+];
 const sourceNames = new Set([
   'S160-screening-assessment.json',
   'semantic-reviews.json',
@@ -212,14 +224,15 @@ function reviewSummary(row, source, pointer) {
         (stage) =>
           stage.responseReceived ??
           stage.receipt?.responseReceived ??
+          stage.providerReceipt?.responseReceived ??
           (stage.outputAvailability === 'returned' ? true : undefined),
       ),
     },
     condition: row.condition ?? assessment.condition ?? null,
     variant: row.variant ?? null,
     arm: row.arm ?? row.experimentArm ?? null,
-    relatedRunPaths: ['previousPath', 'previousRunPath', 'originalPath', 'selectedPath'].flatMap(
-      (key) => (typeof row[key] === 'string' ? [{ relation: key, path: row[key] }] : []),
+    relatedRunPaths: runRelations.flatMap((key) =>
+      typeof row[key] === 'string' ? [{ relation: key, path: row[key] }] : [],
     ),
     comparison: row.comparison ?? row.purpose ?? row.experiment ?? null,
     inputRelationship: row.inputRelationship ?? null,

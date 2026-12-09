@@ -6,6 +6,8 @@
 
 Start here with a case ID from the [scenario index](README.md). The [controlled study results](../../verification/cognition-lab/2026/authored-npc-decisions.md) separate full baselines, targeted retests and changes to model, context or available actions. The [measured producer findings](../../verification/cognition-lab/2026/authored-npc-decisions.md#findings-for-future-game-systems) explain what the observed choices imply for future game work. The [case map](../../technical/npc-behavior/casebook-map.md) covers the other authored assumptions, including inputs whose value or feasibility still needs evidence.
 
+The [complete Luna medium assessment](../../verification/cognition-lab/2026/authored-npc-decisions.md#complete-fixed-luna-medium-replay) gives the final controlled result. The [Luna qualification](../../verification/cognition-lab/2026/authored-npc-decisions.md#luna-only-qualification) covers earlier full reruns and matched comparisons. The [private run index](../../verification/cognition-lab/2026/authored-npc-decisions.md#last-four-private-run-index) links the exact inputs, replies and comparisons.
+
 From a checkout containing this tool, look up the case or open a specific retained run.
 
 ```sh

@@ -1,6 +1,6 @@
 # Authored inputs for the NPC decision study
 
-**Design complete; tooling and behavioral evidence pending.** This is the base world's companion to the [character feature specification](../../../projects/compelling-characters-feature-spec.md#controlled-decision-study) and [cognition design](../../../technical/npc-behavior/README.md). The [coverage table](../../../technical/npc-behavior/casebook-map.md) links every current case to its opening, action sets and production assumptions. The cases remain the product experiences; these are deliberately authored experimental conditions, not claims that the game supplies them today.
+**Design complete. Full behavioral qualification remains open.** The base world's [authored inputs](../../../technical/npc-behavior/casebook-map.md) define both conditions, action sets and production assumptions for every current case. The [character feature specification](../../../projects/compelling-characters-feature-spec.md#controlled-decision-study) and [cognition design](../../../technical/npc-behavior/README.md) define what the controlled experiments establish. The [study report](../../../verification/cognition-lab/2026/authored-npc-decisions.md) locates retained runs. Native production of these inputs is a separate question.
 
 ## Chapters
 
@@ -51,9 +51,9 @@ For a retained memory, record the construction separately from its concise wordi
 
 Before an authorized run, a reviewer freezes the case/source revision, exact C and S openings, profile, action-set and prompt revisions, model and route configuration, later-turn recipe and acceptance criteria. Expand templates into their exact bound offers and spell out only the selected participant’s evidence. The author keeps producer notes, hidden truth and criteria in the private declaration. The server checks required fields and full-menu fit during preparation, then preserves the actual rendered bytes. Verify:
 
-1. Every decision-relevant adjective/relation has a source: need, wetness, safety, time, trust, permission, ownership, reach, affordability and completion cannot come from the case title.
+1. Every decision-relevant adjective/relation has a source: need, wetness, safety, time, trust, permission, ownership, reach, affordability and completion cannot come from the case title. Check those claims in every field, including reused addressee labels and offer descriptions on later turns.
 2. Every offered ID has one description and concrete binding; no option selects a social interpretation, supplies a whole solution or controls someone else. Known blockers are not selectable immediate attempts. Unknown success is not a blocker.
-3. C and S have the same underlying situation except declared variables. Rich evidence has a credible producer; an unsupported premise is revised, supplied as attributed testimony, or explicitly exploratory outside the selected engine target.
+3. C and S have the same underlying situation except declared variables. Verify shared memories, commitments and action constraints in both rendered conditions after a repair. Rich evidence has a credible producer; an unsupported premise is revised, supplied as attributed testimony, or explicitly exploratory outside the selected engine target.
 4. Each field maps to a [producer](producers.md) and each exception names the missing computation and owner. Authored history is not runtime observation evidence.
 5. Required identity, obligations, trigger, sources and offers survive actual request fitting. Overflow refuses preparation; it must not silently turn the case into an easier question.
 6. Hidden truth is absent from every sent stage. The declared response space permits independent speech/action/none. Reviewer criteria allow multiple sensible choices.

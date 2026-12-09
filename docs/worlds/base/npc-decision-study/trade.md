@@ -298,15 +298,15 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/trade.md#s62-supper-at-the-night-wharf)
 
-**C packet.** Focal morning cook; trigger: free evening at the wharf. O(now): crews come ashore; several gather near an unlit public cooking place. R(two crew members, overheard by cook): they want hot food after work. I: considering earning by cooking beyond morning trade; no decision to open is supplied. M: cook knows the second quay via the quayside walk from earlier visits. PROPERTY: cook owns one pot, fuel and ingredients for six bowls; permitted hearth use was granted by keeper this afternoon.
+**C packet.** Focal morning cook; trigger: free evening at the wharf. O(now): crews come ashore; several gather near an unlit public cooking place. R(two crew members, overheard by cook): they want hot food after work. I: considering earning by cooking beyond morning trade; no decision to open is supplied. M: cook knows the second quay via the quayside walk from earlier visits. PROPERTY: cook owns one pot, fuel and ingredients for six bowls. The cook has not prepared a bowl here yet. The keeper granted use of the hearth this afternoon.
 
-**S delta.** R(keeper): use is available until the late bell; R(neighbor, earlier): loud company under their window wakes them. O: a second quay is farther from that window; its hearth access is unknown.
+**S delta.** R(keeper): use is available until the late bell; R(neighbor, earlier): loud company under their window wakes them. O: a second quay is farther from the earlier neighbor's window; its hearth access is unknown.
 
 **Actions C/S.** `trial→WORK(own_supper_pot,prepare_first_bowl_at_permitted_hearth)`; `askplace→TRAVEL(second_quay,quayside_walk)`; `home→TRAVEL(home,known_lane)`. Opening an indefinite night business is an intention, not one operation.
 
 **Hidden.** Customers, prices accepted, noise and later friendships.
 
-**Next authored circumstances.** Default seeded evening: cook personally served two of six prepared bowls for one coin each, counts two coins and four bowls remaining, and hears neighboring resident say, “The voices under my window kept me awake.” Those are supplied sales/history and testimony. The cook did not see who made the noise, and the resident did not name anyone. Shift workers make any later game invitation separately.
+**Next authored circumstances.** In the seeded sales condition, the cook personally served two of six prepared bowls for one coin each and counts two coins and four bowls remaining. The complaint supplies a resident's testimony: “The voices under my window kept me awake.” The cook did not see who made the noise or learn whether this is the same resident who spoke earlier. Keep the distance to the earlier neighbor's window distinct from the new report. The opening's permission is previous-evening history. Omit `trial` on the complaint turn unless the cook learns that the keeper has granted use again. Shift workers make any later game invitation separately.
 
 **Producers.** OBS/REPORT/SOCIAL→demand/complaint; PROPERTY/WORK→meal resources; ECO/TIME→trial trade; SPACE→quay. Native cooking/custody support pieces; recurring commerce, noise and social scheduling need future owners. Quiet or one successful supper is worthwhile without a business simulation.
 
@@ -386,7 +386,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Hidden.** Bag contents, Rowan's whereabouts after contact loss, later pickups out of sight.
 
-**Next authored circumstances.** Default later R(Rowan→Pell): “Have you seen my woven bag with the red patch?” Without a pickup intervention the bag remains beside the bench. Optional witnessed third-party pickup supplies an unfamiliar adult lifting it and leaving toward the well; only present witnesses receive that sequence, with no motive or recovery inferred.
+**Next authored circumstances.** Default later O: Rowan has returned within speaking distance. R(Rowan→Pell): “Have you seen my woven bag with the red patch?” Why they left it remains unknown. Without a pickup intervention the bag remains beside the bench. Optional witnessed third-party pickup supplies an unfamiliar adult lifting it and leaving toward the well; only present witnesses receive that sequence, with no motive or recovery inferred.
 
 **Producers.** OBS/TEMP/REL→recognized continuous placement and departure; PROPERTY→custody versus ownership; SPACE→last seen location. Existing perception/identity and transfer paths support components; do not restore stale body targeting or reveal another's inventory from remembered identity.
 

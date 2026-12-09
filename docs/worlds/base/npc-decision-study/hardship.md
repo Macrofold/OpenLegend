@@ -74,7 +74,7 @@ All requirements in **Actions C/S** bind both sets; S exposes their finer descri
 
 **Actions C/S:** `baker` → TAKE(baker's sack,1); `family` → TAKE(household's sack,1); `haying` → TRAVEL(hayfield,known lane). Each owner has explicitly authorized focal collection in their request. Cart condition in either representation adds `both` → WORK(cart loading,load both named sacks); delivery remains a later intention/update, never included in pickup.
 
-**Hidden/next:** Others' childcare/work choices stay hidden. Default next: household tells focal ‘The player brought our sack; we have it now.’ Focal receives a report, while household's own packet has witnessed delivery. Remove only that delivery need in the next packet; baker/haying opportunities remain as supplied. **Producers:** requests→REPORT/ECO; sacks→PROPERTY; capacity/estimate→BODY/TRAVEL/TIME; wages→INTENT. Delivery scheduling, childcare and multi-load cart work remain incomplete WORK/CARE owners. Practical help may remove the conflict.
+**Hidden/next:** Others' childcare/work choices stay hidden. Default next: household tells focal ‘The player brought our sack; we have it now.’ Focal receives a report, while the household’s own packet has witnessed delivery. The porter still knows they can carry one sack per trip on foot. The baker’s sack remains visible at the mill. The household’s sack is no longer an offered pickup. The baker and haying opportunities remain as supplied. **Producers:** requests→REPORT/ECO; sacks→PROPERTY; capacity/estimate→BODY/TRAVEL/TIME; wages→INTENT. Delivery scheduling, childcare and multi-load cart work remain incomplete WORK/CARE owners. Practical help may remove the conflict.
 
 ### S170. Sell the cart or make another season of it?
 
@@ -124,7 +124,7 @@ All requirements in **Actions C/S** bind both sets; S exposes their finer descri
 
 **Actions C/S:** `fare` → OFFER(own coin,1,youth); `road` → TRAVEL(aunt's village,known road); `letter` → USE(paper and pen,write aunt). S supplies one owned coin sufficient for quoted fare and own writing ability; letter delivery and escort require separately declared participation, not compelled youth movement.
 
-**Hidden/next:** Aunt/cooper future choices stay hidden. Default next: aunt's messenger tells friend and youth ‘She can meet you at the ferry tomorrow.’ Youth chooses whether to go. Attendance/arrival are separately supplied; a later changed preference creates a new decision, not authority for friend to revise it privately. **Producers:** offers/preference→REPORT; relationship/custom→MEMORY/REL/CIVIC; coin→PROPERTY/ECO. Youth-choice law, guardianship and apprenticeship contracts are future civic/social owners; use this concrete authored local rule, never universal age-based authority.
+**Hidden/next:** Aunt/cooper future choices stay hidden. Default next: aunt's messenger tells friend and youth ‘She can meet you at the ferry tomorrow.’ In both conditions, the messenger gives the meeting point without directions to the ferry. The friend still knows the road to the aunt's village. Youth chooses whether to go. Attendance/arrival are separately supplied; a later changed preference creates a new decision, not authority for friend to revise it privately. **Producers:** offers/preference→REPORT; known road→MEMORY/SPACE; coin→PROPERTY/ECO; relationship/custom→MEMORY/REL/CIVIC. Youth-choice law, guardianship and apprenticeship contracts are future civic/social owners; use this concrete authored local rule, never universal age-based authority.
 
 ### S176. A living changes after an injury
 

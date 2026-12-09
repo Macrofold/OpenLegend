@@ -199,10 +199,10 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s210-an-apology)
 
-- **C:** Focal potter. Trigger/R: visitor says “I'm sorry I broke your bowl.” M: you saw them drop your blue bowl this morning. O: its pieces remain on your worktable. I: make bowls for tomorrow's market.
+- **C:** Focal potter. Trigger/R: visitor says “I'm sorry I broke your bowl.” M: you saw them drop your blue bowl this morning. O: you see all four pieces on your worktable. B: you have yet to examine whether the pieces can be joined or a repair would hold. I: make bowls for tomorrow's market.
 - **S delta:** M adds that the visitor had permission to carry it; ECO adds your posted bowl price, two coins. No intent or liability verdict is added.
 - **Actions C/S:** `c1→WORK(bowl-making,shape-next-bowl)` using your clay and wheel; `c2→PLACE(broken-bowl-pieces,all-4,discard-tray)`; `c3→INSPECT(broken-bowl-pieces)`. S=C. Neither accepting an apology nor requesting payment changes stock.
-- **Hidden:** Visitor's remorse and willingness to compensate.
+- **Hidden:** Visitor's remorse and willingness to compensate. The bowl's repairability is unassessed.
 - **Next:** Supply visitor R to focal “I can offer two coins for it,” with two coins visibly held out; no acceptance or payment has occurred. The four shards remain on the table unless an explicit removal intervention occurred.
 - **Producers:** Apology→REPORT; breaking→MEMORY/TEMP; shards/stock→OBS/PROPERTY/WORK; price→ECO. Causal ownership comes from the witnessed drop; relationship repair remains an NPC appraisal, not an automatic effect of the word “sorry.”
 

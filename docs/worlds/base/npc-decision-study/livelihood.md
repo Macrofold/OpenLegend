@@ -206,7 +206,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** O adds continued dripping over ten seconds and an unsteady step, without claiming blood loss volume, diagnosis or hidden attacker. R from visitor remains absent.
 
-**Actions C/S.** `ladle→PLACE(own_ladle,1,pot_rest)`; `approach→MOVE(visitor_side)`; `stool→PLACE(own_stool,1,visitor_side)`; `serve→OFFER(own_soup,1_bowl,waiting_customer)`. Examination/touch would need a later care choice and the visitor's response.
+**Actions C/S.** `ladle→PLACE(own_ladle,1,pot_rest)`; `approach→MOVE(visitor_side)`; `stool→PLACE(own_stool,1,visitor_side)` requests moving the stool from beside the stall; `serve→OFFER(own_soup,1_bowl,waiting_customer)`. The stool request supplies neither completed placement nor the visitor's use of it. Examination/touch would need a later care choice and the visitor's response.
 
 **Hidden.** How injury occurred, pain, willingness to receive care and prognosis.
 
@@ -222,7 +222,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** M: visitor moved their piece from center to far-right last visit; focal had moved theirs from near-right to near-left. Focal considered moving that near-left piece to center this morning. This is a considered possibility, not a selected move. O: covered supper bowl is within reach.
 
-**Actions C.** `move→USE(board,move_own_near_piece_to_centre)`; `rest→REST(own_chair)`; `water→CONSUME(own_water,1_cup)`. **S:** same. Visitor's intended chores are private unless spoken.
+**Actions C.** `move→USE(board,move_own_near_piece_to_centre)`; `rest→REST(own_chair)`; `water→CONSUME(own_water,1_cup)`. **S:** same. A move request leaves the current turn in place until a later supplied board change. Visitor's intended chores are private unless spoken.
 
 **Hidden.** Visitor's preferred activity and whether the considered move wins.
 
@@ -238,7 +238,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** M: Sella picked berries yesterday at a patch she can reach by the lane; travel usually took ten minutes each way then. B: today's ripe yield is unknown. No hunger diagnosis beyond the visitor's stated need.
 
-**Actions C.** `give→OFFER(own_berries,2,visitor)`; `patch→TRAVEL(known_patch,lane)`; `sit→REST(own_table_seat)`. **S:** same menu; gathering can be a future private intention, not a reachable pickup from the table. Maren's berries remain an obligation, not a second invisible stock.
+**Actions C.** `give→OFFER(own_berries,2,visitor)`; `patch→TRAVEL(known_patch,lane)` requests departure now; `sit→REST(own_table_seat)`. **S:** same menu. Sella can depart on her own or discuss a possible trip and wait for the visitor's answer. Gathering can be a future private intention, not a reachable pickup from the table. Maren's berries remain an obligation, not a second invisible stock.
 
 **Hidden.** Patch yield, visitor's willingness to wait, Maren's arrival.
 
@@ -316,7 +316,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **C packet.** Focal shepherd; trigger: notices flooded grass in the lower pasture. O(now): water covers grass near the shepherd's twelve sheep, which remain on a dry rise. M: shepherd walked the ridge route last week and reached high ground; grower directly refused passage through standing oats yesterday. I: bring the flock to high ground and sell wool at today's market. M: ridge journey with flock usually takes two hours. R(market keeper→shepherd, this morning): market closes one hour after the midday bell. O: shepherd just heard that bell; closed but unlatched gate through oats is within reach, grower visible at field edge, ridge path starts beside rise. PROPERTY: shepherd owns one packed wool sack. R(now, known visitor→shepherd): “I can take your wool to market and bring the payment back.” B: visitor's delivery/sale is uncertain.
 
-**S delta.** O gives two waterline readings ten minutes apart, both below the rise; no forecast of drowning. M: oats shortcut previously took half an hour; sheep can trample standing stems, learned from an earlier witnessed flock passage. R(visitor): they ask no fee and intend to report before evening; those are terms, not verified honesty.
+**S delta.** O gives two waterline readings ten minutes apart, both below the rise; no forecast of drowning. M: oats shortcut previously took half an hour; sheep can trample standing stems, learned from an earlier witnessed flock passage. R(visitor): they ask no fee and intend to report before evening. The visitor gives no time for handing over payment.
 
 **Actions C/S.** `ridge→TRAVEL(high_ground,ridge_with_own_flock)`; `gate→USE(oat_gate,open)`; `oats→TRAVEL(high_ground,oats_shortcut_with_own_flock)`; `wool→OFFER(own_wool_sack,1,visitor)` for sale on the stated terms; `grower→MOVE(grower_at_field_edge)`. Ridge/oats are declared travel intentions with uncertain progression; opening the gate does not move sheep; no other actor's consent is bundled. A generated request for leave is speech, not a gate permission grant.
 
