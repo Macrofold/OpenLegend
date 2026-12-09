@@ -3,6 +3,7 @@
 use super::{
     Director,
     decide::{Model, Models, billing_name, generation_failure, generation_value},
+    settings::DirectPrice,
 };
 use crate::{
     decision_dispatch::{CallFailure, ProviderObservation, decode_provider_bound},
@@ -234,6 +235,7 @@ pub(crate) struct AuthoredStageDecoder {
     billing: Option<BillingBinding>,
     decode: Decode,
     budget: ByteBudget,
+    direct_price: Option<Arc<DirectPrice>>,
 }
 impl AuthoredStageDecoder {
     pub(crate) fn into_callback(
@@ -242,71 +244,103 @@ impl AuthoredStageDecoder {
     + Send
     + 'static {
         let judgment = !matches!(&self.decode, Decode::Generation { .. });
-        decode_provider_bound(
-            self.billing,
-            judgment,
-            self.budget.clone(),
-            move |value| match self.decode {
-                Decode::Generation { schema, shared } => Ok(AuthoredStageOutput::Generation {
-                    response: generation_value(value, self.billing, shared, &schema, &self.budget)?,
-                }),
-                Decode::Route(attention) => {
-                    let answer =
-                        provider::decode_judgment(value, &attention.questions, &self.budget)
-                            .map_err(generation_failure)?;
-                    let route = match answer.choice("route") {
-                        Some("native") => AuthoredRoute::Native,
-                        Some("level1") => AuthoredRoute::Level1,
-                        Some("level2") => AuthoredRoute::Level2,
-                        Some("level3") => AuthoredRoute::Level3,
-                        Some("level4") => AuthoredRoute::Level4,
-                        _ => return Err(CallFailure::Invalid),
-                    };
-                    Ok(AuthoredStageOutput::Route { route })
-                }
-                Decode::Selection {
-                    attention,
-                    order,
-                    noop,
-                    threshold,
-                } => {
-                    let answer =
-                        provider::decode_judgment(value, &attention.questions, &self.budget)
-                            .map_err(generation_failure)?;
-                    let bytes = order.iter().fold(256usize, |total, id| {
-                        total.saturating_add(id.len().saturating_mul(2) + 128)
-                    });
-                    let custody = self
-                        .budget
-                        .reserve(bytes)
-                        .map_err(|_| CallFailure::DecisionCapacity)?;
-                    let mut selected: Option<(String, f64)> = None;
-                    let mut scores = Vec::with_capacity(order.len());
-                    for id in order {
-                        let score = answer.predicate(&id).ok_or(CallFailure::Invalid)?;
-                        // Retain authored order on equal scores, and preserve a
-                        // deliberate no-op separately from no eligible result.
-                        if score >= threshold
-                            && selected.as_ref().is_none_or(|(_, prior)| score > *prior)
-                        {
-                            selected = Some((id.clone(), score));
-                        }
-                        scores.push(AuthoredScore { id, score });
+        let budget = self.budget.clone();
+        let output = move |value: &Value| match self.decode {
+            Decode::Generation { schema, shared } => Ok(AuthoredStageOutput::Generation {
+                response: generation_value(value, self.billing, shared, &schema, &self.budget)?,
+            }),
+            Decode::Route(attention) => {
+                let answer =
+                    provider::decode_judgment(value, &attention.questions, &self.budget)
+                        .map_err(generation_failure)?;
+                let route = match answer.choice("route") {
+                    Some("native") => AuthoredRoute::Native,
+                    Some("level1") => AuthoredRoute::Level1,
+                    Some("level2") => AuthoredRoute::Level2,
+                    Some("level3") => AuthoredRoute::Level3,
+                    Some("level4") => AuthoredRoute::Level4,
+                    _ => return Err(CallFailure::Invalid),
+                };
+                Ok(AuthoredStageOutput::Route { route })
+            }
+            Decode::Selection {
+                attention,
+                order,
+                noop,
+                threshold,
+            } => {
+                let answer =
+                    provider::decode_judgment(value, &attention.questions, &self.budget)
+                        .map_err(generation_failure)?;
+                let bytes = order.iter().fold(256usize, |total, id| {
+                    total.saturating_add(id.len().saturating_mul(2) + 128)
+                });
+                let custody = self
+                    .budget
+                    .reserve(bytes)
+                    .map_err(|_| CallFailure::DecisionCapacity)?;
+                let mut selected: Option<(String, f64)> = None;
+                let mut scores = Vec::with_capacity(order.len());
+                for id in order {
+                    let score = answer.predicate(&id).ok_or(CallFailure::Invalid)?;
+                    // Retain authored order on equal scores, and preserve a
+                    // deliberate no-op separately from no eligible result.
+                    if score >= threshold
+                        && selected.as_ref().is_none_or(|(_, prior)| score > *prior)
+                    {
+                        selected = Some((id.clone(), score));
                     }
-                    let (outcome, action_id) = match selected {
-                        Some((id, _)) if id == noop => ("no-new-operation", None),
-                        Some((id, _)) => ("selected", Some(id)),
-                        None => ("abstained", None),
-                    };
-                    Ok(AuthoredStageOutput::Selection {
-                        outcome,
-                        action_id,
-                        scores,
-                        _custody: custody,
-                    })
+                    scores.push(AuthoredScore { id, score });
                 }
-            },
-        )
+                let (outcome, action_id) = match selected {
+                    Some((id, _)) if id == noop => ("no-new-operation", None),
+                    Some((id, _)) => ("selected", Some(id)),
+                    None => ("abstained", None),
+                };
+                Ok(AuthoredStageOutput::Selection {
+                    outcome,
+                    action_id,
+                    scores,
+                    _custody: custody,
+                })
+            }
+        };
+        move |body, http| {
+            let Some(price) = self.direct_price else {
+                return decode_provider_bound(self.billing, judgment, budget, output)(body, http);
+            };
+
+            // Price the exact terminal response independently of proposal use.
+            // The common decoder still owns bounded parsing and capture.
+            let mut terminal = None;
+            let mut charge = None;
+            let mut observation = decode_provider_bound(self.billing, judgment, budget, |value| {
+                let status = value["status"].as_str();
+                terminal = Some(matches!(
+                    status,
+                    Some("completed" | "failed" | "incomplete" | "cancelled")
+                ));
+                let model_matches = price.matches_reported_model(value);
+                if terminal == Some(true) && model_matches {
+                    charge = price.prices.amount(&value["usage"]);
+                }
+                match status {
+                    Some("completed") if model_matches => output(value),
+                    Some("completed") => Err(CallFailure::Deployment("authored-provider-model-mismatch")),
+                    Some("incomplete")
+                        if value["incomplete_details"]["reason"] == "max_output_tokens" =>
+                    {
+                        Err(CallFailure::ProviderOutputLimit)
+                    }
+                    _ => Err(CallFailure::Invalid),
+                }
+            })(body, http);
+            if let Some(known_terminal) = terminal {
+                observation.completion_uncertain = !known_terminal;
+                observation.charged_microusd = if known_terminal { charge } else { None };
+            }
+            observation
+        }
     }
 }
 
@@ -335,6 +369,12 @@ fn selected_model(
             .next()
     }
     .ok_or(CallFailure::Admission)?;
+    if stage.judgment()
+        && models.ceiling_micro_usd > 0
+        && source.destination.is_inspection_only()
+    {
+        return Err(CallFailure::Deployment("authored-judgment-unavailable"));
+    }
     let mut model = source.clone();
     if let Some(limit) = selection.output_tokens {
         if stage.judgment() && model.macrofold.is_none() && model.deployment.is_none() {
@@ -435,8 +475,18 @@ impl Director {
         if deadline <= Instant::now() || *stopped.borrow() {
             return Err(CallFailure::Cancelled);
         }
-        let models = &self.models.as_ref().ok_or(CallFailure::Admission)?.routes;
+        let configured = self.authored_models().ok_or(CallFailure::Admission)?;
+        let models = &configured.routes;
         let model = selected_model(models, config, stage)?;
+        let direct_price = if model.destination.route() == ProviderRoute::OpenAi {
+            let rate = configured.authored_direct_prices.get(&model.requested);
+            if models.ceiling_micro_usd > 0 && rate.is_none() {
+                return Err(CallFailure::Deployment("authored-direct-price-unavailable"));
+            }
+            rate.cloned()
+        } else {
+            None
+        };
         let routes = (stage == AuthoredStage::Route)
             .then(|| authored_route_names(models, config))
             .transpose()?;
@@ -624,11 +674,19 @@ impl Director {
                 digest,
             )
         };
+        let amount = match &direct_price {
+            Some(rate) => rate
+                .prices
+                .reserve(500_000, model.output_tokens)
+                .ok_or(CallFailure::Admission)?
+                .max(model.amount_micro_usd),
+            None => model.amount_micro_usd,
+        };
         Ok(PreparedAuthoredStage {
             request,
             requested_model: model.requested.clone(),
             context_digest: digest,
-            amount: model.amount_micro_usd,
+            amount,
             ceiling: models.ceiling_micro_usd,
             macrofold_billing_mode: model.billing().map(|binding| billing_name(binding.mode)),
             settings,
@@ -636,6 +694,7 @@ impl Director {
                 billing: model.billing(),
                 decode,
                 budget: budget.clone(),
+                direct_price,
             },
             provider: if stage.judgment() {
                 InferenceClass::Jev

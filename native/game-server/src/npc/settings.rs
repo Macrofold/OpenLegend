@@ -11,7 +11,7 @@ use crate::provider_transport::{
     deployment::{Deployment, DeploymentSelection, ModelBinding, OutputMode, OutputPolicy, present_uuid},
     macrofold::BillingMode,
 };
-use openlegend_simulation::values::deserialize_present_safe_integer;
+use openlegend_simulation::{identity::MAX_SAFE_INTEGER, values::deserialize_present_safe_integer};
 use serde::Deserialize;
 use std::{collections::BTreeMap, sync::Arc, time::Duration};
 use uuid::Uuid;
@@ -247,6 +247,7 @@ impl super::Director {
 
 pub(super) struct ConfiguredModels {
     pub(super) routes: Models,
+    pub(super) authored_direct_prices: BTreeMap<String, Arc<DirectPrice>>,
     interactive: u64,
     jev_only: bool,
     targets: Option<ModelTargets>,
@@ -398,6 +399,7 @@ pub(super) fn worker_models(
         maximum,
         Some(ConfiguredModels {
             interactive: interactive_allowance(judgment_amount, generation_amount)?,
+            authored_direct_prices: BTreeMap::new(),
             jev_only,
             targets: None,
             routes: Models {
@@ -415,7 +417,7 @@ pub(super) fn worker_models(
 }
 pub(super) fn from_env(
     budget_usd: f64,
-    inspect_without_budget: bool,
+    lab: bool,
 ) -> Result<(usize, Option<ConfiguredModels>), Error> {
     let limit = setting("OPEN_LEGEND_NPC_AI_CONCURRENCY", "1000")?.parse::<usize>()?;
     if limit == 0 || limit > tokio::sync::Semaphore::MAX_PERMITS {
@@ -428,11 +430,12 @@ pub(super) fn from_env(
     }
     let jev = optional("TYPESAFE_API_KEY")?.or(optional("JEV_API_KEY")?);
     let language = optional("OPENAI_API_KEY")?;
-    if macrofold.is_none() && jev.is_none() && !inspect_without_budget {
+    let jev_only = setting("AI_JEV_ONLY", "false")? == "true";
+    let direct_lab = lab && macrofold.is_none() && language.is_some() && !jev_only;
+    if macrofold.is_none() && jev.is_none() && !(direct_lab || (lab && budget_usd == 0.)) {
         return Ok((limit, None));
     }
     let ceiling_micro_usd = micro_usd(budget_usd)?;
-    let jev_only = setting("AI_JEV_ONLY", "false")? == "true";
     let judgment_amount = judgment_allowance(macrofold.is_some())?;
     let (mut judgment, fast, complex, generation) = if let Some(token) = macrofold {
         let base = setting("MACROFOLD_BASE_URL", "http://localhost:3210")?;
@@ -543,12 +546,18 @@ pub(super) fn from_env(
     let origin = format!("{provider}/{}", judgment.requested);
     let complex_model = setting("COGNITION_COMPLEX_MODEL", "gpt-5")?;
     let default_model = setting("OPENAI_MODEL", "gpt-5.6-luna")?;
+    let direct_catalogue = optional("OPENAI_MODEL_PRICES_JSON")?;
+    let authored_direct_prices = if direct_lab {
+        authored_direct_prices(&default_model, direct_catalogue.as_deref())?
+    } else {
+        BTreeMap::new()
+    };
     let escalation = ConfiguredEscalation::configured(
         optional("DECISION_ESCALATION_JSON")?.as_deref(),
         &origin,
         language.as_deref(),
         jev_only,
-        optional("OPENAI_MODEL_PRICES_JSON")?.as_deref(),
+        direct_catalogue.as_deref(),
         optional("OPENAI_DECISION_ENDPOINT")?.as_deref(),
         DecisionFunds {
             minimum_micro_usd: micro_usd(
@@ -572,6 +581,7 @@ pub(super) fn from_env(
                 embedding: None,
                 escalation,
             },
+            authored_direct_prices,
             interactive,
             jev_only,
             targets,
@@ -870,6 +880,56 @@ pub(super) fn narrator_model(
     }))
 }
 
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct DirectPrice {
+    pub(super) model: String,
+    pub(super) prices: Prices,
+    #[serde(default)]
+    pub(super) reported_aliases: Vec<String>,
+}
+
+impl DirectPrice {
+    pub(super) fn matches_reported_model(&self, response: &serde_json::Value) -> bool {
+        response["model"].as_str().is_some_and(|reported| {
+            reported == self.model || self.reported_aliases.iter().any(|alias| alias == reported)
+        })
+    }
+
+    pub(super) fn amount(&self, response: &serde_json::Value) -> Option<u64> {
+        if !self.matches_reported_model(response) {
+            return None;
+        }
+        self.prices.amount(&response["usage"])
+    }
+}
+
+fn authored_direct_prices(
+    default: &str,
+    configured: Option<&str>,
+) -> Result<BTreeMap<String, Arc<DirectPrice>>, Error> {
+    let records = configured
+        .map(serde_json::from_str::<Vec<DirectPrice>>)
+        .transpose()?
+        .unwrap_or_default();
+    let default_prices = default_direct_prices(default)?;
+    let mut result = BTreeMap::new();
+    for record in records {
+        if !record.prices.valid()
+            || (record.model == default && record.prices != default_prices)
+            || result.insert(record.model.clone(), Arc::new(record)).is_some()
+        {
+            return Err("Direct model prices require one valid entry per model and matching default prices".into());
+        }
+    }
+    result.entry(default.to_owned()).or_insert_with(|| Arc::new(DirectPrice {
+        model: default.to_owned(),
+        prices: default_prices,
+        reported_aliases: Vec::new(),
+    }));
+    Ok(result)
+}
+
 #[derive(Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Prices {
@@ -882,6 +942,45 @@ pub(super) struct Prices {
 }
 
 impl Prices {
+    pub(super) fn reserve(&self, input_tokens: usize, output_tokens: usize) -> Option<u64> {
+        let amount = (input_tokens as f64 * self.maximum_input_rate()
+            + output_tokens as f64 * self.output_usd_per_million)
+            .ceil();
+        (0.0..=MAX_SAFE_INTEGER as f64)
+            .contains(&amount)
+            .then_some(amount as u64)
+    }
+
+    pub(super) fn amount(&self, usage: &serde_json::Value) -> Option<u64> {
+        let input = usage["input_tokens"]
+            .as_u64()
+            .filter(|value| *value <= MAX_SAFE_INTEGER)?;
+        let output = usage["output_tokens"]
+            .as_u64()
+            .filter(|value| *value <= MAX_SAFE_INTEGER)?;
+        let optional = |name: &str| match usage["input_tokens_details"].get(name) {
+            Some(value) => value.as_u64(),
+            None => Some(0),
+        };
+        let cached = optional("cached_tokens")?;
+        let written = optional("cache_write_tokens")?;
+        let ordinary = input.checked_sub(cached)?.checked_sub(written)?;
+        let write_price = match self.cache_write_input_usd_per_million {
+            Some(price) => price,
+            None if written == 0 => 0.0,
+            None => return None,
+        };
+        let amount = (ordinary as f64 * self.input_usd_per_million
+            + cached as f64
+                * self
+                    .cached_input_usd_per_million
+                    .unwrap_or(self.input_usd_per_million)
+            + written as f64 * write_price
+            + output as f64 * self.output_usd_per_million)
+            .ceil();
+        (amount <= MAX_SAFE_INTEGER as f64).then_some(amount as u64)
+    }
+
     fn input_rates(&self) -> impl Iterator<Item = f64> + '_ {
         [
             Some(self.input_usd_per_million),

@@ -2,6 +2,21 @@
 
 [Scenario index](README.md) · [Five profiles and comparison rules](comparisons.md)
 
+## Controlled casebook decisions
+
+Start here with a case ID from the [scenario index](README.md). The [controlled study results](../../verification/cognition-lab/2026/authored-npc-decisions.md) separate full baselines, targeted retests and changes to model, context or available actions. The [measured producer findings](../../verification/cognition-lab/2026/authored-npc-decisions.md#findings-for-future-game-systems) explain what the observed choices imply for future game work. The [case map](../../technical/npc-behavior/casebook-map.md) covers the other authored assumptions, including inputs whose value or feasibility still needs evidence.
+
+From a checkout containing this tool, look up the case or open a specific retained run.
+
+```sh
+node scripts/cognition-lab/case-evidence.mjs S229
+node scripts/cognition-lab/case-evidence.mjs S229 --run <run-id>
+```
+
+The default lookup uses the verified private archive in the primary local checkout when available. It can use the current checkout or an explicit `--root` when evidence is collected elsewhere. It lists all available runs for the case, including failed, interrupted, and prepared-only records. It links review and comparison sources and keeps conflicting grades visible. A raw run gives the exact sent inputs and replies, including when a stage never went out. See [case evidence lookup and preservation](../../../scripts/cognition-lab/README.md#find-retained-case-evidence) for fields and archive handling. The checked-in report provides the findings for readers without local access to private files.
+
+## Earlier native encounter studies
+
 The Lab recorded the named people, openings and conditions below. Read each result against the original opening. A link in the last column leads to a related experience in the playable casebook. New choices, settings, outcomes and profile comparisons in those scenes are design proposals. A dash marks a historical opening with no direct counterpart listed here.
 
 Grades are the published October 31 assessments for Muse Spark Open followed by Muse Spark 1.3 Contributor. **A** means assessable, **P** partly assessable and **U** unobserved. An assessable response can still be poor. A dash in the control column means there was no additional recorded control. [Reconciled results with observations and failures](../../verification/cognition-lab/2026/2026-10-31-window-reconciled-matrix.csv)

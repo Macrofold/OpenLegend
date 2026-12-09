@@ -1,6 +1,6 @@
 # NPC decision campaign and default selection
 
-**Controlled campaign.** [CE05](../../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) owns behavioral acceptance; [CL14](../../maintainers/cognition-lab.md#cl14--casebook-controls-and-private-run-evidence) owns the non-executing controls and evidence. Task authorization determines which live comparisons run. Automated suites remain paused. The [evidence report](../../verification/cognition-lab/2026/authored-npc-decisions.md) records the partial live screen and completed local mechanics checks. The [technical design](README.md) and [world-owned packets](../../worlds/base/npc-decision-study/README.md) define its boundary.
+**Controlled campaign.** [CE05](../../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) owns behavioral acceptance; [CL14](../../maintainers/cognition-lab.md#cl14--casebook-controls-and-private-run-evidence) owns the non-executing controls and evidence. Task authorization determines which live comparisons run. Automated suites remain paused. The [evidence report](../../verification/cognition-lab/2026/authored-npc-decisions.md) records live model and input comparisons, whole-casebook baselines and local mechanics checks. The [technical design](README.md) and [world-owned packets](../../worlds/base/npc-decision-study/README.md) define its boundary.
 
 ## What a successful study delivers
 

@@ -57,6 +57,7 @@ pub(crate) struct Director {
     saves: Arc<LiveSaves>,
     authority: Arc<Authority>,
     models: Option<settings::ConfiguredModels>,
+    authored_only_models: Option<settings::ConfiguredModels>,
     embedding: Option<Arc<semantic_index::EmbeddingModel>>,
     summary_model: Option<settings::SummaryModel>,
     expression_model: Option<settings::SummaryModel>,
@@ -210,7 +211,17 @@ impl Director {
         };
         let (maximum, mut models) = match &worker {
             Some(grant) => settings::worker_models(grant, limit_usd)?,
-            None => settings::from_env(limit_usd, game_director.is_some() && limit_usd == 0.)?,
+            None => settings::from_env(limit_usd, game_director.is_some())?,
+        };
+        // A signed generation-only Lab must not enable ordinary character
+        // interaction, background judgment or expression interpretation.
+        let authored_only_models = if models.as_ref().is_some_and(|configured| {
+            configured.routes.ceiling_micro_usd > 0
+                && configured.routes.judgment.destination.is_inspection_only()
+        }) {
+            models.take()
+        } else {
+            None
         };
         let (embedding, summary_model, expression_model) = if worker.is_some() {
             (None, None, None)
@@ -245,7 +256,7 @@ impl Director {
         let dispatch = Arc::new(DecisionDispatch::new(
             game.clone(),
             maximum,
-            capture_direct_stages && models.is_some(),
+            capture_direct_stages && (models.is_some() || authored_only_models.is_some()),
             game_director.map(|(director, namespace)| (director.dispatch.network(), namespace)),
         )?);
         Ok(Self {
@@ -253,6 +264,7 @@ impl Director {
             saves,
             authority,
             models,
+            authored_only_models,
             embedding,
             summary_model,
             expression_model,
@@ -283,10 +295,16 @@ impl Director {
         ))
     }
 
+    fn authored_models(&self) -> Option<&settings::ConfiguredModels> {
+        self.authored_only_models.as_ref().or(self.models.as_ref())
+    }
+
     pub(crate) fn lab_model_choices(&self) -> crate::lab::decisions::settings::Choices<'_> {
-        let routes = self.models.as_ref().map(|models| &models.routes);
+        let routes = self.authored_models().map(|models| &models.routes);
         crate::lab::decisions::settings::Choices {
-            judgment_model: routes.map(|m| m.judgment.requested.as_str()),
+            judgment_model: routes
+                .filter(|m| m.ceiling_micro_usd == 0 || !m.judgment.destination.is_inspection_only())
+                .map(|m| m.judgment.requested.as_str()),
             fast_models: routes
                 .into_iter()
                 .flat_map(|m| m.responses(2))

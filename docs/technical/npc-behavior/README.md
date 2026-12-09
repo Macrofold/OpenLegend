@@ -173,7 +173,7 @@ No separate controlled-attempt operation, mixed native/Lab action catalogue, sim
 
 ## Evidence files and completion claims
 
-Save one private JSON per run at **`.data/npc-behavior/<case-id>/<run-id>.json`**; S192's runs all belong under `.data/npc-behavior/S192/`. Every repeat/profile/condition has a distinct run ID. [Lab §18](../../projects/cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence) defines exact stage inputs/outputs/settings, sent versus unsent, requested actions, supplied outcomes/acquisitions, cost/uncertainty, artifacts and interrupted runs. Reports list exact compared paths. No run files are produced during design.
+Save one private JSON per run at **`.data/npc-behavior/<case-id>/<run-id>.json`**; S192's runs all belong under `.data/npc-behavior/S192/`. Every repeat/profile/condition has a distinct run ID. [Lab §18](../../projects/cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence) defines exact stage inputs/outputs/settings, sent versus unsent, requested actions, supplied outcomes/acquisitions, cost/uncertainty, artifacts and interrupted runs. Reports list exact compared paths. The [case evidence entry point](../../features/npc-behavior/lab-evidence.md#controlled-casebook-decisions) leads from a stable case ID to retained runs, reviews and producer findings.
 
 Claims remain separate: plausible reviewed input → exact sent input → returned response → valid proposal → behavior judged against declared criteria → later choice under supplied circumstances. No arrow implies natural perception, retrieval, initiative, gameplay acceptance/execution, continuous simulation or player enjoyment.
 

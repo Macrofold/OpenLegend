@@ -95,8 +95,8 @@ impl ProviderDestination {
         })
     }
 
-    /// Render an ordinary direct judgment in a zero-budget Lab with no
-    /// credentials. This destination has no HTTP origin and cannot be sent.
+    /// Render a judgment without credentials. This destination has no
+    /// HTTP origin and cannot be sent.
     pub(crate) fn inspection_only_judgment() -> Self {
         Self {
             route: ProviderRoute::Jev,
@@ -104,6 +104,10 @@ impl ProviderDestination {
             authorization: None,
             worker: None,
         }
+    }
+
+    pub(crate) fn is_inspection_only(&self) -> bool {
+        self.url.scheme() == "about"
     }
 
     /// Complete, immutable request bytes ready for the final authority check.

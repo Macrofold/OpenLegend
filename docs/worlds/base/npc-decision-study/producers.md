@@ -40,6 +40,8 @@ A future traversal recognizer must join the same observer's identification of th
 
 For a later memory, explicitly declare whether its source is a current observation retained later, a recognized sequence, remembered testimony, authored history or interpretation. A deterministic rendering may shorten wording without changing evidential strength. Semantic event recognition remains a separately measured experiment under its existing perception/memory owners, not a prerequisite or implementation increment of this study.
 
+Preserve who granted permission and what they granted when rendering a retained event. Keep a visible relation scoped to the time it was observed. In the bowl and pack comparisons, making those roles and limits explicit helped the model use the same facts. Use deterministic rendering when the existing record carries the evidence. [Matched memory-rendering results](../../../verification/cognition-lab/2026/authored-npc-decisions.md#arrival-order-and-the-lower-cost-model)
+
 ## Follow-up priority and limits
 
 These shared assumptions describe potential producers. Each case’s packet names its concrete inputs and exceptions. The [measured producer findings](../../../verification/cognition-lab/2026/authored-npc-decisions.md#findings-for-future-game-systems) link selected before/after decisions to exact private runs and identify what the game would need to supply. Prefer the smallest owner extension that unlocks demonstrated valuable behavior. A controlled success is evidence of cognition conditional on the packet, not proof the dependency is feasible, implemented or worthwhile in play. No new perception, economics, social-state or summarization subsystem is commissioned by this audit.

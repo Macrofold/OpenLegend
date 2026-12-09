@@ -73,13 +73,37 @@ export function authoredDecisionInstructions() {
     'If you say “May I do this?” because the answer matters to your choice, send the question and hold the request. If you say “I will do this now” and the choice is yours, send the request with the announcement. A separate action you can already take can still go ahead.',
     'If you say “If the terms change, I can accept,” leave the current offer untouched unless you also choose its exact terms. If you ask for an inspection, speak about what you hope to learn. Say what it found only after you have a result.',
   ].join('\n\n');
-  variants['present-evidence'] = [
-    instructions,
-    ...additions.map(([id, text]) =>
-      id === 'evidence-scope'
-        ? 'Speech, thought and intention changes use facts available at the start of this decision. An earlier operation in this reply is a request, even when another operation names it as a dependency. Say what you are trying. Describe it as done only when the supplied observations or reports establish it. Close an intention only when the supplied evidence supports all of the purpose you still mean to achieve.'
-        : text,
-    ),
+  const replaceAddition = (key: keyof typeof authoredInstructionAdditions, replacement: string) =>
+    [instructions, ...additions.map(([id, text]) => (id === key ? replacement : text))].join(
+      '\n\n',
+    );
+  variants['present-evidence'] = replaceAddition(
+    'evidence-scope',
+    'Speech, thought and intention changes use facts available at the start of this decision. An earlier operation in this reply is a request, even when another operation names it as a dependency. Say what you are trying. Describe it as done only when the supplied observations or reports establish it. Close an intention only when the supplied evidence supports all of the purpose you still mean to achieve.',
+  );
+  variants['directed-speech'] = [
+    grounded,
+    'When speaking to someone, choose the actual recipient from the offered addressees and phrase the words for that person. Someone you remember or hear about may be absent. Use a null recipient only for speech to yourself or to people generally present.',
+  ].join('\n\n');
+  variants['pending-prerequisites'] = replaceAddition(
+    'conditional-choice',
+    'If your request depends on a person receiving your words, responding, granting permission or finishing work, take the part you can do now and leave the dependent request for a later decision. Acceptance of an operation in this reply does not establish that a person heard it or that work finished. Make any independent request now if it fits what you say.',
+  );
+  variants['precise-evidence'] = [
+    variants['pending-prerequisites'],
+    'When responding to the current situation, keep what was perceived or reported at its actual level of detail. Separate permission, physical access and an observed result. Speak of people, services or resources as currently available only when the evidence supports it. A stated possibility or an independent first step can still be useful.',
+  ].join('\n\n');
+  variants['timed-evidence'] = [
+    variants['precise-evidence'],
+    'When relying on a remembered report, keep the time and source it actually describes. If there is no update, say what you last heard or leave the current status uncertain. A gap between supplied events gives no evidence of new actions or repeated experiences, including your own.',
+  ].join('\n\n');
+  variants['participant-history'] = [
+    variants['timed-evidence'],
+    'When recalling an earlier event, keep each person’s role as supplied. Witnessing, hearing or enjoying something does not establish that you took part or acted alongside someone else. You can choose to take part now without saying you have done so before.',
+  ].join('\n\n');
+  variants['source-and-sequence'] = [
+    variants['participant-history'],
+    'Act on the present evidence. Where people or things are now does not by itself establish the sequence that brought them there. Keep what a report says separate from how its speaker learned it.',
   ].join('\n\n');
   return { instructions, variants };
 }

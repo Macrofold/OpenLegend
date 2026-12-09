@@ -16,7 +16,7 @@ use crate::{
         tree_bytes,
     },
     live_save::LiveSaves,
-    npc::settings::{Prices, default_direct_prices},
+    npc::settings::{DirectPrice, Prices, default_direct_prices},
     player_events::SpeechReplyStatus,
     provider_transport::{ProviderDestination, ProviderRoute},
     store::{
@@ -64,55 +64,6 @@ struct Policy {
     reasons: Vec<Reason>,
 }
 
-#[derive(Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PriceEntry {
-    model: String,
-    prices: Prices,
-    #[serde(default)]
-    reported_aliases: Vec<String>,
-}
-
-impl Prices {
-    fn reserve(&self, input_tokens: usize, output_tokens: usize) -> Option<u64> {
-        let amount = (input_tokens as f64 * self.maximum_input_rate()
-            + output_tokens as f64 * self.output_usd_per_million)
-            .ceil();
-        (0.0..=MAX_SAFE_INTEGER as f64)
-            .contains(&amount)
-            .then_some(amount as u64)
-    }
-
-    fn amount(&self, usage: &Value) -> Option<u64> {
-        let input = usage["input_tokens"]
-            .as_u64()
-            .filter(|value| *value <= MAX_SAFE_INTEGER)?;
-        let output = usage["output_tokens"]
-            .as_u64()
-            .filter(|value| *value <= MAX_SAFE_INTEGER)?;
-        let optional = |name: &str| match usage["input_tokens_details"].get(name) {
-            Some(value) => value.as_u64(),
-            None => Some(0),
-        };
-        let cached = optional("cached_tokens")?;
-        let written = optional("cache_write_tokens")?;
-        let ordinary = input.checked_sub(cached)?.checked_sub(written)?;
-        let write_price = match self.cache_write_input_usd_per_million {
-            Some(price) => price,
-            None if written == 0 => 0.0,
-            None => return None,
-        };
-        let amount = (ordinary as f64 * self.input_usd_per_million
-            + cached as f64
-                * self
-                    .cached_input_usd_per_million
-                    .unwrap_or(self.input_usd_per_million)
-            + written as f64 * write_price
-            + output as f64 * self.output_usd_per_million)
-            .ceil();
-        (amount <= MAX_SAFE_INTEGER as f64).then_some(amount as u64)
-    }
-}
 
 pub(in crate::npc) struct DecisionFunds<'a> {
     pub(crate) minimum_micro_usd: u64,
@@ -125,7 +76,7 @@ pub(in crate::npc) struct ConfiguredEscalation {
     mode: Mode,
     reasons: Vec<Reason>,
     destination: ProviderDestination,
-    rate: Arc<PriceEntry>,
+    rate: Arc<DirectPrice>,
     minimum_micro_usd: u64,
     monthly_ceiling_micro_usd: u64,
     level_ceiling_micro_usd: u64,
@@ -177,7 +128,7 @@ impl ConfiguredEscalation {
             return Ok(None);
         };
         let catalogue = catalogue
-            .map(serde_json::from_str::<Vec<PriceEntry>>)
+            .map(serde_json::from_str::<Vec<DirectPrice>>)
             .transpose()?;
         let prices_for = |model: &str| -> Result<_, ConfigError> {
             let Some(catalogue) = &catalogue else {
@@ -190,7 +141,7 @@ impl ConfiguredEscalation {
             }
             Ok(entry)
         };
-        let standard_luna = || PriceEntry {
+        let standard_luna = || DirectPrice {
             model: MODEL.to_owned(),
             prices: Prices {
                 input_usd_per_million: 0.1,
@@ -215,7 +166,7 @@ impl ConfiguredEscalation {
                             .into(),
                     );
                 }
-                return Ok(Some(PriceEntry {
+                return Ok(Some(DirectPrice {
                     model: model.to_owned(),
                     prices: base.clone(),
                     reported_aliases: declared
@@ -926,12 +877,8 @@ async fn submit<T: Send + 'static>(
                 value["status"].as_str(),
                 Some("completed" | "failed" | "incomplete" | "cancelled")
             );
-            if terminal
-                && value["model"].as_str().is_some_and(|model| {
-                    model == MODEL || rate.reported_aliases.iter().any(|alias| alias == model)
-                })
-            {
-                charged = rate.prices.amount(&value["usage"]);
+            if terminal {
+                charged = rate.amount(value);
             }
             if value["status"] != "completed" {
                 return Err(CallFailure::Invalid);
