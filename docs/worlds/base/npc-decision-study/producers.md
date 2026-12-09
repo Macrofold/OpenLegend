@@ -1,6 +1,6 @@
 # Where the supplied information could come from
 
-[Packet contract](README.md) · [Actions](actions.md) · [Every-case coverage](../../../technical/npc-behavior/casebook-map.md)
+[Packet contract](README.md) · [Actions](actions.md) · [Every-case coverage](../../../technical/npc-behavior/casebook-map.md) · [What the final requests actually assumed](../../../features/npc-behavior/input-audit/README.md)
 
 This audit distinguishes cognition given information from the ability to produce that information. **Every study input is authored**, including inputs describing capabilities already present in code. The table identifies current owners, not evidence that they produce every packet today. Each case maps its fields to these entries and names exceptional assumptions locally. Those mappings cover both C and S, including inherited fields.
 

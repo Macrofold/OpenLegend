@@ -1,8 +1,8 @@
 # Compelling characters — integrated product and behavior specification
 
-| Status      | Current progress                                                                                                                                           | Last updated |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Bounded PG02 behavior and model-specific response formats are delivered; controlled Lab preparation and export work; broader behavior remains unqualified. | 2026-12-06   |
+| Status      | Current progress                                                                                                                                   | Last updated         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| In progress | Bounded PG02 behavior, model-specific formats and one complete controlled assessment are delivered, with broader character reliability still open. | 2026-12-08 21:32 EST |
 
 **Accepted product direction, October 3, 2026; proposed delivery choices.** Mike requires multidimensional characters whose embodied experience, inner life, attention, choices and consequences work together. This is a product-design assignment, not permission to implement or run paid experiments. The authorship clarification is developed in the [scoped technical design](compelling-characters-tech-design.md). [Emotional physiology and adaptive reappraisal](emotional-physiology-feature-spec.md) specifies the selected general emotion system; broader psychological-needs mechanics and automatic personality development remain separately scoped. Existing implemented foundations and their unfinished acceptance retain their recorded status.
 
@@ -155,7 +155,7 @@ History can inform any opening. The levels describe behavior, not importance, em
 
 The [five comparison profiles](../features/npc-behavior/comparisons.md) can face the same starting facts, opportunities and obligations when differences in character are the question. Start each condition afresh; one version's exchange did not happen in another. The same sensible choice can fit different people, and changed circumstances can change one person's choice. Do not prescribe a response per profile or multiply every case by five.
 
-The [casebook cognition design](../technical/npc-behavior/README.md) specifies controlled decision experiments through existing cognition/provider owners. The [complete case-to-assumption map](../technical/npc-behavior/casebook-map.md) connects every current case to concrete coarse/sophisticated packets, actions and production dependencies. Surrounding gameplay and live character qualification retain their existing owners.
+The [casebook lessons](../features/npc-behavior/lessons.md) guide how to describe an NPC's knowledge and available actions. The [cognition design](../technical/npc-behavior/README.md) specifies controlled experiments through the existing cognition and provider paths. The [case-to-assumption map](../technical/npc-behavior/casebook-map.md) connects each case to its coarse and sophisticated inputs, actions and production dependencies. Surrounding gameplay and live character qualification retain their existing owners.
 
 ## Controlled decision study
 
@@ -176,7 +176,7 @@ A selected operation establishes only a choice/request. Speech, private commitme
 
 The [adaptive campaign](../technical/npc-behavior/experiments.md) must select evidence-backed system cognition defaults: model assignments, effective reasoning effort/settings, prompts/formats and routing policy, with strengths, weaknesses, cost and unresolved capabilities. Start with baselines, inspect failures and improve configurations through isolated comparisons and repeated/held-out confirmation. Compare fixed routes before automatic routing; L3 is careful comparison and L4 must invoke genuinely higher candidate computation. Different labels for the same invocation establish no capability difference. Decision-only models are evaluated for selection; composition needs generation. Do not prescribe one answer per profile or replace the target with a catalogue of differences.
 
-[CE05-C0/C0a](../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) records settled design. The [study report](../verification/cognition-lab/2026/authored-npc-decisions.md) includes the first inspectable S160 decisions and full casebook runs. C2–C5 and CL14 track the remaining controlled comparisons and cost qualification. [Lab §18](cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence) requires private per-run JSON, exact sent inputs and returned requests, supplied changes, failures and costs.
+The [fixed-generation assessment](../verification/cognition-lab/2026/authored-npc-decisions.md#complete-fixed-luna-medium-replay) qualified one Luna medium configuration across 476 positions. A position is one case in one input condition, including its required later decisions. The assessment used 474 complete original positions and two replacements for missing responses. The [character tracker](../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) closes C4 for that finite assessment. C2, C3 and C5 retain automatic routing, repeatability under changed circumstances and production defaults. [Lab §18](cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence) owns the private, per-run record of actual requests, replies, supplied changes, failures and costs.
 
 ## Context as the character's current perspective
 

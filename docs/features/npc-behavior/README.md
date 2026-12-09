@@ -1,10 +1,16 @@
 # NPCs with lives worth sharing
 
-| Status      | Current progress                                                                                                | Last updated |
-| ----------- | --------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The casebook describes desired experiences in play. Live behavior and player enjoyment still need verification. | 2026-12-06   |
+| Status      | Current progress                                                                                              | Last updated         |
+| ----------- | ------------------------------------------------------------------------------------------------------------- | -------------------- |
+| In progress | All cases have a controlled decision assessment. Their consequences in play and player enjoyment remain open. | 2026-12-08 22:55 EST |
 
 Build a bridge and a neighbor can take it to work tomorrow. Someone who was laying stepping stones may be glad to spend the afternoon on something else. That first crossing can be the whole story. If people start taking the path to market, come back later and see who sells food there, who still uses the ford, or who has made a friend on the walk.
+
+## In this folder
+
+The [11 scenario chapters](#find-a-situation) hold all 215 cases. Alongside them are [authoring-principles.md](authoring-principles.md), [comparisons.md](comparisons.md) for the five profiles, and [play-throughs.md](play-throughs.md) for connected encounters. **[lessons.md](lessons.md)** holds the findings to use when building NPC behavior. **[input-audit/](input-audit/README.md)** has the feasibility review for every sent field and action, with notes for all 215 cases. [lab-evidence.md](lab-evidence.md) shows how to open a case's exact inputs and replies.
+
+The [technical design and experiment plan](../../technical/npc-behavior/README.md) live in `docs/technical/npc-behavior/`. The [base-world inputs and action sets](../../worlds/base/npc-decision-study/README.md) live in `docs/worlds/base/npc-decision-study/`, organized by the same chapter names.
 
 ## Choose a level
 
@@ -64,7 +70,7 @@ For native gameplay qualification, use the ordinary [speech and work actions](..
 
 ## Maintained records
 
-- [Cognition technical design and delivery sequence](../../technical/npc-behavior/README.md), [revision-pinned stable-ID coverage](../../technical/npc-behavior/casebook-map.md) and [private per-run evidence contract](../../projects/cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence). The [world-owned catalogue](../../worlds/base/npc-decision-study/README.md) specifies coarse/sophisticated inputs, concrete action sets and production assumptions for all 215 cases. The [controlled study report](../../verification/cognition-lab/2026/authored-npc-decisions.md) retains casebook-wide results and exact run references. Full behavioral qualification, cost qualification and native integration remain open in CE05/CL14/CL15.
+- [Stable-ID coverage and production assumptions](../../technical/npc-behavior/casebook-map.md) and [private per-run evidence contract](../../projects/cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence). The [study report](../../verification/cognition-lab/2026/authored-npc-decisions.md) records one passing fixed-configuration assessment of all 476 positions. Repeatability, production routing and cost, native gameplay and player experience remain open under [CE05](../../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery).
 
 - [Character experience and CE05 acceptance](../../maintainers/character-experience.md#ce05--integrated-character-quality-and-complete-cost-qualification), [Cognition Lab comparisons and CL13](../../maintainers/cognition-lab.md#cl13--bounded-live-model-and-behavior-iteration), [emotional physiology delivery](../../maintainers/emotional-physiology.md).
 - [Agency, goals and plans](../../agent-agency.md), [continuing lives](../../projects/continuing-lives-feature-spec.md), [situation-aware decisions](../situation-aware-cognition-context.md), [what witnesses notice and remember](../noticing-and-remembering/README.md), [conversation](../../narration-and-conversations.md), [emotional physiology](../../projects/emotional-physiology-feature-spec.md).

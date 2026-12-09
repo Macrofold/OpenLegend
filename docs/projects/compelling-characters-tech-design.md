@@ -4,7 +4,7 @@
 | ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------ |
 | In progress | The merged casebook cognition design is complete; native integration and broader character reliability remain open. | 2026-12-06   |
 
-Last used for implementation/review: **2026-11-04 00:32 UTC**.
+Last used for implementation/review: **2026-12-08 21:32 EST**.
 
 [Feature contract](compelling-characters-feature-spec.md#character-authorship-and-changing-personality) · [CE implementation and acceptance](../maintainers/character-experience.md) · [Memory contract](../memory-architecture.md) · [Agency contract](../agent-agency.md).
 

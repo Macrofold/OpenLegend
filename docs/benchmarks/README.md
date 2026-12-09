@@ -9,7 +9,7 @@ Choose a runtime or model comparison below. Each report owns its measurements; t
 
 ## Model comparisons
 
-Use the full comparison for general model quality, and the fallback comparison for difficult primary-model misses.
+Use the decision API benchmarks for judgments over supplied answers. For an NPC composing its own response, start with the [controlled casebook study](../features/npc-behavior/lab-evidence.md#controlled-casebook-decisions). It links the behavioral criteria, model and context comparisons, and exact evidence by case.
 
 | Report                                                                                     | What it answers                                                                                                                                       |
 | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -20,7 +20,7 @@ Use the full comparison for general model quality, and the fallback comparison f
 | [Corpus and grading audit](../verification/decision-benchmark-audit.md)                    | Current context complexity, remaining shortcuts, subjective references and hypothetical-world boundaries.                                             |
 | [Load observations](../verification/decision-escalation.md#load-and-storage-observations)  | Bounded scheduling and database behavior, including the dense workloads that did not meet their requested simulation speed.                           |
 
-Accuracy means correct answers divided by answers received. Points are summed earned points divided by available points for those answers. Coverage is separate so missing difficult inputs remain visible. A factual contradiction and a subjective emotional disagreement are different checks.
+In the decision API benchmarks, accuracy means correct answers divided by answers received. Points are summed earned points divided by available points for those answers. Coverage is separate so missing difficult inputs remain visible. A factual contradiction and a subjective emotional disagreement are different checks.
 
 The inputs and references are authored synthetic material, with disclosed reference changes. They do not establish independent psychological truth, natural long-term gameplay or supported population capacity. Exact inputs, attempts, source fingerprints and full-precision accounting remain in the private evidence locations named by each report; credentials and raw transcripts are not committed.
 

@@ -1,6 +1,6 @@
 # Authored inputs for the NPC decision study
 
-**Design complete. Full behavioral qualification remains open.** The base world's [authored inputs](../../../technical/npc-behavior/casebook-map.md) define both conditions, action sets and production assumptions for every current case. The [character feature specification](../../../projects/compelling-characters-feature-spec.md#controlled-decision-study) and [cognition design](../../../technical/npc-behavior/README.md) define what the controlled experiments establish. The [study report](../../../verification/cognition-lab/2026/authored-npc-decisions.md) locates retained runs. Native production of these inputs is a separate question.
+The base world's [authored inputs](../../../technical/npc-behavior/casebook-map.md) define both conditions, action sets and production assumptions for every current case. The [character feature specification](../../../projects/compelling-characters-feature-spec.md#controlled-decision-study) and [cognition design](../../../technical/npc-behavior/README.md) define what the controlled experiments establish. The [completed fixed-generation assessment](../../../verification/cognition-lab/2026/authored-npc-decisions.md#complete-fixed-luna-medium-replay) covers the full roster. Repeatability and native production of these inputs remain separate questions.
 
 ## Chapters
 

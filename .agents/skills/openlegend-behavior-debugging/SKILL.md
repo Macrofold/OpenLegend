@@ -13,9 +13,9 @@ Treat the desired behavior as a hypothesis about what follows from a character's
 
 Define observable success, starting conditions, allowed alternatives, provider tier when applicable and relevant recovery. A sensible alternative or justified reluctance can challenge the expected behavior. Preserve the user's task mode and constraints. Follow the [verification/spending policy](../../rules/verification.md); for cognition, model input, Jev choices or provider work, also read the [AI boundary](../openlegend-ai/SKILL.md). Purely native mechanics/disclosure checks do not by themselves require AI guidance. This skill grants no execution or spending authorization.
 
-Capture a baseline in a disposable scenario: seed/time, environment, body/internal state, possessions, perception, memories, personality/background, goals and plan. Inspect exact submitted context, questions and options. Retain answers, scores, admission results, committed effects and subsequent awareness.
+Capture the starting circumstances that matter for this decision, including personal state, knowledge, goals and available actions. Inspect exact submitted context, questions and options. Retain answers and scores. For a native scenario, also record seed/time, admission results, committed effects and subsequent awareness.
 
-Trace the earliest failure: stimulus → trigger → scheduling/admission → context/options → question/answer → selection → native action admission → execution → memory/awareness → reconsideration. Missing opportunities, absent actions, stale references and rejected commands are not model preferences. Check native feasibility before buying more judgments.
+Trace the earliest failure inside the boundary being tested. For gameplay, follow stimulus → trigger → scheduling/admission → context/options → question/answer → selection → native action admission → execution → memory/awareness → reconsideration. Check native feasibility before buying judgments about an apparent gameplay failure. For a [controlled casebook decision](../../../docs/technical/npc-behavior/experiments.md), start at the supplied information and options and end at the recorded response. Later outcomes enter only through the circumstances supplied to that participant.
 
 ## Run informative experiments
 
@@ -24,6 +24,8 @@ Record the hypothesis, baseline, exact intervention, predicted distinguishing re
 Select comparisons from the [experiment repertoire](references/experiments.md) as evidence warrants; do not exhaust every variation. Prefer matched snapshots/seeds and one meaningful change. A combined positive control can establish possibility; then remove its changes individually. Keep authoritative state, cached context and goals consistent. Identical repeated calls measure variation, not diagnosis.
 
 Before dispatching a paid comparison, inspect the final assembled context/options and verify the intended intervention survived authoring, projection and cache preparation. Changing a source field alone does not establish that the character's decision input changed. Repair a missing intervention before interpreting the result as a preference or buying another judgment.
+
+When comparing a change at a later turn, reuse the same genuine earlier reply in both arms so variation in the opening cannot explain the difference. Confirm promising results in fresh complete episodes. The same outward choice can remain sensible after new evidence. If the reply gives no indication it used that evidence, leave reconsideration unresolved. [Matched crossing example](../../../docs/verification/cognition-lab/2026/authored-npc-decisions.md#what-makes-reconsideration-observable)
 
 ## Work backward from hardcoded success
 
@@ -35,6 +37,6 @@ Authored facts, values and useful action descriptions can be legitimate solution
 
 ## Verify and finish
 
-Remove diagnostic forcing; exercise ordinary triggers, context, selection, admission and effects at the requested provider tier. Include a meaningful counterexample and real outcome/retry feedback when relevant. Vary incidental names or instances where needed to expose special cases. Preserve alternatives and abstention; never tune thresholds solely to make the desired answer win.
+Remove diagnostic forcing and exercise the agreed path at the requested provider tier. For a gameplay claim, verify ordinary triggers, context, selection, admission and effects. Include a meaningful counterexample and real outcome/retry feedback when relevant. Vary incidental names or instances where needed to expose special cases. Preserve alternatives and abstention; never tune thresholds solely to make the desired answer win.
 
 Report interventions, the general fix if any, evidence and uncertainty. When investigation supports no defect, report that evidence and its limits; a diagnosis may require no fix. One success proves possibility, not reliability. If only hardcoding works, identify the last necessary intervention and continue authorized repair or report the concrete blocker. Reconcile accepted changes and gaps under [documentation policy](../../rules/documentation.md). Finish when agreed behavior and selected checks pass, or a genuine scope, permission, budget or platform limit prevents progress.
