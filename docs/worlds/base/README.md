@@ -10,6 +10,8 @@ The [designed human appearance profile](people-appearance.md) defines the adult 
 
 [Cognition Lab study characters](cognition-lab-characters.md) owns the isolated study cast and its voice illustrations; these profiles do not add residents to the ordinary opening.
 
+[NPC decision-study inputs](npc-decision-study/README.md) owns the finite authored case packets, physical offers and production assumptions for controlled cognition experiments; these do not install world mechanics.
+
 ## Mechanics
 
 - [Starting wilderness, terrain and population](landscape.md)

@@ -21,6 +21,8 @@ For changes to personal goals, recall, cooperation, the Journal or handover, use
 
 [Verification workers](verification-workers.md) own the development pool, runner, source identity and artifact lifecycle.
 
+[NPC casebook cognition](npc-behavior/README.md) specifies non-executing decisions from authored inputs, [complete case/assumption coverage](npc-behavior/casebook-map.md), reusable cognition stages and an adaptive [default-selection campaign](npc-behavior/experiments.md). Native input production and gameplay integration retain separate owners.
+
 [Cognition walkthrough](cognition-walkthrough.md) explains the installed sensing, attention, decision, memory and saving cycles in plain language, including query limits and measured CPU costs.
 
 [Current features](../features/README.md) · [Unfinished work](../maintainers/README.md)

@@ -1,12 +1,14 @@
 # Compelling characters — authorship, evidence and perspective design
 
-| Status      | Current progress                                                                                                     | Last updated         |
-| ----------- | -------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| In progress | Bounded behavior and selected response-format experiments are delivered; broader character reliability remains open. | 2026-11-05 00:02 UTC |
+| Status      | Current progress                                                                                                    | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | The merged casebook cognition design is complete; native integration and broader character reliability remain open. | 2026-12-06   |
 
 Last used for implementation/review: **2026-11-04 00:32 UTC**.
 
 [Feature contract](compelling-characters-feature-spec.md#character-authorship-and-changing-personality) · [CE implementation and acceptance](../maintainers/character-experience.md) · [Memory contract](../memory-architecture.md) · [Agency contract](../agent-agency.md).
+
+For the merged casebook, follow [NPC cognition across the casebook](../technical/npc-behavior/README.md). It traces the current Rust callers and specifies a controlled-input, non-executing decision path, complete coarse/sophisticated packets and an adaptive default-selection campaign. Its production audit distinguishes current capability from future inputs; native acquisition and effects remain separate integration work. The TypeScript owner names and October/November results below describe their recorded implementation; they do not establish current Rust parity. The authorship, evidence and perspective decisions remain applicable.
 
 ## Agreed scope and implementation plan
 
@@ -220,7 +222,7 @@ Native checks can cheaply compare typed references, exact quantities and revisio
 
 Use the [characters and play production route](../production-workflows/characters-and-play.md) to move from an appealing person and situation through inexpensive rehearsal to the existing evidence, choice, action and consequence owners. When an encounter disappoints, distinguish an uninteresting premise or missing opportunity from lost personal evidence, unsupported action, failed continuation or unclear presentation. Revise the responsible content or owner; a more elaborate biography or another model is a candidate intervention, not a diagnosis.
 
-For comparative work, preserve complete required identity, source-specific permitted evidence and the actual world conditions relevant to the comparison. Trace the selected experience through the existing cognition and native-action paths, including what later behavior changes. Reuse the feature's [complete flows and creative comparisons](compelling-characters-feature-spec.md#production-route-and-creative-comparisons) and the [intelligent-simulation evaluation design](intelligent-simulation-evaluation-tech-design.md); do not create another evidence store or controller for production experiments. The [evaluation and adoption guidance](../../archive/02-research/ai-game-development/11-evaluation-and-adoption.md) keeps creative appeal, reliable execution, responsiveness and complete cost visible as separate considerations.
+For integrated gameplay comparisons, preserve complete required identity, source-specific permitted evidence and the actual world conditions relevant to the comparison. Trace the selected experience through the existing cognition and native-action paths, including what later behavior changes. Reuse the feature's [complete flows and creative comparisons](compelling-characters-feature-spec.md#production-route-and-creative-comparisons) and the [intelligent-simulation evaluation design](intelligent-simulation-evaluation-tech-design.md); do not create another evidence store or controller for production experiments. The [evaluation and adoption guidance](../../archive/02-research/ai-game-development/11-evaluation-and-adoption.md) keeps creative appeal, reliable execution, responsiveness and complete cost visible as separate considerations.
 
 ## Maintained records
 

@@ -4,6 +4,12 @@
 
 A case can end with the first bowl of supper or the first person across a bridge. For a longer visit, stay with the same people and let what they actually do determine which opening comes next. A player can arrive late, solve a problem early, or go somewhere else.
 
+## Start with one exchange
+
+- Ask a [porter for directions](conversation.md#s251-the-porter-knows-the-landing). If the porter is the neighbor who now uses [your footbridge](ambitions.md#s96-someone-else-finishes-the-crossing-first), they can walk you across it. The stoneworker may already have moved on.
+- Try the [overnight loan](trade.md#s270-a-loan-before-closing) with a shepherd’s shears and bring them back as promised. When [the pasture floods](livelihood.md#s192-a-flock-at-the-edge-of-rising-water), the shepherd has a reason to trust you with the wool. If they do, they can take the ridge while you go to market.
+- [Ask someone to wait](shared-space.md#s214-wait-for-me). When [Ada breaks off to follow a hare](livelihood.md#s189-ada-a-hare-and-the-person-waiting), the person who agreed to wait can eventually leave. Ada may arrive to find the meeting place empty.
+
 ## From spring planting to a winter table
 
 Sow [two kinds of barley](livelihood.md#s45-two-strips-of-barley) with a family and come back for the harvest. If you bring grain to [Bellwold’s stranded mill](ambitions.md#s86-a-good-mill-on-dry-ground), Nella can tell you where there is still a turning wheel. A carter who tastes a loaf might ask for seed to take across the ridge. The family can share any they kept for sowing. Take another loaf when [Iven Marr and the apple pickers](trade.md#s65-the-cider-from-picking-day) open their cider, if they pressed any. At breakfast he might tell you [whose names he has been looking for](social.md#s11-another-place-at-iven-marrs-breakfast), or just ask how the barley did. A profitable picking day and an ordinary winter supper can be the whole season. If the carter sows the seed, cross the ridge at a later harvest to see what grew there.

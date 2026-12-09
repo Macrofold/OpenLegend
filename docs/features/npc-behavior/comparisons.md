@@ -52,6 +52,8 @@ Try the same opening with the player turning the job down. The guide can take th
 
 ## How to compare a choice
 
+A comparison can examine a case at any level. Start each version afresh. A greeting, bargain or blow in one version never happened in the other. The level describes the behavior required within a single version.
+
 1. **Choose a moment that matters.** Name the player experience and the particular decision in question. Give the resident something they already care about and at least one alternative they can take. Leave the choice to them. If somebody else has to make a demand so the scene can begin, that run can show how people respond to a demand. To find out who starts trouble or offers kindness unasked, give them the opportunity and leave the opening quiet.
 2. **Hold the starting facts steady.** Give each profile the same means, obligations and evidence. Keep private information with whoever acquired it. The case title and suggested outcomes belong to the reviewer. Human players choose their own answers. In an encounter with several NPCs, a second comparison can follow the witness, victim or beneficiary with the deed and their view of it held fixed.
 3. **Change one relevant fact when it answers a question.** Try each profile again from the same opening with that change. Five profiles in two conditions give ten positions. If both a resident’s hunger and the food in their pack are of interest, change each separately. For a question about memory, distinguish living through a different past from remembering a different part of the same past today. To examine wording alone, paraphrase the same invitation without changing its meaning or tone.

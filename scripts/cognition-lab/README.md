@@ -1,5 +1,7 @@
 # Repeatable Cognition Lab episodes
 
+The [controlled decision study](../../docs/technical/npc-behavior/README.md) specifies a future authored-input episode kind through this adapter, without native discovery, checkpoints or execution. Its API/CLI and required export are still CL14 work; the native episode commands below do not implement it.
+
 A campaign freezes its complete list of experiments. Each selected episode restores one native Lab checkpoint, submits its declared stimuli through the signed player or creator controls, and retains the Rust job receipts. Use a dedicated Lab. Each restore replaces that Lab’s active timeline. The game runs separately.
 
 ## Declare and freeze

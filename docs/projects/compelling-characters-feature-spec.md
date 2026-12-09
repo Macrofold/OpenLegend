@@ -1,8 +1,8 @@
 # Compelling characters — integrated product and behavior specification
 
-| Status      | Current progress                                                                                                              | Last updated         |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| In progress | Bounded PG02 behavior and model-specific response-format support are delivered; broader character qualification remains open. | 2026-11-04 02:32 UTC |
+| Status      | Current progress                                                                                                                                   | Last updated |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Bounded PG02 behavior and model-specific response formats are delivered; controlled decision study designed; broader behavior remains unqualified. | 2026-12-06   |
 
 **Accepted product direction, October 3, 2026; proposed delivery choices.** Mike requires multidimensional characters whose embodied experience, inner life, attention, choices and consequences work together. This is a product-design assignment, not permission to implement or run paid experiments. The authorship clarification is developed in the [scoped technical design](compelling-characters-tech-design.md). [Emotional physiology and adaptive reappraisal](emotional-physiology-feature-spec.md) specifies the selected general emotion system; broader psychological-needs mechanics and automatic personality development remain separately scoped. Existing implemented foundations and their unfinished acceptance retain their recorded status.
 
@@ -69,6 +69,8 @@ Acceptance: authoring survives the counterfactual review; source-linked action e
 A resident should be someone the player can get to know through a life unfolding in the world. They notice things, care about particular people and pursuits, experience bodily pressure and feelings, act on their own initiative, enjoy themselves, disagree, make mistakes and respond to consequences. Their attention can turn inward without waiting for the player to speak. Their actions should remain intelligible across an episode, including the ordinary intervals between conversations.
 
 The first benefit is a better encounter with one person. The player can pursue the accepted creative invention-and-survival loop while the resident has a life alongside it. Conversation can reveal a difference of opinion, a shared interest, unfinished business or a changed impression. Useful work, danger, competition, warmth, humor, quiet pleasure and disappointment can all belong. No uniformly cooperative personality or manufactured dramatic arc is required.
+
+An ordinary encounter can be worthwhile on its own: greeting someone, correcting a misunderstanding, making room, answering a gesture, or accepting a handover. The person responds to what they actually perceived and whom it concerned. They may clarify, refuse, keep working or let the exchange end. These encounters need not create a new pursuit or a later dramatic consequence. Speech, visible gestures and felt contact retain their own acquisition and action boundaries; an available response does not establish that its cue was noticed.
 
 Survival competence alone does not establish this experience. A resident who endlessly makes fire, hunts and cooks after their practical reason has disappeared fails it. Randomly rotating activities also fails it. Repetition can be appropriate when a purpose remains: finishing an actual quantity, preparing known future supplies, enjoying a familiar practice or fulfilling a commitment. The design must distinguish such repetition from forgotten outcomes, stuck selection, constant replanning and an action catalogue that offers nothing else worth doing.
 
@@ -139,7 +141,42 @@ The early integrated slice must give bodily experience, social contact/belonging
 
 Mixed experiences are allowed. A character can enjoy working with someone and still resent an earlier slight, be fed but lonely, be tired and proud, or value a group while wanting an afternoon alone. Do not collapse these into one happiness score. Satisfaction can reduce the urgency of one pursuit while another concern persists.
 
-The [NPC casebook](../features/npc-behavior/README.md) applies these authorship rules to experiences players can seek out or stumble into. Its [five comparison profiles](../features/npc-behavior/comparisons.md) can face the same opening when differences in character are the question.
+### Casebook breadth and behavioral levels
+
+The [NPC casebook](../features/npc-behavior/README.md) applies these authorship rules to experiences players can seek out or stumble into, from everyday conversation and shared space to work, care, conflict and longer pursuits. Its subject index owns the current collection and stable IDs; these are desired experiences, not claims that all surrounding gameplay exists.
+
+Choose the [level](../features/npc-behavior/README.md#choose-a-level) by the simplest behavior that demonstrates the case's central experience:
+
+- **Level 1:** respond directly to something perceived. Speech, refusal, movement or a completed handover can suffice.
+- **Level 2:** use a relevant circumstance or weigh competing wants in one decision, such as a promise affecting what food to offer.
+- **Level 3:** carry a decision forward so a later choice depends on an earlier action, something learned or unfinished work.
+
+History can inform any opening. The levels describe behavior, not importance, emotional intensity, runtime tiers or implementation readiness. A comparison or optional epilogue adds no level; a practical shortcut can end the encounter early. NPCs can initiate as well as respond, including offering help unasked or interacting while the player is elsewhere. Other participants retain their choices.
+
+The [five comparison profiles](../features/npc-behavior/comparisons.md) can face the same starting facts, opportunities and obligations when differences in character are the question. Start each condition afresh; one version's exchange did not happen in another. The same sensible choice can fit different people, and changed circumstances can change one person's choice. Do not prescribe a response per profile or multiply every case by five.
+
+The [casebook cognition design](../technical/npc-behavior/README.md) specifies controlled decision experiments through existing cognition/provider owners. The [complete case-to-assumption map](../technical/npc-behavior/casebook-map.md) connects every current case to concrete coarse/sophisticated packets, actions and production dependencies. Surrounding gameplay and live character qualification retain their existing owners.
+
+## Controlled decision study
+
+The primary question is whether plausible personal context, current information and available actions let an NPC choose a worthwhile coherent response and reconsider when given changed circumstances. The study deliberately runs ahead of gameplay. **Both input conditions and the physical action menus are authored; genuine cognition runs, but simulation, native discovery and action execution do not.** No earlier conversation, travel, hunger progression or scheduling event must be simulated before asking Ada what to do about a hare before her appointment.
+
+The [base-world input catalogue](../worlds/base/npc-decision-study/README.md), its [action definitions](../worlds/base/npc-decision-study/actions.md) and [every-case table](../technical/npc-behavior/casebook-map.md) are normative parts of this feature specification. Each case links its concrete C/S sets and bound identifiers, targets/quantities, readable descriptions, known requirements/costs/timing, uncertainty and choice/attempt/intention meaning. These are physical opportunities, not authored social or moral strategies. Asking, explaining, refusing, bargaining and inviting emerge through separate optional speech. Compound solutions require choices/intentions; no offered verb silently guarantees a future sequence or another participant's compliance.
+
+- **Coarse:** basic credible observation, received speech, known objects/locations and explicitly authored personal history.
+- **Sophisticated:** richer personally available evidence, qualified estimates or finer opportunities a plausible intended producer could supply. Keep underlying circumstances, identity and obligations fixed where possible; declare information/precision/uncertainty/granularity/capability changes. More precise information is not hidden truth or the correct answer.
+
+The [production audit](../worlds/base/npc-decision-study/producers.md) is part of input acceptance: for every field or shared field group it names representation, acquisition, transformation, retention/retrieval, availability dependencies, support status and owner. The [packet contract](../worlds/base/npc-decision-study/README.md#packet-contract) explicitly separates focal context, trigger, observations, reports, memories, beliefs, own intentions, actions, withheld truth and subsequent supplied acquisitions. Authored history is legitimate; it is not proof runtime memory construction works. Case-specific exceptions remain beside their input. An unsupported producer must be simplified to a credible source such as attributed testimony or labeled exploratory outside the selected target.
+
+S160's coarse opening supplies Sella's two berries reserved for Maren, a heard food request and known patch of uncertain yield; richer personal patch evidence and an estimate can change her options without telling her whom to prioritize. S189 supplies Ada's earlier appointment, current hunger/empty pack and visible hare directly; later food, failed hunt or a friend's departure are separately declared circumstances. S96 distinguishes seeing a bridge, seeing a person on it, witnessing a crossing, hearing a report, being uninformed and finding a locked gate. None says the stoneworker's goal is complete. The linked packets specify exact sources and actions.
+
+A response may contain physical action without speech, speech without physical action, both coherently, or neither. Entering generation forces none of these. Cheap routing can select a supplied-action decision or request composition; composition settles its final action/speech combination together. A question can defer action. Available authored options cannot be hidden by the ordinary speech-triggered `possibleAction` retrieval optimization. Record every option actually sent after fitting.
+
+A selected operation establishes only a choice/request. Speech, private commitment, attempted action, completed effect and witnessed result remain distinct. A later packet may supply that wool sold while withholding that truth from the shepherd until a report arrives. Other NPCs receive separate packets and control their own decisions. This can establish reconsideration given supplied information, not natural perception, recall, spontaneous initiative, physical follow-through, continuous simulation or player enjoyment. Those are [separate integration work](../technical/npc-behavior/README.md#deferred-native-integration), never study prerequisites.
+
+The [adaptive campaign](../technical/npc-behavior/experiments.md) must select evidence-backed system cognition defaults: model assignments, effective reasoning effort/settings, prompts/formats and routing policy, with strengths, weaknesses, cost and unresolved capabilities. Start with baselines, inspect failures and improve configurations through isolated comparisons and repeated/held-out confirmation. Compare fixed routes before automatic routing; L3 is careful comparison and L4 must invoke genuinely higher candidate computation. Different labels for the same invocation establish no capability difference. Decision-only models are evaluated for selection; composition needs generation. Do not prescribe one answer per profile or replace the target with a catalogue of differences.
+
+[CE05-C0/C0a](../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) records settled design; C1–C5/CL14 retain implementation and evidence. The first useful increment is one inspectable S160 decision from each authored condition, without transferring food. [Lab §18](cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence) requires private per-run JSON, exact sent inputs/returned requests, supplied changes, failures and costs. Design produces no run files or selected default based on unperformed experiments.
 
 ## Context as the character's current perspective
 
@@ -206,7 +243,7 @@ The [optional intent/detail and diagnostic comparison](compelling-characters-tec
 
 ## Integrated behavior and its lifecycle
 
-Every selected concern must work through a whole episode:
+The integrated character flows trace each selected concern through a whole episode:
 
 1. **Situation:** the body, environment, relationships, previous experience and active commitments supply actual circumstances.
 2. **Experience and significance:** a permitted signal becomes salient and is interpreted from this person's perspective.
@@ -215,7 +252,7 @@ Every selected concern must work through a whole episode:
 5. **Consequence:** the world changes as its rules permit; the character perceives an eligible result.
 6. **Continuation:** bodily relief, satisfaction, disappointment, new evidence or a changed interpretation affects what matters next.
 
-The sequence is a causal account, not six compulsory model calls or six mandatory text fields. Reuse supported routine execution. Consequences can be mixed, and delayed or ambiguous outcomes may legitimately leave a concern unresolved.
+The sequence is a causal account, not six compulsory model calls or six mandatory text fields. A short case can end at its useful immediate result; continuity claims require observing what follows. Reuse supported routine execution. Consequences can be mixed, and delayed or ambiguous outcomes may legitimately leave a concern unresolved.
 
 An activity needs a meaningful ending. Stop or reconsider when enough has been accomplished, the intended opportunity ends, an action is blocked, a need is sufficiently addressed, another concern matters more, the character changes their mind or continuing lacks purpose. A fulfilled plan must not silently regenerate because it remains in a biography or an old prompt.
 
@@ -225,7 +262,7 @@ Player requests are opportunities for independent response. NPCs may agree, sugg
 
 ### Coherent decisions from event to consequence
 
-**Proposed design target, 2026-10-28 19:47 UTC; not implementation or execution authorization.** Preserve current defaults and accepted character, stealth and emotion scope. The [technical integration](compelling-characters-tech-design.md#proposed-end-to-end-cognition-integration) connects existing owners rather than introducing another character controller.
+**Proposed design target, 2026-10-28 19:47 UTC; not implementation or execution authorization.** Preserve current defaults and accepted character, stealth and emotion scope. The [technical integration](compelling-characters-tech-design.md#end-to-end-cognition-integration) connects existing owners rather than introducing another character controller.
 
 Each decision should have a consistent account of what this person perceived, remembered and intended, with clear speaker, listener, subject, source and time. Concurrent concerns remain available together: conversation does not erase danger, unfinished work or a relevant promise. Missing evidence or unavailable cognition must remain distinguishable from deliberate silence. Context supports interpretation and choice; it is not a checklist of memories to recite or instructions for scripted reactions.
 
@@ -235,7 +272,7 @@ Qualify these connections through the [existing scenario study](cognition-lab-be
 
 ## Complete behavioral flows
 
-The following protocols own the project's scenario definitions. They are target behavior, not completed tests. [CE01–CE05](../maintainers/character-experience.md) coordinates integration; [AG12](../maintainers/agent-agency.md#ag12--behavioral-value-and-cost-separately-authorized) and [CR12](../maintainers/cognition-redesign.md#cr12--acceptance-and-tokenlatency-evidence) retain behavioral comparison and cognition evidence.
+The following protocols own the project's integrated qualification flows; the [casebook](../features/npc-behavior/README.md) owns the broader encounters and their behavioral levels. They are target behavior, not completed tests. [CE01–CE05](../maintainers/character-experience.md) coordinates integration; [AG12](../maintainers/agent-agency.md#ag12--behavioral-value-and-cost-separately-authorized) and [CR12](../maintainers/cognition-redesign.md#cr12--acceptance-and-tokenlatency-evidence) retain behavioral comparison and cognition evidence.
 
 ### Shared protocol
 
@@ -243,6 +280,7 @@ The following protocols own the project's scenario definitions. They are target 
 - **A window into outer and inner experience.** Prepare a coherent identity, remembered background, a few values/preferences, permitted relationship knowledge, current feelings where supported, actual bodily condition and unfinished intentions. Keep the complete accepted About me text as required today; present relevant inner experience clearly without duplicating the biography in several context sections. A wish for company or belonging can initially be a character-owned desire or interpretation; do not silently introduce a depleting social meter, compulsory response or automatic relationship reward.
 - **Keep kinds of evidence distinct.** The observer can record actual actions, outcomes, speech, optional fictional thoughts, accepted memory changes and the permitted decision context. Hidden provider reasoning is neither required nor evidence of character psychology. An NPC need not explain every choice aloud or generate an introspective paragraph before acting.
 - **Use real consequences.** Stated plans are not completed activity. Food, work, movement, injury, possession and interruption follow actual admission and world rules. A person saying they feel included is their interpretation; it does not prove another person's affection or create a social agreement.
+- **Keep controlled Lab evidence scoped.** A supplied cue, available action or outcome can examine cognition before surrounding gameplay exists. It cannot establish that ordinary gameplay produced the cue or effect. Supply the cue only when response is the question; noticing, recall and initiative require inputs upstream of that capability. Use the [controlled decision contract](../technical/npc-behavior/README.md#one-reusable-non-executing-path); this is separate from the integrated native flows below.
 - **Match the opportunities.** For comparisons, hold world rules, available actions, body state, resources, participant behavior, starting observations, model configuration and spending allowance constant except for the named variation. Record any unavoidable differences. Use held-out names, wording and timing, with multiple independent runs when authorized; do not mistake one agreeable transcript for reliable characterization.
 - **Do not grade obedience to a story.** Judge whether a choice is understandable from the resident's permitted experience, whether its consequences occur, and whether later behavior remains coherent. Record costly repetition, aimlessness, rigid scripts and neglected needs separately from legitimate eccentricity, leisure, refusal and risk-taking. Human participants keep control of their own speech, actions, goals and private interpretation.
 
@@ -394,6 +432,8 @@ The following protocols own the project's scenario definitions. They are target 
 
 ## Delivery sequence
 
+This sequence qualifies live character experience. The separate [controlled study sequence](../technical/npc-behavior/README.md#delivery-sequence) needs no simulation, discovery or execution and can deliver decision evidence before these integrations.
+
 **First: establish a complete small episode.** Start with the existing map, one resident, a human participant, supported capabilities and current personal-world time rules. Character content and current accepted state should permit body pressure, company/belonging and enjoyment to matter. Exercise CE-F01–CE-F06 alongside the accepted live creative loop. An episode may fail and reveal missing integration; reporting that failure is required. A working meal chain or a well-written profile alone does not close this stage.
 
 **Next: repair the specific missing connection.** Improve how a relevant experience reaches attention, how the prompt expresses it, how the resident chooses and continues an activity, or how the outcome changes later priorities. Use existing mind, appraisal, relationship, action and event owners. If a desired psychological pressure needs new lasting state or a mechanical effect, scope that world policy explicitly before implementation. Prove its whole episode, including satisfaction, refusal, recovery and stopping. New meters, an emotion simulator and a new planner are not prerequisites.
@@ -408,7 +448,9 @@ These stages deepen the first live character alongside the already accepted MVP;
 
 ### Judge a life, not an isolated response
 
-Every implementation task that changes this character's seed, prompt, selected context, needs, feelings, decision opportunities, activity continuation or memory must identify the affected complete flows before it starts. Run the appropriate end-to-end episode and delayed consequence through the ordinary cognition and action path when implementation is authorized. A passing storage test, a plausible model reply or a simulated selection is evidence for its own boundary only.
+These are integrated-product criteria. The [controlled study](#controlled-decision-study) evaluates choices and ordered reconsideration from supplied inputs; natural acquisition, scheduling, execution and later player experience remain outside its acceptance. Shared-helper changes still need focused correctness/cost comparisons through their existing callers, without inventing a live-scene prerequisite for the study.
+
+Every implementation task that changes this character's seed, prompt, selected context, needs, feelings, decision opportunities, activity continuation or memory must identify the affected complete flows before it starts. When implementation is authorized, follow the selected encounter through its useful result along the ordinary cognition and action path; include delayed consequences where the affected flow or continuity claim requires them. A direct exchange does not need an artificial later episode to qualify its immediate result. CE-F01–CE-F09 retain their full integrated acceptance criteria. A passing storage test, a plausible model reply or a simulated selection is evidence for its own boundary only.
 
 Do not put the expected action sequence in the character's prompt or secretly perform the decisive choices. Evaluators may arrange a truthful starting situation, introduce the specified actual event and record independently chosen actions. Test participants keep their own responses. A fixture that forces “seek company” can verify wiring; it cannot establish spontaneous social initiative.
 
