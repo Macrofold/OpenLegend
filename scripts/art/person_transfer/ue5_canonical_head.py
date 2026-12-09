@@ -1269,17 +1269,29 @@ def solve_cranial_locked_mf_head_and_neck(
         #   - Keeps upper forehead/glabella/brow calm (`w_brow_calm`) and sensory orbits/nose/vermilion lip seal strictly
         #     locked at `0.0000 mm`, while letting the chin border and lower cheeks soften naturally into the double chin!
         w_submental = (
-            (1.0 - smootherstep((ax_w - 0.068) / 0.032))
+            (1.0 - smootherstep((ax_w - 0.050) / 0.030))
             * smootherstep((-y0 - (-0.015)) / 0.032)
             * (1.0 - smootherstep((z0 - (crown_z - 0.192)) / 0.024))
             * smootherstep((z0 - (crown_z - 0.315)) / 0.035)
         )
+        # Round mid-cheek/jowl fullness smoothly inward above the mandibular angle (gonion) so front-view F100
+        # tapers cleanly into a soft U-shaped double chin instead of pushing square lower jaw corners outward.
         w_jowl = (
-            smootherstep((ax_w - 0.020) / 0.024)
-            * (1.0 - smootherstep((ax_w - 0.085) / 0.030))
-            * (1.0 - smootherstep((y0 - 0.035) / 0.032))
-            * (1.0 - smootherstep((z0 - (crown_z - 0.186)) / 0.026))
-            * smootherstep((z0 - (crown_z - 0.275)) / 0.032)
+            smootherstep((ax_w - 0.018) / 0.024)
+            * (1.0 - smootherstep((ax_w - 0.062) / 0.026))
+            * (1.0 - smootherstep((y0 - 0.025) / 0.030))
+            * (1.0 - smootherstep((z0 - (crown_z - 0.178)) / 0.024))
+            * smootherstep((z0 - (crown_z - 0.245)) / 0.030)
+        )
+        # Lateral mandibular angle (gonion) oval taper strictly on F > 0: prevents square brick jaw corners
+        # in Front view while leaving the midline 90-deg profile double-chin and full lateral/rear bull-neck intact.
+        w_gonion_taper = (
+            smootherstep((ax_w - 0.044) / 0.018)
+            * (1.0 - smootherstep((ax_w - 0.078) / 0.022))
+            * smootherstep((-y0 - (-0.012)) / 0.026)
+            * (1.0 - smootherstep((-y0 - 0.064) / 0.022))
+            * smootherstep((z0 - (crown_z - 0.248)) / 0.022)
+            * (1.0 - smootherstep((z0 - (crown_z - 0.190)) / 0.020))
         )
         w_lat_neck = (
             smootherstep((ax_w - 0.034) / 0.026)
@@ -1321,22 +1333,23 @@ def solve_cranial_locked_mf_head_and_neck(
         #   - `lat_neck`: thick bull neck (`<= 30 mm`, smooth continuation of rounded jowls into traps)
         #   - `post_nape`: flush convex strongman nape (`<= 22 mm`, ZERO concave hollow AND ZERO mid-nape hump!)
         w_submental_under = (
-            (1.0 - smootherstep((ax_w - 0.062) / 0.032))
+            (1.0 - smootherstep((ax_w - 0.036) / 0.032))
             * smootherstep((-y0 - (-0.010)) / 0.030)
             * (1.0 - smootherstep((-y0 - 0.072) / 0.018))
             * (1.0 - smootherstep((z0 - (crown_z - 0.224)) / 0.016))
             * smootherstep((z0 - (crown_z - 0.305)) / 0.032)
         )
         pos_cap = (
-            0.0160
+            0.0155
             - 0.0020 * w_upper_dome
-            + 0.0018 * w_mid_cheek
-            + 0.0038 * w_jowl
-            + 0.0200 * w_submental_under
+            + 0.0022 * w_mid_cheek
+            + 0.0020 * w_jowl
+            - 0.0068 * full_f * w_gonion_taper
+            + 0.0205 * w_submental_under
             + 0.0140 * w_lat_neck
             + 0.0060 * w_post_nape
         )
-        pos_cap = np.minimum(pos_cap, 0.036)
+        pos_cap = np.clip(pos_cap, 0.006, 0.036)
         # Keep the anterior bony chin face (`z > crown - 22.4 cm, y < -0.068, |x| < 3.6 cm`) calm (`<= +4 mm`) so
         # double-chin fat builds strictly UNDERNEATH the chin (NEVER protruding forward into a Habsburg jaw!).
         w_chin_front = (
@@ -1528,10 +1541,42 @@ def solve_cranial_locked_mf_head_and_neck(
 
         # On fuller builds (`full_f > 0.01`), apply smooth subcutaneous adipose fairing STRICTLY on the lower jawline,
         # submental double-chin corner, lower cheeks, and upper nape (`0` touch on eyes/nose/mouth/ears/collar!):
-        # melts `Col 1`'s chiseled 0%-fat mandibular edge & sharp 90° under-chin corner into ONE full, soft, continuous
-        # convex double-chin + rounded jowl + smooth convex nape matching `c19`–`c22`!
+        # melts `Col 1`'s chiseled 0%-fat mandibular edge & sharp 90° lower jaw corners into ONE full, soft, continuous
+        # rounded U-shaped double-chin + natural heavy jowl + smooth convex nape matching `c19`–`c22`!
         if full_f > 0.01:
             p_cur = col1_s0_wpts + delta
+            # Verified `round_A` lower-jawline oval-U rounding strictly BELOW cheeks/lips (`dz >= 20.0 cm` in native
+            # rest coords, matching `21.2..29.0 cm` post-1.056 head scale): eliminates flat square brick corners on
+            # `F100` Front view while preserving 100% of full cheeks, 90-deg profile double-chin, and rear bull-neck!
+            dz_c = crown_z - p_cur[:, 2]
+            ax_c = np.abs(p_cur[:, 0])
+            sx_c = np.sign(p_cur[:, 0])
+            y_c = p_cur[:, 1]
+            w_jaw_safe = (
+                smootherstep((dz_c - 0.200) / 0.019)
+                * w_from_sensory
+                * w_from_ear
+                * (1.0 - smootherstep((alpha_nk - 0.58) / 0.30))
+            )
+            w_jaw_corner = (
+                w_jaw_safe
+                * smootherstep((ax_c - 0.042) / 0.025)
+                * smootherstep((dz_c - 0.210) / 0.025)
+                * (1.0 - smootherstep((dz_c - 0.263) / 0.028))
+                * (1.0 - smootherstep((y_c - 0.008) / 0.033))
+            )
+            w_jaw_ucenter = (
+                w_jaw_safe
+                * (1.0 - smootherstep((ax_c - 0.021) / 0.034))
+                * smootherstep((dz_c - 0.225) / 0.021)
+                * (1.0 - smootherstep((dz_c - 0.270) / 0.026))
+                * smootherstep((-y_c - 0.019) / 0.033)
+            )
+            w_jaw_corner[lock_m | ear_m | col_mask] = 0.0
+            w_jaw_ucenter[lock_m | ear_m | col_mask] = 0.0
+            p_cur[:, 0] -= sx_c * (0.0076 * full_f) * w_jaw_corner
+            p_cur[:, 2] += (0.0038 * full_f) * w_jaw_corner - (0.0043 * full_f) * w_jaw_ucenter
+
             w_sub_fair = (
                 full_f
                 * (1.0 - smootherstep((z0 - (crown_z - 0.194)) / 0.022))
@@ -1543,7 +1588,7 @@ def solve_cranial_locked_mf_head_and_neck(
             )
             w_sub_fair[lock_m | ear_m | col_mask] = 0.0
             fair_v = np.flatnonzero(w_sub_fair > 0.01)
-            n_fp = int(round(16 * full_f))
+            n_fp = int(round(18 * full_f))
             for _ in range(max(n_fp, 4)):
                 p_nb = np.column_stack([
                     np.bincount(esrc, weights=ew * p_cur[edst, c], minlength=n_w) / deg_w for c in range(3)

@@ -1191,8 +1191,8 @@ def load_assembled_ue5_character(
     if b_obj.data.shape_keys is not None and "rbf_arm_raise_90_l" in b_obj.data.shape_keys.key_blocks:
         bpy.context.view_layer.update()
         sk_keys = b_obj.data.shape_keys.key_blocks
-        base_90_mod = 0.40 + 0.60 * min(1.0, _m_rbf_c + _f_head_sc)
-        muscle_90_mod = _m_rbf_c * (1.0 - 0.55 * _f_head_sc)
+        base_mod = 0.50 + 0.50 * min(1.0, 2.0 * _m_rbf_c + _f_head_sc)
+        muscle_mod = max(0.0, 2.0 * _m_rbf_c - 1.0)
         heavy_mod = _f_head_sc
         for side in ("l", "r"):
             ua_bn, la_bn = f"upperarm_{side}", f"lowerarm_{side}"
@@ -1209,16 +1209,18 @@ def load_assembled_ue5_character(
                             w90 = t90 * t90 * (3.0 - 2.0 * t90)
                             w150 = 0.0
                         else:
-                            t150 = float(np.clip((elev_deg - 88.0) / 42.0, 0.0, 1.0))
+                            t150 = float(np.clip((elev_deg - 88.0) / 34.0, 0.0, 1.0))
                             s150 = t150 * t150 * (3.0 - 2.0 * t150)
                             w90 = 1.0 - s150
                             w150 = s150
-                        merged_body_morphs.setdefault(f"rbf_arm_raise_90_{side}", float(w90 * base_90_mod))
+                        merged_body_morphs.setdefault(f"rbf_arm_raise_90_{side}", float(w90 * base_mod))
                         if f"rbf_arm_raise_90_muscle_{side}" in sk_keys:
-                            merged_body_morphs.setdefault(f"rbf_arm_raise_90_muscle_{side}", float(w90 * muscle_90_mod))
+                            merged_body_morphs.setdefault(f"rbf_arm_raise_90_muscle_{side}", float(w90 * muscle_mod))
                         if f"rbf_arm_raise_90_heavy_{side}" in sk_keys:
                             merged_body_morphs.setdefault(f"rbf_arm_raise_90_heavy_{side}", float(w90 * heavy_mod))
-                        merged_body_morphs.setdefault(f"rbf_arm_overhead_150_{side}", float(w150))
+                        merged_body_morphs.setdefault(f"rbf_arm_overhead_150_{side}", float(w150 * base_mod))
+                        if f"rbf_arm_overhead_150_muscle_{side}" in sk_keys:
+                            merged_body_morphs.setdefault(f"rbf_arm_overhead_150_muscle_{side}", float(w150 * muscle_mod))
                         if f"rbf_arm_overhead_150_heavy_{side}" in sk_keys:
                             merged_body_morphs.setdefault(f"rbf_arm_overhead_150_heavy_{side}", float(w150 * heavy_mod))
             # Live Pose-Space RBF knee-flexion correctives (`0.000` for standing/walk < 45°, peaks at DeepSquat `-108°`!)
@@ -1239,7 +1241,7 @@ def load_assembled_ue5_character(
                     v_cf.normalize()
                     kn_flex_deg = math.degrees(math.acos(float(np.clip(v_th.dot(v_cf), -1.0, 1.0))))
                     if kn_flex_deg > 45.0:
-                        t_kn = float(np.clip((kn_flex_deg - 45.0) / 60.0, 0.0, 1.0))
+                        t_kn = float(np.clip((kn_flex_deg - 45.0) / 53.0, 0.0, 1.0))
                         w_kn = t_kn * t_kn * (3.0 - 2.0 * t_kn)
                         merged_body_morphs.setdefault(f"rbf_knee_squat_{side}", float(w_kn * (1.0 - 0.55 * heavy_mod)))
                         if f"rbf_knee_squat_heavy_{side}" in sk_keys:
@@ -1248,7 +1250,13 @@ def load_assembled_ue5_character(
     _set_build_shape_key(b_obj, build_id, merged_body_morphs)
     _set_build_shape_key(h_obj, build_id, extra_head_morphs)
     if g_obj is not None:
-        _set_build_shape_key(g_obj, build_id)
+        # Mirror UE5 Leader Pose Component morph sync: drive matching `rbf_knee_squat_heavy_l/r` on LinenBriefs!
+        briefs_rbf = {
+            k: v
+            for k, v in merged_body_morphs.items()
+            if g_obj.data.shape_keys is not None and k in g_obj.data.shape_keys.key_blocks
+        }
+        _set_build_shape_key(g_obj, build_id, briefs_rbf or None)
 
     # 4. Hide arms cleanly on `b_obj` via vertex weights (works identically posed/unposed!)
     if hide_arms:
@@ -2238,7 +2246,7 @@ def render_gate1_all_boards(
             lights_ax = configure_cycles_studio(scn, width=tw6c, height=th6c, samples=samples, aim_z=ax_tgt[2], clay_mode=False)
             p_ax = _render_view(scn, lights_ax, ax_tgt, 3.55, 0.0, tmp / f"b6c_ax_{slug}.png", clay_mode=False)
 
-            # 3D Clay Front
+            # 3D Clay Front AND Back (exposes any shoulder, axilla, scapula, or latissimus surface crease cold!)
             objs_c = load_assembled_ue5_character(
                 family_dir=family_dir,
                 tex_dir=None,
@@ -2252,6 +2260,7 @@ def render_gate1_all_boards(
             scn_c = bpy.context.scene
             lights_c = configure_cycles_studio(scn_c, width=tw6c, height=th6c, samples=samples, aim_z=tgt[2], clay_mode=True)
             p_clay_f = _render_view(scn_c, lights_c, tgt, dist, 0.0, tmp / f"b6c_clayf_{slug}.png", clay_mode=True)
+            p_clay_b = _render_view(scn_c, lights_c, tgt, dist, 180.0, tmp / f"b6c_clayb_{slug}.png", clay_mode=True)
 
             rows_b6c.append([
                 (f"{bid} | 2D {pose_tag} FRONT", p_2d_f),
@@ -2259,14 +2268,14 @@ def render_gate1_all_boards(
                 (f"{bid} | 2D {pose_tag} BACK", p_2d_b),
                 (f"{bid} | 3D {pose_tag} PBR BACK", p_3d_b),
                 (f"{bid} | 3D {pose_tag} CLAY FRONT", p_clay_f),
-                (f"{bid} | 3D 1:1 AXILLA PBR", p_ax),
+                (f"{bid} | 3D {pose_tag} CLAY BACK", p_clay_b),
             ])
 
         outputs.append(
             compose_labeled_grid(
                 rows_b6c,
                 out_dir / "gate1_board6c_raised_arms_2d_vs_3d.png",
-                title="GATE 1 BOARD 6C — RAISED ARMS 2D REFERENCE vs 3D UE5 PBR/CLAY (90 T-POSE & 150 OVERHEAD + 1:1 AXILLA)",
+                title="GATE 1 BOARD 6C — RAISED ARMS 2D REFERENCE vs 3D UE5 PBR & RAKING CLAY FRONT/BACK (90 T-POSE & 150 OVERHEAD)",
                 tile_w=tw6c,
                 tile_h=th6c,
             )
@@ -2302,9 +2311,9 @@ def render_gate1_all_boards(
             )
         )
 
-        # 2) 1:1 Raised-Arm Axilla & Overhead Wrist/Hand Close-Ups (`M000-F000`, `M100-F000`, `M100-F100`)
+        # 2) 1:1 Raised-Arm Axilla, Back Raking Clay & Overhead Wrist/Hand Close-Ups (`M050-F000`, `M000-F000`, `M100-F000`, `M100-F100`)
         rows_a1 = []
-        for bid in ("M000-F000", "M100-F000", "M100-F100"):
+        for bid in ("M050-F000", "M000-F000", "M100-F000", "M100-F100"):
             objs90 = load_assembled_ue5_character(
                 family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
                 body_anim_fbx=anim_dir / "Anim_TPose90.fbx", head_anim_fbx=anim_dir / "Anim_HeadTPose90.fbx", anim_frame=2,
@@ -2325,20 +2334,33 @@ def render_gate1_all_boards(
             ax150_t = (0.0, -0.02, sh_z150 + 0.02)
             l150 = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=ax150_t[2], clay_mode=False)
             p_150f = _render_view(scn, l150, ax150_t, 3.50, 0.0, tmp / f"1to1_arm150_{bid}_f.png", clay_mode=False)
+            p_150b = _render_view(scn, l150, ax150_t, 3.50, 180.0, tmp / f"1to1_arm150_{bid}_b.png", clay_mode=False)
             p_hd150 = _bone_world_pos(objs150["b_arm"], "hand_l")
             l150w = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=p_hd150[2], clay_mode=False)
             p_150w = _render_view(scn, l150w, p_hd150, 1.55, 0.0, tmp / f"1to1_arm150_{bid}_wrist.png", clay_mode=False)
+
+            # 1:1 Back Raking Clay on 150 Overhead (directly audits scapula/latissimus/posterior axilla!)
+            objs150c = load_assembled_ue5_character(
+                family_dir=family_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=True,
+                body_anim_fbx=anim_dir / "Anim_OverheadReach.fbx", head_anim_fbx=anim_dir / "Anim_HeadOverheadReach.fbx", anim_frame=2,
+            )
+            scn_c150 = bpy.context.scene
+            l150c = configure_cycles_studio(scn_c150, width=tw1, height=th1, samples=samples, aim_z=ax150_t[2], clay_mode=True)
+            p_150cb = _render_view(scn_c150, l150c, ax150_t, 3.50, 180.0, tmp / f"1to1_arm150_{bid}_clay_b.png", clay_mode=True)
+
             rows_a1.append([
                 (f"{bid} | 90 T-POSE AXILLA FRONT", p_90f),
                 (f"{bid} | 90 T-POSE BACK & COLLAR", p_90b),
                 (f"{bid} | 150 OVERHEAD AXILLA FRONT", p_150f),
-                (f"{bid} | 150 OVERHEAD WRIST & HAND 1:1", p_150w),
+                (f"{bid} | 150 OVERHEAD BACK PBR", p_150b),
+                (f"{bid} | 150 OVERHEAD BACK CLAY", p_150cb),
+                (f"{bid} | 150 OVERHEAD WRIST 1:1", p_150w),
             ])
         outputs.append(
             compose_labeled_grid(
                 rows_a1,
                 out_dir / "gate1_1to1_raised_arms_and_wrists.png",
-                title="GATE 1 1:1 CLOSE-UPS — 90 T-POSE & 150 OVERHEAD ARMS, AXILLA, BACK ROLLS & WRISTS",
+                title="GATE 1 1:1 CLOSE-UPS — 90 T-POSE & 150 OVERHEAD ARMS, AXILLA, BACK PBR/CLAY & WRISTS",
                 tile_w=tw1,
                 tile_h=th1,
             )
