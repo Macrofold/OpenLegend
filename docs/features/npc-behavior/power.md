@@ -170,6 +170,8 @@ At their post a keeper hears a lower grower ask for water. Physical control of t
 
 For the later decision, the grower reports water reaching the first beds, and the dyer reports finishing a batch. The same speakers, channels and pending request give reasons to retrieve the earlier statements. The Lab supplied both updates together and, especially in the richer input, explicitly identified the uncertainty about whether two references denoted the same batch. Its addressee label still describes a grower asking for water. Use fresh, attributed words and only batch identities the keeper learned. An isolated update could reasonably prompt waiting or a question. Do not join batches, attribute crop outcomes to the earlier request or cue the reviewer’s doubt.
 
+In the later controlled comparison, an ambiguous batch report still led Luna to use only part of the evidence. The final revised condition gave the keeper an actual order conditional on cloth being in the vats. The dyer personally reported that the cloth discussed before was out and the vats were empty. Luna used both participants’ accounts while leaving the actual watering of the far beds open. [Linked-report experiment](../../verification/cognition-lab/2026/authored-npc-decisions.md#the-last-water-gate-decision)
+
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 135 — opening (direct) → two-reports (revise) · Sophisticated 432 — opening (conditional) → two-reports (revise).
 
 </details>

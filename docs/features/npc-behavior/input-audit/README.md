@@ -1,6 +1,6 @@
 # Could the running game supply Luna's inputs?
 
-This is the audit of the **actual requests** in the passing NPC decision study. For the whole decision, use the assessment inside its [scenario chapter](../README.md#find-a-situation). The three field guides below cover individual production assumptions and practical alternatives. The [field assessments](field-assessments.csv) give a verdict for **every item sent**, including each physical action. The [study lessons](../lessons.md) distinguish measured effects of changing inputs from engineering judgments about producing them.
+This is the audit of the **actual requests** in the passing NPC decision study. For the whole decision, use the assessment inside its [scenario chapter](../README.md#find-a-situation). The [later plausible-input campaign](../../../verification/cognition-lab/2026/authored-npc-decisions.md#luna-with-plausible-game-selected-inputs) pairs revised inputs with these archived runs. The three field guides below cover individual production assumptions and practical alternatives. The [field assessments](field-assessments.csv) give a verdict for **every item sent**, including each physical action. The [study lessons](../lessons.md) distinguish measured effects of changing inputs from engineering judgments about producing them.
 
 - [Case entries below S100](early-cases.md)
 - [Case entries S101–S199](middle-cases.md)

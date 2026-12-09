@@ -4,7 +4,7 @@
 
 ## Controlled casebook decisions
 
-Use the [study report](../../verification/cognition-lab/2026/authored-npc-decisions.md) for the final controlled result and matched comparisons. Its [findings for future game systems](../../verification/cognition-lab/2026/authored-npc-decisions.md#findings-for-future-game-systems) link measured differences to the information or action that changed. The [case map](../../technical/npc-behavior/casebook-map.md) locates both authored inputs and their production assumptions for every case.
+Use the [study report](../../verification/cognition-lab/2026/authored-npc-decisions.md) for the final controlled result and matched comparisons. The [plausible-input replay](../../verification/cognition-lab/2026/authored-npc-decisions.md#luna-with-plausible-game-selected-inputs) links the exact earlier and revised runs and explains what changed. The [findings for future game systems](../../verification/cognition-lab/2026/authored-npc-decisions.md#findings-for-future-game-systems) link measured differences to the information or action that changed. The [case map](../../technical/npc-behavior/casebook-map.md) locates both authored inputs and their production assumptions for every case.
 
 From a checkout with access to the private archive, list a case's runs, then open a specific one. This example finds the final reply in S186, where the water carrier defers hiring terms and requests carrying the buckets.
 
