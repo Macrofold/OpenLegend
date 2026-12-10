@@ -43,7 +43,7 @@ export const decisionPromptText = {
   triggerFacts: '## Trigger facts\n',
   triggerEvidence:
     '\nEvent-time identity and current visibility are separate. Another nearby individual of the same species is not the speaker. Reconsider whether an older social opportunity still warrants a response; overhearing does not imply an invitation, but deliberate participation is allowed.',
-  task: '## Task\nChoose only warranted speech, actions, private thoughts, goals or a short native plan. Each kind is optional and may repeat.',
+  task: '## Task\nChoose only warranted speech, actions, private thoughts, goals or a short native plan. Each kind is optional.',
   addressedTask:
     ' Speech directed at me normally deserves a natural conversational response, whether a question, statement or greeting.',
   taskChoices:

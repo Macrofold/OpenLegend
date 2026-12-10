@@ -117,7 +117,7 @@ export function decisionQuestions(
       ? 'Choose one supplied physical request or deliberately add no operation. A supplied choice can express this ordinary practical decision; no new language or private intention text is needed.'
       : 'Choose a supplied known physical action, continue existing work, or deliberately do nothing. Ordinary practical choices, including urgent ones, need only Jev selection and native execution; no new language or goal text is needed.',
     level2: authored
-      ? 'Compose original speech, a private intention, several offered requests or a combination that supplied-choice selection alone cannot express.'
+      ? 'Compose original speech, a private intention, or compatible requests when choosing one supplied action cannot express the response.'
       : addressedSpeech
         ? 'A normal direct reply, clarification or simple social judgment; default for addressed speech.'
         : 'New spoken language, a novel freeform goal or an unlisted proposal must be composed; supplied action selection alone cannot express the needed response.',
