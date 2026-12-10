@@ -150,7 +150,10 @@ pub(crate) struct ResponseAttemptBinding {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keep: Option<bool>,
     pub description: JsText,
-    pub commands: Vec<crate::records::SqlCell>,
+    // A freeform proposal can bind one ordinary command. Only a selected
+    // installed activity may expand its own method into subsequent work.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<crate::records::SqlCell>,
 }
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -647,7 +650,7 @@ impl HeapBytes for ResponseAttemptBinding {
             self.fulfillment.heap_bytes()?,
             self.resolution.heap_bytes()?,
             self.description.heap_bytes()?,
-            self.commands.heap_bytes()?,
+            self.command.heap_bytes()?,
         ])
     }
 }

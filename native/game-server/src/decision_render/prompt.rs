@@ -630,8 +630,6 @@ pub(super) fn render(
         out.joined(&policy.named_times, "|")?;
     }
     text!("actionGoalPlanRules");
-    out.joined(&policy.output_families, ", ")?;
-    text!("itemOutputRules");
     out.text(&policy.knowledge_instructions)?;
     text!("attentionExamples");
     out.text(empty)?;

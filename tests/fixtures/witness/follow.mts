@@ -145,32 +145,18 @@ try {
     await seed.close();
   }
   const release = await prepareWitnessRelease({ ...inputs, world, databaseUrl: owned.url });
-  const cue = 'Will you walk over there and then follow me?';
+  const approachCue = 'Will you walk over to Greeter?';
+  const cue = 'When you finish that walk, will you follow me?';
   const approachDistance = Math.hypot(
     residentStart.x - approachPoint.x,
     residentStart.z - approachPoint.z,
   ).toFixed(1);
-  const playerDistance = Math.hypot(
-    residentStart.x - playerStart.x,
-    residentStart.z - playerStart.z,
-  ).toFixed(1);
-
-  // Match the two offered actions by their distinct distances in this scene.
-  // The prompt may describe both people without a known name.
   const isApproach = (description: string) =>
     description.startsWith('Move near the last observed position of ') &&
     description.includes(`That spot is ${approachDistance} m away.`);
-  const isFollow = (description: string) =>
-    description.startsWith('Follow ') &&
-    description.includes(' while visible;') &&
-    description.includes(`Distance to the observed position: ${playerDistance} m.`);
-  const ratedApproaches = new Map<string, Set<string>>();
-  const queuePlans: {
-    requestId: string;
-    stepAliases: string[];
-    offeredDescriptions: string[];
-  }[] = [];
-  result.selectedPlans = queuePlans;
+  let choosing: 'approach' | 'follow' = 'approach';
+  const selections: { requestId: string; choice: string; reference: string }[] = [];
+  result.selections = selections;
   const config: Parameters<typeof startTypedProvider>[0]['config'] & {
     macrofoldKey: string;
     macrofoldUrl: string;
@@ -187,24 +173,17 @@ try {
       if (!requestId.startsWith('human:') || !requestId.endsWith(suffix)) {
         return { choices };
       }
-      const decision = requestId.slice(0, -suffix.length);
-      const approaches = new Set<string>();
-      ratedApproaches.set(decision, approaches);
       const candidates =
         state && typeof state === 'object' && 'candidates' in state ? state.candidates : undefined;
       return {
         choices,
-        noul(alias, question) {
+        noul(_alias, question) {
           const option = question.instructions?.match(/\bOption \d+\b/)?.[0];
           const description =
             option && candidates && typeof candidates === 'object'
               ? (candidates as Record<string, unknown>)[option]
               : undefined;
-          if (typeof description !== 'string') return 0.1;
-          if (isFollow(description)) return 0.99;
-          if (!isApproach(description)) return 0.1;
-          approaches.add(alias);
-          return 0.97;
+          return typeof description === 'string' && isApproach(description) ? 0.99 : 0.1;
         },
       };
     },
@@ -215,37 +194,59 @@ try {
     responses: {
       npc_response({ requestId, schema, context }) {
         assert(requestId.startsWith('human:'), 'Expected the directed conversation.');
-        const decision = requestId.slice(0, requestId.lastIndexOf(':'));
-        const rated = ratedApproaches.get(decision);
-        const offers = [...context.matchAll(/^- (a[0-9]+): ([^\r\n]+)$/gm)].map(
-          ([, alias, description]) => ({ alias, description }),
-        );
-        const approaches = offers.filter(
-          ({ alias, description }) => isApproach(description) && rated?.has(alias),
-        );
-        const follows = offers.filter(({ description }) => isFollow(description));
-        assert.equal(approaches.length, 1, JSON.stringify({ offers, rated: [...(rated ?? [])] }));
-        assert.equal(follows.length, 1, JSON.stringify({ offers }));
-        const selected = [approaches[0], follows[0]];
-        queuePlans.push({
-          requestId,
-          stepAliases: selected.map(({ alias }) => alias),
-          offeredDescriptions: selected.map(({ description }) => description),
-        });
+        let reference: string;
+        if (choosing === 'approach') {
+          const offers = [...context.matchAll(/^- (a[0-9]+): ([^\r\n]+)$/gm)].filter(
+            ([, , description]) => isApproach(description),
+          );
+          assert.equal(
+            offers.length,
+            1,
+            'Expected one offered walk to the observed position of Greeter',
+          );
+          reference = offers[0][1];
+        } else {
+          // The suggested Follow replaces current work. Use the available exact
+          // invocation to enqueue it, targeting the speaker the resident can still see.
+          const facts = context.match(/## Trigger facts\n([^\n]+)/);
+          assert(facts, 'Expected the observed trigger for this decision');
+          const speaker = JSON.parse(facts[1]).speakerBodyReference;
+          assert.equal(typeof speaker, 'string', 'The resident must still see the speaker');
+          reference = speaker;
+        }
+        selections.push({ requestId, choice: choosing, reference });
+        const follow = choosing === 'follow';
         return {
           operations: [
             {
-              localId: 'queued_follow',
+              localId: choosing,
               requiresAccepted: [],
-              plan: {
-                mode: 'replace',
-                expectedRevision: 0,
-                goalId: null,
-                steps: selected.map(({ alias }) => ({
-                  actionId: alias,
-                  itemFromStep: null,
-                  useItemAs: null,
-                })),
+              act: {
+                kind: follow ? 'invoke' : 'known',
+                mode: follow ? 'enqueue' : 'replace',
+                actionId: follow ? null : reference,
+                invocation: follow
+                  ? {
+                      family: 'follow',
+                      targetEntityId: reference,
+                      distance: null,
+                      relation: null,
+                      onLost: null,
+                      until: null,
+                      itemId: null,
+                      quantity: null,
+                      parameters: null,
+                      frame: null,
+                      place: null,
+                      x: null,
+                      z: null,
+                      surfaceId: null,
+                    }
+                  : null,
+                slots: null,
+                verb: null,
+                targetEntityId: null,
+                description: null,
               },
             },
           ],
@@ -353,10 +354,13 @@ try {
     volume: 'normal',
   };
   const timeline = view.saveTimeline;
-  const chat = await post('/api/chat', send);
-  result.chat = chat;
-  assert(chat.ok && chat.jobId, JSON.stringify(chat));
-  const jobId = chat.jobId;
+  const approachChat = await post('/api/chat', {
+    ...send,
+    requestId: 'approach-' + arm,
+    text: approachCue,
+  });
+  result.approachChat = approachChat;
+  assert(approachChat.ok && approachChat.jobId, JSON.stringify(approachChat));
   const frontier = async () =>
     (
       await proof
@@ -365,10 +369,30 @@ try {
         )
         .all(world.id, JSON.stringify(['world', 'entities', resident, 'actor', 'agency', 'plan']))
     ).map((row) => JSON.parse(row.payload));
-  const job = async () => {
-    const row = await proof.prepare('SELECT payload FROM jobs WHERE id=?').get(jobId);
+  const job = async (id: string) => {
+    const row = await proof.prepare('SELECT payload FROM jobs WHERE id=?').get(id);
     return row && JSON.parse(row.payload);
   };
+  const first = await deadline(
+    () =>
+      proof.readTransaction(async () => ({
+        steps: await frontier(),
+        job: await job(approachChat.jobId),
+      })),
+    (data) =>
+      ['failed', 'stale', 'cancelled'].includes(data.job?.status) ||
+      (data.job?.status === 'completed' && data.steps[0]?.status === 'running'),
+    'The first decision should start the walk before the player asks about following',
+  );
+  assert.equal(first.steps[0]?.command.type, 'move', JSON.stringify(first));
+  assert.equal(first.job.status, 'completed');
+  assert.equal(selections.length, 1);
+  assert(selections[0].requestId.startsWith(`${approachChat.jobId}:`));
+  choosing = 'follow';
+  const chat = await post('/api/chat', send);
+  result.chat = chat;
+  assert(chat.ok && chat.jobId && chat.jobId !== approachChat.jobId, JSON.stringify(chat));
+  const jobId = chat.jobId;
   const placement = async (actor) => {
     const row = await proof
       .prepare('SELECT payload FROM sim_placements WHERE world_id=? AND parent_id=?')
@@ -417,13 +441,13 @@ try {
     () =>
       proof.readTransaction(async () => ({
         steps: await frontier(),
-        job: await job(),
+        job: await job(jobId),
       })),
     (data) =>
       isQueued(data.steps) ||
       ['failed', 'stale', 'cancelled'].includes(data.job?.status) ||
-      (data.job?.status === 'completed' && queuePlans.length === 0),
-    'A finite approach should run while the offered Follow is still queued',
+      (data.job?.status === 'completed' && selections.length < 2),
+    'The first walk should still be running when the second decision queues Follow',
     20000,
   );
   result.pending = pending;
@@ -439,12 +463,10 @@ try {
     'Ada must have heard the directed request clearly.',
   );
   assert(isQueued(pending.steps), JSON.stringify(pending));
-  assert.equal(queuePlans.length, 1);
-  assert(
-    queuePlans[0].requestId.startsWith(`${jobId}:`),
-    'The offered plan must belong to this conversation.',
-  );
-  assert(pending.steps.every((step) => step.command.id.startsWith(`${jobId}:queued_follow:`)));
+  assert.equal(selections.length, 2);
+  assert(selections[1].requestId.startsWith(`${jobId}:`));
+  assert.equal(pending.steps[0].command.id, first.steps[0].command.id);
+  assert.equal(pending.steps[1].command.id, `${jobId}:follow`);
   assert.equal(pending.steps[0]?.command.type, 'move', JSON.stringify(pending));
   const queuedFollow = pending.steps[1];
   assert.equal(queuedFollow.command.type, 'follow', JSON.stringify(pending));

@@ -5,7 +5,6 @@ import {
   BASE_GUARD_CHOICE_COPY,
   decisionOfferDescription,
   formatObservedBodyHealth,
-  itemOutputFamilies,
   knowledgePolicyInstructions,
   namedClockTimes,
   nativeCommandSupported,
@@ -258,7 +257,6 @@ export function rustGameServerDecisionPolicy(world: WorldState) {
     text: decisionPromptTextForCapabilities(actionCapabilities),
     // The renderer lists stopping times only for proposal slots.
     namedTimes: [],
-    outputFamilies: itemOutputFamilies(world),
     navigation: navigationInstructions(world, true),
     activityCoverage: ACTIVITY_COVERAGE,
     requests,

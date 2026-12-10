@@ -63,7 +63,6 @@ pub(crate) struct DecisionPolicy {
     context_bytes: usize,
     text: HashMap<String, String>,
     named_times: Vec<String>,
-    output_families: Vec<String>,
     pub(crate) navigation: String,
     pub(crate) activity_coverage: String,
     pub(crate) requests: Value,

@@ -146,6 +146,24 @@ fn local_id(id: &str) -> bool {
         && bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
         && is_safe_record_id(id)
 }
+
+/// One NPC decision can select one physical request, either directly or as
+/// a plan. A plan cancellation occupies that same choice. Check the complete
+/// reply before recording or applying any part of it.
+pub fn within_physical_choice_limit(operations: &[SqlCell]) -> bool {
+    let mut physical = operations
+        .iter()
+        .filter(|op| op.get("act").is_some() || op.get("plan").is_some());
+    let Some(choice) = physical.next() else {
+        return true;
+    };
+    physical.next().is_none()
+        && choice
+            .get("plan")
+            .and_then(|plan| plan.get("steps"))
+            .and_then(SqlCell::as_array)
+            .is_none_or(|steps| steps.len() <= 1)
+}
 fn slots(value: &SqlCell) -> bool {
     if !exact(
         value,
@@ -306,30 +324,17 @@ fn valid_payload(operation: &ResponseOperation<'_>) -> bool {
                 && get("steps")
                     .and_then(SqlCell::as_array)
                     .is_some_and(|steps| {
-                        steps.len() <= 8
-                            && steps.iter().enumerate().all(|(index, step)| {
-                                exact(step, &["actionId", "itemFromStep", "useItemAs"], &["reasons"])
-                                    && nullable(step.get("reasons"), |reasons| {
-                                        exact(reasons, &["goalIds", "independent"], &[])
-                                            && reasons.get("goalIds").and_then(strings).is_some()
-                                            && reasons.get("independent").and_then(SqlCell::as_bool).is_some()
-                                    })
-                                    && if let Some(action) =
-                                        step.get("actionId").filter(|v| !v.is_null())
-                                    {
-                                        text(action)
-                                            && step
-                                                .get("itemFromStep")
-                                                .is_some_and(SqlCell::is_null)
-                                            && step.get("useItemAs").is_some_and(SqlCell::is_null)
-                                    } else {
-                                        step.get("itemFromStep")
-                                            .and_then(SqlCell::as_u64)
-                                            .is_some_and(|from| from < index as u64)
-                                            && step
-                                                .get("useItemAs")
-                                                .is_some_and(|v| one_of(v, &["equip", "eat"]))
-                                    }
+                        if get("mode").and_then(SqlCell::as_str) == Some("cancel") {
+                            return steps.is_empty() && get("goalId").is_some_and(SqlCell::is_null)
+                                && get("watch").is_none_or(SqlCell::is_null);
+                        }
+                        let [step] = steps else { return false; };
+                        exact(step, &["actionId"], &["reasons"])
+                            && step.get("actionId").is_some_and(text)
+                            && nullable(step.get("reasons"), |reasons| {
+                                exact(reasons, &["goalIds", "independent"], &[])
+                                    && reasons.get("goalIds").and_then(strings).is_some()
+                                    && reasons.get("independent").and_then(SqlCell::as_bool).is_some()
                             })
                     })
         }
@@ -415,6 +420,7 @@ impl ActorResponse {
         };
         let valid = exact(&value, &["operations"], &[])
             && operations.len() as u64 <= limits.operations
+            && within_physical_choice_limit(operations)
             && crate::encoding::json_record_len(&value)
                 .map_err(|_| ResponseEnvelopeError::Malformed)? as u64
                 <= limits.bytes

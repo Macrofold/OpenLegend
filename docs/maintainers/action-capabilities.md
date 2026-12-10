@@ -111,7 +111,7 @@ PW03/PW10 are a narrow AC02.1–2.4 consumer: installed activity-host metadata p
 
 ## AC03 — Bounded action grounding
 
-**Owner:** server interpretation and actor decision preparation. **Depends on:** AC01–AC02. **Touchpoints:** `action-grounding.ts` / `navigation-contracts.ts`, `decision-context.ts`, `cognition-contracts.ts`, `ai-director.ts`; generic provider adapters remain policy-free.
+**Owner:** server interpretation and actor decision preparation. **Depends on:** AC01–AC02. Current NPC [exact](../../native/simulation/src/response/run/grounding.rs) and [typed](../../native/simulation/src/response/run/typed.rs) grounding bind one command. The earlier Source work below used `action-grounding.ts`, `navigation-contracts.ts`, `decision-context.ts`, `cognition-contracts.ts` and `ai-director.ts`. Generic provider adapters remain policy-free.
 
 - [x] AC03.1 Keep the exact handle/direct structured invocation fast path; add safe unambiguous parameter binding. A valid Jev-selected concrete action still reaches native admission without a generative call.
 - [x] AC03.2 Supply bounded relevant family schemas and scoped references for freeform interpretation, even with an empty/omitted suggestion shortlist. Do not enumerate every coordinate/quantity or load the idea catalogue into prompts.

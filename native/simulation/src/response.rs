@@ -33,7 +33,7 @@ mod run;
 mod slots;
 mod sources;
 pub(crate) use sources::receipt_sources_current;
-pub use envelope::well_formed_goal_cue;
+pub use envelope::{well_formed_goal_cue, within_physical_choice_limit};
 pub(crate) use expression::{
     CompletedExpression, ExpressionAnswer, ExpressionCursor, ExpressionStep,
 };

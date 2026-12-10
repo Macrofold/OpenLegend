@@ -698,7 +698,7 @@ A long-lived routine may continue across bounded frontiers without storing its e
 
 ## 20. Worked translations
 
-The examples below are proposed logical encodings, not currently implemented JSON endpoints. All reference mappings are server-scoped; native admission still owns actual execution.
+The examples below are proposed logical encodings. All reference mappings are server-scoped and native admission owns execution. An explicit multi-command request can come from a player. For NPCs, one decision selects one physical action. The native implementation of the selected action or installed activity can supply its internal steps. [Agency](agent-agency.md#2-a-decision-may-produce-nothing-one-thing-or-several-things)
 
 ### A. Go to a point
 

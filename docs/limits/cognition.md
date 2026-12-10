@@ -276,11 +276,11 @@ Original recommendation: **Completed removals**.
 
 ## LA061
 
-**Current — source rechecked October 15, 2026 · Restrictiveness: Very safe.**
+**Current — December 9, 2026 · Restrictiveness: Medium.**
 
-One generated character response can contain at most 16 proposed operations, such as speech, actions, thoughts or note edits, and at most 40,000 bytes.
+An NPC response allows up to **one physical choice** across its action and plan operations, including gestures and plan cancellation. The outer limits remain 16 total operations and 40,000 bytes. A second physical selection invalidates the whole decision before effects. Retaining only the first could execute the wrong choice. An ongoing activity may continue alongside speech without being selected again.
 
-**Reason / tradeoff:** Allow larger responses when useful, while limiting total size and validating each proposed game change before applying it.
+**Reason / tradeoff:** The NPC chooses the one thing to do now and can reconsider the next action when circumstances change. Even independent physical requests require separate decisions. Speech and private intentions can still accompany the action. The [archived selection review](../verification/cognition-lab/2026/multiple-physical-requests.md) identifies the affected cases. Effects on decision quality, calls and latency remain unmeasured.
 
 [Implementation starting point](../../apps/server/src/cognition-contracts.ts).
 
@@ -288,11 +288,11 @@ Original recommendation: **Expand**.
 
 ## LA062
 
-**Current — source rechecked October 15, 2026 · Restrictiveness: Very safe.**
+**Current — December 9, 2026 · Restrictiveness: Medium.**
 
-A proposed response operation can depend on at most 16 other operations, and a generated plan contains at most 8 steps referenced by indexes 0–7.
+A proposed response operation can depend on at most 16 other operations. A generated plan can choose at most one supplied step. A later decision can act on an earlier output once the actor knows the result.
 
-**Reason / tradeoff:** Expand plan and dependency counts together while preserving the rule that a dependent operation cannot run before its prerequisites succeed.
+**Reason / tradeoff:** Bundling independently chosen steps in a plan would bypass [the physical choice limit](#la061). The existing [native frontier](#la070) still supports the internal steps of one installed activity.
 
 [Implementation starting point](../../apps/server/src/cognition-contracts.ts).
 
@@ -372,7 +372,7 @@ A standing goal keeps one displaced review at a time. Repeated postponement repl
 
 **Current — source rechecked October 15, 2026 · Restrictiveness: Very safe.**
 
-A character's current plan contains at most 8 steps, and only one plan step may be running at a time.
+A character’s native plan frontier contains at most 8 steps, and only one plan step may be running at a time. [LA062](#la062) separately governs how much a model decision may add.
 
 **Reason / tradeoff:** Allow longer saved plans if useful, while preserving ordered execution and rechecking each step when it starts.
 
@@ -394,11 +394,11 @@ Original recommendation: **Replace**.
 
 ## LA072
 
-**Current — native-action integration source review, 2026-09-26 · Restrictiveness: Very safe.**
+**Current — December 9, 2026 · Restrictiveness: Medium.**
 
-An actor retains at most four unresolved/revised action intentions. One response grounds at most four proposals sequentially, each into at most eight native commands. Full pending storage refuses new paid interpretation; exact free forms, recognized typed forms and explicit retry of an existing slot remain possible. Free typed refusals are returned to the initiator but not retained, so only paid-interpretation failures and held revisions occupy slots. This is a storage/admission bound, not four provider calls: generated candidates can require classification, generation and fulfillment review.
+The one physical choice in an NPC response may be a freeform proposal for one ordinary command. An unsupported compound request yields no command. This applies even when the words mention multiple known actions. Installed and learned activities can still carry out their own native steps. The four unresolved-intention storage slots count retained requests across decisions. A full store refuses new paid interpretation while exact free forms, recognized typed forms and explicit retry of an existing slot remain possible. Free typed refusals are returned without consuming a pending slot.
 
-**Reason / tradeoff:** Bound pending negotiation and per-response inference. Larger retained intent sets remain a candidate for expansion under [AC03](../maintainers/action-capabilities.md#ac03--bounded-action-grounding); no increase is approved here. [Grounding](../../apps/server/src/action-grounding.ts), [agency](../../packages/domain/src/agency.ts).
+**Reason / tradeoff:** Bound pending negotiation and per-response inference. Larger retained intent sets remain a candidate for expansion under [AC03](../maintainers/action-capabilities.md#ac03--bounded-action-grounding); no increase is approved here. [NPC grounding](../../native/simulation/src/response/run/grounding.rs), [response choice](#la061), [historical Source grounding bounds](../architecture.md#jev-first-action-grounding).
 
 ## LA073
 
@@ -796,13 +796,13 @@ When NST is installed, include its record/envelope accounting alongside its inde
 
 ### SCX05 — Remove padding without limiting compatible choices
 
-**Implemented sparse contract · Restrictiveness: No new response-count limit; existing native bounds retained.** Replace padded logical operation alternatives with common metadata plus one active payload. Retain all eight enabled kinds, repeated operations, empty output where permitted, genuine nulls, admission dependencies, native plan outputs and `interrupt`. Core SC can complete with today's sparse `operations` envelope, current revisions and meaningful modes. If NST is separately delivered, its sole `records` root uses speech records and sparse non-speech records without inactive `talk: null`; no operations-only generation reader remains after that cutover. NST delivery is not required to finish SC. No “one operation per reply,” “speech requires idleness” or talk-only classifier shortcut is selected.
+**Implemented sparse contract · Restrictiveness: Same physical and total bounds as [LA061](#la061).** Replace padded logical operation alternatives with common metadata plus one active payload. Retain the enabled kinds, empty output where permitted, genuine nulls, admission dependencies, native plan outputs and `interrupt`. Current cognition enforces the [physical choice bound](#la061) across action and plan operations. Core SC can complete with today's sparse `operations` envelope, current revisions and meaningful modes. If NST is separately delivered, its sole `records` root uses speech records and sparse non-speech records without inactive `talk: null`; no operations-only generation reader remains after that cutover. NST delivery is not required to finish SC. No “one operation per reply,” “speech requires idleness” or talk-only classifier shortcut is selected.
 
 **Reason / tradeoff:** Inactive null fields and duplicate structural manuals add size and drift without helping a decision. Sparse nested closed alternatives can preserve the contract with less input/output scaffolding. Family and parameter shape must be paired. Concise shared semantic instructions remain necessary for admission versus completion, work transitions, references, goals and silence. All current parsers/producers/preview/native consumers must change together; no legacy response reader is retained.
 
 **Boundary:** The generative sparse schema does not replace the installed native route's bound-choice/composition contract. CTR retains its two judgment stages and exact eligible/relevant/uncertain choices. Independently selected voice may use its existing bounded speech-only generation after native conduct or physical abstention, with current compatibility/admission, shared spending and separate receipts. Do not make that generation mandatory, add a new entitlement, or require CTR's broader physical-counterattack qualification as an SC release gate.
 
-**Implemented and locally qualified target/dependency refinement:** existing-goal references bind to captured actor-owned identities and supported same-reply aliases; an absent target is not an arbitrary string or revision zero. Paused/terminal identities remain capturable for earlier accepted status changes, while native parent/plan eligibility stays controlling. Goal creation, null meanings and legitimate no-op cancellation remain. A well-typed invalid operation dependency rejects that component and blocks its dependents before paid grounding; malformed/schema-invalid or duplicate-ID envelopes remain whole-response failures. A fabricated existing-goal ID is therefore not salvaged beside otherwise valid speech. All native authority, current-reference, receipt and publication checks remain. Shared guidance treats response bounds as allowances and requests coherent finished contributions while distinguishing speech claims from events; no automatic gesture coalescing or new per-kind cap is selected. [Technical §9.7](../technical/situation-aware-cognition-context.md#97-target-and-dependency-admission-refinements) owns the native boundary and ordinary/higher/supplied-value integration. [Combined SC09 qualification](../verification/cognition-context/2026/2026-10-31-integrated-context.md) is complete within its recorded scope; wider model-quality limits remain.
+**Implemented and locally qualified target/dependency refinement:** existing-goal references bind to captured actor-owned identities and supported same-reply aliases; an absent target is not an arbitrary string or revision zero. Paused/terminal identities remain capturable for earlier accepted status changes, while native parent/plan eligibility stays controlling. Goal creation, null meanings and legitimate no-op cancellation remain. A well-typed invalid operation dependency rejects that component and blocks its dependents before paid grounding; malformed/schema-invalid or duplicate-ID envelopes remain whole-response failures. A fabricated existing-goal ID is therefore not salvaged beside otherwise valid speech. All native authority, current-reference, receipt and publication checks remain. Shared guidance treats response bounds as allowances and requests coherent finished contributions while distinguishing speech claims from events; a gesture uses the decision’s physical choice and the engine never silently coalesces extra gestures. [Technical §9.7](../technical/situation-aware-cognition-context.md#97-target-and-dependency-admission-refinements) owns the native boundary and ordinary/higher/supplied-value integration. [Combined SC09 qualification](../verification/cognition-context/2026/2026-10-31-integrated-context.md) is complete within its recorded scope; wider model-quality limits remain.
 
 **Evidence / owner:** [Technical §9](../technical/situation-aware-cognition-context.md#9-compact-response-contract), SC03/SC04, AG01 and existing response/admission owners. The [direct live smoke and adapter fixtures](../verification/situation-aware-cognition-context.md#schemas-and-provider-requests) qualify their stated scope. Stricter inline schemas grew; no total savings or reliable character behavior is inferred.
 

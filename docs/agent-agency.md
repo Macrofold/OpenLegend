@@ -30,11 +30,11 @@ The desired result is **expressive proposals plus persistent, revisable pursuit 
 
 ## 2. A decision may produce nothing, one thing, or several things
 
-At an admitted cognition opportunity, an actor may speak, attempt actions, have private thoughts, create or revise goals, arrange a plan, or propose an invention. Any combination is allowed. Each category can occur more than once within the response's advertised total limits. There is no required thought, explanation, utterance, action, goal or plan.
+In one cognition decision an NPC may select **zero or one physical action**. Speech, private thoughts, goal changes and other permitted nonphysical operations can accompany it or stand alone. These operations retain their existing limits. No response component is required.
 
 An empty response means **no new intervention**. It does not cancel ongoing work, clear goals, mean the actor perceived nothing, or constitute a provider failure. An actor gathering useful material can continue gathering while declining to narrate another thought about it. Declining an invitation can be an utterance without a plan. Quietly changing a personal objective need not produce a public event.
 
-Multiple requested actions are not simultaneous completed actions. For example, an actor may choose to gather material, prepare a binding and craft an item in one decision, but the body performs the necessary work in sequence. The runtime distinguishes requesting a sequence from starting each action and from completing it. Speech and a private thought can accompany work where the actor's capabilities and the current activity permit it.
+An action request and a plan request share that one choice. A plan may select one offered step or cancel existing work. An offered activity can perform its own mechanical steps under native authority. To gather material, prepare it and craft an item as three separate choices, the actor selects each at a later opportunity. If a choice depends on a result or someone’s answer, the actor waits until they learn it. A reply selecting a second action is invalid as a whole, even when both choices appear feasible. Neither choice executes. [Response limits](limits/cognition.md#la061)
 
 ### Mental and external operations
 
@@ -104,7 +104,7 @@ A long-running action must not block meaningful reconsideration. For example, hu
 
 An actor can plan only as far as is useful. Preserve a brief approach and a bounded **next portion of the plan**, rather than expanding an entire imagined future into hundreds of actions.
 
-A plan may contain ready actions, a short sequence with success dependencies, or a wait for an actual result. Unknown portions remain unknown. “Find suitable binding material” need not already identify the exact bush. “Ask Ada for help” cannot include a fabricated step in which Ada agrees. A future intention can survive while its current approach is blocked or replaced.
+A native plan may hold an installed activity’s steps, work admitted over separate decisions or a wait for an actual result. Unknown portions remain unknown. “Find suitable binding material” need not already identify the exact bush. “Ask Ada for help” cannot include a fabricated step in which Ada agrees. A future intention can survive while its current approach is blocked or replaced.
 
 Execution resumes from actual action receipts and new observations. No model call is required to repeat a still-valid native work step. Reconsideration is useful when a relevant assumption fails, a better opportunity appears, the actor changes its mind, an awaited result arrives, or an adopted review cue is reached. It is not required for every tick, every footstep, or every newly stored thought.
 
@@ -122,7 +122,7 @@ In the [bundled world](worlds/base/social.md#voluntary-outings), people can disc
 
 The actor can describe a desired attempt in ordinary language, with relevant known targets and a proposed method where available. The application resolves the attempt into one of the supported outcomes defined in the runtime contract.
 
-Often no new mechanic is needed. “Get closer to the branches so I can collect them” can ground to movement and gathering. A different verb does not by itself justify a new permanent action definition. Conversely, renaming “gather” cannot make an unsupported action work: “Gather a mountain into my pocket” still lacks a permitted physical implementation.
+Often no new mechanic is needed. “Get closer to the branches so I can collect them” can ground to movement now. Gathering is a later choice unless the actor selected an installed activity that already includes the approach. A different verb does not by itself justify a new permanent action definition. Conversely, renaming “gather” cannot make an unsupported action work: “Gather a mountain into my pocket” still lacks a permitted physical implementation.
 
 When an attempt needs new mechanics, it can become an invention request. When it needs an unknown prerequisite, it can become an investigation or clarification. When the engine does not support the requested capability, the result says so without inventing success. A temporary obstacle, an unknown fact, a forbidden world premise and an unsupported engine capability are different situations.
 

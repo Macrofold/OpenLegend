@@ -97,6 +97,16 @@ impl BoundSchema {
     /// intact. The published schema still constrains references to offers, and
     /// malformed annotations or other invalid operations still fail.
     pub(crate) fn validate_generation(&self, value: &mut SqlCell) -> Result<(), RenderError> {
+        // Both the strict and relaxed decoders must refuse the complete
+        // decision. The Lab ends here, before native response admission.
+        if let Some(ops) = value.get("operations").and_then(SqlCell::as_array) {
+            let shape = &self.value["properties"]["operations"];
+            if !within_count(ops.len(), &shape["minItems"], &shape["maxItems"])
+                || !openlegend_simulation::runtime::within_physical_choice_limit(ops)
+            {
+                return Err(RenderError::InvalidResponse);
+            }
+        }
         let strict = self.validate(value);
         if strict.is_ok() {
             return strict;
@@ -827,30 +837,41 @@ fn operation_with_local_handles(schema: &Value, value: &SqlCell) -> bool {
                             && openlegend_simulation::runtime::well_formed_goal_cue(value))
                     }))
                 }),
-                "plan" => matches_object(contract, value, |field, contract, value| match field {
-                    "goalId" => goal_handle(contract, value),
-                    "steps" => matches_array_members(contract, value, |step_schema, step| {
-                        matches_object(step_schema, step, |field, rule, value| {
-                            if matches_schema(rule, value) { return true; }
-                            if field != "reasons" { return false; }
-                            rule["anyOf"].as_array().is_some_and(|alternatives| {
-                                alternatives.iter().any(|alternative| {
-                                    matches_object(alternative, value, |field, rule, value| {
-                                        if field == "goalIds" { matches_array_members(rule, value, goal_handle) }
-                                        else { matches_schema(rule, value) }
-                                    })
-                                })
-                            })
-                        })
-                    }),
-                    _ => matches_schema(contract, value),
-                }),
+                "plan" => {
+                    // Binding can leave only the cancel form when no actions
+                    // are offered. A cancellation can never carry a goal ID.
+                    let forms = contract["anyOf"].as_array().map(Vec::as_slice)
+                        .unwrap_or_else(|| std::slice::from_ref(contract));
+                    forms.iter().any(|form| plan_with_local_handles(form, value))
+                }
                 _ => false,
             }
         }))
     })
 }
 
+fn plan_with_local_handles(schema: &Value, plan: &SqlCell) -> bool {
+    matches_object(schema, plan, |field, contract, value| match field {
+        "goalId" if plan.get("mode").and_then(SqlCell::as_str) != Some("cancel") => {
+            goal_handle(contract, value)
+        }
+        "steps" => matches_array_members(contract, value, |step_schema, step| {
+            matches_object(step_schema, step, |field, rule, value| {
+                if matches_schema(rule, value) { return true; }
+                if field != "reasons" { return false; }
+                rule["anyOf"].as_array().is_some_and(|alternatives| {
+                    alternatives.iter().any(|alternative| {
+                        matches_object(alternative, value, |field, rule, value| {
+                            if field == "goalIds" { matches_array_members(rule, value, goal_handle) }
+                            else { matches_schema(rule, value) }
+                        })
+                    })
+                })
+            })
+        }),
+        _ => matches_schema(contract, value),
+    })
+}
 
 
 fn matches_schema(schema: &Value, value: &impl SchemaValue) -> bool {

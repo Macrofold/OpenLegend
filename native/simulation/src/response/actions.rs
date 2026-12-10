@@ -146,13 +146,11 @@ fn raw_targets<'a>(raw: &'a SqlCell, actor: &'a str) -> impl Iterator<Item = &'a
 fn targets_current(
     core: &CoreMutation<'_>,
     actor: &str,
-    commands: &[SqlCell],
+    command: &SqlCell,
     expected: Option<&IndexMap<String, Option<String>>>,
 ) -> bool {
-    commands.iter().all(|raw| {
-        raw_targets(raw, actor)
-            .all(|target| target_current(core, actor, target, expected.and_then(|m| m.get(target))))
-    })
+    raw_targets(command, actor)
+        .all(|target| target_current(core, actor, target, expected.and_then(|m| m.get(target))))
 }
 /// Scope checks precede kind checks so a hidden target cannot be probed through
 /// different slot errors. No whole-world subject roster is constructed.
@@ -438,38 +436,33 @@ pub(super) fn target_gate(
     }
     Ok(None)
 }
-fn plan(
+fn single_step_plan(
     core: &CoreMutation<'_>,
     actor: &str,
     id: &str,
-    commands: Vec<NativeCommand>,
+    command: NativeCommand,
     mode: PlanMode,
     goal: Option<String>,
     revision: Option<u64>,
-) -> Result<ActionIntent, ExecutionError> {
-    let revision = revision.unwrap_or(
-        core.state
-            .physical
-            .entities
-            .get(actor)
-            .and_then(|e| e.actor.as_ref())
+) -> Result<PlanEditInput, ExecutionError> {
+    let revision = match revision {
+        Some(revision) => revision,
+        None => core.state.physical.entities.get(actor)
+            .and_then(|entity| entity.actor.as_ref())
             .ok_or(ExecutionError::MissingActor)?
-            .agency
-            .plan
-            .as_ref()
-            .map_or(0, |p| p.revision),
-    );
-    Ok(ActionIntent::Plan(PlanEditInput {
+            .agency.plan.as_ref().map_or(0, |plan| plan.revision),
+    };
+    Ok(PlanEditInput {
         id: id.into(),
         actor_id: actor.into(),
-        commands,
+        commands: vec![command],
         mode,
         expected_revision: revision,
         goal_id: goal,
         step_reasons: None,
         item_inputs: None,
         watch: None,
-    }))
+    })
 }
 /// A single bound request either commits through its native immediate owner or
 /// enters the shared work queue. Only the latter can change current work.
@@ -521,7 +514,7 @@ pub(super) fn selected(
     }
     let actor = command.envelope().actor_id.clone();
     let id = command.envelope().id.clone();
-    plan(core, &actor, &id, vec![command], mode, None, None)
+    Ok(ActionIntent::Plan(single_step_plan(core, &actor, &id, command, mode, None, None)?))
 }
 
 enum CommandOrigin {
@@ -940,12 +933,9 @@ pub(super) fn prepare(
                     budget,
                 );
             }
-            if !targets_current(
-                core,
-                actor,
-                &binding.commands,
-                binding.target_episodes.as_ref(),
-            ) {
+            if binding.command.as_ref().is_some_and(|raw| {
+                !targets_current(core, actor, raw, binding.target_episodes.as_ref())
+            }) {
                 return result(
                     false,
                     "stale-encounter",
@@ -954,10 +944,7 @@ pub(super) fn prepare(
                 );
             }
             if target.is_some_and(|target| {
-                binding
-                    .commands
-                    .iter()
-                    .any(|raw| raw_subjects(raw).any(|id| id != target))
+                binding.command.as_ref().is_some_and(|raw| raw_subjects(raw).any(|id| id != target))
             }) {
                 return result(
                     false,
@@ -994,27 +981,25 @@ pub(super) fn prepare(
                     budget,
                 );
             }
-            let mut commands = Vec::with_capacity(binding.commands.len());
-            for (index, raw) in binding.commands.iter().enumerate() {
-                let command_id = if binding.commands.len() == 1
-                    && raw.get("type").and_then(SqlCell::as_str) == Some("cancel")
-                {
-                    id.clone()
-                } else {
-                    format!("{id}:{index}")
-                };
-                match supported(raw, actor, &command_id, CommandOrigin::Proposal, budget)? {
-                    Ok(command) => commands.push(command),
-                    Err(result) => return Ok(result),
-                }
-            }
+            let Some(raw) = binding.command.as_ref() else {
+                return result(false, "unsupported-action", "No available action matched this request.", budget);
+            };
+            let command_id = if raw.get("type").and_then(SqlCell::as_str) == Some("cancel") {
+                id
+            } else {
+                format!("{id}:0")
+            };
+            let command = match supported(raw, actor, &command_id, CommandOrigin::Proposal, budget)? {
+                Ok(command) => command,
+                Err(result) => return Ok(result),
+            };
             if let Some(slots) = slots
                 .as_ref()
                 .filter(|_| fulfillment.get("verdict").and_then(SqlCell::as_str) == Some("exact"))
             {
                 let unmet = super::slots::unmet_slots(
                     &core.state.installed,
-                    &binding.commands,
+                    std::slice::from_ref(raw),
                     Some(slots.value()),
                 );
                 if unmet.iter().any(Option::is_some) {
@@ -1034,11 +1019,7 @@ pub(super) fn prepare(
                     )?));
                 }
             }
-            if commands.len() == 1 {
-                self::selected(core, commands.remove(0), mode, None, budget)
-            } else {
-                plan(core, actor, &id, commands, mode, None, None)
-            }
+            self::selected(core, command, mode, None, budget)
         }
         _ => Err(ExecutionError::Invariant),
     }
@@ -1138,20 +1119,6 @@ pub(super) fn prepare_plan(
         .get("steps")
         .and_then(SqlCell::as_array)
         .ok_or(ExecutionError::Invariant)?;
-    if steps.iter().any(|s| {
-        s.get("actionId").filter(|v| !v.is_null()).is_some_and(|v| {
-            v.as_str()
-                .and_then(|id| input.actions.get(id))
-                .is_none_or(|choice| choice.invocation.is_none() && choice.learned.is_none())
-        })
-    }) {
-        return result(
-            false,
-            "unoffered-action",
-            "Plan references require supplied actions and accepted goals.",
-            budget,
-        );
-    }
     if data.get("mode").and_then(SqlCell::as_str) == Some("cancel") {
         let current = core
             .state
@@ -1161,11 +1128,7 @@ pub(super) fn prepare_plan(
             .and_then(|e| e.actor.as_ref())
             .and_then(|a| a.agency.plan.as_ref())
             .map_or(0, |p| p.revision);
-        if !steps.is_empty()
-            || data.get("watch").is_some_and(|value| !value.is_null())
-            || !data.get("goalId").is_some_and(SqlCell::is_null)
-            || data.get("expectedRevision").and_then(SqlCell::as_u64) != Some(current)
-        {
+        if data.get("expectedRevision").and_then(SqlCell::as_u64) != Some(current) {
             return result(
                 false,
                 "invalid-plan",
@@ -1175,104 +1138,62 @@ pub(super) fn prepare_plan(
         }
         return Ok(ActionIntent::CancelPlan);
     }
-    for step in steps {
-        if let Some(choice) = step
-            .get("actionId")
-            .and_then(SqlCell::as_str)
-            .and_then(|id| input.actions.get(id))
-        {
-            if !choice.expected_work.current(core.state, actor) {
-                return result(
-                    false,
-                    "stale-plan",
-                    "The work affected by this choice changed.",
-                    budget,
-                );
-            }
-        }
-    }
-    let mode = mode(data)?;
-    if steps
-        .first()
-        .and_then(|s| s.get("actionId"))
-        .and_then(SqlCell::as_str)
+    let step = steps.first().ok_or(ExecutionError::Invariant)?;
+    let Some(choice) = step.get("actionId").and_then(SqlCell::as_str)
         .and_then(|id| input.actions.get(id))
-        .is_some_and(|c| c.transition != transition(mode))
-    {
-        return result(
-            false,
-            "work-transition",
-            "The plan must preserve the selected first action’s handling of current work.",
-            budget,
-        );
-    }
+        .filter(|choice| choice.invocation.is_some() || choice.learned.is_some())
+    else {
+        return result(false, "unoffered-action",
+            "Plan references require supplied actions and accepted goals.", budget);
+    };
+    let mode = mode(data)?;
     let id = format!("{response_id}:{}", op.local_id);
-    let mut commands = Vec::with_capacity(steps.len());
-    let mut item_inputs = Vec::with_capacity(steps.len());
-    let mut item_storage = budget.reserve(0)?;
-    let mut step_reasons = Vec::with_capacity(steps.len());
-    let _reasons = budget.reserve(crate::records::SqlCell::heap_bytes(data).ok_or(ExecutionError::Capacity)?)?;
-    for (index, step) in steps.iter().enumerate() {
-        let reason = if let Some(reason) = step.get("reasons").filter(|value| !value.is_null()) {
-            let goals = reason.get("goalIds").and_then(SqlCell::as_array).ok_or(ExecutionError::Invariant)?;
-            let mut ids = Vec::with_capacity(goals.len());
-            for reference in goals {
-                let Some(id) = goal_ref(reference, op.requires_accepted, components, offered)
-                    .flatten().and_then(|id| id.as_unicode().map(str::to_owned)) else {
-                    return result(false, "invalid-goal-reference", "Use a shown or already accepted intention.", budget);
-                };
-                ids.push(id);
-            }
-            Some(crate::plans::StepReasons {
-                goal_ids: ids,
-                independent: reason.get("independent").and_then(SqlCell::as_bool)
-                    .ok_or(ExecutionError::Invariant)?,
-            })
-        } else {
-            None
-        };
-        let choice = step.get("actionId").and_then(SqlCell::as_str).and_then(|id| input.actions.get(id));
-        if let Some(learned) = choice.and_then(|choice| choice.learned.as_deref()) {
-            if steps.len() != 1 || mode != PlanMode::Enqueue
-                || data.get("watch").is_some_and(|watch| !watch.is_null())
-            {
-                return result(false, "unsupported-action", "Choose this activity on its own.", budget);
-            }
-            let current = core.state.physical.entities.get(actor).and_then(|entity| entity.actor.as_ref())
-                .ok_or(ExecutionError::MissingActor)?.agency.plan.as_ref().map_or(0, |plan| plan.revision);
-            if data.get("expectedRevision").and_then(SqlCell::as_u64) != Some(current) {
-                return result(false, "stale-plan", "The current task changed.", budget);
-            }
-            let reason = reason.or_else(|| goal.and_then(|id| id.as_unicode().map(str::to_owned))
-                .map(|goal| crate::plans::StepReasons { goal_ids: vec![goal], independent: false }));
-            return learned_invocation(core, actor, id, learned, reason, budget);
-        }
-        step_reasons.push(reason);
-        if let Some(raw) = choice.and_then(|choice| choice.invocation.as_ref()) {
-            match supported(raw, actor, &format!("{id}:{index}"), CommandOrigin::Catalogue, budget)? {
-                Ok(command) => commands.push(command),
-                Err(result) => return Ok(result),
-            }
-            item_inputs.push(None);
-            continue;
-        }
-        let prior = step.get("itemFromStep").and_then(SqlCell::as_u64)
-            .and_then(|index| usize::try_from(index).ok())
-            .and_then(|index| commands.get(index))
-            .filter(|command| crate::plans::previous_item::can_supply(command));
-        let (Some(prior), Some(kind @ ("eat" | "equip"))) =
-            (prior, step.get("useItemAs").and_then(SqlCell::as_str))
-        else {
-            return result(false, "unsupported-action",
-                "Choose an earlier step that can supply one exact item.", budget);
-        };
-        let producer = &prior.envelope().id;
-        let (command, storage) = crate::plans::previous_item::bind(kind, &format!("{id}:{index}"), actor, producer, budget)?;
-        item_storage.merge(storage)?;
-        item_storage.resize(item_storage.bytes().checked_add(producer.len()).ok_or(ExecutionError::Capacity)?)?;
-        item_inputs.push(Some(producer.clone()));
-        commands.push(command);
+    if !choice.expected_work.current(core.state, actor) {
+        return result(false, "stale-plan", "The work affected by this choice changed.", budget);
     }
+    if choice.transition != transition(mode) {
+        return result(false, "work-transition",
+            "The plan must preserve the selected action’s handling of current work.", budget);
+    }
+    let _reasons = budget.reserve(data.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+    let reason = if let Some(reason) = step.get("reasons").filter(|value| !value.is_null()) {
+        let goals = reason.get("goalIds").and_then(SqlCell::as_array).ok_or(ExecutionError::Invariant)?;
+        let mut ids = Vec::with_capacity(goals.len());
+        for reference in goals {
+            let Some(id) = goal_ref(reference, op.requires_accepted, components, offered)
+                .flatten().and_then(|id| id.as_unicode().map(str::to_owned)) else {
+                return result(false, "invalid-goal-reference", "Use a shown or already accepted intention.", budget);
+            };
+            ids.push(id);
+        }
+        Some(crate::plans::StepReasons {
+            goal_ids: ids,
+            independent: reason.get("independent").and_then(SqlCell::as_bool)
+                .ok_or(ExecutionError::Invariant)?,
+        })
+    } else {
+        None
+    };
+    if let Some(learned) = choice.learned.as_deref() {
+        if mode != PlanMode::Enqueue
+            || data.get("watch").is_some_and(|watch| !watch.is_null())
+        {
+            return result(false, "unsupported-action", "Choose this activity on its own.", budget);
+        }
+        let current = core.state.physical.entities.get(actor).and_then(|entity| entity.actor.as_ref())
+            .ok_or(ExecutionError::MissingActor)?.agency.plan.as_ref().map_or(0, |plan| plan.revision);
+        if data.get("expectedRevision").and_then(SqlCell::as_u64) != Some(current) {
+            return result(false, "stale-plan", "The current task changed.", budget);
+        }
+        let reason = reason.or_else(|| goal.and_then(|id| id.as_unicode().map(str::to_owned))
+            .map(|goal| crate::plans::StepReasons { goal_ids: vec![goal], independent: false }));
+        return learned_invocation(core, actor, id, learned, reason, budget);
+    }
+    let raw = choice.invocation.as_ref().ok_or(ExecutionError::Invariant)?;
+    let command = match supported(raw, actor, &format!("{id}:0"), CommandOrigin::Catalogue, budget)? {
+        Ok(command) => command,
+        Err(result) => return Ok(result),
+    };
     let prepared_watch = if let Some(watch) = data.get("watch").filter(|value| !value.is_null()) {
         let subject = watch
             .get("subjectId")
@@ -1292,7 +1213,7 @@ pub(super) fn prepare_plan(
         else {
             return result(false, &refusal.code, &refusal.message, budget);
         };
-        if !matches!(commands.as_slice(), [NativeCommand::Move { .. }]) {
+        if !matches!(&command, NativeCommand::Move { .. }) {
             return result(
                 false,
                 &rules.invalid_command.code,
@@ -1315,23 +1236,16 @@ pub(super) fn prepare_plan(
     } else {
         None
     };
-    let mut intent = plan(
+    let mut input = single_step_plan(
         core,
         actor,
         &id,
-        commands,
+        command,
         mode,
         goal.and_then(|id| id.as_unicode().map(str::to_owned)),
         data.get("expectedRevision").and_then(SqlCell::as_u64),
     )?;
-    if let ActionIntent::Plan(input) = &mut intent {
-        input.watch = prepared_watch;
-        if step_reasons.iter().any(Option::is_some) {
-            input.step_reasons = Some(step_reasons);
-        }
-        if item_inputs.iter().any(Option::is_some) {
-            input.item_inputs = Some(item_inputs);
-        }
-    }
-    Ok(intent)
+    input.watch = prepared_watch;
+    input.step_reasons = reason.map(|reason| vec![Some(reason)]);
+    Ok(ActionIntent::Plan(input))
 }

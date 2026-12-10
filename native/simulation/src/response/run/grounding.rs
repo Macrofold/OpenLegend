@@ -13,27 +13,6 @@ fn without_sentence_end(text: &JsText) -> crate::text::TextSlice<'_> {
         .slice(0..end)
         .expect("Prefix stays inside the same text")
 }
-pub(super) fn same_slots(left: &SqlCell, right: &SqlCell) -> bool {
-    [
-        "itemId",
-        "instrumentId",
-        "recipientId",
-        "quantity",
-        "quantityMode",
-        "until",
-        "method",
-    ]
-    .iter()
-    .all(|key| {
-        left.get("slots")
-            .and_then(|slots| slots.get(key))
-            .filter(|value| !value.is_null())
-            == right
-                .get("slots")
-                .and_then(|slots| slots.get(key))
-                .filter(|value| !value.is_null())
-    })
-}
 fn fulfillment(text: &JsText) -> SqlCell {
     let mut fields = IndexMap::with_capacity(6);
     fields.insert("requested".into(), text.clone().into());
@@ -107,15 +86,12 @@ impl ResponseCursor {
             map_storage::<String, SqlCell>(7).ok_or(ExecutionError::Capacity)?,
             1024,
         ])
-        .and_then(|n| n.checked_mul(count.min(4)))
-        .and_then(|n| {
-            n.checked_add(4 * (size_of::<(usize, usize, usize)>() + size_of::<(usize, usize)>()))
-        })
+        .and_then(|n| n.checked_add(size_of::<(usize, usize)>()))
+        .and_then(|n| n.checked_mul(count))
         .ok_or(ExecutionError::Capacity)?;
         let mut storage = self.budget.reserve(bound)?;
-        let mut additions: Vec<ResponseAttemptBinding> = Vec::with_capacity(count.min(4));
-        let mut seen: Vec<(usize, usize, usize)> = Vec::with_capacity(4);
-        let mut operations = Vec::with_capacity(count.min(4));
+        let mut additions: Vec<ResponseAttemptBinding> = Vec::with_capacity(count);
+        let mut operations = Vec::with_capacity(count);
         let scope = crate::reception::CurrentBodyReadScope::prepare(
             &core.state.reception,
             &core.state.physical.entities,
@@ -124,8 +100,6 @@ impl ResponseCursor {
             &crate::worlds::InstalledEvidenceMeaning,
             self.bindings.actor_id(),
         )?;
-        let mut proposal_index = 0;
-        let mut eligible = 0;
         for index in 0..self.response.len() {
             let op = self
                 .response
@@ -139,8 +113,8 @@ impl ResponseCursor {
             let Some(description) = op.text("description") else {
                 continue;
             };
-            let position = proposal_index;
-            proposal_index += 1;
+            // The sole proposed action precedes the candidate descriptions.
+            let position = 0;
             let target = op.data.get("targetEntityId").and_then(SqlCell::as_str);
             let permitted = |target: &str| -> Result<bool, ExecutionError> {
                 if target == self.bindings.actor_id() {
@@ -195,37 +169,12 @@ impl ResponseCursor {
             if !slot_references_permitted {
                 continue;
             }
-            eligible += 1;
-            if eligible > 4 {
-                break;
-            }
             operations.push((index, position));
             if op.text("rememberedPlaceId").is_some() {
                 // An explicit place must use its own guarded movement.
                 continue;
             }
             let language = normalized.get(position).ok_or(ExecutionError::Invariant)?;
-            if let Some((_, _, bound)) = seen.iter().find(|(prior, prior_position, _)| {
-                let prior_op = self
-                    .response
-                    .operation(*prior)
-                    .expect("Earlier real operation");
-                normalized
-                    .get(*prior_position)
-                    .is_some_and(|prior| prior.normalized() == language.normalized())
-                    && prior_op.data.get("targetEntityId") == op.data.get("targetEntityId")
-                    && prior_op.data.get("mode") == op.data.get("mode")
-                    && same_slots(prior_op.data, op.data)
-            }) {
-                let mut prior: ResponseAttemptBinding = additions[*bound].clone();
-                prior.operation_id = Some(op.local_id.into());
-                prior.description = description.clone();
-                if let Some(SqlCell::Object(report)) = prior.fulfillment.as_mut() {
-                    report.insert("requested".into(), description.clone().into());
-                }
-                additions.push(prior);
-                continue;
-            }
             let mut matches =
                 native
                     .attempt_candidates
@@ -257,7 +206,6 @@ impl ResponseCursor {
                 continue;
             }
             if let Some(candidate) = selected {
-                seen.push((index, position, additions.len()));
                 additions.push(ResponseAttemptBinding {
                     operation_id: Some(op.local_id.into()),
                     manifest_revision: Some(core.state.installed.manifest.revision),
@@ -266,12 +214,11 @@ impl ResponseCursor {
                     resolution: None,
                     keep: None,
                     description: description.clone(),
-                    commands: vec![candidate.command.clone()],
+                    command: Some(candidate.command.clone()),
                 });
             }
         }
         drop(scope);
-        drop(seen);
         storage.resize(
             additions
                 .heap_bytes()

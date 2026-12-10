@@ -180,12 +180,6 @@ export function deadlineSafeActivityCommand(
     : trustedActivityHostForCommand(command);
   return host?.definition.deadlineSafeCommands.includes(command) ?? false;
 }
-export function itemOutputFamilies(world: ActivityDefinitionScope, namedPorts = false): string[] {
-  const result = new Set<string>(['pickup']);
-  for (const [command, meaning] of installedActionMeanings(world))
-    if (namedPorts ? meaning.itemOutputs : meaning.singleItemReceipt) result.add(command);
-  return [...result];
-}
 /** Native prepared perception can be reused; this is never a client-supplied grant. */
 export interface ActivityRequestObservation {
   actor: Entity;
@@ -675,17 +669,4 @@ export function activityHostForCommand(
     const host = trustedActivityHost(pin);
     if (host?.definition.commands.includes(command)) return host;
   }
-}
-
-export function installedActionMeanings(
-  world: ActivityDefinitionScope,
-): [Command['type'], ActivityActionMeaning][] {
-  const selected =
-    selectedImplementations(world) ?? describeImplementations(selectedDescriptors(world));
-  return [...selected.meanings.keys()].flatMap((command) => {
-    const meaning = installedActionMeaning(world, command);
-    return meaning && nativeCommandSupported(world, command)
-      ? [[command, meaning] as [Command['type'], ActivityActionMeaning]]
-      : [];
-  });
 }

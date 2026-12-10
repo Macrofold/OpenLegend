@@ -255,7 +255,7 @@ describe('generated actor-relative movement binding', () => {
                 manifestRevision: world.moduleManifest.revision,
                 targetEpisodes: {},
                 description: 'Invite them for a walk.',
-                commands: [selected],
+                command: selected,
                 fulfillment: {
                   requested: 'Invite them for a walk.',
                   executableDescription: 'Invite them for a walk.',

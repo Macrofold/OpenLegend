@@ -5,7 +5,6 @@ use crate::language::FreeTypedActionSyntax;
 mod movement_display;
 pub(in crate::response) use movement_display::remembered_unavailable;
 
-#[derive(Clone)]
 enum Prepared {
     NamedRefused {
         category: String,
@@ -54,9 +53,6 @@ impl HeapBytes for Prepared {
     }
 }
 struct Item {
-    operation: usize,
-    position: usize,
-    duplicate: Option<usize>,
     operation_id: String,
     target: Option<String>,
     remembered: Option<String>,
@@ -185,22 +181,7 @@ impl TypedGroundingCursor {
                     })
                     .ok_or(ExecutionError::Capacity)?,
             )?;
-            let duplicate = items.iter().position(|prior: &Item| {
-                let previous = response
-                    .operation(prior.operation)
-                    .expect("Earlier actual operation");
-                normalized
-                    .get(prior.position)
-                    .is_some_and(|prior| prior.normalized() == language.normalized())
-                    && previous.data.get("targetEntityId") == op.data.get("targetEntityId")
-                    && previous.data.get("rememberedPlaceId") == op.data.get("rememberedPlaceId")
-                    && previous.data.get("mode") == op.data.get("mode")
-                    && super::grounding::same_slots(previous.data, op.data)
-            });
             items.push(Item {
-                operation,
-                position,
-                duplicate,
                 operation_id: op.local_id.into(),
                 target: op
                     .text("targetEntityId")
@@ -586,18 +567,13 @@ impl TypedGroundingCursor {
                 self.grow(value.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
                 resolution = Some(value);
             }
-            let mut commands = Vec::new();
-            if let Some(command) = self.items[index].command.take() {
-                self.grow(
-                    crate::experience::encoded_body_bound(command.source_encoding())?
-                        .checked_add(size_of::<SqlCell>())
-                        .ok_or(ExecutionError::Capacity)?,
-                )?;
-                commands = vec![
-                    serde_json::from_str(command.source_encoding())
-                        .map_err(|_| ExecutionError::Invariant)?,
-                ];
-            }
+            let command = if let Some(command) = self.items[index].command.take() {
+                self.grow(crate::experience::encoded_body_bound(command.source_encoding())?)?;
+                Some(serde_json::from_str(command.source_encoding())
+                    .map_err(|_| ExecutionError::Invariant)?)
+            } else {
+                None
+            };
             let item = &mut self.items[index];
             bindings.push(ResponseAttemptBinding {
                 operation_id: Some(std::mem::take(&mut item.operation_id)),
@@ -607,7 +583,7 @@ impl TypedGroundingCursor {
                 resolution,
                 keep: None,
                 description: std::mem::take(&mut item.description),
-                commands,
+                command,
             });
         }
         self.items = Vec::new();
@@ -716,20 +692,6 @@ impl TypedGroundingCursor {
             if self.index == self.items.len() {
                 let (bindings, custody) = self.render_movement(core)?;
                 return Ok(TypedStep::Complete(bindings, custody));
-            }
-            if let Some(prior) = self.items[self.index].duplicate {
-                let bound = self.items[prior]
-                    .command
-                    .heap_bytes()
-                    .and_then(|n| n.checked_add(self.items[prior].prepared.heap_bytes()?))
-                    .and_then(|n| n.checked_add(self.items[prior].depends.heap_bytes()?))
-                    .ok_or(ExecutionError::Capacity)?;
-                self.grow(bound)?;
-                self.items[self.index].command = self.items[prior].command.clone();
-                self.items[self.index].prepared = self.items[prior].prepared.clone();
-                self.items[self.index].depends = self.items[prior].depends.clone();
-                self.index += 1;
-                continue;
             }
             match &self.items[self.index].syntax {
                 FreeTypedActionSyntax::RememberedPlace => self.prepare_remembered(core)?,

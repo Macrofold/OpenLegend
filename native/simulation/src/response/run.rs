@@ -942,7 +942,7 @@ impl ResponseCursor {
                     b.operation_id.as_deref() == Some(op.local_id)
                         && op.text("description") == Some(&b.description)
                 }) {
-                    for raw in &binding.commands {
+                    if let Some(raw) = &binding.command {
                         add(raw)?
                     }
                     if let Some(raw) = &binding.fulfillment {

@@ -63,7 +63,7 @@ pub use crate::knowledge::cartography::{MapMarkerEdit, MarkerChange};
 pub use knowledge::GoalChange;
 pub use crate::knowledge::PlansChangeReceipt;
 pub use crate::plans::GoalImpact;
-pub use crate::response::well_formed_goal_cue;
+pub use crate::response::{well_formed_goal_cue, within_physical_choice_limit};
 /// The personally available interval for a known simulation cut. Resolution
 /// belongs to the installed world's grant and the caller's captured evidence.
 pub fn personal_time_bounds(at: f64, seconds: f64, offset: f64) -> Option<(f64, f64)> {

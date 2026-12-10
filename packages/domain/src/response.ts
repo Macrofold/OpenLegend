@@ -85,7 +85,6 @@ import {
   type ObservedGoalCueRequest,
   validGoalDetailsEdit,
   validGoalTimingInput,
-  type PlannedCommand,
   isActivityCommand,
 } from './agency.js';
 import { getOwn, isSafeRecordId } from './records.js';
@@ -170,9 +169,7 @@ export interface ResponseOperation {
     expectedRevision: number;
     goalId: string | null;
     steps: {
-      actionId: string | null;
-      itemFromStep: number | null;
-      useItemAs: 'equip' | 'eat' | null;
+      actionId: string;
       reasons?: { goalIds: string[]; independent: boolean } | null;
     }[];
   };
@@ -186,13 +183,13 @@ export interface AttemptBinding {
   manifestRevision?: number;
   targetEpisodes?: ActionTargetEpisodes;
   fulfillment?: ActionFulfillment;
-  /** A recognized request that cannot bind; commands are empty. */
+  /** A recognized request that cannot bind has no executable command. */
   resolution?: ActionResolution;
   /** Retain the unresolved intent (paid interpretation failed); free typed refusals are
    * restated on resubmission and occupy no pending slot. */
   keep?: boolean;
   description: string;
-  commands: Command[];
+  command?: Command;
 }
 
 export interface ResponseReceipt {
@@ -200,6 +197,24 @@ export interface ResponseReceipt {
   components: Record<string, Outcome>;
   outcome: Outcome;
 }
+// A plan (including cancellation) and an act both select physical work. Speech
+// and private records remain independent. Call after validating operation objects.
+export function hasAtMostOnePhysicalChoice(operations: readonly object[]): boolean {
+  let chosen = false;
+  for (const operation of operations) {
+    if (!('act' in operation || 'plan' in operation)) continue;
+    if (chosen) return false;
+    chosen = true;
+  }
+  return true;
+}
+function singleInterpretedAction(command: Command | undefined): boolean {
+  return (
+    !!command &&
+    (command.type !== 'compose' || command.root.kind === 'invoke' || command.root.kind === 'wait')
+  );
+}
+
 export function validResponseEnvelope(value: ActorResponse): boolean {
   if (
     !value ||
@@ -378,27 +393,17 @@ export function validResponseEnvelope(value: ActorResponse): boolean {
         op.plan.expectedRevision < 0 ||
         !nullableText(op.plan.goalId) ||
         !Array.isArray(op.plan.steps) ||
-        op.plan.steps.length > 8 ||
+        (op.plan.mode === 'cancel'
+          ? op.plan.steps.length !== 0 || op.plan.goalId !== null
+          : op.plan.steps.length !== 1) ||
         op.plan.steps.some(
-          (step, index) =>
-            !record(step, [
-              'actionId',
-              'itemFromStep',
-              'useItemAs',
-              ...(step.reasons !== undefined ? ['reasons'] : []),
-            ]) ||
+          (step) =>
+            !record(step, ['actionId', ...(step.reasons !== undefined ? ['reasons'] : [])]) ||
             (step.reasons != null &&
               (!record(step.reasons, ['goalIds', 'independent']) ||
                 !strings(step.reasons.goalIds) ||
                 typeof step.reasons.independent !== 'boolean')) ||
-            (step.actionId !== null
-              ? typeof step.actionId !== 'string' ||
-                step.itemFromStep !== null ||
-                step.useItemAs !== null
-              : !Number.isSafeInteger(step.itemFromStep) ||
-                step.itemFromStep! < 0 ||
-                step.itemFromStep! >= index ||
-                !['equip', 'eat'].includes(step.useItemAs!)),
+            typeof step.actionId !== 'string',
         ))
     )
       return false;
@@ -439,23 +444,8 @@ export function validResponseEnvelope(value: ActorResponse): boolean {
       return false;
     ids.add(op.localId);
   }
-  return true;
+  return hasAtMostOnePhysicalChoice(value.operations);
 }
-/** Only the next selected action must be possible now. Later steps may depend on
- * earlier equipment or typed outputs; their native owner rechecks when they start.
- * docs/projects/parallel-batch-01-playable-week-tech-design.md#admission-before-execution
- */
-function admitPlan(...args: Parameters<typeof arrangePlan>): Outcome {
-  const [world, , , commands, mode] = args;
-  const first = commands[0];
-  if (first && !('itemFromStep' in first)) {
-    const prepared = prepareNativeChoice(world, first.actorId, first, mode);
-    const available = 'ok' in prepared ? prepared : prepared.outcome;
-    if (!available.ok) return available;
-  }
-  return arrangePlan(...args);
-}
-
 /** Stopping conditions of a composition, counting a follow's deadline as a time condition. */
 function activityConditions(node: ActivityNode): ActivityPredicate[] {
   if (node.kind === 'invoke') {
@@ -664,6 +654,36 @@ export function commitActorResponse(
       !situationReceiptDetailsCurrent(input, situationBinding.receiptDetails))
   )
     return reject('The supplied observations changed or expired before this response.');
+  // The actor may select an installed activity as a unit. A freeform interpretation
+  // may not introduce additional selections by building an arbitrary command graph.
+  const physical = response.operations.find((op) => op.act || op.plan);
+  const proposal = physical?.act;
+  const matches =
+    proposal?.kind === 'proposal'
+      ? attemptBindings.filter(
+          (binding) =>
+            binding.operationId === physical?.localId &&
+            binding.description === proposal.description,
+        )
+      : [];
+  const binding = matches.length === 1 ? matches[0] : undefined;
+  const interpreted = binding?.command;
+  if (binding && !binding.resolution && !singleInterpretedAction(interpreted))
+    return reject('An interpreted physical request must identify one action.');
+  const offeredId =
+    proposal?.kind === 'known' ? proposal.actionId : physical?.plan?.steps[0]?.actionId;
+  const offeredChoice = offeredId ? getOwn(actions, offeredId) : undefined;
+  const selected = offeredChoice?.invocation ?? interpreted;
+  if (selected?.type === 'confirm-attempt') {
+    const alternative = actor.actor.agency.attempts.find(
+      (attempt) => attempt.id === selected.attemptId,
+    )?.alternative;
+    if (
+      alternative &&
+      (alternative.commands.length !== 1 || !singleInterpretedAction(alternative.commands[0]))
+    )
+      return reject('A revised physical request must identify one action.');
+  }
   const permitted = new Set(entityIds);
   const targetEpisodes =
     expectedEncounters &&
@@ -686,8 +706,7 @@ export function commitActorResponse(
   const components: ResponseReceipt['components'] = {};
   let localId = '';
   let appendOnlyCommands = true;
-  /** Only the next selected action must be possible now. Later steps may depend on
-   * earlier equipment or typed outputs; their native owner rechecks when they start.
+  /** Check the chosen action with current permissions before installing it.
    * docs/projects/parallel-batch-01-playable-week-tech-design.md#admission-before-execution
    */
   const admitPlan = (...args: Parameters<typeof arrangePlan>): Outcome => {
@@ -1294,17 +1313,12 @@ export function commitActorResponse(
             )
           : commitExpression(world, events, actorId, act.verb, act.targetEntityId ?? undefined, id);
     } else if (act?.kind === 'proposal') {
-      // Server-scoped interpretation chooses existing commands, never effects. Admission
-      // remains native and a composition queues sequential work rather than executing it here.
-      // docs/architecture.md#actor-agency-foundation
-      const matches = attemptBindings.filter(
-        (binding) => binding.operationId === localId && binding.description === act.description,
-      );
+      // The bound physical choice was checked before any operations were applied.
       const component = entityGet(world.entities, actorId)!.actor!;
-      if (matches.length === 1 && matches[0]!.resolution) {
+      if (binding?.resolution) {
         // Nothing physical starts; the plain reason is the result.
-        const resolution = matches[0]!.resolution;
-        const held = matches[0]!.keep
+        const resolution = binding.resolution;
+        const held = binding.keep
           ? deferAttempt(
               world,
               actorId,
@@ -1321,8 +1335,7 @@ export function commitActorResponse(
           resolution.category,
           !held || held.ok ? resolution.reason : `${resolution.reason} ${held.message}`,
         );
-      } else if (matches.length === 1) {
-        const binding = matches[0]!;
+      } else if (binding && interpreted) {
         if (binding.manifestRevision !== world.moduleManifest.revision) {
           components[localId] = outcome(
             false,
@@ -1331,7 +1344,7 @@ export function commitActorResponse(
           );
           continue;
         }
-        const selected = binding.commands;
+        const selected = [interpreted];
         if (!actionTargetsCurrent(world, actorId, selected, binding.targetEpisodes)) {
           components[localId] = outcome(
             false,
@@ -1367,7 +1380,7 @@ export function commitActorResponse(
           );
           continue;
         }
-        const fulfillment = matches[0]!.fulfillment;
+        const fulfillment = binding.fulfillment;
         if (
           !fulfillment ||
           !validActionFulfillment(fulfillment) ||
@@ -1403,13 +1416,14 @@ export function commitActorResponse(
             world,
             actorId,
             `${id}:${localId}`,
-            selected.map((c, index) => ({
-              ...c,
-              // A held composition runs in the mode the initiator chose.
-              ...(c.type === 'compose' ? { mode: act.mode } : {}),
-              actorId,
-              id: `${id}:${localId}:${index}`,
-            })),
+            [
+              {
+                ...interpreted,
+                ...(interpreted.type === 'compose' ? { mode: act.mode } : {}),
+                actorId,
+                id: `${id}:${localId}:0`,
+              },
+            ],
             fulfillment,
             act.mode,
             component.planGeneration,
@@ -1423,10 +1437,9 @@ export function commitActorResponse(
           entityGet(input.entities, actorId)!.actor!.planGeneration !== expectedPlan
         )
           components[localId] = outcome(false, 'stale-plan', 'The current native task changed.');
-        else if (selected.length === 1 && selected[0]!.type === 'compose')
-          command('act', { ...selected[0]!, mode: act.mode, actorId, id: `${id}:${localId}` });
+        else if (interpreted.type === 'compose')
+          command('act', { ...interpreted, mode: act.mode, actorId, id: `${id}:${localId}` });
         else if (
-          selected.length === 1 &&
           [
             'teach',
             'handover',
@@ -1435,19 +1448,15 @@ export function commitActorResponse(
             'recover',
             'withdraw-attempt',
             'confirm-attempt',
-          ].includes(selected[0]!.type)
+          ].includes(interpreted.type)
         )
-          command('act', { ...selected[0]!, actorId, id: `${id}:${localId}` });
+          command('act', { ...interpreted, actorId, id: `${id}:${localId}` });
         else
           components[localId] = admitPlan(
             world,
             component,
             `${id}:${localId}`,
-            selected.map((command, index) => ({
-              ...command,
-              actorId,
-              id: `${id}:${localId}:${index}`,
-            })),
+            [{ ...interpreted, actorId, id: `${id}:${localId}:0` }],
             act.mode,
             component.agency.plan?.revision ?? 0,
             null,
@@ -1557,23 +1566,14 @@ export function commitActorResponse(
     if (op.plan) {
       const component = entityGet(world.entities, actorId)!.actor!;
       const goalId = goalRef(op.plan.goalId);
-      if (
-        goalId === undefined ||
-        op.plan.steps.some(
-          (step) => step.actionId !== null && !getOwn(actions, step.actionId)?.invocation,
-        )
-      )
+      if (goalId === undefined)
         components[localId] = outcome(
           false,
           'unoffered-action',
           'Plan references require supplied actions and accepted goals.',
         );
       else if (op.plan.mode === 'cancel') {
-        if (
-          op.plan.steps.length ||
-          op.plan.goalId !== null ||
-          (component.agency.plan?.revision ?? 0) !== op.plan.expectedRevision
-        )
+        if ((component.agency.plan?.revision ?? 0) !== op.plan.expectedRevision)
           components[localId] = outcome(
             false,
             'invalid-plan',
@@ -1589,46 +1589,30 @@ export function commitActorResponse(
             'Future dispatch cancelled; goals and spent resources retained.',
           );
         }
-      } else if (
-        op.plan.steps.some(
-          (step) =>
-            step.actionId !== null && !choiceWorkCurrent(world, actorId, actions[step.actionId]!),
-        )
-      )
+      } else if (!offeredChoice?.invocation)
+        components[localId] = outcome(
+          false,
+          'unoffered-action',
+          'The plan requires a supplied action.',
+        );
+      else if (!choiceWorkCurrent(world, actorId, offeredChoice))
         components[localId] = outcome(
           false,
           'stale-plan',
           'The work affected by this choice changed.',
         );
-      else if (
-        op.plan.steps[0]?.actionId &&
-        actions[op.plan.steps[0].actionId]!.transition !== op.plan.mode
-      )
+      else if (offeredChoice.transition !== op.plan.mode)
         components[localId] = outcome(
           false,
           'work-transition',
-          'The plan must preserve the selected first action’s handling of current work.',
+          'The plan must preserve the selected action’s handling of current work.',
         );
       else
         components[localId] = admitPlan(
           world,
           component,
           `${id}:${localId}`,
-          op.plan.steps.map(
-            (step, index): PlannedCommand =>
-              step.actionId !== null
-                ? {
-                    ...actions[step.actionId]!.invocation!,
-                    actorId,
-                    id: `${id}:${localId}:${index}`,
-                  }
-                : {
-                    type: step.useItemAs!,
-                    itemFromStep: `${id}:${localId}:${step.itemFromStep}`,
-                    actorId,
-                    id: `${id}:${localId}:${index}`,
-                  },
-          ),
+          [{ ...offeredChoice.invocation, actorId, id: `${id}:${localId}:0` }],
           op.plan.mode,
           op.plan.expectedRevision,
           goalId,
