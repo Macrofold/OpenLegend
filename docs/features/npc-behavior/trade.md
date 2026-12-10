@@ -280,7 +280,7 @@ The separate press opening starts after Iven actually watches one basket yield a
 
 **Level 3** · _An extra sack could feed your household through a missed delivery and leave someone else in the queue without grain._
 
-Six people are waiting and the seller has six sacks. Your usual sack will last through tomorrow evening, and the seller normally puts out fresh grain tomorrow morning. You have enough coin for two and no spare grain at home. You know of no other nearby seller. A carter guesses the next load will be late. Before your turn, a mill worker brings news. They might tell you they helped unload tomorrow’s grain into the seller’s storehouse, or they might say, “Tomorrow’s shipment won’t arrive.” You can ask for one sack, ask for two, or wait. The seller may hold grain back for others. If the stall sells out, another buyer may have to look elsewhere.
+Six people are waiting and the seller has six sacks. One sack feeds your household for one day. You have no grain at home and need enough for today and tomorrow. You can afford two sacks and know of no other nearby seller. A carter guesses the next load will be late. Before your turn, a mill worker brings news. If they helped unload tomorrow’s grain into the seller’s storehouse, you can ask for one sack today and come back for another tomorrow. If they tell you, “Tomorrow’s shipment won’t arrive,” asking for two now could cover both days. The seller may hold grain back for others. If the stall sells out, another buyer may have to look elsewhere.
 
 <details>
 <summary>How this decision could arise in play</summary>
