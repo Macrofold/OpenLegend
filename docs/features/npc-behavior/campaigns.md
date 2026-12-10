@@ -28,7 +28,7 @@ Ask several people to help against an approaching force. Tell them the danger yo
 
 ### S305. Halven's company has a price
 
-**Level 3** · _Hire a threatened town a fighting chance and discover what your hired captain will sacrifice for the contract._
+**Level 3** · _Hire soldiers to defend a threatened town and discover what their captain will sacrifice for the contract._
 
 Offer Halven payment for the Ash Company to defend the crossing. He can bargain, accept or seek another employer. If a bargain brings the company to the fight, a comrade becomes cut off while you ask Halven to press the attack. He knows the terms and what he can see of the danger. He can continue, divert help, demand another plan or break the contract. Follow who reaches safety, which ground is held and what payment remains owed. His loyalty to comrades need not make him generous to employers or civilians. [Halven's history](../../repertoires/worlds/medieval-survival.md#halven-rusk-33--captain-of-the-ash-company)
 
@@ -56,7 +56,7 @@ From cover near a guarded storehouse, ask a companion to open the captive's exit
 
 **Level 2** · _Trust an ally to protect an escape route when wealth or revenge passes within reach._
 
-A companion agreed to hold the refuge entrance while people get inside. An enemy captain they recognize now flees nearby with the company's pay chest. They recognize the former employer who kept their wages after the last campaign. They can hold the entrance, pursue, call for someone to take over or let another fighter chase. Watch where they actually go and whether the entrance is left exposed. In a separate opening, the companion sees the last person reach safety before the captain runs past. Pursuing then no longer abandons people still using the escape route.
+A companion agreed to hold the refuge entrance while people get inside. An enemy captain now flees nearby with the company's pay chest. The companion recognizes the employer who kept their wages after the last campaign. They can hold the entrance, pursue, call for someone to take over or let another fighter chase. Watch where they actually go and whether the entrance is left exposed. In a separate opening, the companion sees the last person reach safety before the captain runs past. Pursuing then no longer abandons people still using the escape route.
 
 ### S310. The captain falls
 
@@ -88,7 +88,7 @@ Before the assault, you and your company agreed on pay and any spoils. After the
 
 **Level 2** · _Meet a surviving enemy again and discover that they remember how you beat them._
 
-A raider escaped an earlier fight after following you away from their companions. While recovering stolen cargo, you encounter them again. They recognize you and remember the pursuit. They can keep company, warn someone, challenge you from their position or chase again out of anger. A raider who never witnessed or heard of that fight has no such lesson. Compare the same opponent with and without that experience. Adaptation can make your old approach less useful without giving them knowledge of your current plan or unseen companions.
+You defeated a raider in an earlier fight by drawing them away from their companions, but they escaped. While recovering stolen cargo, you encounter them again. They recognize you and remember the pursuit. They can keep company, warn someone, challenge you from their position or chase again out of anger. A raider who never witnessed or heard of that fight has no such lesson. Compare the same opponent with and without that experience. Adaptation can make your old approach less useful without giving them knowledge of your current plan or unseen companions.
 
 ## Related encounters
 

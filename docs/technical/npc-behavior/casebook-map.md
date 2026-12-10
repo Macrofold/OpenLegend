@@ -313,7 +313,7 @@ The [five adult comparison profiles](../../features/npc-behavior/comparisons.md#
 
 S96's usable crossing versus locked gate and S122's accepted versus declined eviction job provide meaningful matched questions. Their actual packets, source strength and recipient-specific facts remain controlling. Other profile comparisons need a stated question; there is no case × profile quota.
 
-The [connected play-throughs](../../features/npc-behavior/play-throughs.md) suggest sequences across owners. The prepared study includes:
+The earlier [connected play-throughs](../../features/npc-behavior/play-throughs.md) suggest sequences using cases with prepared study inputs:
 
 - **Spring planting to a winter table:** S45 → S86 → S65 → S11.
 - **A home on either bank:** S96 → S171 → S173.
@@ -329,4 +329,4 @@ For this study, each transition is an explicitly supplied circumstance with pers
 
 The [evidence index](../../features/npc-behavior/lab-evidence.md) links the recorded 217-case panel, including its revised openings and S300/S301, and preserves earlier openings and missing observations. Each result applies to the packet and profile actually sent. Dialogue proves what was said. Protection, delivery, arrival and successful recall each require their own observations.
 
-[CE05-C0/C0a](../../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) settle the controlled-study design and prepared coverage for 217 cases. CE05-C0b retains the inputs for S302–S340. C1–C5/CL14 still own implementation and behavioral evidence; CE05-I1/CL15 retain native integration. Future reports list exact private run paths under the [Lab evidence contract](../../projects/cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence). No new run files or model results are produced by this map.
+[CE05-C0/C0a](../../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) settle the controlled-study design and prepared coverage for 217 cases. CE05-C0b tracks input preparation for S302–S340. C1–C5/CL14 still own implementation and behavioral evidence; CE05-I1/CL15 retain native integration. Future reports list exact private run paths under the [Lab evidence contract](../../projects/cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence). No new run files or model results are produced by this map.

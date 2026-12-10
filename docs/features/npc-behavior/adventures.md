@@ -12,7 +12,7 @@ These cases await study inputs and observations. Use actual conversation, moveme
 
 **Level 2** · _Hire a former enemy because they know how to reach the fortress you want to explore._
 
-A scout who once pursued your party has left the garrison and wants paid work. They know a route from their former service. Offer a share of the treasure, ask to buy directions or seek another guide. The scout remembers how you treated captured opponents and has reasons to avoid their former commander. They can join, demand other terms, sell only the route or refuse. If they agree to guide you, look for their actual departure. Knowledge of an old entrance need not include changes made after they left.
+A scout who once pursued your party has left the garrison and wants paid work. They know a route from their former service. Offer a share of the treasure, ask to buy directions or seek another guide. The scout saw you spare a captive but lost friends fighting your party. They can join, demand other terms, sell only the route or refuse. If they agree to guide you, look for their actual departure. Knowledge of an old entrance need not include changes made after they left.
 
 ### S332. A courier at the enemy camp
 
@@ -30,7 +30,7 @@ A thief who has seen you enter a guarded ruin approaches with a proposal to stea
 
 **Level 3** · _Discover whether a partner keeps your bargain when selling you out would pay more._
 
-After you and an accomplice steal a relic, the accomplice carries it toward the fence you agreed to use. Its former holder sees the relic with the accomplice at an inn and privately offers them more to return it and name you. They know both bargains and whatever reason they have to trust either payer. They may refuse, warn you, take the new offer or try to keep the relic. If they disclose your name, the former holder can pursue the account, hire help to find you or settle for getting the relic back. You learn of the betrayal through what reaches you. The relic, money and your freedom can all be at stake without guaranteeing that every deception succeeds.
+After you and an accomplice steal a relic, the accomplice carries it toward the fence you agreed to use. Its former holder sees the relic with the accomplice at an inn and privately offers them more to return it and name you. The accomplice knows both bargains and whatever reason they have to trust either payer. They may refuse, warn you, take the new offer or try to keep the relic. If they disclose your name, the former holder can pursue the account, hire help to find you or settle for getting the relic back. You learn of the betrayal through what reaches you. The relic, money and your freedom can all be at stake without guaranteeing that every deception succeeds.
 
 ### S335. The bounty hunter knows your companion
 
