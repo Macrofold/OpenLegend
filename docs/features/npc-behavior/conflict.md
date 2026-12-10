@@ -355,3 +355,13 @@ Rowan asks Nara about Maren while allocating a berth and explicitly mentions the
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 130 — opening (conditional) · Sophisticated 427 — opening (conditional).
 
 </details>
+
+## Commissioning a killing
+
+### S330. A neighbor offered a killing
+
+**Level 3** · _Offer someone a reward for murder and discover what they are actually willing to do for it._
+
+You want a resident dead and approach their neighbor, who has quarreled with them over land. Offer money or help obtaining the disputed ground. The neighbor can accept, demand another reward, refuse, warn the intended victim or use the offer against you. A grievance does not establish willingness to kill. Someone who agrees can later lose their nerve, seek help or attempt the murder. The target can resist, flee or call for protection if they get the opportunity. A successful killing leaves a death and an accomplice who may expect payment. Nobody learns who commissioned it without evidence or an account reaching them.
+
+This proposed case awaits study inputs and observations. Start with the actual offer in conversation. A Lab opening can supply the land dispute, each person's knowledge and available actions. Any later warning, payment, attack, escape or death must be distinguished from a supplied outcome. [Evidence and supplied circumstances](README.md#coverage-and-limits)

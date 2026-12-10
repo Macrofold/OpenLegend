@@ -30,6 +30,18 @@ Travel beside a resident who has [given safe passage to their brother’s killer
 
 Help a captain [sail beyond the cape](livelihood.md#s41-the-first-ship-back-from-the-far-shore). A local pilot can name a harbor the captain never knew. A glassmaker there may take passage to see the kilns that produced a cup aboard your ship. Introduce the visitor to a [mapmaker](trade.md#s74-a-lens-for-a-mapmaker) who would like to read small lettering again. If the visitor makes suitable lenses, the mapmaker can try one on their own chart. If the visitor makes drinking glasses, buy one for a friend or introduce them to the night cook. Should the route become regular, you can board the next ship for the pleasure of seeing people who now know you at the other end.
 
+## From a warning to the town you defended
+
+Bring [the watch captain news of riders](campaigns.md#s302-the-watch-captain-has-not-seen-the-enemy), then [recruit people to defend your home](campaigns.md#s304-who-comes-when-the-bell-rings). The captain may prepare before you recruit anyone. A party can [negotiate at the crossing](campaigns.md#s306-two-companies-at-the-crossing), fight or get people away. If the opposing force offers to leave, [carry the surrender terms to those still fighting](campaigns.md#s311-a-surrender-the-whole-company-has-to-hear). Afterward, pay what you promised and invite whoever wants to come [home for supper](social.md#s06-a-home-between-expeditions). A successful warning or settlement can spare the whole battle. No later betrayal is required to make that victory worthwhile.
+
+## An audience, a prison and a dangerous bargain
+
+[Persuade a gate guard](power.md#s315-the-city-gate-is-closed) to admit you and seek [royal backing for your harbor](power.md#s320-ask-the-king-to-back-your-harbor). If court rivals obstruct the project, you might make a better offer, build independently or [buy the diversion of their stone](power.md#s322-buy-the-failure-of-a-rivals-project). If your dealings actually lead to a companion's capture, [seek their release](power.md#s316-a-key-worth-more-than-a-guards-wages) or arrange [an exchange](power.md#s327-exchange-the-people-you-captured). A rival who never learns of your part cannot confront you about that secret. You can also win the backing, finish the harbor and enjoy using it.
+
+## A crew worth trusting
+
+An [NPC thief offers you a job](adventures.md#s333-a-thief-has-a-job-for-you). Negotiate a share, refuse or warn the intended victim. If you join and the theft succeeds, the crew can divide the actual proceeds. A partner who receives [a better offer to betray you](adventures.md#s334-a-better-offer-for-your-accomplice) can still keep your bargain. Introduce a friend from home to the people who now [know another side of you](adventures.md#s340-bring-a-friend-into-your-notorious-other-life), if that relationship has developed. Let the friend's visit use what they can see and hear, including their pleasure in your company as well as what they think of your work.
+
 ## Elsewhere in Open Legend
 
 - At the [Broken Watchpost](../../worlds/base/contested-watchpost.md#occupants-and-motives), Kest wants to keep the supplies secure and Orin has [reasons of their own to stay or leave](../../worlds/base/first-playable-roaming.md#kest-and-orin-independent-reasons-to-leave-the-watchpost). Come back to see who lives there after a gift, a bargain or a theft.

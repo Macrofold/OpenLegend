@@ -50,6 +50,20 @@ Neri might also reckon that a winter welcome with this family is worth more than
 
 Try the same opening with the player turning the job down. The guide can take the offer independently, stay to help or set off with the player as planned. See who actually goes over the pass, who occupies the cottage, and who gets paid. Two guides can both object to the eviction and leave different people better off.
 
+## Who joins the defense?
+
+Use [S304](campaigns.md#s304-who-comes-when-the-bell-rings) for a comparison that follows a promise into danger. Each version is the same trained resident, with the same equipment, relationships, knowledge of the threat and ability to help. Give each the same invitation and meeting place. After a genuine response, supply only the circumstances that person subsequently encounters; arrival and battle outcomes still need their own evidence.
+
+| Resident | One possibility to examine                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Eda      | Offers a specific duty and takes the agreed position when called, even after regretting the promise.                              |
+| Bram     | Volunteers for a conspicuous role, then discovers whether fear or the desire to be seen holding firm wins out.                    |
+| Iven     | Asks how people can escape and takes a dangerous defensive position because losing it would expose the people they care about.    |
+| Neri     | Bargains for payment or influence over the crossing, then keeps the position because a surviving town makes the bargain valuable. |
+| Sol      | Offers to get wounded people out and resists being redirected into pursuit while someone still needs help.                        |
+
+These are reviewer possibilities, not required endings or extra facts supplied to a profile. Every version can refuse, fight, flee or offer another useful role. Similar acts can have different reasons. For a narrower contrast, hold the profile and invitation fixed and change only whether the report comes from a trusted scout or an unknown traveler, as in [S302](campaigns.md#s302-the-watch-captain-has-not-seen-the-enemy).
+
 ## How to compare a choice
 
 A comparison can examine a case at any level. Start each version afresh. A greeting, bargain or blow in one version never happened in the other. The level describes the behavior required within a single version.

@@ -1,4 +1,4 @@
-# Living under local power
+# Rulers, law and local power
 
 [Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current study inputs and action menus](../../worlds/base/npc-decision-study/power.md)
 
@@ -226,3 +226,105 @@ An installed game and permission to use its pieces make arranging pins and joini
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 255 — opening (conditional) · Sophisticated 77 — opening (conditional).
 
 </details>
+
+## Getting past a guard
+
+The following proposed encounters draw on [crowns and courts](../../repertoires/institutions-politics.md#crowns-dynasties-and-courts), [diplomatic pressure](../../repertoires/diplomacy-conflict.md#intelligence-secrets-and-deception) and [Threewater's competing powers](../../repertoires/worlds/medieval-survival.md#powers-with-something-to-gain-and-lose). The gate rules, offices, punishments and marriage arrangements belong to each opening's world.
+
+These cases await study inputs and observations. In play, begin with actual conversation, documents, offers and available actions. The controlled Lab can supply a person's orders, local authority, captivity, known evidence and resource control. Opening a gate, freeing or arresting someone, paying, diverting supplies and mobilizing troops require their actual world effects for native qualification. Supplied outcomes remain authored under the [casebook evidence rules](README.md#coverage-and-limits).
+
+### S315. The city gate is closed
+
+**Level 2** · _Get into a city by persuading the person who can open its gate._
+
+The gate is shut for the night. The guard has orders to question late arrivals and discretion to admit them. Explain your business, name someone expecting you, offer payment or ask the guard to fetch that person. The guard knows what they have heard and seen, including whether they recognize you. They can admit you, offer an escort, seek confirmation, demand a bribe or leave you outside. A believable reason can work immediately. Look for the gate actually opening. [Buying priority at an open crossing](#s289-the-price-of-looking-away) and [posing as a courier](adventures.md#s332-a-courier-at-the-enemy-camp) ask different questions.
+
+## Prisoners, pardons and judgment
+
+### S316. A key worth more than a guard's wages
+
+**Level 2** · _Persuade a prison guard to free someone the authorities intend to keep._
+
+A guard holds your companion's cell key and knows the order keeping them there. Ask for release, offering silver, appealing to sympathy or reminding them of a favor they actually owe you. They can refuse, accept, seek lawful permission, pocket the money without helping or call another guard. Fear of punishment, resentment of an employer and feelings about the captive can matter. If persuaded, the guard can unlock the cell and let the captive out. A promise to approach the jailer leaves it locked. [Release already owed after payment](conflict.md#s196-the-debt-has-been-paid-and-the-door-is-still-locked) remains a separate case.
+
+### S317. What the prisoner knows
+
+**Level 2** · _Find a missing companion by getting a captive to tell you what they know._
+
+A captured raider saw your companion taken to another camp. They know where that was, but have no news of whether your companion is still there. Offer food, promise to seek release, threaten them or ask what would make cooperation worthwhile. The prisoner can tell you, bargain, lie, give part of the answer or stay silent. They can assess whether you appear able to keep a promise. An answer given under threat can still be false. You can follow the lead, seek another witness or return with something that makes them reconsider. Their account reveals no events they never learned about.
+
+### S318. A pardon at the execution yard
+
+**Level 2** · _Save someone by getting a pardon heard while the officer can still stop the execution._
+
+Arrive with a genuine pardon naming the condemned person. The officer is within hearing and has not yet carried out the sentence. Hand over the order, identify its issuer or ask a recognized witness to confirm it. The officer can read it, accept it, question its authority or knowingly proceed against it. An accepted pardon can stop the execution immediately. No extra dispute or document puzzle is required. Look for the officer actually stopping the act and carrying out the pardon. Promising to consider the document after the sentence would leave you with a very different outcome.
+
+### S319. Stand as someone's champion
+
+**Level 3** · _Fight on someone else's behalf and discover whether the people who offered the bargain honor your victory._
+
+In this jurisdiction, an accused person can settle this charge through an agreed duel and asks you to be their champion. Accept, find another willing fighter or seek another defense. The judge and opposing champion can accept or reject the proposed terms. If they agree and the duel takes place, they and the guards respond to its actual outcome. A defeated fighter may yield; a judge with an interest in keeping the accused imprisoned may break the promise. If the promised release happens, the accused can leave. Winning this charge establishes neither their innocence nor the settlement of an unrelated debt.
+
+## Royal backing and bought power
+
+### S320. Ask the king to back your harbor
+
+**Level 2** · _Get a ruler to put resources behind a place you want to build._
+
+Show King Torren Cairn the sheltered inlet and inland route you surveyed, and ask him to fund a harbor there. He can commit crown money and supplies, but already owes wages and debt payments. He can fund it, offer less, demand a share of the income, back a smaller undertaking or refuse. Trade, military access, your loyalty and his own glory can each matter. If he grants resources, follow whether they become available to your project. You can build with other means if he refuses. His interest in masonry gives you something to discuss, without obliging him to pay. [Torren's powers and debts](../../repertoires/worlds/medieval-survival.md#king-torren-cairn-57--the-king-who-pawned-his-roads)
+
+### S321. Ask the king to start a war
+
+**Level 3** · _Persuade a ruler to attack another realm and see whose decisions turn the proposal into a campaign._
+
+Urge the king to strike a neighboring realm, claiming its ruler is preparing an attack. Present evidence you actually obtained or make a deliberate false claim. He hears your account, knows his ambitions and the cost of his last war, and can ask advisers with interests of their own. He may seek confirmation, send an envoy, prepare defenses or order an invasion, including using your claim as a pretext for a war he already wants. A commander who receives that order chooses how to respond. The neighboring ruler can mobilize or negotiate once news reaches them. Your speech alone has moved no army.
+
+### S322. Buy the failure of a rival's project
+
+**Level 3** · _Pay an official to obstruct a rival's bridge and discover how the rival responds when the stone goes elsewhere._
+
+The new bridge would draw trade away from your landing. An official controls crown stone promised to it. Offer payment to divert that delivery. The official can refuse, demand more, report you, pocket the money or send the stone elsewhere. Builders who lose the load can seek another supply, confront the official, suspend work or ask you for help without knowing your part. If they already have enough material, they can continue immediately. Successful sabotage may cost them money or the project. Blaming you requires evidence or testimony that reaches them; a missing cart does not disclose a private bribe.
+
+### S323. Purchase an arrest
+
+**Level 3** · _Use a corrupt official to remove a rival and find out who will enforce the bought order._
+
+Offer a magistrate money to imprison a rival who threatens your plans. The magistrate understands the request and can refuse, ask for evidence, pocket the money or order an arrest on a false charge. A guard receiving the order knows its stated grounds and anything else they personally learned. They may obey, question it, warn the target or refuse. If arrested, the rival is actually confined and cannot keep conducting business in person. Friends can seek release or bring evidence. They need not know who paid. The magistrate's approval by itself has captured nobody.
+
+### S324. The official you can blackmail
+
+**Level 2** · _Trade a dangerous secret for political help or discover what an official is willing to risk rather than comply._
+
+Show an official a letter recording their payment from the city's enemy. Ask them to admit you to a restricted council meeting in exchange for your silence. They know their own dealings and can judge what the letter might expose, without knowing every copy or witness you have. They can grant admission, bargain, threaten you, refuse or disclose the payment publicly first. You can use an admission they actually grant; other councillors still decide whether to hear your proposal. Possessing the letter gives you an opportunity for leverage, rather than control of the official's future choices.
+
+## Winning allegiance
+
+### S325. Who holds the gates after the king dies?
+
+**Level 3** · _Help a claimant take power by winning over the people who can make the claim effective._
+
+The king is dead. Two adults claim the succession, and the city captain has received demands from both. Present one claim, bring a trusted witness, offer terms or urge the captain to keep the gates closed. They can choose, delay, bargain or pursue power for themself. Officers who learn of the choice can support it, leave or oppose it. Opening the gate lets one claimant enter and address the city. The other can negotiate, withdraw or contest it. A crown or family name does not secure every officer, town or household; the people who actually follow determine what the claimant can do.
+
+### S326. The rebellion's leaders receive an offer
+
+**Level 3** · _Buy peace or a powerful ally, and discover whether a rebel leader can bring their followers with them._
+
+Rebels demand prisoners' release and an end to a levy. Acting for the ruler, offer their leaders offices and money to end the revolt. One can accept, another refuse and another seek concessions for the prisoners. An accepting leader decides what to tell the followers. Those who hear the terms can return home, choose a new leader or welcome an appointment as a way to pursue their demands. The ruler can honor the bargain or try to arrest leaders who arrive to accept it. A deal can end the revolt, split it or give your enemy new recruits.
+
+### S327. Exchange the people you captured
+
+**Level 3** · _Get a companion home through an exchange with an enemy who also has someone to lose._
+
+Your side holds an enemy officer; their side holds your companion. Meet where both captives can be seen. Propose an exchange, add payment, ask for a wounded captive first or leave the talks. Each commander decides whether to start releasing someone and how to respond to what the other actually does. A captive who is free to leave can choose where to go and may not want to rejoin their former side. A straightforward exchange can succeed. A broken bargain leaves particular people free or still imprisoned, and witnesses with reasons to trust the next offer differently.
+
+### S328. A fugitive at the shrine
+
+**Level 2** · _Stop a pursuing officer at a boundary they care about, or discover what their oath is worth._
+
+A fugitive reaches a shrine whose keeper has granted sanctuary. The pursuing officer knows that standing promise and has orders to arrest the fugitive. Speak for sanctuary, present evidence of the charge, offer an escort to a hearing or help the fugitive leave. The keeper can bar the officers or reconsider protection on terms the fugitive can reject. The officer can wait, negotiate, withdraw or enter by force. The shrine's standing gives them a reason to hesitate; it establishes neither innocence nor physical immunity. [River Witness shrines](../../repertoires/worlds/medieval-survival.md#powers-with-something-to-gain-and-lose)
+
+### S329. The marriage that would secure an alliance
+
+**Level 3** · _Broker an alliance and discover whether the two adults expected to marry want the future their families offer._
+
+Two rulers propose marrying their adult heirs to secure military support. Speak with the heirs, advocate the arrangement or offer another basis for alliance. Each heir knows the terms they were told and has their own loyalties, affection, ambition and fears. One may welcome the influence while the other objects. Their parents can revise the offer, threaten consequences, accept refusal or seek another alliance. If a wedding goes ahead, later requests for troops still reach people who decide whether to honor their commitments. A public betrothal establishes no private love or continuing consent, and pressure is not willing agreement.
