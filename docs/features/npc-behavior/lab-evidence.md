@@ -6,11 +6,11 @@
 
 Start with the [one-action panel](../../verification/cognition-lab/2026/multiple-physical-requests.md#full-current-casebook) for the 217-case roster. It links all 480 grades, exact raw paths and targeted repairs. The earlier [215-case study](../../verification/cognition-lab/2026/authored-npc-decisions.md) and its [plausible-input replay](../../verification/cognition-lab/2026/authored-npc-decisions.md#luna-with-plausible-game-selected-inputs) keep the 476 older positions and their comparisons. Each result belongs to the run's own input, prompt and response contract. Use the [case map](../../technical/npc-behavior/casebook-map.md) to find an authored input and its production assumptions.
 
-From a checkout with access to the private archive, list a case's runs, then open a specific one. This example opens the current S191 run, where the buyer ordered the usual sack without showing how they weighed a new report.
+From a checkout with access to the private archive, list a case's runs, then open a specific one. This example opens a [matched S191 run](../../verification/cognition-lab/2026/multiple-physical-requests.md#s191--a-delivery-delay-that-changes-the-purchase), where the buyer asked for an extra sack after hearing about a breakdown.
 
 ```sh
 node scripts/cognition-lab/case-evidence.mjs S191
-node scripts/cognition-lab/case-evidence.mjs S191 --run single-action-current-S191-p256-r2
+node scripts/cognition-lab/case-evidence.mjs S191 --run S191-shortage-delayed-r02
 ```
 
 The lookup returns the raw file path, stage summary and review sources. In the raw JSON, compare the actual sent request, returned text and validated proposal with the reviewer's reason. Prepared-only, interrupted and failed stages stay visible. The [lookup guide](../../../scripts/cognition-lab/README.md#find-retained-case-evidence) explains archive selection, explicit `--root`, reviews and conflicting grades. The [earlier private run index](../../verification/cognition-lab/2026/authored-npc-decisions.md#last-four-private-run-index) lists the 215-case roster and comparisons.

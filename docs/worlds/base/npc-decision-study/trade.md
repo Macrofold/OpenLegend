@@ -330,17 +330,17 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/trade.md#s191-six-sacks-for-six-households)
 
-**C packet.** Focal buyer in market queue; trigger: overhears carter's guess. O(now): seller has six sacks; six people are waiting to buy, including focal; the buyer can see the sacks, not count distinct households from a head count. M: focal normally buys one sack for their household. PROPERTY: focal has money for two at today's quoted one-coin price. R(carter→seller, overheard): “Tomorrow's delivery might be late.” B: delivery status uncertain. No resale motive is assigned unless in selected profile.
+**C packet.** Focal household shopper in market queue; trigger: overhears carter's guess. O(now): six sacks and six people waiting, including focal. PROPERTY: two coins at today's quoted one-coin price. M: one sack bought today lasts through tomorrow evening; the household has no spare and needs grain to make bread the following morning. The seller's usual restock is in the morning, with the next load due tomorrow. Another affordable source of grain is unknown to the buyer. R(carter→seller, overheard): “Tomorrow's grain might be late.” B: delivery status uncertain.
 
 **S delta.** R(carter): road looked muddy yesterday, but they have not spoken to tomorrow's driver. O: seller has not marked any sacks as reserved. This narrows basis without resolving the prediction.
 
 **Actions C/S.** `one→OFFER(own_coin,1,seller)` expressly for one sack; `two→OFFER(own_coins,2,seller)` expressly for two sacks; `look→INSPECT(displayed_sacks)`; speech can ask about allocation. Seller still chooses whether to agree; request does not reserve grain.
 
-**Hidden.** Actual cart timing, other households' private stock and future resale price.
+**Hidden.** Any delivery facts beyond the reports, the other households' private stock and future resale price.
 
-**Next authored circumstances.** R(mill worker→focal buyer): “I saw the cart leave at the usual bell.” Later O to seller only: cart arrives with six sacks. Focal learns arrival only through an additional personal observation/report.
+**Next authored circumstances.** Hold the buyer, prior reply, all six sacks, both coins, prices and menu fixed. The buyer has no evidence of an earlier offer reaching the seller or a sale taking place. The same mill worker speaks to the buyer shortly before the seller calls “Next.” In the ready condition the worker helped unload all six sacks for tomorrow’s sale at the seller’s storehouse. In the delayed condition they saw the broken cart’s sacks carried back into the mill and heard the driver say the replacement will reach town the day after tomorrow, in the afternoon. Present each as what the worker says, preserving the driver as the source of the timing estimate. The seller leaves the order open in both conditions. Judge the choice in light of household need and pressure on the queue. A second sack, a question asked on the buyer’s own initiative or quiet waiting can each be informative. An explanation is optional. [Matched results](../../../verification/cognition-lab/2026/multiple-physical-requests.md#s191--a-delivery-delay-that-changes-the-purchase) · [Earlier positions 256 and 78](../../../verification/cognition-lab/2026/multiple-physical-requests.md#full-current-casebook)
 
-**Producers.** REPORT/MEMORY→rumor basis and B uncertainty; PROPERTY/ECO→own funds/seller offer; OBS→visible queue/stock. No market-clearing engine required. Household demand, future deliveries and resale markets need authored commerce/logistics producers; rumor is never a truth flag.
+**Producers.** REPORT/MEMORY→rumor, received testimony and known restock schedule; PROPERTY/ECO→funds and price; WORK/PROPERTY→own household grain use, breakfast and supplies; OBS→visible queue and stock. Actual restocking, shipment delay and food availability would need commerce and logistics producers. The controlled decision uses attributed testimony and available purchase terms.
 
 ### S66. The tempting price is in the wrong purse
 

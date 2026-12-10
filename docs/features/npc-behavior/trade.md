@@ -278,18 +278,16 @@ The separate press opening starts after Iven actually watches one basket yield a
 
 ### S191. Six sacks for six households
 
-**Level 3** · _You can stand in a well-stocked market and watch a shortage start with a rumor, or help everyone get dinner before the last sack goes._
+**Level 3** · _An extra sack could carry your household through a delivery delay and leave someone else in the queue without grain._
 
-Six households usually buy a sack each and the seller has six. A carter guesses tomorrow’s delivery will be late. A buyer who overhears has enough money for two. Iven may want security for the family, while Neri sees a chance to resell. The seller can agree or hold a sack for each household. If you have news from the mill, bring it straight to the queue. If you offer food or take a neighbor’s turn at the mill, someone may get their meal even after the stall sells out. When the cart arrives on time, the person with an extra sack must find someone who still wants it or keep it themselves.
+Six people are waiting and the seller has six sacks. Your usual sack will last through tomorrow evening, and the seller normally puts out fresh grain tomorrow morning. You have enough coin for two and no spare grain at home. A carter guesses the next load will be late. Before your turn, a mill worker can tell you what they saw. They may have helped unload tomorrow’s grain into the seller’s storehouse, or seen the sacks carried back into the mill after the cart broke. In the second case, the driver told them the replacement will arrive the day after tomorrow, in the afternoon. If the next load is late, buying extra now could get your household through breakfast. Whether you ask for one sack, ask for two, or wait, the seller may hold grain back for others. If the stall sells out, another buyer may need to ask a neighbor for food.
 
 <details>
 <summary>How this decision could arise in play</summary>
 
-A buyer already waiting for grain may notice a carter speculate about tomorrow's load. Nearby visible stock, their own coins, expected household use and the seller's heard unit price bound the quantities worth asking about. Six people need not correspond to six distinct households without local recognition. Rich adds yesterday's mud as the carter's account and a lack of visible reservation marks. Keep the seller free to refuse. Use an ordinary quantity request or speech rather than generating the dramatic “one versus two” choice for everyone who hears a rumor.
+The seller calling the next customer gives the buyer a reason to choose now. Visible stock and queue length, the quoted unit price, and known household provisions and meal plans make the quantities meaningful. Six visible buyers establish six people waiting. Household identities or private supplies would require their own evidence. Use ordinary quantity requests and keep the seller free to refuse.
 
-When a mill worker reports seeing a cart leave, match today's market and tomorrow's delivery to the earlier guess, including its source. Recheck current stock, currency and whether any prior offer actually reached the seller. A completed sale would change all three. Both Lab levels kept all six sacks and both coins available and offered an actual bid this time. Departure cannot guarantee arrival. Let other buyers act and let the buyer wait rather than assuming this report or the same quantities will recur.
-
-**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 256 — opening (conditional) → later (conditional) · Sophisticated 78 — opening (conditional) → later (conditional).
+The buyer can use the mill worker’s testimony if they heard it and can match it to this seller’s restock. Distinguish sacks already unloaded from a driver’s reported plan. In play, market activity can change stock, money, queue position or whether an earlier offer is pending. The matched study fixes those facts and varies only the worker’s report before the seller says “Next.” Let the buyer choose or stay quiet without asking them why. See the [matched inputs and earlier study positions](../../worlds/base/npc-decision-study/trade.md#s191-six-sacks-for-six-households).
 
 </details>
 
