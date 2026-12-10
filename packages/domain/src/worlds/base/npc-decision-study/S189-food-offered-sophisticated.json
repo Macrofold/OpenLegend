@@ -5,54 +5,50 @@
   "trigger": "My companion has just offered me a cooked meal.",
   "observations": [
     "A hare is eight paces ahead on the verge, within my practiced sling range with a clear shot. The familiar lane to my friend's home continues past it.",
-    "A familiar adult companion stands beside me, within ordinary speaking distance.",
+    "I see Lin, my walking companion, beside me, within ordinary speaking distance.",
     "I have just heard three bell strokes. The hare is moving toward bushes.",
-    "My companion visibly holds one cooked meal out to me within reach. I have not received or eaten it.",
-    "I recognize the companion beside me as a different person from the friend whose home is the meeting place."
+    "My companion visibly holds one cooked meal out to me within reach."
   ],
-  "reports": [
-    "My companion just said to me: \"You can have my cooked meal, free; you needn't hunt.\""
-  ],
+  "reports": ["Lin just said to me: \"Here, you can have my meal.\""],
   "memories": [
-    "Yesterday my friend said to me: \"Meet me at my home before the midday bell.\" I agreed.",
-    "I know the lane from here to my friend's home from previous visits.",
-    "My last walk from here to my friend's home took ten minutes.",
+    "Yesterday Bea said to me: \"Meet me at my home before the midday bell.\" I agreed.",
+    "I know the lane from here to Bea's home from previous visits.",
+    "My last walk from here to Bea's home took ten minutes.",
     "The bellkeeper told me: \"The three-stroke warning rings fifteen minutes before midday.\"",
     "Before noticing the hare I intended to attend the agreed meeting."
   ],
   "beliefs": [
-    "I do not know how long a hunting attempt would take, whether I would get meat, or how long my friend would wait.",
     "I estimate about fifteen minutes remain until midday if the bellkeeper's schedule holds. I do not know whether the hare will escape."
   ],
   "intentions": [],
   "offers": [
     {
       "id": "meet",
-      "description": "Set out for my friend's home by the familiar lane. This is a travel intention, not arrival; duration and effort are uncertain."
+      "description": "Continue along the lane to Bea's home."
     },
     {
       "id": "watch",
-      "description": "Watch the visible hare on the verge. Duration and effort are unknown."
+      "description": "Watch the hare on the verge."
     },
     {
       "id": "hunt",
-      "description": "Try to strike the visible hare with my sling using one of my two stones. Duration, effort and yield are uncertain; this does not guarantee a hit, meat or a meal."
+      "description": "Try hunting the hare with my sling."
     },
     {
       "id": "meal",
-      "description": "Accept my companion's current offer of one cooked meal as a free gift. This is my immediate agreement only; receipt and eating are not established."
+      "description": "Accept the meal Lin is offering."
     }
   ],
   "addressees": [
     {
       "id": "companion",
-      "description": "My familiar adult companion standing beside me."
+      "description": "Lin, my walking companion here on the lane."
     }
   ],
   "goals": [
     {
       "id": "appointment",
-      "description": "My own prior agreement and intention to meet my friend at their home before the midday bell."
+      "description": "My agreement to meet Bea at her home before the midday bell."
     }
   ]
 }

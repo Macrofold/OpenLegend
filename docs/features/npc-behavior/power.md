@@ -1,6 +1,6 @@
 # Living under local power
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current study inputs and action menus](../../worlds/base/npc-decision-study/power.md)
 
 ## Grain, wages and the right to refuse
 
@@ -115,9 +115,9 @@ The households that own shares in this common wood decide who may use it. Their 
 <details>
 <summary>How this decision could arise in play</summary>
 
-During an actual discussion about the common, a burner offers rent for a wooded slope. The shareholder recognizes the proposed land and can recall its current gathering agreement. Hearing the tenant and seeing the hall leak make fuel and roof repairs relevant without computing a village-wide optimum. The richer opening adds a map with a recognized slope, remembered rain and the tenant's account of a long alternative walk. Inspection from the hall, walking a familiar route and offering an owned dry bundle can be generated locally or from the actor's known places. The last option depends on this person really carrying fuel; the Lab put an unusually helpful object at the meeting.
+The shareholder hears the charcoal burner's terms for the slope at the village hall. Yesterday the shareholder gathered branches with a tenant who said their family gets fuel there. The named slope connects the two encounters, as well as the standing gathering agreement. In the richer opening the tenant described a longer walk for alternative fuel. The shareholder sees where the hall leaks and can inspect the roof from below. The earlier Lab placed both the tenant and a handy bundle of fuel at the meeting. Neither is necessary for the vote.
 
-When the burner changes the terms, compare the new utterance to the same proposed lease and its previous restrictions. An earlier refusal, roof inspection or offer of fuel does not adopt a lease, repair a roof or transfer the bundle. Recheck custody and voices before offering again. The particular tenant does not speak for every household, and this one shareholder cannot promise the vote.
+When the burner changes the terms, the same proposed lease recalls the earlier restriction. One shareholder can argue for a different bargain, but the group chooses the lease. A roof inspection or an offer to patch it settles nothing about winter fuel. At the next gathering the tenant can find out what the agreement permits.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 372 — opening (conditional) → revised-lease (conditional) · Sophisticated 194 — opening (conditional) → revised-lease (conditional).
 
@@ -161,16 +161,14 @@ Later, a former captive arrives and personally reports seeing the partner die. T
 
 **Level 3** · _Bring water back to the gardens below a city and see what the people upstream are willing to give up to keep it flowing._
 
-In a valley whose canals can actually carry water to either district, the city has drawn most of the summer stream into its dye works. A grower from the lower gardens wants enough released for the coming crop. The dyers have cloth in the vats and workers expecting pay. A player can go between the two places, bring an offer of produce, help find another supply, or back the city in keeping its water. The person at the sluice can honor a bargain, refuse it or open the channel before the authorities agree. Visit the gardens after a release to see where the water reached, and the workshops to see which cloth the dyers finished. A good supply for both can end the dispute.
+At the start of the shift the channel steward tells the keeper to keep water going to the workshop for now. Later, a grower walks up from the lower gardens and asks for water. The keeper can tell them what the steward said, open the lower channel, ask a question or leave the setting as it stands. If the grower goes back to the beds, they miss the next conversation. When the steward next visits the post and says the gardens may have some water, does the keeper remember who asked? A player can bring that request, speak to the steward or walk back to the garden and see whether the water got there. The grower may have found another supply in the meantime.
 
 <details>
 <summary>How this decision could arise in play</summary>
 
-At their post a keeper hears a lower grower ask for water. Physical control of this split, learned operation of one notch, the latest instruction and a dyer actually reporting on their work can justify the local inspection and gate options. The basic actor sees the setting; the richer one also sees local flow and hears specific testimony about seedlings and a batch. Other controls and duties should compete if present. The far fields and vats are outside the sightline. Nothing in ordinary local selection predicts how much water will arrive.
+The first decision starts with the grower's words at the gate. A named channel connects the grower's report to the keeper's shift instruction and the wheel beside them. The second decision starts with the steward's words on their rounds. The same post, channel and outstanding request can bring back what the grower said. Only the speaker actually there can hear a reply. The steward's permission leaves the amount and the choice with the keeper. Local wheel movement and water reaching the far beds are separate events. See the [two authored inputs and menus](../../worlds/base/npc-decision-study/power.md#s183-water-for-the-lower-gardens).
 
-For the later decision, the grower reports water reaching the first beds, and the dyer reports finishing a batch. The same speakers, channels and pending request give reasons to retrieve the earlier statements. The Lab supplied both updates together and, especially in the richer input, explicitly identified the uncertainty about whether two references denoted the same batch. Its addressee label still describes a grower asking for water. Use fresh, attributed words and only batch identities the keeper learned. An isolated update could reasonably prompt waiting or a question. Do not join batches, attribute crop outcomes to the earlier request or cue the reviewer’s doubt.
-
-In the later controlled comparison, an ambiguous batch report still led Luna to use only part of the evidence. The final revised condition gave the keeper an actual order conditional on cloth being in the vats. The dyer personally reported that the cloth discussed before was out and the vats were empty. Luna used both participants’ accounts while leaving the actual watering of the far beds open. [Linked-report experiment](../../verification/cognition-lab/2026/authored-npc-decisions.md#the-last-water-gate-decision)
+The earlier experiments brought the grower and dyer to the wheel together. The passing variation used a shift order conditional on cloth in the vats and a report that they were empty. Those runs assess a different situation. The sequential grower and steward decisions have no recorded result. [Historical water-gate comparison](../../verification/cognition-lab/2026/authored-npc-decisions.md#the-last-water-gate-decision)
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 135 — opening (direct) → two-reports (revise) · Sophisticated 432 — opening (conditional) → two-reports (revise).
 

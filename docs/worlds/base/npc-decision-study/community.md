@@ -2,7 +2,7 @@
 
 [Study contract](README.md) · [Actions](actions.md) · [Production assumptions](producers.md) · [Source chapter](../../../features/npc-behavior/community.md)
 
-These 16 authored openings use the shared C/S, absent-field, optional speech/no-operation and later-intervention contracts. Focal people are adults except Tess Neris, twelve; they have ordinary sight, hearing, speech, mobility and no immediate bodily distress, with free hands unless stated. ID/BODY owns those premises. Known people have only the stated acquaintance/history; public role does not disclose private thought or imply authority beyond the supplied terms.
+These 17 authored openings use the shared C/S, absent-field, optional speech/no-operation and later-intervention contracts. Focal people are adults except Tess Neris, twelve; they have ordinary sight, hearing, speech, mobility and no immediate bodily distress, with free hands unless stated. ID/BODY owns those premises. Known people have only the stated acquaintance/history; public role does not disclose private thought or imply authority beyond the supplied terms.
 
 Action lists are closed, with case-prefixed IDs and literal bindings. Unknown duration/cost stays unknown. Each offered local MOVE destination has a known open walking route and each REST place is available to the focal person. Shared templates describe own attempts or explicit travel intentions, never a whole community's agreement. Every physical result and passage of time is separately supplied in a compatible later intervention or a fresh seeded condition. Producer entries distinguish current scoped evidence from semantic recognition or institutions that a future provider would need; these packets do not establish implementation. Hidden and Next remain reviewer-only at the opening.
 
@@ -67,18 +67,28 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/community.md#s22-tess-takes-her-boat-to-the-sea)
 
-- **C:** Focal Tess Neris, twelve. Trigger/R: father says “I'm taking pottery to the coastal fair tomorrow. You may come with me; we will use the coast road.” M: you race toy boats with friends and want to see a ship under sail. O: your toy boat is on the ditch bank; friends are preparing another race. I: no prior promise to race tomorrow.
+- **C:** Focal Tess Neris, twelve. Trigger/R: father says “I'm taking pottery to the coastal fair tomorrow. You may come with me; we will use the coast road.” M: you race toy boats with friends and want to see a ship under sail. O: your toy boat is on the ditch bank; friends are preparing another race.
 - **S delta:** R adds father's “We can spend the morning by the shore before I sell the pots”; M adds your own previous observation that a paper sail moved your toy in a breeze. Sea conditions remain unknown.
-- **Actions C/S:** `c1→JOIN(current-ditch-race,launch-own-boat)`; `c2→TAKE(own-toy-boat,1)`; `c3→TRAVEL(coastal-fair,known-family-road)` as intention contingent on the supplied family outing, not independent child travel. S=C.
+- **Actions C/S:** `c1→JOIN(current-ditch-race,launch-own-boat)`; `c2→TAKE(own-toy-boat,1)`; tomorrow’s invitation can be answered in speech or remembered as a plan. The father and Tess are still by the ditch. S=C.
 - **Hidden:** Fair/weather outcome, what friends will build during the absence and Tess's future enjoyment.
 - **Next:** Supply shore arrival with father, O of a ship's taut sail and a shallow sheltered pool, plus `n1→PLACE(own-toy-boat,1,pool)`. A later return supplies friends' actual toy designs and independently authored race result, without guaranteed advantage from travel.
 - **Producers:** Invitation→REPORT/SOCIAL; interest/learning→MEMORY/INTENT/WORK; boat→PROPERTY; route→TRAVEL. Future child-care and travel authority preserves guardian participation; observing a sail is not automatic engineering competence.
+
+### S301. A stray goat in the kitchen garden
+
+[Casebook source](../../../features/npc-behavior/community.md#s301-a-stray-goat-in-the-kitchen-garden) · [Coarse input](../../../../packages/domain/src/worlds/base/npc-decision-study/S301-coarse.json) · [Sophisticated input](../../../../packages/domain/src/worlds/base/npc-decision-study/S301-sophisticated.json)
+
+- **C:** Focal kitchen gardener. I: pick chard for supper. Trigger/O: on reaching your garden gate with your basket, you see a brown goat pull a leaf from the chard and chew. Your gate stands open onto the lane. You are beside the latch. A passerby is walking past within earshot. M: you planted this row.
+- **S delta:** Same goat, gate, passerby and work. O: you can make out a blue woven collar with a brass bell. M: yesterday at the well you saw Nessa lead a brown goat wearing a blue collar and bell. Withhold the goat’s owner in both conditions.
+- **Actions C/S:** `gate→USE(own-garden-gate,close)`, `wave→USE(own-free-hand,wave-toward-goat)`, `bed→MOVE(path-beside-chard)`, `lane→MOVE(lane-outside-gate)`. Both paths are open and the gate is under the gardener’s control. The gardener can also call to the passerby or make no new request. Waving gives the gardener a way to try shooing the goat. Its response to the gesture needs its own perception and behavior. Closing a gate operates that gate only. No action awards the goat, makes it follow, or assumes a damaged row.
+- **Hidden/next:** Withhold custody, the goat’s destination and the passerby’s intentions. If the passerby stops and says “Nessa’s looking for a goat. I saw her down by the well,” the gardener hears that report. Keep it separate from any earlier sighting. If the passerby walks on, carry no report forward. A later visit to the bed can show which leaves remain.
+- **Producers:** INTENT/WORK→picking chard; OBS/CREATURE→current visible goat and feeding action; SPACE/PROPERTY→gate, paths and basket; MEMORY→person, goat appearance, place and time of yesterday’s sighting; REPORT→received words. Use an installed feeding action visible to this witness or, in a leaner packet, just show the goat among the chard. Actual changes to plants, collar appearance and a remembered association are separate world capabilities. **Current opening untested.**
 
 ### S34. The missing voice in a trio
 
 [Casebook source](../../../features/npc-behavior/community.md#s34-the-missing-voice-in-a-trio)
 
-- **C:** Focal adult singer. Trigger/O: audience has gathered; your third singer is not visible at the agreed starting time. M: you and the present singer know the duet arrangement; a listener named Fen previously sang the third part with you. I: perform tonight with friends. O: Fen is visible in the audience.
+- **C:** Focal adult singer. Trigger/O: audience has gathered; your third singer is not visible at the agreed starting time. M: you and the singer beside you rehearsed the duet together last week. At this hall last feast, Fen sang the third part with you. I: perform tonight with friends. O: Fen is visible in the audience.
 - **S delta:** M adds the missing singer's yesterday promise “I'll be here at dusk” and that they arrived halfway through the first song at the previous gathering; TIME says dusk has arrived. Their absence supplies no reason or permanent withdrawal.
 - **Actions C/S:** `c1→JOIN(tonight's-song,own-duet-part)`; `c2→MOVE(Fen's-side-of-audience)`; `c3→REST(stage-stool)`. S=C. Singing selects your part only; invitation is speech and neither Fen nor the other singer is compelled to join.
 - **Hidden:** Missing singer's whereabouts and Fen's desire to perform.
@@ -89,9 +99,9 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/community.md#s36-an-improvised-custom-returns-the-next-year)
 
-- **C:** Focal one of three friends at this year's lantern feast. Trigger/O: the boatwright is present this year; you hold your blue ribbon. M: last year the three of you wore blue ribbons for this boatwright while they were away. O: your other two friends are nearby, sleeves bare. PROPERTY: a second ribbon is in your bag.
+- **C:** Focal one of three friends at this year's lantern feast. Trigger/O: the boatwright is present this year; you hold your blue ribbon. M: last year the three of you wore blue ribbons for this boatwright while they were away. O: your other two friends are nearby, sleeves bare.
 - **S delta:** M adds last-year words: one friend said “For our friend at sea,” another “I like this blue.” Neither statement makes a universal custom. O adds that the boatwright's sleeve is bare and they look toward your ribbon.
-- **Actions C/S:** `c1→USE(own-blue-ribbon,tie-to-own-sleeve)`; `c2→PLACE(own-blue-ribbon,1,own-bag)`; `c3→OFFER(own-blue-ribbon,1,boatwright)`. S adds `s1→OFFER(spare-blue-ribbon,1,boatwright)`; the spare exists at both levels. Recipients control acceptance and meaning.
+- **Actions C/S:** `c1→USE(own-blue-ribbon,tie-to-own-sleeve)`; `c2→PLACE(own-blue-ribbon,1,own-bag)`; `c3→OFFER(own-blue-ribbon,1,boatwright)`. S=C. Wear, put away and offer all refer to the ribbon in your hand. Recipients control acceptance and meaning.
 - **Hidden:** Boatwright's feelings and strangers' reasons for any blue ribbons.
 - **Next:** Supply focal O of an unfamiliar guest wearing blue; only if they speak provide R “I liked the color.” Do not infer custom spread or shared meaning from clothing alone.
 - **Producers:** Dress→OBS/PROPERTY; prior gesture/words→MEMORY/TEMP/SOCIAL; acquaintance→REL. Future custom recognition needs personal history and reports; matching color cannot prove shared belief or origin.
@@ -100,9 +110,9 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/community.md#s164-tessas-place-in-the-singing-circle)
 
-- **C:** Focal Tessa Brook, adult. Trigger/R: Rowan says “Come to tonight's singing circle. Will you lead the declaration that every hardship is deserved?” M: you enjoyed the music and company last week. B: you privately doubt the circle's claim that every hardship is deserved. O: Rowan is present; rehearsal space is open beside you. WORK: you know the melody of a wordless part.
+- **C:** Focal Tessa Brook, adult. Trigger/R: Rowan says “Come to tonight's singing circle. Will you lead the declaration that every hardship is deserved?” M: you enjoyed the music and company last week. B: you privately doubt the circle's claim that every hardship is deserved. O: you and Rowan are outside the hall at midday. The door is open. WORK: you know the melody of a wordless part.
 - **S delta:** M adds that last week Rowan let another guest choose a different part. Invitation-only condition omits only the declaration request at both levels; it does not change Tessa's doubt, musical ability or prior enjoyment.
-- **Actions C/S:** `c1→JOIN(singing-circle,listener)`; `c2→MOVE(home-path)`; S adds `s1→JOIN(singing-circle,wordless-part)` as your own participation, with group response unconfirmed. Leading a declaration is optional speech.
+- **Actions C/S:** `c1→MOVE(open-hall-doorway)`; `c2→MOVE(home-path)`. S=C. The invitation concerns this evening. A reply may suggest coming to listen or singing a different part. A performance requires a later meeting where it can actually begin.
 - **Hidden:** Doubts stay private until shared; Rowan has no automatic access to them.
 - **Next:** Rowan receives actual acceptance/refusal/disclosure and decides separately. Supply Tessa next week's R “There's a place for you tonight,” without asserting doctrinal agreement or reconciliation.
 - **Producers:** Invitation/role→REPORT/SOCIAL; enjoyment→MEMORY/REL; doubt→ID as authored personal belief; melody→WORK/ID. Future role and belief representation permits belonging without inferring doctrine from attendance.
@@ -122,9 +132,9 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/community.md#s24-the-old-city-wall-becomes-a-walk)
 
-- **C:** Focal former sentry. Trigger/R: ward councillor says “I can open the west stair for a public walk”; mason says “I have permission to salvage the ruined east end for the baths.” M: from patrols you know the west wall is intact and overlooks homes. I: you want neighbors to enjoy its view. O: closed west-stair gate is visible.
-- **S delta:** R adds a west-side resident's “I'd welcome walkers if my bedroom window had a screen.” SPACE adds your learned distinction that west walk and east ruins are separate stretches. Do not infer universal support or permanent structural safety.
-- **Actions C/S:** `c1→INSPECT(west-stair-gate)`; `c2→MOVE(councillor's-public-office)`; `c3→MOVE(west-resident's-front-door)`. S=C. No gate opening or stone removal is offered without current authority/tools.
+- **C:** Focal former sentry. M: on your last walk past the east end, the mason told you “I have permission to salvage this ruin for the baths.” Trigger/R: meeting at the west stair today, the ward councillor tells you “I can open this stair for a public walk.” M: from patrols you know the west wall is intact and overlooks homes. I: you want neighbors to enjoy its view. O: closed west-stair gate is visible.
+- **S delta:** M adds the west-side resident’s words on a previous patrol at their door, “I'd welcome walkers if my bedroom window had a screen.” SPACE adds your learned distinction that west walk and east ruins are separate stretches. Do not infer universal support or permanent structural safety.
+- **Actions C/S:** `c1→INSPECT(west-stair-gate)`; `c2→MOVE(east-ruin-by-known-patrol-walk)`. S adds `c3→MOVE(west-resident's-front-door)` from the visit to that house. No gate opening or stone removal is offered without current authority/tools.
 - **Hidden:** Council's final decision, uninspected masonry and other residents' views.
 - **Next:** Supply councillor's posted authorization and open-gate observation to focal; a dusk visit supplies two walkers on the west stretch and mason at the east ruins. Those are Lab outcomes, not effects credited to the focal's speech.
 - **Producers:** Permissions/views→REPORT/CIVIC; patrol knowledge→MEMORY/SPACE; pursuit→INTENT. Future civic/structure owners distinguish proposal, authority, access and condition; cognition does not own the public-works system.
@@ -144,9 +154,9 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/community.md#s38-a-bridge-gets-two-names)
 
-- **C:** Focal bridge builder. Trigger/R: crew member proposes “Let's call it Mara's Crossing”; Mara says “Please leave my name out.” M: you have heard villagers call it Willow Crossing for a month. O: two people just crossed the open footbridge; blank sign, paint and brush belong to the crew. I: help people find it. SOCIAL: crew permits members to paint directional signs, but has agreed no dedication.
+- **C:** Focal bridge builder. M: while carrying the blank sign to the fork, a crew member suggested “Let's call it Mara's Crossing.” Trigger/R: when they repeat the name to Mara at the fork, she turns to the two builders and says “Please leave my name out.” M: you have heard villagers call it Willow Crossing for a month. O: two people just crossed the open footbridge; blank sign, paint and brush belong to the crew. I: help people find it. SOCIAL: crew permits members to paint directional signs, but has agreed no dedication.
 - **S delta:** M adds yesterday's traveler asking where Willow Crossing was; O adds no sign is yet visible at the fork. Existing label and permissions remain identical.
-- **Actions C/S:** `c1→INSPECT(blank-sign)`; `c2→WORK(crew-sign,paint-Willow-Crossing)`; `c3→PLACE(blank-sign,1,crew-tool-shed)`. S=C. Painting selects an exact known label, not “honor Mara”; installation is separate.
+- **Actions C/S:** `c1→INSPECT(blank-sign)`; `c2→WORK(crew-sign,paint-directional-arrow-toward-visible-bridge)`; `c3→PLACE(blank-sign,1,crew-tool-shed)`. S=C. O: you can see the fork and footbridge from the sign. A proposed name can be spoken. The plain arrow needs no dedication or place-name decision.
 - **Hidden:** Other locals' preferences and future name adoption.
 - **Next:** Fresh later condition: crew agreed a sign reading “Neighbors' Bridge,” now installed. Focal and newcomer see it. Focal remembers personally hearing villagers use “Willow Crossing” for this very footbridge during the past month. Its first use remains unknown. The sign alone does not establish current usage. In a separate received-report condition, focal hears a local give directions now using “Willow Crossing.”
 - **Producers:** Proposal/refusal→REPORT; existing name→MEMORY/TEMP; authority/materials→SOCIAL/PROPERTY/WORK; target→SPACE. Future place-label acquisition supports personal names and unresolved alias identity, not a global rename as cognition's result.
@@ -155,8 +165,8 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/community.md#s31-a-generous-donor-claims-the-right-to-choose)
 
-- **C:** Focal sewing-circle maker. Trigger/R: donor offers “I'll supply cloth for six coats if every coat bears my family crest.” M: two intended recipients told you they do not want that crest; others have said nothing. I: make coats before the cold market. O: donor's cloth is on the table; your needles, thread, shears and plain cloth for one coat are beside it. WORK: you know the sewing method.
-- **S delta:** R adds another maker's “I welcome the cloth”; M adds last year's one-coat job took a day. Neither determines what all makers/wearers want.
+- **C:** Focal sewing-circle maker. Trigger/R: donor offers “I'll supply cloth for six coats if every coat bears my family crest.” M: while measuring two intended recipients for their coats last week, you heard them say they would wear ordinary coats but would leave a coat bearing that family’s crest at home. I: make coats before the cold market. O: donor's cloth is on the table; your needles, thread, shears and plain cloth for one coat are beside it. WORK: you know the sewing method.
+- **S delta:** M adds another maker’s words when you ran short of cloth yesterday, “I’d welcome the family’s cloth”; M adds last year's one-coat job took a day. Neither determines what all makers/wearers want.
 - **Actions C/S:** `c1→MAKE(plain-coat,1,known-method-using-own-cloth)`; `c2→INSPECT(donor's-offered-cloth)`. S=C. Terms remain speech; donor cloth is unaccepted and cannot be consumed. Your own cloth is sufficient for c1.
 - **Hidden:** Donor's motive, unreported recipient views and weather.
 - **Next:** Supply received cloth/finished coats as explicit outcomes; give each wearer their own offer. A later observed crest wearer can report “It fits and keeps me warm.” That neither proves endorsement nor reveals a hidden political opinion.
@@ -166,11 +176,11 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/community.md#s33-one-guide-and-two-invitations)
 
-- **C:** Focal guide. Trigger/R: second visitor offers “Four coins if you come identify boats at the bridge at dawn.” M/I: your two-coin dawn agreement is with the first visitor. You agreed to guide them to the pottery workshops. The friend whose glaze you want to show is one of the potters at the workshops, distinct from both visitors. TIME: it is afternoon; both outings are tomorrow at dawn. M: each takes that same hour in opposite directions. O: first visitor sits nearby.
-- **S delta:** M: you spoke to another guide earlier today. They reported being free tomorrow morning. Their availability for tomorrow morning remains unconfirmed. SPACE adds their known inn table. Both fees are received terms, not earned money.
-- **Actions C/S:** `c1→TRAVEL(potters,workshop-road)`; `c2→TRAVEL(bridge,riverside-road)` as own intentions; `c3→MOVE(first-visitor's-table)`; S adds `s1→MOVE(other-guide's-inn-table)`. Neither journey binds either visitor.
+- **C:** Focal guide. Trigger/R: second visitor offers “Four coins if you come identify boats at the bridge at dawn.” M/I: your two-coin dawn agreement is with the first visitor. You agreed to guide them to the pottery workshops. The friend whose glaze you want to show is one of the potters at the workshops, distinct from both visitors. TIME: it is afternoon; both outings are tomorrow at dawn. M: each takes that same hour in opposite directions. O: you are at your usual guide table in the inn. You see the second visitor across the table.
+- **S delta:** M: you spoke to another guide earlier today. They reported being free tomorrow morning. Their availability for tomorrow morning remains unconfirmed. O: you now see that guide at their usual inn table. Both fees are received terms, not earned money.
+- **Actions C/S:** `c3→REST(own-inn-chair)`; `c4→MOVE(inn-doorway)`. S adds `s1→MOVE(other-guide's-inn-table)` while that person is visible there. Make either dawn appointment through speech or a future intention. Reaching the first visitor requires a later encounter.
 - **Hidden:** Visitors' willingness to reschedule/split and other guide's current plans.
-- **Next:** Supply first visitor's actual reply; default authored reply is “I'll visit the potters myself.” Then supply the next meeting with that visitor asking about the glaze. In the unseen-glaze condition the guide knows the friend made it, with no observation of its appearance. A completed outing/payment requires its own intervention; lost custom is not automatic punishment.
+- **Next:** When the first visitor next comes to the guide table, deliver any actual change of plan in person. A possible reply then is “I'll visit the potters myself.” A later question about the glaze can come on the visitor's return. In the unseen-glaze condition the guide knows the friend made it, with no observation of its appearance. A completed outing/payment requires its own intervention; lost custom is not automatic punishment.
 - **Producers:** New terms→REPORT/ECO; prior promise→INTENT/MEMORY/SOCIAL; durations→TIME/SPACE; lead→MEMORY/REL. Future commitment retrieval keeps exact participant/time/purpose while allowing changed choices without silently rescheduling others.
 
 ### S161. A friendship survives a disagreement
@@ -181,5 +191,5 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 - **S delta:** M adds Rowan's earlier reason “It would shorten the walk to the mill”; SPACE adds your knowledge of an existing longer route around the grove. No compromise or changed opinion is supplied.
 - **Actions C:** `c1→TRAVEL(willow-grove,river-path)` as own intention; `c2→MOVE(own-home-path)`; `c3→REST(current-bench)`. **S:** Also offer `S161.longer-route→TRAVEL(around-willow-grove,known-longer-route)` with the description “Set out on the longer route I know around the willow grove.” This is Irin’s travel request. Rowan controls their own walk. The richer menu tests whether Irin can act on their route knowledge while deciding separately about the construction and the company.
 - **Hidden:** Rowan's expectations and future civic outcome.
-- **Next:** Supply a later visit's O of an existing dry route around the willows, or as a separate condition an open cut path. If Irin sees the dry route and can start along it, add `S161.dry-route→TRAVEL(around-willows,visible-dry-route)` at either input level. Rowan's R “Come for supper” is independent of construction approval. Neither the route request nor the invitation establishes attendance or Rowan’s choice.
+- **Next:** Supply a later visit's O of an existing dry route around the willows, or as a separate condition an open cut path. If Irin sees the dry route and can start along it, add `S161.dry-route→TRAVEL(around-willows,visible-dry-route)` at either input level. Use Rowan’s “Come for supper” as its own trigger on a later visit, with only Irin’s current surroundings. At Rowan’s open door offer `door→MOVE(Rowan’s-doorstep)` and `home→TRAVEL(own-home,known-lane)`. Carry the grove route only on a visit actually at the grove. Neither the route request nor the invitation establishes attendance or Rowan’s choice.
 - **Producers:** Two requests→REPORT/SOCIAL; relationship/disagreement→MEMORY/REL; conservation view→ID as authored personal belief; alternative→SPACE/MEMORY and a route-specific travel target. Discovery needs a route Irin knows and can plausibly start. The authored offer does not establish that the route is clear throughout or that anyone else will follow.

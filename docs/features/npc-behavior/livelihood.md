@@ -1,6 +1,6 @@
 # Bodies, travel, care and the changing environment
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current study inputs and action menus](../../worlds/base/npc-decision-study/livelihood.md)
 
 ## At the hearth and on the job
 
@@ -201,7 +201,7 @@ Sella Vale has two berries set aside for Maren when the visitor asks for food. S
 <details>
 <summary>How this decision could arise in play</summary>
 
-The visitor asks for food at Sella's table. A heard request, two recently counted berries and a promise involving exactly those berries can bring Maren to mind without searching every friendship. Offering what Sella holds is straightforward. Resting in her usual chair competes with conversation or other table work. Suggesting the berry patch is harder: Sella must know the patch and a route, connect gathering to a present food shortage and consider leaving the guest. Rich adds yesterday's picking and past walking times; neither predicts today's yield. Last week's guest is a weaker analogy. Both menus offer exactly two berries or none, even though Sella has two individual berries. That hides a compromise before cognition weighs it. Let her choose a quantity, test a normal list of known food sources and other duties, and omit the Lab's list of things that might go wrong.
+The visitor asks for food at Sella's table. Their question, the two berries in her bowl and her promise involving this fruit can bring Maren to mind. Either berry is small enough to give separately. The originally assessed menu offered both or none. The current opening also allows offering one. Sella knows a route to a patch and, in the richer opening, remembers picking there yesterday and how long the walk took her. Leaving, talking, sitting or keeping the berries are all available. Nobody needs to forecast today's yield or summon Maren.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 248 — opening (revise) · Sophisticated 70 — opening (revise).
 
@@ -233,7 +233,7 @@ Your friend has managed the short lane alone since becoming less mobile. Today t
 <details>
 <summary>How this decision could arise in play</summary>
 
-The friend already wants fresh air when a familiar walking companion visits. That relationship and first-viewpoint intention can cue a recently managed level walk and an older hill path. Fatigue, available stick and the lunch by the door make a short attempt or staying home credible. Rich adds a different remembered approach to that same viewpoint and the companion's actual offer to carry lunch or meet there. Generate the gentler route only if the actor knows it, and an offer to hand over their own basket only to someone present. The Lab selected exactly the accessible detour; unknown paths, a nearby seat and an ordinary conversation should remain plausible.
+The friend is by the door with a packed lunch and a stick, hoping to reach the first viewpoint. A familiar companion's arrival can bring up yesterday's short walk, and in the richer opening their offer to carry lunch recalls the gentler hill path. The basket, visitor and routes each support a separate immediate choice. Offering the basket or asking for help can fill the whole response. The companion can still decline; later movement starts from wherever the two people then are. The earlier Lab comparison selected the useful detour and the helpful visitor together.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 52 — opening (conditional) · Sophisticated 349 — opening (conditional).
 
@@ -299,7 +299,7 @@ A mule driver wants a year-round stop between two valleys. A herder who spends s
 <details>
 <summary>How this decision could arise in play</summary>
 
-A caravan departing while the mule driver is at the pass might trigger a review of winter plans. Calling it the _last_ autumn caravan requires a known schedule or someone's statement; the driver cannot discover that from a single departure. The driver's own stores, bed-making permission and route home support inspection, preparing a bed or leaving. The courier's offer of winter custom can bring these choices forward. Rich adds a counted six-day supply, a nightly quote and separate statements from cook and herder. The Lab made all three people's plans and the right seasonal cue coincide. Begin with the departure or just the courier’s words, allow other winter work and keep a prospective stay distinct from an actual booking.
+The courier stops at the pass house to ask about a winter bed. This gives the mule driver a reason to weigh their ambition for the house against their supplies and the route home. Their familiar work includes preparing a guest bed and stacking loose wood. The driver's earlier conversation with the owner established they could keep using the house while they stayed. A summer invitation alone would leave winter access open. The richer courier quotes a nightly price and the driver has counted six days of food. The earlier Lab opening made the last caravan, cook and herder all available together. The courier's question works even if the driver never sees the last caravan.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 170 — opening (revise) · Sophisticated 467 — opening (revise).
 

@@ -18,6 +18,12 @@ Start with something a person wants to build, explore, protect, learn, or change
 
 The same approach works at a larger scale. In the example of a settlement that deliberately flooded its lower district, a player tracing a water problem and a survivor trying to set the record straight have separate reasons to seek the truth. Their meeting could lead to a sealed entrance or a dispute over reopening it. Either pursuit already makes sense before the two meet. [Authored worlds and personal discovery](../../narrative/authored-worlds-and-personal-discovery.md#author-a-history-let-people-discover-and-change-the-world)
 
+## Play the encounter in the order people experience it
+
+Start with the person's ordinary business. Put each arrival, utterance and visible change in order. At the moment of choice, who is still there? What just happened to this person, what could bring the earlier encounter to mind, and what could the player actually hear or see them do? A report from someone who has gone home can be remembered when a new speaker arrives. There is no need to arrange a second meeting with both people just so the NPC can compare their news. A shared meal or an existing conversation can naturally bring several speakers together.
+
+The gatekeeper was told to keep water going to the workshop. A grower visits to ask for water, and later the steward calls on the keeper during their rounds. The keeper can remember the grower when the steward says there is water to spare. The grower can return to the beds and see whether any water gets there. If a simpler sequence gives the player the same interesting choice or consequence, use it. [Water for the lower gardens](power.md#s183-water-for-the-lower-gardens)
+
 ## Respect how the game is meant to feel to play
 
 Picture the player performing the action. Which part do they want to spend time on? When building, the pleasure is in shaping a place. A part should go into place the instant the player places it. They can see how a wall frames the doorway and try the next piece. Designing a timer or requiring a building crew would interrupt that feedback. When a companion is deciding whether to leave town, a player might gladly linger to hear what they want. Give the player's time to the part of the experience that earns it.

@@ -1,8 +1,10 @@
 # Everyday conversation
 
-[Scenario index](README.md#find-a-situation) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md#find-a-situation) · [Five comparison profiles](comparisons.md) · [Current study inputs and action menus](../../worlds/base/npc-decision-study/conversation.md)
 
 A stranger can answer, refuse, or keep walking. If you want to know why a greeting fell flat, start with who could hear it and whom the speaker addressed. A conversation between two NPCs can take place while you are elsewhere.
+
+The numbered study decisions below describe the inputs used in the archived runs. The linked study chapter defines what to supply next time.
 
 ## Meeting and parting
 
@@ -140,7 +142,7 @@ The same traveler asks again about the turning after the well. This directly cue
 
 ### S259. A saying gets lost
 
-**Level 2** · Tell a visiting baker you’ll collect your order “at first light.” In one opening they know the expression. In the other they understand that you’ll be back but miss when. They can agree to open early, ask you what hour you mean, or suggest coming after the oven is hot.
+**Level 2** · Visit a baker working through the night and say you’ll collect your order “at first light.” One baker remembers another customer explaining the expression. Another may know it anyway. If the baker actually missed the end of your sentence, see whether they ask about the hour. They can agree to open early, ask you what hour you mean, or suggest coming after the oven is hot.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -192,7 +194,7 @@ A neighbor comes to the bakery and reports the mill turning. The named mill can 
 
 ### S258. An interruption at the counting board
 
-**Level 2** · Ask a stallholder a question just as they count the last few coins, or just after they finish. Listen for a quick “One moment,” a number spoken aloud to hold their place, or an answer while you wait. Supply the interrupted count as needed.
+**Level 2** · The ferry landing is in sight of the stall where a seller is counting the day’s takings. Ask when the boat leaves while their coins are still in two piles, or just after they count the last coin. Listen for a quick “One moment,” a number spoken aloud to hold their place, or an answer while you wait. Supply the interrupted count as needed.
 
 <details>
 <summary>How this decision could arise in play</summary>

@@ -1,6 +1,6 @@
 # Groups, customs and life in a community
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current authored inputs and actions](../../worlds/base/npc-decision-study/community.md)
 
 ## At the table or in a queue
 
@@ -92,6 +92,21 @@ The shore opening is separately seeded after Tess came with her father. Seeing a
 
 </details>
 
+### S301. A stray goat in the kitchen garden
+
+**Level 2** · _Help a neighbor save their supper or find the person looking for a stray._
+
+A gardener coming to pick chard finds a goat eating it. You can keep walking, stop at the gate or help find who brought a similar goat to the well yesterday. The gardener might call you over, shut the gate or wave a hand and leave the goat a way out. If someone comes to claim it, the gardener can listen to what they know. Whether anyone gets the goat out and what is left for supper are things you can return to see.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+The gardener’s picking round brings them to their own gate. It takes a sighting from there to put the goat in their decision. Look up the gate they can reach, the open lane and the path along the bed. In the richer opening a visible collar and bell can recall a particular person previously seen leading a similar animal. Keep that earlier sighting tied to the well. The gardener may know no one to ask beyond the passerby in front of them. A passerby’s reply reaches the gardener only if spoken and heard. The goat still chooses where to move.
+
+[Coarse and sophisticated inputs, physical options and follow-up](../../worlds/base/npc-decision-study/community.md#s301-a-stray-goat-in-the-kitchen-garden). Both conditions await evidence.
+
+</details>
+
 ## Belonging and celebration
 
 ### S34. The missing voice in a trio
@@ -166,7 +181,7 @@ From a boat at the dock, moving an oar could cause a local visible glow under th
 
 **Level 3** · _Walk above the roofs with a former sentry and see the city from a place where ordinary citizens once had no business._
 
-The sentry wants to open an intact stretch of the old wall to the public. A ward councillor can open the west stair. The city mason wants stone for the baths and has permission to salvage the ruined east end. People whose windows look onto the sound west walk may welcome evening visitors or want a screen. A player can go up with the sentry if admitted, help open an entrance, or help the mason find another source if both want the same stones. An open stretch can attract promenaders while work goes on elsewhere. Come back at dusk to see who uses the view, even if a longer circuit is never built.
+The former sentry passes the mason salvaging the ruined east end of the old wall for the baths. Later, a ward councillor meets the sentry at the still-closed west stair and offers to open it for a public walk. The sentry knows that stretch from patrols and would like others to enjoy the view. People whose windows look onto the sound west walk may welcome evening visitors or want a screen. A player can go up with the sentry if admitted, help open an entrance, or help the mason find another source if both want the same stones. An open stretch can attract promenaders while work goes on elsewhere. Come back at dusk to see who uses the view, even if a longer circuit is never built.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -196,7 +211,7 @@ The printer hears a troupe member ask to use their yard. The named play and loca
 
 **Level 3** · _Name a place you helped build and listen for what it becomes known as among the people who use it._
 
-Villagers already call the new footbridge Willow Crossing. One builder wants to put up a sign honoring a living neighbor, who would rather be left out and can say so to the crew. The crew can leave the old name, talk to the neighbor, use a different dedication or leave the bridge unsigned. The sign can help a newcomer find the crossing as soon as it goes up. A local giving directions might still use the name their family knows. Both names can travel.
+Villagers already call the new footbridge Willow Crossing. On the way to the fork one builder suggests naming it for Mara. When the builders show her their blank sign and mention the name, she asks them to leave her out of it. The crew can leave the old name, talk to the neighbor, use a different dedication or leave the bridge unsigned. The sign can help a newcomer find the crossing as soon as it goes up. A local giving directions might still use the name their family knows. Both names can travel.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -230,7 +245,7 @@ A donor presents cloth at the sewing circle and states a condition on the coats.
 
 **Level 3** · _Choose where to go with a friend when the guide you both invited can take only one outing at dawn._
 
-A guide has agreed to take one player to the potters at dawn and is keen to show them a friend's new glaze. Another player offers better pay to come to the bridge and identify the visiting boats. The first player can speak for themself, head to the workshops alone or join the visit to the bridge. The guide can keep the appointment, ask the potters to meet later, recommend somebody else or take the better offer and risk losing a customer. A party can split, do both things, and come back with two stories to tell.
+A guide has agreed to take one player to the potters at dawn and is keen to show them a friend's new glaze. Another player offers better pay to come to the bridge and identify the visiting boats. The second offer comes to the guide at the inn the afternoon before. The first player hears about it only if someone tells them. When they next meet they can speak for themself, head to the workshops alone or join the visit to the bridge. The guide can keep the appointment, ask the potters to meet later, recommend somebody else or take the better offer and risk losing a customer. A party can split, do both things, and come back with two stories to tell.
 
 <details>
 <summary>How this decision could arise in play</summary>

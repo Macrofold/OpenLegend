@@ -1,6 +1,6 @@
 # Work, exchange, property and shared resources
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current study inputs and action menus](../../worlds/base/npc-decision-study/trade.md)
 
 ## At the counter
 
@@ -251,9 +251,9 @@ Fishers coming off the water want hot food. A cook usually sells in the morning 
 <details>
 <summary>How this decision could arise in play</summary>
 
-A cook with an evening free must actually be near enough to overhear crews asking for hot food. That utterance and a personal interest in selling make the nearby hearth, ingredients, pot and keeper's grant relevant ahead of other wharf traffic. Six bowls is a yield estimate, not stock for sale. Rich adds the grant's end bell and an earlier neighbor complaint; the second quay is a credible candidate only if the cook knows its location and connects it to noise or another cooking place. Rank preparing one bowl and going home with other wharf opportunities. Do not summon an alternate site just because the first stall might disturb someone.
+A cook with an evening free must actually be near enough to overhear crews asking for hot food. That utterance and a personal interest in selling make the nearby hearth, ingredients, pot and keeper's grant relevant ahead of other wharf traffic. Six bowls is a yield estimate, not stock for sale. Rich adds the grant's end bell and an earlier neighbor complaint; the second quay is a credible candidate only if the cook knows its location and connects it to noise or another cooking place. At an unlit hearth, setting down a pot and going home are both possible. Preparing hot food comes later. Do not summon an alternate site just because the first stall might disturb someone.
 
-A resident speaking the next evening is a new opportunity even if the cook did nothing last night. Retrieve the prior conversation by this hearth and distinguish the cook's proposed bowl from anything actually prepared. Both levels omit preparation without a current grant; rich can recall the former expiry and a particular window. Ask the keeper, talk to the resident, visit the second quay or leave. The complaint establishes the resident's experience, without identifying the cook as its cause or making any second hearth available.
+A resident speaking the next evening is a new opportunity even if the cook did nothing last night. Retrieve the prior conversation by this hearth and distinguish what the cook earlier proposed from any meals actually prepared. Current access needs a fresh grant. The richer opening can recall the former expiry and a particular window. Ask the keeper, talk to the resident, visit the second quay or leave. The complaint establishes the resident's experience, without identifying the cook as its cause or making any second hearth available.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 171 — opening (revise) → later (conditional) · Sophisticated 468 — opening (conditional) → later (conditional).
 
@@ -319,7 +319,7 @@ You have grain and want a pot. The shepherd wants grain and can offer wool. The 
 <details>
 <summary>How this decision could arise in play</summary>
 
-The shepherd's offer names the exact wool and grain lots. The trader's wish for a pot and the earlier potter conversation could connect that wool to a nearby stall. Without that retrieval there is still a reasonable two-party exchange, inspection or refusal. Rich also hears the potter's current conditional offer and sees a competing customer inspect the pot. The Lab co-located both sellers; in ordinary play visiting the potter is competitive only while their stall is known and reachable. Keep exchanges independent even when the trader speaks to both.
+The shepherd's offer names the wool and grain. The trader's wish for a pot can bring back an earlier conversation at the potter's stall, including the precise terms in the richer opening. Seeing a customer at that stall is a reason to check while keeping the current grain-for-wool offer in view. The first Lab opening made both sellers available together. Ordinary play only needs a prior conversation, a known stall and the shepherd willing to trade now. The potter can sell to someone else in the meantime.
 
 The separate sold-pot opening requires an actual first trade, visible wool in hand and a report from the potter. Retrieve the old terms to understand what has changed; rich also remembers the customer, without knowing who bought the pot. An offer of the now-owned wool would be a new proposal. Inspecting it or walking on are feasible among other stalls. An unavailable pot should drop out even if trading for it remains the trader's intention.
 
@@ -436,9 +436,9 @@ A row of tiles from a maker’s new molds fits a village roof and sheds water. A
 <details>
 <summary>How this decision could arise in play</summary>
 
-A potter watching roof runoff could notice overlapping tiles while considering other work. Visible shape and authorship attributed to a yard can cue inspection and nearby available clay, mold and kiln. Ordinary bowl work remains a strong competitor. Basic supplies no clear identification of the individual first maker: offer approaching an observable person or asking the owner. Rich additionally hears instructions, sees a sample and knows the dimensions of their own form. Only then could a bounded three-tile experiment compete with making a familiar bowl. The identity line need not remind the potter what opportunity to see.
+A potter taking bowls to a customer sees rain running off the new tiled roof. The homeowner can identify the yard that supplied it. The visitor can look up at the roof, talk to the owner or head home. In the richer opening a spare tile offered for inspection can bring back a conversation at the first maker's yard. The potter's kiln, clay and form are back at their own pottery. Seeing a roof does not put that equipment or its maker on the doorstep.
 
-In the separate trial opening, a completed firing and a visible gap on a demonstration board prompt a new decision. Retrieve this trial's clay, mold and cycle by its work record; rich recalls what the instructor actually said about overlap. Inspection is plausible, as is approaching a recognized maker. The Lab omitted ordinary adjustments or returning to bowls, and remembering the instructor alone does not locate them. Fitting a board leaves performance in rain for a later trial.
+At their own yard on another day, the potter has fired three trial tiles. Placing them on a board reveals a gap. An ordinary fitting trial can offer another look and shifting one tile's overlap, alongside returning to bowl work. The earlier Lab picked the maker as a contact and omitted these workbench options. Neither a fit on the board nor a successful firing establishes a sound roof.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 138 — opening (revise) · Sophisticated 257 — opening (conditional) · Coarse 435 (separate opening) — seeded (revise) · Sophisticated 79 (separate opening) — seeded (revise).
 

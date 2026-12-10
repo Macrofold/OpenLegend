@@ -1,20 +1,20 @@
 {
-  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "sourceRevision": "5833d0a92b23718c5b787cabafb203079932e763",
   "expectedPositions": 6,
   "episodes": [
     {
       "template": "S160-coarse-r01.json",
       "runs": [
         {
-          "id": "S160-coarse-r01",
+          "id": "S160-scene-coarse-r01",
           "repeat": 1
         },
         {
-          "id": "S160-coarse-r02",
+          "id": "S160-scene-coarse-r02",
           "repeat": 2
         },
         {
-          "id": "S160-coarse-r03",
+          "id": "S160-scene-coarse-r03",
           "repeat": 3
         }
       ]
@@ -23,15 +23,15 @@
       "template": "S160-sophisticated-r01.json",
       "runs": [
         {
-          "id": "S160-sophisticated-r01",
+          "id": "S160-scene-sophisticated-r01",
           "repeat": 1
         },
         {
-          "id": "S160-sophisticated-r02",
+          "id": "S160-scene-sophisticated-r02",
           "repeat": 2
         },
         {
-          "id": "S160-sophisticated-r03",
+          "id": "S160-scene-sophisticated-r03",
           "repeat": 3
         }
       ]

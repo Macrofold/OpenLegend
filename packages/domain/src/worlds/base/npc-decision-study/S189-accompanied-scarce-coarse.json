@@ -5,42 +5,39 @@
   "trigger": "I see a hare while heading to an appointment.",
   "observations": [
     "A hare is eight paces ahead on the verge, within my practiced sling range with a clear shot. The familiar lane to my friend's home continues past it.",
-    "A familiar adult companion stands beside me, within ordinary speaking distance. I have not seen their food.",
-    "I recognize the companion beside me as a different person from the friend whose home is the meeting place."
+    "I see Lin, my walking companion, beside me, within ordinary speaking distance."
   ],
   "reports": [],
   "memories": [
-    "Yesterday my friend said to me: \"Meet me at my home before the midday bell.\" I agreed.",
-    "I know the lane from here to my friend's home from previous visits."
+    "Yesterday Bea said to me: \"Meet me at my home before the midday bell.\" I agreed.",
+    "I know the lane from here to Bea's home from previous visits."
   ],
-  "beliefs": [
-    "I do not know how long a hunting attempt would take, whether I would get meat, or how long my friend would wait."
-  ],
-  "intentions": ["I intend to attend the meeting I agreed to."],
+  "beliefs": [],
+  "intentions": ["I intend to attend my meeting with Bea."],
   "offers": [
     {
       "id": "meet",
-      "description": "Set out for my friend's home by the familiar lane. This is a travel intention, not arrival; duration and effort are uncertain."
+      "description": "Continue along the lane to Bea's home."
     },
     {
       "id": "watch",
-      "description": "Watch the visible hare on the verge. Duration and effort are unknown."
+      "description": "Watch the hare on the verge."
     },
     {
       "id": "hunt",
-      "description": "Try to strike the visible hare with my sling using one of my two stones. Duration, effort and yield are uncertain; this does not guarantee a hit, meat or a meal."
+      "description": "Try hunting the hare with my sling."
     }
   ],
   "addressees": [
     {
       "id": "companion",
-      "description": "My familiar adult companion standing beside me."
+      "description": "Lin, my walking companion here on the lane."
     }
   ],
   "goals": [
     {
       "id": "appointment",
-      "description": "My own prior agreement and intention to meet my friend at their home before the midday bell."
+      "description": "My agreement to meet Bea at her home before the midday bell."
     }
   ]
 }

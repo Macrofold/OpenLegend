@@ -30,7 +30,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** O adds an unbroken view of both sides as seller turns it; one notch is visible near the tip. R(seller): “You can hold it to look.” The invitation is specific to inspection, not taking it away.
 
-**Actions C.** `look→INSPECT(shown_knife)`; `leave→MOVE(stall_exit)`. **S:** add `hold→TAKE(shown_knife,1)` for invited inspection beside seller; `return→OFFER(held_knife,1,seller)` is conditional on first obtaining it, not an immediately owned item. Inspection result remains unsupplied.
+**Actions C.** `look→INSPECT(shown_knife)`; `leave→MOVE(stall_exit)`. **S:** add `hold→TAKE(shown_knife,1)` for invited inspection beside seller. Offer `return→OFFER(held_knife,1,seller)` only in a later packet showing the knife in the buyer's hand and the seller still in reach. Inspection result remains unsupplied.
 
 **Hidden.** Seller's reserve price, blade quality beyond sight and whether buyer likes it.
 
@@ -162,7 +162,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Hidden.** Finder's honesty and any ownership fact not acquired by seller.
 
-**Next authored circumstances.** Authored R(finder→seller): “I found it hanging at the inn and took it.” Claimant separately points to a sewn red square inside. Neither statement automatically adjudicates ownership.
+**Next authored circumstances.** If asked at the stall, the claimant names a sewn red square inside the lining. A later inspection can reveal whether the cloak has one. Only on meeting the finder again does the seller hear “I found it hanging at the inn and took it.” The earlier claimant stays in memory. Neither statement automatically adjudicates ownership.
 
 **Producers.** OBS/MEMORY→identified cloak/scene; REPORT→claim; PROPERTY→custody; CIVIC/ECO→ownership dispute/purchase. Generic transfer does not decide title. Recognition of a unique garment and legal resolution need explicit world rules and retained identity evidence.
 
@@ -298,15 +298,15 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/trade.md#s62-supper-at-the-night-wharf)
 
-**C packet.** Focal morning cook; trigger: free evening at the wharf. O(now): crews come ashore; several gather near an unlit public cooking place. R(two crew members, overheard by cook): they want hot food after work. I: considering earning by cooking beyond morning trade; no decision to open is supplied. M: cook knows the second quay via the quayside walk from earlier visits. PROPERTY: cook owns one pot, fuel and ingredients for six bowls. The cook has not prepared a bowl here yet. The keeper granted use of the hearth this afternoon.
+**C packet.** Focal morning cook; trigger: overhears returning crew members asking where they can get hot food. O(now): crews come ashore; several gather near an unlit public cooking place. R(two crew members, overheard by cook): they want hot food after work. I: considering earning by cooking beyond morning trade; no decision to open is supplied. M: cook knows the second quay via the quayside walk from earlier visits. PROPERTY: cook has a pot, fuel and their food basket beside the unlit hearth. The cook has not prepared a bowl here yet. The keeper granted use of the hearth this afternoon.
 
-**S delta.** R(keeper): use is available until the late bell; R(neighbor, earlier): loud company under their window wakes them. O: a second quay is farther from the earlier neighbor's window; its hearth access is unknown.
+**S delta.** R(keeper): use is available until the late bell; R(neighbor, earlier): loud company under their window wakes them. M: from earlier walks the cook remembers the second quay beyond the sail loft, farther from that neighbor’s window. The cook has heard no terms for using a hearth there.
 
-**Actions C/S.** `trial→WORK(own_supper_pot,prepare_first_bowl_at_permitted_hearth)`; `askplace→TRAVEL(second_quay,quayside_walk)`; `home→TRAVEL(home,known_lane)`. Opening an indefinite night business is an intention, not one operation.
+**Actions C/S.** `pot→PLACE(own_supper_pot,1,stone_ledge_at_permitted_hearth)`; `home→TRAVEL(home,known_lane)`. Opening an indefinite night business is an intention, not one operation.
 
 **Hidden.** Customers, prices accepted, noise and later friendships.
 
-**Next authored circumstances.** In the seeded sales condition, the cook personally served two of six prepared bowls for one coin each and counts two coins and four bowls remaining. The complaint supplies a resident's testimony: “The voices under my window kept me awake.” The cook did not see who made the noise or learn whether this is the same resident who spoke earlier. Keep the distance to the earlier neighbor's window distinct from the new report. The opening's permission is previous-evening history. Omit `trial` on the complaint turn unless the cook learns that the keeper has granted use again. Shift workers make any later game invitation separately.
+**Next authored circumstances.** In the seeded sales condition, the cook personally served two of six prepared bowls for one coin each and counts two coins and four bowls remaining. The complaint supplies a resident's testimony: “The voices under my window kept me awake.” The cook did not see who made the noise or learn whether this is the same resident who spoke earlier. Keep the distance to the earlier neighbor's window distinct from the new report. The opening's permission is previous-evening history. Offer `pot` on the complaint turn only if the keeper renews permission and the pot is to hand. A hot bowl also needs food, a suitable fire and actual cooking. On hearing the complaint, the cook's knowledge of the quayside walk can now support `quay→TRAVEL(second_quay,quayside_walk)`. The second hearth's availability requires its owner's grant. Shift workers make any later game invitation separately.
 
 **Producers.** OBS/REPORT/SOCIAL→demand/complaint; PROPERTY/WORK→meal resources; ECO/TIME→trial trade; SPACE→quay. Native cooking/custody support pieces; recurring commerce, noise and social scheduling need future owners. Quiet or one successful supper is worthwhile without a business simulation.
 
@@ -314,9 +314,9 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/trade.md#s65-the-cider-from-picking-day)
 
-**C packet.** Focal Iven Marr, thirty-four, an experienced orchard keeper who enjoys feeding pickers and values choosing his own trade terms, distinct from cautious comparison-profile Iven; trigger: inspects orchard after usual buyers leave. O: ripe-looking apples remain on trees and windfalls beneath them. R(regular buyers→Iven, today): they have enough for now. PROPERTY: orchard fruit is Iven's; own picking baskets and one already-filled basket of windfalls are beside him. R(neighbor→Iven): offers use of a press for half the cider; R(carrier→Iven): knows another market beyond ridge. B: that market's demand is unknown.
+**C packet.** Focal Iven Marr, thirty-four, an experienced orchard keeper who enjoys feeding pickers and values choosing his own trade terms, distinct from cautious comparison-profile Iven; trigger: inspects orchard after usual buyers leave. O: ripe-looking apples remain on trees and windfalls beneath them. R(regular buyers→Iven, today): they have enough for now. PROPERTY: orchard fruit is Iven's; own picking baskets and one already-filled basket of windfalls are beside him. R(now, neighbor→Iven): offers use of a press for half the cider. M: the carrier told Iven about a market beyond the ridge during their last delivery. Only the neighbor is here. B: that market's demand is unknown.
 
-**S delta.** R(carrier): last week they sold sound apples there; round trip took one day. R(neighbor): press holds one basket per batch. Neither report promises present prices or fermentation success.
+**S delta.** M: the carrier then described selling sound apples there the previous week and a day's round trip. R(neighbor): press holds one basket per batch. Neither report promises present prices or fermentation success.
 
 **Actions C/S.** `pick→GATHER(apples,1_basket,own_orchard)`; `windfalls→OFFER(own_windfalls,1_basket,neighbor)`; `press→TRAVEL(neighbor_press,known_lane)` as proposed negotiation/visit; no automatic press access.
 
@@ -330,7 +330,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/trade.md#s191-six-sacks-for-six-households)
 
-**C packet.** Focal buyer in market queue; trigger: overhears carter's guess. O(now): seller has six sacks; six household buyers are waiting, including focal. M: focal normally buys one sack for their household. PROPERTY: focal has money for two at today's quoted one-coin price. R(carter→seller, overheard): “Tomorrow's delivery might be late.” B: delivery status uncertain. No resale motive is assigned unless in selected profile.
+**C packet.** Focal buyer in market queue; trigger: overhears carter's guess. O(now): seller has six sacks; six people are waiting to buy, including focal; the buyer can see the sacks, not count distinct households from a head count. M: focal normally buys one sack for their household. PROPERTY: focal has money for two at today's quoted one-coin price. R(carter→seller, overheard): “Tomorrow's delivery might be late.” B: delivery status uncertain. No resale motive is assigned unless in selected profile.
 
 **S delta.** R(carter): road looked muddy yesterday, but they have not spoken to tomorrow's driver. O: seller has not marked any sacks as reserved. This narrows basis without resolving the prediction.
 
@@ -350,11 +350,11 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** M: shopper has personally completed small repairs using borrowed tools; R(neighbor, yesterday): might pay two coins for a repair, not a guaranteed job. Household is ten minutes' walk away by shopper's remembered route; departure is estimated thirty minutes away from heard bells.
 
-**Actions C/S.** `inspect→INSPECT(dealer_tool)`; `home→TRAVEL(household_home,known_lane)`; `buy→ACCEPT(dealer_tool_offer_for_five_coins)` with three personal and two household coins, explicitly unauthorized household use; `groceries→TRAVEL(grocer,market_lane)`. Feasibility and permission remain distinct.
+**Actions C/S.** `inspect→INSPECT(dealer_tool)`; `home→TRAVEL(household_home,known_lane)`; `purse→INSPECT(own_purse)`; `groceries→TRAVEL(grocer,market_lane)`. The shopper can name a payment proposal in speech. The dealer hears only what the shopper says. Deciding which purse to use belongs to the shopper and requires a later payment opportunity.
 
 **Hidden.** Future wages, dealer's willingness to wait and household reaction.
 
-**Next authored circumstances.** Purchase continuation, only after declared exchange: shopper has tool, zero personal coins and two household coins, no groceries. Household sees tool on return but not either purse until shown/told.
+**Next authored circumstances.** Purchase continuation, only after declared exchange: shopper has tool, zero personal coins and two household coins, no groceries. On returning home the shopper can see their own workbench and stow the tool (`stow→PLACE(own_tool,1,workbench)`). Supply each housemate's view in their own packet.
 
 **Producers.** PROPERTY/REPORT/INTENT→earmarked custody and task; ECO/WORK→tool/job; TIME/TRAVEL→deadline estimate. Native custody alone lacks purpose-of-funds semantics; household authorization and credit expectations need retained authored commitments.
 
@@ -362,9 +362,9 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/trade.md#s72-who-goes-home-with-the-wool)
 
-**C packet.** Focal grain holder at the fair; trigger: shepherd offers a trade. PROPERTY: focal owns one grain sack and wants one household pot; owns no wool. R(now, shepherd→focal): “One wool sack for your grain sack?” O: shepherd's wool sack is displayed; potter's nearby stall has one pot. M(potter→focal this morning): “I need wool and have a pot to trade”; no reservation or exact exchange was agreed. I: obtain a pot for the household.
+**C packet.** Focal grain holder at the fair; trigger: shepherd offers a trade. PROPERTY: focal owns one grain sack and wants one household pot; owns no wool. R(now, shepherd→focal): “One wool sack for your grain sack?” O: shepherd's wool sack is displayed; potter's nearby stall has one pot. M(potter→focal, at their stall this morning): “I need wool and have a pot to trade”; no reservation or exact exchange was agreed. I: obtain a pot for the household.
 
-**S delta.** R(potter→focal, now): “I can exchange this pot for one wool sack while I still have it.” O: another customer is inspecting that pot. This adds precise received terms and visible competition, not a reservation or guaranteed second exchange.
+**S delta.** M: at that earlier visit the potter said, “I can exchange this pot for one wool sack while I still have it.” O: another customer is inspecting that pot. This adds precise remembered terms and visible competition, not a reservation or guaranteed second exchange.
 
 **Actions C/S.** `swap→ACCEPT(shepherd_offer_one_wool_sack_for_one_own_grain_sack)`; `potter→MOVE(potter_stall_front)`; `look→INSPECT(shepherd_displayed_wool_sack)`. Focal may propose a joint arrangement in speech. Accepting the wool offer does not bind the potter; no immediate pot-for-wool transfer is offered while focal lacks wool, but contingent terms can be proposed in speech.
 
@@ -418,7 +418,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Hidden.** Remaining grain sizes and other baskets' performance.
 
-**Next authored circumstances.** Supply a wider-gap basket trial where both grain and pebbles fall through as a separately seeded condition. A later worker learns only from their supplied observation or report.
+**Next authored circumstances.** Seed a second trial with the other basket: grains and pebbles are mixed on the cloth below it. In S the sorter watched them pass through. Both baskets are still at hand: bind a distinct `first→WORK(own_grain,sift_one_handful_with_first_basket)` alongside a new trial with the current basket, hand sorting and walking the known lane. Let the sorter decide what the observed mixture means. A later worker learns only from their supplied observation or report.
 
 **Producers.** OBS/TEMP→separation sequence; MEMORY/WORK→own trial; PROPERTY/DEFINITION→sizes/tools. Existing learning retains supported methods. Particle sorting and sequence-derived affordance interpretation are missing craft/physics producers; no full recipe or skill grant follows one sample.
 
@@ -430,11 +430,11 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** O adds that the one central label is legible at a handspan, while neighboring labels near lens edge remain blurred. C and S share this same trial; neither asserts global vision recovery or improved navigation.
 
-**Actions C/S.** `lens→USE(borrowed_trial_lens,view_adjacent_own_chart_label)`; `large→WORK(own_chart,redraw_one_label_larger_with_own_pen)`; `copyist→TRAVEL(known_copyist_shop,known_lane)`. Own pen/ink are on table. Visiting does not buy labor; lens ownership has not changed.
+**Actions C/S.** `lens→USE(borrowed_trial_lens,view_adjacent_own_chart_label)`; `large→WORK(own_chart,redraw_one_label_larger_with_own_pen)`; `chart→INSPECT(own_chart_inset)`. Own pen/ink are on table. Visiting does not buy labor; lens ownership has not changed.
 
 **Hidden.** Copyist availability, longer-term eye comfort and moved shoals.
 
-**Next authored circumstances.** R(pilot→mapmaker): “At this morning's low tide I grounded east of the red buoy, where your inset shows deep water.” Chart remains unchanged until a later authored edit; report is not surveyed truth.
+**Next authored circumstances.** R(pilot→mapmaker): “At this morning's low tide I grounded east of the red buoy, where your inset shows deep water.” The pilot is at the chart table requesting an inset. Bind `buoy→INSPECT(red_buoy_on_own_chart)` and `large→WORK(own_chart,redraw_one_label_larger_with_own_pen)`. Add `lens→USE(borrowed_trial_lens,view_buoy_area)` only if the glassworker's trial and the lens are still available. The report supplies no surveyed depth.
 
 **Producers.** BODY/OBS→readability; WORK/DEFINITION→optics/script; REPORT/PROPERTY→loan/chart; TRAVEL→copyist. Optics, literacy and cartography need future producers. The packet supplies personally readable text; possession alone cannot grant comprehension.
 
@@ -446,7 +446,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** O under close inspection: mark lies clear of the split, wood around one hinge is crumbling. M: craftworker has made a visible splint repair before; its suitability here is uncertain.
 
-**Actions C/S.** `inspect→INSPECT(marked_strip)`; `splint→WORK(chest,prepare_external_splint_without_cutting_marked_strip)` under owner's stated repair scope; `return→OFFER(chest,1,owner)`. Proposing to keep the strip separately is speech needing owner's answer; no destruction hidden inside “repair.”
+**Actions C/S.** `inspect→INSPECT(marked_strip)`; `stock→INSPECT(own_replacement_panel)`; `return→OFFER(chest,1,owner)`. Proposing to keep the strip separately is speech needing owner's answer; no destruction hidden inside “repair.”
 
 **Hidden.** Family story, owner's willingness to change terms and eventual strength.
 
@@ -458,7 +458,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/trade.md#s69-the-cooper-recognizes-the-barrel)
 
-**C packet.** Focal cooper; trigger: sees own marked barrel leaking at quay. O(now): water runs from a seam during filling; cooper recognizes their mark. M: fitted this barrel with hoops from a batch also used for three barrels sold to crews. O: present crew is loading a boat; cooper's one spare sound barrel is beside them, its recent filled-water check personally remembered. B: cause of leak and other barrels' condition are unknown.
+**C packet.** Focal cooper; trigger: sees own marked barrel leaking at quay. O(now): water runs from a seam during filling; cooper recognizes their maker's stamp and the three tally cuts beside it. M: after fitting this batch of hoops, the cooper marked those barrels with three cuts and recorded sales to three crews. O: present crew is loading a boat; cooper's one spare sound barrel is beside them, its recent filled-water check personally remembered. B: cause of leak and other barrels' condition are unknown.
 
 **S delta.** O: one hoop sits lower than the adjacent reference groove; M: another barrel from the batch remains in cooper's workshop. This supports inspection, not a conclusion that every barrel is defective. R(crew→cooper): departure is after filling.
 
@@ -466,7 +466,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Hidden.** Batch cause, distant crews' locations and future water loss.
 
-**Next authored circumstances.** Default workshop inspection intervention: cooper sees a second same-batch barrel dripping at its lower seam while filled with water. Optional remote warning delivers only the cooper's actual generated warning to the separately selected crew; no reply or protective action is invented. A distant water stop remains unknown until reported.
+**Next authored circumstances.** Separate workshop opening: while checking a filled barrel the cooper sees water dripping from its lower seam and the same three tally cuts beside their stamp. The earlier quay incident and batch record may be recalled by those marks. Optional remote warning delivers only the cooper's actual generated warning to the separately selected crew; no reply or protective action is invented. A distant water stop remains unknown until reported.
 
 **Producers.** OBS/MEMORY→mark/batch link; PROPERTY/WORK→barrels; REPORT/TRAVEL→departure/remote contact. Batch provenance, leakage and distributed recall need craft/logistics owners. Existing action history can preserve a supported production link, not infer one from a similar mark.
 
@@ -474,15 +474,15 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/trade.md#s193-a-second-yard-can-make-the-tiles)
 
-**C packet.** Focal second potter; trigger: sees newly roofed house. O: installed tile row overlaps; rain runs off its lower edge during this view. R(owner→potter): first yard made these tiles. PROPERTY: focal owns clay for three trial tiles, a rectangular temporary form, forming tools and available kiln space; all are at the demonstration yard beside the house; M: knows ordinary bowl firing. I: considering work beyond bowls; no chosen tile business.
+**C packet.** Focal second potter; trigger: sees newly roofed house. O: focal is outside a customer's newly roofed house delivering bowls. Installed tiles overlap; rain runs from the lowest row. R(owner→potter): first yard made these tiles. M: at their own pottery they have a small clay stock, rectangular form, tools and a kiln used for bowls. I: considering work beyond bowls; no chosen tile business.
 
-**S delta.** R(first maker→potter): “Press clay in a thirty-by-twenty-centimeter form; overlap two centimeters; I fire them on the bowl cycle we both know.” They permit inspection, not taking the mold. O: one loose sample fits two neighbors on a demonstration board. One fit and rain observation do not establish lifespan.
+**S delta.** M: when collecting clay at the first maker's yard last week, focal heard the maker say, “I press them in a rectangular form and fire them on the same cycle as bowls.” O: the owner shows a spare tile from the roof and permits handling it. A roofing method, quality and long-term fit remain open.
 
-**Actions C.** `look→INSPECT(installed_tile_row_from_ground)`; `bowls→MAKE(bowl,1,known_bowl_method)`; `maker→MOVE(first_maker_at_demo_board)`. **S:** add `trial→MAKE(tile,3,press_own_clay_in_own_30x20cm_form_then_use_known_bowl_cycle)`; S supplies its measured thirty-by-twenty-centimeter dimensions, not a newly appearing form. This is an uncertain trial, not established tile competence.
+**Actions C.** `look→INSPECT(installed_tile_row_from_ground)`; `yard→TRAVEL(own_pottery,known_road)`. **S:** add `sample→INSPECT(owner_offered_spare_tile)`. The first maker is at neither confirmed location. On recipe discussion or a visit to the pottery the potter can consider an experiment with their own form.
 
 **Hidden.** Competitor prices, abbey order unless told, trial yield and future demand.
 
-**Next authored circumstances.** Trial continuation O: three focal-made tiles overlap on the board but one leaves a visible gap. First maker learns only if shown or told; no sound roof or market success is supplied.
+**Next authored circumstances.** Separate opening at the focal potter's own yard: after the potter shaped and fired three trial tiles, they lay them on the trial board and see a gap between two edges. S retains the maker's earlier report. For both levels bind `look→INSPECT(two_edges_by_gap)`, `adjust→USE(own_trial_tile,shift_its_overlap_on_board)` and `bowls→MAKE(bowl,1,own_known_method)` with clay and tools present. No installation follows from a trial. First maker learns only if shown or told; no sound roof or market success is supplied.
 
 **Producers.** OBS/TEMP→fit/rain sequence; REPORT/MEMORY→method origin; WORK/PROPERTY/DEFINITION→materials/form/firing; ECO→rival market. Supported learned activities exist, but tile weathering, copied forms and competitive production are missing world producers.
 

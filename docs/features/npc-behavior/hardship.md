@@ -1,6 +1,6 @@
 # Seed, wages and a roof through winter
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current study inputs and action menus](../../worlds/base/npc-decision-study/hardship.md)
 
 ## Food offered across a table
 
@@ -96,7 +96,7 @@ Rain spoiled much of the hay this household cut. The farmer can sell a cow while
 
 At the gate, the neighbor's offer identifies the cow and their farm. Retrieve the farmer's history of raising this cow, their winter plan and the buyer's independent offer by that animal. The buyer need not arrive simultaneously. A visible dry bundle supports feeding and the cow's presence supports examination. Setting out for the farm needs a known ridge path. These are plausible alongside asking terms, fetching other hay or carrying on with feeding. Nothing in a walk transfers the cow.
 
-The richer comparison requires the farmer's own feed count and experience of consumption for the week's estimate, plus each person's stated terms about getting the cow back. The stall and hay across the ridge are the neighbor's testimony. The Lab selects the two counterparties and puts both at the gate. Try retaining one earlier offer with its speaker absent, so the farmer can compare terms without talking to someone elsewhere.
+The richer comparison requires the farmer's own feed count and experience of consumption for the week's estimate, plus each person's stated terms about getting the cow back. The stall and hay across the ridge are the neighbor's testimony. The original Lab put both people at the gate. The buyer's bid from yesterday's market lets the farmer compare the terms while speaking only to the neighbor.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 369 — opening (conditional) · Sophisticated 191 — opening (conditional).
 
@@ -115,7 +115,7 @@ The baker can pay for a delivery now. Another household owns its sack at the sam
 
 A request at the mill can prompt the porter. Use speaker, sack label, owner and pickup permission to join the two delivery requests, then retrieve the current offer of paid haying by its deadline and the porter's need for wages. To justify that third choice in a busy mill the foreman's offer must still be open and known. Familiar loads, one-trip carrying capacity, the miller's announcement and prior trips support the coarse time estimate. The richer thirty-minute trip against forty minutes until closing needs a clock the porter can read and a comparable earlier route. Carrying a sack or leaving for the hayfield settles neither delivery nor hiring.
 
-On hearing the household say someone brought their grain, retrieve their request by speaker and sack. Drop its pickup if that sack is now absent; the baker's visible sack and still-open job can remain. Rich and coarse both carry an earlier request to pick up the baker's sack, with no result. Recheck custody and the actual time remaining. The words identifying the helper come from the household. The Lab kept all three speakers present and available to answer even after the change.
+The baker can leave a paid pickup request with their labeled sack. The foreman can offer work on the porter's way to the mill. This leaves the household's request as the one they hear now. When that household later says someone brought their grain, their words recall this particular sack. Drop its pickup once the porter sees it gone. Recheck the miller's closing time, the baker's sack and whether there is still time to join the crew. The first Lab opening kept the speakers present together. No meeting of three customers is required.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 13 — opening (conditional) → household-report (conditional) · Sophisticated 310 — opening (conditional) → household-report (conditional).
 
@@ -130,7 +130,7 @@ The carrier has lost their ox. Small loads still move by hand, but their old bul
 <details>
 <summary>How this decision could arise in play</summary>
 
-The carrier could compare a cart purchase with carriage work on receiving a farm inquiry while considering the wheelwright's still-open bid. The cart and work orders connect the prior loss of the ox, the cost of a hand-pulled run and the desire for steady earnings. Richer evidence needs records for that route and an explicit one-market-day loan. The Lab gives both farms and the buyer simultaneous speaking access. An earlier bid in a ledger would justify comparison without making the absent bidder addressable. Inspect the cart or try the carrier's own liftable parcel because they are in the yard. Going to the first farm needs the offered ox and a known road. Other paying work may also qualify.
+The carrier is in their yard when a farmer asks for a market trip. Both the buyer's earlier four-coin bid for the cart and another farm's interest in carriage concern that same cart. Richer evidence comes from the carrier's records and the farmer's terms for a one-day ox loan. The earlier Lab made both farms and the buyer addressable. Here an absent buyer has an outstanding bid. A carrier can inspect the cart, try loading their own parcel or later visit a farm without already borrowing its ox.
 
 The follow-up is another farm offer, this time about a neighbor's paid parcel. Retrieve the first load's terms by trip and speaker. The parcel in the yard is still the carrier's own. The Lab offers exactly the old three physical choices and flags the missing rate. Retry with the farmer's actual words and visible property, allowing speech about price and owner permission. There is no basis to load the neighbor's parcel, calculate profit or assume a trial has taken place.
 
@@ -168,7 +168,7 @@ The river has brought down a cottage wall. The family has dry beds at the town h
 
 The fuller offers a particular room for three coins while the weaver is beside the stored loom. The amount connects their own food budget, and the purpose connects their plan to resume weaving. A permitted inspection, a look at their loom and a walk to a known public hiring board are plausible options in this hall. A board somewhere else in town would need a remembered lead about jobs. The richer packet needs the weaver's own loom measurement, the fuller's account of the doorway and rent start, and the household's known seven nights of shelter. A quoted size is provisional until the weaver can compare dimensions and access.
 
-A different resident can initiate the later offer of a rent-free week. Identify two rooms, two speakers and two permissions. Comparing terms retrieves the previous offer while the second doorway adds another inspection target. The previous request to inspect the paid room produced no measurement. The Lab put the new room down the same passage while both owners were still present. Keep job-seeking and questions available, and let actual reach and household knowledge determine which other alternatives appear.
+A neighbor can find the weaver at the hall with an offer of a room in their house by the well. The weaver has reason to remember the fuller's earlier rent and knows the way to the house. The fuller need not attend, and the neighbor's room becomes inspectable after arrival and access. The earlier Lab placed both rooms down one passage. Inspecting either one can reveal whether it suits the loom. Renting it, moving the loom and starting work each take something further.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 251 — opening (conditional) → free-room-offer (conditional) · Sophisticated 73 — opening (conditional) → free-room-offer (conditional).
 
@@ -212,12 +212,12 @@ The messenger later names the ferry and tomorrow. The Lab additionally told the 
 
 **Level 3** · _Work alongside an injured millwright and an apprentice who can take on their first paid repair as a partner._
 
-The millwright can hear what is wrong with a stalled wheel and lay out the repair, though their injured hand can no longer manage the heavy sections. An apprentice can fit them and wants a share of the fee. The millwright might offer a partnership, ask the player to do the lifting, or try to claim the whole commission and treat the apprentice’s work as unpaid training. The apprentice and the customer can each refuse. If someone else fixes the mill, it runs and the commission is gone. If the pair put it right together, the next villager can seek out the apprentice by name or ask the millwright for a diagnosis.
+The millwright heard a knock before the miller stopped the wheel. Their injured hand makes heavy work difficult, but they can still examine the fittings and draw on past repairs. An apprentice can lift heavy sections and wants a share of the fee. The millwright might offer a partnership, ask the player to do the lifting, or try to claim the whole commission and treat the apprentice’s work as unpaid training. The apprentice and the customer can each refuse. If someone else fixes the mill, it runs and the commission is gone. If the pair put it right together, a later customer might seek out either of them.
 
 <details>
 <summary>How this decision could arise in play</summary>
 
-A stalled wheel in hearing range and an apprentice's offer can interrupt the millwright. Their injury limits the work, and the customer and apprentice supply the fee and requested share. Hearing a comparable knock should retrieve the millwright's earlier repair by wheel type and sound. In the richer opening the millwright also saw the apprentice lift a similar section. A plausible producer needs world-authored audible symptoms and memories of hearing them. Render the sound itself and allow more than one possible cause. Calling it a “fault sound” and choosing this fitting in advance gives unusual diagnostic help. Examining the exposed fitting, marking it with reachable chalk and resting are credible where the fitting can be seen and worked on with the usable hand. Try another visible fitting as well.
+At the stopped mill, the apprentice asks for a share of the repair. The millwright's own memory of the earlier knock, the customer's commission and the hand injury make that offer worth considering. In the richer opening a similar sound recalls a previous loose fitting. The visible frame has two accessible fittings; either can be inspected. The original Lab supplied the likely fault. A mill with an authored audible symptom could bring up that prior experience while leaving this wheel's fault open.
 
 When the customer withdraws the commission and the millwright sees the wheel turning, remove operations genuinely restricted to a stopped wheel. The customer's claim identifies the other worker. Motion alone cannot identify the repair or who did it. The earlier inspection request supplied no diagnosis and the proposed fee split earned nothing. The Lab leaves only a bench as a physical choice. An ordinary workday can also resume, allow leaving or present another local task, even when revisiting a fee agreement is best handled through speech.
 
@@ -236,7 +236,7 @@ The cart road is closed. A relative at the lodge is too weak for the footpath ov
 
 At the lodge, two heard requests can compete for the resident's one portion. The first speaker identifies the relief stop and time as a report; the relative's words establish their own need. Link the resident's known path to that named stop and the reported road closure. In the richer packet the relative describes their limits, the neighbor reports no sighting of the cart and the resident remembers the length of a past crossing when well. None of these establishes conditions on the pass today.
 
-A divisible owned portion and two reachable recipients explain the four whole- or half-portion offers. The resident's own ability and known route could also produce setting out, without promising relief. The Lab had both requests at once and left the hungry resident's own meal out of the menu. In a retry include eating or keeping some where the engine would offer it, and any known supplies within reach. Giving food leaves the neighbor free to decline it, stay at the lodge or set out separately.
+A divisible owned portion and two reachable recipients explain the four whole- or half-portion offers. The resident's own ability and known route could also produce setting out, without promising relief. The Lab had both requests at once and left the hungry resident's own meal out of the menu. The current packet starts with the neighbor's request, preserves the relative's earlier words and offers the resident their own share. Other known supplies could also compete. Giving food leaves the neighbor free to decline it, stay at the lodge or set out separately.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 377 — opening (revise) · Sophisticated 199 — opening (revise).
 

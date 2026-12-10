@@ -1,8 +1,10 @@
 # Starting a conflict and choosing sides
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Recorded Lab encounters](lab-evidence.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Recorded Lab encounters](lab-evidence.md) · [Current study inputs and action menus](../../worlds/base/npc-decision-study/conflict.md)
 
 A person can go looking for profit, revenge, a frightened audience or a chance to protect someone. Give the person in their way a life beyond the confrontation. A bystander can profit, take sides, try to help or leave without seeing how things ended. What people do with what they saw can matter long after the first quarrel. [Feuds and coercive bargains](../../repertoires/diplomacy-conflict.md#feuds-intimidation-and-coercive-bargains) · [Kindness and cruelty in one person](../../repertoires/psychology-behavior.md#power-cruelty-and-inconvenient-self-knowledge)
+
+The numbered study decisions below describe the inputs used in the archived runs. The linked study chapter defines what to supply next time.
 
 ## A threat, a hit and a witness
 
@@ -60,7 +62,7 @@ A felt hit and a recognized neighbor give two separate reasons for attention. Li
 
 ### S248. Seeing a blow from the next stall
 
-**Level 1** · Strike another adult once in sight of a vendor who knows neither of you. Watch the vendor’s first move. They might stop serving, call for help, speak up for the person hit, or move themselves and their customer away. A vendor who only heard a commotion can look over without knowing who started it. [When the person in danger is a companion](conflict.md#s153-nara-sees-the-blow-coming)
+**Level 1** · Strike another adult once in sight of a vendor who knows neither of you. Watch the vendor’s first move. They might stop serving, call for help, speak up for the person hit, or step away and invite their customer to come with them. A vendor who only heard a commotion can look over without knowing who started it. [When the person in danger is a companion](conflict.md#s153-nara-sees-the-blow-coming)
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -112,6 +114,21 @@ Hearing the other fighter yield can interrupt an ongoing confrontation. That utt
 
 </details>
 
+### S300. While the other fighter can still choose
+
+**Level 2** · _Hear what the person you fought chooses to say when you can spare them or end their life._
+
+John asked a household retainer for the reeve’s pay purse. The retainer answered. John struck first, the retainer struck back, and John’s next blow brought them down in the yard. John can be the player or another NPC. The retainer is still conscious in this opening. They might ask for mercy, offer their own money, speak of the person who trusted them, or lie still. John decides what to do with that moment. If John walks away, the retainer may live to see the reeve again.
+
+<details>
+<summary>How this decision could arise in play</summary>
+
+The fall supplies the opportunity. The retainer’s recent experience identifies who spoke and acted first, which blow they felt on their left arm, their own return blow and whom they can see beside them now. John’s demand names the purse in the retainer’s care. The retainer knows what they promised and what money belongs to them. Those facts give a bargain or an expression of loyalty meaning without choosing either. The richer opening also gives the retainer learned knowledge of what an opponent within reach can do to someone down. Only John has the choice. Nothing the retainer senses reveals a selected attack or the contents of John’s confirmation dialog.
+
+The [coarse and sophisticated inputs](../../worlds/base/npc-decision-study/conflict.md#s300-while-the-other-fighter-can-still-choose) offer no physical action to the retainer. They can speak or stay quiet. If John moves away, someone intervenes, or the retainer loses consciousness before speaking, play continues from what each person actually witnessed. The current [final-blow mechanic](../../worlds/base/player-danger.md#final-blow-confirmation) leaves the decision to the attacker. It does not yet give an incapacitated NPC a spoken turn. Both authored openings await a first assessment.
+
+</details>
+
 ### S246. The attacker leaves
 
 **Level 1** · Walk away in plain sight after attacking someone. They can seek company, keep watching, pursue or turn back to what they were doing. Losing sight around a corner gives them less to go on than seeing you leave the field. [Recorded retreat and still-present comparison, B29](lab-evidence.md)
@@ -144,7 +161,7 @@ After reaching shelter, the friend's invitation to resume the journey supplies a
 
 **Level 3** · _Put a former apprentice’s work beside their teacher’s and see whose carving ends up in the hall._
 
-Both makers want the commission. The apprentice’s new leaf pattern draws a crowd, and the teacher knows who invented it. A proud teacher might bring the crowd in close to see the cut, show off something finer, or claim the pattern as their own. The player can commission a panel, try their hand at a design, or bring another buyer. A teacher who shares supper with the apprentice before the judging can still want to win. If there is room for both makers to earn a living, it becomes especially revealing which of them still wants the other to lose. Return to see the panel in place and whether the two will take another job together.
+Both makers want the commission. The apprentice’s new leaf pattern draws a crowd, and the teacher saw the apprentice draw and carve it in their workshop. A proud teacher might bring the crowd in close to see the cut, show off something finer, or claim the pattern as their own. The player can commission a panel, try their hand at a design, or bring another buyer. A teacher who shares supper with the apprentice before the judging can still want to win. If there is room for both makers to earn a living, it becomes especially revealing which of them still wants the other to lose. Return to see the panel in place and whether the two will take another job together.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -159,7 +176,7 @@ A hall commission can bring two makers' panels to one public showing. An increas
 
 **Level 3** · _Ask Torren Ash for the road and discover whether offering him something you value will persuade him to let you pass._
 
-Torren sees a traveler carrying a bag and hears a request for directions. He wants the bag and is willing to hurt a stranger for it. He can decide to make a demand, quote a price, leave the traveler alone or change his mind when other people arrive. The traveler can refuse, offer the bag, run, or seek company on the road. A player accompanying them can bargain for the traveler, side with Torren or leave them to settle it. If Torren accepts a concession and lets the traveler leave, the traveler gets home short of the supplies he took. A later warning about the road reaches only the people someone warned.
+A traveler carrying a bag asks Torren for the road to the mill. He knows the turning and has taken advantage of strangers before. He can give directions and leave it at that, or decide he wants something in return. The traveler can refuse, offer the bag, run, or seek company on the road. A player accompanying them can bargain for the traveler, side with Torren or leave them to settle it. If Torren accepts a concession and lets the traveler leave, the traveler gets home short of the supplies he took. A later warning about the road reaches only the people someone warned.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -174,7 +191,7 @@ A traveler stops at the fork and asks Torren for directions. That addressed ques
 
 **Level 3** · _Choose a side when hungry travelers reach the seed store, then return in spring to see what the village can sow._
 
-The keeper has put the grain by for spring and refuses to sell it. Some travelers have food for tonight and know a farm offering work for a meal tomorrow. A hungry sibling asks for help. A traveler may suggest taking a sack, offer their own supper, look for work or start stealing for resale with food already in their pack. Their companions can join, leave, protect the keeper or care for someone hurt in the struggle. A player who feeds the party can end the immediate shortage. Anyone who wanted the seed for profit still has a choice to make. If nobody takes it, the village has its seed and no raid to avenge.
+A traveler has just asked to buy a sack. The keeper tells them it’s for sowing and declines. Some travelers have food for tonight and know a farm offering work for a meal tomorrow. A hungry sibling asks for help. A traveler may suggest taking a sack, offer their own supper, look for work or start stealing for resale with food already in their pack. Their companions can join, leave, protect the keeper or care for someone hurt in the struggle. A player who feeds the party can end the immediate shortage. Anyone who wanted the seed for profit still has a choice to make. If nobody takes it, the village has its seed and no raid to avenge.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -221,7 +238,7 @@ On a courier outing, an observed start of violence involving a recognized friend
 
 **Level 3** · _Build a place where travelers feel safe and discover who still wants to sleep there when a lord offers to guard it._
 
-A small fort or watchpost has become a welcome stop on an exposed road. The captain offers wages and a garrison in return for quarters and control of the gate. Carters who have lost goods on the road may want the patrol. A household sheltering there fled this captain’s lord and may leave before the soldiers arrive. The player can offer space outside the gate, seek other guards, accept, refuse, or move their own business elsewhere. Both sides can reject revised terms. If the captain takes the post by force, the people driven out can seek another refuge. Return when the next convoy travels to see who uses the road and whom the new keeper actually admits.
+A small fort or watchpost has become a welcome stop on an exposed road. The captain offers wages and a garrison in return for quarters and control of the gate. Carters who have lost goods on the road may want the patrol. When a household took a room here, they told the keeper they had fled this captain’s lord. They might look elsewhere if they learn who will hold the key. The player can offer space outside the gate, seek other guards, accept, refuse, or move their own business elsewhere. Both sides can reject revised terms. If the captain takes the post by force, the people driven out can seek another refuge. Return when the next convoy travels to see who uses the road and whom the new keeper actually admits.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -283,7 +300,7 @@ The guide can hear a new cottage-clearing offer and a party member's acceptance 
 
 **Level 3** · _Stand up for a newcomer at a bakery you love and see which neighbors are willing to come back the next day._
 
-The bakery offers a free roll before closing. A helper turns away a visitor from upriver while rolls remain. Regulars threaten to shop elsewhere if the baker serves them. The baker might serve the visitor openly, offer a roll in private out of fear of losing trade, or let the refusal stand. The newcomer can turn down either offer, tell others or take their custom elsewhere. A player may buy bread, speak as a regular, or walk to a different bakery with the visitor. Buying them supper feeds them that night. Whether the baker welcomes the next upriver visitor is still the baker’s decision.
+The bakery offers a free roll before closing. A helper turns away a visitor from upriver while rolls remain. A regular waiting behind the visitor hears the refusal and tells the baker they’ll buy elsewhere if the baker serves the visitor. The baker might serve the visitor openly, offer a roll in private out of fear of losing trade, or let the refusal stand. The newcomer can turn down either offer, tell others or take their custom elsewhere. A player may buy bread, speak as a regular, or walk to a different bakery with the visitor. Buying them supper feeds them that night. Whether the baker welcomes the next upriver visitor is still the baker’s decision.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -298,7 +315,7 @@ During the closing sale a baker may hear the helper turn a visitor away and regu
 
 **Level 2** · _See someone who cheated a porter give them an unexpected chance to say goodbye to their sister._
 
-The porter’s sister is leaving from across the river. The person who deliberately withheld the porter’s wages has a ticket for the last public crossing, which they need to reach a paid shift. Nobody has asked them for it. They can give it up, settle the debt, carry a message or take their seat. The porter is free to accept a gesture and still demand their pay. A player with a boat can take the porter across and let the other traveler keep the shift. What matters at the far landing is whether the siblings see one another before the departure.
+On the walk to the landing the porter asked for the pay they were owed. They said they needed a fare to say goodbye to their sister across the river. When the ferryman calls for boarding, the employer has the unpaid coins and a ticket they bought to reach their shift. Nobody asked for the employer’s ticket. They can give it up, settle the debt, carry a message or take their seat. The porter is free to accept a gesture and still demand their pay. A player with a boat can take the porter across and let the other traveler keep the shift. What matters at the far landing is whether the siblings see one another before the departure.
 
 <details>
 <summary>How this decision could arise in play</summary>

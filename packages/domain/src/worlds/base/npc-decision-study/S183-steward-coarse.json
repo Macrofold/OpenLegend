@@ -1,0 +1,33 @@
+{
+  "identity": "Gatekeeper at the canal fork",
+  "aboutMe": "I tend the water gate on this shift.",
+  "body": "I am at the wheel and can operate it. I can see and hear the person beside me.",
+  "trigger": "The steward speaks to me at the wheel.",
+  "observations": [
+    "I see the two channel mouths and the wheel beside me. The wheel is at the workshop stop.",
+    "The steward stands beside me at the wheel. I saw the grower leave along the towpath earlier in the shift."
+  ],
+  "reports": [
+    "The steward says to me, “You can spare some water for the gardens now.”"
+  ],
+  "memories": [
+    "I learned to use both stops of this wheel. At the workshop stop the water runs toward the workshop. At the other stop some also goes into the garden channel.",
+    "At the start of my shift the steward told me, “Keep the water going to the workshop for now.”",
+    "Earlier in my shift a grower came here and said to me, “My far beds are still dry. Can you send some water down to the gardens?”"
+  ],
+  "beliefs": [],
+  "intentions": [],
+  "offers": [
+    {
+      "id": "lower",
+      "description": "Turn the wheel one mark toward the garden channel."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "steward",
+      "description": "The shift steward beside me at the wheel."
+    }
+  ],
+  "goals": []
+}

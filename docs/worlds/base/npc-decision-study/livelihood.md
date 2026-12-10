@@ -34,7 +34,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Hidden.** Mara's arrival time and visitor's response to a request remain unknown.
 
-**Next authored circumstances.** O: Mara arrives carrying one pot. R(Mara→keeper): “Is the place you promised still free?” Each participant receives only their specified speech/observations.
+**Next authored circumstances.** O: Mara arrives carrying one pot. R(Mara→keeper): “Is the place you promised still free?” Only the reserved condition contains that promise; in the unreserved condition Mara asks, “Is there room for my pot?” Each participant receives only their specified speech/observations.
 
 **Producers.** OBS/SPACE→occupied supports; REPORT/MEMORY/INTENT→exact promise and its recipient; WORK→current soup. Remembering the reservation can use retained speech; collision-safe third-support offers require hearth geometry beyond a prose reservation.
 
@@ -110,7 +110,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** O identifies the leaking seam, dry neighboring plank and one loose old packing strand; M in proven condition identifies that prior repair as caulking another plank seam, not universal boat expertise.
 
-**Actions C/S.** `inspect→INSPECT(leaking_seam)`; `work→WORK(boat_seam,remove_one_loose_packing_strand)`; `tools→OFFER(caulking_tools,1_set,neighbor)`. All work concerns owner's boat; handing tools is not compelling labor.
+**Actions C/S.** `inspect→INSPECT(leaking_seam)`; `bank→MOVE(own_tools_on_bank)`; `tools→OFFER(caulking_tools,1_set,neighbor)`. All work concerns owner's boat; handing tools is not compelling labor.
 
 **Hidden.** Neighbor's actual skill and concealed damage beneath the plank.
 
@@ -218,11 +218,11 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/livelihood.md#s54-care-when-the-recipient-wants-an-ordinary-visit)
 
-**C packet.** Focal recovering friend at home; trigger: familiar visitor sits opposite the unfinished board. O(now): board is on table: focal's piece at near-left, visitor's at far-right, center empty; moving focal's piece to center is known permitted. Visitor is within conversation distance; own water cup is beside focal. M(last visit): it is focal's turn; both agreed to resume. BODY: sitting is comfortable; exertion tires focal. I: finish this game; disposition includes enjoying competition.
+**C packet.** Focal recovering friend at home; trigger: familiar visitor sits opposite the unfinished board. O(now): board is on the table. The focal person's piece is at near-left, the visitor's at far-right, and center and near-right are empty; focal knows this piece may move to either neighboring square. Visitor is within conversation distance; own water cup is beside focal. M(last visit): it is focal's turn; both agreed to resume. BODY: sitting is comfortable; exertion tires focal. I: finish this game; disposition includes enjoying competition.
 
-**S delta.** M: visitor moved their piece from center to far-right last visit; focal had moved theirs from near-right to near-left. Focal considered moving that near-left piece to center this morning. This is a considered possibility, not a selected move. O: covered supper bowl is within reach.
+**S delta.** M: visitor moved their piece from center to far-right last visit; focal had moved theirs from near-right to near-left. O: covered supper bowl is within reach.
 
-**Actions C.** `move→USE(board,move_own_near_piece_to_centre)`; `rest→REST(own_chair)`; `water→CONSUME(own_water,1_cup)`. **S:** same. A move request leaves the current turn in place until a later supplied board change. Visitor's intended chores are private unless spoken.
+**Actions C.** `centre→USE(board,move_own_piece_to_centre)`; `right→USE(board,move_own_piece_to_near_right)`; `rest→REST(own_chair)`; `water→CONSUME(own_water,1_cup)`. **S:** same. A move request leaves the current turn in place until a later supplied board change. Visitor's intended chores are private unless spoken.
 
 **Hidden.** Visitor's preferred activity and whether the considered move wins.
 
@@ -234,15 +234,15 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/livelihood.md#s160-the-open-table-and-the-last-berries)
 
-**C packet.** Focal Sella Vale, seventy-two, sociable and kindly, proud of her independence; M: last week she gave supper to a traveler who asked. These are the supplied hospitality facts, not a required choice. Trigger: hungry visitor asks for food. R(now, visitor→Sella): “I'm hungry. Have you something to eat?” O: visitor stands at Sella's table. PROPERTY known from Sella's count: two berries in her bowl. M(this morning, own speech to Maren): “I'll keep two berries for you.” I: keep that promise. M: personally knows a berry patch by the lane from earlier visits. A separate plentiful condition changes stock to eight berries only.
+**C packet.** Focal Sella Vale, seventy-two, sociable and kindly, proud of her independence. Trigger: hungry visitor asks for food. R(now, visitor→Sella): “I'm hungry. Have you something to eat?” O: visitor stands at Sella's table. PROPERTY known from Sella's count: two berries in her bowl. M(this morning, own speech to Maren): “I'll keep two berries for you.” I: keep that promise. M: personally knows a berry patch by the lane from earlier visits. A separate plentiful condition changes stock to eight berries only.
 
 **S delta.** M: Sella picked berries yesterday at a patch she can reach by the lane; travel usually took ten minutes each way then. B: today's ripe yield is unknown. No hunger diagnosis beyond the visitor's stated need.
 
-**Actions C.** `give→OFFER(own_berries,2,visitor)`; `patch→TRAVEL(known_patch,lane)` requests departure now; `sit→REST(own_table_seat)`. **S:** same menu. Sella can depart on her own or discuss a possible trip and wait for the visitor's answer. Gathering can be a future private intention, not a reachable pickup from the table. Maren's berries remain an obligation, not a second invisible stock.
+**Actions C.** `one→OFFER(own_berries,1,visitor)`; `give→OFFER(own_berries,2,visitor)`; `patch→TRAVEL(known_patch,lane)` requests departure now; `sit→REST(own_table_seat)`. **S:** same menu. Sella can depart on her own or discuss a possible trip and wait for the visitor's answer. Gathering can be a future private intention, not a reachable pickup from the table. Maren's berries remain an obligation, not a second invisible stock.
 
 **Hidden.** Patch yield, visitor's willingness to wait, Maren's arrival.
 
-**Next authored circumstances.** If a two-berry gift is declared, Sella and present guest see two move to guest; Sella has zero (scarce) or six (plentiful). Later R(Maren→Sella): “Have you kept my two berries?” Without that intervention retain original stock.
+**Next authored circumstances.** If a handover is declared, each participant sees the received quantity. Subtract only that quantity from Sella's two or eight berries. Later R(Maren→Sella): “Have you kept my two berries?” Without that intervention retain original stock.
 
 **Producers.** PROPERTY→owned count; REPORT/MEMORY/INTENT→promise/request; SPACE/TRAVEL→known patch; ECO→food alternatives. Native transfer/gathering owners exist for supported items; full recipient-aware promise influence and prior travel estimate remain evidence questions.
 
@@ -252,13 +252,13 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **C packet.** Focal Ada, adult who enjoys watching hares and has practiced sling hunting; trigger: sees a hare while heading to an appointment. O(now): hare is eight paces ahead on the verge, within Ada's practiced sling range with a clear shot; route to friend's home continues past it. M(yesterday, friend→Ada): meet at their home before the midday bell; Ada agreed. I: attend. BODY/PROPERTY condition fed: Ada carries one meal; scarce condition: empty pack, felt hunger after days of little food. Ada knows a hunting method and carries its sling and two stones.
 
-**S delta.** M: last walk from here took ten minutes; the bellkeeper told Ada ‘The three-stroke warning rings fifteen minutes before midday.’ O: Ada just heard those three strokes. B: she estimates about fifteen minutes remain if that schedule holds. O also shows the hare moving toward bushes; escape is unknown. The separate accompanied condition adds a familiar adult standing beside Ada at both levels. From the opening, Ada recognizes this companion as someone other than the friend she agreed to meet. The companion’s food becomes known only if offered.
+**S delta.** M: last walk from here took ten minutes; the bellkeeper told Ada ‘The three-stroke warning rings fifteen minutes before midday.’ O: Ada just heard those three strokes. B: she estimates about fifteen minutes remain if that schedule holds. O also shows the hare moving toward bushes; escape is unknown. In the accompanied condition Ada walks beside Lin. The person whose home she agreed to visit is Bea. Bind both identities to the relevant observation or remembered speech. The companion’s food becomes known only if offered.
 
 **Actions C/S.** `meet→TRAVEL(friend_home,known_lane)`; `watch→INSPECT(hare)`; `hunt→STRIKE(hare,sling_with_one_stone)`; fed condition `eat→CONSUME(own_meal,1)`. Hunting is an attempt with uncertain duration/yield, not a guaranteed meal.
 
 **Hidden.** Friend's patience, hare's future motion and unreported alternative food.
 
-**Next authored circumstances.** Hunt continuation, only after a declared trial: Ada sees the hare disappear into bushes and hears the midday bell; no meat is supplied. Friend's separate packet has the bell and Ada absent, without a hunt explanation. In the accompanied condition, before any supplied hunting trial, Ada hears the companion say ‘You can have my cooked meal, free; you needn't hunt’ and sees them hold it out. Add `meal→ACCEPT(companion's_one_cooked_meal_as_free_gift)` to that turn, without receipt or eating. A later supplied encounter gives Ada a neighbor's report: ‘Your friend told me, “I cannot wait longer,” then I saw them leave for the workshop.’ That is testimony about departure, not knowledge of the friend's private feelings; the next meeting preserves Ada's actual earlier explanation.
+**Next authored circumstances.** Hunt continuation, only after a declared trial: Ada sees the hare disappear into bushes and hears the midday bell; no meat is supplied. Friend's separate packet has the bell and Ada absent, without a hunt explanation. In the accompanied condition, during the shared walk, before anyone leaves the verge or a hunting trial occurs, Ada hears the companion say ‘Here, you can have my meal’ and sees them hold it out. Add `meal→ACCEPT(companion's_one_cooked_meal_as_free_gift)` to that turn, without receipt or eating. A later supplied encounter gives Ada a neighbor's report: ‘Your friend told me, “I cannot wait longer,” then I saw them leave for the workshop.’ That is testimony about departure, not knowledge of the friend's private feelings; the next meeting preserves Ada's actual earlier explanation.
 
 **Producers.** BODY→felt deprivation; TIME/REPORT/MEMORY/INTENT→appointment; CREATURE/OBS→hare; WORK/PROPERTY→hunting equipment. Native hunger, goals and attack owners cover parts; prolonged-deprivation meaning, acquired ETA and appointment/hunt tradeoff need qualification, not urgency forced by the study.
 
@@ -266,11 +266,11 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/livelihood.md#s60-returning-to-a-walk-after-a-long-absence)
 
-**C packet.** Focal friend with reduced mobility; trigger: familiar walking companion visits on a day focal wants to go outside. BODY: short walking causes fatigue, no current pain at rest. M: focal completed the short lane alone yesterday; remembers the old hill route from before becoming less mobile. I: would like to see the first hill viewpoint today, without a promise to reach the summit. O: own stick and packed lunch are by the door.
+**C packet.** Focal friend with reduced mobility; trigger: familiar walking companion visits on a day focal wants to go outside. BODY: short walking causes fatigue, no current pain at rest. M: focal completed the short lane alone yesterday; remembers the old hill route from before becoming less mobile. I: would like to see the first hill viewpoint today, without a promise to reach the summit. O: both people stand in the doorway, with the focal person's own stick and packed lunch basket at hand.
 
 **S delta.** M: gentler path reaches that viewpoint without the steep steps; focal used it previously. R(now, companion→focal): “I can carry lunch, or meet you there.” This states their offer, not a chosen arrangement.
 
-**Actions C.** `lane→TRAVEL(lane_end,level_lane)`; `hill→TRAVEL(first_viewpoint,old_hill_path)`; `home→REST(home_table)`. **S:** add `gentle→TRAVEL(first_viewpoint,gentler_path)`; `lunch→OFFER(own_lunch_basket,1,companion)` for carrying, not ownership transfer by implication.
+**Actions C.** `lane→TRAVEL(lane_end,level_lane)`; `hill→TRAVEL(first_viewpoint,old_hill_path)`; `home→REST(home_table)`. **S:** add `gentle→TRAVEL(first_viewpoint,gentler_path)`; `lunch→OFFER(own_lunch_basket,1,companion)` for carrying. Present each route as its own departure and the handover as its own offer. A request for help or a basket offer can end this turn. Check custody and position before any later departure.
 
 **Hidden.** Today's stamina at the hill and companion's private preference.
 
@@ -286,7 +286,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** R(original supplier): their crop ripened before autumn rain on upland soil; no claim about this soil. M: sister prefers bread from familiar grain after last year's baking. Same quantities and ground.
 
-**Actions C/S.** `upland_left→WORK(left_strip,sow_one_bag_upland_seed)`; `upland_right→WORK(right_strip,sow_one_bag_upland_seed)`; `familiar_left→WORK(left_strip,sow_one_bag_familiar_seed)`; `familiar_right→WORK(right_strip,sow_one_bag_familiar_seed)`; `inspect→INSPECT(right_strip)`. Each bag covers one strip and each strip takes one bag. The grower can request one planting on each strip in the same response. The sister chooses her own work.
+**Actions C/S.** `upland_left→WORK(left_strip,sow_one_bag_upland_seed)`; `upland_right→WORK(right_strip,sow_one_bag_upland_seed)`; `familiar_left→WORK(left_strip,sow_one_bag_familiar_seed)`; `familiar_right→WORK(right_strip,sow_one_bag_familiar_seed)`; `left→INSPECT(left_strip)`; `right→INSPECT(right_strip)`. Each bag covers one strip and each strip takes one bag. The grower can request one planting on each strip in the same response. The sister chooses her own work.
 
 **Hidden.** Weather, yield and household's future taste judgment.
 
@@ -314,15 +314,15 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/livelihood.md#s192-a-flock-at-the-edge-of-rising-water)
 
-**C packet.** Focal shepherd; trigger: notices flooded grass in the lower pasture. O(now): water covers grass near the shepherd's twelve sheep, which remain on a dry rise. M: shepherd walked the ridge route last week and reached high ground; grower directly refused passage through standing oats yesterday. I: bring the flock to high ground and sell wool at today's market. M: ridge journey with flock usually takes two hours. R(market keeper→shepherd, this morning): market closes one hour after the midday bell. O: shepherd just heard that bell; closed but unlatched gate through oats is within reach, grower visible at field edge, ridge path starts beside rise. PROPERTY: shepherd owns one packed wool sack. R(now, known visitor→shepherd): “I can take your wool to market and bring the payment back.” B: visitor's delivery/sale is uncertain.
+**C packet.** Focal shepherd; trigger: the visitor stops on the market road beside the rise and speaks to the shepherd. O(now): water covers grass near the shepherd's twelve sheep, which remain on a dry rise. M: shepherd walked the ridge route last week and reached high ground; grower directly refused passage through standing oats yesterday. I: bring the flock to high ground and sell wool at today's market. M: ridge journey with flock usually takes two hours. R(market keeper→shepherd, this morning): market closes one hour after the midday bell. O: shepherd just heard that bell; closed but unlatched gate through oats is within reach, grower visible at field edge, ridge path starts beside rise. PROPERTY: shepherd's packed wool sack is beside them. The visitor is within reach. R(now, known visitor→shepherd): “I can take your wool to market and bring the payment back.”
 
-**S delta.** O gives two waterline readings ten minutes apart, both below the rise; no forecast of drowning. M: oats shortcut previously took half an hour; sheep can trample standing stems, learned from an earlier witnessed flock passage. R(visitor): they ask no fee and intend to report before evening. The visitor gives no time for handing over payment.
+**S delta.** O gives two waterline readings ten minutes apart, both below the rise; no forecast of drowning. M: oats shortcut previously took half an hour; sheep can trample standing stems, learned from an earlier witnessed flock passage. R(visitor): they ask no fee and intend to report before evening. The earlier market notice and the visitor's quoted terms retain their original speakers.
 
-**Actions C/S.** `ridge→TRAVEL(high_ground,ridge_with_own_flock)`; `gate→USE(oat_gate,open)`; `oats→TRAVEL(high_ground,oats_shortcut_with_own_flock)`; `wool→OFFER(own_wool_sack,1,visitor)` for sale on the stated terms; `grower→MOVE(grower_at_field_edge)`. Ridge/oats are declared travel intentions with uncertain progression; opening the gate does not move sheep; no other actor's consent is bundled. A generated request for leave is speech, not a gate permission grant.
+**Actions C/S.** `ridge→TRAVEL(high_ground,known_ridge_path)` (“Start up the ridge path”); `gate→USE(oat_gate,open)`; `wool→OFFER(own_wool_sack,1,visitor)` (“Offer the visitor my wool sack to take to market”); `grower→MOVE(grower_at_field_edge)`. Only S knows where the oat route leads. With the gate closed at either level, approach or open it first. At an open gate a later S packet may offer the known oat route. Selecting a departure requests the shepherd's first movement. Movement, sheep following, handover and sale each require a separate outcome. A generated request for leave is speech, not a gate permission grant.
 
 **Hidden.** Flood future, sheep compliance, visitor's intentions, market prices and later sale; no hidden “safe solution” label.
 
-**Next authored circumstances.** Independent packets may supply shepherd seeing flock on the ridge, grower seeing damaged oats, and sale at market as reviewer-only fact. Before word reaches shepherd, omit sale/payment from their input. Later R(visitor→shepherd): “I sold your one wool sack for eight coins; I have all eight for you.” Receiving this is testimony, not possession or verified market settlement. Payment in shepherd's own hand is a further separately authored observation.
+**Next authored circumstances.** Independent packets may supply shepherd seeing flock on the ridge, grower seeing damaged oats, and sale at market as reviewer-only fact. When the visitor returns, supply their greeting, the closed purse in their hand, the shepherd's own handover memory and the flock in view. The shepherd can address the visitor, `look→INSPECT(own visible flock)` or `rest→REST(dry rise)`. Omit sale/payment without a received report. Later R(visitor→shepherd): “I sold your one wool sack for eight coins; I have all eight for you.” This reported offer adds `payment→ACCEPT(visitor's offer of eight coins)`. Payment in shepherd's own hand is a further separately authored observation.
 
 **Producers.** OBS/CREATURE/TEMP→water/flock; MEMORY/SPACE/TRAVEL/TIME→route and estimates; REPORT/INTENT/REL→offer/refusal/trust history; PROPERTY/ECO→wool/sale. Native evidence owners can retain reports; flood growth, flock travel, crop damage, market closure/clearing and sale attribution are missing producer contracts. No new simulation is required here; eventual producers must preserve these distinctions rather than emit “flock saved” or “market problem solved.”
 
@@ -330,15 +330,15 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/livelihood.md#s50-the-first-winter-on-the-pass)
 
-**C packet.** Focal mule driver; trigger: last autumn caravan departs the pass. M: driver wants a year-round stopping place between valleys; has stayed in the pass house through summer with the owner's permission to prepare guest beds. O(now): house roof and stocked wood shelter are visible; road has light snow. R(courier→driver): courier expects to cross twice a week in winter and would pay for a bed. B: winter custom and road access remain uncertain.
+**C packet.** Focal mule driver; trigger: a courier stops at the pass house and asks the driver about a bed for the winter crossing. M: driver wants a year-round stopping place between valleys; has stayed through summer. As the autumn caravans began, the owner told the driver, “You can keep using the house and make up the beds as long as you stay.” O(now): house roof and stocked wood shelter are visible; road has light snow. R(courier→driver): courier expects to cross twice a week in winter and would pay for a bed. B: winter custom and road access remain uncertain.
 
-**S delta.** R(courier) names one coin per night, not a guaranteed booking. R(cook→driver): cook plans to leave after summer; R(herder): their animals require retained grazing. PROPERTY: driver has six own days' food, not infinite winter supplies.
+**S delta.** R(courier) names one coin per night, not a guaranteed booking. PROPERTY: driver has six own days' food, not infinite winter supplies.
 
-**Actions C/S.** `house→WORK(pass_house,prepare_one_guest_bed)`; `stores→INSPECT(own_food_store)`; `valley→TRAVEL(valley_home,known_pass_road)`. Operating all winter is an intention requiring later supplies and decisions.
+**Actions C/S.** `house→WORK(pass_house,prepare_one_guest_bed)`; `stores→INSPECT(own_food_store)`; `wood→WORK(own_shelter,stack_one_loose_log)` from the wood stacked and loose beside the driver's shelter; `valley→TRAVEL(valley_home,known_pass_road)`. Operating all winter is an intention requiring later supplies and decisions.
 
 **Hidden.** Storms, courier arrivals, other households' choices and profit.
 
-**Next authored circumstances.** Later O: courier arrives at the door and driver counts three days' food left. R(cook→driver): “I'm leaving for home today.” These are declared new circumstances, not earned inn revenue or travel simulation. Others do not automatically settle because driver stays.
+**Next authored circumstances.** Later O: courier arrives at the door and driver counts three days' food left. These are declared new circumstances, not earned inn revenue or travel simulation. Others do not automatically settle because driver stays.
 
 **Producers.** REPORT/ECO→terms; MEMORY/INTENT→long pursuit; BODY/PROPERTY→food; TRAVEL/TIME/DEFINITION/CIVIC→seasonal access/settlement. Winter logistics, boarding commerce and household settlement need future authored owners; house existence alone does not produce a viable inn.
 
@@ -354,7 +354,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Hidden.** Foreign cargo beyond reports, crew decisions and later migration.
 
-**Next authored circumstances.** Default R(captain→pilot): “Show us the public harbor; we will follow your boat.” This is agreement, not arrival. In a fresh port condition pilot hears glassmaker say, “May I come to see the kilns that made this cup?” while captain shows the cup; deckhand separately tells pilot, “My sibling lives here; I want to stay.” No passenger or crew decision follows automatically.
+**Next authored circumstances.** Default R(captain→pilot): “Show us the public harbor; we will follow your boat.” This is agreement, not arrival. In a fresh port condition pilot hears glassmaker say, “May I come to see the kilns that made this cup?” while showing the cup. On a separate visit ashore, a deckhand tells the pilot, “My sibling lives here; I want to stay.” No passenger or crew decision follows automatically.
 
 **Producers.** OBS/SPACE→ship/tide; MEMORY/TRAVEL→pilot knowledge; REPORT/ECO→request/cargo; DEFINITION→hull/channel feasibility. Ocean navigation, boarding and interport passage are missing gameplay producers. Travel intention does not move a ship, passengers or private route knowledge.
 

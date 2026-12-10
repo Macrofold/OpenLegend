@@ -1,6 +1,6 @@
 # Discovery, uncertain testimony and danger
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current authored inputs and actions](../../worlds/base/npc-decision-study/uncertainty.md)
 
 ## Questions a witness can answer
 
@@ -122,7 +122,7 @@ A visitor remembering Sen at a shrine might hear another name through a wall. Th
 
 **Level 3** · _Race a sky-watcher to a fallen star, or find it together and decide what becomes of the stone._
 
-A bright streak crosses the evening sky. A shepherd on the common sees earth fly up beyond the sheepfold. A sky-watcher sets out to see where the stone fell and draw it where it lies. You can follow the streak yourself, ask the shepherd what they saw, or join the searcher already crossing the field. Whoever reaches it first can leave it there, take it home or invite the others over. If someone has carried it off, the hollow still marks the fall. A smith may offer to buy a piece to see what it is made of. The finder might much prefer to keep it whole and show it to everyone who watched it fall.
+A bright streak crosses the evening sky. A shepherd on the common sees earth fly up beyond the sheepfold. A sky-watcher who sketches unusual things on the common sees the streak. The shepherd can say where they saw earth fly. The watcher can look there, sketch the sky or leave the search to someone else. You can follow the streak yourself, ask the shepherd what they saw, or join the searcher already crossing the field. Whoever reaches it first can leave it there, take it home or invite the others over. If someone has carried it off, the hollow still marks the fall. A smith may offer to buy a piece to see what it is made of. The finder might much prefer to keep it whole and show it to everyone who watched it fall.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -154,7 +154,7 @@ A world-authored old district and a damaged mill could expose an entrance. The s
 
 **Level 3** · _Join a ferryman searching for someone calling across the marsh and help bring them home._
 
-Someone is calling for a lift among the winding channels. If they can tell you which landing they’re on, you or the ferryman can go straight there. If only the cry carries, the ferryman heard it from the opposite bank and knows the landings. You can compare what you heard, look from higher ground, or take a boat out yourself. Someone closer might give the caller a lift first. When you see them coming home, you can call off the search.
+Someone is calling for a lift among the winding channels. If they can tell you which landing they’re on, you or the ferryman can go straight there. If only the cry carries, the ferryman heard it from the opposite bank and knows the landings. You can compare what you heard, look from higher ground, or take a boat out yourself. Another boat may give the caller a lift first. If it passes your boat or ties up where you are still waiting, the passenger can tell you they were the one calling. If your boats miss one another, you may still be searching when they get home.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -218,7 +218,7 @@ A visitor bringing news of a searching sibling can interrupt a boatbuilder at th
 
 **Level 2** · _You can see a finalist give up money they need because a public rematch would pay a rival they resent._
 
-Two longtime rivals have drawn a crowd by tying at the fair. A promoter offers each a fee to come back for a deciding match. One wants the fee to keep their stall open and accepts. The other is saving for a project of their own. They can accept, openly decline or let the offer lapse for both. Denying a rival the fee may give the second performer more satisfaction than earning their own. A player can stage a different contest, offer the rival paid work or persuade the promoter to book a solo exhibition. If the promoter will pay for a solo performance, the stallholder can take the stage and earn the fee alone. The crowd can see who shows up. It may never learn their reasons.
+Two longtime rivals have drawn a crowd by tying at the fair. A promoter offers each a fee to come back for a deciding match. At the score board one accepts, saying the fee will keep their stall open. The promoter then turns to the other finalist, who is saving for a project of their own. They can accept, openly decline or let the offer lapse for both. Denying a rival the fee may give the second performer more satisfaction than earning their own. A player can stage a different contest, offer the rival paid work or persuade the promoter to book a solo exhibition. If the promoter will pay for a solo performance, the stallholder can take the stage and earn the fee alone. The crowd can see who shows up. It may never learn their reasons.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -250,7 +250,7 @@ A visitor at the post says the towns have agreed to a release. The named carters
 
 **Level 2** · _You can accept an opponent’s surrender while your companions are still listening for the other fighter who disappeared from sight._
 
-One opponent drops their staff and asks to stop. Another who threatened the group has gone around a corner. A resident can make room for the first to leave, offer terms, call for the others to stop, or carry on a fight the opponent has tried to end. A companion may keep looking for the missing fighter or stay with someone hurt. If the second person returns ready to surrender, peace is possible then and there. If they attack, the first may flee, intervene or join them. What someone actually did during that pause can be remembered when the parties next meet.
+Moments ago one opponent called a threat and went around a corner. The other now drops their staff, opens their hands and asks to stop. A resident can make room for the first to leave, offer terms, call for the others to stop, or carry on a fight the opponent has tried to end. A companion may keep looking for the missing fighter or stay with someone hurt. If the second person returns ready to surrender, peace is possible then and there. If they attack, the first may flee, intervene or join them. What someone actually did during that pause can be remembered when the parties next meet.
 
 <details>
 <summary>How this decision could arise in play</summary>

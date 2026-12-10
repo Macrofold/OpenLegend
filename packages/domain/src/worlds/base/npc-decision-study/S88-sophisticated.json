@@ -2,37 +2,37 @@
   "identity": "Resident who enjoys sketching",
   "aboutMe": "I am an adult resident. I enjoy sketching for its own sake.",
   "body": "I am an adult, awake and uninjured, with ordinary sight, hearing, speech and walking ability. I have no immediate bodily distress and my hands are free.",
-  "trigger": "I have a free evening at a familiar street corner.",
+  "trigger": "On my walk home after work, I have reached the street corner.",
   "observations": [
-    "I see the familiar street corner and an empty public bench. The bench is available and the short approach is clear.",
+    "I see the familiar street corner and an empty public bench. The path to it is clear.",
     "My charcoal and blank paper are in my pack within reach.",
-    "An empty foundation now stands where my earlier drawing shows a house. My old drawing is in my pack within reach."
+    "An empty foundation is visible at the corner."
   ],
   "reports": [],
   "memories": [
     "I finished my paid work for today.",
-    "I know from the public-bench rule that I may sit here.",
+    "I have sat on this bench on my way home before.",
     "I know the street route from this corner to my home.",
-    "Last season I drew this same corner. I kept that drawing in my pack."
+    "Last season I drew a house at this corner. I kept the drawing in my pack."
   ],
   "beliefs": [],
   "intentions": [],
   "offers": [
     {
       "id": "draw",
-      "description": "Try sketching this visible corner on my blank paper with my charcoal. Duration and effort are unknown."
+      "description": "Try sketching this visible corner on my blank paper with my charcoal."
     },
     {
       "id": "sit",
-      "description": "Rest on the available public bench. Duration, effort and recovery are unknown."
+      "description": "Rest on the available public bench."
     },
     {
       "id": "home",
-      "description": "Set out for my home by the familiar street. This is a travel intention; duration, effort and arrival are unknown."
+      "description": "Set out for my home by the familiar street."
     },
     {
       "id": "compare",
-      "description": "Examine my old drawing of this corner in my pack. Duration and effort are unknown."
+      "description": "Examine my old drawing of this corner in my pack."
     }
   ],
   "addressees": [],

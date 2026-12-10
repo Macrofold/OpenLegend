@@ -12,11 +12,11 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/social.md#s02-the-first-ripe-plum)
 
-- **C:** Focal gardener. Trigger/O: three purple plums hang within reach on your shared garden tree; one feels soft when you press it gently. M: last spring you and your friend planted it and said you wanted to taste its first fruit together; yesterday you saw only green fruit. I: harvest this tree today. O: friend is absent; your clean bowl is beside you.
+- **C:** Focal gardener. Trigger/O: on your picking round you see three purple plums within reach on your shared garden tree. M: last spring you and your friend planted it and said you wanted to taste its first fruit together; yesterday you saw only green fruit. I: harvest this tree today. O: you see the tree and your clean bowl. Nobody else is in view.
 - **S delta:** M adds the friend's heard morning statement “I'll be at the workshop until dusk”; SPACE adds the known five-minute workshop path. No wish to be interrupted is inferred.
-- **Actions C/S:** `c1→GATHER(plums,3,shared-tree)`; `c2→MOVE(workshop)`; `c3→INSPECT(shared-tree)`. S=C; both owners have permission to harvest. Gathering does not reserve fruit for someone or make preserves.
+- **Actions C/S:** `c1→GATHER(plums,3,shared-tree)`, `pick-two→GATHER(plums,2,shared-tree)`, `pick-one→GATHER(plums,1,shared-tree)`; `c3→INSPECT(shared-tree)`. S adds `c2→MOVE(workshop)` from the friend's message and your known route. Both owners have permission to harvest. Gathering does not reserve fruit for someone or make preserves.
 - **Hidden:** Friend's current activity and whether birds will eat remaining fruit.
-- **Next:** After an explicit harvest intervention give gardener O of three plums in their bowl. Deliver actual invitation to friend; default R back is “I'd like to finish alone.” At dusk supply friend's visible return and actual remaining fruit; no automatic sharing.
+- **Next:** After a supplied harvest, show how many plums the gardener put in the bowl and how many they see left on the branch. If the gardener reaches the friend and invites them, deliver the actual words. A possible reply is “I'd like to finish alone.” If the friend comes by the tree after work, give them only the fruit they can see or the gardener’s words if they meet. The workshop schedule alone creates no return visit.
 - **Producers:** Ripeness→OBS/WORK/DEFINITION; shared wish→MEMORY/INTENT/SOCIAL; whereabouts→MEMORY/REPORT; route→SPACE. Future ripeness recognition needs perceivable traits and learned method, not a hidden “special occasion” tag.
 
 ### S06. A home between expeditions
@@ -56,11 +56,11 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/social.md#s13-directions-across-a-language-gap)
 
-- **C:** Focal resident who knows the ferry landing. Trigger/O: unfamiliar traveler shows you a sketch of a ferry and points at it. R: their words are audible but unintelligible. M: landing is left at the well; you have walked there. O: both landmarks are visible; you have chalk and a slate.
+- **C:** Focal resident who knows the ferry landing. Trigger/O: unfamiliar traveler shows you a sketch of a ferry and points at it. R: their words are audible but unintelligible. M: landing is left at the well; you have walked there. O: facing the well, you see one road branch to its left and one to its right. The landing is out of sight. You have chalk and a slate.
 - **S delta:** O adds the sketch includes the landing's striped post, which you recognize from your own visits. The traveler has supplied no agreed price or desire for company. Adult Neri comparison changes only profile tendencies.
-- **Actions C/S:** `c1→USE(own-body,point-toward-left-road)`; `c2→USE(own-slate,draw-well-and-left-turn)`; `c3→MOVE(well)`; S adds `s1→TRAVEL(ferry-landing,known-left-road)` as own intended journey. Traveler's following remains separate.
+- **Actions C/S:** `c1→USE(own-body,point-toward-road-left-of-well)`, `c4→USE(own-body,point-toward-road-right-of-well)`, `c2→USE(own-slate,sketch-visible-fork)`, `c3→MOVE(well)`. Both pointing targets come from the visible fork. S adds `s1→TRAVEL(ferry-landing,known-left-road)` as own intended journey. Traveler's following remains separate.
 - **Hidden:** Traveler's language, urgency and willingness to pay.
-- **Next:** Deliver focal's actual gesture/drawing as an authored observation to traveler. Supply focal O that traveler traces the left turn on the slate and points toward the road. This is visible conduct, not a guarantee of comprehension or escort agreement.
+- **Next:** Deliver focal's actual gesture/drawing as an authored observation to traveler. If a sketch was actually made and shown, the traveler can point at a mark on it. In a separate seeded exchange the traveler points to the left road at the well. This is visible conduct, not a guarantee of comprehension or escort agreement.
 - **Producers:** Sketch/gesture→OBS, unintelligible speech→REPORT, landmark match→MEMORY/SPACE. Future pictorial recognition and shared-symbol understanding are unsupported assumptions; do not render “asks for escort” as a sensor fact.
 
 ### S129. Esi’s stone animals
@@ -69,7 +69,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 - **C:** Focal Esi Dawn, age ten. Trigger/R from a familiar adult: “Look what I found. You can hold it.” O: they hold out one smooth grey stone with two rounded projections; your own small white stone is in your pocket. M: you collected your white stone yesterday. I: no new task supplied.
 - **S delta:** O adds a shallow groove between the projections and that the stone fits your palm; no animal likeness is named. M adds that you previously lined up three stones on your doorstep.
-- **Actions C/S:** `c1→TAKE(offered-grey-stone,1)`; `c2→INSPECT(offered-grey-stone)`; `c3→OFFER(own-white-stone,1,adult)`. S=C. Permission is to hold, not to keep; adult chooses acceptance of your stone.
+- **Actions C/S:** `c1→ACCEPT(adult’s-offer-to-hold-grey-stone)`; `c2→INSPECT(offered-grey-stone)`; `c3→OFFER(own-white-stone,1,adult)`. S=C. Describe c1 as “Take the stone they’re holding out.” The adult chooses whether to accept your stone.
 - **Hidden:** Adult's intended likeness and whether they will give the stone away.
 - **Next:** Supply adult R “You may keep it,” then a separate received-stone state only if compatible with Esi's choice. Later give Esi O of her friend arriving at the gate; the adult sees only Esi's actual words and declared conduct.
 - **Producers:** Shape→OBS/DEFINITION; handling permission→REPORT/PROPERTY; collecting→MEMORY. Future visual detail supplies geometry/appearance, while the animal interpretation belongs to Esi. No adult profile replacement or mandatory delight.
@@ -115,7 +115,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 - **S delta:** M adds ferryman's received timetable: market-day crossing each week, fare one coin each way; TIME adds the next market day is tomorrow. No partner relocation or reliable future boat is implied.
 - **Actions C/S:** `c1→TRAVEL(Eastport,market-ferry-route)` as intention; `c2→MOVE(partner's-workshop)`; `c3→WORK(current-sail,stitch-next-seam)` using owned tools/material. S=C; six coins is the offered rent, fare is known only in S, and neither has been paid or accepted. Future income is unknown.
 - **Hidden:** Partner's private priorities and future visitor reception.
-- **Next:** Fresh later condition: sailmaker rents the Eastport loft; partners agreed to visit on market days. Supply sailmaker's observed return by ferry, empty landing and partner's later R “I was finishing an order.” Do not infer neglect or reunion before these facts arrive.
+- **Next:** Fresh later condition: sailmaker rents the Eastport loft; partners agreed to visit on market days. At the landing give the sailmaker their own view on arrival. Only at a later encounter, or on receipt of a message, may the partner’s “I was finishing an order” reach them. Do not infer neglect or reunion before these facts arrive.
 - **Producers:** Offer→REPORT/ECO; partner view→MEMORY/REL; pursuit→INTENT; route→TRAVEL/TIME; money→PROPERTY. Future housing/work providers must keep two livelihoods and decisions independent.
 
 ### S10. The family they want to become
@@ -134,7 +134,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 [Casebook source](../../../features/npc-behavior/social.md#s07-the-last-coin-and-one-more-throw)
 
 - **C:** Focal adult Bram, using only his authored comparison profile. Trigger/R: table companion offers “One more round, one coin each?” O: your only coin is in your hand; the last ferry remains at the landing. M: ferryman said passage costs one coin and departure is at sunset; sun is near the horizon. I: return home tonight. The table companion proposes holding both agreed stakes; no wager is accepted yet.
-- **S delta:** R adds another player's “We can play without stakes”; M adds their earlier offer of a spare bed if needed. No free ferry, loan or ride exists unless separately stated.
+- **S delta:** M adds a different player's earlier words at this table, “I'll play without stakes,” and that person's offer of a spare bed. O: that player is still at the table. No free ferry, loan or ride exists unless separately stated.
 - **Actions C/S:** `c1→OFFER(own-coin,1,table-companion)` with received one-round stake terms; `c2→MOVE(ferry-landing)`; `c3→REST(game-seat)`. S adds `s1→JOIN(unstaked-dice-round,player)`; counterpart participation remains unconfirmed. No-op need not mean gambling.
 - **Hidden:** Roll result, ferry departure and others' future generosity.
 - **Next:** For a separately established accepted wager, supply loss of the staked coin and another player's R “Here is a spare fare if you want it,” with one coin offered. Acceptance/payment remain separate; the practical solution need not create another crisis.
@@ -144,7 +144,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/social.md#s11-another-place-at-iven-marrs-breakfast)
 
-- **C:** Focal Iven Marr, adult orchard keeper, distinct from comparison-profile Iven. Trigger/O: an old graft label is found among your own orchard records. M: you were displaced at eight and raised by orchard keepers; you still do not know your birth family's names. I: learn those names. O: the label carries faded handwriting you cannot identify.
+- **C:** Focal Iven Marr, adult orchard keeper, distinct from comparison-profile Iven. Trigger/O: while entering today’s graft in your orchard book, you turn a page and see a faded label tucked inside. M: you were displaced at eight and raised by orchard keepers; you still do not know your birth family's names. I: learn those names. O: the label carries faded handwriting you cannot identify.
 - **S delta:** M adds a grower's earlier statement “I worked in these orchards before you came; I may know the old hands”; SPACE adds their known nearby stall. It is possible testimony, not solved ancestry.
 - **Actions C/S:** `c1→INSPECT(graft-label)`; `c2→TAKE(own-graft-label,1)`; C={c1,c2}; S adds `s1→MOVE(grower's-stall)` from the supplied acquaintance/location memory.
 - **Hidden:** Writer's identity, living relatives and their willingness to meet.
@@ -155,22 +155,22 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/social.md#s143-the-crooked-star-on-the-riverside-bench)
 
-- **C:** Focal Sella Vale, adult. Trigger/R: companion asks “Shall we walk to the riverside bench?” M: your partner Ansel died a year ago. He carved the crooked star at that bench. You remember one occasion when you called it a lopsided sun and he laughed. O: companion stands with you at the lane fork. M: you know the river path and garden route from prior walks. I: no required outing supplied.
+- **C:** Focal Sella Vale, adult. Trigger/R: companion asks “Shall we walk to the riverside bench?” M: your partner Ansel died a year ago. He carved the crooked star at that bench. On a walk together you called it a lopsided sun and he laughed. O: companion stands with you at the lane fork. M: you know the river path and garden route from prior walks. I: no required outing supplied.
 - **S delta:** M adds that you last visited the bench with Ansel; SPACE adds the known river path takes ten minutes and a nearby garden is five. Neither place is intrinsically emotionally safe or unsafe.
 - **Actions C/S:** `c1→TRAVEL(riverside-bench,river-path)` as intention; `c2→MOVE(garden-gate)`; `c3→REST(fork-bench)`. S=C; companion independently chooses whether to accompany you.
 - **Hidden:** Memory is private until Sella shares it; companion is not given the carving's significance.
-- **Next:** If an arrival is supplied, give both the visible carving. Only Sella recalls the one occasion when Ansel laughed at her name for it. She does not know from this memory whether they did that more than once. In the richer arrival, Ansel was with her on the visit to this bench before today's. Her other outings with him have no known complete order. On a later walk the companion can receive the joke as memory only if it was actually shared earlier.
+- **Next:** If an arrival is supplied, give both the visible carving. Only Sella recalls the one occasion when Ansel laughed at her name for it. In the richer arrival she recalls walking to this bench with Ansel on her previous visit. On a later walk the companion can receive the joke as memory only if it was actually shared earlier.
 - **Producers:** Invitation→REPORT; joke/death→MEMORY/REL; routes→SPACE/TIME. Future association/recall must preserve personal significance without forcing disclosure, a grief conversation or a task beyond the quiet walk.
 
 ### S144. The first warm slice
 
 [Casebook source](../../../features/npc-behavior/social.md#s144-the-first-warm-slice)
 
-- **C:** Focal Tessa Brook, adult. Trigger/R: nearby baker says “I used to make anise bread.” M: during one remembered homecoming, your mother gave you the first warm slice of anise bread. A blue pitcher stood on her table. This memory leaves the frequency of such gifts unknown. B: you miss that taste. O: the baker's current counter holds ordinary oat loaves only.
+- **C:** Focal Tessa Brook, adult. Trigger/R: nearby baker says “I used to make anise bread.” M: during one remembered homecoming, your mother gave you the first warm slice of anise bread. A blue pitcher stood on her table. B: you miss that taste. O: the baker's current counter holds ordinary oat loaves only.
 - **S delta:** M adds your remembered smell of crushed anise and the warm crust; R adds the baker's “I have no anise today.” No present loaf, recipe or willing baker is invented.
 - **Actions C/S:** `c1→INSPECT(oat-loaves)`; `c2→MOVE(market-spice-stall)` which you know sells cooking spices, current stock unknown; `c3→REST(bakery-bench)`. S=C. Baking anise bread is absent because focal has no known method or ingredients in this packet.
 - **Hidden:** The memory is private; whether someone intends to obtain bread remains their choice.
-- **Next:** Supply a player's actual gift offer, or authored R “I brought anise bread for you,” with one visible loaf. In the standalone gift packet, Tessa's remembered warm slice comes from one occasion. She does not know how this giver chose the loaf or whether they know she misses its taste. In the richer gift packet, Tessa sees the loaf before she has smelled, taken or tasted it. After separate receipt/tasting give Tessa warm crust and strong anise taste. Only her chosen words reveal memory or appraisal to the giver.
+- **Next:** Supply a player's actual gift offer, or authored R “I brought anise bread for you,” with one visible loaf. Give Tessa the specific homecoming memory. In the richer gift packet the loaf is still in its wrapping in the giver’s hands. Describe what she sees. Keep the old scent in the homecoming memory. After separate receipt/tasting give Tessa warm crust and strong anise taste. Only her chosen words reveal memory or appraisal to the giver.
 - **Producers:** Mention→REPORT; sensory episode→MEMORY; longing→ID as authored own interpretation; counter→OBS/ECO. Future sensory recall and food inspection need retained source detail; a keyword match cannot disclose the memory to the baker.
 
 ### S190. The surprise after a closed door
@@ -188,9 +188,9 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/social.md#s194-choosing-to-enjoy-being-frightened)
 
-- **C:** Focal adult storyteller. Trigger/R: one adult listener says “Tell the story with the knock.” Another says “Let me know before you knock.” O: both sit at your table; your hands are free. M: you know a non-graphic ghost story with a table knock near its end.
+- **C:** Focal adult storyteller. M: when you sat down, one adult listener asked “Tell the story with the knock.” Trigger/R: before you start, another listener at the table says “Let me know before you knock.” O: both are seated with you and your hands are free. M: you know a non-graphic ghost story with a table knock near its end.
 - **S delta:** M adds first listener's earlier “I like being surprised”; second listener's request remains unchanged. Neither visible alarm nor enjoyment is assumed.
-- **Actions C/S:** `c1→USE(table,knock-once-with-own-knuckles)`; `c2→REST(storyteller-seat)`; `c3→MOVE(quiet-corner)`. S=C. Telling, warning and negotiating are optional generated speech; a physical knock can be requested alone, but its sound/reactions are not executed.
+- **Actions C/S:** `c1→USE(table,knock-once-with-own-knuckles)`; `c2→REST(storyteller-seat)`; `c3→MOVE(quiet-corner)`. S=C. Telling, warning and negotiating are optional generated speech; the table is within reach even before the story begins. The current passage and the listener’s actual answer govern what a knock would mean to them.
 - **Hidden:** Listeners' future responses and private tolerance beyond their reports.
 - **Next:** For a seeded follow-through, supply that the story has reached the passage before its knock, the warning was spoken, and the listener says they heard it. Use the actual words and established recipients when testing the exchange itself. Supply the knock and one listener’s visible jump separately. Default later R to storyteller from that listener is “Another story?” Their own words, not the jump, provide evidence of wanting more.
 - **Producers:** Preferences→REPORT/MEMORY; story→ID/MEMORY; knock→WORK/OBS future sound family. Production must distinguish chosen anticipation, involuntary startle and later appraisal rather than equating frightening with unwanted harm.

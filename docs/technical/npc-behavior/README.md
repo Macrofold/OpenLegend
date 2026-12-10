@@ -12,7 +12,7 @@ Start with the [feature specification](../../projects/compelling-characters-feat
 
 ## Scope, base and decisions
 
-Inspected checkout: `/Users/mzw/.codex/worktrees/0764/OpenLegend`, branch `codex/npc-cognition-design`, commit **`889223c4e4c2e06dbd368f450f7cbf5815b111b4`**, repository `Macrofold/OpenLegend`, origin `https://github.com/Macrofold/OpenLegend.git`. The merged source is `design/npc-living-world-casebook` at **`329fab03068a630a197f8d845f329b2e4293fe35`**: 215 stable IDs in 11 chapters, five comparison profiles, principles, connected play-throughs and evidence notes. The current coverage map replaces the earlier 116-case mapping. No branch refresh, merge or runtime evidence is implied by this inspection.
+Inspected checkout: `/Users/mzw/.codex/worktrees/0764/OpenLegend`, branch `codex/npc-cognition-design`, commit **`889223c4e4c2e06dbd368f450f7cbf5815b111b4`**, repository `Macrofold/OpenLegend`, origin `https://github.com/Macrofold/OpenLegend.git`. The merged source is `design/npc-living-world-casebook` at **`329fab03068a630a197f8d845f329b2e4293fe35`**: 215 stable IDs in 11 chapters, five comparison profiles, principles, connected play-throughs and evidence notes. The [coverage map](casebook-map.md) also includes subsequent casebook additions. The source and measured roster above retain their original scope. No branch refresh, merge or runtime evidence is implied by this inspection.
 
 Selected boundary:
 

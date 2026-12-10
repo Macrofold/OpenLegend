@@ -1,6 +1,6 @@
 # Ambitions, commitments and changes of direction
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current authored inputs and actions](../../worlds/base/npc-decision-study/ambitions.md)
 
 ## A pursuit of one's own
 
@@ -8,7 +8,7 @@
 
 **Level 2** · _Give a craftsperson their first independent commission and see how much control of their work they can afford to keep._
 
-A maker has saved enough to hire a bench for one day. A patron offers a free bench for a season in exchange for choosing every commission. Eda might spend the savings on one day making something of their own. Neri might bargain for the right to take other customers between the patron’s orders. A player can place an order, offer space or leave the maker to seek another shop. Visit the bench later to see whose work the maker took, and what a free season or a day’s independence bought them.
+Yesterday a maker priced one day’s bench hire at another workshop. Today they have the coin and know the way back there. A patron offers a free bench for a season in exchange for choosing every commission. Eda might spend the savings on one day making something of their own. Neri might bargain for the right to take other customers between the patron’s orders. A player can place an order, offer space or leave the maker to seek another shop. Visit the bench later to see whose work the maker took, and what a free season or a day’s independence bought them.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -76,7 +76,7 @@ In the richer scene a changed site may cue the person's earlier drawing **of thi
 
 **Level 2** · _Race a friend, train together and celebrate a personal best even when someone else wins._
 
-The runner wanted to beat their old time and has just done it, finishing second. A friend timed the run. The winner walked part of the steep stretch and may be willing to practice together. The runner can celebrate, try the hill at a different pace, challenge the winner to another race or decide they have had the run they wanted. The player can race, time a practice or cheer from the finish. At the next meet, the former rivals might be helping someone else set their own best time.
+The runner wanted to beat their old time and has just done it, finishing second. The course loops back to the fair gate, where a friend times the runs with the same hourglass. The winner walked part of the steep stretch and may be willing to practice together. The runner can celebrate, try the hill at a different pace, challenge the winner to another race or decide they have had the run they wanted. The player can race, time a practice or cheer from the finish. At the next meet, the former rivals might be helping someone else set their own best time.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -178,7 +178,7 @@ The richer conversation brings a possible strip after the expected harvest. Walk
 
 **Level 3** · _Bring the person who kept a dance alive after their friend died to an evening when someone else has done the hosting._
 
-Each year the surviving organizer has opened the hall for the dance the two friends used to run. A younger dancer wants to host this year and has ideas for the music. The organizer can hand over the room, turn up as a guest, teach the old opening dance, or spend this particular evening elsewhere. If both would rather attend, another dancer can offer to host or hold the dance outdoors. The player can dance with whoever comes. Hearing the old tune in a stranger’s hands can matter as much as seeing familiar faces return.
+Each year the surviving organizer has opened the hall for the dance the two friends used to run. A younger dancer wants to host this year and has ideas for the music. The organizer has the hall keeper’s key for tonight. They can open up and let the younger dancer host. To give them the key itself they would need the hall keeper’s permission. The organizer can join as a guest, teach the old opening dance or spend this evening elsewhere. If both would rather attend, another dancer can offer to host or hold the dance outdoors. The player can dance with whoever comes. Hearing the old tune in a stranger’s hands can matter as much as seeing familiar faces return.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -229,7 +229,7 @@ For the later decision in **both** positions, the stoneworker must actually reco
 
 **Level 3** · _Give travelers a route they can use without a guide and learn what the people who walked it would put on the map._
 
-A resident has drawn the pass they take to market. A visitor wants to try the route alone. Give them the map, point out the turn from town or offer to walk together. They might reach market on the first attempt. If the peaked mark at the fork looks more like the roof of the inn than the ridge to them, they can ask a passerby or add a landmark of their own. When they come home, the maker can learn which marks helped and where the visitor found a shorter way. Another traveler can set off with their discoveries on the next copy.
+A resident has drawn the pass they take to market. A visitor who has never taken the route asks to borrow the map. If they point to a mark and ask whether it shows the inn, the resident can explain it. The resident has no reason to single out that mark before the visitor asks. Give them the map, point out the turn from town or offer to walk together. They might reach market on the first attempt. If the peaked mark at the fork looks more like the roof of the inn than the ridge to them, they can ask a passerby or add a landmark of their own. When they come home, the maker can learn which marks helped and where the visitor found a shorter way. Another traveler can set off with their discoveries on the next copy.
 
 <details>
 <summary>How this decision could arise in play</summary>

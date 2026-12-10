@@ -1,6 +1,6 @@
 # Friends, strangers and lovers
 
-[Scenario index](README.md) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md) · [Five comparison profiles](comparisons.md) · [Current authored inputs and actions](../../worlds/base/npc-decision-study/social.md)
 
 ## Finding company
 
@@ -13,7 +13,7 @@ The first plums have ripened on a tree the player and a gardener planted togethe
 <details>
 <summary>How this decision could arise in play</summary>
 
-A gardener doing their harvest rounds reaches the shared tree. Seeing purple fruit where yesterday's fruit was green could attract attention. Softness requires the gardener to choose to press a fruit and feel the result. The tree, the harvest intention and the friend's part in planting it give their agreement to taste its first fruit a retrieval cue. Other orchard jobs could still take precedence. A reachable crop, picking rights and an owned bowl support inspecting or gathering, without deciding whom to feed. In the richer opening the friend's morning statement and a remembered walk give a reason to consider the workshop. In the basic opening the menu itself introduces that destination. Retry with the workshop omitted unless independently recalled, and say who is visible at the tree rather than declaring the friend absent.
+A gardener doing their harvest rounds reaches the shared tree. Seeing purple fruit where yesterday's fruit was green could attract attention. Softness requires the gardener to choose to press a fruit and feel the result. The tree, the harvest intention and the friend's part in planting it give their agreement to taste its first fruit a retrieval cue. Other orchard jobs could still take precedence. A reachable crop, picking rights and an owned bowl support inspecting or gathering, without deciding whom to feed. In the richer opening the friend's morning statement and a remembered walk give a reason to consider the workshop. The archived basic menu introduced the workshop without that cue. The current basic opening stays at the tree. The gardener can pick one, two or all three plums. Their friend will learn what happened only by seeing the fruit or hearing from someone.
 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 0 — opening (revise) · Sophisticated 297 — opening (conditional).
 
@@ -70,7 +70,7 @@ The separate bread-only opening starts with a new request from the same diner. L
 
 **Level 2** · _Help a traveler catch their ferry even when neither of you speaks the other's language._
 
-The traveler shows a sketch of the ferry. A resident knows the landing and can point out the turn, draw it or walk there with them. The traveler can recognize the way and set off alone. If they do want company, the walk can be their first acquaintance in town. Neri might offer a paid escort. The traveler decides whether a price they understand is worth paying.
+The traveler holds up a sketch of a ferry at the fork. A resident who has been to the landing can point at either road, sketch the fork or set out toward the well. The traveler sees which way they actually point. The traveler can recognize the way and set off alone. If they do want company, the walk can be their first acquaintance in town. Neri might offer a paid escort. The traveler decides whether a price they understand is worth paying.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -149,7 +149,7 @@ A host on duty for a weekly game sees the recognized guest arrive holding someon
 
 **Level 3** · _Keep a romance alive across the water, or part on terms both people can live with._
 
-A sailmaker in a relationship is offered a loft of their own in the next port. Their partner loves the home they have made here and has a livelihood of their own. Either role can belong to a player. The two can look at the loft together, move, visit one another on market days, or wish each other well and part. Each decides what to give up. Returning on the ferry to find a partner waiting, finding them at work instead, or buying a sail from someone once loved gives the decision a life beyond the farewell.
+A sailmaker in a relationship is offered a loft of their own in the next port. Their partner loves the home they have made here and has a livelihood of their own. Either role can belong to a player. The two can look at the loft together, move, visit one another on market days, or wish each other well and part. Each decides what to give up. On a return trip you might find nobody waiting at the landing. If you go to the pottery and find your partner still working, you have something to ask them about. They can tell you why they stayed there.
 
 <details>
 <summary>How this decision could arise in play</summary>
@@ -266,7 +266,7 @@ The separate supper opening starts with the guest's own mixed appraisal after a 
 
 **Level 2** · _Tell frightening stories with a friend who loves a good scare and can choose how far to take it._
 
-A friend asks for the story with the knock on the table. One listener wants the surprise. Another asks to know when the knock is coming, or to hear the ending without it. A listening player can leave, and a storyteller can honor a request for quiet immediately. Someone who jumped the highest may be the first to call for another story or to volunteer one of their own.
+A friend asks for the story with the knock on the table. Before it begins, another listener asks to know when the knock is coming. The storyteller can answer now. When the story reaches that passage they can knock, give a warning or tell the ending quietly. A listening player can leave, and a storyteller can honor a request for quiet immediately. Someone who jumped the highest may be the first to call for another story or to volunteer one of their own.
 
 <details>
 <summary>How this decision could arise in play</summary>

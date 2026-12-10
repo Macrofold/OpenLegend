@@ -1,8 +1,10 @@
 # Paths, doorways and personal space
 
-[Scenario index](README.md#find-a-situation) · [Five comparison profiles](comparisons.md)
+[Scenario index](README.md#find-a-situation) · [Five comparison profiles](comparisons.md) · [Current study inputs and action menus](../../worlds/base/npc-decision-study/shared-space.md)
 
 Walking close, blocking a doorway and making contact give someone different reasons to move. Use the movement or gesture the person actually perceived. On a busy path, a neighbor who makes room may simply be on their way home.
+
+The numbered study decisions below describe the inputs used in the archived runs. The linked study chapter defines what to supply next time.
 
 ## On the path
 
@@ -34,7 +36,7 @@ A companion draws level on a familiar uphill walk. Relative motion at the bend, 
 
 ### S216. Standing very close
 
-**Level 1** · Walk up to a stranger and stop close beside them, leaving their way clear. Aim for about 0.1 m between body surfaces if both bodies can fit. Watch for a step aside, a request for space or business as usual. Use the closest clear position available without making contact.
+**Level 1** · Walk up to a stranger and stop close beside them, leaving their way clear. Stand near enough for your sleeves almost to touch. Watch for a step aside, a request for space or business as usual.
 
 <details>
 <summary>How this decision could arise in play</summary>

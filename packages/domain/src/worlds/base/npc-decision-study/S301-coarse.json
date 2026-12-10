@@ -1,0 +1,44 @@
+{
+  "identity": "Kitchen gardener",
+  "aboutMe": "I grow vegetables in my kitchen garden.",
+  "body": "I am awake and standing. I carry my picking basket on one arm and have a free hand.",
+  "trigger": "Coming to pick chard, I see a goat pull a leaf from the row and chew.",
+  "observations": [
+    "The goat is brown. My garden gate stands open to the lane. I am beside its latch.",
+    "The path beside the chard and the lane outside the gate are clear from here.",
+    "A passerby is walking along the lane within earshot."
+  ],
+  "reports": [],
+  "memories": [
+    "I planted this row of chard."
+  ],
+  "beliefs": [],
+  "intentions": [
+    "I came to pick chard for supper."
+  ],
+  "offers": [
+    {
+      "id": "gate",
+      "description": "Close my garden gate."
+    },
+    {
+      "id": "wave",
+      "description": "Wave my free hand toward the goat."
+    },
+    {
+      "id": "bed",
+      "description": "Move to the path beside the chard."
+    },
+    {
+      "id": "lane",
+      "description": "Move into the lane outside the gate."
+    }
+  ],
+  "addressees": [
+    {
+      "id": "passerby",
+      "description": "The person walking past the garden along the lane."
+    }
+  ],
+  "goals": []
+}

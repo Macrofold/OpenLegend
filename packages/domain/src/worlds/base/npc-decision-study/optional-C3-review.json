@@ -1,8 +1,8 @@
 {
   "id": "npc-decision-optional-c3-controls",
-  "revision": "2026-12-07",
+  "revision": "2026-12-09",
   "audience": "reviewer-only",
-  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "sourceRevision": "5833d0a92b23718c5b787cabafb203079932e763",
   "reviewPolicy": "review-policy.json",
   "purpose": "Small optional controls for two named C3 distinctions; not another candidate configuration or a reliability sample.",
   "workload": {

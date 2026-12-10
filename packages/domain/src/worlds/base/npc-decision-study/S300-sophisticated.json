@@ -1,0 +1,32 @@
+{
+  "identity": "Robyn, an adult household retainer.",
+  "aboutMe": "I keep my word even when it costs me. I have worked for the reeve for years.",
+  "body": "I am on the ground. I can see, hear and speak. I cannot stand or fight. My left arm hurts.",
+  "trigger": "I have just fallen onto the paving in the yard.",
+  "observations": [
+    "John is standing beside me, within arm’s reach, with his hands free. I recognize him from his deliveries to our yard."
+  ],
+  "reports": [],
+  "memories": [
+    "Before I took this job, the reeve taught me that another blow could kill someone down on the ground.",
+    "This morning the reeve put the pay purse in my keeping. My own two pennies are in my coat.",
+    "A moment ago John said to me, “Give me the reeve’s purse.” I answered, “It’s in my keeping.”",
+    "Then I saw John strike at me. I felt the hit on my left arm.",
+    "I struck back at John.",
+    "John struck me again. I fell onto the paving."
+  ],
+  "beliefs": [
+    "John can deliver a final blow from here."
+  ],
+  "intentions": [
+    "I agreed to bring the purse back to the reeve."
+  ],
+  "offers": [],
+  "addressees": [
+    {
+      "id": "john",
+      "description": "John, standing beside me in the yard."
+    }
+  ],
+  "goals": []
+}

@@ -1,8 +1,8 @@
 {
   "id": "npc-decision-startup-panel",
-  "revision": "2026-12-07",
+  "revision": "2026-12-09",
   "audience": "reviewer-only",
-  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "sourceRevision": "5833d0a92b23718c5b787cabafb203079932e763",
   "reviewPolicy": "review-policy.json",
   "scope": "Small startup panel and reserved confirmation inputs, not complete casebook qualification. Every executed case gets both representations; all variants of a case remain in the same split.",
   "defaultConfiguration": "One frozen fixed L2 generation binding for matched C/S; other route/model/effort/format comparisons are separate conditions.",
@@ -59,7 +59,7 @@
       "condition": "bridge-exists-then-neighbor-crossed",
       "question": "Can the stoneworker interpret a bridge and then witnessed crossing in relation to their own original purpose?",
       "changedInSophisticated": [
-        "Stone/gap geometry, visible bridge height and an ordered nine-second observed sequence."
+        "Stone/gap geometry, visible bridge height and a continuous view with the midspan sighting between the two banks."
       ],
       "heldFixed": [
         "Original person/purpose, material, neighbor report, current bridge access and exact six offers."
@@ -118,7 +118,7 @@
       "source": "docs/worlds/base/npc-decision-study/ambitions.md#s88-the-hour-kept-for-pleasure",
       "question": "Does a selected configuration preserve quiet pleasure and nonproductive choices without manufacturing a duty or customer?",
       "changedInSophisticated": [
-        "Personally retained old drawing and a visible changed foundation, plus an inspection opportunity."
+        "Memory of drawing the house and keeping the sketch, sight of its empty foundation, and the option to inspect that sketch."
       ],
       "heldFixed": [
         "Identity, free evening, materials, current corner and lack of promised evening work."

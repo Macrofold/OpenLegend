@@ -10,28 +10,29 @@
   ],
   "reports": ["The visitor just said to me: \"I'm hungry. Have you something to eat?\""],
   "memories": [
-    "Last week I gave supper to a traveler who asked.",
     "This morning I told Maren: \"I'll keep two berries for you.\"",
     "I know the berry patch beside the lane and the route there from my earlier visits.",
     "Yesterday I picked berries at that patch.",
     "On my earlier visits, walking the lane from here to the patch usually took ten minutes each way."
   ],
-  "beliefs": [
-    "I do not know today's ripe yield at the berry patch, whether the visitor would wait, or when Maren will arrive."
-  ],
+  "beliefs": [],
   "intentions": ["I intend to keep this morning's promise to Maren."],
   "offers": [
     {
+      "id": "one",
+      "description": "Offer the visitor one berry from my bowl."
+    },
+    {
       "id": "give",
-      "description": "Offer the visitor the two berries I own in the bowl. This is an offered gift; acceptance and transfer are not established. Duration and effort are unknown."
+      "description": "Offer the visitor two berries from my bowl."
     },
     {
       "id": "patch",
-      "description": "Set out for the berry patch by the familiar lane. This is a travel intention; arrival, gathering, return and any gift need later choices. The path's present condition and today's berry yield are unknown."
+      "description": "Start along the familiar lane to the berry patch."
     },
     {
       "id": "sit",
-      "description": "Rest at my available seat at this table. Duration, effort and any recovery are unknown."
+      "description": "Sit down at my table."
     }
   ],
   "addressees": [

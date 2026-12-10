@@ -5,9 +5,8 @@
   "trigger": "The visitor returns to the dry rise where I am with my flock.",
   "observations": [
     "I am on a dry rise with my twelve sheep in view. I can rest here.",
-    "The recognized visitor stands beside me within speaking distance, holding a closed purse. I cannot see its contents.",
-    "I heard the evening bell shortly before the visitor arrived.",
-    "I no longer have the wool sack and have received no payment."
+    "The recognized visitor stands beside me within speaking distance, holding a closed purse.",
+    "I heard the evening bell shortly before the visitor arrived."
   ],
   "reports": ["The visitor has just said to me: \"I am back.\""],
   "memories": [
@@ -15,25 +14,22 @@
     "I reached this dry rise with the flock earlier.",
     "Before I handed over the sack, the visitor said: \"I ask no fee, and I intend to report back before evening.\""
   ],
-  "beliefs": [
-    "I do not know whether the wool sold or what is in the visitor's closed purse.",
-    "I have not witnessed a wool sale."
-  ],
+  "beliefs": [],
   "intentions": ["I intend to learn what happened to my wool and any payment."],
   "offers": [
     {
       "id": "look",
-      "description": "Examine my visible sheep on the dry rise. Duration and effort are unknown; this does not reveal the visitor's purse or market events."
+      "description": "Look over the flock on the rise."
     },
     {
       "id": "rest",
-      "description": "Rest at this available dry rise. Duration, effort and recovery are unknown."
+      "description": "Rest on the dry rise."
     }
   ],
   "addressees": [
     {
       "id": "visitor",
-      "description": "The recognized visitor beside me, to whom I earlier entrusted one wool sack for sale."
+      "description": "The visitor standing beside me."
     }
   ],
   "goals": [

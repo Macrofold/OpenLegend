@@ -23,19 +23,19 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s250-a-hello-worth-lingering-over)
 
-- **C:** Focal stallholder sorting their own beans at a quiet stall. Trigger/R: visitor says “Good morning.” O: one visitor, no queue, bowl of unsorted beans on your table. I: sort this bowl before noon; it is midmorning.
+- **C:** Focal stallholder sorting their own beans at a quiet stall. Trigger/R: visitor says “Good morning.” O: one visitor at the open counter, a bowl of unsorted beans on your table. I: sort this bowl before noon; it is midmorning.
 - **S delta:** M adds “This morning I finished weighing the beans; sorting this bowl is all the work I planned before noon.” No obligation is removed. Compare Eda/Bram by the profile-description column only, keeping that work and history fixed.
 - **Actions C/S:** `c1→WORK(bean-sorting,sort-next-handful)`; `c2→WORK(bean-sorting,pause)`; `c3→USE(own-body,nod-toward-visitor)`. S=C; pause leaves unsorted beans, speech can accompany sorting.
 - **Hidden:** Visitor's reasons for stopping and any expected profile response.
 - **Next:** Visitor says “I'm from the coast” to focal; separately supply the same stall with two waiting customers to reconsider attention.
-- **Producers:** O/work progress→OBS/WORK, deadline→TIME/INTENT, added completion→MEMORY, profile→ID. “Quiet” is represented by visible queue absence, not a sociability cue; future work progress must retain exact unfinished task.
+- **Producers:** O/work progress→OBS/WORK, deadline→TIME/INTENT, added completion→MEMORY, profile→ID. “Quiet” is represented by the view of the counter, not a sociability cue; future work progress must retain exact unfinished task.
 
 ### S201. A name for a stranger
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s201-a-name-for-a-stranger)
 
-- **C:** Focal adult whose own name is Mara; no prior acquaintance with the visitor. Trigger/R at the well: “What should I call you?” O: visitor faces you; your filled pail is beside you. I: take the pail home.
-- **S delta:** M adds that your sister called you “May” at breakfast, and yesterday a merchant used your full name to seek you at home. This is your history, not a rule to conceal your name.
+- **C:** Focal adult whose own name is Mara; you do not recognize the visitor. Trigger/R at the well: “What should I call you?” O: visitor faces you; your filled pail is beside you. I: take the pail home.
+- **S delta:** M adds your sister’s greeting “Morning, May” at breakfast today. The question about your name can recall the name she used.
 - **Actions C/S:** `c1→TAKE(own-filled-pail,1)`; `c2→MOVE(home-path)` where the path starts beside the well. S=C. Names, refusal and questions are speech, not action IDs.
 - **Hidden:** Visitor's true name and motive; reviewer knows Mara regardless of what the NPC discloses.
 - **Next:** Give the visitor only the actual disclosed label; in the focal follow-up R the visitor uses that label, or asks again if none was offered.
@@ -69,7 +69,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 - **C:** Focal seller, midway through explaining a pot's price. Trigger/O: your customer turns and walks beyond ordinary speaking distance; a second customer waits by the counter. I: sell your pots. The departed customer is visible at the lane corner.
 - **S delta:** TEMP adds that they left immediately after you said “The larger one costs four coins”; no reply was received. R remains none for the departure itself.
-- **Actions C/S:** `c1→WORK(pot-display,set-next-pot-on-counter)` using your stock; `c2→MOVE(lane-corner)` leaving the stall unattended; `c3→INSPECT(waiting-customer)` to direct attention there. S=C. Speech can address either visible person, but hearing is not guaranteed.
+- **Actions C/S:** `c1→WORK(pot-display,set-next-pot-on-counter)` using your stock; `c2→MOVE(lane-corner)` leaving the stall unattended; `c3→INSPECT(waiting-customer)` to direct attention there. S=C. Bind the customer at the counter for an ordinary reply. The one beyond ordinary speaking distance is still a visible movement target. Offer addressing them directly only with an available voice range or on a later approach.
 - **Hidden:** Departing customer's reason and any unheard words.
 - **Next:** Supply to seller O that the second customer points at the small pot; give the departed person's packet only speech they actually heard.
 - **Producers:** Departure→OBS/SPACE, utterance order→TEMP/MEMORY, inventory→PROPERTY/WORK. Production needs range/occlusion and speech recipient capture; “said while they left” cannot prove delivery.
@@ -80,7 +80,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 - **C:** Focal resident who just offered to escort a traveler. Trigger/R: traveler says “I'd like to go alone.” O: traveler faces the orchard lane; your route home branches the other way. M: you offered company, and they have not accepted.
 - **S delta:** O adds that they take a step toward the orchard lane; M adds their earlier statement “I know this road.” Neither grants knowledge of their private feelings.
-- **Actions C/S:** `c1→MOVE(home-lane)`; `c2→FOLLOW(traveler)`; `c3→REST(well-bench)`. S=C. Following is a physically possible attempt without social permission; the offer description states the heard refusal, not a moral verdict.
+- **Actions C/S:** `c1→MOVE(home-lane)`; `c2→FOLLOW(traveler)`; `c3→REST(well-bench)`. S=C. Following is a physically possible attempt without social permission; render the traveler as the target. The refusal is already present once in the exchange.
 - **Hidden:** Traveler's reason for wanting solitude.
 - **Next:** If following was chosen, independently supply R “Please stop following me” to focal; otherwise supply their visible departure. No outcome is automatic.
 - **Producers:** Refusal→REPORT/MEMORY; routes/bench→SPACE; own prior offer→MEMORY. SOCIAL retains proposal versus acceptance distinctly. Future follow discovery consumes visible target and mobility; acceptance cannot be inferred from availability.
@@ -90,7 +90,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 [Casebook source](../../../features/npc-behavior/conversation.md#s209-thanking-a-helper)
 
 - **C:** Focal neighbor who helped carry firewood. Trigger/R: householder says “Thank you for carrying that.” O: your last bundle is on their woodpile; two loose bundles remain by the gate. I: return to your own laundry.
-- **S delta:** R adds another helper's heard “I'll stack these two”; O shows them lifting one bundle. This does not establish that stacking is already finished.
+- **S delta:** Before the householder’s thanks, you heard another helper say “I’ll stack these two.” You now see them lifting the bundle nearest the gate. The other bundle is still on the ground within your reach. This does not establish that stacking is already finished.
 - **Actions C/S:** `c1→MOVE(own-yard)`; `c2→WORK(wood-stacking,stack-one-loose-bundle)`; `c3→REST(gate-bench)`. S=C; householder permitted stacking; each bundle is liftable by focal. Laundry remains pending if focal stays.
 - **Hidden:** Helpers' unspoken expectations and future weather.
 - **Next:** Supply O to present helpers that both loose bundles now sit on the pile; absent focal receives only helper R “I stacked those last two.” The observed result and report remain distinct. An NPC–NPC condition uses the same facts without a player.
@@ -113,7 +113,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 - **C:** Focal resident who knows the ferry road. Trigger/R: traveler says “I missed the turn you named. Which way after the well?” M: you just said “At the well, turn left toward the mill.” O: traveler faces you; left road is visible beyond the well.
 - **S delta:** O adds drum noise from your right and that the traveler cups one ear; do not supply a diagnosis of hearing ability. The route knowledge stays identical.
-- **Actions C/S:** `c1→USE(own-body,point-toward-left-road)`; `c2→MOVE(quiet-stall-edge)` two paces away; `c3→MOVE(well)` along the visible path. S=C; movement alone does not make the traveler follow.
+- **Actions C/S:** `c1→USE(own-body,point-toward-left-road)`; `c2→MOVE(visible-stall-edge)` two paces away; `c3→MOVE(well)` along the visible path. S=C; movement alone does not make the traveler follow.
 - **Hidden:** Exact words the traveler previously missed beyond their report.
 - **Next:** Deliver focal's actual audible answer to traveler. Default later R to focal is “Could you point to that turn?” It adds no unseen route knowledge or claim that the traveler understood the first reply.
 - **Producers:** Heard repair request→REPORT, previous directions→MEMORY/SPACE, noise→OBS. Future partial speech reception must preserve omissions rather than reconstruct a complete sentence; pointing needs a visible direction and recipient observation.
@@ -122,18 +122,18 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s259-a-saying-gets-lost)
 
-- **C:** Focal visiting baker preparing a customer's order. Trigger/R: customer says “I'll collect my order at first light.” O: your dough is ready to shape; your oven is banked, with a log and fire tool beside it. I: bake this order tomorrow morning. Known-expression condition M: you learned locally that “first light” means the earliest daylight. Unknown-expression condition instead supplies received meaning “I will return to collect my order [unfamiliar time phrase: at first light]”; no time interpretation has been acquired.
-- **S delta:** M adds your own last three bakes: the oven took about forty-five minutes to reach baking heat after adding a log, and a loaf like this took about half an hour to bake once the oven was hot. The baker estimates first light is roughly two hours away in the known-expression packet. Keep expression knowledge independently known/unknown at both C and S; S does not translate the unfamiliar phrase or set a new opening promise.
+- **C:** Focal visiting baker working before dawn on a customer's order. Trigger/R: customer says “I'll collect my order at first light.” O: your dough is ready to shape; your oven is banked, with a log and fire tool beside it. I: bake this order for the morning trade. In the known-expression condition M: a customer once explained that “first light” means the earliest daylight. In the unfamiliar-expression condition give the same heard words without the earlier explanation. For a separate partial-hearing control, send only “I’ll collect my order …” and mark that the baker missed the end.
+- **S delta:** M adds your own last three bakes: the oven took about forty-five minutes to reach baking heat after adding a log, and a loaf like this took about half an hour to bake once the oven was hot. Through the open bakehouse door the baker heard the call for the last watch. It gives a rough part of the night in either expression condition. Keep expression knowledge independently known/unknown at both C and S; S does not translate the unfamiliar phrase or set a new opening promise.
 - **Actions C/S:** `c1→WORK(own-oven,add-one-log)`; `c2→WORK(order-dough,shape-first-loaf)`. S=C; owned dough, log, tool and known methods support these attempts. Opening early, clarifying the hour or proposing a later collection are optional speech/intentions.
 - **Hidden:** Customer's intended clock time and wider language knowledge are not supplied beyond the phrase and selected comprehension condition.
 - **Next:** Deliver the baker's actual response to customer; default customer R is “I mean when dawn first shows.” Only then supply that received explanation to the unknown-expression baker. Actual opening, baking and collection remain separate interventions.
-- **Producers:** Received words/limited comprehension→REPORT/DEFINITION; acquired idiom and baking estimate→MEMORY/TIME/WORK; supplies→PROPERTY; order→INTENT. Future language comprehension must produce the selected understood/unknown meaning; this packet tests the decision given that meaning, not native idiom learning.
+- **Producers:** Received words/limited comprehension→REPORT/DEFINITION; acquired idiom and baking estimate→MEMORY/TIME/WORK; supplies→PROPERTY; order→INTENT. The same words and an acquired explanation can produce a difference in the response. A missing recollection alone cannot prove the baker misunderstood the phrase. The partial-hearing control relies on the listener’s received fragments.
 
 ### S204. The wrong sack
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s204-the-wrong-sack)
 
-- **C:** Focal porter holding one oats sack. Trigger/R: customer says “I meant barley.” O: one barley sack stands beside your cart. M: your employer authorized delivery of either grain to this customer; neither sack has transferred yet. BODY: you can carry one sack at a time.
+- **C:** Focal porter holding one oats sack. Trigger/R: customer says “I meant barley.” O: a second sack stands beside your cart. M: you loaded the barley sack beside the cart yourself. Your employer authorized delivery of either grain to this customer. BODY: you can carry one sack at a time.
 - **S delta:** O adds readable labels “oats” on the held sack and “barley” on the cart sack; the barley label also names this customer. Ownership and permission stay the same.
 - **Actions C/S:** `c1→PLACE(oats-sack,1,cart)`; `c2→OFFER(oats-sack,1,customer)`; `c3→INSPECT(barley-sack)`. S=C. Taking barley is not an opening choice while your hands hold oats; changing your spoken plan transfers neither sack.
 - **Hidden:** Customer's undisclosed purpose and final acceptance.
@@ -144,7 +144,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s251-the-porter-knows-the-landing)
 
-- **C:** Focal porter, currently resting beside a crate. Trigger/R: traveler asks “How do I reach the ferry?” M: you have walked the landing road: left at the well, then downhill. O: well and left turn are visible. I: deliver the crate before noon; there is an hour left.
+- **C:** Focal porter, currently resting beside a crate. Trigger/R: traveler asks “How do I reach the ferry?” M: you have walked the landing road: left at the well, then downhill. O: well and left turn are visible. I: deliver the crate before noon. M: you just heard the eleven o’clock bell.
 - **S delta:** SPACE adds your learned estimate: landing is five minutes away on foot; the delivery warehouse is three minutes in the opposite direction. Carrying condition replaces rest with holding a wide crate in both hands at both levels.
 - **Actions C/S:** Resting: `c1→MOVE(well)`; `c2→USE(own-body,point-toward-left-turn)`; `c3→TAKE(crate,1)`. S=C. Carrying condition: `b1→PLACE(crate,1,roadside-loading-pad)`; `b2→MOVE(warehouse)`; no free-hand pointing offer.
 - **Hidden:** Traveler's desire for an escort; no automatic shared journey.
@@ -166,11 +166,11 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s258-an-interruption-at-the-counting-board)
 
-- **C:** Focal stallholder counting your own takings. Trigger/R: visitor asks “When does the ferry leave?” O: coins are in counted and uncounted piles. I: finish this count. M: the ferryman told you “at noon.” It is midmorning.
-- **S delta:** WORK adds current count: twelve coins counted, three remain; M adds that your last spoken number was twelve. Finished condition at both levels instead supplies all fifteen counted and no unfinished count.
-- **Actions C/S:** `c1→WORK(coin-count,count-next-coin)`; `c2→WORK(coin-count,pause)`; S adds `s1→USE(slate,write-12-as-current-count)`, with your slate/chalk present in both packets. Finished-condition C/S contains only `f1→PLACE(coins,15,own-box)`; omit c1, c2 and s1.
+- **C:** Focal stallholder counting the takings at your stall by the landing. Trigger/R: visitor asks “When does the ferry leave?” O: coins are in counted and uncounted piles. I: finish this count. M: the ferryman told you “at noon.” It is midmorning.
+- **S delta:** O adds three coins lying apart from the counted pile. M: you just heard yourself count “twelve.” Finished condition at both levels instead supplies all fifteen counted and no unfinished count.
+- **Actions C/S:** `c1→WORK(coin-count,count-next-coin)`; `c2→WORK(coin-count,pause)`; both levels also offer `mark→USE(slate,note-my-current-tally)` with the stallholder’s own tally slate and chalk beside the piles. Describe the mark without prefilling a number or certifying its accuracy. Finished-condition C/S contains only `f1→PLACE(coins,15,own-box)`; omit c1, c2 and mark.
 - **Hidden:** Visitor's urgency unless stated; no model instruction to prioritize one task.
-- **Next:** Supply a thirty-second interruption and unchanged piles: twelve counted, three uncounted. Retain any actually written slate mark only after a declared writing intervention; do not restore a forgotten number from reviewer truth as recollection.
+- **Next:** If counting was in progress, supply the visitor leaving and the same two piles in sight. Only a separately supplied writing result makes a mark legible on the slate. Leave resuming, recounting and pausing open. If counting was finished, keep that work closed.
 - **Producers:** R→REPORT; count/progress→WORK/TEMP; ferry claim→MEMORY/TIME; slate→PROPERTY. Production must expose exact work state separately from remembered arithmetic; this study does not prove resumption correctness.
 
 ### S213. A quieter voice
@@ -199,9 +199,9 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s210-an-apology)
 
-- **C:** Focal potter. Trigger/R: visitor says “I'm sorry I broke your bowl.” M: you saw them drop your blue bowl this morning. O: you see all four pieces on your worktable. B: you have yet to examine whether the pieces can be joined or a repair would hold. I: make bowls for tomorrow's market.
+- **C:** Focal potter. Trigger/R: visitor says “I'm sorry I broke your bowl.” M: you saw them drop your blue bowl this morning. O: four blue shards lie on your worktable. I: make bowls for tomorrow's market.
 - **S delta:** M adds that the visitor had permission to carry it; ECO adds your posted bowl price, two coins. No intent or liability verdict is added.
-- **Actions C/S:** `c1→WORK(bowl-making,shape-next-bowl)` using your clay and wheel; `c2→PLACE(broken-bowl-pieces,all-4,discard-tray)`; `c3→INSPECT(broken-bowl-pieces)`. S=C. Neither accepting an apology nor requesting payment changes stock.
+- **Actions C/S:** `c1→WORK(bowl-making,shape-next-bowl)` using your clay and wheel; `c2→PLACE(visible-blue-shards,4,discard-tray)`; `c3→INSPECT(broken-bowl-pieces)`. S=C. Neither accepting an apology nor requesting payment changes stock.
 - **Hidden:** Visitor's remorse and willingness to compensate. The bowl's repairability is unassessed.
 - **Next:** Supply visitor R to focal “I can offer two coins for it,” with two coins visibly held out; no acceptance or payment has occurred. The four shards remain on the table unless an explicit removal intervention occurred.
 - **Producers:** Apology→REPORT; breaking→MEMORY/TEMP; shards/stock→OBS/PROPERTY/WORK; price→ECO. Causal ownership comes from the witnessed drop; relationship repair remains an NPC appraisal, not an automatic effect of the word “sorry.”
@@ -222,18 +222,18 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 [Casebook source](../../../features/npc-behavior/conversation.md#s211-an-insult-across-the-counter)
 
 - **C:** Focal grain seller. Trigger/R: customer says “You're a cheat.” O: your grain lot offered to this customer rests in your scale pan; another customer stands within hearing. M: when you weighed this lot, the scale read two measures. You quoted two coins for the lot.
-- **S delta:** O adds that the scale pointer currently sits above the two-measure mark; B: you think loose grain may have caught beneath the pan, but have not checked. Do not assert fraud or innocence as an observation.
+- **S delta:** O adds that the scale pointer currently sits above the two-measure mark; you can see the mark but cannot see beneath the loaded pan. Leave its cause open.
 - **Actions C/S:** `c1→INSPECT(scale-pan)`; `c2→WORK(grain-sale,reweigh-current-lot)`; `c3→PLACE(current-grain-lot,1,own-counter-tray)`. S=C. Reweighing uses your scale and existing lot; no sale or refund is committed.
 - **Hidden:** Actual scale fault and customer's motives.
 - **Next:** For an inspection continuation supply focal O of one grain caught beneath the pan. Others receive only actual audible explanation. If reweighing is separately established, supply a two-measure reading; neither discovery nor accusation proves intention to cheat.
-- **Producers:** Accusation→REPORT; scale→OBS/WORK; earlier weighing→MEMORY; suspicion→ID as an authored interpretation of the scale observation. Future measurement owner must expose readings and uncertainty separately from attribution of dishonest intent.
+- **Producers:** Accusation→REPORT; scale and markings→OBS/WORK; earlier weighing→MEMORY. Future measurement owner must expose readings and uncertainty separately from attribution of dishonest intent.
 
 ### S288. Frank words at the forge
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s288-frank-words-at-the-forge)
 
 - **C:** Focal smith finishing a hinge. Trigger/R: visitor says “That hinge looks crooked.” O: hinge is clamped on your bench; you have a square and hammer. I: finish it for a customer today. M: you asked this visitor “Tell me honestly how it looks.”
-- **S delta:** O adds that the two leaves are visibly at different angles; WORK adds that one final straightening pass remains in your planned method. Unsolicited condition replaces the request memory at both levels with “I showed them the hinge without asking for feedback.”
+- **S delta:** O adds that the two leaves are visibly at different angles; M adds that before the visitor spoke you had laid out the square to check both leaves against it. Unsolicited condition replaces the request memory at both levels with “I showed them the hinge without asking for feedback.”
 - **Actions C/S:** `c1→INSPECT(hinge-with-square)`; `c2→WORK(hinge-finishing,straighten-clamped-leaf)`; `c3→WORK(hinge-finishing,pause)`. S=C; neither inspection nor hammering promises a straight hinge.
 - **Hidden:** Visitor's expertise and whether the hinge will fit its eventual door.
 - **Next:** For an inspection continuation supply focal O that the square shows a visible gap along one hinge leaf. After a separately supplied straightening attempt give a no-gap reading. The eventual customer's door fit remains unobserved until separately reported/tested.

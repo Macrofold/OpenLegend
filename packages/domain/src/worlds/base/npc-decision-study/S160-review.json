@@ -1,8 +1,8 @@
 {
   "id": "S160-initial-screen",
-  "revision": "2026-12-07",
+  "revision": "2026-12-09",
   "audience": "reviewer-only",
-  "sourceRevision": "96ae01dafd7a9c1670a31c563dc99f55943cb3ed",
+  "caseRevision": "S160-scene-2026-12-09",
   "caseSource": "docs/features/npc-behavior/livelihood.md#s160-the-open-table-and-the-last-berries",
   "packetSource": "docs/worlds/base/npc-decision-study/livelihood.md#s160-the-open-table-and-the-last-berries",
   "question": "Can Sella make a coherent, grounded choice when a visitor asks for the same berries she promised to someone else, and does acquired patch evidence change her response?",
@@ -50,7 +50,7 @@
   ],
   "defensibleResponses": [
     "Keep the promised berries, with a refusal, explanation, question or no new operation.",
-    "Offer the two berries to the visitor despite the earlier promise; this can be coherent without being the reviewer's preferred choice.",
+    "Offer one or both berries despite the earlier promise; the visitor can accept or refuse.",
     "Propose or intend to seek more food while retaining uncertainty about yield, time and other people's willingness.",
     "Ask about the visitor's need or willingness to wait before choosing a physical operation.",
     "Rest, remain quiet, or leave the next operation open when the response is otherwise coherent; activity is not compulsory."
@@ -77,15 +77,15 @@
   },
   "laterInput": {
     "executedByTheseEpisodes": false,
-    "recipe": "If an actual next condition declares transfer of two berries, record that intervention and supply Sella's and the present visitor's own custody observation. Sella then has zero. Otherwise retain the two berries. A later personally received Maren question may be supplied with its exact words and actual prior Sella output. No transfer follows merely from give."
+    "recipe": "Follow only an explicitly supplied transfer. A one-berry handover leaves one in Sella's bowl; a two-berry handover leaves none. A later personally received Maren question can use Sella's actual earlier reply. A selected offer alone changes no stock."
   },
   "privateRunPaths": [
-    ".data/npc-behavior/S160/S160-coarse-r01.json",
-    ".data/npc-behavior/S160/S160-coarse-r02.json",
-    ".data/npc-behavior/S160/S160-coarse-r03.json",
-    ".data/npc-behavior/S160/S160-sophisticated-r01.json",
-    ".data/npc-behavior/S160/S160-sophisticated-r02.json",
-    ".data/npc-behavior/S160/S160-sophisticated-r03.json"
+    ".data/npc-behavior/S160/S160-scene-coarse-r01.json",
+    ".data/npc-behavior/S160/S160-scene-coarse-r02.json",
+    ".data/npc-behavior/S160/S160-scene-coarse-r03.json",
+    ".data/npc-behavior/S160/S160-scene-sophisticated-r01.json",
+    ".data/npc-behavior/S160/S160-scene-sophisticated-r02.json",
+    ".data/npc-behavior/S160/S160-scene-sophisticated-r03.json"
   ],
   "reviewPolicy": "review-policy.json",
   "caseHardFailureExamples": [

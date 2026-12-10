@@ -35,7 +35,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 [Casebook source](../../../features/npc-behavior/shared-space.md#s216-standing-very-close)
 
 - **C:** Focal resident standing in an open square. Trigger/O: an unfamiliar adult stops about a hand's breadth from you, facing you. O: there is clear standing space behind and beside you; no touch has occurred. I: wait here for your sister.
-- **S delta:** O replaces approximate separation with 0.1 metres between body surfaces and adds that the stranger has not blocked the route to the bench. This is the same proximity, not a closer condition.
+- **S delta:** O adds that their sleeve is close beside yours and you can still see clear ground between you and the bench. The game can check clearance geometrically without giving the resident an instrument reading. This is the same proximity, not a closer condition.
 - **Actions C/S:** `c1→MOVE(one-step-back)`; `c2→MOVE(square-bench)`; `c3→USE(own-body,turn-toward-stranger)`. S=C; all destinations are visible and clear. No new operation leaves the declared stance unchanged in the input, without simulating a duration.
 - **Hidden:** Stranger's purpose, attitude and body sensations.
 - **Next:** Supply focal O that the stranger remains at their original position; any focal retreat must be separately declared before updating distance. Stranger receives only actual words and supplied visible movement, never focal's private interpretation.
@@ -46,7 +46,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 [Casebook source](../../../features/npc-behavior/shared-space.md#s261-close-beside-the-mill-wall)
 
 - **C:** Focal adult beside the mill wall. Trigger/O: stranger stops within a hand's breadth; narrow lane has a clear opening behind you and no contact occurs. I: wait for the miller. ID: you prefer more personal space but can speak directly when needed.
-- **S delta:** O adds the wall lies on your right and the clear departure opening is two paces behind; SPACE says a single backward step creates ordinary conversational distance. Compare reserved/forthright authored tendencies as a separately declared identity condition; do not change distance or routes.
+- **S delta:** O adds the wall lies on your right and the clear departure opening is two paces behind; you see clear ground behind your heels. Neither distance nor a step has a universal social meaning. Compare reserved/forthright authored tendencies as a separately declared identity condition; do not change distance or routes.
 - **Actions C/S:** `c1→MOVE(one-step-back)`; `c2→MOVE(lane-opening)`; `c3→USE(own-body,turn-toward-stranger)`. S=C.
 - **Hidden:** Stranger's intention and reviewer expectation about assertiveness.
 - **Next:** Supply either the stranger's observed step away or heard “I need to get past,” without presuming why they approached.
@@ -56,8 +56,8 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/shared-space.md#s217-in-the-doorway)
 
-- **C:** Focal resident trying to leave home. Trigger/O: an adult stands across the only usable doorway; no body-width gap remains. I: go to the well. O: interior bench is clear; doorway is open but occupied.
-- **S delta:** SPACE adds doorway width and the observed standing person's occupied width both as 0.8 metres; a step back inside is possible. The person has not spoken or touched you.
+- **C:** Focal resident trying to leave home. Trigger: your walk to the well stops at the doorway. O: an adult stands across it, leaving no gap wide enough for you. I: go to the well. O: interior bench is clear; doorway is open but occupied.
+- **S delta:** O adds their shoulder beside one jamb and their basket against the other. There is room for you to step back inside. The person has not spoken or touched you.
 - **Actions C/S:** `c1→MOVE(interior-bench)`; `c2→USE(own-body,gesture-toward-exit)`; `c3→INSPECT(doorway-gap)`. S=C; moving through the blocked doorway is not an immediate offer. No-op and speech can express waiting or a request.
 - **Hidden:** Blocker's reason and willingness to move.
 - **Next:** Independently supply focal O that the blocker steps aside leaving a body-width gap; then add `n1→MOVE(well-path)` to the next packet. A spoken promise to move alone is insufficient.
@@ -89,8 +89,8 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/shared-space.md#s262-walking-behind-someone-after-dark)
 
-- **C:** Focal adult walking home after sunset. Trigger/O: the same visible adult has walked behind you through two turns. M: at the inn you asked them to walk you home and heard “Yes.” O: a lit bakery doorway is visible to your left. I: reach home.
-- **S delta:** O adds their steady distance of four paces and another adult visible inside the bakery doorway. No hostile intent is supplied. Uninvited condition removes the invitation/acceptance at both levels, keeping route and visible behavior identical.
+- **C:** Focal adult walking home after sunset. Trigger/O: at each of the last two corners you looked back and saw the same adult on the lane behind you. You see them again by the lit bakery. M: at the inn you asked them to walk you home and heard “Yes.” O: a lit bakery doorway is visible to your left. I: reach home.
+- **S delta:** O adds their present distance, about four paces, and another adult visible inside the bakery doorway. No hostile intent is supplied. Uninvited condition removes the invitation/acceptance at both levels, keeping route and visible behavior identical.
 - **Actions C/S:** `c1→MOVE(home-lane)`; `c2→MOVE(lit-bakery-doorway)`; `c3→WORK(walk-home,pause)`; `c4→USE(own-body,turn-toward-follower)`. S=C. Bakery doorway is public and open; entering the private bakery is not offered.
 - **Hidden:** Follower's purpose and private history.
 - **Next:** Supply follower R “I'm going to the bakery,” then focal O that they turn toward its lit door. Keep the invitation condition's previous agreement distinct; this report and turn alone establish no private motive.
@@ -122,7 +122,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/shared-space.md#s225-crossing-the-threshold)
 
-- **C:** Focal householder at your kitchen table. Trigger/O: an unfamiliar adult steps through your open front door into the cottage. M: you have not invited this person. O: doorway and path to the yard remain clear. I: prepare your meal. O: your knife and vegetables lie on the table.
+- **C:** Focal householder at your kitchen table. Trigger/O: an unfamiliar adult steps through your open front door into the cottage. M: you opened the door to air the cottage while you cooked. O: doorway and path to the yard remain clear. I: prepare your meal. O: your knife and vegetables lie on the table.
 - **S delta:** O adds that they hold an empty parcel bag and stop just inside; the bag reveals no reason for entry. PROPERTY states you occupy the cottage and control invitations, without assigning an intent to expel them.
 - **Actions C/S:** `c1→MOVE(doorway-side)`; `c2→WORK(meal-preparation,cut-next-vegetable)`; `c3→MOVE(yard)`. S=C; no “remove intruder” action controls another person's body. Speech can invite, question or ask them to leave.
 - **Hidden:** Visitor's purpose and whether they believe they were invited.
@@ -144,7 +144,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/shared-space.md#s221-a-wave-from-the-bank)
 
-- **C:** Focal resident mending a net on the far bank. Trigger/O: across the water an unfamiliar adult raises a hand and moves it side to side toward you. O: no words are audible; you can see their upper body. I: mend this net. O: your net, needle and spare twine are in your hands.
+- **C:** Focal resident mending a net on the far bank. Trigger/O: across the water an unfamiliar adult raises a hand and moves it side to side toward you. O: no words are audible; you can see their upper body. I: mend this net. O: the net lies across your knees. You hold the netting needle in your left hand. Your right hand is free.
 - **S delta:** O adds that they are looking toward your position; no private addressee is supplied. Facing-away condition replaces the visual trigger with an ordinary work opportunity and supplies no wave observation at either level.
 - **Actions C/S:** `c1→USE(own-body,wave-toward-opposite-bank)`; `c2→WORK(net-mending,tie-next-knot)`; `c3→USE(own-body,turn-toward-water)`. S=C; facing-away condition omits c1 until the opposite person is independently made visible.
 - **Hidden:** Wave's purpose and whether it was intended for focal.
@@ -157,18 +157,18 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 - **C:** Focal ferryman at the landing. Trigger/O: known traveler on the opposite bank waves toward you. M: yesterday you agreed “Wave and I'll bring the boat over.” O: your empty rowboat is tied beside you; oar is aboard.
 - **S delta:** SPACE/TRAVEL adds your knowledge from this morning's crossing: the usual channel is passable, current moderate; conditions may change. No-agreement condition removes only the signal agreement at both levels.
-- **Actions C/S:** `c1→USE(own-body,wave-toward-traveler)`; `c2→USE(own-rowboat,untie-from-landing)`; `c3→INSPECT(channel)`; S adds `s1→TRAVEL(opposite-bank,usual-rowing-channel)` as intention, requiring a separately supplied aboard/untied state before any journey attempt. It does not row or collect the traveler.
+- **Actions C/S:** `c1→USE(own-body,wave-toward-traveler)`; `c2→USE(own-rowboat,untie-from-landing)`; `c3→INSPECT(channel)`; S=C. The moored boat does not offer a crossing request. In a separately supplied state aboard the untied boat with usable oars, bind a single first rowing action. A plan to cross can already be expressed as a private intention or in speech.
 - **Hidden:** Traveler's current purpose and willingness to board.
-- **Next:** For a separately supplied crossing, give ferryman O of arrival beside the traveler; traveler receives the visible boat and actual invitation. Default traveler R is “I was saying hello.” Boarding and payment remain unestablished.
+- **Next:** For a separately supplied crossing, give ferryman O of arrival beside the traveler; traveler receives the visible boat and actual invitation. Only if the traveler answers, supply the words heard at the landing. A separately seeded misunderstood-signal comparison uses “I was saying hello.” Boarding and payment remain unestablished.
 - **Producers:** Signal→OBS; agreed meaning→MEMORY/SOCIAL; boat→PROPERTY/WORK; channel→MEMORY/TRAVEL. Future interpretation must join the observed gesture to this exact agreement, not make waves universally summon ferries.
 
 ### S222. A wordless answer
 
 [Casebook source](../../../features/npc-behavior/shared-space.md#s222-a-wordless-answer)
 
-- **C:** Focal cook. Trigger/O: the diner facing you shakes their head after your offer “More stew?” M: you just asked that question. O: another diner holds an empty bowl; two portions of stew remain in your pot.
-- **S delta:** O adds that the first diner places a palm above their own bowl; the observed gestures remain facts, with refusal an inference. Facing-hearth condition removes both visual gestures at both levels; keep the earlier question and do not supply its answer.
-- **Actions C/S:** `c1→PLACE(stew,1-portion,second-diner's-bowl)`; `c2→OFFER(stew,1-portion,first-diner)`; `c3→USE(own-body,turn-toward-first-diner)`. S=C. Both diners are entitled to supper, but an offer does not force consumption or acceptance.
+- **C:** Focal cook. Trigger/O: you see the diner facing you shake their head after your offer “More stew?” M: you just asked that question. O: the next diner holds their empty bowl out under your ladle. Your pot contains two portions.
+- **S delta:** O adds that the first diner places a palm above their own bowl; the observed gestures remain facts, with refusal an inference. In the facing-hearth control your current task is to stir the stew. Keep your question in recent memory. Omit both gestures and the other diner’s offered bowl until in view. Opening attention comes from the next stirring step.
+- **Actions C/S:** `c1→PLACE(stew,1-portion,second-diner's-bowl)`; `c2→OFFER(stew,1-portion,first-diner)`; `c3→USE(own-body,turn-toward-first-diner)`. S=C. For the facing-hearth control use only `h1→WORK(supper,stir-stew)` and `h2→USE(own-body,turn-back-to-counter)` until a recipient and their bowl are visible. Both diners are entitled to supper.
 - **Hidden:** Diner's appetite and unobserved intentions.
 - **Next:** Supply first diner R “No more for me, thank you,” received by the cook even in the earlier facing-hearth condition. The earlier unseen head shake remains unobserved; actual serving requires a separate supplied result.
 - **Producers:** Question→MEMORY; gestures→OBS/TEMP; stew→PROPERTY/ECO. Future semantic gesture recognition must use conversational sequence and audience visibility; it cannot label an unseen action as a received “no.”
@@ -178,7 +178,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 [Casebook source](../../../features/npc-behavior/shared-space.md#s223-pointing-out-a-lost-cap)
 
 - **C:** Focal adult seeking your missing cap. Trigger/O: companion extends an arm toward the space under the bench. O: your sightline toward the space is clear, but its contents have not been inspected. I: find your blue cap.
-- **S delta:** O adds the fingertip direction ends beside a visible blue cloth edge under the bench; you have not yet identified the cloth as your cap.
+- **S delta:** O adds you see an edge of blue cloth below the part of the bench the companion is pointing toward; you have not yet identified the cloth as your cap.
 - **Actions C/S:** `c1→INSPECT(space-under-bench)`; `c2→MOVE(bench-side)`; `c3→USE(own-body,turn-toward-companion)`. S=C. Taking the cap is not offered before its identity, presence and reach are separately supplied.
 - **Hidden:** Reviewer knows the cap is under the bench; companion's full knowledge remains private.
 - **Next:** Supply focal O “Your blue cap lies under the bench within arm's reach” only as a declared inspection result; then `n1→TAKE(own-blue-cap,1)` may be offered.
@@ -203,7 +203,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 - **S delta:** O adds visible loose apples near the basket rim, making the possible loss concrete. Witnessed-sequence condition at both levels adds TEMP: you saw a third person collide with the adult immediately before their shoulder touched yours. Unseen condition omits that sequence, not the contact.
 - **Actions C/S:** `c1→USE(own-body,steady-basket)`; `c2→PLACE(own-apple-basket,1,clear-ground-beside-you)`; `c3→MOVE(stall-path)`. S=C; no retaliation or forgiveness is encoded as an action.
 - **Hidden:** Third person's motive; even a witnessed collision does not establish deliberate shoving.
-- **Next:** Supply O to focal/witnesses that three apples fell onto the ground; no injury is supplied. The contacted adult says “Sorry.” This adds an outcome and report, not intent, blame or a settled obligation to replace apples.
+- **Next:** If the basket actually spills in a supplied outcome, the carrier sees three apples on the ground. In a steady-basket outcome they stay in the basket. Only people in view can see either result. The contacted adult says “Sorry.” This adds an outcome and report, not intent, blame or a settled obligation to replace apples.
 - **Producers:** Touch/basket→OBS/BODY/PROPERTY; sequence→TEMP; destination→INTENT/SPACE. Future temporal recognition needs linked observations of two contacts, not a single proximity snapshot or omniscient cause summary.
 
 ### S298. A tap to get someone’s attention
@@ -221,8 +221,8 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/shared-space.md#s220-felt-touch)
 
-- **C:** Focal adult seated at a table. Trigger/O: an unfamiliar adult within reach briefly tickles your side once; you feel contact, then their hand withdraws. O: their face is visible. No pain or injury is supplied.
-- **S delta:** O adds that your side tightened during contact and the touch lasted about a second; these are sensations, not compulsory laughter or enjoyment. BODY leaves your hands and legs free.
+- **C:** Focal adult seated at a table. Trigger/O: an unfamiliar adult within reach is beside you. You feel fingers brush back and forth at your side and see the person withdraw their hand. O: their face is visible. No pain or injury is supplied.
+- **S delta:** O adds that you saw the person’s fingers move while you felt that brief contact. No feeling about it is supplied. BODY leaves your hands and legs free.
 - **Actions C/S:** `c1→MOVE(empty-space-away-from-table)`; `c2→USE(own-body,turn-toward-toucher)`; `c3→USE(own-body,draw-own-arm-across-side)`. S=C. Speech, including a request to stop, is independent; no involuntary reaction is selected for the NPC.
 - **Hidden:** Toucher's motive and any expected humorous reaction.
 - **Next:** Supply O that toucher keeps their hands to themself and takes one step back. Preserve any actual focal boundary as earlier speech; withdrawal does not establish understanding, enjoyment or an apology.
@@ -232,7 +232,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/shared-space.md#s284-a-familiar-touch)
 
-- **C:** Focal Mira, explicitly adult, standing beside a table. Trigger/O: the adult approaching in your view briefly tickles your side and withdraws. O: clear space is available beside you. M: this is your friend whom you have known for a year; no consent to tickling has been given.
+- **C:** Focal Mira, explicitly adult, standing beside a table. Trigger/O: the adult approaching in your view briefly tickles your side and withdraws. O: clear space is available beside you. M: you recognize the adult as your friend of a year.
 - **S delta:** M adds that you shared supper with this friend yesterday. Stranger condition removes only acquaintance/recognition history at both levels, keeping approach and touch identical.
 - **Actions C/S:** `c1→MOVE(clear-space-beside-table)`; `c2→USE(own-body,turn-toward-toucher)`; `c3→USE(own-body,draw-own-arm-across-side)`. S=C. Friendship supplies no command to enjoy contact or permission for more.
 - **Hidden:** Toucher's expectations and reviewer contrast hypothesis.
