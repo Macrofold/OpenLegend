@@ -977,6 +977,17 @@ impl NativeWorldSession {
             .map_err(failure)
     }
 
+    /// A stop issued while a clicked walk is unconfirmed can cancel current
+    /// movement, without canceling different work the player has not seen.
+    pub fn player_walk_action(&self, account: &str, actor: &str) -> Result<Option<String>, RuntimeError> {
+        let accepted = self.session.accepted().map_err(failure)?;
+        accepted.require_player_read(account, actor).map_err(failure)?;
+        let action = accepted.state.physical.entities.get(actor)
+            .and_then(|entity| entity.actor.as_ref())
+            .and_then(|body| body.action.as_ref());
+        Ok(action.filter(|action| action.kind == "move").map(|action| action.id.clone()))
+    }
+
     pub fn player_input(&self, input: &[u8]) -> Result<RuntimeJson, RuntimeError> {
         self.require_active()?;
         let _decode = decode_preparation(input, &self.budget)?;

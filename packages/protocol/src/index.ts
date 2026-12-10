@@ -92,6 +92,10 @@ export interface PlayerInteractionAvailability {
 /** Deliberately smaller than the domain command: the server supplies actor/authority. */
 export interface CommandInput {
   execution?: AttackExecutionControl;
+  /** Orders replaceable destinations and Stop with steering in the current movement scope. */
+  movementIntent?: Pick<WorldInputScope, 'inputEpoch' | 'movementInputToken'> & {
+    sequence: number;
+  };
   aimPoint?: Position;
   aimBasis?: {
     bodyReference?: string;

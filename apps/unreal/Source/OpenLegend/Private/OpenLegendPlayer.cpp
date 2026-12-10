@@ -295,13 +295,16 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
         else if (Params.Event == IE_Released && CameraPointerButton == Params.Key)
         {
             UpdateOrbit();
-            FVector2D Cursor, Screen;
-            const bool Click = Params.Key == EKeys::RightMouseButton && OrbitPress.IsSet() && !bOrbitDragged && CanUseWorldControls() && ReadPickCursor(Cursor, Screen);
+            FVector2D Cursor;
+            const bool Click = Params.Key == EKeys::RightMouseButton && OrbitPress.IsSet()
+                && !bOrbitDragged && CanUseWorldControls() && GetMousePosition(Cursor.X, Cursor.Y);
             if (bOrbitDragged)
                 UE_LOG(LogOpenLegendPointer,Verbose,TEXT("Right drag released; camera changed yaw %.2f pitch %.2f"),
                     FRotator::NormalizeAxis(LookYaw-OrbitAngles.X),LookPitch-OrbitAngles.Y);
             EndOrbit();
-            if (Click) OpenContextAtCursor(Cursor, Screen);
+            // The viewport pick uses render pixels. The popup belongs to Slate and
+            // must start from the screen cursor sampled during this button event.
+            if (Click) OpenContextAtCursor(Cursor, FSlateApplication::Get().GetCursorPos());
         }
     }
     return Super::InputKey(Params);
@@ -404,7 +407,11 @@ void AOpenLegendPlayer::PressAxis(const FInputActionInstance&, EAxis Axis, bool 
     // The action still owns admission. Use its local timestamp if the input
     // producer did not supply a raw hardware timestamp.
     if (bDown && WalkPressedAt == 0) WalkPressedAt = FPlatformTime::Cycles64();
-    if (bDown) ClearWalkMarker();
+    if (bDown)
+    {
+        ClearWalkMarker();
+        if (auto* Owner = Session()) Owner->WithdrawWalkReply();
+    }
     bKeys[static_cast<uint8>(Axis)] = bDown;
     bDirectionChanged = true;
     RefreshDirection();
@@ -670,7 +677,7 @@ void AOpenLegendPlayer::ApplyView()
         bSending = false;
         const bool bTemporary = Owner && Owner->IsViewTemporarilyUnavailable();
         if (!bTemporary && Receipt) FinishReceipt(true);
-        for (auto* Pending : {&PointerWalkReceipt, &StopReceipt, &TradeReceipt, &TradeEndingReceipt, &JournalReceipt})
+        for (auto* Pending : {&StopReceipt, &TradeReceipt, &TradeEndingReceipt, &JournalReceipt})
         {
             Pending->bBusy = Pending->bSubmitting = false;
             if (!bTemporary)
@@ -693,7 +700,7 @@ void AOpenLegendPlayer::ApplyView()
     if (bScopeChanged || bRestore)
     {
         ReceiptRetry = {};
-        for (auto* Pending : {&PointerWalkReceipt, &StopReceipt, &TradeReceipt, &TradeEndingReceipt, &JournalReceipt}) Pending->Retry = {};
+        for (auto* Pending : {&StopReceipt, &TradeReceipt, &TradeEndingReceipt, &JournalReceipt}) Pending->Retry = {};
         ScheduleReceiptCheck();
     }
     if (bScopeChanged) RestoreSpeechDraft();
@@ -969,6 +976,7 @@ TOptional<AOpenLegendPlayer::FSelectionHit> AOpenLegendPlayer::TraceFittedSelect
 void AOpenLegendPlayer::ClearWalkMarker()
 {
     ++WalkMarkerGeneration;
+    bWalkReplyPending = false;
     if (WalkMarker) WalkMarker->Flush();
 }
 
@@ -1214,9 +1222,10 @@ void AOpenLegendPlayer::EndPick()
     if (!UpdatePick(Cursor)) return;
     if (bContextViaPrimary)
     {
-        FVector2D Pixel,Screen;
+        FVector2D Pixel;
         CancelPick();
-        if (ReadPickCursor(Pixel,Screen)) OpenContextAtCursor(Pixel,Screen);
+        if (GetMousePosition(Pixel.X, Pixel.Y))
+            OpenContextAtCursor(Pixel, FSlateApplication::Get().GetCursorPos());
         return;
     }
     if (bPickingBuildSite)
@@ -1249,21 +1258,52 @@ void AOpenLegendPlayer::EndPick()
         return;
     }
     if (bChoosingContact || CatalogueKey.IsSet() || !Target.IsEmpty() || bSelfContext || bGroundContext) ClearSelection();
-    if (!Hit || Hit->Surface.IsEmpty()) return;
+    if (!Hit) return;
+    if (Hit->Surface.IsEmpty())
+    {
+        ShowOutcome(TEXT("You can’t walk there."));
+        return;
+    }
+    auto* Owner = Session();
+    const auto View = Owner ? Owner->GetView() : nullptr;
+    const FString Epoch = String(View, TEXT("commandEpoch"));
     auto Command = MakeShared<FJsonObject>();
     Command->SetStringField(TEXT("type"), TEXT("move"));
+    if (Epoch.IsEmpty() || !Steering.StampMovementIntent(*Command))
+    {
+        ShowOutcome(TEXT("Could not send the walk. Click a destination to try again."));
+        return;
+    }
     auto Destination = EncodePoint(Hit->Position);
     Destination->SetStringField(TEXT("surfaceId"), Hit->Surface);
     Command->SetObjectField(TEXT("position"), Destination);
-    // Ground walking has its own bounded slot: a pending reply must not hold movement.
-    // Experiment/qualification: docs/projects/gameplay-io-isolation-tech-design.md#client.
-    if (SendReceiptCommand(EOpenLegendReceiptGroup::PointerWalk, Command, {}))
+    auto Body = MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("commandId"), NewId());
+    Body->SetStringField(TEXT("commandEpoch"), Epoch);
+    Body->SetObjectField(TEXT("command"), Command);
+    ShowWalkMarker(*Hit);
+    const uint64 Marker = WalkMarkerGeneration;
+    if (Owner->SendWalk(Body, [Weak = TWeakObjectPtr(this), Marker](int32 Status, FObject Result)
     {
+        auto* Self = Weak.Get();
+        if (!Self || Self->WalkMarkerGeneration != Marker) return;
+        Self->bWalkReplyPending = false;
+        if (Bool(Result, TEXT("ok"))) return;
+        Self->ClearWalkMarker();
+        const FString Reason = Status == 0 ? FString() : String(Result, TEXT("message"));
+        Self->ShowOutcome(Reason.IsEmpty() ? TEXT("Could not confirm the walk. You can click another destination.") : Reason);
+    }))
+    {
+        bWalkReplyPending = true;
         Steering.BeginWalkPresentation();
-        ShowWalkMarker(*Hit);
-        PointerWalkReceipt.WalkMarkerGeneration = WalkMarkerGeneration;
+#if UE_BUILD_DEVELOPMENT
+        if (PointerCheck) ++PointerCheck->Commands;
+#endif
         UE_LOG(LogOpenLegendPointer, Verbose, TEXT("Left click requested a walk"));
+        return;
     }
+    ClearWalkMarker();
+    ShowOutcome(TEXT("Could not send the walk. Click a destination to try again."));
 }
 
 bool AOpenLegendPlayer::SelectionIsCurrent(uint64 Generation) const
@@ -1648,7 +1688,7 @@ bool AOpenLegendPlayer::SubmitCommand(TSharedPtr<FJsonObject> Command, const FSt
     if (Kind == TEXT("handover"))
         return SendReceiptCommand(EOpenLegendReceiptGroup::Trade, MoveTemp(Command), CommandId);
     if (Kind == TEXT("cancel") && (!String(Command, TEXT("expectedWork")).IsEmpty() ||
-        !String(Command, TEXT("expectedActionId")).IsEmpty()))
+        !String(Command, TEXT("expectedActionId")).IsEmpty() || bWalkReplyPending))
         return SendReceiptCommand(EOpenLegendReceiptGroup::Stop, MoveTemp(Command), CommandId);
     if (Kind == TEXT("goal") || Kind == TEXT("journal"))
         return SendReceiptCommand(EOpenLegendReceiptGroup::Journal, MoveTemp(Command), CommandId);
@@ -1667,16 +1707,14 @@ bool AOpenLegendPlayer::SubmitCommand(TSharedPtr<FJsonObject> Command, const FSt
 
 AOpenLegendPlayer::FCommandReceipt& AOpenLegendPlayer::CommandReceipt(EOpenLegendReceiptGroup Group)
 {
-    return Group == EOpenLegendReceiptGroup::PointerWalk ? PointerWalkReceipt
-        : Group == EOpenLegendReceiptGroup::Stop ? StopReceipt
+    return Group == EOpenLegendReceiptGroup::Stop ? StopReceipt
         : Group == EOpenLegendReceiptGroup::Journal ? JournalReceipt
         : Group == EOpenLegendReceiptGroup::Trade ? TradeReceipt : TradeEndingReceipt;
 }
 
 const AOpenLegendPlayer::FCommandReceipt& AOpenLegendPlayer::CommandReceipt(EOpenLegendReceiptGroup Group) const
 {
-    return Group == EOpenLegendReceiptGroup::PointerWalk ? PointerWalkReceipt
-        : Group == EOpenLegendReceiptGroup::Stop ? StopReceipt
+    return Group == EOpenLegendReceiptGroup::Stop ? StopReceipt
         : Group == EOpenLegendReceiptGroup::Journal ? JournalReceipt
         : Group == EOpenLegendReceiptGroup::Trade ? TradeReceipt : TradeEndingReceipt;
 }
@@ -1688,6 +1726,19 @@ FObject AOpenLegendPlayer::StopChoice() const
     {
         const auto Choice = Record(Entry);
         if (String(Object(Choice, TEXT("command")), TEXT("type")) == TEXT("cancel")) return Choice;
+    }
+    if (bWalkReplyPending)
+    {
+        static const FObject StopWalk = [] {
+            auto Command = MakeShared<FJsonObject>();
+            Command->SetStringField(TEXT("type"), TEXT("cancel"));
+            auto Choice = MakeShared<FJsonObject>();
+            Choice->SetStringField(TEXT("label"), TEXT("Stop walking"));
+            Choice->SetBoolField(TEXT("enabled"), true);
+            Choice->SetObjectField(TEXT("command"), Command);
+            return Choice;
+        }();
+        return StopWalk;
     }
     return nullptr;
 }
@@ -1716,7 +1767,7 @@ void AOpenLegendPlayer::RestoreCommandReceipts(const FObject& View)
 {
     auto* Owner = Session();
     if (!Owner || !View) return;
-    for (const auto Group : {EOpenLegendReceiptGroup::PointerWalk, EOpenLegendReceiptGroup::Stop, EOpenLegendReceiptGroup::Trade,
+    for (const auto Group : {EOpenLegendReceiptGroup::Stop, EOpenLegendReceiptGroup::Trade,
         EOpenLegendReceiptGroup::TradeEnding, EOpenLegendReceiptGroup::Journal})
     {
         auto& Pending = CommandReceipt(Group);
@@ -1743,6 +1794,15 @@ bool AOpenLegendPlayer::SendReceiptCommand(EOpenLegendReceiptGroup Group, TShare
     const auto Access = Object(View, TEXT("access"));
     const FString Epoch = String(View, TEXT("commandEpoch"));
     if (Epoch.IsEmpty()) return false;
+    if (Group == EOpenLegendReceiptGroup::Stop && !Object(Command, TEXT("execution"))
+        && String(Command, TEXT("lethalReviewId")).IsEmpty())
+    {
+        const bool bHasExpectedWork = !String(Command, TEXT("expectedWork")).IsEmpty()
+            || !String(Command, TEXT("expectedActionId")).IsEmpty();
+        // The walk-only Stop has no ordinary action reference. Its ordered input
+        // is what gives the server permission to retire an unconfirmed walk.
+        if (!Steering.StampMovementIntent(*Command) && !bHasExpectedWork) return false;
+    }
     auto& Pending = CommandReceipt(Group);
     Pending = {};
     Pending.Body = MakeShared<FJsonObject>();
@@ -1769,7 +1829,11 @@ bool AOpenLegendPlayer::SendReceiptCommand(EOpenLegendReceiptGroup Group, TShare
 #if UE_BUILD_DEVELOPMENT
         if (PointerCheck) ++PointerCheck->Commands;
 #endif
-        if (Group == EOpenLegendReceiptGroup::Stop) ClearWalkMarker();
+        if (Group == EOpenLegendReceiptGroup::Stop)
+        {
+            ClearWalkMarker();
+            Owner->WithdrawWalkReply();
+        }
         return true;
     }
     UOpenLegendSession::ClearPendingReceipt(Pending.Handle);
@@ -1799,7 +1863,7 @@ void AOpenLegendPlayer::ScheduleReceiptCheck()
     if (!View || bReceiptReadPending) return;
     double Due = TNumericLimits<double>::Max();
     if (Receipt && !bSending && NeedsRequestReceipt() && !ReceiptRetry.bSuspended && ReceiptOwnerMatches(View)) Due = ReceiptRetry.Due;
-    for (const auto* Pending : {&PointerWalkReceipt, &StopReceipt, &TradeReceipt, &TradeEndingReceipt, &JournalReceipt})
+    for (const auto* Pending : {&StopReceipt, &TradeReceipt, &TradeEndingReceipt, &JournalReceipt})
         if (Pending->Body && !Pending->bBusy && !Pending->Retry.bSuspended && ReceiptOwnerMatches(*Pending, View)) Due = FMath::Min(Due, Pending->Retry.Due);
     if (Due == TNumericLimits<double>::Max()) return;
     GetWorldTimerManager().SetTimer(ReceiptTimer, this, &AOpenLegendPlayer::ReconcileReceipts,
@@ -1816,7 +1880,7 @@ void AOpenLegendPlayer::ReconcileReceipts()
         ReconcileReceipt();
         return;
     }
-    for (const auto Group : {EOpenLegendReceiptGroup::PointerWalk, EOpenLegendReceiptGroup::Stop, EOpenLegendReceiptGroup::Trade,
+    for (const auto Group : {EOpenLegendReceiptGroup::Stop, EOpenLegendReceiptGroup::Trade,
         EOpenLegendReceiptGroup::TradeEnding, EOpenLegendReceiptGroup::Journal})
     {
         if (CanCheckReceipt(Group) && CommandReceipt(Group).Retry.Due <= Now)
@@ -1891,18 +1955,15 @@ void AOpenLegendPlayer::FinishReceiptCommand(EOpenLegendReceiptGroup Group, int3
         DeferReceiptCheck(Pending.Retry);
         return;
     }
-    if (Group != EOpenLegendReceiptGroup::Stop && Group != EOpenLegendReceiptGroup::PointerWalk && Bool(Resolved, TEXT("ok"))
+    if (Group != EOpenLegendReceiptGroup::Stop && Bool(Resolved, TEXT("ok"))
         && (!bLookup || String(Result, TEXT("saveStatus")) != TEXT("saved")))
     {
         ShowOutcome(TEXT("Accepted. Waiting for the save."));
         DeferReceiptCheck(Pending.Retry);
         return;
     }
-    if (Group == EOpenLegendReceiptGroup::PointerWalk && !Bool(Resolved, TEXT("ok"))
-        && Pending.WalkMarkerGeneration == WalkMarkerGeneration) ClearWalkMarker();
     const FString Summary = String(Resolved, TEXT("message"));
-    if (Group != EOpenLegendReceiptGroup::PointerWalk || !Bool(Resolved, TEXT("ok")))
-        ShowOutcome(Summary.IsEmpty() ? TEXT("The request finished.") : Summary);
+    ShowOutcome(Summary.IsEmpty() ? TEXT("The request finished.") : Summary);
     const auto JournalCommand = Group == EOpenLegendReceiptGroup::Journal ? Object(Pending.Body, TEXT("command")) : nullptr;
     if (Group == EOpenLegendReceiptGroup::Stop && Attack)
         Attack->AcceptCommandResult(Pending.Body, Status, Resolved);
@@ -2251,7 +2312,7 @@ void AOpenLegendPlayer::ShowOutcome(FString Text)
 
 bool AOpenLegendPlayer::HasVisibleOutcome() const
 {
-    return !Outcome.IsEmpty() && (bPickingBuildSite || Receipt || PointerWalkReceipt.Body || StopReceipt.Body || TradeReceipt.Body || TradeEndingReceipt.Body || JournalReceipt.Body
+    return !Outcome.IsEmpty() && (bPickingBuildSite || Receipt || StopReceipt.Body || TradeReceipt.Body || TradeEndingReceipt.Body || JournalReceipt.Body
         || FPlatformTime::Seconds() < OutcomeUntil);
 }
 

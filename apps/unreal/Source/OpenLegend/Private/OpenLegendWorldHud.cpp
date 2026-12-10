@@ -102,14 +102,14 @@ class SDaylight final : public SLeafWidget
 public:
     SLATE_BEGIN_ARGS(SDaylight) {} SLATE_END_ARGS()
     void Construct(const FArguments&) { SetVisibility(EVisibility::HitTestInvisible); }
-    void SetClock(const FObject& Clock)
+    void SetClock(const FObject& Clock, const TOptional<double>& Hour)
     {
-        double Hour, Start, End;
+        double Start, End;
         const auto Daylight = Object(Clock,TEXT("daylight"));
-        if (!Number(Clock,TEXT("hour"),Hour) || !Number(Daylight,TEXT("startHour"),Start) || !Number(Daylight,TEXT("endHour"),End) || Start == End)
+        if (!Hour || !Number(Daylight,TEXT("startHour"),Start) || !Number(Daylight,TEXT("endHour"),End) || Start == End)
         { SetVisibility(EVisibility::Collapsed); return; }
         const double Day = FMath::Fmod(End - Start + 24.,24.);
-        const double Elapsed = FMath::Fmod(Hour - Start + 24.,24.);
+        const double Elapsed = FMath::Fmod(*Hour - Start + 24.,24.);
         const bool NewDay = Elapsed < Day;
         const double NewAngle = NewDay ? PI * (1. + Elapsed / Day) : PI * (Elapsed - Day) / (24. - Day);
         SetVisibility(EVisibility::HitTestInvisible);
@@ -171,6 +171,7 @@ class SMapCorner final : public SCompoundWidget
 public:
     SLATE_BEGIN_ARGS(SMapCorner) {}
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_ARGUMENT(AOpenLegendScene*, Scene)
         SLATE_EVENT(FSimpleDelegate, OpenMap)
         SLATE_ARGUMENT(TSharedPtr<FInitialKnownPlaces>, InitialPlaces)
         SLATE_ATTRIBUTE(bool, Narrow)
@@ -179,6 +180,7 @@ public:
     void Construct(const FArguments& Args)
     {
         Session = Args._Session;
+        Scene = Args._Scene;
         InitialPlaces = Args._InitialPlaces;
         const auto Narrow = Args._Narrow;
         const auto Tight = Args._Tight;
@@ -201,6 +203,27 @@ public:
                     return FReply::Handled();
                 })[SNew(SBox).WidthOverride(16).HeightOverride(16)[SNew(SImage).Image(S.Icon(Id))]]];
         };
+        const auto Locked = TAttribute<bool>::CreateLambda([this] { return bDaylightLocked; });
+        const auto LockName = TAttribute<FText>::CreateLambda([Locked] {
+            return FText::FromString(Locked.Get() ? TEXT("Unlock daylight") : TEXT("Lock daylight"));
+        });
+        const auto Lock = SNew(SMenuToggleButton).ButtonStyle(&S.Tile).ContentPadding(3)
+            .NormalPaddingOverride(FMargin(0)).PressedPaddingOverride(FMargin(0))
+            .AccessibleText(LockName).ToolTip(MakeJadeToolTip(LockName))
+            .OnClicked(this, &SMapCorner::ChangeDaylight, 0)
+            [SNew(SImage).Image_Lambda([Locked] {
+                return FMenuStyle::Get().Icon(TEXT("ui-lock"), Locked.Get());
+            })];
+        Lock->SetAppearPressed(Locked);
+        const auto Arrow = [this, &S](int32 Step, const TCHAR* Label) {
+            const auto Name = FText::FromString(Label);
+            return SNew(SBox).WidthOverride(22).HeightOverride(22)[
+                SNew(SButton).ButtonStyle(&S.Tile).ContentPadding(4).HAlign(HAlign_Center).VAlign(VAlign_Center)
+                .AccessibleText(Name).ToolTip(MakeJadeToolTip(Name)).OnClicked(this, &SMapCorner::ChangeDaylight, Step)
+                [SNew(SBox).WidthOverride(12).HeightOverride(12)[SNew(SImage).Image(S.Icon(TEXT("ui-next")))
+                    .RenderTransformPivot(FVector2D(.5, .5))
+                    .RenderTransform(FSlateRenderTransform(FQuat2D(-Step * UE_HALF_PI)))]]];
+        };
         ChildSlot[SNew(SHorizontalBox)
             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0,0,6,0)[SNew(SBox)
                 .WidthOverride_Lambda([Narrow] { return FOptionalSize(Narrow.Get() ? 64.f : 80.f); })[SNew(SVerticalBox)
@@ -209,7 +232,13 @@ public:
                         .HeightOverride_Lambda([Narrow] { return FOptionalSize(Narrow.Get() ? 44.f : 72.f); })
                         [SNew(SScaleBox).Stretch(EStretch::ScaleToFit)[SAssignNew(Dial,SDaylight)]]]
                     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,8,0,0)[Text(Day,S.Action(9.75f),S.Ink)]
-                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(Time,S.Action(11.25f),S.Ink)]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SHorizontalBox)
+                        +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Text(Time,S.Action(11.25f),S.Ink)]
+                        +SHorizontalBox::Slot().AutoWidth().Padding(2,0,0,0)
+                            [SAssignNew(ClockLock,SBox).WidthOverride(20).HeightOverride(20)[Lock]]]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SAssignNew(ClockArrows,SHorizontalBox)
+                        +SHorizontalBox::Slot().AutoWidth().Padding(0,0,2,0)[Arrow(-1,TEXT("Set daylight one hour earlier"))]
+                        +SHorizontalBox::Slot().AutoWidth()[Arrow(1,TEXT("Set daylight one hour later"))]]
                     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(State,S.Body(9),S.Muted)]]]
             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[SAssignNew(MapGroup,SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()[SNew(SOverlay)
@@ -223,7 +252,11 @@ public:
                         SNew(SBox).WidthOverride(20).HeightOverride(20).Visibility(EVisibility::HitTestInvisible)[
                             SNew(SBorder).BorderImage(&NorthFace).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center)
                             [SNew(STextBlock).Font(S.Title(9)).ColorAndOpacity(NorthInk).Text(FText::FromString(TEXT("N")))]]]
-                    +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(-27,0,0,17)[
+                    +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)
+                        .Padding(TAttribute<FMargin>::CreateLambda([this] {
+                            // The zoom buttons overhang the map. Leave space for the clock arrows.
+                            return FMargin(ClockLock->GetVisibility() == EVisibility::Collapsed ? -27.f : -12.f, 0, 0, 17);
+                        }))[
                         SNew(SVerticalBox)+SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[Zoom(TEXT("ui-zoom-in"),TEXT("Zoom map in"),2)]
                         +SVerticalBox::Slot().AutoHeight().Padding(15,0,0,0)[Zoom(TEXT("ui-zoom-out"),TEXT("Zoom map out"),.5)]]]
                 +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,5)[Text(Place,S.Title(12),S.Ink)]]];
@@ -231,21 +264,45 @@ public:
         Refresh();
     }
 private:
-    void Refresh()
+    FReply ChangeDaylight(int32 Step)
     {
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        if (Scene.IsValid() && Scene->ChangeDaylightPreview(View, Step)) RefreshClock(View);
+        return FReply::Handled();
+    }
+    void RefreshClock(const FObject& View)
+    {
         const auto Clock = Object(View,TEXT("clock"));
-        Dial->SetClock(Clock);
+        double LiveHour;
+        const bool bHasHour = Number(Clock,TEXT("hour"),LiveHour);
+        const auto* WorldScene = Scene.Get();
+        const auto Preview = WorldScene && bHasHour ? WorldScene->PreviewHour(View) : TOptional<double>();
+        const auto Hour = bHasHour ? TOptional<double>(Preview.Get(LiveHour)) : TOptional<double>();
+        bDaylightLocked = Preview.IsSet();
+        const bool bCanPreview = bHasHour && WorldScene && WorldScene->CanPreviewDaylight(View);
+        ClockLock->SetVisibility(bCanPreview ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
+        ClockArrows->SetVisibility(bCanPreview ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
+        Dial->SetClock(Clock, Hour);
         Map->SetMinimapNight(Dial->IsNight());
+        // Whole-hour steps preserve the minute at floating-point boundaries.
+        const int32 Minutes = FMath::FloorToInt(Hour.Get(0.) * 60. + UE_DOUBLE_SMALL_NUMBER) % (24 * 60);
+        if (DisplayedMinute != Minutes)
+        {
+            Time->SetText(FText::FromString(FString::Printf(TEXT("%02d:%02d"),Minutes/60,Minutes%60)));
+            DisplayedMinute = Minutes;
+        }
         if (LastClock != Clock)
         {
-            const int32 Minutes = FMath::FloorToInt(NumberOr(Clock,TEXT("hour"),0)*60.);
             Day->SetText(FText::FromString(FString::Printf(TEXT("%s %d"),*String(Clock,TEXT("dayLabel")),
                 FMath::RoundToInt(NumberOr(Clock,TEXT("day"),0)))));
-            Time->SetText(FText::FromString(FString::Printf(TEXT("%02d:%02d"),Minutes/60,Minutes%60)));
             State->SetText(FText::FromString(Bool(Clock,TEXT("paused")) ? TEXT("Paused") : TEXT("")));
             LastClock = Clock;
         }
+    }
+    void Refresh()
+    {
+        const auto View = Session.IsValid() ? Session->GetView() : nullptr;
+        RefreshClock(View);
         const auto Cartography = Object(View,TEXT("cartography"));
         MapGroup->SetVisibility(Cartography ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
         Map->SetView(View);
@@ -305,11 +362,16 @@ private:
     FString Scope,Epoch,PlacesRevision;
     uint64 Request=0;
     TWeakObjectPtr<UOpenLegendSession> Session;
+    TWeakObjectPtr<AOpenLegendScene> Scene;
     TSharedPtr<SOpenLegendMap> Map;
     TSharedPtr<SVerticalBox> MapGroup;
+    TSharedPtr<SBox> ClockLock;
+    TSharedPtr<SHorizontalBox> ClockArrows;
     TSharedPtr<SDaylight> Dial;
     TSharedPtr<STextBlock> Day,Time,State,Place;
     FObject LastClock;
+    int32 DisplayedMinute = INDEX_NONE;
+    bool bDaylightLocked = false;
     TSharedPtr<FInitialKnownPlaces> InitialPlaces;
     TSharedPtr<FJsonValue> LastMarkers;
     FLinearColor NorthInk = FLinearColor::FromSRGBColor(FColor(26, 18, 4));
@@ -322,9 +384,9 @@ TSharedRef<SWidget> MakeOpenLegendBodyHealthHud(APlayerController& Player, AOpen
     return SNew(SBodyHealthHud, &Player, &Scene);
 }
 
-TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap,
+TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, AOpenLegendScene* Scene, FSimpleDelegate OpenMap,
     TSharedRef<FInitialKnownPlaces> InitialPlaces, TAttribute<bool> Narrow, TAttribute<bool> Tight)
-{ return SNew(SMapCorner).Session(&Session).OpenMap(OpenMap).InitialPlaces(InitialPlaces).Narrow(Narrow).Tight(Tight); }
+{ return SNew(SMapCorner).Session(&Session).Scene(Scene).OpenMap(OpenMap).InitialPlaces(InitialPlaces).Narrow(Narrow).Tight(Tight); }
 
 namespace
 {

@@ -12,7 +12,7 @@ use crate::{
     spatial::AimGeometry,
     store::{AdmittedReceipt, GameplayReceipt, KnownPlaceViewPage, PlaceViewRequest, StoreError},
     wire,
-    world_input::{AttackControl, AttackOperation, AttackTurn, InputScope, WorldInputs},
+    world_input::{AttackControl, AttackOperation, AttackTurn, InputScope, MovementIntent, WorldInputs},
     world::{ApplicationStart, PlayerHistoryRead, WorldError},
 };
 use axum::body::Bytes;
@@ -64,6 +64,8 @@ pub(crate) struct CommandRequest {
 struct CommandInput {
     #[serde(rename = "type")]
     kind: CommandKind,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    movement_intent: Option<MovementIntent>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     goal: Option<openlegend_simulation::runtime::GoalChange>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
@@ -726,6 +728,12 @@ impl PlayerCommands {
                     )
                 };
                 let budget = self.game.host.budget();
+                let movement = input.command.movement_intent;
+                let current_movement = if let Some(intent) = movement.filter(|_| !recovery && epoch.1) {
+                    self.inputs.supersede_destination(&scope, intent)?
+                } else {
+                    true
+                };
                 let facts = Arc::new(input.prepare(&scope.scope, epoch.0, body, budget)?);
                 // Keep a live watch from before the database read through acceptance.
                 // A concurrent acceptance stays pinned even if a save acknowledges
@@ -741,6 +749,12 @@ impl PlayerCommands {
                     };
                     return permits.current(&scope, Capability::Play, !recovery, |scope, _| {
                         report(prior.as_ref(), &facts, scope, fresh_epoch, recovery, budget)
+                    })?;
+                }
+                if !current_movement {
+                    return permits.current(&scope, Capability::Play, true, |scope, _| {
+                        let stale = ResultOwner::Refused("movement-superseded", "That movement input is no longer current.");
+                        report(Some(&stale), &facts, scope, true, false, budget)
                     })?;
                 }
                 let cancellation = match &facts.request.command.execution {
@@ -953,6 +967,33 @@ impl PlayerCommands {
                                     "Resume the world to act.",
                                 )));
                             }
+                            if let Some(intent) = movement {
+                                let life = world.player_input_direct(
+                                    &begin_scope.scope.account_id, &begin_scope.scope.actor_id,
+                                )?.physical_life;
+                                let current = begin_inputs.with_current_destination(
+                                    &begin_scope, intent, |current, expected_life| current && life == expected_life,
+                                )?;
+                                if !current {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "movement-superseded", "That movement input is no longer current.",
+                                    )));
+                                }
+                            }
+                            let stop_walk = if movement.is_some() && raw.kind == CommandKind::Cancel
+                                && raw.expected_action_id.is_none() && raw.expected_work.is_none()
+                            {
+                                let Some(action) = world.player_walk_action(
+                                    &begin_scope.scope.account_id, &begin_scope.scope.actor_id,
+                                )? else {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "no-active-walk", "There is no active walk to stop.",
+                                    )));
+                                };
+                                Some(action)
+                            } else {
+                                None
+                            };
                             if let Some(expected) = raw.expected_work.as_deref() {
                                 let actual = world.player_stop_reference(
                                     &begin_scope.scope.account_id,
@@ -1393,7 +1434,9 @@ impl PlayerCommands {
                             }
                             let approval = selected_review.as_ref().and_then(|slot| slot.get())
                                 .filter(|_| raw.kind != CommandKind::Cancel);
-                            let command = if let Some(approval) = approval {
+                            let command = if let Some(action) = stop_walk.as_deref() {
+                                RuntimePlayerCommand::Cancel(Some(action))
+                            } else if let Some(approval) = approval {
                                 RuntimePlayerCommand::ConfirmFinalBlow(&approval.permission)
                             } else if let Some((binding, _)) = &encounter {
                                 let operation = raw.encounter_preference.as_ref().ok_or(StoreError::InvalidRecord)?.operation;
@@ -1498,7 +1541,15 @@ impl PlayerCommands {
                                     },
                                 )?
                             };
-                            if let Some(turn) = finish_attack.as_ref().and_then(|turn| turn.get()) {
+                            if let Some(intent) = movement {
+                                finish_inputs.with_current_destination(&finish_scope, intent, |current, _| {
+                                    if current {
+                                        settle()
+                                    } else {
+                                        Ok(fence.settle(key, false)?)
+                                    }
+                                })?
+                            } else if let Some(turn) = finish_attack.as_ref().and_then(|turn| turn.get()) {
                                 let ResultOwner::WithAttack { result, review, request, .. } = staged else {
                                     return Err(StoreError::InvalidRecord.into());
                                 };
@@ -1528,6 +1579,13 @@ impl PlayerCommands {
                         },
                     )
                     .await?;
+                if prior.is_none() && let Some(intent) = movement
+                    && !self.inputs.with_current_destination(&scope, intent, |current, _| current)?
+                {
+                    prior = Some(ResultOwner::Refused(
+                        "movement-superseded", "That movement input is no longer current.",
+                    ));
+                }
                 permits.current(&scope, Capability::Play, true, |scope, _| {
                     report(prior.as_ref(), &facts, scope, epoch.1, false, budget)
                 })?
@@ -1647,6 +1705,14 @@ impl CommandRequest {
             matches!(command.kind, CommandKind::Strike) && command.auto_equip == Some(true);
         if !id(&self.command_id)
             || self.command_id.starts_with("gameplay:")
+            || command.movement_intent.is_some_and(|intent| {
+                !intent.valid()
+                    || match command.kind {
+                        CommandKind::Move => command.position.is_none() || command.known_place.is_some(),
+                        CommandKind::Cancel => command.execution.is_some() || command.lethal_review_id.is_some(),
+                        _ => true,
+                    }
+            })
             || !point_binding_valid
             || command.primary_action.as_ref().is_some_and(|selection| {
                 !matches!(command.kind, CommandKind::Gather | CommandKind::Strike | CommandKind::Aim
@@ -1908,7 +1974,8 @@ impl CommandRequest {
                     && command.gathering_mode.is_none()
                     && command.expected_action_id.as_deref().is_none_or(id)
                     && (command.expected_work.is_some() || command.expected_action_id.is_some()
-                        || command.lethal_review_id.is_some() || command.execution.is_some()) =>
+                        || command.lethal_review_id.is_some() || command.execution.is_some()
+                        || command.movement_intent.is_some()) =>
             {
                 Ok(())
             }

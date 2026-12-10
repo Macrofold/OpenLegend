@@ -11,7 +11,7 @@ class APlayerController;
 namespace OpenLegend { struct FInitialKnownPlaces; }
 
 TSharedRef<SWidget> MakeOpenLegendBodyHealthHud(APlayerController& Player, AOpenLegendScene& Scene);
-TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, FSimpleDelegate OpenMap,
+TSharedRef<SWidget> MakeOpenLegendMapCorner(UOpenLegendSession& Session, AOpenLegendScene* Scene, FSimpleDelegate OpenMap,
     TSharedRef<OpenLegend::FInitialKnownPlaces> InitialPlaces, TAttribute<bool> Narrow, TAttribute<bool> Tight);
 TSharedRef<SWidget> MakeOpenLegendHudOverview(TSharedRef<SWidget> Character, TSharedRef<SWidget> Map,
     TSharedRef<SBox> Introduction, TAttribute<bool> Tight, TAttribute<FMargin> Insets,

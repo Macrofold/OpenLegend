@@ -22,6 +22,7 @@ public:
     // An eligible controller can keep its held direction while Update waits for recovery.
     bool CanSteer() const;
     void BeginWalkPresentation();
+    bool StampMovementIntent(FJsonObject& Command);
     // Clear held keys when the interruption cannot preserve movement intent.
     bool ConsumeGestureInterruption();
     void Stop(UOpenLegendSession& Session, double Now);
@@ -85,7 +86,7 @@ private:
     double Renewal = 0, Expiry = 0, LastIntegrated = 0, LastSend = 0, RenewThrough = 0;
     double UnconfirmedGameSeconds = 0;
     double PendingTurnAt = 0;
-    int64 Sequence = 0, RenewalSequence = 0, LastMovementRenewal = 0, Active = 0;
+    int64 Sequence = 0, LatestMovementIntent = 0, RenewalSequence = 0, LastMovementRenewal = 0, Active = 0;
     double ConfirmedTime = 0, ConfirmedTotal = 0;
     TArray<FSpan> History;
     FVector2D Pending = FVector2D::ZeroVector;

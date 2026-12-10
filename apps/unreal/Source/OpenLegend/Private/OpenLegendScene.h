@@ -34,6 +34,10 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     void Apply(const OpenLegend::FObject& View);
     void Clear();
+    bool CanPreviewDaylight(const OpenLegend::FObject& View) const;
+    TOptional<double> PreviewHour(const OpenLegend::FObject& View) const;
+    // Zero toggles the lock. An hour step also locks the preview.
+    bool ChangeDaylightPreview(const OpenLegend::FObject& View, int32 HourStep);
     // Poll only while opening the world. Checks this scene's installed draw components.
     EOpenLegendOpeningFrame OpeningFrameState() const;
     void DisplaySelf(const FVector& Foot, double Yaw);
@@ -328,6 +332,7 @@ private:
     uint64 GeometryRevision = 0;
     double ContactClockRate = 0;
     FString World, Timeline, Scope, HistoryEpoch;
+    TOptional<double> DaylightPreviewHour;
     bool bHasGeometry = false;
     bool bSightGuide = false;
     TOptional<FSight> Sight;

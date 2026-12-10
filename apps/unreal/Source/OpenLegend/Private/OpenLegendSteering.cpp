@@ -73,6 +73,7 @@ void FOpenLegendSteering::Clear(bool bKeepInputSequence, bool bKeepRelease)
         Next.Epoch = MoveTemp(Epoch);
         Next.Token = MoveTemp(Token);
         Next.Sequence = Sequence;
+        Next.LatestMovementIntent = LatestMovementIntent;
         Next.RenewalSequence = RenewalSequence;
     }
     if (bKeepRelease)
@@ -96,6 +97,17 @@ void FOpenLegendSteering::BeginWalkPresentation()
     // The last permitted pace bounds playback of confirmed positions only.
     if (CanSteer()) WalkPresentation = FWalkPresentation{
         MetersPerGameSecond, MaxSlope, ConfirmedWorldSeconds, FPlatformTime::Seconds(), {}};
+}
+
+bool FOpenLegendSteering::StampMovementIntent(FJsonObject& Command)
+{
+    if (!bControlling || Epoch.IsEmpty() || Token.IsEmpty() || LatestMovementIntent >= MaxSequence) return false;
+    auto Intent = MakeShared<FJsonObject>();
+    Intent->SetStringField(TEXT("inputEpoch"), Epoch);
+    Intent->SetStringField(TEXT("movementInputToken"), Token);
+    Intent->SetNumberField(TEXT("sequence"), ++LatestMovementIntent);
+    Command.SetObjectField(TEXT("movementIntent"), Intent);
+    return true;
 }
 
 bool FOpenLegendSteering::ConsumeGestureInterruption()
@@ -482,7 +494,7 @@ void FOpenLegendSteering::AnchorRebase(const FVector& From, const FVector& Origi
 
 void FOpenLegendSteering::Change(UOpenLegendSession& Session, double Now, FVector2D Direction, double StartAge)
 {
-    if (Sequence >= MaxSequence || Epoch.IsEmpty() || Token.IsEmpty()) return;
+    if (LatestMovementIntent >= MaxSequence || Epoch.IsEmpty() || Token.IsEmpty()) return;
     const bool bStop = Direction.IsNearlyZero();
     const bool bHadDirection = bMoving || !Dispatched.IsNearlyZero();
     if (!bStop && History.Num() >= MaxSpans)
@@ -491,7 +503,7 @@ void FOpenLegendSteering::Change(UOpenLegendSession& Session, double Now, FVecto
         Interrupt(Session, Now, true);
         return;
     }
-    const int64 Sent = ++Sequence;
+    const int64 Sent = Sequence = ++LatestMovementIntent;
     const bool bAllowStopRetry = bStop && Recovery == ERecovery::Waiting;
     LastSend = Now;
     if (!SendDirection(Session, Direction, Sent, bHadDirection, bAllowStopRetry))

@@ -13,7 +13,7 @@ struct FOpenLegendHttpCall;
 class FOpenLegendEventReader;
 struct FOpenLegendPendingReceipt;
 
-enum class EOpenLegendReceiptGroup { Player, PointerWalk, Stop, Trade, TradeEnding, Journal, Checkpoint };
+enum class EOpenLegendReceiptGroup { Player, Stop, Trade, TradeEnding, Journal, Checkpoint };
 
 // Typed editor snapshots owned by the session, never serialized or used to authorize a write.
 struct FOpenLegendPrivateDraft { virtual ~FOpenLegendPrivateDraft() = default; };
@@ -62,6 +62,9 @@ public:
     // Delivery failure after dispatch has status 0, which leaves the remote outcome unknown.
     // Before sending a consequential operation, retain its original recovery identity in its owner.
     bool Send(const FString& Route, TSharedPtr<FJsonObject> Body, FReply Completion = {});
+    // Superseding a destination withdraws the older reply, not any movement Rust already accepted.
+    bool SendWalk(TSharedPtr<FJsonObject> Body, FReply Completion);
+    void WithdrawWalkReply();
     // A checkpoint load deliberately replaces the scoped stream, even if its reply is withdrawn.
     bool LoadWorld(TSharedPtr<FJsonObject> Body, bool bRestart, FReply Completion);
     bool Read(const FString& Route, FReply Completion);
@@ -94,7 +97,7 @@ private:
     using FCompletion = TFunction<void(FResult&&)>;
 
     bool Request(const FString& Route, const TSharedPtr<FJsonObject>& Body, double Timeout,
-                 bool bAuthenticated, bool bScoped, FCompletion Completion);
+                 bool bAuthenticated, bool bScoped, FCompletion Completion, bool bWalk = false);
     bool Tick(float Delta);
     void ResetConnection();
     void CancelScopedRequests();

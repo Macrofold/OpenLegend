@@ -653,9 +653,46 @@ void AOpenLegendScene::Clear()
     World.Reset();
     Timeline.Reset();
     Scope.Reset();
+    DaylightPreviewHour.Reset();
     ArtRelease.Reset();
     bUseArt = false;
     UpdateDaylight(nullptr);
+}
+
+bool AOpenLegendScene::CanPreviewDaylight(const FObject& View) const
+{
+#if UE_BUILD_DEBUG || UE_BUILD_DEVELOPMENT
+    return View.IsValid();
+#else
+    return Bool(Object(View, TEXT("access")), TEXT("canOperate"));
+#endif
+}
+
+TOptional<double> AOpenLegendScene::PreviewHour(const FObject& View) const
+{
+    if (!DaylightPreviewHour || !CanPreviewDaylight(View)) return {};
+    // The HUD can receive a new view before the scene has applied it.
+    if (!SameWireText(World, String(View, TEXT("worldId")))
+        || !SameWireText(Timeline, String(View, TEXT("saveTimeline")))
+        || !SameWireText(Scope, String(Object(View, TEXT("access")), TEXT("scope")))) return {};
+    return DaylightPreviewHour;
+}
+
+bool AOpenLegendScene::ChangeDaylightPreview(const FObject& View, int32 HourStep)
+{
+    const auto Clock = Object(View, TEXT("clock"));
+    double Hour;
+    if (!CanPreviewDaylight(View) || !Number(Clock, TEXT("hour"), Hour)) return false;
+
+    const auto Preview = PreviewHour(View);
+    if (HourStep)
+        DaylightPreviewHour = FMath::Fmod(Preview.Get(Hour) + HourStep + 24., 24.);
+    else if (Preview)
+        DaylightPreviewHour.Reset();
+    else
+        DaylightPreviewHour = Hour;
+    UpdateDaylight(Clock);
+    return true;
 }
 
 void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
@@ -676,8 +713,9 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
         UpdateWaterDaylight(1.f);
         return;
     }
-    // Mirror the public clock's tilted orbit (docs/world-presentation.md#sun-path).
-    // Only the server's latest sample moves the light, including on pause or reconnect.
+    // Keep the preview inside presentation. The clock still drives all gameplay.
+    // The sun follows the authored orbit (docs/world-presentation.md#sun-path).
+    Hour = DaylightPreviewHour.Get(Hour);
     const double Duration = FMath::Fmod(End - Start + 24.0, 24.0);
     const double Elapsed = FMath::Fmod(Hour - Start + 24.0, 24.0);
     const bool bDay = Elapsed < Duration;
@@ -1107,7 +1145,9 @@ void AOpenLegendScene::Apply(const FObject& View)
     {
         ClearActors();
         Scope = NewScope;
+        DaylightPreviewHour.Reset();
     }
+    if (DaylightPreviewHour && !CanPreviewDaylight(View)) DaylightPreviewHour.Reset();
     FString NewHistoryEpoch = String(View, TEXT("historyEpoch"));
     const bool bHistoryChanged = !SameWireText(HistoryEpoch, NewHistoryEpoch);
     HistoryEpoch = MoveTemp(NewHistoryEpoch);

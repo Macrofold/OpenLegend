@@ -909,7 +909,7 @@ void AOpenLegendPlayer::BuildHud()
         TAttribute<bool>::CreateLambda([Weak] { return Weak.IsValid() && Weak->bRotationLocked; }),
         Narrow, PlainWidth) : SNullWidget::NullWidget;
     const auto Overview = Owner ? MakeOpenLegendHudOverview(CharacterHud,
-        MakeOpenLegendMapCorner(*Owner, OpenPage(EMenu::Map), InitialPlaces, Narrow, Tight), Introduction,
+        MakeOpenLegendMapCorner(*Owner, Scene, OpenPage(EMenu::Map), InitialPlaces, Narrow, Tight), Introduction,
         Tight, HudInsets, [HotbarClearance] { return HotbarClearance() + 60; }) : SNullWidget::NullWidget;
     const auto TaskMargins = [this, IsDockedTask, NarrowHotbar, HotbarClearance, Condition = TWeakPtr<SWidget>(CharacterHud)](FVector2D Size)
     {

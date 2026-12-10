@@ -321,9 +321,8 @@ private:
         FString Owner, Timeline;
         bool bBusy = false, bSubmitting = false;
         FReceiptRetry Retry;
-        uint64 WalkMarkerGeneration = 0;
     };
-    FCommandReceipt PointerWalkReceipt, StopReceipt, TradeReceipt, TradeEndingReceipt, JournalReceipt;
+    FCommandReceipt StopReceipt, TradeReceipt, TradeEndingReceipt, JournalReceipt;
     bool bReply = false;
     bool bMaySpeak = false;
     bool bUnaddressedSpeechDraft = false;
@@ -385,6 +384,7 @@ private:
     };
     void ShowWalkMarker(const FSelectionHit& Hit);
     void ClearWalkMarker();
+    bool bWalkReplyPending = false;
     TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen,
         FCollisionQueryParams* Cover = nullptr) const;
     TOptional<FSelectionHit> TraceFittedSelection(const FVector2D& Screen,

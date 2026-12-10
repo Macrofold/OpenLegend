@@ -562,6 +562,9 @@ async fn update_input(State(state): State<PlayerRoutes>, request: Request) -> Re
         return failed(error);
     }
     let inputs = state.inputs.clone();
+    if let Err(error) = inputs.note_steering_intent(&authorized, &input) {
+        return access_failure(error);
+    }
     let accepted_scope = authorized.clone();
     state.game.world.request_advance_publication();
     let report = match inputs.update_during_advance(&authorized, &input) {

@@ -33,7 +33,7 @@ constexpr int32 WorldBuffer = 32 * 1024 * 1024;
 constexpr int32 RouteBuffer = 2 * 1024 * 1024;
 constexpr int32 BootstrapBuffer = 4096;
 
-enum class ERequestKind { Read, OptionalPostRead, Command };
+enum class ERequestKind { Read, OptionalPostRead, Command, Walk };
 
 // These routes use a POST body to select a permitted read. Reconciliation uses
 // read capacity so background status checks cannot fill the command slots.
@@ -397,7 +397,7 @@ void UOpenLegendSession::ResetConnection()
 }
 
 bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObject>& Body, double Timeout,
-    bool bAuthenticated, bool bScoped, FCompletion Completion)
+    bool bAuthenticated, bool bScoped, FCompletion Completion, bool bWalk)
 {
     if (!Transport || !Transport->IsReady() || Origin.IsEmpty() ||
         !(Route.StartsWith(TEXT("/api/"), ESearchCase::CaseSensitive) || Route == TEXT("/auth/login")) ||
@@ -414,19 +414,21 @@ bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObj
     }
     const bool bPost = Body.IsValid();
     ERequestKind Kind = ERequestKind::Read;
-    if (bPost) Kind = IsOptionalPostRead(Route) ? ERequestKind::OptionalPostRead : ERequestKind::Command;
+    if (bWalk) Kind = ERequestKind::Walk;
+    else if (bPost) Kind = IsOptionalPostRead(Route) ? ERequestKind::OptionalPostRead : ERequestKind::Command;
     const bool bCommand = Kind == ERequestKind::Command;
     int32 Used = 0;
     int32 OptionalReads = 0;
     for (const auto& Entry : Requests)
     {
+        if (Entry->Kind == ERequestKind::Walk) continue;
         Used += (Entry->Kind == ERequestKind::Command) == bCommand;
         OptionalReads += Entry->Kind == ERequestKind::OptionalPostRead;
     }
     // A run of abandoned lookups must leave room for both commands and state
     // reads. Keep the original ceiling on concurrent optional POST requests.
-    if (Used >= (bCommand ? WriteSlots : ReadSlots) ||
-        (Kind == ERequestKind::OptionalPostRead && OptionalReads >= WriteSlots))
+    if (!bWalk && (Used >= (bCommand ? WriteSlots : ReadSlots) ||
+        (Kind == ERequestKind::OptionalPostRead && OptionalReads >= WriteSlots)))
     {
         return false;
     }
@@ -443,6 +445,7 @@ bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObj
     // Its result still belongs to the acquisition attempt that started it.
     Entry->bExpiresWithScope = bScoped || Route == TEXT("/api/state");
     Entry->Kind = Kind;
+    if (bWalk) WithdrawWalkReply();
     Transport->Start(Entry->Call.ToSharedRef());
     Requests.Add(MoveTemp(Entry));
     return true;
@@ -463,6 +466,26 @@ bool UOpenLegendSession::Send(const FString& Route, TSharedPtr<FJsonObject> Body
                 Completion(Result.Code, MoveTemp(Result.Json));
             }
         });
+}
+
+bool UOpenLegendSession::SendWalk(TSharedPtr<FJsonObject> Body, FReply Completion)
+{
+    return View && Body && Request(TEXT("/api/command"), Body, RequestTimeout, true, true,
+        [Completion = MoveTemp(Completion)](FResult&& Result)
+        {
+            Completion(Result.Code, MoveTemp(Result.Json));
+        }, true);
+}
+
+void UOpenLegendSession::WithdrawWalkReply()
+{
+    const int32 Index = Requests.IndexOfByPredicate([](const auto& Entry) {
+        return Entry->Kind == ERequestKind::Walk;
+    });
+    if (Index == INDEX_NONE) return;
+    Requests[Index]->Call->Cancel();
+    Requests.RemoveAtSwap(Index, 1, EAllowShrinking::No);
+    Transport->Wake();
 }
 
 bool UOpenLegendSession::LoadWorld(TSharedPtr<FJsonObject> Body, bool bRestart, FReply Completion)

@@ -101,6 +101,26 @@ pub(crate) struct MovementRenewal {
     movement_sequence: u64,
 }
 
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct MovementIntent {
+    input_epoch: Uuid,
+    movement_input_token: Uuid,
+    sequence: u64,
+}
+
+impl MovementIntent {
+    pub(crate) fn valid(self) -> bool {
+        (1..=MAX_SAFE_INTEGER).contains(&self.sequence)
+    }
+
+    fn matches(self, input: &Input, audience: &AuthorizedScope) -> bool {
+        same_controller(&input.audience.scope, &audience.scope)
+            && input.scope.input_epoch == self.input_epoch
+            && input.scope.movement_input_token == self.movement_input_token
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct InputOutcome {
@@ -132,6 +152,8 @@ struct Input {
     paused: bool,
     scope: InputScope,
     sequence: u64,
+    destination_sequence: u64,
+    steering_intent_sequence: u64,
     total_game_seconds: f64,
     steering: Option<Window>,
     closed_steering: VecDeque<ClosedWindow>,
@@ -217,6 +239,73 @@ impl WorldInputs {
 
     pub(crate) fn reviews(&self) -> &Arc<AttackReviews> {
         &self.reviews
+    }
+
+    // Record destination changes and Stop before either can wait for path work.
+    // Keyboard steering shares this order while retaining its own lease and progress.
+    pub(crate) fn supersede_destination(
+        &self,
+        audience: &AuthorizedScope,
+        intent: MovementIntent,
+    ) -> Result<bool, AccessError> {
+        let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
+        self.authority.current(audience, Capability::Play, true, |scope, _| {
+            let Some(input) = state.actors.get_mut(&scope.actor_id) else {
+                return false;
+            };
+            if !intent.matches(input, audience)
+                || intent.sequence <= input.destination_sequence.max(input.steering_intent_sequence)
+            {
+                return false;
+            }
+            input.destination_sequence = intent.sequence;
+            true
+        })
+    }
+
+    pub(crate) fn with_current_destination<T>(
+        &self,
+        audience: &AuthorizedScope,
+        intent: MovementIntent,
+        accept: impl FnOnce(bool, Option<u64>) -> T,
+    ) -> Result<T, AccessError> {
+        let state = self.state.lock().map_err(|_| AccessError::Availability)?;
+        let current = state.actors.get(&audience.scope.actor_id).filter(|input| {
+            intent.matches(input, audience)
+                && intent.sequence == input.destination_sequence
+                && intent.sequence > input.steering_intent_sequence
+        });
+        Ok(accept(current.is_some(), current.and_then(|input| input.life)))
+    }
+
+    // A route can be preparing while the authoritative world is busy. Retire
+    // older destinations when the key arrives, before waiting for steering.
+    pub(crate) fn note_steering_intent(
+        &self,
+        audience: &AuthorizedScope,
+        update: &InputUpdate,
+    ) -> Result<(), AccessError> {
+        let InputUpdate::Steer { input_epoch, movement_input_token, movement_sequence, direction } = update else {
+            return Ok(());
+        };
+        if !(1..=MAX_SAFE_INTEGER).contains(movement_sequence) || !valid_direction(direction) {
+            return Ok(());
+        }
+        let intent = MovementIntent {
+            input_epoch: *input_epoch,
+            movement_input_token: *movement_input_token,
+            sequence: *movement_sequence,
+        };
+        let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
+        let Some(input) = state.actors.get_mut(&audience.scope.actor_id) else {
+            return Ok(());
+        };
+        if intent.matches(input, audience) && intent.sequence > input.destination_sequence {
+            self.authority.current(audience, Capability::Play, true, |_, _| {
+                input.steering_intent_sequence = input.steering_intent_sequence.max(intent.sequence);
+            })?;
+        }
+        Ok(())
     }
 
     pub(crate) fn stage_timed_reviews(
@@ -447,6 +536,8 @@ impl WorldInputs {
                                 renewal_interval_ms: RENEWS.as_millis() as u64,
                                 expiry_ms: EXPIRES.as_millis() as u64,
                             },
+                            destination_sequence: 0,
+                            steering_intent_sequence: 0,
                             _custody: custody,
                         },
                     );
@@ -735,6 +826,8 @@ impl Input {
         self.steering = None;
         self.closed_steering.clear();
         self.sequence = 0;
+        self.destination_sequence = 0;
+        self.steering_intent_sequence = 0;
         self.total_game_seconds = 0.0;
         self.published_progress = None;
         self.held_for_advance = None;
@@ -801,7 +894,8 @@ impl Input {
                 direction,
             } if *input_epoch == self.scope.input_epoch
                 && *movement_input_token == self.scope.movement_input_token
-                && (self.sequence + 1..=MAX_SAFE_INTEGER).contains(movement_sequence)
+                && (self.sequence.max(self.destination_sequence) + 1..=MAX_SAFE_INTEGER)
+                    .contains(movement_sequence)
                 && valid_direction(direction) =>
             {
                 let moving = direction.x != 0.0 || direction.z != 0.0;
@@ -842,6 +936,7 @@ impl Input {
                 }
                 self.steering = next;
                 self.sequence = *movement_sequence;
+                self.steering_intent_sequence = self.steering_intent_sequence.max(*movement_sequence);
                 result.ok = true;
                 result.code = "input-accepted";
                 result.message = if moving {
