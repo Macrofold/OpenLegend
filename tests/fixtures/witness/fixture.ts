@@ -140,6 +140,11 @@ export function launchWitnessServer({
             AI_BUDGET_USD: '2',
             MACROFOLD_API_KEY: provider.key,
             MACROFOLD_BASE_URL: provider.url,
+            // The loopback provider verifies the strict schema wire format.
+            OPENLEGEND_MODEL_TARGETS_JSON: JSON.stringify({
+              schema_version: 1,
+              catalog_structured_output: { 'openai/gpt-5-mini': 'json_schema' },
+            }),
             SSL_CERT_FILE: provider.certPath,
           }
         : { AI_BUDGET_USD: '0' }),

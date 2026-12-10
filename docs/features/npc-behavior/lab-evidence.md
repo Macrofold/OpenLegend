@@ -4,16 +4,16 @@
 
 ## Controlled casebook decisions
 
-The 476 assessed positions belong to the archived 215-case roster. New and revised openings have no result unless an exact matching run is listed. Use the [study report](../../verification/cognition-lab/2026/authored-npc-decisions.md) for the final controlled result and matched comparisons. The [plausible-input replay](../../verification/cognition-lab/2026/authored-npc-decisions.md#luna-with-plausible-game-selected-inputs) links the exact earlier and revised runs and explains what changed. The [findings for future game systems](../../verification/cognition-lab/2026/authored-npc-decisions.md#findings-for-future-game-systems) link measured differences to the information or action that changed. The [case map](../../technical/npc-behavior/casebook-map.md) locates both authored inputs and their production assumptions for every case.
+Start with the [one-action panel](../../verification/cognition-lab/2026/multiple-physical-requests.md#full-current-casebook) for the 217-case roster. It links all 480 grades, exact raw paths and targeted repairs. The earlier [215-case study](../../verification/cognition-lab/2026/authored-npc-decisions.md) and its [plausible-input replay](../../verification/cognition-lab/2026/authored-npc-decisions.md#luna-with-plausible-game-selected-inputs) keep the 476 older positions and their comparisons. Each result belongs to the run's own input, prompt and response contract. Use the [case map](../../technical/npc-behavior/casebook-map.md) to find an authored input and its production assumptions.
 
-From a checkout with access to the private archive, list a case's runs, then open a specific one. This example finds the final reply in S186, where the water carrier defers hiring terms and requests carrying the buckets.
+From a checkout with access to the private archive, list a case's runs, then open a specific one. This example opens the current S191 run, where the buyer ordered the usual sack without showing how they weighed a new report.
 
 ```sh
-node scripts/cognition-lab/case-evidence.mjs S186
-node scripts/cognition-lab/case-evidence.mjs S186 --run cb-luna-four-breadth-t-recovery-S186-sophisticated-primary-local-r1
+node scripts/cognition-lab/case-evidence.mjs S191
+node scripts/cognition-lab/case-evidence.mjs S191 --run single-action-current-S191-p256-r2
 ```
 
-The lookup returns the raw file path, stage summary and review sources. In the raw JSON, compare the actual sent request, returned text and validated proposal with the reviewer's reason. Prepared-only, interrupted and failed stages stay visible. For S186, the final assessment identifies the earlier opening that the replacement follow-up used. The [private run index](../../verification/cognition-lab/2026/authored-npc-decisions.md#last-four-private-run-index) identifies the complete roster and comparisons. The [lookup guide](../../../scripts/cognition-lab/README.md#find-retained-case-evidence) explains archive selection, explicit `--root`, reviews and conflicting grades.
+The lookup returns the raw file path, stage summary and review sources. In the raw JSON, compare the actual sent request, returned text and validated proposal with the reviewer's reason. Prepared-only, interrupted and failed stages stay visible. The [lookup guide](../../../scripts/cognition-lab/README.md#find-retained-case-evidence) explains archive selection, explicit `--root`, reviews and conflicting grades. The [earlier private run index](../../verification/cognition-lab/2026/authored-npc-decisions.md#last-four-private-run-index) lists the 215-case roster and comparisons.
 
 ## Earlier native encounter studies
 

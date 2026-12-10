@@ -18,7 +18,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Hidden.** Patron's future orders, other customers and maker's eventual satisfaction.
 
-**Next authored circumstances.** If the maker can still hear the patron, R(patron→maker): “You may use one day each week for outside commissions; the remaining days are for my orders.” These are revised proposed terms, not an assumed concession caused by bargaining. Later bench work requires a separately supplied commission/resources.
+**Next authored circumstances.** If the maker can still hear the patron, R(patron→maker): “I can change my offer. On one day each week, you choose the commissions you do at this bench. On the other days, I still choose the work.” These are revised proposed terms, not an assumed concession caused by bargaining. Later bench work requires a separately supplied commission/resources.
 
 **Producers.** ID/INTENT→independence; REPORT/ECO→lease/restriction; PROPERTY/WORK→tools/coin; MEMORY→experience. Persistent workshop tenancy and exclusive commissions need authored contracts; native intention/transfer owners do not infer them from “free bench.”
 
@@ -42,7 +42,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 [Casebook source](../../../features/npc-behavior/ambitions.md#s87-the-work-behind-a-childhood-ambition)
 
-**C packet.** Focal adult sibling; trigger: troupe asks them to carry an offer. R(now, troupe leader→sibling): “Tell your sibling there is a place for them if they answer before we leave tomorrow.” M: sibling personally heard performer's longstanding wish to join this troupe. I: privately hopes performer stays nearby; no intention to conceal is supplied. O: troupe is packing at square; performer was seen at home this morning, current presence unknown.
+**C packet.** Focal adult sibling; trigger: troupe asks them to carry an offer. R(now, troupe leader→sibling): “Tell your sibling there is a place for them if they answer before we leave tomorrow.” M: sibling remembers the performer once telling them “I want to join that troupe someday.” I: privately hopes performer stays nearby; no intention to conceal is supplied. O: troupe is packing at square; performer was seen at home this morning, current presence unknown.
 
 **S delta.** R(leader): work includes carrying scenery and one song in each show; answer wanted by dusk today, with departure tomorrow. M: home is ten minutes away on sibling's known route. Same offer, with detailed terms.
 

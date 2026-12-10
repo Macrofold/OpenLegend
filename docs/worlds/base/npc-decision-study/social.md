@@ -12,7 +12,7 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/social.md#s02-the-first-ripe-plum)
 
-- **C:** Focal gardener. Trigger/O: on your picking round you see three purple plums within reach on your shared garden tree. M: last spring you and your friend planted it and said you wanted to taste its first fruit together; yesterday you saw only green fruit. I: harvest this tree today. O: you see the tree and your clean bowl. Nobody else is in view.
+- **C:** Focal gardener. Trigger/O: on your picking round you see three purple plums within reach on your shared garden tree. M: last spring you and your friend planted it and said you wanted to taste its first fruit together; yesterday you saw only green fruit. You learned that this kind of plum can turn purple before it softens. You have yet to pick or test any on this tree. I: harvest this tree today. O: you see the tree and your clean bowl. Nobody else is in view.
 - **S delta:** M adds the friend's heard morning statement “I'll be at the workshop until dusk”; SPACE adds the known five-minute workshop path. No wish to be interrupted is inferred.
 - **Actions C/S:** `c1→GATHER(plums,3,shared-tree)`, `pick-two→GATHER(plums,2,shared-tree)`, `pick-one→GATHER(plums,1,shared-tree)`; `c3→INSPECT(shared-tree)`. S adds `c2→MOVE(workshop)` from the friend's message and your known route. Both owners have permission to harvest. Gathering does not reserve fruit for someone or make preserves.
 - **Hidden:** Friend's current activity and whether birds will eat remaining fruit.

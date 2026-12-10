@@ -312,6 +312,6 @@ For this study, each transition is an explicitly supplied circumstance with pers
 
 ## Evidence and completion
 
-The [evidence index](../../features/npc-behavior/lab-evidence.md) preserves historical openings, outcomes and missing observations; those results apply to the packets and profiles actually sent. Revised openings and S300/S301 still need their own observations. Dialogue proves what was said. A selected intervention does not prove protection, gathering does not prove delivery, an announced walk does not prove arrival, and supplied memory does not prove retrieval.
+The [evidence index](../../features/npc-behavior/lab-evidence.md) links the current full panel, including revised openings and S300/S301, and preserves earlier openings and missing observations. Each result applies to the packet and profile actually sent. Dialogue proves what was said. Protection, delivery, arrival and successful recall each require their own observations.
 
 [CE05-C0/C0a](../../maintainers/character-experience.md#merged-casebook-cognition-design-and-delivery) settle design and coverage. C1–C5/CL14 still own implementation and behavioral evidence; CE05-I1/CL15 retain native integration. Future reports list exact private run paths under the [Lab evidence contract](../../projects/cognition-lab-tech-design.md#18-casebook-controls-and-private-run-evidence). No new run files or model results are produced by this map.

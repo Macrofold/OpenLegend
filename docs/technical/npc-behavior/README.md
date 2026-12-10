@@ -1,10 +1,10 @@
 # Controlled NPC decisions across the behavior casebook
 
-| Status      | Current progress                                                                                                                                                                                                                     | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | One [fixed Luna medium assessment](../../verification/cognition-lab/2026/authored-npc-decisions.md#complete-fixed-luna-medium-replay) passed all 476 positions. The current one-action contract, routing, costs and native behavior await behavioral qualification. | 2026-12-09   |
+| Status      | Current progress                                                                                                                                                                                                     | Last updated |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | [Local and full-panel evidence](../../verification/cognition-lab/2026/multiple-physical-requests.md#qualifying-the-single-action-response) verifies the one-action limit. Routing and native behavioral quality remain open. | 2026-12-09   |
 
-Last used for implementation/review: **2026-12-09 20:07 EST**.
+Last used for implementation/review: **2026-12-09 22:13 EST**.
 
 Given their personality, needs, relationships, history, information and available options, can an NPC choose a worthwhile coherent response and reconsider when supplied different circumstances? This study tests that question **without simulation, native action discovery or action execution**. It does not test whether the game produces the inputs. A chosen action is a request, not an admitted or completed gameplay action.
 

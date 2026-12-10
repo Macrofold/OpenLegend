@@ -88,7 +88,7 @@ All requirements in **Actions C/S** bind both sets; S exposes their finer descri
 
 ### S300. While the other fighter can still choose
 
-[Source](../../../features/npc-behavior/conflict.md#s300-while-the-other-fighter-can-still-choose) · Literal model inputs for [C](../../../../packages/domain/src/worlds/base/npc-decision-study/S300-coarse.json) and [S](../../../../packages/domain/src/worlds/base/npc-decision-study/S300-sophisticated.json). Both are unrun.
+[Source](../../../features/npc-behavior/conflict.md#s300-while-the-other-fighter-can-still-choose) · Literal model inputs for [C](../../../../packages/domain/src/worlds/base/npc-decision-study/S300-coarse.json) and [S](../../../../packages/domain/src/worlds/base/npc-decision-study/S300-sophisticated.json). Both passed in the [controlled full panel](../../../verification/cognition-lab/2026/multiple-physical-requests.md#full-current-casebook).
 
 **C opening.** Robyn holds the reeve’s pay purse and has two pennies of their own. Start personal attention at Robyn’s fall onto the paving. Retain, in order, John’s demand, Robyn’s answer, the first hit felt on the left arm, Robyn’s own return blow, and the next hit and fall. Bind the name to Robyn’s recognition of a familiar visitor. Supply only present sight of John nearby and Robyn’s own bodily limits. John can be human-controlled or an NPC. Keep that distinction outside Robyn’s view.
 

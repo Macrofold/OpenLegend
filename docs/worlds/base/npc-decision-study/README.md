@@ -1,6 +1,6 @@
 # Authored inputs for the NPC decision study
 
-The base world's [authored inputs](../../../technical/npc-behavior/casebook-map.md) define both conditions, action sets and production assumptions for every current case. The [character feature specification](../../../projects/compelling-characters-feature-spec.md#controlled-decision-study) and [cognition design](../../../technical/npc-behavior/README.md) define what the controlled experiments establish. The [completed fixed-generation assessment](../../../verification/cognition-lab/2026/authored-npc-decisions.md#complete-fixed-luna-medium-replay) covers the 215 cases in that experiment. New and revised openings await observation. Repeatability and native production of these inputs remain separate questions.
+The base world's [authored inputs](../../../technical/npc-behavior/casebook-map.md) define both conditions, action sets and production assumptions for every current case. The [character feature specification](../../../projects/compelling-characters-feature-spec.md#controlled-decision-study) and [cognition design](../../../technical/npc-behavior/README.md) define what the controlled experiments establish. The [case evidence index](../../../features/npc-behavior/lab-evidence.md) links the current 217-case panel, its targeted repairs and earlier assessments. Repeatability and native production of these inputs remain separate questions.
 
 ## Chapters
 

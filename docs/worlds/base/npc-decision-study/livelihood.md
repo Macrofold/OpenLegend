@@ -110,7 +110,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** O identifies the leaking seam, dry neighboring plank and one loose old packing strand; M in proven condition identifies that prior repair as caulking another plank seam, not universal boat expertise.
 
-**Actions C/S.** `inspect→INSPECT(leaking_seam)`; `bank→MOVE(own_tools_on_bank)`; `tools→OFFER(caulking_tools,1_set,neighbor)`. All work concerns owner's boat; handing tools is not compelling labor.
+**Actions C/S.** `inspect→INSPECT(leaking_seam)`; `bank→MOVE(own_tools_on_bank)`. The owner can offer use of the tools in speech. Add `tools→OFFER(caulking_tools,1_set,neighbor)` only once the set and recipient are both in reach. The neighbor decides whether to take it or work.
 
 **Hidden.** Neighbor's actual skill and concealed damage beneath the plank.
 
@@ -206,7 +206,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** O adds continued dripping over ten seconds and an unsteady step, without claiming blood loss volume, diagnosis or hidden attacker. R from visitor remains absent.
 
-**Actions C/S.** `ladle→PLACE(own_ladle,1,pot_rest)`; `approach→MOVE(visitor_side)`; `stool→PLACE(own_stool,1,visitor_side)` requests moving the stool from beside the stall; `serve→OFFER(own_soup,1_bowl,waiting_customer)`. The stool request supplies neither completed placement nor the visitor's use of it. Examination/touch would need a later care choice and the visitor's response.
+**Actions C/S.** `ladle→PLACE(own_ladle,1,pot_rest)`; `approach→MOVE(visitor_side)`; `serve→OFFER(own_soup,1_bowl,waiting_customer)`. The cook can invite the visitor to use the stool where it is. Offer moving the stool to the visitor only at a later decision when the cook can reach the stool and the placement spot and has a free hand. The visitor chooses whether to sit. Examination or touch needs a separate care choice and the visitor’s response.
 
 **Hidden.** How injury occurred, pain, willingness to receive care and prognosis.
 
@@ -286,7 +286,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **S delta.** R(original supplier): their crop ripened before autumn rain on upland soil; no claim about this soil. M: sister prefers bread from familiar grain after last year's baking. Same quantities and ground.
 
-**Actions C/S.** `upland_left→WORK(left_strip,sow_one_bag_upland_seed)`; `upland_right→WORK(right_strip,sow_one_bag_upland_seed)`; `familiar_left→WORK(left_strip,sow_one_bag_familiar_seed)`; `familiar_right→WORK(right_strip,sow_one_bag_familiar_seed)`; `left→INSPECT(left_strip)`; `right→INSPECT(right_strip)`. Each bag covers one strip and each strip takes one bag. The grower can request one planting on each strip in the same response. The sister chooses her own work.
+**Actions C/S.** `upland_left→WORK(left_strip,sow_one_bag_upland_seed)`; `upland_right→WORK(right_strip,sow_one_bag_upland_seed)`; `familiar_left→WORK(left_strip,sow_one_bag_familiar_seed)`; `familiar_right→WORK(right_strip,sow_one_bag_familiar_seed)`; `left→INSPECT(left_strip)`; `right→INSPECT(right_strip)`. Each bag covers one strip and each strip takes one bag. The grower can request one planting now and choose separately what to do with the other strip. The sister chooses her own work.
 
 **Hidden.** Weather, yield and household's future taste judgment.
 
