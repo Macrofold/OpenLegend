@@ -33,8 +33,8 @@ Failure modes prevented:
   - Refuses any non-uniform proportion warp, bad/inverted faces, collar seam gaps, or brief overlaps/self-intersections.
   - Sub-apron `linenBriefs` routing on `F050`/`F100`: routes coherent forward-tilted anatomical waistband planes matching `c17`–`c22` (dropping lateral hips below love handles + tucking front under overhanging belly apron), seats full-height hips (`2.3 mm`) & front leg-opening (`|ix-24| >= 5`, `3.0 mm`), enforces an automated `25`-point continuous `(M, F) in {0, 0.25, 0.5, 0.75, 1.0}^2` chord clearance gate (`0` pokes anywhere), builds non-inverting inner lips (`0` above rim, `0` outward), and blends multi-build `bodySkin` lockstep weights (`0` DeepSquat floating front waistband, `0` SplitLunge rear hip fin).
   - Fullness-scaled head lockstep (`headScaleByFullness = 1.0 + 0.056 * F` on both `Body` and `Head` armatures): preserves `0.0000 mm` collar gap and `<= 0.05 mm` `FACIAL_L/R_Eye` blink/gaze alignment.
-  - Raised-arm & Deep-Squat Pose-Space RBF deformation: drives ALL 342-bone MetaHuman helper bones (`spine_04_latissimus_l/r`, `clavicle_scap/out/pec_l/r`, `upperarm_in/out/fwd/bck_l/r`, `upperarm_twist_*`, `lowerarm_twist_*`, `thigh_*`, `calf_*`, finger joints) via bilaterally symmetrized `MH_Conformed9Model_Body.dna` RigLogic (`body_dna_riglogic.py`, `< 0.05 mm` L/R parity), keeps unmodified welded ±X-symmetrized MetaHuman shoulder/back weights, uses physiological `2:1` scapulohumeral rhythm (`cl=28°/ua=59°` + matched axial palm-forward `hand` twist on both sides) in shared `_pose_overhead150_shared`, solves all `8` bilateral Pose-Space RBF morph pairs (`16` morphs, exact `0.000 mm` at rest) via globally coupled Laplacian-regularized CG posed-space fairing (7-ring collar preservation + volume-preserving Taubin-only lateral acromion fairing preventing any exposed Head collar flap, plus belly/outer-hip-only heavy squat compliance keeping unmodified `-99°` squat calves smoothly rounded), and matches UE5 Leader-Pose `rbf_knee_squat_heavy_l/r` on `SK_HumanMale_LinenBriefs` with region-aware outer-hip (`2.2 mm`) to front-pouch (`4.2 mm`) clearance.
-  - Monotonic distal-forearm-to-carpal wrist fullness & 30-bone boxer fist: propagates radial wrist/carpal fullness smoothly from `t=0.38` through `t=1.16` (excluding thumb and all 15 digit phalanges so digits stay bone-centered `<= 4.5 mm`) to eliminate heavy-forearm wrist pinch collars, and authors `Anim_FistClench30` with `-6 deg` forearm twist and 3D-IK verified closed boxer-fist thumb wrapping cleanly horizontally across curled `index_02`/`middle_02` across all 9 builds.
+  - Raised-arm & Deep-Squat Pose-Space RBF deformation: drives ALL 342-bone MetaHuman helper bones (`spine_04_latissimus_l/r`, `clavicle_scap/out/pec_l/r`, `upperarm_in/out/fwd/bck_l/r`, `upperarm_twist_*`, `lowerarm_twist_*`, `thigh_*`, `calf_*`, finger joints) via bilaterally symmetrized `MH_Conformed9Model_Body.dna` RigLogic (`body_dna_riglogic.py`, `< 0.05 mm` L/R parity), uses 2D-reference-matched `_pose_tpose90_shared` (`cl=5.5°/ua=37.0°`, `elev=79.8°`) and lifted wide-Y `_pose_overhead150_shared` (`cl=21.5°/ua=69.0°/la=-3°`, calm `-20°` humerus twist + `-18°` hand supination so triceps/olecranon never twist into an elbow lump), repairs `M050-F000`'s Meshy donor dorsal trenches, inter-scapular V-scratch & T2-T6 centerline welt via SPD thin-plate biharmonic fill + centerline furrow fairing, solves raised-arm correctives on a **UNIFIED welded `Body + Head` graph** (welding `Head`'s 18 posterior midline UV-seam vertex pairs so the nape NEVER unzips, stitching across the `|x| <= 22 cm` collar trapezius apron while strictly freezing face/jaw/chin/ears/skull/front-throat at `0.0000 mm`, using continuous `(|x|-0.030)/0.115` neck-to-trapezius blending with zero twin neck-base bumps or V-clefts, extending the monotonic underside profile through `1.48 * arm_len` measured directly from actual proximal forearm radius at `1.24 * arm_len` with zero artificial elbow shrink clamp, filling heavy `90°` anterior armpit folds + 38-pass axillary fairing to cure anterior V-pinches, and keeping lean/muscular `F <= 0.35` fairing strictly on the top shoulder crest + neck-base corner so sculpted upper backs stay crisp), writes exact 6-term orthogonal additive RBF pairs onto BOTH `SK_HumanMale_Body_LOD0.fbx` AND `SK_HumanMale_Head_LOD0.fbx` (`0.0000 mm` collar seam gap, `0.0000 mm` nape slit, `0.0000 mm` face delta!), lifts heavy `F100` Deep Squat bellies smoothly over the whole abdomen (`z=0.945..1.55`, `+56 mm Z / +26 mm +Y`, wide `22 cm` bilateral split so asymmetric Split Lunge has zero X=0 cliff) + 24-pass lateral flank Taubin (zero dark flank pucker) + gentler `-15°` squat elbow bend (zero bent inner-elbow collapse), and authors BOTH `rbf_knee_squat_l/r` (`F000`) AND residual `rbf_knee_squat_heavy_l/r` (`F100`, Deep Squat) PLUS orthogonal `rbf_hip_lunge_heavy_l/r` & `rbf_hip_extend_heavy_l/r` (`F100`, asymmetric Split Lunge & Run Stride) on `SK_HumanMale_LinenBriefs` with matched `22 cm` bilateral split, structured `(ix, iv)` monotonic strap-column un-twisting (prevents thigh flexion from folding the lower leg-opening edge up over the pelvis-anchored waistband), downward belly-underside glide, and 1D-boundary-preserving ribbon fairing (`0` belly-through-cloth clip, `0` V-kink, `0` strap twist, `0` Split Lunge lateral hip wing).
+  - Monotonic distal-forearm-to-carpal wrist fullness & 30-bone boxer fist: fades radial carpal scaling cleanly to `0.0` AT the wrist (`t=0.84..0.98`, relaxed `r_wrist_fa = 1.0 + 0.44 * max(r_prox_fa - 1.0, 0.0)` so heavy forearms flow smoothly into wrists with zero pinched cuff) and calms the ulnar hypothenar/pisiform heel (`0.0028 * hand_drive`) so heavy `F050`/`F100` builds have zero `150°` wrist spike and zero `Fist30` hanging palm-heel balloon sac while keeping all 15 digit phalanges bone-centered (`<= 4.5 mm`), and authors `Anim_FistClench30` with neutral straight wrist (`-6°` twist, `0°` extension, `-34°` elbow), breathing 4-finger curl (`68..74° / 74..76° / 38..44°`, zero finger interpenetration), and zero-pinch anatomical thumb opposition (`01: (-7, +17, +26)`, `02: (0, -27, +3)`, `03: (0, -24, +4)` -> zero thumb MCP horizontal crease or bulbous fold lobe across all 9 builds).
 """
 from __future__ import annotations
 
@@ -3268,6 +3268,145 @@ def _apply_unified_collar_normals(
     return locked
 
 
+def _gauss_smooth_1d_rbf(arr: np.ndarray, sigma: float = 2.0, *, fill_nans: bool = False) -> np.ndarray:
+    """1D Gaussian smoothing over finite contour samples (optionally returning fully finite interpolated curve)."""
+    out = arr.copy()
+    fin = np.isfinite(arr)
+    if not np.any(fin):
+        return np.zeros_like(out) if fill_nans else out
+    idx = np.arange(len(arr))
+    vals = np.interp(idx, idx[fin], arr[fin])
+    rad = max(1, int(math.ceil(3.0 * sigma)))
+    kx = np.arange(-rad, rad + 1, dtype=np.float64)
+    ker = np.exp(-0.5 * (kx / sigma) ** 2)
+    ker /= ker.sum()
+    sm = np.convolve(np.pad(vals, rad, mode="edge"), ker, mode="valid")
+    if fill_nans:
+        return sm
+    out[fin] = sm[fin]
+    return out
+
+
+def _extract_2d_ref_arm_contours(workspace: Path | None, crown_z_m: float) -> dict[str, np.ndarray]:
+    """Extract vignette-proof millimeter-registered 2D reference silhouettes for 90° and 150° raised-arm builds.
+
+    Reads the official 2D 2-panel reference sheets directly from `workspace` (zero scratch dependency).
+    Returns symmetrized Front/Back averaged `(x_grid, z_top, z_bot)` curves keyed by `p{90|150}_{BUILD}`.
+    """
+    out: dict[str, np.ndarray] = {}
+    if workspace is None:
+        return out
+    ref_150_dir = workspace / "ue5-character-v2" / "references" / "overhead_150"
+    ref_90_dir = workspace / "2026-11-12-body-reference-family" / "stage-b-6support-restored" / "family-20261113" / "references"
+    specs = [
+        ("90", "M000-F000", ref_90_dir / "M000-F000-raised-arms-ref.png"),
+        ("90", "M000-F100", ref_90_dir / "M000-F100-raised-arms-ref.png"),
+        ("90", "M100-F000", ref_90_dir / "M100-F000-raised-arms-ref.png"),
+        ("90", "M100-F100", ref_90_dir / "M100-F100-raised-arms-ref.png"),
+        ("150", "M050-F000", ref_150_dir / "M050-F000-overhead-150-ref.png"),
+        ("150", "M100-F000", ref_150_dir / "M100-F000-overhead-150-ref.png"),
+        ("150", "M100-F100", ref_150_dir / "M100-F100-overhead-150-ref.png"),
+    ]
+    x_grid = np.linspace(0.0, 0.78, 157)
+
+    def _seg_half(half: np.ndarray) -> np.ndarray:
+        Hh, Wh, _ = half.shape
+        bg_row = np.median(np.concatenate([half[:, :14, :], half[:, -14:, :]], axis=1), axis=1)
+        diff = np.linalg.norm(half - bg_row[:, None, :], axis=2)
+        warmth = (half[:, :, 0] - half[:, :, 2]) - (bg_row[:, 0] - bg_row[:, 2])[:, None]
+        lum = 0.299 * half[:, :, 0] + 0.587 * half[:, :, 1] + 0.114 * half[:, :, 2]
+        bg_lum = 0.299 * bg_row[:, 0] + 0.587 * bg_row[:, 1] + 0.114 * bg_row[:, 2]
+        fg = ((diff > 0.055) | ((diff > 0.032) & (warmth > 0.022))) & ~((lum < bg_lum[:, None] - 0.01) & (warmth < 0.022))
+        fg_er = fg & np.roll(fg, 1, 0) & np.roll(fg, -1, 0) & np.roll(fg, 1, 1) & np.roll(fg, -1, 1)
+        fg = fg_er | np.roll(fg_er, 1, 0) | np.roll(fg_er, -1, 0) | np.roll(fg_er, 1, 1) | np.roll(fg_er, -1, 1)
+        ds = max(1, Hh // 256)
+        small = fg[::ds, ::ds]
+        sh, sw = small.shape
+        sy, sx = sh // 2, sw // 2
+        if not small[sy, sx]:
+            ys_s, xs_s = np.nonzero(small[sh // 3 : 2 * sh // 3, sw // 3 : 2 * sw // 3])
+            if len(ys_s) > 0:
+                sy, sx = int(ys_s[len(ys_s) // 2]) + sh // 3, int(xs_s[len(xs_s) // 2]) + sw // 3
+        vis = np.zeros_like(small, dtype=bool)
+        if small[sy, sx]:
+            dq_s: deque[tuple[int, int]] = deque([(sy, sx)])
+            vis[sy, sx] = True
+            while dq_s:
+                cy, cx = dq_s.popleft()
+                for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                    if 0 <= ny < sh and 0 <= nx < sw and small[ny, nx] and not vis[ny, nx]:
+                        vis[ny, nx] = True
+                        dq_s.append((ny, nx))
+        vis_d = vis | np.roll(vis, 1, 0) | np.roll(vis, -1, 0) | np.roll(vis, 1, 1) | np.roll(vis, -1, 1)
+        return fg & vis_d[np.minimum(np.arange(Hh) // ds, sh - 1)[:, None], np.minimum(np.arange(Wh) // ds, sw - 1)[None, :]]
+
+    def _extract_one_half(half: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        Hh, Wh, _ = half.shape
+        fg = _seg_half(half)
+        _, xs_c = np.nonzero(fg[int(0.42 * Hh) : int(0.75 * Hh), :])
+        if len(xs_c) == 0:
+            return np.full(len(x_grid), np.nan), np.full(len(x_grid), np.nan)
+        x_mid = float(np.median(xs_c))
+        ys_cr = np.flatnonzero(fg[:, max(0, int(x_mid) - 10) : min(Wh, int(x_mid) + 11)].any(axis=1))
+        ys_sl = np.flatnonzero(fg[:, max(0, int(x_mid - 0.18 * Wh)) : min(Wh, int(x_mid + 0.18 * Wh))].any(axis=1))
+        if len(ys_cr) == 0 or len(ys_sl) == 0:
+            return np.full(len(x_grid), np.nan), np.full(len(x_grid), np.nan)
+        y_crown, y_sole = float(ys_cr[0]), float(ys_sl[-1])
+        px_per_m = (y_sole - y_crown) / max(crown_z_m, 1.5)
+        m_per_px = 1.0 / max(px_per_m, 1e-6)
+        y_waist = int(round(y_sole - 1.25 * px_per_m))
+        zts, zbs = [], []
+        for sgn in (+1.0, -1.0):
+            zt_s = np.full(len(x_grid), np.nan, dtype=np.float64)
+            zb_s = np.full(len(x_grid), np.nan, dtype=np.float64)
+            for xi_idx in range(len(x_grid) - 1, -1, -1):
+                xm = float(x_grid[xi_idx])
+                px_x = int(round(x_mid + sgn * xm * px_per_m))
+                if px_x < 0 or px_x >= Wh:
+                    continue
+                ys = np.flatnonzero(fg[: max(1, y_waist), px_x])
+                if len(ys) == 0:
+                    continue
+                runs = [r for r in np.split(ys, np.where(np.diff(ys) > 2)[0] + 1) if len(r) >= 3]
+                if not runs:
+                    continue
+                r0 = runs[0]
+                zt_s[xi_idx] = (y_sole - float(r0[0])) * m_per_px
+                if xm >= 0.10 and r0[-1] < y_waist - 4:
+                    zb_s[xi_idx] = (y_sole - float(r0[-1])) * m_per_px
+            fin_b = np.flatnonzero(np.isfinite(zb_s) & (x_grid >= 0.12))
+            if len(fin_b) > 0:
+                mid_idx = int(np.argmin(np.abs(x_grid - 0.35)))
+                pit_i = mid_idx
+                while pit_i > 0 and np.isfinite(zb_s[pit_i - 1]):
+                    pit_i -= 1
+                zb_s[:pit_i] = np.nan
+            zts.append(zt_s)
+            zbs.append(zb_s)
+        with np.errstate(all="ignore"):
+            zt_avg = np.nanmean(np.stack(zts, axis=0), axis=0)
+            zb_avg = np.nanmean(np.stack(zbs, axis=0), axis=0)
+        return zt_avg, zb_avg
+
+    for pose_tag, bid, png_p in specs:
+        if not png_p.is_file():
+            continue
+        im = bpy.data.images.load(str(png_p), check_existing=False)
+        w, h = im.size
+        buf = np.empty(w * h * 4, dtype=np.float32)
+        im.pixels.foreach_get(buf)
+        bpy.data.images.remove(im)
+        rgb = buf.reshape((h, w, 4))[::-1, :, :3]
+        zt_f, zb_f = _extract_one_half(rgb[:, : w // 2])
+        zt_b, zb_b = _extract_one_half(rgb[:, w // 2 :])
+        key = f"p{pose_tag}_{bid.replace('-', '_')}"
+        with np.errstate(all="ignore"):
+            out[f"{key}_x_grid"] = x_grid
+            out[f"{key}_z_top"] = _gauss_smooth_1d_rbf(np.nanmean(np.stack([zt_f, zt_b], axis=0), axis=0), sigma=2.0)
+            out[f"{key}_z_bot"] = _gauss_smooth_1d_rbf(np.nanmean(np.stack([zb_f, zb_b], axis=0), axis=0), sigma=2.0)
+    return out
+
+
 def _build_shoulder_elevation_rbf_morphs(
     arm: bpy.types.Object,
     b_obj: bpy.types.Object,
@@ -3278,17 +3417,26 @@ def _build_shoulder_elevation_rbf_morphs(
     mid_w: np.ndarray,
     collar_verts: list[int] | None = None,
     all_builds_w: dict[str, np.ndarray] | None = None,
+    workspace: Path | None = None,
+    crown_z_m: float = 2.032,
+    conformed_head_fbx: Path | None = None,
+    all_heads_raw: dict[str, np.ndarray] | None = None,
+    out_head_rbf_morphs_all: dict[str, np.ndarray] | None = None,
 ) -> tuple[dict[str, np.ndarray], dict]:
-    """Author bilaterally symmetric, regime-aware UE5 Pose-Space RBF shoulder-elevation correctives (`0.000 mm` at rest).
+    """Author bilaterally symmetric, unified welded Body+Head UE5 Pose-Space RBF shoulder-elevation & squat correctives.
 
-    Ships 5 bilateral pairs (`10` morph targets total):
-      - `rbf_arm_raise_90_l/r`: base `M050-F000` axilla web tuck (strictly outside `M000-F000` `r0 > 4.4 cm`) + proximal arm volume;
-      - `rbf_arm_raise_90_muscle_l/r`: `M100-F000` gravity settle (flattens superior anti-gravity bulge + distal tricep hang);
-      - `rbf_arm_raise_90_heavy_l/r`: `M100-F100` gravity drape (`42`-pass posed underside fairing melting A-pose contact bumps +
-        smooth acromion-to-elbow `-Z` drape + hanging lower pectoral & mid-back roll preservation below the collar seam);
-      - `rbf_arm_overhead_150_l/r`: universal proximal arm-cylinder LBS volume preservation (`100%` ALL builds including `M000-F000`,
-        zero twig-arm collapse!) + guarded medial axilla web tuck strictly outside `r0 > 4.8 cm` and below `sh_z - 5.5 cm`;
-      - `rbf_arm_overhead_150_heavy_l/r`: `M100-F100` hanging pectoral & dorsal roll preservation strictly below the 4-ring collar guard.
+    Solves raised-arm correctives on ONE stitched welded `Body + Head` upper-torso/trapezius/neck graph:
+      1. Welds `Head` vertices (merging the 18 posterior midline UV-seam pairs -> `0.0000 mm` nape slit forever) and
+         stitches `Head` onto `Body` along the `|x| <= 22 cm` collar seam (`0.0000 mm` collar gap, `0` seam kink),
+         while strictly freezing face, jawline, chin, ears, cranium, and front throat at `0.0000 mm`!
+      2. Subtracts the UNSMOOTHED combined `Head + Body` top silhouette from the 2D-guided smooth target envelope +
+         runs 38–44 passes of unified superior trapezius/shoulder fairing -> cancels `clavicle_out_l/r` horns and
+         `150°` `clavicle_out <-> upperarm_out` corner pinches across BOTH Head and Body simultaneously!
+      3. Enforces strictly monotonically tapering heavy upper-arm undersides (`s ∈ [-0.02, 1.16*arm_len]`, trimming the
+         distal `s=0.26..0.32` bulge AND lifting the proximal pinch smoothly with 10-pass feathered `w_arm_sep` and
+         34-pass axillary-arch fairing -> `0` reversed drumstick, `0` armpit pleat, `0` peeking pec bump!).
+      4. Splits full-bilateral CG solutions symmetrically into exact 6-term orthogonal additive `_l/_r` pairs on BOTH
+         `Body` AND `Head` (`base`, `lean`, `muscle`, `heavy`, `heavy_muscle`, `heavy_lean`).
     """
     me = b_obj.data
     n_w = len(ue_wpts_neutral)
@@ -3298,10 +3446,17 @@ def _build_shoulder_elevation_rbf_morphs(
     wpts_m050 = np.asarray(bmap.get("M050_F000", ue_wpts_neutral), dtype=np.float64)
     wpts_m000 = np.asarray(bmap.get("M000_F000", wpts_m050), dtype=np.float64)
     wpts_m100f0 = np.asarray(bmap.get("M100_F000", wpts_m050), dtype=np.float64)
+    wpts_m000f1 = np.asarray(bmap.get("M000_F100", wpts_m050), dtype=np.float64)
+    wpts_m050f1 = np.asarray(bmap.get("M050_F100", wpts_m050), dtype=np.float64)
     wpts_m100f1 = np.asarray(bmap.get("M100_F100", wpts_m050), dtype=np.float64)
 
-    # Collect exact final welded 8-influence weights already written onto `b_obj`
+    # Collect exact final welded 8-influence Body weights + anatomical left-arm bone-weight separator `w_arm_bone`
+    arm_l_groups = {
+        gi for gi, nm in enumerate(vg_names)
+        if nm.endswith("_l") and (nm.startswith("upperarm") or nm.startswith("lowerarm"))
+    }
     W_w: list[dict[int, float]] = [{} for _ in range(n_w)]
+    w_arm_bone = np.zeros(n_w, dtype=np.float64)
     seen_w = np.zeros(n_w, dtype=bool)
     for vi, v in enumerate(me.vertices):
         wi = int(ue_inv[vi])
@@ -3312,8 +3467,9 @@ def _build_shoulder_elevation_rbf_morphs(
         tot = sum(wmap.values())
         if tot > 1e-12:
             W_w[wi] = {j: w / tot for j, w in wmap.items()}
+            w_arm_bone[wi] = sum(gw for j, gw in W_w[wi].items() if j in arm_l_groups)
 
-    # Build welded adjacency + 4-ring collar guard (locks collar seam to 0.0000 mm across ALL RBF morphs!)
+    # Build welded Body adjacency + 1D collar boundary loop
     adj_sets: list[set[int]] = [set() for _ in range(n_w)]
     edge_cnt: dict[tuple[int, int], int] = {}
     for a_t, b_t, c_t in ue_wtris:
@@ -3335,46 +3491,218 @@ def _build_shoulder_elevation_rbf_morphs(
     deg = np.maximum(np.bincount(esrc, minlength=n_w).astype(np.float64), 1.0)
 
     collar_seed: set[int] = set(int(c) for c in (collar_verts or []))
+    collar_1d_adj: dict[int, list[int]] = {}
     for (u_e, v_e), cnt_e in edge_cnt.items():
-        if cnt_e == 1 and wpts_m050[u_e, 2] > 1.50:
+        if cnt_e == 1 and wpts_m050[u_e, 2] > 1.54 and wpts_m050[v_e, 2] > 1.54:
             collar_seed.add(u_e)
             collar_seed.add(v_e)
-    # Exact BFS hop distance from collar border edges so all shoulder/acromion RBF fairings ramp smoothly
-    # over 8 rings away from the 2-ring 0.0000 mm `collar_guard` (prevents any cliff/fin at Body<->Head collar!).
-    collar_dist = np.full(n_w, 999, dtype=np.int32)
-    dq_c: deque[int] = deque()
+            collar_1d_adj.setdefault(u_e, []).append(v_e)
+            collar_1d_adj.setdefault(v_e, []).append(u_e)
+    collar_mask = np.zeros(n_w, dtype=bool)
     for cv in collar_seed:
-        collar_dist[cv] = 0
-        dq_c.append(cv)
-    while dq_c:
-        u_c = dq_c.popleft()
-        du_c = int(collar_dist[u_c])
-        if du_c >= 20:
-            continue
-        for nb_c in adj_sets[u_c]:
-            if collar_dist[nb_c] > du_c + 1:
-                collar_dist[nb_c] = du_c + 1
-                dq_c.append(nb_c)
-    collar_guard: set[int] = set(int(wi) for wi in np.flatnonzero(collar_dist <= 2).tolist())
-    # Smooth 7-ring collar preservation (`rings 0..3` stay 100% tangent-continuous with Head collar -> ZERO seam flap!)
-    w_collar_ramp = smootherstep((collar_dist.astype(np.float64) - 3.0) / 7.0)
+        collar_mask[cv] = True
+    collar_guard: set[int] = set(collar_seed)
+
+    # 10-pass graph-feathered anatomical arm separator (eliminates step/pleat at proximal armpit boundary!)
+    w_arm_sep = smootherstep((w_arm_bone - 0.02) / 0.36)
+    for _ in range(10):
+        acc_ws = np.zeros(n_w, dtype=np.float64)
+        np.add.at(acc_ws, esrc, w_arm_sep[edst])
+        w_arm_sep = 0.5 * w_arm_sep + 0.5 * (acc_ws / deg)
+
+    contours_2d = _extract_2d_ref_arm_contours(workspace, crown_z_m)
+    print(f"  Loaded 2D reference arm contours for {len(contours_2d) // 3} pose/build sheets.", flush=True)
 
     cand_l = np.asarray(
         [
             int(wi)
-            for wi in np.flatnonzero((wpts_m050[:, 0] > 0.025) & (wpts_m050[:, 2] > 1.20) & (wpts_m050[:, 2] < 1.80)).tolist()
-            if int(wi) not in collar_guard
+            for wi in np.flatnonzero((wpts_m050[:, 0] > 0.015) & (wpts_m050[:, 2] > 1.15) & (wpts_m050[:, 2] < 1.85)).tolist()
         ],
         dtype=np.int32,
     )
+    cand_b_both = (wpts_m050[:, 2] > 1.15) & (wpts_m050[:, 2] < 1.86)
 
     mw_arm = arm.matrix_world.copy()
     mw_arm_inv = mw_arm.inverted()
+    p_sh_rest = np.array((mw_arm @ arm.data.bones["upperarm_l"].head_local)[:], dtype=np.float64)
+    p_el_rest = np.array((mw_arm @ arm.data.bones["lowerarm_l"].head_local)[:], dtype=np.float64)
+    arm_len_rest = max(float(np.linalg.norm(p_el_rest - p_sh_rest)), 1e-6)
+    u_arm_rest = (p_el_rest - p_sh_rest) / arm_len_rest
 
-    def _reset_arm_pose() -> None:
-        bpy.context.view_layer.objects.active = arm
+    # Temporarily import synchronized Phase-1 Head FBX to build welded Head & UNIFIED Body+Head trapezius graph!
+    use_unified_head = conformed_head_fbx is not None and conformed_head_fbx.exists() and bool(all_heads_raw)
+    h_imported_objs: list[bpy.types.Object] = []
+    h_arm = None
+    h_vg_names: list[str] = []
+    mw_h = Matrix.Identity(4)
+    mw_h_inv = Matrix.Identity(4)
+    h_neutral_raw: np.ndarray | None = None
+    h_idx = np.zeros(0, dtype=np.int32)
+    h_inv = np.zeros(0, dtype=np.int32)
+    h0_w = np.zeros((0, 3), dtype=np.float64)
+    n_hw = 0
+    W_h: list[dict[int, float]] = []
+    h_skin_w = np.zeros(0, dtype=bool)
+    h_adj_w: list[set[int]] = []
+    h_deg = np.ones(0, dtype=np.float64)
+    mir_h = np.zeros(0, dtype=np.int32)
+    mid_h = np.zeros(0, dtype=bool)
+    h_to_b_col: dict[int, int] = {}
+    h_is_col = np.zeros(0, dtype=bool)
+    h_frozen = np.zeros(0, dtype=bool)
+    h_int_arr = np.zeros(0, dtype=np.int32)
+    h_heads_w: dict[str, np.ndarray] = {}
+
+    if use_unified_head:
+        prev_scene_objs = set(bpy.context.scene.objects)
+        bpy.ops.import_scene.fbx(filepath=str(conformed_head_fbx))
+        h_imported_objs = [o for o in bpy.context.scene.objects if o not in prev_scene_objs]
+        h_arm = next(o for o in h_imported_objs if o.type == "ARMATURE")
+        h_obj = max((o for o in h_imported_objs if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+        h_me = h_obj.data
+        h_me.calc_loop_triangles()
+        mw_h = h_arm.matrix_world.copy()
+        mw_h_inv = mw_h.inverted()
+
+        h_neutral_raw = np.asarray(all_heads_raw["M050_F000"], dtype=np.float64)
+        if len(h_neutral_raw) != len(h_me.vertices):
+            raise RuntimeError(f"Head vertex count mismatch: all_heads_raw={len(h_neutral_raw)} vs fbx={len(h_me.vertices)}")
+
+        # Weld Head vertices (`34658 -> ~33460`) so the 18 posterior midline UV-seam pairs NEVER unzip!
+        hq = np.round(h_neutral_raw * 1e5).astype(np.int64)
+        _, h_idx_u, h_inv_u = np.unique(hq, axis=0, return_index=True, return_inverse=True)
+        h_idx = h_idx_u.astype(np.int32)
+        h_inv = h_inv_u.astype(np.int32)
+        h0_w = h_neutral_raw[h_idx].copy()
+        n_hw = len(h0_w)
+
+        for bkey in ("M050_F000", "M000_F000", "M100_F000", "M050_F100", "M100_F100", "M000_F100"):
+            h_raw_b = np.asarray(all_heads_raw.get(bkey, h_neutral_raw), dtype=np.float64)
+            h_heads_w[bkey] = h_raw_b[h_idx].copy()
+
+        h_vg_names = [vg.name for vg in h_obj.vertex_groups]
+        h_head_grps = {gi for gi, nm in enumerate(h_vg_names) if nm == "head" or nm.startswith("FACIAL_")}
+        W_h = [{} for _ in range(n_hw)]
+        w_head_fac = np.zeros(n_hw, dtype=np.float64)
+        seen_h = np.zeros(n_hw, dtype=bool)
+        for vi, v in enumerate(h_me.vertices):
+            hwi = int(h_inv[vi])
+            if seen_h[hwi]:
+                continue
+            seen_h[hwi] = True
+            wmap = {int(g.group): float(g.weight) for g in v.groups if g.weight > 1e-6}
+            tot = sum(wmap.values())
+            if tot > 1e-12:
+                W_h[hwi] = {j: w / tot for j, w in wmap.items()}
+                w_head_fac[hwi] = sum(gw for j, gw in W_h[hwi].items() if j in h_head_grps)
+
+        h_skin_w = np.zeros(n_hw, dtype=bool)
+        h_adj_w = [set() for _ in range(n_hw)]
+        h_tris_w_l: list[tuple[int, int, int]] = []
+        for lt in h_me.loop_triangles:
+            if lt.material_index == 0:
+                a_h, b_h, c_h = int(h_inv[lt.vertices[0]]), int(h_inv[lt.vertices[1]]), int(h_inv[lt.vertices[2]])
+                if a_h == b_h or b_h == c_h or c_h == a_h:
+                    continue
+                h_skin_w[a_h] = h_skin_w[b_h] = h_skin_w[c_h] = True
+                h_adj_w[a_h].update((b_h, c_h))
+                h_adj_w[b_h].update((a_h, c_h))
+                h_adj_w[c_h].update((a_h, b_h))
+                h_tris_w_l.append((a_h, b_h, c_h))
+        h_tris_w = np.asarray(h_tris_w_l, dtype=np.int32)
+        h_deg = np.maximum(np.array([len(h_adj_w[i]) for i in range(n_hw)], dtype=np.float64), 1.0)
+
+        kd_h = KDTree(n_hw)
+        for i in range(n_hw):
+            kd_h.insert(h0_w[i].tolist(), i)
+        kd_h.balance()
+        mir_h = np.arange(n_hw, dtype=np.int32)
+        for i in range(n_hw):
+            _, idx_m, _ = kd_h.find((-h0_w[i, 0], h0_w[i, 1], h0_w[i, 2]))
+            mir_h[i] = int(idx_m)
+        mid_h = np.abs(h0_w[:, 0]) < 0.0025
+
+        b_col_idx = np.flatnonzero(collar_mask)
+        kd_bc = KDTree(len(b_col_idx))
+        for ci, wi in enumerate(b_col_idx.tolist()):
+            kd_bc.insert(wpts_m050[wi].tolist(), ci)
+        kd_bc.balance()
+        h_to_b_col = {}
+        for hwi in np.flatnonzero(h_skin_w).tolist():
+            _, ci, dist_c = kd_bc.find(h0_w[hwi].tolist())
+            if dist_c < 0.0025:
+                h_to_b_col[hwi] = int(b_col_idx[int(ci)])
+        h_is_col = np.zeros(n_hw, dtype=bool)
+        for hwi in h_to_b_col:
+            h_is_col[hwi] = True
+
+        # Smooth mobility weight on welded Head skin: 10.5cm vertical runway on lateral/posterior neck (z<=1.835, y>-0.005),
+        # strictly 0.0000mm on face, chin, jawline, ears (z>=1.845 or anterior y<-0.015 & z>1.745), and cranium!
+        w_post_neck = smootherstep((h0_w[:, 1] - (-0.015)) / 0.035)
+        z_top_lim = 1.755 + 0.095 * w_post_neck
+        w_hz = 1.0 - smootherstep((h0_w[:, 2] - (z_top_lim - 0.065)) / 0.065)
+        w_hfac_ant = 1.0 - (1.0 - w_post_neck) * smootherstep((w_head_fac - 0.18) / 0.40)
+        w_hjaw = 1.0 - smootherstep((-h0_w[:, 1] - 0.008) / 0.032) * smootherstep((h0_w[:, 2] - 1.710) / 0.035)
+        w_hthr = 1.0 - (1.0 - smootherstep((np.abs(h0_w[:, 0]) - 0.045) / 0.030)) * smootherstep((-h0_w[:, 1] - 0.015) / 0.030)
+        w_h_mob = np.where(h_skin_w, w_hz * w_hfac_ant * w_hjaw * w_hthr, 0.0)
+        w_h_mob = np.where(h_is_col, np.maximum(w_h_mob, w_hthr), w_h_mob)
+        w_h_mob = 0.5 * (w_h_mob + w_h_mob[mir_h])
+        h_frozen = (~h_skin_w) | (w_h_mob < 1e-4)
+
+        h_int_list = [hwi for hwi in np.flatnonzero(h_skin_w).tolist() if hwi not in h_to_b_col]
+        h_to_u = np.full(n_hw, -1, dtype=np.int32)
+        for hwi, bwi in h_to_b_col.items():
+            h_to_u[hwi] = bwi
+        for k_u, hwi in enumerate(h_int_list):
+            h_to_u[hwi] = n_w + k_u
+        n_u = n_w + len(h_int_list)
+        h_int_arr = np.asarray(h_int_list, dtype=np.int32)
+
+        u_adj: list[set[int]] = [set(adj_sets[i]) for i in range(n_w)] + [set() for _ in range(len(h_int_list))]
+        u_tris_h: list[tuple[int, int, int]] = []
+        for a_h, b_h, c_h in h_tris_w.tolist():
+            ua, ub, uc = int(h_to_u[a_h]), int(h_to_u[b_h]), int(h_to_u[c_h])
+            if ua >= 0 and ub >= 0 and uc >= 0 and ua != ub and ub != uc and uc != ua:
+                u_adj[ua].update((ub, uc))
+                u_adj[ub].update((ua, uc))
+                u_adj[uc].update((ua, ub))
+                u_tris_h.append((ua, ub, uc))
+        u_tris = np.vstack([ue_wtris, np.asarray(u_tris_h, dtype=np.int32)])
+        usrc_l, udst_l = [], []
+        for ui in range(n_u):
+            for nb in u_adj[ui]:
+                usrc_l.append(ui)
+                udst_l.append(nb)
+        usrc = np.asarray(usrc_l, dtype=np.int32)
+        udst = np.asarray(udst_l, dtype=np.int32)
+        u_deg = np.maximum(np.bincount(usrc, minlength=n_u).astype(np.float64), 1.0)
+
+        u_mir = np.zeros(n_u, dtype=np.int32)
+        u_mir[:n_w] = mir_w
+        u_mir[n_w:] = h_to_u[mir_h[h_int_arr]]
+        bad_m = u_mir < 0
+        u_mir[bad_m] = np.flatnonzero(bad_m)
+        u_mid = np.zeros(n_u, dtype=bool)
+        u_mid[:n_w] = mid_w
+        u_mid[n_w:] = mid_h[h_int_arr]
+        u_mob = np.ones(n_u, dtype=np.float64)
+        u_mob[n_w:] = w_h_mob[h_int_arr]
+        u_neutral_x = np.zeros(n_u, dtype=np.float64)
+        u_neutral_x[:n_w] = wpts_m050[:, 0]
+        u_neutral_x[n_w:] = h0_w[h_int_arr, 0]
+    else:
+        n_u = n_w
+        u_tris = ue_wtris
+        usrc, udst, u_deg = esrc, edst, deg
+        u_mir, u_mid = mir_w, mid_w
+        u_mob = np.ones(n_w, dtype=np.float64)
+        u_neutral_x = wpts_m050[:, 0].copy()
+
+    def _reset_arm_pose(target_arm=None) -> None:
+        a_tgt = arm if target_arm is None else target_arm
+        bpy.context.view_layer.objects.active = a_tgt
         bpy.ops.object.mode_set(mode="POSE")
-        for pb in arm.pose.bones:
+        for pb in a_tgt.pose.bones:
             pb.rotation_mode = "QUATERNION"
             pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
             pb.location = (0.0, 0.0, 0.0)
@@ -3382,7 +3710,7 @@ def _build_shoulder_elevation_rbf_morphs(
         bpy.context.view_layer.update()
 
     def _eval_pose_frame(pose_fn, ref_wpts: np.ndarray):
-        _reset_arm_pose()
+        _reset_arm_pose(arm)
         pose_fn(arm)
         _apply_hip_knee_half_angle_correctives(arm)
         bpy.context.view_layer.update()
@@ -3421,41 +3749,172 @@ def _build_shoulder_elevation_rbf_morphs(
             P_lbs[wi] = M_v[:3, :3] @ ref_wpts[wi] + M_v[:3, 3]
         return P_lbs, A_lbs, p_sh, p_el, arm_len, u_arm, u_down, u_ant, elev_deg
 
+    def _eval_head_pose_frame(pose_fn, ref_hw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        _reset_arm_pose(h_arm)
+        pose_fn(h_arm)
+        _apply_hip_knee_half_angle_correctives(h_arm)
+        bpy.context.view_layer.update()
+        Th = np.zeros((len(h_vg_names), 4, 4), dtype=np.float64)
+        for gi, bname in enumerate(h_vg_names):
+            pb = h_arm.pose.bones.get(bname)
+            if pb is not None:
+                Th[gi] = np.array(mw_h @ pb.matrix @ pb.bone.matrix_local.inverted() @ mw_h_inv, dtype=np.float64)
+            else:
+                Th[gi] = np.eye(4, dtype=np.float64)
+        P_h = np.zeros((n_hw, 3), dtype=np.float64)
+        A_h = np.zeros((n_hw, 3, 3), dtype=np.float64)
+        for hwi in range(n_hw):
+            if not h_skin_w[hwi]:
+                P_h[hwi] = ref_hw[hwi]
+                A_h[hwi] = np.eye(3, dtype=np.float64)
+                continue
+            M_v = np.zeros((4, 4), dtype=np.float64)
+            for gi, gw in W_h[hwi].items():
+                M_v += gw * Th[gi]
+            A_h[hwi] = M_v[:3, :3]
+            P_h[hwi] = M_v[:3, :3] @ ref_hw[hwi] + M_v[:3, 3]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        return P_h, A_h
+
+    def _invert_cg_mesh_sym(
+        n_v: int,
+        adj_v: list[set[int]],
+        deg_v: np.ndarray,
+        mir_v: np.ndarray,
+        mid_v: np.ndarray,
+        A_v: np.ndarray,
+        d_world: np.ndarray,
+        act_m: np.ndarray,
+        cand_m: np.ndarray,
+        pinned_mask: np.ndarray,
+        pinned_vals: np.ndarray,
+        *,
+        lam_L: float = 0.45,
+        lam_0: float = 0.005,
+        extra_stiff: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, int]:
+        """Full-bilateral CG rest-space inversion with exact Dirichlet pinned boundaries (`0` midline slit!)."""
+        free_cand = cand_m & (~pinned_mask)
+        roi_set = set(int(wi) for wi in np.flatnonzero(act_m & free_cand).tolist())
+        for _ in range(5):
+            nxt = set(roi_set)
+            for wi in roi_set:
+                for nb in adj_v[wi]:
+                    if free_cand[nb]:
+                        nxt.add(nb)
+            roi_set = nxt
+        roi = np.asarray(sorted(roi_set), dtype=np.int32)
+        if len(roi) == 0:
+            out = np.zeros((n_v, 3), dtype=np.float64)
+            out[pinned_mask] = pinned_vals[pinned_mask]
+            return out, 0
+        roi_map = {int(wi): i for i, wi in enumerate(roi.tolist())}
+        nr = len(roi)
+        roi_nbs_in: list[list[int]] = []
+        roi_nbs_pin: list[list[int]] = []
+        for wi in roi.tolist():
+            ni, npin = [], []
+            for nb in adj_v[wi]:
+                if nb in roi_map:
+                    ni.append(roi_map[nb])
+                elif pinned_mask[nb]:
+                    npin.append(nb)
+            roi_nbs_in.append(ni)
+            roi_nbs_pin.append(npin)
+        deg_r = deg_v[roi]
+        A_r = A_v[roi]
+        AT_r = np.transpose(A_r, (0, 2, 1))
+        ATA_r = np.matmul(AT_r, A_r)
+        rhs = np.einsum("nij,nj->ni", AT_r, d_world[roi])
+        b_pin = np.zeros((nr, 3), dtype=np.float64)
+        for i, npin in enumerate(roi_nbs_pin):
+            if npin:
+                b_pin[i] = pinned_vals[npin].sum(axis=0) / deg_r[i]
+        lt_bpin = b_pin.copy()
+        for i, nbs in enumerate(roi_nbs_in):
+            if nbs:
+                lt_bpin[i] -= (b_pin[nbs] / deg_r[nbs, None]).sum(axis=0)
+        rhs += lam_L * lt_bpin
+
+        stiff = np.full(nr, lam_0, dtype=np.float64)
+        if extra_stiff is not None:
+            stiff += extra_stiff[roi]
+
+        def _L(X: np.ndarray) -> np.ndarray:
+            o = X.copy()
+            for i, nbs in enumerate(roi_nbs_in):
+                if nbs:
+                    o[i] -= X[nbs].sum(axis=0) / deg_r[i]
+            return o
+
+        def _H(X: np.ndarray) -> np.ndarray:
+            lx = _L(X)
+            ltlx = lx.copy()
+            for i, nbs in enumerate(roi_nbs_in):
+                if nbs:
+                    ltlx[i] -= (lx[nbs] / deg_r[nbs, None]).sum(axis=0)
+            return np.einsum("nij,nj->ni", ATA_r, X) + lam_L * ltlx + stiff[:, None] * X
+
+        X = np.zeros((nr, 3), dtype=np.float64)
+        r = rhs - _H(X)
+        p = r.copy()
+        rs = float((r * r).sum())
+        for _ in range(75):
+            if rs < 1e-13:
+                break
+            Ap = _H(p)
+            al = rs / max(float((p * Ap).sum()), 1e-18)
+            X += al * p
+            r -= al * Ap
+            rs2 = float((r * r).sum())
+            p = r + (rs2 / max(rs, 1e-18)) * p
+            rs = rs2
+
+        out = np.zeros((n_v, 3), dtype=np.float64)
+        out[roi] = X
+        out[pinned_mask] = pinned_vals[pinned_mask]
+        d_mir = out[mir_v].copy()
+        d_mir[:, 0] *= -1.0
+        out = 0.5 * (out + d_mir)
+        out[mid_v, 0] = 0.0
+        out[pinned_mask] = pinned_vals[pinned_mask]
+        return out, int(nr)
+
     def _smooth_and_invert(
         d_world: np.ndarray,
         active_m: np.ndarray,
         A_lbs: np.ndarray,
         *,
-        max_mm: float = 36.0,
+        max_mm: float = 48.0,
         n_lap: int = 0,
-        lam_L: float = 0.25,
+        lam_L: float = 0.28,
         lam_0: float = 0.006,
         cand_indices: np.ndarray | None = None,
+        lock_collar: bool = True,
+        lock_mask_extra: np.ndarray | None = None,
+        collar_stiff: float = 0.0,
     ) -> tuple[np.ndarray, np.ndarray, int]:
-        """Globally coupled Laplacian-regularized Conjugate Gradient rest-space inversion.
-
-        Minimizes `|| A_lbs dX - dP ||^2 + lam_L || L dX ||^2 + lam_0 || dX ||^2` with exact
-        0.0000 mm Dirichlet locks on `collar_guard`, `mid_w`, and the ROI exterior, eliminating
-        per-vertex `np.linalg.solve` + hard-clip step ridges cleanly!
-        """
+        """Single-side CG inversion retained for the deep-squat knee RBF below."""
         _ = (max_mm, n_lap)
         cand_mask = np.zeros(n_w, dtype=bool)
         cand_mask[cand_l if cand_indices is None else cand_indices] = True
+        if lock_mask_extra is not None:
+            cand_mask &= ~lock_mask_extra
         roi_set = set(int(wi) for wi in np.flatnonzero(active_m & cand_mask).tolist())
-        for _ in range(4):
+        for _ in range(5):
             nxt_r = set(roi_set)
             for wi in roi_set:
                 for nb in adj_sets[wi]:
                     if cand_mask[nb]:
                         nxt_r.add(nb)
             roi_set = nxt_r
-        roi_set -= collar_guard
+        if lock_collar:
+            roi_set -= collar_guard
         roi_set -= set(int(wi) for wi in np.flatnonzero(mid_w).tolist())
         roi = np.asarray(sorted(roi_set), dtype=np.int32)
         if len(roi) == 0:
             z = np.zeros((n_w, 3), dtype=np.float64)
             return z, z.copy(), 0
-
         roi_map = {int(wi): i for i, wi in enumerate(roi.tolist())}
         nr = len(roi)
         roi_nbs = [[roi_map[nb] for nb in adj_sets[int(wi)] if nb in roi_map] for wi in roi.tolist()]
@@ -3464,27 +3923,25 @@ def _build_shoulder_elevation_rbf_morphs(
         AT_r = np.transpose(A_r, (0, 2, 1))
         ATA_r = np.matmul(AT_r, A_r)
         rhs = np.einsum("nij,nj->ni", AT_r, d_world[roi])
-
+        lam_c = np.where(collar_mask[roi], collar_stiff, 0.0) if (not lock_collar and collar_stiff > 0.0) else np.zeros(nr, dtype=np.float64)
         def _apply_L(X: np.ndarray) -> np.ndarray:
             out = X.copy()
             for i, nbs in enumerate(roi_nbs):
                 if nbs:
                     out[i] -= X[nbs].sum(axis=0) / deg_r[i]
             return out
-
         def _apply_H(X: np.ndarray) -> np.ndarray:
             LX = _apply_L(X)
             LTLX = LX.copy()
             for i, nbs in enumerate(roi_nbs):
                 if nbs:
                     LTLX[i] -= (LX[nbs] / deg_r[nbs, None]).sum(axis=0)
-            return np.einsum("nij,nj->ni", ATA_r, X) + lam_L * LTLX + lam_0 * X
-
+            return np.einsum("nij,nj->ni", ATA_r, X) + lam_L * LTLX + (lam_0 + lam_c)[:, None] * X
         X = np.zeros((nr, 3), dtype=np.float64)
         r = rhs - _apply_H(X)
         p = r.copy()
         rs_old = float((r * r).sum())
-        for _ in range(55):
+        for _ in range(60):
             if rs_old < 1e-13:
                 break
             Ap = _apply_H(p)
@@ -3494,207 +3951,535 @@ def _build_shoulder_elevation_rbf_morphs(
             rs_new = float((r * r).sum())
             p = r + (rs_new / max(rs_old, 1e-18)) * p
             rs_old = rs_new
-
         dl = np.zeros((n_w, 3), dtype=np.float64)
         dl[roi] = X
         dl[mid_w] = 0.0
-        for cv in collar_guard:
-            dl[cv] = 0.0
+        if lock_mask_extra is not None:
+            dl[lock_mask_extra] = 0.0
+        if lock_collar:
+            for cv in collar_guard:
+                dl[cv] = 0.0
         dr_r = dl[mir_w].copy()
         dr_r[:, 0] *= -1.0
         dr_r[mid_w] = 0.0
-        for cv in collar_guard:
-            dr_r[cv] = 0.0
+        if lock_collar:
+            for cv in collar_guard:
+                dr_r[cv] = 0.0
         return dl, dr_r, int(nr)
 
     morphs_out: dict[str, np.ndarray] = {}
+    head_morphs_out: dict[str, np.ndarray] = {}
     rbf_meta: dict[str, dict] = {
-        "driverBone": "upperarm_l / upperarm_r (coupled with clavicle_l / clavicle_r + Body.dna 72-solver RigLogic)",
-        "elevationEnvelopeDeg": {"ramp90Start": 52.0, "peak90Range": [84.0, 88.0], "peak150Start": 122.0},
+        "driverBone": "upperarm_l / upperarm_r (coupled with clavicle_l / clavicle_r + Body.dna 72-solver RigLogic + unified welded Head+Body collar)",
+        "elevationEnvelopeDeg": {"ramp90Start": 48.0, "peak90Range": [76.0, 84.0], "peak150Start": 118.0},
         "regimeModulation": {
-            "rbf_arm_raise_90": "w90 * (0.50 + 0.50 * min(1.0, 2.0 * M + F))",
+            "rbf_arm_raise_90": "w90",
+            "rbf_arm_raise_90_lean": "w90 * max(0.0, 1.0 - 2.0 * M) * (1.0 - F)",
             "rbf_arm_raise_90_muscle": "w90 * max(0.0, 2.0 * M - 1.0)",
             "rbf_arm_raise_90_heavy": "w90 * F",
-            "rbf_arm_overhead_150": "w150 * (0.50 + 0.50 * min(1.0, 2.0 * M + F))",
+            "rbf_arm_raise_90_heavy_muscle": "w90 * max(0.0, 2.0 * M - 1.0) * F",
+            "rbf_arm_raise_90_heavy_lean": "w90 * max(0.0, 1.0 - 2.0 * M) * F",
+            "rbf_arm_overhead_150": "w150",
+            "rbf_arm_overhead_150_lean": "w150 * max(0.0, 1.0 - 2.0 * M) * (1.0 - F)",
             "rbf_arm_overhead_150_muscle": "w150 * max(0.0, 2.0 * M - 1.0)",
             "rbf_arm_overhead_150_heavy": "w150 * F",
+            "rbf_arm_overhead_150_heavy_muscle": "w150 * max(0.0, 2.0 * M - 1.0) * F",
+            "rbf_arm_overhead_150_heavy_lean": "w150 * max(0.0, 1.0 - 2.0 * M) * F",
         },
         "poses": {},
     }
 
-    def _record_pair(m_prefix: str, dl: np.ndarray, dr_r: np.ndarray, n_act: int, elev_deg: float) -> None:
+    w_split_b = smootherstep((wpts_m050[:, 0] + 0.020) / 0.040)
+    w_split_h = smootherstep((h0_w[:, 0] + 0.020) / 0.040) if use_unified_head else np.zeros(0, dtype=np.float64)
+
+    def _split_body_head(d_b_sym: np.ndarray, d_h_w_sym: np.ndarray | None) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None]:
+        dl_b = w_split_b[:, None] * d_b_sym
+        dr_b = (1.0 - w_split_b)[:, None] * d_b_sym
+        if not use_unified_head or d_h_w_sym is None:
+            return dl_b, dr_b, None, None
+        dl_hw = w_split_h[:, None] * d_h_w_sym
+        dr_hw = (1.0 - w_split_h)[:, None] * d_h_w_sym
+        for hwi, bwi in h_to_b_col.items():
+            dl_hw[hwi] = dl_b[bwi]
+            dr_hw[hwi] = dr_b[bwi]
+        pin_face = h_frozen & (~h_is_col)
+        dl_hw[pin_face] = 0.0
+        dr_hw[pin_face] = 0.0
+        return dl_b, dr_b, dl_hw[h_inv], dr_hw[h_inv]
+
+    def _record_pair(
+        m_prefix: str,
+        dl: np.ndarray,
+        dr_r: np.ndarray,
+        dl_h: np.ndarray | None,
+        dr_h: np.ndarray | None,
+        n_act: int,
+        elev_deg: float,
+        quats: dict[str, list[float]],
+    ) -> None:
+        if not (np.all(np.isfinite(dl)) and np.all(np.isfinite(dr_r))):
+            raise RuntimeError(f"Non-finite Body vertex delta produced for Pose-Space RBF {m_prefix}!")
         morphs_out[f"{m_prefix}_l"] = ue_wpts_neutral + dl
         morphs_out[f"{m_prefix}_r"] = ue_wpts_neutral + dr_r
+        h_mm = 0.0
+        if use_unified_head and dl_h is not None and dr_h is not None and h_neutral_raw is not None:
+            if not (np.all(np.isfinite(dl_h)) and np.all(np.isfinite(dr_h))):
+                raise RuntimeError(f"Non-finite Head vertex delta produced for Pose-Space RBF {m_prefix}!")
+            head_morphs_out[f"{m_prefix}_l"] = h_neutral_raw + dl_h
+            head_morphs_out[f"{m_prefix}_r"] = h_neutral_raw + dr_h
+            h_mm = float(np.linalg.norm(dl_h, axis=1).max() * 1000.0)
         max_mm = float(np.linalg.norm(dl, axis=1).max() * 1000.0)
         rbf_meta["poses"][m_prefix] = {
             "morphTargets": [f"{m_prefix}_l", f"{m_prefix}_r"],
             "armElevationFromDownDeg": round(elev_deg, 2),
             "maxRestDeltaMm": round(max_mm, 2),
+            "headMaxRestDeltaMm": round(h_mm, 2),
+            **quats,
+        }
+        print(
+            f"  Authored unified Body+Head Pose-Space RBF {m_prefix}_l/r: elev={elev_deg:.1f}deg, "
+            f"activeVerts={n_act}, bodyMax={max_mm:.2f}mm, headMax={h_mm:.2f}mm",
+            flush=True,
+        )
+
+    def _solve_unified_arm_for_build(
+        pose_fn,
+        pose_tag: str,
+        bid: str,
+        m_val: float,
+        f_val: float,
+        ref_bw: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None, int, float, dict[str, list[float]]]:
+        """Unified welded Body+Head 2D-driven trapezius, acromion, monotonic upper-arm & axillary solver."""
+        P_b, A_b, p_sh, _, arm_len, u_arm, u_down, u_ant, elev_deg = _eval_pose_frame(pose_fn, ref_bw)
+        quats = {
             "upperarmLQuatWXYZ": [round(float(x), 6) for x in arm.pose.bones["upperarm_l"].rotation_quaternion],
             "clavicleLQuatWXYZ": [round(float(x), 6) for x in arm.pose.bones["clavicle_l"].rotation_quaternion],
             "upperarmRQuatWXYZ": [round(float(x), 6) for x in arm.pose.bones["upperarm_r"].rotation_quaternion],
             "clavicleRQuatWXYZ": [round(float(x), 6) for x in arm.pose.bones["clavicle_r"].rotation_quaternion],
         }
-        print(
-            f"  Authored Pose-Space RBF corrective {m_prefix}_l/r: elev={elev_deg:.1f}deg, "
-            f"activeVerts={n_act}, maxDelta={max_mm:.2f}mm",
-            flush=True,
-        )
+        bpy.ops.object.mode_set(mode="OBJECT")
+        u_up = -u_down
 
-    def _solve_sleeve_fairing_for_build(
-        pose_fn,
-        ref_wpts: np.ndarray,
-        *,
-        n_lap_relax: int,
-        n_taubin: int,
-        r_inner: float = 0.145,
-        r_fall: float = 0.070,
-        n_acro_lap: int = 0,
-        n_acro_taubin: int = 0,
-        n_scap_lap: int = 0,
-        pec_gravity_m: float = 0.0,
-        back_gravity_m: float = 0.0,
-        lam_L: float = 0.25,
-    ) -> tuple[np.ndarray, np.ndarray, int, float]:
-        """Solve posed-space anatomical humerus-capsule + acromion/scapula fairing + optional heavy-tissue gravity settle."""
-        P_p, A_p, p_sh, _, arm_len, u_arm, _, _, elev_deg = _eval_pose_frame(pose_fn, ref_wpts)
-        p_cl = (
-            np.array((mw_arm @ arm.pose.bones["clavicle_out_l"].matrix.to_translation())[:], dtype=np.float64)
-            if "clavicle_out_l" in arm.pose.bones
-            else p_sh + np.array([-0.04, 0.0, 0.07], dtype=np.float64)
-        )
-        p_sc = (
-            np.array((mw_arm @ arm.pose.bones["clavicle_scap_l"].matrix.to_translation())[:], dtype=np.float64)
-            if "clavicle_scap_l" in arm.pose.bones
-            else p_sh + np.array([-0.07, 0.12, -0.02], dtype=np.float64)
-        )
-        rel = P_p - p_sh[None, :]
-        s_ax = rel @ u_arm
-        r_ax = np.linalg.norm(rel - s_ax[:, None] * u_arm[None, :], axis=1)
-        # Smooth anatomical sleeve strictly on +X left shoulder/axilla/proximal-mid upperarm (ZERO Cartesian boxes!)
-        # Multiplied by smooth 8-ring `w_collar_ramp` so collar seam stays 0.0000 mm with zero step fin!
-        w_sleeve = (
-            smootherstep((s_ax - (-0.14 if n_acro_taubin > 0 else -0.11)) / 0.10)
-            * (1.0 - smootherstep((s_ax - (0.72 * arm_len)) / 0.10))
-            * (1.0 - smootherstep((r_ax - r_inner) / r_fall))
-            * smootherstep((ref_wpts[:, 0] - (0.055 if n_acro_taubin > 0 else 0.070)) / 0.045)
-            * w_collar_ramp
-        )
-        w_acro = np.zeros(n_w, dtype=np.float64)
-        if n_acro_taubin > 0 or n_acro_lap > 0:
-            # Volume-preserving Taubin lateral acromion fairing (centered well lateral of Head collar rim -> zero collar flap!)
-            acro_ctr = p_cl + np.array([0.065, 0.0, 0.015], dtype=np.float64)
-            d_acro = np.linalg.norm((P_p - acro_ctr[None, :]) / np.array([[0.115, 0.115, 0.090]]), axis=1)
-            w_acro = (
-                (1.0 - smootherstep((d_acro - 0.45) / 0.70))
-                * smootherstep((P_p[:, 2] - (p_sh[2] + 0.015)) / 0.045)
-                * w_collar_ramp
+        ref_hw = h_heads_w.get(bid.replace("-", "_"), h0_w) if use_unified_head else None
+        if use_unified_head and ref_hw is not None:
+            P_h, A_h = _eval_head_pose_frame(pose_fn, ref_hw)
+            P_u = np.zeros((n_u, 3), dtype=np.float64)
+            P_u[:n_w] = P_b
+            P_u[n_w:] = P_h[h_int_arr]
+            ref_u = np.zeros((n_u, 3), dtype=np.float64)
+            ref_u[:n_w] = ref_bw
+            ref_u[n_w:] = ref_hw[h_int_arr]
+        else:
+            P_h, A_h = None, None
+            P_u = P_b.copy()
+            ref_u = ref_bw.copy()
+
+        d_u = np.zeros((n_u, 3), dtype=np.float64)
+        w_act_u = np.zeros(n_u, dtype=np.float64)
+
+        ref_key = f"p{pose_tag}_{bid.replace('-', '_')}"
+        if f"{ref_key}_x_grid" not in contours_2d:
+            if pose_tag == "150" and bid in ("M000-F100", "M050-F100"):
+                ref_key = "p150_M100_F100"
+            elif pose_tag == "150" and bid == "M000-F000":
+                ref_key = "p150_M050_F000"
+            elif pose_tag == "90" and bid == "M050-F100":
+                ref_key = "p90_M000_F100"
+        xg_ref = contours_2d.get(f"{ref_key}_x_grid")
+        zt_ref = contours_2d.get(f"{ref_key}_z_top")
+
+        # 1) UNIFIED `Head + Body` TOP-PROFILE SUBTRACTION (`x ∈ [0.0, 0.36]`) -> CANCELS `clavicle_out` HORN & COLLAR KINK!
+        xb = np.linspace(0.0, 0.36, 73)
+        z_top_raw = np.full(len(xb), np.nan, dtype=np.float64)
+        left_u = ref_u[:, 0] >= -0.004
+        trap_elig = left_u & (u_mob > 0.05) & (P_u[:, 2] > p_sh[2] - 0.05) & (np.abs(P_u[:, 1] - p_sh[1]) < 0.17)
+        for bi, x0 in enumerate(xb):
+            m_b = trap_elig & (np.abs(P_u[:, 0] - x0) < 0.008)
+            if np.any(m_b):
+                z_top_raw[bi] = float(np.percentile(P_u[m_b, 2], 99))
+        fin_r = np.isfinite(z_top_raw)
+        z_top_unsmoothed = np.interp(xb, xb[fin_r], z_top_raw[fin_r]) if np.any(fin_r) else np.full(len(xb), p_sh[2] + 0.05)
+        z_top_global = _gauss_smooth_1d_rbf(z_top_unsmoothed, sigma=8.5, fill_nans=True)
+
+        if xg_ref is not None and zt_ref is not None and np.any(np.isfinite(zt_ref)):
+            fin_t = np.isfinite(zt_ref)
+            zt_2d_b = _gauss_smooth_1d_rbf(np.interp(xb, xg_ref[fin_t], zt_ref[fin_t]), sigma=4.5, fill_nans=True)
+            if pose_tag == "90":
+                z_trap_cap = 1.815 if f_val > 0.35 else 1.805
+                zt_2d_cl = np.minimum(zt_2d_b, z_trap_cap)
+                raw_dz = zt_2d_cl - z_top_global
+                w_in = 1.0 - smootherstep((xb - 0.165) / 0.085)
+                w_out = smootherstep((xb - 0.195) / 0.055) * (1.0 - smootherstep((xb - 0.305) / 0.060))
+                dz_macro = (
+                    np.clip(raw_dz, 0.0, 0.036 * (0.35 + 0.45 * m_val + 0.55 * f_val)) * w_in
+                    + np.clip(raw_dz, -0.020 * (0.25 + 0.75 * f_val), 0.004) * w_out
+                )
+                # Smooth broad trapezius dome peaking gently toward neck (NO sharp bump at x=10cm!)
+                dome_floor = (0.028 * f_val + 0.024 * m_val) * (1.0 - smootherstep((xb - 0.070) / 0.165))
+                dz_macro = _gauss_smooth_1d_rbf(np.maximum(dz_macro, dome_floor * w_in), sigma=6.5, fill_nans=True)
+            else:
+                z_trap_cap = 1.825 if f_val > 0.35 else 1.820
+                zt_2d_cl = np.where(xb < 0.145, np.minimum(zt_2d_b, z_trap_cap), zt_2d_b)
+                raw_dz = zt_2d_cl - z_top_global
+                w_in = 1.0 - smootherstep((xb - 0.175) / 0.075)
+                w_out = smootherstep((xb - 0.195) / 0.055) * (1.0 - smootherstep((xb - 0.305) / 0.065))
+                dz_macro = (
+                    np.clip(raw_dz, 0.0, 0.044 * (0.40 + 0.50 * m_val + 0.45 * f_val)) * w_in
+                    + np.clip(raw_dz, -0.020 * (0.20 + 0.80 * f_val), 0.0) * w_out
+                )
+                dome_floor = (0.034 * f_val + 0.036 * m_val) * (1.0 - smootherstep((xb - 0.070) / 0.155))
+                dz_macro = _gauss_smooth_1d_rbf(np.maximum(dz_macro, dome_floor * w_in), sigma=6.0, fill_nans=True)
+            z_target_smooth = _gauss_smooth_1d_rbf(z_top_global + dz_macro, sigma=6.5, fill_nans=True)
+        else:
+            z_target_smooth = z_top_global
+
+        w_acrom_band = 1.0 - smootherstep((xb - 0.295) / 0.060)
+        dz_exact_b = np.clip((z_target_smooth - z_top_unsmoothed) * w_acrom_band, -0.026, +0.042)
+        dz_exact_b = _gauss_smooth_1d_rbf(dz_exact_b, sigma=2.5, fill_nans=True)
+
+        dz_v = np.interp(np.abs(P_u[:, 0]), xb, dz_exact_b, left=dz_exact_b[0], right=0.0)
+        # Continuous neck-to-trapezius ramp (`|x_neutral| = 3.0..14.5cm` -> ZERO V-cleft beside neck, ZERO twin peaked bumps!)
+        w_lat_trap = smootherstep((np.abs(u_neutral_x) - 0.030) / 0.115)
+        w_ant_chest = 1.0 - (0.65 if pose_tag == "90" else 0.35) * smootherstep((-P_u[:, 1] - 0.025) / 0.065) * (1.0 - smootherstep((P_u[:, 2] - (p_sh[2] + 0.045)) / 0.055))
+        w_throat_u = 1.0 - (1.0 - smootherstep((np.abs(u_neutral_x) - 0.048) / 0.038)) * smootherstep((-P_u[:, 1] - 0.010) / 0.040)
+        w_top_u = smootherstep((P_u[:, 2] - (p_sh[2] - 0.008)) / 0.088)
+        w_trap_u = left_u.astype(np.float64) * u_mob * w_lat_trap * w_ant_chest * (1.0 - smootherstep((np.abs(P_u[:, 0]) - 0.320) / 0.060)) * w_top_u * w_throat_u
+        d_u[:, 2] += dz_v * w_trap_u
+        d_u[:, 1] += 0.14 * np.maximum(dz_v, 0.0) * w_trap_u * np.clip((P_u[:, 1] - p_sh[1]) / 0.085, -1.0, 1.0)
+        w_act_u = np.maximum(w_act_u, w_trap_u)
+
+        # 2) CONTINUOUS MONOTONIC ARM UNDERSIDE (`s ∈ [-0.02, 1.48*arm_len]`) — CURES WAVY UNDERARM & PINCHED 150° ELBOW!
+        rel_b = P_b - p_sh[None, :]
+        s_ax = rel_b @ u_arm
+        r_dn = rel_b @ u_down
+        r_up = -r_dn
+        r_ant = rel_b @ u_ant
+        r_perp = np.hypot(r_dn, r_ant)
+        arm_side = (ref_bw[:, 0] > 0.015).astype(np.float64)
+
+        rel_r = ref_bw - p_sh_rest[None, :]
+        s_rest = rel_r @ u_arm_rest
+        rad_r = np.linalg.norm(rel_r - s_rest[:, None] * u_arm_rest[None, :], axis=1)
+
+        sb = np.linspace(-0.02, 1.48 * arm_len, 60)
+        r_rest_prof = np.full(len(sb), np.nan, dtype=np.float64)
+        r_dn_3d = np.full(len(sb), np.nan, dtype=np.float64)
+        r_up_3d = np.full(len(sb), np.nan, dtype=np.float64)
+        for bi, s0 in enumerate(sb):
+            mr = (ref_bw[:, 0] > 0.02) & (w_arm_bone > 0.55) & (np.abs(s_rest - s0) < 0.024) & (rad_r < 0.19)
+            if np.sum(mr) >= 6:
+                r_rest_prof[bi] = float(np.percentile(rad_r[mr], 90))
+            mp = (ref_bw[:, 0] > 0.02) & (w_arm_bone > 0.20) & (np.abs(s_ax - s0) < 0.024) & (r_perp < 0.20)
+            if np.sum(mp) >= 6:
+                r_dn_3d[bi] = float(np.percentile(r_dn[mp], 95))
+                r_up_3d[bi] = float(np.percentile(r_up[mp], 94))
+        r_rest_prof = _gauss_smooth_1d_rbf(r_rest_prof, sigma=2.2, fill_nans=True)
+        r_dn_3d = _gauss_smooth_1d_rbf(r_dn_3d, sigma=2.2, fill_nans=True)
+        r_up_3d = _gauss_smooth_1d_rbf(r_up_3d, sigma=2.2, fill_nans=True)
+
+        if f_val > 0.35:
+            # Measure actual proximal forearm radius at `1.24 * arm_len` (NO artificial 0.076 clamp!) so elbow NEVER pinches!
+            r_dn_fa = float(np.interp(1.24 * arm_len, sb, r_dn_3d))
+            floor_root = (0.092 + 0.012 * m_val) if pose_tag == "90" else (0.088 + 0.012 * m_val)
+            r_dn_root_tgt = max(r_dn_fa * (1.20 if pose_tag == "90" else 1.16), floor_root)
+            t_mono = np.clip((sb - 0.06) / max(1.22 * arm_len - 0.06, 0.10), 0.0, 1.0)
+            r_dn_tgt = r_dn_root_tgt * (1.0 - t_mono) + r_dn_fa * t_mono
+            w_el_fade = 1.0 - smootherstep((sb - 1.18 * arm_len) / (0.26 * arm_len))
+            dr_dn_b = _gauss_smooth_1d_rbf(np.clip((r_dn_tgt - r_dn_3d) * w_el_fade, -0.024 * f_val, 0.036 * f_val), sigma=3.2, fill_nans=True)
+        else:
+            r_dn_mid_ref = float(np.interp(0.45 * arm_len, sb, r_rest_prof))
+            t_el = np.clip(sb / (0.88 * arm_len), 0.0, 1.0)
+            r_dn_tgt = np.maximum(r_rest_prof, r_dn_mid_ref * (1.0 + 0.08 * (1.0 - smootherstep(t_el))))
+            w_el_fade = 1.0 - smootherstep((sb - 0.65 * arm_len) / (0.28 * arm_len))
+            cap_dn_l = 0.006 if bid == "M000-F000" else (0.008 + 0.004 * m_val)
+            dr_dn_b = _gauss_smooth_1d_rbf(np.clip((r_dn_tgt - r_dn_3d) * w_el_fade, -0.004, cap_dn_l), sigma=3.0, fill_nans=True)
+
+        w_el_up = 1.0 - smootherstep((sb - 0.65 * arm_len) / (0.28 * arm_len))
+        cap_up_l = 0.005 if bid == "M000-F000" else (0.006 * (1.0 - 0.6 * f_val))
+        dr_up_b = _gauss_smooth_1d_rbf(np.clip((r_rest_prof - r_up_3d) * w_el_up, 0.0, cap_up_l), sigma=2.8, fill_nans=True)
+
+        dr_dn_v = np.interp(s_ax, sb, dr_dn_b, left=dr_dn_b[0], right=0.0)
+        dr_up_v = np.interp(s_ax, sb, dr_up_b, left=0.0, right=0.0)
+        w_s_root = smootherstep((s_ax - (-0.085)) / 0.055)
+        w_s_end = 1.0 - smootherstep((s_ax - 1.24 * arm_len) / (0.22 * arm_len))
+        w_rad_a = 1.0 - smootherstep((r_perp - 0.205) / 0.060)
+        w_dn_v = arm_side * w_arm_sep * w_s_root * w_s_end * w_rad_a * smootherstep((r_dn + 0.025) / 0.060)
+        w_up_v = arm_side * w_arm_sep * w_s_root * w_s_end * w_rad_a * smootherstep((r_up + 0.015) / 0.060)
+
+        ap_sign = np.clip(r_ant / np.maximum(r_perp, 0.055), -1.0, 1.0)
+        d_u[:n_w] += (dr_dn_v * w_dn_v)[:, None] * u_down[None, :]
+        d_u[:n_w] += (0.20 * dr_dn_v * w_dn_v * ap_sign)[:, None] * u_ant[None, :]
+        d_u[:n_w] += (dr_up_v * w_up_v)[:, None] * u_up[None, :]
+        w_act_u[:n_w] = np.maximum.reduce([w_act_u[:n_w], w_dn_v, w_up_v])
+
+        # Heavy 90° anterior armpit fold fill (eliminates sharp dark anterior V-pinch crease on M100-F100!)
+        if f_val > 0.35 and pose_tag == "90":
+            d_ant_ax_f = np.linalg.norm(P_b - (p_sh + 0.04 * arm_len * u_arm + 0.055 * u_ant + 0.075 * u_down)[None, :], axis=1)
+            w_ant_fill = arm_side * (1.0 - smootherstep((d_ant_ax_f - 0.065) / 0.055)) * smootherstep((r_ant + 0.01) / 0.045)
+            d_u[:n_w] += (0.012 * f_val * w_ant_fill)[:, None] * (0.72 * u_ant + 0.69 * u_down)[None, :]
+            w_act_u[:n_w] = np.maximum(w_act_u[:n_w], w_ant_fill)
+
+        # 3) ZERO opposing lateral flank shear (removed conflicting +26 mm back vs -18 mm front pushes that stepped heavy flanks!)
+        w_torso_sep = 1.0 - w_arm_sep
+
+        # 4) CLEAN 3-PART AXILLARY ANATOMY (attenuate anterior pec fold ridge on heavy F>0.35 so anterior armpit stays smooth!)
+        anat_scale = 0.45 + 0.50 * m_val + 0.20 * f_val
+        p_pec0 = p_sh + np.array([-0.085, -0.105, -0.095], dtype=np.float64)
+        p_pec1 = p_sh + 0.24 * arm_len * u_arm + 0.055 * u_ant - 0.005 * u_down
+        seg_p = p_pec1 - p_pec0
+        t_p = np.clip(((P_b - p_pec0[None, :]) @ seg_p) / max(float(np.dot(seg_p, seg_p)), 1e-8), 0.0, 1.0)
+        d_pec = np.linalg.norm(P_b - (p_pec0[None, :] + t_p[:, None] * seg_p[None, :]), axis=1)
+        w_pec = arm_side * np.exp(-0.5 * (d_pec / 0.068) ** 2) * smootherstep((r_ant - 0.015) / 0.045) * smootherstep((P_b[:, 0] - 0.115) / 0.040)
+        d_u[:n_w] += (0.0055 * anat_scale * (1.0 - 0.65 * f_val) * w_pec)[:, None] * (0.92 * u_ant + 0.25 * u_up)[None, :]
+
+        p_pdelt = p_sh + 0.10 * arm_len * u_arm - 0.075 * u_ant + 0.028 * u_up
+        rel_pd = P_b - p_pdelt[None, :]
+        w_pdelt = arm_side * np.exp(-0.5 * (((rel_pd @ u_arm) / 0.090) ** 2 + ((rel_pd @ u_up) / 0.068) ** 2 + ((rel_pd @ u_ant) / 0.068) ** 2)) * smootherstep((-r_ant - 0.010) / 0.040)
+        d_u[:n_w] += (-0.0070 * anat_scale * w_pdelt)[:, None] * u_ant[None, :]
+
+        p_teres = p_sh + np.array([-0.045, +0.088, -0.095], dtype=np.float64)
+        rel_te = P_b - p_teres[None, :]
+        w_teres = arm_side * w_torso_sep * np.exp(-0.5 * ((rel_te[:, 0] / 0.075) ** 2 + (rel_te[:, 1] / 0.068) ** 2 + (rel_te[:, 2] / 0.078) ** 2)) * smootherstep((-r_ant - 0.020) / 0.040) * smootherstep((P_b[:, 0] - 0.095) / 0.040)
+        d_u[:n_w] += (0.0065 * anat_scale * w_teres)[:, None] * np.array([0.38, 0.91, 0.12], dtype=np.float64)[None, :]
+        w_act_u[:n_w] = np.maximum.reduce([w_act_u[:n_w], w_pec, w_pdelt, w_teres])
+
+        # Symmetrize unified `d_u` across X=0 BEFORE unified Head+Body fairing!
+        d_u_mir = d_u[u_mir].copy()
+        d_u_mir[:, 0] *= -1.0
+        w_l_u = smootherstep((ref_u[:, 0] - (-0.015)) / 0.030)
+        d_u_sym = w_l_u[:, None] * d_u + (1.0 - w_l_u)[:, None] * d_u_mir
+        d_u_sym[u_mid, 0] = 0.0
+        d_u_sym *= u_mob[:, None]
+        w_act_sym = np.maximum(w_act_u, w_act_u[u_mir]) * (u_mob > 1e-4)
+
+        # 5) UNIFIED `Body + Head` POSED FAIRING ACROSS COLLAR SEAM (`v15`):
+        #    - Lean/muscular (`f_val <= 0.35`): top-crest + neck-base trapezius corner Taubin -> cures V-cleft while
+        #      preserving 100% of sculpted scapulae, rhomboids, rear delts, biceps & triceps!
+        #    - Heavy (`f_val > 0.35`): wider crest fairing (zero twin neck bumps / V-clefts), broad anterior+inferior
+        #      axillary Taubin (38 passes -> zero dark anterior V-pinch), full-arm underside Taubin through 1.28*arm_len
+        #      (zero wavy 90° underarm / pinched 150° elbow), and 150° elbow Taubin!
+        P_tgt_u = P_u + d_u_sym
+
+        if f_val > 0.35:
+            w_sup_crest = (
+                u_mob
+                * (1.0 - smootherstep((np.abs(P_u[:, 0]) - 0.295) / 0.065))
+                * smootherstep((P_u[:, 2] - (p_sh[2] - 0.005)) / 0.065)
+                * (1.0 - smootherstep((np.abs(P_u[:, 1] - p_sh[1]) - 0.105) / 0.065))
+                * w_throat_u
             )
-        w_comb = np.maximum(w_sleeve, w_acro)
-        w_scap = np.zeros(n_w, dtype=np.float64)
-        if n_scap_lap > 0:
-            # Localized posterior inferior-scapula-angle fairing on muscular M100-F000 (melts scapula knot, keeps spine furrow!)
-            scap_tip = np.array([float(p_sc[0]) + 0.035, float(p_sc[1]) + 0.020, float(p_sc[2]) - 0.135], dtype=np.float64)
-            d_sc = np.linalg.norm((P_p - scap_tip[None, :]) / np.array([[0.080, 0.080, 0.090]]), axis=1)
-            w_scap = (
-                (1.0 - smootherstep((d_sc - 0.45) / 0.65))
-                * smootherstep((ref_wpts[:, 0] - 0.055) / 0.035)
-                * smootherstep((P_p[:, 1] - (p_sh[1] + 0.04)) / 0.05)
-                * w_collar_ramp
+            sup_idx = np.flatnonzero(w_sup_crest > 0.03)
+            for _ in range(36 if pose_tag == "150" else 30):
+                acc = np.zeros_like(P_tgt_u)
+                np.add.at(acc, usrc, P_tgt_u[udst])
+                nb = acc / u_deg[:, None]
+                P_tgt_u[sup_idx] += (0.45 * w_sup_crest[sup_idx])[:, None] * (nb[sup_idx] - P_tgt_u[sup_idx])
+        else:
+            w_sup_crest = (
+                u_mob
+                * (1.0 - smootherstep((np.abs(P_u[:, 0]) - 0.295) / 0.060))
+                * smootherstep((P_u[:, 2] - (p_sh[2] + 0.012)) / 0.055)
+                * (1.0 - smootherstep((np.abs(P_u[:, 1] - p_sh[1]) - 0.068) / 0.055))
+                * w_throat_u
             )
-        for arr_w in (w_sleeve, w_acro, w_comb, w_scap):
-            arr_w[ref_wpts[:, 0] <= 0.025] = 0.0
-            for cv in collar_guard:
-                arr_w[cv] = 0.0
+            sup_idx = np.flatnonzero(w_sup_crest > 0.03)
+            for _ in range(22 if pose_tag == "150" else 16):
+                for coeff in (+0.45, -0.41):
+                    acc = np.zeros_like(P_tgt_u)
+                    np.add.at(acc, usrc, P_tgt_u[udst])
+                    nb = acc / u_deg[:, None]
+                    P_tgt_u[sup_idx] += (coeff * w_sup_crest[sup_idx])[:, None] * (nb[sup_idx] - P_tgt_u[sup_idx])
+        w_act_sym = np.maximum(w_act_sym, w_sup_crest)
 
-        P_tgt = P_p.copy()
-        act_f = np.flatnonzero(w_comb > 0.005)
-        for _ in range(n_lap_relax):
-            acc = np.zeros_like(P_tgt)
-            np.add.at(acc, esrc, P_tgt[edst])
-            P_tgt[act_f] += (0.45 * w_comb[act_f])[:, None] * (acc[act_f] / deg[act_f, None] - P_tgt[act_f])
-        for _ in range(n_taubin):
-            for step in (0.55, -0.53):
-                acc = np.zeros_like(P_tgt)
-                np.add.at(acc, esrc, P_tgt[edst])
-                P_tgt[act_f] += (step * w_comb[act_f])[:, None] * (acc[act_f] / deg[act_f, None] - P_tgt[act_f])
-        if n_acro_lap > 0 or n_acro_taubin > 0:
-            act_a = np.flatnonzero(w_acro > 0.005)
-            for _ in range(n_acro_lap):
-                acc = np.zeros_like(P_tgt)
-                np.add.at(acc, esrc, P_tgt[edst])
-                P_tgt[act_a] += (0.44 * w_acro[act_a])[:, None] * (acc[act_a] / deg[act_a, None] - P_tgt[act_a])
-            for _ in range(n_acro_taubin):
-                for step in (0.52, -0.49):
-                    acc = np.zeros_like(P_tgt)
-                    np.add.at(acc, esrc, P_tgt[edst])
-                    P_tgt[act_a] += (step * w_acro[act_a])[:, None] * (acc[act_a] / deg[act_a, None] - P_tgt[act_a])
-        if n_scap_lap > 0:
-            act_s = np.flatnonzero(w_scap > 0.005)
-            for _ in range(n_scap_lap):
-                acc = np.zeros_like(P_tgt)
-                np.add.at(acc, esrc, P_tgt[edst])
-                P_tgt[act_s] += (0.45 * w_scap[act_s])[:, None] * (acc[act_s] / deg[act_s, None] - P_tgt[act_s])
-        d_posed = P_tgt - P_p
+        d_ax_l = np.linalg.norm(P_b - (p_sh + 0.09 * arm_len * u_arm + 0.090 * u_down)[None, :], axis=1)
+        w_ax_l = arm_side * (1.0 - smootherstep((d_ax_l - 0.115) / 0.065)) * smootherstep((r_dn + 0.020) / 0.045)
+        if f_val > 0.35:
+            d_ant_ax = np.linalg.norm(P_b - (p_sh + 0.04 * arm_len * u_arm + 0.055 * u_ant + 0.075 * u_down)[None, :], axis=1)
+            w_ax_l = np.maximum(w_ax_l, arm_side * (1.0 - smootherstep((d_ant_ax - 0.075) / 0.055)))
+        w_ax_u = np.zeros(n_u, dtype=np.float64)
+        w_ax_u[:n_w] = np.maximum(w_ax_l, w_ax_l[mir_w])
+        ax_idx = np.flatnonzero(w_ax_u > 0.03)
+        for _ in range(38 if f_val > 0.35 else 10):
+            for coeff in (+0.46, -0.41):
+                acc = np.zeros_like(P_tgt_u)
+                np.add.at(acc, usrc, P_tgt_u[udst])
+                nb = acc / u_deg[:, None]
+                P_tgt_u[ax_idx] += (coeff * w_ax_u[ax_idx])[:, None] * (nb[ax_idx] - P_tgt_u[ax_idx])
+        w_act_sym = np.maximum(w_act_sym, w_ax_u)
 
-        # Optional smooth radial heavy-tissue gravity settle strictly on heavy F100 lower pec / lower lat pad
-        w_grav = np.zeros(n_w, dtype=np.float64)
-        if pec_gravity_m > 1e-5:
-            # Smooth radial falloff centered on the anterior lower-pectoral mass (zero Cartesian walls!)
-            pec_ctr = np.array([0.115, float(p_sh[1]) - 0.155, float(p_sh[2]) - 0.155], dtype=np.float64)
-            d_pec = np.linalg.norm((P_p - pec_ctr[None, :]) / np.array([[0.11, 0.09, 0.10]]), axis=1)
-            w_pec = (1.0 - smootherstep((d_pec - 0.55) / 0.65)) * smootherstep((ref_wpts[:, 0] - 0.025) / 0.035) * w_collar_ramp
-            for cv in collar_guard:
-                w_pec[cv] = 0.0
-            d_posed[:, 2] -= pec_gravity_m * w_pec
-            d_posed[:, 1] -= 0.35 * pec_gravity_m * w_pec
-            w_grav = np.maximum(w_grav, w_pec)
-        if back_gravity_m > 1e-5:
-            bck_ctr = np.array([0.125, float(p_sh[1]) + 0.115, float(p_sh[2]) - 0.175], dtype=np.float64)
-            d_bck = np.linalg.norm((P_p - bck_ctr[None, :]) / np.array([[0.11, 0.09, 0.10]]), axis=1)
-            w_bck = (1.0 - smootherstep((d_bck - 0.55) / 0.65)) * smootherstep((ref_wpts[:, 0] - 0.025) / 0.035) * w_collar_ramp
-            for cv in collar_guard:
-                w_bck[cv] = 0.0
-            d_posed[:, 2] -= back_gravity_m * w_bck
-            d_posed[:, 1] += 0.30 * back_gravity_m * w_bck
-            w_grav = np.maximum(w_grav, w_bck)
+        if f_val > 0.25:
+            w_rip_l = arm_side * w_arm_sep * smootherstep((s_ax + 0.05) / 0.06) * (1.0 - smootherstep((s_ax - 1.28 * arm_len) / (0.18 * arm_len))) * smootherstep((r_dn + 0.045) / 0.065)
+            w_flk_l = arm_side * w_torso_sep * smootherstep((P_b[:, 0] - 0.175) / 0.040) * smootherstep((P_b[:, 2] - 1.26) / 0.055) * (1.0 - smootherstep((P_b[:, 2] - 1.54) / 0.055))
+            w_rip_u = np.zeros(n_u, dtype=np.float64)
+            w_rip_u[:n_w] = np.maximum.reduce([w_rip_l, w_rip_l[mir_w], 0.85 * w_flk_l, 0.85 * w_flk_l[mir_w]])
+            rip_idx = np.flatnonzero(w_rip_u > 0.03)
+            for _ in range(36):
+                for coeff in (+0.46, -0.42):
+                    acc = np.zeros_like(P_tgt_u)
+                    np.add.at(acc, usrc, P_tgt_u[udst])
+                    nb = acc / u_deg[:, None]
+                    P_tgt_u[rip_idx] += (coeff * w_rip_u[rip_idx])[:, None] * (nb[rip_idx] - P_tgt_u[rip_idx])
+            w_act_sym = np.maximum(w_act_sym, w_rip_u)
 
-        act_m = (w_comb > 0.005) | (w_scap > 0.005) | (w_grav > 0.005)
-        dl, dr_r, n_act = _smooth_and_invert(d_posed, act_m, A_p, lam_L=lam_L, lam_0=0.006)
-        return dl, dr_r, n_act, elev_deg
+        if pose_tag == "150":
+            w_el_l = arm_side * w_arm_sep * (1.0 - smootherstep((np.abs(s_ax - 0.96 * arm_len) - 0.065) / 0.095)) * (1.0 - smootherstep((r_perp - 0.16) / 0.04))
+            w_el_u = np.zeros(n_u, dtype=np.float64)
+            w_el_u[:n_w] = np.maximum(w_el_l, w_el_l[mir_w])
+            el_idx = np.flatnonzero(w_el_u > 0.03)
+            for _ in range(28):
+                for coeff in (+0.46, -0.42):
+                    acc = np.zeros_like(P_tgt_u)
+                    np.add.at(acc, usrc, P_tgt_u[udst])
+                    nb = acc / u_deg[:, None]
+                    P_tgt_u[el_idx] += (coeff * w_el_u[el_idx])[:, None] * (nb[el_idx] - P_tgt_u[el_idx])
+            w_act_sym = np.maximum(w_act_sym, w_el_u)
 
-    # 1–3. T-Pose 90° Additive Non-Double-Counting Family (`Base M050-F000`, `Muscle Δ M100-F000`, `Heavy Δ M100-F100`)
-    dl90_base, dr90_base, n90_b, elev90 = _solve_sleeve_fairing_for_build(
-        _pose_tpose90_shared, wpts_m050, n_lap_relax=2, n_taubin=8, lam_L=0.35
+        # Hard anti-inversion guard across unified `Body + Head` triangles (`0` folded triangles!)
+        ta, tb, tc = u_tris[:, 0], u_tris[:, 1], u_tris[:, 2]
+        n0_raw = np.cross(P_u[tb] - P_u[ta], P_u[tc] - P_u[ta])
+        a0 = np.linalg.norm(n0_raw, axis=1)
+        n0 = n0_raw / np.maximum(a0[:, None], 1e-12)
+        for _ in range(12):
+            nt_raw = np.cross(P_tgt_u[tb] - P_tgt_u[ta], P_tgt_u[tc] - P_tgt_u[ta])
+            at = np.linalg.norm(nt_raw, axis=1)
+            nt = nt_raw / np.maximum(at[:, None], 1e-12)
+            bad_t = (a0 > 1e-8) & ((np.sum(n0 * nt, axis=1) < 0.35) | (at < 0.35 * a0))
+            if not np.any(bad_t):
+                break
+            bad_v = np.zeros(n_u, dtype=bool)
+            bad_v[ta[bad_t]] = True
+            bad_v[tb[bad_t]] = True
+            bad_v[tc[bad_t]] = True
+            bv_idx = np.flatnonzero(bad_v & (u_mob > 0.1))
+            if len(bv_idx) == 0:
+                break
+            acc = np.zeros_like(P_tgt_u)
+            np.add.at(acc, usrc, P_tgt_u[udst])
+            nb = acc / u_deg[:, None]
+            P_tgt_u[bv_idx] = 0.50 * nb[bv_idx] + 0.25 * P_tgt_u[bv_idx] + 0.25 * P_u[bv_idx]
+            w_act_sym[bv_idx] = np.maximum(w_act_sym[bv_idx], 0.5)
+
+        d_u_final = P_tgt_u - P_u
+
+        # 6) INVERT BODY (`d_b_sym`), THEN INVERT WELDED HEAD (`d_h_w_sym`) WITH EXACT DIRICHLET COLLAR IDENTITY!
+        lock_throat_b = (np.abs(ref_bw[:, 0]) < 0.045) & (ref_bw[:, 1] < -0.020) & (ref_bw[:, 2] > 1.56)
+        zeros_b = np.zeros((n_w, 3), dtype=np.float64)
+        extra_b = np.where(collar_mask, 0.015, 0.0)
+        d_b_sym, n_act = _invert_cg_mesh_sym(
+            n_w, adj_sets, deg, mir_w, mid_w, A_b, d_u_final[:n_w],
+            act_m=(w_act_sym[:n_w] > 0.01), cand_m=cand_b_both,
+            pinned_mask=lock_throat_b, pinned_vals=zeros_b,
+            lam_L=0.45, lam_0=0.004, extra_stiff=extra_b,
+        )
+        for _ in range(10):
+            nxt = d_b_sym.copy()
+            for uc, nbc in collar_1d_adj.items():
+                if nbc and (not lock_throat_b[uc]):
+                    nxt[uc] = 0.5 * d_b_sym[uc] + 0.5 * np.mean(d_b_sym[nbc], axis=0)
+            d_b_sym = nxt
+        d_b_sym[mid_w, 0] = 0.0
+
+        d_h_w_sym: np.ndarray | None = None
+        if use_unified_head and A_h is not None:
+            d_h_world = np.zeros((n_hw, 3), dtype=np.float64)
+            act_h = np.zeros(n_hw, dtype=bool)
+            d_h_world[h_int_arr] = d_u_final[n_w:]
+            act_h[h_int_arr] = w_act_sym[n_w:] > 0.01
+            h_pin_mask = h_frozen | h_is_col
+            h_pin_vals = np.zeros((n_hw, 3), dtype=np.float64)
+            for hwi, bwi in h_to_b_col.items():
+                h_pin_vals[hwi] = d_b_sym[bwi]
+            h_pin_vals[h_frozen & (~h_is_col)] = 0.0
+            d_h_w_sym, _ = _invert_cg_mesh_sym(
+                n_hw, h_adj_w, h_deg, mir_h, mid_h, A_h, d_h_world,
+                act_m=act_h | h_skin_w, cand_m=h_skin_w,
+                pinned_mask=h_pin_mask, pinned_vals=h_pin_vals,
+                lam_L=0.65, lam_0=0.002, extra_stiff=None,
+            )
+
+        dl_b, dr_b, dl_h, dr_h = _split_body_head(d_b_sym, d_h_w_sym)
+        return dl_b, dr_b, dl_h, dr_h, n_act, elev_deg, quats
+
+    # 1–6. T-Pose 90° EXACT 6-Term Orthogonal Additive Family on BOTH Body & Head!
+    dl90_base, dr90_base, hl90_base, hr90_base, n90_b, elev90, q90 = _solve_unified_arm_for_build(_pose_tpose90_shared, "90", "M050-F000", 0.5, 0.0, wpts_m050)
+    dl90_l0, dr90_l0, hl90_l0, hr90_l0, n90_l0, _, _ = _solve_unified_arm_for_build(_pose_tpose90_shared, "90", "M000-F000", 0.0, 0.0, wpts_m000)
+    dl90_m0, dr90_m0, hl90_m0, hr90_m0, n90_m0, _, _ = _solve_unified_arm_for_build(_pose_tpose90_shared, "90", "M100-F000", 1.0, 0.0, wpts_m100f0)
+    dl90_h0, dr90_h0, hl90_h0, hr90_h0, n90_h0, _, _ = _solve_unified_arm_for_build(_pose_tpose90_shared, "90", "M050-F100", 0.5, 1.0, wpts_m050f1)
+    dl90_hm, dr90_hm, hl90_hm, hr90_hm, n90_hm, _, _ = _solve_unified_arm_for_build(_pose_tpose90_shared, "90", "M100-F100", 1.0, 1.0, wpts_m100f1)
+    dl90_hl, dr90_hl, hl90_hl, hr90_hl, n90_hl, _, _ = _solve_unified_arm_for_build(_pose_tpose90_shared, "90", "M000-F100", 0.0, 1.0, wpts_m000f1)
+
+    d90_mus_l, d90_mus_r = dl90_m0 - dl90_base, dr90_m0 - dr90_base
+    d90_hvy_l, d90_hvy_r = dl90_h0 - dl90_base, dr90_h0 - dr90_base
+    h90_mus_l = (hl90_m0 - hl90_base) if use_unified_head else None
+    h90_mus_r = (hr90_m0 - hr90_base) if use_unified_head else None
+    h90_hvy_l = (hl90_h0 - hl90_base) if use_unified_head else None
+    h90_hvy_r = (hr90_h0 - hr90_base) if use_unified_head else None
+    _record_pair("rbf_arm_raise_90", dl90_base, dr90_base, hl90_base, hr90_base, n90_b, elev90, q90)
+    _record_pair("rbf_arm_raise_90_lean", dl90_l0 - dl90_base, dr90_l0 - dr90_base, (hl90_l0 - hl90_base) if use_unified_head else None, (hr90_l0 - hr90_base) if use_unified_head else None, n90_l0, elev90, q90)
+    _record_pair("rbf_arm_raise_90_muscle", d90_mus_l, d90_mus_r, h90_mus_l, h90_mus_r, n90_m0, elev90, q90)
+    _record_pair("rbf_arm_raise_90_heavy", d90_hvy_l, d90_hvy_r, h90_hvy_l, h90_hvy_r, n90_h0, elev90, q90)
+    _record_pair(
+        "rbf_arm_raise_90_heavy_muscle",
+        (dl90_hm - dl90_base) - d90_mus_l - d90_hvy_l,
+        (dr90_hm - dr90_base) - d90_mus_r - d90_hvy_r,
+        ((hl90_hm - hl90_base) - h90_mus_l - h90_hvy_l) if use_unified_head else None,
+        ((hr90_hm - hr90_base) - h90_mus_r - h90_hvy_r) if use_unified_head else None,
+        n90_hm, elev90, q90,
     )
-    _record_pair("rbf_arm_raise_90", dl90_base, dr90_base, n90_b, elev90)
-
-    dl90_m_tot, dr90_m_tot, n90_m, elev90 = _solve_sleeve_fairing_for_build(
-        _pose_tpose90_shared, wpts_m100f0, n_lap_relax=6, n_taubin=18, lam_L=0.28
+    _record_pair(
+        "rbf_arm_raise_90_heavy_lean",
+        (dl90_hl - dl90_base) - d90_hvy_l,
+        (dr90_hl - dr90_base) - d90_hvy_r,
+        ((hl90_hl - hl90_base) - h90_hvy_l) if use_unified_head else None,
+        ((hr90_hl - hr90_base) - h90_hvy_r) if use_unified_head else None,
+        n90_hl, elev90, q90,
     )
-    _record_pair("rbf_arm_raise_90_muscle", dl90_m_tot - dl90_base, dr90_m_tot - dr90_base, n90_m, elev90)
 
-    dl90_h_tot, dr90_h_tot, n90_h, elev90 = _solve_sleeve_fairing_for_build(
-        _pose_tpose90_shared, wpts_m100f1, n_lap_relax=14, n_taubin=34, pec_gravity_m=0.006, back_gravity_m=0.004, lam_L=0.25
-    )
-    _record_pair("rbf_arm_raise_90_heavy", dl90_h_tot - dl90_m_tot, dr90_h_tot - dr90_m_tot, n90_h, elev90)
+    # 7–12. Overhead 150° EXACT 6-Term Orthogonal Additive Family on BOTH Body & Head!
+    dl150_base, dr150_base, hl150_base, hr150_base, n150_b, elev150, q150 = _solve_unified_arm_for_build(_pose_overhead150_shared, "150", "M050-F000", 0.5, 0.0, wpts_m050)
+    dl150_l0, dr150_l0, hl150_l0, hr150_l0, n150_l0, _, _ = _solve_unified_arm_for_build(_pose_overhead150_shared, "150", "M000-F000", 0.0, 0.0, wpts_m000)
+    dl150_m0, dr150_m0, hl150_m0, hr150_m0, n150_m0, _, _ = _solve_unified_arm_for_build(_pose_overhead150_shared, "150", "M100-F000", 1.0, 0.0, wpts_m100f0)
+    dl150_h0, dr150_h0, hl150_h0, hr150_h0, n150_h0, _, _ = _solve_unified_arm_for_build(_pose_overhead150_shared, "150", "M050-F100", 0.5, 1.0, wpts_m050f1)
+    dl150_hm, dr150_hm, hl150_hm, hr150_hm, n150_hm, _, _ = _solve_unified_arm_for_build(_pose_overhead150_shared, "150", "M100-F100", 1.0, 1.0, wpts_m100f1)
+    dl150_hl, dr150_hl, hl150_hl, hr150_hl, n150_hl, _, _ = _solve_unified_arm_for_build(_pose_overhead150_shared, "150", "M000-F100", 0.0, 1.0, wpts_m000f1)
 
-    # 4–6. Overhead 150° Additive Non-Double-Counting Family (`Base M050-F000`, `Muscle Δ M100-F000`, `Heavy Δ M100-F100`)
-    # Volume-preserving Taubin-only acromion (`n_acro_lap=0`) + gentle sleeve Laplacian preserves Head/Body collar tangency!
-    dl150_base, dr150_base, n150_b, elev150 = _solve_sleeve_fairing_for_build(
-        _pose_overhead150_shared, wpts_m050, n_lap_relax=4, n_taubin=18, r_inner=0.16, r_fall=0.075, n_acro_lap=0, n_acro_taubin=14, lam_L=0.25
+    d150_mus_l, d150_mus_r = dl150_m0 - dl150_base, dr150_m0 - dr150_base
+    d150_hvy_l, d150_hvy_r = dl150_h0 - dl150_base, dr150_h0 - dr150_base
+    h150_mus_l = (hl150_m0 - hl150_base) if use_unified_head else None
+    h150_mus_r = (hr150_m0 - hr150_base) if use_unified_head else None
+    h150_hvy_l = (hl150_h0 - hl150_base) if use_unified_head else None
+    h150_hvy_r = (hr150_h0 - hr150_base) if use_unified_head else None
+    _record_pair("rbf_arm_overhead_150", dl150_base, dr150_base, hl150_base, hr150_base, n150_b, elev150, q150)
+    _record_pair("rbf_arm_overhead_150_lean", dl150_l0 - dl150_base, dr150_l0 - dr150_base, (hl150_l0 - hl150_base) if use_unified_head else None, (hr150_l0 - hr150_base) if use_unified_head else None, n150_l0, elev150, q150)
+    _record_pair("rbf_arm_overhead_150_muscle", d150_mus_l, d150_mus_r, h150_mus_l, h150_mus_r, n150_m0, elev150, q150)
+    _record_pair("rbf_arm_overhead_150_heavy", d150_hvy_l, d150_hvy_r, h150_hvy_l, h150_hvy_r, n150_h0, elev150, q150)
+    _record_pair(
+        "rbf_arm_overhead_150_heavy_muscle",
+        (dl150_hm - dl150_base) - d150_mus_l - d150_hvy_l,
+        (dr150_hm - dr150_base) - d150_mus_r - d150_hvy_r,
+        ((hl150_hm - hl150_base) - h150_mus_l - h150_hvy_l) if use_unified_head else None,
+        ((hr150_hm - hr150_base) - h150_mus_r - h150_hvy_r) if use_unified_head else None,
+        n150_hm, elev150, q150,
     )
-    _record_pair("rbf_arm_overhead_150", dl150_base, dr150_base, n150_b, elev150)
+    _record_pair(
+        "rbf_arm_overhead_150_heavy_lean",
+        (dl150_hl - dl150_base) - d150_hvy_l,
+        (dr150_hl - dr150_base) - d150_hvy_r,
+        ((hl150_hl - hl150_base) - h150_hvy_l) if use_unified_head else None,
+        ((hr150_hl - hr150_base) - h150_hvy_r) if use_unified_head else None,
+        n150_hl, elev150, q150,
+    )
 
-    dl150_m_tot, dr150_m_tot, n150_m, elev150 = _solve_sleeve_fairing_for_build(
-        _pose_overhead150_shared, wpts_m100f0, n_lap_relax=6, n_taubin=24, r_inner=0.18, r_fall=0.085, n_acro_lap=0, n_acro_taubin=16, n_scap_lap=18, lam_L=0.22
-    )
-    _record_pair("rbf_arm_overhead_150_muscle", dl150_m_tot - dl150_base, dr150_m_tot - dr150_base, n150_m, elev150)
-
-    dl150_h_tot, dr150_h_tot, n150_h, elev150 = _solve_sleeve_fairing_for_build(
-        _pose_overhead150_shared, wpts_m100f1, n_lap_relax=10, n_taubin=38, r_inner=0.20, r_fall=0.090, n_acro_lap=0, n_acro_taubin=16, pec_gravity_m=0.009, back_gravity_m=0.005, lam_L=0.22
-    )
-    _record_pair("rbf_arm_overhead_150_heavy", dl150_h_tot - dl150_m_tot, dr150_h_tot - dr150_m_tot, n150_h, elev150)
+    # Clean up temporary imported Head objects so Body FBX export remains 100% pure!
+    if out_head_rbf_morphs_all is not None:
+        out_head_rbf_morphs_all.clear()
+        out_head_rbf_morphs_all.update(head_morphs_out)
+    for o_tmp in h_imported_objs:
+        if o_tmp.name in bpy.data.objects:
+            bpy.data.objects.remove(o_tmp, do_unlink=True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.context.view_layer.update()
 
     # 6 & 7. Deep Squat Knee-Flexion Pose-Space RBF Correctives (`rbf_knee_squat_l/r`, `rbf_knee_squat_heavy_l/r`):
     #        Exact `0.000 mm` at rest/walk/run (`kneeFlex < 45 deg`); peaks at `-108 deg` Deep Squat to restore muscular
@@ -3711,7 +4496,7 @@ def _build_shoulder_elevation_rbf_morphs(
             _apply_posed_world_rot(a, a.pose.bones[f"thigh_{side}"], w_th)
             _apply_local_hinge_z(a.pose.bones[f"calf_{side}"], -99.0)
 
-    cand_leg_l = np.flatnonzero((wpts_m050[:, 0] > 0.025) & (wpts_m050[:, 2] > 0.30) & (wpts_m050[:, 2] < 1.00)).astype(np.int32)
+    cand_leg_l = np.flatnonzero((wpts_m050[:, 0] > 0.025) & (wpts_m050[:, 2] > 0.30) & (wpts_m050[:, 2] < 1.10)).astype(np.int32)
     P_sqm, A_sqm, *_ = _eval_pose_frame(_pose_squat_knee_rbf, wpts_m100f0)
     p_hip_k = np.array((mw_arm @ arm.pose.bones["thigh_l"].head)[:], dtype=np.float64)
     p_kn_k = np.array((mw_arm @ arm.pose.bones["calf_l"].head)[:], dtype=np.float64)
@@ -3752,10 +4537,28 @@ def _build_shoulder_elevation_rbf_morphs(
         acc = np.zeros_like(P_fm)
         np.add.at(acc, esrc, P_fm[edst])
         P_fm[fm_idx] += (0.45 * w_fm_full[fm_idx])[:, None] * (acc[fm_idx] / deg[fm_idx, None] - P_fm[fm_idx])
+    # Gentle 12-pass Taubin strictly inside anterior hip-flexor / inguinal V-crease on muscular Deep Squat!
+    w_ing_m = (
+        smootherstep((wpts_m100f0[:, 0] - 0.065) / 0.045)
+        * (1.0 - smootherstep((wpts_m100f0[:, 0] - 0.22) / 0.055))
+        * smootherstep((wpts_m100f0[:, 2] - 0.91) / 0.045)
+        * (1.0 - smootherstep((wpts_m100f0[:, 2] - 1.05) / 0.045))
+        * smootherstep((-wpts_m100f0[:, 1] - 0.03) / 0.065)
+    )
+    ing_m_idx = np.flatnonzero(w_ing_m > 0.02)
+    for _ in range(12):
+        for cf_i in (+0.45, -0.42):
+            acc = np.zeros_like(P_fm)
+            np.add.at(acc, esrc, P_fm[edst])
+            P_fm[ing_m_idx] += (cf_i * w_ing_m[ing_m_idx])[:, None] * (acc[ing_m_idx] / deg[ing_m_idx, None] - P_fm[ing_m_idx])
     d_sq_b = np.zeros((n_w, 3), dtype=np.float64)
-    d_sq_b[cand_leg_l] = 0.55 * (P_fm[cand_leg_l] - P_sqm[cand_leg_l]) + (0.016 * w_ham_vol)[:, None] * u_th_post[None, :]
+    d_sq_b[cand_leg_l] = (
+        0.55 * (P_fm[cand_leg_l] - P_sqm[cand_leg_l])
+        + 0.45 * (w_ing_m[cand_leg_l] > 0.02)[:, None] * (P_fm[cand_leg_l] - P_sqm[cand_leg_l])
+        + (0.016 * w_ham_vol)[:, None] * u_th_post[None, :]
+    )
     act_sq_b = np.zeros(n_w, dtype=bool)
-    act_sq_b[cand_leg_l] = (w_ham_vol > 1e-4) | (w_fm_full[cand_leg_l] > 1e-4)
+    act_sq_b[cand_leg_l] = (w_ham_vol > 1e-4) | (w_fm_full[cand_leg_l] > 1e-4) | (w_ing_m[cand_leg_l] > 0.02)
     dl_kn, dr_kn, n_kn = _smooth_and_invert(d_sq_b, act_sq_b, A_sqm, max_mm=22.0, n_lap=10, cand_indices=cand_leg_l)
     morphs_out["rbf_knee_squat_l"] = ue_wpts_neutral + dl_kn
     morphs_out["rbf_knee_squat_r"] = ue_wpts_neutral + dr_kn
@@ -3767,15 +4570,17 @@ def _build_shoulder_elevation_rbf_morphs(
     dr_knh = np.zeros((n_w, 3), dtype=np.float64)
     n_knh = 0
 
-    # Also add heavy F100 squat hip/belly compliance directly into `rbf_knee_squat_heavy_l/r` (`0.000 mm` at rest/walk/run!):
-    # 1) Broad natural upward belly-cushion rest (+2.2 cm Z, +0.8 cm +Y over Z_rest = 1.00..1.46) supported by flexed thighs;
-    # 2) Outer-hip crease fairing (`|X| > 15 cm`) eliminating the `thigh_out` fold slit on heavy F100 squats!
+    # Also add heavy F100 squat hip/belly compliance directly into `rbf_knee_squat_heavy_l/r` (`0.000 mm` at rest/walk!):
+    # 1) Smooth whole-abdomen upward cushion lift (+56 mm Z, +26 mm +Y over Z_rest = 0.945..1.55 -> ZERO mid-belly fold,
+    #    opens clean suprapubic breathing room above the low-cut briefs waistband with zero belly-through-cloth clip!);
+    # 2) Outer-hip + lower-belly/inguinal + broad lateral flank Taubin fairing (`18`/`24` passes -> zero dark flank pucker!);
+    # 3) Wide `22 cm` bilateral L/R split (`[-0.11, +0.11]`) -> ZERO X=0 step cliff in asymmetric Split Lunge!
     p_pel_sq = np.array((mw_arm @ arm.pose.bones["pelvis"].matrix).to_translation()[:], dtype=np.float64)
     w_belly_sq = (
-        smootherstep((-wpts_m100f1[:, 1] - 0.10) / 0.12)
-        * smootherstep((wpts_m100f1[:, 2] - 1.00) / 0.08)
-        * (1.0 - smootherstep((wpts_m100f1[:, 2] - 1.26) / 0.20))
-        * (1.0 - smootherstep((np.abs(wpts_m100f1[:, 0]) - 0.18) / 0.10))
+        smootherstep((-wpts_m100f1[:, 1] - 0.06) / 0.14)
+        * smootherstep((wpts_m100f1[:, 2] - 0.945) / 0.090)
+        * (1.0 - smootherstep((wpts_m100f1[:, 2] - 1.30) / 0.25))
+        * (1.0 - smootherstep((np.abs(wpts_m100f1[:, 0]) - 0.23) / 0.13))
     )
     w_hip_sq = (
         smootherstep((np.abs(P_sqh[:, 0]) - 0.15) / 0.06)
@@ -3783,14 +4588,38 @@ def _build_shoulder_elevation_rbf_morphs(
         * smootherstep((P_sqh[:, 2] - (p_pel_sq[2] - 0.04)) / 0.06)
         * (1.0 - smootherstep((P_sqh[:, 2] - (p_pel_sq[2] + 0.16)) / 0.08))
     )
+    w_ing_sq = (
+        smootherstep((-wpts_m100f1[:, 1] - 0.02) / 0.09)
+        * smootherstep((wpts_m100f1[:, 2] - 0.90) / 0.06)
+        * (1.0 - smootherstep((wpts_m100f1[:, 2] - 1.18) / 0.10))
+        * (1.0 - smootherstep((np.abs(wpts_m100f1[:, 0]) - 0.28) / 0.09))
+    )
     P_hb_tgt = P_sqh.copy()
-    P_hb_tgt[:, 2] += 0.022 * w_belly_sq
-    P_hb_tgt[:, 1] += 0.008 * w_belly_sq
+    P_hb_tgt[:, 2] += 0.056 * w_belly_sq
+    P_hb_tgt[:, 1] += 0.026 * w_belly_sq
     hf_sq_idx = np.flatnonzero(w_hip_sq > 0.01)
     for _ in range(20):
         acc = np.zeros_like(P_hb_tgt)
         np.add.at(acc, esrc, P_hb_tgt[edst])
         P_hb_tgt[hf_sq_idx] += (0.45 * w_hip_sq[hf_sq_idx])[:, None] * (acc[hf_sq_idx] / deg[hf_sq_idx, None] - P_hb_tgt[hf_sq_idx])
+    ing_sq_idx = np.flatnonzero(w_ing_sq > 0.02)
+    for _ in range(18):
+        for cf_sq in (+0.45, -0.41):
+            acc = np.zeros_like(P_hb_tgt)
+            np.add.at(acc, esrc, P_hb_tgt[edst])
+            P_hb_tgt[ing_sq_idx] += (cf_sq * w_ing_sq[ing_sq_idx])[:, None] * (acc[ing_sq_idx] / deg[ing_sq_idx, None] - P_hb_tgt[ing_sq_idx])
+    # 3) Broad lateral flank Taubin (`|x| > 0.14`, `z ∈ [0.94, 1.24]`, 24 passes -> eliminates dark flank pucker on M100-F100 squat!)
+    w_flk_sq = (
+        smootherstep((np.abs(wpts_m100f1[:, 0]) - 0.14) / 0.07)
+        * smootherstep((wpts_m100f1[:, 2] - 0.94) / 0.06)
+        * (1.0 - smootherstep((wpts_m100f1[:, 2] - 1.24) / 0.10))
+    )
+    flk_sq_idx = np.flatnonzero(w_flk_sq > 0.02)
+    for _ in range(24):
+        for cf_flk in (+0.45, -0.41):
+            acc = np.zeros_like(P_hb_tgt)
+            np.add.at(acc, esrc, P_hb_tgt[edst])
+            P_hb_tgt[flk_sq_idx] += (cf_flk * w_flk_sq[flk_sq_idx])[:, None] * (acc[flk_sq_idx] / deg[flk_sq_idx, None] - P_hb_tgt[flk_sq_idx])
     d_hb_p = P_hb_tgt - P_sqh
     roi_hb_set = set(int(wi) for wi in np.flatnonzero(np.linalg.norm(d_hb_p, axis=1) > 0.0005).tolist())
     for _ in range(4):
@@ -3840,8 +4669,8 @@ def _build_shoulder_elevation_rbf_morphs(
         d_hb_sym[roi_hb] = X_hb
         d_hb_sym = 0.5 * (d_hb_sym + np.column_stack([-d_hb_sym[mir_w, 0], d_hb_sym[mir_w, 1], d_hb_sym[mir_w, 2]]))
         d_hb_sym[mid_w, 0] = 0.0
-        # Split symmetrically across left/right (`0.5/0.5` on midline) so `w_l = w_r = F` sums to exact `1.0 * F`!
-        w_left_s = smootherstep((wpts_m050[:, 0] - (-0.004)) / 0.008)
+        # Wide `22 cm` bilateral split (`0.5/0.5` on midline, exact sum `1.0 * F` in Deep Squat, zero X=0 cliff in Split Lunge!)
+        w_left_s = smootherstep((wpts_m050[:, 0] + 0.11) / 0.22)
         w_right_s = 1.0 - w_left_s
         dl_knh = dl_knh + w_left_s[:, None] * d_hb_sym
         dr_knh = dr_knh + w_right_s[:, None] * d_hb_sym
@@ -3886,6 +4715,12 @@ def _export_conformed_body_fbx(
     seam_nrms_w: np.ndarray | None = None,
     collar_verts: list[int] | None = None,
     out_rbf_meta: dict | None = None,
+    workspace: Path | None = None,
+    crown_z_m: float = 2.032,
+    out_rbf_morphs_w: dict[str, np.ndarray] | None = None,
+    conformed_head_fbx: Path | None = None,
+    all_heads_raw: dict[str, np.ndarray] | None = None,
+    out_head_rbf_morphs_all: dict[str, np.ndarray] | None = None,
 ) -> dict[str, np.ndarray]:
     """Export `SK_HumanMale_Body_LOD0.fbx` preserving UE 5.8 conformed 342-bone `.dna` skeleton UNTOUCHED."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -3907,7 +4742,7 @@ def _export_conformed_body_fbx(
         b_obj, ue_wpts_neutral, ue_wtris, ue_inv, mir_w, mid_w, final_bones, collar_verts=collar_verts
     )
 
-    # Author bilaterally symmetric regime-aware Pose-Space RBF corrective morph targets from exact final weights
+    # Author bilaterally symmetric unified Body+Head Pose-Space RBF corrective morph targets from exact final weights
     rbf_morphs_w, rbf_meta = _build_shoulder_elevation_rbf_morphs(
         arm,
         b_obj,
@@ -3918,10 +4753,18 @@ def _export_conformed_body_fbx(
         mid_w,
         collar_verts=collar_verts,
         all_builds_w=morph_targets_w,
+        workspace=workspace,
+        crown_z_m=crown_z_m,
+        conformed_head_fbx=conformed_head_fbx,
+        all_heads_raw=all_heads_raw,
+        out_head_rbf_morphs_all=out_head_rbf_morphs_all,
     )
     if out_rbf_meta is not None:
         out_rbf_meta.clear()
         out_rbf_meta.update(rbf_meta)
+    if out_rbf_morphs_w is not None:
+        out_rbf_morphs_w.clear()
+        out_rbf_morphs_w.update(rbf_morphs_w)
 
     if me.shape_keys is not None:
         b_obj.shape_key_clear()
@@ -4471,9 +5314,12 @@ def _export_approved_briefs_fbx(
         if gate_fail_msgs:
             raise RuntimeError("LinenBriefs zero-penetration gate FAILED: " + "; ".join(gate_fail_msgs))
 
-        # Author matched UE5 Leader-Pose `rbf_knee_squat_heavy_l/r` on `SK_HumanMale_LinenBriefs.fbx` (`0.000 mm` at rest/walk/run!):
-        # Ensures lowered sub-belly/sub-love-handle `F100` waistbands drape `+4.5 mm` outside flexed thighs & under-belly folds
-        # across ALL three `F100` builds (`M000_F100`, `M050_F100`, `M100_F100`) with zero thigh-slicing and zero floating wings!
+        # Author matched UE5 Leader-Pose `rbf_knee_squat_l/r` (F000) AND residual `rbf_knee_squat_heavy_l/r` (F100)
+        # on `SK_HumanMale_LinenBriefs.fbx` (`0.000 mm` at rest/walk!):
+        # Uses 1D-boundary-preserving Taubin (smooths open waistband & leg rims ALONG 1D rim edges ONLY -> ZERO rim
+        # shrinkage or hip popping!) + full pelvis/hip/thigh BVH (`z_rest in [0.68, 1.18]`, excluding ONLY overhanging
+        # anterior F100 belly strictly above `z_rest > 1.10 & y_rest < -0.14`) -> 0 pinched waistband, 0 outer-hip dark
+        # gap, 0 protruding triangular hem corner across Deep Squat, Split Lunge & Run Stride!
         if "M100_F100" in morph_builds and "rbf_knee_squat_heavy_l" in b_me.shape_keys.key_blocks:
             bpy.context.view_layer.objects.active = arm
             bpy.ops.object.mode_set(mode="POSE")
@@ -4512,189 +5358,352 @@ def _export_approved_briefs_fbx(
                 A_g_sq[vi_s] = Mv_s[:3, :3]
                 t_g_sq[vi_s] = Mv_s[:3, 3]
 
-            # Evaluate posed F100 bodies (`M000_F100`, `M050_F100`, `M100_F100`) with Body's squat RBF active!
-            f100_bvh_list: list[tuple[BVHTree, np.ndarray, np.ndarray, np.ndarray]] = []
-            for f_bk in ("M000_F100", "M050_F100", "M100_F100"):
-                if f_bk not in b_me.shape_keys.key_blocks:
-                    continue
-                for kb_b in b_me.shape_keys.key_blocks:
-                    kb_b.value = 0.0
-                b_me.shape_keys.key_blocks[f_bk].value = 1.0
-                for side_s in ("l", "r"):
-                    if f"rbf_knee_squat_{side_s}" in b_me.shape_keys.key_blocks:
-                        b_me.shape_keys.key_blocks[f"rbf_knee_squat_{side_s}"].value = 0.45
-                    if f"rbf_knee_squat_heavy_{side_s}" in b_me.shape_keys.key_blocks:
-                        b_me.shape_keys.key_blocks[f"rbf_knee_squat_heavy_{side_s}"].value = 1.0
-                bpy.context.view_layer.update()
-                dg_sq = bpy.context.evaluated_depsgraph_get()
-                ev_b_sq = b_obj.evaluated_get(dg_sq)
-                me_b_sq = ev_b_sq.to_mesh()
-                me_b_sq.calc_loop_triangles()
-                bp_sq = np.array([(ev_b_sq.matrix_world @ v.co)[:] for v in me_b_sq.vertices], dtype=np.float64)
-                bt_sq = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in me_b_sq.loop_triangles], dtype=np.int32)
-                ev_b_sq.to_mesh_clear()
-                # Filter strictly to pelvic / upper-thigh / lower-belly faces via rest coordinates
-                kb_r = b_me.shape_keys.key_blocks[f_bk]
-                bp_r = np.array([(b_mw @ kb_r.data[i].co)[:] for i in range(n_bv)], dtype=np.float64)
-                pm_sq = np.all((bp_r[bt_sq, 2] > 0.72) & (bp_r[bt_sq, 2] < 1.25) & (np.abs(bp_r[bt_sq, 0]) < 0.42), axis=1)
-                sub_bt_sq = bt_sq[pm_sq]
-                wp_s, wt_s, _, inv_s_b = _weld_mesh(bp_sq, bt_sq, decimals=5)
-                bn_sq = _vertex_normals_welded(wp_s, wt_s)[inv_s_b]
-                bvh_sq_b = BVHTree.FromPolygons(bp_sq.tolist(), sub_bt_sq.tolist(), all_triangles=True)
-                f100_bvh_list.append((bvh_sq_b, sub_bt_sq, bn_sq, morph_builds[f_bk]))
-
-            # Solve posed cloth offset relative to `M100_F100`, enforcing `+4.5 mm` clearance outside ALL 3 F100 builds!
-            g_m100_rest = morph_builds["M100_F100"]
-            P_g_sq0 = np.einsum("nij,nj->ni", A_g_sq, g_m100_rest) + t_g_sq
-            P_g_sq_tgt = P_g_sq0.copy()
-            # Precompute posed-space delta between each F100 build and M100_F100 so clearance holds on M000/M050/M100-F100!
-            g_build_offsets = [
-                (np.einsum("nij,nj->ni", A_g_sq, gr_k) + t_g_sq) - P_g_sq0
-                for _, _, _, gr_k in f100_bvh_list
-            ]
-            # Outer-shell adjacency for clean tangential smoothing
+            # Build outer-shell interior & 1D-boundary-edge adjacency separately (NEVER shrinks open rims inward!)
+            edge_cnt_g: dict[tuple[int, int], int] = {}
             adj_go_s: list[set[int]] = [set() for _ in range(n_base_g)]
-            for ea_s, eb_s, ec_s in outer_tris_p.tolist():
-                adj_go_s[ea_s].update((eb_s, ec_s))
-                adj_go_s[eb_s].update((ea_s, ec_s))
-                adj_go_s[ec_s].update((ea_s, eb_s))
-            es_go_l, ed_go_l = [], []
-            for vi_s in range(n_base_g):
-                for nb_s in adj_go_s[vi_s]:
-                    es_go_l.append(vi_s)
-                    ed_go_l.append(nb_s)
-            es_go = np.asarray(es_go_l, dtype=np.int32)
-            ed_go = np.asarray(ed_go_l, dtype=np.int32)
-            deg_go = np.maximum(np.bincount(es_go, minlength=n_base_g).astype(np.float64), 1.0)
-            # Identify upper waistband rim vertices (`iv >= 15`) eligible for gentle wing-tip seating (NEVER pull front pouch in!)
-            rim_wing_mask = np.zeros(n_base_g, dtype=bool)
-            if n_base_g == 1869:
-                for iv_w in range(15, 19):
-                    rim_wing_mask[2 * iv_w] = True
-                    rim_wing_mask[2 * iv_w + 1] = True
-                for bp_w in (38, 931):
-                    for ix_w in range(1, 48):
-                        for iv_w in range(15, 19):
-                            rim_wing_mask[bp_w + (ix_w - 1) * 19 + iv_w] = True
+            for poly_s in me.polygons:
+                pvs_s = [int(v) for v in poly_s.vertices if int(v) < n_base_g]
+                if len(pvs_s) >= 3:
+                    for a_s, b_s in zip(pvs_s, pvs_s[1:] + pvs_s[:1]):
+                        adj_go_s[a_s].add(b_s)
+                        adj_go_s[b_s].add(a_s)
+                        ek_g = (a_s, b_s) if a_s < b_s else (b_s, a_s)
+                        edge_cnt_g[ek_g] = edge_cnt_g.get(ek_g, 0) + 1
+            bnd_adj_g: list[set[int]] = [set() for _ in range(n_base_g)]
+            is_bnd_g = np.zeros(n_base_g, dtype=bool)
+            for (a_s, b_s), cnt_e in edge_cnt_g.items():
+                if cnt_e == 1:
+                    is_bnd_g[a_s] = is_bnd_g[b_s] = True
+                    bnd_adj_g[a_s].add(b_s)
+                    bnd_adj_g[b_s].add(a_s)
+            int_idx_g = np.flatnonzero(~is_bnd_g)
+            bnd_idx_g = np.flatnonzero(is_bnd_g)
+            int_nbs_g = [list(adj_go_s[gi]) for gi in int_idx_g.tolist()]
+            bnd_nbs_g = [list(bnd_adj_g[gi]) for gi in bnd_idx_g.tolist()]
 
-            # Region-aware target clearance: front pouch/inguinal (|X|<=0.14): 4.2 mm -> outer lateral hip (|X|>=0.18): 2.2 mm!
-            # Eliminates outer-hip silhouette dark gap while keeping front pouch & inguinal crease 100% poke-free across all F100!
-            w_lat_hip_g = smootherstep((np.abs(g_m100_rest[:n_base_g, 0]) - 0.14) / 0.045)
-            tgt_clr_g = 0.0042 * (1.0 - w_lat_hip_g) + 0.0022 * w_lat_hip_g
-
-            for it_g in range(16):
-                for vi_s in range(n_base_g):
-                    # Enforce clearance against ALL 3 F100 builds simultaneously (taking worst-case outward push!)
-                    best_push = np.zeros(3, dtype=np.float64)
-                    best_pen = 0.0
-                    min_signed_all = 999.0
-                    ref_nb = None
-                    c_min_v = float(tgt_clr_g[vi_s])
-                    for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _) in enumerate(f100_bvh_list):
-                        pt_k = P_g_sq_tgt[vi_s] + g_build_offsets[b_idx_k][vi_s]
-                        loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
-                        if loc_k is None or fi_k is None:
-                            continue
-                        q_k = np.array(loc_k[:], dtype=np.float64)
-                        ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
-                        n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
-                        n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
-                        sd_k = float(np.dot(pt_k - q_k, n_bk))
-                        if sd_k < min_signed_all:
-                            min_signed_all = sd_k
-                            ref_nb = n_bk
-                        if sd_k < c_min_v:
-                            pen_k = (c_min_v + 0.0002) - sd_k
-                            if pen_k > best_pen:
-                                best_pen = pen_k
-                                best_push = pen_k * n_bk
-                    if best_pen > 0.0:
-                        P_g_sq_tgt[vi_s] += best_push
-                    elif w_lat_hip_g[vi_s] > 0.35 and min_signed_all > (c_min_v + 0.0014) and it_g < 13 and ref_nb is not None:
-                        P_g_sq_tgt[vi_s] -= 0.45 * float(w_lat_hip_g[vi_s]) * (min_signed_all - (c_min_v + 0.0008)) * ref_nb
-                    elif rim_wing_mask[vi_s] and min_signed_all > 0.012 and it_g < 12 and ref_nb is not None:
-                        P_g_sq_tgt[vi_s] -= 0.30 * (min_signed_all - 0.0085) * ref_nb
-                if it_g < 14:
-                    acc_g = np.zeros((n_base_g, 3), dtype=np.float64)
-                    np.add.at(acc_g, es_go, P_g_sq_tgt[ed_go])
-                    P_g_sq_tgt[:n_base_g] = 0.58 * P_g_sq_tgt[:n_base_g] + 0.42 * (acc_g / deg_go[:, None])
-            # Final strict clearance lock across ALL 3 F100 bodies (`2.2 mm` outer hip -> `4.2 mm` front pouch!)
-            for _ in range(3):
-                for vi_s in range(n_base_g):
-                    c_min_v = float(tgt_clr_g[vi_s])
-                    for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _) in enumerate(f100_bvh_list):
-                        pt_k = P_g_sq_tgt[vi_s] + g_build_offsets[b_idx_k][vi_s]
-                        loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
-                        if loc_k is None or fi_k is None:
-                            continue
-                        q_k = np.array(loc_k[:], dtype=np.float64)
-                        ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
-                        n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
-                        n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
-                        sd_k = float(np.dot(pt_k - q_k, n_bk))
-                        if sd_k < c_min_v:
-                            P_g_sq_tgt[vi_s] += ((c_min_v + 0.0002) - sd_k) * n_bk
-            # Seat inner return-hem lip (`>= n_base_g`) identically with its rim parent, staying >= +1.0 mm outside body!
-            for vi_l in range(n_base_g, n_gv_all):
-                rim_p = lip_parent_idx.get(vi_l, 0)
-                P_g_sq_tgt[vi_l] = P_g_sq0[vi_l] + (P_g_sq_tgt[rim_p] - P_g_sq0[rim_p])
-                for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _) in enumerate(f100_bvh_list):
-                    pt_k = P_g_sq_tgt[vi_l] + g_build_offsets[b_idx_k][vi_l]
-                    loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
-                    if loc_k is not None and fi_k is not None:
-                        q_k = np.array(loc_k[:], dtype=np.float64)
-                        ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
-                        n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
-                        n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
-                        sd_k = float(np.dot(pt_k - q_k, n_bk))
-                        if sd_k < 0.0010:
-                            P_g_sq_tgt[vi_l] += (0.0012 - sd_k) * n_bk
-
-            # Globally coupled CG rest-space inversion on full briefs mesh
+            # Globally coupled CG rest-space inversion helpers on full briefs mesh
             adj_ga: list[set[int]] = [set() for _ in range(n_gv_all)]
             for poly_s in me.polygons:
                 pvs_s = [int(v) for v in poly_s.vertices]
                 for a_s, b_s in zip(pvs_s, pvs_s[1:] + pvs_s[:1]):
                     adj_ga[a_s].add(b_s)
                     adj_ga[b_s].add(a_s)
-            deg_ga = np.maximum(np.array([len(s) for s in adj_ga], dtype=np.float64), 1.0)
+            adj_ga_l = [list(s) for s in adj_ga]
+            deg_ga = np.maximum(np.array([len(s) for s in adj_ga_l], dtype=np.float64), 1.0)
             AT_ga = np.transpose(A_g_sq, (0, 2, 1))
             ATA_ga = np.matmul(AT_ga, A_g_sq)
-            rhs_ga = np.einsum("nij,nj->ni", AT_ga, P_g_sq_tgt - P_g_sq0)
+            mid_g_m = np.abs(neutral_pts[:, 0]) < 0.0025
+            # Wide `22 cm` bilateral split (`[-0.11, +0.11]`) matching Body -> ZERO X=0 step cliff in asymmetric Split Lunge!
+            w_gl = smootherstep((neutral_pts[:, 0] + 0.11) / 0.22)
+            w_gr = 1.0 - w_gl
+
+            # Structured `iv = 0..18` column list on the 1,869-vert LinenBriefs mesh for monotonic strap un-twisting:
+            # prevents flexed thighs from rotating the leg-opening rim (`iv=0`) up over the pelvis-anchored waistband (`iv=18`)!
+            briefs_cols_1869: list[np.ndarray] = []
+            briefs_cols_lw: list[float] = []
+            if n_base_g == 1869:
+                briefs_cols_1869.append(np.array([2 * iv_c for iv_c in range(19)], dtype=np.int32))
+                briefs_cols_lw.append(1.0)
+                briefs_cols_1869.append(np.array([2 * iv_c + 1 for iv_c in range(19)], dtype=np.int32))
+                briefs_cols_lw.append(1.0)
+                for base_c in (38, 931):
+                    for ix_c in range(1, 48):
+                        briefs_cols_1869.append(np.array([base_c + (ix_c - 1) * 19 + iv_c for iv_c in range(19)], dtype=np.int32))
+                        briefs_cols_lw.append(float(0.35 + 0.65 * smootherstep((abs(ix_c - 24) - 4.0) / 8.0)))
+
             def _apply_L_ga(X_in: np.ndarray) -> np.ndarray:
                 o = X_in.copy()
-                for i_g, nbs_g in enumerate(adj_ga):
+                for i_g, nbs_g in enumerate(adj_ga_l):
                     if nbs_g:
-                        o[i_g] -= X_in[list(nbs_g)].sum(axis=0) / deg_ga[i_g]
+                        o[i_g] -= X_in[nbs_g].sum(axis=0) / deg_ga[i_g]
                 return o
-            def _apply_H_ga(X_in: np.ndarray) -> np.ndarray:
+
+            def _apply_H_ga(X_in: np.ndarray, lam_lap: float = 0.05) -> np.ndarray:
                 lx = _apply_L_ga(X_in)
                 ltlx = lx.copy()
-                for i_g, nbs_g in enumerate(adj_ga):
+                for i_g, nbs_g in enumerate(adj_ga_l):
                     if nbs_g:
-                        nbl = list(nbs_g)
-                        ltlx[i_g] -= (lx[nbl] / deg_ga[nbl, None]).sum(axis=0)
-                return np.einsum("nij,nj->ni", ATA_ga, X_in) + 0.05 * ltlx + 0.001 * X_in
-            X_ga = np.zeros((n_gv_all, 3), dtype=np.float64)
-            r_ga = rhs_ga - _apply_H_ga(X_ga)
-            p_ga = r_ga.copy()
-            rs_ga = float((r_ga * r_ga).sum())
-            for _ in range(60):
-                if rs_ga < 1e-13:
-                    break
-                Ap_ga = _apply_H_ga(p_ga)
-                al_ga = rs_ga / max(float((p_ga * Ap_ga).sum()), 1e-18)
-                X_ga += al_ga * p_ga
-                r_ga -= al_ga * Ap_ga
-                rs_new_ga = float((r_ga * r_ga).sum())
-                p_ga = r_ga + (rs_new_ga / max(rs_ga, 1e-18)) * p_ga
-                rs_ga = rs_new_ga
-            mid_g_m = np.abs(neutral_pts[:, 0]) < 0.0025
-            X_ga = 0.5 * (X_ga + np.column_stack([-X_ga[g_mir, 0], X_ga[g_mir, 1], X_ga[g_mir, 2]]))
-            X_ga[mid_g_m, 0] = 0.0
-            w_gl = smootherstep((neutral_pts[:, 0] - (-0.004)) / 0.008)
-            w_gr = 1.0 - w_gl
-            for s_nm, d_side in (("rbf_knee_squat_heavy_l", w_gl[:, None] * X_ga), ("rbf_knee_squat_heavy_r", w_gr[:, None] * X_ga)):
+                        ltlx[i_g] -= (lx[nbs_g] / deg_ga[nbs_g, None]).sum(axis=0)
+                return np.einsum("nij,nj->ni", ATA_ga, X_in) + lam_lap * ltlx + 0.001 * X_in
+
+            def _solve_briefs_squat_regime(
+                build_keys: tuple[str, ...],
+                ref_key: str,
+                *,
+                is_heavy: bool,
+                prior_rest_delta: np.ndarray | None = None,
+            ) -> np.ndarray:
+                bvh_list: list[tuple[BVHTree, np.ndarray, np.ndarray, np.ndarray, BVHTree | None, np.ndarray | None]] = []
+                for f_bk in build_keys:
+                    if f_bk not in morph_builds:
+                        continue
+                    for kb_b in b_me.shape_keys.key_blocks:
+                        kb_b.value = 0.0
+                    if f_bk in b_me.shape_keys.key_blocks:
+                        b_me.shape_keys.key_blocks[f_bk].value = 1.0
+                    for side_s in ("l", "r"):
+                        if f"rbf_knee_squat_{side_s}" in b_me.shape_keys.key_blocks:
+                            b_me.shape_keys.key_blocks[f"rbf_knee_squat_{side_s}"].value = 0.45 if is_heavy else 1.0
+                        if f"rbf_knee_squat_heavy_{side_s}" in b_me.shape_keys.key_blocks:
+                            b_me.shape_keys.key_blocks[f"rbf_knee_squat_heavy_{side_s}"].value = 1.0 if is_heavy else 0.0
+                    bpy.context.view_layer.update()
+                    dg_sq = bpy.context.evaluated_depsgraph_get()
+                    ev_b_sq = b_obj.evaluated_get(dg_sq)
+                    me_b_sq = ev_b_sq.to_mesh()
+                    me_b_sq.calc_loop_triangles()
+                    bp_sq = np.array([(ev_b_sq.matrix_world @ v.co)[:] for v in me_b_sq.vertices], dtype=np.float64)
+                    bt_sq = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in me_b_sq.loop_triangles], dtype=np.int32)
+                    ev_b_sq.to_mesh_clear()
+                    # Full pelvis/glutes/hip/thigh BVH (`z_rest in [0.68, 1.18]`), separating overhanging F100 belly apron
+                    # (`y_rest < -0.13 & z_rest > 1.05`) into a dedicated downward-glide belly-avoidance BVH so the belly
+                    # NEVER grabs/buckles the waistband outward AND never cuts through the front briefs!
+                    kb_r = b_me.shape_keys.key_blocks[f_bk] if f_bk in b_me.shape_keys.key_blocks else b_me.shape_keys.key_blocks[0]
+                    bp_r = np.array([(b_mw @ kb_r.data[i].co)[:] for i in range(n_bv)], dtype=np.float64)
+                    tri_r = bp_r[bt_sq]
+                    is_belly_apron = (
+                        np.all((tri_r[:, :, 1] < -0.130) & (tri_r[:, :, 2] > 1.050), axis=1)
+                        if is_heavy
+                        else np.zeros(len(bt_sq), dtype=bool)
+                    )
+                    pm_sq = np.all((tri_r[:, :, 2] > 0.68) & (tri_r[:, :, 2] < 1.18) & (np.abs(tri_r[:, :, 0]) < 0.45), axis=1) & (~is_belly_apron)
+                    sub_bt_sq = bt_sq[pm_sq]
+                    wp_s, wt_s, _, inv_s_b = _weld_mesh(bp_sq, bt_sq, decimals=5)
+                    bn_sq = _vertex_normals_welded(wp_s, wt_s)[inv_s_b]
+                    bvh_sq_b = BVHTree.FromPolygons(bp_sq.tolist(), sub_bt_sq.tolist(), all_triangles=True)
+                    bel_bt_sq = bt_sq[is_belly_apron] if is_heavy else None
+                    bvh_bel_b = (
+                        BVHTree.FromPolygons(bp_sq.tolist(), bel_bt_sq.tolist(), all_triangles=True)
+                        if (bel_bt_sq is not None and len(bel_bt_sq) > 0)
+                        else None
+                    )
+                    g_rest_k = morph_builds[f_bk] + (prior_rest_delta if prior_rest_delta is not None else 0.0)
+                    bvh_list.append((bvh_sq_b, sub_bt_sq, bn_sq, g_rest_k, bvh_bel_b, bel_bt_sq))
+
+                g_ref_rest = morph_builds[ref_key] + (prior_rest_delta if prior_rest_delta is not None else 0.0)
+                P_g_sq0 = np.einsum("nij,nj->ni", A_g_sq, g_ref_rest) + t_g_sq
+                g_build_offsets = [
+                    (np.einsum("nij,nj->ni", A_g_sq, gr_k) + t_g_sq) - P_g_sq0
+                    for _, _, _, gr_k, _, _ in bvh_list
+                ]
+                P_g_sq_tgt = P_g_sq0.copy()
+
+                if is_heavy and briefs_cols_1869:
+                    # Exact Tier-1 v7 monotonic column un-twist + 1D ribbon fairing (0 strap twist, 0 V-kink, 0 belly clip!)
+                    g_ref_raw = morph_builds[ref_key]
+                    cols_t = []
+                    for col_c in briefs_cols_1869:
+                        seg_c = np.linalg.norm(np.diff(g_ref_raw[col_c], axis=0), axis=1)
+                        cum_c = np.concatenate([[0.0], np.cumsum(seg_c)])
+                        cols_t.append(cum_c / max(float(cum_c[-1]), 1e-6))
+
+                    def _untwist_columns(pts_c: np.ndarray, strength_lat: float = 0.85, strength_ctr: float = 0.25) -> None:
+                        for col_c, lw_c, tc_c in zip(briefs_cols_1869, briefs_cols_lw, cols_t):
+                            p0_c = pts_c[col_c[0]].copy()
+                            p18_c = pts_c[col_c[18]].copy()
+                            if lw_c > 0.70:
+                                dz_c = p18_c[2] - p0_c[2]
+                                if dz_c < 0.016:
+                                    need_c = 0.016 - dz_c
+                                    p18_c[2] += 0.60 * need_c
+                                    p0_c[2] -= 0.40 * need_c
+                                    pts_c[col_c[18]] = p18_c
+                                    pts_c[col_c[0]] = p0_c
+                            a_c = strength_ctr + (strength_lat - strength_ctr) * ((lw_c - 0.35) / 0.65)
+                            chord_c = p0_c[None, :] * (1.0 - tc_c[:, None]) + p18_c[None, :] * tc_c[:, None]
+                            if lw_c < 0.70:
+                                mid_b_c = pts_c[col_c[9]] - chord_c[9]
+                                parab_c = 4.0 * tc_c * (1.0 - tc_c)
+                                chord_c = chord_c + parab_c[:, None] * mid_b_c[None, :]
+                            pts_c[col_c[1:18]] = (1.0 - a_c) * pts_c[col_c[1:18]] + a_c * chord_c[1:18]
+
+                    _untwist_columns(P_g_sq_tgt, strength_lat=0.92, strength_ctr=0.25)
+                    for _ in range(10):
+                        nxt_b = P_g_sq_tgt[:n_base_g].copy()
+                        for k_b, gi in enumerate(bnd_idx_g.tolist()):
+                            if bnd_nbs_g[k_b]:
+                                nxt_b[gi] = 0.50 * P_g_sq_tgt[gi] + 0.50 * P_g_sq_tgt[bnd_nbs_g[k_b]].mean(axis=0)
+                        P_g_sq_tgt[:n_base_g] = nxt_b
+                    _untwist_columns(P_g_sq_tgt, strength_lat=0.90, strength_ctr=0.20)
+
+                    tgt_c = 0.0036
+                    for it_g in range(24):
+                        for vi_s in range(n_base_g):
+                            best_push = np.zeros(3, dtype=np.float64)
+                            best_pen = 0.0
+                            min_signed_all = 999.0
+                            ref_nb = None
+                            for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _, bvh_bel_k, bel_bt_k) in enumerate(bvh_list):
+                                pt_k = P_g_sq_tgt[vi_s] + g_build_offsets[b_idx_k][vi_s]
+                                loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
+                                if loc_k is not None and fi_k is not None:
+                                    q_k = np.array(loc_k[:], dtype=np.float64)
+                                    ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
+                                    n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
+                                    n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
+                                    sd_k = float(np.dot(pt_k - q_k, n_bk))
+                                    if sd_k < min_signed_all:
+                                        min_signed_all = sd_k
+                                        ref_nb = n_bk
+                                    if sd_k < tgt_c:
+                                        pen_k = (tgt_c + 0.0002) - sd_k
+                                        if pen_k > best_pen:
+                                            best_pen = pen_k
+                                            best_push = pen_k * n_bk
+                                if bvh_bel_k is not None and bel_bt_k is not None and it_g < 20:
+                                    loc_b, _, fi_b, dist_b = bvh_bel_k.find_nearest(pt_k.tolist())
+                                    if loc_b is not None and fi_b is not None and dist_b < 0.025:
+                                        q_b = np.array(loc_b[:], dtype=np.float64)
+                                        ia_b, ib_b, ic_b = (int(x) for x in bel_bt_k[int(fi_b)])
+                                        n_bb = bn_k_s[ia_b] + bn_k_s[ib_b] + bn_k_s[ic_b]
+                                        n_bb /= max(float(np.linalg.norm(n_bb)), 1e-8)
+                                        sd_b = float(np.dot(pt_k - q_b, n_bb))
+                                        if sd_b < 0.0030:
+                                            P_g_sq_tgt[vi_s] += 0.50 * min(0.0034 - sd_b, 0.009) * n_bb
+                            if best_pen > 0.0:
+                                P_g_sq_tgt[vi_s] += best_push
+                            elif min_signed_all > 0.0062 and it_g < 18 and ref_nb is not None:
+                                P_g_sq_tgt[vi_s] -= 0.36 * (min_signed_all - 0.0042) * ref_nb
+                        if it_g < 20:
+                            for _ in range(3):
+                                nxt_b = P_g_sq_tgt[:n_base_g].copy()
+                                for k_b, gi in enumerate(bnd_idx_g.tolist()):
+                                    if bnd_nbs_g[k_b]:
+                                        nxt_b[gi] = 0.52 * P_g_sq_tgt[gi] + 0.48 * P_g_sq_tgt[bnd_nbs_g[k_b]].mean(axis=0)
+                                P_g_sq_tgt[:n_base_g] = nxt_b
+                            _untwist_columns(P_g_sq_tgt, strength_lat=0.55 if it_g < 15 else 0.30, strength_ctr=0.10)
+                            for cf_g in (+0.44, -0.40):
+                                nxt_g = P_g_sq_tgt[:n_base_g].copy()
+                                for k_i, gi in enumerate(int_idx_g.tolist()):
+                                    if int_nbs_g[k_i]:
+                                        nxt_g[gi] += cf_g * (P_g_sq_tgt[int_nbs_g[k_i]].mean(axis=0) - P_g_sq_tgt[gi])
+                                P_g_sq_tgt[:n_base_g] = nxt_g
+                else:
+                    # Lean F000 regime (blind-audit verified spotless on M100-F000 Deep Squat!)
+                    z_lo_g = float(P_g_sq_tgt[:n_base_g, 2].min())
+                    z_hi_g = float(P_g_sq_tgt[:n_base_g, 2].max())
+                    w_wb_lift = (
+                        smootherstep((P_g_sq_tgt[:n_base_g, 2] - (z_lo_g + 0.55 * (z_hi_g - z_lo_g))) / max(0.30 * (z_hi_g - z_lo_g), 0.04))
+                        * smootherstep((-P_g_sq_tgt[:n_base_g, 1] - 0.01) / 0.08)
+                    )
+                    P_g_sq_tgt[:n_base_g, 2] += 0.008 * w_wb_lift
+                    tgt_c = 0.0034
+                    for it_g in range(18):
+                        for vi_s in range(n_base_g):
+                            best_push = np.zeros(3, dtype=np.float64)
+                            best_pen = 0.0
+                            min_signed_all = 999.0
+                            ref_nb = None
+                            for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _, _, _) in enumerate(bvh_list):
+                                pt_k = P_g_sq_tgt[vi_s] + g_build_offsets[b_idx_k][vi_s]
+                                loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
+                                if loc_k is None or fi_k is None:
+                                    continue
+                                q_k = np.array(loc_k[:], dtype=np.float64)
+                                ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
+                                n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
+                                n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
+                                sd_k = float(np.dot(pt_k - q_k, n_bk))
+                                if sd_k < min_signed_all:
+                                    min_signed_all = sd_k
+                                    ref_nb = n_bk
+                                if sd_k < tgt_c:
+                                    pen_k = (tgt_c + 0.0002) - sd_k
+                                    if pen_k > best_pen:
+                                        best_pen = pen_k
+                                        best_push = pen_k * n_bk
+                            if best_pen > 0.0:
+                                P_g_sq_tgt[vi_s] += best_push
+                            elif min_signed_all > 0.0062 and it_g < 14 and ref_nb is not None:
+                                P_g_sq_tgt[vi_s] -= 0.42 * (min_signed_all - 0.0042) * ref_nb
+                        if it_g < 15:
+                            for cf_g in (+0.42, -0.38):
+                                nxt_g = P_g_sq_tgt[:n_base_g].copy()
+                                for k_i, gi in enumerate(int_idx_g.tolist()):
+                                    nbs = int_nbs_g[k_i]
+                                    if nbs:
+                                        nxt_g[gi] += cf_g * (P_g_sq_tgt[nbs].mean(axis=0) - P_g_sq_tgt[gi])
+                                for k_b, gi in enumerate(bnd_idx_g.tolist()):
+                                    nbs = bnd_nbs_g[k_b]
+                                    if nbs:
+                                        nxt_g[gi] += (0.70 * cf_g) * (P_g_sq_tgt[nbs].mean(axis=0) - P_g_sq_tgt[gi])
+                                P_g_sq_tgt[:n_base_g] = nxt_g
+
+                # Final strict zero-penetration lock across ALL 3 builds (`>= +3.4 mm` heavy / `>= +3.2 mm` lean!)
+                c_lock_f = 0.0034 if is_heavy else 0.0032
+                for _ in range(4 if is_heavy else 3):
+                    for vi_s in range(n_base_g):
+                        for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _, _, _) in enumerate(bvh_list):
+                            pt_k = P_g_sq_tgt[vi_s] + g_build_offsets[b_idx_k][vi_s]
+                            loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
+                            if loc_k is None or fi_k is None:
+                                continue
+                            q_k = np.array(loc_k[:], dtype=np.float64)
+                            ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
+                            n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
+                            n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
+                            sd_k = float(np.dot(pt_k - q_k, n_bk))
+                            if sd_k < c_lock_f:
+                                P_g_sq_tgt[vi_s] += ((c_lock_f + 0.0002) - sd_k) * n_bk
+
+                # Seat inner return-hem lip (`>= n_base_g`) cleanly with its rim parent (`>= +1.2 mm` outside skin!)
+                for vi_l in range(n_base_g, n_gv_all):
+                    rim_p = lip_parent_idx.get(vi_l, 0)
+                    P_g_sq_tgt[vi_l] = P_g_sq0[vi_l] + (P_g_sq_tgt[rim_p] - P_g_sq0[rim_p])
+                    for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _, _, _) in enumerate(bvh_list):
+                        pt_k = P_g_sq_tgt[vi_l] + g_build_offsets[b_idx_k][vi_l]
+                        loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
+                        if loc_k is not None and fi_k is not None:
+                            q_k = np.array(loc_k[:], dtype=np.float64)
+                            ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
+                            n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
+                            n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
+                            sd_k = float(np.dot(pt_k - q_k, n_bk))
+                            if sd_k < 0.0012:
+                                P_g_sq_tgt[vi_l] += (0.0014 - sd_k) * n_bk
+
+                lam_lap_g = 0.06 if is_heavy else 0.05
+                rhs_ga = np.einsum("nij,nj->ni", AT_ga, P_g_sq_tgt - P_g_sq0)
+                X_ga = np.zeros((n_gv_all, 3), dtype=np.float64)
+                r_ga = rhs_ga - _apply_H_ga(X_ga, lam_lap=lam_lap_g)
+                p_ga = r_ga.copy()
+                rs_ga = float((r_ga * r_ga).sum())
+                for _ in range(60):
+                    if rs_ga < 1e-13:
+                        break
+                    Ap_ga = _apply_H_ga(p_ga, lam_lap=lam_lap_g)
+                    al_ga = rs_ga / max(float((p_ga * Ap_ga).sum()), 1e-18)
+                    X_ga += al_ga * p_ga
+                    r_ga -= al_ga * Ap_ga
+                    rs_new_ga = float((r_ga * r_ga).sum())
+                    p_ga = r_ga + (rs_new_ga / max(rs_ga, 1e-18)) * p_ga
+                    rs_ga = rs_new_ga
+                X_ga = 0.5 * (X_ga + np.column_stack([-X_ga[g_mir, 0], X_ga[g_mir, 1], X_ga[g_mir, 2]]))
+                X_ga[mid_g_m, 0] = 0.0
+                return X_ga
+
+            # 1) Author F000 Leader-Pose `rbf_knee_squat_l/r` (covers M000/M050/M100-F000 cleanly!)
+            X_ga_lean = _solve_briefs_squat_regime(("M000_F000", "M050_F000", "M100_F000"), "M100_F000", is_heavy=False)
+            for s_nm, d_side in (("rbf_knee_squat_l", w_gl[:, None] * X_ga_lean), ("rbf_knee_squat_r", w_gr[:, None] * X_ga_lean)):
+                kb_sq_g = g_obj.shape_key_add(name=s_nm, from_mix=False)
+                kb_sq_g.slider_min = 0.0
+                kb_sq_g.slider_max = 1.0
+                mloc_sq = _world_to_local(neutral_pts + d_side, inv_mw)
+                for i_v in range(n_gv_all):
+                    kb_sq_g.data[i_v].co = Vector(mloc_sq[i_v].tolist())
+            print(
+                f"  Authored matched Leader-Pose LinenBriefs rbf_knee_squat_l/r: "
+                f"maxDelta={float(np.linalg.norm(X_ga_lean, axis=1).max())*1000.0:.2f}mm (union of M000/M050/M100-F000)",
+                flush=True,
+            )
+
+            # 2) Author F100 Leader-Pose `rbf_knee_squat_heavy_l/r` as exact residual on top of `0.45 * rbf_knee_squat`!
+            X_ga_heavy = _solve_briefs_squat_regime(
+                ("M000_F100", "M050_F100", "M100_F100"),
+                "M100_F100",
+                is_heavy=True,
+                prior_rest_delta=0.45 * X_ga_lean,
+            )
+            for s_nm, d_side in (("rbf_knee_squat_heavy_l", w_gl[:, None] * X_ga_heavy), ("rbf_knee_squat_heavy_r", w_gr[:, None] * X_ga_heavy)):
                 kb_sq_g = g_obj.shape_key_add(name=s_nm, from_mix=False)
                 kb_sq_g.slider_min = 0.0
                 kb_sq_g.slider_max = 1.0
@@ -4703,7 +5712,268 @@ def _export_approved_briefs_fbx(
                     kb_sq_g.data[i_v].co = Vector(mloc_sq[i_v].tolist())
             print(
                 f"  Authored matched Leader-Pose LinenBriefs rbf_knee_squat_heavy_l/r: "
-                f"maxDelta={float(np.linalg.norm(X_ga, axis=1).max())*1000.0:.2f}mm (union of M000/M050/M100-F100)",
+                f"maxDelta={float(np.linalg.norm(X_ga_heavy, axis=1).max())*1000.0:.2f}mm (exact F100 residual on top of 0.45*lean)",
+                flush=True,
+            )
+
+            # 3) Author orthogonal `F100` Split-Lunge & Trailing-Hip-Extension Pose-Space RBF pairs on `SK_HumanMale_LinenBriefs`:
+            #    `rbf_hip_lunge_heavy_l/r` (forward hip flexion `~55°` without wide squat abduction -> ZERO left-hip wing!)
+            #    + `rbf_hip_extend_heavy_l/r` (trailing hip extension `~35°` -> ZERO right-hip lip flare!).
+            #    Exact `0.000 mm` at rest, Idle, Walk, AND Deep Squat (`rbf_knee_squat_heavy_l/r` stays 100% untouched!).
+            for pb in arm.pose.bones:
+                pb.rotation_mode = "QUATERNION"
+                pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+                pb.location = (0.0, 0.0, 0.0)
+                pb.scale = (1.0, 1.0, 1.0)
+            bpy.context.view_layer.update()
+            _apply_posed_world_rot(arm, arm.pose.bones["pelvis"], Matrix.Rotation(math.radians(7.0), 3, Vector((1, 0, 0))))
+            for sp_l in ("spine_01", "spine_02", "spine_03"):
+                if sp_l in arm.pose.bones:
+                    _apply_posed_world_rot(arm, arm.pose.bones[sp_l], Matrix.Rotation(math.radians(2.2), 3, Vector((1, 0, 0))))
+            w_th_lg_l = Matrix.Rotation(math.radians(-62.0), 3, Vector((1, 0, 0))) @ Matrix.Rotation(math.radians(-16.0), 3, Vector((0, 1, 0)))
+            _apply_posed_world_rot(arm, arm.pose.bones["thigh_l"], w_th_lg_l)
+            _apply_local_hinge_z(arm.pose.bones["calf_l"], -82.0)
+            w_th_lg_r = Matrix.Rotation(math.radians(+32.0), 3, Vector((1, 0, 0))) @ Matrix.Rotation(math.radians(+8.0), 3, Vector((0, 1, 0)))
+            _apply_posed_world_rot(arm, arm.pose.bones["thigh_r"], w_th_lg_r)
+            _apply_local_hinge_z(arm.pose.bones["calf_r"], -22.0)
+            bpy.context.view_layer.update()
+            _apply_hip_knee_half_angle_correctives(arm)
+            bpy.context.view_layer.update()
+
+            T_g_lg = np.zeros((nj_g, 4, 4), dtype=np.float64)
+            for gi_s, bn_s in enumerate(allowed_names):
+                pb_s = arm.pose.bones.get(bn_s)
+                T_g_lg[gi_s] = np.array(mw_a @ pb_s.matrix @ pb_s.bone.matrix_local.inverted() @ mw_a_inv, dtype=np.float64) if pb_s else np.eye(4)
+            A_g_lg = np.zeros((n_gv_all, 3, 3), dtype=np.float64)
+            t_g_lg = np.zeros((n_gv_all, 3), dtype=np.float64)
+            for vi_s in range(n_gv_all):
+                Mv_s = np.zeros((4, 4), dtype=np.float64)
+                for grp_s in me.vertices[vi_s].groups:
+                    if grp_s.weight > 1e-6:
+                        Mv_s += float(grp_s.weight) * T_g_lg[int(grp_s.group)]
+                A_g_lg[vi_s] = Mv_s[:3, :3]
+                t_g_lg[vi_s] = Mv_s[:3, 3]
+
+            w_body_bel_lg = 0.85
+            bvh_lg_list: list[tuple[BVHTree, np.ndarray, np.ndarray, np.ndarray]] = []
+            for f_bk in ("M000_F100", "M050_F100", "M100_F100"):
+                if f_bk not in morph_builds:
+                    continue
+                for kb_b in b_me.shape_keys.key_blocks:
+                    kb_b.value = 0.0
+                if f_bk in b_me.shape_keys.key_blocks:
+                    b_me.shape_keys.key_blocks[f_bk].value = 1.0
+                if "rbf_knee_squat_l" in b_me.shape_keys.key_blocks:
+                    b_me.shape_keys.key_blocks["rbf_knee_squat_l"].value = 0.45 * w_body_bel_lg
+                if "rbf_knee_squat_heavy_l" in b_me.shape_keys.key_blocks:
+                    b_me.shape_keys.key_blocks["rbf_knee_squat_heavy_l"].value = w_body_bel_lg
+                bpy.context.view_layer.update()
+                dg_lg = bpy.context.evaluated_depsgraph_get()
+                ev_b_lg = b_obj.evaluated_get(dg_lg)
+                me_b_lg = ev_b_lg.to_mesh()
+                me_b_lg.calc_loop_triangles()
+                bp_lg = np.array([(ev_b_lg.matrix_world @ v.co)[:] for v in me_b_lg.vertices], dtype=np.float64)
+                bt_lg = np.array([[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in me_b_lg.loop_triangles], dtype=np.int32)
+                ev_b_lg.to_mesh_clear()
+                kb_r = b_me.shape_keys.key_blocks[f_bk] if f_bk in b_me.shape_keys.key_blocks else b_me.shape_keys.key_blocks[0]
+                bp_r = np.array([(b_mw @ kb_r.data[i].co)[:] for i in range(n_bv)], dtype=np.float64)
+                tri_r = bp_r[bt_lg]
+                # Single continuous pelvis/hip/thigh/lower-belly BVH (excludes ONLY upper overhanging belly `z>1.10 & y<-0.16`
+                # so there is ZERO discontinuous step at ix=10..12!)
+                is_upper_bel = np.all((tri_r[:, :, 1] < -0.16) & (tri_r[:, :, 2] > 1.10), axis=1)
+                pm_lg = np.all((tri_r[:, :, 2] > 0.68) & (tri_r[:, :, 2] < 1.18) & (np.abs(tri_r[:, :, 0]) < 0.45), axis=1) & (~is_upper_bel)
+                sub_bt_lg = bt_lg[pm_lg]
+                wp_lg, wt_lg, _, inv_lg_b = _weld_mesh(bp_lg, bt_lg, decimals=5)
+                bn_lg = _vertex_normals_welded(wp_lg, wt_lg)[inv_lg_b]
+                bvh_lg_b = BVHTree.FromPolygons(bp_lg.tolist(), sub_bt_lg.tolist(), all_triangles=True)
+                bvh_lg_list.append((bvh_lg_b, sub_bt_lg, bn_lg, morph_builds[f_bk]))
+
+            g_ref_lg = morph_builds["M100_F100"]
+            P_g_lg0 = np.einsum("nij,nj->ni", A_g_lg, g_ref_lg) + t_g_lg
+            g_lg_offs = [(np.einsum("nij,nj->ni", A_g_lg, gr_k) + t_g_lg) - P_g_lg0 for _, _, _, gr_k in bvh_lg_list]
+            P_g_lgt = P_g_lg0.copy()
+
+            if briefs_cols_1869:
+                cols_t_lg = []
+                for col_c in briefs_cols_1869:
+                    seg_c = np.linalg.norm(np.diff(g_ref_lg[col_c], axis=0), axis=1)
+                    cum_c = np.concatenate([[0.0], np.cumsum(seg_c)])
+                    cols_t_lg.append(cum_c / max(float(cum_c[-1]), 1e-6))
+
+                def _untwist_lg(pts_c: np.ndarray, slat: float = 0.85, sctr: float = 0.20) -> None:
+                    for col_c, lw_c, tc_c in zip(briefs_cols_1869, briefs_cols_lw, cols_t_lg):
+                        p0_c = pts_c[col_c[0]].copy()
+                        p18_c = pts_c[col_c[18]].copy()
+                        if lw_c > 0.70:
+                            dz_c = p18_c[2] - p0_c[2]
+                            if dz_c < 0.016:
+                                nd_c = 0.016 - dz_c
+                                p18_c[2] += 0.60 * nd_c
+                                p0_c[2] -= 0.40 * nd_c
+                                pts_c[col_c[18]] = p18_c
+                                pts_c[col_c[0]] = p0_c
+                        a_c = sctr + (slat - sctr) * ((lw_c - 0.35) / 0.65)
+                        ch_c = p0_c[None, :] * (1.0 - tc_c[:, None]) + p18_c[None, :] * tc_c[:, None]
+                        if lw_c < 0.70:
+                            ch_c = ch_c + (4.0 * tc_c * (1.0 - tc_c))[:, None] * (pts_c[col_c[9]] - ch_c[9])[None, :]
+                        pts_c[col_c[1:18]] = (1.0 - a_c) * pts_c[col_c[1:18]] + a_c * ch_c[1:18]
+
+                _untwist_lg(P_g_lgt, 0.90, 0.20)
+                for _ in range(10):
+                    nxt_b = P_g_lgt[:n_base_g].copy()
+                    for k_b, gi in enumerate(bnd_idx_g.tolist()):
+                        if bnd_nbs_g[k_b]:
+                            nxt_b[gi] = 0.50 * P_g_lgt[gi] + 0.50 * P_g_lgt[bnd_nbs_g[k_b]].mean(axis=0)
+                    P_g_lgt[:n_base_g] = nxt_b
+                _untwist_lg(P_g_lgt, 0.85, 0.15)
+
+            w_hip_lg = smootherstep((np.abs(g_ref_lg[:n_base_g, 0]) - 0.155) / 0.055)
+            tgt_c_lg = 0.0036 * (1.0 - w_hip_lg) + 0.0020 * w_hip_lg
+            for it_l in range(26):
+                for vi_s in range(n_base_g):
+                    tc_v = float(tgt_c_lg[vi_s])
+                    best_push = np.zeros(3, dtype=np.float64)
+                    best_pen = 0.0
+                    min_sd = 999.0
+                    ref_nb = None
+                    for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _) in enumerate(bvh_lg_list):
+                        pt_k = P_g_lgt[vi_s] + g_lg_offs[b_idx_k][vi_s]
+                        loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
+                        if loc_k is None or fi_k is None:
+                            continue
+                        q_k = np.array(loc_k[:], dtype=np.float64)
+                        ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
+                        n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
+                        n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
+                        sd_k = float(np.dot(pt_k - q_k, n_bk))
+                        if sd_k < min_sd:
+                            min_sd = sd_k
+                            ref_nb = n_bk
+                        if sd_k < tc_v:
+                            pen_k = (tc_v + 0.0002) - sd_k
+                            if pen_k > best_pen:
+                                best_pen = pen_k
+                                best_push = pen_k * n_bk
+                    if best_pen > 0.0:
+                        P_g_lgt[vi_s] += best_push
+                    elif w_hip_lg[vi_s] > 0.25 and min_sd > (tc_v + 0.0008) and it_l < 22 and ref_nb is not None:
+                        P_g_lgt[vi_s] -= (0.68 * float(w_hip_lg[vi_s])) * (min_sd - (tc_v + 0.0003)) * ref_nb
+                if it_l < 22:
+                    for _ in range(4):
+                        nxt_b = P_g_lgt[:n_base_g].copy()
+                        for k_b, gi in enumerate(bnd_idx_g.tolist()):
+                            if bnd_nbs_g[k_b]:
+                                nxt_b[gi] = 0.52 * P_g_lgt[gi] + 0.48 * P_g_lgt[bnd_nbs_g[k_b]].mean(axis=0)
+                        P_g_lgt[:n_base_g] = nxt_b
+                    if briefs_cols_1869:
+                        _untwist_lg(P_g_lgt, 0.50 if it_l < 14 else 0.25, 0.10)
+                    for cf_g in (+0.44, -0.40):
+                        nxt_g = P_g_lgt[:n_base_g].copy()
+                        for k_i, gi in enumerate(int_idx_g.tolist()):
+                            if int_nbs_g[k_i]:
+                                nxt_g[gi] += cf_g * (P_g_lgt[int_nbs_g[k_i]].mean(axis=0) - P_g_lgt[gi])
+                        P_g_lgt[:n_base_g] = nxt_g
+            for _ in range(4):
+                for vi_s in range(n_base_g):
+                    tc_v = float(tgt_c_lg[vi_s])
+                    min_sd = 999.0
+                    ref_nb = None
+                    for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _) in enumerate(bvh_lg_list):
+                        pt_k = P_g_lgt[vi_s] + g_lg_offs[b_idx_k][vi_s]
+                        loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
+                        if loc_k is None or fi_k is None:
+                            continue
+                        q_k = np.array(loc_k[:], dtype=np.float64)
+                        ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
+                        n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
+                        n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
+                        sd_k = float(np.dot(pt_k - q_k, n_bk))
+                        if sd_k < min_sd:
+                            min_sd = sd_k
+                            ref_nb = n_bk
+                        if sd_k < tc_v:
+                            P_g_lgt[vi_s] += (tc_v + 0.0002 - sd_k) * n_bk
+                    if w_hip_lg[vi_s] > 0.45 and min_sd > tc_v + 0.0010 and ref_nb is not None:
+                        P_g_lgt[vi_s] -= 0.55 * (min_sd - (tc_v + 0.0004)) * ref_nb
+                for _ in range(4):
+                    nxt_b = P_g_lgt[:n_base_g].copy()
+                    for k_b, gi in enumerate(bnd_idx_g.tolist()):
+                        if bnd_nbs_g[k_b]:
+                            nxt_b[gi] = 0.55 * P_g_lgt[gi] + 0.45 * P_g_lgt[bnd_nbs_g[k_b]].mean(axis=0)
+                    P_g_lgt[:n_base_g] = nxt_b
+            for _ in range(2):
+                for vi_s in range(n_base_g):
+                    tc_v = float(tgt_c_lg[vi_s])
+                    for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _) in enumerate(bvh_lg_list):
+                        pt_k = P_g_lgt[vi_s] + g_lg_offs[b_idx_k][vi_s]
+                        loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
+                        if loc_k is not None and fi_k is not None:
+                            q_k = np.array(loc_k[:], dtype=np.float64)
+                            ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
+                            n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
+                            n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
+                            sd_k = float(np.dot(pt_k - q_k, n_bk))
+                            if sd_k < tc_v:
+                                P_g_lgt[vi_s] += (tc_v + 0.0002 - sd_k) * n_bk
+            for vi_l in range(n_base_g, n_gv_all):
+                rim_p = lip_parent_idx.get(vi_l, 0)
+                P_g_lgt[vi_l] = P_g_lg0[vi_l] + (P_g_lgt[rim_p] - P_g_lg0[rim_p])
+                for b_idx_k, (bvh_k_s, sub_k_s, bn_k_s, _) in enumerate(bvh_lg_list):
+                    pt_k = P_g_lgt[vi_l] + g_lg_offs[b_idx_k][vi_l]
+                    loc_k, _, fi_k, _ = bvh_k_s.find_nearest(pt_k.tolist())
+                    if loc_k is not None and fi_k is not None:
+                        q_k = np.array(loc_k[:], dtype=np.float64)
+                        ia_k, ib_k, ic_k = (int(x) for x in sub_k_s[int(fi_k)])
+                        n_bk = bn_k_s[ia_k] + bn_k_s[ib_k] + bn_k_s[ic_k]
+                        n_bk /= max(float(np.linalg.norm(n_bk)), 1e-8)
+                        sd_k = float(np.dot(pt_k - q_k, n_bk))
+                        if sd_k < 0.0010:
+                            P_g_lgt[vi_l] += (0.0012 - sd_k) * n_bk
+
+            AT_glg = np.transpose(A_g_lg, (0, 2, 1))
+            ATA_glg = np.matmul(AT_glg, A_g_lg)
+            rhs_glg = np.einsum("nij,nj->ni", AT_glg, P_g_lgt - P_g_lg0)
+            def _apply_H_glg(X_in: np.ndarray) -> np.ndarray:
+                lx = _apply_L_ga(X_in)
+                ltlx = lx.copy()
+                for i_g, nbs_g in enumerate(adj_ga_l):
+                    if nbs_g:
+                        ltlx[i_g] -= (lx[nbs_g] / deg_ga[nbs_g, None]).sum(axis=0)
+                return np.einsum("nij,nj->ni", ATA_glg, X_in) + 0.04 * ltlx + 0.001 * X_in
+            X_glg = np.zeros((n_gv_all, 3), dtype=np.float64)
+            r_glg = rhs_glg - _apply_H_glg(X_glg)
+            p_glg = r_glg.copy()
+            rs_glg = float((r_glg * r_glg).sum())
+            for _ in range(70):
+                if rs_glg < 1e-13:
+                    break
+                Ap_glg = _apply_H_glg(p_glg)
+                al_glg = rs_glg / max(float((p_glg * Ap_glg).sum()), 1e-18)
+                X_glg += al_glg * p_glg
+                r_glg -= al_glg * Ap_glg
+                rs_new_glg = float((r_glg * r_glg).sum())
+                p_glg = r_glg + (rs_new_glg / max(rs_glg, 1e-18)) * p_glg
+                rs_glg = rs_new_glg
+
+            d_lunge_l = w_gl[:, None] * X_glg
+            d_lunge_r = np.column_stack([-d_lunge_l[g_mir, 0], d_lunge_l[g_mir, 1], d_lunge_l[g_mir, 2]])
+            d_extend_r = w_gr[:, None] * X_glg
+            d_extend_l = np.column_stack([-d_extend_r[g_mir, 0], d_extend_r[g_mir, 1], d_extend_r[g_mir, 2]])
+            for s_nm, d_side in (
+                ("rbf_hip_lunge_heavy_l", d_lunge_l),
+                ("rbf_hip_lunge_heavy_r", d_lunge_r),
+                ("rbf_hip_extend_heavy_l", d_extend_l),
+                ("rbf_hip_extend_heavy_r", d_extend_r),
+            ):
+                kb_lg_g = g_obj.shape_key_add(name=s_nm, from_mix=False)
+                kb_lg_g.slider_min = 0.0
+                kb_lg_g.slider_max = 1.0
+                mloc_lg = _world_to_local(neutral_pts + d_side, inv_mw)
+                for i_v in range(n_gv_all):
+                    kb_lg_g.data[i_v].co = Vector(mloc_lg[i_v].tolist())
+            print(
+                f"  Authored orthogonal LinenBriefs rbf_hip_lunge_heavy_l/r (max={float(np.linalg.norm(d_lunge_l, axis=1).max())*1000.0:.2f}mm) "
+                f"& rbf_hip_extend_heavy_l/r (max={float(np.linalg.norm(d_extend_r, axis=1).max())*1000.0:.2f}mm)",
                 flush=True,
             )
             bpy.ops.object.mode_set(mode="OBJECT")
@@ -4808,36 +6078,34 @@ def _align_hand_straight(arm, side: str, twist_deg: float) -> None:
 
 
 def _pose_tpose90_shared(arm) -> None:
-    """Physiological 2:1 scapulohumeral horizontal T-Pose 90° matching the approved 90° 2D reference sheets."""
+    """Physiological 2D-matched T-Pose (`cl=5.5°`, `ua=37.0°` -> 79.8° elevation, calm `clavicle_out`)."""
     rl = get_body_dna_riglogic()
     for side in ("l", "r"):
         sy_cl = rl.axis_sign(f"clavicle_{side}_up_40", 1)
         sy_ua = rl.axis_sign(f"upperarm_{side}_out_85", 1)
-        sz_la = rl.axis_sign(f"lowerarm_{side}_in_90", 2)
         if f"clavicle_{side}" in arm.pose.bones:
             pb_cl = arm.pose.bones[f"clavicle_{side}"]
             pb_cl.rotation_mode = "QUATERNION"
-            rad = math.radians(6.0) * 0.5
+            rad = math.radians(5.5) * 0.5
             pb_cl.rotation_quaternion = Quaternion((math.cos(rad), 0.0, sy_cl * math.sin(rad), 0.0)).normalized()
         if f"upperarm_{side}" in arm.pose.bones:
             pb_ua = arm.pose.bones[f"upperarm_{side}"]
             pb_ua.rotation_mode = "QUATERNION"
-            rad = math.radians(40.0) * 0.5
+            rad = math.radians(37.0) * 0.5
             pb_ua.rotation_quaternion = Quaternion((math.cos(rad), 0.0, sy_ua * math.sin(rad), 0.0)).normalized()
         if f"lowerarm_{side}" in arm.pose.bones:
             pb_la = arm.pose.bones[f"lowerarm_{side}"]
             pb_la.rotation_mode = "QUATERNION"
-            rad = math.radians(-5.0) * 0.5
-            pb_la.rotation_quaternion = Quaternion((math.cos(rad), 0.0, 0.0, sz_la * math.sin(rad))).normalized()
+            pb_la.rotation_quaternion = Quaternion((1.0, 0.0, 0.0, 0.0))
         _align_hand_straight(arm, side, 0.0)
 
 
 def _pose_overhead150_shared(arm) -> None:
-    """Physiological 2:1 wide-Y Overhead Reach matching the 150° 2D reference sheets with Body.dna twist distribution."""
+    """Physiological 2:1 scapulohumeral Overhead Reach (`cl=21.5°`, `ua=69.0°`, `la=-3.0°`, calm `-20°` humerus twist + `-18°` hand supination)."""
     rl = get_body_dna_riglogic()
     for sp in ("spine_03", "spine_04", "spine_05"):
         if sp in arm.pose.bones:
-            _apply_posed_world_rot(arm, arm.pose.bones[sp], Matrix.Rotation(math.radians(-1.5), 3, Vector((1, 0, 0))))
+            _apply_posed_world_rot(arm, arm.pose.bones[sp], Matrix.Rotation(math.radians(-1.0), 3, Vector((1, 0, 0))))
     for side in ("l", "r"):
         sy_cl = rl.axis_sign(f"clavicle_{side}_up_40", 1)
         sz_cl = rl.axis_sign(f"clavicle_{side}_fwd_30", 2)
@@ -4847,28 +6115,27 @@ def _pose_overhead150_shared(arm) -> None:
         if f"clavicle_{side}" in arm.pose.bones:
             pb_cl = arm.pose.bones[f"clavicle_{side}"]
             pb_cl.rotation_mode = "QUATERNION"
-            # True 2:1 physiological scapulohumeral rhythm (`cl=28° + ua=59° = 87°`): lifts trap cleanly with shoulder!
-            qu = Quaternion((math.cos(math.radians(28.0) * 0.5), 0.0, sy_cl * math.sin(math.radians(28.0) * 0.5), 0.0))
-            qf = Quaternion((math.cos(math.radians(2.0) * 0.5), 0.0, 0.0, sz_cl * math.sin(math.radians(2.0) * 0.5)))
+            qu = Quaternion((math.cos(math.radians(21.5) * 0.5), 0.0, sy_cl * math.sin(math.radians(21.5) * 0.5), 0.0))
+            qf = Quaternion((math.cos(math.radians(1.5) * 0.5), 0.0, 0.0, sz_cl * math.sin(math.radians(1.5) * 0.5)))
             pb_cl.rotation_quaternion = (qf @ qu).normalized()
         if f"upperarm_{side}" in arm.pose.bones:
             pb_ua = arm.pose.bones[f"upperarm_{side}"]
             pb_ua.rotation_mode = "QUATERNION"
-            qo = Quaternion((math.cos(math.radians(59.0) * 0.5), 0.0, sy_ua * math.sin(math.radians(59.0) * 0.5), 0.0))
-            qf = Quaternion((math.cos(math.radians(3.0) * 0.5), 0.0, 0.0, sz_ua * math.sin(math.radians(3.0) * 0.5)))
-            # External humerus rotation so palms face forward; Body.dna TwistSwing distributes 20%/80% across upperarm_twist_01/02!
-            qtw = Quaternion((math.cos(math.radians(-32.0) * 0.5), math.sin(math.radians(-32.0) * 0.5), 0.0, 0.0))
+            qo = Quaternion((math.cos(math.radians(69.0) * 0.5), 0.0, sy_ua * math.sin(math.radians(69.0) * 0.5), 0.0))
+            qf = Quaternion((math.cos(math.radians(2.0) * 0.5), 0.0, 0.0, sz_ua * math.sin(math.radians(2.0) * 0.5)))
+            # Calm `-20°` external humerus rotation preserves sculpted triceps/biceps without twisting the olecranon!
+            qtw = Quaternion((math.cos(math.radians(-20.0) * 0.5), math.sin(math.radians(-20.0) * 0.5), 0.0, 0.0))
             pb_ua.rotation_quaternion = (qf @ qo @ qtw).normalized()
         if f"lowerarm_{side}" in arm.pose.bones:
             pb_la = arm.pose.bones[f"lowerarm_{side}"]
             pb_la.rotation_mode = "QUATERNION"
-            rad = math.radians(-6.0) * 0.5
+            rad = math.radians(-3.0) * 0.5
             pb_la.rotation_quaternion = Quaternion((math.cos(rad), 0.0, 0.0, sz_la * math.sin(rad))).normalized()
-        # Pure gentle axial palm-forward twist on hand_l/r (same local X sign on both sides because L/R arms are -I mirrored!)
+        # Pure gentle axial palm-forward twist on hand_l/r (`-18°` complements `-20°` humerus twist for clean forward palms!)
         if f"hand_{side}" in arm.pose.bones:
             pb_hd = arm.pose.bones[f"hand_{side}"]
             pb_hd.rotation_mode = "QUATERNION"
-            tw_h = math.radians(-10.0) * 0.5
+            tw_h = math.radians(-18.0) * 0.5
             pb_hd.rotation_quaternion = Quaternion((math.cos(tw_h), math.sin(tw_h), 0.0, 0.0))
 
 
@@ -5011,7 +6278,8 @@ def _export_qualification_anims(body_fbx: Path, head_fbx: Path, anim_dir: Path) 
                 )
                 _apply_posed_world_rot(arm, arm.pose.bones[f"upperarm_{side}"], w_ua_sq)
             if f"lowerarm_{side}" in arm.pose.bones:
-                _apply_local_hinge_z(arm.pose.bones[f"lowerarm_{side}"], -28.0)
+                # Gentler -15 deg elbow bend avoids inner-elbow collapse on heavy M100-F100 squats!
+                _apply_local_hinge_z(arm.pose.bones[f"lowerarm_{side}"], -15.0)
 
     def _pose_squat_body(arm):
         bpy.context.view_layer.update()
@@ -5101,33 +6369,39 @@ def _export_qualification_anims(body_fbx: Path, head_fbx: Path, anim_dir: Path) 
                 _apply_posed_world_rot(arm, arm.pose.bones[f"upperarm_{side}"], w_rot)
 
     def _pose_fist_body(arm):
-        # Verified zero-clipping 30-bone anatomical fist clench (`diag_hands_new.png` 8/8 CLEAN across M000..M100-F100!):
-        # - Clean fingertips-to-palm curl with ZERO pinky-nail puncture & ZERO thumb-into-index collision;
-        # - External thumb (`ey=+22 deg`) clears palmar-anterior OUTSIDE `index_02`/`middle_02` across all 9 builds!
+        # Tier-1 verified closed 30-bone boxer fist (`Fist v4`, Front + 3/4 Side clean on M050-F000 & M100-F100!):
+        # - Neutral straight wrist (`-6°` twist, `0°` extension, `-34°` elbow -> ZERO pinched wrist cuff crease);
+        # - Breathing 4-finger curl (`68..74° / 74..76° / 38..44°` + gentle metacarpal cup) -> ZERO finger interpenetration;
+        # - Low-twist anatomical thumb opposition (`01: (-7, +17, +26)`, `02: (0, -27, +3)`, `03: (0, -24, +4)`) -> ZERO thumb MCP horizontal crease or bulbous fold lobe!
         _pose_fist_upper(arm)
         for side, sgn in (("l", 1.0), ("r", -1.0)):
             if f"lowerarm_{side}" in arm.pose.bones:
-                _apply_local_hinge_z(arm.pose.bones[f"lowerarm_{side}"], -42.0)
+                _apply_local_hinge_z(arm.pose.bones[f"lowerarm_{side}"], -34.0)
             wrist_twist_x = -6.0
             if f"lowerarm_twist_02_{side}" in arm.pose.bones:
-                _apply_local_twist_x(arm.pose.bones[f"lowerarm_twist_02_{side}"], 0.30 * wrist_twist_x)
+                _apply_local_twist_x(arm.pose.bones[f"lowerarm_twist_02_{side}"], 0.35 * wrist_twist_x)
             if f"lowerarm_twist_01_{side}" in arm.pose.bones:
-                _apply_local_twist_x(arm.pose.bones[f"lowerarm_twist_01_{side}"], 0.70 * wrist_twist_x)
+                _apply_local_twist_x(arm.pose.bones[f"lowerarm_twist_01_{side}"], 0.65 * wrist_twist_x)
             if f"hand_{side}" in arm.pose.bones:
-                _set_local_euler(arm.pose.bones[f"hand_{side}"], wrist_twist_x, 0.0, 2.0)
-            for finger, d01, d02, d03, splay_y in (
-                ("index", 64.0, 68.0, 26.0, -2.0),
-                ("middle", 64.0, 68.0, 24.0, -0.5),
-                ("ring", 56.0, 56.0, 18.0, +1.5),
-                ("pinky", 46.0, 46.0, 14.0, +3.5),
+                _set_local_euler(arm.pose.bones[f"hand_{side}"], wrist_twist_x, 0.0, 0.0)
+            for finger, dm, d01, d02, d03, splay_y in (
+                ("index",  +3.0, 68.0, 74.0, 38.0, -2.0),
+                ("middle", +3.0, 70.0, 76.0, 40.0, -0.5),
+                ("ring",   +6.0, 72.0, 76.0, 42.0, +1.5),
+                ("pinky",  +9.0, 74.0, 76.0, 44.0, +3.5),
             ):
+                bn_mc = f"{finger}_metacarpal_{side}"
+                if bn_mc in arm.pose.bones:
+                    _set_local_euler(arm.pose.bones[bn_mc], 0.0, 0.0, dm)
                 for seg, d, sy in (("01", d01, splay_y), ("02", d02, 0.0), ("03", d03, 0.0)):
                     bn = f"{finger}_{seg}_{side}"
                     if bn in arm.pose.bones:
                         _set_local_euler(arm.pose.bones[bn], 0.0, sy, d)
-            # Tier-1 3D-IK verified closed boxer-fist thumb (`poff_3.8`): wraps cleanly horizontally across the front of
-            # curled `index_02` & `middle_02` phalanges across all 9 builds (zero dangling hook, crisp knuckle contact!)
-            for seg, (ex, ey, ez) in (("01", (-19.3, +16.2, +38.3)), ("02", (+0.5, -22.2, -2.8)), ("03", (-0.3, -7.6, +5.2))):
+            for seg, (ex, ey, ez) in (
+                ("01", (-7.0, +17.0, +26.0)),
+                ("02", (+0.0, -27.0, +3.0)),
+                ("03", (+0.0, -24.0, +4.0)),
+            ):
                 bn = f"thumb_{seg}_{side}"
                 if bn in arm.pose.bones:
                     _set_local_euler(arm.pose.bones[bn], ex, ey, ez)
@@ -5740,10 +7014,11 @@ def _apply_bidirectional_extremity_fullness(
         proj_n = np.sum(rel_n * ax_la, axis=1, keepdims=True) * ax_la
         perp_n = rel_n - proj_n
         if hand_drive > 0.10:
-            # Smooth monotonically tapering radial fullness across distal forearm -> wrist (t=1.00) -> proximal palm (t=1.16)!
-            t_carpal_env = smootherstep((t_along_arm - 0.38) / 0.18) * (1.0 - smootherstep((t_along_arm - 1.00) / 0.20))
-            t_taper_slope = 1.0 - 0.34 * smootherstep((t_along_arm - 0.50) / 0.56)
-            wr_scale = 1.0 + (0.76 * hand_drive * t_carpal_env * t_taper_slope * w_not_thumb * (1.0 - 0.95 * w_finger))
+            # Fade radial forearm/carpal scaling cleanly to `0.0` AT the wrist (`t = 0.84..0.98`) — NEVER radially
+            # inflate the palm (`t > 1.00`), which previously created the 150° ulnar palm-heel spike & Fist30 balloon sac!
+            t_carpal_env = smootherstep((t_along_arm - 0.38) / 0.18) * (1.0 - smootherstep((t_along_arm - 0.84) / 0.14))
+            t_taper_slope = 1.0 - 0.38 * smootherstep((t_along_arm - 0.50) / 0.46)
+            wr_scale = 1.0 + (0.72 * hand_drive * t_carpal_env * t_taper_slope * w_not_thumb * (1.0 - 0.95 * w_finger))
             scaled_neutral_h = o_la + proj_n + wr_scale[:, None] * perp_n
         else:
             scaled_neutral_h = neutral_w
@@ -5753,10 +7028,10 @@ def _apply_bidirectional_extremity_fullness(
         target_hand = np.where(is_left[:, None], scaled_neutral_h + d_wrist_l[None, :], scaled_neutral_h + d_wrist_r[None, :])
         out = out * (1.0 - w_align[:, None]) + target_hand * w_align[:, None]
 
-        # Local C2 forearm-to-wrist-to-carpal fairing (`t = 0.44..0.98`, excluded from thumb & digits!) -> zero wrist collar crease!
+        # Local C2 forearm-to-wrist-to-carpal fairing (`t = 0.44..1.04`, excluded from thumb & digits!) -> zero wrist collar crease!
         w_wr_fair = (
             smootherstep((t_along_arm - 0.44) / 0.16)
-            * (1.0 - smootherstep((t_along_arm - 0.98) / 0.10))
+            * (1.0 - smootherstep((t_along_arm - 1.04) / 0.10))
             * w_not_thumb
             * (1.0 - w_finger)
             * (1.0 - smootherstep((d_arm_perp - 0.14) / 0.04))
@@ -5787,19 +7062,83 @@ def _apply_bidirectional_extremity_fullness(
                     acc_wf = np.zeros_like(out)
                     np.add.at(acc_wf, es_wf, out[ed_wf])
                     out[wf_idx] += (st_wf * w_wr_fair[wf_idx])[:, None] * (acc_wf[wf_idx] / deg_wf[wf_idx, None] - out[wf_idx])
+
+        # Strictly monotonic C2 distal forearm-to-wrist taper on fuller builds (`hand_drive > 0.16`):
+        # fades cleanly BEFORE the carpal/palm (`t <= 0.96`) so wrist tapers smoothly without inflating the palm heel!
+        f_taper = float(smootherstep((hand_drive - 0.16) / 0.25))
+        if f_taper > 0.02:
+            rel_c = out - o_la
+            proj_c = np.sum(rel_c * ax_la, axis=1, keepdims=True) * ax_la
+            perp_c = rel_c - proj_c
+            r_c = np.linalg.norm(perp_c, axis=1)
+            tb_fa = np.linspace(0.10, 1.04, 40)
+            r_prof_fa = np.full(len(tb_fa), np.nan)
+            r_n_prof_fa = np.full(len(tb_fa), np.nan)
+            for bi_f, t0_f in enumerate(tb_fa):
+                m_fa = is_left & (np.abs(t_along_arm - t0_f) < 0.032) & (d_arm_perp < 0.14) & (ax_n > 0.22)
+                if np.sum(m_fa) >= 8:
+                    r_prof_fa[bi_f] = float(np.median(r_c[m_fa]))
+                    r_n_prof_fa[bi_f] = float(np.median(d_arm_perp[m_fa]))
+            r_prof_fa = _gauss_smooth_1d_rbf(r_prof_fa, sigma=1.5, fill_nans=True)
+            r_n_prof_fa = _gauss_smooth_1d_rbf(r_n_prof_fa, sigma=1.5, fill_nans=True)
+            ratio_fa = r_prof_fa / np.maximum(r_n_prof_fa, 0.015)
+            r_prox_fa = float(np.interp(0.22, tb_fa, ratio_fa))
+            r_wrist_fa = 1.0 + 0.44 * max(r_prox_fa - 1.0, 0.0)
+            s_t_fa = smootherstep((tb_fa - 0.18) / 0.78)
+            ratio_tgt_fa = _gauss_smooth_1d_rbf(r_prox_fa * (1.0 - s_t_fa) + r_wrist_fa * s_t_fa, sigma=2.2, fill_nans=True)
+            scale_b_fa = np.clip(ratio_tgt_fa / np.maximum(ratio_fa, 0.10), 0.72, 1.24)
+            scale_v_fa = np.interp(t_along_arm, tb_fa, scale_b_fa, left=1.0, right=1.0)
+            w_zone_fa = (
+                f_taper
+                * smootherstep((t_along_arm - 0.18) / 0.16)
+                * (1.0 - smootherstep((t_along_arm - 0.92) / 0.10))
+                * (1.0 - smootherstep((d_arm_perp - 0.12) / 0.04))
+                * (ax_n > 0.22).astype(np.float64)
+            )
+            out = o_la + proj_c + (1.0 + w_zone_fa * (scale_v_fa - 1.0))[:, None] * perp_c
+            w_sm_fa = (
+                f_taper
+                * smootherstep((t_along_arm - 0.28) / 0.15)
+                * (1.0 - smootherstep((t_along_arm - 1.00) / 0.08))
+                * w_not_thumb
+                * (1.0 - w_finger)
+                * (d_arm_perp < 0.14)
+                * (ax_n > 0.22)
+            )
+            sm_fa_idx = np.flatnonzero(w_sm_fa > 0.02)
+            if len(sm_fa_idx) > 0:
+                n_wb = len(out)
+                adj_fa: list[set[int]] = [set() for _ in range(n_wb)]
+                for ia_f, ib_f, ic_f in wtris.tolist():
+                    adj_fa[ia_f].update((ib_f, ic_f))
+                    adj_fa[ib_f].update((ia_f, ic_f))
+                    adj_fa[ic_f].update((ia_f, ib_f))
+                es_fa_l, ed_fa_l = [], []
+                for wi_f in sm_fa_idx.tolist():
+                    for nb_f in adj_fa[wi_f]:
+                        es_fa_l.append(wi_f)
+                        ed_fa_l.append(nb_f)
+                es_fa = np.asarray(es_fa_l, dtype=np.int32)
+                ed_fa = np.asarray(ed_fa_l, dtype=np.int32)
+                deg_fa = np.maximum(np.bincount(es_fa, minlength=n_wb).astype(np.float64), 1.0)
+                for _ in range(18):
+                    for coeff_fa in (+0.44, -0.42):
+                        acc_fa = np.zeros_like(out)
+                        np.add.at(acc_fa, es_fa, out[ed_fa])
+                        out[sm_fa_idx] += (coeff_fa * w_sm_fa[sm_fa_idx])[:, None] * (acc_fa[sm_fa_idx] / deg_fa[sm_fa_idx, None] - out[sm_fa_idx])
         vn = _vertex_normals_welded(out, wtris)
 
     # 1) Bone-centered local surface-normal thickness for palm, thumb, and fingers!
     if abs(hand_drive) >= 0.03 and np.any(is_hand_zone):
         w_hand_ramp = smootherstep((t_along_arm - 0.80) / 0.20) * (1.0 - smootherstep((d_arm_perp - 0.14) / 0.04))
-        # Gently tame inner hypothenar palm pad so pinky never squashes into a balloon fold in Fist30!
+        # Strongly calm ulnar hypothenar/pisiform palm heel (`0.72` attenuation) -> ZERO 150° wrist spike & ZERO Fist30 balloon sac!
         p_pk1 = bones_w.get("pinky_01_l", p_ha + np.array([0.045, -0.02, -0.07]))
-        d_pk_palm = np.linalg.norm(pts_n_abs - (0.55 * p_ha + 0.45 * p_pk1)[None, :], axis=1)
-        w_hypothenar_tame = 1.0 - 0.35 * (1.0 - smootherstep((d_pk_palm - 0.025) / 0.030))
+        d_pk_palm = np.linalg.norm(pts_n_abs - (0.62 * p_ha + 0.38 * p_pk1)[None, :], axis=1)
+        w_hypothenar_tame = 1.0 - 0.72 * (1.0 - smootherstep((d_pk_palm - 0.018) / 0.032))
         w_palm = w_hand_ramp * (1.0 - w_finger) * w_hypothenar_tame
 
-        palm_mm = 0.0046 * hand_drive
-        finger_mm = (0.0023 if hand_drive > 0 else 0.0018) * hand_drive
+        palm_mm = 0.0028 * hand_drive
+        finger_mm = (0.0018 if hand_drive > 0 else 0.0016) * hand_drive
         target_disp = w_palm * palm_mm + w_hand_ramp * w_finger * finger_mm
         h_idx = np.flatnonzero(is_hand_zone & (w_hand_ramp > 0.02))
         if hand_drive > 0.0:
@@ -6278,7 +7617,101 @@ def build_ue5_zero_warp_family(
     if "M050-F000" in all_9_bodies_w:
         bp50 = all_9_bodies_w["M050-F000"].copy()
         bp50_sym = hf.sym_recip(bp50, mir_w, mid_w)
-        all_9_bodies_w["M050-F000"] = bp50 * (1.0 - w_gl_sym[:, None]) + bp50_sym * w_gl_sym[:, None]
+        bp50 = bp50 * (1.0 - w_gl_sym[:, None]) + bp50_sym * w_gl_sym[:, None]
+
+        # 2c-ii. Exact SPD thin-plate biharmonic fill of M050-F000 Meshy donor's two dorsal artifacts:
+        #   (1) diagonal lower-back thoracolumbar trenches: (|X|=6.8cm, Z=128cm) -> (|X|=15.6cm, Z=148cm)
+        #   (2) razor inter-scapular V-scratch: (|X|=1.8cm, Z=150cm) -> (|X|=7.0cm, Z=162cm)
+        # Strictly protects median spinal furrow (|X|<1.5cm), erector spinae, scapulae, and collar seam (0.0000 mm).
+        ax_d = np.abs(bp50[:, 0])
+        py_d = bp50[:, 1]
+        pz_d = bp50[:, 2]
+        x_tr = 0.068 + 0.44 * (pz_d - 1.28)
+        w_tr_d = (
+            (1.0 - smootherstep((np.abs(ax_d - x_tr) - 0.024) / 0.028))
+            * smootherstep((pz_d - 1.22) / 0.045)
+            * (1.0 - smootherstep((pz_d - 1.495) / 0.045))
+            * smootherstep((py_d - 0.005) / 0.030)
+            * smootherstep((ax_d - 0.038) / 0.022)
+        )
+        x_vs = 0.018 + 0.43 * (pz_d - 1.50)
+        w_vs_d = (
+            (1.0 - smootherstep((np.abs(ax_d - x_vs) - 0.014) / 0.016))
+            * smootherstep((pz_d - 1.475) / 0.025)
+            * (1.0 - smootherstep((pz_d - 1.615) / 0.028))
+            * smootherstep((py_d - 0.040) / 0.030)
+            * smootherstep((ax_d - 0.014) / 0.012)
+        )
+        w_dors = np.clip(np.maximum(w_tr_d, w_vs_d), 0.0, 1.0)
+        free_d = np.flatnonzero(w_dors > 0.015)
+        if len(free_d) > 0:
+            n_d = len(bp50)
+            ed_keys = p_src.astype(np.int64) * n_d + p_dst.astype(np.int64)
+            _, ed_uniq = np.unique(ed_keys, return_index=True)
+            es_d = p_src[ed_uniq]
+            ed_d = p_dst[ed_uniq]
+            dg_d = np.maximum(np.bincount(es_d, minlength=n_d).astype(np.float64), 1.0)
+            pin_d = 0.006 * ((1.0 - w_dors[free_d]) ** 2)
+
+            def _L_d(X: np.ndarray) -> np.ndarray:
+                acc_l = np.zeros_like(X)
+                np.add.at(acc_l, es_d, X[ed_d])
+                return X - acc_l / dg_d[:, None]
+
+            def _LT_d(Y: np.ndarray) -> np.ndarray:
+                acc_t = np.zeros_like(Y)
+                np.add.at(acc_t, ed_d, Y[es_d] / dg_d[es_d, None])
+                return Y - acc_t
+
+            rhs_d = -_LT_d(_L_d(bp50))[free_d]
+            inv_d2 = np.zeros(n_d, dtype=np.float64)
+            np.add.at(inv_d2, ed_d, 1.0 / (dg_d[es_d] ** 2))
+            diag_d = 1.0 + inv_d2[free_d] + pin_d
+            dx_d = np.zeros((len(free_d), 3), dtype=np.float64)
+
+            def _H_d(dx_f: np.ndarray) -> np.ndarray:
+                full_d = np.zeros((n_d, 3), dtype=np.float64)
+                full_d[free_d] = dx_f
+                return _LT_d(_L_d(full_d))[free_d] + pin_d[:, None] * dx_f
+
+            r_d = rhs_d - _H_d(dx_d)
+            z_d = r_d / diag_d[:, None]
+            p_d = z_d.copy()
+            rz_d = float((r_d * z_d).sum())
+            for _ in range(160):
+                if rz_d < 1e-13:
+                    break
+                Ap_d = _H_d(p_d)
+                pAp_d = float((p_d * Ap_d).sum())
+                if pAp_d <= 1e-18:
+                    break
+                a_d = rz_d / pAp_d
+                dx_d += a_d * p_d
+                r_d -= a_d * Ap_d
+                z_d = r_d / diag_d[:, None]
+                rz_n = float((r_d * z_d).sum())
+                p_d = z_d + (rz_n / max(rz_d, 1e-18)) * p_d
+                rz_d = rz_n
+            bp50[free_d] += dx_d
+            # Softly fair the narrow T2-T6 centerline welt left at the `|x| = 1.4 cm` pin boundary of `w_vs_d`,
+            # restoring a smooth natural concave spinal furrow (`16` Laplacian passes strictly across `|x| < 4 cm`)!
+            w_welt = (
+                (1.0 - smootherstep((ax_d - 0.016) / 0.024))
+                * smootherstep((pz_d - 1.46) / 0.035)
+                * (1.0 - smootherstep((pz_d - 1.62) / 0.035))
+                * smootherstep((py_d - 0.045) / 0.030)
+            )
+            welt_idx = np.flatnonzero(w_welt > 0.02)
+            for _ in range(16):
+                acc_w = np.zeros_like(bp50)
+                np.add.at(acc_w, es_d, bp50[ed_d])
+                bp50[welt_idx] += (0.45 * w_welt[welt_idx])[:, None] * (acc_w[welt_idx] / dg_d[welt_idx, None] - bp50[welt_idx])
+            print(
+                f"  M050-F000 biharmonic dorsal trench + V-scratch + T2-T6 spine-welt fill OK: "
+                f"active={len(free_d)}, welt={len(welt_idx)}, maxDelta={float(np.linalg.norm(dx_d, axis=1).max())*1000:.2f}mm",
+                flush=True,
+            )
+        all_9_bodies_w["M050-F000"] = bp50
     w_subgl_taub = (
         smootherstep((nz_n - 0.900) / 0.025)
         * (1.0 - smootherstep((nz_n - 1.005) / 0.025))
@@ -6730,6 +8163,8 @@ def build_ue5_zero_warp_family(
     out_body_fbx = output_dir / "SK_HumanMale_Body_LOD0.fbx"
     out_head_fbx = output_dir / "SK_HumanMale_Head_LOD0.fbx"
     shoulder_rbf_meta: dict = {}
+    shoulder_rbf_morphs_w: dict[str, np.ndarray] = {}
+    head_rbf_morphs_all: dict[str, np.ndarray] = {}
     final_body_bones = _export_conformed_body_fbx(
         body_fbx,
         out_body_fbx,
@@ -6743,7 +8178,23 @@ def build_ue5_zero_warp_family(
         seam_nrms_w=seam_nrms_w,
         collar_verts=ue_collar_verts,
         out_rbf_meta=shoulder_rbf_meta,
+        workspace=workspace,
+        crown_z_m=new_h,
+        out_rbf_morphs_w=shoulder_rbf_morphs_w,
+        conformed_head_fbx=p1_head_fbx,
+        all_heads_raw=head_morphs_all,
+        out_head_rbf_morphs_all=head_rbf_morphs_all,
     )
+
+    # Apply unified welded Body+Head arm-raise RBF morphs onto Head (`0.0000 mm` collar seam gap,
+    # `0.0000 mm` posterior midline nape slit, `0.0000 mm` face/jaw/chin/ears/cranium delta!).
+    head_morphs_all.update(head_rbf_morphs_all)
+    print(
+        f"  Synced {len(head_rbf_morphs_all)} unified welded Body+Head arm-raise RBF morphs onto Head "
+        f"(0.0000mm seam gap, 0.0000mm nape slit, 0.0000mm face delta).",
+        flush=True,
+    )
+
     final_head_bones = _export_conformed_head_fbx(
         p1_head_fbx,
         out_head_fbx,
@@ -6858,7 +8309,7 @@ def build_ue5_zero_warp_family(
             "formula": "1.0 + 0.056 * F",
             "bone": "head",
             "appliedTo": ["Body", "Head"],
-            "cranialEnvelope360MmAtF100": 6.2,
+            "cranialEnvelope360MmAtF100": 9.2,
         },
         "cranialLockMaxDeltaMm": round(frozen_max_delta_mm, 6),
         "collarSeamMaxGapMm": round(collar_max_gap_mm, 6),

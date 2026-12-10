@@ -8,7 +8,9 @@ with:
    knuckle creases & navel micro-detail while pulling fine sub-triangle muscular striations on lean
    builds directly from local posed donor surfaces via J^T pullback without +-X mirror-averaging,
    faded smoothly by 3D distance from the welded collar ring and across posed axillary self-contact`),
-2) Global head-to-body skin tone matching + per-angle macro-UV collar-seam tangent-normal & albedo welding,
+2) Global head-to-body skin tone matching + per-angle macro-UV collar-seam tangent-normal & albedo welding, plus
+   targeted harmonic 2D inpainting (with clean epidermal micro-pore re-injection) on `M050-F000`'s Meshy donor
+   dorsal artifacts (lower diagonal thoracolumbar trenches & inter-scapular V-scratch; median spine furrow protected),
 3) Natural un-crushed eye iris & clean sclera shading,
 4) Tailored woven unbleached linen albedo + double-stitched waistband & leg-hem normal map on `undyedLinen`.
 """
@@ -2683,8 +2685,8 @@ def _cycles_bake_donor_to_head_neck(
     img_n.colorspace_settings.name = "Non-Color"
     tex_node.image = img_n
     scene.render.bake.use_selected_to_active = True
-    scene.render.bake.cage_extrusion = 0.020
-    scene.render.bake.max_ray_distance = 0.036
+    scene.render.bake.cage_extrusion = 0.055
+    scene.render.bake.max_ray_distance = 0.110
     scene.render.bake.margin = 16
     scene.render.bake.normal_space = "TANGENT"
     scene.render.bake.normal_r = "POS_X"
@@ -2737,11 +2739,12 @@ def _cycles_bake_donor_to_head_neck(
     bpy.data.images.remove(img_col)
 
     unbaked = (nrm_dx[:, :, 2] < 0.05) | (ao_gray < 0.005)
+    valid_hit = (~unbaked).astype(np.float32)
     ao_gray[unbaked] = 0.96
     nrm_dx[unbaked] = np.array([0.5, 0.5, 1.0], dtype=np.float32)
     col_srgb[unbaked] = np.array([0.56, 0.43, 0.36], dtype=np.float32)
-    print(f"    Cycles ({dev}) baked Head-Neck {build_id} {res}² NORMAL + AO + ALBEDO", flush=True)
-    return nrm_dx, ao_gray, col_srgb
+    print(f"    Cycles ({dev}) baked Head-Neck {build_id} {res}² NORMAL + AO + ALBEDO (valid={100.0*float(valid_hit.mean()):.1f}%)", flush=True)
+    return nrm_dx, ao_gray, col_srgb, valid_hit
 
 
 def _cycles_bake_self_ao(mesh_fbx: Path, slot_keep: int | None, res: int, shift_u_minus1: bool = False) -> np.ndarray:
@@ -3486,6 +3489,30 @@ def bake_ue5_4k_skin_and_linen_maps(
         radius=4,
         passes=2,
     )[:, :, 0]
+    # M050-F000 Meshy donor dorsal artifact cleanup mask (diagonal thoracolumbar trenches + upper inter-scapular
+    # V-scratch; strictly protects median spinal furrow |X| < 1.3 cm, erector spinae, scapulae & clean pores!).
+    x_tr_512 = 0.068 + 0.44 * (pz_512 - 1.28)
+    w_tr_512 = (
+        (1.0 - smootherstep((np.abs(ax_p5 - x_tr_512) - 0.036) / 0.034))
+        * smootherstep((pz_512 - 1.14) / 0.045)
+        * (1.0 - smootherstep((pz_512 - 1.525) / 0.045))
+        * smootherstep((py_512 - 0.002) / 0.028)
+        * smootherstep((ax_p5 - 0.022) / 0.020)
+    )
+    x_vs_512 = 0.018 + 0.43 * (pz_512 - 1.50)
+    w_vs_512 = (
+        (1.0 - smootherstep((np.abs(ax_p5 - x_vs_512) - 0.026) / 0.022))
+        * smootherstep((pz_512 - 1.455) / 0.028)
+        * (1.0 - smootherstep((pz_512 - 1.635) / 0.028))
+        * smootherstep((py_512 - 0.036) / 0.030)
+        * smootherstep((ax_p5 - 0.012) / 0.012)
+    )
+    m050_dorsal_ex_512 = _box_blur_rgb(
+        np.clip(np.maximum(w_tr_512, w_vs_512), 0.0, 1.0).astype(np.float32)[:, :, None],
+        radius=5,
+        passes=2,
+    )[:, :, 0]
+    m050_dorsal_ex_4k = np.clip(_resize_bilinear_hwc(m050_dorsal_ex_512[:, :, None], skin_res, skin_res)[:, :, 0], 0.0, 1.0).astype(np.float32)
     arm_rib_ex_512 = _box_blur_rgb(
         (
             smootherstep((ax_p5 - 0.132) / 0.042)
@@ -3536,12 +3563,15 @@ def bake_ue5_4k_skin_and_linen_maps(
         # Transfers authentic donor SCM cords, throat pit & collarbone shading, DirectX normals & cavity AO strictly onto
         # Head_LOD0's anterior lower neck-collar apron (`z < 179 cm`, `y < +0.5 cm`), fading smoothly to `0.000` at the
         # collar seam and matching 360° low-frequency collar tone to `head_collar_med` (`0` rear/side seam steps!).
-        hn_raw, hao_raw, hcol_raw = _cycles_bake_donor_to_head_neck(
+        hn_raw, hao_raw, hcol_raw, hvalid_raw = _cycles_bake_donor_to_head_neck(
             head_fbx, bid, donor_glb, rec_b["rigidRegistration"], h_res_h
         )
         htz = hn_raw[:, :, 2] * 2.0 - 1.0
         hnz_ok = smootherstep((htz - 0.36) / 0.16).astype(np.float32)
-        hnz_ok = _box_blur_rgb(hnz_ok[:, :, None], radius=5, passes=2)[:, :, 0]
+        # Gate by feathered ray-hit mask (`valid_hit`) so any missed ray NEVER paints a hard-edged cutout polygon!
+        hvalid_feath = _box_blur_rgb(hvalid_raw[:, :, None], radius=max(14, h_res_h // 140), passes=2)[:, :, 0]
+        hvalid_feath = smootherstep((hvalid_feath - 0.55) / 0.42).astype(np.float32)
+        hnz_ok = _box_blur_rgb((hnz_ok * hvalid_feath)[:, :, None], radius=7, passes=2)[:, :, 0]
         apron_mask_h = h_neck_apron_f100_h if is_full else h_neck_apron_h
         w_hn = np.clip(apron_mask_h * hnz_ok * (1.0 - h_collar_nrm_h), 0.0, 1.0).astype(np.float32)
 
@@ -3782,6 +3812,17 @@ def bake_ue5_4k_skin_and_linen_maps(
         )
         col_build_4k = body_col_base_4k * (1.0 - w_col_don[:, :, None]) + col_don * w_col_don[:, :, None]
 
+        # On M050-F000, cleanly harmonic-inpaint ONLY the two Meshy donor dorsal artifacts (lower diagonal trenches
+        # & inter-scapular V-scratch) from strictly clean surrounding back skin + re-inject neutral skin micro-pores!
+        if bid == "M050-F000" and np.any(m050_dorsal_ex_512 > 0.20):
+            free_d5 = m050_dorsal_ex_512 > 0.20
+            cb_512 = _resize_bilinear_hwc(col_build_4k, 512, 512)
+            for _ in range(380):
+                nb_c = 0.25 * (np.roll(cb_512, 1, axis=0) + np.roll(cb_512, -1, axis=0) + np.roll(cb_512, 1, axis=1) + np.roll(cb_512, -1, axis=1))
+                cb_512[free_d5] = nb_c[free_d5]
+            cb_fill_4k = np.clip(_resize_bilinear_hwc(cb_512, skin_res, skin_res) + 0.72 * base_pores_4k, 0.0, 1.0)
+            col_build_4k = np.clip(col_build_4k * (1.0 - m050_dorsal_ex_4k[:, :, None]) + cb_fill_4k * m050_dorsal_ex_4k[:, :, None], 0.0, 1.0)
+
         # Low-frequency-only chromaticity/value match toward verbatim Col 1 `head_collar_med` across the 4.8 cm collar
         # band — preserves 100% of donor mid/high-frequency clavicle highlights, supraclavicular shadows & pores!
         col_b_lo = _box_blur_rgb(col_build_4k, radius=max(24, skin_res // 85), passes=2)
@@ -3802,6 +3843,14 @@ def bake_ue5_4k_skin_and_linen_maps(
         nxy_f = nxy_cap * np.tanh(nxy_f / nxy_cap)
         nz_f = np.sqrt(np.maximum(1.0 - nxy_f[:, :, 0] ** 2 - nxy_f[:, :, 1] ** 2, 0.16))
         nrm_src = np.stack([0.5 + 0.5 * nxy_f[:, :, 0], 0.5 + 0.5 * nxy_f[:, :, 1], 0.5 + 0.5 * nz_f], axis=2).astype(np.float32)
+        if bid == "M050-F000" and np.any(m050_dorsal_ex_512 > 0.20):
+            free_d5 = m050_dorsal_ex_512 > 0.20
+            nm_512 = _resize_bilinear_hwc(nrm_src, 512, 512)
+            for _ in range(380):
+                nb_n = 0.25 * (np.roll(nm_512, 1, axis=0) + np.roll(nm_512, -1, axis=0) + np.roll(nm_512, 1, axis=1) + np.roll(nm_512, -1, axis=1))
+                nm_512[free_d5] = nb_n[free_d5]
+            nm_fill_4k = _resize_bilinear_hwc(nm_512, skin_res, skin_res)
+            nrm_src = nrm_src * (1.0 - m050_dorsal_ex_4k[:, :, None]) + nm_fill_4k * m050_dorsal_ex_4k[:, :, None]
         nrm_masked = (1.0 - w_nrm[:, :, None]) * neutral_n[None, None, :] + w_nrm[:, :, None] * nrm_src
         nrm_comp = _reoriented_normal_blend_dx(nrm_masked, body_hp_4k, strength=0.65)
         nrm_comp = (1.0 - collar_nrm_4k[:, :, None]) * nrm_comp + collar_nrm_4k[:, :, None] * neutral_n[None, None, :]
@@ -3816,6 +3865,14 @@ def bake_ue5_4k_skin_and_linen_maps(
         ao_fill = _box_blur_rgb(ao_raw[:, :, None], radius=max(8, skin_res // 128), passes=3)[:, :, 0]
         ao_valid_mix = nz_valid * ao_raw + (1.0 - nz_valid) * ao_fill
         ao_clean = (1.0 - w_ao) * 0.96 + w_ao * ao_valid_mix
+        if bid == "M050-F000" and np.any(m050_dorsal_ex_512 > 0.20):
+            free_d5 = m050_dorsal_ex_512 > 0.20
+            ao_512 = _resize_bilinear_hwc(ao_clean[:, :, None], 512, 512)[:, :, 0]
+            for _ in range(380):
+                nb_a = 0.25 * (np.roll(ao_512, 1, axis=0) + np.roll(ao_512, -1, axis=0) + np.roll(ao_512, 1, axis=1) + np.roll(ao_512, -1, axis=1))
+                ao_512[free_d5] = nb_a[free_d5]
+            ao_fill_4k = _resize_bilinear_hwc(ao_512[:, :, None], skin_res, skin_res)[:, :, 0]
+            ao_clean = ao_clean * (1.0 - m050_dorsal_ex_4k) + ao_fill_4k * m050_dorsal_ex_4k
         if is_full:
             ao_clean = (1.0 - 0.85 * contact_ao_ex_4k) * ao_clean + (0.85 * contact_ao_ex_4k) * 0.96
         ao_stretched = np.clip((ao_clean - 0.22) / 0.74, 0.0, 1.0)
@@ -3905,6 +3962,14 @@ def bake_ue5_4k_skin_and_linen_maps(
 
     receipt["elapsedSec"] = round(perf_counter() - t0, 2)
     rec_p = output_dir / "ue5_4k_textures_receipt.json"
+    if rec_p.is_file() and len(builds) < 9:
+        try:
+            prev_rec = json.loads(rec_p.read_text(encoding="utf-8"))
+            merged_tex = dict(prev_rec.get("textures", {}))
+            merged_tex.update(receipt["textures"])
+            receipt["textures"] = merged_tex
+        except Exception:
+            pass
     rec_p.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     print(f"BAKE_UE5_4K_SKIN_AND_LINEN_OK ({len(receipt['textures'])} textures, {receipt['elapsedSec']}s) -> {rec_p}", flush=True)
     return receipt

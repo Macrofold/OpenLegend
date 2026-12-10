@@ -14,13 +14,15 @@ and `docs/production-workflows/art-flows/README.md#matched-scale-comparison`):
   - **Two-tier speed & live UE5 rig parity:** Supports fast single-specimen Tier 1 strips (`Target | Clean Before | Candidate After`,
     ~5-10 s on RTX 5080) as well as full Phase 1 parity and Gate 1 9-board suites (`1, 2, 3, 3b, 4, 5, 6, 6b`, plus
     `6c` side-by-side 2D-vs-3D `90° T-Pose` & `150° Overhead` raised-arm comparison and `1:1` regional close-up boards). Applies synchronized
-    `head`-bone fullness scale (`1.0 + 0.056 * F`) on both `Body` and `Head` armatures and evaluates live regime-aware Pose-Space RBF
-    morph targets (`rbf_arm_raise_90`, `_muscle`, `_heavy`, `rbf_arm_overhead_150`, `_heavy`, `rbf_knee_squat`, `_heavy`) directly
-    from posed `upperarm_l/r` elevation and `calf_l/r` flexion angles, plus composed distributed cervical `turn_nod`.
+    `head`-bone fullness scale (`1.0 + 0.056 * F`) on both `Body` and `Head` armatures and evaluates live 6-term orthogonal
+    Pose-Space RBF morph targets (`rbf_arm_raise_90*` & `rbf_arm_overhead_150*` synced on BOTH `Body` & `Head` for `0.0000 mm`
+    collar seam parity, plus `rbf_knee_squat*` synced on `Body` & `LinenBriefs`) directly from posed `upperarm_l/r` elevation
+    and `calf_l/r` flexion angles, plus composed distributed cervical `turn_nod`.
 """
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import json
 import math
 from pathlib import Path
@@ -1185,15 +1187,19 @@ def load_assembled_ue5_character(
             if _arm_sc is not None and "head" in _arm_sc.pose.bones:
                 _arm_sc.pose.bones["head"].scale = (_head_s, _head_s, _head_s)
 
-    # 3d. Evaluate live regime-aware Pose-Space RBF shoulder-elevation morph weights from posed `upperarm_l/r` angles!
-    #     (`0.000` for rest A-pose / Walk / Run / Squat / Lunge / Fist / Grip <= 52°; peaks 1.0 at T-Pose 90° and Overhead 150°!)
+    # 3d. Evaluate live 6-term orthogonal Pose-Space RBF shoulder-elevation morph weights from posed `upperarm_l/r` angles!
+    #     (`0.000` for rest A-pose / Walk / Run / Squat / Lunge / Fist / Grip <= 48°; exact 1.0 at T-Pose 90° [~80°]
+    #     and Overhead 150° [~122°]; ZERO negative `dl_muscle` subtraction on M000-F100/M050-F100!)
     merged_body_morphs = dict(extra_body_morphs or {})
+    briefs_pose_overrides: dict[str, float] = {}
     if b_obj.data.shape_keys is not None and "rbf_arm_raise_90_l" in b_obj.data.shape_keys.key_blocks:
         bpy.context.view_layer.update()
         sk_keys = b_obj.data.shape_keys.key_blocks
-        base_mod = 0.50 + 0.50 * min(1.0, 2.0 * _m_rbf_c + _f_head_sc)
+        lean_mod = max(0.0, 1.0 - 2.0 * _m_rbf_c) * (1.0 - _f_head_sc)
         muscle_mod = max(0.0, 2.0 * _m_rbf_c - 1.0)
         heavy_mod = _f_head_sc
+        heavy_muscle_mod = max(0.0, 2.0 * _m_rbf_c - 1.0) * _f_head_sc
+        heavy_lean_mod = max(0.0, 1.0 - 2.0 * _m_rbf_c) * _f_head_sc
         for side in ("l", "r"):
             ua_bn, la_bn = f"upperarm_{side}", f"lowerarm_{side}"
             if ua_bn in b_arm.pose.bones and la_bn in b_arm.pose.bones:
@@ -1203,27 +1209,35 @@ def load_assembled_ue5_character(
                 if d_u.length > 1e-5:
                     d_u.normalize()
                     elev_deg = math.degrees(math.acos(float(np.clip(-d_u.z, -1.0, 1.0))))
-                    if elev_deg > 52.0:
-                        if elev_deg <= 88.0:
-                            t90 = float(np.clip((elev_deg - 52.0) / 32.0, 0.0, 1.0))
+                    if elev_deg > 48.0:
+                        if elev_deg <= 84.0:
+                            t90 = float(np.clip((elev_deg - 48.0) / 28.0, 0.0, 1.0))
                             w90 = t90 * t90 * (3.0 - 2.0 * t90)
                             w150 = 0.0
                         else:
-                            t150 = float(np.clip((elev_deg - 88.0) / 34.0, 0.0, 1.0))
+                            t150 = float(np.clip((elev_deg - 84.0) / 34.0, 0.0, 1.0))
                             s150 = t150 * t150 * (3.0 - 2.0 * t150)
                             w90 = 1.0 - s150
                             w150 = s150
-                        merged_body_morphs.setdefault(f"rbf_arm_raise_90_{side}", float(w90 * base_mod))
-                        if f"rbf_arm_raise_90_muscle_{side}" in sk_keys:
-                            merged_body_morphs.setdefault(f"rbf_arm_raise_90_muscle_{side}", float(w90 * muscle_mod))
-                        if f"rbf_arm_raise_90_heavy_{side}" in sk_keys:
-                            merged_body_morphs.setdefault(f"rbf_arm_raise_90_heavy_{side}", float(w90 * heavy_mod))
-                        merged_body_morphs.setdefault(f"rbf_arm_overhead_150_{side}", float(w150 * base_mod))
-                        if f"rbf_arm_overhead_150_muscle_{side}" in sk_keys:
-                            merged_body_morphs.setdefault(f"rbf_arm_overhead_150_muscle_{side}", float(w150 * muscle_mod))
-                        if f"rbf_arm_overhead_150_heavy_{side}" in sk_keys:
-                            merged_body_morphs.setdefault(f"rbf_arm_overhead_150_heavy_{side}", float(w150 * heavy_mod))
-            # Live Pose-Space RBF knee-flexion correctives (`0.000` for standing/walk < 45°, peaks at DeepSquat `-108°`!)
+                        for prefix_r, w_pose in (("rbf_arm_raise_90", w90), ("rbf_arm_overhead_150", w150)):
+                            for suf_r, w_reg in (
+                                ("", 1.0),
+                                ("_lean", lean_mod),
+                                ("_muscle", muscle_mod),
+                                ("_heavy", heavy_mod),
+                                ("_heavy_muscle", heavy_muscle_mod),
+                                ("_heavy_lean", heavy_lean_mod),
+                            ):
+                                mkey_r = f"{prefix_r}{suf_r}_{side}"
+                                if mkey_r in sk_keys:
+                                    merged_body_morphs.setdefault(mkey_r, float(w_pose * w_reg))
+            # Live Pose-Space RBF hip/knee-flexion & hip-extension correctives (`0.000` for Idle/Walk):
+            # - Body `rbf_knee_squat` / `rbf_knee_squat_heavy`: smooth forward thigh flexion (`18° -> 68°`), lifting
+            #   heavy bellies cleanly in Run (`0.21`), Split Lunge (`0.84`), and Deep Squat (`1.00`).
+            # - LinenBriefs orthogonal PoseDriver RBFs (`0` squat/lunge compromise!):
+            #   * Deep Squat (`hip_fwd 60° -> 74°`): drives `rbf_knee_squat` + `rbf_knee_squat_heavy`
+            #   * Forward Lunge/Run (`hip_fwd 20° -> 54°` gated by `1 - w_sq`): drives `rbf_hip_lunge_heavy`
+            #   * Trailing Extension (`hip_back 25° -> 40°` gated by `1 - w_sq`): drives `rbf_hip_extend_heavy`
             th_bn, cf_bn, ft_bn = f"thigh_{side}", f"calf_{side}", f"foot_{side}"
             if (
                 f"rbf_knee_squat_{side}" in sk_keys
@@ -1240,22 +1254,44 @@ def load_assembled_ue5_character(
                     v_th.normalize()
                     v_cf.normalize()
                     kn_flex_deg = math.degrees(math.acos(float(np.clip(v_th.dot(v_cf), -1.0, 1.0))))
-                    if kn_flex_deg > 45.0:
-                        t_kn = float(np.clip((kn_flex_deg - 45.0) / 53.0, 0.0, 1.0))
-                        w_kn = t_kn * t_kn * (3.0 - 2.0 * t_kn)
+                    hip_fwd_deg = math.degrees(math.acos(float(np.clip(-v_th.z, -1.0, 1.0)))) if v_th.y < -0.10 else 0.0
+                    hip_back_deg = math.degrees(math.acos(float(np.clip(-v_th.z, -1.0, 1.0)))) if v_th.y > 0.10 else 0.0
+                    t_bf = float(np.clip((hip_fwd_deg - 18.0) / 50.0, 0.0, 1.0))
+                    w_bf = t_bf * t_bf * (3.0 - 2.0 * t_bf)
+                    t_kn_only = float(np.clip((kn_flex_deg - 70.0) / 28.0, 0.0, 1.0)) if v_th.y < -0.10 else 0.0
+                    w_kn = max(w_bf, t_kn_only * t_kn_only * (3.0 - 2.0 * t_kn_only))
+                    if w_kn > 1e-4:
                         merged_body_morphs.setdefault(f"rbf_knee_squat_{side}", float(w_kn * (1.0 - 0.55 * heavy_mod)))
                         if f"rbf_knee_squat_heavy_{side}" in sk_keys:
                             merged_body_morphs.setdefault(f"rbf_knee_squat_heavy_{side}", float(w_kn * heavy_mod))
+                    t_sq = float(np.clip((hip_fwd_deg - 60.0) / 14.0, 0.0, 1.0))
+                    w_sq = t_sq * t_sq * (3.0 - 2.0 * t_sq)
+                    t_lg = float(np.clip((hip_fwd_deg - 20.0) / 34.0, 0.0, 1.0))
+                    w_lg = t_lg * t_lg * (3.0 - 2.0 * t_lg) * (1.0 - w_sq)
+                    t_ex = float(np.clip((hip_back_deg - 25.0) / 15.0, 0.0, 1.0))
+                    w_ex = t_ex * t_ex * (3.0 - 2.0 * t_ex) * (1.0 - w_sq)
+                    briefs_pose_overrides[f"rbf_knee_squat_{side}"] = float(w_sq * (1.0 - 0.55 * heavy_mod))
+                    briefs_pose_overrides[f"rbf_knee_squat_heavy_{side}"] = float(w_sq * heavy_mod)
+                    briefs_pose_overrides[f"rbf_hip_lunge_heavy_{side}"] = float(w_lg * heavy_mod)
+                    briefs_pose_overrides[f"rbf_hip_extend_heavy_{side}"] = float(w_ex * heavy_mod)
 
     _set_build_shape_key(b_obj, build_id, merged_body_morphs)
-    _set_build_shape_key(h_obj, build_id, extra_head_morphs)
+    # Mirror UE5 Leader Pose / AnimBP sync onto Head's collar-welded arm-raise RBF morphs (`0.0000 mm` collar gap!)
+    merged_head_morphs = dict(extra_head_morphs or {})
+    if h_obj.data.shape_keys is not None:
+        h_sk_keys = h_obj.data.shape_keys.key_blocks
+        for mk_h, mv_h in merged_body_morphs.items():
+            if mk_h in h_sk_keys:
+                merged_head_morphs.setdefault(mk_h, mv_h)
+    _set_build_shape_key(h_obj, build_id, merged_head_morphs or None)
     if g_obj is not None:
-        # Mirror UE5 Leader Pose Component morph sync: drive matching `rbf_knee_squat_heavy_l/r` on LinenBriefs!
-        briefs_rbf = {
-            k: v
-            for k, v in merged_body_morphs.items()
-            if g_obj.data.shape_keys is not None and k in g_obj.data.shape_keys.key_blocks
-        }
+        # Drive UE5 Leader-Pose + orthogonal hip-lunge / hip-extend RBFs on LinenBriefs!
+        g_sk_keys = g_obj.data.shape_keys.key_blocks if g_obj.data.shape_keys is not None else {}
+        briefs_rbf = {k: v for k, v in merged_body_morphs.items() if k in g_sk_keys}
+        if not extra_body_morphs:
+            for k_ov, v_ov in briefs_pose_overrides.items():
+                if k_ov in g_sk_keys:
+                    briefs_rbf[k_ov] = v_ov
         _set_build_shape_key(g_obj, build_id, briefs_rbf or None)
 
     # 4. Hide arms cleanly on `b_obj` via vertex weights (works identically posed/unposed!)
@@ -2311,58 +2347,214 @@ def render_gate1_all_boards(
             )
         )
 
-        # 2) 1:1 Raised-Arm Axilla, Back Raking Clay & Overhead Wrist/Hand Close-Ups (`M050-F000`, `M000-F000`, `M100-F000`, `M100-F100`)
+        # 2) MANDATORY 1:1 SIDE-BY-SIDE 2D-vs-3D RAISED-ARM, ARMPIT, BACK & WRIST VERIFICATION BOARD!
+        #    Every row places the exact millimeter-matched 1:1 2D reference directly beside the 1:1 3D PBR render,
+        #    live 2D(cyan)/3D(magenta)/overlap(green) contour overlay, and 1:1 bare Clay back!
+        def _load_rgb_u(p_in: Path) -> np.ndarray:
+            im = bpy.data.images.load(str(p_in), check_existing=False)
+            w_i, h_i = im.size
+            arr = np.empty(w_i * h_i * 4, dtype=np.float32)
+            im.pixels.foreach_get(arr)
+            bpy.data.images.remove(im)
+            return arr.reshape((h_i, w_i, 4))[::-1, :, :3].copy()
+
+        def _save_rgb_u(arr_u: np.ndarray, p_out: Path) -> Path:
+            h_i, w_i, _ = arr_u.shape
+            im = bpy.data.images.new(p_out.name, width=w_i, height=h_i, alpha=False, float_buffer=False)
+            im.colorspace_settings.name = "sRGB"
+            rgba = np.ones((h_i, w_i, 4), dtype=np.float32)
+            rgba[:, :, :3] = np.clip(arr_u[::-1, :, :], 0.0, 1.0)
+            im.pixels.foreach_set(rgba.ravel())
+            im.filepath_raw = str(p_out)
+            im.file_format = "PNG"
+            im.save()
+            bpy.data.images.remove(im)
+            return p_out
+
+        def _seg_fg_crop_u(img_u: np.ndarray) -> np.ndarray:
+            Hh, Wh, _ = img_u.shape
+            bg = np.median(np.concatenate([
+                img_u[:8, :14].reshape(-1, 3), img_u[:8, -14:].reshape(-1, 3),
+                img_u[-8:, :14].reshape(-1, 3), img_u[-8:, -14:].reshape(-1, 3),
+            ], axis=0), axis=0)
+            diff = np.linalg.norm(img_u - bg[None, None, :], axis=2)
+            warmth = (img_u[:, :, 0] - img_u[:, :, 2]) - float(bg[0] - bg[2])
+            fg = (diff > 0.055) | ((diff > 0.032) & (warmth > 0.022))
+            fg_er = fg & np.roll(fg, 1, 0) & np.roll(fg, -1, 0) & np.roll(fg, 1, 1) & np.roll(fg, -1, 1)
+            fg = fg_er | np.roll(fg_er, 1, 0) | np.roll(fg_er, -1, 0) | np.roll(fg_er, 1, 1) | np.roll(fg_er, -1, 1)
+            ds = max(1, Hh // 200)
+            small = fg[::ds, ::ds]
+            sh, sw = small.shape
+            sy, sx = int(sh * 0.65), sw // 2
+            if not small[sy, sx]:
+                ys_s, xs_s = np.nonzero(small[sh // 3 : 5 * sh // 6, sw // 4 : 3 * sw // 4])
+                if len(ys_s) > 0:
+                    sy, sx = int(ys_s[len(ys_s) // 2]) + sh // 3, int(xs_s[len(xs_s) // 2]) + sw // 4
+            vis = np.zeros_like(small, dtype=bool)
+            if small[sy, sx]:
+                dq_u: deque[tuple[int, int]] = deque([(sy, sx)])
+                vis[sy, sx] = True
+                while dq_u:
+                    cy, cx = dq_u.popleft()
+                    for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                        if 0 <= ny < sh and 0 <= nx < sw and small[ny, nx] and not vis[ny, nx]:
+                            vis[ny, nx] = True
+                            dq_u.append((ny, nx))
+            vis_d = vis | np.roll(vis, 1, 0) | np.roll(vis, -1, 0) | np.roll(vis, 1, 1) | np.roll(vis, -1, 1)
+            return fg & vis_d[np.minimum(np.arange(Hh) // ds, sh - 1)[:, None], np.minimum(np.arange(Wh) // ds, sw - 1)[None, :]]
+
+        def _crop_2d_exact_win(ref_png: Path, side_idx: int, x_lo: float, x_hi: float, z_lo: float, z_hi: float, out_p: Path, out_w: int, out_h: int) -> Path:
+            rgb = _load_rgb_u(ref_png)
+            H_r, W_r, _ = rgb.shape
+            half = rgb[:, : W_r // 2] if side_idx == 0 else rgb[:, W_r // 2 :]
+            Hh, Wh, _ = half.shape
+            bg_row = np.median(np.concatenate([half[:, :14, :], half[:, -14:, :]], axis=1), axis=1)
+            diff = np.linalg.norm(half - bg_row[:, None, :], axis=2)
+            warmth = (half[:, :, 0] - half[:, :, 2]) - (bg_row[:, 0] - bg_row[:, 2])[:, None]
+            lum = 0.299 * half[:, :, 0] + 0.587 * half[:, :, 1] + 0.114 * half[:, :, 2]
+            bg_lum = 0.299 * bg_row[:, 0] + 0.587 * bg_row[:, 1] + 0.114 * bg_row[:, 2]
+            fg = ((diff > 0.055) | ((diff > 0.032) & (warmth > 0.022))) & ~((lum < bg_lum[:, None] - 0.01) & (warmth < 0.022))
+            ds = max(1, Hh // 256)
+            small = fg[::ds, ::ds]
+            sh, sw = small.shape
+            sy, sx = sh // 2, sw // 2
+            if not small[sy, sx]:
+                ys_s, xs_s = np.nonzero(small[sh // 3 : 2 * sh // 3, sw // 3 : 2 * sw // 3])
+                if len(ys_s) > 0:
+                    sy, sx = int(ys_s[len(ys_s) // 2]) + sh // 3, int(xs_s[len(xs_s) // 2]) + sw // 3
+            vis = np.zeros_like(small, dtype=bool)
+            if small[sy, sx]:
+                dq_u: deque[tuple[int, int]] = deque([(sy, sx)])
+                vis[sy, sx] = True
+                while dq_u:
+                    cy, cx = dq_u.popleft()
+                    for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                        if 0 <= ny < sh and 0 <= nx < sw and small[ny, nx] and not vis[ny, nx]:
+                            vis[ny, nx] = True
+                            dq_u.append((ny, nx))
+            vis_d = vis | np.roll(vis, 1, 0) | np.roll(vis, -1, 0) | np.roll(vis, 1, 1) | np.roll(vis, -1, 1)
+            fg = fg & vis_d[np.minimum(np.arange(Hh) // ds, sh - 1)[:, None], np.minimum(np.arange(Wh) // ds, sw - 1)[None, :]]
+            _, xs_c = np.nonzero(fg[int(0.42 * Hh) : int(0.75 * Hh), :])
+            x_mid = float(np.median(xs_c))
+            y_crown = float(np.flatnonzero(fg[:, max(0, int(x_mid) - 10) : min(Wh, int(x_mid) + 11)].any(axis=1))[0])
+            y_sole = float(np.flatnonzero(fg[:, max(0, int(x_mid - 0.18 * Wh)) : min(Wh, int(x_mid + 0.18 * Wh))].any(axis=1))[-1])
+            px_per_m = (y_sole - y_crown) / 2.0321
+            xs = np.linspace(x_lo, x_hi, out_w)
+            zs = np.linspace(z_hi, z_lo, out_h)
+            gx = np.clip(np.round(x_mid + xs * px_per_m).astype(np.int32), 0, Wh - 1)
+            gy = np.clip(np.round(y_sole - zs * px_per_m).astype(np.int32), 0, Hh - 1)
+            return _save_rgb_u(half[gy[:, None], gx[None, :]].copy(), out_p)
+
+        def _make_overlay_tile(p_2d: Path, p_3d: Path, out_p: Path) -> Path:
+            im2, im3 = _load_rgb_u(p_2d), _load_rgb_u(p_3d)
+            def _ed(m):
+                e = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
+                return e | np.roll(e, 1, 0) | np.roll(e, -1, 0) | np.roll(e, 1, 1) | np.roll(e, -1, 1)
+            e2, e3 = _ed(_seg_fg_crop_u(im2)), _ed(_seg_fg_crop_u(im3))
+            ov = 0.42 * im2 + 0.58 * im3
+            ov[e2] = (0.05, 0.95, 1.0)
+            ov[e3] = (1.0, 0.15, 0.85)
+            ov[e2 & e3] = (0.20, 1.0, 0.20)
+            return _save_rgb_u(np.clip(ov, 0.0, 1.0), out_p)
+
+        ref_90_dir_1 = workspace / "2026-11-12-body-reference-family" / "stage-b-6support-restored" / "family-20261113" / "references"
+        ref_150_dir_1 = workspace / "ue5-character-v2" / "references" / "overhead_150"
+        twa, tha = 540, 480
+        arm_1to1_specs = [
+            ("90 T-POSE", "M000-F000", ref_90_dir_1 / "M000-F000-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.56, 1.58),
+            ("90 T-POSE", "M100-F000", ref_90_dir_1 / "M100-F000-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.56, 1.58),
+            ("90 T-POSE", "M100-F100", ref_90_dir_1 / "M100-F100-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.56, 1.58),
+            ("150 OVERHEAD", "M050-F000", ref_150_dir_1 / "M050-F000-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", 0.62, 1.66),
+            ("150 OVERHEAD", "M100-F000", ref_150_dir_1 / "M100-F000-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", 0.62, 1.66),
+            ("150 OVERHEAD", "M100-F100", ref_150_dir_1 / "M100-F100-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", 0.62, 1.66),
+        ]
         rows_a1 = []
-        for bid in ("M050-F000", "M000-F000", "M100-F000", "M100-F100"):
-            objs90 = load_assembled_ue5_character(
+        p_150w_m100 = None
+        p_150w_f100 = None
+        p_az_2d = None
+        p_az_3d = None
+        for pose_lbl, bid, ref_png, ba_n, ha_n, x_half, tgt_z in arm_1to1_specs:
+            slug = f"{pose_lbl.split()[0]}_{bid}"
+            z_half = x_half * (float(tha) / float(twa))
+            cam_d = x_half * 135.0 / 18.0
+            p_2df = _crop_2d_exact_win(ref_png, 0, -x_half, +x_half, tgt_z - z_half, tgt_z + z_half, tmp / f"1to1_2df_{slug}.png", twa, tha)
+            p_2db = _crop_2d_exact_win(ref_png, 1, -x_half, +x_half, tgt_z - z_half, tgt_z + z_half, tmp / f"1to1_2db_{slug}.png", twa, tha)
+
+            objs_a = load_assembled_ue5_character(
                 family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
-                body_anim_fbx=anim_dir / "Anim_TPose90.fbx", head_anim_fbx=anim_dir / "Anim_HeadTPose90.fbx", anim_frame=2,
+                body_anim_fbx=anim_dir / ba_n, head_anim_fbx=anim_dir / ha_n, anim_frame=2,
             )
             scn = bpy.context.scene
-            sh_z90 = _bone_world_pos(objs90["b_arm"], "upperarm_l")[2]
-            ax90_t = (0.0, -0.02, sh_z90 - 0.06)
-            l90 = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=ax90_t[2], clay_mode=False)
-            p_90f = _render_view(scn, l90, ax90_t, 3.50, 0.0, tmp / f"1to1_arm90_{bid}_f.png", clay_mode=False)
-            p_90b = _render_view(scn, l90, ax90_t, 3.50, 180.0, tmp / f"1to1_arm90_{bid}_b.png", clay_mode=False)
+            la = configure_cycles_studio(scn, width=twa, height=tha, samples=samples, aim_z=tgt_z, clay_mode=False)
+            p_3df = _render_view(scn, la, (0.0, 0.0, tgt_z), cam_d, 0.0, tmp / f"1to1_arm_{slug}_f.png", clay_mode=False)
+            p_3db = _render_view(scn, la, (0.0, 0.0, tgt_z), cam_d, 180.0, tmp / f"1to1_arm_{slug}_b.png", clay_mode=False)
+            p_ov = _make_overlay_tile(p_2df, p_3df, tmp / f"1to1_ov_{slug}_f.png")
 
-            objs150 = load_assembled_ue5_character(
-                family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
-                body_anim_fbx=anim_dir / "Anim_OverheadReach.fbx", head_anim_fbx=anim_dir / "Anim_HeadOverheadReach.fbx", anim_frame=2,
-            )
-            scn = bpy.context.scene
-            sh_z150 = _bone_world_pos(objs150["b_arm"], "upperarm_l")[2]
-            ax150_t = (0.0, -0.02, sh_z150 + 0.02)
-            l150 = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=ax150_t[2], clay_mode=False)
-            p_150f = _render_view(scn, l150, ax150_t, 3.50, 0.0, tmp / f"1to1_arm150_{bid}_f.png", clay_mode=False)
-            p_150b = _render_view(scn, l150, ax150_t, 3.50, 180.0, tmp / f"1to1_arm150_{bid}_b.png", clay_mode=False)
-            p_hd150 = _bone_world_pos(objs150["b_arm"], "hand_l")
-            l150w = configure_cycles_studio(scn, width=tw1, height=th1, samples=samples, aim_z=p_hd150[2], clay_mode=False)
-            p_150w = _render_view(scn, l150w, p_hd150, 1.55, 0.0, tmp / f"1to1_arm150_{bid}_wrist.png", clay_mode=False)
+            # Also capture exact 1:1 left-armpit zoom on M100-F100 90° Back + 1:1 wrists on 150° M100-F000 / M100-F100
+            if pose_lbl.startswith("90") and bid == "M100-F100":
+                laz = configure_cycles_studio(scn, width=twa, height=tha, samples=samples, aim_z=1.55, clay_mode=False)
+                p_az_3d = _render_view(scn, laz, (0.24, 0.0, 1.55), 1.95, 180.0, tmp / "1to1_armpit_zoom_f100_3d.png", clay_mode=False)
+                xh_z = 1.95 * 18.0 / 135.0
+                zh_z = xh_z * (float(tha) / float(twa))
+                p_az_2d = _crop_2d_exact_win(ref_png, 1, -0.24 - xh_z, -0.24 + xh_z, 1.55 - zh_z, 1.55 + zh_z, tmp / "1to1_armpit_zoom_f100_2d.png", twa, tha)
+            if pose_lbl.startswith("150") and bid in ("M100-F000", "M100-F100"):
+                p_hd = _bone_world_pos(objs_a["b_arm"], "hand_l")
+                lw = configure_cycles_studio(scn, width=twa, height=tha, samples=samples, aim_z=p_hd[2], clay_mode=False)
+                p_w = _render_view(scn, lw, p_hd, 1.55, 0.0, tmp / f"1to1_arm150_{bid}_wrist.png", clay_mode=False)
+                if bid == "M100-F000":
+                    p_150w_m100 = p_w
+                else:
+                    p_150w_f100 = p_w
 
-            # 1:1 Back Raking Clay on 150 Overhead (directly audits scapula/latissimus/posterior axilla!)
-            objs150c = load_assembled_ue5_character(
+            objs_ac = load_assembled_ue5_character(
                 family_dir=family_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=True,
-                body_anim_fbx=anim_dir / "Anim_OverheadReach.fbx", head_anim_fbx=anim_dir / "Anim_HeadOverheadReach.fbx", anim_frame=2,
+                body_anim_fbx=anim_dir / ba_n, head_anim_fbx=anim_dir / ha_n, anim_frame=2,
             )
-            scn_c150 = bpy.context.scene
-            l150c = configure_cycles_studio(scn_c150, width=tw1, height=th1, samples=samples, aim_z=ax150_t[2], clay_mode=True)
-            p_150cb = _render_view(scn_c150, l150c, ax150_t, 3.50, 180.0, tmp / f"1to1_arm150_{bid}_clay_b.png", clay_mode=True)
+            scn_ac = bpy.context.scene
+            lac = configure_cycles_studio(scn_ac, width=twa, height=tha, samples=samples, aim_z=tgt_z, clay_mode=True)
+            p_3dcb = _render_view(scn_ac, lac, (0.0, 0.0, tgt_z), cam_d, 180.0, tmp / f"1to1_arm_{slug}_clay_b.png", clay_mode=True)
 
             rows_a1.append([
-                (f"{bid} | 90 T-POSE AXILLA FRONT", p_90f),
-                (f"{bid} | 90 T-POSE BACK & COLLAR", p_90b),
-                (f"{bid} | 150 OVERHEAD AXILLA FRONT", p_150f),
-                (f"{bid} | 150 OVERHEAD BACK PBR", p_150b),
-                (f"{bid} | 150 OVERHEAD BACK CLAY", p_150cb),
-                (f"{bid} | 150 OVERHEAD WRIST 1:1", p_150w),
+                (f"{bid} | {pose_lbl} 2D REF FRONT", p_2df),
+                (f"{bid} | {pose_lbl} 3D PBR FRONT", p_3df),
+                (f"{bid} | {pose_lbl} 2D/3D OVERLAY", p_ov),
+                (f"{bid} | {pose_lbl} 2D REF BACK", p_2db),
+                (f"{bid} | {pose_lbl} 3D PBR BACK", p_3db),
+                (f"{bid} | {pose_lbl} 3D CLAY BACK", p_3dcb),
             ])
+
+        # Row 7: M050-F000 90° Back PBR + Clay (verifying dorsal triangle-back & acromion fix!),
+        #        M100-F100 90° Left-Armpit 1:1 2D vs 3D Zoom, and 150° Wrists 1:1!
+        objs_m50 = load_assembled_ue5_character(
+            family_dir=family_dir, tex_dir=tex_dir, build_id="M050-F000", clay_mode=False, show_briefs=False,
+            body_anim_fbx=anim_dir / "Anim_TPose90.fbx", head_anim_fbx=anim_dir / "Anim_HeadTPose90.fbx", anim_frame=2,
+        )
+        scn50 = bpy.context.scene
+        l50 = configure_cycles_studio(scn50, width=twa, height=tha, samples=samples, aim_z=1.50, clay_mode=False)
+        p_m50_90b = _render_view(scn50, l50, (0.0, 0.0, 1.50), 2.55, 180.0, tmp / "1to1_arm90_M050-F000_b.png", clay_mode=False)
+        objs_m50c = load_assembled_ue5_character(
+            family_dir=family_dir, tex_dir=None, build_id="M050-F000", clay_mode=True, show_briefs=False,
+            body_anim_fbx=anim_dir / "Anim_TPose90.fbx", head_anim_fbx=anim_dir / "Anim_HeadTPose90.fbx", anim_frame=2,
+        )
+        scn50c = bpy.context.scene
+        l50c = configure_cycles_studio(scn50c, width=twa, height=tha, samples=samples, aim_z=1.50, clay_mode=True)
+        p_m50_90cb = _render_view(scn50c, l50c, (0.0, 0.0, 1.50), 2.55, 180.0, tmp / "1to1_arm90_M050-F000_clay_b.png", clay_mode=True)
+
+        rows_a1.append([
+            ("M050-F000 | 90 BACK PBR (DORSAL FIX)", p_m50_90b),
+            ("M050-F000 | 90 BACK CLAY (DORSAL FIX)", p_m50_90cb),
+            ("M100-F100 | 90 ARMPIT 1:1 2D REF", p_az_2d),
+            ("M100-F100 | 90 ARMPIT 1:1 3D ZOOM", p_az_3d),
+            ("M100-F000 | 150 OVERHEAD WRIST 1:1", p_150w_m100),
+            ("M100-F100 | 150 OVERHEAD WRIST 1:1", p_150w_f100),
+        ])
         outputs.append(
             compose_labeled_grid(
                 rows_a1,
                 out_dir / "gate1_1to1_raised_arms_and_wrists.png",
-                title="GATE 1 1:1 CLOSE-UPS — 90 T-POSE & 150 OVERHEAD ARMS, AXILLA, BACK PBR/CLAY & WRISTS",
-                tile_w=tw1,
-                tile_h=th1,
+                title="GATE 1 1:1 SIDE-BY-SIDE 2D vs 3D — 90 T-POSE & 150 OVERHEAD ARMS, AXILLA, BACK PBR/CLAY, CONTOUR OVERLAYS & WRISTS",
+                tile_w=twa,
+                tile_h=tha,
             )
         )
 
