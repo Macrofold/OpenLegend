@@ -339,7 +339,7 @@ You lend working money to several shipowners under terms they accept. When anoth
 
 ### S369. The guild wants your work but not your voice
 
-**Level 3** · _Earn customers in a town whose craft leaders still exclude you from their decisions._
+**Level 2** · _Earn customers in a town whose craft leaders still exclude you from their decisions._
 
 Your work is in demand, but this town's craft association grants voting membership only through a local sponsor and a witnessed term of service. An established maker wants you to fill a large order without admitting you. Seek a sponsor, negotiate different terms, organize customers, work outside the association where permitted or abandon membership. Individual members may value your skill, fear losing business or consider the custom worth preserving. If the association admits you, use the authority it actually grants; admission does not make every member friendly. If you stay independent, successful trade can remain worthwhile. These are this institution's authored rules, not a judgment that every foreign craftworker meets the same exclusion everywhere.
 

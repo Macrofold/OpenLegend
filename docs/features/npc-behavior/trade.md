@@ -513,6 +513,6 @@ You make a distinctive embroidered shoulder piece and offer one to a singer whos
 
 ### S382. Trade on a frightened market
 
-**Level 3** · _Act on a troubling convoy report before anyone knows the full loss._
+**Level 2** · _Act on a troubling convoy report before anyone knows the full loss._
 
 A returning sailor reports seeing wreckage from one convoy ship. Several merchants expect goods on other ships in that convoy; some owe payment tomorrow, while you can afford to wait. Verify the report, buy a specified share of a worried merchant's own cargo cheaply, on transfer terms the shipmaster recognizes, offer credit or exaggerate the danger to drive the price down. Each counterparty has their own information, obligations and willingness to sell. Track the actual ownership, payment and delivered bales. A further ship's arrival may establish which cargo survived without proving what every earlier trader intended. A cheap purchase can be highly profitable, worthless or part of an arrangement that keeps a supplier solvent. Deliberate misinformation is exposed only if someone obtains evidence and has reason to act; honest caution is not automatically punished because the cargo later arrives.

@@ -259,11 +259,11 @@ S341,social,1,P04,,See a visitor notice a particular choice in a room you made.
 S342,livelihood,2,P04,,Discover how a person would actually inhabit the place you built.
 S343,shared-space,3,P04,P07,Keep a welcoming business and a usable private household in the same building.
 S344,community,3,P04,P07,Return to a place you built and find people making worthwhile use of it.
-S345,social,3,P04,P03,Create a shared home whose appearance carries both inhabitants' choices.
+S345,social,2,P04,P03,Create a shared home whose appearance carries both inhabitants' choices.
 S346,trade,2,P10,,Complete a chosen finite collection without needing an escalating reward.
-S347,uncertainty,3,P10,P01,Investigate an object's provenance and make a defensible judgment without magical certainty.
+S347,uncertainty,2,P10,P01,Investigate an object's provenance and make a defensible judgment without magical certainty.
 S348,community,3,P10,P07,Curate an exhibit whose borrowed objects retain their owners and living uses.
-S349,ambitions,3,P10,P02,Choose preservation or return as a meaningful conclusion to collecting.
+S349,ambitions,2,P10,P02,Choose preservation or return as a meaningful conclusion to collecting.
 S350,trade,3,P05,,Build a professional reputation through judgment as well as winning every sale.
 S351,trade,2,P05,,Make skilled work fit a customer's actual life rather than a single quality ladder.
 S352,trade,3,P05,P07,Entrust a commercial purpose to someone who can exercise judgment and account for the result.
@@ -272,28 +272,28 @@ S354,ambitions,3,P05,P07,Hand over a successful enterprise and choose how much o
 S355,uncertainty,3,P01,P09,Turn a discovered pattern into a route you and others can actually use.
 S356,community,2,P02,P01,Participate in an unfamiliar household's hospitality and decide what belonging means there.
 S357,trade,2,P01,P05,Use local knowledge to make a cross-town bargain work.
-S358,adventures,3,P03,,Form a compelling relationship around competence even without warmth or agreement.
-S359,social,3,P03,P02,Choose what to do for a difficult person because someone you care about values them.
-S360,conflict,3,P03,P02,Live with a companion's conflicting loyalties after a real victory.
+S358,adventures,2,P03,,Form a compelling relationship around competence even without warmth or agreement.
+S359,social,2,P03,P02,Choose what to do for a difficult person because someone you care about values them.
+S360,conflict,2,P03,P02,Live with a companion's conflicting loyalties after a real victory.
 S361,social,3,P03,P02,"See a shared adventure become a story people can enjoy, dispute or use."
 S362,social,3,P03,P07,Belong to a group whose relationships continue beyond direct attention to you.
-S363,adventures,3,P06,P03,Attempt a chosen challenge while making the role of a capable helper explicit.
-S364,adventures,3,P06,P10,Separate an earned accomplishment from the evidence needed for public recognition.
+S363,adventures,2,P06,P03,Attempt a chosen challenge while making the role of a capable helper explicit.
+S364,adventures,2,P06,P10,Separate an earned accomplishment from the evidence needed for public recognition.
 S365,adventures,3,P07,P01,Organize an expedition that accommodates different purposes without requiring everyone to enjoy the same thing.
 S366,campaigns,3,P07,P05,Have support work earn the agreed material share and specific recognition.
 S367,livelihood,3,P07,P05,Keep a cooperative effort welcoming while respecting finite commitments.
 S368,power,3,P08,P05,Turn financial success into real bargaining power and choose how to use it.
-S369,power,3,P05,P08,Use valuable expertise to bargain for standing in a local institution.
+S369,power,2,P05,P08,Use valuable expertise to bargain for standing in a local institution.
 S370,power,3,P08,P02,Win a concrete reform while dealing with supporters who lose something valuable.
-S371,uncertainty,3,P01,P08,Use a physical record to contest a claim without assuming records are infallible.
+S371,uncertainty,2,P01,P08,Use a physical record to contest a claim without assuming records are infallible.
 S372,adventures,3,P09,P02,Sustain a convincing fictional role through ordinary work and local knowledge.
 S373,adventures,3,P09,P08,Exploit a shared signal and deal with the particular people who learn it was false.
 S374,community,2,P09,P03,Create a playful spectacle from ordinary supported actions and let others join it.
 S375,trade,3,P09,P05,Discover a practical connection between two livelihoods and turn it into a working arrangement.
 S376,adventures,3,P02,P05,Build a profitable double life whose two activities impose different practical demands.
 S377,power,3,P02,P08,Deal successfully with an objectionable ally without the story erasing the cost of the deal.
-S378,ambitions,3,P02,P04,Finish a chosen life chapter and enjoy what its efforts made possible.
+S378,ambitions,2,P02,P04,Finish a chosen life chapter and enjoy what its efforts made possible.
 S379,conflict,3,P08,P09,Try a profitable sporting conspiracy whose participants have their own pride and risks.
 S380,campaigns,3,P08,P02,Shape public memory through paid art and contend with people who know a different account.
 S381,trade,3,P05,P08,"Create demand through visible taste, social imitation and a supply you can actually fulfill."
-S382,trade,3,P08,P05,"Use unequal information and patience to profit, stabilize trade or mislead other merchants."
+S382,trade,2,P08,P05,"Use unequal information and patience to profit, stabilize trade or mislead other merchants."

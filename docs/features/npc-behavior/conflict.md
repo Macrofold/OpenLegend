@@ -370,7 +370,7 @@ This proposed case awaits study inputs and observations. Start with the actual o
 
 ### S360. Your companion mourns the enemy you killed
 
-**Level 3** · _Win a fight and discover that someone beside you has lost a person they once loved._
+**Level 2** · _Win a fight and discover that someone beside you has lost a person they once loved._
 
 During a clash, you kill an enemy fighter who was attacking your party. After the danger passes, a companion recognizes an old friend among the dead. They know what they saw of the fight and what they remember of the person; neither cancels the other. They can mourn, help with the body, ask what happened outside their view or leave with you in silence. You can allow time, help, object to honoring an enemy or hurry on. Later they may keep a memento or visit the family without renouncing the party's cause. Victory remains real. Their grief does not require accusing you of murder, and agreement about the fight does not require them to feel nothing.
 

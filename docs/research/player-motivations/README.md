@@ -49,7 +49,7 @@ Play [a merchant with a concealed trade](../../features/npc-behavior/adventures.
 
 **What loses them.** Repeated gifts substituting for a relationship, romance appearing in every friendly exchange, gratitude buying obedience, or every disagreement ending a bond. Different people can be worth knowing without all being available for intimacy.
 
-Meet [a difficult expert worth admiring](../../features/npc-behavior/adventures.md#s358-the-expert-you-admire-is-difficult-company), help [someone a friend cares about](../../features/npc-behavior/social.md#s359-a-friend-cares-about-someone-you-dislike) or find [your companions becoming friends with each other](../../features/npc-behavior/social.md#s362-your-companions-become-friends-with-each-other). [Quiet company](../../features/npc-behavior/social.md#s04-company-without-conversation) and [a shared home](../../features/npc-behavior/social.md#s06-a-home-between-expeditions) remain complete pleasures in their own right.
+Meet [a difficult expert worth admiring](../../features/npc-behavior/adventures.md#s358-an-expert-who-is-difficult-company), help [someone a friend cares about](../../features/npc-behavior/social.md#s359-the-tools-your-friends-brother-pawned) or find [your companions becoming friends with each other](../../features/npc-behavior/social.md#s362-your-companions-become-friends-with-each-other). [Quiet company](../../features/npc-behavior/social.md#s04-company-without-conversation) and [a shared home](../../features/npc-behavior/social.md#s06-a-home-between-expeditions) remain complete pleasures in their own right.
 
 ## P04. Builder
 
@@ -144,6 +144,10 @@ These labels, promised payoffs and [five NPC comparison profiles](../../features
 Quiet or intense play, solo or group participation, short or long sessions, appetite for guidance, accessibility needs and preferred moral role cut across all ten archetypes. A builder may want a dangerous expedition for stone; a challenger may want a quiet garden afterward. A companion seeker may enjoy difficult conflict, and a collector may finish a small interest in one visit.
 
 Action can also appeal through excitement, spectacle or a feeling of power, even when the player does not want a difficult challenge.
+
+**Following a story can be the reward.** A player may want to discover, witness or participate in an unfolding situation without inventing a personal plot or identity. Give them understandable stakes, inviting leads and developments they can follow. An NPC's story can matter while the player remains an observer or occasional participant; private simulation traces alone do not deliver that experience. [Story visibility and spectatorship](../../../research/player-psychology/player-voices.md#voi24--hidden-simulation-does-not-automatically-produce-an-experienced-story)
+
+**Care and stewardship can be ends in themselves.** A player may protect a stranger, preserve a place or help someone reach an independent future. The beneficiary can flourish without becoming a friend, follower or permanent dependent. A shared institution or collection can be worth sustaining even when the player wants neither credit nor control. [Care, retirement and continuity](../../../research/player-psychology/player-voices.md#voi21--mercy-is-more-interesting-when-the-recipient-has-a-future)
 
 Let a player enjoy a completed contribution and choose whether to continue. The [selection perspectives](../../repertoires/selection-and-scale.md#different-people-want-different-returns) retain practical needs of newcomers, occasional visitors, hosts and researchers. The [world's tone and scope](../../repertoires/design-foundation.md#world-tone-and-scope) govern what is available; a broad audience does not require every world to suit every preference.
 

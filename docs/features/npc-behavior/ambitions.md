@@ -282,7 +282,7 @@ In the richer opening the host includes the friend, and a recent returned pouch 
 
 ### S349. A procession missing its carved head
 
-**Level 3** · _Learn that a prized object is still important to people elsewhere and decide whether your collection should keep it._
+**Level 2** · _Learn that a prized object is still important to people elsewhere and decide whether your collection should keep it._
 
 You acquired a carved festival head from a trader. A traveler recognizes it from their town's procession and explains how it went missing. They can offer a witness or an old drawing; their claim is not automatically proof of ownership. Investigate, negotiate a loan, sell it back, donate it or keep it. The townspeople may disagree about who should hold it. If it is actually returned and used, you can visit the procession or receive an account from someone who went. Your own shelf can keep a sketch and the story. Returning it may finish the pursuit you care about, while a player who values possession can choose a different outcome and face those particular claims.
 
@@ -294,6 +294,6 @@ You want to leave a prosperous workshop in an apprentice's hands. Agree what cha
 
 ### S378. Put the sword away at home
 
-**Level 3** · _Come home from your last intended expedition and choose a life that feels complete._
+**Level 2** · _Come home from your last intended expedition and choose a life that feels complete._
 
 You tell longtime companions that you mean to stop campaigning, settle the expedition's remaining shares and put your equipment away in a home you made. A companion can offer one more journey, ask to buy an unused saddle, propose an ordinary visit or make plans with someone else. You can keep the decision, mentor occasionally or change your mind later. On a subsequent evening, a familiar person can find you tending the garden or eating supper instead of preparing to leave. Their response draws on what they actually know of your plans. The home and settled work remain usable. Contentment can be a successful outcome without a new emergency being manufactured to prove the adventure is still available.

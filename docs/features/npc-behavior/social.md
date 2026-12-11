@@ -302,13 +302,13 @@ You invite a woodcarver into a room whose wall panels you arranged around the wi
 
 ### S345. Two makers, one home
 
-**Level 3** · _Make a home with someone who has tastes and keepsakes of their own._
+**Level 2** · _Make a home with someone who has tastes and keepsakes of their own._
 
 You and a companion are furnishing a room you agreed to share. You want an open wall for maps; they bring a bright hanging made by their aunt and propose that wall. They can describe its history, offer another place, accept your arrangement or hang it elsewhere in their own space. You can combine the display, keep separate corners or disagree without deciding the entire relationship. After an agreed arrangement is actually made, a visiting relative can recognize the hanging and ask about its new neighbors. The home can become something neither person would have made alone. Gifts and affection do not silently transfer ownership of either person's belongings.
 
-### S359. A friend cares about someone you dislike
+### S359. The tools your friend's brother pawned
 
-**Level 3** · _Help a friend's troublesome brother without having to decide that he deserves your affection._
+**Level 2** · _Help a friend's troublesome brother without having to decide that he deserves your affection._
 
 Your friend asks you to help their brother recover tools he pawned after losing at dice. You have heard him boast about winnings and seen him fail to repay a small loan. He can admit what happened, hide another debt, offer work in exchange or resent being managed. Pay, negotiate a practical arrangement, help him earn the money or decline. Your friend can care for him while agreeing that his conduct was foolish. If the tools are recovered, he can actually work with them; further gambling remains his choice rather than a predetermined moral test. Later, your friend can thank you for this particular help without demanding that you call him a good man or rescue him indefinitely.
 

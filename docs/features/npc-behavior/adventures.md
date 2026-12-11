@@ -76,21 +76,21 @@ Use the existing [rescued sailors and contested salvage](conflict.md#s126-the-re
 
 ## Company, challenge and improvisation
 
-### S358. The expert you admire is difficult company
+### S358. An expert who is difficult company
 
-**Level 3** · _Travel with a severe guide whose skill earns respect without making them pleasant._
+**Level 2** · _Cross with a severe guide and decide whether you want their company on another journey._
 
 A guide you hired is abrupt, proud and dismissive of a companion's jokes. At a damaged crossing they inspect the anchoring, identify a usable route and offer to secure it. Let their actual work determine whether the party crosses safely. They can accept help, insist on doing a critical part or admit the route is beyond them. Afterward, pay the agreed fee, ask them to teach the method, travel with them again or choose more congenial company. They may respect your competence without becoming affectionate. A bond can grow through reliable work and shared danger; one good crossing does not excuse an unrelated insult or reveal an unspoken tragic past.
 
 ### S363. Let me make the attempt
 
-**Level 3** · _Ask an expert to watch your difficult climb and discover what they do when they think you are in trouble._
+**Level 2** · _Ask an expert to watch your difficult climb and discover what they do when they think you are in trouble._
 
 You want to reach a ledge yourself and ask an experienced companion to advise from below, intervening only if you call. They know the request and can judge only what they see. When your grip slips, they can wait, call advice, move to assist or intervene because they fear a fatal fall. The available help and the actual climb determine what happens. You may recover unaided, accept rescue or abandon the attempt. Afterward, discuss what you both thought happened and agree on another attempt if you want one. Compare this with a player who expressly asked to be hauled up. The same competent action can fulfill one purpose and frustrate another without deciding either person's motive from an archetype.
 
 ### S364. The victory nobody watched
 
-**Level 3** · _Complete a difficult journey alone and decide how much public credit matters afterward._
+**Level 2** · _Complete a difficult journey alone and decide how much public credit matters afterward._
 
 You reach a remote summit and return without a witness. A local wayfarers' fellowship records ascents from a description of the route, a summit rubbing or a trusted companion's account. Its keeper explains those practices before anyone attempts the climb. On your return, report landmarks you actually found, show a rubbing if you made one, accept a disputed entry or keep the achievement private. A dishonest claimant can offer a copied account, and the keeper may be persuaded or ask a knowledgeable climber. If new evidence later settles a claim, the public record can change. Your completed journey remains an accomplishment even if you decline a second trip for someone else's ceremony.
 
@@ -98,7 +98,7 @@ You reach a remote summit and return without a witness. A local wayfarers' fello
 
 **Level 3** · _Take friends toward the same destination when some want a fast challenge and others want to explore._
 
-Your party agrees to visit a ridge shrine. One traveler wants to attempt the steep ascent; another hopes to gather along the lower path. At the fork, both routes are known to meet at a visible shelter. Propose separate legs, a shared slow route or a different meeting time. Each person can choose according to their own ability, wishes and obligations. Track who actually takes each path and who reaches the shelter; a promise to wait does not teleport a late traveler. Rejoining can bring a successful climb, useful finds and different stories to share. If the conditions make splitting unwise, the group can choose together or part amicably before setting out.
+Your party agrees to visit a ridge shrine. One traveler wants to attempt the steep ascent; another hopes to gather along the lower path. At the fork, both routes are known to meet at a visible shelter. Propose separate legs, a shared slow route or a different meeting time. Each person can choose according to their own ability, wishes and obligations. Track who actually takes each path and who reaches the shelter; a promise to wait does not teleport a late traveler. The first NPC to reach the shelter decides whether to wait, begin another activity or leave using the agreed meeting time and any news that actually arrives. Rejoining can bring a successful climb, useful finds and different stories to share. If the conditions make splitting unwise, the group can choose together or part amicably before setting out.
 
 ### S372. A borrowed apron is only the beginning
 
