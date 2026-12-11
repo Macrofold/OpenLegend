@@ -55,7 +55,7 @@ Meet [a difficult expert worth admiring](../../features/npc-behavior/adventures.
 
 **What they try.** Make a cottage, garden, fortress, inn, workshop, public hall or beautiful room. Revise a layout, express a style, invite people to use it, or turn a discovery into a place where they want to spend time. Some want a peaceful household; others want a commanding citadel.
 
-**What rewards them.** Immediate placement and affordable revision preserve creative flow. A place can look and feel right, work for its intended use and become part of someone's independent routine. A visitor can prefer the courtyard or bring a friend. A finished home is a legitimate achievement; expanding it remains a choice.
+**What rewards them.** Responsive building controls and affordable revision preserve creative flow. A place can look and feel right, work for its intended use and become part of someone's independent routine. A visitor can prefer the courtyard or bring a friend. A finished home is a legitimate achievement; expanding it remains a choice.
 
 **What loses them.** Empty scenery when habitation was promised, furnishing that purchases residents' obedience, or every improvement producing another maintenance crisis. Aesthetic expression needs no economic justification, and an NPC's preference need not force the player to redesign.
 
