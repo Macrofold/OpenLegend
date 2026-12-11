@@ -71,7 +71,7 @@ These are scope distinctions, not implementation estimates from a fresh code aud
 
 ## How to choose the next implementation
 
-1. Identify the highest-priority **missing player experience** from the required opening, coverage guide and actual implementation evidence. State the activity, meaningful choice, opposition or uncertainty, payoff and reason to continue.
+1. Identify the highest-priority **missing player experience** from the required opening, coverage guide and actual implementation evidence. State the activity, meaningful choice, opposition or uncertainty, payoff and reason to continue. Use the [player pursuits](../research/player-motivations/README.md) to distinguish the intended reward and check whose independent purpose makes it interesting. Their [research basis](../../research/player-psychology/README.md) informs that judgment without changing the priorities or making every audience lens a first-playable requirement.
 2. Select a minimal connected set. Core examples may be alternatives; a representative weapon does not require every weapon, and a camp does not require every building family.
 3. Include only real dependencies. Reuse adequate inventory, movement, communication and crafting; a small blocking dependency does not promote its whole catalogue.
 4. Define the smallest complete scope and evidence in existing design/tracker owners. Preserve useful invention and independent choice instead of replacing them with canned outcomes. Test an honest partial activity early when it can resolve a meaningful uncertainty.

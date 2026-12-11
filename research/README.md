@@ -1,6 +1,10 @@
 # Research
 
-Maintained research index, updated November 17, 2026 (UTC). This index links server economics, engine/platform studies and persistent MMORPG foundation research; the browser-first milestone remains the selected next delivery.
+Research collections for player experience, server economics, engine/platform studies and persistent MMORPG foundations. The [gameplay priority policy](../docs/repertoires/gameplay-priorities.md) owns selected delivery scope.
+
+## Player psychology and worthwhile lives
+
+The [player-psychology collection](player-psychology/README.md) preserves academic findings, original player accounts, game/repertoire comparisons, historically situated possibilities and the NPC casebook coverage review. The [ten player archetypes](../docs/research/player-motivations/README.md) remain the concise design owner; source evidence and proposed experiences remain distinct from measured gameplay.
 
 ## Server economics
 

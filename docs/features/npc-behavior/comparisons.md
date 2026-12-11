@@ -64,6 +64,20 @@ Use [S304](campaigns.md#s304-who-comes-when-the-bell-rings) for a comparison tha
 
 These are reviewer possibilities, not required endings or extra facts supplied to a profile. Every version can refuse, fight, flee or offer another useful role. Similar acts can have different reasons. For a narrower contrast, hold the profile and invitation fixed and change only whether the report comes from a trusted scout or an unknown traveler, as in [S302](campaigns.md#s302-the-watch-captain-has-not-seen-the-enemy).
 
+## What should the entrusted buyer bring back?
+
+Use [S352](trade.md#s352-the-buying-agent-returns-with-the-money) to examine discretion without equating help with obedience. Each version has the same money, silver specification, spending ceiling, commission margin, deadline and permission to decline poor value. The current offer is usable but expensive; the possible cheaper shipment is uncertain. All have the same relevant buying knowledge and no authority to promise future orders.
+
+| Buyer | One possibility to examine                                                                                                                             |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Eda   | Buys within the mandate to protect the promised delivery, then returns the remaining coins and an accurate account.                                    |
+| Bram  | Makes a bold but affordable counteroffer, hoping to return with an impressive bargain; a refusal still leaves the ordinary purchase available.         |
+| Iven  | Seeks corroboration about the arriving ship, then may buy the known stock because the commission cannot safely wait.                                   |
+| Neri  | Completes a useful purchase and uses the demonstrated judgment to ask for a more influential role in the next venture. Reliability can serve ambition. |
+| Sol   | Declines the poor offer and returns the money with a useful price comparison, hoping to help plan the next commission with more room to choose.        |
+
+These are possible choices, not the correct answer for each profile. Eda can prudently decline; Iven can regard a poor price as the greater danger; Neri can exploit an opportunity; Sol can buy decisively within the mandate. Compare a deadline that allows waiting with one that does not while holding everything else fixed. Follow the actual purchase or returned funds into the commission. Buying the same amount in both conditions can be sensible, as the [S191 study](../../verification/cognition-lab/2026/multiple-physical-requests.md#s191--one-sack-feeds-the-household-for-one-day) demonstrates.
+
 ## How to compare a choice
 
 A comparison can examine a case at any level. Start each version afresh. A greeting, bargain or blow in one version never happened in the other. The level describes the behavior required within a single version.

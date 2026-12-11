@@ -14,6 +14,8 @@ In the [mill scenario](hardship.md#s169-one-sack-before-the-mill-closes), the ba
 
 ## Build scenarios out of things players and NPCs already want to do
 
+Use the [ten player pursuits](../../research/player-motivations/README.md) to name the intended reward, then compare the [existing case labels](player-pursuits.csv). A collector may want to finish a set, preserve a history or share an exhibit; a builder may want beauty, solitude or a useful public place. Choose the particular experience before adding complications. The [research](../../../research/player-psychology/README.md) records why these distinctions are worth investigating, with their limits.
+
 Start with something a person wants to build, explore, protect, learn, or change. Look for where someone else's pursuit meets theirs. A neighbor wants a dry route to work. An NPC is laying stepping stones. If the player builds a footbridge, the neighbor can use it and the NPC can put the remaining stone to another use. The pleasure for the player is seeing people recognize and use something they built. That can happen wherever people have a reason to cross. [Someone else finishes the crossing first](ambitions.md#s96-someone-else-finishes-the-crossing-first)
 
 The same approach works at a larger scale. In the example of a settlement that deliberately flooded its lower district, a player tracing a water problem and a survivor trying to set the record straight have separate reasons to seek the truth. Their meeting could lead to a sealed entrance or a dispute over reopening it. Either pursuit already makes sense before the two meet. [Authored worlds and personal discovery](../../narrative/authored-worlds-and-personal-discovery.md#author-a-history-let-people-discover-and-change-the-world)

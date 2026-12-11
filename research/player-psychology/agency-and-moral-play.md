@@ -6,7 +6,7 @@ Research reviewed December 11, 2026. This note keeps two focused source readings
 
 ### MOR01 — Players negotiate an ethical role with the game
 
-**Source:** Mia Consalvo, Thorsten Busch and Carolyn Jong, *Playing a Better Me: How Players Rehearse Their Ethos via Moral Choices*, published online in 2016 and subsequently in *Games and Culture*. [Author-hosted full paper](https://www.miaconsalvo.com/_files/ugd/acfb6a_f4a83043a0b74bcba95aa920a838ee44.pdf) · [DOI](https://doi.org/10.1177/1555412016677449).
+**Source:** Mia Consalvo, Thorsten Busch and Carolyn Jong, _Playing a Better Me: How Players Rehearse Their Ethos via Moral Choices_, published online in 2016 and subsequently in _Games and Culture_. [Author-hosted full paper](https://www.miaconsalvo.com/_files/ugd/acfb6a_f4a83043a0b74bcba95aa920a838ee44.pdf) · [DOI](https://doi.org/10.1177/1555412016677449).
 
 **Access and method:** Full paper read. The methods describe 28 semi-structured interviews conducted in 2012 with experienced moral-choice game players in the United States and Canada; the abstract describes the sample less precisely as two dozen. The sample is small, self-selected, mostly men and largely people in their twenties and thirties.
 
@@ -16,9 +16,9 @@ Research reviewed December 11, 2026. This note keeps two focused source readings
 
 ### CUS01 — Customization can contribute to motivation
 
-**Source:** Selen Turkay and Sonam Adinolf (2015), *The effects of customization on motivation in an extended study with a massively multiplayer online roleplaying game*. [Full paper](https://cyberpsychology.eu/article/view/4340) · [DOI](https://doi.org/10.5817/CP2015-3-2).
+**Source:** Selen Turkay and Sonam Adinolf (2015), _The effects of customization on motivation in an extended study with a massively multiplayer online roleplaying game_. [Full paper](https://cyberpsychology.eu/article/view/4340) · [DOI](https://doi.org/10.5817/CP2015-3-2).
 
-**Access and method:** Full paper read. Sixty-six adults new to MMOs played *Lord of the Rings Online* for approximately ten hours over four sessions. Participants were assigned to customization and no-customization conditions, 33 in each. Participants came from one US university and were paid for taking part.
+**Access and method:** Full paper read. Sixty-six adults new to MMOs played _Lord of the Rings Online_ for approximately ten hours over four sessions. Participants were assigned to customization and no-customization conditions, 33 in each. Participants came from one US university and were paid for taking part.
 
 **Finding:** The study found a positive effect of customization on motivation, including reported desire to play again. The intervention included several kinds of control, not solely decorative appearance.
 
@@ -76,13 +76,13 @@ NPCs should express what matters to them through conduct, brief speech, prioriti
 
 These are proposed human-play comparisons, not completed tests or additional automatic pass conditions. Use the existing [playtest plan](../../docs/projects/first-playable-playtest-plan.md) when those experiences become playable.
 
-| Question | Useful contrast | What to observe |
-| --- | --- | --- |
-| Does a role feel supported? | A profitable outlaw arrangement and a lawful arrangement with comparable practical opportunity. | The player can name what their chosen role achieved, who reacted and why. |
-| Was help welcome? | Same material gift after an expressed request for help versus an expressed wish to earn the result. | Acceptance, refusal, irritation or gratitude and the player's explanation; do not score one reaction as universally better. |
-| Does authorship matter? | A personally arranged room versus a functional supplied room. | Whether the player chooses to return, revise or show someone; whether aesthetics or use drove the choice. |
-| Is recognition doing useful work? | An NPC recognizes a specific made object versus generic praise on entry. | Whether the player understands what was noticed and finds it credible. |
-| Can success settle? | A finished service that continues under a successor versus one that repeatedly demands its founder. | Whether leaving feels like achievement, abandonment or loss of control, and for whom. |
-| Is a consequence legible? | A betrayal witnessed by one ally versus known only to a distant stranger. | Whether reactions follow plausible information and the player can investigate an unexpected response. |
+| Question                          | Useful contrast                                                                                     | What to observe                                                                                                             |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Does a role feel supported?       | A profitable outlaw arrangement and a lawful arrangement with comparable practical opportunity.     | The player can name what their chosen role achieved, who reacted and why.                                                   |
+| Was help welcome?                 | Same material gift after an expressed request for help versus an expressed wish to earn the result. | Acceptance, refusal, irritation or gratitude and the player's explanation; do not score one reaction as universally better. |
+| Does authorship matter?           | A personally arranged room versus a functional supplied room.                                       | Whether the player chooses to return, revise or show someone; whether aesthetics or use drove the choice.                   |
+| Is recognition doing useful work? | An NPC recognizes a specific made object versus generic praise on entry.                            | Whether the player understands what was noticed and finds it credible.                                                      |
+| Can success settle?               | A finished service that continues under a successor versus one that repeatedly demands its founder. | Whether leaving feels like achievement, abandonment or loss of control, and for whom.                                       |
+| Is a consequence legible?         | A betrayal witnessed by one ally versus known only to a distant stranger.                           | Whether reactions follow plausible information and the player can investigate an unexpected response.                       |
 
 Separate willing return, perceived agency, character interest and unwanted obligation. A long session can reflect fascination or friction; a short satisfied visit can be successful. No outcome here should be converted into a hidden classification of the player or an NPC instruction to maximize attachment.

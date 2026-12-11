@@ -6,13 +6,13 @@ Research compiled December 11, 2026 for Open Legend. The aim is to understand wh
 
 ## Read by question
 
-| Question | Research |
-| --- | --- |
-| What does psychology support, and where do popular player-type models overreach? | [Motivation research](motivation-research.md): 25 source entries covering needs, continuous preferences, agency, curiosity, attachment, ordinary play, cozy play and evaluation. |
-| What are players actually trying, valuing and rejecting? | [Player voices](player-voices.md): 37 original community discussions, contrary preferences, access quality and candidate situations. |
+| Question                                                                            | Research                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What does psychology support, and where do popular player-type models overreach?    | [Motivation research](motivation-research.md): 25 source entries covering needs, continuous preferences, agency, curiosity, attachment, ordinary play, cozy play and evaluation.                                            |
+| What are players actually trying, valuing and rejecting?                            | [Player voices](player-voices.md): 37 original community discussions, contrary preferences, access quality and candidate situations.                                                                                        |
 | What can our game repertoires, fictional worlds and historical research contribute? | [Games, history and transfer](games-history-and-transfer.md): all 28 repertoire families, 24 selected game comparisons, six fictional-world comparisons, historically situated institutions and 18 external source entries. |
-| How do identity, moral choices and customization affect the question? | [Agency and moral play](agency-and-moral-play.md): two focused paper readings and proposed comparisons for authorship, ambition, assistance and chosen endings. |
-| What already exists, what was actually tested, and which gaps deserve scenarios? | [Open Legend coverage](openlegend-coverage.md): the 256-case starting point, existing strengths, unprepared proposals and controlled-versus-gameplay evidence. |
+| How do identity, moral choices and customization affect the question?               | [Agency and moral play](agency-and-moral-play.md): two focused paper readings and proposed comparisons for authorship, ambition, assistance and chosen endings.                                                             |
+| What already exists, what was actually tested, and which gaps deserve scenarios?    | [Open Legend coverage](openlegend-coverage.md): the 256-case starting point, existing strengths, unprepared proposals and controlled-versus-gameplay evidence.                                                              |
 
 The [NPC casebook](../../docs/features/npc-behavior/README.md) owns retained scenarios. Research seeds in these notebooks are deliberately broader and can remain unselected. The [gameplay priority policy](../../docs/repertoires/gameplay-priorities.md) continues to own feature priority; a well-supported desire does not automatically make every proposed feature necessary.
 

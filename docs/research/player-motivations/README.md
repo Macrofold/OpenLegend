@@ -2,22 +2,22 @@
 
 These ten archetypes describe **what someone wants from playing**, not ten kinds of person. They are a research-informed design synthesis, reviewed on December 11, 2026. They are neither measured Open Legend audience segments nor a personality test. A player can want several of these experiences in one evening and different ones next week.
 
-Use them to find a worthwhile player pursuit before choosing a feature or NPC encounter. The [gameplay priority policy](../../repertoires/gameplay-priorities.md) still owns what to build; the [NPC authoring principles](../../features/npc-behavior/authoring-principles.md) still own which cases earn their place. [Evidence and historical inspirations](evidence.md) distinguish empirical research, reported game activity, existing game studies and our design judgments.
+Use them to find a worthwhile player pursuit before choosing a feature or NPC encounter. The [gameplay priority policy](../../repertoires/gameplay-priorities.md) still owns what to build; the [NPC authoring principles](../../features/npc-behavior/authoring-principles.md) still own which cases earn their place. [Evidence and historical inspirations](evidence.md) distinguish empirical research, reported game activity, existing game studies and our design judgments. The deeper [player-psychology research](../../../research/player-psychology/README.md) preserves methods, contradictory player accounts, repertoire comparisons and historical sources.
 
 ## The ten player archetypes
 
-| ID | Archetype | What the player wants to be able to say |
-| --- | --- | --- |
-| P01 | [Explorer](#p01-explorer) | I found something worth knowing, and it changed what I could do. |
-| P02 | [Roleplayer](#p02-roleplayer) | I became someone through the choices I made. |
-| P03 | [Companion seeker](#p03-companion-seeker) | Particular people know me, want things with me and have lives of their own. |
-| P04 | [Builder](#p04-builder) | I made a place that feels like mine and supports a life I want. |
-| P05 | [Artisan and trader](#p05-artisan-and-trader) | My work and bargains made me capable, prosperous or sought after. |
-| P06 | [Challenger](#p06-challenger) | I attempted something demanding and earned the result. |
-| P07 | [Organizer](#p07-organizer) | I brought people together to accomplish something we wanted. |
-| P08 | [Power broker](#p08-power-broker) | I changed who holds power and what people can do with it. |
-| P09 | [Experimenter](#p09-experimenter) | I tried an unexpected idea and found out how this world responds. |
-| P10 | [Collector](#p10-collector) | I pursued an interest and made something meaningful of what I gathered or achieved. |
+| ID  | Archetype                                     | What the player wants to be able to say                                             |
+| --- | --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| P01 | [Explorer](#p01-explorer)                     | I found something worth knowing, and it changed what I could do.                    |
+| P02 | [Roleplayer](#p02-roleplayer)                 | I became someone through the choices I made.                                        |
+| P03 | [Companion seeker](#p03-companion-seeker)     | Particular people know me, want things with me and have lives of their own.         |
+| P04 | [Builder](#p04-builder)                       | I made a place that feels like mine and supports a life I want.                     |
+| P05 | [Artisan and trader](#p05-artisan-and-trader) | My work and bargains made me capable, prosperous or sought after.                   |
+| P06 | [Challenger](#p06-challenger)                 | I attempted something demanding and earned the result.                              |
+| P07 | [Organizer](#p07-organizer)                   | I brought people together to accomplish something we wanted.                        |
+| P08 | [Power broker](#p08-power-broker)             | I changed who holds power and what people can do with it.                           |
+| P09 | [Experimenter](#p09-experimenter)             | I tried an unexpected idea and found out how this world responds.                   |
+| P10 | [Collector](#p10-collector)                   | I pursued an interest and made something meaningful of what I gathered or achieved. |
 
 The distinctions concern the reward. A Challenger wants to beat the champion; a Collector may want the champion's shield for a chosen collection; a Roleplayer may fight to keep an oath. An Organizer wants a company that works together, while a Power broker wants the influence that company can exercise. Building and trade, romance and ambition, or exploration and competition can coexist.
 
@@ -29,7 +29,7 @@ The distinctions concern the reward. A Challenger wants to beat the champion; a 
 
 **What loses them.** A fixed clue sequence, universal knowledge, an answer withheld until an arbitrary errand is completed, or a companion who automatically explains every discovery. An expert's uncertainty should help distinguish a lead from a fact, rather than prevent an obvious next step.
 
-Existing examples include [the drowned quarter](../../features/npc-behavior/uncertainty.md#s101-a-door-into-the-drowned-quarter), [a usable map](../../features/npc-behavior/ambitions.md#s99-a-map-that-makes-sense-only-to-its-maker) and [the shining bay](../../features/npc-behavior/community.md#s26-when-the-bay-shines). Outer Wilds, exploration RPGs and investigative games provide different reference pursuits; see [the game evidence](evidence.md#what-existing-games-contribute).
+Try [discovering a usable tidal road](../../features/npc-behavior/uncertainty.md#s355-the-road-beneath-the-tide) or [investigating a bowl's uncertain maker](../../features/npc-behavior/uncertainty.md#s347-the-makers-name-is-uncertain). Existing cases such as [the drowned quarter](../../features/npc-behavior/uncertainty.md#s101-a-door-into-the-drowned-quarter) and [the shining bay](../../features/npc-behavior/community.md#s26-when-the-bay-shines) preserve both consequential discovery and wonder without a required prize.
 
 ## P02. Roleplayer
 
@@ -39,17 +39,17 @@ Existing examples include [the drowned quarter](../../features/npc-behavior/unce
 
 **What loses them.** One morality score replacing different judgments; only generous choices receiving substantial content; a title compelling obedience; or a scripted feeling assigned to the player. A coherent villain can seek wealth, allegiance and safety, and a good person can make a consequential mistake.
 
-Use [the cruel order](../../features/npc-behavior/campaigns.md#s312-an-order-to-kill-the-prisoner), [the companion at the cottage](../../features/npc-behavior/conflict.md#s122-the-companion-who-stays-at-the-cottage) and [the notorious other life](../../features/npc-behavior/adventures.md#s340-bring-a-friend-into-your-notorious-other-life). The RPG research emphasizes remembered conduct, alternate approaches and understandable commitments, rather than prescribing a particular moral trajectory.
+Play [a merchant with a concealed trade](../../features/npc-behavior/adventures.md#s376-a-respectable-business-carries-a-second-trade), [a compromised bargain that actually succeeds](../../features/npc-behavior/power.md#s377-the-cruel-patron-keeps-the-bargain) or [a chosen retirement](../../features/npc-behavior/ambitions.md#s378-put-the-sword-away-at-home). Existing [conflicting reputations](../../features/npc-behavior/adventures.md#s340-bring-a-friend-into-your-notorious-other-life) and [safe conduct](../../features/npc-behavior/conflict.md#s197-meeting-a-brothers-killer-under-safe-conduct) let conduct and commitments shape the role without one morality meter.
 
 ## P03. Companion seeker
 
 **What they try.** Make a friend, flirt, invite someone home, travel together, raise a family, share a private interest, comfort a grieving person or spend an evening together with nothing urgent to accomplish. They may also want jealousy, reconciliation or a difficult loyalty to explore.
 
-**What rewards them.** Someone remembers a shared experience, initiates a wanted meeting, offers useful help or trusts them with something private. Familiarity can be expressed through quiet company. Friends retain other attachments and ambitions; disagreement can coexist with affection. Relationships between NPCs can continue when the player is absent.
+**What rewards them.** Someone remembers a shared experience, initiates a wanted meeting, offers useful help or trusts them with something private. Familiarity can be expressed through quiet company. Admiration for skill, respect for a rival and concern for a learner can matter as much as warmth. Friends retain other attachments and ambitions; disagreement can coexist with affection. Relationships between NPCs can continue when the player is absent.
 
 **What loses them.** Repeated gifts substituting for a relationship, romance appearing in every friendly exchange, gratitude buying obedience, or every disagreement ending a bond. Different people can be worth knowing without all being available for intimacy.
 
-The casebook already supplies [life in two ports](../../features/npc-behavior/social.md#s03-a-life-together-in-two-ports), [quiet company](../../features/npc-behavior/social.md#s04-company-without-conversation), [a shared home](../../features/npc-behavior/social.md#s06-a-home-between-expeditions) and [remembered bread](../../features/npc-behavior/social.md#s144-the-first-warm-slice). These are substantial experiences without requiring higher stakes.
+Meet [a difficult expert worth admiring](../../features/npc-behavior/adventures.md#s358-the-expert-you-admire-is-difficult-company), help [someone a friend cares about](../../features/npc-behavior/social.md#s359-a-friend-cares-about-someone-you-dislike) or find [your companions becoming friends with each other](../../features/npc-behavior/social.md#s362-your-companions-become-friends-with-each-other). [Quiet company](../../features/npc-behavior/social.md#s04-company-without-conversation) and [a shared home](../../features/npc-behavior/social.md#s06-a-home-between-expeditions) remain complete pleasures in their own right.
 
 ## P04. Builder
 
@@ -59,7 +59,7 @@ The casebook already supplies [life in two ports](../../features/npc-behavior/so
 
 **What loses them.** Empty scenery when habitation was promised, furnishing that purchases residents' obedience, or every improvement producing another maintenance crisis. Aesthetic expression needs no economic justification, and an NPC's preference need not force the player to redesign.
 
-Reuse [the footbridge](../../features/npc-behavior/ambitions.md#s96-someone-else-finishes-the-crossing-first), [the pass settlement](../../features/npc-behavior/livelihood.md#s50-the-first-winter-on-the-pass) and [the fort's prospective garrison](../../features/npc-behavior/conflict.md#s125-a-garrison-wants-to-stay-at-your-fort). The Sims, Animal Crossing, Enshrouded and construction games distinguish creating a place from enjoying the life that follows there.
+Enjoy [showing a particular room](../../features/npc-behavior/social.md#s341-a-room-worth-showing), [seeing a guest choose to inhabit it](../../features/npc-behavior/livelihood.md#s342-the-room-a-tenant-chooses), [attending an event others arranged in your hall](../../features/npc-behavior/community.md#s344-the-hall-has-an-evening-of-its-own) or [making a home with someone else](../../features/npc-behavior/social.md#s345-two-makers-one-home). These differ from the useful crossing in [S96](../../features/npc-behavior/ambitions.md#s96-someone-else-finishes-the-crossing-first): beauty, habitation, public use and shared authorship can each be the intended reward.
 
 ## P05. Artisan and trader
 
@@ -69,7 +69,7 @@ Reuse [the footbridge](../../features/npc-behavior/ambitions.md#s96-someone-else
 
 **What loses them.** Compulsory repetitive production, buyers with limitless demand, generic price checks standing in for all trade, or a professional title that changes nothing. Being a useful supplier should not require becoming an adventurer.
 
-Use [the three-way trade](../../features/npc-behavior/trade.md#s72-who-goes-home-with-the-wool), [the independent bench](../../features/npc-behavior/ambitions.md#s81-a-patron-offers-the-last-bench), [the apprentice's method](../../features/npc-behavior/ambitions.md#s84-the-apprentice-has-something-to-teach) and [competing tile yards](../../features/npc-behavior/trade.md#s193-a-second-yard-can-make-the-tiles). RuneScape's connected skills and economic games offer relevant pursuits; their documented grind and dependency problems are equally relevant.
+Earn through [a specialist referral](../../features/npc-behavior/trade.md#s350-send-the-commission-to-your-rival), trust [an agent's buying judgment](../../features/npc-behavior/trade.md#s352-the-buying-agent-returns-with-the-money), [create a fashion people want](../../features/npc-behavior/trade.md#s381-make-your-work-the-fashion) or [hand a viable shop to a successor](../../features/npc-behavior/ambitions.md#s354-the-shop-can-live-without-its-founder). Existing [three-way trade](../../features/npc-behavior/trade.md#s72-who-goes-home-with-the-wool) and [competing tile yards](../../features/npc-behavior/trade.md#s193-a-second-yard-can-make-the-tiles) retain bargaining, material gains and rivalry.
 
 ## P06. Challenger
 
@@ -79,7 +79,7 @@ Use [the three-way trade](../../features/npc-behavior/trade.md#s72-who-goes-home
 
 **What loses them.** Predetermined defeat, victories ignored or immediately undone, difficulty supplied only through inflated numbers, and an ally taking over a challenge the player wanted to attempt. Assistance remains welcome when requested; chosen challenge conditions are not universal rules.
 
-[The famous champion](../../features/npc-behavior/adventures.md#s338-beat-the-champion-they-came-to-see), [the opponent who remembers](../../features/npc-behavior/campaigns.md#s314-the-rival-who-learned-your-trick) and [a runner's personal best](../../features/npc-behavior/ambitions.md#s89-the-runner-who-came-second) already supply different forms of mastery. Action RPGs and competitive play inform this interest, without making reflex difficulty compulsory for other pursuits.
+Use [a chosen climb with clearly requested help](../../features/npc-behavior/adventures.md#s363-let-me-make-the-attempt) and [a difficult achievement with or without public recognition](../../features/npc-behavior/adventures.md#s364-the-victory-nobody-watched) alongside [the champion](../../features/npc-behavior/adventures.md#s338-beat-the-champion-they-came-to-see) and [the runner's personal best](../../features/npc-behavior/ambitions.md#s89-the-runner-who-came-second). Reading a situation, planning, execution, preparation and retry time place different demands on the player; wanting one does not imply wanting all of them.
 
 ## P07. Organizer
 
@@ -89,7 +89,7 @@ Use [the three-way trade](../../features/npc-behavior/trade.md#s72-who-goes-home
 
 **What loses them.** Interchangeable followers, universal obedience, every small action requiring an order, or organizing turning into full-time administration. People who want a relaxed outing and people seeking a fast victory may need to agree on what this particular party is doing.
 
-Use [the defense recruitment](../../features/npc-behavior/campaigns.md#s304-who-comes-when-the-bell-rings), [the missing singer](../../features/npc-behavior/community.md#s34-the-missing-voice-in-a-trio) and [a tradition with a new host](../../features/npc-behavior/ambitions.md#s92-a-memorial-tradition-can-change-hands). MMO groups, cooperative expeditions and player-run events motivate this lens; a group need not be large to make coordination satisfying.
+Arrange [an outing with different worthwhile paces](../../features/npc-behavior/adventures.md#s365-one-outing-two-good-paces), [a harvest with bounded commitments](../../features/npc-behavior/livelihood.md#s367-how-long-does-the-harvest-wait) or [an expedition whose support work earns its share](../../features/npc-behavior/campaigns.md#s366-the-provisions-behind-the-victory). [Workshop succession](../../features/npc-behavior/ambitions.md#s354-the-shop-can-live-without-its-founder) extends the existing [tradition with a new host](../../features/npc-behavior/ambitions.md#s92-a-memorial-tradition-can-change-hands): the organization can remain useful when its founder is free to do something else.
 
 ## P08. Power broker
 
@@ -99,7 +99,7 @@ Use [the defense recruitment](../../features/npc-behavior/campaigns.md#s304-who-
 
 **What loses them.** Cosmetic offices, dialogue that moves no resources, universal compliance or automatic moral punishment. Political victory should not require every resident to share the victor's beliefs.
 
-Existing coverage includes [actual harbor authority](../../features/npc-behavior/power.md#s180-the-harbor-wardens-first-tide), [royal funding](../../features/npc-behavior/power.md#s320-ask-the-king-to-back-your-harbor), [war](../../features/npc-behavior/power.md#s321-ask-the-king-to-start-a-war), [succession](../../features/npc-behavior/power.md#s325-who-holds-the-gates-after-the-king-dies) and [buying an arrest](../../features/npc-behavior/power.md#s323-purchase-an-arrest). Strategy and political RPGs inform the ambition; history supplies varied institutions, not a universal medieval rulebook.
+Pursue [influence through credit](../../features/npc-behavior/power.md#s368-the-harbor-depends-on-your-credit), [a reform that divides allies](../../features/npc-behavior/power.md#s370-a-reform-divides-your-own-allies) or [a commissioned account of victory](../../features/npc-behavior/campaigns.md#s380-commission-the-victory-people-will-remember). Existing [harbor authority](../../features/npc-behavior/power.md#s180-the-harbor-wardens-first-tide) and [succession](../../features/npc-behavior/power.md#s325-who-holds-the-gates-after-the-king-dies) distinguish an office from the people, resources and recognition that make it effective.
 
 ## P09. Experimenter
 
@@ -109,7 +109,7 @@ Existing coverage includes [actual harbor authority](../../features/npc-behavior
 
 **What loses them.** Arbitrary exceptions, invisible prohibitions, omniscient detection, universal gullibility or every possibility requiring its own prescribed quest. Experimentation is not synonymous with cruelty; a shortcut that saves everyone time can deliver the same pleasure.
 
-Reuse [the basket used as a sieve](../../features/npc-behavior/trade.md#s80-the-broken-basket-still-makes-a-useful-sieve), [the courier bluff](../../features/npc-behavior/adventures.md#s332-a-courier-at-the-enemy-camp) and [the divided enemy alliance](../../features/npc-behavior/adventures.md#s339-turn-two-enemies-against-each-other). Immersive sims, construction games and Zelda provide reference experiences; their tools do not automatically become Open Legend mechanics.
+Try [a disguise maintained through ordinary work](../../features/npc-behavior/adventures.md#s372-a-borrowed-apron-is-only-the-beginning), [a useful connection between two livelihoods](../../features/npc-behavior/trade.md#s375-a-waste-heap-becomes-a-useful-supply) or [a monster improvised from household props](../../features/npc-behavior/community.md#s374-a-monster-made-from-a-scarf-and-a-chair). The existing [basket used as a sieve](../../features/npc-behavior/trade.md#s80-the-broken-basket-still-makes-a-useful-sieve) remains a model of practical ingenuity. Experimentation can produce profit, discovery or laughter; it need not be destructive.
 
 ## P10. Collector
 
@@ -119,7 +119,7 @@ Reuse [the basket used as a sieve](../../features/npc-behavior/trade.md#s80-the-
 
 **What loses them.** Endless compulsory checklists, arbitrary rarity as the only meaning, a collection nobody can respond to, or every missing piece requiring unrelated favors. Acquiring an object, learning its method and using what was learned remain different achievements.
 
-Existing examples include [Esi's chosen stones](../../features/npc-behavior/social.md#s129-esis-stone-animals), [the book of songs](../../features/npc-behavior/ambitions.md#s82-an-afternoon-for-the-book-of-songs) and [a knife with history](../../features/npc-behavior/trade.md#s159-an-ordinary-knife-with-a-personal-history). MMO collection, museum-building and personal record-keeping suggest related pleasures without requiring one universal completion list.
+Complete [a self-chosen set](../../features/npc-behavior/trade.md#s346-the-last-ordinary-cup), investigate [an attribution](../../features/npc-behavior/uncertainty.md#s347-the-makers-name-is-uncertain), [curate a borrowed exhibit](../../features/npc-behavior/community.md#s348-the-borrowed-sword-must-go-home) or decide what becomes of [an object still important to a living tradition](../../features/npc-behavior/ambitions.md#s349-a-procession-missing-its-carved-head). Existing [chosen stones](../../features/npc-behavior/social.md#s129-esis-stone-animals) and [songs](../../features/npc-behavior/ambitions.md#s82-an-afternoon-for-the-book-of-songs) preserve personal interest and expression alongside acquisition.
 
 ## Use the archetypes in design
 
@@ -128,12 +128,14 @@ Start with a pursuit and its payoff, then ask whose independent purpose meets it
 For a proposed feature or case, answer:
 
 1. What would this player try, and what satisfying result could they reach?
-2. What does another person want or know that makes the encounter worth having?
-3. What would the player lose if the game omitted this behavior, and does an existing case already deliver it?
+2. What does another person want, know and control that makes the encounter worth having?
+3. What changes through actual action, and how can the player encounter that result now or later?
+4. Which different purpose could make the same help, challenge or obligation unwelcome?
+5. What would the player lose if the game omitted this behavior, and does an existing case already deliver it?
 
 Use the smallest behavior that supplies that experience. Do not raise the stakes to rescue a weak premise or manufacture equal numbers for ten archetypes. Reuse strong cases across pursuits. A quiet success, ordinary reliability and a dramatic defeat can each earn a place.
 
-**Casebook appeal labels** identify the most direct player payoffs, not everyone who might enjoy a case. Usually one or two labels suffice. **Shared foundation** denotes ordinary reliability that supports many pursuits, such as hearing a greeting or completing a handover; it is not an eleventh archetype or a synonym for Level 1. The [behavior levels](../../features/npc-behavior/README.md#choose-a-level) describe complexity independently.
+The [casebook pursuit index](../../features/npc-behavior/player-pursuits.csv) labels every scenario. **Appeal labels** identify the most direct player payoffs, not everyone who might enjoy a case. Usually one or two labels suffice. **Shared foundation** denotes ordinary reliability that supports many pursuits, such as hearing a greeting or completing a handover; it is not an eleventh archetype or a synonym for Level 1. The [behavior levels](../../features/npc-behavior/README.md#choose-a-level) describe complexity independently.
 
 These labels, promised payoffs and [five NPC comparison profiles](../../features/npc-behavior/comparisons.md) serve different purposes. Appeal labels are reviewer navigation. They do not enter an NPC's knowledge, prescribe a response or authorize an audience-profiling system. NPCs still pursue their own purposes.
 
@@ -147,9 +149,9 @@ Let a player enjoy a completed contribution and choose whether to continue. The 
 
 ## Evidence still needed
 
-| Question | Status | Existing route |
-| --- | --- | --- |
-| Which pursuits attract Open Legend players, and which combinations do they choose? | Open human evidence; no audience proportions established. | [Distinct player journeys](../../projects/first-playable-playtest-plan.md#step-4--observe-distinct-player-journeys). |
+| Question                                                                                         | Status                                                                                        | Existing route                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which pursuits attract Open Legend players, and which combinations do they choose?               | Open human evidence; no audience proportions established.                                     | [Distinct player journeys](../../projects/first-playable-playtest-plan.md#step-4--observe-distinct-player-journeys).                                                                                                  |
 | Do these NPC encounters create wanted choices, recognizable consequences and a reason to return? | Open gameplay and human evidence. Written cases and model replies cannot establish enjoyment. | [Casebook outstanding evidence](../../features/npc-behavior/README.md#outstanding-evidence) and [CE05](../../maintainers/character-experience.md#ce05--integrated-character-quality-and-complete-cost-qualification). |
 
 The [evidence record](evidence.md) explains the basis and limits of the synthesis. The existing delivery owners retain implementation and evaluation work; these ten lenses create no separate roadmap or quota.
