@@ -338,3 +338,17 @@ A borrower points to a cart already promised for delivery. If the carter looks a
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 289 — opening (conditional) · Sophisticated 111 — opening (conditional).
 
 </details>
+
+## Homes and work that suit their people
+
+### S342. The room a tenant chooses
+
+**Level 2** · _Offer a traveler two rooms and learn why the impressive one may not be the one they want._
+
+Your guesthouse has an ornate chamber overlooking the square and a plain room behind the kitchen garden. A traveler who works before dawn asks for a bed. They have heard the musicians rehearsing outside the ornate room and can inspect both. They can choose the quieter room, pay for the view, ask when the music ends or find another lodging. Give them an honest description and let the available room actually be occupied if you agree. Another guest may gladly choose the lively square. Their preference tells you something about inhabiting the building without turning every decoration into a universal comfort score.
+
+### S367. How long does the harvest wait?
+
+**Level 3** · _Gather a harvest crew whose members cannot all wait indefinitely for late friends._
+
+You arranged a shared harvest. Several helpers have arrived for the morning; one says two friends are still coming. A paid carrier must leave at noon, and another helper has promised to return to a household task. Start, wait until an agreed time or divide work so newcomers can join later. People know only the arrival information and commitments communicated to them. A late helper can still contribute to remaining work; someone who left at the promised hour has not automatically betrayed the group. The amount harvested, wages owed and usable daylight follow what actually happened. A successful organizer can finish the crop and leave people willing to cooperate again without making unlimited waiting the price of being kind.

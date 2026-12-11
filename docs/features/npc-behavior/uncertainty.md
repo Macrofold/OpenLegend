@@ -275,3 +275,23 @@ At dusk a caller asks for shelter. Recognition at the refuge door can link this 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 361 — opening (conditional) · Sophisticated 183 — opening (conditional).
 
 </details>
+
+## Discoveries that change what is possible
+
+### S347. The maker's name is uncertain
+
+**Level 3** · _Trace a prized bowl's history and decide what you can honestly say about it._
+
+A seller attributes a bowl to a famous workshop. A potter recognizes the glaze but says neighboring workshops used it too. Compare a securely identified example, ask the previous owner or seek a surviving purchase account. Each person knows their own evidence; uncertain attribution is not proof of fraud. Meanwhile, a wealthy buyer offers a high price if you will stand behind the famous name. Wait for evidence, make a qualified sale, knowingly exploit the claim or keep the bowl for its beauty. A copied mark may strengthen suspicion without identifying who copied it. If later evidence reaches the buyer, they can challenge what you said. A doubtful sale can also remain profitable. An inconclusive inquiry still leaves useful knowledge, and no hidden truth is automatically announced to settle the story.
+
+### S355. The road beneath the tide
+
+**Level 3** · _Discover when an old causeway can be crossed and put that knowledge to use._
+
+At low water you notice paving beyond a fisher's landing. The fisher knows when the nearby shallows usually clear but has never followed the whole causeway. Compare marks, observe the tide or explore the exposed route. A companion can help, doubt your timing or turn back. What becomes known depends on how far someone actually went and what they saw. With a usable crossing and a credible estimate of the window, lead another journey, sell a useful account or keep the route private. A caravan arriving too late still faces water. The discovery offers a new way to move through the world, rather than a secret that remains unusable after its journal entry is complete.
+
+### S371. The other half of the tally
+
+**Level 3** · _Bring two halves of a debt record together and find out what they can establish._
+
+In this town, a lender and borrower keep the split halves of a notched tally. A collector claims more grain is owed than the borrower remembers. You can obtain both halves, compare their matching wood grain and notches, hear witnesses or ask the person authorized to judge the claim. Matching marks support the recorded quantity; they do not prove whether a later payment occurred. A party may conceal a half, produce a different stick or offer a private settlement. If the dispute is settled, return or cancel the relevant security and track the actual grain paid. Solving the puzzle can release a household's goods or expose a false claim, rather than merely adding a historical fact to a notebook.

@@ -1,0 +1,299 @@
+case_id,chapter,level,primary_pursuit,secondary_pursuit,player_payoff
+S02,social,2,P03,P04,Return to a harvest that carries shared history
+S03,social,3,P03,P02,Shape a relationship around two people's desired lives
+S04,social,2,P03,,Offer company without demanding conversation
+S06,social,3,P04,P03,Build a shared home that companions choose to inhabit
+S07,social,2,P03,,Navigate a friend's pleasure and risk without deciding for them
+S08,social,2,P03,,Discover a date's preferences through mutual choices
+S09,social,3,P03,P07,Keep a social place after declining romance
+S10,social,3,P03,P02,Choose whether and how a shared life becomes a family
+S11,social,3,P01,P03,Find family history and support the meeting it may enable
+S13,social,2,Shared foundation,,Help a traveler find a route across a language gap
+S18,social,2,P05,P03,Learn by making a gift yourself instead of having it done for you
+S22,community,3,P01,P03,Share a first discovery and see it inspire later play
+S23,community,3,P03,P07,Make room for a friend's pleasure through reciprocal care
+S24,community,3,P04,P07,Open a familiar structure for a new public use
+S26,community,2,P01,,Witness a beautiful natural event with local company
+S29,community,3,P02,P08,Help a performance reach people despite political opposition
+S31,community,3,P07,P08,Arrange useful aid while negotiating a patron's conditions
+S33,community,3,P01,P03,Choose an outing while a guide weighs competing invitations
+S34,community,3,P07,,Keep a performance enjoyable when a participant is absent
+S36,community,3,P07,P02,See a chosen gesture become a custom others interpret
+S38,community,3,P04,P02,Name a place you helped build and hear its names circulate
+S41,livelihood,3,P01,P05,Find a sea route and meet travelers with plans of their own
+S42,uncertainty,3,P01,P10,Find an unusual object and choose its use or preservation
+S45,livelihood,3,P05,P09,Try two crops and judge the harvest through actual use
+S48,livelihood,3,P01,P05,Follow seasonal work between pasture and market
+S50,livelihood,3,P04,P05,Create a pass settlement people choose to use through winter
+S53,livelihood,2,P02,,Choose a workable delivery plan around an unexpected nest
+S54,livelihood,2,P03,P06,Resume a real contest with a recovering friend
+S60,livelihood,2,P03,P06,Join a friend's chosen return to a difficult walk
+S62,trade,3,P05,P07,Build night trade that becomes a chosen social gathering
+S65,trade,3,P05,P07,Turn a surplus harvest into shared goods and future trade
+S66,trade,3,P07,P05,Delegate a purchase and discover how a helper handles temptation
+S67,trade,3,P05,,See a customer enjoy and publicly use your work
+S69,trade,3,P05,,Protect customers and earn professional trust through repair
+S72,trade,3,P05,P09,Arrange a useful three-way trade while bearing a real risk
+S74,trade,3,P05,P03,Make a tool that supports a particular person's chosen work
+S79,trade,2,P05,P10,Repair an heirloom while preserving the history its owner values
+S80,trade,3,P09,P05,Make a broken object useful and see others learn the method
+S81,ambitions,2,P05,P02,Choose professional independence or a patron's support
+S82,ambitions,3,P10,P01,Collect varied songs and hear them travel through other singers
+S83,ambitions,3,P01,P03,Make family letters independently readable through chosen learning
+S84,ambitions,3,P05,P09,Learn a useful innovation from an underestimated craftsperson
+S85,ambitions,2,P02,P03,Support care that can end with an animal's independence
+S86,ambitions,3,P04,P05,Give a sound building and its maker a viable new future
+S87,ambitions,3,P03,P02,Help a friend try an ambition and discover the life it brings
+S88,ambitions,1,P03,,Share someone's private pleasure in drawing a familiar place
+S89,ambitions,2,P06,P03,Improve a personal best and build a rivalry into shared practice
+S91,ambitions,3,P04,P07,Return to a project others developed and negotiate its future
+S92,ambitions,3,P07,P03,Keep a meaningful tradition alive under new voluntary leadership
+S94,ambitions,3,P05,P03,End or continue a venture while preserving specific commitments
+S96,ambitions,3,P04,,Build a crossing people independently use for its purpose
+S97,ambitions,3,P03,P02,Make a friendship across an inherited family quarrel
+S99,ambitions,3,P01,P05,Turn route knowledge into a map other travelers can improve
+S101,uncertainty,3,P01,P02,Explore a lost district and change how its history is remembered
+S103,uncertainty,2,P01,P03,Follow a familiar tune to a new person or an old friend
+S104,uncertainty,2,P06,P02,Navigate a rivalry whose emotional stakes exceed the purse
+S105,uncertainty,3,P08,P03,Make a truce tangible by getting particular people home
+S106,uncertainty,3,P05,P03,Use shared craft knowledge while deciding what a confidence means
+S112,uncertainty,2,P03,P01,Share a grieving visit while deciding whether to investigate a voice
+S114,uncertainty,2,P06,P02,Accept surrender while responding to an uncertain remaining threat
+S115,uncertainty,2,P02,P03,Offer refuge despite a remembered wrong
+S118,uncertainty,3,P01,P02,Complete a search without assuming reunion is the found person's wish
+S120,uncertainty,3,P01,P07,Locate a caller by combining incomplete observations
+S121,conflict,3,P05,P06,Compete for a craft commission whose result changes the hall
+S122,conflict,3,P02,P03,Choose a profitable job whose cruelty can divide your party
+S123,conflict,3,P02,P08,Stand behind a newcomer through consequential patronage
+S125,conflict,3,P04,P08,Negotiate who controls a refuge you helped create
+S126,conflict,3,P07,P02,Rescue people while choosing what to do with their cargo
+S127,conflict,2,P03,P02,Enable a family goodbye without erasing a wage debt
+S129,social,1,P10,P03,Give unusual stones a personal meaning through shared attention
+S130,social,3,P03,,Share the goodbye and reunion of people who care
+S135,conflict,3,P02,P03,Choose how to meet extortion and protect a fellow traveler
+S138,trade,3,P03,P02,Help a friend recover a bag and learn what a witness did
+S143,social,2,P03,,Share an ordinary place with a private remembered meaning
+S144,social,3,P03,P05,Make a remembered food for someone who misses home
+S145,conflict,2,P03,,Keep some forms of friendship while withholding financial trust
+S148,uncertainty,3,P01,P03,Investigate an accusation and help a friend's reputation recover
+S153,conflict,3,P03,,Discover how a frightened friend tries to protect someone
+S159,trade,2,P10,P03,Understand why an ordinary possession matters beyond utility
+S160,livelihood,2,P03,P02,Share food while respecting another person's prior promise
+S161,community,2,P03,,Keep a friendship while disagreeing about a local project
+S163,conflict,3,P03,P02,Resist a demand that gratitude purchase someone else's confidence
+S164,community,2,P02,P03,Belong through shared music while keeping private doubts
+S165,hardship,3,P03,P05,Help a household eat now and preserve a future harvest
+S166,hardship,3,P07,P04,Protect a familiar street and help its people continue their lives
+S167,hardship,3,P04,P07,See restored habitat support a shared resource upstream
+S168,hardship,3,P05,P03,Arrange seasonal care while preserving a farmer's attachment and agreement
+S169,hardship,3,P07,,Combine practical help to solve a delivery and care bottleneck
+S170,hardship,3,P05,,Make a viable new trade route possible through a first order
+S171,hardship,3,P04,P05,Provide working space that restores a person's livelihood
+S173,hardship,3,P04,P03,Reopen a route while letting households choose where to belong
+S175,hardship,3,P03,P02,Help a young person reach the home they choose
+S176,hardship,3,P05,P07,Build a paid partnership around complementary abilities
+S177,power,3,P08,P02,Challenge an abuse through the people able to stop it
+S178,power,3,P08,P07,Organize or resist collective action with material consequences
+S179,power,3,P08,P02,Counter a bought accusation with evidence or practical support
+S180,power,3,P08,P05,Win or influence an office that changes access to trade
+S181,power,3,P08,P07,Negotiate a common resource through its actual decision makers
+S182,power,3,P08,P05,Change a political condition that restricts who may trade
+S183,power,3,P08,P04,Secure permission that becomes water reaching a garden
+S184,power,3,P03,P02,Help a captive preserve family contact without deciding their compromise
+S185,power,3,P03,,Bring trustworthy news and company to a bereaved household
+S186,power,3,P02,P05,Restore ownership while solving the work disrupted by restitution
+S187,power,3,P02,P05,Choose whether to support a former enemy's new livelihood
+S188,power,3,P03,P06,Play together across a former conflict without demanding reconciliation
+S189,livelihood,3,P03,,Understand a companion's competing hunger and commitment
+S190,social,3,P07,P03,Host a celebration responsive to the guest's experience
+S191,trade,3,P02,P05,Choose household provision with consequences for other buyers
+S192,livelihood,3,P07,P05,Coordinate a way to protect livestock and a neighbor's crop
+S193,trade,3,P05,P09,Share a production method and see a real competitor emerge
+S194,social,2,P03,,Share chosen excitement while respecting another listener's limits
+S195,conflict,3,P02,P07,Respond to hunger without assuming theft is inevitable
+S196,conflict,3,P02,P08,Make an owed release happen through people with actual authority
+S197,conflict,3,P02,P08,Keep or break safe conduct with consequences for future trust
+S198,hardship,2,P03,P07,Choose how to secure help while caring for someone you love
+S199,hardship,3,P07,P04,Create a reserve that actually feeds people in need
+S200,conversation,1,Shared foundation,,Greet someone who can hear and identify the addressee
+S201,conversation,1,Shared foundation,,Use the name a stranger chooses to share
+S202,uncertainty,1,Shared foundation,,Get an answer bounded by a worker's actual observation
+S203,conversation,1,Shared foundation,,Repair a missed phrase without restarting conversation
+S204,conversation,1,Shared foundation,,Correct a misunderstanding before goods change hands
+S205,trade,1,Shared foundation,,Learn a price while retaining the choice to leave
+S206,hardship,1,Shared foundation,,Make an open request that listeners can answer independently
+S207,community,1,P03,,Invite someone into optional company
+S208,conversation,1,Shared foundation,,Decline company and understand the response
+S209,conversation,1,Shared foundation,,Acknowledge help without stopping everyone's work
+S210,conversation,1,Shared foundation,,Apologize while the material damage remains real
+S211,conversation,1,Shared foundation,,Make an accusation without it becoming everyone's belief
+S212,conversation,1,Shared foundation,,End a visit without requiring another exchange
+S213,conversation,1,Shared foundation,,Choose a quieter conversation with believable hearing limits
+S214,shared-space,1,P03,,Coordinate a walk with a companion
+S215,shared-space,1,Shared foundation,,Share a path while keeping separate destinations
+S216,shared-space,1,Shared foundation,,Notice another person's response to close proximity
+S217,shared-space,1,Shared foundation,,Understand when standing somewhere obstructs another person
+S218,shared-space,1,Shared foundation,,Clear a route and see someone use it
+S219,shared-space,1,Shared foundation,,See a felt bump prompt a response without invented knowledge
+S220,shared-space,1,Shared foundation,,Observe a response to contact that actually landed
+S221,shared-space,1,Shared foundation,,Wave to someone whose view determines reception
+S222,shared-space,1,Shared foundation,,Answer through a visible gesture both people understand
+S223,shared-space,1,Shared foundation,,Help someone locate an object through pointing
+S224,shared-space,1,Shared foundation,,Knock before entering and await the resident's decision
+S225,shared-space,1,Shared foundation,,Encounter a household's response to an uninvited arrival
+S226,conversation,1,Shared foundation,,Leave a conversation and have departure noticed
+S227,trade,1,Shared foundation,,Offer goods and see only accepted transfers take effect
+S228,trade,1,Shared foundation,,Borrow a tool through an agreed handover
+S229,trade,1,Shared foundation,,Return a borrowed item to usable possession
+S230,trade,1,Shared foundation,,Face a response to taking another person's property
+S231,trade,1,Shared foundation,,Offer limited access without pretending someone has taken it
+S232,livelihood,1,Shared foundation,,Use a shared resource and hear the keeper's terms
+S233,trade,1,P05,,Negotiate a price with someone free to counter
+S234,trade,1,Shared foundation,,Make a barter that actually exchanges the agreed goods
+S235,livelihood,2,Shared foundation,,Complete practical help that makes another action possible
+S236,livelihood,2,Shared foundation,,See the concrete effect of moving a worker's supplies
+S237,trade,1,P05,,Show a buyer workmanship before agreeing to sell
+S238,livelihood,1,P05,,Pass on a usable technique without conjuring its product
+S239,community,1,Shared foundation,,Encounter a queue as a shared social arrangement
+S240,conflict,1,Shared foundation,,Have a direct threat treated as words someone actually heard
+S241,conflict,1,Shared foundation,,See a landed blow produce an immediate personal response
+S242,livelihood,1,Shared foundation,,Call for help that someone can locate and choose to give
+S243,uncertainty,1,Shared foundation,,Warn someone in time through an available channel
+S244,conflict,1,Shared foundation,,Lower a weapon and make the change perceptible
+S245,conflict,1,Shared foundation,,Ask for surrender to end an actual fight
+S246,conflict,1,Shared foundation,,Leave danger in a way another person can observe
+S247,conversation,1,Shared foundation,,Offer a compliment that fits an ordinary evening
+S248,conflict,1,Shared foundation,,See a bystander act from the violence they witnessed
+S249,livelihood,1,Shared foundation,,Wake a companion before expecting an answer
+S250,conversation,2,P03,,Discover whether a casual greeting becomes company
+S251,conversation,2,Shared foundation,,Get useful directions suited to a worker's circumstances
+S252,conversation,2,P03,,Be recognized through a shared journey
+S253,uncertainty,2,Shared foundation,,Follow directions with an understandable source
+S254,community,1,P07,,Give a guest a place in a shared celebration
+S255,conversation,2,Shared foundation,,Share local news with someone who may already know
+S256,conversation,2,Shared foundation,,Ask a personal question whose audience matters
+S257,conversation,2,P03,,See how repeated hurt changes a friend's response
+S258,conversation,2,Shared foundation,,Ask a practical question while someone preserves their place
+S259,conversation,2,Shared foundation,,Agree on an order time despite an ambiguous expression
+S260,social,2,P03,,Be remembered by a familiar cook
+S261,shared-space,2,Shared foundation,,Encounter different ways of asking for personal space
+S262,shared-space,2,Shared foundation,,Distinguish an invited escort from an unexplained follower
+S263,shared-space,2,Shared foundation,,Use a shared signal to request an actual crossing
+S264,shared-space,2,Shared foundation,,Use an entrance according to the invitation actually given
+S265,shared-space,2,Shared foundation,,Have a collision interpreted from what someone witnessed
+S266,livelihood,2,Shared foundation,,Offer useful assistance without assuming it is wanted
+S268,shared-space,2,P05,,See a paid escort commitment differ from casual company
+S269,shared-space,2,P03,P06,Turn a familiar walk into an optional race
+S270,trade,2,Shared foundation,,See a lending decision reflect remembered reliability
+S271,trade,2,Shared foundation,,Discuss damage according to the item's actual history
+S272,trade,2,P05,,Make a bargain that fits another trader's present needs
+S273,trade,2,P05,,Offer useful work as a credible alternative to coin
+S274,trade,2,P05,,Find a customer whose taste fits the product
+S275,trade,2,Shared foundation,,Return excess change to a seller who may need to check
+S276,trade,2,Shared foundation,,Move an item under permission the owner actually gave
+S277,livelihood,2,Shared foundation,,Find room to cook around an existing commitment
+S278,trade,2,Shared foundation,,Collect an order according to the appointment remembered
+S279,livelihood,2,P05,,Offer labor that fits how a worker earns their living
+S280,livelihood,2,P05,,Earn a repair commission through demonstrated skill
+S281,livelihood,2,P05,P03,Keep a small business running through a neighbor's chosen help
+S282,livelihood,2,Shared foundation,,Cancel a practical request without fabricating its completion
+S283,conflict,2,Shared foundation,,Observe recognition without assuming affection prevents self-defense
+S284,shared-space,2,P03,,Find whether familiarity changes a playful interaction
+S285,shared-space,2,P03,,Encounter a remembered personal boundary
+S286,conflict,2,P02,,Perform a fictional role that listeners distinguish from a real threat
+S287,uncertainty,2,Shared foundation,,See a warning assessed against remembered reliability
+S288,conversation,2,P05,,Discuss the quality of work with its maker
+S289,power,2,P08,,Attempt a bribe whose payment may not purchase compliance
+S290,trade,2,Shared foundation,,Pursue a property claim through what the seller knows
+S291,conflict,2,P03,,Help a companion return according to what they know of the danger
+S292,community,2,Shared foundation,,Ask for support without giving a bystander unseen facts
+S293,conflict,2,Shared foundation,,Make a request whose credibility reflects your visible conduct
+S294,uncertainty,2,P07,,Bring a search to an end through news others can assess
+S295,uncertainty,2,Shared foundation,,Ask about a note without granting knowledge of unread contents
+S296,hardship,2,P03,,Offer a welcome meal without requiring a rival to reconcile
+S297,ambitions,2,P05,,See credit reach the person who actually made the work
+S298,shared-space,1,Shared foundation,,Get a person's attention before they recognize you
+S299,livelihood,1,Shared foundation,,Have a visible injury noticed without invented causes
+S300,conflict,2,P02,,Decide what mercy means when a defeated person can still speak
+S301,community,2,P04,P03,Help protect a neighbor's garden and see the result
+S302,campaigns,2,P01,P07,Make a discovered threat useful to a town's preparations
+S303,campaigns,2,P01,P08,Turn a route discovery into a changed military plan
+S304,campaigns,3,P07,P06,Recruit a defense whose members contribute in different ways
+S305,campaigns,3,P07,P08,Hire a company whose captain weighs comrades against the contract
+S306,campaigns,3,P08,P07,Negotiate passage between armed groups with competing orders
+S307,campaigns,3,P08,P07,Weaken an enemy by offering followers a credible alternative
+S308,campaigns,2,P07,P06,Assign rescue roles that fit companions' capacities and choices
+S309,campaigns,2,P03,P07,Find whether a trusted ally keeps an escape route secure
+S310,campaigns,3,P08,P07,Earn effective command when authority breaks down
+S311,campaigns,3,P08,P06,Win a position through a surrender people actually carry out
+S312,campaigns,2,P02,P08,Discover the limits of command when demanding a captive's death
+S313,campaigns,3,P08,P02,Deal with conquest's promised rewards and particular victims
+S314,campaigns,2,P06,,Adapt to an opponent who remembers an earlier defeat
+S315,power,2,P09,,Find a persuasive way through a guarded gate
+S316,power,2,P03,P08,Persuade the person holding a companion's key to release them
+S317,power,2,P01,P03,Seek a usable lead to a missing companion from a reluctant witness
+S318,power,2,P02,P08,Make a genuine pardon take effect in time
+S319,power,3,P06,P02,Earn another person's release through an agreed contest
+S320,power,2,P04,P08,Secure resources for a harbor you want to build
+S321,power,3,P08,,Turn persuasion into the choices that launch or avert a war
+S322,power,3,P08,P05,Obstruct a commercial rival through an official's decision
+S323,power,3,P08,P02,Attempt to remove a rival through bought institutional power
+S324,power,2,P08,P09,Use a dangerous secret to seek a specific political concession
+S325,power,3,P08,,Make a succession claim effective through actual followers
+S326,power,3,P08,P07,Negotiate a settlement whose leaders may not carry every follower
+S327,power,3,P03,P08,Bring a companion home through an exchange both sides perform
+S328,power,2,P02,P08,Invoke sanctuary against an officer's conflicting obligation
+S329,power,3,P08,P03,Broker an alliance while its prospective partners choose their lives
+S330,conflict,3,P02,P08,Attempt a criminal bargain with an accomplice who chooses independently
+S331,adventures,2,P01,P03,Explore with a knowledgeable former enemy on negotiated terms
+S332,adventures,2,P09,P02,Try a disguise and story against a sentry's real knowledge
+S333,adventures,3,P02,P07,Join or betray a criminal undertaking with independent partners
+S334,adventures,3,P02,P03,Live with an accomplice's choice between competing bargains
+S335,adventures,3,P03,P02,Choose loyalty when a companion's hidden past arrives
+S336,adventures,2,P08,P07,Recruit a powerful ally through a task that fits their own purposes
+S337,adventures,2,P01,P03,Choose further exploration when a companion's rescue goal is complete
+S338,adventures,3,P06,P03,Earn a lasting victory and a rival who responds to defeat
+S339,adventures,3,P09,P08,Test a scheme against two enemies' conflicting interests
+S340,adventures,3,P02,P03,Bring two parts of your identity into the same relationship
+S341,social,1,P04,,See a visitor notice a particular choice in a room you made.
+S342,livelihood,2,P04,,Discover how a person would actually inhabit the place you built.
+S343,shared-space,3,P04,P07,Keep a welcoming business and a usable private household in the same building.
+S344,community,3,P04,P07,Return to a place you built and find people making worthwhile use of it.
+S345,social,3,P04,P03,Create a shared home whose appearance carries both inhabitants' choices.
+S346,trade,2,P10,,Complete a chosen finite collection without needing an escalating reward.
+S347,uncertainty,3,P10,P01,Investigate an object's provenance and make a defensible judgment without magical certainty.
+S348,community,3,P10,P07,Curate an exhibit whose borrowed objects retain their owners and living uses.
+S349,ambitions,3,P10,P02,Choose preservation or return as a meaningful conclusion to collecting.
+S350,trade,3,P05,,Build a professional reputation through judgment as well as winning every sale.
+S351,trade,2,P05,,Make skilled work fit a customer's actual life rather than a single quality ladder.
+S352,trade,3,P05,P07,Entrust a commercial purpose to someone who can exercise judgment and account for the result.
+S353,trade,3,P05,P01,Build a working trade relationship across distinct calendars and obligations.
+S354,ambitions,3,P05,P07,Hand over a successful enterprise and choose how much of your old role to keep.
+S355,uncertainty,3,P01,P09,Turn a discovered pattern into a route you and others can actually use.
+S356,community,2,P02,P01,Participate in an unfamiliar household's hospitality and decide what belonging means there.
+S357,trade,2,P01,P05,Use local knowledge to make a cross-town bargain work.
+S358,adventures,3,P03,,Form a compelling relationship around competence even without warmth or agreement.
+S359,social,3,P03,P02,Choose what to do for a difficult person because someone you care about values them.
+S360,conflict,3,P03,P02,Live with a companion's conflicting loyalties after a real victory.
+S361,social,3,P03,P02,"See a shared adventure become a story people can enjoy, dispute or use."
+S362,social,3,P03,P07,Belong to a group whose relationships continue beyond direct attention to you.
+S363,adventures,3,P06,P03,Attempt a chosen challenge while making the role of a capable helper explicit.
+S364,adventures,3,P06,P10,Separate an earned accomplishment from the evidence needed for public recognition.
+S365,adventures,3,P07,P01,Organize an expedition that accommodates different purposes without requiring everyone to enjoy the same thing.
+S366,campaigns,3,P07,P05,Have support work earn the agreed material share and specific recognition.
+S367,livelihood,3,P07,P05,Keep a cooperative effort welcoming while respecting finite commitments.
+S368,power,3,P08,P05,Turn financial success into real bargaining power and choose how to use it.
+S369,power,3,P05,P08,Use valuable expertise to bargain for standing in a local institution.
+S370,power,3,P08,P02,Win a concrete reform while dealing with supporters who lose something valuable.
+S371,uncertainty,3,P01,P08,Use a physical record to contest a claim without assuming records are infallible.
+S372,adventures,3,P09,P02,Sustain a convincing fictional role through ordinary work and local knowledge.
+S373,adventures,3,P09,P08,Exploit a shared signal and deal with the particular people who learn it was false.
+S374,community,2,P09,P03,Create a playful spectacle from ordinary supported actions and let others join it.
+S375,trade,3,P09,P05,Discover a practical connection between two livelihoods and turn it into a working arrangement.
+S376,adventures,3,P02,P05,Build a profitable double life whose two activities impose different practical demands.
+S377,power,3,P02,P08,Deal successfully with an objectionable ally without the story erasing the cost of the deal.
+S378,ambitions,3,P02,P04,Finish a chosen life chapter and enjoy what its efforts made possible.
+S379,conflict,3,P08,P09,Try a profitable sporting conspiracy whose participants have their own pride and risks.
+S380,campaigns,3,P08,P02,Shape public memory through paid art and contend with people who know a different account.
+S381,trade,3,P05,P08,"Create demand through visible taste, social imitation and a supply you can actually fulfill."
+S382,trade,3,P08,P05,"Use unequal information and patience to profit, stabilize trade or mislead other merchants."

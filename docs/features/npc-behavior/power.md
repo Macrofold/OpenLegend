@@ -328,3 +328,29 @@ A fugitive reaches a shrine whose keeper has granted sanctuary. The pursuing off
 **Level 3** · _Broker an alliance and discover whether the two adults expected to marry want the future their families offer._
 
 Two rulers propose marrying their adult heirs to secure military support. Speak with the heirs, advocate the arrangement or offer another basis for alliance. Each heir knows the terms they were told and has their own loyalties, affection, ambition and fears. One may welcome the influence while the other objects. Their parents can revise the offer, threaten consequences, accept refusal or seek another alliance. If a wedding goes ahead, later requests for troops still reach people who decide whether to honor their commitments. A public betrothal establishes no private love or continuing consent, and pressure is not willing agreement.
+
+## Prosperity, standing and difficult bargains
+
+### S368. The harbor depends on your credit
+
+**Level 3** · _Finance a busy harbor and discover what dependence lets you demand._
+
+You lend working money to several shipowners under terms they accept. When another season begins, their voyages and workers depend on renewing it. Offer ordinary loans, demand exclusive cargo rights, favor a friend or refuse further credit. The borrowers know their own debts and alternatives; they can accept, pool funds, seek another lender or leave vessels idle. Your influence is limited to money and agreements you actually control. A harsh bargain can make you richer and reduce a borrower's freedom without triggering automatic ruin or universal revolt. If rivals do organize an alternative, their capital and willing participants must exist. A profitable dominant position and a durable mutually useful partnership are both possible outcomes.
+
+### S369. The guild wants your work but not your voice
+
+**Level 3** · _Earn customers in a town whose craft leaders still exclude you from their decisions._
+
+Your work is in demand, but this town's craft association grants voting membership only through a local sponsor and a witnessed term of service. An established maker wants you to fill a large order without admitting you. Seek a sponsor, negotiate different terms, organize customers, work outside the association where permitted or abandon membership. Individual members may value your skill, fear losing business or consider the custom worth preserving. If the association admits you, use the authority it actually grants; admission does not make every member friendly. If you stay independent, successful trade can remain worthwhile. These are this institution's authored rules, not a judgment that every foreign craftworker meets the same exclusion everywhere.
+
+### S370. A reform divides your own allies
+
+**Level 3** · _Open a market to new sellers and face allies who benefited from its old privileges._
+
+You helped win authority to admit new stalls on unused market ground. Some supporters expected cheaper goods; an old ally owns a costly inherited license and fears the loss of its exclusive value. They can demand an exception, accept compensation, compete on quality or oppose you in the next council decision. Implement the admission you can authorize, alter the proposal or preserve the old restriction. New sellers must actually obtain space and bring stock before customers benefit. The ally may remain affectionate while withdrawing political support. A successful reform can survive that disagreement, and a compromise can have a real cost rather than satisfying every faction through persuasive wording alone.
+
+### S377. The cruel patron keeps the bargain
+
+**Level 3** · _Obtain something you want from a brutal patron who has practical reasons to honor their word._
+
+A wealthy patron holds your ally's essential workshop tools as security for an unpaid debt. They offer to cancel it if you obtain a rival's signed commercial agreement, whose confidential price and sailing date would let them undercut the rival before departure. You can refuse, negotiate another service, warn the rival or fulfill the deal by means available in play. On receiving the genuine document, the patron can cancel the debt and return the pledged tools because keeping useful agents is worth the cost. Verify that the tools actually return and the ally can resume work with their remaining supplies. The rival may suffer, seek another bargain or discover your part. The patron's reliability in this transaction does not make them benevolent, and a morally compromised success need not be immediately taken away.

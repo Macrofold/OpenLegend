@@ -93,3 +93,17 @@ You defeated a raider in an earlier fight by drawing them away from their compan
 ## Related encounters
 
 Keep [the first response to a hit](conflict.md#s241-one-hit), [surrender with a missing companion](uncertainty.md#s114-surrender-with-a-companion-still-unaccounted-for) and [Nara's attempted intervention](conflict.md#s153-nara-sees-the-blow-coming) as their own cases. For life around the campaign, consider [a garrison at your fort](conflict.md#s125-a-garrison-wants-to-stay-at-your-fort), [a prisoner exchange](power.md#s327-exchange-the-people-you-captured) and [former enemies meeting at market](power.md#s187-a-former-enemy-opens-a-stall).
+
+## The reward and the remembered victory
+
+### S366. The provisions behind the victory
+
+**Level 3** · _Provision an expedition and return to the bargain that made the victory possible._
+
+Before an expedition, its leader agrees that the supplier who advances food and rope receives a defined share of the saleable spoils. The supplier may stay home. On return, the person who struck the final blow wants most of the reward, while a companion remembers using the rope to bring the group out. Count the goods actually brought back, hear the agreement and decide what to pay or contest. Participants can lie, support the supplier, hide loot or honor the bargain. A fulfilled share lets the supplier fund their next venture; a celebrated fighter need not lose all glory for someone else's contribution to matter. Future cooperation depends on what each person learned about this settlement.
+
+### S380. Commission the victory people will remember
+
+**Level 3** · _Hire a singer to make your victory famous and decide whose contribution the song preserves._
+
+After a successful defense, you commission a song that names you as the town's savior. A scout found the enemy's route and another captain held the gate. The singer knows only the accounts and evidence they have received. They can accept your version, include the others, seek witnesses or demand more money for an omission they dislike. A willing performance reaches the people actually present; copies and later singers can carry that version further. The omitted captain may challenge it, commission a reply or value payment more than fame. A flattering account can succeed and attract recruits who heard it. Those recruits still arrive as real people with their own reasons, rather than a universal prestige bonus.

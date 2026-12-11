@@ -291,3 +291,35 @@ The learner explicitly asks for the first fold on another sheet while holding th
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 134 — opening (conditional) · Sophisticated 431 — opening (conditional).
 
 </details>
+
+## Places and people worth sharing
+
+### S341. A room worth showing
+
+**Level 1** · _Show someone a room you made and find out what catches their eye._
+
+You invite a woodcarver into a room whose wall panels you arranged around the window. The afternoon light catches the carved leaves. They can look closely at a joint, admire the shadows, dislike the crowded arrangement or turn to the view outside. Their response concerns what they can see; they do not know who made each piece unless told. You can explain a choice, ask for advice or simply enjoy having someone there. Nothing needs repairing or improving for the visit to be worthwhile, and the room remains yours to enjoy if their taste differs.
+
+### S345. Two makers, one home
+
+**Level 3** · _Make a home with someone who has tastes and keepsakes of their own._
+
+You and a companion are furnishing a room you agreed to share. You want an open wall for maps; they bring a bright hanging made by their aunt and propose that wall. They can describe its history, offer another place, accept your arrangement or hang it elsewhere in their own space. You can combine the display, keep separate corners or disagree without deciding the entire relationship. After an agreed arrangement is actually made, a visiting relative can recognize the hanging and ask about its new neighbors. The home can become something neither person would have made alone. Gifts and affection do not silently transfer ownership of either person's belongings.
+
+### S359. A friend cares about someone you dislike
+
+**Level 3** · _Help a friend's troublesome brother without having to decide that he deserves your affection._
+
+Your friend asks you to help their brother recover tools he pawned after losing at dice. You have heard him boast about winnings and seen him fail to repay a small loan. He can admit what happened, hide another debt, offer work in exchange or resent being managed. Pay, negotiate a practical arrangement, help him earn the money or decline. Your friend can care for him while agreeing that his conduct was foolish. If the tools are recovered, he can actually work with them; further gambling remains his choice rather than a predetermined moral test. Later, your friend can thank you for this particular help without demanding that you call him a good man or rescue him indefinitely.
+
+### S361. The story your companion tells about you
+
+**Level 3** · _Hear your companion turn an expedition into a tavern tale and choose how to join it._
+
+You return from an expedition where a mule, a broken bridge and some improvised hauling delayed the party. At supper a companion makes themselves the ingenious hero and gives you the funniest mishap. They can exaggerate knowingly, remember imperfectly or give honest credit. Laugh, embellish your part, correct them or ask that a humiliating detail stay private. Listeners hear this telling, not the expedition's hidden record. One may later ask you for the hauling trick; another may repeat the joke. The companion can tell it differently after hearing your account. A shared story can become affectionate folklore, a useful reputation or a grievance, without every retelling being a fraud that requires punishment.
+
+### S362. Your companions become friends with each other
+
+**Level 3** · _Bring two people together and later find they have made plans of their own._
+
+Two companions meet while helping on your journey. One plays a board game the other enjoys; they arrange an evening after the work is finished. They can invite you, keep the small gathering private or ask another person along. Their plan uses an actual conversation and free time, not a friendship assigned because they share your party. Join if invited, suggest a different occasion or go elsewhere. At a later departure they may ask whether the other is coming, share equipment or disagree independently. Paid service and prior promises still stand. The pleasure can be finding a circle of people who like one another, rather than becoming the only relationship each person has.

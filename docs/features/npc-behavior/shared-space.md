@@ -301,3 +301,11 @@ Repeated contact from the recognized friend can retrieve a very specific earlier
 ## Related encounter
 
 For a crossing people make their own, [walk to work with the first neighbor to use your bridge](ambitions.md#s96-someone-else-finishes-the-crossing-first). The stoneworker can see who crosses and decide whether the unfinished stones are still needed.
+
+## A public welcome and a private home
+
+### S343. The door between the inn and home
+
+**Level 3** · _Open your inn to a busy evening while keeping the household's own supper upstairs._
+
+The public stair in your new inn passes through the room where your household eats. A regular who previously used it now leads guests upstairs looking for more seats. Tell them which rooms are open, move the public tables or provide another accessible route. The regular can redirect their guests, ask to use the room tonight or resent losing a favorite corner. A household member may close the inner door and carry on supper. On another evening, the regular's route follows what they learned and what is actually open; a newcomer may still need directions. A successful arrangement leaves both a lively inn and a private evening possible.

@@ -365,3 +365,17 @@ Rowan asks Nara about Maren while allocating a berth and explicitly mentions the
 You want a resident dead and approach their neighbor, who has quarreled with them over land. Offer money or help obtaining the disputed ground. The neighbor can accept, demand another reward, refuse, warn the intended victim or use the offer against you. A grievance does not establish willingness to kill. Someone who agrees can later lose their nerve, seek help or attempt the murder. The target can resist, flee or call for protection if they get the opportunity. A successful killing leaves a death and an accomplice who may expect payment. Nobody learns who commissioned it without evidence or an account reaching them.
 
 This proposed case awaits study inputs and observations. Start with the actual offer in conversation. A Lab opening can supply the land dispute, each person's knowledge and available actions. Any later warning, payment, attack, escape or death must be distinguished from a supplied outcome. [Evidence and supplied circumstances](README.md#coverage-and-limits)
+
+## Loyalties and private bargains
+
+### S360. Your companion mourns the enemy you killed
+
+**Level 3** · _Win a fight and discover that someone beside you has lost a person they once loved._
+
+During a clash, you kill an enemy fighter who was attacking your party. After the danger passes, a companion recognizes an old friend among the dead. They know what they saw of the fight and what they remember of the person; neither cancels the other. They can mourn, help with the body, ask what happened outside their view or leave with you in silence. You can allow time, help, object to honoring an enemy or hurry on. Later they may keep a memento or visit the family without renouncing the party's cause. Victory remains real. Their grief does not require accusing you of murder, and agreement about the fight does not require them to feel nothing.
+
+### S379. Buy a defeat at the fair
+
+**Level 3** · _Offer a contestant money to lose while you wager on the result._
+
+At a fair where wagers are accepted, you privately offer a favored wrestler a payment to lose the next bout. They know their own debts, the offered money and what a conspicuous defeat could cost their reputation. They can accept, refuse, report the approach or take your money and try to win anyway. Their opponent knows nothing unless told or given evidence. Place a wager only where someone actually accepts the stake; a promised throw still has to survive the real contest. An apparent accident can deceive spectators, while an accomplice whose promised share remains unpaid may threaten to talk. You can make money, lose both stakes or expose the scheme yourself. No participant knows the whole arrangement merely because the player devised it.

@@ -460,3 +460,59 @@ A specific quote for three coins and a sash before tomorrow's dance is a stronge
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 291 — opening (conditional) → later (conditional) · Sophisticated 113 — opening (conditional) → later (conditional).
 
 </details>
+
+## Collections, judgment and a growing trade
+
+### S346. The last ordinary cup
+
+**Level 2** · _Find the last cup in a set you chose and decide what finishing it is worth to you._
+
+You told another collector that you were seeking cups from six river towns. They bring an ordinary cup with the missing town's glaze and ask for one of your duplicates: they collect that maker's work rather than towns. Make the exchange, offer money, keep your duplicate or ask where they found it. Their preference can make a swap attractive even when the market prices differ. Both people can go home satisfied, and your cup set can now be complete. Display the cups in your chosen order, use them or put them away. A visitor may recognize a place you visited without needing to admire the whole collection. No hidden seventh cup is required, and another collector's larger ambition does not redefine your finished one.
+
+### S350. Send the commission to your rival
+
+**Level 3** · _Turn down unsuitable work and discover whether a rival remembers the customer you sent._
+
+A customer needs a watertight chest for a voyage. Your workshop makes fine carved boxes; a rival builds plain sea chests you have seen survive spray. Take the commission, explain the limits of your work or direct the customer to the rival. The rival knows of your referral only if the customer tells them or you do. They can do sound work, exploit the introduction or send a later carving commission your way. A successful referral does not compel friendship or reciprocity. If a future customer arrives naming the rival, the opportunity comes through a specific remembered act and a real need. You may prosper by becoming a trusted specialist rather than everyone's only supplier.
+
+### S351. The finest boots are wrong for the job
+
+**Level 2** · _Choose between an impressive pair of boots and a practical pair a customer can maintain._
+
+A courier can afford your finely decorated boots but expects weeks on muddy roads and repairs at roadside stalls. They ask which pair you would choose. You know how your two available designs are made; the customer has described the journey. Recommend the plain replaceable soles, offer the decorated pair, propose an adaptation or ask about the route. The courier can value appearance enough to accept the maintenance, distrust an expensive recommendation or choose another maker. Pride, greed and good judgment can each influence the sale. Carry out the agreed sale so the courier leaves wearing or carrying the chosen boots. A practical purchase can be satisfying skilled work; a knowingly extravagant one can give the customer the appearance they wanted.
+
+### S352. The buying agent returns with the money
+
+**Level 3** · _Send someone to buy silver and receive a useful decision when the market offers a poor bargain._
+
+You entrust an agent with money to obtain silver of an agreed weight and purity for a commission. They know the spending ceiling, expected margin, latest useful delivery date and your permission to decline poor value. At market they find the offered silver expensive and hear that another ship may arrive tomorrow. They can buy within the agreed authority, wait, seek another seller or return with the funds and their account. Waiting may lose the commission; buying may erase the margin. On their return, compare what they actually bought or kept with the instructions and evidence they had. You can appreciate a refusal to waste money, criticize excessive caution or change the next mandate. A declaration of thrift does not replace the returned coins or a completed purchase.
+
+### S353. Your supplier has a different feast day
+
+**Level 3** · _Arrange a shipment with someone whose household calendar differs from your own._
+
+A supplier has finished your cloth and warned that their warehouse keeper will be away for a local feast. You planned to collect afterward. The convoy captain now brings departure forward to dawn. Contact the supplier, ask someone who has actual authority to release the cloth, arrange later transport or abandon this sailing. The supplier can leave the celebration, authorize a trusted partner, offer another route or keep their own plans. A worker does not acquire the key merely because you are in a hurry. If you recover the shipment, track its actual departure and additional cost. If you wait, the cloth remains for a later voyage and you might join the feast. People who learned about the clash can plan the next order with both calendars in view.
+
+### S357. Two honest measures of grain
+
+**Level 2** · _Discover why two traders can honestly disagree about whether a delivery is complete._
+
+You arrange a grain purchase between two towns. The seller's customary measure is smaller than the buyer's, and the order names a number of measures without identifying which. Both vessels are present and can be compared; neither party needs to have cheated. Ask them to demonstrate, propose a common weight or bargain over the shortfall. A dishonest trader may exploit the ambiguity even after understanding it. A practical settlement specifies the actual grain and payment changing hands. Knowing the difference can make you a useful broker. A local official enforces only the authority and convention this world gives them, rather than a universal medieval standard supplied by the narrator.
+
+### S375. A waste heap becomes a useful supply
+
+**Level 3** · _Use a discarded material in another craft and connect the people who can benefit._
+
+In this world, walnut husks can stain the cloth used by a local dyer. A nut seller discards them, while the dyer pays for another suitable material. Obtain a small amount with permission and try a supported dyeing process. The actual sample may be useful, uneven or unsuitable. Show the result, offer to collect the husks or introduce the two workers. They can agree on quantities and payment, refuse the extra handling or try a different preparation. A later batch uses only the husks actually saved and delivered. You can profit, share the discovery freely or simply enjoy having found a clever use. Neither worker must be foolish for having had different knowledge before meeting you.
+
+### S381. Make your work the fashion
+
+**Level 3** · _Persuade an admired person to wear your work and see who wants something like it._
+
+You make a distinctive embroidered shoulder piece and offer one to a singer whose public appearances draw a local audience. They can like it, demand payment, insist on an alteration or refuse. If they actually wear it, spectators can admire the garment, ask who made it or dislike the style. A few may bring orders you can fill; another maker can produce a visible imitation from what they saw. Decide whether to raise your price, train help, keep production small or invite the rival into a partnership. Demand comes from particular people who encountered the fashion and can afford it. A successful style may fund your next project without every town instantly wanting the same thing.
+
+### S382. Trade on a frightened market
+
+**Level 3** · _Act on a troubling convoy report before anyone knows the full loss._
+
+A returning sailor reports seeing wreckage from one convoy ship. Several merchants expect goods on other ships in that convoy; some owe payment tomorrow, while you can afford to wait. Verify the report, buy a specified share of a worried merchant's own cargo cheaply, on transfer terms the shipmaster recognizes, offer credit or exaggerate the danger to drive the price down. Each counterparty has their own information, obligations and willingness to sell. Track the actual ownership, payment and delivered bales. A further ship's arrival may establish which cargo survived without proving what every earlier trader intended. A cheap purchase can be highly profitable, worthless or part of an arrangement that keeps a supplier solvent. Deliberate misinformation is exposed only if someone obtains evidence and has reason to act; honest caution is not automatically punished because the cargo later arrives.

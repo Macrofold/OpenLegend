@@ -274,3 +274,29 @@ The separate supper visit begins with a fresh invitation from Rowan. The visible
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 367 — opening (conditional) · Sophisticated 11 — opening (conditional) · Coarse 189 (separate opening) — opening (revise) · Sophisticated 308 (separate opening) — opening (revise).
 
 </details>
+
+## Gatherings, collections and shared play
+
+### S344. The hall has an evening of its own
+
+**Level 3** · _Give people a usable hall and later arrive as a guest at something they arranged themselves._
+
+You make a hall available on evenings when no booking is agreed. A games player who knows its keeper arranges a small board-game contest, brings the boards and invites willing neighbors. A musician can offer a tune between rounds, attend to play or choose another night. The keeper provides the actual key and agreed tables. When you visit, join a match, watch a close final or leave the gathering to its participants. A loser may already be arranging a rematch with someone they met there. If nobody accepted the invitation, the hall can simply be empty. Once people have come and the game is underway, they need no speech from the builder to enjoy the evening. Its life comes from reachable people, their interests and a place that works for them.
+
+### S348. The borrowed sword must go home
+
+**Level 3** · _Borrow a family sword for a display and decide what to do when its owner needs it back._
+
+You arrange a week's exhibition of local weapons, describing the makers and lives behind them rather than ranking them by price. A household lends its sword until a named day. A traveling patron has paid for a viewing tomorrow, but the owner now asks for the sword early for a family ceremony. Return it, ask to keep the agreement, negotiate a second loan or refuse. You can show the patron another piece and its story, offer a later viewing or lose the fee. A visitor may recognize an ordinary maker from your account and bring their own family memory. Track the actual sword and any refunded payment. The owner can negotiate or seek its recovery. A successful exhibit can make objects meaningful through interpretation and temporary access without turning every loan into permanent possession.
+
+### S356. A place at a table with its own custom
+
+**Level 2** · _Share a meal with travelers whose host explains a custom you have not met before._
+
+At a road house, the host welcomes you to a common supper and explains that regular guests usually contribute a story, a song or a turn watching the hearth. They can offer a newcomer food freely, ask what you would enjoy contributing or accept payment instead. Another guest thinks the custom should be stricter and says so. You can tell a tale, take a useful turn, ask to eat quietly or leave for another lodging. The host's actual invitation governs what they expect; eating does not secretly bind you to unpaid work. Joining can make you part of a lively evening and teach you something about these particular people without prescribing a rule for every inn in their region.
+
+### S374. A monster made from a scarf and a chair
+
+**Level 2** · _Turn things at hand into a ridiculous monster during a quiet evening._
+
+At a lamplit gathering, you drape a scarf over a chair and move its ends while telling the story of an exceedingly pompous marsh beast. A friend can supply its voice, move the lamp to change the shadow or become the hero with a wooden spoon. Another listener may laugh, suggest a better ending or prefer the conversation nearby. The effect comes from the props and movements actually available, not a narration that invents a new creature. You can build on someone else's contribution or let the small joke end. Surprise and shared authorship can be the whole reward; no one needs to mistake the monster for a real danger.

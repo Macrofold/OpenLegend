@@ -73,3 +73,47 @@ A friend knows you as the neighbor who helped rebuild their roof. Invite them to
 ## Related encounters
 
 Use the existing [rescued sailors and contested salvage](conflict.md#s126-the-rescuers-want-the-wreck), [sale of a friend's secret directions](uncertainty.md#s106-where-the-potter-gets-the-white-clay), [missing person who chose another life](uncertainty.md#s118-the-traveler-who-would-rather-stay-missing) and [home between expeditions](social.md#s06-a-home-between-expeditions). These experiences can surround an adventure without repeating them under new IDs.
+
+## Company, challenge and improvisation
+
+### S358. The expert you admire is difficult company
+
+**Level 3** · _Travel with a severe guide whose skill earns respect without making them pleasant._
+
+A guide you hired is abrupt, proud and dismissive of a companion's jokes. At a damaged crossing they inspect the anchoring, identify a usable route and offer to secure it. Let their actual work determine whether the party crosses safely. They can accept help, insist on doing a critical part or admit the route is beyond them. Afterward, pay the agreed fee, ask them to teach the method, travel with them again or choose more congenial company. They may respect your competence without becoming affectionate. A bond can grow through reliable work and shared danger; one good crossing does not excuse an unrelated insult or reveal an unspoken tragic past.
+
+### S363. Let me make the attempt
+
+**Level 3** · _Ask an expert to watch your difficult climb and discover what they do when they think you are in trouble._
+
+You want to reach a ledge yourself and ask an experienced companion to advise from below, intervening only if you call. They know the request and can judge only what they see. When your grip slips, they can wait, call advice, move to assist or intervene because they fear a fatal fall. The available help and the actual climb determine what happens. You may recover unaided, accept rescue or abandon the attempt. Afterward, discuss what you both thought happened and agree on another attempt if you want one. Compare this with a player who expressly asked to be hauled up. The same competent action can fulfill one purpose and frustrate another without deciding either person's motive from an archetype.
+
+### S364. The victory nobody watched
+
+**Level 3** · _Complete a difficult journey alone and decide how much public credit matters afterward._
+
+You reach a remote summit and return without a witness. A local wayfarers' fellowship records ascents from a description of the route, a summit rubbing or a trusted companion's account. Its keeper explains those practices before anyone attempts the climb. On your return, report landmarks you actually found, show a rubbing if you made one, accept a disputed entry or keep the achievement private. A dishonest claimant can offer a copied account, and the keeper may be persuaded or ask a knowledgeable climber. If new evidence later settles a claim, the public record can change. Your completed journey remains an accomplishment even if you decline a second trip for someone else's ceremony.
+
+### S365. One outing, two good paces
+
+**Level 3** · _Take friends toward the same destination when some want a fast challenge and others want to explore._
+
+Your party agrees to visit a ridge shrine. One traveler wants to attempt the steep ascent; another hopes to gather along the lower path. At the fork, both routes are known to meet at a visible shelter. Propose separate legs, a shared slow route or a different meeting time. Each person can choose according to their own ability, wishes and obligations. Track who actually takes each path and who reaches the shelter; a promise to wait does not teleport a late traveler. Rejoining can bring a successful climb, useful finds and different stories to share. If the conditions make splitting unwise, the group can choose together or part amicably before setting out.
+
+### S372. A borrowed apron is only the beginning
+
+**Level 3** · _Enter a guarded household as a kitchen worker and make the role hold together._
+
+You wear a borrowed apron and bring a genuine basket of vegetables to the service entrance. The cook has authority to admit delivery workers to the kitchen. Needing the vegetables, they can let you in and put you to work, ask who sent you or send you away. Once inside, another worker asks which pantry holds the feast wine. Learn from a visible label, ask a plausible question, improvise or betray your ignorance. People respond to what they notice and what their jobs require; an unfamiliar worker is not automatically an intruder. You can perform the work well enough to reach the passage you wanted, earn a real offer of employment or be challenged. Suspicion learned by the cook reaches a distant guard only through an actual report.
+
+### S373. The warning that works once
+
+**Level 3** · _Draw guards away with a familiar signal and see how they adapt if they discover the deception._
+
+You have watched a gate crew respond to a particular alarm from the river landing. Give that signal while an accomplice approaches the lightly watched gate. Some guards can investigate, one may remain, and a worker with a clear view may see who signaled. The attempt succeeds or fails through those actual movements. If the crew later establishes that the alarm was false, its captain can change who verifies it or demand a visible second sign. A new crew does not know the trick unless someone tells them. You can exploit a successful idea again, adapt to a learned response or abandon it. A false alarm does not make every later warning in the world unbelievable.
+
+### S376. A respectable business carries a second trade
+
+**Level 3** · _Run an ordinary shop while arranging a concealed trade through it._
+
+Your chandlery sells legitimate supplies. A shipmaster offers profitable business in goods barred by this port's ruler, asking to use the back store for a night. Accept, bargain, refuse or report the offer. Ordinary customers still need their orders; an employee may notice unfamiliar crates while looking for rope. Tell them the truth, lie, move the goods or recruit them with a share. They can help, fear the risk, demand more or keep working on what they know. If the shipment leaves undetected, the profit and functioning front can persist. Discovery follows witnesses, records and goods, not a global criminal identity that makes strangers recognize the secret automatically.
