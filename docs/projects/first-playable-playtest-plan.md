@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                            | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Build qualification, participant sessions and findings remain open in the delivery tracker. | 2026-12-04   |
+| In progress | Build qualification, participant sessions and findings remain open in the delivery tracker. | 2026-12-11   |
 
 **Design origin:** [DG03 / ND26](../maintainers/needs-design.md#dg03--a-useful-demo-and-early-audience-learning). **Work owner:** [FPV01–FPV09](../maintainers/first-playable-validation.md). The [world specification](../worlds/base/playable-openings.md#first-playable-game-target) owns the required game, [gameplay priorities](../repertoires/gameplay-priorities.md) owns selection, and this plan owns how to learn from a named build. Applicable authorization, [verification/spending rules](../../.agents/rules/verification.md) and service requirements govern execution.
 
@@ -51,6 +51,8 @@ Live-provider claims require actual permitted live execution; native checks cann
 ## Step 4 — observe distinct player journeys
 
 Choose group size and session duration for the question and operator capacity. Short sessions may reveal entry problems; camp construction, darkness, independent contact and return value require suitable longer or later observations. There is no universal participant count or completion-time threshold. Sessions follow player choices rather than a compulsory quest sequence.
+
+Use the [player pursuits](../research/player-motivations/README.md) to interpret the journeys below: what did this person hope to accomplish, could they discover a worthwhile opportunity, and did the outcome serve that purpose? The same help may be welcome during an expedition and intrusive during a chosen personal challenge. These are questions for relevant ordinary observations, not fixed player types, recruitment quotas or extra required journeys; the [research comparisons](../../research/player-psychology/openlegend-coverage.md#how-to-evaluate-the-player-experience-later) supply examples within the capabilities offered.
 
 | Journey                    | Observe                                                                                                                                                                                    |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

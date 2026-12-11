@@ -483,7 +483,7 @@ A courier can afford your finely decorated boots but expects weeks on muddy road
 
 ### S352. The buying agent returns with the money
 
-**Level 3** · _Send someone to buy silver and receive a useful decision when the market offers a poor bargain._
+**Level 2** · _Send someone to buy silver and receive a useful decision when the market offers a poor bargain._
 
 You entrust an agent with money to obtain silver of an agreed weight and purity for a commission. They know the spending ceiling, expected margin, latest useful delivery date and your permission to decline poor value. At market they find the offered silver expensive and hear that another ship may arrive tomorrow. They can buy within the agreed authority, wait, seek another seller or return with the funds and their account. Waiting may lose the commission; buying may erase the margin. On their return, compare what they actually bought or kept with the instructions and evidence they had. You can appreciate a refusal to waste money, criticize excessive caution or change the next mandate. A declaration of thrift does not replace the returned coins or a completed purchase.
 

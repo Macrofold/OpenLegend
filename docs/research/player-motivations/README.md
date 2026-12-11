@@ -123,12 +123,12 @@ Complete [a self-chosen set](../../features/npc-behavior/trade.md#s346-the-last-
 
 ## Use the archetypes in design
 
-Start with a pursuit and its payoff, then ask whose independent purpose meets it. A builder opens an inn; a trader wants a meeting place, a traveler brings a lead and a musician wants an audience. Any of those encounters can be worthwhile. They are possibilities to select, not compulsory complications attached to every inn.
+Start with a pursuit and its payoff. When other people take part, ask whose independent purpose meets it. A builder opens an inn; a trader wants a meeting place, a traveler brings a lead and a musician wants an audience. Any of those encounters can be worthwhile. They are possibilities to select, not compulsory complications attached to every inn.
 
-For a proposed feature or case, answer:
+For a proposed feature or case, use the questions that apply:
 
-1. What would this player try, and what satisfying result could they reach?
-2. What does another person want, know and control that makes the encounter worth having?
+1. Why would someone want to try this, how could they discover and attempt it, and what satisfying result could they reach?
+2. When other people take part, what do they want, know and control that makes the encounter worth having?
 3. What changes through actual action, and how can the player encounter that result now or later?
 4. Which different purpose could make the same help, challenge or obligation unwelcome?
 5. What would the player lose if the game omitted this behavior, and does an existing case already deliver it?

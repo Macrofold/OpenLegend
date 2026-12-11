@@ -49,14 +49,14 @@ The resulting design priority is to connect an ordinary cue, personally acquired
 
 Keep a candidate when it changes the **player's desired accomplishment**, the **NPC's actual decision**, or the **consequence someone can use or notice**. A new occupation, gift or setting alone is insufficient.
 
-| Tempting duplicate                            | Reuse instead                                                                  | A distinct question worth adding                                                                                                         |
-| --------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| An NPC praises a new bridge.                  | S96 already follows actual use and abandoned redundant work.                   | A built place attracts two incompatible uses, and the owner can reshape it without an obligatory dispute.                                |
-| Another companion remembers favorite food.    | S144 and S260 already supply personally meaningful food and a familiar order.  | A companion initiates an activity from evidence of the player's preference, while allowing the player to want something different today. |
-| A teacher completes a beginner's project.     | S18 already asks whether help removes the learner's pleasure.                  | An ally respects a specifically chosen challenge or self-sufficient run even when they could make it easy.                               |
-| An enemy betrays a criminal crew.             | S333/S334 already contain recruitment, profit, betrayal and physical proceeds. | A disguise succeeds through a known work routine, or a criminal begins refusing one kind of job while former allies keep operating.      |
-| Another lord accepts a bribe.                 | S289 and S322–S324 already cover profitable abuse and limited influence.       | A beneficial institution survives a dishonest successor because people retain means to hold the office to its bargain.                   |
-| A rare collectible is sentimentally valuable. | S79/S159 already distinguish craft and personal history from price.            | A collector completes a set, lends part of it, discovers a forgery or negotiates with someone who values its continuing use elsewhere.   |
+| Tempting duplicate                            | Reuse instead                                                                  | A distinct question worth adding                                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| An NPC praises a new bridge.                  | S96 already follows actual use and abandoned redundant work.                   | A built place attracts two incompatible uses, and the owner can reshape it without an obligatory dispute.                                                                                        |
+| Another companion remembers favorite food.    | S144 and S260 already supply personally meaningful food and a familiar order.  | A companion initiates an activity from evidence of the player's preference, while allowing the player to want something different today.                                                         |
+| A teacher completes a beginner's project.     | S18 already asks whether help removes the learner's pleasure.                  | [S363](../../docs/features/npc-behavior/adventures.md#s363-let-me-make-the-attempt) extends this into danger: a companion's fear of a fatal fall conflicts with the player's requested boundary. |
+| An enemy betrays a criminal crew.             | S333/S334 already contain recruitment, profit, betrayal and physical proceeds. | A disguise succeeds through a known work routine, or a criminal begins refusing one kind of job while former allies keep operating.                                                              |
+| Another lord accepts a bribe.                 | S289 and S322–S324 already cover profitable abuse and limited influence.       | A beneficial institution survives a dishonest successor because people retain means to hold the office to its bargain.                                                                           |
+| A rare collectible is sentimentally valuable. | S79/S159 already distinguish craft and personal history from price.            | A collector completes a set, lends part of it, discovers a forgery or negotiates with someone who values its continuing use elsewhere.                                                           |
 
 An early solution is allowed to end a case. A well-run inn, honest exchange, safe journey or settled reform can stay successful. Conflict earns its place through incompatible purposes or a person choosing harm, not through a requirement that every success collapse. Fear, envy, greed, pride and affection can coexist; none is a universal response to poverty or a single trait label.
 
@@ -76,7 +76,7 @@ The outstanding study-input and native qualification work stays with its existin
 
 ## Retained expansion and pursuit coverage
 
-The current casebook contains **298 cases**, including **42 additions, S341–S382**, across the same 13 subject chapters. Its levels are 54 Level 1, 113 Level 2 and 131 Level 3. The [pursuit index](../../docs/features/npc-behavior/player-pursuits.csv) classifies every existing and added case by its intended reward. The 217 prepared cases remain unchanged in scope; all **81 cases S302–S382 await study inputs and observations**.
+The current casebook contains **298 cases**, including **42 additions, S341–S382**, across the same 13 subject chapters. Its levels are 54 Level 1, 115 Level 2 and 129 Level 3. The [pursuit index](../../docs/features/npc-behavior/player-pursuits.csv) classifies every existing and added case by its intended reward. The 217 prepared cases remain unchanged in scope; all **81 cases S302–S382 await study inputs and observations**.
 
 | Primary pursuit        | Starting cases | Current cases |
 | ---------------------- | -------------: | ------------: |
@@ -84,10 +84,10 @@ The current casebook contains **298 cases**, including **42 additions, S341–S3
 | P02 Roleplayer         |             23 |            27 |
 | P03 Companion seeker   |             47 |            52 |
 | P04 Builder            |             13 |            18 |
-| P05 Artisan and trader |             30 |            37 |
+| P05 Artisan and trader |             30 |            38 |
 | P06 Challenger         |              6 |             8 |
 | P07 Organizer          |             16 |            19 |
-| P08 Power broker       |             22 |            27 |
+| P08 Power broker       |             22 |            26 |
 | P09 Experimenter       |              4 |             8 |
 | P10 Collector          |              3 |             7 |
 | Shared foundation      |             73 |            73 |

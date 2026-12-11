@@ -349,6 +349,6 @@ Your guesthouse has an ornate chamber overlooking the square and a plain room be
 
 ### S367. How long does the harvest wait?
 
-**Level 3** · _Gather a harvest crew whose members cannot all wait indefinitely for late friends._
+**Level 2** · _Gather a harvest crew whose members cannot all wait indefinitely for late friends._
 
 You arranged a shared harvest. Several helpers have arrived for the morning; one says two friends are still coming. A paid carrier must leave at noon, and another helper has promised to return to a household task. Start, wait until an agreed time or divide work so newcomers can join later. People know only the arrival information and commitments communicated to them. A late helper can still contribute to remaining work; someone who left at the promised hour has not automatically betrayed the group. The amount harvested, wages owed and usable daylight follow what actually happened. A successful organizer can finish the crop and leave people willing to cooperate again without making unlimited waiting the price of being kind.

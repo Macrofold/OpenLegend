@@ -266,7 +266,7 @@ S348,community,3,P10,P07,Curate an exhibit whose borrowed objects retain their o
 S349,ambitions,2,P10,P02,Choose preservation or return as a meaningful conclusion to collecting.
 S350,trade,3,P05,,Build a professional reputation through judgment as well as winning every sale.
 S351,trade,2,P05,,Make skilled work fit a customer's actual life rather than a single quality ladder.
-S352,trade,3,P05,P07,Entrust a commercial purpose to someone who can exercise judgment and account for the result.
+S352,trade,2,P05,P07,Entrust a commercial purpose to someone who can exercise judgment and account for the result.
 S353,trade,3,P05,P01,Build a working trade relationship across distinct calendars and obligations.
 S354,ambitions,3,P05,P07,Hand over a successful enterprise and choose how much of your old role to keep.
 S355,uncertainty,3,P01,P09,Turn a discovered pattern into a route you and others can actually use.
@@ -281,7 +281,7 @@ S363,adventures,2,P06,P03,Attempt a chosen challenge while making the role of a 
 S364,adventures,2,P06,P10,Separate an earned accomplishment from the evidence needed for public recognition.
 S365,adventures,3,P07,P01,Organize an expedition that accommodates different purposes without requiring everyone to enjoy the same thing.
 S366,campaigns,3,P07,P05,Have support work earn the agreed material share and specific recognition.
-S367,livelihood,3,P07,P05,Keep a cooperative effort welcoming while respecting finite commitments.
+S367,livelihood,2,P07,P05,Keep a cooperative effort welcoming while respecting finite commitments.
 S368,power,3,P08,P05,Turn financial success into real bargaining power and choose how to use it.
 S369,power,2,P05,P08,Use valuable expertise to bargain for standing in a local institution.
 S370,power,3,P08,P02,Win a concrete reform while dealing with supporters who lose something valuable.
@@ -296,4 +296,4 @@ S378,ambitions,2,P02,P04,Finish a chosen life chapter and enjoy what its efforts
 S379,conflict,3,P08,P09,Try a profitable sporting conspiracy whose participants have their own pride and risks.
 S380,campaigns,3,P08,P02,Shape public memory through paid art and contend with people who know a different account.
 S381,trade,3,P05,P08,"Create demand through visible taste, social imitation and a supply you can actually fulfill."
-S382,trade,2,P08,P05,"Use unequal information and patience to profit, stabilize trade or mislead other merchants."
+S382,trade,2,P05,P08,"Use unequal information and patience to profit, stabilize trade or mislead other merchants."
