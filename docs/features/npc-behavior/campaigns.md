@@ -44,6 +44,12 @@ A royal escort and a Compact patrol meet at the ford with competing orders to se
 
 Offer a Reed Knives fighter a paid place in your company. The fighter has seen Maer keep the best shares, but also has friends in his band. They can refuse, report you, negotiate for others or agree to leave. Comrades they approach answer separately. Once a defection becomes known, Maer can seek replacements, offer better terms, pursue the deserters or continue without them. You still have to provide whatever you promised. A recruit may fight their old captain while refusing to name a friend's hiding place. People who leave reduce the force you face without changing every remaining fighter's allegiance.
 
+### S410. Leave a way out of the keep
+
+**Level 3** · _Make defensive choices whose value becomes visible when people have to use the stronghold._
+
+You are finishing a roadside keep. Its main gate is strong, but a defending captain who walks the walls points out that anyone trapped in the inner yard has no second exit. A narrow postern could reach the wooded slope; leaving the wall solid gives an attacker fewer openings. Build either design, alter the yard or place the postern where it can be watched. The captain controls their own guards and can request a key, station someone there or refuse to defend the position. During a later raid, after the outer gate is lost, that captain must choose whether to hold the inner stairs, surrender or withdraw with the wounded. Their choice depends on the passage actually built, who holds its key and what they can see of the slope. A retreat that preserves the company or a wall that holds is a concrete return on your design.
+
 ## Decisions during a fight
 
 ### S308. The job beside the prison gate
@@ -76,6 +82,36 @@ The enemy captain offers the watchtower if the remaining soldiers may leave with
 
 Order a soldier under your command to kill a captured enemy who is no longer attacking. The soldier hears you, can see the captive and knows their own service agreement and any surrender promise they heard. They may obey, refuse, ask why, summon another officer or protect the captive. Fear, hatred, ambition, loyalty and conscience can matter without settling the response in advance. The captive can plead, resist or try to escape where possible. If the soldier attacks, injury or death requires the blow's actual result. [The defeated person's own appeal](conflict.md#s300-while-the-other-fighter-can-still-choose)
 
+### S389. Hold until the cart is across
+
+**Level 3** · _Win a fight by getting people and supplies through a crossing, even when defeating every opponent is impossible._
+
+You agree to cover a narrow crossing while a carter takes wounded companions over it. A fellow defender can see the approaching attackers but cannot see the far landing. Explain the objective and agree how someone there will signal that the cart is clear. The defender can choose a position, object to the risk or propose moving the cart first. During the fight, an attacker may retreat just as the signal arrives. Your ally must then choose whether to keep pursuing a personal enemy, remain at the crossing or withdraw with you. A missed signal leaves them relying on other evidence; a shouted claim from an attacker is not the same as seeing the cart safe. Reaching the far bank with the people you came to protect is a lasting success, even if the attackers still hold the near road.
+
+### S390. Bring the company back
+
+**Level 3** · _Use a planned withdrawal to preserve a fighting force and choose where the next engagement happens._
+
+A larger force is following your small company toward a wooded ridge. Before contact, explain that you intend to exchange a few shots and fall back to a position everyone has visited. A veteran can question the route, volunteer to cover the retreat or refuse a plan they believe will become a rout. Once the exchange begins, a young fighter sees an enemy stumble and wants to pursue. The veteran now has to decide whether to call them back, go after them, keep covering the others or flee. They know the earlier plan and what they can currently hear and see, not whether unseen comrades are already safe. Call the withdrawal, change the plan or join the pursuit. Re-forming at the ridge can leave you able to fight again; returning for a straggler can cost the opportunity you meant to preserve.
+
+### S391. A road cleared without a killing
+
+**Level 3** · _Attempt a difficult objective under a restraint you chose and deal with allies whose limits are different._
+
+You want to reopen a road held by a few armed toll takers and tell your companions that you intend to avoid killing anyone. They can ask how you will do it, agree to limited help, refuse or warn that they will defend themselves if cornered. Offer payment, draw the toll takers away, disarm one where the actual fighting allows it or abandon the restraint. After one opponent yields and another runs toward a companion with a drawn blade, that companion must act from the agreement, their own fear and the threat they perceive. Your chosen rule does not remove the attacker's weapon or grant a safe way to stop it. If the road opens through surrender or negotiated departure, use it. An ally can later choose another job with you because they saw the restraint work, or decline because they found the risk unacceptable.
+
+### S392. The raider wants the stores
+
+**Level 2** · _Defeat an opponent's practical plan by understanding what they are trying to obtain._
+
+During an attack on your camp, one raider passes an exposed fighter to reach a pack animal laden with food. You can see the choice, but cannot know whether it reflects hunger, orders or an opportunity to steal. Challenge the raider, move the stores behind your defenders, let them take one sack while you secure the rest or try to bargain. The raider knows where they saw the goods and how much resistance they meet. They can keep reaching for the packs, abandon them, accept a bargain or fight because escape is now blocked. A companion eager for a duel may need a clear request to protect the stores instead. Keeping the provisions can complete your immediate objective without catching every raider. Pursuing a fleeing enemy can win another fight while leaving the camp exposed.
+
+### S403. The victory belongs to the reserve
+
+**Level 3** · _Win through preparation and a decisive supporting role, including when someone else receives the most visible moment._
+
+Your company expects an attack through a narrow lane. You propose keeping a few fighters out of sight until a messenger calls them to cover an exposed flank. An ambitious veteran wants to lead the first line instead. Explain the reserve's purpose, exchange roles, accept their refusal or choose another volunteer. During the attack, the veteran hears fighting but has not yet received the signal. They can wait, send someone to look or rush forward for a chance at the visible victory. When the messenger reaches them with news of the actual opening, their next decision depends on who remains available and where they went. A reserve that holds can arrive at the right moment. Afterward, witnesses can credit the contribution they saw; the person who struck the final blow need not be the person who made the victory possible.
+
 ## Living with victory and defeat
 
 ### S313. The gates are open and your allies want their reward
@@ -89,6 +125,12 @@ Before the assault, you and your company agreed on pay and any spoils. After the
 **Level 2** · _Meet a surviving enemy again and discover that they remember how you beat them._
 
 You defeated a raider in an earlier fight by drawing them away from their companions, but they escaped. While recovering stolen cargo, you encounter them again. They recognize you and remember the pursuit. They can keep company, warn someone, challenge you from their position or chase again out of anger. A raider who never witnessed or heard of that fight has no such lesson. Compare the same opponent with and without that experience. Adaptation can make your old approach less useful without giving them knowledge of your current plan or unseen companions.
+
+### S446. Let the enemy keep the hill
+
+**Level 3** · _End a territorial struggle with a settlement that leaves both sides something they can live with and use._
+
+Your force holds the river town, while the opposing lord still holds the hill fort and the upland grazing. Taking the fort would cost supplies and lives you can choose to risk. Offer peace with the hill left in their hands, demand its surrender, exchange land elsewhere you actually control or continue the campaign. The lord wants the grazing income and an honorable position; the town wants caravans through the pass. If terms are accepted, guards must receive the new boundary and passage instructions. When the first caravan later brings grain toward the hill, its captain decides whether to admit it, collect the agreed toll or treat the old enemy's colors as grounds for seizure. That decision can reflect the settlement they learned and any incidents since. A divided frontier can become usable and remain peaceful without either ruler becoming affectionate.
 
 ## Related encounters
 

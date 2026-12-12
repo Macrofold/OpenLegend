@@ -76,22 +76,22 @@ The outstanding study-input and native qualification work stays with its existin
 
 ## Retained expansion and pursuit coverage
 
-The current casebook contains **298 cases**, including **42 additions, S341–S382**, across the same 13 subject chapters. Its levels are 54 Level 1, 115 Level 2 and 129 Level 3. The [pursuit index](../../docs/features/npc-behavior/player-pursuits.csv) classifies every existing and added case by its intended reward. The 217 prepared cases remain unchanged in scope; all **81 cases S302–S382 await study inputs and observations**.
+The current casebook contains **365 cases** across the same 13 subject chapters. The original 256 are joined by S341–S382 (42 cases) and S383–S449 (67 cases). Its levels are 54 Level 1, 140 Level 2 and 171 Level 3. The [pursuit index](../../docs/features/npc-behavior/player-pursuits.csv) classifies every case by its intended reward. The 217 prepared cases remain unchanged in scope; all **148 cases S302–S449 await study inputs and observations**.
 
 | Primary pursuit        | Starting cases | Current cases |
 | ---------------------- | -------------: | ------------: |
 | P01 Explorer           |             19 |            22 |
 | P02 Roleplayer         |             23 |            27 |
 | P03 Companion seeker   |             47 |            52 |
-| P04 Builder            |             13 |            18 |
-| P05 Artisan and trader |             30 |            38 |
-| P06 Challenger         |              6 |             8 |
+| P04 Builder            |             13 |            32 |
+| P05 Artisan and trader |             30 |            55 |
+| P06 Challenger         |              6 |            30 |
 | P07 Organizer          |             16 |            19 |
-| P08 Power broker       |             22 |            26 |
+| P08 Power broker       |             22 |            40 |
 | P09 Experimenter       |              4 |             8 |
 | P10 Collector          |              3 |             7 |
 | Shared foundation      |             73 |            73 |
-| **Total**              |        **256** |       **298** |
+| **Total**              |        **256** |       **365** |
 
 Secondary labels capture another direct payoff without turning every interesting case into ten labels. Story-seeking and care remain explicit cross-cutting pursuits in the canonical guidance: a player can follow a drama without inventing their own role, or help someone flourish without seeking their affection. The evidence does not require a new numbered segment for either. These counts describe this NPC decision collection, not the game's allocation of development effort, quality of combat or size of an audience. They helped reveal sparse collection and benign experimentation coverage; they do not prescribe equal counts or override feature priority.
 

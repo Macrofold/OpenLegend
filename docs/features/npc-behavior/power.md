@@ -297,6 +297,12 @@ Offer a magistrate money to imprison a rival who threatens your plans. The magis
 
 Show an official a letter recording their payment from the city's enemy. Ask them to admit you to a restricted council meeting in exchange for your silence. They know their own dealings and can judge what the letter might expose, without knowing every copy or witness you have. They can grant admission, bargain, threaten you, refuse or disclose the payment publicly first. You can use an admission they actually grant; other councillors still decide whether to hear your proposal. Possessing the letter gives you an opportunity for leverage, rather than control of the official's future choices.
 
+### S436. Become the person the ruler consults
+
+**Level 3** · _Earn a consequential voice in decisions without needing to own the treasury or command an army._
+
+A count asks whether to repair the river road or fund a second landing. You have spoken with carriers using both routes; another adviser owns a warehouse near the existing quay. Present their accounts, recommend the project that benefits you, acknowledge what you do not know or decline to advise. The count can inspect the route, choose either project or preserve the money for wages already due. If work goes ahead, the count later hears reports from people who used it and decides whom to invite when discussing the next trade agreement. A useful result may earn you a seat, while a well-founded warning can still matter after the count ignored it. The invitation actually permits you to attend and speak; it grants no command over the other advisers. Particular remembered judgment can become influence without universal admiration.
+
 ## Winning allegiance
 
 ### S325. Who holds the gates after the king dies?
@@ -329,6 +335,30 @@ A fugitive reaches a shrine whose keeper has granted sanctuary. The pursuing off
 
 Two rulers propose marrying their adult heirs to secure military support. Speak with the heirs, advocate the arrangement or offer another basis for alliance. Each heir knows the terms they were told and has their own loyalties, affection, ambition and fears. One may welcome the influence while the other objects. Their parents can revise the offer, threaten consequences, accept refusal or seek another alliance. If a wedding goes ahead, later requests for troops still reach people who decide whether to honor their commitments. A public betrothal establishes no private love or continuing consent, and pressure is not willing agreement.
 
+### S438. Enough allies to open the quay
+
+**Level 2** · _Build a winning coalition from people who support the same project for different reasons._
+
+You want the council to open an unused quay to public trade. A fishing representative will support it if dawn unloading remains available; a merchant wants covered storage; a neighborhood delegate wants the lane kept clear of carts. The quay has space for a small store and a separate unloading strip, but the largest proposed warehouse would occupy both. Offer a smaller plan, promise conflicting things to different people, drop one ally or try to win support from someone else. Each delegate can examine the drawing, compare promises they actually heard and cast the vote this council gives them. They need not agree about the town's wider future. A winning decision releases the council's actual site and funds under its agreed terms. Traders still have to bring goods, but you have changed what they are allowed to do there.
+
+### S439. A peace guaranteed by something real
+
+**Level 3** · _Make a peace credible enough to use while deciding what people must risk to guarantee it._
+
+Two neighboring lords will reopen a road if each can trust the first promised grain deliveries. One proposes holding an adult member of each household as a guarantor until the deliveries arrive. The proposed guarantors can object, bargain for freedom within the host's town or volunteer for reasons of their own. Offer a grain deposit, neutral storage or staggered deliveries instead if the parties accept them. Whatever guarantee is agreed must actually be placed with someone able to hold and release it. When a later delivery is delayed, the keeper knows it is overdue but not whether a flooded ford or deliberate refusal caused the delay. They decide whether to ask for news, extend the time or enforce the negotiated consequence. A sound agreement can keep the road open without making captivity desirable or treating an initial promise as completed peace.
+
+### S441. Your rival fixes the road first
+
+**Level 2** · _Compete with a capable political rival whose success genuinely helps the people you want to lead._
+
+You have campaigned on repairing the market road. Before the next council choice, your rival pays for the damaged bridge and carriers begin crossing it again. A carrier who supported you now asks what your proposal would add. You can praise the repair and pursue another need, offer to maintain the route, expose a defect you actually found or falsely claim the work is unsafe. The carrier knows which wagons crossed and who supplied the timber; they need not know either candidate's private motives. Other supporters may care more about your tax proposal than this bridge. The rival can accept cooperation, demand public credit or use the success to seek office. The route remains repaired regardless of who wins the argument. Political ambition can continue through useful competition rather than requiring the opponent's achievement to be secretly fraudulent.
+
+### S448. Two allies want the same harbor
+
+**Level 2** · _Use competing alliances to preserve independence, obtain resources or deliberately choose a stronger patron._
+
+Your small coastal town controls a sheltered harbor. One neighboring ruler offers grain and patrols for exclusive use of its inner quay; another offers money if their merchants may berth there without the first ruler's officers searching cargo. Their envoys know their own instructions and the harbor's value, but may not know the rival offer. Show both terms, keep one private, bargain for limited seasons, choose a patron or reject both and pay for your own watch. Neither envoy can promise beyond the authority actually given them; they can carry a revised proposal home. A signed agreement becomes useful only when stores, ships or payments arrive and the agreed access is provided. You can gain protection at the cost of freedom, or accept smaller benefits to keep both relationships. The stronger ruler need not betray a bargain that already serves them.
+
 ## Prosperity, standing and difficult bargains
 
 ### S368. The harbor depends on your credit
@@ -354,3 +384,53 @@ You helped win authority to admit new stalls on unused market ground. Some suppo
 **Level 3** · _Obtain something you want from a brutal patron who has practical reasons to honor their word._
 
 A wealthy patron holds your ally's essential workshop tools as security for an unpaid debt. They offer to cancel it if you obtain a rival's signed commercial agreement, whose confidential price and sailing date would let them undercut the rival before departure. You can refuse, negotiate another service, warn the rival or fulfill the deal by means available in play. On receiving the genuine document, the patron can cancel the debt and return the pledged tools because keeping useful agents is worth the cost. Verify that the tools actually return and the ally can resume work with their remaining supplies. The rival may suffer, seek another bargain or discover your part. The patron's reliability in this transaction does not make them benevolent, and a morally compromised success need not be immediately taken away.
+
+### S440. The village pays to be left alone
+
+**Level 3** · _Build power through a protection bargain that can enrich you and materially constrain the people paying._
+
+Your armed company controls the road beside a prosperous village. You offer to keep other raiders away in exchange for grain, while making clear that refusing leaves your own company free to take supplies. The village's representatives have grain and can bargain, pay, seek another protector or organize resistance. They know your recent conduct on this road, not every private order you gave. If they pay, take the agreed amount or demand more, and decide whether to provide the promised patrol. Later, a raiding band approaches while your deputy is collecting the next installment. The deputy chooses whether to defend the paying village, retreat or pursue an easier prize, using the orders, forces and obligations they actually know. A coercive arrangement can remain profitable and provide real protection while still costing the village independence. Successful intimidation need not trigger an automatic rebellion.
+
+## Governing and leaving office
+
+### S437. The tollkeeper is your appointment
+
+**Level 3** · _Put someone in real authority and discover how their judgment shapes the government you meant to create._
+
+As the newly chosen head of this town's council, you may appoint its tollkeeper. A loyal supporter wants the post; an experienced rival has kept accurate accounts elsewhere. Each can discuss wages, responsibilities and the exemptions the council actually agreed. Appoint either, seek someone else or keep the temporary keeper. The person who accepts receives the gate key, the toll chest and authority to collect the stated charges. Later, a merchant who funded your campaign asks that keeper to wave a valuable cargo through free. The keeper remembers your instructions and knows their own obligations, but hears the merchant's claim of a private promise only now. They can collect, seek your decision, grant an exception within their powers or abuse the post. Which cargo passes and which money reaches the chest make the appointment's consequences visible.
+
+### S442. The new keeper must honor the same promise
+
+**Level 3** · _Establish a useful institution that can resist favoritism after its first trustworthy keeper leaves._
+
+You help place shared farm tools in a store whose contributing households appoint the keeper. Their agreement gives each household a turn and lets those households replace the keeper; borrowers can see the reservations. After the first season works, a new keeper gives a cousin the plow already reserved by another family. That family has the earlier entry and saw the cousin leave with it. They can ask for its return, accept another arrangement or bring the evidence to the households with removal power. You can support the claim, favor the cousin or stay away. Those decision makers later choose whether to retain the keeper after learning what actually happened and whether the plow was returned. A replacement who receives the key can serve the next borrower. The store can remain useful without permanent personal supervision or everyone becoming friends.
+
+### S443. The election is over and you lost
+
+**Level 2** · _Keep pursuing political goals after losing office, using the resources and relationships you still have._
+
+The harbor crews have chosen a new warden. You still hold the office key and the current berth list, but your term has ended under the arrangement you accepted. The winner asks for both before the morning tide. Transfer them, contest a specific irregularity with the crews, withhold them or negotiate a role advising the new warden. Your own boat and warehouse remain yours. A former ally who operates the harbor winch must decide whose instructions to follow; they know the announced result and remember your work, but are not yours to command indefinitely. You can support the new plan, build a rival landing or return to ordinary trade. Losing the key can leave a viable political future and particular friendships, while refusing to hand it over creates a concrete struggle for the harbor rather than silently preserving your old authority.
+
+### S444. Choose a successor before the crisis
+
+**Level 3** · _Leave an effective political order that can continue through a successor's independent judgment._
+
+You control a fortified river town and want to leave its command while still alive. A trusted deputy knows the defenses; an adult relative has the stronger family claim; the town's leading households want a voice in the choice. Arrange a succession they can accept, retain some powers, divide military and market duties or keep ruling. Those who agree must receive the actual keys, accounts, stores and commands they are to use. After the handover, a neighboring ruler asks the successor to close the river to a merchant you once favored. The successor decides using their commitments, the town's needs and the powers transferred, not automatic obedience to your preferences. You can advise, use authority you explicitly retained or return as an ordinary petitioner. Continuity can be a durable achievement even when the new ruler governs differently from you.
+
+### S445. The judgment may cost your friend's mill
+
+**Level 2** · _Use real governing authority in a dispute where friendship and credible judgment pull in different directions._
+
+As this valley's appointed judge, you can order the removal of a recently built diversion from the stream. A grower says it has dried their beds; your friend owns the mill it feeds and insists the channel was agreed years ago. The old agreement, a witness and the visible channels offer evidence, but none reveals every past conversation. Hear both sides, inspect the water, accept a negotiated schedule, rule for either claimant or ask an authorized substitute to hear the case. Your friend can value the relationship and still resist losing the water. A keeper must receive an actual order before changing the gate, and the grower can accept compensation instead. The result concerns water, a working mill and usable beds. A judgment can be fair, partial or bought without the narrator making every resident share one opinion of you.
+
+### S447. The toll can furnish your own house
+
+**Level 3** · _Use control of public resources for private gain and contend with the particular people who can discover or tolerate it._
+
+You control the quay's toll chest under an agreement that pays your salary and reserves the remaining money for repairs. A steward offers to send part of that reserve to furnish your house while reporting a larger timber purchase. Approve, take only the salary, seek an openly agreed bonus or remove the steward. If money is diverted, someone must actually receive it and buy or deliver the furnishings; the quay keeps only what remains. Later, a council member comparing the timber dealer's account with the repaired quay decides whether to ask questions, accept the steward's explanation or bring the discrepancy to the council. They know the records they obtained, not the private conversation. Enough money may remain to maintain a working quay even while you profit. Discovery can produce bargaining, restitution or removal only through people with the evidence and authority to act.
+
+### S449. Let the emergency powers end
+
+**Level 3** · _Choose whether a successful emergency command becomes lasting personal power or returns to ordinary limits._
+
+During attacks on the road, this town gave you command of its night watch and permission to close the gates after dusk until the convoy reached safety. The convoy has now arrived. Some guards like your command; night traders want the gates open again. Return the extra keys, seek a new grant, announce that the danger continues or retain control by force. People can assess the convoy they saw and reports that actually reach them, while uncertainty about distant raiders may remain. On a later evening, a trader brings a cart to the gate after sunset. The guard chooses whether to admit it using the authority, orders and news they received, including what you did when the original condition ended. A peaceful return to ordinary access can preserve respect and leave you free for another pursuit. Continued command can also succeed if enough people sustain it.

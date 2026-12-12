@@ -218,6 +218,12 @@ A companion points while the traveler is looking for a blue cap. A detected gest
 
 </details>
 
+### S411. Make the front door usable
+
+**Level 2** · _Adapt a beautiful place so someone you want there can enter and use it independently._
+
+A longtime visitor now walks with a stick and finds the tall steps to your terrace difficult. They would still like to come for supper, but would rather not be carried past everyone. Your garden has room for a gentler approach that can meet the front door without crossing the vegetable beds. Build it, hold supper in the garden, offer help they can accept or keep the terrace as it is. The visitor knows their own comfort and can try the route, ask for a handrail or choose a nearer meeting place. A carter delivering a chest may find the new approach useful too, without knowing why you built it. The result can remain handsome as well as useful. When the visitor reaches the table under their own power, you can enjoy the meal instead of acquiring another building obligation.
+
 ## When people touch
 
 ### S219. A bump in the crowd

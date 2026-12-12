@@ -217,6 +217,24 @@ A storm and a wreck can independently strand a sailor and wash goods onto the sh
 
 </details>
 
+### S387. An objection at the score line
+
+**Level 2** · _Contest a disputed result using what people actually saw, including when an error favored you._
+
+At a staff tournament, a judge awards you the final point. Your opponent says your foot crossed the boundary before the strike. The judge was watching the weapons; another fighter beside the line saw your feet, while the loudest spectator was behind a pillar. Accept the result, ask the witness to speak, admit stepping out or agree to replay the exchange. The opponent can accept a ruling, insist on the stated rules or leave without pretending to be satisfied. A judge with a favorite may discount good testimony, and an honest judge may remain uncertain. The purse changes hands only if its holder pays it. You can win a replay, lose it or keep a disputed victory. What particular witnesses say afterward can differ without giving the whole town a single authoritative memory.
+
+### S388. Your best horse on the wager
+
+**Level 2** · _Decide how much a test of your skill is worth risking when the prize and the loss are both real._
+
+A wealthy rider offers their good saddle against your horse in a race along a familiar road. They have seen you ride, like their chances and will not accept a worthless pledge. You own the horse, but it also carries your goods between markets. Accept, propose a smaller stake, seek another willing wager or race without betting if the rider agrees. A companion who depends on your deliveries can object without owning the horse or forbidding you to compete. Before starting, agree who holds the stakes and what counts as finishing; then ride the actual route. Victory can earn the saddle. Defeat can leave the horse with the winner and you choosing how to get your goods home. Declining the wager need not prevent an enjoyable race, provided someone still wants to race you.
+
+### S409. Your tower takes the afternoon sun
+
+**Level 2** · _Pursue an imposing design while deciding what you owe the people living beside it._
+
+The upper wall of your new tower now shades a neighbor's drying yard each afternoon. The neighbor shows you the damp bundles they previously dried there and asks you to lower the nearest section. You own the building; they own their yard and can refuse your offer to use it for scaffolding. Keep the height, step the wall back, offer another sunny patch you control, or compensate them for moving the work. A narrower tower can still command the road, and a wealthy player can afford a separate drying shed without surrendering the design. The neighbor can value the new space, insist on remaining at home or stop doing business with you. Inspect the actual shadow and available ground together. Agreement changes walls, access or goods; a polite conversation alone leaves the shade where it was.
+
 ## Fear, power and peace
 
 ### S153. Nara sees the blow coming

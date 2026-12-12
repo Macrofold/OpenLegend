@@ -292,6 +292,12 @@ The learner explicitly asks for the first fold on another sheet while holding th
 
 </details>
 
+### S397. A board worth playing seriously
+
+**Level 3** · _Develop a strategic rivalry through real play, shared analysis and opponents with different appetites for risk._
+
+A regular at the inn plays the local board game and is willing to face you. Agree on the usual rules and whether to wager, then make actual legal moves. The regular can explain a threat, keep their plan private or sacrifice a piece for a chance they value. They know the visible position and the moves they witnessed, not the move you are considering. After the game, show the trap that worked or let them study the final position alone. When a similar opening appears in a later game, they choose whether to avoid it, challenge your explanation or risk it for a different continuation. A cautious opponent can become difficult without becoming flawless. You can seek stronger opposition, teach a newcomer or enjoy an evenly matched regular whose ideas you gradually learn to recognize.
+
 ## Places and people worth sharing
 
 ### S341. A room worth showing
@@ -323,3 +329,9 @@ You return from an expedition where a mule, a broken bridge and some improvised 
 **Level 3** · _Bring two people together and later find they have made plans of their own._
 
 Two companions meet while helping on your journey. One plays a board game the other enjoys; they arrange an evening after the work is finished. They can invite you, keep the small gathering private or ask another person along. Their plan uses an actual conversation and free time, not a friendship assigned because they share your party. Join if invited, suggest a different occasion or go elsewhere. At a later departure they may ask whether the other is coming, share equipment or disagree independently. Paid service and prior promises still stand. The pleasure can be finding a circle of people who like one another, rather than becoming the only relationship each person has.
+
+### S405. Move the wall and look again
+
+**Level 2** · _Try several versions of a place and keep the one that gives you the experience you wanted._
+
+You are making a small room around a view of the river. A painter visiting with a sketchbook offers to sit where you expect guests to sit. From that chair, a new partition hides the boats; from the doorway, the same partition makes a pleasing narrow frame. Move it, lower it, try another chair or keep the arrangement because you prefer the framed entrance. Each placed piece is available to look at immediately. The painter can change seats, explain what they can actually see or carry on sketching the roofs instead. They have advice about composition, not authority over your house. Walk between the two views and invite them to try the revised room. Finding your own preferred arrangement can finish the afternoon, even when the painter would choose differently.

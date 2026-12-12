@@ -121,6 +121,18 @@ A requester releasing the helper from an agreement identifies the sack and desti
 
 </details>
 
+### S423. The inn pays for three evenings
+
+**Level 3** · _Earn a regular living from performance while developing work you want to perform._
+
+An innkeeper offers a fixed fee for three evenings of music. They have heard you play and want guests to stay for another drink; you want to try a new ballad alongside familiar tunes. Agree on a set, reserve part of the evening for your own work, ask to collect voluntary coins or decline. Some listeners came for conversation and may move to another room. Others can request a refrain, listen closely or leave early. After the first three evenings, the innkeeper decides whether to offer another engagement using the crowds and sales they actually saw, while you can judge whether the work still pleases you. A small attentive audience can support a different arrangement from a loud room of drinkers. The fee already earned remains yours even if both sides choose not to repeat the booking.
+
+### S431. The order is larger than your workshop
+
+**Level 3** · _Turn demand into a larger enterprise while choosing which parts of your work to keep personal._
+
+An outfitter wants enough of your sturdy satchels for a caravan. The order pays well, but exceeds what you can make before departure. You can subcontract plain sewing, teach willing workers the whole pattern, offer a smaller order or keep making individual pieces. A skilled seamster wants payment for the trial work and a clear share of the finished fee; an apprentice wants a chance to complete something beyond cutting straps. Make and inspect an initial batch together. After seeing the work, the outfitter later decides whether to accept the expanded supply, request a repair or keep only the agreed smaller quantity. You can adjust who does each part using the actual results. Success may be a busy workshop, a reliable partnership or a deliberately small shop with a full purse, rather than permanent pressure to produce more.
+
 ## A call and a helping hand
 
 ### S249. Calling a sleeper by name
@@ -352,3 +364,21 @@ Your guesthouse has an ornate chamber overlooking the square and a plain room be
 **Level 2** · _Gather a harvest crew whose members cannot all wait indefinitely for late friends._
 
 You arranged a shared harvest. Several helpers have arrived for the morning; one says two friends are still coming. A paid carrier must leave at noon, and another helper has promised to return to a household task. Start, wait until an agreed time or divide work so newcomers can join later. People know only the arrival information and commitments communicated to them. A late helper can still contribute to remaining work; someone who left at the promised hour has not automatically betrayed the group. The amount harvested, wages owed and usable daylight follow what actually happened. A successful organizer can finish the crop and leave people willing to cooperate again without making unlimited waiting the price of being kind.
+
+### S406. One courtyard in sun and shade
+
+**Level 3** · _Shape a courtyard that supports two ordinary lives without requiring either person to leave it._
+
+Your courtyard has a sunny paving strip where a dyer, with your permission, dries small lengths of cloth. You want shaded tables there for an evening reading. The dyer has a wet batch today and can show where the cloth must hang; the reader bringing the books wants room for six people after supper. Place the shade elsewhere, leave a sunny strip, arrange a removable canopy or reserve the courtyard for one purpose. Building changes are visible as you make them. The dyer can use another agreed space or take the work home rather than accept damp cloth. After the first gathering, the reader decides whether to bring the next reading here, remembering whether listeners could sit together. The dyer separately decides whether the remaining sun and access justify drying the next batch in your yard. You can discover both decisions through the courtyard's actual use.
+
+### S408. The cottage beyond the cart track
+
+**Level 3** · _Make a secluded home that remains connected to the wider world on terms you choose._
+
+You build beside a quiet inlet, beyond the last cart track, because you want the water and trees outside your door. A boat trader already passes the inlet and offers to stop if there is a usable landing. You can make a small pier, receive deliveries at the village, or carry what you need yourself. The trader knows the shore from their route and asks for room to turn and unload, not a public road through your garden. After the first agreed stop, they decide whether to keep calling based on the landing, purchases and time the visit actually took. If you invited only deliveries, they can bring a friend only by asking or knowingly exceeding that invitation. A successful arrangement leaves you with a private refuge and occasional company; a trader who declines leaves the existing village option available.
+
+### S412. Turn the stable into a winter room
+
+**Level 2** · _Give an underused part of your property a new purpose without starting the whole home again._
+
+Your last horse has been sold and the empty stable has the best morning light on the property. You want to turn it into a room for winter weaving, reading or meals. A neighbor who has been storing a handcart there with your permission still needs somewhere dry for it. They can move the cart home, accept an offered lean-to or ask to keep one bay. You can retain the beams and broad doors, partition the room around a remaining bay, or remove the stalls completely. A weaver invited to try their portable frame can show where they need daylight and reach, but need not become a tenant. Once you have made the changes and the cart is moved as agreed, sit down in the room or work there. Reusing a sound building can be the whole achievement.

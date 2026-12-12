@@ -70,6 +70,30 @@ Two armed bands share a watchtower and both captains want the captured pay chest
 
 A friend knows you as the neighbor who helped rebuild their roof. Invite them to a camp where raiders welcome you as their profitable leader. They hear the greeting, see the goods and can ask you or others how they were obtained. They know only what they witness or learn. They may enjoy the welcome, admire your success, confront you, avoid an associate or ask to go home. Afterward, they decide whether to accept another invitation or tell someone what they learned. Affection can survive disagreement; it need not secure their silence or continued support.
 
+### S384. A place in the harder bout
+
+**Level 2** · _Earn entry to a demanding contest through demonstrated ability or a reputation you can substantiate._
+
+A visiting company is holding a small tournament, and its captain reserves the last open place for someone able to face an experienced fighter. You can ask for a trial bout, bring a witness to an earlier contest, offer the entry stake or challenge the captain's preference for familiar names. The captain wants an entertaining contest and does not want an unprepared entrant badly hurt. A boast can persuade them, but supplies no skill when the bout begins. A witness who only saw you fight once can describe that encounter, not every victory you claim. If admitted, face the actual opponent under the agreed terms. If refused, challenge another willing fighter or enter a different event. Winning an earlier village contest can open a door without entitling you to every invitation.
+
+### S386. The match you lost
+
+**Level 3** · _Lose a meaningful contest and still have an interesting opponent, a useful lesson and another attempt to choose._
+
+You lose an agreed wrestling match and pay the stake. The winner saw you repeatedly reach for the same grip and offers advice, asks for another wager or simply goes to collect supper. Ask what gave you away, practice with someone else, demand an immediate rematch or accept that today's contest is finished. Advice can be helpful, mistaken or deliberately incomplete; the winner knows their own successful response, not your thoughts. After practicing, you meet again. The opponent must decide whether to accept another bout and how seriously to take the approach you now demonstrate. They can underestimate you, recognize improvement or remain better. A second loss does not erase the practice, and a second victory does not recover the first stake unless someone actually agrees to that wager. The rivalry can continue because both people want it.
+
+### S399. Reach the ferry before it sails
+
+**Level 2** · _Use speed and route judgment to accomplish a demanding delivery with a practical result._
+
+A sailmaker has finished a small replacement sail that the evening ferry can take to a waiting crew. They offer payment if you get it aboard before departure. You know a longer clear road and a shorter path you have used before, but have not seen today's ford. Choose a route, ask someone returning from it, arrange a willing relay or decline the delivery. The ferryman knows the tide and their passengers' commitments; they can wait briefly if warned, refuse to wait or leave before you arrive. Running quickly cannot make them know you are coming. If you reach the boat in time, hand over the actual sail and collect the agreed payment. If you miss it, return the goods or negotiate another delivery. Skill and preparation can earn a satisfying success without a stranger inventing an emergency to justify the race.
+
+### S402. Find a rival beyond the valley
+
+**Level 3** · _Let mastery open a self-chosen journey toward new competition instead of making every familiar opponent stronger._
+
+After repeated local victories, you ask a traveler about fighters elsewhere. They describe a coastal champion they watched and can offer an introduction, but do not know whether the champion still competes. Travel, send a challenge through a willing messenger or invite the visitor to your own town. On receiving the actual proposal, the champion can name a fee, suggest a different contest, refuse or accept because the meeting interests them. If you meet and compete, they later decide whether to introduce you to their own circle, practice together or decline another bout based on what happened. You may discover a technique worth learning or simply a better opponent. The original villagers keep their established abilities and lives. A journey that ends in friendship, defeat or a declined invitation can still reveal where you want to direct your practice next.
+
 ## Related encounters
 
 Use the existing [rescued sailors and contested salvage](conflict.md#s126-the-rescuers-want-the-wreck), [sale of a friend's secret directions](uncertainty.md#s106-where-the-potter-gets-the-white-clay), [missing person who chose another life](uncertainty.md#s118-the-traveler-who-would-rather-stay-missing) and [home between expeditions](social.md#s06-a-home-between-expeditions). These experiences can surround an adventure without repeating them under new IDs.
@@ -117,3 +141,27 @@ You have watched a gate crew respond to a particular alarm from the river landin
 **Level 3** · _Run an ordinary shop while arranging a concealed trade through it._
 
 Your chandlery sells legitimate supplies. A shipmaster offers profitable business in goods barred by this port's ruler, asking to use the back store for a night. Accept, bargain, refuse or report the offer. Ordinary customers still need their orders; an employee may notice unfamiliar crates while looking for rope. Tell them the truth, lie, move the goods or recruit them with a share. They can help, fear the risk, demand more or keep working on what they know. If the shipment leaves undetected, the profit and functioning front can persist. Discovery follows witnesses, records and goods, not a global criminal identity that makes strangers recognize the secret automatically.
+
+### S393. Choose what the armor is for
+
+**Level 2** · _Prepare for a particular challenge through informed equipment choices instead of always choosing the most expensive kit._
+
+Before a long pursuit over broken ground, you show a veteran two sets of equipment you own. One offers more protection; the other leaves you carrying less. The veteran can inspect their condition and discuss the route they know, but has not seen the enemy's current weapons. They may favor the armor that saved them before or explain why they would travel lighter this time. Try both, repair a loose fastening, ask another fighter or choose against the advice. A smith can fix what is actually damaged without turning either set into the answer to every problem. Your companions can state what they are prepared to carry themselves. The route and encounter determine which tradeoffs matter. Advice earns its usefulness through relevant knowledge and experience, without becoming a guaranteed prediction of a fight nobody has witnessed.
+
+### S394. Win with the blade you began with
+
+**Level 3** · _Pursue mastery with a deliberately limited kit and have other people understand the achievement you actually attempted._
+
+You enter a friendly contest carrying the plain sword you first learned with, although a patron offers you a finer weapon. Explain that you want to win with this one, accept the offer or change your goal. The patron can admire the intention, call it foolish or offer practice instead. The old sword must remain usable; sentiment does not mend a cracked blade. After seeing your first bout, the patron meets you before the next and decides whether to offer another weapon, help repair yours or ask how the attempt is going. They know the outcome they watched and what you said, not a hidden list of your challenges. Losing can lead you to practice or reconsider. Winning can make the particular sword worth keeping without granting it new powers or forcing every observer to appreciate your chosen limitation.
+
+### S395. Take the pennant in daylight
+
+**Level 3** · _Practice a difficult infiltration against willing opponents who can learn from the methods they actually discover._
+
+A captain agrees to a practice challenge in the company's enclosed yard: reach the pennant and carry it out without being caught. The participating guards know that taking it is permitted for this exercise; violence and damage are outside the agreement. Study their movements, use available cover, ask a willing friend for a distraction or abandon an attempt that has become obvious. A guard can investigate a noise, keep watching the pennant or follow you when they actually notice you. After the attempt, discuss what they saw. On a later run the captain can move a guard to a route that was exposed, preserve a successful arrangement or deliberately leave an opening for a novice. They cannot counter an unseen method merely because it worked. Taking the pennant remains a real success, and another attempt can pose a new problem without criminalizing the agreed practice.
+
+### S400. Turn back with the summit in sight
+
+**Level 3** · _Choose whether to abandon a difficult attempt and prepare a better one without losing the goal itself._
+
+Near the summit you hoped to reach, a companion notices ice on the remaining ledge and admits they have never crossed it in this condition. You both know how much daylight remains from the sky and the route already traveled. Continue, look for a supported alternative, turn back together or separate if both of you choose it and can do so. The companion may value the summit, fear the descent or dislike disappointing you. Neither their confidence nor your insistence proves the ledge safe. After returning, they examine equipment or speak with someone who crossed in another season. When you propose a later attempt, they decide whether the new information and preparation change their willingness. You can reach the summit then, choose another companion or decide that the view from the lower ridge was enough.

@@ -239,6 +239,30 @@ A donor presents cloth at the sewing circle and states a condition on the coats.
 
 </details>
 
+### S398. A practice course with two ways through
+
+**Level 3** · _Build a demanding course and improve it by watching how other people actually attempt it._
+
+On your own ground you arrange a short course over low walls, a beam and a bank, with a clear way around each obstacle. You want visitors to choose between a quicker difficult route and a longer easy one. Invite a runner to try it, explain the finish point and let them decide whether to take part. They may use the beam, find a legitimate shortcut you missed or prefer the longer route. Their actual movement, rather than praise alone, tells you what the course offers. Change a wall immediately, keep the useful alternative or explain a boundary before another attempt. On returning, the runner decides whether to try the harder line based on the revised layout and the attempt they remember. The finished course can remain a place for voluntary practice without becoming a mandatory test for entering your home.
+
+### S413. A street people choose to live on
+
+**Level 3** · _Create a neighborhood whose inhabitants make it more than a row of completed houses._
+
+You have built several small houses around a well on land you control. A potter wants a yard beside a relative; a carrier needs room for a cart; a quiet household would pay less for a house away from the road. They have seen the available homes and can choose among your offered terms or remain where they are. Alter a boundary, leave two yards joined, reserve an expensive house for yourself or accept a mixture of rents. After households move in, a baker deciding whether to take the remaining corner house can speak to them and count the customers actually nearby. They may open a small shop, choose another street or ask for room for the oven. The player can walk home past washing, work and neighbors who now have reasons of their own to stay. Empty homes remain possible if the arrangement does not suit anyone.
+
+### S414. Leave the garden wild at the edges
+
+**Level 3** · _Shape a garden around a chosen atmosphere and see people find their own pleasures within it._
+
+You make a garden with a trimmed path through long grass, a sheltered bench and flowering shrubs around an old standing stone. A gardener offers to cut the whole plot neatly for a fixed payment; you prefer a clear way through with the edges left loose. Explain the limits, do the work yourself or accept a tidier design. The gardener can agree, suggest a different path or decline work they dislike. A neighbor who comes to sketch can choose the open lawn, the stone or somewhere else entirely. When the gardener next receives a request to prepare the place for visitors, they remember which areas you actually reserved and what you subsequently changed. They can preserve the long grass, ask about a newly overgrown bench or knowingly ignore the agreement. What you return to is a particular garden, rather than a universal score for neatness.
+
+### S416. The bathhouse fills on a cold evening
+
+**Level 3** · _Build a place of ordinary comfort that people choose to make part of their lives._
+
+You have completed a small bathhouse beside an existing water supply and offer a first evening with heated water, benches and somewhere dry for clothes. A carter wants to wash after the road; two friends want to sit and talk; a cloth worker hopes to visit before the evening shift. They can inspect the rooms, pay the stated price or go elsewhere. Open different rooms, adjust the hours or keep the intimate layout you prefer. The keeper you engaged controls admission under the terms you actually gave them and can explain when a room is occupied. After using it, the cloth worker later decides whether to bring coworkers before their shift, based on whether the place was ready and the visit fit their time. Return to find actual bathers, quiet conversation or an empty warm room. The building can succeed without becoming an inn, guild or political headquarters.
+
 ## Choosing whom to stand beside
 
 ### S33. One guide and two invitations
@@ -300,3 +324,15 @@ At a road house, the host welcomes you to a common supper and explains that regu
 **Level 2** · _Turn things at hand into a ridiculous monster during a quiet evening._
 
 At a lamplit gathering, you drape a scarf over a chair and move its ends while telling the story of an exceedingly pompous marsh beast. A friend can supply its voice, move the lamp to change the shadow or become the hero with a wooden spoon. Another listener may laugh, suggest a better ending or prefer the conversation nearby. The effect comes from the props and movements actually available, not a narration that invents a new creature. You can build on someone else's contribution or let the small joke end. Surprise and shared authorship can be the whole reward; no one needs to mistake the monster for a real danger.
+
+### S385. Choose the handicap together
+
+**Level 2** · _Make a real contest enjoyable between people of unequal skill without pretending their abilities are equal._
+
+You regularly beat a friend at throwing rings, but both of you want another game. Offer to throw from farther away, give them an agreed lead, play as partners against two other people or keep the usual conditions. Your friend can accept, suggest a different distance or prefer an honest defeat to a head start. Place the line where you agree and let the actual throws settle the score. A spectator who arrived late may call the result unfair until someone explains the arrangement; they need not accept the explanation. Your friend can celebrate a close win without claiming to have beaten you under the ordinary rules. If the first attempt remains lopsided, discuss another arrangement or finish playing. The chosen conditions make this particular game worthwhile, without changing either person's underlying skill.
+
+### S401. The bout is an exhibition
+
+**Level 3** · _Use fighting skill to give an impressive public performance with a partner whose pride and judgment remain their own._
+
+A fair organizer pays you and another fighter to demonstrate swordplay, openly announcing an exhibition. Agree on safe exchanges, a dramatic disarm or a genuinely contested final round with clear terms. Your partner wants the performance to look good but dislikes being presented as an incompetent victim. Rehearse, exchange roles or choose a demonstration both can stand behind. At the fair, after an early exchange draws laughter at the partner's expense, they must decide whether to follow the agreed sequence, improvise a reply, ask to stop or turn the encounter into a real contest. You can acknowledge the joke, give them an impressive turn or stop when the terms no longer hold. A well-performed exchange can earn payment and another booking. The crowd can enjoy visible skill without being deceived into wagering on a secretly fixed match.

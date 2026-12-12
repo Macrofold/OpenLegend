@@ -147,6 +147,30 @@ A heard knock and familiar voice may interrupt the baker’s closing activity. A
 
 </details>
 
+### S420. The patron wants the border changed
+
+**Level 2** · _Make a living from creative work while choosing how much of your own taste to sell._
+
+You have embroidered a hanging whose dark border makes the central birds stand out. The patron, who agreed to buy the finished hanging after seeing a sample, now wants bright gold around every edge. They can pay for the extra thread and time, accept the work as agreed or refuse to take it. You can make the change, offer a second version, insist on the agreed design or return the deposit and keep the hanging for another buyer. The patron's taste is sincere; your dislike does not prove the alteration would be bad work. An apprentice who saw both designs may prefer the patron's version. Put whichever border is actually made before the buyer. Earning the full fee, keeping a piece you believe in and finding a compromise all leave different work and resources in your hands.
+
+### S422. Everyone nearby already has a kettle
+
+**Level 2** · _Decide what a successful craft business becomes when its first customers have what they need._
+
+Your sturdy kettles sold well, and the households who usually visit your stall now own one. A familiar buyer admires the newest kettle but has no use for another. They might want a repair, a smaller pot for a child leaving home or nothing at all. A carrier offers to take several kettles to another town for a fee and can describe only the buyers they actually know there. Sell through the carrier, make another useful object, offer repairs, lower the price or spend your earnings on something outside the shop. Cheap goods do not create an unlimited appetite for kettles. The carrier can reject a load too large for their cart, and the familiar buyer can stay friendly without purchasing. A full shelf can prompt a new commercial idea or mark the point where you have earned enough.
+
+### S426. The order can pay for its own wool
+
+**Level 2** · _Win a substantial commission before you have the savings to finance all of it yourself._
+
+A merchant wants six blankets from your loom. You can make them, but buying all the wool would consume money needed for your household this month. The merchant has inspected your earlier work and can pay an advance, supply their own wool, accept two blankets at a time or order elsewhere. Offer a price and a delivery arrangement you can actually meet. An advance buys real wool when spent; it does not create six finished blankets or give the merchant your loom. A richer maker down the lane can offer faster delivery, while your chosen pattern may still be worth waiting for. The merchant can ask for a pledge you own or trust the work they have seen. Securing the order, taking a smaller one and refusing terms that surrender too much independence are all viable beginnings.
+
+### S430. The assay costs a shaving
+
+**Level 2** · _Turn specialist judgment about materials into a better-informed bargain._
+
+A dealer offers silver for a commission, but the customer will pay only for the agreed purity. A local assayer can examine a shaving using the method practiced in this town and name the limits of the result. The dealer owns the ingot and can permit the sample, offer a piece already tested, lower the price or refuse to damage it. Pay for the examination, trust a dealer whose earlier metal you know, buy elsewhere or make a cheaper commission that accepts the offered material. The assayer knows the sample they examined, not every ingot in the chest or the dealer's private intent. A favorable result can support an actual purchase; an uncertain result can justify a different price without proving fraud. Knowing what you bought helps determine which work you can honestly promise.
+
 ## Loans and other people’s belongings
 
 ### S228. Asking for a loan
@@ -357,6 +381,24 @@ The trade proposal identifies two knives, while Sella is already preparing to ea
 
 </details>
 
+### S427. Your work in another person's window
+
+**Level 3** · _Sell through another person's shop and free yourself to make, travel or pursue something else._
+
+A shopkeeper in the next town offers to display your carved boxes and keep an agreed portion of each sale. You can leave a small stock, sell the boxes to them outright, ask a higher minimum price or keep selling in person. They know their customers and control their window, but own only the boxes they actually buy. A buyer later wants two boxes at a discount while you are away. The shopkeeper decides whether the terms permit it, whether to wait for you or whether to lose the sale. On your return, compare the boxes remaining, money received and account they give. After learning which designs sold, the keeper chooses whether to request another batch or offer the space to somebody else. The arrangement can provide income without requiring your daily presence or unlimited trust.
+
+### S428. One cargo, many small buyers
+
+**Level 2** · _Profit by making a large shipment useful to customers who cannot buy it in one piece._
+
+A shipmaster wants to sell an entire cargo of lamp oil before leaving the port. Small households want a jar each, while an inn can buy several casks. You have enough coin and storage to buy the cargo, but must choose how much money to leave available for other trade. Ask known customers for orders, bargain for part of the cargo, take the whole load or let a rival buy it. The shipmaster can prefer a lower immediate payment to waiting for many buyers; the innkeeper can buy directly if they meet in time. If you obtain the oil, measure and sell actual quantities in containers you have. Customers may pay for convenient portions while refusing your highest price. The margin comes from a useful service and a risk you accepted, not from every household suddenly wanting more oil.
+
+### S432. The skilled worker brings their own tools
+
+**Level 2** · _Hire expertise while negotiating the independence and possessions that make the worker valuable._
+
+A skilled engraver can finish the metalwork for your best customer. They arrive with tools and patterns they own, and offer a price for completed pieces rather than a place on your payroll. You would prefer someone who takes every order you assign and teaches your apprentice along the way. Pay for the bounded commission, offer more for instruction, negotiate regular employment or choose another maker. The engraver has another customer and can leave with their tools if no bargain suits them. They can welcome steady wages without surrendering every pattern, or sell a particular design separately. Once agreed, the finished pieces and payment change hands as promised. Control of your workshop gives you control over its space and your own stock; it does not silently make a capable visitor your subordinate.
+
 ## Inventions people can use
 
 ### S80. The broken basket still makes a useful sieve
@@ -442,6 +484,18 @@ At their own yard on another day, the potter has fired three trial tiles. Placin
 
 </details>
 
+### S421. The new hinge fits the old gate
+
+**Level 3** · _Make compatible work that lets customers buy useful parts from more than one maker._
+
+You make gate fittings and want nearby smiths to use the same pin width so a broken hinge need not send a customer back to its original maker. Bring a sound example and a measuring guide to a smith whose own fittings sell well. They can try the pattern, insist on their usual size, propose another shared size or make only a few replacements. Neither shop gains ownership of the other's tools or customers. Fit an actually made hinge to an old gate. After seeing the result and learning what the customer paid, the second smith later decides whether to stock matching parts or return to their own line. A customer can carry a worn fitting between the shops and find a usable replacement. Cooperation can enlarge both shops' trade while making it easier for customers to leave either one.
+
+### S424. One instrument, two makers
+
+**Level 3** · _Make something neither workshop could supply alone and build a partnership around the result._
+
+A traveling musician wants an instrument with your carved wooden body and a rival's finely worked metal fittings. Both workshops are capable, and the musician has enough money for one complete instrument. You can commission the fittings, propose shared credit and payment, offer a simpler all-wood design or let the rival lead the job. The other maker knows your previous quarrel over prices but also sees the drawing and the fee available now. They can set a price, insist on being named, ask to inspect the fit or refuse. Once the parts are made and assembled, the musician tries the actual instrument. When another player later asks the rival for a similar one, the rival chooses whether to bring you back, use a different woodworker or attempt the whole job. That decision can reflect how this partnership handled fit, payment and credit.
+
 ## At the fair
 
 ### S67. The blue sash at the dance
@@ -516,3 +570,15 @@ You make a distinctive embroidered shoulder piece and offer one to a singer whos
 **Level 2** · _Act on a troubling convoy report before anyone knows the full loss._
 
 A returning sailor reports seeing wreckage from one convoy ship. Several merchants expect goods on other ships in that convoy; some owe payment tomorrow, while you can afford to wait. Verify the report, buy a specified share of a worried merchant's own cargo cheaply, on transfer terms the shipmaster recognizes, offer credit or exaggerate the danger to drive the price down. Each counterparty has their own information, obligations and willingness to sell. Track the actual ownership, payment and delivered bales. A further ship's arrival may establish which cargo survived without proving what every earlier trader intended. A cheap purchase can be highly profitable, worthless or part of an arrangement that keeps a supplier solvent. Deliberate misinformation is exposed only if someone obtains evidence and has reason to act; honest caution is not automatically punished because the cargo later arrives.
+
+### S425. Buy a share of the voyage
+
+**Level 3** · _Turn savings and commercial judgment into a substantial return without personally sailing every cargo._
+
+A shipmaster has a vessel and a crew but needs money for cloth to sell across the gulf. They offer you a stated share of the proceeds after agreed costs, rather than interest guaranteed regardless of the voyage. Inspect the cargo plan, contribute less with another investor, buy the cloth outright or keep your savings. The shipmaster knows the route; you have a recent price from a buyer they have not met. On reaching the far port, they find the expected buyer has already bought elsewhere and must decide whether to accept a lower price, seek another customer or bring some cloth home. Their choice follows the authority and information actually entrusted to them. On return, goods, sale money and costs determine what can be divided. A profitable voyage can buy you a workshop or fund another pursuit; loss leaves less capital, not a predetermined betrayal.
+
+### S429. Buy the rival kiln
+
+**Level 3** · _Expand by purchasing a real business and decide what control of its productive resources is worth._
+
+The owner of the only other large kiln nearby wants to leave town and offers you the yard, kiln and unsold tiles. Their two workers are free to seek other work; the sale does not transfer their labor. Buy the yard, offer a partnership, purchase only stock or leave a new rival to take it. You can combine orders, keep both shops competing in appearance, raise prices or use the extra capacity for cheaper tiles. After seeing your first prices and whether existing orders were honored, a builder deciding on their next roof can stay with you, buy from a distant yard or back a potter willing to start one. That alternative requires clay, space and someone prepared to do the work. Dominance can remain profitable when no one funds an alternative, while the workers still negotiate their own terms.

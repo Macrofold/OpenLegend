@@ -89,6 +89,12 @@ In the richer position the steep stretch and previous split could be recalled to
 
 </details>
 
+### S417. A tower that can be seen from the sea
+
+**Level 3** · _Make a personal architectural ambition become a recognizable part of the wider landscape._
+
+You have enough stone to raise a distinctive tower on your headland, and want its open crown to be visible from approaching ships. A pilot who knows the coast can show where a low ridge hides the first design. Raise it, move the upper silhouette, accept a landmark visible only from land or build the shape you love regardless. The pilot has no authority to dictate your house. After sailing past the completed tower, they later choose whether to use it when describing the harbor approach to another crew. Their account can identify the visible crown and the turn it marks, without claiming to know who built it. A visiting patron may ask to climb it or commission a similar tower. You can open the stair, charge, refuse or enjoy the distant sails alone. The visible landmark remains even if the player seeks no public role.
+
 ## Learning, building and letting go
 
 ### S83. The letters in a grandmother's language
@@ -242,6 +248,42 @@ In the richer exchange the visitor points and asks about an inn. An identifiable
 
 </details>
 
+### S383. The lesson you can almost do
+
+**Level 3** · _Find demanding practice that changes as a teacher sees what you can actually do._
+
+You ask a retired guard to help you stop a particular sword stroke. They agree to demonstrate it slowly, then increase the pace when you ask. They can judge the attempts they watch, but cannot know why you missed a parry unless you explain or show them. Ask for a demonstration, keep trying, request a harder exchange or end the lesson. The teacher may explain well, grow impatient or enjoy discovering how to make the movement clear. At your next lesson, after seeing your new attempts, they choose whether to repeat the exercise, introduce a feint or recommend another teacher. A proud teacher can underestimate your progress; a considerate one can still set a difficult task. What you learned remains available in an actual bout, whether you keep this teacher or practice alone.
+
+### S396. The pupil answers your favorite stroke
+
+**Level 3** · _Teach a technique well enough that someone you helped becomes a real challenge to you._
+
+A novice asks how you keep winning exchanges with the same change of grip. Demonstrate, offer practice at a pace they can follow, charge for lessons or keep the technique to yourself. They can imitate what they saw, misunderstand the movement or ask why it works. Teaching does not grant them instant skill. After practicing, they ask for a bout. During it, they recognize the familiar opening and must decide whether to try the counter you taught, rely on their older habit or hesitate. You can use another approach, let them attempt the counter honestly or explain a mistake after the exchange. A pupil who wins may want to teach a friend, compete against you again or join your company. Their growing competence can be the reward, even if you no longer have an exclusive advantage over everyone in the yard.
+
+### S407. A house inside the broken tower
+
+**Level 2** · _Turn a ruin into a distinctive home while choosing which traces of its past to keep._
+
+You own the sound lower shell of an abandoned watchtower and enough timber to roof a small home inside it. A mason offers to buy loose carved stones from the collapsed upper floor. Keeping them would let you line a courtyard with the old faces; selling them would pay for larger windows. The mason has measured the loose pieces and wants them for a client's doorway, but has no claim on the standing walls. A former watch cook remembers the broad hearth and asks to see what becomes of it. Preserve its smoke-darkened arch, rebuild around it, or replace it with a brighter room. The cook can tell a story, dislike a choice or help identify a stone without deciding the design. Whatever you build becomes a place to sleep, cook and enjoy, with the sold pieces available for their buyer's actual work.
+
+### S415. Take the first house apart
+
+**Level 2** · _Outgrow an early build and reuse what you still value in a more ambitious one._
+
+Your first cottage stands empty beside the larger house you are building. Its painted door and straight roof beams could be reused; a neighbor offers coin for the whole small building as a workshop. You own it and have made no promise to preserve it. Keep the cottage, sell it with agreed access, or take it apart and place the useful pieces in your new home. The neighbor can inspect the space, raise their offer for an intact roof or buy only the beams if those become available. A friend remembers painting the door with you and may ask where it will go, without owning the decision. Salvaged timber and an actually transferred building have different futures. The new house can carry a piece of the old one, or your early work can become somebody else's useful beginning.
+
+### S419. The next bowl stands straight
+
+**Level 3** · _Turn an unsuccessful first piece into visible improvement and an earned chance to work for someone._
+
+Your first fired bowls rock on a flat table. A potter examining one can show you where the foot is uneven, ask to watch you shape another or refuse a lesson while finishing their own order. Pay for instruction, exchange useful work, practice alone or buy sound bowls for today's supper. The teacher's demonstration uses their own clay; your next bowl still has to be made. After you bring that piece back, the potter decides whether to entrust you with a small paid order, offer another lesson or keep taking the commissions themselves. Their judgment can use the new bowl and the work they actually witnessed, rather than an assumed rise in skill. A stable bowl you keep at home is also a worthwhile result. Taking longer to learn does not consume the possibility of becoming a craftsperson.
+
+### S433. The method earns more than your hands
+
+**Level 3** · _Earn from teaching something useful and choose how widely to let your expertise travel._
+
+Several makers want to learn the dye process customers seek from your shop. You can sell lessons, teach freely, sell prepared dye or keep the process to yourself. One maker offers a larger fee for the first lesson and a season before you teach their nearby rival. Decide whether that limited promise is worth the price. They can observe only what you actually show and must obtain their own materials before producing anything. After making and selling a successful batch, they later decide whether to pay for another lesson, share what they learned or keep it within their workshop. Their choice can reflect the agreement, profit and difficulties they experienced. A promise between you does not bind strangers who discover the process independently. Teaching can finance your own creative work even when students become capable competitors.
+
 ## Changing one's mind
 
 ### S94. Leaving a venture with one promise outstanding
@@ -297,3 +339,21 @@ You want to leave a prosperous workshop in an apprentice's hands. Agree what cha
 **Level 2** · _Come home from your last intended expedition and choose a life that feels complete._
 
 You tell longtime companions that you mean to stop campaigning, settle the expedition's remaining shares and put your equipment away in a home you made. A companion can offer one more journey, ask to buy an unused saddle, propose an ordinary visit or make plans with someone else. You can keep the decision, mentor occasionally or change your mind later. On a subsequent evening, a familiar person can find you tending the garden or eating supper instead of preparing to leave. Their response draws on what they actually know of your plans. The home and settled work remain usable. Contentment can be a successful outcome without a new emergency being manufactured to prove the adventure is still available.
+
+### S404. Enough winnings for the winter
+
+**Level 3** · _Reach a concrete goal through competition and decide whether the next challenge is still something you want._
+
+You and a traveling archer have entered several contests together. They told you they wanted enough prize money to repair their roof, while you wanted to face the best entrants. After a successful meet, they can actually afford the repair. A promoter offers both of you places at a richer contest farther away. The archer now chooses between the completed purpose, more money, the pleasure of competition and another journey. Encourage them, travel separately or go home together. They can refuse the promoter without treating their earlier victories as a failure. If they return home and pay a willing roofer, a later visit can find the work done and the archer practicing for pleasure. You can ask for another match, invite them on a new journey or enjoy the company of someone whose ambition has changed after succeeding.
+
+### S418. The next owner changes your house
+
+**Level 3** · _Sell a home you made and discover what it means to let another person make a life there._
+
+You are moving to another town and agree to sell your finished house to a musician who admired its long room. Before exchanging payment and keys, decide whether the garden, furnishings and carved shutters are included. The buyer can accept your terms, pay less without the furnishings or choose another house. After moving in, they invite you back. They have learned that their group fits better with the long room opened to the kitchen and must decide whether to remove the partition you designed. Ask to keep it, offer another layout, buy back a particular shutter or leave the decision with the owner. Their response can reflect the sale you actually made and the conversations they remember. If they change the room, your former home can still be thriving. Keeping the old house instead remains a different choice with its own cost.
+
+### S434. Your savings buy a quiet season
+
+**Level 2** · _Use commercial success to spend your time on the work and life you actually want._
+
+A good season has paid your debts and left enough savings for months of food and rent. You want to make one elaborate cabinet for your own home. A regular customer arrives with a lucrative order that would fill that same time. They know the quality of your work, but do not know you planned to close the shop unless told. Accept, offer a later delivery, recommend another maker or decline. The customer can wait, pay more, buy elsewhere or return for ordinary repairs another season. A worker already promised wages still has that agreement; you can settle the remaining work before taking your quiet months. Put your own cabinet together, spend the earnings on travel or keep trading because you enjoy it. Having enough gives you a practical choice, rather than another mandatory rank of obligations.

@@ -241,3 +241,11 @@ A divisible owned portion and two reachable recipients explain the four whole- o
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 377 — opening (revise) · Sophisticated 199 — opening (revise).
 
 </details>
+
+## Livelihoods that can begin again
+
+### S435. The first venture fails; the next can begin
+
+**Level 3** · _Survive a failed business and negotiate a credible second beginning with what remains._
+
+The goods you bought for a fair sold poorly, and payment to your supplier is now due. You still own unsold stock and tools; under your actual agreement, only one pledged loom secures the remaining debt. Offer stock, pay part from savings, surrender that loom or propose installments from a smaller line of work. The supplier can accept, hold to the pledge or prefer a quick settlement over pursuing every coin. A neighboring maker may buy useful stock without wanting the entire failed venture. Once the settlement is carried out, you later approach the supplier for material for a modest new order. They decide whether to extend credit, require payment first or decline, remembering what you paid and promised rather than a universal mark of failure. A smaller workshop, a new trade or an orderly departure can each leave a future worth playing.
