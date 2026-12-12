@@ -62,7 +62,7 @@ From cover near a guarded storehouse, ask a companion to open the captive's exit
 
 **Level 2** · _Trust an ally to protect an escape route when wealth or revenge passes within reach._
 
-A companion agreed to hold the refuge entrance while people get inside. An enemy captain now flees nearby with the company's pay chest. The companion recognizes the employer who kept their wages after the last campaign. They can hold the entrance, pursue, call for someone to take over or let another fighter chase. Watch where they actually go and whether the entrance is left exposed. In a separate opening, the companion sees the last person reach safety before the captain runs past. Pursuing then no longer abandons people still using the escape route.
+A companion agreed to hold the refuge entrance while people get inside. An enemy captain now flees nearby with the company's pay chest, which the companion recognizes from earlier paydays. The companion recognizes the employer who kept their wages after the last campaign. They can hold the entrance, pursue, call for someone to take over or let another fighter chase. Watch where they actually go and whether the entrance is left exposed. In a separate opening, the companion sees the last person reach safety before the captain runs past. Pursuing then no longer abandons people still using the escape route.
 
 ### S310. The captain falls
 
@@ -110,7 +110,7 @@ During an attack on your camp, one raider passes an exposed fighter to reach a p
 
 **Level 3** · _Win through preparation and a decisive supporting role, including when someone else receives the most visible moment._
 
-Your company expects an attack through a narrow lane. You propose keeping a few fighters out of sight until a messenger calls them to cover an exposed flank. An ambitious veteran wants to lead the first line instead. Explain the reserve's purpose, exchange roles, accept their refusal or choose another volunteer. During the attack, the veteran hears fighting but has not yet received the signal. They can wait, send someone to look or rush forward for a chance at the visible victory. When the messenger reaches them with news of the actual opening, their next decision depends on who remains available and where they went. A reserve that holds can arrive at the right moment. Afterward, witnesses can credit the contribution they saw; the person who struck the final blow need not be the person who made the victory possible.
+Your company expects an attack through a narrow lane. You propose keeping a few fighters out of sight until a messenger calls them to cover an exposed flank. An ambitious veteran wants to lead the first line instead. Explain the reserve's purpose, exchange roles, accept their refusal or choose another volunteer. If the veteran accepts the reserve role, during the attack they hear fighting but have not yet received the signal. They can wait, send someone to look or rush forward for a chance at the visible victory. If the messenger finds them, the received news can prompt another decision from their actual position and available help. Without that delivery, they retain only what reached them directly. A reserve that holds can arrive at the right moment. Afterward, witnesses can credit the contribution they saw; the person who struck the final blow need not be the person who made the victory possible.
 
 ## Living with victory and defeat
 
@@ -118,7 +118,7 @@ Your company expects an attack through a narrow lane. You propose keeping a few 
 
 **Level 3** · _Win a town and face the promises you made to the people who helped you take it._
 
-Before the assault, you and your company agreed on pay and any spoils. After the gate falls, a fighter carries goods from a resident's shop. The resident asks for them back. Uphold the bargain you actually made, offer compensation, help take the goods or intervene against your ally. The fighter can return them, insist on a share or leave with them. Witnesses form their own judgments. Later, a shopkeeper asked to supply your garrison can remember what happened to their stock. Conquest, payment and restitution leave different people with goods, debts and reasons to serve or oppose you.
+Before the assault, you and your company agreed on pay and any spoils. After the gate falls, a fighter carries goods from a shopkeeper's store. The shopkeeper asks for them back. Uphold the bargain you actually made, offer compensation, help take the goods or intervene against your ally. The fighter can return them, insist on a share or leave with them. Witnesses form their own judgments. Later, that shopkeeper decides whether to supply your garrison using what happened to their stock and any payment or restitution they actually received. Conquest, payment and restitution leave different people with goods, debts and reasons to serve or oppose you.
 
 ### S314. The rival who learned your trick
 

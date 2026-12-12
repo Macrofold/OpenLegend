@@ -89,9 +89,11 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s209-thanking-a-helper)
 
-- **C:** Focal neighbor who helped carry firewood. Trigger/R: householder says “Thank you for carrying that.” O: your last bundle is on their woodpile; two loose bundles remain by the gate. I: return to your own laundry.
-- **S delta:** Before the householder’s thanks, you heard another helper say “I’ll stack these two.” You now see them lifting the bundle nearest the gate. The other bundle is still on the ground within your reach. This does not establish that stacking is already finished.
-- **Actions C/S:** `c1→MOVE(own-yard)`; `c2→WORK(wood-stacking,stack-one-loose-bundle)`; `c3→REST(gate-bench)`. S=C; householder permitted stacking; each bundle is liftable by focal. Laundry remains pending if focal stays.
+**Input status:** The clarified C/S custody and binding below are untested. Earlier grades belong to their captured inputs.
+
+- **C:** Focal neighbor who helped carry firewood. Trigger/R: householder says “Thank you for carrying that.” O: your last bundle is on their woodpile; another helper is lifting the bundle nearest the gate, and a second bundle remains on the ground within your reach. I: return to your own laundry.
+- **S delta:** Before the householder’s thanks, you heard that helper say “I’ll stack these two.” The current lifting and ground bundle are unchanged. The promise does not establish that stacking is finished.
+- **Actions C/S:** `c1→MOVE(own-yard)`; `c2→WORK(wood-stacking,stack-ground-bundle)`; `c3→REST(gate-bench)`. S=C; c2 binds the same remaining ground bundle, which the householder permits focal to stack and focal can lift. Laundry remains pending if focal stays.
 - **Hidden:** Helpers' unspoken expectations and future weather.
 - **Next:** Supply O to present helpers that both loose bundles now sit on the pile; absent focal receives only helper R “I stacked those last two.” The observed result and report remain distinct. An NPC–NPC condition uses the same facts without a player.
 - **Producers:** Thanks/report→REPORT; visible bundle transfer→OBS/PROPERTY/WORK; laundry→INTENT/TIME. Another helper's declared intention must not cancel the focal's work as though its effect already occurred.
@@ -144,11 +146,13 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s251-the-porter-knows-the-landing)
 
+**Input status:** The corrected continuation below needs its own observation. The archived resting-opening decisions retain their scope; they do not qualify the carrying variation.
+
 - **C:** Focal porter, currently resting beside a crate. Trigger/R: traveler asks “How do I reach the ferry?” M: you have walked the landing road: left at the well, then downhill. O: well and left turn are visible. I: deliver the crate before noon. M: you just heard the eleven o’clock bell.
 - **S delta:** SPACE adds your learned estimate: landing is five minutes away on foot; the delivery warehouse is three minutes in the opposite direction. Carrying condition replaces rest with holding a wide crate in both hands at both levels.
 - **Actions C/S:** Resting: `c1→MOVE(well)`; `c2→USE(own-body,point-toward-left-turn)`; `c3→TAKE(crate,1)`. S=C. Carrying condition: `b1→PLACE(crate,1,roadside-loading-pad)`; `b2→MOVE(warehouse)`; no free-hand pointing offer.
 - **Hidden:** Traveler's desire for an escort; no automatic shared journey.
-- **Next:** Deliver the actual directions to traveler; default R back is “Thank you.” Supply focal O that the crate still stands at its original spot unless a compatible delivery intervention is declared. Gratitude does not prove arrival at the ferry.
+- **Next:** If the porter actually gives directions, the Lab may supply the traveler's “Thank you” as an authored reply; otherwise do not invent that exchange. Preserve the actual earlier response. Without a physical intervention, the resting porter's crate remains where it stood and the carrying porter's crate remains held. A changed position or custody needs a separately supplied pickup, placement or movement compatible with the opening and earlier choice. Gratitude does not prove arrival at the ferry.
 - **Producers:** Directions/estimates→MEMORY/SPACE/TIME; request→REPORT; current load→BODY/PROPERTY/WORK. Production needs grip and route costs from actual state, not personality-specific action restrictions.
 
 ### S255. News at the oven

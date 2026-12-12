@@ -284,7 +284,9 @@ The bereaved resident saw the killing. Now the neighbor has made the first payme
 
 A trader attends the market under a local guarantee. If the stallholder notices and recognizes this individual, the relationship can retrieve the witnessed killing, the safe-conduct promise and a recent installment ahead of unrelated market history. The richer actor counted it yesterday and remembers the scope through the market and back to the ford. Retrieve that extent from the actual promise. A visible trade bundle and empty visible hands reveal no hidden equipment. The ongoing customer transaction competes with moving near, leaving or confronting the arrival. The Lab supplied the full history the instant the neighbor came into view. Try partial recognition or a busy counter; keeping a promise can look like ordinary continued service.
 
-**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 258 — opening (conditional) · Sophisticated 80 — opening (conditional).
+The [current packet](../../worlds/base/npc-decision-study/conflict.md#s197-meeting-a-brothers-killer-under-safe-conduct) limits equipment knowledge to what is visible and fixes the same reach and waiting customer in both conditions. Those revised inputs are untested; the numbered decisions below concern earlier captured inputs.
+
+**[Archived study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 258 — opening (conditional) · Sophisticated 80 — opening (conditional).
 
 </details>
 
@@ -299,7 +301,9 @@ The creditor accepts full payment. The keeper and the deputy hear the acknowledg
 
 A creditor acknowledges payment at a holding room. The debtor's identity and the keeper’s assigned work select this particular lock, key, register and learned local release rule; hearing an acknowledgment supplies testimony even when the payment took place elsewhere. Rich singles out principal and fees, the deputy's visible second key and the keeper's training that there is no further approval. If this jurisdiction's rule is known, its terms can be retrieved for this case. The deputy hearing the same words needs separate delivery. Unlocking, writing an acknowledgment and moving to the office are independent opportunities. The Lab made both officers present and every relevant implement reachable. A live locked door alone does not summon a deputy or complete an entry.
 
-**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 139 — opening (direct) · Sophisticated 436 — opening (conditional).
+The [current packet](../../worlds/base/npc-decision-study/conflict.md#s196-the-debt-has-been-paid-and-the-door-is-still-locked) gives the keeper only their own receipt of speech and the deputy’s visible presence. That narrower input is untested; the numbered decisions below concern earlier captured inputs.
+
+**[Archived study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 139 — opening (direct) · Sophisticated 436 — opening (conditional).
 
 </details>
 
@@ -307,7 +311,7 @@ A creditor acknowledges payment at a holding room. The debtor's identity and the
 
 **Level 3** · _Keep a healer’s chosen promise and find out who can live with the help you give._
 
-You have agreed to tend the injured at a roadside refuge regardless of their banner. After a skirmish, a companion brings in their wounded brother; another visitor brings a fighter from the opposing side who can still answer questions. The refuge keeper has room for both, and an assistant can help with ordinary care. Your companion wants their brother attended first and fears the other fighter may be dangerous when recovered. Ask the keeper to secure the weapons, divide the work, refuse the enemy or follow the urgency you can actually assess. Treatment need not settle guilt or buy friendship. Days later, when both can travel, the keeper decides whether to admit another enemy casualty using what they witnessed of this admission. Your companion can return to help, demand different precautions or seek another healer. The first patients can leave alive without joining your cause.
+You have agreed to tend the injured at a roadside refuge regardless of their banner. After a skirmish, a companion brings in their wounded brother; another visitor brings a fighter from the opposing side who can still answer questions. The refuge keeper has room for both, and an assistant can help with ordinary care. Your companion wants their brother attended first and fears the other fighter may be dangerous when recovered. Ask the keeper to secure the weapons, divide the work, refuse the enemy or follow the urgency you can actually assess. Treatment need not settle guilt or buy friendship. When another enemy casualty arrives days later, the keeper decides whether to admit them using what they witnessed of the patients actually admitted and their care. Your companion can return to help, demand different precautions or seek another healer. The first patients can leave alive without joining your cause.
 
 ## Loyalty, exclusion and an old debt
 

@@ -32,7 +32,9 @@ A traveler quietly offers a gatekeeper money while carts wait. Only a received p
 
 When the first carter comes near enough to ask about priority, use **their** question and the keeper's own prior words and actions, with a fresh view of the line. The first carter need not have heard the offer. In play an earlier refusal may have withdrawn the deal or a cart may already be moving; the Lab kept the same three options on both turns. Do not replenish the bribe or grant the carter private knowledge to recreate that menu.
 
-**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 45 — opening (revise) → queue-question (revise) · Sophisticated 342 — opening (revise) → queue-question (revise).
+The [current packet](../../worlds/base/npc-decision-study/power.md#s289-the-price-of-looking-away) distinguishes the visible line from witnessed arrival order. That clarification is untested; the numbered decisions below retain their earlier inputs.
+
+**[Archived study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 45 — opening (revise) → queue-question (revise) · Sophisticated 342 — opening (revise) → queue-question (revise).
 
 </details>
 

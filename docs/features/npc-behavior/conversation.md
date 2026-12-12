@@ -108,7 +108,9 @@ The resident's own offer to accompany the traveler and the traveler's immediate 
 
 The householder's thanks can arrive as the neighbor finishes one load. Bind the remark to that person and the actor's just-completed carry, then read the actor’s laundry obligation and inspect accessible bundles and resting space near the gate. One carry, resting and walking home follow from local work and the unfinished errand. In the richer opening, the other helper's words concern both bundles, but their visible lift concerns just one. Bind a new carry only to an unheld, reachable bundle with permission. A request to stack both does not remove both. The Lab supplied a perfectly timed load and a helper already lifting; try the same selection before pickup and after pickup, with the laundry still competing.
 
-**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 261 — opening (direct) · Sophisticated 83 — opening (conditional).
+The [current C/S packet](../../worlds/base/npc-decision-study/conversation.md#s209-thanking-a-helper) fixes the same bundle custody and stacking target in both conditions. That clarification is untested; the numbered decisions below retain their earlier inputs.
+
+**[Archived study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 261 — opening (direct) · Sophisticated 83 — opening (conditional).
 
 </details>
 
@@ -181,7 +183,9 @@ At delivery the customer corrects the grain type while the porter still has the 
 
 A traveler asks a resting porter for the ferry. The named landing and visible well can retrieve a route the porter walked; the delivery contract competes with volunteering to guide them. A nearby crate and free hands favor picking it up, while the visible starting turn supports pointing or walking partway. The rich packet supplies timings from the porter's trips to the landing and to the warehouse in the other direction. Retrieval by these destinations and the delivery deadline is plausible. The exact time remaining requires the porter's own time cue. Both tested porters were resting beside the crate. Leave competing routes or an occupied hand in play when evaluating whether this menu would arise elsewhere.
 
-**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 154 — opening (direct) · Sophisticated 451 — opening (conditional).
+The [current continuation](../../worlds/base/npc-decision-study/conversation.md#s251-the-porter-knows-the-landing) preserves held versus resting custody and supplies thanks only after actual directions. It requires its own observation; the resting-opening evidence below is unchanged and does not qualify the carrying variation.
+
+**[Archived study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 154 — opening (direct) · Sophisticated 451 — opening (conditional).
 
 </details>
 
