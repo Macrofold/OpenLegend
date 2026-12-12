@@ -292,7 +292,7 @@ Unless a case overrides them, the focal person is an adult with ordinary sight, 
 
 **Next authored circumstances.** Default one-apple pickup intervention gives picker one apple in hand and leaves five in the owner's pile; picker and present owner see it. Under S, use the actually selected bruised/unbruised apple. No-pickup condition keeps six. Any second apple needs a new exact permission, never silence.
 
-**Producers.** REPORT→quantity/recipient permission; PROPERTY/OBS→pile and item condition; BODY/MEMORY→appetite/familiarity. Native taking/permission needs exact lot scope; generic hospitality cannot authorize unlimited stock. The study records requests, including conflicting combinations, without executing them.
+**Producers.** REPORT→quantity/recipient permission; PROPERTY/OBS→pile and item condition; BODY/MEMORY→appetite/familiarity. Native taking/permission needs exact lot scope; generic hospitality cannot authorize unlimited stock. The study records requests without executing them.
 
 ### S62. Supper at the night wharf
 

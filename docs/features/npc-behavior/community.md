@@ -103,7 +103,7 @@ A gardener coming to pick chard finds a goat eating it. You can keep walking, st
 
 The gardener’s picking round brings them to their own gate. It takes a sighting from there to put the goat in their decision. Look up the gate they can reach, the open lane and the path along the bed. In the richer opening a visible collar and bell can recall a particular person previously seen leading a similar animal. Keep that earlier sighting tied to the well. The gardener may know no one to ask beyond the passerby in front of them. A passerby’s reply reaches the gardener only if spoken and heard. The goat still chooses where to move.
 
-[Coarse and sophisticated inputs, physical options and follow-up](../../worlds/base/npc-decision-study/community.md#s301-a-stray-goat-in-the-kitchen-garden). Both conditions await evidence.
+[Coarse and sophisticated inputs, physical options and follow-up](../../worlds/base/npc-decision-study/community.md#s301-a-stray-goat-in-the-kitchen-garden). Both conditions passed in the [recorded controlled panel](../../verification/cognition-lab/2026/multiple-physical-requests.md#full-current-casebook); the goat's movement and the garden's fate were not executed by that study.
 
 </details>
 
@@ -111,7 +111,7 @@ The gardener’s picking round brings them to their own gate. It takes a sightin
 
 **Level 3** · _Watch a child you are raising become capable of something they want to do for themselves._
 
-A child in your household has learned the short route from home to the sheltered pond and wants to lead today's toy-boat outing. The path stays within the village, and another caregiver knows it well. Let the child choose the route, walk beside them, ask the other caregiver to go or propose practicing together first. The child can explain a turn, forget one or ask for help without the afternoon becoming a manufactured emergency. At the pond they choose where to launch the boat they brought. Later, when a younger cousin wants to come, the other caregiver decides whether to let the child show the way using what they actually observed on the first outing. You can see confidence grow, discover where help is still useful or revise the plan. Let the child's enjoyment and judgment be more than a reward delivered to the parent.
+A child in your household has learned the short route from home to the sheltered pond and wants to lead today's toy-boat outing. The path stays within the village, and another caregiver knows it well. Let the child choose the route, walk beside them, ask the other caregiver to go or propose practicing together first. The child can explain a turn, forget one or ask for help without the afternoon becoming a manufactured emergency. At the pond they choose where to launch the boat they brought. Later, when a younger cousin wants to come, the other caregiver decides whether to let the child show the way using what they witnessed on the first outing. If they stayed home, they can ask those who went; that account remains a report. You can see confidence grow, discover where help is still useful or revise the plan. Let the child's enjoyment and judgment be more than a reward delivered to the parent.
 
 ## Belonging and celebration
 
@@ -303,7 +303,7 @@ You have built several small houses around a well on land you control. A potter 
 
 **Level 3** · _Shape a garden around a chosen atmosphere and see people find their own pleasures within it._
 
-You make a garden with a trimmed path through long grass, a sheltered bench and flowering shrubs around an old standing stone. A gardener offers to cut the whole plot neatly for a fixed payment; you prefer a clear way through with the edges left loose. Explain the limits, do the work yourself or accept a tidier design. The gardener can agree, suggest a different path or decline work they dislike. A neighbor who comes to sketch can choose the open lawn, the stone or somewhere else entirely. When the gardener next receives a request to prepare the place for visitors, they remember which areas you actually reserved and what you subsequently changed. They can preserve the long grass, ask about a newly overgrown bench or knowingly ignore the agreement. What you return to is a particular garden, rather than a universal score for neatness.
+You make a garden with a trimmed path through long grass, a sheltered bench and flowering shrubs around an old standing stone. A gardener offers to cut the whole plot neatly for a fixed payment; you prefer a clear way through with the edges left loose. Explain the limits, do the work yourself or accept a tidier design. The gardener can agree, suggest a different path or decline work they dislike. A neighbor who comes to sketch can choose the open lawn, the stone or somewhere else entirely. When the gardener next receives a request to prepare the place for visitors, they recall the limits you actually described and look over the beds for changes made in the meantime. They can preserve the long grass, ask about a newly overgrown bench or knowingly ignore the agreement. What you return to is a particular garden, rather than a universal score for neatness.
 
 ### S416. The bathhouse fills on a cold evening
 
@@ -443,7 +443,7 @@ You and another player are assembling a side for the village's afternoon ball ga
 
 **Level 3** · _Make a gathering possible through useful support while choosing how publicly involved you want to be._
 
-The riverside feast usually draws few visitors from the far bank because the last ferry leaves before the music. You offer your boat and pay a willing boatman for two later crossings. The feast's organizer knows you would rather watch quietly than make a speech. They can announce the service, arrange a landing with the boatman and ask whether you want any public thanks. Visitors decide whether to use it; the boatman keeps the crossings they actually accepted. You can ride over with friends, help at the landing or listen from the bank. At the next feast, the organizer decides whether to ask for the same help or seek another arrangement using how the crossings worked and the limits you gave. A useful contribution can connect people and earn specific appreciation without making you responsible for every future gathering.
+The riverside feast usually draws few visitors from the far bank because the last ferry leaves before the music. You offer your boat and pay a willing boatman for two later crossings. The feast's organizer knows you would rather watch quietly than make a speech. They can announce the service, arrange a landing with the boatman and ask whether you want any public thanks. Visitors decide whether to use it. You can ride over with friends, help at the landing or listen from the bank. At the next feast, the organizer decides whether to ask for the same help or seek another arrangement using the crossings they witnessed or heard about from the boatman, together with the limits you gave. A useful contribution can connect people and earn specific appreciation without making you responsible for every future gathering.
 
 ### S535. Only four people came to the fair
 

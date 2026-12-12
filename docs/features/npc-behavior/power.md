@@ -168,9 +168,9 @@ At the start of the shift the channel steward tells the keeper to keep water goi
 
 The first decision starts with the grower's words at the gate. A named channel connects the grower's report to the keeper's shift instruction and the wheel beside them. The second decision starts with the steward's words on their rounds. The same post, channel and outstanding request can bring back what the grower said. Only the speaker actually there can hear a reply. The steward's permission leaves the amount and the choice with the keeper. Local wheel movement and water reaching the far beds are separate events. See the [two authored inputs and menus](../../worlds/base/npc-decision-study/power.md#s183-water-for-the-lower-gardens).
 
-The earlier experiments brought the grower and dyer to the wheel together. The passing variation used a shift order conditional on cloth in the vats and a report that they were empty. Those runs assess a different situation. The sequential grower and steward decisions have no recorded result. [Historical water-gate comparison](../../verification/cognition-lab/2026/authored-npc-decisions.md#the-last-water-gate-decision)
+The earlier experiments brought the grower and dyer to the wheel together. The passing variation used a shift order conditional on cloth in the vats and a report that they were empty. Those runs assess a different situation. The [later full panel](../../verification/cognition-lab/2026/multiple-physical-requests.md#full-current-casebook) includes S183; use its frozen inputs to determine which opening each result assesses. [Historical water-gate comparison](../../verification/cognition-lab/2026/authored-npc-decisions.md#the-last-water-gate-decision)
 
-**[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 135 — opening (direct) → two-reports (revise) · Sophisticated 432 — opening (conditional) → two-reports (revise).
+**[Archived study decisions: earlier grower-and-dyer opening](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 135 — opening (direct) → two-reports (revise) · Sophisticated 432 — opening (conditional) → two-reports (revise).
 
 </details>
 
