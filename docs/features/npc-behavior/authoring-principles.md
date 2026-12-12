@@ -69,3 +69,9 @@ For each participant, establish what they know, what they want, and what they ca
 Describe the starting facts, who controls each choice, and what a player could observe afterward. The household owns a sack and the baker offers a coin. Those are facts the author establishes. Who accepts the work, who gets paid, and who eats depend on what people actually do. If the point of a scenario depends on a new gameplay rule, identify that dependency so the rule's value to the player can be judged. Its implementation belongs in the technical design.
 
 When reviewing a finished case, return to the reason you chose it. Can the player actually experience the part worth caring about? What can change because of what someone does?
+
+## Choose the decision before preparing its inputs
+
+A case can describe a longer pursuit, but each studied turn belongs to one named NPC. State what they were doing, what reached them now and who is still present. For each important fact, identify both how this person acquired it and why this encounter would bring it to mind ahead of other business. An invitation can cue a remembered promise; the case title cannot. A specialist's conclusion needs their own inspection, learned method or attributed testimony. If the game cannot yet supply that evidence, identify the missing producer or keep the comparison explicitly assisted.
+
+Use the [study packet contract](../../worlds/base/npc-decision-study/README.md#packet-contract) for exact coarse/richer inputs, concrete physical offers and later turns. The story's possible outcomes are reviewer material, not an action menu. Asking a companion to come along does not make them agree or complete the journey. Keep both the original choice and the option for the encounter to end. Before testing, decide what several sensible replies could establish and what would remain ambiguous; the [input review gate](../../worlds/base/npc-decision-study/README.md#input-review-gate) owns that preparation.

@@ -6,6 +6,8 @@
 
 Start with the [one-action panel](../../verification/cognition-lab/2026/multiple-physical-requests.md#full-current-casebook) for the 217-case roster. It links all 480 grades, exact raw paths and targeted repairs. The earlier [215-case study](../../verification/cognition-lab/2026/authored-npc-decisions.md) and its [plausible-input replay](../../verification/cognition-lab/2026/authored-npc-decisions.md#luna-with-plausible-game-selected-inputs) keep the 476 older positions and their comparisons. Each result belongs to the run's own input, prompt and response contract. Use the [case map](../../technical/npc-behavior/casebook-map.md) to find an authored input and its production assumptions.
 
+A stable case ID does not transfer an old grade to a changed opening, menu or continuation. The affected case and packet identify the untested revision; earlier run links remain historical evidence for their captured inputs. Editorial changes alone do not invalidate a run. S302–S539 have no recorded trials. A design review or a plausible future producer supplies no new test result.
+
 From a checkout with access to the private archive, list a case's runs, then open a specific one. This example opens a [matched S191 run](../../verification/cognition-lab/2026/multiple-physical-requests.md#s191--one-sack-feeds-the-household-for-one-day) where the buyer needed grain for both days and asked for two sacks after hearing that tomorrow’s shipment would miss the market.
 
 ```sh

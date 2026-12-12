@@ -1,6 +1,6 @@
 # Lessons from the NPC decision study
 
-Start here when deciding what the running game should tell an NPC or which actions it should offer. The final Lab assessment passed all 476 positions using personally scoped, hand-selected circumstances. The [input audit](input-audit/README.md) covers every field and action Luna actually received. Open the [scenario chapters](README.md#find-a-situation) to see why that detail would surface for this person now, what else might take its place, and which shortcuts the Lab supplied. Use the comparisons below to check whether changing that detail made an observable difference.
+Start here when deciding what the running game should tell an NPC or which actions it should offer. The earlier 215-case Lab assessment passed 476 positions under its original response contract, using personally scoped, hand-selected circumstances. The [later one-action panel](../../verification/cognition-lab/2026/multiple-physical-requests.md#full-current-casebook) retains its initial partials, targeted repairs and unresolved S191 comparison. Neither assessment qualifies a revised opening or the untested expansion. The [input audit](input-audit/README.md) covers every field and action in the earlier recorded requests. Open the [scenario chapters](README.md#find-a-situation) to see why that detail would surface for this person now, what else might take its place, and which shortcuts the Lab supplied. Use the comparisons below to check whether changing that detail made an observable difference.
 
 ## What the game should give the NPC
 
