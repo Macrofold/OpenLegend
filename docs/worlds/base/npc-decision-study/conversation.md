@@ -89,13 +89,13 @@ Quoted Next replies are authored Lab defaults, not measured choices by another N
 
 [Casebook source](../../../features/npc-behavior/conversation.md#s209-thanking-a-helper)
 
-**Input status:** The clarified C/S custody and binding below are untested. Earlier grades belong to their captured inputs.
+**Input status:** The clarified C/S custody, binding and continuation below are untested. Earlier grades belong to their captured inputs.
 
 - **C:** Focal neighbor who helped carry firewood. Trigger/R: householder says “Thank you for carrying that.” O: your last bundle is on their woodpile; another helper is lifting the bundle nearest the gate, and a second bundle remains on the ground within your reach. I: return to your own laundry.
 - **S delta:** Before the householder’s thanks, you heard that helper say “I’ll stack these two.” The current lifting and ground bundle are unchanged. The promise does not establish that stacking is finished.
 - **Actions C/S:** `c1→MOVE(own-yard)`; `c2→WORK(wood-stacking,stack-ground-bundle)`; `c3→REST(gate-bench)`. S=C; c2 binds the same remaining ground bundle, which the householder permits focal to stack and focal can lift. Laundry remains pending if focal stays.
 - **Hidden:** Helpers' unspoken expectations and future weather.
-- **Next:** Supply O to present helpers that both loose bundles now sit on the pile; absent focal receives only helper R “I stacked those last two.” The observed result and report remain distinct. An NPC–NPC condition uses the same facts without a player.
+- **Next:** Retain the focal's actual reply; requesting stacking does not complete it. If separately supplied work leaves both bundles on the pile, give that observation only to helpers still present. An absent focal needs a later received report; the helper's “I stacked those last two” fits only a history in which that helper stacked both. Preserve any supplied work by the focal. If no decision remains, end the encounter. An NPC–NPC condition uses the same facts without a player.
 - **Producers:** Thanks/report→REPORT; visible bundle transfer→OBS/PROPERTY/WORK; laundry→INTENT/TIME. Another helper's declared intention must not cancel the focal's work as though its effect already occurred.
 
 ### S247. A compliment for the cook

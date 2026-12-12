@@ -8,6 +8,8 @@ Start with the [one-action panel](../../verification/cognition-lab/2026/multiple
 
 A stable case ID does not transfer an old grade to a changed opening, menu or continuation. The affected case and packet identify the untested revision; earlier run links remain historical evidence for their captured inputs. Editorial changes alone do not invalidate a run. S302–S539 have no recorded trials. A design review or a plausible future producer supplies no new test result.
 
+Current corrected packets awaiting fresh evidence are [S196](../../worlds/base/npc-decision-study/conflict.md#s196-the-debt-has-been-paid-and-the-door-is-still-locked), [S197](../../worlds/base/npc-decision-study/conflict.md#s197-meeting-a-brothers-killer-under-safe-conduct), [S209](../../worlds/base/npc-decision-study/conversation.md#s209-thanking-a-helper) and [S289](../../worlds/base/npc-decision-study/power.md#s289-the-price-of-looking-away). [S251](../../worlds/base/npc-decision-study/conversation.md#s251-the-porter-knows-the-landing) needs fresh evidence for its corrected continuation; its unchanged resting-crate opening retains the recorded results. These revisions do not change the historical panel totals.
+
 From a checkout with access to the private archive, list a case's runs, then open a specific one. This example opens a [matched S191 run](../../verification/cognition-lab/2026/multiple-physical-requests.md#s191--one-sack-feeds-the-household-for-one-day) where the buyer needed grain for both days and asked for two sacks after hearing that tomorrow’s shipment would miss the market.
 
 ```sh

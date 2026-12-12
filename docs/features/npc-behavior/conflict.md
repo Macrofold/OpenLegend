@@ -301,7 +301,7 @@ The creditor accepts full payment. The keeper and the deputy hear the acknowledg
 
 A creditor acknowledges payment at a holding room. The debtor's identity and the keeper’s assigned work select this particular lock, key, register and learned local release rule; hearing an acknowledgment supplies testimony even when the payment took place elsewhere. Rich singles out principal and fees, the deputy's visible second key and the keeper's training that there is no further approval. If this jurisdiction's rule is known, its terms can be retrieved for this case. The deputy hearing the same words needs separate delivery. Unlocking, writing an acknowledgment and moving to the office are independent opportunities. The Lab made both officers present and every relevant implement reachable. A live locked door alone does not summon a deputy or complete an entry.
 
-The [current packet](../../worlds/base/npc-decision-study/conflict.md#s196-the-debt-has-been-paid-and-the-door-is-still-locked) gives the keeper only their own receipt of speech and the deputy’s visible presence. That narrower input is untested; the numbered decisions below concern earlier captured inputs.
+The [current packet](../../worlds/base/npc-decision-study/conflict.md#s196-the-debt-has-been-paid-and-the-door-is-still-locked) gives the keeper only their own receipt of speech and the deputy’s visible presence, and preserves any actual release before a later exchange. Those inputs and continuation are untested; the numbered decisions below concern earlier captured inputs.
 
 **[Archived study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 139 — opening (direct) · Sophisticated 436 — opening (conditional).
 

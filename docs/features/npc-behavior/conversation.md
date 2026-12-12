@@ -108,7 +108,7 @@ The resident's own offer to accompany the traveler and the traveler's immediate 
 
 The householder's thanks can arrive as the neighbor finishes one load. Bind the remark to that person and the actor's just-completed carry, then read the actor’s laundry obligation and inspect accessible bundles and resting space near the gate. One carry, resting and walking home follow from local work and the unfinished errand. In the richer opening, the other helper's words concern both bundles, but their visible lift concerns just one. Bind a new carry only to an unheld, reachable bundle with permission. A request to stack both does not remove both. The Lab supplied a perfectly timed load and a helper already lifting; try the same selection before pickup and after pickup, with the laundry still competing.
 
-The [current C/S packet](../../worlds/base/npc-decision-study/conversation.md#s209-thanking-a-helper) fixes the same bundle custody and stacking target in both conditions. That clarification is untested; the numbered decisions below retain their earlier inputs.
+The [current C/S packet](../../worlds/base/npc-decision-study/conversation.md#s209-thanking-a-helper) fixes the same bundle custody and stacking target in both conditions, and preserves who actually did the work in later turns. These inputs and continuation are untested; the numbered decisions below retain their earlier inputs.
 
 **[Archived study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 261 — opening (direct) · Sophisticated 83 — opening (conditional).
 
