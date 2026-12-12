@@ -249,3 +249,37 @@ A divisible owned portion and two reachable recipients explain the four whole- o
 **Level 3** · _Survive a failed business and negotiate a credible second beginning with what remains._
 
 The goods you bought for a fair sold poorly, and payment to your supplier is now due. You still own unsold stock and tools; under your actual agreement, only one pledged loom secures the remaining debt. Offer stock, pay part from savings, surrender that loom or propose installments from a smaller line of work. The supplier can accept, hold to the pledge or prefer a quick settlement over pursuing every coin. A neighboring maker may buy useful stock without wanting the entire failed venture. Once the settlement is carried out, you later approach the supplier for material for a modest new order. They decide whether to extend credit, require payment first or decline, remembering what you paid and promised rather than a universal mark of failure. A smaller workshop, a new trade or an orderly departure can each leave a future worth playing.
+
+## Things worth saving
+
+### S486. Choose what comes out of the fire
+
+**Level 2** · _Choose what matters most in a collection when its preservation becomes a concrete practical problem._
+
+A storeroom roof is burning. Everyone is outside, but your chests of finds remain near the door alongside a porter's tools. A small handcart is ready; a larger wagon could carry everything if its owner agrees to bring it in time. Move the light chests, hire help, fetch the wagon or leave the objects and stay clear. The porter wants their tools and can help with a load that serves both purposes, refuse to enter or choose a chest whose contents you have explained. A costly bowl might be replaceable, while the cheap drawings beneath it record places no one has sketched again. What survives depends on what people actually remove and where the fire reaches. You can keep a damaged piece, replace part of the group or preserve the gaps as part of its history. If the larger wagon arrives in time, all the chests and tools can leave together.
+
+### S493. The map case went downriver
+
+**Level 3** · _Recover what you can of a personal collection and decide how it should continue when some pieces remain missing._
+
+Your map case fell from a ferry, and several sheets washed ashore downstream. A fisher has found one, while a child carried another to an inn because of its painted ships. Describe the missing pages, offer a reward, visit the bank or begin copying the maps you remember. Each finder knows only the sheet they handled and may want payment, enjoy keeping it or willingly return it. After you show the innkeeper a distinctive border, they later notice the same border on a sheet offered by a peddler and decide whether to buy it, send word or let it pass. Follow the actual lead to recover the page. A reconstructed map can retain gaps where your memory is uncertain, and a lost original can still matter even when a usable copy exists. You can rebuild the collection, preserve its surviving part or choose another interest.
+
+## Help that leaves room for a life
+
+### S505. Leave your name off the gift
+
+**Level 3** · _Improve someone’s circumstances while choosing how much recognition or control you want in return._
+
+A neighbor tells you that the laundress has enough work to live on but cannot replace the copper kettle she borrowed from a shop that is closing. You can buy the kettle and ask the neighbor to deliver it without your name. The laundress knows what the kettle is worth and may accept it, ask whether a debt is attached or prefer to pay by installments. The neighbor can honor your request or argue that the recipient should know whom to thank. Arrange an open gift, an anonymous one, a loan or nothing. Once the kettle is hers, the laundress chooses whom to serve and what to charge. Later she decides whether to lend it for a household's washing day using her own work needs and experience of receiving it. You can see the useful gift at work without acquiring a vote in her life.
+
+### S516. The capable companion brings you home
+
+**Level 2** · _Be cared for by someone whose competence and concern do not depend on you continually rescuing them._
+
+After a fall on the quay, you can walk slowly but cannot carry the cargo back to your lodging. A companion you have often helped finds you there. They know the innkeeper, have enough coin to hire the waiting porter and ask where you want to go. Accept their plan, ask to wait for another friend, pay the porter yourself or say you would rather rest at the quay. The companion can fetch practical help without demanding a full account of the fall. At your room they can stay, bring supper or admit that they promised to collect their child before dusk. You can ask for company or privacy. Let a trusted person do a useful thing well, then leave with their own life still intact. Receiving care can be the whole experience, with no new danger or debt of obedience attached.
+
+### S531. Bring the traveler into someone’s care
+
+**Level 3** · _Bring an injured person to a workable place of care by connecting people who can do different useful things._
+
+You and a companion bring an injured traveler to the landing. They can speak and want to reach their cousin in town. The ferryman can take them across; an innkeeper has an empty downstairs room; the cousin, a baker, has not heard what happened. Ask one person to fetch the cousin while another accompanies the traveler, take the whole journey yourself or arrange another safe destination they accept. Each helper knows only what they were told and can refuse work they cannot do. Once the cousin arrives, they learn what care and lodging have actually been arranged. That evening the innkeeper decides whether to keep the room available using the cousin's offer of payment and the traveler's condition and wishes. You can stay for company or leave them with people who have accepted responsibility. Success is a person safely settled, not an endless dependency on your return.

@@ -95,6 +95,12 @@ In the richer position the steep stretch and previous split could be recalled to
 
 You have enough stone to raise a distinctive tower on your headland, and want its open crown to be visible from approaching ships. A pilot who knows the coast can show where a low ridge hides the first design. Raise it, move the upper silhouette, accept a landmark visible only from land or build the shape you love regardless. The pilot has no authority to dictate your house. After sailing past the completed tower, they later choose whether to use it when describing the harbor approach to another crew. Their account can identify the visible crown and the turn it marks, without claiming to know who built it. A visiting patron may ask to climb it or commission a similar tower. You can open the stair, charge, refuse or enjoy the distant sails alone. The visible landmark remains even if the player seeks no public role.
 
+### S482. A shelf that answers a question
+
+**Level 3** · _Use several collected examples to answer a question that no single object can settle._
+
+Your collection contains lamps from inland houses, fishing boats and windy courtyards. You want to understand why their rims and covers differ, so you invite a lamp maker to compare them with the places you recorded. The maker knows their own workshop's designs and can try a lamp, suggest another explanation or ask where an unlabeled piece was used. Light them in your courtyard, seek a missing example or keep the question open. A sheltered lamp may burn well outside until the wind changes. Later, when a fisher asks the maker for a light suitable for a boat, the maker chooses whether to copy a feature they observed, ask to borrow your example for measurement or recommend a familiar design. You can see the resulting lamp in use. The collection's value lies in the comparison, even if none of its pieces is rare.
+
 ## Learning, building and letting go
 
 ### S83. The letters in a grandmother's language
@@ -252,7 +258,7 @@ In the richer exchange the visitor points and asks about an inn. An identifiable
 
 **Level 3** · _Find demanding practice that changes as a teacher sees what you can actually do._
 
-You ask a retired guard to help you stop a particular sword stroke. They agree to demonstrate it slowly, then increase the pace when you ask. They can judge the attempts they watch, but cannot know why you missed a parry unless you explain or show them. Ask for a demonstration, keep trying, request a harder exchange or end the lesson. The teacher may explain well, grow impatient or enjoy discovering how to make the movement clear. At your next lesson, after seeing your new attempts, they choose whether to repeat the exercise, introduce a feint or recommend another teacher. A proud teacher can underestimate your progress; a considerate one can still set a difficult task. What you learned remains available in an actual bout, whether you keep this teacher or practice alone.
+You ask a retired guard to help you stop a particular sword stroke. They agree to demonstrate it slowly, then increase the pace when you ask. They can judge the attempts they watch, but cannot know why you missed a parry unless you explain or show them. Ask for a demonstration, keep trying, request a harder exchange or end the lesson. The teacher may explain well, grow impatient or enjoy discovering how to make the movement clear. At your next lesson, remembering the stroke that troubled you and seeing your new attempts, they choose whether to repeat the exercise, introduce a feint or recommend another teacher. A proud teacher can underestimate your progress; a considerate one can still set a difficult task. What you learned remains available in an actual bout, whether you keep this teacher or practice alone.
 
 ### S396. The pupil answers your favorite stroke
 
@@ -283,6 +289,12 @@ Your first fired bowls rock on a flat table. A potter examining one can show you
 **Level 3** · _Earn from teaching something useful and choose how widely to let your expertise travel._
 
 Several makers want to learn the dye process customers seek from your shop. You can sell lessons, teach freely, sell prepared dye or keep the process to yourself. One maker offers a larger fee for the first lesson and a season before you teach their nearby rival. Decide whether that limited promise is worth the price. They can observe only what you actually show and must obtain their own materials before producing anything. After making and selling a successful batch, they later decide whether to pay for another lesson, share what they learned or keep it within their workshop. Their choice can reflect the agreement, profit and difficulties they experienced. A promise between you does not bind strangers who discover the process independently. Teaching can finance your own creative work even when students become capable competitors.
+
+### S536. Found a company people can leave
+
+**Level 3** · _Create an enduring group around a purpose people choose, with room for changing lives._
+
+You invite travelers to form a company that will map the safe paths between three nearby markets and share the resulting route knowledge. A scout wants safer deliveries, a young scholar wants field experience, and another player wants company on the road. Agree on a first outing, contributions and what each person may copy. Someone can join only one journey or offer an existing sketch instead. After the first map proves useful, the scholar is offered a place on a ship and wants to leave with their copy. The scout decides whether to recruit a replacement, continue with fewer people or end the company, using the work and rights everyone agreed to. You can support the departure or contest an actual unfinished promise. A successful group may continue without keeping every founder forever, and a departing member can remain a friend and a source of later news.
 
 ## Changing one's mind
 
@@ -320,6 +332,18 @@ In the richer opening the host includes the friend, and a recent returned pouch 
 
 </details>
 
+### S499. The family boat carries your name
+
+**Level 3** · _Choose what inheriting a family livelihood means for the person you want to become._
+
+Your aunt leaves you her riverboat. Your adult cousin has worked it for years and hoped to keep carrying the household's goods, but the aunt named you as its owner. Your cousin shows you the sound hull, the familiar landings and the share she used to earn. She can offer to work with you, hire the boat or buy it over time; she can also seek another crew. Take up the family work, sell, lend or negotiate an arrangement that leaves you free to travel. Ownership gives you the choice, while your cousin can still press the family expectations they understood. After a season, your cousin decides whether to bring her next cargo to your landing based on the arrangement you actually kept. You can see the family name still painted on a working boat, altered by its new owner, or carried away downriver.
+
+### S508. Leave the cloister with a reference
+
+**Level 3** · _Leave a respected religious life while preserving the skills, affections and disagreements formed there._
+
+You tell the prior that you intend to leave the cloister and work as a copyist in town. Your personal books are yours, while the unfinished commission and the house's ink belong to the community. An older copyist who taught you wants you to stay but knows you have completed difficult work reliably. Finish your agreed pages, negotiate an early departure, leave abruptly or reconsider. The prior can return your belongings, withhold a recommendation or help you find lodging; this house's practices do not define every religious order. A month later a bookseller asks the older copyist whether to entrust you with a long commission. They decide what to say from the work and departure they know, including their affection or disappointment. You can earn a living outside the walls and still visit someone there, change your beliefs or keep them privately.
+
 ## Preserving, completing and passing on
 
 ### S349. A procession missing its carved head
@@ -342,9 +366,9 @@ You tell longtime companions that you mean to stop campaigning, settle the exped
 
 ### S404. Enough winnings for the winter
 
-**Level 3** · _Reach a concrete goal through competition and decide whether the next challenge is still something you want._
+**Level 2** · _Reach a concrete goal through competition and decide whether the next challenge is still something you want._
 
-You and a traveling archer have entered several contests together. They told you they wanted enough prize money to repair their roof, while you wanted to face the best entrants. After a successful meet, they can actually afford the repair. A promoter offers both of you places at a richer contest farther away. The archer now chooses between the completed purpose, more money, the pleasure of competition and another journey. Encourage them, travel separately or go home together. They can refuse the promoter without treating their earlier victories as a failure. If they return home and pay a willing roofer, a later visit can find the work done and the archer practicing for pleasure. You can ask for another match, invite them on a new journey or enjoy the company of someone whose ambition has changed after succeeding.
+You entered a series of contests hoping to earn passage to a town with stronger opponents; your traveling companion hoped to repair their roof. After this meet, both sums are in your hands. A promoter offers both of you places at a richer contest farther away. The archer now chooses between the completed purpose, more money, the pleasure of competition and another journey. Encourage them, travel separately or go home together. They can refuse the promoter without treating their earlier victories as a failure. If they return home and pay a willing roofer, a later visit can find the work done and the archer practicing for pleasure. You can ask for another match, invite them on a new journey or enjoy the company of someone whose ambition has changed after succeeding.
 
 ### S418. The next owner changes your house
 
@@ -357,3 +381,15 @@ You are moving to another town and agree to sell your finished house to a musici
 **Level 2** · _Use commercial success to spend your time on the work and life you actually want._
 
 A good season has paid your debts and left enough savings for months of food and rent. You want to make one elaborate cabinet for your own home. A regular customer arrives with a lucrative order that would fill that same time. They know the quality of your work, but do not know you planned to close the shop unless told. Accept, offer a later delivery, recommend another maker or decline. The customer can wait, pay more, buy elsewhere or return for ordinary repairs another season. A worker already promised wages still has that agreement; you can settle the remaining work before taking your quiet months. Put your own cabinet together, spend the earnings on travel or keep trading because you enjoy it. Having enough gives you a practical choice, rather than another mandatory rank of obligations.
+
+### S488. The successor wants a different order
+
+**Level 3** · _Give a collection a future with another keeper and discover what they make of the interest you shared._
+
+You are leaving your collection of seeds, shells and travel notes with a younger enthusiast who wants to keep studying them. You arranged everything by journey; they prefer to compare shapes and places where similar things grow. Give the collection freely, agree on particular things to preserve, keep the original notebooks or choose another recipient. They can accept the terms, ask for different ones or decline. After the handover, a grower arrives asking about a seed pod from the far shore. The new keeper decides whether to rearrange a tray for comparison, consult your notes or invite someone with better knowledge, using the materials and authority they actually received. On a visit you can see that work and offer another account from memory. The collection can remain recognizably connected to your travels while becoming part of someone else's questions and chosen life.
+
+### S537. Come back as an ordinary member
+
+**Level 3** · _Enjoy a group you helped establish after someone else takes responsibility for leading it._
+
+Before you left town, another member agreed to take over organizing the summer boat outings. On returning, you find that the new organizer has shortened the outings so families can join and moved the meeting place to a more sheltered landing. The boats still belong to their owners, and no one promised to preserve your exact routine. Ask to join, offer a separate longer trip, challenge a specific problem or stay away. The new organizer can welcome your help while choosing their own plan; other members may prefer either arrangement. After you take part in an outing, they decide whether to ask you to lead a future trip using how you worked with the group and what you said you wanted. You can regain a role, remain an occasional guest or discover that the group now serves people whose interests differ from yours. Its continued usefulness can still be an accomplishment.

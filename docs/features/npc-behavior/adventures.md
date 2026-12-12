@@ -38,6 +38,12 @@ After you and an accomplice steal a relic, the accomplice carries it toward the 
 
 At an inn, a bounty hunter recognizes your companion and names a killing for which a neighboring lord will pay. Your companion has never told you about it. They can deny it, explain, bargain, seek your help or try to leave. The hunter knows the warrant and their own inquiries, rather than the whole past. Hand your companion over, defend them, hear the accusation or propose a hearing. After an escape, the companion decides what to explain and whether to keep traveling with you. If captured, they are absent from your party until they actually get free.
 
+### S502. The old companions want another raid
+
+**Level 2** · _Remain an outlaw with friends, ambitions and limits that matter to a workable undertaking._
+
+Two former partners invite you to raid an unattended toll store after the collector leaves for a feast. They have watched the road and know where the collected coin is kept. One wants enough to leave the district; the other wants revenge on the collector and proposes burning the store afterward. You worked profitably with them before, and neither has cheated you. Join the theft on agreed terms, insist on leaving the building intact, support the burning or decline while sharing a meal. The partners can accept a narrower plan, look for another accomplice or abandon the venture. Their affection need not settle the disagreement. If the theft succeeds, the coin can pay for the lives each of you wanted. A ruthless choice can preserve this friendship, while a restrained choice can cost the job without making the whole world either admire or condemn you.
+
 ## Ambition, danger and worthwhile victories
 
 ### S336. Ask Tharn for one intervention
@@ -165,3 +171,57 @@ A captain agrees to a practice challenge in the company's enclosed yard: reach t
 **Level 3** · _Choose whether to abandon a difficult attempt and prepare a better one without losing the goal itself._
 
 Near the summit you hoped to reach, a companion notices ice on the remaining ledge and admits they have never crossed it in this condition. You both know how much daylight remains from the sky and the route already traveled. Continue, look for a supported alternative, turn back together or separate if both of you choose it and can do so. The companion may value the summit, fear the descent or dislike disappointing you. Neither their confidence nor your insistence proves the ledge safe. After returning, they examine equipment or speak with someone who crossed in another season. When you propose a later attempt, they decide whether the new information and preparation change their willingness. You can reach the summit then, choose another companion or decide that the view from the lower ridge was enough.
+
+### S452. Tell me where to step, not what I will find
+
+**Level 2** · _Explore with an expert while keeping the discoveries you want to make for yourself._
+
+A guide offers to take you through a deserted hillside hospice whose painted rooms they know well. You want help with loose stairs but would rather discover the paintings yourself. State that before setting out, ask for the full history or hire the guide only as far as the entrance. They earn their living by knowing the place and may enjoy telling its stories; they can agree to your request, suggest another guide or explain that one passage needs a warning about what lies beyond it. At a sound doorway, they can wait while you enter. At a broken stair, they can point out a usable foothold without describing the next room. You may ask for the story after seeing the mural, change your mind halfway through or continue alone where the route is accessible.
+
+### S459. The fallen tree on your old map
+
+**Level 2** · _Use familiarity with a place to notice what has changed and make an old account useful again._
+
+The great forked pine marked on your old map lies across the hillside after a storm. You still recognize the ridge, but a carrier who bought a copy expects to turn at the standing tree. Walk the route again, mark another landmark, send a warning or leave the carrier to judge with the account they have. A charcoal burner knows a recent track around the fallen trunk and wants customers to reach the kiln. Their track may help a walker without accommodating a loaded cart. Once the carrier receives your correction, they decide whether to use the revised route, hire the burner or keep to the longer road. Meet them at the kiln or ask where the cart went. Your earlier exploration remains valuable, while a current detail changes what a different traveler can safely infer from it.
+
+### S460. Watch the wolves come home
+
+**Level 2** · _Reach a dangerous creature's home to observe its life, with success measured by what you see rather than what you kill._
+
+You want to watch the wolves that cross a high meadow at dusk. A hunter knows an overlook above their den and offers to guide you; a herder offers payment if the wolves are killed instead. Tell the hunter your purpose, take the bounty or go alone. The hunter can agree to an observation trip, insist on carrying a bow for protection or choose the herder's work. From the overlook you may see adults bring food, wait through an empty evening or notice a second approach worth trying another day. A companion who spots wolves below can remain still, retreat or prepare a shot according to what they agreed and what is happening. You can return with a sketch and a fuller understanding of the meadow. The herder can keep setting a night watch while you plan another evening at the overlook.
+
+### S463. The other explorer's torch
+
+**Level 3** · _Pursue a valuable discovery alongside a rival who can get there first, share the work or keep a finding private._
+
+You reach a buried audience hall and see another explorer's torch already beside the painted doors. A patron offered money for an account of the hall, and the rival wants the commission. They found the entrance; you have a copied inscription that may explain the rooms beyond it. Offer to compare findings, explore separately, buy their sketch or hurry to report what you personally saw. The rival can share credit, sell information or guard their account. When the patron later receives the reports, they decide what to commission or pay for using the drawings, witnesses and explanations actually presented. They may value a complete joint account more than who entered first, or honor an earlier promise of exclusivity. Losing the race need not erase the rooms you discovered. The rival may propose another joint expedition while keeping their best unvisited lead to themself.
+
+### S465. A road carried in a song
+
+**Level 3** · _Learn a practical route tradition well enough to use it and know which parts of the journey you have yet to learn._
+
+A caravan guide remembers the wells beyond the red ridge through a walking song learned from an aunt. Another singer knows every verse but has never traveled the road. Hire the guide, learn the song, draw a map or walk the first leg together. As you travel, the guide can point out the stone formations behind the names and hear how you explain the next turn. Reaching the third well gives the words a place in the landscape, while the later verses still describe country you have not seen. When a traveler later asks whether you could lead them, the guide decides whether to recommend you for the first leg, offer to accompany the whole journey or ask about a landmark you previously confused. You can take the part you know, finish learning another day or preserve the song simply because you enjoy it. Knowing the tune and knowing the way can become different worthwhile accomplishments.
+
+### S467. The way out is through the loft
+
+**Level 2** · _Free someone by noticing a workable path that the people arguing at the obvious obstacle have overlooked._
+
+A watchman has locked your companion in a warehouse room while a disputed debt is argued outside. Stacked crates inside reach an unbolted hatch into the loft. A ladder in the adjoining shed can reach the loft's outside loading platform. Your companion can walk and climb; a warehouse worker who knows both spaces wants the evening shift to end without a fight. Ask them to move the ladder, fetch it yourself, persuade the watchman or settle the debt. The worker can help, refuse to risk their job or tell the watchman what you proposed. If the ladder is placed and the hatch is reachable, your companion can choose to climb out. They may prefer to remain for a hearing. The watchman can pursue an escape they notice, but arguing at the locked door does not give them a view of the loft.
+
+### S472. Try the raft empty first
+
+**Level 3** · _Test an improvised solution cheaply enough to learn whether it deserves a more consequential attempt._
+
+A footbridge is gone, but the sheltered reach below it can be crossed by a small raft. You propose lashing spare timbers together instead of walking a day's detour. A ferryman has cord and knows this reach, though they have never used your arrangement. They can help with an empty trial, rent you a proper boat upstream or refuse their cord. Put the raft in the water with a tether, load it with stones or reconsider the route. If it twists, takes water or drifts toward the wrong bank, everyone watching gains a concrete reason to change the design. After the trial, the ferryman decides whether to ride, improve a lashing or keep the boat offer. A successful unloaded crossing still leaves the weight of passengers to consider. An unsuccessful trial can end with intact travelers choosing an ordinary alternative.
+
+### S495. The pilgrim who chooses to walk
+
+**Level 2** · _Complete a pilgrimage according to a promise you chose, with companions who can understand without sharing it._
+
+You told a traveling companion that you promised to walk to the hill sanctuary after your sister recovered. The road is sound, your feet are sore, and a carter going there offers room beside the grain. Your companion would enjoy arriving early enough for the market. The promise was yours; neither traveler knows whether the old god heard it. Explain why walking matters, accept the lift, arrange to meet at the sanctuary or ask the carter to carry only your pack. They can agree, tease you affectionately, walk a little beside you or go ahead. At the sanctuary, the keeper can hear what you actually did and offer water or a place by the fire. Reaching the place can complete the undertaking without a miracle, a public certificate or an invented penalty for taking the cart.
+
+### S533. Let the guide choose at the flooded ford
+
+**Level 3** · _Entrust a shared purpose to a capable person who can act when you are elsewhere._
+
+Before a small caravan sets out, you hire a guide to reach the hill market and agree that they may choose a longer route if a crossing is unsafe. You then ride ahead to arrange lodging. At the ford, the guide finds water above the marker they used last month. One carter wants to risk it to arrive before the best stalls are taken; another has a heavy load and prefers the ridge. The guide can inspect, take the ridge, wait or send a rider after you if time permits. Their choice uses the authority and local evidence they actually have. When the caravan reaches the market, a carter decides whether to hire this guide again based on the route, arrival and explanation. You can approve the useful judgment, challenge a needless delay or change the next agreement without requiring the guide to seek permission for every turn.

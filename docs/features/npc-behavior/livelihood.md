@@ -133,6 +133,48 @@ An innkeeper offers a fixed fee for three evenings of music. They have heard you
 
 An outfitter wants enough of your sturdy satchels for a caravan. The order pays well, but exceeds what you can make before departure. You can subcontract plain sewing, teach willing workers the whole pattern, offer a smaller order or keep making individual pieces. A skilled seamster wants payment for the trial work and a clear share of the finished fee; an apprentice wants a chance to complete something beyond cutting straps. Make and inspect an initial batch together. After seeing the work, the outfitter later decides whether to accept the expanded supply, request a repair or keep only the agreed smaller quantity. You can adjust who does each part using the actual results. Success may be a busy workshop, a reliable partnership or a deliberately small shop with a full purse, rather than permanent pressure to produce more.
 
+### S468. The beam that lifts the gate
+
+**Level 3** · _Make a practical arrangement from things at hand and see someone understand when to use it again._
+
+A fallen gate lies across the entrance to a timber yard. The yard keeper is waiting for two workers to lift it, while a sound beam and a low stone stand nearby. Propose using the beam as a lever, wait for help or take a smaller load through the side opening. The keeper knows the gate's weight and wants it moved without crushing the timber beneath it. They can lend the beam, help place a support or stop an attempt that is visibly slipping. If the arrangement raises the gate enough to block it securely, the entrance can reopen. On the next heavy timber, a worker who saw the lift decides whether to fetch the same beam, change its support or call more people. They may discover that the second load needs a different arrangement. You can leave the beam in the yard, take your own tools home or show the worker how you chose the support.
+
+### S480. The lock can stay locked
+
+**Level 2** · _Use an ordinary overlooked feature of an object to achieve the purpose people were treating as a different task._
+
+A gardener has lost the key to a locked wooden gate. The lock is sound, but the exposed hinges are held by removable pins. A locksmith offers to work on the lock; you propose lifting the gate off its hinges long enough to fetch the gardener's tools. Ask permission, pay the locksmith or leave the gardener to choose. They want access today and would prefer to keep both lock and wood usable. The locksmith can point out a heavy hinge, lend a tool for a fee or insist on the service they know how to provide. If you remove the pins and can lift the gate, the way opens with the lock still shut. Put the gate back, repair a damaged hinge or leave the owner with the arrangement they accepted. Once the tools are reachable, the gardener can return to work while the locksmith leaves for the next customer.
+
+### S483. The recipe without the oven
+
+**Level 2** · _Gather a recipe or technique and choose how much of its practical knowledge you want to make your own._
+
+A traveling cook sells you a recipe for the thin bread you enjoyed at a distant port. Your book now contains its ingredients and steps, but the instructions refer to a hot inner oven wall you do not have at home. Ask the cook to demonstrate, pay to use a suitable oven, find a local baker's adaptation or keep the recipe as a record of the journey. The cook knows their own method and may have time for a lesson before departing. The local baker can suggest a pan version without promising the same texture. If you prepare one, taste the bread actually made and note what changed. Owning the page does not require becoming a baker, and a collector who wants to reproduce the meal has a useful next step beyond acquiring another written recipe.
+
+### S497. Keep the watch without taking the purse
+
+**Level 2** · _Play an honest guard whose judgment can protect people and keep an ordinary market working._
+
+On your first turn helping the market watch, a fellow guard catches a hungry porter taking bread. The baker wants payment and the bread returned if it is still usable. Under this market's practice, the watch captain permits restitution for a first petty theft; the porter has no earlier accusation known to either guard. A stallholder quietly offers you money to drag the porter away before their customers see more trouble. You can refuse the purse, accept it, ask the baker about repayment, pay yourself or take the porter to the captain. The other guard knows the local practice and may defend your judgment, insist on a hearing or pocket the offer instead. The baker still chooses whether an offered settlement satisfies them. A calm resolution can let the porter eat and the market continue, while a paid removal can also achieve the stallholder's less generous aim.
+
+### S507. Take service after losing your estate
+
+**Level 2** · _Choose a useful ordinary livelihood even when it unsettles the identity other people remember._
+
+After losing your estate, you apply to keep accounts for a merchant whose wealth your relatives used to mock. The steward has seen a letter in your hand and offers a paid trial sorting actual grain deliveries. An old acquaintance visiting the house recognizes you and suggests that carrying a ledger for wages is beneath your name. The steward needs accurate work and does not care whether you wear a family ring while doing it. Take the position, negotiate different terms, pretend you are merely advising or leave. The merchant can value good work without making you a confidant, and a clerk beside you can help or resent an applicant who claims special standing. Finishing the job can earn the agreed pay and a place for the winter. A change in rank need not erase your wit, pride or friendships.
+
+### S517. An old friend becomes your employer
+
+**Level 3** · _Keep a valued friendship when a working arrangement gives one person real authority over the other._
+
+An old friend has bought a ferry and offers you paid work for the spring crossings. You agree on a wage and who chooses the sailing times. During the first busy week they ask you to work beyond the agreed day because a late cart would earn a useful fare. Accept, ask for extra pay, propose another boatman or refuse. They can make a new offer, take the crossing themselves or lose the fare; friendship does not supply a completed shift. You can still share supper after arguing about work. When another boatman later complains that you receive the easy crossings, your friend decides the next assignment using the work they actually saw and the terms they made. They may defend a fair arrangement, favor you or correct it. Either of you can end the employment while deciding separately whether to keep the friendship.
+
+### S532. Put two fishing boats to one purpose
+
+**Level 3** · _Organize a cooperative catch whose success comes from the people, tools and terms assembled._
+
+Two boat owners propose using a long net across the sheltered bay before the shoals move on. One has the net and knows the water; the other has a sound boat and a crew available at dawn. You can join, bring a willing crew, propose a smaller outing or negotiate how the actual catch will be shared. Nobody has to lend their boat merely because they like the idea. On the water, the experienced fisher can change the chosen stretch when they see where the fish are moving, and the second owner can agree or take their boat elsewhere. The catch depends on the work and conditions, not the promise of cooperation. After the fish are divided or sold, each owner decides whether to join another outing using the results and the bargain kept. A good catch can feed a feast, pay wages or be taken home.
+
 ## A call and a helping hand
 
 ### S249. Calling a sleeper by name
@@ -334,6 +376,12 @@ A captain who reaches the quay and asks for a pilot gives the local pilot a spec
 
 </details>
 
+### S475. The mule crosses when the wheel stops
+
+**Level 3** · _Test a practical hunch about an animal's reluctance and use what happened to change the next attempt._
+
+A carter's mule refuses the bridge beside a noisy mill. The carter thinks it fears water, while you noticed it flinch when the wheel shrieked. Offer to lead it, unload the cart, take another bridge or ask the miller for a short pause. The miller has grain to finish and can stop during a meal, accept payment for the delay or refuse. If the wheel stops, the mule may approach quietly or continue to balk, giving everyone a more useful observation than another argument about its temperament. On the next delivery, the carter decides whether to time the crossing for the miller's meal, request another pause or take the longer road using what they saw. The miller can agree to a practical arrangement without promising to stop whenever a traveler appears. You can join the crossing and see whether the learned workaround holds.
+
 ## An ordinary discovery
 
 ### S53. A nest in the cart they came to borrow
@@ -350,6 +398,12 @@ A borrower points to a cart already promised for delivery. If the carter looks a
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 289 — opening (conditional) · Sophisticated 111 — opening (conditional).
 
 </details>
+
+### S456. Two shops where there used to be one
+
+**Level 2** · _Understand a local story by noticing what people are doing differently, with room to remain an interested visitor._
+
+On your last visit, two sisters carved bowls at one stall. Now one sells small painted figures across the square, while the other still makes bowls; a familiar chest sits outside the new stall. Ask either sister about the change, follow the work that interests you or speak to the porter who moved the chest. One sister wanted room for her own designs, and the other helped pay for the stall, though they disagreed over its location. The porter knows only who hired the cart. A sister can show you a new figure, discuss the disagreement or keep family finances private. Seeing them exchange lunch may answer a question that their neighbors' rumors did not. You can buy something, offer an introduction or simply understand how two familiar lives have changed without being recruited to reunite a partnership that ended willingly.
 
 ## Homes and work that suit their people
 

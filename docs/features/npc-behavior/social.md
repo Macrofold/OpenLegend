@@ -113,6 +113,18 @@ The separate return opens when Nell is recognized again at the familiar lane and
 
 </details>
 
+### S509. Come home in the other army’s colors
+
+**Level 2** · _Return to your family as the person you chose to become, even when your public allegiance divides the household._
+
+You return to your mother's house wearing the sash of the river towns' militia. Your uncle serves the hill lord they opposed, and your younger sibling wants to hear about your travels. There is now a truce; no officer is waiting at the door. Your mother wants a meal with her family and asks whether you will put the sash away while your uncle visits. Wear it, remove it, explain why you enlisted, meet your uncle elsewhere or leave before he comes. Each relative knows different parts of the war and can ask, argue, welcome or withdraw. Your uncle may respect your service while disliking its cause, or refuse your company without threatening you. You can share a genuine homecoming, keep your allegiance visible or decide that this household no longer feels like home without a forced fight settling the question.
+
+### S522. Ask for distance and leave a way back
+
+**Level 3** · _Let a friendship rest without having to erase its history or promise that it will recover._
+
+After a bitter quarrel over money, a friend says they do not want visits for a while. They return your borrowed tools and tell you that you can leave any practical message with their sister. They have other company and can manage their work. Respect the request, ask what must be settled now, press for an immediate conversation or keep your distance permanently. Any outstanding debt remains specific; silence does not settle it. When the debt is later paid or a disputed account is clarified, the friend decides whether to send an invitation to the winter game night using what changed and how their request was treated. They may offer a cautious meeting, a purely practical reply or no invitation. You can accept that opening or decline it. Time alone does not dictate either reunion or a punishment for being absent from play.
+
 ## Desire and a life of one's own
 
 ### S08. Flirting becomes an invitation
@@ -191,6 +203,54 @@ A wager offered during a dice game makes the stake and holder identifiable. Bram
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 239 — opening (conditional) · Sophisticated 61 — opening (conditional).
 
 </details>
+
+### S511. Court your partner again
+
+**Level 2** · _Enjoy a familiar romance through a new occasion that both partners can shape._
+
+After years together, you and your adult partner have begun treating the spring fair as another supply trip. This year they arrive at your workbench in their old courting coat and ask whether you will meet them at the dance as if you were strangers. They have left the afternoon free and know where the musicians will play. Accept the game, propose a quieter outing, flirt outrageously in your own familiar way or say that today does not suit you. Your partner can play along with an invented introduction, laugh at a failed attempt at gallantry or abandon the pretense for a favorite dance. An evening together can include a private room if both want it, or end with the two of you walking home. The pleasure comes from doing something with this particular person, not winning their affection from the beginning again.
+
+### S512. An evening together without a household promise
+
+**Level 2** · _Enjoy an adult relationship whose value does not depend on becoming a marriage or shared household._
+
+You and an adult friend have sometimes spent the night together when your trading routes meet. Both have said that these visits leave you free to have other lovers and keep your own homes. At this year's fair they invite you upstairs after supper, then ask whether you might stay for the whole market week. They have a room and work of their own; you have a departure planned in two days. Accept the evening, change your journey, ask what a longer stay would mean or decline the invitation. They may want more commitment now, simply enjoy your company or prefer to stop the intimate part if your wishes differ. Each can say so. A good evening, a candid disappointment or a continuing friendship can follow without the visit silently promising exclusivity, money or a future neither offered.
+
+### S513. The new lover has their own invitation
+
+**Level 3** · _Share a consensually nonexclusive life while letting a new partner remain an independent person._
+
+You and your adult partner have agreed that either may court other people, provided you speak honestly about relationships that affect your shared home. Your partner has begun seeing a visiting musician, who invites only them on a short trip to the coast. Your partner tells you before accepting. Welcome the journey, express jealousy, ask to meet the musician or reconsider the arrangement. The musician wants time with the person they invited and can decline an attempt to turn the trip into a household outing. Whatever is agreed, each adult chooses whether to go. On returning, your partner decides whether to bring the musician to the household feast using the conversation you actually had and the musician's own wishes. A workable arrangement may include affection, occasional discomfort and separate pleasures; nobody's invitation grants another person ownership of the third relationship.
+
+### S514. The affair reaches the person you lied to
+
+**Level 3** · _Face the consequences of a broken romantic agreement without requiring one predetermined ending._
+
+You and your adult spouse promised exclusivity. While you are away, they find a recent letter from another adult lover in a coat you asked them to mend. The letter makes the affair clear, but it says nothing about what the lover knew of your marriage. When you return, your spouse can ask for the truth, demand space, arrange to leave or hear an account before deciding. Admit the breach, lie, end either relationship or propose a different future; the other adults decide what they will accept. Your spouse owns their share of the household goods and has a sister who can offer lodging. A month later they choose whether to join a previously planned journey according to the separation or repair actually attempted. They may rebuild the relationship, keep a practical partnership or end it. Neither forgiveness nor permanent ruin is guaranteed.
+
+### S519. A family with room for another parent
+
+**Level 3** · _Join a household with a child while allowing its existing family bonds to keep their place._
+
+Your adult partner invites you to share their home. Their child spends part of each week with another parent across town, and the adults have been keeping that arrangement. Before moving, you can ask what role your partner wants you to take, offer practical care or keep separate homes. The child may enjoy your company while continuing to call you by your name. On a free afternoon they ask you to help launch a boat that the other parent made. Join the outing, invite that parent if welcome or leave the time to the child and their caregiver. After several such visits, your partner decides whether to ask you to care for the child during a market journey using the experience you actually shared. You may become a trusted adult in the household without replacing someone else or receiving immediate affection as the price of moving in.
+
+### S520. Your mother plans another wedding
+
+**Level 2** · _Take part in an older relative’s new happiness without being asked to forget the family’s past._
+
+Your widowed mother has been courting a sailmaker and tells you they want to marry after the fishing season. Both are adults with their own work. She plans to remain in her house, and the sailmaker would move from a rented room. Your late father's tools and portrait are still there; your mother intends to keep some and give others to people who will use them. Ask about her plans, offer to help with the feast, admit your objections or choose not to attend. The sailmaker may welcome you, dislike being compared with your father or ask to meet you before sharing a roof. Your mother can hear your concern and still make her own choice. A wedding, a difficult supper or a respectful distance can follow. Her new relationship need not be a trick for property, a cure for grief or a rejection of the old one.
+
+### S521. Keep the friendship after ending the affair
+
+**Level 3** · _Find a continuing place in one another’s lives after a romance ends._
+
+You and an adult former lover have agreed to stop courting. You still play in the same small band, and neither has left it. At rehearsal they ask whether you want to keep the duet you learned together or give the part to another musician. Keep it, change the arrangement, take a break or leave the band. Your former lover can want musical company while declining private dinners. When the band later receives an invitation to play at a wedding, they decide whether to suggest your duet using how the rehearsals actually went. One of you may now bring a new partner, who has their own interest in the evening. A friendship can survive, change or end without everyone taking sides. You can hear something beautiful you made together even if sharing a home or a bed is no longer wanted.
+
+### S524. A romance with a different kind of closeness
+
+**Level 2** · _Build a satisfying adult romance around the forms of closeness the partners actually want._
+
+An adult you have been courting wants to make a shared home and says plainly that they do not want a sexual relationship. They enjoy kissing, traveling together and waking in the same house, and they ask whether that could be a life you also want. They have a room to offer but are not asking you to give up your livelihood. Accept, ask about particular forms of closeness, explain a different need or keep the relationship as friendship. They can consider an arrangement with separate rooms or other partners if genuinely wanted, or say that it would not suit them. Nothing requires either person to bargain away an essential wish. If you agree, you can begin moving books, plan a journey or spend an ordinary evening together. The romance can be complete on those terms, without a promised cure or an eventual test of persistence.
 
 ## Private memories and shared pleasures
 
@@ -297,6 +357,36 @@ The learner explicitly asks for the first fold on another sheet while holding th
 **Level 3** · _Develop a strategic rivalry through real play, shared analysis and opponents with different appetites for risk._
 
 A regular at the inn plays the local board game and is willing to face you. Agree on the usual rules and whether to wager, then make actual legal moves. The regular can explain a threat, keep their plan private or sacrifice a piece for a chance they value. They know the visible position and the moves they witnessed, not the move you are considering. After the game, show the trap that worked or let them study the final position alone. When a similar opening appears in a later game, they choose whether to avoid it, challenge your explanation or risk it for a different continuation. A cautious opponent can become difficult without becoming flawless. You can seek stronger opposition, teach a newcomer or enjoy an evenly matched regular whose ideas you gradually learn to recognize.
+
+### S478. The trick seen from the wrong seat
+
+**Level 2** · _Invent a small performance that some spectators can puzzle over while others see how it works._
+
+At supper you offer to make a pebble vanish. While folding a cloth over your closed hand, you try to slip the stone into your sleeve, then show your palm. The friend opposite sees the cloth and the empty hand; a companion beside you may have a clear view of the sleeve. Perform from another seat, invite someone to inspect the cloth, reveal the method or try a different movement. The side-on companion can keep the secret, expose it, imitate you or ask to become an accomplice. A skeptical watcher can enjoy the puzzle without believing in magic. What the room sees depends on the stone's actual movement and their view of it. If the pebble drops onto the table, that can be the evening's joke, or the beginning of another attempt if anyone still wants to watch.
+
+### S481. The cheap comb in the place of honor
+
+**Level 2** · _Arrange a collection around a meaning you choose and see whether a visitor understands that choice._
+
+You are showing objects used by travelers along the river: a worn comb, a patched sandal, a cup and an expensive buckle. A visiting patron expects the buckle to have pride of place, while you have put the comb beside a sketch of the crowded ferry where you found it for sale. Explain the arrangement, move the objects, let visitors form their own ideas or keep the viewing private. The patron can admire the buckle, become interested in the travel story or leave unconvinced. A boat hand may recognize why the patched sandal belongs beside the cup and tell you about sleeping on deck. A visitor can leave talking about sleeping on deck while the patron is still asking the buckle's price. You can leave a valuable piece in a drawer because it does not serve this particular collection.
+
+### S490. Your duplicate begins somebody else's collection
+
+**Level 3** · _Share enough of an interest for somebody else to pursue it in a direction of their own._
+
+A carter enjoys looking through your box of old buckles and asks how you choose them. You seek examples from different makers; the carter is fascinated by repairs that kept a broken buckle in use. Offer a duplicate, suggest where to look, make a small trade or keep the pieces and show your notes. They can accept, save for a purchase of their own or decide that looking is enough. At a later market, the carter sees a repaired plain buckle beside an intact decorated one. Remembering the pieces you discussed, they choose what to buy or ask the seller how the repair was made. On your next meeting they can show you that choice and explain it. They may turn down an ornate buckle you offer and linger over its repaired clasp instead. You can trade observations across two collections that now follow different questions.
+
+### S504. Spend the purse on a splendid evening
+
+**Level 2** · _Enjoy prosperity through a deliberately extravagant evening with people who want to share it._
+
+A profitable journey has left you with more coin than you need for the next departure. You invite two adult companions to an evening at a bathhouse with a courtyard musician, hot food and private rooms available upstairs. One wants music and the best wine; the other is saving for a horse and would prefer a simple bath before going home. The keeper tells you the actual prices and can arrange what you buy. Treat either companion, spend on yourself, hire the musician for your table or save most of the purse. A companion can enjoy your generosity without owing a night together, and someone who leaves early need not spoil the occasion. You can be admired, mildly teased or simply well fed. Let the money purchase the promised pleasure without inventing an ambush, a hidden debt or remorse for enjoying it.
+
+### S515. Your good fortune changes the table
+
+**Level 2** · _Enjoy success with an old friend while giving their pride, ambitions and disappointment room to matter._
+
+You return with the proceeds of a rich commission and invite the friend who shared cheap meals with you last winter to your usual inn. Their own commission fell through. They come to hear about the work, but when you offer to pay every bill they say they would rather buy their own supper. They can be pleased for you, envious of the difference or both. Accept their terms, quietly order something for the table, propose a paid partnership or choose a cheaper place together. The friend can refuse a job they do not want without rejecting your company. They may also ask plainly for a loan. A satisfying evening can include boasting, teasing and honest disappointment; a quarrel can reveal that an apparently generous offer felt like a change in who gets to decide. The money and the friendship remain distinct things to negotiate.
 
 ## Places and people worth sharing
 

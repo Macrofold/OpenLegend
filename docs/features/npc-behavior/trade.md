@@ -171,6 +171,12 @@ A merchant wants six blankets from your loom. You can make them, but buying all 
 
 A dealer offers silver for a commission, but the customer will pay only for the agreed purity. A local assayer can examine a shaving using the method practiced in this town and name the limits of the result. The dealer owns the ingot and can permit the sample, offer a piece already tested, lower the price or refuse to damage it. Pay for the examination, trust a dealer whose earlier metal you know, buy elsewhere or make a cheaper commission that accepts the offered material. The assayer knows the sample they examined, not every ingot in the chest or the dealer's private intent. A favorable result can support an actual purchase; an uncertain result can justify a different price without proving fraud. Knowing what you bought helps determine which work you can honestly promise.
 
+### S479. The cider with no maker's name
+
+**Level 3** · _Arrange a comparison that lets a person's experience challenge or confirm what they expected to prefer._
+
+An innkeeper always buys an expensive maker's cider and says nothing cheaper tastes as good. You have samples from that maker and a nearby orchard, and offer a tasting in unmarked cups. The innkeeper can agree, ask to know the origins or decline while serving customers. Pour the actual samples without swapping them after the choice. They may prefer the familiar cider, favor the cheaper one or find little difference. After you reveal which was which, the innkeeper decides what to order: the preferred taste, the name their customers request or a cask of each. Their first judgment remains something both of you heard, even if commercial considerations lead elsewhere. You can buy a cup when the chosen cask arrives. A regular customer may still ask for the familiar maker, giving the innkeeper a reason to keep both casks.
+
 ## Loans and other people’s belongings
 
 ### S228. Asking for a loan
@@ -263,6 +269,18 @@ The owner grants permission for one apple from their reachable pile. The recipie
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 30 — opening (direct) · Sophisticated 327 — opening (conditional).
 
 </details>
+
+### S484. The atlas cannot leave the table
+
+**Level 2** · _Add useful knowledge to a collection without needing to own or remove the original object._
+
+A harbor pilot keeps an atlas you want to consult for your own book of coastlines. They use it daily and will not sell it, but offer an afternoon at the table for a fee. Copy a page, hire a scribe, trade a correction from your travels or seek another chart. The pilot can allow selected pages, insist that soundings remain qualified or refuse a copy of a private fishing inlet. A scribe can reproduce the marks they can see and ask about unfamiliar abbreviations; they cannot supply a missing coast from the blank margin. You can leave with a useful partial copy, a written account or simply a better understanding of which original to consult. Your collection can record the atlas's location and your own observations even if its finest page stays under the pilot's hand.
+
+### S491. The only copy in town
+
+**Level 3** · _Pursue the satisfaction or influence of exclusive possession while dealing with people who may value access differently._
+
+A copyist offers an illustrated account of a distant court for your collection. You want the only copy in town and offer extra if they sell their working pages too and agree to make no more. The copyist can accept that bargain, sell only the bound volume or name an apprentice who already owns extracts. Buy what is actually offered, seek the extracts or settle for a beautiful book others also know. Later, a scholar asks the copyist for a passage about the court's gardens. The copyist decides whether to honor their promise, refer the scholar to you or break the agreement using the pages and memory they still possess. If the scholar comes, you can charge for access, welcome them or keep the book private. Exclusive custody can bring real influence, but purchasing paper does not erase what other readers already learned.
 
 ## People at the market
 
@@ -514,6 +532,18 @@ A specific quote for three coins and a sash before tomorrow's dance is a stronge
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 291 — opening (conditional) → later (conditional) · Sophisticated 113 — opening (conditional) → later (conditional).
 
 </details>
+
+### S485. The collector who gets there first
+
+**Level 3** · _Pursue a wanted object through timing and bargaining while another enthusiast can genuinely acquire it first._
+
+A household is selling a painted travel chest, and you recognize scenes missing from the regional group you collect. The seller accepted another enthusiast's offer and promised to hold the chest until dusk while they fetch the money. The seller wants a clear sale before leaving town. Offer more, ask for a viewing, propose payment now or let the earlier bargain stand. The seller can honor their promise, accept your bid or wait for both buyers. If the other collector takes the chest home, it really leaves the market. On a later visit, they decide whether to trade it, let you sketch the panels or keep it private, taking account of the bargain and how you treated them. A lost purchase can end the chase, become a different exchange or leave you with a record of an object you still do not own.
+
+### S494. Buy the copy you prefer
+
+**Level 2** · _Acquire a version of something you admire because it suits your collection, with no need to mistake it for the original._
+
+You admire a carved bird above a public doorway, but want a smaller version among the creatures on your own shelf. A carver offers a faithful copy, a simpler bird you can afford or a new pose based on the same species. Look at their sample, explain which feature matters, commission one or keep a drawing of the doorway instead. The carver knows their materials and wants credit for the work they will actually do; they can place their mark underneath or decline a demand to reproduce another maker's mark. The finished bird can be displayed as a copy, an interpretation or simply a shape you enjoy. An enthusiast visiting your collection may prefer its size and details to the original. Paying for a reproduction can satisfy your chosen interest completely while the old doorway remains part of the street where you discovered it.
 
 ## Collections, judgment and a growing trade
 

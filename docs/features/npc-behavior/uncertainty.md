@@ -167,6 +167,42 @@ Later a passenger aboard a different boat calls out that they were the caller an
 
 </details>
 
+### S450. The cellar that was never there
+
+**Level 2** · _Follow a plausible theory into evidence that lets you abandon it and choose a better inquiry._
+
+Dark lines on an abandoned mill wall look to you like the roof of a buried cellar. A mason will help uncover the entrance for a share of anything found; the miller remembers a drain there but has never seen beneath the paving. Open a small section, follow the drain from outside, ask about older repairs or pay for a larger excavation. In this opening, the accessible channel ends at a solid foundation. The inspection can settle that particular theory without producing treasure. After seeing the exposed stone, the mason decides whether to keep digging, offer to inspect a separate arch or take another job. A mason who never received your finding may still arrive with excavation tools. You can show what ruled out the cellar, pursue the unexplained arch or finish with a useful account of the mill's actual workings.
+
+### S451. The bridge you already crossed
+
+**Level 2** · _Bring an independently found clue straight to the person it can help, wherever their inquiry has reached._
+
+On a walk you crossed a ruined bridge and copied the three stars carved beside its western stair. Back in town, a chronicler is hiring someone to search the lower valley for the bridge named in an old travel account. The account describes those stars and a spring beside the eastern approach. Show your sketch, describe where you walked, offer to guide the chronicler or keep the location to yourself. They can compare the details, pay for your existing information or ask about the spring before committing to the journey. If the landmarks fit, the visit can begin at your bridge. If they do not, the sketch still identifies a separate place worth discussing. The chronicler controls their purse and research, while you retain the route you discovered without having accepted their commission.
+
+### S454. Sunrise through the old arch
+
+**Level 2** · _Discover a relationship between an old structure and its surroundings without needing a single authoritative explanation._
+
+An old arch faces a notch in the eastern ridge. A shrine keeper says the first light once touched a carved bowl at the spring feast, but the bowl now stands inside a newer shelter. You can watch the dawn, compare the arch with its fallen stones, ask who moved the bowl or invite the keeper to look with you. They know their own ceremonies and a predecessor's account, not the builders' intentions. A mason notices that one upright was reset; a herder knows where the sun rose during last year's lambing. The observations may support an alignment, suggest a later alteration or leave both stories possible. The keeper can move their own bowl for a trial, preserve its present place or join you simply to watch the light. Seeing the dawn need not summon anything or settle what the old gods were owed.
+
+### S455. The sheep did not leave by the road
+
+**Level 2** · _Solve a concrete disappearance by connecting evidence instead of choosing whom to trust first._
+
+A shepherd's three sheep are missing, and a neighbor saw a traveling drover on the road at dawn. The shepherd suspects theft and wants the animals back before market. At the fold, wool catches on a broken back fence and fresh tracks lead toward an abandoned charcoal kiln. Follow them, question the drover, bring the shepherd to the fence or search another way. The neighbor saw a traveler, not the sheep leaving. In this opening the animals wandered out and are sheltering near the kiln; finding them lets someone bring them home immediately. The shepherd can accept the recovered animals as the end of the search, continue asking who broke the fence or accuse the drover despite the evidence. You can distinguish the solved disappearance from the still-unknown damage and choose whether either question deserves more of your afternoon.
+
+### S458. A giant's bone on the strand
+
+**Level 2** · _Build a useful explanation for an unfamiliar find from people who know different parts of the world._
+
+A storm exposes a curved bone longer than a person on the strand. A storyteller calls it a giant's rib, while a fisher remembers an enormous carcass offshore years ago. A butcher recognizes the joint at one end but has never cut up such an animal. Show a drawing, bring people to the shore or pay to move the bone where they can examine it. Each can identify a feature, admit a limit or defend a favored explanation. The fisher may know another inlet where a jaw washed up; the storyteller may know where an older bone is kept. Compare them or keep the first find for its beauty. A convincing account can guide the next search without revealing every animal in the sea. If you leave the bone where it lies, the people who visited can still carry home what they observed.
+
+### S464. The page behind the public history
+
+**Level 2** · _Find a way into a historical question whose surviving sources have particular owners and interests._
+
+You are tracing an embassy that crossed two kingdoms long before the present border closed. The public chronicle names its leader, but a family archive holds the guest list and travel letters. The archivist will show the guest list for a fee; the family's heir fears the letters will expose an ancestor's desertion. Ask for selected passages, offer a copy of a document they lack, seek another traveler's descendants or attempt to read the letters without permission. The archivist knows the collection and their agreement with the family, while the heir knows only the family account. A single useful name can let you continue elsewhere without winning access to every page. If you obtain the letters, their contents may complicate the public story or confirm much of it. Decide what to publish from evidence you actually acquired and what uncertainty to retain.
+
 ## What you do with what you learn
 
 ### S148. Would you vouch for Rowan?
@@ -228,6 +264,12 @@ Two tied performances at a fair can prompt an independent promoter to propose a 
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 3 — opening (revise) · Sophisticated 300 — opening (revise).
 
 </details>
+
+### S489. Two names for the same shell
+
+**Level 2** · _Decide what counts as a meaningful difference in the things you collect._
+
+You collect the different shell shapes found along the coast. At another harbor, a seller offers a shell under a name missing from your book, though its shape looks familiar. A fisher uses that name for shells from deep water and another for ones gathered on the beach. Compare examples, ask where this one was found, buy it for its color or decide it adds nothing to your chosen group. The fisher can explain local usage without claiming to know every coast. The seller may be candid, mistaken or eager to make the distinction sound expensive. Your collection might keep both names beside one drawing, separate the places they came from or follow shape alone. A new label can deepen your understanding without creating a compulsory missing object, and a real difference can be worth pursuing even if both towns call it the same thing.
 
 ## An enemy in front of you
 
@@ -295,3 +337,21 @@ At low water you notice paving beyond a fisher's landing. The fisher knows when 
 **Level 2** · _Bring two halves of a debt record together and find out what they can establish._
 
 In this town, a lender and borrower keep the split halves of a notched tally. A collector claims more grain is owed than the borrower remembers. You can obtain both halves, compare their matching wood grain and notches, hear witnesses or ask the person authorized to judge the claim. Matching marks support the recorded quantity; they do not prove whether a later payment occurred. A party may conceal a half, produce a different stick or offer a private settlement. If the dispute is settled, return or cancel the relevant security and track the actual grain paid. Solving the puzzle can release a household's goods or expose a false claim, rather than merely adding a historical fact to a notebook.
+
+### S453. The cliff without its birds
+
+**Level 3** · _Learn when and where a living landscape changes, then use that understanding for another visit._
+
+You reach a cliff expecting the nesting birds a fisher described, but the ledges are empty. The fisher last visited before the summer heat. A shell gatherer has recently seen the flock on a shaded stack farther along the shore and can describe the call they heard. Look there, wait for another season, compare your observations or enjoy the empty cliff. Finding birds on the stack establishes where this flock is now, without settling why it moved. When the fisher later plans an outing with a visiting nephew, they decide whether to use your report, check the old cliff or choose a fishing trip instead. Join them if you want to see what they find. A birdwatcher who returns with better dates and places has gained something even when nobody buys the account or asks for a specimen.
+
+### S462. The second answer from the stones
+
+**Level 3** · _Pursue an uncanny observation through choices that can deepen the mystery, support an explanation or leave it unresolved._
+
+A keeper says the stones above the spring sometimes answer a sung note with two tones. They have heard it twice and believe a forgotten god is listening. You can sing from different places, ask a companion to stand beyond the stones, inspect a hollow beneath them or attend the keeper's evening observance. The keeper controls the small shrine, not the whole hillside, and can ask you to leave its offerings alone. An echo from the hollow may explain one answer; a second tone still heard from an empty slope can leave a real question. After taking part, the keeper decides whether to invite a mason, repeat the observance or describe the result more cautiously to the next visitor. You can hear that account and correct what they attribute to you. Return for another evening, bring someone with different knowledge or leave the keeper to continue their observances.
+
+### S469. Footprints in the meal flour
+
+**Level 3** · _Arrange an observation that distinguishes possible explanations for a practical mystery._
+
+Bread keeps disappearing from a store whose keeper suspects either mice or a worker with a key. You suggest a thin patch of flour beneath the shelf, where the next visitor may leave tracks. The keeper can spare some flour, prefer to sit watch or refuse to dirty the store. Place it with permission or make your own arrangement elsewhere. When the keeper returns, small tracks reaching a hole support one explanation; a boot mark establishes only that someone stepped there. They know which workers had ordinary reasons to enter. Using what they actually find, the keeper later chooses a trap, a shelf repair, another watch or a question for a particular worker. You can inspect the evidence with them and alter the next attempt. A swept floor may leave the experiment inconclusive while still revealing that someone cleaned it.

@@ -107,6 +107,12 @@ The gardener’s picking round brings them to their own gate. It takes a sightin
 
 </details>
 
+### S518. Your child takes the lead
+
+**Level 3** · _Watch a child you are raising become capable of something they want to do for themselves._
+
+A child in your household has learned the short route from home to the sheltered pond and wants to lead today's toy-boat outing. The path stays within the village, and another caregiver knows it well. Let the child choose the route, walk beside them, ask the other caregiver to go or propose practicing together first. The child can explain a turn, forget one or ask for help without the afternoon becoming a manufactured emergency. At the pond they choose where to launch the boat they brought. Later, when a younger cousin wants to come, the other caregiver decides whether to let the child show the way using what they actually observed on the first outing. You can see confidence grow, discover where help is still useful or revise the plan. Let the child's enjoyment and judgment be more than a reward delivered to the parent.
+
 ## Belonging and celebration
 
 ### S34. The missing voice in a trio
@@ -174,6 +180,48 @@ From a boat at the dock, moving an oar could cause a local visible glow under th
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 275 — opening (conditional) · Sophisticated 97 — opening (conditional).
 
 </details>
+
+### S492. The pressed page cannot keep the scent
+
+**Level 2** · _Decide which qualities of a living discovery your collection should preserve and which belong to a visit._
+
+You are making a book of flowers encountered on your travels. A courtyard gardener shows you a small pale bloom whose scent fills the evening, though a pressed petal would look unremarkable. Ask for a cutting, make a drawing, write an account of the scent or simply mark the garden as a place to revisit. The gardener owns the plants and can spare a flower, offer seed when it ripens or prefer that the bloom stay for tonight's guests. A visiting painter may help with color but cannot put the scent into the paper. Your book can include a fallen petal, a sketch or the gardener's name and the time you visited. A page without a specimen can still be complete by your own purpose. Someone reading it may later choose to seek the living flower rather than ask you to sell what you kept.
+
+### S496. Two blessings at one wedding
+
+**Level 2** · _Marry into a household without having to erase either partner’s inherited way of marking the occasion._
+
+You and your adult partner are preparing a wedding in their aunt's courtyard. Your family lights a household lamp for the dead; your partner's family exchanges cups before living witnesses. The aunt can host both, but an elder from your family says the cup rite alone will make your relatives feel like visitors. Your partner wants their own kin to recognize the marriage and has no wish to pretend to beliefs they do not hold. Propose both acts, make a new shared ceremony, keep the gathering secular or hold two celebrations. Particular relatives decide whether to help or attend; neither family speaks with one voice. Your partner can welcome a compromise or reject a ceremony that misrepresents them. If the two of you agree, the wedding can go ahead and become an occasion people actually enjoy. These are these households' customs, not a rule for every marriage.
+
+### S501. Stay long enough to be a neighbor
+
+**Level 3** · _Become part of a place through shared life while keeping the customs and loyalties you brought with you._
+
+You have rented a room through the wet season in a port where most neighbors speak another language at home. You know enough to bargain but miss the jokes. A net maker who has seen you helping at the landing invites you to their household's evening games and offers to explain the unfamiliar play. Bring a game from home, learn theirs, listen or decline. A guest can enjoy teaching without expecting you to copy every custom; another may distrust a newcomer who plans to leave in spring. Weeks later, when the household needs a partner for the harbor games, the net maker decides whether to invite you using the evenings you actually shared. They may introduce you as a neighbor, a visiting friend or their excellent opponent. You can accept belonging without surrendering your old name, language or future plans.
+
+### S506. Accept the praise for a rescue you missed
+
+**Level 3** · _Choose whether to build a heroic reputation on a flattering mistake that might actually benefit you._
+
+At the feast, a trader thanks you for pulling their brother from the river. You were nearby, but a ferryman made the rescue while you fetched blankets. The brother is still resting at home, and the ferryman is working the late crossing. The trader offers you the fine saddle they had promised their brother's rescuer. Correct the account, name both contributions, take the saddle or avoid answering. The listeners know only what has reached this table. A flattering mistake can persist without an immediate exposure arranged by the world. When the trader later needs someone to escort their brother upriver, they choose whom to ask from the account they then believe. The ferryman can also come to claim their promised reward if they learn of it. Your reputation, someone else's payment and the person hired for a real journey can all change.
+
+### S527. Give both songs a place in the chorus
+
+**Level 2** · _Make something together with people whose styles and inherited pleasures do not have to become identical._
+
+Two groups of singers have agreed to perform at the riverside feast. The upland singers brought a slow verse with a changing lead; the boat crews know a quick refrain that the audience can answer. Both groups want their own song heard. At rehearsal, a singer suggests alternating verses and refrains, while another thinks the change sounds clumsy. Try the arrangement, give each group a separate set, invite a willing singer to learn the other part or choose a different piece together. The singers hear what is actually attempted and can improve a transition, refuse a part or discover that the combination works. At the feast, listeners may join the refrain while leaving the verses to those who know them. The performance can be shared without requiring everyone to surrender their style or pretending that every musical experiment succeeds.
+
+### S528. Put on the play with the people who came
+
+**Level 3** · _Help a group turn different abilities into a performance worth watching._
+
+You want to stage a short farce at the fair. A confident storyteller can carry the speaking parts, a carpenter offers a hinged screen for the mistaken entrances, and a shy friend wants to make music without appearing onstage. Another performer hopes for the grand comic role but keeps losing the words. Recast, simplify, rehearse with prompts or let that performer find a physical joke that works. Each volunteer can propose a different contribution or leave. You can act, direct, manage the simple props or sit in the audience when the group is ready. After the show, the shy musician decides whether to join the troupe's next outing using how their chosen role actually worked; the comic performer may ask for another chance or prefer the new part. The finished play can succeed through the group’s adaptation rather than obedience to your first plan.
+
+### S538. Two rival neighborhoods make one feast
+
+**Level 3** · _Get groups with separate identities to accomplish something together without requiring them to become one group._
+
+Two neighborhoods want the same midsummer riverside space for their feasts. One has musicians and a long table; the other has boats, cooks and relatives arriving from across the water. Neither wants to surrender its own celebration. You can propose neighboring tables with shared music, separate hours, a joint feast with clear hosts or another site. The people controlling the boats, food and space answer separately. A respected elder's agreement does not automatically speak for a cook who has promised a private family meal. If enough people agree, the gathering can go ahead with both neighborhoods visibly present. At the next festival, each host decides whether to cooperate again based on the meal, access and welcome their guests actually experienced. Friendly rivalry can survive a successful shared evening; one poor incident need not erase every useful agreement.
 
 ## Shaping public places
 
@@ -263,6 +311,18 @@ You make a garden with a trimmed path through long grass, a sheltered bench and 
 
 You have completed a small bathhouse beside an existing water supply and offer a first evening with heated water, benches and somewhere dry for clothes. A carter wants to wash after the road; two friends want to sit and talk; a cloth worker hopes to visit before the evening shift. They can inspect the rooms, pay the stated price or go elsewhere. Open different rooms, adjust the hours or keep the intimate layout you prefer. The keeper you engaged controls admission under the terms you actually gave them and can explain when a room is occupied. After using it, the cloth worker later decides whether to bring coworkers before their shift, based on whether the place was ready and the visit fit their time. Return to find actual bathers, quiet conversation or an empty warm room. The building can succeed without becoming an inn, guild or political headquarters.
 
+### S457. The cove everyone can now find
+
+**Level 3** · _Choose who benefits from a discovery and encounter what changes when knowledge becomes less exclusive._
+
+You find a quiet cove reached through a break in the dunes. A fisher uses the landing, and a household owns the yard beside the easiest approach. Sell a sketch to a guide, show friends, publish directions avoiding the yard or keep visiting alone. The guide wants a destination for paying guests; the fisher may welcome customers or prefer room for nets. Receiving your directions, the guide can arrange an outing, ask about access or choose another beach. If guests actually arrive, the household sees where they walk and whether they stop nearby. Before the guide returns, the household decides whether to offer lunches, invite guests through or close its own yard, using what the first visit showed them. Come back to discover the arrangement. The cove can gain a convivial stopping place or keep its quieter dune approach, while further publicity remains your choice.
+
+### S466. The last garden above the alleys
+
+**Level 2** · _Find an inviting corner of a town by noticing it and following your own curiosity._
+
+From a crowded alley you glimpse flowering branches above the roofs. Following the stairs brings you to a garden shared by the households around an old cistern. Its keeper is watering young trees and can show you the public terrace, explain which gate belongs to a household or ask you to return after a private gathering. Ask to look around, offer to carry water or choose another way through town. Help is welcome if the keeper wants it; a visit can also begin with a simple invitation. On the terrace, the city opens beneath the branches and you can see the harbor roofs you walked past earlier. Sit alone, sketch, ask about the trees or bring an invited friend. The keeper can carry on watering while you draw, with no further arrangement beyond a place to sit until the evening bells.
+
 ## Choosing whom to stand beside
 
 ### S33. One guide and two invitations
@@ -298,6 +358,18 @@ The separate supper visit begins with a fresh invitation from Rowan. The visible
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 367 — opening (conditional) · Sophisticated 11 — opening (conditional) · Coarse 189 (separate opening) — opening (revise) · Sophisticated 308 (separate opening) — opening (revise).
 
 </details>
+
+### S534. The best musician drives people away
+
+**Level 3** · _Keep a talented participant’s contribution without treating their talent as a right to mistreat the group._
+
+The best fiddler in the dance band mocks a new singer during rehearsal. The singer stops, and two dancers who heard it say they will find another gathering if the ridicule continues. You want a lively dance and know the fiddler can carry tunes nobody else plays as well. Ask them to stop, defend them, invite a different musician, let the singer answer or divide the evening into separate performances. The fiddler may apologize, argue that the joke was harmless, play respectfully or leave. The singer chooses whether to continue; your reassurance does not decide for them. At the next dance, the keeper chooses whom to invite using what actually happened afterward, including any changed conduct. You may keep excellent music and a welcoming group, accept a rougher crowd or lose a performer. The result need not reward either talent or politeness automatically.
+
+### S539. The benefit performance earns more than you admit
+
+**Level 3** · _Organize a profitable deception whose collaborators can respond to the evidence they actually encounter._
+
+You recruit performers for a show advertised as raising money to replace the riverside refuge's roof. They agree to donate their evening because they want the refuge repaired. The audience pays you at the gate, and the builder's quoted price is lower than the takings. You can give the whole surplus to the refuge, tell the performers and agree a different use, take an agreed fee, or falsely report a smaller total to the performers and keep the difference. A performer who helped count the gate knows more than one who only saw the crowd. If the roof is paid for, it can be repaired even while you profit from the deception. When asked to play a second benefit, a musician decides whether to return using the payment account and finished work they have actually seen or learned about. They may remain willing, demand clear terms or expose the concealed share.
 
 ## Gatherings, collections and shared play
 
@@ -336,3 +408,53 @@ You regularly beat a friend at throwing rings, but both of you want another game
 **Level 3** · _Use fighting skill to give an impressive public performance with a partner whose pride and judgment remain their own._
 
 A fair organizer pays you and another fighter to demonstrate swordplay, openly announcing an exhibition. Agree on safe exchanges, a dramatic disarm or a genuinely contested final round with clear terms. Your partner wants the performance to look good but dislikes being presented as an incompetent victim. Rehearse, exchange roles or choose a demonstration both can stand behind. At the fair, after an early exchange draws laughter at the partner's expense, they must decide whether to follow the agreed sequence, improvise a reply, ask to stop or turn the encounter into a real contest. You can acknowledge the joke, give them an impressive turn or stop when the terms no longer hold. A well-performed exchange can earn payment and another booking. The crowd can enjoy visible skill without being deceived into wagering on a secretly fixed match.
+
+### S470. A tune on the far side of the square
+
+**Level 2** · _Change a crowded situation by giving people another real thing they may want to do._
+
+A crowd has gathered beside the only broad passage through a market square, and your loaded cart needs to pass. A musician is willing to perform for a fee in the shaded arcade opposite. Hire them, ask people to make way, wait or carry the goods in smaller loads. The musician controls their performance and can prefer the busier spot where more people might pay. If they accept the arcade, listeners who hear the music can move toward it, remain with a seller or ignore it. The cart gets through only if enough room actually clears. You can enjoy the performance afterward or use the opening for an unrelated private errand. A trader who loses listeners may complain or move nearer the music, leaving more room through the middle of the square.
+
+### S471. A game where everyone can lose
+
+**Level 3** · _Turn a familiar pastime into a new shared game and discover which rules make it worth playing._
+
+Four regulars usually race their stones around a chalk circle. You propose a cooperative version: each player may move any stone, and everyone wins if all the stones arrive before an agreed number of throws. Explain the change, invite one trial or keep playing the familiar race. The regulars want different things: one enjoys clever moves, another the banter, and a third likes having a piece of their own. During the trial, an experienced player may begin choosing everybody's moves, or the group may discover that saving one stone creates an interesting choice. When another round is proposed, each regular decides whether to repeat it, restore ownership of pieces or return to the old game using what they just experienced. You can revise the rule together, take a different seat or leave with a new amusement people actually chose to play.
+
+### S487. Let the old lute be heard
+
+**Level 2** · _Let a collected object do the thing you value it for, rather than treating possession or display as its only end._
+
+Among the instruments you have gathered is an old lute whose tone you have never heard played well. A visiting musician recognizes its unusual arrangement of strings and offers to try it during a small supper. Invite them, ask for a private demonstration, play it yourself or keep it on the wall. The musician examines the actual instrument and may ask for fresh strings, prefer a familiar lute or find this one ready to play. Replacing a worn string changes part of the object you preserved, while keeping it untouched leaves the sound uncertain. If the instrument is played, the guests hear its real voice and the musician can explain what feels different under their hands. You can return it to the display afterward or begin using it regularly. The musician can leave after supper while you choose which instrument you would like to hear next.
+
+### S525. Host a supper the guests can make their own
+
+**Level 3** · _Bring people together for an evening that becomes enjoyable through their own contributions._
+
+You invite neighbors and traveling friends to supper in a courtyard you can use for the evening. The food is ready. A sailor brings a board game, a neighbor knows songs, and a tired carter wants to eat beside familiar faces without entertaining anyone. Welcome their proposals, suggest one shared activity, start a smaller game or join the listeners. Guests can make their own invitations, help someone learn a game or decline a song without needing a task assigned by the host. A successful evening might have two lively tables and a quiet conversation at the gate. A week later, the sailor decides whom to invite to a supper aboard their boat using the company and interests they discovered here. You can become a guest in a circle you helped start, without every attendee becoming a close friend or owing an equal contribution.
+
+### S526. Choose the team you want to play on
+
+**Level 2** · _Assemble a team whose members can contribute to the game you actually want to play._
+
+You and another player are assembling a side for the village's afternoon ball game. A fast runner wants the strongest available team; a newcomer is eager but has played only once, and an older thrower knows how to find space. The opposing captain has agreed to a friendly match, not a tournament final. Explain the intended game, try different positions, ask for a short practice or enter a stronger side and arrange another match for beginners. The NPC players can suggest roles from what they have seen, refuse a patronizing invitation or prefer to watch. The other player chooses their own part. Once play begins, a teammate can pass to the newcomer, call for help or chase personal glory. Winning remains possible, but so does the satisfaction of a team learning to use one another's strengths during an actual match.
+
+### S530. Provide the boats and watch from the bank
+
+**Level 3** · _Make a gathering possible through useful support while choosing how publicly involved you want to be._
+
+The riverside feast usually draws few visitors from the far bank because the last ferry leaves before the music. You offer your boat and pay a willing boatman for two later crossings. The feast's organizer knows you would rather watch quietly than make a speech. They can announce the service, arrange a landing with the boatman and ask whether you want any public thanks. Visitors decide whether to use it; the boatman keeps the crossings they actually accepted. You can ride over with friends, help at the landing or listen from the bank. At the next feast, the organizer decides whether to ask for the same help or seek another arrangement using how the crossings worked and the limits you gave. A useful contribution can connect people and earn specific appreciation without making you responsible for every future gathering.
+
+### S535. Only four people came to the fair
+
+**Level 3** · _Recover from a disappointing turnout without losing everything useful the gathering could become._
+
+You arranged an afternoon fair for a dozen makers, but only four arrive. A neighboring town has announced a larger market on the same day, which you learn from one of the sellers. The yard and tables are available, the food is paid for, and a few residents are browsing. Keep the small market, combine the tables with a shared demonstration, invite people to an informal meal or close early and return what can be returned. The makers can prefer sales, conversation or taking their stock elsewhere. One may teach a trick to another while a customer discovers work they would have missed in the crowd. When you propose another date, each maker decides whether to return based on the afternoon they actually had and the new plan. A modest success can be worth repeating; a poor one can end cleanly without a catastrophe making attendance morally compulsory.
+
+## Learning together
+
+### S529. The reading circle has more than one teacher
+
+**Level 3** · _Create a useful learning group in which people can be novices in one subject and knowledgeable in another._
+
+A retired clerk agrees to teach a few neighbors to read letters at your evening gathering. A fisher brings a message from a sibling; a young trader brings a market list. The fisher knows the coast well but is embarrassed by stumbling over the written place names. Offer to read the private message aloud with permission, practice on the list or ask the fisher to explain the coast while the clerk writes the names they use. The clerk can change the lesson, keep a useful structure or admit that a learner's question is beyond them. After several lessons and actual practice, the fisher tries a new short letter. The clerk then decides whether to continue teaching the group or ask the fisher to help a newcomer with the familiar words. The gathering can produce usable learning and reciprocal respect without everyone advancing at the same rate.

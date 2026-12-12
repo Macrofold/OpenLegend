@@ -76,22 +76,22 @@ The outstanding study-input and native qualification work stays with its existin
 
 ## Retained expansion and pursuit coverage
 
-The current casebook contains **365 cases** across the same 13 subject chapters. The original 256 are joined by S341–S382 (42 cases) and S383–S449 (67 cases). Its levels are 54 Level 1, 140 Level 2 and 171 Level 3. The [pursuit index](../../docs/features/npc-behavior/player-pursuits.csv) classifies every case by its intended reward. The 217 prepared cases remain unchanged in scope; all **148 cases S302–S449 await study inputs and observations**.
+The current casebook contains **455 cases** across the same 13 subject chapters. The original 256 are joined by S341–S382 (42 cases) and S383–S539 (157 cases). Its levels are 54 Level 1, 185 Level 2 and 216 Level 3. The [pursuit index](../../docs/features/npc-behavior/player-pursuits.csv) classifies every case by its intended reward. The [coverage map](../../docs/features/npc-behavior/player-coverage.md) connects the combined set to 109 facets across all ten pursuits. The 217 prepared cases remain unchanged in scope; all **238 cases S302–S539 await study inputs and observations**.
 
 | Primary pursuit        | Starting cases | Current cases |
 | ---------------------- | -------------: | ------------: |
-| P01 Explorer           |             19 |            22 |
-| P02 Roleplayer         |             23 |            27 |
-| P03 Companion seeker   |             47 |            52 |
+| P01 Explorer           |             19 |            39 |
+| P02 Roleplayer         |             23 |            43 |
+| P03 Companion seeker   |             47 |            66 |
 | P04 Builder            |             13 |            32 |
 | P05 Artisan and trader |             30 |            55 |
 | P06 Challenger         |              6 |            30 |
-| P07 Organizer          |             16 |            19 |
+| P07 Organizer          |             16 |            34 |
 | P08 Power broker       |             22 |            40 |
-| P09 Experimenter       |              4 |             8 |
-| P10 Collector          |              3 |             7 |
+| P09 Experimenter       |              4 |            22 |
+| P10 Collector          |              3 |            21 |
 | Shared foundation      |             73 |            73 |
-| **Total**              |        **256** |       **365** |
+| **Total**              |        **256** |       **455** |
 
 Secondary labels capture another direct payoff without turning every interesting case into ten labels. Story-seeking and care remain explicit cross-cutting pursuits in the canonical guidance: a player can follow a drama without inventing their own role, or help someone flourish without seeking their affection. The evidence does not require a new numbered segment for either. These counts describe this NPC decision collection, not the game's allocation of development effort, quality of combat or size of an audience. They helped reveal sparse collection and benign experimentation coverage; they do not prescribe equal counts or override feature priority.
 
@@ -118,7 +118,7 @@ The [academic review](motivation-research.md) supplies distinctions among agency
 
 This is interpretation, not a claim that those sources proposed the cases. In particular, the historical record of uncertain bowl attribution does not establish a forgery; the case supplies honest uncertainty and deliberate deception as different possibilities. The 1132 merchant letter motivates commercial discretion and calendars, while the fictional commission supplies its own instructions and deadline. Fantasy and game references contribute mechanisms or contrasts without importing their magic, law or entire economic model.
 
-Several attractive seeds reuse existing coverage: repair warranties belong with S69, alternate song versions with S82, an unexpected race technique with S89, and the option to attend rather than perform with S34. Minor household rearrangement did not justify another case. Finite completion and a collector's differing valuations became one encounter; exhibition interpretation remains with the borrowed display. This keeps additional detail proportional to a distinct pursuit.
+Judge duplication by the experience and decision rather than shared props or operations. One capability can serve distinct pursuits: revising a room for its view, negotiating who shares it and adapting access to changed mobility. The [facet coverage map](../../docs/features/npc-behavior/player-coverage.md) makes these distinctions alongside retained cases. Cosmetic variations can remain within an existing encounter.
 
 ## Matched questions for future selection
 

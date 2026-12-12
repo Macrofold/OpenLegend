@@ -125,6 +125,12 @@ During serving, a diner's compliment and the next diner's bowl give the cook two
 
 </details>
 
+### S500. A stranger asks about your old name
+
+**Level 2** · _Build a new life without the world automatically exposing or erasing the person you used to be._
+
+You have spent the winter working under a new name in a riverside town. A former comrade arrives with timber and recognizes you from a company that collected a lord's harsh debts. They remember you both sharing your pay and helping seize a household's stores. Your new neighbor knows you as the person who repaired their shutters. The comrade asks, within the neighbor's hearing, whether you still answer to the old name. Admit it, ask to speak privately, deny recognition or tell a selected part of the history. The comrade wants a night's lodging and may keep quiet, resent the denial or explain why they came. Your neighbor can ask questions or return to work. What you reveal can change this relationship without every resident receiving the same story or your current work ceasing to exist.
+
 ## Questions, answers and interruptions
 
 ### S203. A word lost at the fair
@@ -231,6 +237,12 @@ A visitor's question during the mill break names this worker's pay. The worker's
 
 </details>
 
+### S461. Reading the market for yourself
+
+**Level 2** · _Turn unfamiliar signs and speech into enough understanding to pursue your own next stop._
+
+At a market across the water, several stalls display words you cannot yet read. A hired interpreter can take you straight to the spice sellers, but you want to understand the signs yourself. Ask them to explain a repeated word, compare it with a spoken offer or accept the quick translation today. The interpreter knows the market language and is paid for the morning; they may enjoy teaching, ask for a longer hire or point you toward a bookseller. A stallholder can name the goods in front of them, speak more slowly or serve the next customer. With a few understood signs you can try the next lane unaided and ask when a word does not fit. A mistaken turn can lead to cloth instead of cloves; the seller may point out the word you misread and the lane you wanted.
+
 ## Making amends and giving an opinion
 
 ### S210. An apology
@@ -284,6 +296,12 @@ A remark about the hinge reaches the smith mid-job. Match visitor, workpiece and
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 401 — opening (direct) · Sophisticated 223 — opening (conditional).
 
 </details>
+
+### S523. The argument you both came to enjoy
+
+**Level 2** · _Build a friendship around lively disagreement and the pleasure of thinking with a particular person._
+
+A mapmaker you know saves a place by the inn fire because they want to continue yesterday's argument: whether a good ruler should be obeyed after making a plainly bad judgment. They served in a lord's household; you have both heard a recent dispute over the flooded road. They can defend duty, change their example, laugh at a sharp objection or decide the subject has become too personal. Argue seriously, tell a story, ask to hear their experience or propose another topic. A third listener may join with a different account of the road, which each of you can question rather than instantly believe. The evening can end in disagreement and an invitation to walk home together. The mapmaker can lend the chronicle they were quoting or ask to hear your next example without needing to become either an agreeable admirer or an enemy.
 
 ## Related encounter
 

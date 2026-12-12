@@ -155,6 +155,12 @@ After reaching shelter, the friend's invitation to resume the journey supplies a
 
 </details>
 
+### S474. Let the pursuer choose the long way
+
+**Level 2** · _Escape or gain an advantage by arranging a movement problem an opponent must actually solve._
+
+An armed pursuer follows you toward a timber yard with two open exits and a low wall behind the sheds. You know the wall from an earlier delivery; the pursuer has seen only the lane. Run through the yard, close a gate behind you, climb the wall or turn to fight. A yard worker can hold an opening for you, object to the intrusion or point the pursuer toward the second exit. The pursuer sees your actual movements and can follow, circle around or stop where the paths meet. They may anticipate a shortcut from the shape of the yard without knowing precisely where you went. If your route gains enough distance, you can reach the crowded road and leave the chase behind. If they choose the better turn, the failed idea leaves you facing the person who got there first.
+
 ## Rivalry and opportunity
 
 ### S121. One commission for the teacher or the apprentice
@@ -297,6 +303,12 @@ A creditor acknowledges payment at a holding room. The debtor's identity and the
 
 </details>
 
+### S498. Treat the wounded from either banner
+
+**Level 3** · _Keep a healer’s chosen promise and find out who can live with the help you give._
+
+You have agreed to tend the injured at a roadside refuge regardless of their banner. After a skirmish, a companion brings in their wounded brother; another visitor brings a fighter from the opposing side who can still answer questions. The refuge keeper has room for both, and an assistant can help with ordinary care. Your companion wants their brother attended first and fears the other fighter may be dangerous when recovered. Ask the keeper to secure the weapons, divide the work, refuse the enemy or follow the urgency you can actually assess. Treatment need not settle guilt or buy friendship. Days later, when both can travel, the keeper decides whether to admit another enemy casualty using what they witnessed of this admission. Your companion can return to help, demand different precautions or seek another healer. The first patients can leave alive without joining your cause.
+
 ## Loyalty, exclusion and an old debt
 
 ### S122. The companion who stays at the cottage
@@ -373,6 +385,12 @@ Rowan asks Nara about Maren while allocating a berth and explicitly mentions the
 **[Study decisions](input-audit/README.md#would-this-decision-arise-in-play)** · Coarse 130 — opening (conditional) · Sophisticated 427 — opening (conditional).
 
 </details>
+
+### S503. Return what the victim actually lost
+
+**Level 3** · _Make a concrete repair for an old wrong and discover what kind of future it makes possible._
+
+You once led a raid that took a widow's seed grain. She survived by borrowing at a steep price and has since repaid part of the debt. Now you return with grain and money. She recognizes you and can explain the loss, refuse a visit, accept restitution or ask you to pay the creditor directly while a neighbor witnesses it. You can meet the actual cost, give less, dispute the account or leave. An apology alone does not plant her field, and payment does not require her to welcome you home. At the next sowing, she decides whether to ask you for paid hauling, deal through the neighbor or keep her distance based on what was restored and what she now trusts. A repaired livelihood can be a lasting success even if the two of you never become friends.
 
 ## Commissioning a killing
 

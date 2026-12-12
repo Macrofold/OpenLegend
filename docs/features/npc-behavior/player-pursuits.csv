@@ -297,28 +297,28 @@ S379,conflict,3,P08,P09,Try a profitable sporting conspiracy whose participants 
 S380,campaigns,3,P08,P02,Shape public memory through paid art and contend with people who know a different account.
 S381,trade,3,P05,P08,"Create demand through visible taste, social imitation and a supply you can actually fulfill."
 S382,trade,2,P05,P08,"Use unequal information and patience to profit, stabilize trade or mislead other merchants."
-S383,ambitions,3,P06,P03,Find demanding practice that changes as a teacher sees what you can actually do.
+S383,ambitions,3,P06,,Find demanding practice that changes as a teacher sees what you can actually do.
 S384,adventures,2,P06,,Earn entry to a demanding contest through demonstrated ability or a reputation you can substantiate.
 S385,community,2,P06,P03,Make a real contest enjoyable between people of unequal skill without pretending their abilities are equal.
 S386,adventures,3,P06,P03,"Lose a meaningful contest and still have an interesting opponent, a useful lesson and another attempt to choose."
 S387,conflict,2,P06,P02,"Contest a disputed result using what people actually saw, including when an error favored you."
-S388,conflict,2,P06,P05,Decide how much a test of your skill is worth risking when the prize and the loss are both real.
+S388,conflict,2,P06,,Decide how much a test of your skill is worth risking when the prize and the loss are both real.
 S389,campaigns,3,P06,P07,"Win a fight by getting people and supplies through a crossing, even when defeating every opponent is impossible."
 S390,campaigns,3,P06,P07,Use a planned withdrawal to preserve a fighting force and choose where the next engagement happens.
 S391,campaigns,3,P06,P02,Attempt a difficult objective under a restraint you chose and deal with allies whose limits are different.
-S392,campaigns,2,P06,P09,Defeat an opponent's practical plan by understanding what they are trying to obtain.
-S393,adventures,2,P06,P05,Prepare for a particular challenge through informed equipment choices instead of always choosing the most expensive kit.
+S392,campaigns,2,P06,,Defeat an opponent's practical plan by understanding what they are trying to obtain.
+S393,adventures,2,P06,,Prepare for a particular challenge through informed equipment choices instead of always choosing the most expensive kit.
 S394,adventures,3,P06,P02,Pursue mastery with a deliberately limited kit and have other people understand the achievement you actually attempted.
 S395,adventures,3,P06,P09,Practice a difficult infiltration against willing opponents who can learn from the methods they actually discover.
-S396,ambitions,3,P06,P07,Teach a technique well enough that someone you helped becomes a real challenge to you.
+S396,ambitions,3,P06,,Teach a technique well enough that someone you helped becomes a real challenge to you.
 S397,social,3,P06,P03,"Develop a strategic rivalry through real play, shared analysis and opponents with different appetites for risk."
 S398,community,3,P06,P04,Build a demanding course and improve it by watching how other people actually attempt it.
 S399,adventures,2,P06,P05,Use speed and route judgment to accomplish a demanding delivery with a practical result.
 S400,adventures,3,P06,P01,Choose whether to abandon a difficult attempt and prepare a better one without losing the goal itself.
-S401,community,3,P06,P02,Use fighting skill to give an impressive public performance with a partner whose pride and judgment remain their own.
+S401,community,3,P06,P07,Use fighting skill to give an impressive public performance with a partner whose pride and judgment remain their own.
 S402,adventures,3,P06,P01,Let mastery open a self-chosen journey toward new competition instead of making every familiar opponent stronger.
 S403,campaigns,3,P06,P07,"Win through preparation and a decisive supporting role, including when someone else receives the most visible moment."
-S404,ambitions,3,P06,P05,Reach a concrete goal through competition and decide whether the next challenge is still something you want.
+S404,ambitions,2,P06,P03,Reach a concrete goal through competition and decide whether the next challenge is still something you want.
 S405,social,2,P04,,Try several versions of a place and keep the one that gives you the experience you wanted.
 S406,livelihood,3,P04,,Shape a courtyard that supports two ordinary lives without requiring either person to leave it.
 S407,ambitions,2,P04,,Turn a ruin into a distinctive home while choosing which traces of its past to keep.
@@ -364,3 +364,93 @@ S446,campaigns,3,P08,,End a territorial struggle with a settlement that leaves b
 S447,power,3,P08,P02,Use control of public resources for private gain and contend with the particular people who can discover or tolerate it.
 S448,power,2,P08,,"Use competing alliances to preserve independence, obtain resources or deliberately choose a stronger patron."
 S449,power,3,P08,P02,Choose whether a successful emergency command becomes lasting personal power or returns to ordinary limits.
+S450,uncertainty,2,P01,P09,Follow a plausible theory into evidence that lets you abandon it and choose a better inquiry.
+S451,uncertainty,2,P01,,"Bring an independently found clue straight to the person it can help, wherever their inquiry has reached."
+S452,adventures,2,P01,,Explore with an expert while keeping the discoveries you want to make for yourself.
+S453,uncertainty,3,P01,,"Learn when and where a living landscape changes, then use that understanding for another visit."
+S454,uncertainty,2,P01,,Discover a relationship between an old structure and its surroundings without needing a single authoritative explanation.
+S455,uncertainty,2,P01,,Solve a concrete disappearance by connecting evidence instead of choosing whom to trust first.
+S456,livelihood,2,P01,P03,"Understand a local story by noticing what people are doing differently, with room to remain an interested visitor."
+S457,community,3,P01,,Choose who benefits from a discovery and encounter what changes when knowledge becomes less exclusive.
+S458,uncertainty,2,P01,P10,Build a useful explanation for an unfamiliar find from people who know different parts of the world.
+S459,adventures,2,P01,,Use familiarity with a place to notice what has changed and make an old account useful again.
+S460,adventures,2,P01,,"Reach a dangerous creature's home to observe its life, with success measured by what you see rather than what you kill."
+S461,conversation,2,P01,,Turn unfamiliar signs and speech into enough understanding to pursue your own next stop.
+S462,uncertainty,3,P01,P09,"Pursue an uncanny observation through choices that can deepen the mystery, support an explanation or leave it unresolved."
+S463,adventures,3,P01,P05,"Pursue a valuable discovery alongside a rival who can get there first, share the work or keep a finding private."
+S464,uncertainty,2,P01,,Find a way into a historical question whose surviving sources have particular owners and interests.
+S465,adventures,3,P01,,Learn a practical route tradition well enough to use it and know which parts of the journey you have yet to learn.
+S466,community,2,P01,,Find an inviting corner of a town by noticing it and following your own curiosity.
+S467,adventures,2,P09,P03,Free someone by noticing a workable path that the people arguing at the obvious obstacle have overlooked.
+S468,livelihood,3,P09,,Make a practical arrangement from things at hand and see someone understand when to use it again.
+S469,uncertainty,3,P09,P01,Arrange an observation that distinguishes possible explanations for a practical mystery.
+S470,community,2,P09,,Change a crowded situation by giving people another real thing they may want to do.
+S471,community,3,P09,P07,Turn a familiar pastime into a new shared game and discover which rules make it worth playing.
+S472,adventures,3,P09,P06,Test an improvised solution cheaply enough to learn whether it deserves a more consequential attempt.
+S473,shared-space,3,P09,P07,Create and use a simple shared signal that lets people coordinate across a real separation.
+S474,conflict,2,P09,,Escape or gain an advantage by arranging a movement problem an opponent must actually solve.
+S475,livelihood,3,P09,P01,Test a practical hunch about an animal's reluctance and use what happened to change the next attempt.
+S476,shared-space,2,P09,,Try a troublesome diversion whose success depends on what the affected people actually choose to do.
+S477,power,3,P09,,"Use the actual terms of a local rule to find a cheaper way through, then see whether its keepers accept or revise the arrangement."
+S478,social,2,P09,P03,Invent a small performance that some spectators can puzzle over while others see how it works.
+S479,trade,3,P09,P05,Arrange a comparison that lets a person's experience challenge or confirm what they expected to prefer.
+S480,livelihood,2,P09,,Use an ordinary overlooked feature of an object to achieve the purpose people were treating as a different task.
+S481,social,2,P10,,Arrange a collection around a meaning you choose and see whether a visitor understands that choice.
+S482,ambitions,3,P10,P01,Use several collected examples to answer a question that no single object can settle.
+S483,livelihood,2,P10,P05,Gather a recipe or technique and choose how much of its practical knowledge you want to make your own.
+S484,trade,2,P10,P01,Add useful knowledge to a collection without needing to own or remove the original object.
+S485,trade,3,P10,,Pursue a wanted object through timing and bargaining while another enthusiast can genuinely acquire it first.
+S486,hardship,2,P10,,Choose what matters most in a collection when its preservation becomes a concrete practical problem.
+S487,community,2,P10,,"Let a collected object do the thing you value it for, rather than treating possession or display as its only end."
+S488,ambitions,3,P10,P03,Give a collection a future with another keeper and discover what they make of the interest you shared.
+S489,uncertainty,2,P10,P01,Decide what counts as a meaningful difference in the things you collect.
+S490,social,3,P10,P03,Share enough of an interest for somebody else to pursue it in a direction of their own.
+S491,trade,3,P10,P08,Pursue the satisfaction or influence of exclusive possession while dealing with people who may value access differently.
+S492,community,2,P10,P01,Decide which qualities of a living discovery your collection should preserve and which belong to a visit.
+S493,hardship,3,P10,P01,Recover what you can of a personal collection and decide how it should continue when some pieces remain missing.
+S494,trade,2,P10,,"Acquire a version of something you admire because it suits your collection, with no need to mistake it for the original."
+S495,adventures,2,P02,,"Complete a pilgrimage according to a promise you chose, with companions who can understand without sharing it."
+S496,community,2,P02,P03,Marry into a household without having to erase either partner’s inherited way of marking the occasion.
+S497,livelihood,2,P02,,Play an honest guard whose judgment can protect people and keep an ordinary market working.
+S498,conflict,3,P02,P03,Keep a healer’s chosen promise and find out who can live with the help you give.
+S499,ambitions,3,P02,,Choose what inheriting a family livelihood means for the person you want to become.
+S500,conversation,2,P02,P03,Build a new life without the world automatically exposing or erasing the person you used to be.
+S501,community,3,P02,P03,Become part of a place through shared life while keeping the customs and loyalties you brought with you.
+S502,adventures,2,P02,P03,"Remain an outlaw with friends, ambitions and limits that matter to a workable undertaking."
+S503,conflict,3,P02,,Make a concrete repair for an old wrong and discover what kind of future it makes possible.
+S504,social,2,P02,P03,Enjoy prosperity through a deliberately extravagant evening with people who want to share it.
+S505,hardship,3,P02,,Improve someone’s circumstances while choosing how much recognition or control you want in return.
+S506,community,3,P02,,Choose whether to build a heroic reputation on a flattering mistake that might actually benefit you.
+S507,livelihood,2,P02,,Choose a useful ordinary livelihood even when it unsettles the identity other people remember.
+S508,ambitions,3,P02,,"Leave a respected religious life while preserving the skills, affections and disagreements formed there."
+S509,social,2,P02,P03,"Return to your family as the person you chose to become, even when your public allegiance divides the household."
+S510,power,2,P02,P03,Choose between lawful safety and criminal loyalties when both alternatives offer a believable future.
+S511,social,2,P03,,Enjoy a familiar romance through a new occasion that both partners can shape.
+S512,social,2,P03,,Enjoy an adult relationship whose value does not depend on becoming a marriage or shared household.
+S513,social,3,P03,,Share a consensually nonexclusive life while letting a new partner remain an independent person.
+S514,social,3,P03,P02,Face the consequences of a broken romantic agreement without requiring one predetermined ending.
+S515,social,2,P03,,"Enjoy success with an old friend while giving their pride, ambitions and disappointment room to matter."
+S516,hardship,2,P03,,Be cared for by someone whose competence and concern do not depend on you continually rescuing them.
+S517,livelihood,3,P03,P05,Keep a valued friendship when a working arrangement gives one person real authority over the other.
+S518,community,3,P03,,Watch a child you are raising become capable of something they want to do for themselves.
+S519,social,3,P03,,Join a household with a child while allowing its existing family bonds to keep their place.
+S520,social,2,P03,,Take part in an older relative’s new happiness without being asked to forget the family’s past.
+S521,social,3,P03,,Find a continuing place in one another’s lives after a romance ends.
+S522,social,3,P03,,Let a friendship rest without having to erase its history or promise that it will recover.
+S523,conversation,2,P03,,Build a friendship around lively disagreement and the pleasure of thinking with a particular person.
+S524,social,2,P03,,Build a satisfying adult romance around the forms of closeness the partners actually want.
+S525,community,3,P07,P03,Bring people together for an evening that becomes enjoyable through their own contributions.
+S526,community,2,P07,P06,Assemble a team whose members can contribute to the game you actually want to play.
+S527,community,2,P07,,Make something together with people whose styles and inherited pleasures do not have to become identical.
+S528,community,3,P07,,Help a group turn different abilities into a performance worth watching.
+S529,community,3,P07,,Create a useful learning group in which people can be novices in one subject and knowledgeable in another.
+S530,community,3,P07,,Make a gathering possible through useful support while choosing how publicly involved you want to be.
+S531,hardship,3,P07,,Bring an injured person to a workable place of care by connecting people who can do different useful things.
+S532,livelihood,3,P07,P05,"Organize a cooperative catch whose success comes from the people, tools and terms assembled."
+S533,adventures,3,P07,,Entrust a shared purpose to a capable person who can act when you are elsewhere.
+S534,community,3,P07,,Keep a talented participant’s contribution without treating their talent as a right to mistreat the group.
+S535,community,3,P07,,Recover from a disappointing turnout without losing everything useful the gathering could become.
+S536,ambitions,3,P07,,"Create an enduring group around a purpose people choose, with room for changing lives."
+S537,ambitions,3,P07,P03,Enjoy a group you helped establish after someone else takes responsibility for leading it.
+S538,community,3,P07,,Get groups with separate identities to accomplish something together without requiring them to become one group.
+S539,community,3,P07,P02,Organize a profitable deception whose collaborators can respond to the evidence they actually encounter.

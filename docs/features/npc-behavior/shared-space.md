@@ -125,6 +125,12 @@ A hired escort announces at a fork that they are leaving. The actual utterance a
 
 </details>
 
+### S476. Loose geese in the collector's path
+
+**Level 2** · _Try a troublesome diversion whose success depends on what the affected people actually choose to do._
+
+A rent collector is crossing an inn yard to seize a debtor's cart. You want time to take the cart out through the back, and the inn's geese are penned beside the collector's path. The keeper is carrying their feed; opening the pen now would let them crowd toward the bowl. Ask the keeper to delay the collector, open the pen yourself or abandon the cart. The keeper can cooperate, shut the gate or call for help catching the birds. The collector may stop to avoid the flock, help the keeper or keep their attention on the cart. Move the cart only while the way is actually open. Someone who saw you lift the latch can name you; someone arriving amid the noise may know only that the geese are loose. The collector can pursue the unpaid rent later, while the keeper chooses whether to chase the birds or the person at their latch.
+
 ## Doors and gestures
 
 ### S224. A knock at home
@@ -223,6 +229,12 @@ A companion points while the traveler is looking for a blue cap. A detected gest
 **Level 2** · _Adapt a beautiful place so someone you want there can enter and use it independently._
 
 A longtime visitor now walks with a stick and finds the tall steps to your terrace difficult. They would still like to come for supper, but would rather not be carried past everyone. Your garden has room for a gentler approach that can meet the front door without crossing the vegetable beds. Build it, hold supper in the garden, offer help they can accept or keep the terrace as it is. The visitor knows their own comfort and can try the route, ask for a handrail or choose a nearer meeting place. A carter delivering a chest may find the new approach useful too, without knowing why you built it. The result can remain handsome as well as useful. When the visitor reaches the table under their own power, you can enjoy the meal instead of acquiring another building obligation.
+
+### S473. Three cloths across the river
+
+**Level 3** · _Create and use a simple shared signal that lets people coordinate across a real separation._
+
+A boat crew waits across a river while you help search several cottages for travelers who need a lift. Shouting does not carry clearly. You have three bright cloths and propose that one means a boat is needed, two means bring the larger boat, and all three means the search is finished. The boatmaster can accept, suggest a simpler sign or ask for a demonstration from the actual landing. Once both sides have seen the arrangement, go to the cottages. On seeing the cloths later, the boatmaster chooses a boat or stands down according to the signs they can distinguish and what they agreed. Another worker who missed the explanation may need to ask. If a cloth falls or trees hide it, the far crew may keep waiting while you move the signal, send a messenger or continue the search.
 
 ## When people touch
 

@@ -265,6 +265,12 @@ Arrive with a genuine pardon naming the condemned person. The officer is within 
 
 In this jurisdiction, an accused person can settle this charge through an agreed duel and asks you to be their champion. Accept, find another willing fighter or seek another defense. The judge and opposing champion can accept or reject the proposed terms. If they agree and the duel takes place, they and the guards respond to its actual outcome. A defeated fighter may yield; a judge with an interest in keeping the accused imprisoned may break the promise. If the promised release happens, the accused can leave. Winning this charge establishes neither their innocence nor the settlement of an unrelated debt.
 
+### S510. The pardon asks for your friends’ names
+
+**Level 2** · _Choose between lawful safety and criminal loyalties when both alternatives offer a believable future._
+
+A magistrate offers you a written pardon for the warehouse theft if you name the two companions whose involvement they cannot yet prove. The magistrate controls prosecution for this offense, not every accusation elsewhere. You know that one companion plans to leave with their share and the other has a household in town. Ask for different terms, supply truthful names, offer a lie, warn your partners or refuse. The magistrate can bargain, check an account or let the offer expire. An honest disclosure may bring the promised pardon and allow you to trade openly again; it need not immediately fail as punishment for betrayal. Your partners can seek safety or confront you only if they learn what you did. Silence can preserve their trust while leaving you to choose another town, a defense against the charge or the risk of staying.
+
 ## Royal backing and bought power
 
 ### S320. Ask the king to back your harbor
@@ -434,3 +440,9 @@ You control the quay's toll chest under an agreement that pays your salary and r
 **Level 3** · _Choose whether a successful emergency command becomes lasting personal power or returns to ordinary limits._
 
 During attacks on the road, this town gave you command of its night watch and permission to close the gates after dusk until the convoy reached safety. The convoy has now arrived. Some guards like your command; night traders want the gates open again. Return the extra keys, seek a new grant, announce that the danger continues or retain control by force. People can assess the convoy they saw and reports that actually reach them, while uncertainty about distant raiders may remain. On a later evening, a trader brings a cart to the gate after sunset. The guard chooses whether to admit it using the authority, orders and news they received, including what you did when the original condition ended. A peaceful return to ordinary access can preserve respect and leave you free for another pursuit. Continued command can also succeed if enough people sustain it.
+
+### S477. The toll is for wheeled carts
+
+**Level 3** · _Use the actual terms of a local rule to find a cheaper way through, then see whether its keepers accept or revise the arrangement._
+
+At this bridge, the posted toll applies to wheeled carts; pedestrians carrying goods cross freely. You need several bundles across today and can leave your cart with a miller on this bank. A porter offers help for less than the toll. Pay, unload, hire the porter or ask the collector for a bulk bargain. The collector knows the posted terms and can allow the crossings, check that the bundles are yours or offer a discount to keep the cart moving. Carrying the goods across leaves the cart behind until you arrange its next journey. After seeing several merchants use the method, the collector can report it to the reeve. The reeve, who can publish future rates, later chooses whether to charge by cargo, keep the arrangement or pay porters to clear congestion. You can encounter the new notice or the unchanged crossing next time.
