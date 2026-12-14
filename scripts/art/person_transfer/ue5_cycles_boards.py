@@ -1216,16 +1216,20 @@ def load_assembled_ue5_character(
                 if d_u.length > 1e-5:
                     d_u.normalize()
                     elev_deg = math.degrees(math.acos(float(np.clip(-d_u.z, -1.0, 1.0))))
-                    if elev_deg > 48.0:
-                        if elev_deg <= 84.0:
-                            t90 = float(np.clip((elev_deg - 48.0) / 28.0, 0.0, 1.0))
-                            w90 = t90 * t90 * (3.0 - 2.0 * t90)
+                    # Gate strictly by lateral coronal abduction (`|d_u.x|`: ~0.99 in 90° T-Pose, ~0.78 in 150° Overhead,
+                    # <= 0.67 in forward Deep Squat/Split Lunge -> ZERO lateral arm-raise bleed onto forward Squat/Lunge arms!)
+                    t_abd = float(np.clip((abs(d_u.x) - 0.70) / 0.14, 0.0, 1.0))
+                    w_abduct = t_abd * t_abd * (3.0 - 2.0 * t_abd)
+                    if elev_deg > 48.0 and w_abduct > 1e-4:
+                        if elev_deg <= 88.0:
+                            t90 = float(np.clip((elev_deg - 48.0) / 32.0, 0.0, 1.0))
+                            w90 = t90 * t90 * (3.0 - 2.0 * t90) * w_abduct
                             w150 = 0.0
                         else:
-                            t150 = float(np.clip((elev_deg - 84.0) / 34.0, 0.0, 1.0))
+                            t150 = float(np.clip((elev_deg - 88.0) / 30.0, 0.0, 1.0))
                             s150 = t150 * t150 * (3.0 - 2.0 * t150)
-                            w90 = 1.0 - s150
-                            w150 = s150
+                            w90 = (1.0 - s150) * w_abduct
+                            w150 = s150 * w_abduct
                         for prefix_r, w_pose in (("rbf_arm_raise_90", w90), ("rbf_arm_overhead_150", w150)):
                             for suf_r, w_reg in (
                                 ("", 1.0),
@@ -1300,7 +1304,12 @@ def load_assembled_ue5_character(
                     briefs_pose_overrides[f"rbf_knee_squat_heavy_lean_{side}"] = float(w_sq * w_f100_br * m_lo_br)
                     briefs_pose_overrides[f"rbf_stride_heavy_{side}"] = float(w_st * heavy_mod)
                     briefs_pose_overrides[f"rbf_hip_lunge_heavy_{side}"] = float(w_lg * heavy_mod)
+                    briefs_pose_overrides[f"rbf_hip_lunge_heavy_muscle_{side}"] = float(w_lg * heavy_mod * m_hi_br)
+                    briefs_pose_overrides[f"rbf_hip_lunge_heavy_lean_{side}"] = float(w_lg * heavy_mod * m_lo_br)
+                    briefs_pose_overrides[f"rbf_hip_extend_{side}"] = float(w_ex * (1.0 - heavy_mod))
                     briefs_pose_overrides[f"rbf_hip_extend_heavy_{side}"] = float(w_ex * heavy_mod)
+                    briefs_pose_overrides[f"rbf_hip_extend_heavy_muscle_{side}"] = float(w_ex * heavy_mod * m_hi_br)
+                    briefs_pose_overrides[f"rbf_hip_extend_heavy_lean_{side}"] = float(w_ex * heavy_mod * m_lo_br)
 
     _set_build_shape_key(b_obj, build_id, merged_body_morphs)
     # Mirror UE5 Leader Pose / AnimBP sync onto Head's collar-welded arm-raise RBF morphs (`0.0000 mm` collar gap!)

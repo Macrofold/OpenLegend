@@ -3849,23 +3849,23 @@ def bake_ue5_4k_skin_and_linen_maps(
             cage_extrusion=0.025,
             max_ray_distance=0.055,
         )
-    # Clean dorsal-back transfer mask for M050-F000 (lower/mid back erector spinae + inter-scapular spine; strictly
-    # above rear briefs waistband `z >= 1.225 m` -> ZERO brownish hem stripe, 0% shoulders/collar!)
+    # Clean dorsal-back transfer mask for M050-F000 (lower/mid back erector spinae + widened smooth mid/upper scapulae
+    # `infraspinatus`/`rhomboid`, fading cleanly before the A-pose deltoid/arm junction -> ZERO faint diagonal edge!).
     m050_dors_clean_512 = np.clip(
         np.maximum(
             smootherstep((pz_512 - 1.225) / 0.050)
-            * (1.0 - smootherstep((pz_512 - 1.545) / 0.045))
-            * (1.0 - smootherstep((ax_p5 - 0.125) / 0.040))
-            * smootherstep((py_512 - 0.030) / 0.030),
-            smootherstep((pz_512 - 1.48) / 0.035)
-            * (1.0 - smootherstep((pz_512 - 1.615) / 0.030))
-            * (1.0 - smootherstep((ax_p5 - 0.072) / 0.030))
-            * smootherstep((py_512 - 0.042) / 0.025),
+            * (1.0 - smootherstep((pz_512 - 1.560) / 0.055))
+            * (1.0 - smootherstep((ax_p5 - 0.135) / 0.050))
+            * smootherstep((py_512 - 0.025) / 0.032),
+            smootherstep((pz_512 - 1.460) / 0.045)
+            * (1.0 - smootherstep((pz_512 - 1.635) / 0.045))
+            * (1.0 - smootherstep((ax_p5 - 0.120) / 0.055))
+            * smootherstep((py_512 - 0.034) / 0.030),
         ),
         0.0,
         1.0,
     ).astype(np.float32)
-    m050_dors_clean_512 = _box_blur_rgb(m050_dors_clean_512[:, :, None], radius=5, passes=2)[:, :, 0]
+    m050_dors_clean_512 = _box_blur_rgb(m050_dors_clean_512[:, :, None], radius=7, passes=3)[:, :, 0]
     m050_dors_clean_4k = np.clip(_resize_bilinear_hwc(m050_dors_clean_512[:, :, None], skin_res, skin_res)[:, :, 0], 0.0, 1.0).astype(np.float32)
 
     for bid in builds:
@@ -4176,9 +4176,10 @@ def bake_ue5_4k_skin_and_linen_maps(
             col_op_m = np.clip(col_op_sm + (cb_lo_op - col_op_lo), 0.0, 1.0)
             lum_op_m = 0.299 * col_op_m[:, :, 0] + 0.587 * col_op_m[:, :, 1] + 0.114 * col_op_m[:, :, 2]
             lum_cb_lo = 0.299 * cb_lo_op[:, :, 0] + 0.587 * cb_lo_op[:, :, 1] + 0.114 * cb_lo_op[:, :, 2]
-            # Smoothly replace baked brown/muddy armpit shadow blotches with warm surrounding skin + crisp 4K pores!
-            w_stain = (1.0 - smootherstep((lum_op_m / np.maximum(lum_cb_lo, 1e-4) - 0.90) / 0.10)).astype(np.float32)
-            w_stain = _box_blur_rgb(w_stain[:, :, None], radius=6, passes=2)[:, :, 0]
+            # Repair ONLY genuine black Meshy shadow-burn artifacts (`lum < 0.62 * cb_lo_lum`) while preserving natural
+            # `0.65-0.90` anatomical axillary fossa and posterior deltoid/teres crease shading!
+            w_stain = (1.0 - smootherstep((lum_op_m / np.maximum(lum_cb_lo, 1e-4) - 0.62) / 0.14)).astype(np.float32)
+            w_stain = _box_blur_rgb(w_stain[:, :, None], radius=5, passes=2)[:, :, 0]
             col_op_clean = col_op_m * (1.0 - w_stain[:, :, None]) + cb_lo_op * w_stain[:, :, None]
             col_op_clean = np.clip(col_op_clean + 1.00 * base_pores_4k, 0.0, 1.0)
             col_build_4k = np.clip(col_build_4k * (1.0 - w_open_4k[:, :, None]) + col_op_clean * w_open_4k[:, :, None], 0.0, 1.0)
@@ -4189,9 +4190,8 @@ def bake_ue5_4k_skin_and_linen_maps(
             nz_op = np.sqrt(np.maximum(1.0 - nxy_op[:, :, 0] ** 2 - nxy_op[:, :, 1] ** 2, 0.16))
             op_nrm_clean = np.stack([0.5 + 0.5 * nxy_op[:, :, 0], 0.5 + 0.5 * nxy_op[:, :, 1], 0.5 + 0.5 * nz_op], axis=2).astype(np.float32)
             ao_op_st = np.clip((ao_op - 0.22) / 0.74, 0.0, 1.0)
-            # Keep open-pose axilla AO floor clean (`0.72`) so Cycles real path-traced shadowing shades the raised
-            # armpit naturally without double-baking a brown Meshy AO crescent onto flat skin!
-            op_ao_cav = np.clip(0.72 + 0.28 * np.power(ao_op_st, 1.05), 0.72, 1.0).astype(np.float32)
+            # Keep crisp anatomical axillary fossa & posterior deltoid/teres cavity depth (`0.52` floor, down from `0.72`)!
+            op_ao_cav = np.clip(0.52 + 0.48 * np.power(ao_op_st, 1.05), 0.52, 1.0).astype(np.float32)
 
         # Low-frequency-only chromaticity/value match toward verbatim Col 1 `head_collar_med` across the 4.8 cm collar
         # band — preserves 100% of donor mid/high-frequency clavicle highlights, supraclavicular shadows & pores!

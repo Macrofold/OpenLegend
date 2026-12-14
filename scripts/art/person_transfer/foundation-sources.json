@@ -83,75 +83,75 @@
         "workspaceRel": "ue5-character-v2/posed_donors/M000-F000_90/model.glb",
         "bytes": 21424628,
         "sha256": "71fd3eac929dec8a30aa77bb10042a76ea11a7cce4c32aac95eba8feffb5f5b0",
-        "role": "archived_posed_3d_study_reference_and_open_axilla_4k_texture_donor"
+        "role": "coaxial_nicp_raised_arm_rbf_and_open_axilla_4k_texture_donor"
       },
       "M000-F100_90": {
         "workspaceRel": "ue5-character-v2/posed_donors/M000-F100_90/model.glb",
         "bytes": 26961312,
         "sha256": "e494e29fd9375d816519c734ed97f8a7b28c72d5e62d0b5361df267b50de6299",
-        "role": "archived_posed_3d_study_reference_and_open_axilla_4k_texture_donor"
+        "role": "coaxial_nicp_raised_arm_rbf_and_open_axilla_4k_texture_donor"
       },
       "M050-F000_150": {
         "workspaceRel": "ue5-character-v2/posed_donors/M050-F000_150/model.glb",
         "bytes": 23410716,
         "sha256": "55502f703c4529592fa21f493f47842edd93d1c3dad259f6ef87a194b9cfccf",
-        "role": "archived_posed_3d_study_reference_and_open_axilla_4k_texture_donor"
+        "role": "coaxial_nicp_raised_arm_rbf_and_open_axilla_4k_texture_donor"
       },
       "M100-F000_90": {
         "workspaceRel": "ue5-character-v2/posed_donors/M100-F000_90/model.glb",
         "bytes": 27341380,
         "sha256": "75221911965ee948d62e134af610f1cd9744e71e91caa8b8ee49f916ee8bd5b2",
-        "role": "archived_posed_3d_study_reference_and_open_axilla_4k_texture_donor"
+        "role": "coaxial_nicp_raised_arm_rbf_and_open_axilla_4k_texture_donor"
       },
       "M100-F000_150": {
         "workspaceRel": "ue5-character-v2/posed_donors/M100-F000_150/model.glb",
         "bytes": 26218244,
         "sha256": "933140c69907e47514306a831ef20f762d13ca8b5f64c1278e0ea4a0fec0a8cd",
-        "role": "archived_posed_3d_study_reference_and_open_axilla_4k_texture_donor"
+        "role": "coaxial_nicp_raised_arm_rbf_and_open_axilla_4k_texture_donor"
       },
       "M100-F100_90": {
         "workspaceRel": "ue5-character-v2/posed_donors/M100-F100_90/model.glb",
         "bytes": 26150120,
         "sha256": "851430010e926e3d8e3d79b52addc9d8338c03965e8f4000a3aa71562a9a2028",
-        "role": "archived_posed_3d_study_reference_and_open_axilla_4k_texture_donor"
+        "role": "coaxial_nicp_raised_arm_rbf_and_open_axilla_4k_texture_donor"
       },
       "M100-F100_150": {
         "workspaceRel": "ue5-character-v2/posed_donors/M100-F100_150/model.glb",
         "bytes": 25984360,
         "sha256": "00d568afd74d90f8fe80de9c06e8f1532b29d919bd41e883f027523e495951e4",
-        "role": "archived_posed_3d_study_reference_and_open_axilla_4k_texture_donor"
+        "role": "coaxial_nicp_raised_arm_rbf_and_open_axilla_4k_texture_donor"
       }
     },
     "deliverables": {
       "bodyFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Body_LOD0.fbx",
-        "bytes": 14227612,
-        "sha256": "225c250291a9b750b970be557cf1c0fa4b1deaeb2a932fe3c180b366001b2fa8"
+        "bytes": 15116764,
+        "sha256": "61a00db994b2c6fb9084701c169c2c063a4604964cb45b4b88b72998439977b9"
       },
       "headFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Head_LOD0.fbx",
-        "bytes": 10901244,
-        "sha256": "d3e06fd3661183390ca00194404cb0e03ad2471a473f7e843341d9bace561527"
+        "bytes": 10849964,
+        "sha256": "dde0ceb40edcb146ca10544e8c01e68e013fbb4154785e06aaa11786331c58b3"
       },
       "briefsFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_LinenBriefs.fbx",
-        "bytes": 2569836,
-        "sha256": "609d0e17b9ec23f37e6bfb2f04c7ee2f086636fce54b6492102b56d49631879c"
+        "bytes": 3025468,
+        "sha256": "328aeabb768b0da6c15325bfdf6278990bf0fdda4ecc82b25e7f5d206d7c94f3"
       },
       "gridPackageNpz": {
         "workspaceRel": "ue5-character-v2/family_9build/ue5_lod0_grid_package.npz",
-        "bytes": 19036736,
-        "sha256": "683981467c3e873c6ede0877084d2cdf5e2f9cd41c09814fa0aa82bde3f0ac56"
+        "bytes": 19036641,
+        "sha256": "91dffd60952f325fd656384bd202269b56c47e09141a6e16a6a0d6b06a16b63b"
       },
       "transferReceiptJson": {
         "workspaceRel": "ue5-character-v2/family_9build/lod0_transfer_receipt.json",
-        "bytes": 28606,
-        "sha256": "390939e2f7bcdf9ee602747bc33f96b714798f83fcb02cad700748d8cf39d961"
+        "bytes": 30203,
+        "sha256": "a29cbf52d0fba8aada30c9371a6abd34f518c20d21fbdcabbfb790a37c4fb49f"
       },
       "texturesReceiptJson": {
         "workspaceRel": "ue5-character-v2/family_9build/textures/ue5_4k_textures_receipt.json",
-        "bytes": 25727,
-        "sha256": "34fd00a33d6401ff071c8356ae4760be367e7a333d3f92ca2efc12aa1a820b9c"
+        "bytes": 25724,
+        "sha256": "fbc24c29a3c44798fb81fb059664100e3cc9062cc454a375d8dc573eb1810bf3"
       }
     }
   },
