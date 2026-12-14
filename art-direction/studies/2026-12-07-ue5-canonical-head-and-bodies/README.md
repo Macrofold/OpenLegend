@@ -1,6 +1,6 @@
 # 2026-12-07 — UE 5.8 Canonical Head & 9-Build Body Family (`ue5-character-v2`)
 
-**Status:** Gate 1 locked (2026-12-07) with owner-requested Part 1 whole-head/double-chin fullness and proximal-axilla skinning fixes; Phase 4 modular wardrobe (`ue5-wardrobe-v2`) in progress.
+**Status:** `Gate 1` in progress (2026-12-14 — `Gate 1` not yet approved; posed 3D donor RBF + open-axilla `4K` map completion and 7-region visual defect remediation active; Phase 4 wardrobe strictly paused until explicit `Gate 1` sign-off).
 
 ## Summary
 
@@ -23,4 +23,6 @@ This study delivers the owner-confirmed Column 1 Pre-UE5 canonical head (`0.000 
 
 ## Cost Ledger
 
-- **Stage C `F050` Meshy 3D donors (`M000-F050`, `M050-F050`, `M100-F050`):** `90` Meshy credits (`~$1.80` USD total; `$0` additional paid API calls for Gate 1 polish and verification).
+- **Stage C `F050` Meshy 3D donors (`M000-F050`, `M050-F050`, `M100-F050`):** `90` direct Meshy credits (`~$1.80` USD confirmed).
+- **`150°` overhead 2D reference sheets (`M050-F000`, `M100-F000`, `M100-F100` v1/v2):** `4 × 2.5 = 10.0` Higgsfield `seedream_v5_pro` credits (`~$0.39–$0.49` USD estimated at Plus plan value).
+- **Cumulative task spend to date:** `~$2.19–$2.29` USD out of the `$10.00` task allowance (`~$7.71–$7.81` remaining).
