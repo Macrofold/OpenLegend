@@ -76,6 +76,11 @@ def configure_cycles_studio(
 
     scn.cycles.samples = samples
     scn.cycles.use_denoising = True
+    try:
+        scn.cycles.denoiser = "OPENIMAGEDENOISE"
+        scn.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+    except Exception:
+        pass
     scn.cycles.max_bounces = 6
     scn.cycles.diffuse_bounces = 3
     scn.cycles.glossy_bounces = 3
@@ -242,7 +247,8 @@ def make_pbr_material(
             mix_cav = nt.nodes.new("ShaderNodeMix")
             mix_cav.data_type = "RGBA"
             mix_cav.blend_type = "MULTIPLY"
-            mix_cav.inputs["Factor"].default_value = 0.38
+            # Calibrated cavity tonal contrast (`0.68`, up from `0.38`) matching `character-anatomy.md §1.6`!
+            mix_cav.inputs["Factor"].default_value = 0.68
             nt.links.new(col_out, mix_cav.inputs["A"])
             nt.links.new(sep.outputs["Green"], mix_cav.inputs["B"])
             col_out = mix_cav.outputs["Result"]
@@ -1178,10 +1184,11 @@ def load_assembled_ue5_character(
         if head_facial_mode == "turn_nod":
             _copy_armature_pose(h_arm, b_arm)
 
-    # 3c. Coupled uniform `head`-complex fullness scale (`1.000` at F000 -> `1.028` at F050 -> `1.056` at F100):
-    #     Synchronized identically on `BodyArm.head` and `HeadArm.head` (exact UE5 `Modify Bone: head Scale` node!).
+    # 3c. Coupled uniform `head`-complex fullness scale (`1.000` at F000 -> `1.0375` at F050 -> `1.075` at F100):
+    #     Synchronized identically on `BodyArm.head` and `HeadArm.head` (exact UE5 `Modify Bone: head Scale` node!)
+    #     so `F100` head height matches `c20–c22` 2D/3D overlays without sitting vertically elongated on the neck!
     _m_rbf_c, _f_head_sc = _parse_mf_coords(build_id)
-    _head_s = 1.0 + 0.056 * _f_head_sc
+    _head_s = 1.0 + 0.075 * _f_head_sc
     if abs(_head_s - 1.0) > 1e-4:
         for _arm_sc in (b_arm, h_arm):
             if _arm_sc is not None and "head" in _arm_sc.pose.bones:
@@ -1258,20 +1265,40 @@ def load_assembled_ue5_character(
                     hip_back_deg = math.degrees(math.acos(float(np.clip(-v_th.z, -1.0, 1.0)))) if v_th.y > 0.10 else 0.0
                     t_bf = float(np.clip((hip_fwd_deg - 18.0) / 50.0, 0.0, 1.0))
                     w_bf = t_bf * t_bf * (3.0 - 2.0 * t_bf)
-                    t_kn_only = float(np.clip((kn_flex_deg - 70.0) / 28.0, 0.0, 1.0)) if v_th.y < -0.10 else 0.0
-                    w_kn = max(w_bf, t_kn_only * t_kn_only * (3.0 - 2.0 * t_kn_only))
+                    # Engage posterior popliteal knee-crease relief smoothly across Run Stride (`42.2°` -> `0.55`) &
+                    # Split Lunge / Deep Squat (`>= 60°` -> `1.00`) while staying `0.000` in Walk (`16.5°`) and Rest!
+                    t_kn_only = float(np.clip((kn_flex_deg - 22.0) / 38.0, 0.0, 1.0))
+                    w_kn_p = t_kn_only * t_kn_only * (3.0 - 2.0 * t_kn_only)
+                    w_kn = max(w_bf, w_kn_p)
                     if w_kn > 1e-4:
-                        merged_body_morphs.setdefault(f"rbf_knee_squat_{side}", float(w_kn * (1.0 - 0.55 * heavy_mod)))
-                        if f"rbf_knee_squat_heavy_{side}" in sk_keys:
-                            merged_body_morphs.setdefault(f"rbf_knee_squat_heavy_{side}", float(w_kn * heavy_mod))
+                        merged_body_morphs.setdefault(f"rbf_knee_squat_{side}", float(w_kn))
+                    if w_bf > 1e-4 and f"rbf_knee_squat_heavy_{side}" in sk_keys:
+                        merged_body_morphs.setdefault(f"rbf_knee_squat_heavy_{side}", float(w_bf * heavy_mod))
                     t_sq = float(np.clip((hip_fwd_deg - 60.0) / 14.0, 0.0, 1.0))
                     w_sq = t_sq * t_sq * (3.0 - 2.0 * t_sq)
-                    t_lg = float(np.clip((hip_fwd_deg - 20.0) / 34.0, 0.0, 1.0))
+                    # Dedicated Walk/Run Stride forward-thigh lower-hem relief (`8° -> 33°`) handing off cleanly to
+                    # Split Lunge (`38° -> 56°`) and Deep Squat (`60° -> 74°`) -> ZERO Walk/Run poke AND ZERO beak!
+                    t_lg = float(np.clip((hip_fwd_deg - 38.0) / 18.0, 0.0, 1.0))
                     w_lg = t_lg * t_lg * (3.0 - 2.0 * t_lg) * (1.0 - w_sq)
-                    t_ex = float(np.clip((hip_back_deg - 25.0) / 15.0, 0.0, 1.0))
+                    t_st = float(np.clip((hip_fwd_deg - 8.0) / 25.0, 0.0, 1.0))
+                    w_st = t_st * t_st * (3.0 - 2.0 * t_st) * (1.0 - w_lg) * (1.0 - w_sq)
+                    t_ex = float(np.clip((hip_back_deg - 34.0) / 14.0, 0.0, 1.0))
                     w_ex = t_ex * t_ex * (3.0 - 2.0 * t_ex) * (1.0 - w_sq)
-                    briefs_pose_overrides[f"rbf_knee_squat_{side}"] = float(w_sq * (1.0 - 0.55 * heavy_mod))
-                    briefs_pose_overrides[f"rbf_knee_squat_heavy_{side}"] = float(w_sq * heavy_mod)
+                    m_lo_br = max(0.0, 1.0 - 2.0 * _m_rbf_c)
+                    m_hi_br = max(0.0, 2.0 * _m_rbf_c - 1.0)
+                    w_f0_br = max(0.0, 1.0 - 2.0 * _f_head_sc)
+                    w_f50_br = max(0.0, 1.0 - abs(2.0 * _f_head_sc - 1.0))
+                    w_f100_br = max(0.0, 2.0 * _f_head_sc - 1.0)
+                    briefs_pose_overrides[f"rbf_knee_squat_{side}"] = float(w_sq * w_f0_br)
+                    briefs_pose_overrides[f"rbf_knee_squat_muscle_{side}"] = float(w_sq * w_f0_br * m_hi_br)
+                    briefs_pose_overrides[f"rbf_knee_squat_lean_{side}"] = float(w_sq * w_f0_br * m_lo_br)
+                    briefs_pose_overrides[f"rbf_knee_squat_mid_{side}"] = float(w_sq * w_f50_br)
+                    briefs_pose_overrides[f"rbf_knee_squat_mid_muscle_{side}"] = float(w_sq * w_f50_br * m_hi_br)
+                    briefs_pose_overrides[f"rbf_knee_squat_mid_lean_{side}"] = float(w_sq * w_f50_br * m_lo_br)
+                    briefs_pose_overrides[f"rbf_knee_squat_heavy_{side}"] = float(w_sq * w_f100_br)
+                    briefs_pose_overrides[f"rbf_knee_squat_heavy_muscle_{side}"] = float(w_sq * w_f100_br * m_hi_br)
+                    briefs_pose_overrides[f"rbf_knee_squat_heavy_lean_{side}"] = float(w_sq * w_f100_br * m_lo_br)
+                    briefs_pose_overrides[f"rbf_stride_heavy_{side}"] = float(w_st * heavy_mod)
                     briefs_pose_overrides[f"rbf_hip_lunge_heavy_{side}"] = float(w_lg * heavy_mod)
                     briefs_pose_overrides[f"rbf_hip_extend_heavy_{side}"] = float(w_ex * heavy_mod)
 
@@ -1858,10 +1885,11 @@ def render_gate1_all_boards(
     front_clay_cache: dict[str, Path] = {}
 
     def _render_tier_board(tier_builds: list[str], board_num: str, title: str, out_name: str, is_f050: bool) -> Path:
+        tw_t, th_t = 512, 680
         rows = []
         for bid in tier_builds:
-            p2d_f = _crop_2d_panel(c_sheets[bid], 0, tmp / f"b{board_num}_{bid}_2d_f.png", tile_w=384, tile_h=512)
-            p2d_s = _crop_2d_panel(c_sheets[bid], 1, tmp / f"b{board_num}_{bid}_2d_s.png", tile_w=384, tile_h=512)
+            p2d_f = _crop_2d_panel(c_sheets[bid], 0, tmp / f"b{board_num}_{bid}_2d_f.png", tile_w=tw_t, tile_h=th_t)
+            p2d_s = _crop_2d_panel(c_sheets[bid], 1, tmp / f"b{board_num}_{bid}_2d_s.png", tile_w=tw_t, tile_h=th_t)
             if not is_f050:
                 s_info = resolve_verified_ue5_support_sources(bid, workspace)
                 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1872,9 +1900,9 @@ def render_gate1_all_boards(
                         o.hide_render = True
                 meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name in _sb_keep]
                 pts_b = _eval_world_verts([o for o in meshes if o.name in ("bodySkin", "headSkin")] or meshes)
-                tgt_b, dist_b = compute_framed_camera(pts_b, width=384, height=512, lens_mm=135.0, margin=1.08)
+                tgt_b, dist_b = compute_framed_camera(pts_b, width=tw_t, height=th_t, lens_mm=135.0, margin=1.08)
                 scn = bpy.context.scene
-                lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_b[2], clay_mode=False)
+                lights = configure_cycles_studio(scn, width=tw_t, height=th_t, samples=samples, aim_z=tgt_b[2], clay_mode=False)
                 p_ref = _render_view(scn, lights, tgt_b, dist_b, 0.0, tmp / f"b{board_num}_{bid}_ref.png", clay_mode=False)
                 ref_label = f"{bid} | STAGE-B PRE-UE5 PBR"
             else:
@@ -1898,9 +1926,9 @@ def render_gate1_all_boards(
                     for p in o.data.polygons:
                         p.use_smooth = True
                 pts_d = _eval_world_verts(meshes)
-                tgt_d, dist_d = compute_framed_camera(pts_d, width=384, height=512, lens_mm=135.0, margin=1.10)
+                tgt_d, dist_d = compute_framed_camera(pts_d, width=tw_t, height=th_t, lens_mm=135.0, margin=1.10)
                 scn = bpy.context.scene
-                lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_d[2], clay_mode=True)
+                lights = configure_cycles_studio(scn, width=tw_t, height=th_t, samples=samples, aim_z=tgt_d[2], clay_mode=True)
                 p_ref = _render_view(scn, lights, tgt_d, dist_d, 0.0, tmp / f"b{board_num}_{bid}_ref.png", clay_mode=True)
                 ref_label = f"{bid} | STAGE-C RAW DONOR"
 
@@ -1910,9 +1938,9 @@ def render_gate1_all_boards(
                 body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
             )
             pts_u = _eval_world_verts([objs_p["b_obj"], objs_p["h_obj"]])
-            tgt_u, dist_u = compute_framed_camera(pts_u, width=384, height=512, lens_mm=135.0, margin=1.10)
+            tgt_u, dist_u = compute_framed_camera(pts_u, width=tw_t, height=th_t, lens_mm=135.0, margin=1.10)
             scn = bpy.context.scene
-            lights = configure_cycles_studio(scn, width=384, height=512, samples=samples, aim_z=tgt_u[2], clay_mode=False)
+            lights = configure_cycles_studio(scn, width=tw_t, height=th_t, samples=samples, aim_z=tgt_u[2], clay_mode=False)
             p_pbr_f = _render_view(scn, lights, tgt_u, dist_u, 0.0, tmp / f"b{board_num}_{bid}_pbr_f.png", clay_mode=False)
             p_pbr_34 = _render_view(scn, lights, tgt_u, dist_u, -35.0, tmp / f"b{board_num}_{bid}_pbr_34.png", clay_mode=False)
             p_pbr_bk = _render_view(scn, lights, tgt_u, dist_u, 180.0, tmp / f"b{board_num}_{bid}_pbr_bk.png", clay_mode=False)
@@ -1924,7 +1952,7 @@ def render_gate1_all_boards(
                 body_anim_fbx=ra_b if ra_b.is_file() else None, head_anim_fbx=ra_h if ra_h.is_file() else None,
             )
             scn_c = bpy.context.scene
-            lights_c = configure_cycles_studio(scn_c, width=384, height=512, samples=samples, aim_z=tgt_u[2], clay_mode=True)
+            lights_c = configure_cycles_studio(scn_c, width=tw_t, height=th_t, samples=samples, aim_z=tgt_u[2], clay_mode=True)
             p_cl_f = _render_view(scn_c, lights_c, tgt_u, dist_u, 0.0, tmp / f"b{board_num}_{bid}_clay_f.png", clay_mode=True)
             front_clay_cache[bid] = p_cl_f
 
@@ -1932,7 +1960,7 @@ def render_gate1_all_boards(
                 family_dir=family_dir, tex_dir=None, build_id=bid, clay_mode=True, show_briefs=True, hide_arms=True,
             )
             scn_s = bpy.context.scene
-            lights_s = configure_cycles_studio(scn_s, width=384, height=512, samples=samples, aim_z=tgt_u[2], clay_mode=True)
+            lights_s = configure_cycles_studio(scn_s, width=tw_t, height=th_t, samples=samples, aim_z=tgt_u[2], clay_mode=True)
             p_cl_sd = _render_view(scn_s, lights_s, tgt_u, dist_u, -90.0, tmp / f"b{board_num}_{bid}_clay_sd.png", clay_mode=True)
 
             rows.append([
@@ -1945,7 +1973,7 @@ def render_gate1_all_boards(
                 (f"{bid} | NEW UE5 PBR 3/4", p_pbr_34),
                 (f"{bid} | NEW UE5 PBR BACK", p_pbr_bk),
             ])
-        return compose_labeled_grid(rows, out_dir / out_name, title=title, tile_w=384, tile_h=512)
+        return compose_labeled_grid(rows, out_dir / out_name, title=title, tile_w=tw_t, tile_h=th_t)
 
     if "2" in wants:
         outputs.append(
@@ -2145,7 +2173,7 @@ def render_gate1_all_boards(
         pose_cols = [
             ("T-POSE 90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.0, "full", 2),
             ("OVERHEAD 150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -25.0, "full", 2),
-            ("DEEP SQUAT", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -35.0, "full", 2),
+            ("DEEP SQUAT", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -24.0, "full", 2),
             ("SPLIT LUNGE", "Anim_SplitLunge.fbx", "Anim_HeadSplitLunge.fbx", -35.0, "full", 2),
             ("TORSO TWIST 45", "Anim_TorsoTwist45.fbx", "Anim_HeadTorsoTwist45.fbx", -20.0, "full", 2),
             ("FIST30 1:1", "Anim_FistClench30.fbx", "Anim_HeadFistClench30.fbx", -25.0, "hand", 2),
@@ -2604,8 +2632,8 @@ def render_gate1_all_boards(
             [
                 ("SLIDER (0.75, 0.75) | BRIEFS FRONT", _ren_1to1_briefs("M075-F075", 0.0, tag_s="M075_F075_f")),
                 ("SLIDER (0.75, 0.75) | BRIEFS 3/4", _ren_1to1_briefs("M075-F075", -32.0, tag_s="M075_F075_34")),
-                ("M100-F000 | DEEP SQUAT 1:1", _ren_1to1_pose("M100-F000", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -30.0, "full", "sq_M100F0")),
-                ("M100-F100 | DEEP SQUAT 1:1", _ren_1to1_pose("M100-F100", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -30.0, "full", "sq_M100F1")),
+                ("M100-F000 | DEEP SQUAT 1:1", _ren_1to1_pose("M100-F000", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -22.0, "full", "sq_M100F0")),
+                ("M100-F100 | DEEP SQUAT 1:1", _ren_1to1_pose("M100-F100", "Anim_DeepSquat.fbx", "Anim_HeadDeepSquat.fbx", -22.0, "full", "sq_M100F1")),
             ],
             [
                 ("M100-F100 | SPLIT LUNGE 1:1", _ren_1to1_pose("M100-F100", "Anim_SplitLunge.fbx", "Anim_HeadSplitLunge.fbx", -30.0, "full", "lg_M100F1")),
