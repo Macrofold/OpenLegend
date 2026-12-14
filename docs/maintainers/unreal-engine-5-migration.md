@@ -31,9 +31,17 @@ The packaged Mac client received reply outcomes from the signed stream, sent a s
 
 **Working alongside Rust.** Use the [parallel delivery plan](../projects/unreal-engine-5-migration-tech-design.md#parallel-delivery-with-the-rust-simulation-team). Independent client implementation can proceed now. Coordinate changes that alter the public request or disclosure contract and exercise the affected integrated caller.
 
+**Mac 4K frame pacing (UE08).** The packaged Development build at `6829469f4` ran the ordinary woodland at 3840 × 2160 with the [50% scene render scale](../../apps/unreal/README.md#lower-graphics-for-local-gameplay) and live AI configured. The visible 60 Hz secondary display delivered about 57–60 frames per second in typical one-second windows, with gaps up to 200 ms. GPU work averaged about 9 ms and finished frames often waited 29–60 ms to reach the display. The longest gaps also appeared before submission. A passive check on the 120 Hz primary display had a typical 60 frames per second and a 75 ms worst gap. Tighter render synchronization, a higher or removed software cap, and 40% render scale failed to reliably reduce long gaps. Foreground frame pacing remains open.
+
 **Windows build.** The unattended recipe supports Win64. Compilation remains open until an x64 Windows host with Unreal 5.8.4, Visual Studio 2022 or 2026, and its Windows SDK is available. The broader [product and release sequence](../projects/unreal-engine-5-migration-feature-spec.md#longer-term-product-and-release-sequence) retains packaged device qualification and public cutover.
 
 The offline Unreal art tools load the pinned drawings and generated cloth code through the package’s local build stage. The network boundary check passes. The headless drawing tools produced the same 15 PNGs in a matched comparison. The staged cape helper loaded successfully. A full cape cook remains open.
+
+### Mac memory growth
+
+On December 9, 2026, the 4K Development client at `6829469f4` on Unreal 5.8.4 grew from 2.25 GB to 18.33 GB of Metal memory before a second client started. The packaged renderer contained an extra reference to the window buffer that the Mac single-window presentation path never releases. After a second client started with `-MetalIntermediateBackBuffer` while the original was still open, macOS reached severe memory pressure and reported that it could no longer create swap files. The second client's full allocation breakdown is unknown. [Unreal bug report](https://forums.unrealengine.com/t/metal-mac-fmetalviewport-presentdrawlayers-retains-localdrawable-and-never-releases-it-one-cametaldrawable-leaked-per-presented-frame/2845988)
+
+The leak remains open under UE08. Verify a packaged build with the renderer fix and confirm that memory levels off during a sustained single-client run before qualifying 4K. Follow the [Mac profiling procedure](../../apps/unreal/README.md#mac-profiling) for captures, and leave the experimental intermediate-buffer flag out of regular profiling launches.
 
 ## Project resync — Gildmoss in packaged Unreal
 

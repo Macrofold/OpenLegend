@@ -48,6 +48,30 @@ The Mac launcher fits the window to the main display using backing pixels. It de
 
 The launcher loads `.env` for the configured AI services and defaults to $10 for the current game launch. Closing the app drains the dedicated server and ends that allowance. Switching windows or restarting the scenario keeps the same balance. [Local AI setup](../../docs/live-ai-setup.md)
 
+### Lower graphics for local gameplay
+
+Launch with `OPEN_LEGEND_WINDOW_SIZE=3840x2160` and keep the window at that size. In a Development build, enter these commands in the Unreal console in order. The interface stays at 4K and the 3D scene renders at 1920 × 1080. Artwork, animation and nearby shadows remain visible. Maximizing the window can increase the render resolution at the same percentage.
+
+```text
+r.ScreenPercentage 50
+sg.ShadowQuality 1
+r.AmbientOcclusionLevels 0
+Slate.AllowBackgroundBlurWidgets 0
+r.Shadow.CSM.MaxCascades 2
+r.Shadow.MaxCSMResolution 2048
+r.Shadow.DistanceScale 0.25
+r.Shadow.CSM.TransitionScale 0.8
+t.MaxFPS 60
+```
+
+Use the normal launcher AI configuration and budget for ordinary play with these settings. The graphics commands apply to the current Unreal session. If the frame rate drops, `stat unit` shows total frame time and GPU time separately.
+
+### Mac profiling
+
+Run one local Unreal client at a time. Close the previous client and confirm its process exited before starting the next. An FPS cap reduces how often the client draws, while the client keeps the memory it already holds. A lower scene render scale also leaves the window's full-size display buffers in use. Check macOS memory pressure and swap during a capture, stop if memory keeps growing or pressure worsens, and close the client when the capture ends.
+
+Before starting an FPS chart capture, set `t.FPSChart.OpenFolderOnDump 0`. Read the saved chart files directly and verify with one short capture that no new Finder window opens before running a batch. See the [Mac memory growth investigation](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth).
+
 ## Optional local Mac smoke check
 
 Use this disposable setup when an interactive diagnostic is useful. The code delivery does not require a hand-tested playthrough.
