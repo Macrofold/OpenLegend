@@ -8,9 +8,9 @@ In developer builds or with world operator access, use the lock beside the clock
 
 ## Build the first slice
 
-Use an installed or built Unreal Engine 5.8.4 with its native SDK. Use the same project on Windows x64 and Apple Silicon. Keep the inputs and approved target devices recorded under [UE01](../../docs/maintainers/unreal-engine-5-migration.md). The engine source checkout is useful for reference. An unattended cook requires the built editor, Automation Tool and engine content.
+**This migration branch targets stock Unreal Engine 5.9.0.** The project default stays on 5.8.4 pending [qualification on Mac and Windows](../../docs/maintainers/unreal-engine-5-migration.md#unreal-engine-59-upgrade). Use a separate installation and checkout for each build. Run the 5.8.4 control from the [frozen base](../../docs/maintainers/unreal-engine-5-migration.md#independent-migration-evidence). Changing `--revision` alone leaves the current packaging script and asset CLI in use.
 
-For a change to the engine version, follow the [5.9 upgrade design](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md). The current build uses the version above until qualification and adoption.
+Use native Apple Silicon or Windows x64 with the matching SDK. Follow the [5.9 build sequence](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#32-make-the-smallest-engine-only-candidate) for compiler selection, modular Editor and packaged builds. Check the release channel, `Engine/Build/Build.version` and startup log against [Epic's release](../../docs/projects/unreal-engine-5-9-upstream-evidence.md#release-build-and-production). The recipe checks the version numbers, which previews can share. An unattended cook requires the built Editor, Automation Tool and engine content. Keep the inputs and approved target devices recorded under [UE01](../../docs/maintainers/unreal-engine-5-migration.md).
 
 Configure the trusted world origin and world ID in the external build staging configuration. For development only, use `-OpenLegendOrigin=http://127.0.0.1:PORT -OpenLegendWorld=WORLD_ID` with the Rust server's explicit local development authentication. Hosted sign-in opens the system browser. The desktop session has its own credential.
 
@@ -72,11 +72,13 @@ Use the normal launcher AI configuration and budget for ordinary play with these
 
 Run one local Unreal client at a time. Close the previous client and confirm its process exited before starting the next. An FPS cap reduces how often the client draws, while the client keeps the memory it already holds. A lower scene render scale also leaves the window's full-size display buffers in use. Check macOS memory pressure and swap during a capture, stop if memory keeps growing or pressure worsens, and close the client when the capture ends.
 
+For the [5.9 comparison](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#4-experiments-and-decision-rule), start at ordinary window size and 100% scene scale. Record footprint, Metal memory, retained drawables, pressure and swap at fixed intervals. Close the client at the first sign of sustained growth or unsafe conditions, and within 20 minutes after warm-up unless an extension was approved. Leave 4K and `-MetalIntermediateBackBuffer` out of this check.
+
 Before starting an FPS chart capture, set `t.FPSChart.OpenFolderOnDump 0`. Read the saved chart files directly and verify with one short capture that no new Finder window opens before running a batch. See the [Mac memory growth investigation](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth).
 
 ## Optional local Mac smoke check
 
-Use this disposable setup when an interactive diagnostic is useful. The code delivery does not require a hand-tested playthrough.
+Use this disposable setup for an interactive diagnostic. The [migration checks](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-before-switching-the-default) require separate packaged play.
 
 Build the Rust binary with `cargo build --release --locked --offline -p openlegend-game-server` from `native/`. From the repository root use `pnpm exec vite build --config apps/client/vite.config.ts` to supply `dist/client`. Supply a matching compiled language release from the linked server entry instructions. Point the disposable runner at a local PostgreSQL cluster where you can create a temporary database.
 
@@ -101,7 +103,7 @@ OPEN_LEGEND_DATA_DIR=/private/tmp/openlegend-ue-world \
 native/target/release/openlegend-game-server serve /private/tmp/openlegend-ue-world/release
 ```
 
-Use Xcode 26.3 with its macOS SDK and Metal Toolchain. Check the tools, then package a Development client for world `ue-preview` into a new output directory.
+Start with the control's Xcode 26.3, macOS SDK and Metal Toolchain. Confirm the installed engine accepts them. For the geometry world, package a Development client for `ue-preview` into a new output directory.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -109,12 +111,14 @@ xcodebuild -version
 xcodebuild -checkFirstLaunchStatus
 xcrun --sdk macosx --find metal
 xcrun --sdk macosx --find metallib
-python3 apps/unreal/tools/package.py --engine '/Users/Shared/Epic Games/UE_5.8' \
-  --output /private/tmp/openlegend-ue-mac-build --development \
+python3 apps/unreal/tools/package.py --engine '/Users/Shared/Epic Games/UE_5.9' \
+  --output /private/tmp/openlegend-ue-mac-build --development --without-art \
   --origin http://127.0.0.1:3210 --world ue-preview
 ```
 
-Open the native app recorded in `receipt.json` and select **Sign in**. Open the **Game menu** with Escape. If it offers **Take control**, select it. Then choose **Back to the world**. If the diagnostic world was explicitly paused, a local administrator can resume it from this menu. The cursor starts free. Click a visible subject to inspect it, click walkable ground to walk there, or right-click a subject for its actions. Hold the right button and drag to turn the camera. Choose **Lock camera angle** beside the portrait to hold the current view direction. Shift-right drag or middle drag pans, the wheel zooms, and Home recenters. X cycles Follow, Elevated and Shoulder. Releasing the button or closing a menu should leave the character in place.
+For full-art Main, omit `--without-art`, use a fresh output path and compare the receipt's `art.release` with the disposable world's binding. For either build, launch the executable named in the receipt under `package/` with `-windowed -ResX=1920 -ResY=1080` or the largest smaller size that fits.
+
+In that window, select **Sign in**. Open the **Game menu** with Escape. If it offers **Take control**, select it. Then choose **Back to the world**. If the diagnostic world was explicitly paused, a local administrator can resume it from this menu. The cursor starts free. Click a visible subject to inspect it, click walkable ground to walk there, or right-click a subject for its actions. Hold the right button and drag to turn the camera. Choose **Lock camera angle** beside the portrait to hold the current view direction. Shift-right drag or middle drag pans, the wheel zooms, and Home recenters. X cycles Follow, Elevated and Shoulder. Releasing the button or closing a menu should leave the character in place.
 
 Pick a visible NPC or select one from **In view**, then choose the offered speech action. With character AI disabled or no player allowance, Rust shows why speech is unavailable, including unaddressed speech. To exercise sending, captions, replies and cancellation without provider charges, use the controlled local HTTPS provider and a test allowance in a disposable world. Drop one acknowledgement after Rust accepts the request and verify that the original outcome appears automatically without a second submission. Keep the app open for the loopback journey, since this development sign-in lives only in the running app. Use **Retry reply** only for a confirmed failure that offers it.
 
