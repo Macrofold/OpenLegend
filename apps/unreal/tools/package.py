@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 PROJECT = Path(__file__).resolve().parents[1]
 REPO = PROJECT.parents[1]
 MAP = "/Engine/Maps/Entry"
+DESCRIPTOR = "OpenLegend.uproject"
 ENGINE_VERSION = (5, 9, 0)
 ENGINE_VERSION_TEXT = ".".join(map(str, ENGINE_VERSION))
 PLUGINS = (
@@ -44,12 +45,17 @@ GLASS_RENDER = "tools/render_glass.cjs"
 MERCENARY_IMPORT = "tools/prepare_mercenary.cjs"
 COMBAT_ART = "tools/prepare_combat_art.py"
 COMBAT_ATTACHMENTS = (("guard", "guardAttachment"), ("strike", "strikeAttachment"))
-SOURCE_ROOTS = ("OpenLegend.uproject", "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
+SOURCE_ROOTS = (DESCRIPTOR, "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
                 WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART)
 
 
 def capture(*command, env=None):
     return subprocess.check_output(command, stderr=subprocess.STDOUT, text=True, env=env).strip()
+
+
+def committed_file(revision, path):
+    """Read one Git blob without applying the build host's text encoding or newline rules."""
+    return subprocess.check_output(["git", "-C", REPO, "cat-file", "blob", f"{revision}:{path}"])
 
 
 def digest(path):
@@ -102,6 +108,12 @@ def checkout_project(work, revision):
             else:
                 raise ValueError(f"The project contains an unsupported link or file: {path}")
     archive.unlink()
+    association = json.loads((project / DESCRIPTOR).read_bytes()).get("EngineAssociation")
+    if association != ENGINE_VERSION_TEXT.rsplit(".", 1)[0]:
+        raise ValueError(
+            f"Commit {source} selects Unreal Engine {association!r}. "
+            f"Use its own packaging recipe or select a revision for Unreal Engine {ENGINE_VERSION_TEXT}."
+        )
     return source, project
 
 
@@ -210,13 +222,13 @@ def neutral_model_height(revision, source, released):
     """Read the grounded model's authored height in metres, matched to its exact motion export."""
     prefix = PurePosixPath(source).parent
     if source.startswith("apps/client/src/props/art-study/"):
-        catalog = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{prefix}/catalog.json"))
+        catalog = json.loads(committed_file(revision, prefix / "catalog.json"))
         matches = [asset["bounds"] for asset in catalog["assets"]
                    if asset.get("animatedFile") == PurePosixPath(source).name
                    and asset.get("animatedSha256") == released["sha256"]]
         heights = [box["max"][1] - box["min"][1] for box in matches]
     else:
-        preparation = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{prefix}/preparation.json"))
+        preparation = json.loads(committed_file(revision, prefix / "preparation.json"))
         heights = [entry["heightMetres"] for entry in preparation if entry["runtimeSha256"] == released["sha256"]]
     if len(heights) != 1 or not math.isfinite(heights[0]) or heights[0] <= 0:
         raise ValueError(f"Missing neutral height for the selected animated model {source}.")
@@ -226,12 +238,12 @@ def neutral_model_height(revision, source, released):
 def selected_static_contacts(revision, files):
     """Resolve the player’s selected appearances against this exact public release."""
     root = "apps/client/src/props/art-study/"
-    selections = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{root}selections.json"))
+    selections = json.loads(committed_file(revision, root + "selections.json"))
     catalogs = sorted({str(PurePosixPath(path).parent / "catalog.json") for path in files
                        if path.startswith(root) and path.endswith(".glb")})
     available = {}
     for catalog in catalogs:
-        content = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{catalog}"))
+        content = json.loads(committed_file(revision, catalog))
         for asset in content["assets"]:
             source = str(PurePosixPath(catalog).parent / asset["file"])
             if source in files:
@@ -263,7 +275,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     except ImportError as error:
         raise ValueError("Preparing the released menu fonts requires fonttools[woff].") from error
     recipe = json.loads((project / ART_RECIPE).read_text(encoding="utf-8"))
-    index = json.loads(capture("git", "-C", REPO, "show", f"{revision}:assets/locks/development.json"))
+    index = json.loads(committed_file(revision, "assets/locks/development.json"))
     inputs = {}
     def add_input(source, media_type):
         entry = index["files"][source]
@@ -340,7 +352,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     if not pnpm:
         raise ValueError("Install the repository's developer dependencies to prepare the current public art.")
     # This recipe selects development.json. Its public blobs live under /development.
-    public_config = json.loads(capture("git", "-C", REPO, "show", f"{revision}:assets/config.json"))
+    public_config = json.loads(committed_file(revision, "assets/config.json"))
     public_config["runtimeEnvironment"] = "development"
     delivery = work / "public-development.json"
     delivery.write_text(json.dumps(public_config), encoding="utf-8")
@@ -354,10 +366,10 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
 
     # The bundled game's hearth has original procedural art in the client source.
     # Bake exactly that revision's frames alongside the released art.
-    opening = capture("git", "-C", REPO, "show", f"{revision}:packages/domain/src/worlds/base/config/first-playable/opening.yaml")
+    opening = committed_file(revision, "packages/domain/src/worlds/base/config/first-playable/opening.yaml").decode("utf-8")
     ground_seed = re.search(r"^seed: (\d+)\s*$", opening, re.MULTILINE).group(1)
     drawings = work / "art.ts"
-    drawings.write_text(capture("git", "-C", REPO, "show", f"{revision}:apps/client/src/art.ts"), encoding="utf-8")
+    drawings.write_bytes(committed_file(revision, "apps/client/src/art.ts"))
     with log.open("ab") as output:
         subprocess.run(["node", str(project / WORLD_ART_RENDER), str(drawings), str(work), ground_seed],
                        cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=60)
@@ -368,8 +380,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     models = {key: str(workspace / source) for key, source in recipe["models"].items()}
     for module in ("mercenary-cloth", "cloth-solver"):
         source = f"apps/client/src/characters/{module}.ts"
-        (work / f"{module}.ts").write_text(capture("git", "-C", REPO, "show", f"{revision}:{source}"),
-                                           encoding="utf-8")
+        (work / f"{module}.ts").write_bytes(committed_file(revision, source))
     parts = work / "mercenary-source.json"
     parts.write_text(json.dumps({"body": models["mercenary-model"], **{
         key: str(workspace / source) for key, source in mercenary.items()
@@ -431,14 +442,14 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     shutil.copyfile(project / ART_IMPORT, driver)
     scenery = json.loads(capture(sys.executable, project / SCENERY_IMPORT,
                                  workspace / recipe["scenery"], work / "scenery"))
-    panels = json.loads((workspace / panel_root / "styles.json").read_text())
-    tokens = json.loads(capture("git", "-C", REPO, "show", f"{revision}:{skin}/tokens.json"))
+    panels = json.loads((workspace / panel_root / "styles.json").read_bytes())
+    tokens = json.loads(committed_file(revision, f"{skin}/tokens.json"))
     panels["colors"] = {"meter." + t["name"]: t["value"] for t in tokens["color"]["tokens"]
                        if t["name"] in ("health", "food", "energy")}
     frame_request = {}
     for entry in panels["styles"]:
         style = entry["id"]
-        layout = json.loads((workspace / panel_root / entry["layout"]).read_text())
+        layout = json.loads((workspace / panel_root / entry["layout"]).read_bytes())
         if layout["id"] != style or style in frame_request or not re.fullmatch(r"[a-z0-9-]+", style):
             raise ValueError(f"Invalid character frame {style}")
         frame_request[style] = str(workspace / panel_root / style / "plate@2x.png")
@@ -515,11 +526,9 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         shutil.copyfile(workspace / source, target)
     kit = json.loads((workspace / kit_source).read_text(encoding="utf-8"))
     glass_recipe = work / "jade-glass-material.ts"
-    glass_recipe.write_text(capture("git", "-C", REPO, "show",
-                                    f"{revision}:apps/client/src/design-system/jade-glass-material.ts"), encoding="utf-8")
+    glass_recipe.write_bytes(committed_file(revision, "apps/client/src/design-system/jade-glass-material.ts"))
     hud_tokens = work / "hud-gradients.json"
-    tokens = json.loads(capture("git", "-C", REPO, "show",
-                                f"{revision}:apps/client/src/design-system/tokens/tokens.json"))
+    tokens = json.loads(committed_file(revision, "apps/client/src/design-system/tokens/tokens.json"))
     theme = tokens["themes"]["gildmoss"]
     glass_tokens = {key: theme["variables"][key] for key in (
         "metal-gold-rim", "daylight-dial-face", "daylight-dial-sky", "shadow-panel", "shadow-tooltip",
@@ -605,7 +614,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     settings.append("MenuCrestGeometry=" + "|".join(map(str, [crest_design_height, *ornament["size"]])))
     settings.extend(f"+MenuCrest={entry}" for entry in crest_bindings)
     settings.extend(f"+MenuIcon={icon}" for icon in recipe["menuIcons"])
-    structure_colors = json.loads(capture("git", "-C", REPO, "show", f'{revision}:{recipe["structureColors"]}'))
+    structure_colors = json.loads(committed_file(revision, recipe["structureColors"]))
     settings.extend(
         f"+Structure={json.dumps(role + ':' + material + '|' + color)}"
         for role, materials in structure_colors.items() for material, color in materials.items()
@@ -670,7 +679,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         path = Path(name)
         out = notices / path.parent.name / path.name
         out.parent.mkdir(exist_ok=True)
-        out.write_text(capture("git", "-C", REPO, "show", f"{revision}:{name}") + "\n", encoding="utf-8")
+        out.write_bytes(committed_file(revision, name))
     return {
         "staticContacts": {source: inputs[source] for source in contact_sources},
         "scenery": {"path": recipe["scenery"], **inputs[recipe["scenery"]]},
@@ -794,7 +803,7 @@ def build(options):
                 uat,
                 [
                     "BuildCookRun", "-nocompileuat", "-unattended", "-nop4", "-utf8output", "-nosign",
-                    f"-project={project / 'OpenLegend.uproject'}", "-target=OpenLegend",
+                    f"-project={project / DESCRIPTOR}", "-target=OpenLegend",
                     f"-targetplatform={target}", f"-clientarchitecture={arch}",
                     f"-clientconfig={config}", f"-map={MAP}", "-build", "-cook", "-stage",
                     "-pak", "-iostore", "-nodebuginfo", "-package", "-archive", f"-archivedirectory={package}",
