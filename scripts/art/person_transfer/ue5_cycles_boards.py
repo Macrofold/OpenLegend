@@ -308,7 +308,7 @@ def assign_ue5_head_materials(
     if clay_mode:
         import bmesh
 
-        clay = make_clay_material("HeadClay")
+        clay = make_clay_material("HeadClay", rgb=(0.52, 0.50, 0.48), roughness=0.44)
         # Remove Slots 2 (oral), 5 (eyeshell), 6 (lashes), 7 (eyeEdge), 8 (cartilage) faces in clay render scene
         # so bare skin + eyeball sculpture reads cold with zero transparent overlay darkening!
         bm = bmesh.new()
@@ -1174,6 +1174,9 @@ def load_assembled_ue5_character(
             _copy_armature_pose(b_arm, g_arm)
         if head_anim_fbx is not None and head_anim_fbx.is_file():
             _apply_anim_fbx(h_arm, head_anim_fbx, frame=anim_frame)
+            # Enforce exact UE5 `CopyPoseFromMesh` parity on ALL shared body/collar/neck/clavicle/RigLogic bones
+            # while keeping any `FACIAL_*` channels from `head_anim_fbx` untouched (`b_arm` has 0 `FACIAL_*` bones)!
+            _copy_armature_pose(b_arm, h_arm)
         else:
             _copy_armature_pose(b_arm, h_arm)
     elif head_anim_fbx is not None and head_anim_fbx.is_file():
@@ -1216,17 +1219,22 @@ def load_assembled_ue5_character(
                 if d_u.length > 1e-5:
                     d_u.normalize()
                     elev_deg = math.degrees(math.acos(float(np.clip(-d_u.z, -1.0, 1.0))))
-                    # Gate strictly by lateral coronal abduction (`|d_u.x|`: ~0.99 in 90° T-Pose, ~0.78 in 150° Overhead,
-                    # <= 0.67 in forward Deep Squat/Split Lunge -> ZERO lateral arm-raise bleed onto forward Squat/Lunge arms!)
-                    t_abd = float(np.clip((abs(d_u.x) - 0.70) / 0.14, 0.0, 1.0))
+                    # Gate strictly by coronal-plane lateral ratio `|d_u.x| / hypot(d_u.x, d_u.y)`:
+                    # ~1.000 in 90° T-Pose AND ~0.997 in 150° Overhead (`100%` morph activation!), while <= 0.76
+                    # in forward Deep Squat/Split Lunge (`0%` bleed onto forward arms!).
+                    lat_xy = math.hypot(float(d_u.x), float(d_u.y))
+                    lat_ratio = abs(float(d_u.x)) / max(lat_xy, 1e-5)
+                    t_abd = float(np.clip((lat_ratio - 0.84) / 0.12, 0.0, 1.0))
                     w_abduct = t_abd * t_abd * (3.0 - 2.0 * t_abd)
-                    if elev_deg > 48.0 and w_abduct > 1e-4:
-                        if elev_deg <= 88.0:
-                            t90 = float(np.clip((elev_deg - 48.0) / 32.0, 0.0, 1.0))
+                    elev90_peak = 83.0 - 6.0 * _f_head_sc
+                    elev150_peak = 123.0 - 15.0 * _f_head_sc
+                    if elev_deg > 40.0 and w_abduct > 1e-4:
+                        if elev_deg <= elev90_peak:
+                            t90 = float(np.clip((elev_deg - 40.0) / max(elev90_peak - 47.0, 18.0), 0.0, 1.0))
                             w90 = t90 * t90 * (3.0 - 2.0 * t90) * w_abduct
                             w150 = 0.0
                         else:
-                            t150 = float(np.clip((elev_deg - 88.0) / 30.0, 0.0, 1.0))
+                            t150 = float(np.clip((elev_deg - elev90_peak) / max(elev150_peak - elev90_peak, 16.0), 0.0, 1.0))
                             s150 = t150 * t150 * (3.0 - 2.0 * t150)
                             w90 = (1.0 - s150) * w_abduct
                             w150 = s150 * w_abduct
@@ -1244,7 +1252,9 @@ def load_assembled_ue5_character(
                                     merged_body_morphs.setdefault(mkey_r, float(w_pose * w_reg))
             # Live Pose-Space RBF hip/knee-flexion & hip-extension correctives (`0.000` for Idle/Walk):
             # - Body `rbf_knee_squat` / `rbf_knee_squat_heavy`: smooth forward thigh flexion (`18° -> 68°`), lifting
-            #   heavy bellies cleanly in Run (`0.21`), Split Lunge (`0.84`), and Deep Squat (`1.00`).
+            #   * `rbf_knee_squat` (popliteal knee cushion + medial-thigh relief) engages smoothly across Run/Lunge/Squat;
+            #   * `rbf_knee_squat_heavy` (bilateral Deep Squat suprapubic convexity + flank cushion) gates cleanly on `w_sq`
+            #     (`hip_fwd 60° -> 74°`, `0.00` in Run & Split Lunge so unilateral hip flexion never shears the heavy belly!).
             # - LinenBriefs orthogonal PoseDriver RBFs (`0` squat/lunge compromise!):
             #   * Deep Squat (`hip_fwd 60° -> 74°`): drives `rbf_knee_squat` + `rbf_knee_squat_heavy`
             #   * Forward Lunge/Run (`hip_fwd 20° -> 54°` gated by `1 - w_sq`): drives `rbf_hip_lunge_heavy`
@@ -1276,17 +1286,21 @@ def load_assembled_ue5_character(
                     w_kn = max(w_bf, w_kn_p)
                     if w_kn > 1e-4:
                         merged_body_morphs.setdefault(f"rbf_knee_squat_{side}", float(w_kn))
-                    if w_bf > 1e-4 and f"rbf_knee_squat_heavy_{side}" in sk_keys:
-                        merged_body_morphs.setdefault(f"rbf_knee_squat_heavy_{side}", float(w_bf * heavy_mod))
                     t_sq = float(np.clip((hip_fwd_deg - 60.0) / 14.0, 0.0, 1.0))
                     w_sq = t_sq * t_sq * (3.0 - 2.0 * t_sq)
+                    if w_sq > 1e-4 and f"rbf_knee_squat_heavy_{side}" in sk_keys:
+                        merged_body_morphs.setdefault(f"rbf_knee_squat_heavy_{side}", float(w_sq * heavy_mod))
                     # Dedicated Walk/Run Stride forward-thigh lower-hem relief (`8° -> 33°`) handing off cleanly to
                     # Split Lunge (`38° -> 56°`) and Deep Squat (`60° -> 74°`) -> ZERO Walk/Run poke AND ZERO beak!
                     t_lg = float(np.clip((hip_fwd_deg - 38.0) / 18.0, 0.0, 1.0))
                     w_lg = t_lg * t_lg * (3.0 - 2.0 * t_lg) * (1.0 - w_sq)
+                    # Lean F000 builds engage hip-lunge forward-thigh leg-hem relief smoothly across Run Stride (`32.7°`)
+                    # through Split Lunge (`55.5°`) while keeping Walk (`18.3°`) and Rest (`0°`) untouched!
+                    t_lg_f0 = float(np.clip((hip_fwd_deg - 19.0) / 29.0, 0.0, 1.0))
+                    w_lg_f0 = t_lg_f0 * t_lg_f0 * (3.0 - 2.0 * t_lg_f0) * (1.0 - w_sq)
                     t_st = float(np.clip((hip_fwd_deg - 8.0) / 25.0, 0.0, 1.0))
                     w_st = t_st * t_st * (3.0 - 2.0 * t_st) * (1.0 - w_lg) * (1.0 - w_sq)
-                    t_ex = float(np.clip((hip_back_deg - 34.0) / 14.0, 0.0, 1.0))
+                    t_ex = float(np.clip((hip_back_deg - 12.0) / 26.0, 0.0, 1.0))
                     w_ex = t_ex * t_ex * (3.0 - 2.0 * t_ex) * (1.0 - w_sq)
                     m_lo_br = max(0.0, 1.0 - 2.0 * _m_rbf_c)
                     m_hi_br = max(0.0, 2.0 * _m_rbf_c - 1.0)
@@ -1303,10 +1317,15 @@ def load_assembled_ue5_character(
                     briefs_pose_overrides[f"rbf_knee_squat_heavy_muscle_{side}"] = float(w_sq * w_f100_br * m_hi_br)
                     briefs_pose_overrides[f"rbf_knee_squat_heavy_lean_{side}"] = float(w_sq * w_f100_br * m_lo_br)
                     briefs_pose_overrides[f"rbf_stride_heavy_{side}"] = float(w_st * heavy_mod)
+                    briefs_pose_overrides[f"rbf_hip_lunge_{side}"] = float(w_lg_f0 * (1.0 - heavy_mod))
+                    briefs_pose_overrides[f"rbf_hip_lunge_muscle_{side}"] = float(w_lg_f0 * (1.0 - heavy_mod) * m_hi_br)
+                    briefs_pose_overrides[f"rbf_hip_lunge_lean_{side}"] = float(w_lg_f0 * (1.0 - heavy_mod) * m_lo_br)
                     briefs_pose_overrides[f"rbf_hip_lunge_heavy_{side}"] = float(w_lg * heavy_mod)
                     briefs_pose_overrides[f"rbf_hip_lunge_heavy_muscle_{side}"] = float(w_lg * heavy_mod * m_hi_br)
                     briefs_pose_overrides[f"rbf_hip_lunge_heavy_lean_{side}"] = float(w_lg * heavy_mod * m_lo_br)
                     briefs_pose_overrides[f"rbf_hip_extend_{side}"] = float(w_ex * (1.0 - heavy_mod))
+                    briefs_pose_overrides[f"rbf_hip_extend_muscle_{side}"] = float(w_ex * (1.0 - heavy_mod) * m_hi_br)
+                    briefs_pose_overrides[f"rbf_hip_extend_lean_{side}"] = float(w_ex * (1.0 - heavy_mod) * m_lo_br)
                     briefs_pose_overrides[f"rbf_hip_extend_heavy_{side}"] = float(w_ex * heavy_mod)
                     briefs_pose_overrides[f"rbf_hip_extend_heavy_muscle_{side}"] = float(w_ex * heavy_mod * m_hi_br)
                     briefs_pose_overrides[f"rbf_hip_extend_heavy_lean_{side}"] = float(w_ex * heavy_mod * m_lo_br)
@@ -1337,7 +1356,7 @@ def load_assembled_ue5_character(
     # 5. Assign matched Cycles PBR or Clay materials BEFORE computing rest-space welded cross-seam normals
     #    (because `assign_ue5_head_materials(..., clay_mode=True)` deletes overlay slots via bmesh!).
     if clay_mode or tex_dir is None:
-        skin_clay = make_clay_material("UE5SkinClay", rgb=(0.46, 0.445, 0.43), roughness=0.48)
+        skin_clay = make_clay_material("UE5SkinClay", rgb=(0.52, 0.50, 0.48), roughness=0.44)
         briefs_clay = make_clay_material("UE5BriefsClay", rgb=(0.68, 0.64, 0.57), roughness=0.72)
         b_obj.data.materials.clear()
         b_obj.data.materials.append(skin_clay)
@@ -2193,9 +2212,12 @@ def render_gate1_all_boards(
         for bid in ("M000-F000", "M050-F000", "M100-F000", "M050-F100", "M100-F100"):
             row = []
             for plab, ba, ha, az, cam_mode, fr_i in pose_cols:
+                ba_use, ha_use = ba, ha
+                if plab == "OVERHEAD 150" and bid.endswith("F100") and (anim_dir / "Anim_RefPose_M100-F100_150.fbx").is_file():
+                    ba_use, ha_use = "Anim_RefPose_M100-F100_150.fbx", "Anim_HeadRefPose_M100-F100_150.fbx"
                 objs = load_assembled_ue5_character(
                     family_dir=family_dir, tex_dir=tex_dir, build_id=bid, clay_mode=False, show_briefs=True,
-                    body_anim_fbx=anim_dir / ba, head_anim_fbx=anim_dir / ha, anim_frame=fr_i,
+                    body_anim_fbx=anim_dir / ba_use, head_anim_fbx=anim_dir / ha_use, anim_frame=fr_i,
                 )
                 scn = bpy.context.scene
                 if cam_mode == "hand":
@@ -2280,13 +2302,17 @@ def render_gate1_all_boards(
             / "references"
         )
         ref150_dir = workspace / "ue5-character-v2" / "references" / "overhead_150"
+        def _ref_clip_pair(d_tag: str, fb_b: str, fb_h: str) -> tuple[str, str]:
+            rb, rh = f"Anim_RefPose_{d_tag}.fbx", f"Anim_HeadRefPose_{d_tag}.fbx"
+            return (rb, rh) if (anim_dir / rb).is_file() and (anim_dir / rh).is_file() else (fb_b, fb_h)
+
         b6c_specs = [
-            ("90 T-POSE", "M000-F000", ref90_dir / "M000-F000-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", -0.05),
-            ("90 T-POSE", "M100-F000", ref90_dir / "M100-F000-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", -0.05),
-            ("90 T-POSE", "M100-F100", ref90_dir / "M100-F100-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", -0.05),
-            ("150 OVERHEAD", "M050-F000", ref150_dir / "M050-F000-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -0.02),
-            ("150 OVERHEAD", "M100-F000", ref150_dir / "M100-F000-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -0.02),
-            ("150 OVERHEAD", "M100-F100", ref150_dir / "M100-F100-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", -0.02),
+            ("90 T-POSE", "M000-F000", ref90_dir / "M000-F000-raised-arms-ref.png", *_ref_clip_pair("M000-F000_90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx"), -0.05),
+            ("90 T-POSE", "M100-F000", ref90_dir / "M100-F000-raised-arms-ref.png", *_ref_clip_pair("M100-F000_90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx"), -0.05),
+            ("90 T-POSE", "M100-F100", ref90_dir / "M100-F100-raised-arms-ref.png", *_ref_clip_pair("M100-F100_90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx"), -0.05),
+            ("150 OVERHEAD", "M050-F000", ref150_dir / "M050-F000-overhead-150-ref.png", *_ref_clip_pair("M050-F000_150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx"), -0.02),
+            ("150 OVERHEAD", "M100-F000", ref150_dir / "M100-F000-overhead-150-ref.png", *_ref_clip_pair("M100-F000_150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx"), -0.02),
+            ("150 OVERHEAD", "M100-F100", ref150_dir / "M100-F100-overhead-150-ref.png", *_ref_clip_pair("M100-F100_150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx"), -0.02),
         ]
         tw6c, th6c = 464, 520
         rows_b6c = []
@@ -2473,7 +2499,13 @@ def render_gate1_all_boards(
             fg = fg & vis_d[np.minimum(np.arange(Hh) // ds, sh - 1)[:, None], np.minimum(np.arange(Wh) // ds, sw - 1)[None, :]]
             _, xs_c = np.nonzero(fg[int(0.42 * Hh) : int(0.75 * Hh), :])
             x_mid = float(np.median(xs_c))
-            y_crown = float(np.flatnonzero(fg[:, max(0, int(x_mid) - 10) : min(Wh, int(x_mid) + 11)].any(axis=1))[0])
+            col_head = fg[:, max(0, int(x_mid) - 6) : min(Wh, int(x_mid) + 7)].any(axis=1)
+            y_head_rows = np.flatnonzero(col_head)
+            y_crown = float(y_head_rows[0])
+            for ri in range(len(y_head_rows) - 15):
+                if y_head_rows[ri + 15] - y_head_rows[ri] <= 20:
+                    y_crown = float(y_head_rows[ri])
+                    break
             y_sole = float(np.flatnonzero(fg[:, max(0, int(x_mid - 0.18 * Wh)) : min(Wh, int(x_mid + 0.18 * Wh))].any(axis=1))[-1])
             px_per_m = (y_sole - y_crown) / 2.0321
             xs = np.linspace(x_lo, x_hi, out_w)
@@ -2497,13 +2529,17 @@ def render_gate1_all_boards(
         ref_90_dir_1 = workspace / "2026-11-12-body-reference-family" / "stage-b-6support-restored" / "family-20261113" / "references"
         ref_150_dir_1 = workspace / "ue5-character-v2" / "references" / "overhead_150"
         twa, tha = 540, 480
+        def _ref_clip_1to1(d_tag: str, fb_b: str, fb_h: str) -> tuple[str, str]:
+            rb, rh = f"Anim_RefPose_{d_tag}.fbx", f"Anim_HeadRefPose_{d_tag}.fbx"
+            return (rb, rh) if (anim_dir / rb).is_file() and (anim_dir / rh).is_file() else (fb_b, fb_h)
+
         arm_1to1_specs = [
-            ("90 T-POSE", "M000-F000", ref_90_dir_1 / "M000-F000-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.56, 1.58),
-            ("90 T-POSE", "M100-F000", ref_90_dir_1 / "M100-F000-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.56, 1.58),
-            ("90 T-POSE", "M100-F100", ref_90_dir_1 / "M100-F100-raised-arms-ref.png", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx", 0.56, 1.58),
-            ("150 OVERHEAD", "M050-F000", ref_150_dir_1 / "M050-F000-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", 0.62, 1.66),
-            ("150 OVERHEAD", "M100-F000", ref_150_dir_1 / "M100-F000-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", 0.62, 1.66),
-            ("150 OVERHEAD", "M100-F100", ref_150_dir_1 / "M100-F100-overhead-150-ref.png", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx", 0.62, 1.66),
+            ("90 T-POSE", "M000-F000", ref_90_dir_1 / "M000-F000-raised-arms-ref.png", *_ref_clip_1to1("M000-F000_90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx"), 0.56, 1.58),
+            ("90 T-POSE", "M100-F000", ref_90_dir_1 / "M100-F000-raised-arms-ref.png", *_ref_clip_1to1("M100-F000_90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx"), 0.56, 1.58),
+            ("90 T-POSE", "M100-F100", ref_90_dir_1 / "M100-F100-raised-arms-ref.png", *_ref_clip_1to1("M100-F100_90", "Anim_TPose90.fbx", "Anim_HeadTPose90.fbx"), 0.56, 1.58),
+            ("150 OVERHEAD", "M050-F000", ref_150_dir_1 / "M050-F000-overhead-150-ref.png", *_ref_clip_1to1("M050-F000_150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx"), 0.62, 1.66),
+            ("150 OVERHEAD", "M100-F000", ref_150_dir_1 / "M100-F000-overhead-150-ref.png", *_ref_clip_1to1("M100-F000_150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx"), 0.62, 1.66),
+            ("150 OVERHEAD", "M100-F100", ref_150_dir_1 / "M100-F100-overhead-150-ref.png", *_ref_clip_1to1("M100-F100_150", "Anim_OverheadReach.fbx", "Anim_HeadOverheadReach.fbx"), 0.62, 1.66),
         ]
         rows_a1 = []
         p_150w_m100 = None

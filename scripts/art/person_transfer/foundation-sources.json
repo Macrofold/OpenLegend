@@ -39,7 +39,7 @@
   },
   "activeUe5CharacterFamily": {
     "familyId": "ue5-character-v2",
-    "revisionId": "ue5-character-v2-20261214-gate1-verified",
+    "revisionId": "ue5-character-v2-20261215-gate1-verified",
     "status": "gate1_awaiting_owner_approval",
     "workspaceRootRel": "ue5-character-v2/family_9build",
     "nativeRestStatureMetres": 2.0321,
@@ -125,33 +125,33 @@
     "deliverables": {
       "bodyFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Body_LOD0.fbx",
-        "bytes": 15116764,
-        "sha256": "61a00db994b2c6fb9084701c169c2c063a4604964cb45b4b88b72998439977b9"
+        "bytes": 15590300,
+        "sha256": "6fed6e567eebcff86a07a282daf7184375ad82cc36e12732648d920aeffa924f"
       },
       "headFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_Head_LOD0.fbx",
-        "bytes": 10849964,
-        "sha256": "dde0ceb40edcb146ca10544e8c01e68e013fbb4154785e06aaa11786331c58b3"
+        "bytes": 11061212,
+        "sha256": "58e52b2cd7f628bfb46e11c79b79174f90b2937a9eb7b3b55f80938a1e4da55c"
       },
       "briefsFbx": {
         "workspaceRel": "ue5-character-v2/family_9build/SK_HumanMale_LinenBriefs.fbx",
-        "bytes": 3025468,
-        "sha256": "328aeabb768b0da6c15325bfdf6278990bf0fdda4ecc82b25e7f5d206d7c94f3"
+        "bytes": 3464316,
+        "sha256": "8ec0da5631e627d51b8a9fcd84e5172b7a1988e6eca291962cbceeda61439a6c"
       },
       "gridPackageNpz": {
         "workspaceRel": "ue5-character-v2/family_9build/ue5_lod0_grid_package.npz",
-        "bytes": 19036641,
-        "sha256": "91dffd60952f325fd656384bd202269b56c47e09141a6e16a6a0d6b06a16b63b"
+        "bytes": 19039387,
+        "sha256": "772e90ae0a9f689eedbd37092d177e67671fd887d9148c426a78d04b59094c49"
       },
       "transferReceiptJson": {
         "workspaceRel": "ue5-character-v2/family_9build/lod0_transfer_receipt.json",
-        "bytes": 30203,
-        "sha256": "a29cbf52d0fba8aada30c9371a6abd34f518c20d21fbdcabbfb790a37c4fb49f"
+        "bytes": 31670,
+        "sha256": "f9fda78d350f6018ea74a094eea74c8cb80c86add345489be9da2dc9cb211e51"
       },
       "texturesReceiptJson": {
         "workspaceRel": "ue5-character-v2/family_9build/textures/ue5_4k_textures_receipt.json",
-        "bytes": 25724,
-        "sha256": "fbc24c29a3c44798fb81fb059664100e3cc9062cc454a375d8dc573eb1810bf3"
+        "bytes": 25718,
+        "sha256": "99067b4afa8a59715ac4fd68a5336c9adec69df64a0401d5b3eac57965a5042d"
       }
     }
   },
