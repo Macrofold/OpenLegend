@@ -6,6 +6,8 @@ Use this page to find the owner of work. Focused trackers own task status; speci
 
 [Unreal Engine 5 playable-client migration (UE01–UE08)](unreal-engine-5-migration.md) tracks the selected desktop direction, implementation and qualification against the stand-alone Rust and art baselines.
 
+For the separate engine-version change, use [UE59: Unreal 5.9 upgrade](unreal-engine-5-migration.md#unreal-engine-59-upgrade).
+
 ## First playable: survival, a defensible home and independent encounters
 
 [Personal goals, cooperation and the Journal](../technical/goals-and-intentions/README.md) connects the implementation order to [AG14](agent-agency.md#ag14--personal-intentions-and-remembering-to-act), [CP01–10](first-playable-cooperation.md) and [BW17](base-world.md#bw17--readable-promises-and-commitment-management).

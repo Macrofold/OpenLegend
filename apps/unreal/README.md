@@ -10,9 +10,11 @@ In developer builds or with world operator access, use the lock beside the clock
 
 Use an installed or built Unreal Engine 5.8.4 with its native SDK. Use the same project on Windows x64 and Apple Silicon. Keep the inputs and approved target devices recorded under [UE01](../../docs/maintainers/unreal-engine-5-migration.md). The engine source checkout is useful for reference. An unattended cook requires the built editor, Automation Tool and engine content.
 
+For a change to the engine version, follow the [5.9 upgrade design](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md). The current build uses the version above until qualification and adoption.
+
 Configure the trusted world origin and world ID in the external build staging configuration. For development only, use `-OpenLegendOrigin=http://127.0.0.1:PORT -OpenLegendWorld=WORLD_ID` with the Rust server's explicit local development authentication. Hosted sign-in opens the system browser. The desktop session has its own credential.
 
-The [unattended build recipe](tools/package.py) stages the committed client in an external directory and records the build receipt. Use it with a fresh external destination. For builds with artwork, run `python3 -m pip install "fonttools[woff]"` to unpack the released Gelasio and Figtree menu fonts. The recipe draws the bundled world's cold and lit campfire once using headless Chrome or Playwright Chromium (`pnpm exec playwright install chromium`). The packaged game reads the resulting textures.
+The [unattended build recipe](tools/package.py) stages the committed client in an external directory and records the build receipt. Run it with native Python 3.11 or later and a fresh external destination. The recipe uses [`hashlib.file_digest`](https://docs.python.org/3/library/hashlib.html#hashlib.file_digest) before Unreal starts. For builds with artwork, run `python3 -m pip install "fonttools[woff]"` to unpack the released Gelasio and Figtree menu fonts. The recipe draws the bundled world's cold and lit campfire once using headless Chrome or Playwright Chromium (`pnpm exec playwright install chromium`). The packaged game reads the resulting textures.
 
 Before running the packaging command, follow the [build reuse rule](../../.agents/rules/verification.md#reuse-the-working-build-and-setup).
 
