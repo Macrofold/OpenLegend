@@ -46,13 +46,15 @@ Use [the standalone launcher](tools/play-local-mac.sh) with the packaged Mac app
 
 The packaged game starts in a regular window. Debug and Development games show Unreal’s FPS and frame-time counter when the local player starts.
 
-The Mac launcher fits the window to the main display using backing pixels. It defaults to 1920 × 1080. To save a size for one monitor, run `defaults write org.openlegend.launcher WindowSizesByDisplay -dict-add "$display_uuid" 3840x2160` with that display’s Core Graphics UUID. An explicit `OPEN_LEGEND_WINDOW_SIZE=960x680` overrides the saved size for one launch. See the [Unreal playtest launch rules](../../.agents/rules/verification.md#windowed-unreal-playtests).
+The Mac launcher fits the window to the main display using backing pixels. It defaults to 1920 × 1080. A saved size can restore a larger window when displays change. Use `OPEN_LEGEND_WINDOW_SIZE=1920x1080` to override it for one launch while [Mac memory growth](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth) remains open. To save that size for one monitor, use `defaults write org.openlegend.launcher WindowSizesByDisplay -dict-add "$display_uuid" 1920x1080` with that display’s Core Graphics UUID. See the [Unreal playtest launch rules](../../.agents/rules/verification.md#windowed-unreal-playtests).
 
 The launcher loads `.env` for the configured AI services and defaults to $10 for the current game launch. Closing the app drains the dedicated server and ends that allowance. Switching windows or restarting the scenario keeps the same balance. [Local AI setup](../../docs/live-ai-setup.md)
 
 ### Lower graphics for local gameplay
 
-Launch with `OPEN_LEGEND_WINDOW_SIZE=3840x2160` and keep the window at that size. In a Development build, enter these commands in the Unreal console in order. The interface stays at 4K and the 3D scene renders at 1920 × 1080. Artwork, animation and nearby shadows remain visible. Maximizing the window can increase the render resolution at the same percentage.
+**Historical 4K configuration.** Keep 4K out of ordinary play and migration checks until [UE08](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth) qualifies it. These settings reduce scene work while the window still uses 4K display buffers. They cannot fix the Metal leak.
+
+The Development recipe uses `OPEN_LEGEND_WINDOW_SIZE=3840x2160` and the following console commands in order. The interface stays at 4K and the 3D scene renders at 1920 × 1080. Artwork, animation and nearby shadows remain visible. Maximizing the window can increase the render resolution at the same percentage.
 
 ```text
 r.ScreenPercentage 50
@@ -66,13 +68,15 @@ r.Shadow.CSM.TransitionScale 0.8
 t.MaxFPS 60
 ```
 
-Use the normal launcher AI configuration and budget for ordinary play with these settings. The graphics commands apply to the current Unreal session. If the frame rate drops, `stat unit` shows total frame time and GPU time separately.
+The graphics commands apply to the current Unreal session and leave the launcher's AI configuration and budget unchanged. If the frame rate drops, `stat unit` shows total frame time and GPU time separately.
 
 ### Mac profiling
 
-Run one local Unreal client at a time. Close the previous client and confirm its process exited before starting the next. An FPS cap reduces how often the client draws, while the client keeps the memory it already holds. A lower scene render scale also leaves the window's full-size display buffers in use. Check macOS memory pressure and swap during a capture, stop if memory keeps growing or pressure worsens, and close the client when the capture ends.
+Run one local Unreal client at a time, including across different package paths. Close the previous client and confirm its process exited before starting the next. Start only with normal memory pressure and stable swap. An FPS cap can slow accumulation if it reduces the number of frames presented. It cannot release memory already held.
 
-For the [5.9 comparison](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#4-experiments-and-decision-rule), start at ordinary window size and 100% scene scale. Record footprint, Metal memory, retained drawables, pressure and swap at fixed intervals. Close the client at the first sign of sustained growth or unsafe conditions, and within 20 minutes after warm-up unless an extension was approved. Leave 4K and `-MetalIntermediateBackBuffer` out of this check.
+For the [5.9 comparison](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#4-experiments-and-decision-rule), start at ordinary window size and 100% scene scale. Record footprint, Metal memory, retained drawables, pressure and swap at fixed intervals. Close the client immediately for continued growth, worsening pressure or swap, or other unsafe conditions. Limit the initial observation to 20 minutes after warm-up. Leave 4K and [`-MetalIntermediateBackBuffer`](../../docs/projects/unreal-engine-5-9-upstream-evidence.md#mac-metal-presentation) out of this check.
+
+For a diagnostic sample, use `heap -s --noContent "$pid"` on the verified client PID and read the `CAMetalDrawable` count. Compare it with frames presented over the same interval. Record the game's physical footprint and Metal allocations separately. An object count alone cannot tell how much graphics memory remains in use. Keep heap sampling separate from clean frame timing.
 
 Before starting an FPS chart capture, set `t.FPSChart.OpenFolderOnDump 0`. Read the saved chart files directly and verify with one short capture that no new Finder window opens before running a batch. See the [Mac memory growth investigation](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth).
 
