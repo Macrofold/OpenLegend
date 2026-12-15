@@ -24,7 +24,8 @@ from urllib.parse import urlsplit
 PROJECT = Path(__file__).resolve().parents[1]
 REPO = PROJECT.parents[1]
 MAP = "/Engine/Maps/Entry"
-ENGINE_VERSION = (5, 8, 4)
+ENGINE_VERSION = (5, 9, 0)
+ENGINE_VERSION_TEXT = ".".join(map(str, ENGINE_VERSION))
 PLUGINS = (
     "EnhancedInput/EnhancedInput.uplugin",
     "Runtime/ProceduralMeshComponent/ProceduralMeshComponent.uplugin",
@@ -742,7 +743,7 @@ def build(options):
     version_file = engine / "Build" / "Build.version"
     version = json.loads(version_file.read_text(encoding="utf-8-sig"))
     if tuple(version[key] for key in ("MajorVersion", "MinorVersion", "PatchVersion")) != ENGINE_VERSION:
-        raise ValueError("Use the pinned Unreal Engine 5.8.4 build.")
+        raise ValueError(f"Use the pinned Unreal Engine {ENGINE_VERSION_TEXT} build.")
     platform_directory = engine / "Binaries" / target
     uat = engine / "Build" / "BatchFiles" / launcher
     uat_assembly = engine / "Binaries" / "DotNET" / "AutomationTool" / "AutomationTool.dll"
@@ -825,7 +826,7 @@ def build(options):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", required=True, type=Path, help="Native Unreal Engine 5.8.4 directory")
+    parser.add_argument("--engine", required=True, type=Path, help=f"Native Unreal Engine {ENGINE_VERSION_TEXT} directory")
     parser.add_argument("--output", required=True, type=Path, help="New directory outside every Git checkout")
     parser.add_argument("--origin", required=True, help="Trusted Rust server origin")
     parser.add_argument("--world", required=True, help="Expected world served by that origin")
