@@ -38,7 +38,7 @@ Use [covered client and host journeys](unreal-engine-5-migration-coverage.md) an
 
 ### 3.2 Make the smallest engine-only candidate
 
-**Candidate version pins.** `apps/unreal/OpenLegend.uproject` sets `EngineAssociation` to `5.9`. In `apps/unreal/tools/package.py`, `ENGINE_VERSION = (5, 9, 0)` supplies the version check, error and `--engine` help. Keep the existing staging, plugin and product checks, INI files, signing boundary and Mac `-NoUBA`. Leave both targets on `Latest` initially. Review Unreal Build Tool (UBT) warnings and resolved settings for both targets against the [tagged defaults](unreal-engine-5-9-upstream-evidence.md#release-build-and-production).
+**Candidate version pins.** `apps/unreal/OpenLegend.uproject` sets `EngineAssociation` to `5.9`. In `apps/unreal/tools/package.py`, `ENGINE_VERSION = (5, 9, 0)` supplies the installed version check, staged project association check, errors and `--engine` help. Keep the existing plugin and product checks, INI files, signing boundary and Mac `-NoUBA`. Leave both targets on `Latest` initially. Review Unreal Build Tool (UBT) warnings and resolved settings for both targets against the [tagged defaults](unreal-engine-5-9-upstream-evidence.md#release-build-and-production).
 
 **Build the modular Editor.** Run from the repository root. Set `ENGINE_ROOT` to the absolute installation directory **containing** `Engine/`. Use that installation for any needed IDE files. On Mac select the verified Xcode with `DEVELOPER_DIR`.
 
@@ -59,6 +59,8 @@ $project = (Resolve-Path apps/unreal/OpenLegend.uproject).Path
 Check modular startup and transport against the [disposable geometry world](../../apps/unreal/README.md#optional-local-mac-smoke-check). Launch the selected [Editor in game mode](https://dev.epicgames.com/documentation/en-us/unreal-engine/running-unreal-engine) with the absolute project path, `-game -OpenLegendOrigin=http://127.0.0.1:3210 -OpenLegendWorld=ue-preview` and the window flags in §3.3. Verify sign-in and an initial view, then close it before the packaged check.
 
 **Package the Game target.** Commit the inputs first. Run each revision's recipe from its own clean checkout with the pinned pnpm dependencies, native Python 3.11+ and [art prerequisites](../../apps/unreal/README.md#build-the-first-slice). `--revision` selects committed sources and, for full art, `assets/locks/development.json`. The asset CLI runs from the checkout. The Editor runs its own Python importer. Use the same compiler environment as the Editor build and confirm the same SDK and compiler in the UBT logs.
+
+The candidate reads Git files as bytes. On Windows, run the frozen 5.8.4 recipe with `python -X utf8` to avoid [locale-dependent text corruption](../changelog/detailed/2026-12-15.md). Check the artwork credits and source text against the selected commit on both builds. Resolve any input differences before attributing a change to Unreal.
 
 Set `WORLD_ORIGIN` and `WORLD_ID` for each row. Shipping uses the values baked into the package and ignores launch overrides. Set `NEW_OUTPUT_DIR` to a fresh path outside every checkout and engine installation for each run. This example builds the first row. On Win64 use native x64 Python and PowerShell's `$env:NAME` for each environment variable.
 
@@ -146,6 +148,6 @@ Reuse the engine pin, source and toolchain findings, and verified artwork identi
 
 ## Project resync
 
-**2026-12-15 16:35 UTC.** The [integrated design](https://github.com/Macrofold/OpenLegend/commit/8222a975b4d622f6751fadadc5a249b6a1827ce4) was revised on the local review branch. Candidate `9531b9b61` builds on the reviewed base `46ca77c2c`. [UE59 evidence](../maintainers/unreal-engine-5-migration.md#independent-migration-evidence) records the exact inputs, Mac installation, historical control limits, packaging checks and artwork prepared before Editor import. The project default remains 5.8.4.
+**2026-12-15 16:42 UTC.** The [integrated design](https://github.com/Macrofold/OpenLegend/commit/8222a975b4d622f6751fadadc5a249b6a1827ce4) was revised on the local review branch. Candidate `1bf560a84` builds on the reviewed base `46ca77c2c`. [UE59 evidence](../maintainers/unreal-engine-5-migration.md#independent-migration-evidence) records the exact inputs, Mac installation, historical control limits, revision and encoding checks and artwork prepared before Editor import. The project default remains 5.8.4.
 
 Resume UE59-01/02 per platform with separate stock installations, sufficient disk and memory, a matching control and a disposable Rust release. The pending Mac download has no engine files. Windows needs a native x64 builder. Use each checkout's own [recipe](../../apps/unreal/README.md#build-the-first-slice). The [Metal review](unreal-engine-5-9-upstream-evidence.md#mac-metal-presentation) found no safe configuration fix. Track UE-423063 and check for a stock release carrying the cleanup seen in Epic’s development branch. Prioritize the [bounded memory check](#4-experiments-and-decision-rule) in packaged Mac play. No packaged 5.9 behavior is verified. Keep [final integrated qualification](#after-gameplay-integration), UE59-04 and distribution separate.
