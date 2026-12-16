@@ -18,7 +18,7 @@ The [unattended build recipe](tools/package.py) stages the committed client in a
 
 Before running the packaging command, follow the [build reuse rule](../../.agents/rules/verification.md#reuse-the-working-build-and-setup).
 
-For separate cache directories and a per-build compiler limit on Mac, prefix the candidate command with `env UE-ZenDataPath="$CACHE_DIR" UnrealBuildTool_BuildConfiguration__MaxParallelActions=3`. Use an absolute, writable cache directory outside the checkout. Reuse that directory for the same engine and check the resolved settings in the build log. Omitting the variables leaves Unreal’s defaults in effect.
+For separate cache directories and a per-build compiler limit on Mac, prefix the candidate command with `env UE_ZenDataPath="$CACHE_DIR" UnrealBuildTool_BuildConfiguration__MaxParallelActions=3`. Use an absolute, writable cache directory outside the checkout. Windows uses `UE-ZenDataPath`. Reuse the directory for the same engine and check the resolved settings in the build log. Omitting the variables leaves Unreal’s defaults in effect.
 
 ```sh
 python3 apps/unreal/tools/package.py --engine /path/to/UnrealEngine \

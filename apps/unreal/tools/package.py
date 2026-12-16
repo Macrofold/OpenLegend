@@ -136,7 +136,8 @@ def tool_environment():
         "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "NUMBER_OF_PROCESSORS",
         "DEVELOPER_DIR", "VISUALSTUDIOVERSION", "VCTOOLSVERSION", "WINDOWSSDKVERSION", "INCLUDE",
         "LIB", "LIBPATH", "ONECORESDKDIR", "WINDOWSSDKDIR",
-        "UE-ZENDATAPATH",  # Keep import, cook and staging on the same isolated Zen cache when requested.
+        # Unreal replaces the hyphen in UE-ZenDataPath with an underscore on Apple platforms.
+        "UE_ZENDATAPATH", "UE-ZENDATAPATH",
         "UNREALBUILDTOOL_BUILDCONFIGURATION__MAXPARALLELACTIONS",
     }
     return {key: value for key, value in os.environ.items() if key.upper() in allowed}
