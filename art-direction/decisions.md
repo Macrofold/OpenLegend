@@ -11,7 +11,7 @@ This is the stable entry point for every art request. The [art workflow](../docs
 | Concept art                                           | [Concept art with Midjourney](#concept-art-with-midjourney--september-27-2026): concepts are painted designs; the game's look is produced separately                |
 | Production consequences of the current look           | [How the current look changes production](#how-the-current-look-changes-production), below                                                                          |
 
-The [Unreal playable landscape requirements](../docs/features/unreal-player/landscapes-and-building.md) apply this direction to the desktop client.
+For asset searches follow [library sources](../docs/production-workflows/art-flows/tools.md#library-sources). The [Unreal playable landscape requirements](../docs/features/unreal-player/landscapes-and-building.md) apply this direction to the desktop client.
 
 ### How the current look changes production
 

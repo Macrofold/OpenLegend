@@ -7,6 +7,6 @@ Start with what a player should be able to see or do. Read only the route for th
 - [Change the client](client.md) for C++, Rust messages, controls, Slate, movement, visibility and scene lifetime.
 - [Build, play or diagnose](build-and-play.md) for the smallest useful build, a reproducible session or a slow frame.
 - [Use editor tools](editor.md) for unattended Python, interactive agent inspection and deciding what to automate.
-- [Bring art into play](art.md) for imports, characters, motion, landscapes, lighting and effects.
+- [Find and use assets](art.md) for sourcing, imports, characters, motion, landscapes, lighting and effects.
 
 The [player contract](../../features/unreal-player/README.md) describes the intended experience. [UE01–UE08](../../maintainers/unreal-engine-5-migration.md) distinguish delivered work from open checks. Consult the [5.9 research](../../../research/unreal-engine-5-9-capabilities-and-workflows.md) for alternatives and sources when a concrete problem merits a comparison. Check actual plugin availability, support and cost on the target before depending on a capability. Keep optional trials separate from the [matched engine comparison](../../projects/unreal-engine-5-9-upgrade-tech-design.md#1-outcome-and-scope).

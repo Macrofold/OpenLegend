@@ -45,7 +45,7 @@ For art studies and production art, the deliberately named workspace is `~/Docum
 
 For new work, save directly to a deliberately named external workspace. Keep provenance beside the output: source URL/package and license, original hashes, creator, tool/version, prompt or recipe when applicable, input revisions and known verification limits. Do not include credentials, provider job records or unrelated private files in a source bundle or public study.
 
-Follow the [current art direction](../art-direction/decisions.md#current-direction-at-a-glance), the [art workflow](production-workflows/art-flows/README.md) and the [scene/tool workflow](../.agents/skills/openlegend-playcanvas/SKILL.md). Storage approval does not establish visual quality, geometry correctness or runtime behavior. Retain requested iterations as exact external source/export/capture references rather than overwriting their only copies.
+Follow the [current art direction](../art-direction/decisions.md#current-direction-at-a-glance) and [art workflow](production-workflows/art-flows/README.md). Apply the [scene/tool workflow](../.agents/skills/openlegend-playcanvas/SKILL.md) for browser rendering or shared offline asset work. Storage approval does not establish visual quality, geometry correctness or runtime behavior. Retain requested iterations as exact external source/export/capture references rather than overwriting their only copies.
 
 ### Run the existing offline recipes
 

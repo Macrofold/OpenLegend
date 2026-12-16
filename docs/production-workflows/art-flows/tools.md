@@ -396,10 +396,19 @@ Manual only: its terms forbid automated access. Mike runs it himself when he wan
 
 ## Library sources
 
-- **Approved for the current direction:** the sources the [production notes](../../../art-direction/decisions.md#how-the-current-look-changes-production) name.
-- **Already acquired:** sources with exact provenance in the [source study](../../../art-direction/assets/source-study/README.md).
-- **Rights:** record each source's license, attribution and whether it may be uploaded to a generator. Share-alike sources keep their license on derivatives, and a reference-only image is never a source.
-- **Fab and other commercial sources:** apply the selected source policy; a marketplace license allowing use in a game does not automatically clear generator uploads or raw-library distribution. Check the exact license and **Allows usage with AI** field, not **Generated with AI**; use the [licensing and NoAI guide](../../../art-direction/research/3d-pixel-worlds/tool-and-license-notes.md#ai-reference-permission) for ambiguous inputs. Prefer portable model/texture files for PlayCanvas; Unreal shaders, Blueprints and plugins are not directly portable, and purchased garments still need fitting. The [reference-expansion experiment](../../../art-direction/research/3d-pixel-worlds/generative-pipeline.md#expand-a-style-beyond-a-source-collection) reuses the existing concept/model/preparation stages; no marketplace route is automatically selected.
+Start with the approved depiction, compatible parts and [acquired sources](../../../art-direction/assets/source-study/README.md). Check the [current direction and rights](../../../art-direction/decisions.md#current-visual-requirements) before reusing a study. Past ratings, `inGame` flags and paid listings do not establish approval.
+
+Search the [library](../../../apps/client/src/props/art-library/catalog.json) and [survey](../../../apps/client/src/props/art-survey/catalog.json) by subject or label. For example, from the repository root with `jq`, print each matching name, file and source page or credit.
+
+```sh
+jq -r '.sources as $s | .items[] | select((.subject + " " + .label) | test("fern"; "i")) | [.label, .file, (.credit // $s[.source].page)] | @tsv' apps/client/src/props/art-{library,survey}/catalog.json
+```
+
+Check the exact path with [`pnpm assets inspect --index FILE --path PATH`](../../asset-workflow.md#start-and-select-a-small-scope). Use `assets/locks/development.json` for runtime exports, `assets/locks/studies.json` for studies or the published bundle index for editable originals. If the path is missing, locate a published revision before [working on a copy](../../asset-workflow.md#edit-or-generate-art). See the [fern example](../unreal/art.md#follow-one-asset-through-the-cook) for the packaged player.
+
+For gaps, try [Poly Haven](https://polyhaven.com/license) for scans and materials or [Fab](https://dev.epicgames.com/documentation/en-us/fab/purchasing-and-downloading-assets-in-fab) filtered by **CC-BY** and usable formats. Compare fit, required states and adaptation effort against making the piece. Garments still need fitting. For browser use prefer portable models and textures. Unreal shaders, Blueprints and plugins cannot transfer directly. For a search alone, report the best matches, links, availability, rights and likely repair work without acquiring anything.
+
+Sourced third-party game art currently requires **CC0 or CC BY**. Free or [Fab Standard](https://www.fab.com/eula) alone does not qualify. Verify each dependency and preserve attribution, license, changes and provenance. Existing share-alike derivatives retain their licenses. Record game use, raw redistribution and [generator permission](../../../art-direction/research/3d-pixel-worlds/tool-and-license-notes.md#ai-reference-permission) separately. Check the actual terms and any “Allows usage with AI” field. “Generated with AI” describes creation. Keep reference-only material out of production inputs. The [reference experiment](../../../art-direction/research/3d-pixel-worlds/generative-pipeline.md#expand-a-style-beyond-a-source-collection) uses the existing concept, model and preparation stages. No marketplace is selected by default.
 
 ## Other platforms (opt-in)
 
