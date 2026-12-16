@@ -288,7 +288,7 @@ Bring the picked candidate to the consumer's contract: clean, scale, separate pa
 ### Stage 6 — Check
 
 1. Inspect the final consumer files after all conversion: dimensions or height, counts against applicable [budgets](3d-models.md#consumer-contract-and-budgets), clips, alpha, seams.
-2. Look at the result **in its named consumer**. For OpenLegend, use the game's renderer or study viewer, at the default camera, beside an existing person for scale, under the look's review conditions. Run the applicable profile's [play checks](profiles.md#play-checks).
+2. Look at the result **in its named consumer**. For Open Legend, use the default camera, an existing person for scale and the look’s review conditions. Use the study viewer for a preview and the [packaged player](../unreal/art.md) for Unreal acceptance. Run the applicable profile's [play checks](profiles.md#play-checks).
 3. For a supplied or selected source, make a [matched-scale comparison sheet](#matched-scale-comparison) and list remaining differences.
 4. For production packages and every new character or creature, get an [independent critique](#independent-critique) and fix concrete findings.
 

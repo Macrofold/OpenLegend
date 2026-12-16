@@ -2,7 +2,7 @@
 
 This project contains the independently authored Unreal client covered by the accompanying MIT license. Unreal Engine and its dependencies retain their own terms. The client uses the public gameplay interface of the separately operated Rust game server.
 
-The player uses the existing Rust world and connects through the public gameplay interface. Its camera modes share one permitted scene. The client submits intentions and automatically reconciles their outcomes. Rust retains the authoritative clock, access, movement, hearing, decisions and saves.
+Start with the [Unreal workflows](../../docs/production-workflows/unreal/README.md) for client changes, editor tools, art and diagnosis. Its camera modes share one permitted scene. The client submits intentions and automatically reconciles their outcomes. Rust retains the authoritative clock, access, movement, hearing, decisions and saves.
 
 In developer builds or with world operator access, use the lock beside the clock to hold the displayed hour and daylight. The arrows move the preview one hour and lock it. Unlock to follow the live clock again. Gameplay and the world clock continue during the preview.
 
@@ -88,7 +88,7 @@ Before starting an FPS chart capture, set `t.FPSChart.OpenFolderOnDump 0`. Read 
 
 Use this disposable setup for an interactive diagnostic. The [migration checks](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release) require separate packaged play.
 
-Build the Rust binary with `cargo build --release --locked --offline -p openlegend-game-server` from `native/`. From the repository root use `pnpm exec vite build --config apps/client/vite.config.ts` to supply `dist/client`. Supply a matching compiled language release from the linked server entry instructions. Point the disposable runner at a local PostgreSQL cluster where you can create a temporary database.
+Build the Rust binary with `cargo build --release --locked --offline -p openlegend-game-server` from `native/`. From the repository root use `pnpm exec vite build --config apps/client/vite.config.ts` to supply `dist/client`. Supply a matching compiled language release from the linked server entry instructions. Point the disposable runner at a local PostgreSQL cluster where you can create a temporary database. In the examples below substitute fresh, task-owned paths for both output directories and use the same world path in both terminals.
 
 ```sh
 export OPENLEGEND_FIXTURE_ADMIN_URL=postgresql://127.0.0.1/postgres

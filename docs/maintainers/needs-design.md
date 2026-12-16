@@ -817,7 +817,7 @@ Carry the [Elden Ring application questions](#elden-ring-applications-through-ex
 
 **Done — designed for hosted Windows and Apple Silicon Mac play.** The [desktop feature](../features/unreal-player/desktop-access.md) and [technical design](../projects/unreal-engine-5-migration-tech-design.md) cover the selected ND34 scope. [UE01–UE08](unreal-engine-5-migration.md) own delivery and device qualification. Current browser controls, hosted authority, target hardware and accessibility still need the corresponding native evidence. Other consumer platforms and offline play remain conditional.
 
-The [Unreal 5.9 engine-version upgrade](../projects/unreal-engine-5-9-upgrade-tech-design.md) is designed for this same desktop scope. [UE59](unreal-engine-5-migration.md#unreal-engine-59-upgrade) tracks implementation and qualification; it does not change the conditional status of additional platforms or offline play.
+The installed player uses [Unreal 5.9.0 for development](../projects/unreal-engine-5-9-upgrade-tech-design.md). [UE59](unreal-engine-5-migration.md#unreal-engine-59-upgrade) tracks release qualification for the same desktop scope. Additional platforms and offline play remain conditional.
 
 A new selected audience/production need must distinguish desktop packaging, replacement native/console client and offline simulation. Define controller/text/accessibility, accounts, suspend/reconnect, packaging/updates and qualification as applicable; offline separately needs a local host/provider policy. Compare equivalent play and maintenance cost before replacement. Source: [engine/distribution research](../../archive/02-research/engines-art-and-audio.md).
 

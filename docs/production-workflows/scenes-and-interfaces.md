@@ -74,7 +74,7 @@ Establish the main light direction and value structure before adding effects. Re
 
 The [sprite-lighting contract](../world-presentation.md#sprite-lighting) already distinguishes ordinary lit imagery, emissive presentation, actual illumination and remembered sources. Preserve it. A bright texture does not create a native light source; a new shadow recipe must not reveal an unobserved change. Baked lighting can serve sufficiently stable surfaces but must not permanently encode a constructed or removed object's shadow into an editable world.
 
-Use the inspected [PlayCanvas lighting guidance](../../archive/02-research/ai-game-development/04-skills-and-tooling.md) at compatible versions. New effects, extra lights, global illumination or a second renderer are not required to pursue the chosen aesthetic. Measure the specific cost when a real scene reveals a problem; existing [presentation limits](../limits/interface.md) own the current tradeoffs.
+For Unreal use the [scene and lighting workflow](unreal/art.md#choose-a-technique-for-a-specific-problem). For the browser use the inspected [PlayCanvas lighting guidance](../../archive/02-research/ai-game-development/04-skills-and-tooling.md) at compatible versions. New effects, extra lights, global illumination or a second renderer are not required to pursue the chosen aesthetic. Measure the specific cost when a real scene reveals a problem; existing [presentation limits](../limits/interface.md) own the current tradeoffs.
 
 **Useful result:** purposeful light improves depth, identity and legibility under the intended conditions. If the scene only looks appealing from a promotional angle, return to value grouping, light placement, material response or composition according to the cause.
 
