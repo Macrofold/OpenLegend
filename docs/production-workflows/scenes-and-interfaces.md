@@ -58,7 +58,9 @@ When the representation supports it, keep surface color separate from lighting i
 
 Model or compose the important landmarks deliberately. Procedural placement works well for related rocks, vegetation and surface detail around those landmarks. Blender Geometry Nodes or a small trusted placement process can help; the resulting runtime export must actually support its geometry and repetition strategy. Authoring instances may be expanded during export, so inspect the delivered result before assuming a cheap runtime cost.
 
-Use a separate reproducible visual choice where the existing visual owner requires it. Avoid placing noise uniformly across every available surface. Establish clusters, transitions and quiet areas that support navigation and identity. Keep entrances, likely interaction points, threatening silhouettes and valuable cues readable. For foliage, inspect leaf/card orientation, alpha edges and shadow behavior from relevant views rather than trusting a dense authoring preview.
+Keep decoration reproducible and independent of gameplay placement. For [Unreal scenery](../projects/unreal-engine-5-migration-tech-design.md#ue05--build-a-place-a-player-can-change), use a separate seed and only fixed public inputs for baked placements. A clearing must never give away a private camp. If repeated edits are costly, [compare one patch](../../research/unreal-engine-5-9-capabilities-and-workflows.md#experiment-c-one-seeded-decorative-patch-as-an-authoring-time-export) against hand placement.
+
+Use clusters, transitions and quiet areas to keep entrances, interactions, threats and landmarks readable. Check leaf and card orientation, alpha edges and shadows in motion.
 
 **Useful result:** the scene feels particular and lived in while the route remains clear. If repetition is obvious, revise the composition or variation recipe; adding more unrelated assets can make coherence worse. If a generated plant only works from one view, repair its construction or select a representation compatible with the camera.
 

@@ -47,6 +47,8 @@ The leak remains open under UE08. Verify a packaged build with the renderer fix 
 
 ## Unreal Engine 5.9 upgrade
 
+Use the [three representative imports](../../research/unreal-engine-5-9-capabilities-and-workflows.md#check-three-imports-in-the-full-cook) within UE59-02’s full cook. For a measured UE59-03 regression or UE08 pacing gap, [trace the interaction](../../research/unreal-engine-5-9-capabilities-and-workflows.md#diagnose-a-stall-in-the-packaged-game) after the clean comparison. Optional tools and rendering trials stay outside the upgrade.
+
 **Stock 5.9.0 is the development default. Mac builds pass. The Metal leak blocks release.** [Independent evidence](#independent-migration-evidence) covers the reviewed base before the pending gameplay and navigation changes. Follow the [upgrade design](../projects/unreal-engine-5-9-upgrade-tech-design.md) for the remaining checks. Keep the frozen 5.8.4 build for comparison and fallback. It shares the leak. Existing UE01–UE08, first-playable and distribution requirements retain their own evidence.
 
 | ID      | Outstanding outcome                                                                                                                                                                                                         | Depends on                                                                                        | Evidence required to close                                                                                                                                                                                                       |
@@ -115,8 +117,6 @@ The full-art 5.9.0 Shipping process at `92fa796d5` reached 4.20 GB at 4.04 secon
 Both versions logged an audio device sample-rate warning. The 5.9 startup also logged four compute kernel errors (49,152 bytes of threadgroup memory requested, 32,768 supported). The [four stock kernels](../projects/unreal-engine-5-9-upstream-evidence.md#metal-animation-shaders) belong to an instanced animation path the game does not use.
 
 **Still open.** Finish the [native journeys](../projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release) when memory allows. Remaining Mac cases include Editor sign-in, the final offline Shipping screen, slope and wall contact, a moving subject leaving view, resize and focus, 1× picking, daylight and night, binding fallback, gather, equip, placement, combat and return to the same save on 5.8.4. The local checks establish neither hosted access and privacy nor a Windows result. [After integration](../projects/unreal-engine-5-9-upgrade-tech-design.md#after-gameplay-integration), repeat all journeys on fresh matched builds before matched timing and release qualification.
-
-Use the [three-asset spot check](../../research/unreal-engine-5-9-capabilities-and-workflows.md#adopt-the-small-import-proof-alongside-the-normal-production-path) inside UE59-02’s existing art cook. Under UE59-03 or UE08, use the [packaged hitch workflow](../../research/unreal-engine-5-9-capabilities-and-workflows.md#packaged-profiling-reuse-now-add-59-attribution-when-available) to attribute a measurable regression or existing pacing gap. Capture the clean comparison first; optional tooling and renderer experiments are not migration gates.
 
 ## Project resync — Gildmoss in packaged Unreal
 
