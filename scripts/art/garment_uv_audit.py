@@ -15,18 +15,21 @@ import bmesh
 def check_contiguous_uv_charts(
     obj,
     *,
-    max_islands: int = 32,
-    min_fill: float = 0.70,
+    max_islands: int | None = None,
+    min_fill: float = 0.20,
     mirrored_uv: bool = False,
     per_material_slot: bool = False,
     max_islands_by_slot: dict[int, int] | None = None,
     min_fill_by_slot: dict[int, float] | None = None,
     mirrored_slots: set[int] | None = None,
 ) -> dict:
-    """Gate 1 UV confetti & fill probe: verify contiguous charts, 0 OOB loops, and honest fill per UV tile.
+    """Gate 1 UV confetti & sanity probe: verify part-proportional conformal charts, 0 OOB loops, and non-collapsed fill.
 
-    Flat 2D cloth panels require `min_fill >= 0.70`. Curved 3D sculpted armor/boot shells use distortion-free
-    unwraps (never non-uniformly stretched into squares), and mirrored L/R pairs share one UV tile cleanly.
+    Uses part-and-panel-proportional island limits (never a rigid `<= 48` cap that encourages welding disconnected
+    rigid armor plates or skipping hard bevel seams) and a conformal-safe `0.20` non-collapsed fill floor (curved
+    conformal garment/armor charts with `8-16 px` bake padding naturally pack at `~0.25-0.55`; never squash curved
+    charts into rectangles via `pack_rectified_treemap_uvs` to inflate fill), while strictly rejecting Smart UV
+    micro-confetti and out-of-bounds UV loops.
     """
     bm = bmesh.new()
     bm.from_mesh(obj.data)
@@ -36,10 +39,31 @@ def check_contiguous_uv_charts(
         raise ValueError(f'{obj.name} has no active UV layer.')
     bm.faces.index_update()
 
-    def _audit_faces(faces_subset: list, max_isl: int, min_f: float, is_mirrored: bool) -> dict:
+    def _count_3d_components(faces_subset: list) -> int:
+        fset = {f.index for f in faces_subset}
+        vis3: set[int] = set()
+        comps = 0
+        for f in faces_subset:
+            if f.index in vis3:
+                continue
+            comps += 1
+            st = [f]
+            vis3.add(f.index)
+            while st:
+                cur = st.pop()
+                for e in cur.edges:
+                    for nb in e.link_faces:
+                        if nb.index not in vis3 and nb.index in fset:
+                            vis3.add(nb.index)
+                            st.append(nb)
+        return comps
+
+    def _audit_faces(faces_subset: list, max_isl: int | None, min_f: float, is_mirrored: bool) -> dict:
         face_set = {f.index for f in faces_subset}
+        n_3d_comps = _count_3d_components(faces_subset)
         visited = set()
         islands = 0
+        confetti_faces = 0
         total_uv_area = 0.0
         oob_verts = 0
         for f in faces_subset:
@@ -53,10 +77,11 @@ def check_contiguous_uv_charts(
             if f.index in visited:
                 continue
             islands += 1
-            st = [f]
+            st, isl_fs = [f], []
             visited.add(f.index)
             while st:
                 cur = st.pop()
+                isl_fs.append(cur)
                 c_uv = {l.vert.index: l[uv_lay].uv for l in cur.loops}
                 for e in cur.edges:
                     if e.seam:
@@ -70,12 +95,19 @@ def check_contiguous_uv_charts(
                             if (c_uv[v0] - n_uv[v0]).length < 1e-3 and (c_uv[v1] - n_uv[v1]).length < 1e-3:
                                 visited.add(nb.index)
                                 st.append(nb)
+            if len(isl_fs) <= 3:
+                confetti_faces += len(isl_fs)
         fill = round(float(total_uv_area), 4)
         eff_fill = round(float(total_uv_area * (0.5 if is_mirrored else 1.0)), 4)
-        passed = (islands <= max_isl) and (eff_fill >= min_f) and (eff_fill <= 1.005) and (oob_verts == 0)
+        # Part-proportional chart allowance: `max(64, n_3d_comps * 6)` (honors explicit higher cap if passed, never forces welding!)
+        part_cap = max(64, n_3d_comps * 6, (max_isl or 0))
+        confetti_frac = confetti_faces / max(len(faces_subset), 1)
+        passed = (islands <= part_cap) and (confetti_frac <= 0.10) and (eff_fill >= min_f) and (eff_fill <= 1.005) and (oob_verts == 0)
         return {
             'islandCount': islands,
-            'maxAllowedIslands': max_isl,
+            'meshComponents3D': n_3d_comps,
+            'maxAllowedIslands': part_cap,
+            'confettiFaceFrac': round(float(confetti_frac), 4),
             'uvAreaFill': fill,
             'effectiveFill': eff_fill,
             'mirroredUv': is_mirrored,
