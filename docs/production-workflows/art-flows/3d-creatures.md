@@ -42,7 +42,7 @@ Inspect **every anatomical region** of the creature cold in bare clay (raking li
 
 ## 2. Retopology, species rigging, and skinning
 
-1. **Clean deforming quad topology (`≤ 100,000` `LOD0` hero budget, `≤ 30–48` UV charts):**
+1. **Clean deforming quad topology (`≤ 100,000` `LOD0` hero budget, contiguous anatomical-region UV charts with `0` confetti):**
    - When starting from a `Meshy` / `Tripo` sculpt, follow `Parts 1–2` of [Meshy-to-UE5 transfer](meshy-to-ue5-transfer.md#part-1--base-static-and-general-3d-donor-transfer-all-generated-3d-assets) (`Cold donor audit → clean quad retopo with concentric loops around eyes, jaw/muzzle hinges, shoulder/hip roots, knees/stifles, wrists/hocks, and tail base → direct 4K → 2K/4K Cycles EMIT + MikkTSpace bake`).
 2. **Species-accurate armature (never renamed humanoid auto-rigs):**
    - Build the skeleton from a matching **Blender `Rigify` species metarig** (`quadruped`, `wolf`, `horse`, `cat`, `bird`, `shark`, or custom modular spine/limb chains) or an authored species armature (`≤ 256` deform joints, `≤ 8` influences/vertex)—**never** force a humanoid biped auto-rigger onto a non-biped body.

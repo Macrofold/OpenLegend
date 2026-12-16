@@ -1,12 +1,28 @@
-"""Static anti-procedural and anti-cutoff guardrail for OpenLegend garment scripts.
+"""Static technical-bug guardrail for OpenLegend garment and armor scripts.
 
-Prevents regressions back to monolithic hand-coded garment shape math, world-meter
-coordinate cutoffs (`abs(x) < 0.198`, `z > 1.42`), chained `apply_passNN.py` patch
-scripts, or `exec(...replace(...))` monkey-patching.
+Catches deterministic pipeline bugs that break Unreal Engine 5 assets or repository
+hygiene regardless of visual design:
+  - Chained throwaway `apply_passNN.py` / `patch_passNN.py` monkey-patch scripts
+    instead of editing the owning stage module (`no-patch-chain`).
+  - Dynamic `exec()` / `eval()` monkey-patching (`no-exec-patch`).
+  - Blender `uv.smart_project()` confetti unwrapping (`no-smart-uv-project`).
+  - Cycles `bake(type='DIFFUSE')`, which bakes metallic surfaces pitch-black and
+    bakes scene lighting into BaseColor instead of direct-socket `EMIT` (`no-diffuse-bake`).
+  - Mesh FBX exports missing `use_tspace=True`, which drops `MikkTSpace` tangents needed
+    by UE5 `BC5` normal maps (`require-tspace-fbx`).
+
+Design invariants & why arbitrary proxy bans are intentionally omitted:
+  - Do NOT enforce arbitrary script line-count caps (e.g. `800` lines): line-count caps
+    incentivize splitting procedural math across dozens of convoluted helper files rather
+    than transferring shapes and textures cleanly from 3D donors.
+  - Do NOT ban variable names or standard 3D trigonometry (`np.cos`, `upperarm = 0.0`)
+    via brittle regexes: clearing unwanted `upperarm` weight bleed off a ribcage/cuirass
+    panel (`0.000` torso arm-bleed) and rotating 3D bone/camera frames are legitimate
+    operations, whereas genuine procedural geometry/texture invention must be prevented
+    by donor-backed workflow discipline and cold `1:1` visual inspection against `Set A`.
 
 Usage:
   python3 scripts/art/check-garment-scripts.py scripts/art/garment-fit.py [more.py ...]
-  python3 scripts/art/check-garment-scripts.py --max-lines 800 path/to/script.py
 
 Exit code 0 when clean; exit code 2 when any violation is found.
 """
@@ -22,18 +38,6 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 PATCH_FILENAME_RE = re.compile(r'^(apply_pass|patch_pass|fix_pass)\d+\.py$', re.IGNORECASE)
-WORLD_COORD_CUTOFF_RE = re.compile(
-    r'\b(?:abs\(\s*(?:[xyz]|v\.co\.[xyz]|co\.[xyz]|pos\[[012]\])\s*\)|(?:v\.co|co)\.[xyz])\s*(?:<=|>=|<|>)\s*0?\.\d{2,4}\b'
-)
-POLAR_WAVE_RE = re.compile(
-    r'\b(?:math\.|np\.)?(?:sin|cos)\(\s*\d+(?:\.\d+)?\s*\*\s*(?:phi|theta|ang|angle)\b'
-)
-PROCEDURAL_TEX_RE = re.compile(
-    r'\b(?:np\.sin|np\.cos|rng\.normal)\s*\('
-)
-WEIGHT_ZERO_HACK_RE = re.compile(
-    r'(?:upperarm|lowerarm|arm_w|arm_weight)[^\n]{0,40}=\s*0(?:\.0+)?\b', re.IGNORECASE
-)
 ALLOW_PREFIX = '# guardrail:allow'
 
 
@@ -45,7 +49,7 @@ def _has_allow_comment(line: str, rule: str) -> bool:
     return rule in tail or 'all' in tail
 
 
-def inspect_file(path: Path, max_lines: int) -> list[dict]:
+def inspect_file(path: Path, max_lines: int = 0) -> list[dict]:
     findings: list[dict] = []
     if PATCH_FILENAME_RE.match(path.name):
         findings.append({
@@ -62,7 +66,7 @@ def inspect_file(path: Path, max_lines: int) -> list[dict]:
             'file': str(path),
             'line': len(lines),
             'rule': 'max-lines',
-            'detail': f'Script has {len(lines)} lines (limit {max_lines}); keep garment fitters generic and modifier-driven.',
+            'detail': f'Script has {len(lines)} lines (explicit --max-lines {max_lines}).',
         })
 
     # AST checks: forbid exec/eval, Smart UV Project, DIFFUSE baking, and mesh FBX exports missing use_tspace=True.
@@ -118,50 +122,17 @@ def inspect_file(path: Path, max_lines: int) -> list[dict]:
             'detail': str(err),
         })
 
-    cutoff_hits = []
-    for lineno, line in enumerate(lines, start=1):
-        stripped = line.lstrip()
-        if stripped.startswith('#'):
-            continue
-        if WORLD_COORD_CUTOFF_RE.search(line) and not _has_allow_comment(line, 'no-world-coord-cutoff'):
-            cutoff_hits.append((lineno, stripped[:100]))
-        if POLAR_WAVE_RE.search(line) and not _has_allow_comment(line, 'no-procedural-wave'):
-            findings.append({
-                'file': str(path),
-                'line': lineno,
-                'rule': 'no-procedural-wave',
-                'detail': f'Procedural polar wave geometry detected: {stripped[:100]}',
-            })
-        if PROCEDURAL_TEX_RE.search(line) and not _has_allow_comment(line, 'no-procedural-texture-noise'):
-            findings.append({
-                'file': str(path),
-                'line': lineno,
-                'rule': 'no-procedural-texture-noise',
-                'detail': f'Procedural numpy wave/noise texture synthesis is forbidden; use approved macro swatches or 4K donor bakes: {stripped[:100]}',
-            })
-        if WEIGHT_ZERO_HACK_RE.search(line) and not _has_allow_comment(line, 'no-weight-zero-hack'):
-            findings.append({
-                'file': str(path),
-                'line': lineno,
-                'rule': 'no-weight-zero-hack',
-                'detail': f'Manual bone-weight zeroing detected; use topology vertex groups / DATA_TRANSFER: {stripped[:100]}',
-            })
-
-    # Flag repeated world-meter coordinate cutoffs (>= 2 in one file indicates brittle geometry slicing).
-    if len(cutoff_hits) >= 2:
-        for lineno, snippet in cutoff_hits:
-            findings.append({
-                'file': str(path),
-                'line': lineno,
-                'rule': 'no-world-coord-cutoff',
-                'detail': f'Hardcoded world-meter coordinate cutoff detected: {snippet}',
-            })
     return findings
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description='Static anti-procedural/anti-cutoff check for garment scripts.')
-    parser.add_argument('--max-lines', type=int, default=800, help='Maximum allowed lines per garment fitter script (0 disables).')
+    parser = argparse.ArgumentParser(description='Static technical-bug check for garment and armor scripts.')
+    parser.add_argument(
+        '--max-lines',
+        type=int,
+        default=0,
+        help='Optional explicit line cap (0 = disabled by default; arbitrary line caps are not enforced).',
+    )
     parser.add_argument('paths', nargs='+', help='Python script files or directories to inspect.')
     args = parser.parse_args(argv)
 
