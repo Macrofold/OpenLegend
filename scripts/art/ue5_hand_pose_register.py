@@ -73,7 +73,11 @@ def _find_5_donor_fingertips(pts: np.ndarray, adj: list[list[int]], side_mask: n
     ax_l = max(float(np.linalg.norm(ax)), 1e-4)
     ax_u = ax / ax_l
     u_fa = ((pts - la[None, :]) @ ax_u) / ax_l
-    w_mask = side_mask & (u_fa > 0.72) & (u_fa < 0.96)
+    # Measure donor wrist strictly at the true wrist joint (`u_fa in [0.94..1.06]`), NEVER mid-forearm (`0.72..0.96`),
+    # which shifted `d_wrist` 5.5 cm proximally and forced Kabsch to compress the hand to `sc_h = 0.84`!
+    w_mask = side_mask & (u_fa > 0.94) & (u_fa < 1.06)
+    if not np.any(w_mask):
+        w_mask = side_mask & (u_fa > 0.86) & (u_fa < 1.08)
     d_wrist = pts[w_mask].mean(axis=0) if np.any(w_mask) else ha.copy()
     h_ids = [int(i) for i in np.flatnonzero(side_mask & (u_fa > 0.84))]
     h_set = set(h_ids)
@@ -416,14 +420,16 @@ def fold_hand_helper_bone_to_core(bn: str, sd: str, fm: str | None, rig_bones: s
 
 
 def apply_rigid_gauntlet_phalanx_weights(gaunt, rig, jpos: dict, orm_path: str) -> int:
-    """Lock dorsal steel plates rigidly with smooth inter-lame hinge transitions (`0` wrist holes & `0` jagged triangles!)."""
-    met_vs = hp.metallic_vertex_set(gaunt, orm_path, thresh=0.35)
-    if not met_vs:
-        return 0
+    """Lock hourglass steel forearm cuff (`u < 0.85`) rigidly while keeping finger/knuckle LBS weights 100% continuous.
+
+    Why NOT per-vertex `ORM`-thresholded step weights on fingers: under `74°/82°/44°` LBS `FistClench30`, hard step
+    cliffs (`100% hand -> 100% index_01` at `s_ph=0.14`) and metal-vs-leather pixel-border weight discontinuities shear
+    dorsal knuckle lames into crushed foil. Keeping smooth `b_posed`-transferred per-finger LBS weights locked in 1:1
+    3D proximity across dorsal steel & inner leather preserves crisp lames with zero knuckle crumple in UE5 LBS!
+    """
+    _ = orm_path
     sp_x = float(jpos['pelvis'].x)
     rig_bones = {b.name for b in rig.data.bones}
-    chains_lr = {sd: hr._finger_chains(jpos, sd) for sd in ('l', 'r')}
-    vg_names = {vg.index: vg.name for vg in gaunt.vertex_groups}
     vg_by_nm = {vg.name: vg for vg in gaunt.vertex_groups}
 
     def _vg(nm: str):
@@ -444,7 +450,7 @@ def apply_rigid_gauntlet_phalanx_weights(gaunt, rig, jpos: dict, orm_path: str) 
 
     locked = 0
     for v in gaunt.data.vertices:
-        if v.index not in met_vs or abs(float(v.co.x) - sp_x) < 0.30:
+        if abs(float(v.co.x) - sp_x) < 0.30:
             continue
         sd = 'l' if float(v.co.x) >= sp_x else 'r'
         la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
@@ -452,74 +458,15 @@ def apply_rigid_gauntlet_phalanx_weights(gaunt, rig, jpos: dict, orm_path: str) 
         u_fa = float((v.co - la).dot(ax_fa) / max(float(ax_fa.length_squared), 1e-6))
         b_hd = f'hand_{sd}'
         b_tw2 = f'lowerarm_twist_02_{sd}' if f'lowerarm_twist_02_{sd}' in rig_bones else f'lowerarm_{sd}'
-        # 1) Rigid hourglass steel forearm cuff (`u_fa < 0.88` -> 100% rigid `lowerarm_twist_02`, ZERO cuff warping!)
-        if u_fa < 0.88:
+        # 1) Rigid hourglass steel forearm cuff (`u_fa < 0.84` -> 100% rigid `lowerarm_twist_02`), smooth C1 wrist hinge `0.84..0.95`!
+        if u_fa < 0.84:
             _set_w(v.index, {b_tw2: 1.0})
             locked += 1
-            continue
-        fam_w: dict[str, float] = {}
-        for g in v.groups:
-            nm = vg_names.get(g.group, '').lower()
-            for fm in FAMS:
-                if nm.startswith(fm + '_0'):
-                    fam_w[fm] = fam_w.get(fm, 0.0) + float(g.weight)
-        # 2) Dorsal metacarpal steel plate & knuckle shield: 100% rigid `hand_{sd}`
-        if not fam_w or max(fam_w.values()) < 0.45:
-            _set_w(v.index, {b_hd: 1.0})
+        elif u_fa < 0.95:
+            t_w = (u_fa - 0.84) / 0.11
+            w_h = t_w * t_w * (3.0 - 2.0 * t_w)
+            _set_w(v.index, {b_tw2: 1.0 - w_h, b_hd: w_h})
             locked += 1
-            continue
-        fm, _ = max(fam_w.items(), key=lambda kv: kv[1])
-        pt = np.array(v.co[:], dtype=np.float64)
-        _, s_ph = hr._proj_chain(pt, chains_lr[sd][fm][0])
-        # 3) Rigid steel phalanx lames (`84%` middle 100% single-bone rigid + narrow `12%` joint hinge band -> 0 accordion AND 0 stretched knife triangles!)
-        b1, b2, b3 = f'{fm}_01_{sd}', f'{fm}_02_{sd}', f'{fm}_03_{sd}'
-        if s_ph < 0.14 and fm != 'thumb':
-            w_m = {b_hd: 1.0}
-        elif s_ph < 0.88:
-            w_m = {b1: 1.0}
-        elif s_ph < 1.06:
-            t_h = (s_ph - 0.88) / 0.18
-            w_m = {b1: 1.0 - t_h, b2: t_h}
-        elif s_ph < 1.88:
-            w_m = {b2: 1.0}
-        elif s_ph < 2.06:
-            t_h = (s_ph - 1.88) / 0.18
-            w_m = {b2: 1.0 - t_h, b3: t_h}
-        else:
-            w_m = {b3: 1.0}
-        _set_w(v.index, w_m)
-        locked += 1
-
-    # Smooth continuous brown leather inner-glove border (strictly `not in met_vs` -> 0 torn wrist leather, 100% rigid steel!)
-    adj_g: list[list[int]] = [[] for _ in range(len(gaunt.data.vertices))]
-    for e in gaunt.data.edges:
-        adj_g[e.vertices[0]].append(e.vertices[1])
-        adj_g[e.vertices[1]].append(e.vertices[0])
-    border_vs = {
-        vi for vi in range(len(gaunt.data.vertices))
-        if (vi not in met_vs) and any(nb in met_vs for nb in adj_g[vi])
-    }
-    border_halo = border_vs | {nb for vi in border_vs for nb in adj_g[vi] if nb not in met_vs}
-    if border_halo:
-        vg_nm2 = {vg.index: vg.name for vg in gaunt.vertex_groups}
-        w_cur = [{vg_nm2[g.group]: float(g.weight) for g in v.groups if g.weight > 1e-5} for v in gaunt.data.vertices]
-        for _ in range(4):
-            snap = [dict(w) for w in w_cur]
-            for vi in border_halo:
-                nbs = adj_g[vi]
-                if not nbs:
-                    continue
-                acc = {k: v * 0.55 for k, v in snap[vi].items()}
-                inv = 0.45 / float(len(nbs))
-                for nb in nbs:
-                    for k, v in snap[nb].items():
-                        acc[k] = acc.get(k, 0.0) + v * inv
-                top4 = sorted(((k, v) for k, v in acc.items() if v > 1e-5), key=lambda kv: -kv[1])[:4]
-                tw = sum(v for _, v in top4)
-                if tw > 1e-6:
-                    w_cur[vi] = {k: v / tw for k, v in top4}
-        for vi in border_halo:
-            _set_w(vi, w_cur[vi])
     return locked
 
 
@@ -568,25 +515,8 @@ def bisect_and_roll_bracer_proximal_rim(gloves, jpos: dict, maps_g: dict, u_cut:
     bm.from_mesh(gloves.data)
     bm.normal_update()
     uv_bm = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')
-    # Strip ONLY the proximal `u < 0.445` ragged inner lip faces so `bisect_plane` produces ONE crisp outer loop while keeping UV fill >= 90%!
-    drop_in = []
-    for f in bm.faces:
-        fc = f.calc_center_median()
-        if abs(float(fc.x) - sp_x) < 0.26:
-            continue
-        sd = 'l' if float(fc.x) >= sp_x else 'r'
-        la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
-        ax = ha - la
-        u_fc = float((fc - la).dot(ax) / max(float(ax.length_squared), 1e-6))
-        if u_fc < 0.415:
-            rv = fc - (la + ax * min(max(u_fc, 0.0), 1.0))
-            if rv.length > 0.012 and float(f.normal.dot(rv.normalized())) < -0.10:
-                drop_in.append(f)
-    if drop_in:
-        bmesh.ops.delete(bm, geom=drop_in, context='FACES')
-        if (lv := [v for v in bm.verts if not v.link_faces]):
-            bmesh.ops.delete(bm, geom=lv, context='VERTS')
-
+    # Bisect FIRST at a clean plane perpendicular to forearm axis (NEVER erode proximal faces before bisecting, which
+    # bites jagged V-notches out of the outer bracer rim!) then smoothly lift sunken outer-bracer gouges to slice contour.
     added_faces = 0
     for sd in ('l', 'r'):
         is_l = sd == 'l'
@@ -594,10 +524,6 @@ def bisect_and_roll_bracer_proximal_rim(gloves, jpos: dict, maps_g: dict, u_cut:
         ax = ha - la
         ax_u = ax.normalized()
         plane_co = la + ax * u_cut
-        # Local orthonormal basis around forearm axis for contiguous azimuthal UV strip (1 welded island per arm!)
-        ref_up = Vector((0.0, 0.0, 1.0))
-        b_u = (ref_up - ax_u * float(ref_up.dot(ax_u))).normalized()
-        b_v = ax_u.cross(b_u).normalized()
         side_vs = [v for v in bm.verts if (float(v.co.x) >= sp_x) == is_l]
         side_es = [e for e in bm.edges if all((float(v.co.x) >= sp_x) == is_l for v in e.verts)]
         side_fs = [f for f in bm.faces if all((float(v.co.x) >= sp_x) == is_l for v in f.verts)]
@@ -610,61 +536,149 @@ def bisect_and_roll_bracer_proximal_rim(gloves, jpos: dict, maps_g: dict, u_cut:
         cut_edges = [g for g in res.get('geom_cut', []) if isinstance(g, bmesh.types.BMEdge) and g.is_valid and len(g.link_faces) == 1]
         if not cut_edges:
             continue
-        # Smooth radial scallops around the cut ring (3 passes -> clean tailored circular leather cuff lip!)
         cut_vs = list({v for e in cut_edges for v in e.verts})
-        cut_adj = {v: [e.other_vert(v) for e in cut_edges if v in e.verts] for v in cut_vs}
-        for _ in range(3):
+        cut_set = set(cut_vs)
+        halo_vs = list(cut_set | {e.other_vert(v) for v in cut_vs for e in v.link_edges if e.other_vert(v).is_valid})
+        for _ in range(12):
             nxt_r = {}
-            for cv in cut_vs:
-                nbs = cut_adj.get(cv, [])
+            for cv in halo_vs:
+                nbs = [e.other_vert(cv) for e in cv.link_edges if (e.other_vert(cv) in cut_set if cv in cut_set else e.other_vert(cv).is_valid)]
                 if len(nbs) >= 2:
-                    c_p = la + ax_u * float((cv.co - la).dot(ax_u))
-                    rv = cv.co - c_p
+                    c_p = la + ax_u * float((cv.co - la).dot(ax_u)); rv = cv.co - c_p
                     if rv.length > 0.016:
                         r_avg = sum(float((nb.co - (la + ax_u * float((nb.co - la).dot(ax_u)))).length) for nb in nbs) / float(len(nbs))
-                        nxt_r[cv] = c_p + rv.normalized() * (0.45 * rv.length + 0.55 * r_avg)
+                        nxt_r[cv] = c_p + rv.normalized() * (0.35 * rv.length + 0.65 * r_avg)
             for cv, co_r in nxt_r.items():
                 cv.co = co_r
-        # Track ring index per vertex (`0` = cut ring, `1` = rolled lip, `2` = inner return) so adjacent quads share exact UVs!
-        v_ring: dict[bmesh.types.BMVert, int] = {v: 0 for e in cut_edges for v in e.verts}
-        def _strip_uv(v_co: Vector, ring_i: int) -> tuple[float, float]:
-            rv_u = v_co - (la + ax_u * float((v_co - la).dot(ax_u)))
-            ang = math.atan2(float(rv_u.dot(b_v)), float(rv_u.dot(b_u)))
-            t_ang = abs(ang) / math.pi  # continuous [0..1] symmetric fold -> zero atan2 seam split!
-            return (uv_clean[0] + (t_ang - 0.5) * 0.004, uv_clean[1] + (ring_i - 1) * 0.0015)
-
-        cur_edges = cut_edges
-        for step_idx, (dr_in, du_dist, want_out) in enumerate(((-0.0020, 0.0014, True), (-0.0040, 0.0072, False))):
-            ext = bmesh.ops.extrude_edge_only(bm, edges=cur_edges)
-            new_vs = [g for g in ext['geom'] if isinstance(g, bmesh.types.BMVert)]
-            new_es = [g for g in ext['geom'] if isinstance(g, bmesh.types.BMEdge)]
-            new_fs = [g for g in ext['geom'] if isinstance(g, bmesh.types.BMFace)]
-            for nv in new_vs:
-                v_ring[nv] = step_idx + 1
-                c_p = la + ax_u * float((nv.co - la).dot(ax_u))
-                rv = nv.co - c_p
-                if rv.length > 0.016:
-                    nv.co = c_p + rv.normalized() * max(0.016, rv.length + dr_in) + ax_u * du_dist
-            bm.normal_update()
-            flip_fs = []
-            for nf in new_fs:
-                nf.smooth = True
-                nf.material_index = 0
-                fc_n = nf.calc_center_median()
-                rad_n = fc_n - (la + ax_u * float((fc_n - la).dot(ax_u)))
-                ref_n = (-ax_u * 0.7 + rad_n.normalized() * 0.7).normalized() if want_out else (-rad_n.normalized())
-                if rad_n.length > 1e-4 and float(nf.normal.dot(ref_n)) < 0.0:
-                    flip_fs.append(nf)
-                for lp in nf.loops:
-                    lp[uv_bm].uv = _strip_uv(lp.vert.co, v_ring.get(lp.vert, step_idx + 1))
-                added_faces += 1
-            if flip_fs:
-                bmesh.ops.reverse_faces(bm, faces=flip_fs)
-            cur_edges = [e for e in new_es if len(e.link_faces) == 1]
-            if not cur_edges:
-                break
+    # Drop any tiny disconnected inner cuff slivers (`< 60` faces) left behind after inner-wall stripping & bisection
+    bm.faces.ensure_lookup_table()
+    seen_f, comps_f = set(), []
+    for f0 in bm.faces:
+        if f0.index in seen_f: continue
+        stk, cmp_l = [f0], []; seen_f.add(f0.index)
+        while stk:
+            cf = stk.pop(); cmp_l.append(cf)
+            for ed in cf.edges:
+                for nf in ed.link_faces:
+                    if nf.index not in seen_f: seen_f.add(nf.index); stk.append(nf)
+        comps_f.append(cmp_l)
+    if len(comps_f) > 2:
+        comps_f.sort(key=len, reverse=True)
+        sh_f = [cf for c_l in comps_f[2:] if len(c_l) < 80 for cf in c_l]
+        if sh_f and len(sh_f) < len(bm.faces) - 200:
+            bmesh.ops.delete(bm, geom=sh_f, context='FACES')
+            if (lv2 := [v for v in bm.verts if not v.link_faces]):
+                bmesh.ops.delete(bm, geom=lv2, context='VERTS')
     bm.normal_update()
     bm.to_mesh(gloves.data)
     bm.free()
     gloves.data.update()
     return added_faces
+
+
+def retract_bracer_inner_lining(gloves, jpos: dict) -> int:
+    """Copy outer bracer LBS weights 1:1 onto pure interior bracer lining (`u=0.60..0.96`) & retract inward (`0` dorsal black holes!)."""
+    if gloves.data.shape_keys is None: return 0
+    sp_x = float(jpos['pelvis'].x); n_v = len(gloves.data.vertices)
+    base = gloves.data.shape_keys.key_blocks['Basis']; gloves.data.calc_loop_triangles()
+    pts0 = [pt.co[:] for pt in base.data]; out_t, has_in, has_out = [], [False] * n_v, [False] * n_v
+    for lt in gloves.data.loop_triangles:
+        p = gloves.data.polygons[lt.polygon_index]; c = p.center
+        if abs(float(c.x) - sp_x) < 0.28: continue
+        sd = 'l' if float(c.x) >= sp_x else 'r'; la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']; ax = ha - la
+        u = float((c - la).dot(ax) / max(float(ax.length_squared), 1e-6))
+        if not (0.38 < u < 0.97): continue
+        rv = c - (la + ax * min(max(u, 0.0), 1.0))
+        if rv.length <= 0.012: continue
+        nd = float(p.normal.dot(rv.normalized()))
+        if nd >= 0.22:
+            out_t.append([lt.vertices[0], lt.vertices[1], lt.vertices[2]])
+            for vi in lt.vertices: has_out[vi] = True
+        elif nd < -0.15:
+            for vi in lt.vertices: has_in[vi] = True
+    if not out_t: return 0
+    bvh0 = BVHTree.FromPolygons(pts0, out_t, all_triangles=True)
+    in_vs = [vi for vi in range(n_v) if has_in[vi] and not has_out[vi] and abs(float(base.data[vi].co.x) - sp_x) >= 0.28]
+    vg_i = {vg.index: vg for vg in gloves.vertex_groups}
+    for vi in in_vs:
+        loc, _, fi, d_n = bvh0.find_nearest(base.data[vi].co[:])
+        if loc is None or fi is None or d_n > 0.05: continue
+        sw = [(g.group, float(g.weight)) for g in gloves.data.vertices[out_t[int(fi)][0]].groups if g.weight > 1e-5]
+        if not sw: continue
+        for g in list(gloves.data.vertices[vi].groups): vg_i[g.group].remove([vi])
+        for gi, wv in sw: vg_i[gi].add([vi], wv, 'REPLACE')
+    retracted = 0
+    for kb in gloves.data.shape_keys.key_blocks:
+        if kb.name == 'tucked_under_plate': continue
+        for vi in in_vs:
+            p0 = base.data[vi].co; sd = 'l' if float(p0.x) >= sp_x else 'r'
+            la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']; ax = ha - la
+            u = float((p0 - la).dot(ax) / max(float(ax.length_squared), 1e-6))
+            if not (0.38 < u < 0.96): continue
+            ca = la + ax * min(max(u, 0.0), 1.0); rv = kb.data[vi].co - ca
+            if rv.length > 0.016:
+                sc = 0.70
+                kb.data[vi].co = ca + rv * sc
+                if kb.name == 'Basis': gloves.data.vertices[vi].co = kb.data[vi].co.copy(); retracted += 1
+    gloves.data.update(); print(f'  [a01 bracer inner] synced weights & retracted {retracted} pure interior bracer verts', flush=True); return retracted
+
+
+def bisect_archer_collar_and_open_split(torso, jpos: dict) -> None:
+    """Cleanly bisect ragged Archer cuirass neck collar below mandarin rim & open rear skirt split shadow canyon."""
+    import bmesh
+    sp_x, sp_y, pel_z, neck_z = float(jpos['pelvis'].x), float(jpos['pelvis'].y), float(jpos['pelvis'].z), float(jpos['neck_01'].z)
+    bm = bmesh.new(); bm.from_mesh(torso.data); bm.normal_update()
+    # 1) Planar bisect at `neck_z + 0.008` (replaces jagged sawtooth face-center deletion!) + smooth collar rim
+    res = bmesh.ops.bisect_plane(
+        bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), dist=1e-4,
+        plane_co=Vector((sp_x, sp_y, neck_z + 0.008)), plane_no=Vector((0.0, 0.0, 1.0)), clear_outer=True, clear_inner=False,
+    )
+    cut_vs = list({v for g in res.get('geom_cut', []) if isinstance(g, bmesh.types.BMEdge) and g.is_valid for v in g.verts})
+    cut_s = set(cut_vs)
+    for _ in range(8):
+        nxt = {}
+        for cv in cut_vs:
+            nbs = [e.other_vert(cv) for e in cv.link_edges if e.other_vert(cv) in cut_s]
+            if len(nbs) >= 2: nxt[cv] = cv.co.lerp(sum((n.co for n in nbs), Vector()) / float(len(nbs)), 0.55)
+        for cv, co in nxt.items(): cv.co = co
+    # 2) Open rear center skirt split (`|x|<0.06, y>sp_y+0.08, z<pel_z+0.02`) & seat rear flaps closer to trousers (`0` black canyon!)
+    bm.normal_update()
+    for v in bm.verts:
+        px, py, pz = float(v.co.x), float(v.co.y), float(v.co.z)
+        if py > sp_y + 0.085 and pz < pel_z + 0.025 and abs(px - sp_x) < 0.22:
+            w_z = min(max((pel_z + 0.025 - pz) / 0.14, 0.0), 1.0); w_z = w_z * w_z * (3.0 - 2.0 * w_z)
+            v.co.y -= 0.011 * w_z
+            if float(v.normal.y) < -0.35: v.co.y -= 0.006 * w_z
+            ax = abs(px - sp_x)
+            if 0.012 < ax < 0.068 and pz < pel_z - 0.010:
+                w_x = 1.0 - min(max((ax - 0.018) / 0.050, 0.0), 1.0)
+                v.co.x += (1.0 if px >= sp_x else -1.0) * (0.0095 * w_x * w_z)
+    bm.normal_update(); bm.to_mesh(torso.data); bm.free(); torso.data.update()
+
+
+def loft_archer_overhead_pauldrons(torso, jpos: dict, v_is_olive: list[bool], under_v0: int) -> None:
+    """Keep outer brown pauldron & shoulder cap cleanly OUTSIDE olive bicep sleeves during `150° Overhead` (`0` spine leak!)."""
+    if torso.data.shape_keys is None: return
+    sp_x, ua_z = float(jpos['pelvis'].x), float(jpos['upperarm_l'].z)
+    ua_x = 0.5 * abs(float(jpos['upperarm_l'].x) - float(jpos['upperarm_r'].x))
+    base = torso.data.shape_keys.key_blocks['Basis']
+    for kb in torso.data.shape_keys.key_blocks:
+        if 'overhead_150' not in kb.name: continue
+        for vi in range(min(under_v0, len(v_is_olive))):
+            p0 = base.data[vi].co; ax = abs(float(p0.x) - sp_x)
+            if ax <= ua_x + 0.002 or float(p0.z) < ua_z - 0.175: continue
+            sd = 'l' if float(p0.x) >= sp_x else 'r'
+            if not kb.name.endswith(f'_{sd}'): continue
+            ua, la = jpos[f'upperarm_{sd}'], jpos[f'lowerarm_{sd}']; s1 = la - ua
+            u_a = float((p0 - ua).dot(s1) / max(float(s1.length_squared), 1e-6))
+            if u_a > 0.52: continue
+            ca = ua + s1 * min(max(u_a, 0.0), 1.0); rv = kb.data[vi].co - ca
+            if rv.length < 0.025: continue
+            rd = rv.normalized()
+            if not v_is_olive[vi]:
+                w_p = min(max((ax - (ua_x + 0.002)) / 0.028, 0.0), 1.0) * (1.0 - min(max((u_a - 0.36) / 0.16, 0.0), 1.0))
+                kb.data[vi].co += rd * (0.0135 * w_p)
+            elif u_a < 0.34:
+                w_o = (1.0 - min(max((u_a - 0.16) / 0.18, 0.0), 1.0)) * min(max((ax - (ua_x + 0.006)) / 0.024, 0.0), 1.0)
+                kb.data[vi].co -= rd * (0.0055 * w_o)
+

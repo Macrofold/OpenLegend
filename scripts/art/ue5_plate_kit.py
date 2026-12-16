@@ -15,6 +15,10 @@ Encoded invariants:
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (ue5_plate_kit.py): 100% procedural sine/cosine Gothic armor synthesizer; use Stage-1 donor transfer + ue5_donor_fit.py instead.")
+
+
 import math
 
 import bmesh

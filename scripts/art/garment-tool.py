@@ -1566,15 +1566,19 @@ def main(argv: list[str]) -> int:
         argv = argv[1:]
     args = build_parser().parse_args(argv)
     if args.cmd == "mannequin":
-        return cmd_mannequin(args)
+        raise RuntimeError(
+            "QUARANTINED: garment-tool.py 'mannequin' is retired. Fit all wearables directly to the "
+            "pinned canonical UE 5.8 body family (ue5_donor_fit.py)."
+        )
     if args.cmd == "views-sheet":
         return cmd_views_sheet(args)
     if args.cmd == "inspect":
         return cmd_inspect(args)
     if args.cmd == "finish":
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from garment_finish import run_finish
-        return run_finish(args)
+        raise RuntimeError(
+            "QUARANTINED: garment-tool.py 'finish' (garment_finish.py) is a retired Nov 25 study command. "
+            "Use ue5_stage1_donor_cache.py (ue5_donor_transfer.py) + ue5_donor_fit.py instead."
+        )
     if args.cmd == "ensemble":
         return cmd_ensemble(args)
     raise ValueError(f"Unknown command: {args.cmd}")

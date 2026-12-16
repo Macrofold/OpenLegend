@@ -11,6 +11,10 @@ between updated eyelet frames.
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (garment_hardware.py): procedural torus grommets, helical laces, and bevel-box buckles; preserve real 4K donor hardware instead.")
+
+
 import math
 
 import bmesh

@@ -14,6 +14,10 @@ Encoded learnings & invariants (`docs/production-workflows/art-flows/wardrobe.md
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (ue5_archer_polish.py): post-hoc procedural brass buckles, swatch repaints, and mesh smoothing hacks; use ue5_donor_fit.py instead.")
+
+
 import math
 from pathlib import Path
 
@@ -101,9 +105,9 @@ def rig_archer_cuirass_and_pauldrons(torso, rig, jpos: dict, v_is_olive: list[bo
         px, py, pz = float(vt.co.x), float(vt.co.y), float(vt.co.z)
         ax = abs(px - sp_x)
         is_ol = vt.index < len(v_is_olive) and v_is_olive[vt.index]
-        # 1) Front lower leather tassets track hip flexion 1:1 (`100% thigh_l/r` below `pel_z - 0.017`) -> ZERO DeepSquat thigh clip!
-        if pz < pel_z + 0.028 and py < sp_y + 0.042 and ax < 0.28:
-            t_hf = min(max((pel_z + 0.028 - pz) / 0.045, 0.0), 1.0)
+        # 1) Front lower leather tassets track hip flexion 1:1 (`100% thigh_l/r` below `pel_z + 0.010`) -> ZERO Walk/Run/DeepSquat thigh clip!
+        if pz < pel_z + 0.058 and py < sp_y + 0.045 and ax < 0.28:
+            t_hf = min(max((pel_z + 0.058 - pz) / 0.048, 0.0), 1.0)
             w_th = t_hf * t_hf * (3.0 - 2.0 * t_hf)
             vg_ts = vg_thl if px >= sp_x else vg_thr
             for g in list(vt.groups):
@@ -126,109 +130,142 @@ def rig_archer_cuirass_and_pauldrons(torso, rig, jpos: dict, v_is_olive: list[bo
         c_u = ua_p + ax_u * min(max(u_arm, 0.0), 1.0)
         c_l = la_p + ax_l * min(max(u_lo, 0.0), 1.0)
         d_arm = min(float((vt.co - c_u).length), float((vt.co - c_l).length))
+        def _set_torso_w(vt_s, pz_s: float, keep_clav: bool) -> None:
+            st_ids = arm_g_ids if keep_clav else (arm_g_ids | clav_g_ids)
+            kp = [(g.group, float(g.weight)) for g in vt_s.groups if g.group not in st_ids and g.weight > 1e-5]
+            tw_k = sum(wv for _, wv in kp)
+            for g in list(vt_s.groups): torso.vertex_groups[g.group].remove([vt_s.index])
+            if tw_k > 0.05:
+                for gi, wn in kp: torso.vertex_groups[gi].add([vt_s.index], wn / tw_k, 'REPLACE')
+            else:
+                t_sp = min(max((pz_s - (ua_z - 0.24)) / 0.16, 0.0), 1.0)
+                for vg_s, w_s in ((vg_sp3, max(1.0 - 2.0 * t_sp, 0.0)), (vg_sp4, 1.0 - abs(2.0 * t_sp - 1.0)), (vg_sp5, max(2.0 * t_sp - 1.0, 0.0))):
+                    if w_s > 1e-4: vg_s.add([vt_s.index], w_s, 'REPLACE')
+
         is_r_side = px < sp_x
-        z_paul_lo = (ua_z - 0.092) if is_r_side else (ua_z - 0.068)
-        if (ax < 0.240 and pz < z_paul_lo and d_arm > 0.088) or (not is_ol and ax < ua_x + 0.015 and pz < z_paul_lo):
-            strip_ids = arm_g_ids | (clav_g_ids if pz < ua_z - 0.095 else set())
-            kept = [(g.group, float(g.weight)) for g in vt.groups if g.group not in strip_ids and g.weight > 1e-5]
-            tw = sum(w for _, w in kept)
-            for g in list(vt.groups):
-                torso.vertex_groups[g.group].remove([vt.index])
-            if tw > 0.15:
-                for gi, wn in kept:
-                    torso.vertex_groups[gi].add([vt.index], wn / tw, 'REPLACE')
-            else:
-                t_sp = min(max((pz - (ua_z - 0.24)) / 0.16, 0.0), 1.0)
-                for vg_s, w_s in (
-                    (vg_sp3, max(1.0 - 2.0 * t_sp, 0.0)),
-                    (vg_sp4, 1.0 - abs(2.0 * t_sp - 1.0)),
-                    (vg_sp5, max(2.0 * t_sp - 1.0, 0.0)),
-                ):
-                    if w_s > 1e-4:
-                        vg_s.add([vt.index], w_s, 'REPLACE')
+        z_paul_lo = (ua_z - 0.125 - 0.055 * min(max((ax - (ua_x + 0.020)) / 0.065, 0.0), 1.0)) if is_r_side else (ua_z - 0.125)
+        if is_ol and not (is_r_side and pz >= z_paul_lo and u_arm < 0.42 and ax > ua_x + 0.004):
+            if ax < 0.240 and pz < z_paul_lo and d_arm > 0.072:
+                s_strip = 1.0 if d_arm >= 0.112 else min(max((d_arm - 0.072) / 0.040, 0.0), 1.0)
+                s_strip = s_strip * s_strip * (3.0 - 2.0 * s_strip)
+                st_ol = arm_g_ids | (clav_g_ids if pz < ua_z - 0.095 else set())
+                arm_w = [(g.group, float(g.weight) * (1.0 - s_strip)) for g in vt.groups if g.group in st_ol and g.weight > 1e-5]
+                kept = [(g.group, float(g.weight)) for g in vt.groups if g.group not in st_ol and g.weight > 1e-5]
+                tw_k, tw_a = sum(w for _, w in kept), sum(w for _, w in arm_w)
+                for g in list(vt.groups): torso.vertex_groups[g.group].remove([vt.index])
+                if tw_k > 0.05:
+                    sc_k = (1.0 - tw_a) / tw_k
+                    for gi, wn in kept: torso.vertex_groups[gi].add([vt.index], wn * sc_k, 'REPLACE')
+                else:
+                    t_sp = min(max((pz - (ua_z - 0.24)) / 0.16, 0.0), 1.0)
+                    for vg_s, w_s in ((vg_sp3, max(1.0 - 2.0 * t_sp, 0.0)), (vg_sp4, 1.0 - abs(2.0 * t_sp - 1.0)), (vg_sp5, max(2.0 * t_sp - 1.0, 0.0))):
+                        if w_s * (1.0 - tw_a) > 1e-4: vg_s.add([vt.index], w_s * (1.0 - tw_a), 'REPLACE')
+                for gi, wn in arm_w:
+                    if wn > 1e-4: torso.vertex_groups[gi].add([vt.index], wn, 'ADD')
             continue
-
-        if is_ol:
+        # Brown cuirass rib-cage trunk below pauldron (`ax < 0.235`): 100% spine -> ZERO hanging brown bowls in Overhead!
+        if pz < z_paul_lo and ax < 0.235:
+            _set_torso_w(vt, pz, keep_clav=False)
             continue
-
-        if pz >= z_paul_lo and u_arm < 0.42 and ax >= ua_x + 0.008 and ax < ua_x + 0.165:
-            # 3) Asymmetric right 3-tier pauldron & left shoulder cap: rigid tier-by-tier hinge weights (`0` spine_05 drag!)
-            #    so leather pauldron tiers elevate cleanly OVER raised olive sleeves in `150° Overhead`!
+        if pz >= z_paul_lo and u_arm < 0.62 and ax < ua_x + 0.195:
+            # Rear scapula stays spine-locked further out; upper shoulder straps keep clavicle (0 left-shoulder pinch dot!);
+            # outer 3-tier pauldron blends across a smooth 3.4 cm C1 hinge into 0%-spine 72%->95% `upperarm_twist_01_*`!
+            x0 = (ua_x + 0.022) if (py > sp_y + 0.065 and pz < ua_z - 0.035) else (ua_x + 0.004)
+            if ax <= x0:
+                _set_torso_w(vt, pz, keep_clav=(pz >= ua_z - 0.085))
+                continue
+            tx = min(max((ax - x0) / 0.034, 0.0), 1.0)
+            tz = 1.0 if ax >= ua_x + 0.055 else min(max((pz - z_paul_lo) / 0.028, 0.0), 1.0)
+            t_h = (tx * tx * (3.0 - 2.0 * tx)) * (tz * tz * (3.0 - 2.0 * tz))
+            t_pl = min(max((ax - (ua_x + 0.012)) / 0.048, 0.0), 1.0)
+            w_ut = 0.72 + 0.23 * (t_pl * t_pl * (3.0 - 2.0 * t_pl))
             vg_cl = torso.vertex_groups.get(f'clavicle_{sd}') or torso.vertex_groups.new(name=f'clavicle_{sd}')
-            vg_ua = torso.vertex_groups.get(f'upperarm_{sd}') or torso.vertex_groups.new(name=f'upperarm_{sd}')
-            if pz > ua_z - 0.012 and ax < ua_x + 0.075:
-                w_cl, w_ua = 0.42, 0.58
-            else:
-                w_cl, w_ua = 0.10, 0.90
-            for g in list(vt.groups):
-                torso.vertex_groups[g.group].remove([vt.index])
-            vg_cl.add([vt.index], w_cl, 'REPLACE')
-            vg_ua.add([vt.index], w_ua, 'REPLACE')
+            vg_ut = torso.vertex_groups.get(f'upperarm_twist_01_{sd}') or torso.vertex_groups.new(name=f'upperarm_twist_01_{sd}')
+            st_b = arm_g_ids if pz >= ua_z - 0.085 else (arm_g_ids | clav_g_ids)
+            kept = [(g.group, float(g.weight)) for g in vt.groups if g.group not in st_b and g.weight > 1e-5]
+            tw_k = sum(wv for _, wv in kept)
+            for g in list(vt.groups): torso.vertex_groups[g.group].remove([vt.index])
+            if 1.0 - t_h > 1e-4:
+                if tw_k > 0.05:
+                    for gi, wn in kept: torso.vertex_groups[gi].add([vt.index], (wn / tw_k) * (1.0 - t_h), 'ADD')
+                else: vg_sp4.add([vt.index], 1.0 - t_h, 'ADD')
+            if t_h > 1e-4:
+                vg_cl.add([vt.index], (1.0 - w_ut) * t_h, 'ADD'); vg_ut.add([vt.index], w_ut * t_h, 'ADD')
 
-    # Smooth armpit crease weights STRICTLY on olive cloth sleeves/gussets (`is_ol_s == True`) so the leather cuirass
-    # trunk below the pauldron NEVER receives leaked upperarm/clavicle weights that cause a 150° Overhead V-flare!
+    # Smooth armpit crease weights strictly on olive cloth sleeves (`scye_ids`), then blend the outer scye seam
+    # (`rim_blend`, including underarm brown-seam pixels below `ua_z - 0.085` & `ax >= ua_x + 0.012` — NEVER pauldrons or trunk!).
     adj_w: list[list[int]] = [[] for _ in range(len(torso.data.vertices))]
     for e_w in torso.data.edges:
-        adj_w[e_w.vertices[0]].append(e_w.vertices[1])
-        adj_w[e_w.vertices[1]].append(e_w.vertices[0])
+        adj_w[e_w.vertices[0]].append(e_w.vertices[1]); adj_w[e_w.vertices[1]].append(e_w.vertices[0])
     scye_ids = []
     for v in torso.data.vertices:
-        if not adj_w[v.index]:
-            continue
-        is_ol_s = v.index < len(v_is_olive) and v_is_olive[v.index]
-        if not is_ol_s:
-            continue
-        ax_s = abs(float(v.co.x) - sp_x)
-        pz_s = float(v.co.z)
-        if not ((ua_x - 0.015) <= ax_s <= (ua_x + 0.135) and (ua_z - 0.250) < pz_s < (ua_z + 0.042)):
-            continue
+        if not adj_w[v.index] or not (v.index < len(v_is_olive) and v_is_olive[v.index]): continue
+        ax_s, pz_s = abs(float(v.co.x) - sp_x), float(v.co.z)
+        if not ((ua_x - 0.015) <= ax_s <= (ua_x + 0.135) and (ua_z - 0.250) < pz_s < (ua_z + 0.042)): continue
         sd_s = 'l' if float(v.co.x) >= sp_x else 'r'
         ua_s, la_s = jpos[f'upperarm_{sd_s}'], jpos[f'lowerarm_{sd_s}']
         ax_us = la_s - ua_s
         us = min(max(float((v.co - ua_s).dot(ax_us) / max(float(ax_us.length_squared), 1e-6)), 0.0), 1.0)
-        if float((v.co - (ua_s + ax_us * us)).length) <= 0.136:
-            scye_ids.append(v.index)
+        if float((v.co - (ua_s + ax_us * us)).length) <= 0.136: scye_ids.append(v.index)
     if scye_ids:
         cur_ws = [{g.group: float(g.weight) for g in v.groups if g.weight > 1e-5} for v in torso.data.vertices]
         for _ in range(12):
             nxt_ws: dict[int, dict[int, float]] = {}
             for vi in scye_ids:
                 ol_nbs = [nb for nb in adj_w[vi] if nb < len(v_is_olive) and v_is_olive[nb]]
-                if not ol_nbs:
-                    continue
+                if not ol_nbs: continue
                 comb: dict[int, float] = {gi: wv * 0.50 for gi, wv in cur_ws[vi].items()}
                 inv_n = 0.50 / float(len(ol_nbs))
                 for nb in ol_nbs:
-                    for gi, wv in cur_ws[nb].items():
-                        comb[gi] = comb.get(gi, 0.0) + wv * inv_n
+                    for gi, wv in cur_ws[nb].items(): comb[gi] = comb.get(gi, 0.0) + wv * inv_n
                 top4 = sorted(comb.items(), key=lambda kv: kv[1], reverse=True)[:4]
-                tw4 = sum(w for _, w in top4)
-                if tw4 > 1e-5:
-                    nxt_ws[vi] = {gi: w / tw4 for gi, w in top4}
-            for vi, wm in nxt_ws.items():
-                cur_ws[vi] = wm
+                if (tw4 := sum(w for _, w in top4)) > 1e-5: nxt_ws[vi] = {gi: w / tw4 for gi, w in top4}
+            cur_ws_u = nxt_ws
+            for vi, wm in cur_ws_u.items(): cur_ws[vi] = wm
         for vi in scye_ids:
-            v_t = torso.data.vertices[vi]
-            for g in list(v_t.groups):
-                torso.vertex_groups[g.group].remove([vi])
-            for gi, wn in cur_ws[vi].items():
-                torso.vertex_groups[gi].add([vi], wn, 'REPLACE')
-    # Hard-lock non-olive leather cuirass trunk & lateral ribcage strictly below pauldrons (`z < ua_z - 0.065, ax < ua_x + 0.055`)
-    # 100% arm-free (`spine_03/04/05`) so 150° Overhead NEVER flares the cuirass side panels outward!
-    arm_leaks = {vg.index for vg in torso.vertex_groups if vg.name.lower().startswith(('upperarm', 'lowerarm', 'hand', 'clavicle'))}
-    for vt in torso.data.vertices:
-        is_ol_c = vt.index < len(v_is_olive) and v_is_olive[vt.index]
-        if (not is_ol_c) and float(vt.co.z) < (ua_z - 0.065) and abs(float(vt.co.x) - sp_x) < (ua_x + 0.055):
-            kept = [(g.group, float(g.weight)) for g in vt.groups if g.group not in arm_leaks and g.weight > 1e-5]
-            if len(kept) < len(vt.groups):
-                tw = sum(w for _, w in kept)
-                for g in list(vt.groups):
-                    torso.vertex_groups[g.group].remove([vt.index])
-                if tw > 1e-5:
-                    for gi, wn in kept:
-                        torso.vertex_groups[gi].add([vt.index], wn / tw, 'REPLACE')
-                else:
-                    vg_sp4.add([vt.index], 1.0, 'REPLACE')
+            for g in list(torso.data.vertices[vi].groups): torso.vertex_groups[g.group].remove([vi])
+            for gi, wn in cur_ws[vi].items(): torso.vertex_groups[gi].add([vi], wn, 'REPLACE')
+    rim_blend = [
+        v.index for v in torso.data.vertices
+        if adj_w[v.index] and (v.index < len(v_is_olive) and v_is_olive[v.index])
+        and (ua_z - 0.260) < float(v.co.z) < (ua_z + 0.055)
+        and (ua_x - 0.030) <= abs(float(v.co.x) - sp_x) <= (ua_x + 0.115)
+    ]
+    if rim_blend:
+        cw_r = [{g.group: float(g.weight) for g in v.groups if g.weight > 1e-5} for v in torso.data.vertices]
+        for _ in range(18):
+            nw_r: dict[int, dict[int, float]] = {}
+            for vi in rim_blend:
+                comb_r = {gi: wv * 0.45 for gi, wv in cw_r[vi].items()}
+                inv_r = 0.55 / float(len(adj_w[vi]))
+                for nb in adj_w[vi]:
+                    for gi, wv in cw_r[nb].items(): comb_r[gi] = comb_r.get(gi, 0.0) + wv * inv_r
+                top4 = sorted(comb_r.items(), key=lambda kv: -kv[1])[:4]
+                if (tw4 := sum(w for _, w in top4)) > 1e-5: nw_r[vi] = {gi: w / tw4 for gi, w in top4}
+            for vi, wm in nw_r.items(): cw_r[vi] = wm
+        for vi in rim_blend:
+            for g in list(torso.data.vertices[vi].groups): torso.vertex_groups[g.group].remove([vi])
+            for gi, wn in cw_r[vi].items(): torso.vertex_groups[gi].add([vi], wn, 'REPLACE')
+    # De-pin ONLY isolated outer-sleeve spine anchors (`ax > ua_x + 0.042`, own `arm < 0.25`, neighbor mean `arm > 0.45`) -> 0 27cm spikes, 0 cuirass flare!
+    cw_p = [{g.group: float(g.weight) for g in v.groups if g.weight > 1e-5} for v in torso.data.vertices]
+    pin_fix: set[int] = set()
+    for _ in range(2):
+        upd_p: dict[int, dict[int, float]] = {}
+        for v in torso.data.vertices:
+            vi = v.index
+            if not adj_w[vi] or abs(float(v.co.x) - sp_x) <= ua_x + 0.042 or not ((ua_z - 0.230) < float(v.co.z) < (ua_z - 0.085)): continue
+            own_a = sum(wv for gi, wv in cw_p[vi].items() if gi in arm_g_ids)
+            nb_a = sum(sum(wv for gi, wv in cw_p[nb].items() if gi in arm_g_ids) for nb in adj_w[vi]) / float(len(adj_w[vi]))
+            if own_a < 0.25 and nb_a > 0.45:
+                cb_p: dict[int, float] = {}
+                for nb in adj_w[vi]:
+                    for gi, wv in cw_p[nb].items(): cb_p[gi] = cb_p.get(gi, 0.0) + wv
+                top4 = sorted(cb_p.items(), key=lambda kv: -kv[1])[:4]
+                if (tw4 := sum(w for _, w in top4)) > 1e-5: upd_p[vi] = {gi: w / tw4 for gi, w in top4}; pin_fix.add(vi)
+        for vi, wm in upd_p.items(): cw_p[vi] = wm
+    for vi in pin_fix:
+        for g in list(torso.data.vertices[vi].groups): torso.vertex_groups[g.group].remove([vi])
+        for gi, wn in cw_p[vi].items(): torso.vertex_groups[gi].add([vi], wn, 'REPLACE')
 
 
 def smooth_archer_sleeves_and_belt_tongue(torso, b_posed, jpos: dict, v_is_olive: list[bool]) -> None:
@@ -391,13 +428,13 @@ def smooth_bracer_cuff_rim(gloves, jpos: dict) -> int:
                 cuff_b.append(v)
             else:
                 cuff_ring.append(v)
-    for _ in range(8):
+    for _ in range(12):
         for bv in cuff_b:
             nbs = [e.other_vert(bv).co for e in bv.link_edges if e.is_boundary]
             if len(nbs) == 2:
-                bv.co = bv.co.lerp(0.5 * (nbs[0] + nbs[1]), 0.50)
+                bv.co = bv.co.lerp(0.5 * (nbs[0] + nbs[1]), 0.55)
         if cuff_ring:
-            bmesh.ops.smooth_vert(bm, verts=cuff_ring, factor=0.30, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            bmesh.ops.smooth_vert(bm, verts=cuff_ring, factor=0.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
     bm.to_mesh(gloves.data)
     bm.free()
@@ -420,17 +457,34 @@ def polish_archer_torso_maps_and_quilted_sleeves(
     sp_x, sp_y, pel_z = float(jpos['pelvis'].x), float(jpos['pelvis'].y), float(jpos['pelvis'].z)
     nk_z = float(jpos['neck_01'].z)
 
-    olive_polys, leather_polys, skirt_polys, bkl_polys = [], [], [], []
+    ua_x_p = 0.5 * abs(float(jpos['upperarm_l'].x) - float(jpos['upperarm_r'].x))
+    olive_polys, leather_polys, skirt_polys, bkl_polys, pld_polys, rear_trap_polys = [], [], [], [], [], []
     for p in torso.data.polygons:
         if any(vi >= under_v0 for vi in p.vertices):
             continue
         c = p.center
+        # Crisp geometric shoulder-cap to sleeve boundary (`u_arm >= 0.24` along `upperarm -> lowerarm` -> ZERO ragged
+        # brown leather paint splashes bleeding unevenly onto the green upper-bicep sleeves front or back!)
+        sd_p = 'l' if float(c.x) >= sp_x else 'r'
+        ua_p, la_p = jpos[f'upperarm_{sd_p}'], jpos[f'lowerarm_{sd_p}']
+        ax_up = la_p - ua_p
+        u_arm_p = float((c - ua_p).dot(ax_up) / max(float(ax_up.length_squared), 1e-6))
+        is_geo_sleeve = abs(float(c.x) - sp_x) > ua_x_p + 0.032 and u_arm_p >= 0.27 and float(c.z) > pel_z + 0.14
         ol_votes = sum(1 for vi in p.vertices if vi < len(v_is_olive) and v_is_olive[vi])
-        is_ol_p = ol_votes >= max(2, (len(p.vertices) + 1) // 2)
+        # Strictly require `z > pel_z + 0.14` AND `u_arm_p >= 0.22` for olive sleeves (plus ONLY the narrow standing
+        # inner neck rim `z > neck_z - 0.032, |x| < 0.062` matching `r1_0_seta.png` & `r2_0_t150.png`!) so clavicles &
+        # brown leather shoulder caps stay crisp walnut brown with ZERO olive bleed across upper chest!
+        neck_z_p = float(jpos['neck_01'].z)
+        is_olive_collar = (float(c.z) > neck_z_p - 0.032) and (abs(float(c.x) - sp_x) < 0.062)
+        is_ol_p = is_geo_sleeve or is_olive_collar or (float(c.z) > pel_z + 0.14 and ol_votes >= max(2, (len(p.vertices) + 1) // 2) and u_arm_p >= 0.22)
         if is_ol_p:
             olive_polys.append(p)
         else:
             leather_polys.append(p)
+            if abs(float(c.x) - sp_x) > ua_x_p - 0.045 and float(c.z) > pel_z + 0.30:
+                pld_polys.append(p)
+            if float(c.z) > pel_z + 0.34 and float(c.y) > sp_y - 0.015:
+                rear_trap_polys.append(p)
         if float(c.z) < pel_z + 0.006 and float(c.y) < sp_y + 0.025:
             skirt_polys.append(p)
         if float(c.y) < sp_y - 0.06 and (
@@ -441,28 +495,47 @@ def polish_archer_torso_maps_and_quilted_sleeves(
 
     ol_mask = _rasterize_tri_mask(olive_polys, uvl, w, h, pad_px=2)
     lth_mask = _rasterize_tri_mask(leather_polys, uvl, w, h, pad_px=1) & (~ol_mask)
+    pld_mask = _rasterize_tri_mask(pld_polys, uvl, w, h, pad_px=3) & (~ol_mask)
+    rear_trap_mask = _rasterize_tri_mask(rear_trap_polys, uvl, w, h, pad_px=3) & (~ol_mask)
     bkl_mask = _rasterize_tri_mask(bkl_polys, uvl, w, h, pad_px=2)
     sk_mask = _rasterize_tri_mask(skirt_polys, uvl, w, h, pad_px=2) & (~ol_mask) & (~bkl_mask)
 
     lum = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
     is_brass = (orm[:, :, 2] > 0.28) | (bkl_mask & (bc[:, :, 0] > 0.34) & (bc[:, :, 0] > bc[:, :, 2] * 1.50))
-    # Preserve crisp cream saddle-stitch lines (`high local contrast bright threads`) while cleaning grey-beige & green bleed!
-    is_stitch = (lum > 0.36) & ((bc[:, :, 0] - bc[:, :, 2]) < 0.18) & (~sk_mask)
+    # Clean ALL pale white-grey stippled normal/bake seam cracks on cuirass (`lum > 0.205` & low saturation) + lift
+    # baked dark diagonal baldric ghost shadow streak (`lum < 0.072` on chest leather -> `0` offset ghost stripe!)
+    is_stitch = (lum > 0.36) & ((bc[:, :, 0] - bc[:, :, 2]) > 0.09) & ((bc[:, :, 0] - bc[:, :, 2]) < 0.18) & (~sk_mask) & (~pld_mask) & (~rear_trap_mask)
 
-    # 1) Remove olive-green neckline bleed + muddy pale grey-beige smudges + bright orange/rust/metallic skirt-hem blotches
+    # 1) Remove olive-green neckline bleed + muddy pale grey-beige smudges + stippled seam cracks + pauldron pale spots
     green_bleed = lth_mask & (~is_brass) & (bc[:, :, 1] >= bc[:, :, 0] * 0.87) & (bc[:, :, 1] > bc[:, :, 2] * 1.04)
-    grey_smudge = (lth_mask | sk_mask) & (~is_brass) & (~is_stitch) & (lum > 0.185) & ((bc[:, :, 0] - bc[:, :, 2]) < 0.062) & (bc[:, :, 2] > 0.145)
-    # Below waist belt (`sk_mask`, `z < pel_z - 0.018`), zero real brass exists -> clean stray metallic orange bake specks unconditionally!
-    sk_pale = sk_mask & ((orm[:, :, 2] > 0.14) | ((lum > 0.21) & (bc[:, :, :3].min(axis=2) > 0.145)))
-    sk_orange = sk_mask & (bc[:, :, 0] > 0.25) & ((bc[:, :, 0] - bc[:, :, 2]) > 0.12)
-    fix_lth = green_bleed | grey_smudge | sk_pale | sk_orange
+    grey_smudge = (lth_mask | sk_mask) & (~is_brass) & (~is_stitch) & (lum > 0.175) & ((bc[:, :, 0] - bc[:, :, 2]) < 0.075) & (bc[:, :, 2] > 0.115)
+    seam_speck = lth_mask & (~is_brass) & (~is_stitch) & (lum > 0.245) & (bc[:, :, 2] > 0.155)
+    pld_pale = (pld_mask | rear_trap_mask) & (~is_brass) & ((lum > 0.22) | (bc[:, :, 2] > 0.155))
+    # Below waist belt (`sk_mask`, `z < pel_z - 0.018`), zero real brass exists -> clean stray pale/tan/orange tear spots!
+    sk_pale = sk_mask & ((orm[:, :, 2] > 0.14) | (lum > 0.180) | (bc[:, :, 0] > 0.215))
+    sk_orange = sk_mask & (bc[:, :, 0] > 0.21) & ((bc[:, :, 0] - bc[:, :, 2]) > 0.085)
+    fix_lth = green_bleed | grey_smudge | seam_speck | pld_pale | sk_pale | sk_orange
     if np.any(fix_lth):
-        rel = np.clip(lum[fix_lth] / 0.22, 0.55, 1.18) ** 0.72
-        bc[fix_lth, 0] = np.clip(rel * 0.205, 0.08, 0.29)
-        bc[fix_lth, 1] = np.clip(rel * 0.132, 0.05, 0.20)
-        bc[fix_lth, 2] = np.clip(rel * 0.102, 0.04, 0.15)
+        rel = np.clip(lum[fix_lth] / 0.22, 0.55, 1.10) ** 0.72
+        bc[fix_lth, 0] = np.clip(rel * 0.205, 0.08, 0.26)
+        bc[fix_lth, 1] = np.clip(rel * 0.132, 0.05, 0.18)
+        bc[fix_lth, 2] = np.clip(rel * 0.102, 0.04, 0.14)
         orm[fix_lth, 1] = np.clip(orm[fix_lth, 1], 0.54, 0.70)
         orm[fix_lth, 2] = 0.0
+    # Lift overly dark baked donor baldric ghost-strap shadow stripes on front chest leather (`lum < 0.125`) toward
+    # warm walnut leather midtone so ZERO phantom double-strap diverges above the real 3D diagonal baldric (`r2_4`)!
+    chest_front_polys = [
+        p for p in leather_polys
+        if float(p.center.y) < sp_y - 0.025 and (pel_z + 0.18) < float(p.center.z) < (nk_z - 0.03)
+        and abs(float(p.center.x) - sp_x) < 0.185
+    ]
+    chest_front_mask = _rasterize_tri_mask(chest_front_polys, uvl, w, h, pad_px=2) & lth_mask if chest_front_polys else np.zeros((h, w), dtype=bool)
+    dark_ghost = (lth_mask & (~is_brass) & (lum < 0.082)) | (chest_front_mask & (~is_brass) & (lum < 0.128))
+    if np.any(dark_ghost):
+        bc[dark_ghost, 0] = np.clip(bc[dark_ghost, 0] * 0.25 + 0.158 * 0.75, 0.105, 0.21)
+        bc[dark_ghost, 1] = np.clip(bc[dark_ghost, 1] * 0.25 + 0.104 * 0.75, 0.068, 0.15)
+        bc[dark_ghost, 2] = np.clip(bc[dark_ghost, 2] * 0.25 + 0.080 * 0.75, 0.052, 0.12)
+        orm[dark_ghost, 0] = np.maximum(orm[dark_ghost, 0], 0.78)
 
     # 2) Subtle deep espresso-walnut midtone richness on leather (matches `2D SET A TARGET` & `a01_macro.png` leather!)
     pure_lth = lth_mask & (~is_brass) & (~is_stitch) & (~fix_lth)
@@ -472,48 +545,67 @@ def polish_archer_torso_maps_and_quilted_sleeves(
         bc[pure_lth, 2] = np.clip((bc[pure_lth, 2] ** 1.12) * 0.84, 0.025, 0.34)
         orm[pure_lth, 1] = np.clip(orm[pure_lth, 1], 0.48, 0.72)
 
-    # 3) Stamp real pinned `a01_macro.png` right-half 45° diamond-quilted olive canvas onto olive sleeve UV islands!
-    if np.any(ol_mask) and macro_path.is_file():
+    # 3) Stamp real pinned `a01_macro.png` right-half 45° diamond-quilted olive canvas onto olive sleeves AND left-half
+    #    pebbled espresso-walnut leather grain onto `pure_lth` cuirass/pauldrons/tassets (0 waxy plastic softness!)
+    if macro_path.is_file():
         mac = am._load_rgba_noncolor(macro_path)
         mh, mw = mac.shape[:2]
-        # Square 1:1 crop from `a01_macro.png` right half (`0.40 x 0.40`) preserves exact 45° diamond proportions!
-        sz_q = min(int(0.40 * mw), int(0.40 * mh))
-        x_q0, y_q0 = int(0.57 * mw), int(0.08 * mh)
-        q_crop = mac[y_q0 : y_q0 + sz_q, x_q0 : x_q0 + sz_q, :3]
-        tiled = _mirror_tile_swatch(q_crop, h, w, reps=7)
-        q_lum = 0.299 * tiled[:, :, 0] + 0.587 * tiled[:, :, 1] + 0.114 * tiled[:, :, 2]
-        q_med = max(float(np.median(q_lum)), 0.05)
-        q_rel = np.clip(q_lum / q_med, 0.62, 1.28)
-        # Blend subtle warm olive tone + crisp diamond stitch contrast into olive sleeves
-        ol_rgb = bc[ol_mask, :3]
-        mod = q_rel[ol_mask, None]
-        target_ol = np.stack([
-            ol_rgb[:, 0] * 0.90 * mod[:, 0],
-            ol_rgb[:, 1] * 0.93 * mod[:, 0],
-            ol_rgb[:, 2] * 0.84 * mod[:, 0],
-        ], axis=-1)
-        bc[ol_mask, :3] = np.clip(ol_rgb * 0.38 + target_ol * 0.62, 0.06, 0.48)
-        # Darken AO softly in quilted stitch seams & keep matte woven roughness
-        orm[ol_mask, 0] = np.clip(orm[ol_mask, 0] * np.clip(q_rel[ol_mask] ** 0.45, 0.78, 1.04), 0.58, 1.0)
-        orm[ol_mask, 1] = np.clip(orm[ol_mask, 1], 0.82, 0.93)
-        orm[ol_mask, 2] = 0.0
-
-        # Real Sobel tangent-space normal gradient from `q_lum` blended cleanly into `Normal_GL` & `Normal_DX`!
-        pad_q = np.pad(q_lum, 1, mode='wrap')
-        gx = (pad_q[1:-1, 2:] - pad_q[1:-1, :-2]) * 1.45
-        gy = (pad_q[2:, 1:-1] - pad_q[:-2, 1:-1]) * 1.45
+        gx_ol = gy_ol = gx_lt = gy_lt = None
+        if np.any(ol_mask):
+            sz_q = min(int(0.40 * mw), int(0.40 * mh))
+            x_q0, y_q0 = int(0.57 * mw), int(0.08 * mh)
+            q_crop = mac[y_q0 : y_q0 + sz_q, x_q0 : x_q0 + sz_q, :3]
+            tiled = _mirror_tile_swatch(q_crop, h, w, reps=7)
+            q_lum = 0.299 * tiled[:, :, 0] + 0.587 * tiled[:, :, 1] + 0.114 * tiled[:, :, 2]
+            q_med = max(float(np.median(q_lum)), 0.05)
+            q_rel = np.clip((q_lum / q_med) ** 1.78, 0.40, 1.48)
+            ol_rgb = bc[ol_mask, :3].copy()
+            ol_l = 0.299 * ol_rgb[:, 0] + 0.587 * ol_rgb[:, 1] + 0.114 * ol_rgb[:, 2]
+            ol_med = max(float(np.median(ol_l)), 0.08)
+            # Purge ALL reddish-brown / rusty leather texture bleed blotches on front & back of both olive sleeves
+            # cleanly back into uniform matte forest-olive cloth BEFORE applying 45° diamond quilting!
+            is_rust = (ol_rgb[:, 0] > ol_rgb[:, 1] * 0.94) | ((ol_rgb[:, 0] - ol_rgb[:, 2]) > (ol_rgb[:, 1] - ol_rgb[:, 2]) * 1.06)
+            rel_ol = np.clip(ol_l / ol_med, 0.55, 1.32) ** 0.78
+            # Harmonized muted sage-olive cloth matching `r1_0_seta.png`, cowl, and trousers (not overly saturated moss!)
+            pure_ol = np.stack([rel_ol * 0.165, rel_ol * 0.178, rel_ol * 0.116], axis=-1)
+            ol_clean = np.where(is_rust[:, None], pure_ol, ol_rgb * 0.35 + pure_ol * 0.65)
+            mod = q_rel[ol_mask, None]
+            bc[ol_mask, :3] = np.clip(ol_clean * (0.22 + 0.78 * mod), 0.045, 0.48)
+            orm[ol_mask, 0] = np.clip(orm[ol_mask, 0] * np.clip(q_rel[ol_mask] ** 0.78, 0.56, 1.06), 0.46, 1.0)
+            orm[ol_mask, 1] = np.clip(orm[ol_mask, 1], 0.85, 0.95)
+            orm[ol_mask, 2] = 0.0
+            pad_q = np.pad(q_lum, 1, mode='wrap')
+            gx_ol = (pad_q[1:-1, 2:] - pad_q[1:-1, :-2]) * 3.35
+            gy_ol = (pad_q[2:, 1:-1] - pad_q[:-2, 1:-1]) * 3.35
+        if np.any(pure_lth):
+            sz_l = min(int(0.36 * mw), int(0.36 * mh))
+            x_l0, y_l0 = int(0.06 * mw), int(0.10 * mh)
+            l_crop = mac[y_l0 : y_l0 + sz_l, x_l0 : x_l0 + sz_l, :3]
+            t_lt = _mirror_tile_swatch(l_crop, h, w, reps=9)
+            l_lum = 0.299 * t_lt[:, :, 0] + 0.587 * t_lt[:, :, 1] + 0.114 * t_lt[:, :, 2]
+            l_med = max(float(np.median(l_lum)), 0.05)
+            l_rel = np.clip((l_lum / l_med) ** 0.72, 0.78, 1.24)
+            bc[pure_lth, :3] = np.clip(bc[pure_lth, :3] * l_rel[pure_lth, None], 0.035, 0.52)
+            orm[pure_lth, 1] = np.clip(orm[pure_lth, 1] * np.clip((1.0 / l_rel[pure_lth]) ** 0.35, 0.86, 1.14), 0.44, 0.74)
+            pad_l = np.pad(l_lum, 1, mode='wrap')
+            gx_lt = (pad_l[1:-1, 2:] - pad_l[1:-1, :-2]) * 1.65
+            gy_lt = (pad_l[2:, 1:-1] - pad_l[:-2, 1:-1]) * 1.65
         for np_p, y_sign in ((ngl_p, 1.0), (ndx_p, -1.0)):
             if not np_p.is_file():
                 continue
             na = am._load_rgba_noncolor(np_p)
             nx = (na[:, :, 0] - 0.5) * 2.0
             ny = (na[:, :, 1] - 0.5) * 2.0
-            nx_new = np.clip(nx + (-gx) * 0.72, -0.88, 0.88)
-            ny_new = np.clip(ny + (-gy * y_sign) * 0.72, -0.88, 0.88)
-            nz_new = np.sqrt(np.clip(1.0 - nx_new * nx_new - ny_new * ny_new, 0.08, 1.0))
-            na[ol_mask, 0] = nx_new[ol_mask] * 0.5 + 0.5
-            na[ol_mask, 1] = ny_new[ol_mask] * 0.5 + 0.5
-            na[ol_mask, 2] = nz_new[ol_mask] * 0.5 + 0.5
+            if gx_ol is not None:
+                nx_o = np.clip(nx + (-gx_ol) * 0.95, -0.94, 0.94)
+                ny_o = np.clip(ny + (-gy_ol * y_sign) * 0.95, -0.94, 0.94)
+                nz_o = np.sqrt(np.clip(1.0 - nx_o * nx_o - ny_o * ny_o, 0.06, 1.0))
+                na[ol_mask, 0], na[ol_mask, 1], na[ol_mask, 2] = nx_o[ol_mask] * 0.5 + 0.5, ny_o[ol_mask] * 0.5 + 0.5, nz_o[ol_mask] * 0.5 + 0.5
+            if gx_lt is not None:
+                nx_l = np.clip(nx + (-gx_lt) * 0.72, -0.92, 0.92)
+                ny_l = np.clip(ny + (-gy_lt * y_sign) * 0.72, -0.92, 0.92)
+                nz_l = np.sqrt(np.clip(1.0 - nx_l * nx_l - ny_l * ny_l, 0.08, 1.0))
+                na[pure_lth, 0], na[pure_lth, 1], na[pure_lth, 2] = nx_l[pure_lth] * 0.5 + 0.5, ny_l[pure_lth] * 0.5 + 0.5, nz_l[pure_lth] * 0.5 + 0.5
             na[:, :, 3] = 1.0
             am._save_rgba_raw(na, np_p)
 
@@ -546,6 +638,34 @@ def polish_archer_torso_maps_and_quilted_sleeves(
             na[:, :, 3] = 1.0
             am._save_rgba_raw(na, np_p)
 
+    # Give the standing olive throat collar / underlayer (`vi >= under_v0`) its own dedicated clean matte olive-linen
+    # UV gutter swatch so it NEVER inherits magnified quilted-sleeve blotches (`0` mottled throat patch in `r2_4_a01_cu`!)
+    under_polys = [p for p in torso.data.polygons if any(vi >= under_v0 for vi in p.vertices)]
+    if under_polys:
+        occ_u = np.zeros((64, 64), dtype=bool)
+        for p_o in torso.data.polygons:
+            if any(vi >= under_v0 for vi in p_o.vertices):
+                continue
+            for li_o in p_o.loop_indices:
+                gx = min(max(int(float(uvl[li_o].uv.x) * 63), 0), 63)
+                gy = min(max(int(float(uvl[li_o].uv.y) * 63), 0), 63)
+                occ_u[max(gy - 1, 0):min(gy + 2, 64), max(gx - 1, 0):min(gx + 2, 64)] = True
+        free_u = np.argwhere(~occ_u)
+        cu_u, cv_u = ((int(free_u[0][1]) + 0.5) / 64.0, (int(free_u[0][0]) + 0.5) / 64.0) if len(free_u) else (0.012, 0.988)
+        ux0, ux1 = max(int(cu_u * (w - 1)) - 10, 0), min(int(cu_u * (w - 1)) + 11, w)
+        uy0, uy1 = max(int(cv_u * (h - 1)) - 10, 0), min(int(cv_u * (h - 1)) + 11, h)
+        bc[uy0:uy1, ux0:ux1, :3] = (0.148, 0.164, 0.108)
+        orm[uy0:uy1, ux0:ux1, 0], orm[uy0:uy1, ux0:ux1, 1], orm[uy0:uy1, ux0:ux1, 2] = 0.88, 0.90, 0.0
+        for np_u in (ngl_p, ndx_p):
+            if np_u.is_file():
+                na_u = am._load_rgba_noncolor(np_u)
+                na_u[uy0:uy1, ux0:ux1, :3] = (0.5, 0.5, 1.0)
+                am._save_rgba_raw(na_u, np_u)
+        for p_u in under_polys:
+            for li_u in p_u.loop_indices:
+                uvl[li_u].uv = (cu_u, cv_u)
+        torso.data.update()
+
     am._save_rgba_raw(bc, bc_p)
     am._save_rgba_raw(orm, orm_p)
 
@@ -561,19 +681,84 @@ def polish_archer_leg_maps(legs, maps_l: dict, jpos: dict) -> None:
     sp_x, sp_y, pel_z = float(jpos['pelvis'].x), float(jpos['pelvis'].y), float(jpos['pelvis'].z)
     th_polys = [
         p for p in legs.data.polygons
-        if float(p.center.y) < sp_y - 0.01 and 0.02 < abs(float(p.center.x) - sp_x) < 0.16 and (pel_z - 0.38) < float(p.center.z) < (pel_z - 0.02)
+        if float(p.center.y) < sp_y + 0.14 and abs(float(p.center.x) - sp_x) < 0.25 and (pel_z - 0.58) < float(p.center.z) < (pel_z + 0.10)
     ]
-    th_mask = _rasterize_tri_mask(th_polys, uvl, w, h, pad_px=2)
-    is_brass = orm[:, :, 2] > 0.28
+    th_mask = _rasterize_tri_mask(th_polys, uvl, w, h, pad_px=6)
     lum = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
-    # Clean yellowish-beige cage-bake top fringe on front thigh leather plates while preserving real brass buckles & cream stitching
-    yel_m = th_mask & (~is_brass) & (bc[:, :, 0] > 0.30) & (bc[:, :, 1] > 0.20) & ((bc[:, :, 0] - bc[:, :, 2]) > 0.15) & ((bc[:, :, 1] - bc[:, :, 2]) > 0.07)
+    # Clean bright coppery-orange/rust/tan cage-bake upper-thigh & above-knee seam fringes UNCONDITIONALLY (those bake
+    # fringes carry false `metallic > 0.28`, which previously caused `~is_brass` to skip them!)
+    yel_m = th_mask & (
+        (orm[:, :, 2] > 0.22)
+        | ((bc[:, :, 0] > 0.160) & ((bc[:, :, 0] - bc[:, :, 2]) > 0.052))
+        | ((lum > 0.215) & (bc[:, :, 0] > bc[:, :, 1]))
+    )
     if np.any(yel_m):
-        rel = np.clip(lum[yel_m] / 0.24, 0.65, 1.15) ** 0.72
-        bc[yel_m, 0] = np.clip(rel * 0.22, 0.09, 0.29)
-        bc[yel_m, 1] = np.clip(rel * 0.145, 0.06, 0.20)
-        bc[yel_m, 2] = np.clip(rel * 0.112, 0.045, 0.15)
+        rel = np.clip(lum[yel_m] / 0.24, 0.55, 1.05) ** 0.72
+        bc[yel_m, 0] = np.clip(rel * 0.185, 0.08, 0.24)
+        bc[yel_m, 1] = np.clip(rel * 0.120, 0.05, 0.16)
+        bc[yel_m, 2] = np.clip(rel * 0.092, 0.04, 0.12)
+        orm[yel_m, 1] = np.clip(orm[yel_m, 1], 0.58, 0.74)
         orm[yel_m, 2] = 0.0
+    # Restore authentic `2D Set A` dark forest-olive woven trouser fabric on groin, inner/rear thighs, and lower shins
+    # while keeping sculpted front-outer leather thigh plates AND FULL oval knee cops (`ca_z - 0.102 .. ca_z + 0.065`)
+    # rich warm walnut brown with crisp bottom borders (`0` half-green smeared kneecaps!)
+    ca_z = 0.5 * (float(jpos['calf_l'].z) + float(jpos['calf_r'].z))
+    cloth_polys, plate_polys, rear_smear_polys, thigh_rim_polys = [], [], [], []
+    for p in legs.data.polygons:
+        cx, cy, cz = float(p.center.x), float(p.center.y), float(p.center.z)
+        ax_l = abs(cx - sp_x)
+        is_front_thigh = (cy < sp_y + 0.018) and (ax_l > 0.042) and ((ca_z - 0.048) < cz < (pel_z - 0.145))
+        is_front_knee = (cy < sp_y - 0.010) and (ax_l > 0.036) and ((ca_z - 0.088) < cz <= (ca_z - 0.044))
+        if is_front_thigh or is_front_knee:
+            plate_polys.append(p)
+            if (pel_z - 0.34) < cz < (pel_z - 0.060) or abs(cz - (ca_z + 0.045)) < 0.045:
+                thigh_rim_polys.append(p)
+        else:
+            cloth_polys.append(p)
+            if cy > sp_y + 0.005 and (ca_z - 0.18) < cz < (pel_z - 0.05):
+                rear_smear_polys.append(p)
+    pl_mask = _rasterize_tri_mask(plate_polys, uvl, w, h, pad_px=2) if plate_polys else np.zeros((h, w), dtype=bool)
+    if cloth_polys:
+        cl_mask = _rasterize_tri_mask(cloth_polys, uvl, w, h, pad_px=2) & (~pl_mask)
+        lum_c = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
+        rel_c = np.clip(lum_c[cl_mask] / 0.18, 0.56, 1.16) ** 0.65
+        bc[cl_mask, 0] = np.clip(bc[cl_mask, 0] * 0.22 + (rel_c * 0.138) * 0.78, 0.068, 0.22)
+        bc[cl_mask, 1] = np.clip(bc[cl_mask, 1] * 0.22 + (rel_c * 0.154) * 0.78, 0.076, 0.24)
+        bc[cl_mask, 2] = np.clip(bc[cl_mask, 2] * 0.22 + (rel_c * 0.096) * 0.78, 0.048, 0.16)
+        orm[cl_mask, 1] = np.clip(orm[cl_mask, 1], 0.84, 0.95)
+        orm[cl_mask, 2] = 0.0
+    # Eliminate ragged dark rear-thigh/calf spots & harsh baked normal gouges on BOTH rear trousers and upper thigh-armor rims!
+    if rear_smear_polys:
+        rs_mask = _rasterize_tri_mask(rear_smear_polys, uvl, w, h, pad_px=3) & (~pl_mask)
+        lum_rs = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
+        bad_rs = rs_mask & ((lum_rs < 0.140) | (bc[:, :, 0] > bc[:, :, 1] * 1.01))
+        if np.any(bad_rs):
+            bc[bad_rs, 0], bc[bad_rs, 1], bc[bad_rs, 2] = 0.128, 0.142, 0.090
+            orm[bad_rs, 0] = np.maximum(orm[bad_rs, 0], 0.86)
+            orm[bad_rs, 1] = np.clip(orm[bad_rs, 1], 0.86, 0.95)
+            orm[bad_rs, 2] = 0.0
+        rim_mask = _rasterize_tri_mask(thigh_rim_polys, uvl, w, h, pad_px=3) if thigh_rim_polys else np.zeros((h, w), dtype=bool)
+        smooth_n_mask = rs_mask | rim_mask
+        for np_l in (Path(maps_l['normalGL']), Path(maps_l['normalDX'])):
+            if np_l.is_file():
+                na_l = am._load_rgba_noncolor(np_l)
+                nxy_l = (na_l[:, :, :2].astype(np.float32) - 0.5) * 2.0 * 0.16
+                nz_l = np.sqrt(np.clip(1.0 - nxy_l[:, :, 0] ** 2 - nxy_l[:, :, 1] ** 2, 0.90, 1.0))
+                na_l[smooth_n_mask, 0] = nxy_l[smooth_n_mask, 0] * 0.5 + 0.5
+                na_l[smooth_n_mask, 1] = nxy_l[smooth_n_mask, 1] * 0.5 + 0.5
+                na_l[smooth_n_mask, 2] = nz_l[smooth_n_mask] * 0.5 + 0.5
+                am._save_rgba_raw(na_l, np_l)
+    if np.any(pl_mask):
+        # Clean muddy dark olive-grey knee caps (`lum_p < 0.145`), olive bleed, AND pale tan smudges into rich chestnut leather!
+        lum_p = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
+        pl_fix = pl_mask & ((bc[:, :, 1] >= bc[:, :, 0] * 0.85) | (lum_p > 0.200) | (lum_p < 0.145))
+        if np.any(pl_fix):
+            rel_p = np.clip(lum_p[pl_fix] / 0.18, 0.72, 1.08) ** 0.58
+            bc[pl_fix, 0] = np.clip(rel_p * 0.198, 0.125, 0.235)
+            bc[pl_fix, 1] = np.clip(rel_p * 0.130, 0.082, 0.158)
+            bc[pl_fix, 2] = np.clip(rel_p * 0.096, 0.060, 0.120)
+        orm[pl_mask, 1] = np.clip(orm[pl_mask, 1], 0.68, 0.82)
+        orm[pl_mask, 2] = 0.0
     am._save_rgba_raw(bc, bc_p)
     am._save_rgba_raw(orm, orm_p)
 
@@ -732,7 +917,7 @@ def polish_archer_bracer_rim_maps(gloves, maps_g: dict, jpos: dict) -> None:
     h, w = bc.shape[:2]
     uvl = gloves.data.uv_layers.active.data
     sp_x = float(jpos['pelvis'].x)
-    prox_polys, wrist_polys = [], []
+    rim_polys, prox_polys, wrist_polys = [], [], []
     for p in gloves.data.polygons:
         c = p.center
         if abs(float(c.x) - sp_x) < 0.26:
@@ -741,28 +926,44 @@ def polish_archer_bracer_rim_maps(gloves, maps_g: dict, jpos: dict) -> None:
         la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
         ax = ha - la
         u = float((c - la).dot(ax) / max(float(ax.length_squared), 1e-6))
-        if u < 0.51:
+        if u < 0.68:
+            rim_polys.append(p)
+        elif u < 0.88:
             prox_polys.append(p)
-        elif 0.83 < u < 0.99:
+        elif u < 1.48:
             wrist_polys.append(p)
-    if not prox_polys and not wrist_polys:
+    if not rim_polys and not prox_polys and not wrist_polys:
         return
     lum = 0.299 * bc[:, :, 0] + 0.587 * bc[:, :, 1] + 0.114 * bc[:, :, 2]
-    # Clean ALL pale gray-tan / olive sleeve bake-bleed streaks along the proximal cuff rim (`u < 0.51`, before brass laces!)
-    # AND pale tan/orange spikes on wrist seam (`0.83 < u < 0.99`) into matching dark walnut leather (`0` fake metallic!)
+    is_br_brass = orm[:, :, 2] > 0.42
+    # Clean ALL rusty-orange smudges (even where Meshy baked false metallic on the elbow rim `u < 0.68`!) AND ALL
+    # mottled olive-green sleeve bleed (`G >= R * 0.76`) across both bracers front & back, while preserving only the
+    # true metallic brass buckle hardware (`u in 0.68..0.88, metallic > 0.42`)!
     fringe = np.zeros((h, w), dtype=bool)
+    if rim_polys:
+        rim_m = _rasterize_tri_mask(rim_polys, uvl, w, h, pad_px=8)
+        fringe |= rim_m & (
+            (bc[:, :, 1] >= bc[:, :, 0] * 0.76)
+            | ((bc[:, :, 0] > 0.155) & (bc[:, :, 0] > bc[:, :, 2] * 1.45))
+            | (lum > 0.195)
+            | (orm[:, :, 2] > 0.15)
+        )
     if prox_polys:
         prox_m = _rasterize_tri_mask(prox_polys, uvl, w, h, pad_px=6)
-        fringe |= prox_m & ((lum > 0.145) | (bc[:, :, 0] > 0.21) | (bc[:, :, 2] > 0.105) | (orm[:, :, 2] > 0.15))
+        # Clean ALL smeared raw-donor rusty-orange/gold strap smudges across the smooth leather bracer body (`0` melted
+        # blurry smudges — crisp 3D beveled leather straps & brass buckles are built directly on top in `ue5_archer_kit`!)
+        fringe |= prox_m & (
+            (orm[:, :, 2] > 0.12)
+            | (bc[:, :, 1] >= bc[:, :, 0] * 0.76)
+            | ((bc[:, :, 0] > 0.160) & (bc[:, :, 0] > bc[:, :, 2] * 1.45))
+            | (lum > 0.195)
+            | (bc[:, :, 2] > 0.125)
+        )
     if wrist_polys:
         wrist_m = _rasterize_tri_mask(wrist_polys, uvl, w, h, pad_px=4)
-        fringe |= wrist_m & (bc[:, :, 0] > 0.25) & ((bc[:, :, 0] - bc[:, :, 2]) > 0.09)
+        fringe |= wrist_m & (~is_br_brass) & (bc[:, :, 0] > 0.20) & ((bc[:, :, 0] - bc[:, :, 2]) > 0.055)
     if np.any(fringe):
-        rel = np.clip(lum[fringe] / 0.26, 0.55, 1.00) ** 0.65
-        bc[fringe, 0] = np.clip(rel * 0.178, 0.07, 0.21)
-        bc[fringe, 1] = np.clip(rel * 0.116, 0.045, 0.145)
-        bc[fringe, 2] = np.clip(rel * 0.088, 0.035, 0.112)
-        orm[fringe, 1] = np.clip(orm[fringe, 1], 0.58, 0.72)
-        orm[fringe, 2] = 0.0
-        am._save_rgba_raw(bc, bc_p)
-        am._save_rgba_raw(orm, orm_p)
+        rel = np.clip(lum[fringe] / 0.24, 0.55, 1.00) ** 0.65
+        bc[fringe, 0], bc[fringe, 1], bc[fringe, 2] = np.clip(rel * 0.174, 0.068, 0.205), np.clip(rel * 0.114, 0.044, 0.142), np.clip(rel * 0.086, 0.034, 0.108)
+        orm[fringe, 1], orm[fringe, 2] = np.clip(orm[fringe, 1], 0.58, 0.72), 0.0
+        am._save_rgba_raw(bc, bc_p); am._save_rgba_raw(orm, orm_p)

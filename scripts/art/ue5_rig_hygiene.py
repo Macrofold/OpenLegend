@@ -384,7 +384,7 @@ def boost_tunic_skirt_thigh_weights(obj, jpos: dict[str, Vector]) -> None:
     vg_pel = obj.vertex_groups.get('pelvis') or obj.vertex_groups.new(name='pelvis')
     skirt_vs: set[int] = set()
     for v in obj.data.vertices:
-        if v.co.z >= pel_z + 0.095 or v.co.y > sp_y + 0.095:
+        if v.co.z >= pel_z + 0.095 or v.co.y > sp_y + 0.095 or abs(float(v.co.x) - sp_x) > 0.265:
             continue
         skirt_vs.add(v.index)
         wz = min(max((pel_z + 0.095 - v.co.z) / 0.140, 0.0), 1.0)
@@ -522,12 +522,12 @@ def keep_cloak_hood_above_mantle(ck_o, sp_x: float, sp_y: float, neck_z: float, 
 
 def build_cloak_over_plate_morph(ren_o, p01_bl, rig, jpos: dict[str, Vector], clasp_start: int, hood_v_set: set[int] | None = None) -> None:
     """Author smooth `over_plate` morph clearing BOTH `42°` rest and `21°` RelaxedStand `SK_p01_TorsoPlate` shoulders & back."""
-    import ue5_donor_upgrade as du, ue5_wayfarer_maps as wm
+    import ue5_wardrobe_core as wc
     from mathutils import Matrix
     sp_x5, sp_y5, neck_z5, pel_z5 = float(jpos['spine_03'].x), float(jpos['spine_03'].y), float(jpos['neck_01'].z), float(jpos['pelvis'].z)
     base_kb, kb_op = ren_o.data.shape_keys.key_blocks['Basis'], ren_o.shape_key_add(name='over_plate', from_mix=False)
     req_d, hosts = [Vector((0.0, 0.0, 0.0)) for _ in range(len(ren_o.data.vertices))], []
-    if p01_bl.is_file() and (p01_h := wm.load_blend_objs(p01_bl, ('SK_p01_TorsoPlate',)).get('SK_p01_TorsoPlate')) is not None:
+    if p01_bl.is_file() and (p01_h := wc.load_blend_objs(p01_bl, ('SK_p01_TorsoPlate',)).get('SK_p01_TorsoPlate')) is not None:
         sc_p = 0.01 if max(v.co.z for v in p01_h.data.vertices) > 5.0 else 1.0
         for vp in p01_h.data.vertices: vp.co *= sc_p
         p01_h.data.update(); hosts.append(p01_h)

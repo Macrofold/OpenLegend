@@ -53,7 +53,7 @@ def strip_forearm_inner_cuff_plugs(outer_obj, jpos: dict, *, u_max: float = 0.84
         u = float((c - la).dot(ax) / max(float(ax.length_squared), 1e-6))
         if not (0.02 < u < u_max): continue
         rn = float((c - (la + ax * min(max(u, 0.0), 1.0))).length)
-        # Delete ONLY strictly deep-interior closed forearm end-cap disk (`rn < 0.034`, NEVER outer bracer lacing at `rn ~ 0.045`!)
+        # Delete ONLY strictly deep-interior closed forearm end-cap disk (`rn < 0.034`, NEVER single-walled outer bracer!)
         if (abs(float(f.normal.dot(ax.normalized()))) > 0.62 and rn < 0.034 and u > u_min_side[sd] + 0.02) or (rn < 0.026 and u > u_min_side[sd] + 0.10):
             drop_set.add(f.index)
     # Absorb 1-2 face boundary slivers whose >=2 edges border deleted cap faces so UV island count stays <= 84!
@@ -212,10 +212,12 @@ def partition_fingers_topologically(
                 if nb not in hand_set:
                     continue
                 ng = gd + el
-                if ng <= lim_f and ng < v_gdist[nb] and _proj_chain(pts[nb], chains[fm][0])[0] < 0.025:
-                    v_gdist[nb] = ng
-                    v_fam[nb] = fm
-                    heapq.heappush(pq, (ng, nb, fm))
+                if ng <= lim_f and ng < v_gdist[nb]:
+                    d_nb = _proj_chain(pts[nb], chains[fm][0])[0]
+                    if d_nb < 0.024 and d_nb <= min(_proj_chain(pts[nb], chains[of][0])[0] for of in FAMS) + 0.004:
+                        v_gdist[nb] = ng
+                        v_fam[nb] = fm
+                        heapq.heappush(pq, (ng, nb, fm))
 
         if not complete_distal:
             continue
@@ -232,7 +234,7 @@ def partition_fingers_topologically(
                     fm_c = next(iter(nb_fams))
                     d_c, s_c = _proj_chain(pts[vi], chains[fm_c][0])
                     s_min_a = 0.96 if fm_c == 'thumb' else 0.02
-                    if s_c >= s_min_a and (s_c >= s_min_a + 0.04 or d_c < 0.024):
+                    if s_c >= s_min_a and d_c < 0.022 and d_c <= min(_proj_chain(pts[vi], chains[of][0])[0] for of in FAMS) + 0.003:
                         v_fam[vi] = fm_c
                         v_gdist[vi] = min(v_gdist[nb] + el for nb, el in adj[vi] if v_fam[nb] == fm_c)
                         changed = True
@@ -431,111 +433,109 @@ def skin_30bone_hand_topological(
         b_tw2 = f'lowerarm_twist_02_{sd}' if f'lowerarm_twist_02_{sd}' in rig_bones else f'lowerarm_{sd}'
         b_tw1 = f'lowerarm_twist_01_{sd}' if f'lowerarm_twist_01_{sd}' in rig_bones else f'lowerarm_{sd}'
         b_hd = f'hand_{sd}'
-        if fm is None and u_fa < 0.92:
-            if u_fa < 0.72 or (0.02 < u_fa < 0.84 and (p_w - c_fa).length < 0.022):
+        # Rigid gauntlet cuffs stay 100% on forearm twist up to real wrist hinge (`0.87..1.00`) -> 0 WeaponGrip30 cuff tear!
+        u_wr_lo, u_wr_hi = (0.87, 1.00) if rigid_plates else (0.76, 0.94)
+        if fm is None and u_fa < u_wr_hi:
+            if u_fa < u_wr_lo or (0.02 < u_fa < 0.84 and (p_w - c_fa).length < 0.022):
                 t_tw = min(max((u_fa - 0.15) / 0.55, 0.0), 1.0)
                 v_weights[vi] = {b_tw2: 0.20 + 0.80 * t_tw, b_tw1: 0.80 * (1.0 - t_tw)} if b_tw1 != b_tw2 else {b_tw2: 1.0}
             else:
-                t_wr = (u_fa - 0.72) / 0.20; w_hd = t_wr * t_wr * (3.0 - 2.0 * t_wr)
+                t_wr = (u_fa - u_wr_lo) / max(u_wr_hi - u_wr_lo, 1e-4); w_hd = t_wr * t_wr * (3.0 - 2.0 * t_wr)
                 v_weights[vi] = {b_tw2: 1.0 - w_hd, b_hd: w_hd}
             continue
-        entry = bvh_map.get((sd, fm)) or bvh_map.get((sd, None))
+        # Crisp analytical per-phalanx weighting strictly within finger family `fm` (0 cross-finger bleed & 0 206° FistClench LBS collapse!)
+        if fm is not None:
+            _, s_f = _proj_chain(pts[vi], chains_lr[sd][fm][0])
+            b1, b2, b3 = f'{fm}_01_{sd}', f'{fm}_02_{sd}', f'{fm}_03_{sd}'
+            hw = 0.16
+            def _sm_step(x: float, edge: float) -> float:
+                t = min(max((x - (edge - hw)) / (2.0 * hw), 0.0), 1.0); return t * t * (3.0 - 2.0 * t)
+            if fm == 'thumb':
+                if s_f < 1.0 - hw: wmap = {b1: 1.0}
+                elif s_f < 1.0 + hw: t = _sm_step(s_f, 1.0); wmap = {b1: 1.0 - t, b2: t}
+                elif s_f < 2.0 - hw: wmap = {b2: 1.0}
+                elif s_f < 2.0 + hw: t = _sm_step(s_f, 2.0); wmap = {b2: 1.0 - t, b3: t}
+                else: wmap = {b3: 1.0}
+            else:
+                if s_f < hw: t = _sm_step(s_f, 0.0); wmap = {b_hd: 1.0 - t, b1: t}
+                elif s_f < 1.0 - hw: wmap = {b1: 1.0}
+                elif s_f < 1.0 + hw: t = _sm_step(s_f, 1.0); wmap = {b1: 1.0 - t, b2: t}
+                elif s_f < 2.0 - hw: wmap = {b2: 1.0}
+                elif s_f < 2.0 + hw: t = _sm_step(s_f, 2.0); wmap = {b2: 1.0 - t, b3: t}
+                else: wmap = {b3: 1.0}
+            wmap = {(k if k in rig_bones else b_hd): v for k, v in wmap.items() if v > 1e-5}
+            tw_f = sum(wmap.values())
+            v_weights[vi] = {k: v / tw_f for k, v in wmap.items()} if tw_f > 1e-6 else {b_hd: 1.0}
+            continue
+        entry = bvh_map.get((sd, None))
         wmap: dict[str, float] = {}
         if entry is not None:
             bvh_s, tris_s = entry
             loc, _, tidx, _ = bvh_s.find_nearest(pts[vi].tolist())
             if loc is not None and tidx is not None and 0 <= tidx < len(tris_s):
                 i0, i1, i2 = tris_s[tidx]
-                b0, b1, b2 = _bary_tri_weights(loc, b_pts_v[i0], b_pts_v[i1], b_pts_v[i2])
-                for b_idx, bw in ((i0, b0), (i1, b1), (i2, b2)):
-                    if bw <= 1e-5:
-                        continue
+                b0, b1_w, b2_w = _bary_tri_weights(loc, b_pts_v[i0], b_pts_v[i1], b_pts_v[i2])
+                for b_idx, bw in ((i0, b0), (i1, b1_w), (i2, b2_w)):
+                    if bw <= 1e-5: continue
                     for bn, wv in b_vweights[b_idx].items():
-                        for dst_bn, frac in hpr_f.fold_hand_helper_bone_to_core(bn, sd, fm, rig_bones):
-                            wmap[dst_bn] = wmap.get(dst_bn, 0.0) + wv * bw * frac
-        if not wmap:
-            if fm is not None:
-                _, s_f = _proj_chain(pts[vi], chains_lr[sd][fm][0])
-                bn_fb = f'{fm}_01_{sd}' if s_f < 1.0 else (f'{fm}_02_{sd}' if s_f < 2.0 else f'{fm}_03_{sd}')
-                wmap = {bn_fb if bn_fb in rig_bones else f'hand_{sd}': 1.0}
-            else:
-                wmap = {f'hand_{sd}': 1.0}
-        # Normalize top-6 weights per vertex
-        clean = sorted(((k, v) for k, v in wmap.items() if v > 1e-5), key=lambda kv: -kv[1])[:6]
+                        for dst_bn, frac in hpr_f.fold_hand_helper_bone_to_core(bn, sd, None, rig_bones):
+                            if not any(dst_bn.lower().startswith(f + '_0') for f in FAMS if f != 'thumb'):
+                                wmap[dst_bn] = wmap.get(dst_bn, 0.0) + wv * bw * frac
+        clean = sorted(((k, v) for k, v in wmap.items() if v > 1e-5), key=lambda kv: -kv[1])[:4]
         tw = sum(v for _, v in clean)
-        v_weights[vi] = {k: v / tw for k, v in clean}
+        v_weights[vi] = {k: v / tw for k, v in clean} if tw > 1e-6 else {b_hd: 1.0}
 
-    if rigid_plates:
-        # 2-pass 3D-proximity weight coherence (`fp_fist3` lock): locks dorsal steel lames 1:1 with inner leather!
-        for sd_r in ('l', 'r'):
-            for fm_r in FAMS:
-                f_ids = [i for i in range(n_v) if v_fam[i] == fm_r and ((pts[i, 0] >= sp_x) == (sd_r == 'l'))]
-                if len(f_ids) < 8: continue
-                f_pts = pts[f_ids]
-                for _ in range(2):
-                    snap_r = [dict(v_weights[i]) for i in f_ids]
-                    for li_r, vi_r in enumerate(f_ids):
-                        d2 = np.sum((f_pts - f_pts[li_r]) ** 2, axis=1)
-                        nbs_l = np.flatnonzero(d2 < 0.013 ** 2)
-                        if len(nbs_l) < 2: continue
-                        wts_k = np.exp(-d2[nbs_l] / (2.0 * (0.0055 ** 2))); acc_r: dict[str, float] = {}
-                        for nj, wk in zip(nbs_l, wts_k):
-                            for bn_r, wv_r in snap_r[int(nj)].items(): acc_r[bn_r] = acc_r.get(bn_r, 0.0) + wv_r * float(wk)
-                        clean_r = sorted(((k, v) for k, v in acc_r.items() if v > 1e-5), key=lambda kv: -kv[1])[:6]
-                        if (tw_r := sum(v for _, v in clean_r)) > 1e-6: v_weights[vi_r] = {k: v / tw_r for k, v in clean_r}
-
-    # Continuity Pass 1: smooth palm-to-finger seams AND intra-finger longitudinal phalanx ramps (`0` FistClench30 knuckle pinch!)
-    seam_vs = {
-        i for i in range(n_v)
-        if any(v_fam[nb] != v_fam[i] and (v_fam[i] is None or v_fam[nb] is None) for nb in adj_idx[i])
-    }
-    hand_smooth_vs = seam_vs | {i for i in range(n_v) if abs(pts[i, 0] - sp_x) > 0.36}
-    for _ in range(10):
+    # Continuity Pass 1: smooth ONLY palm-to-finger MCP seams (`seam_vs`, 4 passes) while strictly keeping every
+    # finger vertex inside its own finger family (`0` cross-finger bleed like `index_01` onto thumb!)
+    seam_vs = {i for i in range(n_v) if any(v_fam[nb] != v_fam[i] and (v_fam[i] is None or v_fam[nb] is None) for nb in adj_idx[i])}
+    for _ in range(4):
         snap = [dict(w) for w in v_weights]
-        for vi in hand_smooth_vs:
-            # Strict intra-family neighbor filter: NEVER bleed weights across neighboring fingers (`index <-> middle`)!
+        for vi in seam_vs:
             nbs = [nb for nb in adj_idx[vi] if v_fam[nb] == v_fam[vi] or v_fam[vi] is None or v_fam[nb] is None]
             if not nbs: continue
-            b_self = 0.52 if vi in seam_vs else 0.62
-            acc = {k: v * b_self for k, v in snap[vi].items()}
-            inv_n = (1.0 - b_self) / float(len(nbs))
+            acc = {k: v * 0.55 for k, v in snap[vi].items()}; inv_n = 0.45 / float(len(nbs))
             for nb in nbs:
                 for k, v in snap[nb].items(): acc[k] = acc.get(k, 0.0) + v * inv_n
             clean = sorted(((k, v) for k, v in acc.items() if v > 1e-5), key=lambda kv: -kv[1])[:4]
             if (tw := sum(v for _, v in clean)) > 1e-6: v_weights[vi] = {k: v / tw for k, v in clean}
 
-    # Continuity Pass 2 (Cliff Killer): eliminate ANY edge with L1 weight jump > 0.72 (0 40 mm thumb-index tears in FistClench30!)
+    # Continuity Pass 2 (Cliff Killer): eliminate sharp same-family / palm-web cliffs (`L1 > 0.95`) — skip distal
+    # `rigid_plates` fingers (`v_fam != None`) so articulated steel lames never soften into 206° FistClench LBS collapse!
     hand_edges = [
-        (e.vertices[0], e.vertices[1])
-        for e in outer_obj.data.edges
-        if abs(pts[e.vertices[0], 0] - sp_x) > 0.34 or abs(pts[e.vertices[1], 0] - sp_x) > 0.34
+        (e.vertices[0], e.vertices[1]) for e in outer_obj.data.edges
+        if (abs(pts[e.vertices[0], 0] - sp_x) > 0.34 or abs(pts[e.vertices[1], 0] - sp_x) > 0.34)
+        and (v_fam[e.vertices[0]] == v_fam[e.vertices[1]] or v_fam[e.vertices[0]] is None or v_fam[e.vertices[1]] is None)
+        and not (v_fam[e.vertices[0]] is not None and v_fam[e.vertices[1]] is not None)
     ]
-    for _ in range(12):
+    for _ in range(5):
         to_blend: dict[int, list[int]] = {}
         for a, b in hand_edges:
             wa, wb = v_weights[a], v_weights[b]
-            keys = set(wa.keys()) | set(wb.keys())
-            l1 = sum(abs(wa.get(k, 0.0) - wb.get(k, 0.0)) for k in keys)
-            if l1 > 0.80:
-                to_blend.setdefault(a, []).append(b)
-                to_blend.setdefault(b, []).append(a)
-        if not to_blend:
-            break
+            if sum(abs(wa.get(k, 0.0) - wb.get(k, 0.0)) for k in set(wa) | set(wb)) > 0.95:
+                to_blend.setdefault(a, []).append(b); to_blend.setdefault(b, []).append(a)
+        if not to_blend: break
         snap = [dict(w) for w in v_weights]
         for vi, nbs in to_blend.items():
-            acc = {k: v * 0.60 for k, v in snap[vi].items()}
-            inv_n = 0.40 / float(len(nbs))
+            acc = {k: v * 0.60 for k, v in snap[vi].items()}; inv_n = 0.40 / float(len(nbs))
             for nb in nbs:
-                for k, v in snap[nb].items():
-                    acc[k] = acc.get(k, 0.0) + v * inv_n
-            clean = sorted(((k, v) for k, v in acc.items() if v > 1e-5), key=lambda kv: -kv[1])[:6]
-            tw = sum(v for _, v in clean)
-            if tw > 1e-6:
-                v_weights[vi] = {k: v / tw for k, v in clean}
+                for k, v in snap[nb].items(): acc[k] = acc.get(k, 0.0) + v * inv_n
+            clean = sorted(((k, v) for k, v in acc.items() if v > 1e-5), key=lambda kv: -kv[1])[:4]
+            if (tw := sum(v for _, v in clean)) > 1e-6: v_weights[vi] = {k: v / tw for k, v in clean}
 
+    # Final hard single-family barrier: NO finger vertex may EVER hold another finger's bone (`0` thumb wedge slit!),
+    # and gently soften any direct `thumb <-> index` crotch-web bridge edge toward `hand_*` (`0` 21 mm WeaponGrip30 web blade!)
+    for vi in range(n_v):
+        if (fm_c := v_fam[vi]) is not None:
+            sd_c = 'l' if pts[vi, 0] >= sp_x else 'r'
+            filt = {k: v for k, v in v_weights[vi].items() if k.lower().startswith((fm_c + '_', 'hand_'))}
+            tw_c = sum(filt.values())
+            wm_c = {k: v / tw_c for k, v in filt.items()} if tw_c > 1e-5 else {f'hand_{sd_c}': 1.0}
+            if rigid_plates and fm_c in ('thumb', 'index') and any(v_fam[nb] == ('index' if fm_c == 'thumb' else 'thumb') for nb in adj_idx[vi]):
+                bh_c = f'hand_{sd_c}'; wm_c = {k: v * 0.35 for k, v in wm_c.items()}
+                wm_c[bh_c] = wm_c.get(bh_c, 0.0) + 0.65
+            v_weights[vi] = wm_c
     for vi, wmap in enumerate(v_weights):
-        for bn, wv in wmap.items():
-            _vg(bn).add([vi], wv, 'REPLACE')
+        for bn, wv in wmap.items(): _vg(bn).add([vi], wv, 'REPLACE')
 
     outer_obj.parent = rig
     outer_obj.matrix_parent_inverse = rig.matrix_world.inverted()
@@ -709,13 +709,18 @@ def scale_forearm_cuffs_smoothly_all_builds(
                 sr_1 = float(np.interp(uv, u_knots, sr_grid[:, b1]))
                 sr_u = sr_0 * (1.0 - tb) + sr_1 * tb
                 rel_s = rel_p * sr_u
-                # Hard directional radial floor on outer cuff wall (`g_rad_n > 0.024`): smoothing/caps NEVER let F100 skin poke through!
-                if g_rad_n[vi] > 0.024:
-                    rt_u = float(np.interp(uv, u_knots, rt_grid[:, b0])) * (1.0 - tb) + float(np.interp(uv, u_knots, rt_grid[:, b1])) * tb
-                    r_cur_s = float(np.linalg.norm(rel_s))
+                # Hard directional radial floor STRICTLY on outer cuff wall (`g_is_out[vi]`): NEVER blast recessed inner
+                # cuff lining outward through the outer leather bracer/gauntlet (`0` 28 mm cuff craters!); keep inner wall tucked!
+                rt_u = float(np.interp(uv, u_knots, rt_grid[:, b0])) * (1.0 - tb) + float(np.interp(uv, u_knots, rt_grid[:, b1])) * tb
+                r_cur_s = float(np.linalg.norm(rel_s))
+                if g_is_out[vi]:
                     r_min_s = rt_u + ease_m + (0.45 * ef if bn != 'Basis' else 0.0)
                     if r_cur_s > 1e-4 and r_cur_s < r_min_s:
                         rel_s = rel_s * (r_min_s / r_cur_s)
+                elif r_cur_s > 1e-4 and g_rad_n[vi] < 0.030:
+                    r_in_cap = max(0.016, rt_u + 0.0010)
+                    if r_cur_s > r_in_cap:
+                        rel_s = rel_s * (r_in_cap / r_cur_s)
                 # Preserve FULL 3D forearm center shift `sh_u` (NEVER strip axial shift, which pulled F100 bracers off the wrist!)
                 p_cuff = c0_u + rel_ax + rel_s + sh_u
                 p_cur = np.array(kb_g.data[vi].co[:], dtype=np.float64)

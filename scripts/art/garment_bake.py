@@ -342,180 +342,15 @@ def _tile_macro_patch(macro_path: Path, res: int, crop_box: tuple[float, float, 
 
 
 def bake_clean_quad_2k_maps(obj, desc: dict, out_dir: Path) -> dict:
-    """Author spotless 2048x2048 BaseColor, Normal (GL+DX), clean ORM, and seamless Detail Normals from Set B macros + self AO."""
-    gid = desc['garmentId']
-    mat_cfg = desc['materialSet']
-    sleeveless = bool(desc.get('sleeveless', False))
-    res = int(mat_cfg.get('resolution', 2048))
-    scene = bpy.context.scene
-    enable_cycles_gpu(scene, samples=32)
+    """QUARANTINED: Procedural cosine stitch/diamond/macro painting is retired.
 
-    bake_mat = bpy.data.materials.new(f'{gid}_SelfBake')
-    obj.data.materials.clear()
-    obj.data.materials.append(bake_mat)
-    nodes = bake_mat.node_tree.nodes
-    links = bake_mat.node_tree.links
-    tex_node = nodes.new('ShaderNodeTexImage')
-    nodes.active = tex_node
-
-    ao_img = bpy.data.images.new(f'{gid}_SelfAO', width=res, height=res, alpha=True, float_buffer=True)
-    ao_img.colorspace_settings.name = 'Non-Color'
-    tex_node.image = ao_img
-    scene.render.bake.use_selected_to_active = False
-    scene.render.bake.margin = 16
-    scene.render.bake.margin_type = 'EXTEND'
-    bpy.ops.object.select_all(action='DESELECT')
-    obj.hide_render = False
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.bake(type='AO')
-    ao_px = np.empty(res * res * 4, dtype=np.float32)
-    ao_img.pixels.foreach_get(ao_px)
-    ao_arr = ao_px.reshape(res, res, 4)
-    valid = ao_arr[:, :, 3] > 0.5
-    ao_val = np.clip(0.76 + 0.24 * ao_arr[:, :, 0], 0.72, 1.0)
-    bpy.data.images.remove(ao_img)
-
-    # Bake pixel-exact `tailor_mask` color attribute via Cycles EMIT -> razor-sharp 2K stitch valleys & leather trim!
-    attr_n = nodes.new('ShaderNodeAttribute')
-    attr_n.attribute_name = 'tailor_mask'
-    out_n = next((n for n in nodes if n.type == 'OUTPUT_MATERIAL'), None) or nodes.new('ShaderNodeOutputMaterial')
-    emit_n = nodes.new('ShaderNodeEmission')
-    links.new(attr_n.outputs['Color'], emit_n.inputs['Color'])
-    links.new(emit_n.outputs['Emission'], out_n.inputs['Surface'])
-    m_img = bpy.data.images.new(f'{gid}_TailorMask', width=res, height=res, alpha=True, float_buffer=True)
-    m_img.colorspace_settings.name = 'Non-Color'
-    m_img.pixels.foreach_set(np.zeros(res * res * 4, dtype=np.float32))
-    tex_node.image = m_img
-    scene.render.bake.use_clear = False
-    scene.cycles.samples = 4
-    bpy.ops.object.bake(type='EMIT')
-    scene.render.bake.use_clear = True
-    m_px = np.empty(res * res * 4, dtype=np.float32)
-    m_img.pixels.foreach_get(m_px)
-    tmask = m_px.reshape(res, res, 4).copy()
-    valid = tmask[:, :, 3] > 0.5
-    bpy.data.images.remove(m_img)
-
-    swatches = mat_cfg.get('targetSwatchesSrgb', {})
-    prim_target = np.array(swatches.get('primaryCloth', [0.675, 0.608, 0.525]), dtype=np.float32)
-    macro_path = Path(mat_cfg['setBMacro'])
-    nx = np.zeros((res, res), dtype=np.float32)
-    ny = np.zeros((res, res), dtype=np.float32)
-
-    if sleeveless:
-        wool_raw = _tile_macro_patch(macro_path, res, (0.43, 0.29, 0.13), repeats=7)
-        w_med = np.median(wool_raw.reshape(-1, 3), axis=0)
-        w_ratio = srgb_to_linear(prim_target) / np.maximum(srgb_to_linear(w_med), 1e-4)
-        wool_col = linear_to_srgb(srgb_to_linear(wool_raw) * w_ratio)
-
-        leather_target = np.array(swatches.get('leatherTrim', [0.305, 0.175, 0.112]), dtype=np.float32)
-        leath_raw = _tile_macro_patch(macro_path, res, (0.12, 0.79, 0.14), repeats=5)
-        l_med = np.median(leath_raw.reshape(-1, 3), axis=0)
-        l_ratio = srgb_to_linear(leather_target) / np.maximum(srgb_to_linear(l_med), 1e-4)
-        leath_col = linear_to_srgb(srgb_to_linear(leath_raw) * l_ratio)
-
-        # Decode separate wool islands (B < 0.5) vs. 3D rolled leather trim strip islands (B >= 0.5)!
-        is_leather_px = tmask[:, :, 2] > 0.5
-        lf = np.where(valid & is_leather_px, 1.0, 0.0).astype(np.float32)
-
-        # Wool islands: exact 45-deg diamond quilting locked 1:1 to 3D diamond-edge mesh valleys + crisp stitch dashes
-        su_px = (tmask[:, :, 0] - 0.5) * 1.2
-        sv_px = tmask[:, :, 1] * 1.2
-        pitch = float(obj.data.get('diamond_pitch_m', 0.066))
-        d1 = (su_px + sv_px) / pitch
-        d2 = (su_px - sv_px) / pitch
-        p1 = 1.0 - np.abs(2.0 * (d1 - np.floor(d1)) - 1.0)
-        p2 = 1.0 - np.abs(2.0 * (d2 - np.floor(d2)) - 1.0)
-        cushion_px = (1.0 - (1.0 - p1) ** 2.15) * (1.0 - (1.0 - p2) ** 2.15)
-        valley = np.clip(1.0 - np.minimum(p1, p2), 0.0, 1.0) ** 8.5
-        q_dash1 = (1.0 - p1) ** 18.0 * (0.45 + 0.55 * np.cos(d2 * 2.0 * math.pi * 15.0))  # guardrail:allow no-procedural-texture-noise
-        q_dash2 = (1.0 - p2) ** 18.0 * (0.45 + 0.55 * np.cos(d1 * 2.0 * math.pi * 15.0))  # guardrail:allow no-procedural-texture-noise
-        q_thread = np.clip(q_dash1 + q_dash2, 0.0, 1.0)
-
-        # Leather strip islands: continuous arc-length s_along (R * 3.5 m) & profile u_across (G in [0..1])
-        s_along = tmask[:, :, 0] * 3.5
-        u_ac = tmask[:, :, 1]
-        # Crisp double inset top-stitch lines along BOTH visible edges of the rolled leather binding (matches g02-setB-macro!)
-        st_in = np.exp(-((u_ac - 0.18) / 0.024) ** 2)
-        st_out = np.exp(-((u_ac - 0.70) / 0.024) ** 2)
-        st_dash = 0.35 + 0.65 * np.cos(s_along * (2.0 * math.pi / 0.0046))  # guardrail:allow no-procedural-texture-noise
-        leath_stitch = np.clip((st_in + st_out) * np.clip(st_dash, 0.0, 1.0), 0.0, 1.0) * lf
-        # Subtle recessed shading right at the inner wool-to-leather tuck (u_ac < 0.10)
-        inner_groove = np.exp(-((u_ac - 0.04) / 0.05) ** 2) * lf
-
-        wool_shaded = wool_col * (1.0 - 0.38 * valley[:, :, None] - 0.28 * q_thread[:, :, None])
-        leath_shaded = leath_col * (1.0 - 0.40 * leath_stitch[:, :, None] - 0.24 * inner_groove[:, :, None])
-
-        cal = wool_shaded * (1.0 - lf[:, :, None]) + leath_shaded * lf[:, :, None]
-        ao_val = np.clip(
-            ao_val * (1.0 - 0.28 * valley * (1.0 - lf) - 0.16 * leath_stitch - 0.22 * inner_groove),
-            0.55, 1.0,
-        )
-
-        # Tangent-space height-to-normal (masked cleanly per island type so zero edge spikes cross UV boundaries!)
-        h_wool = (cushion_px * 0.72 - q_thread * 0.14) * (1.0 - lf)
-        h_leath = (np.sin(np.clip((u_ac - 0.05) / 0.80, 0.0, 1.0) * math.pi) * 0.34 - leath_stitch * 0.16) * lf  # guardrail:allow no-procedural-texture-noise
-        h_field = h_wool + h_leath
-        gx_h = (np.roll(h_field, -2, axis=1) - np.roll(h_field, 2, axis=1)) * 2.2
-        gy_h = (np.roll(h_field, -2, axis=0) - np.roll(h_field, 2, axis=0)) * 2.2
-        # Suppress normal gradient across wool/leather UV transitions
-        same_cls = (
-            (np.roll(is_leather_px, -2, axis=1) == is_leather_px)
-            & (np.roll(is_leather_px, 2, axis=1) == is_leather_px)
-            & (np.roll(is_leather_px, -2, axis=0) == is_leather_px)
-            & (np.roll(is_leather_px, 2, axis=0) == is_leather_px)
-        )
-        nx += np.where(same_cls, -gx_h, 0.0)
-        ny += np.where(same_cls, -gy_h, 0.0)
-        rough = float(mat_cfg.get('roughnessBase', 0.88)) * (1.0 - lf) + float(mat_cfg.get('leatherRoughness', 0.48)) * lf
-    else:
-        linen_raw = _tile_macro_patch(macro_path, res, (0.08, 0.50, 0.40), repeats=6)
-        c_med = np.median(linen_raw.reshape(-1, 3), axis=0)
-        c_ratio = srgb_to_linear(prim_target) / np.maximum(srgb_to_linear(c_med), 1e-4)
-        cal = linear_to_srgb(srgb_to_linear(linen_raw) * c_ratio)
-        trim_m = np.clip(np.maximum(tmask[:, :, 0], tmask[:, :, 1]), 0.0, 1.0)
-        ditch_m = np.clip(tmask[:, :, 2], 0.0, 1.0)
-        grad_t = np.sqrt((np.roll(trim_m, -2, axis=1) - np.roll(trim_m, 2, axis=1)) ** 2 + (np.roll(trim_m, -2, axis=0) - np.roll(trim_m, 2, axis=0)) ** 2)
-        edge_t = np.clip(np.maximum(grad_t * 1.4, ditch_m * 0.85), 0.0, 1.0)
-        # Subtle matching linen top-stitch dashes along collar, V-placket, cuff, and hem borders (matches g01-setB-macro!)
-        yy, xx = np.mgrid[0:res, 0:res]
-        stitch_dash = 0.45 + 0.55 * np.cos((xx + yy) * (2.0 * math.pi / 7.5))  # guardrail:allow no-procedural-texture-noise
-        cal *= (1.0 - (0.07 + 0.05 * stitch_dash[:, :, None]) * edge_t[:, :, None])
-        ao_val = np.clip(ao_val * (1.0 - 0.10 * edge_t), 0.74, 1.0)
-        nx += -(np.roll(trim_m, -2, axis=1) - np.roll(trim_m, 2, axis=1)) * 0.78
-        ny += -(np.roll(trim_m, -2, axis=0) - np.roll(trim_m, 2, axis=0)) * 0.78
-        rough = np.full((res, res), float(mat_cfg.get('roughnessBase', 0.88)), dtype=np.float32)
-
-    rough = np.clip(rough + (1.0 - ao_val) * 0.10, 0.40, 0.95)
-    metal = np.full((res, res), float(mat_cfg.get('metallicBase', 0.0)), dtype=np.float32)
-    nz_v = np.ones_like(nx)
-    inv_l = 1.0 / np.sqrt(nx * nx + ny * ny + nz_v * nz_v)
-    nx *= inv_l
-    ny *= inv_l
-    nz_v *= inv_l
-    n_gl = np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, nz_v * 0.5 + 0.5, np.ones_like(nx)], axis=-1)
-    n_dx = n_gl.copy()
-    n_dx[:, :, 1] = 1.0 - n_dx[:, :, 1]
-    bc_out = np.concatenate([np.clip(cal, 0.0, 1.0), np.ones((res, res, 1), dtype=np.float32)], axis=-1)
-    orm_out = np.stack([ao_val, rough, metal, np.ones((res, res), dtype=np.float32)], axis=-1)
-
-    p_bc = out_dir / f'T_{gid}_BaseColor.png'
-    p_ngl = out_dir / f'T_{gid}_Normal_GL.png'
-    p_ndx = out_dir / f'T_{gid}_Normal_DX.png'
-    p_orm = out_dir / f'T_{gid}_ORM.png'
-    save_rgba_png(bc_out, p_bc, 'sRGB')
-    save_rgba_png(n_gl, p_ngl, 'Non-Color')
-    save_rgba_png(n_dx, p_ndx, 'Non-Color')
-    save_rgba_png(orm_out, p_orm, 'Non-Color')
-
-    p_dgl, p_ddx, p_dr = build_seamless_macro_detail(macro_path, out_dir, gid, sleeveless=sleeveless)
-    measured_med = [round(float(c), 4) for c in np.median(cal[valid], axis=0)] if np.any(valid) else []
-    return {
-        'baseColor': p_bc, 'normalGL': p_ngl, 'normalDX': p_ndx, 'orm': p_orm,
-        'detailNormalGL': p_dgl, 'detailNormalDX': p_ddx, 'detailRoughness': p_dr,
-        'measuredBaseColorMedianSrgb': measured_med,
-    }
+    Use `ue5_stage1_donor_cache.py` / `ue5_donor_transfer.py` to bake real 2K PBR maps
+    directly from the 4K high-poly 3D donor (`selected_to_active` EMIT + MikkTSpace NORMAL + AO).
+    """
+    raise RuntimeError(
+        "QUARANTINED: garment_bake.bake_clean_quad_2k_maps() paints procedural numpy stitch/diamond "
+        "patterns over blank quad grids. Use ue5_donor_transfer.extract_and_bake_donor_piece() instead."
+    )
 
 
 def wire_pbr_material(obj, maps: dict, desc: dict):
@@ -584,8 +419,8 @@ def wire_pbr_material(obj, maps: dict, desc: dict):
     return mat
 
 
-def render_gate1_boards(retopo_obj, pbr_mat, maps: dict, out_dir: Path, sleeveless: bool):
-    """Render Gate 1 bare raking-light Clay + PBR board, 1:1 close-ups, and 2x2 baked texture map sheet."""
+def render_gate1_boards(retopo_obj, pbr_mat, maps: dict, out_dir: Path, sleeveless: bool, *, raw_donor_obj=None):
+    """Render Gate 1 bare raking-light Clay + PBR board (with Unmodified Raw 4K Donor rows when `raw_donor_obj` is passed!), 1:1 close-ups, and 2x2 baked texture map sheet."""
     scene = bpy.context.scene
     enable_cycles_gpu(scene, samples=32)
     scene.render.resolution_x = 640
@@ -643,6 +478,33 @@ def render_gate1_boards(retopo_obj, pbr_mat, maps: dict, out_dir: Path, sleevele
 
     views = [('front', (0, -2.5, 0)), ('back', (0, 2.5, 0)), ('left', (2.5, 0, 0)), ('f34', (-1.8, -1.8, 0.15))]
     grid = []
+    if raw_donor_obj is not None:
+        raw_orig_mats = list(raw_donor_obj.data.materials)
+        retopo_obj.hide_render = True
+        raw_donor_obj.hide_render = False
+        for mode in ('raw_pbr', 'raw_clay'):
+            if mode == 'raw_clay':
+                raw_donor_obj.data.materials.clear()
+                raw_donor_obj.data.materials.append(clay)
+            else:
+                raw_donor_obj.data.materials.clear()
+                for rm in raw_orig_mats:
+                    raw_donor_obj.data.materials.append(rm)
+            bg_lit.inputs['Strength'].default_value = 0.15 if mode == 'raw_clay' else 0.45
+            row = []
+            for vname, off in views:
+                cam.location = ctr + Vector(off)
+                cam.rotation_euler = (ctr - cam.location).to_track_quat('-Z', 'Y').to_euler()
+                fp = out_dir / f'_g1_{mode}_{vname}.png'
+                scene.render.filepath = str(fp)
+                bpy.ops.render.render(write_still=True)
+                row.append(fp)
+            grid.append(row)
+        raw_donor_obj.data.materials.clear()
+        for rm in raw_orig_mats:
+            raw_donor_obj.data.materials.append(rm)
+        raw_donor_obj.hide_render = True
+        retopo_obj.hide_render = False
     for mode in ('pbr', 'clay'):
         retopo_obj.data.materials.clear()
         retopo_obj.data.materials.append(clay if mode == 'clay' else pbr_mat)

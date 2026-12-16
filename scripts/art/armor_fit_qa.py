@@ -120,6 +120,7 @@ def _export_fbx_glb(rig_obj, mesh_objs: list, out_stem: Path, include_anim: bool
         object_types={'ARMATURE', 'MESH'},
         use_mesh_modifiers=False,
         mesh_smooth_type='FACE',
+        use_tspace=True,
         add_leaf_bones=False,
         use_armature_deform_only=True,
         bake_anim=include_anim,

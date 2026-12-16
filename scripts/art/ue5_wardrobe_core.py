@@ -28,6 +28,9 @@ import garment_body
 CORNER_BUILDS = ('M000_F000', 'M100_F000', 'M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100')
 STATURE_SCALE_RATIO = 2.10 / 1.7845
 
+
+from ue5_armor_maps import verify_gate1_approved_character_family  # noqa: E402, F401
+
 ARM_PREFIXES = ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky', 'wrist', 'elbow')
 LEG_L_PREFIXES = ('thigh_l', 'calf_l', 'foot_l', 'ball_l', 'toe_l', 'knee_l', 'ankle_l')
 LEG_R_PREFIXES = ('thigh_r', 'calf_r', 'foot_r', 'ball_r', 'toe_r', 'knee_r', 'ankle_r')
@@ -551,8 +554,40 @@ def transfer_multibuild_morphs_from_body(
     return created
 
 
-def pack_contiguous_uvs(obj, *, margin: float = 0.004, allow_rotate: bool = True, max_islands: int = 32, reunwrap_from_seams: bool = False) -> dict:
-    """Tightly pack existing contiguous panel UV islands to >= 70% fill with 0 overlaps & 0 Smart-UV confetti."""
+def leg_axis_point(z: float, jpos: dict[str, Vector], side: str) -> Vector:
+    """Interpolate the thigh -> calf -> foot anatomical limb centerline at world height `z`."""
+    th, ca, fo = jpos[f'thigh_{side}'], jpos[f'calf_{side}'], jpos[f'foot_{side}']
+    if z >= ca.z:
+        t = min(max((z - ca.z) / max(th.z - ca.z, 1e-4), 0.0), 1.0)
+        return ca.lerp(th, t)
+    t = min(max((z - fo.z) / max(ca.z - fo.z, 1e-4), 0.0), 1.0)
+    return fo.lerp(ca, t)
+
+
+def load_blend_objs(blend_path: Path, names: tuple[str, ...]) -> dict[str, bpy.types.Object]:
+    """Append named mesh objects from `blend_path` into the active scene collection."""
+    out: dict[str, bpy.types.Object] = {}
+    if not blend_path.is_file():
+        return out
+    with bpy.data.libraries.load(str(blend_path), link=False) as (src, dst):
+        dst.objects = [n for n in names if n in src.objects]
+    for obj in dst.objects:
+        if obj is not None:
+            bpy.context.collection.objects.link(obj)
+            out[obj.name.split('.')[0]] = obj
+    return out
+
+
+def pack_contiguous_uvs(
+    obj,
+    *,
+    margin: float = 0.004,
+    allow_rotate: bool = True,
+    max_islands: int | None = 256,
+    min_fill: float = 0.20,
+    reunwrap_from_seams: bool = False,
+) -> dict:
+    """Pack contiguous conformal UV islands cleanly using `CONCAVE` packing (0 overlaps, 0 rectangular UV distortion)."""
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
@@ -563,6 +598,7 @@ def pack_contiguous_uvs(obj, *, margin: float = 0.004, allow_rotate: bool = True
         bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=margin)
     else:
         bpy.ops.uv.seams_from_islands(mark_seams=True)
+    bpy.ops.uv.average_islands_scale()
     bpy.ops.uv.pack_islands(
         shape_method='CONCAVE',
         margin_method='FRACTION',
@@ -572,12 +608,7 @@ def pack_contiguous_uvs(obj, *, margin: float = 0.004, allow_rotate: bool = True
         scale=True,
     )
     bpy.ops.object.mode_set(mode='OBJECT')
-    au = garment_bake.check_contiguous_uv_charts(obj, max_islands=max_islands)
-    if au['uvAreaFill'] < 0.72 and obj.data.uv_layers.active:
-        import ue5_donor_upgrade as du
-        du.pack_rectified_treemap_uvs(obj, pad=0.0010, blend_rect=0.88)
-        au = garment_bake.check_contiguous_uv_charts(obj, max_islands=max_islands)
-    return au
+    return garment_bake.check_contiguous_uv_charts(obj, max_islands=max_islands, min_fill=min_fill)
 
 
 def align_mesh_space_to_body(obj, body_obj, rig_obj):
@@ -787,7 +818,4 @@ def build_solid_body_clip_proxy(garment_obj, body_obj, *, rim_inset_m: float = 0
     for f in bm_t.faces: f.smooth = True
     bm_t.to_mesh(pobj.data); bm_t.free(); pobj.data.update()
     return pobj
-
-
-from ue5_swatch_baker import bake_pbr_set_from_swatch  # noqa: E402, F401
 

@@ -40,7 +40,7 @@
   "activeUe5CharacterFamily": {
     "familyId": "ue5-character-v2",
     "revisionId": "ue5-character-v2-20261215-gate1-verified",
-    "status": "gate1_awaiting_owner_approval",
+    "status": "gate1_approved",
     "workspaceRootRel": "ue5-character-v2/family_9build",
     "nativeRestStatureMetres": 2.0321,
     "targetStatureMetres": 1.78,

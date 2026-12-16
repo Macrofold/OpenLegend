@@ -1,3 +1,4 @@
+# guardrail:quarantined-legacy-module
 """Study-only Meshy donor cleanup/inflation experiment (`2026-11-25-garment-authoring-proof`).
 
 IMPORTANT — NOT THE PRODUCTION WEARABLE WORKFLOW:
@@ -27,6 +28,9 @@ Preserves visual fidelity to the high-resolution Meshy/sculpt donor while solvin
   6. Multi-format output: finished `.glb`, optional UE5 `.fbx`, editable `.blend`, and optional sim-shell `.glb`
 """
 from __future__ import annotations
+
+raise RuntimeError("QUARANTINED LEGACY MODULE (garment_finish.py): procedural ribbon seams/cords/eyelets + solid-color RGB repaints; use ue5_donor_transfer.py + ue5_donor_fit.py.")
+
 
 import json
 import math

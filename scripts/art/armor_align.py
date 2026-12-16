@@ -95,31 +95,43 @@ def align_torso_sleeves(pts: np.ndarray, jpos: dict[str, Vector], body_obj, pcfg
         la = np.array(jpos[f'lowerarm_{side}'], dtype=np.float64)
         ha = np.array(jpos[f'hand_{side}'], dtype=np.float64)
         if pcfg.get('pivotSleeves', False):
-            # Smooth rigid 3D shoulder-pivot raise for steeper arms-down donors (preserves cylindrical sleeves & creases!)
-            arm_mask = (out[:, 0] * sign > abs(ua[0]) * 0.88) & (out[:, 2] > float(jpos['pelvis'].z) - 0.35)
+            # Smooth rigid 3D shoulder-pivot raise strictly on the sleeve cylinder (NEVER grabbing hips or skirt hem!).
+            # 1) Measure cuff direction strictly from distal forearm points (`|x| > 1.55 * |ua.x|`, well outside torso/skirt).
+            cuff_cand = (out[:, 0] * sign > abs(ua[0]) * 1.55)
+            if not np.any(cuff_cand):
+                continue
+            cand_pts = out[cuff_cand]
+            rad_c = cand_pts[:, 0] * sign - abs(ua[0])
+            cuff_ctr = cand_pts[rad_c > float(np.percentile(rad_c, 92))].mean(axis=0)
+            v_cur = cuff_ctr - ua
+            v_tgt = (ha - ua) * float(pcfg.get('sleeveLenFrac', 0.95))
+            lc, lt = max(float(np.linalg.norm(v_cur)), 1e-4), max(float(np.linalg.norm(v_tgt)), 1e-4)
+            u_cur, u_tgt = v_cur / lc, v_tgt / lt
+            # 2) Select ONLY true sleeve vertices inside the cylindrical sleeve corridor around `ua -> cuff_ctr`
+            #    (perp_dist < 0.145 m & proj > -0.025 m -> includes 100% of wrist cuff while excluding hips & skirt hem!).
+            rel_all = out - ua[None, :]
+            proj_all = rel_all @ u_cur
+            clamped_proj = np.clip(proj_all, 0.0, lc * 1.25)
+            perp_all = np.linalg.norm(rel_all - np.outer(clamped_proj, u_cur), axis=1)
+            arm_mask = (
+                (out[:, 0] * sign > abs(ua[0]) * 0.92)
+                & (proj_all > -0.025)
+                & (perp_all < float(pcfg.get('sleeveMaxRadiusM', 0.145)))
+            )
             if not np.any(arm_mask):
                 continue
             arm_ids = np.where(arm_mask)[0]
-            arm_pts = out[arm_ids]
-            rad_x = arm_pts[:, 0] * sign - abs(ua[0])
-            cuff_sel = rad_x > float(np.percentile(rad_x, 94))
-            cuff_ctr = arm_pts[cuff_sel].mean(axis=0)
-            v_cur = cuff_ctr - ua
-            v_tgt = (ha - ua) * float(pcfg.get('sleeveLenFrac', 0.96))
-            lc, lt = max(float(np.linalg.norm(v_cur)), 1e-4), max(float(np.linalg.norm(v_tgt)), 1e-4)
-            u_cur, u_tgt = v_cur / lc, v_tgt / lt
             axis = np.cross(u_cur, u_tgt)
             an = float(np.linalg.norm(axis))
             ang_full = math.acos(max(-1.0, min(1.0, float(np.dot(u_cur, u_tgt))))) if an > 1e-6 else 0.0
             ax_u = axis / an if an > 1e-6 else np.array([0.0, 1.0, 0.0], dtype=np.float64)
-            s_len = float(np.clip(lt / lc, 0.82, 1.18))
+            s_len = float(np.clip(lt / lc, 0.85, 1.15))
             for idx in arm_ids:
                 rel = out[idx] - ua
                 proj = float(np.dot(rel, u_cur))
-                t_a = min(max((out[idx, 0] * sign - abs(ua[0]) * 0.88) / max(abs(ua[0]) * 0.42, 0.06), 0.0), 1.0)
+                t_a = min(max((out[idx, 0] * sign - abs(ua[0]) * 0.92) / max(abs(ua[0]) * 0.45, 0.07), 0.0), 1.0)
                 w = t_a * t_a * (3.0 - 2.0 * t_a)
-                # Scale slightly along sleeve axis so cuff lands right at wrist joint
-                rel_s = rel + u_cur * (proj * (s_len - 1.0) * w)
+                rel_s = rel + u_cur * (max(proj, 0.0) * (s_len - 1.0) * w)
                 th = ang_full * w
                 ct, st = math.cos(th), math.sin(th)
                 rot = rel_s * ct + np.cross(ax_u, rel_s) * st + ax_u * float(np.dot(ax_u, rel_s)) * (1.0 - ct)
@@ -773,17 +785,12 @@ def smooth_left_visor_cheek_geom(obj, iterations: int = 16):
         if pts[vi, 1] > y_fit[k] - 0.0004:
             pts[vi, 1] = pts[vi, 1] * (1.0 - blend) + float(y_fit[k]) * blend
 
-    n_v = len(obj.data.vertices)
-    adj: list[list[int]] = [[] for _ in range(n_v)]
+    adj: list[list[int]] = [[] for _ in range(len(obj.data.vertices))]
     for e in obj.data.edges:
-        a, b = e.vertices[0], e.vertices[1]
-        adj[a].append(b)
-        adj[b].append(a)
+        adj[e.vertices[0]].append(e.vertices[1]); adj[e.vertices[1]].append(e.vertices[0])
     for _ in range(iterations):
         nxt = pts.copy()
         for vi in sel:
-            nbs = adj[vi]
-            if nbs:
-                nxt[vi] = pts[vi] + (pts[nbs].mean(axis=0) - pts[vi]) * (0.55 * float(w[vi]))
+            if adj[vi]: nxt[vi] = pts[vi] + (pts[adj[vi]].mean(axis=0) - pts[vi]) * (0.55 * float(w[vi]))
         pts = nxt
     set_mesh_pts(obj, pts)

@@ -1,3 +1,4 @@
+# guardrail:quarantined-legacy-module
 """OpenLegend Modular Wardrobe Family Build, 9-Build Tailoring & Full QA (`wardrobe.md` §4–§6).
 
 Self-contained Gate 3 builder and QA verifier for modular wearables (`g01Tunic`, `g02Vest`)
@@ -18,6 +19,11 @@ on a canonical `people.py` body family (`peacock-masculine-adult-v3`):
      and 360-degree posed penetration audit BEFORE Cycles studio & raking-clay rendering.
 """
 from __future__ import annotations
+
+raise RuntimeError(
+    "QUARANTINED LEGACY MODULE (wardrobe_build.py): retired pre-UE5 low-poly procedural wardrobe builder; "
+    "use ue5_donor_transfer.py + ue5_donor_fit.py instead."
+)
 
 import argparse
 import hashlib

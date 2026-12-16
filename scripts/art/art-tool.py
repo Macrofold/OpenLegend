@@ -442,6 +442,7 @@ def export_fbx(out, *, bake_anim=True):
         object_types={'ARMATURE', 'MESH'},
         use_mesh_modifiers=True,
         mesh_smooth_type='FACE',
+        use_tspace=True,
         add_leaf_bones=False,
         use_armature_deform_only=True,
         bake_anim=bake_anim,

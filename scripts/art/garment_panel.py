@@ -6,6 +6,10 @@ bilateral symmetry, and zero-distortion uniform-scale UVs.
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (garment_panel.py): procedural cylindrical cloth/sleeve panel generator; use ue5_donor_transfer.py instead.")
+
+
 import math
 
 import bmesh

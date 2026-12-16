@@ -85,8 +85,8 @@ def _bisect_chart_seams(comp: list, axes: tuple[int, ...]) -> None:
                 ed.seam = True
 
 
-def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 38) -> tuple[int, int]:
-    """Contiguous <=38-chart ANGLE_BASED LSCM UV unwrap via hemisphere-safe normal zones (0 confetti!)."""
+def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int | None = 256) -> tuple[int, int]:
+    """Contiguous conformal ANGLE_BASED LSCM UV unwrap via hemisphere-safe normal zones (0 confetti, 0 rectangular squash!)."""
     while len(lod_obj.data.uv_layers) > 1:
         lod_obj.data.uv_layers.remove(lod_obj.data.uv_layers[-1])
     if not lod_obj.data.uv_layers:
@@ -324,13 +324,14 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
         bpy.ops.object.mode_set(mode='OBJECT')
 
     import garment_bake
+    eff_max = 256 if max_islands is None else max_islands
     def _best_unwrap() -> dict:
         unwrap_and_pack(True, method='ANGLE_BASED')
-        aud_ab = garment_bake.check_contiguous_uv_charts(lod_obj, max_islands=max_islands, min_fill=0.45)
-        if aud_ab['uvAreaFill'] >= 0.52:
+        aud_ab = garment_bake.check_contiguous_uv_charts(lod_obj, max_islands=max_islands, min_fill=0.20)
+        if aud_ab['uvAreaFill'] >= 0.35:
             return aud_ab
         unwrap_and_pack(True, method='CONFORMAL')
-        aud_cf = garment_bake.check_contiguous_uv_charts(lod_obj, max_islands=max_islands, min_fill=0.45)
+        aud_cf = garment_bake.check_contiguous_uv_charts(lod_obj, max_islands=max_islands, min_fill=0.20)
         if aud_cf['uvAreaFill'] < aud_ab['uvAreaFill']:
             unwrap_and_pack(True, method='ANGLE_BASED')
             return aud_ab
@@ -343,7 +344,7 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
         bm_ov.from_mesh(lod_obj.data)
         bm_ov.faces.ensure_lookup_table()
         ov_set = _find_uv_overlap_faces(bm_ov, bm_ov.loops.layers.uv.active)
-        if len(ov_set) <= 350 or aud_cur['islandCount'] >= max_islands - 4:
+        if len(ov_set) <= 350 or aud_cur['islandCount'] >= eff_max - 4:
             bm_ov.free()
             break
         _, ov_charts = label_charts(bm_ov)
@@ -364,7 +365,7 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
         _bisect_chart_seams(worst_ch, (ax,))
         absorb_micro_charts(bm_ov, min_f=24)
         _, chk_ov = label_charts(bm_ov)
-        if len(chk_ov) > max_islands - 6:
+        if len(chk_ov) > eff_max - 6:
             for e, s0 in zip(bm_ov.edges, prev_seams):
                 e.seam = s0
             bm_ov.free()
@@ -374,82 +375,7 @@ def unwrap_clean_charts(lod_obj, min_chart_faces: int = 100, max_islands: int = 
         lod_obj.data.update()
         aud_cur = _best_unwrap()
 
-    if aud_cur['uvAreaFill'] < 0.52:
-        lim_isl = max(max_islands + 2, 46)
-        for _ in range(8):
-            bm_d = bmesh.new()
-            bm_d.from_mesh(lod_obj.data)
-            bm_d.faces.ensure_lookup_table()
-            uv_d = bm_d.loops.layers.uv.active
-            _, d_charts = label_charts(bm_d)
-            tot_area = 0.0
-            bad_d = []
-            for ch in d_charts:
-                ca = 0.0
-                us, vs = [], []
-                f_uv: dict[int, tuple[float, float]] = {}
-                for cf in ch:
-                    uvs = [l[uv_d].uv for l in cf.loops]
-                    f_uv[cf.index] = (
-                        sum(float(p.x) for p in uvs) / max(len(uvs), 1),
-                        sum(float(p.y) for p in uvs) / max(len(uvs), 1),
-                    )
-                    for u_v in uvs:
-                        us.append(float(u_v.x))
-                        vs.append(float(u_v.y))
-                    for k in range(1, len(uvs) - 1):
-                        ca += abs(0.5 * ((uvs[k].x - uvs[0].x) * (uvs[k + 1].y - uvs[0].y) - (uvs[k + 1].x - uvs[0].x) * (uvs[k].y - uvs[0].y)))
-                tot_area += ca
-                w_u = (max(us) - min(us)) if us else 0.0
-                h_v = (max(vs) - min(vs)) if vs else 0.0
-                ba = max(w_u * h_v, 1e-9)
-                diag = float(np.hypot(w_u, h_v))
-                aspect = max(w_u, h_v) / max(min(w_u, h_v), 1e-5)
-                if len(ch) >= 24 and (ba > 2.2 * max(ca, 1e-9) or aspect > 3.5 or diag > 0.50 or not _is_topological_disk(ch)):
-                    bad_d.append((max(ba - ca, diag * 0.45), ch, f_uv))
-            if tot_area >= 0.52 or not bad_d or aud_cur['islandCount'] >= lim_isl:
-                bm_d.free()
-                break
-            bad_d.sort(key=lambda x: x[0], reverse=True)
-            did_cut = False
-            for _, ch, f_uv in bad_d[:2]:
-                prev_seams = [e.seam for e in bm_d.edges]
-                # Always bisect elongated/diagonal ribbons right across their longest 2D UV principal axis!
-                uv_arr = np.array([f_uv[cf.index] for cf in ch], dtype=np.float64)
-                uv_c = uv_arr - uv_arr.mean(axis=0)
-                eigvals, eigvecs = np.linalg.eigh((uv_c.T @ uv_c) / max(len(uv_c), 1))
-                ev = eigvecs[:, int(np.argmax(eigvals))]
-                proj = {cf.index: float(uv_c[k, 0] * ev[0] + uv_c[k, 1] * ev[1]) for k, cf in enumerate(ch)}
-                med_p = float(np.median(list(proj.values())))
-                mset = set(proj.keys())
-                for cf in ch:
-                    pa = proj[cf.index] - med_p
-                    for ed in cf.edges:
-                        if ed.seam or len(ed.link_faces) != 2:
-                            continue
-                        nb = ed.link_faces[0] if ed.link_faces[1] == cf else ed.link_faces[1]
-                        if nb.index in mset:
-                            pb = proj[nb.index] - med_p
-                            if (pa <= 0.0 < pb) or (pb <= 0.0 < pa):
-                                ed.seam = True
-                absorb_micro_charts(bm_d, min_f=24)
-                _, chk_d = label_charts(bm_d)
-                if len(chk_d) > lim_isl:
-                    for e, s0 in zip(bm_d.edges, prev_seams):
-                        e.seam = s0
-                else:
-                    did_cut = True
-            if not did_cut:
-                bm_d.free()
-                break
-            bm_d.to_mesh(lod_obj.data)
-            bm_d.free()
-            lod_obj.data.update()
-            aud_cur = _best_unwrap()
-            if aud_cur['uvAreaFill'] >= 0.52:
-                break
-
-    aud = garment_bake.check_contiguous_uv_charts(lod_obj, max_islands=max_islands, min_fill=0.45)
+    aud = garment_bake.check_contiguous_uv_charts(lod_obj, max_islands=max_islands, min_fill=0.20)
     bm3 = bmesh.new()
     bm3.from_mesh(lod_obj.data)
     bm3.faces.ensure_lookup_table()

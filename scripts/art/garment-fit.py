@@ -556,7 +556,6 @@ def cmd_validate_descriptor(args) -> int:
 def cmd_fit(args) -> int:
     import bpy
     import garment_body
-    import garment_hardware
 
     desc_path = Path(args.descriptor).expanduser().resolve()
     doc = json.loads(desc_path.read_text())
@@ -654,8 +653,12 @@ def cmd_fit(args) -> int:
     if fit_col_tmp is not None:
         bpy.data.objects.remove(fit_col_tmp, do_unlink=True)
 
-    # Attach 3D hardware BEFORE lip returns so every fastener hosts strictly on outer cloth polygons!
-    hw_obj, hw_bindings = garment_hardware.attach_garment_hardware(garment_obj, doc, jpos)
+    if doc.get('hardwareLandmarks'):
+        raise RuntimeError(
+            'QUARANTINED: procedural hardwareLandmarks synthesis (garment_hardware.py) is retired. '
+            'Preserve real sculpted cords, grommets, clasps, and buckles directly from the 4K 3D donor.'
+        )
+    hw_obj, hw_bindings = None, []
 
     lip_cfg = doc.get('lipReturn') or {}
     if prebuilt_lip:
@@ -677,8 +680,6 @@ def cmd_fit(args) -> int:
         list(doc.get('excludedBonePrefixes', [])),
         lip_parent,
     )
-    if hw_obj is not None:
-        garment_hardware.transfer_rigid_hardware_weights(hw_obj, garment_obj, hw_bindings, rig_obj)
 
     clearance_stats = _measure_visible_clearance(garment_obj, collider_obj)
 
@@ -686,9 +687,6 @@ def cmd_fit(args) -> int:
     inv_lbs_err_mm = 0.0
     if pose_doc is not None:
         inv_lbs_err_mm = garment_body.inverse_lbs_to_rest(garment_obj, rig_obj)
-        if hw_obj is not None:
-            garment_body.inverse_lbs_to_rest(hw_obj, rig_obj)
-            garment_hardware.recompute_hardware_local_bindings(hw_obj, garment_obj, hw_bindings)
         garment_body.apply_pose_dict(rig_obj, {})
 
     export_objs = [garment_obj] + ([hw_obj] if hw_obj is not None else [])

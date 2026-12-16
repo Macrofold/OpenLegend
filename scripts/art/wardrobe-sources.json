@@ -38,6 +38,16 @@
             "bytes": 31658896,
             "sha256": "8f58fdf516a8f4443506c105f546f2d091f450b8fc97e37a532ce03b1e6b63ad"
           },
+          "raised150Target2D": {
+            "workspaceRel": "ue5-wardrobe-v2/refs_v2/g01_raised150_2d.png",
+            "bytes": 5621706,
+            "sha256": "d099e9c29e75517bb364c0f218102140082e87c4359256d3c4f5fdc2a9e44fd1"
+          },
+          "raised150Donor3D": {
+            "workspaceRel": "ue5-wardrobe-v2/donors_v2/g01_raised150/model.glb",
+            "bytes": 15125672,
+            "sha256": "737fcd1209b7f0fb95ea8877d59824cc1cdf009e4a5f8c18511dda51cb42beec"
+          },
           "visualTargetsSetA": [
             {
               "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/refs/g01-setA/g01-setA-front.png",
@@ -192,6 +202,16 @@
           "name": "Wayfarer Hooded Cloak / Mantle",
           "authoringMethod": "retopo_and_4k_to_2k_native_bake_from_highpoly_meshy_donor_usd_to_ue5_chaos_cloth_asset",
           "authoritativeHighPolyDonor3D": {
+            "workspaceRel": "ue5-wardrobe-v2/donors_v2/g05_open_cloak/model.glb",
+            "bytes": 69267152,
+            "sha256": "6e0c6af62e2a6fb53d51421e9683098555b8bb43a9f5d7d1c599233d2bb5e875"
+          },
+          "openFrontSetB2D": {
+            "workspaceRel": "ue5-wardrobe-v2/refs_v2/g05_open_cloak_setB.png",
+            "bytes": 7445650,
+            "sha256": "0a58badc94e2dd6f117fd30b8631124ae93a48fbde75e4882391d0d948ea9a00"
+          },
+          "supersededClosedFrontDonor3D": {
             "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/donors/g05-meshy/model.glb",
             "bytes": 77731136,
             "sha256": "87a94f8e05d44876f1754531982936d43eeda69d0ea06b88fc0dae2204a9560e"
@@ -278,8 +298,35 @@
           "workspaceRel": "2026-11-29-modular-armor-sets/donors/a01_boots/model.glb",
           "bytes": 29565660,
           "sha256": "e6b1a533cbf330088fb9b794eb9ed6af6b451afcb98a7191973270f6a11d565f"
+        },
+        "cowl": {
+          "workspaceRel": "ue5-wardrobe-v2/donors_v2/a01_cowl/model.glb",
+          "bytes": 92822836,
+          "sha256": "fe50299798d63a10bafeaab5db15adf3f33a250e05975c4accbfecee9b51f15a"
+        },
+        "raised150": {
+          "workspaceRel": "ue5-wardrobe-v2/donors_v2/a01_raised150/model.glb",
+          "bytes": 35917544,
+          "sha256": "b44e70ce34a099c60938cf441d05fde683b883c532f5cf3975da652655b52f75"
         }
       },
+      "cowlAndRaisedTargets2D": [
+        {
+          "workspaceRel": "ue5-wardrobe-v2/refs_v2/a01_cowl_setA.png",
+          "bytes": 7358547,
+          "sha256": "7e991295f9a59485ea052a47a9c0f4418ae48b7dede58e873f47df4208eb7086"
+        },
+        {
+          "workspaceRel": "ue5-wardrobe-v2/refs_v2/a01_cowl_setB.png",
+          "bytes": 5739512,
+          "sha256": "dcd43e80a319704e1da110c372c2bc5fc47fa3b55d034bf294ca87f4d0f0b810"
+        },
+        {
+          "workspaceRel": "ue5-wardrobe-v2/refs_v2/a01_raised150_2d.png",
+          "bytes": 7065789,
+          "sha256": "1c8a3c9e017fa3febb860cb937054f67815b3ae72113e1c691b0f2139959851e"
+        }
+      ],
       "regressionFloorsOnly": [
         {
           "workspaceRel": "2026-11-29-modular-armor-sets/gate3/a01/boards/a01_archer_leather_vs_setA.png",

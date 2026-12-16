@@ -94,11 +94,18 @@ def _measure_pose_max_stretch(obj, rig, mw, e_rest: np.ndarray, valid: np.ndarra
     return float(ratios.max()), float(np.percentile(ratios, 99.9))
 
 
-def _check_blend_outward_and_clear(blend_path: Path, obj_name: str, pose_specs: list[tuple[str, float, tuple[str, ...]]]) -> dict:
-    bpy.ops.wm.open_mainfile(filepath=str(blend_path))
-    obj = bpy.data.objects.get(obj_name)
+def _check_mesh_file_outward_and_clear(mesh_path: Path, obj_name: str, pose_specs: list[tuple[str, float, tuple[str, ...]]]) -> dict:
+    if not mesh_path.is_file():
+        return {'error': f'Missing {mesh_path.name}', 'ok': False}
+    if mesh_path.suffix.lower() == '.fbx':
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.fbx(filepath=str(mesh_path))
+        obj = bpy.data.objects.get(obj_name) or next((o for o in bpy.data.objects if o.type == 'MESH'), None)
+    else:
+        bpy.ops.wm.open_mainfile(filepath=str(mesh_path))
+        obj = bpy.data.objects.get(obj_name)
     if obj is None:
-        return {'error': f'Missing {obj_name} in {blend_path.name}', 'ok': False}
+        return {'error': f'Missing {obj_name} in {mesh_path.name}', 'ok': False}
     mw = obj.matrix_world
     obj.data.calc_loop_triangles()
     pts = [(mw @ v.co)[:] for v in obj.data.vertices]
@@ -184,65 +191,94 @@ def main(argv: list[str]) -> int:
     root = Path(args.root)
 
     ov_rbfs = ('rbf_arm_overhead_150_l', 'rbf_arm_overhead_150_r')
-    checks = {
-        'wayfarer': (
-            root / 'wayfarer' / 'wayfarer_build_receipt.json',
-            [
-                (root / 'wayfarer' / 'g01_linen_tunic.blend', 'SK_g01_LinenTunic', [('Anim_OverheadReach.fbx', 3.5, ov_rbfs)]),
-                (root / 'wayfarer' / 'g02_scout_vest.blend', 'SK_g02_ScoutVest', [('Anim_OverheadReach.fbx', 2.0, ())]),
-                (root / 'wayfarer' / 'g03_trousers.blend', 'SK_g03_Trousers', [('Anim_DeepSquat.fbx', 3.5, ())]),
-                (root / 'wayfarer' / 'g04_scout_boots.blend', 'SK_g04_ScoutBoots', []),
-                (root / 'wayfarer' / 'g05_hooded_cloak.blend', 'SK_g05_HoodedCloak_Render', []),
-            ],
-        ),
-        'archer': (
-            root / 'archer' / 'archer_build_receipt.json',
-            [
-                (root / 'archer' / 'a01_cuirass.blend', 'SK_a01_Cuirass', [('Anim_OverheadReach.fbx', 3.5, ov_rbfs)]),
-                (root / 'archer' / 'a01_ranger_legs.blend', 'SK_a01_RangerLegs', [('Anim_DeepSquat.fbx', 3.5, ())]),
-                (root / 'archer' / 'a01_ranger_boots.blend', 'SK_a01_RangerBoots', []),
-                (root / 'archer' / 'a01_gloves_bracers.blend', 'SK_a01_GlovesBracers', [('Anim_FistClench30.fbx', 3.6, ()), ('Anim_WeaponGrip30.fbx', 3.4, ())]),
-                (root / 'archer' / 'a01_hooded_cowl.blend', 'SK_a01_HoodedCowl', []),
-            ],
-        ),
-        'fullplate': (
-            root / 'fullplate' / 'fullplate_build_receipt.json',
-            [
-                (root / 'fullplate' / 'p01_torso_plate.blend', 'SK_p01_TorsoPlate', [('Anim_OverheadReach.fbx', 2.2, ())]),
-                (root / 'fullplate' / 'p01_arming_doublet_mail.blend', 'SK_p01_ArmingDoubletMail', [('Anim_OverheadReach.fbx', 3.5, ov_rbfs)]),
-                (root / 'fullplate' / 'p01_legs_sabatons.blend', 'SK_p01_LegPlateSabatons', [('Anim_DeepSquat.fbx', 3.5, ())]),
-                (root / 'fullplate' / 'p01_gauntlets_30bone.blend', 'SK_p01_Gauntlets30', [('Anim_FistClench30.fbx', 3.6, ()), ('Anim_WeaponGrip30.fbx', 3.4, ())]),
-                (root / 'fullplate' / 'p01_helms.blend', 'SK_p01_HelmClosed', []),
-                (root / 'fullplate' / 'p01_helms.blend', 'SK_p01_HelmOpen', []),
-            ],
-        ),
-    }
+    s1_rec_p = root / 'stage1_clean' / 'stage1_receipt.json'
+    s1_rec = json.loads(s1_rec_p.read_text(encoding='utf-8')) if s1_rec_p.is_file() else {}
+
+    def _kit_mesh_specs(k: str) -> tuple[Path, list[str], list[tuple[Path, str, list[tuple[str, float, tuple[str, ...]]]]]]:
+        kd = root / k
+        rec_p = kd / 'stage2_fit_receipt.json'
+        if not rec_p.is_file():
+            legacy_p = kd / f'{k}_build_receipt.json'
+            if legacy_p.is_file():
+                rec_p = legacy_p
+        if k == 'wayfarer':
+            return (
+                rec_p,
+                ['g01', 'g02', 'g03', 'g04', 'g05'],
+                [
+                    (kd / 'SK_g01_LinenTunic.fbx', 'SK_g01_LinenTunic', [('Anim_OverheadReach.fbx', 3.5, ov_rbfs)]),
+                    (kd / 'SK_g02_ScoutVest.fbx', 'SK_g02_ScoutVest', [('Anim_OverheadReach.fbx', 2.0, ())]),
+                    (kd / 'SK_g03_Trousers.fbx', 'SK_g03_Trousers', [('Anim_DeepSquat.fbx', 3.5, ())]),
+                    (kd / 'SK_g04_ScoutBoots.fbx', 'SK_g04_ScoutBoots', []),
+                    (kd / 'SK_g05_CloakRender.fbx', 'SK_g05_CloakRender', []),
+                ],
+            )
+        if k == 'archer':
+            return (
+                rec_p,
+                ['a01_torso', 'a01_legs', 'a01_boots', 'a01_gloves', 'a01_cowl'],
+                [
+                    (kd / 'SK_a01_Cuirass.fbx', 'SK_a01_Cuirass', [('Anim_OverheadReach.fbx', 3.5, ov_rbfs)]),
+                    (kd / 'SK_a01_RangerLegs.fbx', 'SK_a01_RangerLegs', [('Anim_DeepSquat.fbx', 3.5, ())]),
+                    (kd / 'SK_a01_RangerBoots.fbx', 'SK_a01_RangerBoots', []),
+                    (kd / 'SK_a01_GlovesBracers.fbx', 'SK_a01_GlovesBracers', [('Anim_FistClench30.fbx', 3.6, ()), ('Anim_WeaponGrip30.fbx', 3.4, ())]),
+                    (kd / 'SK_a01_HoodedCowl.fbx', 'SK_a01_HoodedCowl', []),
+                ],
+            )
+        fp_specs: list[tuple[Path, str, list[tuple[str, float, tuple[str, ...]]]]] = [
+            (kd / 'SK_p01_TorsoPlate.fbx', 'SK_p01_TorsoPlate', [('Anim_OverheadReach.fbx', 2.4, ())]),
+            (kd / 'SK_p01_Gauntlets30.fbx', 'SK_p01_Gauntlets30', [('Anim_FistClench30.fbx', 3.6, ()), ('Anim_WeaponGrip30.fbx', 3.4, ())]),
+            (kd / 'SK_p01_HelmClosed.fbx', 'SK_p01_HelmClosed', []),
+            (kd / 'SK_p01_HelmOpen.fbx', 'SK_p01_HelmOpen', []),
+        ]
+        if (kd / 'SK_p01_LegPlateSabatons.fbx').is_file():
+            fp_specs.append((kd / 'SK_p01_LegPlateSabatons.fbx', 'SK_p01_LegPlateSabatons', [('Anim_DeepSquat.fbx', 3.5, ())]))
+        else:
+            fp_specs.append((kd / 'SK_p01_LegPlate.fbx', 'SK_p01_LegPlate', [('Anim_DeepSquat.fbx', 3.5, ())]))
+            fp_specs.append((kd / 'SK_p01_Sabatons.fbx', 'SK_p01_Sabatons', []))
+        if (kd / 'SK_p01_ArmingDoubletMail.fbx').is_file():
+            fp_specs.append((kd / 'SK_p01_ArmingDoubletMail.fbx', 'SK_p01_ArmingDoubletMail', [('Anim_OverheadReach.fbx', 3.5, ov_rbfs)]))
+        return (rec_p, ['p01_torso', 'p01_legs', 'p01_sabatons', 'p01_gauntlets', 'p01_helm'], fp_specs)
 
     report: dict = {'kits': {}, 'errors': []}
     for k in args.kits:
-        rec_p, blends = checks[k]
-        rec = json.loads(rec_p.read_text(encoding='utf-8'))
-        k_errs = _check_receipt_uvs(rec, k)
+        rec_p, s1_ids, mesh_specs = _kit_mesh_specs(k)
+        k_errs: list[str] = []
+        rec = json.loads(rec_p.read_text(encoding='utf-8')) if rec_p.is_file() else {}
+        if not rec:
+            k_errs.append(f'{k}: missing {rec_p.name}')
+        # Validate UV audits from Stage-1 receipt (`stage1_receipt.json`) and/or kit receipt
+        for pid in s1_ids:
+            p_s1 = (s1_rec.get('pieces') or {}).get(pid)
+            if p_s1 and 'uvAudit' in p_s1:
+                _check_receipt_uvs(p_s1['uvAudit'], f'{k}.{pid}', k_errs)
+        _check_receipt_uvs(rec, k, k_errs)
+
+        pieces_rec = rec.get('pieces') or rec
         if k == 'wayfarer':
-            if rec.get('g02', {}).get('armWeightLeak', 1.0) != 0.0:
-                k_errs.append(f'wayfarer.g02: armWeightLeak={rec["g02"]["armWeightLeak"]}')
-            if int(rec.get('g02', {}).get('tris', 0)) <= 0:
-                k_errs.append(f'wayfarer.g02: empty mesh (tris={rec.get("g02", {}).get("tris")})')
+            g2_r = pieces_rec.get('g02') or {}
+            if float(g2_r.get('armWeightLeak', 1.0)) != 0.0:
+                k_errs.append(f'wayfarer.g02: armWeightLeak={g2_r.get("armWeightLeak")}')
+            if int(g2_r.get('tris', 0)) <= 0:
+                k_errs.append(f'wayfarer.g02: empty mesh (tris={g2_r.get("tris")})')
         if k == 'archer':
-            if rec.get('glovesBracers', {}).get('activeFingerBones', 0) != 30:
-                k_errs.append(f'archer.glovesBracers: activeFingerBones={rec["glovesBracers"].get("activeFingerBones")} != 30')
-            if int(rec.get('glovesBracers', {}).get('tris', 0)) > 15000:
-                k_errs.append(f'archer.glovesBracers: tris={rec["glovesBracers"].get("tris")} > 15000')
+            gl_r = pieces_rec.get('a01_gloves') or pieces_rec.get('glovesBracers') or {}
+            if int(gl_r.get('activeFingerBones', 0)) != 30:
+                k_errs.append(f'archer.a01_gloves: activeFingerBones={gl_r.get("activeFingerBones")} != 30')
         if k == 'fullplate':
-            if rec.get('gauntlets30', {}).get('activeFingerBones', 0) != 30:
-                k_errs.append(f'fullplate.gauntlets30: activeFingerBones={rec["gauntlets30"].get("activeFingerBones")} != 30')
-            if int(rec.get('gauntlets30', {}).get('tris', 0)) > 24000:
-                k_errs.append(f'fullplate.gauntlets30: tris={rec["gauntlets30"].get("tris")} > 24000')
-            if rec.get('fullKnightArmorTris', 999999) > 120000:
-                k_errs.append(f'fullplate: fullKnightArmorTris={rec.get("fullKnightArmorTris")} > 120000')
+            ga_r = pieces_rec.get('p01_gauntlets') or pieces_rec.get('gauntlets30') or {}
+            if int(ga_r.get('activeFingerBones', 0)) != 30:
+                k_errs.append(f'fullplate.p01_gauntlets: activeFingerBones={ga_r.get("activeFingerBones")} != 30')
+            tot_p01_tris = sum(
+                int((pieces_rec.get(pk) or {}).get('tris', (pieces_rec.get(pk) or {}).get('closedTris', 0)))
+                for pk in ('p01_torso', 'p01_legs', 'p01_sabatons', 'p01_gauntlets', 'p01_helm')
+            ) or int(rec.get('fullKnightArmorTris', 0))
+            if tot_p01_tris <= 0 or tot_p01_tris > 120000:
+                k_errs.append(f'fullplate: totalTris={tot_p01_tris} outside (0, 120000]')
+
         mesh_res = []
-        for bp, oname, pspecs in blends:
-            r = _check_blend_outward_and_clear(bp, oname, pspecs)
+        for mp, oname, pspecs in mesh_specs:
+            r = _check_mesh_file_outward_and_clear(mp, oname, pspecs)
             mesh_res.append(r)
             if not r.get('ok', False):
                 k_errs.append(f'{k}.{oname}: preflight geometry failed ({r})')

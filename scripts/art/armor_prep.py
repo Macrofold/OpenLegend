@@ -123,7 +123,7 @@ def _build_lod0_from_high(high_obj, target_tris: int, name: str, seal_voxel_mm: 
     if seal_voxel_mm > 0.0:
         if solidify_before_voxel:
             sol = lod.modifiers.new('ThickenInward', 'SOLIDIFY')
-            sol.thickness = max(seal_voxel_mm * 0.0022, 0.007)
+            sol.thickness = max(seal_voxel_mm * 0.0022, 0.0045 if seal_voxel_mm <= 2.5 else 0.007)
             sol.offset = -1.0
             sol.use_even_offset = False
             sol.use_rim = True

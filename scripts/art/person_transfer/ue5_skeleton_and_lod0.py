@@ -4543,8 +4543,7 @@ def _build_shoulder_elevation_rbf_morphs(
         M_al[2, 3] += dz_init
 
         icp_idx = np.flatnonzero(m_tor_b)
-        rng_icp = np.random.default_rng(42)
-        sel_icp = icp_idx[rng_icp.choice(len(icp_idx), size=min(1600, len(icp_idx)), replace=False)]
+        sel_icp = icp_idx[np.linspace(0, len(icp_idx) - 1, min(1600, len(icp_idx)), dtype=np.int64)]
         sub_p = P_b_lbs_ref[sel_icp]
         sub_n = vn_b0[sel_icp]
         ctr_icp = sub_p.mean(axis=0)

@@ -8,6 +8,10 @@ wrist cuffs, and stitched hem/vent border) with zero-distortion isometric metric
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (garment_quad.py): procedural cylindrical quad-grid garment synthesizer; use ue5_donor_transfer.py instead.")
+
+
 import math
 
 import bmesh

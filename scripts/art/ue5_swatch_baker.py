@@ -10,6 +10,10 @@ Invariants:
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (ue5_swatch_baker.py): procedural RNG swatch texture synthesizer that overwrites real 4K donor textures; use selected_to_active donor baking instead.")
+
+
 from pathlib import Path
 
 import bpy

@@ -32,7 +32,6 @@ for _p in (str(SCRIPTS_DIR), str(ART_DIR)):
 from asset_workspace import external_output  # noqa: E402
 import garment_bake  # noqa: E402
 import garment_body  # noqa: E402
-import garment_hardware  # noqa: E402
 import garment_render  # noqa: E402
 import people  # noqa: E402
 
@@ -570,8 +569,8 @@ def run_qa(args) -> int:
                 if m.type == 'ARMATURE':
                     m.object = rig
             if h1 is not None:
-                if not is_neutral_uncompressed:
-                    garment_hardware.update_hardware_from_bindings(h1, c1, g01_hw_bind)
+                if g01_hw_bind:
+                    raise RuntimeError('QUARANTINED: detached procedural hardwareBindings (garment_hardware.py) are retired.')
                 h1.parent = rig
                 for m in h1.modifiers:
                     if m.type == 'ARMATURE':
@@ -597,8 +596,8 @@ def run_qa(args) -> int:
                     if m.type == 'ARMATURE':
                         m.object = rig
                 if h2 is not None:
-                    if not is_neutral_uncompressed:
-                        garment_hardware.update_hardware_from_bindings(h2, c2, g02_hw_bind)
+                    if g02_hw_bind:
+                        raise RuntimeError('QUARANTINED: detached procedural hardwareBindings (garment_hardware.py) are retired.')
                     h2.parent = rig
                     for m in h2.modifiers:
                         if m.type == 'ARMATURE':
@@ -742,7 +741,7 @@ def run_qa(args) -> int:
                 fbx_p, glb_p = export_dir / f'{stem}.fbx', export_dir / f'{stem}.glb'
                 bpy.ops.export_scene.fbx(
                     filepath=str(fbx_p), use_selection=True, object_types={'ARMATURE', 'MESH'},
-                    use_mesh_modifiers=False, mesh_smooth_type='FACE', add_leaf_bones=False,
+                    use_mesh_modifiers=False, mesh_smooth_type='FACE', use_tspace=True, add_leaf_bones=False,
                     use_armature_deform_only=True, bake_anim=True, bake_anim_use_nla_strips=False,
                     bake_anim_use_all_actions=True, path_mode='COPY', embed_textures=True,
                 )

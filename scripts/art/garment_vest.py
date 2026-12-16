@@ -10,6 +10,10 @@ Authors `g02_scout_vest` over fitted `g01_linen_tunic` with:
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (garment_vest.py): procedural cylindrical vest synthesizer + trim cutter; use ue5_donor_transfer.py instead.")
+
+
 import json
 import math
 

@@ -5,6 +5,10 @@ macro Detail Normal extraction, and Gate 1 Clay/PBR/Map/Close-up visual audit bo
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (garment_prep.py): legacy Stage-1 procedural quad/vest template retopo; use ue5_donor_transfer.py + ue5_stage1_donor_cache.py instead.")
+
+
 import argparse
 import json
 import math

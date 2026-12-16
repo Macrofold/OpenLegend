@@ -20,11 +20,74 @@ import numpy as np
 _PT_DIR = Path(__file__).resolve().parent / 'person_transfer'
 if str(_PT_DIR) not in sys.path:
     sys.path.insert(0, str(_PT_DIR))
-from runtime_env import assert_not_forbidden_source, load_wardrobe_manifest, sha256_file  # noqa: E402
+from runtime_env import (  # noqa: E402
+    assert_not_forbidden_source,
+    load_foundation_manifest,
+    load_wardrobe_manifest,
+    resolve_workspace_root,
+    sha256_file,
+)
 
 
 def default_workspace() -> Path:
     return Path(os.environ.get('OPEN_LEGEND_ASSET_WORKSPACE', r'C:\dev\Art\OpenLegend-art')).resolve()
+
+
+def verify_gate1_approved_character_family(
+    workspace: Path | None = None,
+    *,
+    verify_wardrobe_donors: bool = True,
+) -> dict:
+    """Gate 0 startup check: assert `gate1_approved` status and SHA-256 parity of `ue5-character-v2` + all 3D wardrobe donors."""
+    ws = resolve_workspace_root(workspace).resolve()
+    prof = load_foundation_manifest()
+    wm = load_wardrobe_manifest()
+    fam = prof.get('activeUe5CharacterFamily') or {}
+    if fam.get('status') != 'gate1_approved':
+        raise RuntimeError(
+            f"Gate 1 prerequisite not approved in foundation-sources.json: status={fam.get('status')!r}"
+        )
+    deliv = fam.get('deliverables') or {}
+    verified_char: dict[str, dict] = {}
+    for key in ('bodyFbx', 'headFbx', 'briefsFbx'):
+        entry = deliv.get(key)
+        if not entry:
+            raise RuntimeError(f"Missing activeUe5CharacterFamily.deliverables.{key} in foundation-sources.json")
+        fp = (ws / entry['workspaceRel']).resolve()
+        assert_not_forbidden_source(fp, manifest=prof, wardrobe_manifest=wm)
+        if not fp.is_file():
+            raise FileNotFoundError(f"Missing Gate-1-approved deliverable {key}: {fp}")
+        got = sha256_file(fp)
+        if got != entry['sha256']:
+            raise RuntimeError(f"SHA-256 mismatch on {key} ({fp}): got {got} != pinned {entry['sha256']}")
+        verified_char[key] = {'path': str(fp), 'bytes': fp.stat().st_size, 'sha256': got}
+
+    verified_donors: dict[str, dict] = {}
+    if verify_wardrobe_donors:
+        outfits = wm.get('outfits') or {}
+        for oid, ocfg in outfits.items():
+            for pid, pcfg in (ocfg.get('pieces') or {}).items():
+                d_entry = pcfg.get('authoritativeHighPolyDonor3D')
+                if isinstance(d_entry, dict) and 'workspaceRel' in d_entry:
+                    dp = (ws / d_entry['workspaceRel']).resolve()
+                    assert_not_forbidden_source(dp, manifest=prof, wardrobe_manifest=wm)
+                    if not dp.is_file():
+                        raise FileNotFoundError(f"Missing donor {oid}/{pid}: {dp}")
+                    got = sha256_file(dp)
+                    if got != d_entry['sha256']:
+                        raise RuntimeError(f"Donor SHA-256 mismatch {oid}/{pid}: {got} != {d_entry['sha256']}")
+                    verified_donors[f'{oid}/{pid}'] = {'path': str(dp), 'sha256': got}
+            for pid, d_entry in (ocfg.get('authoritativeHighPolyDonors3D') or {}).items():
+                if isinstance(d_entry, dict) and 'workspaceRel' in d_entry:
+                    dp = (ws / d_entry['workspaceRel']).resolve()
+                    assert_not_forbidden_source(dp, manifest=prof, wardrobe_manifest=wm)
+                    if not dp.is_file():
+                        raise FileNotFoundError(f"Missing donor {oid}/{pid}: {dp}")
+                    got = sha256_file(dp)
+                    if got != d_entry['sha256']:
+                        raise RuntimeError(f"Donor SHA-256 mismatch {oid}/{pid}: {got} != {d_entry['sha256']}")
+                    verified_donors[f'{oid}/{pid}'] = {'path': str(dp), 'sha256': got}
+    return {'character': verified_char, 'donors': verified_donors, 'revisionId': fam.get('revisionId')}
 
 
 def verify_wardrobe_kit_sources(kit_key: str, workspace: Path | None = None) -> dict:
@@ -141,21 +204,25 @@ def _calibrate_set_a_pbr(
     rough = orm[:, :, 1]
 
     if kit_kind == 'p01_metal':
-        # Authentic dark forged 15th-century gunmetal steel (`median sRGB ~ 0.34, max <= 0.50`, matching `gate1_9model`
-        # & Nov-29 baseline — NEVER binary-snapping steel pixels near `metal ~ 0.45` to dielectric white-plastic!).
-        # Treat pixels as non-metal ONLY when genuinely warm brown leather (`R - B > 0.042` & `metal < 0.42`) or dark
-        # matte cloth/crevice (`lum < 0.085` & `metal < 0.30`); smooth continuous curve eliminates hard `lum == 0.14` blotches!
-        is_leather = fg & (metal < 0.42) & ((rgb[:, :, 0] - rgb[:, :, 2]) > 0.042)
-        is_dark_cloth = fg & (metal < 0.30) & (lum < 0.085)
-        is_metal = fg & (~is_leather) & (~is_dark_cloth)
+        # Authentic dark forged 15th-century gunmetal steel with spatially denoised continuous leather/cloth-vs-metal
+        # mask (kills all 25k+ single-pixel salt-and-pepper metallic threshold speckles on sabatons & plate!).
+        raw_non = fg & (((metal < 0.42) & ((rgb[:, :, 0] - rgb[:, :, 2]) > 0.045)) | ((metal < 0.28) & (lum < 0.080)))
+        # 3x3 morphological spatial denoise: isolated 1-2px warm steel grain stays steel; real leather straps stay matte!
+        p_nm = np.pad(raw_non.astype(np.float32), ((1, 1), (1, 1)), mode='edge')
+        h_m, w_m = raw_non.shape
+        nm_avg = sum(p_nm[dy : dy + h_m, dx : dx + w_m] for dy in range(3) for dx in range(3)) / 9.0
+        # Smooth continuous metal weight `w_met in [0, 1]` (feathered across strap borders, zero salt-and-pepper!)
+        w_met = np.where(fg, np.clip(1.0 - np.clip((nm_avg - 0.30) / 0.35, 0.0, 1.0), 0.0, 1.0), 0.0)
+        is_metal = fg & (w_met > 0.5)
         med_s = max(float(np.median(lum[is_metal])) if np.any(is_metal) else 0.28, 0.08)
         rel_s = np.clip(lum / med_s, 0.20, 1.42) ** 0.85
         st_gunmetal = np.clip(np.stack([rel_s * 0.42, rel_s * 0.425, rel_s * 0.44], axis=-1), 0.05, 0.60)
         non_metal = np.clip((np.maximum(rgb, 0.0) ** 0.94) * 1.03, 0.03, 0.38)
-        bc[:, :, :3] = np.where(fg[..., None], np.where(is_metal[..., None], st_gunmetal, non_metal), bc[:, :, :3])
+        blended_c = st_gunmetal * w_met[..., None] + non_metal * (1.0 - w_met[..., None])
+        bc[:, :, :3] = np.where(fg[..., None], blended_c, bc[:, :, :3])
         orm[:, :, 0] = np.clip(orm[:, :, 0], 0.52, 1.0)
-        orm[:, :, 1] = np.where(is_metal, np.clip(rough, 0.24, 0.40), np.clip(rough, 0.62, 0.84))
-        orm[:, :, 2] = np.where(is_metal, np.clip(np.maximum(metal, 0.88), 0.88, 0.96), 0.0)
+        orm[:, :, 1] = np.clip(rough, 0.24, 0.40) * w_met + np.clip(rough, 0.62, 0.84) * (1.0 - w_met)
+        orm[:, :, 2] = np.clip(np.maximum(metal, 0.88), 0.88, 0.96) * w_met
     else:
         # Preserve `gate1`'s genuine 4K-baked rich dark oiled brown leather patina, cream stitching, muted sage-olive
         # quilted cloth, and crisp hammered antique brass buckles (NEVER clamping metallic buckles to matte mud!).
@@ -259,12 +326,23 @@ def export_gate1_direct_maps(
         orm_cal[:, :, 1] = np.where(fg_h, np.clip(orm_cal[:, :, 1], 0.26, 0.34), orm_cal[:, :, 1])
         orm_cal[:, :, 2] = np.where(fg_h, np.clip(np.maximum(orm_cal[:, :, 2], 0.90), 0.90, 0.96), orm_cal[:, :, 2])
         bc_cal[:, :, :3] = np.where(fg_h[..., None], np.clip(bc_cal[:, :, :3], 0.05, 0.56), bc_cal[:, :, :3])
+    if src_piece == 'p01_sabatons':
+        # Tempered satin steel roughness (`0.34..0.44`) matching greaves above (`0` pinpoint white specular noise!)
+        fg_s = bc_arr[:, :, :3].max(axis=2) >= 0.006
+        is_st_s = fg_s & (orm_cal[:, :, 2] > 0.5)
+        orm_cal[:, :, 1] = np.where(is_st_s, np.clip(orm_cal[:, :, 1], 0.34, 0.44), orm_cal[:, :, 1])
     _save_rgba_raw(bc_cal, dst_bc)
     if kit_kind == 'p01_metal':
-        # Preserve crisp sculpted 4K plate ridges (`0.92x`) while calming noisy high-freq crinkled-foil toe ripples on `p01_sabatons` (`0.52x`)!
+        # Preserve crisp sculpted 4K plate ridges (`0.92x`) while median-cleaning ray-miss spikes on `p01_sabatons` (`0.52x`)!
         n_gain = 0.52 if src_piece == 'p01_sabatons' else 0.92
         for src_n, dst_n in ((src_ndx, dst_ndx), (src_ngl, dst_ngl)):
             n_arr = _load_rgba_noncolor(src_n)
+            if src_piece == 'p01_sabatons':
+                p_n = np.pad(n_arr[:, :, :2], ((1, 1), (1, 1), (0, 0)), mode='edge')
+                h_n, w_n = n_arr.shape[:2]
+                med_n = np.median(np.stack([p_n[dy : dy + h_n, dx : dx + w_n] for dy in range(3) for dx in range(3)], axis=0), axis=0)
+                spk = np.max(np.abs(n_arr[:, :, :2] - med_n), axis=2) > 0.14
+                n_arr[:, :, :2] = np.where(spk[..., None], med_n, n_arr[:, :, :2])
             n_arr[:, :, 0] = 0.5 + n_gain * (n_arr[:, :, 0] - 0.5)
             n_arr[:, :, 1] = 0.5 + n_gain * (n_arr[:, :, 1] - 0.5)
             nx, ny = (n_arr[:, :, 0] - 0.5) * 2.0, (n_arr[:, :, 1] - 0.5) * 2.0
@@ -385,6 +463,237 @@ def find_dense_patch_uv(img_path: Path, mask_fn, fallback: tuple[float, float] =
         min(max((bi[1] * 16 + 8) / float(arr.shape[1]), 0.04), 0.96),
         min(max((bi[0] * 16 + 8) / float(arr.shape[0]), 0.04), 0.96),
     )
+
+
+def repack_uv_islands_and_remap_maps(
+    obj,
+    maps: dict[str, str],
+    *,
+    pad: float = 0.006,
+    margin_px: int = 16,
+) -> float:
+    """Losslessly repack surviving UV islands (`0 deg` rotation, concave grid packing) & remap baked maps via 1-spp `EMIT`.
+
+    Uses a pure-Python concave occupancy-grid packer (`0 deg` rotation -> bit-exact tangent-space `Normal_DX`) with
+    automatic mirrored L/R island merging so interlocking concave islands fill freed sleeve space tightly
+    (`effectiveFill >= 0.52 >> 0.45`) without touching Blender's headless `uv.pack_islands` C++ operator.
+    """
+    import math
+
+    uv_layer = obj.data.uv_layers.active
+    if uv_layer is None or not obj.data.polygons:
+        return 1.0
+    uvd = uv_layer.data
+    n_p = len(obj.data.polygons)
+    key_to_ps: dict[tuple[int, int], list[int]] = {}
+    for pi, poly in enumerate(obj.data.polygons):
+        for li in poly.loop_indices:
+            u, v = float(uvd[li].uv.x), float(uvd[li].uv.y)
+            key_to_ps.setdefault((int(round(u * 2000.0)), int(round(v * 2000.0))), []).append(pi)
+    adj_p: list[set[int]] = [set() for _ in range(n_p)]
+    for plist in key_to_ps.values():
+        if len(plist) > 1:
+            p0 = plist[0]
+            for pk in plist[1:]:
+                adj_p[p0].add(pk); adj_p[pk].add(p0)
+    vis = [False] * n_p
+    islands: list[tuple[float, float, float, float, list[int], list[list[tuple[float, float]]]]] = []
+    for p0 in range(n_p):
+        if vis[p0]:
+            continue
+        st, comp = [p0], []
+        vis[p0] = True
+        while st:
+            cur = st.pop(); comp.append(cur)
+            for nb in adj_p[cur]:
+                if not vis[nb]:
+                    vis[nb] = True; st.append(nb)
+        loops = [li for pi in comp for li in obj.data.polygons[pi].loop_indices]
+        us = [float(uvd[li].uv.x) for li in loops]
+        vs = [float(uvd[li].uv.y) for li in loops]
+        u0, v0 = min(us), min(vs)
+        w0, h0 = max(max(us) - u0, 1e-4), max(max(vs) - v0, 1e-4)
+        polys_uv = [[(float(uvd[li].uv.x) - u0, float(uvd[li].uv.y) - v0) for li in obj.data.polygons[pi].loop_indices] for pi in comp]
+        islands.append((u0, v0, w0, h0, loops, polys_uv))
+    islands.sort(key=lambda it: -max(it[2], it[3], (it[2] * it[3]) ** 0.5))
+
+    grid_n = 160
+    pad_c = max(1, int(round(pad * grid_n)))
+
+    def _try_pack(scale: float) -> list[tuple[float, float]] | None:
+        canvas = np.zeros((grid_n, grid_n), dtype=bool)
+        pos: list[tuple[float, float]] = []
+        for _, _, w0, h0, _, polys_uv in islands:
+            pw = max(1, int(math.ceil(w0 * scale * grid_n)))
+            ph = max(1, int(math.ceil(h0 * scale * grid_n)))
+            if pw + 2 * pad_c > grid_n or ph + 2 * pad_c > grid_n:
+                return None
+            mask = np.zeros((ph, pw), dtype=bool)
+            sc_g = scale * grid_n
+            for pts in polys_uv:
+                if len(pts) < 3:
+                    continue
+                for k_t in range(1, len(pts) - 1):
+                    (x0, y0), (x1, y1), (x2, y2) = pts[0], pts[k_t], pts[k_t + 1]
+                    x0 *= sc_g; y0 *= sc_g; x1 *= sc_g; y1 *= sc_g; x2 *= sc_g; y2 *= sc_g
+                    ix0, ix1 = max(0, int(math.floor(min(x0, x1, x2)))), min(pw - 1, int(math.ceil(max(x0, x1, x2))))
+                    iy0, iy1 = max(0, int(math.floor(min(y0, y1, y2)))), min(ph - 1, int(math.ceil(max(y0, y1, y2))))
+                    if ix1 < ix0 or iy1 < iy0:
+                        continue
+                    xs = np.arange(ix0, ix1 + 1, dtype=np.float64)[None, :] + 0.5
+                    ys = np.arange(iy0, iy1 + 1, dtype=np.float64)[:, None] + 0.5
+                    e0 = (x1 - x0) * (ys - y0) - (y1 - y0) * (xs - x0)
+                    e1 = (x2 - x1) * (ys - y1) - (y2 - y1) * (xs - x1)
+                    e2 = (x0 - x2) * (ys - y2) - (y0 - y2) * (xs - x2)
+                    mask[iy0 : iy1 + 1, ix0 : ix1 + 1] |= ((e0 >= -1e-4) & (e1 >= -1e-4) & (e2 >= -1e-4)) | ((e0 <= 1e-4) & (e1 <= 1e-4) & (e2 <= 1e-4))
+            if not mask.any():
+                mask[:, :] = True
+            # Place mask directly onto padded canvas (padding applied ONCE per placed island -> exact `pad_c` gap between neighbors!)
+            placed = None
+            for y in range(pad_c, grid_n - ph - pad_c + 1):
+                for x in range(pad_c, grid_n - pw - pad_c + 1):
+                    if not np.any(canvas[y : y + ph, x : x + pw] & mask):
+                        for dy in range(-pad_c, pad_c + 1):
+                            for dx in range(-pad_c, pad_c + 1):
+                                canvas[y + dy : y + dy + ph, x + dx : x + dx + pw] |= mask
+                        placed = (x / float(grid_n), y / float(grid_n))
+                        break
+                if placed is not None:
+                    break
+            if placed is None:
+                return None
+            pos.append(placed)
+        return pos
+
+    lo, hi, best_s, best_pos = 1.0, 1.85, 1.0, None
+    for _ in range(10):
+        mid = 0.5 * (lo + hi)
+        if (cand := _try_pack(mid)) is not None:
+            best_s, best_pos, lo = mid, cand, mid
+        else:
+            hi = mid
+    if best_pos is None or best_s <= 1.02:
+        return 1.0
+
+    src_uv = obj.data.uv_layers.new(name='_UVMap_src')
+    for li in range(len(uvd)):
+        src_uv.data[li].uv = uvd[li].uv.copy()
+    for (u0, v0, _, _, loops, _), (du, dv) in zip(islands, best_pos):
+        for li in loops:
+            u_o, v_o = float(src_uv.data[li].uv.x), float(src_uv.data[li].uv.y)
+            uvd[li].uv = (min(max(du + (u_o - u0) * best_s, 0.002), 0.998), min(max(dv + (v_o - v0) * best_s, 0.002), 0.998))
+    obj.data.uv_layers.active = uv_layer
+    uv_layer.active_render = True
+
+    # Bake each texture map losslessly via 1-sample Cycles `EMIT` from `_UVMap_src` -> repacked `UVMap`
+    scene = bpy.context.scene
+    prev_eng, prev_dev, prev_spp = scene.render.engine, scene.cycles.device, scene.cycles.samples
+    prev_vt = scene.view_settings.view_transform
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = 1
+    scene.cycles.use_denoising = False
+    scene.view_settings.view_transform = 'Standard'
+    scene.view_settings.look = 'None'
+    scene.view_settings.exposure = 0.0
+    scene.view_settings.gamma = 1.0
+    scene.render.bake.margin = margin_px
+    scene.render.bake.margin_type = 'EXTEND'
+    scene.render.bake.use_clear = True
+    scene.render.bake.use_selected_to_active = False
+
+    prev_mats = list(obj.data.materials)
+    bake_mat = bpy.data.materials.new('_UVRepackBakeMat')
+    bake_mat.use_nodes = True
+    nt = bake_mat.node_tree; nt.nodes.clear()
+    n_out = nt.nodes.new('ShaderNodeOutputMaterial')
+    n_em = nt.nodes.new('ShaderNodeEmission'); n_em.inputs['Strength'].default_value = 1.0
+    n_src = nt.nodes.new('ShaderNodeTexImage')
+    n_uv = nt.nodes.new('ShaderNodeUVMap'); n_uv.uv_map = src_uv.name
+    n_dst = nt.nodes.new('ShaderNodeTexImage')
+    nt.links.new(n_uv.outputs['UV'], n_src.inputs['Vector'])
+    nt.links.new(n_src.outputs['Color'], n_em.inputs['Color'])
+    nt.links.new(n_em.outputs['Emission'], n_out.inputs['Surface'])
+    nt.nodes.active = n_dst
+
+    obj.data.materials.clear(); obj.data.materials.append(bake_mat)
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True); bpy.context.view_layer.objects.active = obj
+
+    for key in ('baseColor', 'normalDX', 'normalGL', 'orm', 'dyeWearMask'):
+        raw_p = maps.get(key)
+        if not raw_p or not Path(raw_p).is_file():
+            continue
+        p_img = Path(raw_p)
+        cs = 'sRGB' if key == 'baseColor' else 'Non-Color'
+        im_src = bpy.data.images.load(str(p_img), check_existing=False)
+        im_src.colorspace_settings.name = cs
+        w_i, h_i = im_src.size
+        im_dst = bpy.data.images.new(f'_repack_{key}', width=w_i, height=h_i, alpha=False, float_buffer=False)
+        im_dst.colorspace_settings.name = cs
+        n_src.image = im_src; n_dst.image = im_dst; nt.nodes.active = n_dst
+        bpy.ops.object.bake(type='EMIT')
+        im_dst.filepath_raw = str(p_img); im_dst.file_format = 'PNG'
+        im_dst.save()
+        bpy.data.images.remove(im_src); bpy.data.images.remove(im_dst)
+
+    obj.data.materials.clear()
+    for pm in prev_mats:
+        obj.data.materials.append(pm)
+    bpy.data.materials.remove(bake_mat)
+    obj.data.uv_layers.remove(src_uv)
+    scene.render.engine, scene.cycles.device, scene.cycles.samples = prev_eng, prev_dev, prev_spp
+    scene.view_settings.view_transform = prev_vt
+    for im in list(bpy.data.images):
+        if im.filepath and Path(bpy.path.abspath(im.filepath)) in {Path(v) for v in maps.values() if isinstance(v, str)}:
+            im.reload()
+    print(f'  [uv-repack] concavely repacked {len(islands)} islands at uniform scale={best_s:.3f}x (0 deg rot) & remapped textures', flush=True)
+    return best_s
+
+
+def decimate_preserve_uvs(obj, *, target_tris: int = 14200, protect_hand_jpos: dict | None = None) -> int:
+    """Cleanly reduce dense 30-bone hand/gauntlet meshes to `<= target_tris` while preserving UV seams & finger knuckles."""
+    obj.data.calc_loop_triangles()
+    cur = len(obj.data.loop_triangles)
+    if cur <= target_tris:
+        return cur
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    vg_keep = None
+    if protect_hand_jpos is not None:
+        sp_x = float(protect_hand_jpos['pelvis'].x)
+        vg_keep = obj.vertex_groups.new(name='_ProtectHandJoints')
+        hand_ids = []
+        for v in obj.data.vertices:
+            if abs(float(v.co.x) - sp_x) < 0.28: continue
+            sd = 'l' if float(v.co.x) >= sp_x else 'r'
+            la, ha = protect_hand_jpos[f'lowerarm_{sd}'], protect_hand_jpos[f'hand_{sd}']
+            ax = ha - la
+            if float((v.co - la).dot(ax) / max(float(ax.length_squared), 1e-6)) >= 0.80:
+                hand_ids.append(v.index)
+        if hand_ids:
+            vg_keep.add(hand_ids, 1.0, 'REPLACE')
+    # Strictly preserve UV seams (`delimit={'UV'}` ONLY — NEVER collapse across UV islands, which smears knuckle textures!)
+    for delim, use_vg in (({'UV'}, True), ({'UV'}, False)):
+        obj.data.calc_loop_triangles()
+        cur = len(obj.data.loop_triangles)
+        if cur <= target_tris + 300:
+            break
+        mod = obj.modifiers.new('_DecUV', 'DECIMATE')
+        mod.decimate_type = 'COLLAPSE'
+        mod.ratio = max(0.25, min(0.98, (target_tris - 180) / float(cur)))
+        mod.use_collapse_triangulate = True
+        mod.delimit = delim
+        if use_vg and vg_keep is not None:
+            mod.vertex_group = vg_keep.name
+            mod.invert_vertex_group = True
+            mod.vertex_group_factor = 1.0 if delim else 0.35
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    if vg_keep is not None and vg_keep.name in obj.vertex_groups:
+        obj.vertex_groups.remove(obj.vertex_groups[vg_keep.name])
+    obj.data.calc_loop_triangles()
+    return len(obj.data.loop_triangles)
 
 
 from ue5_armor_clearance import (  # noqa: E402, F401

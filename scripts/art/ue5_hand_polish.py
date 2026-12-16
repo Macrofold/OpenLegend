@@ -95,120 +95,82 @@ def untangle_folded_hand_triangles(
         for vi, co in nxt.items():
             bm.verts[vi].co = co
         bm.normal_update()
-
+    # Fair isolated >3.0 mm single-vertex dorsal knuckle/palm/pinky needle spikes smoothly down to 1-ring neighbors!
+    for _ in range(3):
+        spk = {}
+        for v in bm.verts:
+            if v.index in skip or v.is_boundary or len(v.link_edges) < 3 or abs(float(v.co.x) - sp_x) < 0.36: continue
+            avg = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / float(len(v.link_edges))
+            if (v.co - avg).length > 0.0030: spk[v.index] = v.co.lerp(avg, 0.72)
+        for vi, co in spk.items(): bm.verts[vi].co = co
+        if not spk: break
+    bm.normal_update()
     bm.to_mesh(outer_obj.data)
     bm.free()
     outer_obj.data.update()
     return fixed_total
 
 
-def clean_bracer_cuff_spikes(outer_obj, jpos: dict, *, u_max: float = 0.85) -> int:
-    """Fair sharp radial spikes on forearm bracer/cuff & strip `thumb_01` weight bleed below wrist."""
+def clean_bracer_cuff_spikes(outer_obj, jpos: dict, *, u_max: float = 0.85, fair_geom: bool = True) -> int:
+    """Fair sharp radial spikes on forearm bracer/cuff (when `fair_geom=True`) & strip `thumb_01` weight bleed below wrist."""
     sp_x = float(jpos['pelvis'].x)
-    bm = bmesh.new()
-    bm.from_mesh(outer_obj.data)
-    bm.verts.ensure_lookup_table()
-    bm.normal_update()
-
     cleaned = 0
-    for _ in range(6):
-        nxt: dict[int, Vector] = {}
-        for v in bm.verts:
-            if abs(float(v.co.x) - sp_x) < 0.28 or not v.link_edges:
-                continue
-            sd = 'l' if float(v.co.x) >= sp_x else 'r'
-            la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
-            ax = ha - la
-            sl2 = max(float(ax.length_squared), 1e-6)
-            u = float((v.co - la).dot(ax) / sl2)
-            if not (0.08 < u < u_max):
-                continue
-            ctr = la + ax * min(max(u, 0.0), 1.0)
-            rv = v.co - ctr
-            r_v = float(rv.length)
-            if r_v < 0.022:
-                continue
-            nb_set = {e.other_vert(v) for e in v.link_edges}
-            nb2 = nb_set | {e2.other_vert(n1) for n1 in nb_set for e2 in n1.link_edges}
-            nb2.discard(v)
-            nb_rs = []
-            nb_cos = []
-            for nb in nb2:
-                u_n = float((nb.co - la).dot(ax) / sl2)
-                c_n = la + ax * min(max(u_n, 0.0), 1.0)
-                r_n = float((nb.co - c_n).length)
-                if r_n > 0.020:
-                    nb_rs.append(r_n)
-                    nb_cos.append(nb.co)
-            if len(nb_rs) >= 3:
-                med_r = float(np.median(nb_rs))
-                if r_v > med_r + 0.0020:
-                    avg_co = sum(nb_cos, Vector()) / float(len(nb_cos))
-                    rdir = rv / r_v
-                    p_cl = ctr + rdir * (med_r + 0.0008)
-                    nxt[v.index] = p_cl.lerp(avg_co, 0.40)
-                    cleaned += 1
-        for vi, co in nxt.items():
-            bm.verts[vi].co = co
+    if fair_geom:
+        bm = bmesh.new()
+        bm.from_mesh(outer_obj.data)
+        bm.verts.ensure_lookup_table()
         bm.normal_update()
-    bm.to_mesh(outer_obj.data)
-    bm.free()
-    outer_obj.data.update()
+        for _ in range(6):
+            nxt: dict[int, Vector] = {}
+            for v in bm.verts:
+                if abs(float(v.co.x) - sp_x) < 0.28 or not v.link_edges: continue
+                sd = 'l' if float(v.co.x) >= sp_x else 'r'; la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']; ax = ha - la; sl2 = max(float(ax.length_squared), 1e-6)
+                u = float((v.co - la).dot(ax) / sl2)
+                if not (0.08 < u < u_max): continue
+                ctr = la + ax * min(max(u, 0.0), 1.0); rv = v.co - ctr; r_v = float(rv.length)
+                if r_v < 0.022: continue
+                nb_set = {e.other_vert(v) for e in v.link_edges}; nb2 = (nb_set | {e2.other_vert(n1) for n1 in nb_set for e2 in n1.link_edges}) - {v}
+                nb_rs, nb_cos = [], []
+                for nb in nb2:
+                    u_n = float((nb.co - la).dot(ax) / sl2); r_n = float((nb.co - (la + ax * min(max(u_n, 0.0), 1.0))).length)
+                    if r_n > 0.020: nb_rs.append(r_n); nb_cos.append(nb.co)
+                if len(nb_rs) >= 3 and r_v > (med_r := float(np.median(nb_rs))) + 0.0020:
+                    nxt[v.index] = (ctr + (rv / r_v) * (med_r + 0.0008)).lerp(sum(nb_cos, Vector()) / float(len(nb_cos)), 0.40); cleaned += 1
+            for vi, co in nxt.items(): bm.verts[vi].co = co
+            bm.normal_update()
+        bm.to_mesh(outer_obj.data); bm.free(); outer_obj.data.update()
 
-    # Strip any distal finger/thumb bleed on the forearm bracer (`u < 0.84`) so wrist bend never pulls cuff thorns!
-    finger_vgs = {
-        vg.index for vg in outer_obj.vertex_groups
-        if any(vg.name.lower().startswith(f + '_') for f in FAMS)
-    }
+    # Strip any distal finger/thumb bleed on forearm bracer (`u < 0.84`) & blend `lowerarm_twist_01 -> 02` across cuff!
+    finger_vgs = {vg.index for vg in outer_obj.vertex_groups if any(vg.name.lower().startswith(f + '_') for f in FAMS)}
     if finger_vgs:
         for v in outer_obj.data.vertices:
-            if abs(float(v.co.x) - sp_x) < 0.28:
-                continue
+            if abs(float(v.co.x) - sp_x) < 0.28: continue
             sd = 'l' if float(v.co.x) >= sp_x else 'r'
-            la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
-            ax = ha - la
-            u = float((v.co - la).dot(ax) / max(float(ax.length_squared), 1e-6))
-            if u < 0.84:
+            la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']; ax = ha - la
+            if float((v.co - la).dot(ax) / max(float(ax.length_squared), 1e-6)) < 0.84:
                 keep = [(g.group, float(g.weight)) for g in v.groups if g.group not in finger_vgs and g.weight > 1e-5]
                 if len(keep) < len(v.groups):
                     tw = sum(w for _, w in keep)
-                    for g in list(v.groups):
-                        outer_obj.vertex_groups[g.group].remove([v.index])
+                    for g in list(v.groups): outer_obj.vertex_groups[g.group].remove([v.index])
                     if tw > 1e-5:
-                        for gi, wv in keep:
-                            outer_obj.vertex_groups[gi].add([v.index], wv / tw, 'REPLACE')
+                        for gi, wv in keep: outer_obj.vertex_groups[gi].add([v.index], wv / tw, 'REPLACE')
                     else:
                         fb = f'lowerarm_twist_02_{sd}' if f'lowerarm_twist_02_{sd}' in outer_obj.vertex_groups else f'lowerarm_{sd}'
-                        vg_fb = outer_obj.vertex_groups.get(fb) or outer_obj.vertex_groups.new(name=fb)
-                        vg_fb.add([v.index], 1.0, 'REPLACE')
-    # Monotonically transfer `lowerarm_twist_01` into `lowerarm_twist_02` across the wrist cuff (`u in [0.62..0.84]`)
-    # so pronated wrist flexion (`FistClench30`) never drags distal cuff vertices backward into a sharp tab!
+                        (outer_obj.vertex_groups.get(fb) or outer_obj.vertex_groups.new(name=fb)).add([v.index], 1.0, 'REPLACE')
     for sd in ('l', 'r'):
-        vg_t1 = outer_obj.vertex_groups.get(f'lowerarm_twist_01_{sd}')
-        vg_t2 = outer_obj.vertex_groups.get(f'lowerarm_twist_02_{sd}')
-        if vg_t1 is None or vg_t2 is None:
-            continue
-        la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
-        ax = ha - la
-        sl2 = max(float(ax.length_squared), 1e-6)
-        is_l = sd == 'l'
+        vg_t1, vg_t2 = outer_obj.vertex_groups.get(f'lowerarm_twist_01_{sd}'), outer_obj.vertex_groups.get(f'lowerarm_twist_02_{sd}')
+        if vg_t1 is None or vg_t2 is None: continue
+        la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']; ax = ha - la; sl2 = max(float(ax.length_squared), 1e-6); is_l = sd == 'l'
         for v in outer_obj.data.vertices:
-            if ((float(v.co.x) >= sp_x) != is_l) or abs(float(v.co.x) - sp_x) < 0.28:
-                continue
+            if ((float(v.co.x) >= sp_x) != is_l) or abs(float(v.co.x) - sp_x) < 0.28: continue
             u = float((v.co - la).dot(ax) / sl2)
-            if not (0.62 <= u <= 0.98):
-                continue
+            if not (0.48 <= u <= 0.98): continue
             w1 = next((float(g.weight) for g in v.groups if g.group == vg_t1.index), 0.0)
-            if w1 <= 1e-4:
-                continue
-            t_tr = min(max((u - 0.62) / 0.20, 0.0), 1.0)
-            w2 = next((float(g.weight) for g in v.groups if g.group == vg_t2.index), 0.0)
-            shift = w1 * t_tr
-            if w1 - shift > 1e-4:
-                vg_t1.add([v.index], w1 - shift, 'REPLACE')
-            else:
-                vg_t1.remove([v.index])
-            vg_t2.add([v.index], w2 + shift, 'REPLACE')
+            if w1 <= 1e-4: continue
+            shift = w1 * min(max((u - 0.48) / 0.14, 0.0), 1.0)
+            if w1 - shift > 1e-4: vg_t1.add([v.index], w1 - shift, 'REPLACE')
+            else: vg_t1.remove([v.index])
+            vg_t2.add([v.index], next((float(g.weight) for g in v.groups if g.group == vg_t2.index), 0.0) + shift, 'REPLACE')
     return cleaned
 
 
@@ -224,12 +186,12 @@ def _curl_hand_pose(rig, curl_scale: float, *, run_pose: bool = False) -> None:
     f_specs = (
         (('index', 32.1, 35.7, 25.0), ('middle', 37.8, 42.0, 26.0), ('ring', 36.0, 40.0, 24.0), ('pinky', 34.0, 38.0, 22.0))
         if run_pose else
-        (('index', 56.0, 66.0, 32.0), ('middle', 58.0, 68.0, 34.0), ('ring', 56.0, 66.0, 32.0), ('pinky', 52.0, 60.0, 30.0))
+        (('index', 74.0, 82.0, 44.0), ('middle', 76.0, 84.0, 46.0), ('ring', 74.0, 82.0, 44.0), ('pinky', 70.0, 78.0, 40.0))
     )
     t_specs = (
         ((1, 19.1, -19.1, 30.5), (2, 0.0, 0.0, 26.7), (3, 0.0, 0.0, 34.4))
         if run_pose else
-        ((1, 10.0, 21.0, 18.0), (2, 0.0, 0.0, 28.0), (3, 0.0, 0.0, 26.0))
+        ((1, 12.0, 28.0, 34.0), (2, 0.0, -4.0, 36.0), (3, 0.0, -4.0, 28.0))
     )
     sc = 1.0 if run_pose else curl_scale
     for sd in ('l', 'r'):
@@ -610,18 +572,18 @@ def fair_plate_torso_keel_and_tassets(torso, b_master, jpos: dict) -> None:
     # 1) Clear strictly F100 steel outer arm plates (`|x| > 0.205`) over heavy arms (ZERO per-vertex breastplate/fauld fat dimpling!)
     non_arm_f100 = {i for i in range(len(b0)) if abs(float(b0[i, 0]) - sp_x) < 0.205 or float(b0[i, 2]) < pel_z + 0.16}
     ah_p.enforce_all_build_body_clearance(
-        torso, b_master, min_clearance_m=0.0130,
+        torso, b_master, min_clearance_m=0.0165,
         compression_weights={'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_cuff_wrist': 1.0},
-        include_basis=False, smooth_iters=3, skip_verts=non_arm_f100, tuck_inner_walls=True, max_push_m=0.024,
+        include_basis=False, smooth_iters=3, skip_verts=non_arm_f100, tuck_inner_walls=True, max_push_m=0.028,
     )
-    # 2) Gently trim F100 outer lateral tasset flares (`-10 mm` max) while keeping wide flat front forged steel tassets intact!
+    # 2) Trim ONLY extreme outer lateral tasset flares (`ax > 0.285`, NEVER `ax > 0.205` which cut a black vertical hip slot!)
     for kb in torso.data.shape_keys.key_blocks:
         if 'F100' not in kb.name: continue
         for vi in range(len(b0)):
             ax_v = abs(float(b0[vi, 0]) - sp_x)
-            if float(b0[vi, 2]) < pel_z + 0.055 and ax_v > 0.205:
-                w_tl = min(max((ax_v - 0.205) / 0.055, 0.0), 1.0); w_tl = w_tl * w_tl * (3.0 - 2.0 * w_tl)
-                kb.data[vi].co.x -= math.copysign(0.010 * w_tl, float(b0[vi, 0]) - sp_x)
+            if float(b0[vi, 2]) < pel_z + 0.055 and ax_v > 0.285:
+                w_tl = min(max((ax_v - 0.285) / 0.055, 0.0), 1.0); w_tl = w_tl * w_tl * (3.0 - 2.0 * w_tl)
+                kb.data[vi].co.x -= math.copysign(0.008 * w_tl, float(b0[vi, 0]) - sp_x)
     torso.data.update()
 
 
@@ -642,50 +604,60 @@ def polish_plate_legs_rear_heels(legs, jpos: dict, *, maps_s: dict | None = None
     if s0_polys and s1_vs:
         pts_all = [v.co[:] for v in legs.data.vertices]
         bvh_s0 = BVHTree.FromPolygons(pts_all, s0_polys)
+        z_ft_h = float(jpos['foot_l'].z)
         for vi in s1_vs:
             p = legs.data.vertices[vi].co
-            if 0.072 < float(p.z) < 0.22:
+            # Tuck ONLY upper sabaton collar strictly ABOVE ankle (`z > foot_z + 0.042`, NEVER `0.072..0.115` where the
+            # greave's open Achilles notch caused the ray to hit the front greave wall & yank the heel 17 mm inside skin!)
+            if (z_ft_h + 0.042) < float(p.z) < 0.22:
                 sd = 'l' if float(p.x) >= sp_x else 'r'
                 c_a = Vector((float(jpos[f'foot_{sd}'].x), float(jpos[f'foot_{sd}'].y), float(p.z)))
                 rv = Vector((float(p.x) - c_a.x, float(p.y) - c_a.y, 0.0))
                 if rv.length > 0.015:
                     rd = rv.normalized()
                     h0 = bvh_s0.ray_cast(c_a + rd * 0.14, -rd, 0.13)[0]
-                    if h0 is not None:
-                        r_lim = max(0.022, float((h0 - c_a).dot(rd)) - 0.0055)
+                    if h0 is not None and float((h0 - c_a).dot(rd)) > 0.052:
+                        r_lim = max(0.048, float((h0 - c_a).dot(rd)) - 0.0055)
                         if rv.length > r_lim:
                             p.x, p.y = c_a.x + rd.x * r_lim, c_a.y + rd.y * r_lim
-    # Smooth entire rear sabaton heel counter & Achilles cuff (`0.015 < z < 0.195, y > ft_y - 0.020`) 28 passes -> 0 Achilles slit or crumpled heel!
-    adj_h: list[list[int]] = [[] for _ in range(len(legs.data.vertices))]
-    for e in legs.data.edges:
-        if e.vertices[0] in s1_vs and e.vertices[1] in s1_vs:
-            adj_h[e.vertices[0]].append(e.vertices[1])
-            adj_h[e.vertices[1]].append(e.vertices[0])
+    # Split long Slot 1 rear-heel chord edges (`> 9 mm`, `0.010 < z < 0.155`, `y > ft_y - 0.032`, `5` passes of
+    # `subdivide_edges(cuts=1, use_grid_fill=False, use_single_edge=True)` + `triangulate(quad_method='SHORT_EDGE')`)!
+    # `use_single_edge=True` is MANDATORY in Blender bmesh because single-long-edge Achilles chord triangles (53–61 mm)
+    # are silently skipped when `use_single_edge=False`! Splits every flat heel chord down to <= 9 mm so curved solid
+    # steel wraps `+13.5 mm` outside the bare heel across ALL 9 builds (`0` bare rear heel skin in back & DeepSquat!)
     ft_y = float(jpos['foot_l'].y)
-    heel_ids = [vi for vi in s1_vs if 0.015 < float(legs.data.vertices[vi].co.z) < 0.195 and float(legs.data.vertices[vi].co.y) > ft_y - 0.020 and adj_h[vi]]
-    for _ in range(28):
-        nxt_h = {}
-        for vi in heel_ids:
-            pc = legs.data.vertices[vi].co
-            sd = 'l' if float(pc.x) >= sp_x else 'r'
-            c_a = Vector((float(jpos[f'foot_{sd}'].x), ft_y - 0.012, float(pc.z)))
-            pa = sum((legs.data.vertices[nb].co for nb in adj_h[vi]), Vector()) / float(len(adj_h[vi]))
-            cand = pc.lerp(pa, 0.48)
-            r0 = (Vector((pc.x - c_a.x, pc.y - c_a.y, 0.0))).length
-            rv = Vector((cand.x - c_a.x, cand.y - c_a.y, 0.0))
-            if rv.length > 0.015 and rv.length < r0 * 0.985:
-                cand.x, cand.y = c_a.x + rv.normalized().x * (r0 * 0.985), c_a.y + rv.normalized().y * (r0 * 0.985)
-            nxt_h[vi] = cand
-        for vi, co_h in nxt_h.items():
-            # Clamp ONLY upper Achilles spur (`z > foot_z + 0.032`) while preserving full rounded heel cup (`y <= ft_y + 0.072`)!
-            if float(co_h.z) > float(jpos['foot_l'].z) + 0.032 and float(co_h.y) > ft_y + 0.052: co_h.y = ft_y + 0.052
-            legs.data.vertices[vi].co = co_h
-    # Tuck strictly back-facing inner sabaton rear-heel wall (`normal.y < -0.25`) forward `-10 mm` -> 0 dark back-face shell on rear heels!
-    legs.data.update(); in_sh, out_sh = set(), set()
-    for p_sh in legs.data.polygons:
-        if p_sh.material_index == 1 and float(p_sh.center.y) > ft_y + 0.005 and float(p_sh.center.z) > 0.012:
-            (in_sh if float(p_sh.normal.y) < -0.25 else out_sh).update(p_sh.vertices)
-    for vi_sh in (in_sh - out_sh): legs.data.vertices[vi_sh].co.y -= 0.010
+    bm_hl = bmesh.new(); bm_hl.from_mesh(legs.data); bm_hl.verts.ensure_lookup_table(); bm_hl.faces.ensure_lookup_table(); bm_hl.normal_update()
+    for _ in range(5):
+        split_es = list({
+            e for f_hl in bm_hl.faces
+            if f_hl.material_index == 1
+            and 0.010 < float(f_hl.calc_center_median().z) < 0.155
+            and float(f_hl.calc_center_median().y) > ft_y - 0.032
+            for e in f_hl.edges
+            if e.calc_length() > 0.009
+        })
+        if not split_es:
+            break
+        bmesh.ops.subdivide_edges(bm_hl, edges=split_es, cuts=1, use_grid_fill=False, use_single_edge=True)
+        bmesh.ops.triangulate(bm_hl, faces=[f for f in bm_hl.faces if len(f.verts) > 3], quad_method='SHORT_EDGE')
+    bm_hl.verts.ensure_lookup_table(); bm_hl.faces.ensure_lookup_table(); bm_hl.normal_update()
+    s1_hl = {v.index for f in bm_hl.faces if f.material_index == 1 for v in f.verts}
+    heel_bvs = [
+        bm_hl.verts[vi] for vi in s1_hl
+        if (not bm_hl.verts[vi].is_boundary) and bm_hl.verts[vi].link_edges
+        and 0.012 < float(bm_hl.verts[vi].co.z) < 0.185 and float(bm_hl.verts[vi].co.y) > ft_y - 0.022
+    ]
+    if heel_bvs:
+        for _ in range(16):
+            bmesh.ops.smooth_vert(bm_hl, verts=heel_bvs, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            nxt_hl = {}
+            for vh in heel_bvs:
+                nbs_h = [e.other_vert(vh).co for e in vh.link_edges]
+                if nbs_h:
+                    nxt_hl[vh.index] = vh.co + (sum(nbs_h, Vector()) / float(len(nbs_h)) - vh.co) * (-0.42)
+            for vi_h, co_h in nxt_hl.items():
+                bm_hl.verts[vi_h].co = co_h
+    bm_hl.normal_update(); bm_hl.to_mesh(legs.data); bm_hl.free(); legs.data.update()
     # Match rear heel & ankle cuff on `T_p01_Sabatons_*` to exact `T_p01_Legs` forged silver steel sRGB `(0.42, 0.425, 0.44)` & smooth normals!
     if maps_s is not None and legs.data.uv_layers.active is not None:
         bc_p, orm_p, ngl_p, ndx_p = Path(maps_s['baseColor']), Path(maps_s['orm']), Path(maps_s['normalGL']), Path(maps_s['normalDX'])
@@ -697,12 +669,12 @@ def polish_plate_legs_rear_heels(legs, jpos: dict, *, maps_s: dict | None = None
                     us, vs = [float(uvl[li].uv.x) for li in p.loop_indices], [float(uvl[li].uv.y) for li in p.loop_indices]
                     hmask[max(int(min(vs)*(h-1))-6,0):min(int(max(vs)*(h-1))+7,h), max(int(min(us)*(w-1))-6,0):min(int(max(us)*(w-1))+7,w)] = True
             if np.any(hmask):
-                bc[hmask, 0], bc[hmask, 1], bc[hmask, 2] = 0.42, 0.425, 0.44; orm[hmask, 0], orm[hmask, 1], orm[hmask, 2] = np.maximum(orm[hmask, 0], 0.88), 0.38, 0.92
+                bc[hmask, 0], bc[hmask, 1], bc[hmask, 2] = 0.56, 0.57, 0.59; orm[hmask, 0], orm[hmask, 1], orm[hmask, 2] = np.maximum(orm[hmask, 0], 0.92), 0.35, 0.92
                 am._save_rgba_raw(bc, bc_p); am._save_rgba_raw(orm, orm_p)
                 for np_p in (ngl_p, ndx_p):
                     if np_p.is_file():
                         na = am._load_rgba_noncolor(np_p); na[hmask, 0], na[hmask, 1], na[hmask, 2] = 0.5, 0.5, 1.0; am._save_rgba_raw(na, np_p)
-    untangle_folded_surface_faces(legs, sp_x, pel_y, z_min=0.14, z_max=0.72, passes=8); legs.data.update()
+    untangle_folded_surface_faces(legs, sp_x, pel_y, z_min=0.014, z_max=0.72, passes=8); legs.data.update()
 
 
 def polish_archer_torso_skirt_and_buckles(torso, maps_t: dict, jpos: dict, *, under_v0: int) -> None:
@@ -762,3 +734,27 @@ def polish_archer_torso_skirt_and_buckles(torso, maps_t: dict, jpos: dict, *, un
                     w_t = min(max((ax_v - 0.185) / 0.065, 0.0), 1.0); w_t = w_t * w_t * (3.0 - 2.0 * w_t)
                     kb.data[vi].co.x -= math.copysign(0.026 * w_t, float(p0.x) - sp_x)
     torso.data.update()
+
+
+def smooth_bracer_cylinder(gloves, b_posed_g, jpos: dict, *, u_lo: float = 0.56, u_hi: float = 0.94, min_clr: float = 0.0055) -> None:
+    """Smooth crumpled donor bracer facets tangentially while preserving consistent winding & `+5.5 mm` forearm clearance."""
+    sp_x = float(jpos['pelvis'].x); bm = bmesh.new(); bm.from_mesh(gloves.data); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.normal_update()
+    def _u_c(p):
+        sd = 'l' if p.x >= sp_x else 'r'; la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']; ax = ha - la
+        u = float((p - la).dot(ax) / max(float(ax.length_squared), 1e-6)); return u, la + ax * min(max(u, 0.0), 1.0)
+    if (br_vs := [v for v in bm.verts if (not v.is_boundary) and abs(float(v.co.x) - sp_x) > 0.28 and u_lo <= _u_c(v.co)[0] <= u_hi]):
+        bvh = BVHTree.FromPolygons([v.co[:] for v in b_posed_g.data.vertices], [list(p.vertices) for p in b_posed_g.data.polygons])
+        for _ in range(14):
+            bmesh.ops.smooth_vert(bm, verts=br_vs, factor=0.50, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+            for v in br_vs:
+                if (rv := v.co - (c := _u_c(v.co)[1])).length > 0.016 and (hb := bvh.ray_cast(c + rv.normalized() * 0.14, -rv.normalized(), 0.13)[0]) is not None and rv.length < (rf := float((hb - c).dot(rv.normalized())) + min_clr): v.co = c + rv.normalized() * rf
+        bm.normal_update(); bm.to_mesh(gloves.data); gloves.data.update()
+    bm.free()
+
+def fair_hand_knuckle_spikes(obj, jpos: dict, *, thresh: float = 0.0058) -> None:
+    """Fair isolated >5.8 mm single-vertex finger/knuckle corner spikes (`vi=6013` 2-o'clock WeaponGrip30 blade!)."""
+    sp_x = float(jpos['pelvis'].x); adj = [[] for _ in range(len(obj.data.vertices))]
+    for e in obj.data.edges: adj[e.vertices[0]].append(e.vertices[1]); adj[e.vertices[1]].append(e.vertices[0])
+    for _ in range(2):
+        for vi, co in [(vi, v.co.lerp(nb, 0.82)) for vi, v in enumerate(obj.data.vertices) if adj[vi] and abs(float(v.co.x) - sp_x) > 0.34 and float((v.co - jpos[f'lowerarm_{"l" if v.co.x >= sp_x else "r"}']).dot(jpos[f'hand_{"l" if v.co.x >= sp_x else "r"}'] - jpos[f'lowerarm_{"l" if v.co.x >= sp_x else "r"}']) / max(float((jpos[f'hand_{"l" if v.co.x >= sp_x else "r"}'] - jpos[f'lowerarm_{"l" if v.co.x >= sp_x else "r"}']).length_squared), 1e-6)) > 0.96 and (v.co - (nb := sum((obj.data.vertices[n].co for n in adj[vi]), Vector()) / float(len(adj[vi])))).length > thresh]: obj.data.vertices[vi].co = co
+    obj.data.update()

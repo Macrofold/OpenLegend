@@ -681,4 +681,106 @@ def align_leg_armor_to_body_axis(obj, b_posed, jpos: dict[str, Vector]) -> None:
     obj.data.update()
 
 
+def scale_boots_multibuild_smooth(boots, b_master, jpos: dict[str, Vector], corner_builds: tuple[str, ...]) -> None:
+    """Scale boots smoothly across all `(M, F)` builds via 6-knot Z-interpolated elliptical foot/calf profiles (`0` ankle fins!)."""
+    if boots.data.shape_keys is None: return
+    sp_x, z_ft = float(jpos['pelvis'].x), float(jpos['foot_l'].z); b_kb = boots.data.shape_keys.key_blocks['Basis']
+    b_mw = b_master.matrix_world; b_p0 = np.array([(b_mw @ v.co)[:] for v in b_master.data.vertices], dtype=np.float64)
+    g0 = np.array([pt.co[:] for pt in b_kb.data], dtype=np.float64); z_top = float(g0[:, 2].max())
+    def _sl(pts: np.ndarray, m: np.ndarray):
+        s = pts[m]
+        if len(s) < 8: return None
+        x0, x1, y0, y1 = float(np.percentile(s[:, 0], 2)), float(np.percentile(s[:, 0], 98)), float(np.percentile(s[:, 1], 2)), float(np.percentile(s[:, 1], 98))
+        return 0.5 * (x0 + x1), 0.5 * (y0 + y1), max(0.5 * (x1 - x0), 0.024), max(0.5 * (y1 - y0), 0.024)
+    z_k = np.linspace(z_ft + 0.015, z_top + 0.02, 6)
+    for bn in corner_builds:
+        kb = boots.data.shape_keys.key_blocks.get(bn); bkb = b_master.data.shape_keys.key_blocks.get(bn) if b_master.data.shape_keys else None
+        if kb is None: continue
+        b_p1 = np.array([(b_mw @ pt.co)[:] for pt in bkb.data], dtype=np.float64) if bkb else b_p0
+        ef = 0.016 if 'F100' in bn else (0.008 if 'F050' in bn else 0.001); out = g0.copy()
+        for sd in ('l', 'r'):
+            is_l = sd == 'l'; bm_s = (b_p0[:, 0] >= sp_x) if is_l else (b_p0[:, 0] < sp_x); gm_s = (g0[:, 0] >= sp_x) if is_l else (g0[:, 0] < sp_x)
+            bf0, bf1 = _sl(b_p0, bm_s & (b_p0[:, 2] <= z_ft + 0.025)), _sl(b_p1, bm_s & (b_p1[:, 2] <= z_ft + 0.025))
+            fdx, fdy = ((bf1[0] - bf0[0], bf1[1] - bf0[1]) if (bf0 and bf1) else (0.0, 0.0))
+            fsc_x, fsc_y = float(np.clip((bf1[2] + ef) / bf0[2] if (bf0 and bf1) else 1.0, 0.99, 1.32)), float(np.clip((bf1[3] + ef) / bf0[3] if (bf0 and bf1) else 1.0, 0.99, 1.28))
+            fm0, fm1 = bm_s & (b_p0[:, 2] <= z_ft + 0.025), bm_s & (b_p1[:, 2] <= z_ft + 0.025)
+            fsc_z = float(np.clip((float(np.percentile(b_p1[fm1, 2], 99)) + 0.008) / max(float(np.percentile(b_p0[fm0, 2], 99)), 0.04), 1.0, 1.24)) if (np.any(fm0) and np.any(fm1)) else 1.0
+            fcx, fcy = (bf0[0], bf0[1]) if bf0 else (float(jpos[f'foot_{sd}'].x), float(jpos[f'foot_{sd}'].y))
+            k_cx, k_cy, k_dx, k_dy, k_sx, k_sy = [], [], [], [], [], []
+            for zk in z_k:
+                s0, s1 = _sl(b_p0, bm_s & (np.abs(b_p0[:, 2] - zk) < 0.042)), _sl(b_p1, bm_s & (np.abs(b_p1[:, 2] - zk) < 0.042))
+                if s0 and s1:
+                    k_cx.append(s0[0]); k_cy.append(s0[1]); k_dx.append(s1[0] - s0[0]); k_dy.append(s1[1] - s0[1])
+                    # Nearly-uniform smooth cuff & shaft scaling (`1.44..1.52` on heavy `M100-F100` calves -> ZERO bare shins AND ZERO flared mushroom cuffs!)
+                    sx_cap = 1.46 if zk > z_top - 0.13 else 1.54
+                    k_sx.append(float(np.clip((s1[2] + ef) / s0[2], 0.94, sx_cap))); k_sy.append(float(np.clip((s1[3] + ef) / s0[3], 0.94, sx_cap)))
+                else: k_cx.append(fcx); k_cy.append(fcy); k_dx.append(fdx); k_dy.append(fdy); k_sx.append(fsc_x); k_sy.append(fsc_y)
+            arrs = [np.asarray(a, dtype=np.float64) for a in (k_cx, k_cy, k_dx, k_dy, k_sx, k_sy)]
+            for _ in range(3):
+                for a in arrs[2:]: a[1:-1] = 0.5 * a[1:-1] + 0.25 * a[:-2] + 0.25 * a[2:]
+            ids = np.flatnonzero(gm_s); zs = g0[ids, 2]
+            cx_v, cy_v, dx_v, dy_v, sx_v, sy_v = (np.interp(zs, z_k, a) for a in arrs)
+            t_sh = np.clip((zs - (z_ft + 0.015)) / 0.11, 0.0, 1.0); w_sh = t_sh * t_sh * (3.0 - 2.0 * t_sh); w_fz = 1.0 - np.clip((zs - (z_ft + 0.015)) / 0.08, 0.0, 1.0)
+            nx_b = (fcx + (g0[ids, 0] - fcx) * fsc_x + fdx) * (1.0 - w_sh) + (cx_v + (g0[ids, 0] - cx_v) * sx_v + dx_v) * w_sh
+            out[ids, 0] = nx_b
+            out[ids, 1] = (fcy + (g0[ids, 1] - fcy) * fsc_y + fdy) * (1.0 - w_sh) + (cy_v + (g0[ids, 1] - cy_v) * sy_v + dy_v) * w_sh
+            out[ids, 2] = np.maximum(0.0, zs * (1.0 + (fsc_z - 1.0) * w_fz))
+        for i in range(len(out)): kb.data[i].co = Vector(out[i].tolist())
+
+
+def seat_g01_inner_sleeve_lining(g01, jpos: dict[str, Vector]) -> int:
+    """Copy outer sleeve LBS weights 1:1 onto interior double-wall sleeve lining & retract it safely inside the arm (`0` Clay/Overhead cutouts!)."""
+    if g01.data.shape_keys is None: return 0
+    sp_x, pel_z = float(jpos['pelvis'].x), float(jpos['pelvis'].z)
+    n_v = len(g01.data.vertices); base = g01.data.shape_keys.key_blocks['Basis']
+    g01.data.calc_loop_triangles(); pts0 = [pt.co[:] for pt in base.data]
+    def _ac(pt: Vector, sd: str):
+        ua, la, ha = jpos[f'upperarm_{sd}'], jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']; s1, s2 = la - ua, ha - la
+        u1, u2 = float((pt - ua).dot(s1) / max(s1.length_squared, 1e-6)), float((pt - la).dot(s2) / max(s2.length_squared, 1e-6))
+        c1, c2 = ua + s1 * min(max(u1, 0.0), 1.0), la + s2 * min(max(u2, 0.0), 1.0); fa = (pt - c2).length <= (pt - c1).length
+        return (fa, u2 if fa else u1, c2 if fa else c1)
+    def _in_sleeve(pt: Vector) -> bool:
+        if abs(float(pt.x) - sp_x) < 0.185 or float(pt.z) <= pel_z + 0.09: return False
+        fa, u_s, ca = _ac(pt, 'l' if float(pt.x) >= sp_x else 'r')
+        return (pt - ca).length < 0.165 and not (fa and u_s >= 0.88)
+    out_t, has_in, has_strong_out = [], [False] * n_v, [False] * n_v
+    for lt in g01.data.loop_triangles:
+        p = g01.data.polygons[lt.polygon_index]; c = p.center
+        if not _in_sleeve(c): continue
+        fa, u_s, ca = _ac(c, 'l' if float(c.x) >= sp_x else 'r'); rv = c - ca
+        if rv.length <= 0.012: continue
+        nd = float(p.normal.dot(rv.normalized()))
+        if nd >= 0.28:
+            out_t.append([lt.vertices[0], lt.vertices[1], lt.vertices[2]])
+            for vi in lt.vertices: has_strong_out[vi] = True
+        elif nd < -0.15:
+            for vi in lt.vertices: has_in[vi] = True
+    if not out_t: return 0
+    bvh0 = BVHTree.FromPolygons(pts0, out_t, all_triangles=True)
+    in_vs = [vi for vi in range(n_v) if has_in[vi] and not has_strong_out[vi] and _in_sleeve(base.data[vi].co)]
+    vg_i = {vg.index: vg for vg in g01.vertex_groups}
+    for vi in in_vs:
+        loc, _, fi, d_n = bvh0.find_nearest(base.data[vi].co[:])
+        if loc is None or fi is None or d_n > 0.06: continue
+        sw = [(g.group, float(g.weight)) for g in g01.data.vertices[out_t[int(fi)][0]].groups if g.weight > 1e-5]
+        if not sw: continue
+        for g in list(g01.data.vertices[vi].groups): vg_i[g.group].remove([vi])
+        for gi, wv in sw: vg_i[gi].add([vi], wv, 'REPLACE')
+    seated = 0
+    for kb in g01.data.shape_keys.key_blocks:
+        if kb.name in ('tucked_under_bracers', 'over_plate'): continue
+        for vi in in_vs:
+            p0 = base.data[vi].co; fa, u_s, ca = _ac(p0, 'l' if float(p0.x) >= sp_x else 'r')
+            # Smooth radial retraction inside outer sleeve (`0.52x` along tube, smoothly easing to `1.00x` at wrist cuff `u_fa=0.88`)
+            w_ret = 1.0 - min(max((u_s - 0.72) / 0.16, 0.0), 1.0) if fa else 1.0
+            sc = 1.0 - 0.48 * (w_ret * w_ret * (3.0 - 2.0 * w_ret))
+            rv = kb.data[vi].co - ca
+            if rv.length > 0.014:
+                kb.data[vi].co = ca + rv * sc
+                if kb.name == 'Basis': g01.data.vertices[vi].co = kb.data[vi].co.copy(); seated += 1
+    g01.data.update(); print(f'  [g01 inner-sleeve] synced weights & retracted {seated} pure interior sleeve verts safely inside sleeve', flush=True); return seated
+
+
+
+
 

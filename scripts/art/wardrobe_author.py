@@ -1,3 +1,4 @@
+# guardrail:quarantined-legacy-module
 """OpenLegend Modular Wardrobe Authoring Pipeline — Gates 1 & 2 (`wardrobe.md` §1–§4, §6.1–§6.2).
 
 Self-contained, stage-cached authoring pipeline for `g01` (`Wayfarer Woven-Linen Field Tunic`)
@@ -24,6 +25,11 @@ and `g02` (`Quilted Wool & Leather Scout Vest` layered over `g01`) on `peacock-m
        4-joint Inverse-LBS unposing.
 """
 from __future__ import annotations
+
+raise RuntimeError(
+    "QUARANTINED LEGACY MODULE (wardrobe_author.py): retired pre-UE5 low-poly cylindrical garment author; "
+    "use ue5_donor_transfer.py + ue5_donor_fit.py instead."
+)
 
 import argparse
 import json

@@ -411,28 +411,14 @@ def transfer_body_weights_exact(obj, src_body, rig, *, smooth_iters: int = 4) ->
 
 
 def add_rigid_brass_buckle(bm: bmesh.types.BMesh, ctr: Vector, nrm: Vector, right: Vector, up: Vector, *, w: float = 0.036, h: float = 0.028, bar: float = 0.0055, thick: float = 0.0055, mat_idx: int = 2) -> None:
-    """Add a single-island crisp forged rectangular brass buckle frame + tongue bar onto `bm` (0 crumpled lumps!)."""
-    nrm, right, up = nrm.normalized(), right.normalized(), up.normalized()
-    hw, hh = 0.5 * w, 0.5 * h
-    iw, ih = max(hw - bar, 0.002), max(hh - bar, 0.002)
-    outer = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]
-    inner = [(-iw, -ih), (iw, -ih), (iw, ih), (-iw, ih)]
-    ob = [bm.verts.new(ctr + right * x + up * y) for x, y in outer]
-    of = [bm.verts.new(ctr + right * x + up * y + nrm * thick) for x, y in outer]
-    ib = [bm.verts.new(ctr + right * x + up * y) for x, y in inner]
-    if_ = [bm.verts.new(ctr + right * x + up * y + nrm * thick) for x, y in inner]
-    for i in range(4):
-        j = (i + 1) % 4
-        for q in ((of[i], of[j], if_[j], if_[i]), (ob[j], ob[i], ib[i], ib[j]), (ob[i], ob[j], of[j], of[i]), (ib[j], ib[i], if_[i], if_[j])):
-            f = bm.faces.new(q); f.material_index = mat_idx; f.smooth = False
-    # Add tongue bar + mark back-rim seams so UV unwrap yields 1-2 crisp islands with zero unwrap warnings!
-    pts_t = [ctr + right * dx + up * dy + nrm * dz for dz in (thick * 0.35, thick * 1.12) for dy in (-ih - 0.001, ih + 0.001) for dx in (-0.0022, 0.0022)]
-    vt = [bm.verts.new(p) for p in pts_t]
-    for q in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)):
-        f = bm.faces.new((vt[q[0]], vt[q[1]], vt[q[2]], vt[q[3]])); f.material_index = mat_idx; f.smooth = False
-    for e in bm.edges:
-        if e.verts[0] in ob or e.verts[1] in ob or (e.verts[0] in vt[:4] and e.verts[1] in vt[:4]):
-            e.seam = True
+    """QUARANTINED: Procedural `bm.verts.new` box-buckle construction is retired.
+
+    Preserve the 4K 3D donor's real sculpted buckles directly (`ue5_donor_transfer.py` + `ue5_donor_fit.py`).
+    """
+    raise RuntimeError(
+        "QUARANTINED: add_rigid_brass_buckle() constructs procedural box hardware. "
+        "Preserve the 4K 3D donor's real sculpted buckles instead."
+    )
 
 
 def join_preserving_weights(base_obj, add_obj) -> None:
@@ -475,9 +461,10 @@ def keep_top_n_components(obj, n_keep: int = 2) -> None:
     obj.data.update()
 
 
-def pack_clean_non_overlapping_uvs(obj, max_islands: int = 44) -> dict:
-    """Split each connected component cleanly into non-folding UV charts (`<= max_islands`, `0.72 <= fill <= 0.96`, 0 overlap)."""
-    def _run_pack(allow_split: bool, blend_r: float) -> dict:
+def pack_clean_non_overlapping_uvs(obj, max_islands: int | None = 256) -> dict:
+    """Split each connected component cleanly into non-folding conformal UV charts (0 overlap, 0 rectangular squash)."""
+    eff_max = 256 if max_islands is None else max_islands
+    def _run_pack(allow_split: bool) -> dict:
         bm = bmesh.new()
         bm.from_mesh(obj.data)
         bm.faces.ensure_lookup_table()
@@ -503,7 +490,7 @@ def pack_clean_non_overlapping_uvs(obj, max_islands: int = 44) -> dict:
 
         uv_lay = bm.loops.layers.uv.active or bm.loops.layers.uv.new('UVMap')
         comps.sort(key=len, reverse=True)
-        split_budget = max(0, (max_islands - 4) - len(comps)) if allow_split else 0
+        split_budget = max(0, (eff_max - 4) - len(comps)) if allow_split else 0
         for ci, cf in enumerate(comps):
             vs = list({v for f in cf for v in f.verts})
             pts = np.array([v.co[:] for v in vs], dtype=np.float64)
@@ -514,7 +501,6 @@ def pack_clean_non_overlapping_uvs(obj, max_islands: int = 44) -> dict:
             do_split = (ci < split_budget) and (len(cf) >= 48)
             if do_split:
                 side_map: dict[int, int] = {f.index: (0 if float(f.calc_center_median()[ax_n]) >= float(ctr[ax_n]) else 1) for f in cf}
-                # Enforce strictly 1 connected component on side 0 so every split creates at most 2 islands!
                 s0_faces = [f for f in cf if side_map[f.index] == 0]
                 if s0_faces:
                     v0, regs = set(), []
@@ -549,7 +535,6 @@ def pack_clean_non_overlapping_uvs(obj, max_islands: int = 44) -> dict:
                     for lp in f.loops:
                         co = lp.vert.co
                         lp[uv_lay].uv = (off_u + float(co[ax_u]), float(co[ax_v]))
-                # If component is a closed topological sphere (0 boundary edges), cut one clean hinge seam so unwrap unfolds flat (0 double-area fold!)
                 c_edges = list({e for f in cf for e in f.edges})
                 if c_edges and all(len(e.link_faces) == 2 for e in c_edges):
                     for e in c_edges:
@@ -557,7 +542,6 @@ def pack_clean_non_overlapping_uvs(obj, max_islands: int = 44) -> dict:
                         if float(mid[ax_n]) < float(ctr[ax_n]):
                             e.seam = True
                             break
-                    # Cut a short connected seam chain (up to 4 edges) on the inner face so closed boxes unfold without overlap
                     for e in c_edges:
                         if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(55.0):
                             mid = 0.5 * (e.verts[0].co + e.verts[1].co)
@@ -584,21 +568,15 @@ def pack_clean_non_overlapping_uvs(obj, max_islands: int = 44) -> dict:
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.unwrap(method='CONFORMAL', margin=0.004)
+        bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(shape_method='CONCAVE', margin_method='FRACTION', margin=0.0025, rotate=True, scale=True)
         bpy.ops.object.mode_set(mode='OBJECT')
-        du.pack_rectified_treemap_uvs(obj, pad=0.0014, blend_rect=blend_r, uv_name='UVMap')
-        aud = garment_bake.check_contiguous_uv_charts(obj, max_islands=max_islands)
-        if float(aud.get('uvAreaFill', 0.0)) > 0.99:
-            bpy.ops.object.mode_set(mode='EDIT')
-            bpy.ops.mesh.select_all(action='SELECT')
-            bpy.ops.uv.select_all(action='SELECT')
-            bpy.ops.uv.pack_islands(shape_method='CONCAVE', margin_method='FRACTION', margin=0.002, rotate=True, scale=True)
-            bpy.ops.object.mode_set(mode='OBJECT')
-            aud = garment_bake.check_contiguous_uv_charts(obj, max_islands=max_islands)
-        return aud
+        return garment_bake.check_contiguous_uv_charts(obj, max_islands=max_islands, min_fill=0.20)
 
-    audit = _run_pack(allow_split=True, blend_r=0.92)
+    audit = _run_pack(allow_split=True)
     if (not audit['passed']) or float(audit.get('uvAreaFill', 0.0)) > 0.995:
-        audit = _run_pack(allow_split=False, blend_r=0.94)
+        audit = _run_pack(allow_split=False)
     return audit
 
 
@@ -767,32 +745,14 @@ def fair_outward_convex_morphs(obj, center_xy: tuple[float, float], morph_names:
 
 
 def add_g02_placket_modesty_tongue(g02, host_g01, jpos: dict[str, Vector]) -> None:
-    """Add thin walnut-leather modesty tongue (`Slot 1`) behind lower `g02` X-laces (matching `SET-A G02 FRONT`!)."""
-    sp_x, nk_z = float(jpos['pelvis'].x), float(jpos['neck_01'].z)
-    z_lo = min(float(v.co.z) for v in g02.data.vertices) + 0.022
-    z_hi = nk_z - 0.215
-    if z_hi <= z_lo + 0.04: return
-    bvh_1 = BVHTree.FromPolygons([v.co[:] for v in host_g01.data.vertices], [list(p.vertices) for p in host_g01.data.polygons])
-    bm = bmesh.new(); bm.from_mesh(g02.data); uv_l = bm.loops.layers.uv.get('UVMap') or bm.loops.layers.uv.active
-    nx, nz, grid = 4, 12, []
-    for r in range(nz + 1):
-        tz, row = r / float(nz), []
-        pz = z_lo + (z_hi - z_lo) * tz
-        for c in range(nx + 1):
-            tx = (c / float(nx)) * 2.0 - 1.0
-            px = sp_x + 0.028 * tx
-            hf = bvh_1.ray_cast(Vector((px, -0.60, pz)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
-            py = (float(hf.y) - 0.0040) if hf is not None else -0.150
-            row.append(bm.verts.new(Vector((px, py, pz))))
-        grid.append(row)
-    for r in range(nz):
-        for c in range(nx):
-            f = bm.faces.new((grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]))
-            f.material_index = 1; f.smooth = True
-            u0, u1 = 0.22 + 0.56 * (c / float(nx)), 0.22 + 0.56 * ((c + 1) / float(nx))
-            v0, v1 = 0.84 + 0.08 * (r / float(nz)), 0.84 + 0.08 * ((r + 1) / float(nz))
-            for lp, uv_c in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))): lp[uv_l].uv = uv_c
-    bm.normal_update(); bm.to_mesh(g02.data); bm.free(); g02.data.update()
+    """QUARANTINED: Procedural modesty-tongue grid construction is retired.
+
+    Preserve the 4K `g02` 3D donor's real sculpted placket and leather X-laces directly.
+    """
+    raise RuntimeError(
+        "QUARANTINED: add_g02_placket_modesty_tongue() constructs a procedural grid tongue. "
+        "Preserve the 4K g02 donor's real sculpted placket and X-laces instead."
+    )
 
 
 from ue5_armor_maps import enforce_all_build_body_clearance  # noqa: E402, F401

@@ -1,3 +1,4 @@
+# guardrail:quarantined-legacy-module
 """OpenLegend v4 Garment Family Build, Smooth 9-Build Fairing & Full Visual/Motion QA (Stages D & E).
 
 Eliminates ALL extreme-build origami shards, belly wings, and shoulder tears:
@@ -14,6 +15,11 @@ Eliminates ALL extreme-build origami shards, belly wings, and shoulder tears:
      (`Walk`, `Run`, `Raised arms`, `Deep crouch`) + verifies rendered Set-A color match programmatically!
 """
 from __future__ import annotations
+
+raise RuntimeError(
+    "QUARANTINED LEGACY MODULE (wardrobe_v4_build.py): retired v4 procedural wardrobe builder; "
+    "use ue5_donor_transfer.py + ue5_donor_fit.py instead."
+)
 
 import hashlib
 import importlib.util

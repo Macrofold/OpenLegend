@@ -13,6 +13,10 @@ exports with `use_tspace=True`, `bake_anim=False`, contiguous UV charts (`fill >
 """
 from __future__ import annotations
 
+# guardrail:quarantined-legacy-module
+raise RuntimeError("QUARANTINED LEGACY MODULE (ue5_wardrobe_templates.py): body-clone offset procedural garment template generator; use Stage-1 donor transfer instead.")
+
+
 import argparse
 import json
 import math

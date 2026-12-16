@@ -1,3 +1,4 @@
+# guardrail:quarantined-legacy-module
 """OpenLegend v4 Pass 2 Garment Authoring Pipeline — Stages A, B, C for g01 & g02.
 
 Clean, generalizable AAA modular-wardrobe workflow:
@@ -21,6 +22,11 @@ Clean, generalizable AAA modular-wardrobe workflow:
      + EXACT INVERSE-LBS UN-POSING (`0.0001 mm` roundtrip) back to canonical REST pose!
 """
 from __future__ import annotations
+
+raise RuntimeError(
+    "QUARANTINED LEGACY MODULE (wardrobe_v4_author.py): retired v4 procedural tube/ribbon garment author; "
+    "use ue5_donor_transfer.py + ue5_donor_fit.py instead."
+)
 
 import json
 import math

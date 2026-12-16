@@ -111,8 +111,10 @@ def render_set_a_comparison_board(
     ref_prefix: str,
     out_path: Path,
     body_height: float = 2.032,
+    *,
+    raw_donor_objs: list | None = None,
 ):
-    """Render matched-scale 3-row (Set A | PBR | Clay) x 4-col (Front, Back, Left, Front 3/4) board."""
+    """Render matched-scale (Set A | [Aligned Raw 4K Donor] | PBR | Clay) x 4-col (Front, Back, Left, Front 3/4) board."""
     w, h = 600, 900
     scene.render.resolution_x = w
     scene.render.resolution_y = h
@@ -139,6 +141,29 @@ def render_set_a_comparison_board(
         rp = ref_dir / f'{ref_prefix}-{vname}.png'
         ref_row.append(_load_and_fit_ref(rp, w, h))
     rows_arr.append(ref_row)
+
+    # Optional Row 1: Aligned Unmodified Raw 4K 3D Donor (direct 3D ground truth before retopo/fit/rig!)
+    if raw_donor_objs:
+        for go in garment_objs:
+            go.hide_render = True
+        for ro in raw_donor_objs:
+            ro.hide_render = False
+        setup_studio_lighting(scene, center, body_height, clay_mode=False)
+        raw_row = []
+        for vname, off in views:
+            fp = tmp_dir / f'_cmp_rawdonor_{vname}.png'
+            _render_view(scene, cam, center, off, ortho_scale, fp)
+            im = bpy.data.images.load(str(fp), check_existing=False)
+            px = np.empty(w * h * 4, dtype=np.float32)
+            im.pixels.foreach_get(px)
+            raw_row.append(px.reshape(h, w, 4).copy())
+            bpy.data.images.remove(im)
+            fp.unlink(missing_ok=True)
+        rows_arr.append(raw_row)
+        for ro in raw_donor_objs:
+            ro.hide_render = True
+        for go in garment_objs:
+            go.hide_render = False
 
     # Row 1: PBR, Row 2: Bare Clay (garments in grazing clay, body kept natural for contact readability)
     # Replace slots in-place without calling materials.clear() so multi-material polygon indices stay 100% intact!
@@ -186,9 +211,10 @@ def render_set_a_comparison_board(
         for p, mi in zip(o.data.polygons, orig_mids[o.name]):
             p.material_index = mi
 
-    board = np.zeros((h * 3, w * 4, 4), dtype=np.float32)
+    n_rows = len(rows_arr)
+    board = np.zeros((h * n_rows, w * 4, 4), dtype=np.float32)
     for r_i, row in enumerate(rows_arr):
-        y0 = (2 - r_i) * h
+        y0 = (n_rows - 1 - r_i) * h
         for c_i, tile in enumerate(row):
             board[y0 : y0 + h, c_i * w : (c_i + 1) * w, :] = tile
     garment_bake.save_rgba_png(board, out_path, 'sRGB')

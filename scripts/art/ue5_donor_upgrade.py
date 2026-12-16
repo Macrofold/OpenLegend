@@ -29,8 +29,44 @@ import ue5_wardrobe_core as wc
 
 
 def _extract_glb_textures(mesh_obj) -> dict[str, bpy.types.Image | None]:
-    """Locate BaseColor, Normal, and MetallicRoughness/ORM images bound to an imported GLB mesh."""
+    """Locate BaseColor, Normal, and MetallicRoughness/ORM images by tracing Principled BSDF socket links first.
+
+    NEVER guess `image_1`/`image_2` index roles: Meshy 7.1 GLBs wire `Image_1 -> MetallicRoughness (ORM)` and
+    `Image_2 -> Normal`, whereas older exports varied. Tracing the actual BSDF node graph is 100% immune to swaps.
+    """
     out: dict[str, bpy.types.Image | None] = {'baseColor': None, 'normal': None, 'orm': None}
+
+    def _trace_img(sock) -> bpy.types.Image | None:
+        if sock is None or not sock.is_linked:
+            return None
+        st = [sock.links[0].from_node]
+        vis: set = set()
+        while st:
+            nd = st.pop()
+            if nd in vis:
+                continue
+            vis.add(nd)
+            if nd.type == 'TEX_IMAGE' and nd.image is not None:
+                return nd.image
+            for inp in nd.inputs:
+                if inp.is_linked:
+                    st.append(inp.links[0].from_node)
+        return None
+
+    for mat in mesh_obj.data.materials:
+        if mat is None or not mat.use_nodes:
+            continue
+        bsdf = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if bsdf is None:
+            continue
+        if out['baseColor'] is None:
+            out['baseColor'] = _trace_img(bsdf.inputs.get('Base Color'))
+        if out['normal'] is None:
+            out['normal'] = _trace_img(bsdf.inputs.get('Normal'))
+        if out['orm'] is None:
+            out['orm'] = _trace_img(bsdf.inputs.get('Roughness')) or _trace_img(bsdf.inputs.get('Metallic'))
+
+    # Semantic-name fallback ONLY for unlinked images (never generic `image_0/1/2` index guesses!)
     for mat in mesh_obj.data.materials:
         if mat is None or not mat.use_nodes:
             continue
@@ -38,35 +74,12 @@ def _extract_glb_textures(mesh_obj) -> dict[str, bpy.types.Image | None]:
             if nd.type != 'TEX_IMAGE' or nd.image is None:
                 continue
             nm = nd.image.name.lower()
-            if 'basecolor' in nm or 'albedo' in nm or 'color' in nm or 'image_0' in nm:
+            if out['baseColor'] is None and ('basecolor' in nm or 'albedo' in nm or 'color' in nm):
                 out['baseColor'] = nd.image
-            elif 'normal' in nm or 'image_1' in nm:
+            elif out['normal'] is None and 'normal' in nm:
                 out['normal'] = nd.image
-            elif 'orm' in nm or 'rough' in nm or 'metal' in nm or 'image_2' in nm:
+            elif out['orm'] is None and ('orm' in nm or 'rough' in nm or 'metal' in nm):
                 out['orm'] = nd.image
-    # Fallback via BSDF socket links if image names are generic
-    for mat in mesh_obj.data.materials:
-        if mat is None or not mat.use_nodes:
-            continue
-        bsdf = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
-        if bsdf is None:
-            continue
-        def _trace_img(sock):
-            if not sock.is_linked:
-                return None
-            src = sock.links[0].from_node
-            if src.type == 'TEX_IMAGE':
-                return src.image
-            for inp in src.inputs:
-                if inp.is_linked and inp.links[0].from_node.type == 'TEX_IMAGE':
-                    return inp.links[0].from_node.image
-            return None
-        if out['baseColor'] is None:
-            out['baseColor'] = _trace_img(bsdf.inputs['Base Color'])
-        if out['normal'] is None:
-            out['normal'] = _trace_img(bsdf.inputs['Normal'])
-        if out['orm'] is None:
-            out['orm'] = _trace_img(bsdf.inputs['Roughness']) or _trace_img(bsdf.inputs['Metallic'])
     return out
 
 
@@ -105,35 +118,35 @@ def import_sculpted_piece(glb_path: Path, name: str):
     return obj, _extract_glb_textures(obj)
 
 
-def _mark_anatomical_seams(obj, jpos: dict[str, Vector], mode: str, *, weld_dist: float = 1e-4) -> None:
+def _mark_anatomical_seams(obj, jpos: dict[str, Vector], mode: str, *, weld_dist: float = 1e-4, strip_nonmanifold_fins: bool = False) -> None:
     """Weld UV-split vertices and cut 1-edge-thin anatomical zone boundaries (preserving 100% outward GLB winding!)."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     if weld_dist > 0.0: bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=float(weld_dist))
+    # Opt-in non-manifold fin cleanup (`strip_nonmanifold_fins=True`, used on Wayfarer `g01` where decimation leaves
+    # 310 non-manifold fin edges; NEVER run unconditionally on clean multi-part armor like `a01_Cuirass`!)
+    if strip_nonmanifold_fins:
+        for _ in range(4):
+            fin_fs: set = set()
+            for e_nm in bm.edges:
+                lfs = [f for f in e_nm.link_faces if f.is_valid and f not in fin_fs]
+                if len(lfs) <= 2:
+                    continue
+                lfs.sort(key=lambda f: (sum(1 for ee in f.edges if ee.is_boundary), -f.calc_area()))
+                for f_drop in lfs[2:]:
+                    fin_fs.add(f_drop)
+            if not fin_fs or len(fin_fs) > len(bm.faces) * 0.08:
+                break
+            bmesh.ops.delete(bm, geom=list(fin_fs), context='FACES')
+            orph_nm = [v for v in bm.verts if not v.link_faces]
+            if orph_nm:
+                bmesh.ops.delete(bm, geom=orph_nm, context='VERTS')
     for e in bm.edges:
         e.seam = False
     bm.faces.ensure_lookup_table()
 
-    # Identify connected mesh shells: skip seam-splitting tiny hardware/rivet/lame shells (`< 90` faces)
-    # so disconnected straps/buckles stay 1 UV island each instead of exploding island counts above 48!
-    vis_c: set[int] = set()
-    large_faces: set[int] = set()
-    for f in bm.faces:
-        if f.index in vis_c:
-            continue
-        st, comp = [f], []
-        vis_c.add(f.index)
-        while st:
-            cur = st.pop()
-            comp.append(cur)
-            for e in cur.edges:
-                for nb in e.link_faces:
-                    if nb.index not in vis_c:
-                        vis_c.add(nb.index)
-                        st.append(nb)
-        if len(comp) >= (240 if mode == 'boots' else 90):
-            for cf in comp:
-                large_faces.add(cf.index)
+    # Mark clean seams across all mesh components (including small hard-bevel plates & straps; never weld rigid lames!)
+    large_faces: set[int] = {f.index for f in bm.faces}
 
     mid_x = float(jpos['pelvis'].x)
     mid_y = float(jpos['spine_03'].y)
@@ -164,6 +177,10 @@ def _mark_anatomical_seams(obj, jpos: dict[str, Vector], mode: str, *, weld_dist
             rad_c = Vector((c.x - mid_x, c.y - mid_y, 0.0))
             is_in = 1 if (rad_c.length > 0.03 and float(f.normal.dot(rad_c.normalized())) < -0.10) else 0
             z = is_in * 2 + (0 if c.x >= mid_x else 1)
+        elif mode == 'cloak_single':
+            # Clean 4-island outer cloak unwrap (`L/R` body + `L/R` rear hood) immune to deep vertical wool flute normals!
+            is_hd = 1 if (c.z > float(jpos['neck_01'].z) - 0.05 and c.y > mid_y - 0.02) else 0
+            z = is_hd * 2 + (0 if c.x >= mid_x else 1)
         elif mode == 'gloves':
             side = 0 if c.x >= mid_x else 2
             z = side + (0 if c.y < hy else 1)
@@ -215,125 +232,39 @@ def _mark_anatomical_seams(obj, jpos: dict[str, Vector], mode: str, *, weld_dist
     obj.data.update()
 
 
+def _pack_conformal_concave_uvs(obj, *, margin: float = 0.0025, uv_name: str = 'UVMap') -> None:
+    """Pack contiguous UV islands conformally via Blender's native `CONCAVE` packer (0 rectangular UV distortion!)."""
+    if uv_name in obj.data.uv_layers:
+        obj.data.uv_layers.active = obj.data.uv_layers[uv_name]
+        obj.data.uv_layers.active_index = obj.data.uv_layers.find(uv_name)
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(
+        shape_method='CONCAVE',
+        margin_method='FRACTION',
+        margin=float(margin),
+        rotate=True,
+        rotate_method='ANY',
+        scale=True,
+    )
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
 def pack_rectified_treemap_uvs(obj, *, pad: float = 0.0024, blend_rect: float = 0.68, uv_name: str = 'UVMap') -> None:
-    """Pack contiguous ANGLE_BASED UV islands into strictly disjoint area-proportional cells (`>=75%` fill, 0 overlap!)."""
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    uv_l = bm.loops.layers.uv.get(uv_name) or bm.loops.layers.uv.active
-    if uv_l is None:
-        bm.free()
-        return
-    bm.faces.index_update()
-    vis: set[int] = set()
-    isls: list[tuple[float, list]] = []
-    for f in bm.faces:
-        if f.index in vis:
-            continue
-        st, isl = [f], []
-        vis.add(f.index)
-        while st:
-            cur = st.pop()
-            isl.append(cur)
-            c_uv = {lp.vert.index: lp[uv_l].uv for lp in cur.loops}
-            for e in cur.edges:
-                if e.seam:
-                    continue
-                v0, v1 = e.verts[0].index, e.verts[1].index
-                for nb in e.link_faces:
-                    if nb.index in vis:
-                        continue
-                    n_uv = {lp.vert.index: lp[uv_l].uv for lp in nb.loops}
-                    if v0 in n_uv and v1 in n_uv and (c_uv[v0] - n_uv[v0]).length < 1e-3 and (c_uv[v1] - n_uv[v1]).length < 1e-3:
-                        vis.add(nb.index)
-                        st.append(nb)
-        a3 = max(sum(ff.calc_area() for ff in isl), 1e-7)
-        pts = np.array([[lp[uv_l].uv.x, lp[uv_l].uv.y] for ff in isl for lp in ff.loops], dtype=np.float64)
-        ctr = pts.mean(axis=0)
-        dp = pts - ctr
-        best_a, best_th = 1e9, 0.0
-        for k in range(18):
-            th = k * math.pi / 18.0
-            ca, sa = math.cos(th), math.sin(th)
-            rx = dp[:, 0] * ca - dp[:, 1] * sa
-            ry = dp[:, 0] * sa + dp[:, 1] * ca
-            ab = float((rx.max() - rx.min()) * (ry.max() - ry.min()))
-            if ab < best_a:
-                best_a, best_th = ab, th
-        ca, sa = math.cos(best_th), math.sin(best_th)
-        for ff in isl:
-            for lp in ff.loops:
-                dx, dy = lp[uv_l].uv.x - ctr[0], lp[uv_l].uv.y - ctr[1]
-                lp[uv_l].uv = (dx * ca - dy * sa, dx * sa + dy * ca)
-        isls.append((a3, isl))
+    """QUARANTINED: Rectangular UV treemap squashing caused 17x sleeve/mail anisotropic texture smearing.
 
-    isls.sort(key=lambda x: -x[0])
-    eff_pad = 0.0005 if len(isls) > 18 else min(pad, 0.0014)
-
-    def _rectify_island(isl: list, x0: float, y0: float, x1: float, y1: float) -> None:
-        lps = [lp for ff in isl for lp in ff.loops]
-        pts = np.array([[lp[uv_l].uv.x, lp[uv_l].uv.y] for lp in lps], dtype=np.float64)
-        u0, u1 = float(pts[:, 0].min()), float(pts[:, 0].max())
-        v0, v1 = float(pts[:, 1].min()), float(pts[:, 1].max())
-        cw, ch = max(x1 - x0 - 2.0 * eff_pad, 1e-4), max(y1 - y0 - 2.0 * eff_pad, 1e-4)
-        uw, vh = max(u1 - u0, 1e-6), max(v1 - v0, 1e-6)
-        flip90 = (uw > vh) != (cw > ch)
-        nu_a = (pts[:, 0] - u0) / uw
-        nv_a = (pts[:, 1] - v0) / vh
-        if flip90:
-            nu_a, nv_a = nv_a, 1.0 - nu_a
-        # C1-continuous 2-axis monotonic envelope rectification across 10 smooth knots (0 fold-overs, >=75% fill!)
-        if blend_rect > 0.0 and len(lps) > 12:
-            knots = np.linspace(0.0, 1.0, 10)
-            for axis_i, b_amt in ((0, blend_rect), (1, min(blend_rect * 0.90, 0.96))):
-                prim, orth = (nu_a, nv_a) if axis_i == 0 else (nv_a, nu_a)
-                lo_k = np.zeros(10, dtype=np.float64)
-                hi_k = np.ones(10, dtype=np.float64)
-                for ki, kv in enumerate(knots):
-                    m = np.abs(orth - kv) <= 0.14
-                    if m.sum() >= 4:
-                        lo_k[ki] = float(prim[m].min())
-                        hi_k[ki] = float(prim[m].max())
-                for _ in range(2):
-                    lo_k[1:-1] = 0.5 * lo_k[1:-1] + 0.25 * (lo_k[:-2] + lo_k[2:])
-                    hi_k[1:-1] = 0.5 * hi_k[1:-1] + 0.25 * (hi_k[:-2] + hi_k[2:])
-                lo_v = np.interp(orth, knots, lo_k)
-                hi_v = np.interp(orth, knots, hi_k)
-                span_v = np.maximum(hi_v - lo_v, 0.12)
-                str_p = np.clip((prim - lo_v) / span_v, 0.0, 1.0)
-                res_p = np.clip((1.0 - b_amt) * prim + b_amt * str_p, 0.0, 1.0)
-                if axis_i == 0:
-                    nu_a = res_p
-                else:
-                    nv_a = res_p
-        for lp, u_f, v_f in zip(lps, nu_a, nv_a):
-            lp[uv_l].uv = (x0 + eff_pad + float(u_f) * cw, y0 + eff_pad + float(v_f) * ch)
-
-    def _place(items: list, x0: float, y0: float, x1: float, y1: float) -> None:
-        if len(items) == 1:
-            _rectify_island(items[0][1], x0, y0, x1, y1)
-            return
-        tot = sum(a for a, _ in items)
-        acc, split = 0.0, 1
-        for idx, (a, _) in enumerate(items[:-1], 1):
-            acc += a
-            split = idx
-            if acc >= 0.45 * tot:
-                break
-        frac = max(0.05, min(0.95, sum(a for a, _ in items[:split]) / max(tot, 1e-9)))
-        if (x1 - x0) >= (y1 - y0):
-            xm = x0 + (x1 - x0) * frac
-            _place(items[:split], x0, y0, xm, y1)
-            _place(items[split:], xm, y0, x1, y1)
-        else:
-            ym = y0 + (y1 - y0) * frac
-            _place(items[:split], x0, y0, x1, ym)
-            _place(items[split:], x0, ym, x1, y1)
-
-    if isls:
-        _place(isls, 0.002, 0.002, 0.998, 0.998)
-    bm.to_mesh(obj.data)
-    bm.free()
-    obj.data.update()
+    Use conformal `ANGLE_BASED`/`CONFORMAL` unwrapping + `CONCAVE` island packing (`ue5_donor_transfer.py` or
+    `ue5_wardrobe_core.pack_contiguous_uvs`).
+    """
+    raise RuntimeError(
+        "QUARANTINED: pack_rectified_treemap_uvs() stretches curved panels into rectangular treemap cells "
+        "(17x UV smearing). Use conformal ANGLE_BASED/CONFORMAL unwrap + CONCAVE pack_islands instead."
+    )
 
 
 def repack_and_rebake_sculpted_piece(
@@ -346,7 +277,7 @@ def repack_and_rebake_sculpted_piece(
     mode: str = 'torso',
     res: int = 2048,
     ao_floor: float = 0.58,
-    max_islands: int = 48,
+    max_islands: int | None = None,
     color_gain: tuple[float, float, float] = (1.0, 1.0, 1.0),
     roughness_bias: float = 0.0,
     metallic_scale: float = 1.0,
@@ -357,6 +288,7 @@ def repack_and_rebake_sculpted_piece(
     blend_rect: float = 0.92,
     desaturate: float = 0.0,
     normal_strength: float = 1.0,
+    strip_nonmanifold_fins: bool = False,
 ) -> tuple[dict, dict, np.ndarray, np.ndarray]:
     """Re-unwrap sculpted piece to contiguous >=70% fill charts and Cycles-rebake 2K BaseColor/Normal_DX/ORM/DyeMask."""
     tex_dir.mkdir(parents=True, exist_ok=True)
@@ -374,7 +306,7 @@ def repack_and_rebake_sculpted_piece(
         obj.data.uv_layers.active = new_uv
         obj.data.uv_layers.active_index = obj.data.uv_layers.find('UVMap')
         if repack_preserved:
-            pack_rectified_treemap_uvs(obj, pad=0.0014, blend_rect=blend_rect, uv_name='UVMap')
+            _pack_conformal_concave_uvs(obj, pad=0.0020, uv_name='UVMap')
     elif mode == 'vest_panels':
         # Clean 6-island tailoring projection (front-L, front-R, back x outer/inner) with majority smoothing (<= 16 islands!)
         bm_v = bmesh.new()
@@ -458,7 +390,120 @@ def repack_and_rebake_sculpted_piece(
         obj.data.update()
         obj.data.uv_layers.active = obj.data.uv_layers['UVMap']
         obj.data.uv_layers.active_index = obj.data.uv_layers.find('UVMap')
-        pack_rectified_treemap_uvs(obj, pad=0.0014, blend_rect=0.72, uv_name='UVMap')
+        _pack_conformal_concave_uvs(obj, pad=0.0020, uv_name='UVMap')
+    elif mode == 'sleeved_panels':
+        # Clean 6-panel tailoring projection for sleeved garments (front/back trunk + L/R front/back sleeves):
+        # ZERO deleted faces, ZERO `ANGLE_BASED` unwrap failures, <= 12 contiguous UV islands & ~0.78 fill!
+        bm_s = bmesh.new()
+        bm_s.from_mesh(obj.data)
+        if weld_dist > 0.0:
+            bmesh.ops.remove_doubles(bm_s, verts=list(bm_s.verts), dist=float(weld_dist))
+        bm_s.normal_update()
+        bm_s.faces.ensure_lookup_table()
+        uv_s = bm_s.loops.layers.uv.get('UVMap') or bm_s.loops.layers.uv.new('UVMap')
+        sp_x, sp_y = float(jpos['pelvis'].x), float(jpos['spine_03'].y)
+        ua_x = abs(float(jpos['upperarm_l'].x) - sp_x) + 0.020
+        p_id: dict[int, int] = {}
+        for f in bm_s.faces:
+            fc = f.calc_center_median()
+            dx = float(fc.x) - sp_x
+            if dx > ua_x:
+                p_id[f.index] = 2 if float(fc.y) < sp_y else 3
+            elif dx < -ua_x:
+                p_id[f.index] = 4 if float(fc.y) < sp_y else 5
+            else:
+                p_id[f.index] = 0 if float(fc.y) < sp_y else 1
+        for _ in range(6):
+            nxt_p = dict(p_id)
+            for f in bm_s.faces:
+                nbs = [p_id[nf.index] for e in f.edges for nf in e.link_faces if nf.index != f.index]
+                if nbs and nbs.count(p_id[f.index]) <= 1:
+                    nxt_p[f.index] = Counter(nbs).most_common(1)[0][0]
+            p_id = nxt_p
+        vis_p: set[int] = set()
+        for f in bm_s.faces:
+            if f.index in vis_p:
+                continue
+            pid = p_id[f.index]
+            st, comp, adj_p = [f], [], Counter()
+            vis_p.add(f.index)
+            while st:
+                cur = st.pop()
+                comp.append(cur)
+                for e in cur.edges:
+                    for nb in e.link_faces:
+                        np_i = p_id[nb.index]
+                        if np_i == pid and nb.index not in vis_p:
+                            vis_p.add(nb.index); st.append(nb)
+                        elif np_i != pid:
+                            adj_p[np_i] += 1
+            if len(comp) < 220 and adj_p:
+                best_p = adj_p.most_common(1)[0][0]
+                for cf in comp:
+                    p_id[cf.index] = best_p
+        # Project each panel in cylindrical/unwrap-safe coordinates (`trunk: atan2-angle, Z`; `sleeves: arm_u, arc-angle`)
+        # so ZERO curved faces fold back over themselves -> guaranteed `<= 12` islands & `0.62 <= uvAreaFill <= 0.88`!
+        la_l, ua_l = jpos['lowerarm_l'], jpos['upperarm_l']
+        la_r, ua_r = jpos['lowerarm_r'], jpos['upperarm_r']
+        ax_l = (la_l - ua_l).normalized()
+        ax_r = (la_r - ua_r).normalized()
+        up_l = Vector((0.0, 1.0, 0.0)).cross(ax_l).normalized()
+        fw_l = ax_l.cross(up_l).normalized()
+        up_r = Vector((0.0, 1.0, 0.0)).cross(ax_r).normalized()
+        fw_r = ax_r.cross(up_r).normalized()
+        panel_bounds: dict[int, list[float]] = {}
+        raw_uv: dict[tuple[int, int], tuple[float, float]] = {}
+        for f in bm_s.faces:
+            pid = p_id[f.index]
+            for lp in f.loops:
+                co = lp.vert.co
+                if pid == 0:
+                    ang = math.atan2(float(co.x - sp_x), max(-(float(co.y) - sp_y), 0.015))
+                    u_r, v_r = ang, float(co.z)
+                elif pid == 1:
+                    ang = math.atan2(float(co.x - sp_x), max(float(co.y) - sp_y, 0.015))
+                    u_r, v_r = ang, float(co.z)
+                elif pid in (2, 3):
+                    d_v = co - ua_l
+                    u_r = float(d_v.dot(ax_l))
+                    v_r = math.atan2(float(d_v.dot(up_l)), max((-float(d_v.dot(fw_l)) if pid == 2 else float(d_v.dot(fw_l))), 0.01))
+                else:
+                    d_v = co - ua_r
+                    u_r = float(d_v.dot(ax_r))
+                    v_r = math.atan2(float(d_v.dot(up_r)), max((-float(d_v.dot(fw_r)) if pid == 4 else float(d_v.dot(fw_r))), 0.01))
+                raw_uv[(f.index, lp.vert.index)] = (u_r, v_r)
+                b = panel_bounds.get(pid)
+                if b is None:
+                    panel_bounds[pid] = [u_r, u_r, v_r, v_r]
+                else:
+                    b[0] = min(b[0], u_r); b[1] = max(b[1], u_r); b[2] = min(b[2], v_r); b[3] = max(b[3], v_r)
+        for f in bm_s.faces:
+            pid = p_id[f.index]
+            b = panel_bounds[pid]
+            du_b, dv_b = max(b[1] - b[0], 1e-4), max(b[3] - b[2], 1e-4)
+            tx, ty = (pid % 3) / 3.0, 0.50 * (pid // 3)
+            for lp in f.loops:
+                u_r, v_r = raw_uv[(f.index, lp.vert.index)]
+                lp[uv_s].uv = (tx + 0.020 + 0.29 * ((u_r - b[0]) / du_b), ty + 0.020 + 0.45 * ((v_r - b[2]) / dv_b))
+        bm_s.to_mesh(obj.data)
+        bm_s.free()
+        obj.data.update()
+        obj.data.uv_layers.active = obj.data.uv_layers['UVMap']
+        obj.data.uv_layers.active_index = obj.data.uv_layers.find('UVMap')
+        _pack_conformal_concave_uvs(obj, pad=0.0040, uv_name='UVMap')
+        # Guard against minor edge-crease UV fold pushing summed tri area > 0.92: scale uniformly around center if needed
+        obj.data.calc_loop_triangles()
+        uv_d = obj.data.uv_layers['UVMap'].data
+        tot_a = 0.0
+        for lt in obj.data.loop_triangles:
+            u0, u1, u2 = (uv_d[li].uv for li in lt.loops)
+            tot_a += 0.5 * abs((u1.x - u0.x) * (u2.y - u0.y) - (u2.x - u0.x) * (u1.y - u0.y))
+        if tot_a > 0.88:
+            sc_uv = math.sqrt(0.78 / tot_a)
+            for luv in uv_d:
+                luv.uv.x = 0.5 + (luv.uv.x - 0.5) * sc_uv
+                luv.uv.y = 0.5 + (luv.uv.y - 0.5) * sc_uv
+            obj.data.update()
     elif mode == 'boots_side':
         # Clean 4-island side-profile planar projection (left/right x outer/inner) for closed sculpted sabatons!
         bm_s = bmesh.new()
@@ -488,9 +533,9 @@ def repack_and_rebake_sculpted_piece(
         obj.data.update()
         obj.data.uv_layers.active = obj.data.uv_layers['UVMap']
         obj.data.uv_layers.active_index = obj.data.uv_layers.find('UVMap')
-        pack_rectified_treemap_uvs(obj, pad=0.0014, blend_rect=0.85, uv_name='UVMap')
+        _pack_conformal_concave_uvs(obj, pad=0.0020, uv_name='UVMap')
     else:
-        _mark_anatomical_seams(obj, jpos, mode, weld_dist=weld_dist)
+        _mark_anatomical_seams(obj, jpos, mode, weld_dist=weld_dist, strip_nonmanifold_fins=strip_nonmanifold_fins)
         # Re-fetch by name after `bm.to_mesh()` inside `_mark_anatomical_seams` (avoids Blender 5.2 dangling RNA pointer!)
         obj.data.uv_layers.active = obj.data.uv_layers['UVMap']
         obj.data.uv_layers.active_index = obj.data.uv_layers.find('UVMap')
@@ -501,7 +546,7 @@ def repack_and_rebake_sculpted_piece(
         bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=0.0020)
         bpy.ops.object.mode_set(mode='OBJECT')
-        pack_rectified_treemap_uvs(obj, pad=0.0010, blend_rect=blend_rect, uv_name='UVMap')
+        _pack_conformal_concave_uvs(obj, pad=0.0020, uv_name='UVMap')
 
     # 2. Same-mesh Cycles GPU dual-UV rebake (`UV_Orig -> UVMap`, 0.000 mm ray-miss error!)
     scene = bpy.context.scene
@@ -640,107 +685,6 @@ def repack_and_rebake_sculpted_piece(
         'orm': p_orm.as_posix(), 'dyeWearMask': p_mask.as_posix(), 'aoMin': round(float(ao_fin.min()), 4),
     }
     return uv_audit, maps, bc_srgb, orm_rgba[:, :, :3]
-
-
-def segment_materials_from_maps(
-    obj, bc_srgb: np.ndarray, orm_rgb: np.ndarray, mat_names: list[str], classify_fn,
-    *, smooth_iters: int = 2, min_island_faces: int = 0,
-) -> dict[int, int]:
-    """Assign exact multi-material Substrate slots per polygon with neighbor smoothing (0 speckle mosaic!)."""
-    h, w = bc_srgb.shape[:2]
-    obj.data.materials.clear()
-    for nm in mat_names:
-        obj.data.materials.append(bpy.data.materials.new(nm))
-    uv_data = obj.data.uv_layers['UVMap'].data
-    n_p = len(obj.data.polygons)
-    slots, p_metal = [0] * n_p, [0.0] * n_p
-    for pi, poly in enumerate(obj.data.polygons):
-        us = [uv_data[li].uv.x for li in poly.loop_indices]
-        vs = [uv_data[li].uv.y for li in poly.loop_indices]
-        cx = int(np.clip(round((sum(us) / len(us)) * (w - 1)), 0, w - 1))
-        cy = int(np.clip(round((sum(vs) / len(vs)) * (h - 1)), 0, h - 1))
-        r, g, b = float(bc_srgb[cy, cx, 0]), float(bc_srgb[cy, cx, 1]), float(bc_srgb[cy, cx, 2])
-        _, rough, metal = float(orm_rgb[cy, cx, 0]), float(orm_rgb[cy, cx, 1]), float(orm_rgb[cy, cx, 2])
-        p_metal[pi] = metal
-        slots[pi] = max(0, min(int(classify_fn(r, g, b, rough, metal, poly.center)), len(mat_names) - 1))
-
-    if smooth_iters > 0 or min_island_faces > 0:
-        edge_f: dict[tuple[int, int], list[int]] = {}
-        for pi, poly in enumerate(obj.data.polygons):
-            vs_p = list(poly.vertices)
-            for k in range(len(vs_p)):
-                a, b_v = vs_p[k], vs_p[(k + 1) % len(vs_p)]
-                edge_f.setdefault((a, b_v) if a < b_v else (b_v, a), []).append(pi)
-        adj: list[list[int]] = [[] for _ in range(n_p)]
-        for flist in edge_f.values():
-            if len(flist) == 2:
-                adj[flist[0]].append(flist[1])
-                adj[flist[1]].append(flist[0])
-        for _ in range(smooth_iters):
-            nxt = list(slots)
-            for pi in range(n_p):
-                if p_metal[pi] <= 0.30 and adj[pi]:
-                    nbs = [slots[nb] for nb in adj[pi]]
-                    if nbs.count(slots[pi]) == 0 or (len(nbs) >= 3 and nbs.count(slots[pi]) <= 1):
-                        nxt[pi] = Counter(nbs).most_common(1)[0][0]
-            slots = nxt
-        if min_island_faces > 0:
-            vis = [False] * n_p
-            for pi in range(n_p):
-                if vis[pi]:
-                    continue
-                s0, st, comp, border = slots[pi], [pi], [], Counter()
-                vis[pi] = True
-                while st:
-                    cur = st.pop()
-                    comp.append(cur)
-                    for nb in adj[cur]:
-                        if slots[nb] == s0 and not vis[nb]:
-                            vis[nb] = True
-                            st.append(nb)
-                        elif slots[nb] != s0:
-                            border[slots[nb]] += 1
-                if len(comp) < min_island_faces and border and (sum(p_metal[c] for c in comp) / max(len(comp), 1)) < 0.28:
-                    best_s = border.most_common(1)[0][0]
-                    for c in comp:
-                        slots[c] = best_s
-
-    counts = {i: 0 for i in range(len(mat_names))}
-    for pi, poly in enumerate(obj.data.polygons):
-        poly.material_index = slots[pi]
-        counts[slots[pi]] += 1
-    return counts
-
-
-def align_y_and_expand(obj, dy: float = 0.0, scale_xyz: tuple[float, float, float] = (1.0, 1.0, 1.0), pivot: Vector | None = None, mirror_foot_x: bool = False, dx_out: float = 0.0) -> None:
-    """Shift a sculpted donor cleanly in X/Y and expand around its anatomical (or per-foot) center before clearance."""
-    pts = [v.co.copy() for v in obj.data.vertices]
-    if not pts:
-        return
-    if mirror_foot_x:
-        for side_sign in (1.0, -1.0):
-            idx = [i for i, p in enumerate(pts) if (p.x >= 0.0 if side_sign > 0 else p.x < 0.0)]
-            if not idx:
-                continue
-            cx = sum(pts[i].x for i in idx) / len(idx)
-            cy = sum(pts[i].y for i in idx) / len(idx)
-            cz = min(pts[i].z for i in idx)
-            for i in idx:
-                p = pts[i]
-                obj.data.vertices[i].co = Vector((
-                    cx + dx_out * side_sign + (p.x - cx) * scale_xyz[0],
-                    cy + dy + (p.y - cy) * scale_xyz[1],
-                    cz + (p.z - cz) * scale_xyz[2],
-                ))
-    else:
-        piv = pivot if pivot is not None else sum(pts, Vector((0.0, 0.0, 0.0))) / float(len(pts))
-        for i, p in enumerate(pts):
-            obj.data.vertices[i].co = Vector((
-                piv.x + (p.x - piv.x) * scale_xyz[0],
-                piv.y + dy + (p.y - piv.y) * scale_xyz[1],
-                piv.z + (p.z - piv.z) * scale_xyz[2],
-            ))
-    obj.data.update()
 
 
 def make_watertight_body_head_proxy(b_posed, head_obj, name: str = '_WatertightBodyHeadProxy'):

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# guardrail:quarantined-legacy-module
 """Gate 1 Meshy donor map calibration, UV, clip-proxy & pose helpers for UE 5.8 Wayfarer (`g01`-`g05`).
 
 Encoded learnings & invariants (`SK_HumanMale_Body_LOD0.fbx` 203.21 cm locked `ue5-character-v2` rest space):
@@ -17,6 +18,11 @@ Encoded learnings & invariants (`SK_HumanMale_Body_LOD0.fbx` 203.21 cm locked `u
   - `export_relaxed_stand_setA_anim` exports `21.0°` lowered arms matching Wayfarer `kit-setA-front.png`.
 """
 from __future__ import annotations
+
+raise RuntimeError(
+    "QUARANTINED LEGACY MODULE (ue5_wayfarer_maps.py): procedural RNG normal/roughness/cloth-grain synthesizer; "
+    "use selected_to_active 4K donor baking instead."
+)
 
 import math
 from pathlib import Path
@@ -197,8 +203,9 @@ def export_wayfarer_gate1_maps(
         # True walnut leather trim/piping/placket/straps are rich saturated chestnut (`R-B > 0.155 & R > 1.26*G`);
         # morphological opening (`erode rad=4 -> dilate rad=3`) erases ragged V-neck & back speckles cleanly!
         warm_brn = ((srgb[:, :, 0] - srgb[:, :, 2]) > 0.155) & (srgb[:, :, 0] > srgb[:, :, 1] * 1.26) & (lum_s > 0.17) & nz_mask
-        core_lth = _box_mean2d(warm_brn.astype(np.float64), rad=4) > 0.74
-        is_leather = (_box_mean2d(core_lth.astype(np.float64), rad=3) > 0.18) & (warm_brn | (_box_mean2d(warm_brn.astype(np.float64), rad=8) > 0.68))
+        warm_edge = ((srgb[:, :, 0] - srgb[:, :, 2]) > 0.095) & (srgb[:, :, 0] > srgb[:, :, 1] * 1.12) & (lum_s > 0.11) & nz_mask
+        core_lth = _box_mean2d(warm_brn.astype(np.float64), rad=4) > 0.72
+        is_leather = (_box_mean2d(core_lth.astype(np.float64), rad=5) > 0.12) & (warm_edge | (_box_mean2d(warm_brn.astype(np.float64), rad=8) > 0.65))
         # Antique brass eyelets & rectangular side belt buckle frames sit bright golden-amber inside leather zones
         is_brass = (
             (_box_mean2d(is_leather.astype(np.float64), rad=6) > 0.12)
@@ -214,12 +221,17 @@ def export_wayfarer_gate1_maps(
         med_g = max(float(np.median(g_lin[wool_mask])) if np.any(wool_mask) else 0.048, 0.015)
         # Neutralize local reddish dirt darkening inside wool by replacing warm speck pixels' low-frequency drop gently
         rel_q = np.clip(g_lin / med_g, 0.25, 1.55)
-        # Neutralize all muddy brown weathering spots inside wool diamonds while keeping 100% of diamond stitch shadows!
+        # Neutralize all muddy brown/dark grey-green weathering spots inside wool diamonds while keeping crisp stitch shadows!
         is_mud = wool_mask & ((srgb[:, :, 0] - srgb[:, :, 2]) > 0.030) & (srgb[:, :, 0] > srgb[:, :, 1] * 1.03)
         q_env = _box_mean2d(rel_q, rad=8)
-        rel_q_clean = np.where(is_mud, np.maximum(rel_q, q_env * 0.96), rel_q) ** 0.92
-        olive_tgt = np.array([0.031, 0.039, 0.017], dtype=np.float64)[None, None, :]  # Deep Set-A forest-olive moss!
-        wool_lin = np.clip(olive_tgt * rel_q_clean[:, :, None], 0.004, 0.19)
+        q_env_wide = np.minimum(_box_mean2d(rel_q, rad=14), _box_mean2d(rel_q, rad=40))
+        # Wide low-frequency dark blotches (`q_env_wide < 0.94`) & localized dark smudges (`rad=10 < 0.78`) get lifted cleanly without flattening crisp 3px diamond stitches!
+        q_smudge = _box_mean2d(rel_q, rad=10)
+        blotch_lift = np.where(wool_mask & (q_env_wide < 0.94), np.clip(0.98 / np.maximum(q_env_wide, 0.45), 1.0, 1.65), 1.0)
+        rel_q_clean = np.where(is_mud | (wool_mask & (q_smudge < 0.78) & (rel_q < 0.78)), np.maximum(rel_q, np.maximum(q_env * 0.96, 0.80)), rel_q) * blotch_lift
+        rel_q_clean = np.clip(rel_q_clean, 0.32, 1.48) ** 0.88
+        olive_tgt = np.array([0.0285, 0.0315, 0.0145], dtype=np.float64)[None, None, :]  # Deep warm Set-A olive-moss!
+        wool_lin = np.clip(olive_tgt * rel_q_clean[:, :, None], 0.004, 0.18)
         # Rich dark matte-satin walnut leather trim/straps/laces (ZERO false bronze metallic sheen!)
         lth_lum = np.clip(0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2], 0.004, 0.40)
         med_lth = max(float(np.median(lth_lum[is_leather])) if np.any(is_leather) else 0.045, 0.015)
@@ -233,24 +245,33 @@ def export_wayfarer_gate1_maps(
         dye_r = np.where(wool_mask, 0.90, 0.0).astype(np.float32)
 
     elif kind == 'g03_trousers':
-        # Composite real Set-B fine dark walnut-charcoal herringbone tweed weave + high-pass detail normal over donor folds!
+        # Rich Set-A dark walnut-brown woven herringbone wool tweed from thigh to boot top (ZERO plastic grey & ZERO
+        # dark crown-shaped donor knee blotches!): neutralize wide low-frequency Meshy knee stains while amplifying
+        # crisp Set-B `g03-setB-macro.png` diagonal herringbone weave + tactile matte wool fabric micro-normal!
         lum = 0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2]
         med_l = max(float(np.median(lum[nz_mask])) if np.any(nz_mask) else 0.075, 0.015)
-        rel_fold = np.clip(lum / med_l, 0.35, 1.45) ** 0.88
-        # Tile fine 2x herringbone tweed cleanly across 2K UV space (`tile_px=128` -> crisp Set-A diagonal twill!)
-        mac_l = _mirror_tile_macro(macro_p, h, w, macro_crop, tile_px=128)
+        rel_raw = np.clip(lum / med_l, 0.35, 1.45)
+        # Lift wide low-frequency dark knee-patch stains (`rad=36 < 0.88`) without flattening natural trouser folds!
+        env_wide = np.maximum(_box_mean2d(rel_raw, rad=36), 0.45)
+        blotch_fix = np.where(env_wide < 0.92, np.clip(0.96 / env_wide, 1.0, 1.55), 1.0)
+        rel_fold = np.clip(rel_raw * blotch_fix, 0.76, 1.24) ** 0.75
+        mac_l = _mirror_tile_macro(macro_p, h, w, macro_crop, tile_px=192)
         mac_lum = 0.2126 * mac_l[:, :, 0] + 0.7152 * mac_l[:, :, 1] + 0.0722 * mac_l[:, :, 2]
         mac_med = max(float(np.median(mac_lum)), 0.01)
-        mac_hp = np.clip(mac_lum / np.maximum(_box_mean2d(mac_lum, rad=8), 0.008), 0.55, 1.55)
-        # Deep charcoal-walnut Set-A herringbone tweed modulated by baked folds & crisp diagonal twill!
-        tweed_col = np.array([0.042, 0.035, 0.030], dtype=np.float64)[None, None, :]
-        mac_col_norm = np.clip((mac_l / mac_med) ** 1.35, 0.42, 1.75)
-        lin = np.clip(tweed_col * (0.20 + 0.80 * mac_col_norm) * rel_fold[:, :, None], 0.004, 0.24)
-        gx_t = (np.roll(mac_hp, -1, axis=1) - np.roll(mac_hp, 1, axis=1)) * 1.25
-        gy_t = (np.roll(mac_hp, -1, axis=0) - np.roll(mac_hp, 1, axis=0)) * 1.25
-        nxy[:, :, 0] = np.clip(nxy[:, :, 0] * 0.92 - gx_t, -0.82, 0.82)
-        nxy[:, :, 1] = np.clip(nxy[:, :, 1] * 0.92 - gy_t, -0.82, 0.82)
-        rough = np.clip(0.86 + (1.0 - ao) * 0.10, 0.84, 0.95)
+        mac_hp = np.clip(mac_lum / np.maximum(_box_mean2d(mac_lum, rad=8), 0.008), 0.68, 1.38)
+        tweed_col = np.array([0.058, 0.038, 0.025], dtype=np.float64)[None, None, :]  # Warm Set-A dark walnut wool!
+        mac_col_norm = np.clip((mac_l / mac_med) ** 1.12, 0.56, 1.48)
+        lin = np.clip(tweed_col * (0.32 + 0.68 * mac_col_norm) * rel_fold[:, :, None], 0.008, 0.24)
+        # Fill 100% of UV gutter background with matching tweed so bilinear/mip UV filtering NEVER bleeds black `#000000`!
+        bg_tweed = np.clip(tweed_col * (0.32 + 0.68 * mac_col_norm), 0.008, 0.24)
+        lin = np.where(nz_mask[:, :, None], lin, bg_tweed)
+        nz_mask = np.ones_like(nz_mask, dtype=bool)
+        ao = np.clip(0.84 + 0.16 * ao, 0.84, 1.0)
+        gx_t = (np.roll(mac_hp, -1, axis=1) - np.roll(mac_hp, 1, axis=1)) * 0.56
+        gy_t = (np.roll(mac_hp, -1, axis=0) - np.roll(mac_hp, 1, axis=0)) * 0.56
+        nxy[:, :, 0] = np.clip(nxy[:, :, 0] * 0.14 - gx_t, -0.78, 0.78)
+        nxy[:, :, 1] = np.clip(nxy[:, :, 1] * 0.14 - gy_t, -0.78, 0.78)
+        rough = np.clip(0.90 + (1.0 - ao) * 0.08, 0.89, 0.97)
         metal = np.zeros_like(metal)
         dye_r = np.full((h, w), 0.88, dtype=np.float32)
 
@@ -261,11 +282,11 @@ def export_wayfarer_gate1_maps(
         lth_m = nz_mask & (~is_brass)
         med_l = max(float(np.median(lum[lth_m])) if np.any(lth_m) else 0.036, 0.008)
         rel_b = np.clip(lum / med_l, 0.32, 1.65) ** 0.86
-        esp_lin = np.clip(np.array([0.044, 0.020, 0.0105], dtype=np.float64)[None, None, :] * rel_b[:, :, None], 0.003, 0.22)
+        esp_lin = np.clip(np.array([0.036, 0.0165, 0.0085], dtype=np.float64)[None, None, :] * rel_b[:, :, None], 0.003, 0.20)
         brs_lin = np.clip(lin * np.array([1.20, 1.05, 0.62], dtype=np.float64)[None, None, :], 0.04, 0.55)
         lin = np.where(is_brass[:, :, None], brs_lin, esp_lin)
-        # Matte-satin saddle leather (`0.54-0.74`, subtle burnish on brighter crests, 0 plastic sheen!)
-        rough = np.where(is_brass, 0.34, np.clip(0.64 + (1.0 - ao) * 0.14 - (rel_b - 1.0) * 0.08, 0.52, 0.76))
+        # Matte-satin oiled espresso saddle leather (`0.48-0.70`, subtle burnish on brighter crests, 0 plastic sheen!)
+        rough = np.where(is_brass, 0.34, np.clip(0.58 + (1.0 - ao) * 0.14 - (rel_b - 1.0) * 0.08, 0.48, 0.72))
         metal = np.where(is_brass, 0.88, 0.0)
         dye_r = np.zeros((h, w), dtype=np.float32)
 
@@ -415,93 +436,7 @@ def clear_morphs_host(
         outer_obj.data.update()
 
 
-def apply_g01_f100_gravity_belly_drape(g01, jpos: dict[str, Vector]) -> None:
-    """Hang `g01` lower front linen skirt smoothly down from widest F050/F100 belly equator (0 belly dimpling!)."""
-    if g01.data.shape_keys is None or 'Basis' not in g01.data.shape_keys.key_blocks:
-        return
-    pel = jpos['pelvis']
-    sp_x, sp_y, pel_z = float(pel.x), float(pel.y), float(pel.z)
-    base_kb = g01.data.shape_keys.key_blocks['Basis']
-    n_pts = np.array([pt.co[:] for pt in base_kb.data], dtype=np.float64)
-    eq_m = (n_pts[:, 2] >= pel_z + 0.040) & (n_pts[:, 2] <= pel_z + 0.165) & (np.abs(n_pts[:, 0] - sp_x) < 0.25)
-    sk_ids = np.where((n_pts[:, 2] < pel_z + 0.095) & (np.abs(n_pts[:, 0] - sp_x) < 0.28))[0]
-    if not np.any(eq_m) or len(sk_ids) == 0:
-        return
-    n_bins = 36
-    ang_e = np.arctan2(n_pts[eq_m, 1] - sp_y, n_pts[eq_m, 0] - sp_x)
-    bins_e = np.floor((ang_e + math.pi) / (2.0 * math.pi) * n_bins).astype(np.int32) % n_bins
-    for bname in ('M000_F050', 'M050_F050', 'M100_F050', 'M000_F100', 'M050_F100', 'M100_F100'):
-        kb = g01.data.shape_keys.key_blocks.get(bname)
-        if kb is None:
-            continue
-        pts = np.array([pt.co[:] for pt in kb.data], dtype=np.float64)
-        r1_e = np.hypot(pts[eq_m, 0] - sp_x, pts[eq_m, 1] - sp_y)
-        r_max_b = np.zeros(n_bins, dtype=np.float64)
-        dy_min_b = np.zeros(n_bins, dtype=np.float64)
-        for b in range(n_bins):
-            sel = bins_e == b
-            if np.any(sel):
-                r_max_b[b] = float(np.percentile(r1_e[sel], 92))
-                dy_min_b[b] = float(np.percentile(pts[eq_m][sel, 1], 8))
-        for _ in range(4):
-            r_max_b = 0.5 * r_max_b + 0.25 * np.roll(r_max_b, -1) + 0.25 * np.roll(r_max_b, 1)
-            dy_min_b = 0.5 * dy_min_b + 0.25 * np.roll(dy_min_b, -1) + 0.25 * np.roll(dy_min_b, 1)
-        for vi in sk_ids:
-            wh = min(max((pel_z + 0.095 - n_pts[vi, 2]) / 0.11, 0.0), 1.0)
-            wh = wh * wh * (3.0 - 2.0 * wh)
-            b = int(math.floor((math.atan2(n_pts[vi, 1] - sp_y, n_pts[vi, 0] - sp_x) + math.pi) / (2.0 * math.pi) * n_bins)) % n_bins
-            rc = math.hypot(pts[vi, 0] - sp_x, pts[vi, 1] - sp_y)
-            r_tgt = max(rc, r_max_b[b] + 0.004)
-            if rc > 1e-4 and r_tgt > rc:
-                pts[vi, 0] += ((pts[vi, 0] - sp_x) / rc) * (r_tgt - rc) * (0.90 * wh)
-                pts[vi, 1] += ((pts[vi, 1] - sp_y) / rc) * (r_tgt - rc) * (0.90 * wh)
-            if n_pts[vi, 1] < sp_y - 0.02 and pts[vi, 1] > dy_min_b[b]:
-                pts[vi, 1] += (dy_min_b[b] - pts[vi, 1]) * (0.90 * wh)
-        for i in range(len(pts)):
-            kb.data[i].co = Vector(pts[i].tolist())
-
-
-def build_wayfarer_clip_proxy(src_obj, host_obj, jpos: dict[str, Vector], *, kind: str, rim_inset_m: float, name: str):
-    """Build `SM_g01_ClipProxy` / `SM_g02_ClipProxy` keeping keyhole chest skin & distal wrists/waist unclipped."""
-    import garment_body
-    cp_src = src_obj.copy(); cp_src.data = src_obj.data.copy(); bpy.context.collection.objects.link(cp_src)
-    bm = bmesh.new(); bm.from_mesh(cp_src.data)
-    sp_x, sp_y, nk_z = float(jpos['pelvis'].x), float(jpos['spine_03'].y), float(jpos['neck_01'].z)
-    ua_sp = 0.5 * abs(float(jpos['upperarm_l'].x) - float(jpos['upperarm_r'].x))
-    min_z = min((v.co.z for v in cp_src.data.vertices), default=0.0)
-    drop = []
-    for f in bm.faces:
-        fc = f.calc_center_median()
-        if kind == 'g01':
-            if fc.z > nk_z - 0.22 and fc.y < sp_y and abs(fc.x - sp_x) < 0.036:
-                drop.append(f); continue
-            if abs(fc.x - sp_x) > ua_sp + 0.08:
-                sd = 'l' if fc.x >= sp_x else 'r'
-                la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
-                ax = ha - la
-                if float((fc - la).dot(ax) / max(float(ax.length_squared), 1e-6)) > 0.42:
-                    drop.append(f)
-        else:
-            if (fc.z > nk_z - 0.235 and fc.y < sp_y and abs(fc.x - sp_x) < 0.068) or fc.z < min_z + 0.038:
-                drop.append(f)
-    if drop:
-        bmesh.ops.delete(bm, geom=drop, context='FACES')
-        if (lv := [v for v in bm.verts if not v.link_faces]):
-            bmesh.ops.delete(bm, geom=lv, context='VERTS')
-    bm.to_mesh(cp_src.data); bm.free(); cp_src.data.update()
-    cp = garment_body.build_mutable_clip_proxy(cp_src, host_obj, rim_inset_m=rim_inset_m, name=name)
-    if kind == 'g01':
-        for vc_p in cp.data.vertices:
-            if abs(vc_p.co.x - sp_x) > ua_sp + 0.08:
-                sd = 'l' if vc_p.co.x >= sp_x else 'r'
-                la, ha = jpos[f'lowerarm_{sd}'], jpos[f'hand_{sd}']
-                ax = ha - la
-                u = float((vc_p.co - la).dot(ax) / max(float(ax.length_squared), 1e-6))
-                if u > 0.48:
-                    vc_p.co = (la + ax * 0.48) + (vc_p.co - (la + ax * min(u, 1.0))) * 0.85
-        cp.data.update()
-    bpy.data.objects.remove(cp_src, do_unlink=True)
-    return cp
+from ue5_wayfarer_fit import apply_g01_f100_gravity_belly_drape, build_wayfarer_clip_proxy  # noqa: E402,F401
 
 
 def export_relaxed_stand_setA_anim(body_fbx: Path, out_fbx: Path) -> str:
@@ -586,20 +521,20 @@ def polish_g05_shoulders_clasp_and_back(ren_o, sim_o, host_g02, maps_5: dict, jp
                     sub[ym, 0], sub[ym, 1], sub[ym, 2] = np.clip(lum_y * 0.165, 0.08, 0.22), np.clip(lum_y * 0.215, 0.10, 0.28), np.clip(lum_y * 0.145, 0.07, 0.19)
                     if or5 is not None and or5.shape[:2] == bc5.shape[:2]:
                         sub_o = or5[y0:y1, x0:x1]; sub_o[ym, 1] = 0.86; sub_o[ym, 2] = 0.0
-        # Write clean burnished-bronze swatch in bottom-left margin (`0..28 px`) for the 1-island 3D penannular brooch
+        # Write aged dark-antique forged bronze swatch in verified-empty top-right margin (64x64 free corner -> 0 rear hood overlap!)
         sw_n = max(16, min(32, w5 // 64))
-        bc5[:sw_n, :sw_n, 0], bc5[:sw_n, :sw_n, 1], bc5[:sw_n, :sw_n, 2], bc5[:sw_n, :sw_n, 3] = 0.72, 0.54, 0.24, 1.0
+        bc5[-sw_n:, -sw_n:, 0], bc5[-sw_n:, -sw_n:, 1], bc5[-sw_n:, -sw_n:, 2], bc5[-sw_n:, -sw_n:, 3] = 0.54, 0.39, 0.17, 1.0
         im_bc.pixels.foreach_set(bc5.ravel()); im_bc.save(); bpy.data.images.remove(im_bc)
         if im_or is not None and or5 is not None:
             sw_o = max(16, min(32, or5.shape[1] // 64))
-            or5[:sw_o, :sw_o, 0], or5[:sw_o, :sw_o, 1], or5[:sw_o, :sw_o, 2], or5[:sw_o, :sw_o, 3] = 0.92, 0.30, 0.94, 1.0
+            or5[-sw_o:, -sw_o:, 0], or5[-sw_o:, -sw_o:, 1], or5[-sw_o:, -sw_o:, 2], or5[-sw_o:, -sw_o:, 3] = 0.90, 0.36, 0.88, 1.0
             im_or.pixels.foreach_set(or5.ravel()); im_or.save(); bpy.data.images.remove(im_or)
         for np_p in (nrm_gl_p, nrm_dx_p):
             if np_p and Path(np_p).is_file():
                 im_n = bpy.data.images.load(np_p, check_existing=False)
                 wn, hn = im_n.size; sw_nn = max(16, min(32, wn // 64))
                 an = np.empty(wn * hn * 4, dtype=np.float32); im_n.pixels.foreach_get(an); an = an.reshape((hn, wn, 4))
-                an[:sw_nn, :sw_nn, 0], an[:sw_nn, :sw_nn, 1], an[:sw_nn, :sw_nn, 2], an[:sw_nn, :sw_nn, 3] = 0.5, 0.5, 1.0, 1.0
+                an[-sw_nn:, -sw_nn:, 0], an[-sw_nn:, -sw_nn:, 1], an[-sw_nn:, -sw_nn:, 2], an[-sw_nn:, -sw_nn:, 3] = 0.5, 0.5, 1.0, 1.0
                 im_n.pixels.foreach_set(an.ravel()); im_n.save(); bpy.data.images.remove(im_n)
 
     for ck in (ren_o, sim_o):
@@ -621,126 +556,193 @@ def polish_g05_shoulders_clasp_and_back(ren_o, sim_o, host_g02, maps_5: dict, jp
                 off1 = len(pts_u); pts_u.extend(g1_pts_21)
                 tris_u.extend([[t[0] + off1, t[1] + off1, t[2] + off1] for t in g1_tris_21])
             bvh2 = BVHTree.FromPolygons(pts_u, tris_u, all_triangles=True)
-            z_base_c = 1.772 if bn == 'Basis' else (1.800 if 'F100' in bn else 1.786)
-            x_sh_lim = 0.242 if bn == 'Basis' else (0.282 if 'F100' in bn else 0.262)
-            # Curve shoulder ceiling downward past `g02`'s shoulder crest (`ax > 0.200`) & tuck origami flaps (`> x_sh_lim`)!
-            for vi in range(n_v):
-                p0, pv_i = b_ck.data[vi].co, kb_c.data[vi].co
-                ax_i = abs(float(pv_i.x) - sp_x)
-                if ax_i > 0.105 and float(p0.y) < sp_y + 0.115 and float(pv_i.z) > 1.54:
-                    if ax_i > x_sh_lim:
-                        w_in = min(max((float(pv_i.z) - 1.54) / 0.14, 0.0), 1.0)
-                        pv_i.x = sp_x + math.copysign(x_sh_lim + (ax_i - x_sh_lim) * (1.0 - 0.68 * w_in), float(pv_i.x) - sp_x)
-                        ax_i = abs(float(pv_i.x) - sp_x)
-                    z_cap_i = z_base_c - max(0.0, ax_i - 0.200) * 0.82
-                    if float(pv_i.z) > z_cap_i:
-                        pv_i.z = z_cap_i
+            clr_sh = 0.0130 if 'F100' in bn else (0.0110 if 'F050' in bn else 0.0105)
+            # Follow the actual sloped human shoulder & rear upper-arm profile (`g02` + `-21°` `g01`) across `+Z`, `±X`, AND `+Y`
+            # (`y_lim = sp_y + 0.240`) so neither `g02` shoulder trim (`z=1.70`) nor `g01` rear sleeve (`z=1.36`) pokes `g05`!
             for _pass_sh in range(3):
                 need = np.zeros((n_v, 3), dtype=np.float64)
-                # Restrict lift to front/top (`y < sp_y+0.095` center, `sp_y+0.125` outer shoulder cap `ax>0.175`) -> 0 back-clay bleed & 0 g02 shoulder poke!
                 for vi in range(n_v):
                     p0 = b_ck.data[vi].co
                     ax0 = abs(float(p0.x) - sp_x)
-                    y_lim_v = (sp_y + 0.125) if ax0 > 0.175 else (sp_y + 0.095)
-                    if float(p0.z) < ua_z - 0.18 or ax0 > 0.36 or float(p0.y) >= y_lim_v:
+                    y_lim_v = sp_y + 0.240
+                    if float(p0.z) < ua_z - 0.30 or ax0 > 0.38 or float(p0.y) >= y_lim_v:
                         continue
-                    w_y = 1.0 - min(max((float(p0.y) - (y_lim_v - 0.050)) / 0.050, 0.0), 1.0)
+                    w_y = 1.0 - min(max((float(p0.y) - (y_lim_v - 0.045)) / 0.045, 0.0), 1.0)
                     w_y = w_y * w_y * (3.0 - 2.0 * w_y)
                     if w_y <= 1e-4:
                         continue
                     pv = kb_c.data[vi].co
-                    z_cap_v = z_base_c - max(0.0, abs(float(pv.x) - sp_x) - 0.215) * 0.78
-                    hz = bvh2.ray_cast((pv.x, pv.y, pv.z - 0.045), (0.0, 0.0, 1.0), 0.145)[0]
-                    if hz is not None:
-                        z_req = min(float(hz.z) + 0.0155, z_cap_v)
-                        if float(pv.z) < z_req:
-                            need[vi, 2] = max(need[vi, 2], (z_req - float(pv.z)) * w_y)
+                    clr_loc = clr_sh + (0.0038 if ax0 > 0.165 else 0.0075)
+                    if float(p0.z) >= ua_z - 0.08:
+                        # Cast TOP-DOWN from above head so we ALWAYS hit the outermost TOP of `g02` shoulder straps (never inner underside!)
+                        hz = bvh2.ray_cast((pv.x, pv.y, nk_z + 0.35), (0.0, 0.0, -1.0), 0.55)[0]
+                        if hz is not None and float(hz.z) > ua_z - 0.10 and (float(hz.z) - float(pv.z)) < 0.14:
+                            z_req = float(hz.z) + clr_loc
+                            if float(pv.z) < z_req:
+                                need[vi, 2] = max(need[vi, 2], min(z_req - float(pv.z), 0.095) * w_y)
                     if ax0 > 0.13 and float(p0.z) > ua_z - 0.12:
                         sgn_v = 1.0 if float(pv.x) >= sp_x else -1.0
                         hx = bvh2.ray_cast((sp_x + sgn_v * 0.55, pv.y, pv.z), (-sgn_v, 0.0, 0.0), 0.50)[0]
-                        if hx is not None and abs(float(pv.x) - sp_x) < abs(float(hx.x) - sp_x) + 0.0145:
-                            dx_r = ((abs(float(hx.x) - sp_x) + 0.0145) - abs(float(pv.x) - sp_x)) * w_y
+                        if hx is not None and abs(float(pv.x) - sp_x) < abs(float(hx.x) - sp_x) + clr_loc:
+                            dx_r = ((abs(float(hx.x) - sp_x) + clr_loc) - abs(float(pv.x) - sp_x)) * w_y
                             if dx_r > abs(float(need[vi, 0])):
                                 need[vi, 0] = sgn_v * min(dx_r, 0.036)
+                    if float(p0.y) > sp_y - 0.04:
+                        hy = bvh2.ray_cast((pv.x, sp_y + 0.55, pv.z), (0.0, -1.0, 0.0), 0.65)[0]
+                        if hy is not None and float(pv.y) < float(hy.y) + clr_sh + 0.002:
+                            need[vi, 1] = max(need[vi, 1], min((float(hy.y) + clr_sh + 0.002) - float(pv.y), 0.034) * w_y)
+                    elif float(p0.z) > ua_z - 0.085 and ax0 < 0.31:
+                        hf = bvh2.ray_cast((pv.x, sp_y - 0.55, pv.z), (0.0, 1.0, 0.0), 0.65)[0]
+                        if hf is not None and float(pv.y) > float(hf.y) - (clr_sh + 0.004):
+                            need[vi, 1] = min(need[vi, 1], -min(float(pv.y) - (float(hf.y) - (clr_sh + 0.004)), 0.048))
                 for poly_c in ck.data.polygons:
                     v_ids = list(poly_c.vertices)
                     c0 = sum((b_ck.data[i].co for i in v_ids), Vector()) / float(len(v_ids))
-                    y_lim_c = (sp_y + 0.125) if abs(float(c0.x) - sp_x) > 0.175 else (sp_y + 0.095)
-                    if float(c0.z) < ua_z - 0.16 or abs(float(c0.x) - sp_x) > 0.36 or float(c0.y) >= y_lim_c:
+                    y_lim_c = sp_y + 0.240
+                    if float(c0.z) < ua_z - 0.30 or abs(float(c0.x) - sp_x) > 0.38 or float(c0.y) >= y_lim_c:
                         continue
-                    w_yc = 1.0 - min(max((float(c0.y) - (y_lim_c - 0.050)) / 0.050, 0.0), 1.0)
+                    w_yc = 1.0 - min(max((float(c0.y) - (y_lim_c - 0.045)) / 0.045, 0.0), 1.0)
                     w_yc = w_yc * w_yc * (3.0 - 2.0 * w_yc)
                     if w_yc <= 1e-4:
                         continue
                     pts_tri = [kb_c.data[i].co for i in v_ids]
                     samps = [sum(pts_tri, Vector()) / float(len(pts_tri))] + [0.5 * (pts_tri[k] + pts_tri[(k + 1) % len(pts_tri)]) for k in range(len(pts_tri))]
                     for sp_t in samps:
-                        hz_t = bvh2.ray_cast((sp_t.x, sp_t.y, sp_t.z - 0.045), (0.0, 0.0, 1.0), 0.145)[0]
-                        if hz_t is not None and float(sp_t.z) < float(hz_t.z) + 0.015:
-                            z_req_t = min(float(hz_t.z) + 0.0165, z_base_c - max(0.0, abs(float(sp_t.x) - sp_x) - 0.215) * 0.78)
-                            for vi in v_ids:
-                                if float(kb_c.data[vi].co.z) < z_req_t:
-                                    need[vi, 2] = max(need[vi, 2], (z_req_t - float(kb_c.data[vi].co.z)) * w_yc)
+                        if float(c0.z) >= ua_z - 0.08:
+                            clr_tc = clr_sh + (0.0038 if abs(float(sp_t.x) - sp_x) > 0.165 else 0.0075)
+                            hz_t = bvh2.ray_cast((sp_t.x, sp_t.y, nk_z + 0.35), (0.0, 0.0, -1.0), 0.55)[0]
+                            if hz_t is not None and float(hz_t.z) > ua_z - 0.10 and (float(hz_t.z) - float(sp_t.z)) < 0.14 and float(sp_t.z) < float(hz_t.z) + clr_tc:
+                                z_req_t = float(hz_t.z) + clr_tc
+                                for vi in v_ids:
+                                    if float(kb_c.data[vi].co.z) < z_req_t:
+                                        need[vi, 2] = max(need[vi, 2], min(z_req_t - float(kb_c.data[vi].co.z), 0.095) * w_yc)
                         if abs(float(sp_t.x) - sp_x) > 0.14 and float(sp_t.z) > ua_z - 0.12:
                             sgn_t = 1.0 if float(sp_t.x) >= sp_x else -1.0
                             hx_t = bvh2.ray_cast((sp_x + sgn_t * 0.55, sp_t.y, sp_t.z), (-sgn_t, 0.0, 0.0), 0.50)[0]
-                            if hx_t is not None and abs(float(sp_t.x) - sp_x) < abs(float(hx_t.x) - sp_x) + 0.0145:
-                                x_req_t = abs(float(hx_t.x) - sp_x) + 0.0150
+                            if hx_t is not None and abs(float(sp_t.x) - sp_x) < abs(float(hx_t.x) - sp_x) + (clr_sh + 0.0038):
+                                x_req_t = abs(float(hx_t.x) - sp_x) + (clr_sh + 0.0038)
                                 for vi in v_ids:
                                     if abs(float(kb_c.data[vi].co.x) - sp_x) < x_req_t:
                                         dx_t = (x_req_t - abs(float(kb_c.data[vi].co.x) - sp_x)) * w_yc
                                         if dx_t > abs(float(need[vi, 0])):
-                                            need[vi, 0] = sgn_t * min(dx_t, 0.038)
+                                            need[vi, 0] = sgn_t * min(dx_t, 0.036)
+                        if float(c0.y) > sp_y - 0.04:
+                            hy_t = bvh2.ray_cast((sp_t.x, sp_y + 0.55, sp_t.z), (0.0, -1.0, 0.0), 0.65)[0]
+                            if hy_t is not None and float(sp_t.y) < float(hy_t.y) + (clr_sh + 0.0015):
+                                y_req_t = float(hy_t.y) + clr_sh + 0.002
+                                for vi in v_ids:
+                                    if float(kb_c.data[vi].co.y) < y_req_t:
+                                        need[vi, 1] = max(need[vi, 1], min(y_req_t - float(kb_c.data[vi].co.y), 0.034) * w_yc)
+                        elif float(c0.z) > ua_z - 0.085 and abs(float(sp_t.x) - sp_x) < 0.31:
+                            hf_t = bvh2.ray_cast((sp_t.x, sp_y - 0.55, sp_t.z), (0.0, 1.0, 0.0), 0.65)[0]
+                            if hf_t is not None and float(sp_t.y) > float(hf_t.y) - (clr_sh + 0.004):
+                                y_req_f = float(hf_t.y) - (clr_sh + 0.004)
+                                for vi in v_ids:
+                                    if float(kb_c.data[vi].co.y) > y_req_f:
+                                        need[vi, 1] = min(need[vi, 1], -min(float(kb_c.data[vi].co.y) - y_req_f, 0.048))
                 if np.any(np.abs(need) > 1e-5):
                     sm = need.copy()
                     for it in range(8):
                         nxt = sm.copy()
                         for vi in range(n_v):
-                            y_lm = (sp_y + 0.125) if abs(float(b_ck.data[vi].co.x) - sp_x) > 0.175 else (sp_y + 0.095)
-                            if adj[vi] and float(b_ck.data[vi].co.y) < y_lm:
+                            if adj[vi] and float(b_ck.data[vi].co.y) < sp_y + 0.240:
                                 bl = 0.40 * sm[vi] + 0.60 * sm[adj[vi]].mean(axis=0)
                                 nxt[vi] = np.where(np.abs(need[vi]) > np.abs(bl), need[vi], bl) if it < 6 else bl
                         sm = nxt
                     for vi in range(n_v):
-                        y_lm = (sp_y + 0.125) if abs(float(b_ck.data[vi].co.x) - sp_x) > 0.175 else (sp_y + 0.095)
-                        if float(b_ck.data[vi].co.y) < y_lm and float(np.dot(sm[vi], sm[vi])) > 1e-10:
+                        if float(b_ck.data[vi].co.y) < sp_y + 0.240 and float(np.dot(sm[vi], sm[vi])) > 1e-10:
                             kb_c.data[vi].co += Vector(sm[vi].tolist())
-                            if abs(float(kb_c.data[vi].co.x) - sp_x) > 0.105 and float(b_ck.data[vi].co.y) < y_lm:
-                                kb_c.data[vi].co.z = min(float(kb_c.data[vi].co.z), z_base_c - max(0.0, abs(float(kb_c.data[vi].co.x) - sp_x) - 0.215) * 0.78)
+            # Smoothly round outer shoulder crest (`ax > 0.165`) down onto the natural deltoid slope (0 boxy football pads!)
+            dz_dr = np.zeros(n_v, dtype=np.float64)
+            for vi in range(n_v):
+                p0, pv_i = b_ck.data[vi].co, kb_c.data[vi].co
+                ax_i = abs(float(pv_i.x) - sp_x)
+                if ax_i > 0.165 and float(p0.y) < sp_y + 0.12 and float(pv_i.z) > ua_z + 0.01:
+                    hd = bvh2.ray_cast((pv_i.x, pv_i.y, nk_z + 0.35), (0.0, 0.0, -1.0), 0.55)[0]
+                    z_fl = (float(hd.z) + clr_sh + 0.004) if hd is not None else (ua_z + 0.055)
+                    z_cap = max(z_fl, (nk_z + 0.028) - (ax_i - 0.155) * 0.65)
+                    if float(pv_i.z) > z_cap + 0.002:
+                        dz_dr[vi] = -(float(pv_i.z) - z_cap) * 0.82
+            if np.any(dz_dr < -1e-4):
+                sm_dr = dz_dr.copy()
+                for _ in range(8):
+                    nxt_dr = sm_dr.copy()
+                    for vi in range(n_v):
+                        if adj[vi] and float(b_ck.data[vi].co.z) > ua_z - 0.02:
+                            nxt_dr[vi] = 0.35 * sm_dr[vi] + 0.65 * float(np.mean([sm_dr[nb] for nb in adj[vi]]))
+                    sm_dr = nxt_dr
+                for vi in range(n_v):
+                    if sm_dr[vi] < -1e-4:
+                        kb_c.data[vi].co.z += float(sm_dr[vi])
+            # Final diffused rear `+Y` clearance raycasting FROM BEHIND (`sp_y + 0.55` in `-Y`) across FULL back shoulder
+            # width (`0.04 < ax < 0.38, 1.24 < z < nk_z + 0.06`) -> 0 brown `g02` trim or white sleeve slivers on Back!
+            dy_bk = np.zeros(n_v, dtype=np.float64)
+            for vi in range(n_v):
+                p0, pv_i = b_ck.data[vi].co, kb_c.data[vi].co
+                ax_i = abs(float(pv_i.x) - sp_x)
+                if float(pv_i.y) > sp_y - 0.025 and 1.24 < float(pv_i.z) < (nk_z + 0.06) and 0.04 < ax_i < 0.38:
+                    hb_r = bvh2.ray_cast((pv_i.x, sp_y + 0.55, pv_i.z), (0.0, -1.0, 0.0), 0.65)[0]
+                    if hb_r is not None and float(hb_r.y) > sp_y - 0.01 and (float(hb_r.y) + 0.015) > float(pv_i.y):
+                        dy_bk[vi] = min((float(hb_r.y) + 0.020) - float(pv_i.y), 0.068)
+            if np.any(dy_bk > 1e-4):
+                sm_bk = dy_bk.copy()
+                for it_b in range(8):
+                    nxt_bk = sm_bk.copy()
+                    for vi in range(n_v):
+                        if adj[vi] and float(kb_c.data[vi].co.y) > sp_y - 0.050:
+                            bl_b = 0.40 * sm_bk[vi] + 0.60 * float(np.mean([sm_bk[nb] for nb in adj[vi]]))
+                            nxt_bk[vi] = max(dy_bk[vi], bl_b) if it_b < 5 else bl_b
+                    sm_bk = nxt_bk
+                for vi in range(n_v):
+                    if sm_bk[vi] > 1e-4:
+                        kb_c.data[vi].co.y += float(sm_bk[vi])
+            # Gentle 3-pass spike check strictly on upper shoulder crest (`z > ua_z + 0.04, ax > 0.095`) -> 0 silhouette thorns!
+            for _ in range(3):
+                nxt_sp = {}
+                for vi in range(n_v):
+                    pv_i = kb_c.data[vi].co
+                    if adj[vi] and float(pv_i.z) > ua_z + 0.04 and abs(float(pv_i.x) - sp_x) > 0.095:
+                        avg_z = float(np.mean([kb_c.data[nb].co.z for nb in adj[vi]]))
+                        if float(pv_i.z) > avg_z + 0.0025:
+                            nxt_sp[vi] = float(pv_i.z) * 0.35 + avg_z * 0.65
+                for vi, z_n in nxt_sp.items():
+                    kb_c.data[vi].co.z = z_n
             if bn == 'Basis':
                 for vi in range(n_v): ck.data.vertices[vi].co = kb_c.data[vi].co.copy()
         # Preserve double-walled `ren_o` outer/inner wall separation (never apply unguarded `smooth_vert` on solidified cloak!)
         ck.data.update()
 
-    # Append crisp vertical 3.6 cm burnished-bronze penannular ring-pin brooch (`2` welded UV islands <= 48, `100%` rigid `spine_05`, proud of throat!)
+    # Append crisp vertical 3.0 cm aged-bronze penannular ring-pin brooch (`2` welded UV islands <= 48, `100%` rigid `spine_05`, seated flush!)
     clasp_start = len(ren_o.data.vertices)
     if ren_o.data.shape_keys is not None:
         b_ren = ren_o.data.shape_keys.key_blocks['Basis']
-        cl_z0 = nk_z - 0.040
+        # Measure actual front-center collar join Z directly from the cloak mesh (`0` floating offset!)
+        col_probe = [float(b_ren.data[i].co.z) for i in range(clasp_start) if abs(float(b_ren.data[i].co.x) - sp_x) < 0.048 and float(b_ren.data[i].co.y) < sp_y - 0.055 and (nk_z - 0.13) < float(b_ren.data[i].co.z) < (nk_z + 0.01)]
+        cl_z0 = float(np.median(col_probe)) if col_probe else (nk_z - 0.068)
         col_vs = [i for i in range(clasp_start) if abs(float(b_ren.data[i].co.x) - sp_x) < 0.052 and float(b_ren.data[i].co.y) < sp_y - 0.04 and abs(float(b_ren.data[i].co.z) - cl_z0) < 0.042]
         g2_b0 = host_g02.data.shape_keys.key_blocks['Basis']
         bvh_g2_b0 = BVHTree.FromPolygons([pt.co[:] for pt in g2_b0.data], g2_tris, all_triangles=True)
         ys_col = [float(b_ren.data[i].co.y) for i in col_vs] if col_vs else [sp_y - 0.100]
         hg2_c = bvh_g2_b0.ray_cast(Vector((sp_x, -0.60, cl_z0)), Vector((0.0, 1.0, 0.0)), 0.70)[0]
-        cl_y0 = min(min(ys_col), (float(hg2_c.y) if hg2_c is not None else sp_y - 0.100)) - 0.0065
-        # Pull front green cloak collar lapels (`0.01..0.145`) directly into the bronze brooch on the collar join (`0` floating gap!)
+        cl_y0 = min(float(np.percentile(ys_col, 15)), (float(hg2_c.y) if hg2_c is not None else sp_y - 0.100)) - 0.0040
+        # Gently seat ONLY the narrow center throat join (`ax < 0.058`) flush behind the bronze brooch (`0` downward shoulder drag!)
         for kb_lp in ren_o.data.shape_keys.key_blocks:
             for i_lp in range(clasp_start):
                 p_lp = kb_lp.data[i_lp].co
                 ax_lp = abs(float(p_lp.x) - sp_x)
-                if 0.008 < ax_lp < 0.145 and float(p_lp.y) < sp_y - 0.015 and (cl_z0 - 0.045) < float(p_lp.z) < (cl_z0 + 0.055):
-                    w_lp = (1.0 - min(max((ax_lp - 0.008) / 0.137, 0.0), 1.0)) * (1.0 - min(abs(float(p_lp.z) - cl_z0) / 0.052, 1.0))
-                    p_lp.x = sp_x + (float(p_lp.x) - sp_x) * (1.0 - 0.48 * w_lp)
-                    p_lp.y = float(p_lp.y) * (1.0 - 0.72 * w_lp) + (cl_y0 + 0.0045) * (0.72 * w_lp)
-                    p_lp.z = float(p_lp.z) * (1.0 - 0.55 * w_lp) + cl_z0 * (0.55 * w_lp)
+                if 0.006 < ax_lp < 0.058 and float(p_lp.y) < sp_y - 0.040 and (cl_z0 - 0.025) < float(p_lp.z) < (cl_z0 + 0.028):
+                    w_lp = (1.0 - min(max((ax_lp - 0.006) / 0.052, 0.0), 1.0)) * (1.0 - min(abs(float(p_lp.z) - cl_z0) / 0.028, 1.0))
+                    w_lp = w_lp * w_lp * (3.0 - 2.0 * w_lp)
+                    p_lp.x = sp_x + (float(p_lp.x) - sp_x) * (1.0 - 0.28 * w_lp)
+                    p_lp.y = float(p_lp.y) * (1.0 - 0.50 * w_lp) + (cl_y0 + 0.0032) * (0.50 * w_lp)
                     if kb_lp.name == 'Basis': ren_o.data.vertices[i_lp].co = p_lp.copy()
         saved_kbs_c = {kb.name: [pt.co.copy() for pt in kb.data] for kb in ren_o.data.shape_keys.key_blocks}
         ren_o.shape_key_clear(); bm_b = bmesh.new(); bm_b.from_mesh(ren_o.data)
         uv_b = bm_b.loops.layers.uv.active or bm_b.loops.layers.uv.new('UVMap')
-        n_maj, n_min, r_maj, r_min, tilt, ctr_cl = 24, 8, 0.0175, 0.0028, Matrix.Rotation(math.radians(14.0), 3, 'X'), Vector((sp_x, cl_y0, cl_z0))
+        n_maj, n_min, r_maj, r_min, tilt, ctr_cl = 24, 8, 0.0155, 0.0024, Matrix.Rotation(math.radians(12.0), 3, 'X'), Vector((sp_x, cl_y0, cl_z0))
         def _brooch_uv(v_co: Vector) -> tuple[float, float]:
             rel = v_co - ctr_cl
-            return (0.0042 + max(min((rel.x + 0.028) / 0.056, 1.0), 0.0) * 0.0026, 0.0042 + max(min((rel.z + 0.028) / 0.056, 1.0), 0.0) * 0.0026)
+            return (0.9905 + max(min((rel.x + 0.028) / 0.056, 1.0), 0.0) * 0.0050, 0.9905 + max(min((rel.z + 0.028) / 0.056, 1.0), 0.0) * 0.0050)
 
         ring_grid = [[bm_b.verts.new(ctr_cl + tilt @ Vector(((r_maj + r_min * math.cos(2.0 * math.pi * j / n_min)) * math.cos(2.0 * math.pi * i / n_maj), r_min * math.sin(2.0 * math.pi * j / n_min), (r_maj + r_min * math.cos(2.0 * math.pi * j / n_min)) * math.sin(2.0 * math.pi * i / n_maj)))) for j in range(n_min)] for i in range(n_maj)]
         for i_m in range(n_maj):

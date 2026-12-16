@@ -719,8 +719,12 @@ def load_ue5_master_body(
         for cname, cw in (compression_weights or {}).items():
             if cname in kbs:
                 kbs[cname].value = float(cw)
+    f_clamped = min(max(float(fullness), 0.0), 1.0)
+    head_scale = 1.0 + 0.075 * f_clamped
     if pose_json is not None and pose_json.is_file():
         apply_pose_dict(rig, json.loads(pose_json.read_text()))
+    if abs(head_scale - 1.0) > 1e-4 and 'head' in rig.pose.bones:
+        rig.pose.bones['head'].scale = (head_scale, head_scale, head_scale)
     bpy.context.view_layer.update()
 
     deps = bpy.context.evaluated_depsgraph_get()
@@ -742,28 +746,43 @@ def load_ue5_master_body(
         before = set(bpy.context.scene.objects)
         bpy.ops.import_scene.fbx(filepath=str(head_fbx))
         added = [o for o in bpy.context.scene.objects if o not in before]
+        head_arm = next((o for o in added if o.type == 'ARMATURE'), None)
         head_obj = max((o for o in added if o.type == 'MESH'), key=lambda o: len(o.data.vertices), default=None)
-        bpy.context.view_layer.update()
         if head_obj is not None:
-            mw_h = head_obj.matrix_world.copy()
-            head_obj.parent = None
-            head_obj.modifiers.clear()
-            raw_max = max(((mw_h @ v.co).length for v in head_obj.data.vertices), default=0.0)
-            xform_h = (Matrix.Scale(0.01, 4) @ mw_h) if raw_max > 5.0 else mw_h
-            head_obj.matrix_world = Matrix.Identity(4)
+            # Evaluate whole-person `(M, F)` head morphs + `1.0 + 0.075 * F` head bone scale identically to Gate 1
+            # so `headSkin` welds `0.000 mm` onto `bodySkin`'s collar across all 9 builds (never frozen at M050-F000!).
+            mf_w_head: dict[str, float] = {}
             if head_obj.data.shape_keys is not None:
-                for kb_h in head_obj.data.shape_keys.key_blocks:
-                    for pt_h in kb_h.data:
-                        pt_h.co = xform_h @ pt_h.co
+                hkbs = head_obj.data.shape_keys.key_blocks
+                for kb_h in hkbs: kb_h.value = 0.0
+                mf_w_head = _mf_morph_weights(muscle, fullness, available_keys=set(hkbs.keys()))
+                for mname, mw_v in mf_w_head.items():
+                    if mname in hkbs: hkbs[mname].value = mw_v
+            if head_arm is not None:
+                for pb_h in head_arm.pose.bones:
+                    if (pb_b := rig.pose.bones.get(pb_h.name)) is not None:
+                        pb_h.rotation_mode, pb_h.location = pb_b.rotation_mode, pb_b.location.copy()
+                        pb_h.rotation_quaternion, pb_h.rotation_euler, pb_h.scale = pb_b.rotation_quaternion.copy(), pb_b.rotation_euler.copy(), pb_b.scale.copy()
+                if abs(head_scale - 1.0) > 1e-4 and 'head' in head_arm.pose.bones:
+                    head_arm.pose.bones['head'].scale = (head_scale, head_scale, head_scale)
+            bpy.context.view_layer.update()
+            ev_h = head_obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            ev_me_h = ev_h.to_mesh(); mw_h = head_obj.matrix_world.copy()
+            xform_h = (Matrix.Scale(0.01, 4) if max(((mw_h @ v.co).length for v in ev_me_h.vertices), default=0.0) > 5.0 else Matrix.Identity(4)) @ mw_h
+            eval_world_pts = [xform_h @ v.co for v in ev_me_h.vertices]
+            ev_h.to_mesh_clear()
+            head_obj.parent = None; head_obj.modifiers.clear(); head_obj.matrix_world = Matrix.Identity(4)
+            if head_obj.data.shape_keys is not None:
+                hkbs = head_obj.data.shape_keys.key_blocks
+                for kb_h in hkbs:
+                    for pt_h in kb_h.data: pt_h.co = xform_h @ pt_h.co
                     kb_h.value = 0.0
-                for vi_h, v_h in enumerate(head_obj.data.vertices):
-                    v_h.co = head_obj.data.shape_keys.key_blocks['Basis'].data[vi_h].co.copy()
-                head_obj.data.update()
-            else:
-                head_obj.data.transform(xform_h)
+                for mname, mw_v in mf_w_head.items():
+                    if mname in hkbs: hkbs[mname].value = mw_v
+            for vi_h, v_h in enumerate(head_obj.data.vertices): v_h.co = eval_world_pts[vi_h].copy()
+            head_obj.data.update()
         for o in added:
-            if o.type == 'ARMATURE':
-                bpy.data.objects.remove(o, do_unlink=True)
+            if o.type == 'ARMATURE': bpy.data.objects.remove(o, do_unlink=True)
     return rig, bobj, posed_obj, jpos, head_obj
 
 

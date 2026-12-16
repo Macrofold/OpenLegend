@@ -293,25 +293,36 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
         body_leg_l = garment_body.strip_group_faces_copy(body_obj, '_tmp_legl', ('thigh_r', 'calf_r', 'foot_r', 'ball_r'))
         body_leg_r = garment_body.strip_group_faces_copy(body_obj, '_tmp_legr', ('thigh_l', 'calf_l', 'foot_l', 'ball_l'))
         mid_x = float(jpos['pelvis'].x)
+        pel_z = float(jpos['pelvis'].z)
         l_ids = [v.index for v in verts if v.co.x >= mid_x]
         r_ids = [v.index for v in verts if v.co.x < mid_x]
-        pelv_seam = {v.index for v in verts if v.co.z > jpos['pelvis'].z - 0.14 and abs(v.co.x - mid_x) < 0.06}
+        # Measure exact mesh crotch bifurcation Z from midline-crossing edges (never guess pelvis.z - 0.08!).
+        cross_zs = [
+            0.5 * (float(verts[e.vertices[0]].co.z) + float(verts[e.vertices[1]].co.z))
+            for e in obj.data.edges
+            if (verts[e.vertices[0]].co.x >= mid_x) != (verts[e.vertices[1]].co.x >= mid_x)
+            and max(verts[e.vertices[0]].co.z, verts[e.vertices[1]].co.z) < pel_z + 0.04
+        ]
+        z_crotch = min(cross_zs) if cross_zs else (pel_z - 0.16)
+        pelv_seam = {v.index for v in verts if v.co.z >= z_crotch - 0.030 and v.co.z <= pel_z + 0.02 and abs(v.co.x - mid_x) < 0.095}
         _transfer_weights_subset(obj, body_leg_l, l_ids, 'legl')
         _transfer_weights_subset(obj, body_leg_r, r_ids, 'legr')
-        _blur_weights_on_verts(obj, pelv_seam, iterations=5)
+        _blur_weights_on_verts(obj, pelv_seam, iterations=8)
         if skin_mode == 'decoupled_legs_plate':
-            # Rigid cuisses & greaves with clean 50/50 poleyn knee bisector (prevents DeepSquat cuisse-through-greave crush!)
+            # Rigid cuisses & greaves with smooth C1 pelvis-to-thigh crotch saddle (0 DeepSquat knee-to-knee bench!)
+            # and wide 18 cm poleyn knee bisector smoothed over 3 rings (0 DeepSquat knee wing spikes!).
             for v in obj.data.vertices:
                 p = v.co
                 side = 'l' if p.x >= mid_x else 'r'
+                ax_m = abs(float(p.x) - mid_x)
                 ca = jpos[f'calf_{side}']
                 fo = jpos[f'foot_{side}']
                 dz_k = float(p.z) - float(ca.z)
-                if float(p.z) > float(jpos['pelvis'].z) - 0.08:
+                if float(p.z) > pel_z - 0.08:
                     continue
-                if dz_k > 0.075:
+                if dz_k > 0.090:
                     wmap = {f'thigh_{side}': 1.0}
-                elif dz_k < -0.075:
+                elif dz_k < -0.090:
                     if float(p.z) > float(fo.z) + 0.045:
                         wmap = {f'calf_{side}': 1.0}
                     else:
@@ -319,15 +330,26 @@ def skin_armor_piece(obj, body_obj, rig_obj, jpos: dict[str, Vector], skin_mode:
                         t_a = t_a * t_a * (3.0 - 2.0 * t_a)
                         wmap = {f'calf_{side}': 1.0 - t_a, f'foot_{side}': t_a}
                 else:
-                    t_k = (dz_k + 0.075) / 0.150
+                    t_k = (dz_k + 0.090) / 0.180
                     t_k = t_k * t_k * (3.0 - 2.0 * t_k)
                     wmap = {f'thigh_{side}': t_k, f'calf_{side}': 1.0 - t_k}
+                # Center crotch midline & hanging mail codpiece ONLY (`z >= z_crotch - 0.020, |x| < 0.048`):
+                # anchor center midline to `pelvis` without holding back the anterior steel thigh cuisses (`|x| >= 0.048` stays 100% thigh!).
+                if float(p.z) >= z_crotch - 0.020 and ax_m < 0.048 and dz_k > 0.090:
+                    tz_c = min(max((float(p.z) - (z_crotch - 0.020)) / 0.040, 0.0), 1.0)
+                    tx_c = 1.0 - min(max((ax_m - 0.020) / 0.028, 0.0), 1.0)
+                    w_pel = (tz_c * tz_c * (3.0 - 2.0 * tz_c)) * (tx_c * tx_c * (3.0 - 2.0 * tx_c))
+                    wmap = {'pelvis': w_pel, f'thigh_{side}': 1.0 - w_pel}
                 for g in list(v.groups):
                     obj.vertex_groups[g.group].remove([v.index])
                 for bn, wv in wmap.items():
                     if wv > 1e-4:
                         vg = obj.vertex_groups.get(bn) or obj.vertex_groups.new(name=bn)
                         vg.add([v.index], wv, 'REPLACE')
+            knee_band = {v.index for v in obj.data.vertices if abs(float(v.co.z) - float(jpos['calf_l'].z)) < 0.105}
+            crotch_band = {v.index for v in obj.data.vertices if float(v.co.z) >= z_crotch - 0.025 and float(v.co.z) <= pel_z - 0.04 and abs(float(v.co.x) - mid_x) < 0.052}
+            _blur_weights_on_verts(obj, knee_band, iterations=3)
+            _blur_weights_on_verts(obj, crotch_band, iterations=3)
         for tmp in (body_leg_l, body_leg_r):
             bpy.data.objects.remove(tmp, do_unlink=True)
     elif skin_mode == 'hand_forearm_pair':
@@ -709,3 +731,59 @@ def resize_piece_to_build(
 
     piece_obj.data.vertices.foreach_set('co', pts.astype(np.float32).reshape(-1))
     piece_obj.data.update()
+
+
+def smooth_crotch_saddle_weights(obj, jpos: dict[str, Vector]) -> int:
+    """Anchor baggy dropped-crotch breeches/trousers midline to `pelvis` (`0` opposing-leg DeepSquat groin bench!).
+
+    Measures `z_crotch` directly from `obj`'s midline-crossing edges below `pelvis.z`. Blends midline saddle vertices
+    (`z_crotch - 1.5 cm .. pel_z - 2 cm`, `|x - mid_x| < 9 cm`) smoothly toward `pelvis`, strips cross-side leg bones,
+    and blurs 8 passes across the crotch saddle so left and right thighs separate cleanly in `DeepSquat`.
+    """
+    verts = obj.data.vertices
+    mid_x, pel_z = float(jpos['pelvis'].x), float(jpos['pelvis'].z)
+    cross_zs = [
+        0.5 * (float(verts[e.vertices[0]].co.z) + float(verts[e.vertices[1]].co.z))
+        for e in obj.data.edges
+        if (verts[e.vertices[0]].co.x >= mid_x) != (verts[e.vertices[1]].co.x >= mid_x)
+        and max(verts[e.vertices[0]].co.z, verts[e.vertices[1]].co.z) < pel_z + 0.04
+    ]
+    if not cross_zs:
+        return 0
+    z_crotch = min(cross_zs)
+    vg_m = {vg.index: vg.name for vg in obj.vertex_groups}
+    vg_pel = obj.vertex_groups.get('pelvis') or obj.vertex_groups.new(name='pelvis')
+    saddle_ids: set[int] = set()
+    for v in verts:
+        vz, ax = float(v.co.z), abs(float(v.co.x) - mid_x)
+        if not ((z_crotch - 0.020) <= vz <= (pel_z - 0.020) and ax < 0.095):
+            continue
+        saddle_ids.add(v.index)
+        tx = 1.0 - min(max((ax - 0.016) / 0.076, 0.0), 1.0)
+        tz = min(max((vz - (z_crotch - 0.020)) / 0.032, 0.0), 1.0)
+        w_pel_min = 0.88 * (tx * tx * (3.0 - 2.0 * tx)) * (tz * tz * (3.0 - 2.0 * tz))
+        if w_pel_min <= 1e-4:
+            continue
+        side = 'l' if float(v.co.x) >= mid_x else 'r'
+        opp = '_r' if side == 'l' else '_l'
+        cur = {vg_m[g.group]: float(g.weight) for g in v.groups if g.weight > 1e-5 and not vg_m[g.group].lower().endswith(opp)}
+        tot = sum(cur.values())
+        cur = {k: val / tot for k, val in cur.items()} if tot > 1e-6 else {'pelvis': 1.0}
+        if cur.get('pelvis', 0.0) < w_pel_min:
+            non_p = {k: val for k, val in cur.items() if k != 'pelvis'}
+            nt = sum(non_p.values())
+            new_w = {'pelvis': w_pel_min}
+            if nt > 1e-6:
+                for k, val in non_p.items():
+                    new_w[k] = val * ((1.0 - w_pel_min) / nt)
+            else:
+                new_w['pelvis'] = 1.0
+            for g in list(v.groups):
+                obj.vertex_groups[g.group].remove([v.index])
+            for bn, wv in new_w.items():
+                if wv > 1e-4:
+                    (obj.vertex_groups.get(bn) or obj.vertex_groups.new(name=bn)).add([v.index], wv, 'REPLACE')
+            vg_pel = obj.vertex_groups['pelvis']
+    if saddle_ids:
+        _blur_weights_on_verts(obj, saddle_ids, iterations=8)
+    return len(saddle_ids)
