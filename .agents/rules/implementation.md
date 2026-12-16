@@ -19,6 +19,8 @@ Apply the [Performance core](../skills/openlegend-performance/SKILL.md) before c
 
 Follow [Verification](verification.md#select-checks-for-the-task), including the current automated-test pause. Use permitted static checks and small manual/native scenarios; separately authorized live experiments remain distinct. Prove the intended consumer actually ran. Repairing a fixture does not demonstrate product progress.
 
+If a preferred method fails, pursue a proportionate alternative that proves the same outcome within scope. Preserve required methods, evidence, permissions and stopping rules. Distinguish a tool limitation from a genuine blocker.
+
 Before an expensive run, identify its question, finish condition and prerequisites in the existing plan or a short update. Reuse valid checks and combine expensive checks once the changes they cover are ready. Schedule other work on a separate resource when it would distort the measurement. If a run fails, identify whether the product, fixture or environment failed before repeating it. Preserve failed evidence, spending and required gameplay behavior.
 
 Inspect the complete affected change under [Review](../skills/openlegend-review/SKILL.md). After a fix, review the correction and the evidence it affects. Reopen wider verification or review when a specific finding, changed dependency, missing required evidence or explicit request calls for it.

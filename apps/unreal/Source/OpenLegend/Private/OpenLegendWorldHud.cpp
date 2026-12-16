@@ -293,7 +293,7 @@ private:
         }
         if (LastClock != Clock)
         {
-            Day->SetText(FText::FromString(FString::Printf(TEXT("%s %d"),*String(Clock,TEXT("dayLabel")),
+            Day->SetText(FText::FromString(FString::Printf(TEXT("%s %lld"),*String(Clock,TEXT("dayLabel")),
                 FMath::RoundToInt(NumberOr(Clock,TEXT("day"),0)))));
             State->SetText(FText::FromString(Bool(Clock,TEXT("paused")) ? TEXT("Paused") : TEXT("")));
             LastClock = Clock;

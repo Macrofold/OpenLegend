@@ -423,8 +423,10 @@ bool OpenLegendCredentials::Save(const FString& Origin, const FString& Cookie)
 void OpenLegendCredentials::RemoveOwned(const FString& Origin, const FString& Cookie)
 {
 #if PLATFORM_MAC || PLATFORM_WINDOWS
+    // Loopback sign-in is session-only. Never lock or query the desktop vault for it.
+    if (Cookie.IsEmpty() || !Origin.StartsWith(TEXT("https://"))) return;
     FStoreLock Lock;
-    if (Lock.IsHeld() && !Cookie.IsEmpty() && LoadEntry(Origin).Equals(Cookie, ESearchCase::CaseSensitive))
+    if (Lock.IsHeld() && LoadEntry(Origin).Equals(Cookie, ESearchCase::CaseSensitive))
     {
         DeleteEntry(Origin);
     }

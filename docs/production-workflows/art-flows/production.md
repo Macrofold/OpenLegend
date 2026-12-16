@@ -321,8 +321,8 @@ difference before reporting fidelity.
 
 Preserve useful previews and the exact settings or recipe needed to reproduce inspection.
 Record the inspected export revision, tool/consumer, conditions, outcomes and concrete gaps
-in the study record. Apply the [independent critique](README.md#independent-critique)
-to substantial packages. A viewer check establishes the demonstrated conditions, not game
+in the study record. Follow the [independent critique settings](README.md#independent-critique).
+A viewer check establishes the demonstrated conditions, not game
 performance, gameplay correctness or broad device qualification. An unavailable required
 check stays unverified; do not label its dependent deliverable production-ready.
 

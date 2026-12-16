@@ -146,6 +146,7 @@ Generated relative `move` invocations retain a server-captured position/support/
 - [x] AC05.3 Implement acquire/move/hold/lost/blocked/terminal transitions, hysteresis and bounded replanning. Holding a relation is not terminal success for a maintain activity.
 - [x] AC05.4 Read live target positions only through permitted observation; default to stopping on lost evidence. Implement last-observed-location continuation only as an explicit disclosed option, with no automatic hidden tracking or search.
 - [ ] AC05.5 Cancel, replace, disable, restore and revalidate activity state without lost subscriptions, duplicated movement, forgotten goals or repeated paid decisions. Keep SW's route/preparation failure semantics.
+- [ ] AC05.6 Reconcile Follow availability after [loss of sight between samples](unreal-engine-5-migration.md#follow-behind-cover-on-a-slope). The action has already stopped, yet the contact menu can still offer a new Follow that Rust refuses. Check both the contact menu and All actions through loss and reacquisition. Preserve the server's refusal and keep hidden movement private.
 
 **Exit:** REL-01–07 and AX15–AX18, AX31–AX36, AX45–AX48, AX51 and AX59–AX63 pass. Following an occluded deer cannot exploit its authoritative position, even though the simulation knows it.
 

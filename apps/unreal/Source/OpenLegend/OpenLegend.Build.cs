@@ -15,7 +15,11 @@ public class OpenLegend : ModuleRules
         // dependencies. This module uses curl directly and must link them.
         AddEngineThirdPartyPrivateStaticDependencies(target, "libcurl", "nghttp2", "OpenSSL", "zlib");
         if (target.Platform == UnrealTargetPlatform.Mac)
+        {
             PublicFrameworks.Add("Security");
+            if (target.Type == TargetType.Game && target.Configuration == UnrealTargetConfiguration.Development)
+                PrivateDependencyModuleNames.Add("ApplicationCore");
+        }
         if (target.Platform == UnrealTargetPlatform.Win64)
             PublicSystemLibraries.Add("Advapi32.lib");
     }

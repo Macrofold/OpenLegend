@@ -4,15 +4,15 @@
 
 Confirmed favorites, with creative interpretation kept distinct from your stated preferences. This is the final curated reference set for this discussion, not a finalized renderer, asset budget or production specification.
 
-For the installed UE5 player, use the [updated creative brief](https://github.com/Macrofold/OpenLegend/blob/d8e39b132611a10641704c3fc87b0f9409901532/art-direction/final-board/creative-brief.md) and [migration art requirements](../../docs/features/unreal-player/landscapes-and-building.md). The pixel treatments below belong to the earlier browser baseline.
-
 ## Shared direction
 
-Beautiful plain 3D models and textures in a grounded stylized style (real proportions, slightly simplified forms, painted-looking textures) anchored on Quaternius's stylized textured kits, with expressive and recognizable people, purposeful light and an inviting sense of life, shown at full display resolution with no pixel treatment. Nature stays closer to real growth than those kits. Explicitly reject the visibly low-poly 3D look, flat faceted styling, blocky/Lego-like or cutesy assets, and small-body/big-head or exaggerated cartoon characters. Stylization belongs in shape, palette, material interpretation, lighting and animation while anatomy, objects and the world retain convincing proportions. Readable silhouettes and quiet areas matter as much as fine texture. Painted references remain useful for concepts and composition; photorealistic final rendering is not required.
+For the bundled world, aim for **grounded, cinematic fantasy realism**. Make the player want to live there. Give a real place a slightly romantic quality through light, colour and composition. Keep people expressive and recognizable, with natural proportions. Judge a walk through the [playable landscape](../../docs/features/unreal-player/landscapes-and-building.md) against the [current requirements](../decisions.md#current-visual-requirements).
 
-**Updated 2026-10-31:** Mike replaced the dimensional pixel-art direction with plain 3D. [Current visual requirements](../decisions.md#current-visual-requirements--october-31-2026) own this direction and the rejected creator styles; the [art changelog](../art-changelog.md) records why. Many favorites below are pixel-art games: their non-pixel qualities (light, colour, composition, environmental variety, acting) still apply, while their pixel rendering is no longer a target. Earlier endorsements of individual games do not authorize their cute or exaggerated proportions. Research [grounded source creators](../research/3d-pixel-worlds/grounded-asset-creators.md) before returning to a familiar low-poly library.
+- **Pax Dei** for believable wilderness, weathered materials, human scale and the sense that buildings belong to their surroundings.
+- **Fable** for warmth, character, humour and the promise of magic around a bend. Keep our own anatomy and proportions.
+- **Crimson Desert** for the sweep of the land, atmospheric depth, movement and moments of spectacle.
 
-**Updated 2026-11-01:** from his world asset survey picks, Mike adopted the grounded stylized direction with Quaternius's stylized textured line as its anchor; the [current visual requirements](../decisions.md#current-visual-requirements--october-31-2026) own its look rules and sources.
+Use these qualities to make an original world. The earlier paintings and pixel-art favourites still inform staging, light, acting and variety. Their rendering and exaggerated proportions are outside the target. See the [history](../art-changelog.md) and [source research](../research/3d-pixel-worlds/grounded-asset-creators.md).
 
 ## The practical brief
 
@@ -26,9 +26,9 @@ Beautiful plain 3D models and textures in a grounded stylized style (real propor
 - Build color variety through material, species, moisture, exposure and light. Reserve the strongest accents for selected focal features and preserve quieter ground, water and shadow. A rich palette does not require every surface to compete.
 - Preserve physical identity through changes of pose and view: scars, handed tools, clothing asymmetry and carried equipment remain attached to the same person and side. Expressiveness comes from gesture, posture, form and lighting within believable anatomy.
 - Keep a moving camera stable: no shimmering edges, crawling texture detail or flickering shadows. Mipmapped textures sized for their viewing distance, antialiasing and fixed shadow sampling are the ordinary tools.
-- Make the rules work for generated content at scale: shared palette, material and texture-detail rules let many generated or sourced assets sit together without per-asset hand finishing.
+- Use a shared palette, material response and scale of detail to help generated and sourced assets sit together with less hand finishing.
 - Keep human scale, environment scale and close-up scale explicit when evaluating artwork. A large portrait or promotional illustration is not a runtime feasibility result.
-- Keep detail grouped and restrained: the October 17 feedback rejects the preceding uniformly fine treatment. Give small tools and animals only enough extra texture and model detail to preserve identity. Check their actual screen footprint before adding detail, and keep all dated comparisons in the [study archive](../studies/README.md). Quaternius's stylized textured kits are the source starting point, with Poly Haven where the kits are too cartoony or have no piece (conifers, deadwood); anatomy and construction still need visual review.
+- Keep detail grouped and restrained: the October 17 feedback rejects the preceding uniformly fine treatment. Give small tools and animals only enough extra texture and model detail to preserve identity. Check their actual screen footprint before adding detail, and keep all dated comparisons in the [study archive](../studies/README.md).
 
 ## A living place with visible causes
 

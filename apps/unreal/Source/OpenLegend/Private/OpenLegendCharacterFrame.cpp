@@ -484,13 +484,24 @@ TSharedRef<SWidget> EffectButton(UOpenLegendSession& Session, const FObject& Eff
         {
             const double Rate = NumberOr(Clock, TEXT("baseRatio"), 1) * NumberOr(Clock, TEXT("speed"), 1);
             const double Left = FMath::Max(0., NumberOr(Timing, TEXT("expiresAt"), 0) - NumberOr(Clock, TEXT("seconds"), 0));
-            if (Rate > 0) Words += FString::Printf(TEXT("\n%s%d seconds at the current speed"),
+            if (Rate > 0) Words += FString::Printf(TEXT("\n%s%lld seconds at the current speed"),
                 Bool(Clock, TEXT("paused")) ? TEXT("Paused; ") : TEXT(""), FMath::CeilToInt(Left / Rate));
         }
         return FText::FromString(Words);
     });
     return StatusButton(Tip, Icon, String(Effect, TEXT("tone")), Activate, Timing, &Session, Size);
 }
+
+class SCharacterPlateScaleBox final : public SScaleBox
+{
+    float GetRelativeLayoutScale(int32 ChildIndex, float LayoutScaleMultiplier) const override
+    {
+        // A newly mounted plate can inherit zero width for one pass. Slate skips
+        // painting it then, but still needs a positive scale to measure its text.
+        const float Scale = SScaleBox::GetRelativeLayoutScale(ChildIndex, LayoutScaleMultiplier);
+        return FMath::IsNearlyZero(Scale) ? 1.f : Scale;
+    }
+};
 
 class SConditionHud final : public SCompoundWidget
 {
@@ -620,7 +631,7 @@ private:
         }
         // The HUD supplies the regular scale. Only squeeze the whole fitted
         // piece further when a compact viewport is narrower than the plate.
-        return SNew(SScaleBox).HAlign(HAlign_Left).VAlign(VAlign_Top)
+        return SNew(SCharacterPlateScaleBox).HAlign(HAlign_Left).VAlign(VAlign_Top)
             .Stretch(EStretch::ScaleToFitX).StretchDirection(EStretchDirection::DownOnly)
             [SNew(SBox).WidthOverride(Shape.Width)[Plate]];
     }

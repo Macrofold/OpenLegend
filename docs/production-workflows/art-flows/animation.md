@@ -143,6 +143,10 @@ but the character is distorted, fix mapping, rest pose or skinning using that so
 contact or loop defects, compare local correction effort before buying another draft. Judge both
 skeleton and clothed target at normal speed; a prompt saying “loop” does not establish a closed seam.
 
+For stubborn hand or foot slip on a dense clip, optionally [compare Sequencer with Blender](../../../research/unreal-engine-5-9-capabilities-and-workflows.md#experiment-a-fix-one-dense-animation-without-changing-the-game)
+on the same take and rig. Keep the correction only if the packaged clip passes the usual checks
+and saves total effort or makes the action noticeably clearer at acceptable cost.
+
 A successful hosted prediction, a downloaded model or a promising preview does not close the
 source-to-target check. If no qualified route exists yet, report that specific gap and complete
 usable reuse or authoring work that is already in scope. The shared procedure adds no mandatory

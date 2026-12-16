@@ -33,7 +33,7 @@ Follow [Feature documentation](../../../docs/feature-documentation.md) for requi
 
 For each costly qualification, distinguish a required pass from a required measurement or exploration. State the workload and what a failed result means; do not silently create a capacity promise. At completion use [contract promotion and project filing](../../../docs/documentation-system.md#current-contracts-and-completed-projects).
 
-Write development acceptance checks the agent can carry out. Keep questions for human participants with Mike's separate [playtest decisions](../../../AGENTS.md#completion-and-handoff--every-task).
+Write development acceptance checks the agent can carry out. Record any [required participant feedback](../../rules/verification.md#select-checks-for-the-task) separately for the sessions Mike plans.
 
 ## Architecture and extension boundaries
 

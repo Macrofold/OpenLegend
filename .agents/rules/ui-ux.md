@@ -2,6 +2,8 @@
 
 For UI/UX design, implementation or review, and frontend code changes including new files, read this short rule once per task, then only matching detail below. Reuse current loaded context. Backend work that affects neither player-facing text nor another UI contract does not trigger the handbook; neither does a prose mention of React. Guidance is not authorization to implement future features.
 
+Apply the interaction and accessibility requirements to both clients. For [Unreal UI](../../docs/production-workflows/unreal/client.md), use the existing Slate controls and native focus, layout and input mechanisms. React, DOM, CSS and PlayCanvas instructions apply to browser work.
+
 ## Essential rules
 
 1. **Design the player's decision.** Identify actor, task, object, scope and next action. Show what is needed to choose safely; defer optional explanation, not relevant costs, blockers, errors or consequences. Do not expose fields simply because they exist in the data model. Spatial player tasks use selection and direct world previews, never required coordinate entry; numerical placement belongs only in explicit developer tooling.
@@ -27,10 +29,10 @@ Match the work being planned, implemented or reviewed.
 | Density, spacing, sizing, stacking, icons, menus, More/Advanced                                   | [Foundations](../../docs/ui-ux/foundations.md)                                           |
 | Inputs, combobox/typeahead, forms, accordions, tabs, popovers, modals                             | [Controls](../../docs/ui-ux/controls.md)                                                 |
 | Inventory, equipment, containers, comparison, bulk actions or trading                             | [Inventory](../../docs/ui-ux/inventory.md)                                               |
-| HUD, camera, picking, world placement/building, navigation, inspection, quick actions or captions | [World interaction](../../docs/ui-ux/world-interaction.md) and existing PlayCanvas route |
+| HUD, camera, picking, world placement/building, navigation, inspection, quick actions or captions | [World interaction](../../docs/ui-ux/world-interaction.md) and the active renderer route |
 | Agent/NPC chat, composer, conversation history, invention or previews                             | [Chat and invention](../../docs/ui-ux/chat-and-invention.md)                             |
 | Search, notifications, settings, save/load, recovery or persistence                               | [System feedback](../../docs/ui-ux/system-feedback.md)                                   |
-| React/CSS, state/events, client async/recovery/storage or accessibility                           | [React](../../docs/ui-ux/react.md)                                                       |
+| Browser React/CSS, state/events, client async/recovery/storage or accessibility                   | [React](../../docs/ui-ux/react.md)                                                       |
 | Review or acceptance planning                                                                     | Relevant scenarios in [verification](../../docs/ui-ux/verification.md)                   |
 
 The [index](../../docs/ui-ux/README.md) explains authority and numbers. The [research ledger](../../docs/ui-ux/research.md) is optional unless researching or revising a principle. Integrate findings into their existing chapter and this single ledger, not pass-specific supplements. Do not preload all chapters, every game dossier or every linked specification.

@@ -2,9 +2,9 @@
 
 ## Current progress
 
-The selected browser renderer design and independent preparation are complete. The [preparation record](../verification/renderer-preparation.md) inventories the PlayCanvas path, qualifies reusable cloth calculations and records current-format capture plus bounded native/app/full-art baseline evidence. The client remains PlayCanvas-only; the shared presentation controller, Three.js, switching, replay and matched comparative qualification are not delivered. This document owns remaining implementation, integration and evidence.
+The selected browser renderer design and independent preparation are complete. The [preparation record](../verification/renderer-preparation.md) inventories the PlayCanvas path, qualifies reusable cloth calculations and records current-format capture plus bounded native/app/full-art baseline evidence. The browser player remains PlayCanvas-only; the shared presentation controller, Three.js, switching, replay and matched comparative qualification are not delivered. This document owns remaining implementation, integration and evidence.
 
-Current parity scope follows the [plain-3D requirements](../../art-direction/decisions.md#current-visual-requirements--october-31-2026). The pixel grid, character capture and held-pose treatment are retired and are not porting requirements. The speed-matched gait, strike replay and flowing cloth remain current; earlier pixel-profile measurements retain only their recorded historical scope.
+Current parity scope follows the [current visual requirements](../../art-direction/decisions.md#current-visual-requirements). The pixel grid, character capture and held-pose treatment are retired and are not porting requirements. The speed-matched gait, strike replay and flowing cloth remain current; earlier pixel-profile measurements retain only their recorded historical scope.
 
 Source baseline: `Macrofold/OpenLegend` at `7e95b415f18cc58828eacbddc88da8a86693c3d0`. PlayCanvas remains the default while this project is implemented and evaluated. No matched Three.js performance result is claimed.
 

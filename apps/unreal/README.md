@@ -1,22 +1,24 @@
 # Open Legend Unreal player
 
-This project contains the independently authored Unreal client covered by the accompanying MIT license. Unreal Engine and its dependencies retain their own terms. The client uses the public gameplay interface of the separately operated Rust game server.
+The [MIT license](LICENSE) covers independently authored Open Legend client code, configuration and build recipes here. Unreal Engine, dependencies and artwork retain their own terms. The client uses the public gameplay interface of the separately operated AGPL Rust game server. See [project licensing](../../LICENSING.md#unreal-desktop-client).
 
-The player uses the existing Rust world and connects through the public gameplay interface. Its camera modes share one permitted scene. The client submits intentions and automatically reconciles their outcomes. Rust retains the authoritative clock, access, movement, hearing, decisions and saves.
+Start with the [Unreal workflows](../../docs/production-workflows/unreal/README.md) for client changes, editor tools, art and diagnosis. The player’s camera modes share one permitted scene. The client submits intentions and automatically reconciles their outcomes. Rust retains the authoritative clock, access, movement, hearing, decisions and saves.
 
 In developer builds or with world operator access, use the lock beside the clock to hold the displayed hour and daylight. The arrows move the preview one hour and lock it. Unlock to follow the live clock again. Gameplay and the world clock continue during the preview.
 
 ## Build the first slice
 
-Use an installed or built Unreal Engine 5.8.4 with its native SDK. Use the same project on Windows x64 and Apple Silicon. Keep the inputs and approved target devices recorded under [UE01](../../docs/maintainers/unreal-engine-5-migration.md). The engine source checkout is useful for reference. An unattended cook requires the built editor, Automation Tool and engine content.
+**Use stock Unreal Engine 5.9.0 for development.** The [Mac Metal leak](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth) blocks release. Follow the [Mac precautions for play and memory profiling](#mac-profiling). [Mac and Windows qualification](../../docs/maintainers/unreal-engine-5-migration.md#unreal-engine-59-upgrade) remains open. Run the 5.8.4 control from the [frozen base](../../docs/maintainers/unreal-engine-5-migration.md#independent-migration-evidence) with its own engine installation and checkout separate from 5.9. The packaging script and asset CLI run from the current checkout. The 5.9 recipe rejects a `--revision` whose project targets another engine series.
 
-For a change to the engine version, follow the [5.9 upgrade design](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md). The current build uses the version above until qualification and adoption.
+Use native Apple Silicon or Windows x64 with the matching SDK. Follow the [5.9 build sequence](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#32-make-the-smallest-engine-only-candidate) for compiler selection, modular Editor and packaged builds. Check the release channel, `Engine/Build/Build.version` and startup log against [Epic's release](../../docs/projects/unreal-engine-5-9-upstream-evidence.md#release-build-and-production). The recipe checks the version numbers, which previews can share. An unattended cook requires the built Editor, Automation Tool and engine content. Keep the inputs and approved target devices recorded under [UE01](../../docs/maintainers/unreal-engine-5-migration.md).
 
 Configure the trusted world origin and world ID in the external build staging configuration. For development only, use `-OpenLegendOrigin=http://127.0.0.1:PORT -OpenLegendWorld=WORLD_ID` with the Rust server's explicit local development authentication. Hosted sign-in opens the system browser. The desktop session has its own credential.
 
-The [unattended build recipe](tools/package.py) stages the committed client in an external directory and records the build receipt. Run it with native Python 3.11 or later and a fresh external destination. The recipe uses [`hashlib.file_digest`](https://docs.python.org/3/library/hashlib.html#hashlib.file_digest) before Unreal starts. For builds with artwork, run `python3 -m pip install "fonttools[woff]"` to unpack the released Gelasio and Figtree menu fonts. The recipe draws the bundled world's cold and lit campfire once using headless Chrome or Playwright Chromium (`pnpm exec playwright install chromium`). The packaged game reads the resulting textures.
+The [unattended build recipe](tools/package.py) stages the committed client in an external directory and records the build receipt. Run it with native Python 3.11 or later and a fresh external destination. The recipe uses [`hashlib.file_digest`](https://docs.python.org/3/library/hashlib.html#hashlib.file_digest) before Unreal starts. For builds with artwork, run `python3 -m pip install "fonttools[woff]"` to unpack the released Gelasio and Figtree menu fonts. The recipe draws the bundled world's cold and lit campfire once using headless Chrome or Playwright Chromium (`pnpm exec playwright install chromium`). The packaged game reads the resulting textures. The 5.9 artwork import runs the Editor with rendering enabled to check shader errors before saving generated materials. A build machine needs a working graphics backend even for unattended full-art imports.
 
-Before running the packaging command, follow the [build reuse rule](../../.agents/rules/verification.md#reuse-the-working-build-and-setup).
+Before running the packaging command, follow the [build reuse rule](../../.agents/rules/verification.md#reuse-the-working-build-and-setup). Run the recipe from the revision you want to build. In `receipt.json`, `sourceCommit` identifies the staged project and `recipeSha256` identifies the local packaging script. The recipe disables Git’s automatic line-ending conversion for the archive without changing your checkout settings.
+
+For separate cache directories and a per-build compiler limit on Mac, prefix the candidate command with `env UE_ZenDataPath="$CACHE_DIR" UnrealBuildTool_BuildConfiguration__MaxParallelActions=3`. Use an absolute, writable cache directory outside the checkout. Windows uses `UE-ZenDataPath`. Reuse the directory for the same engine and check the resolved settings in the build log. Omitting the variables leaves Unreal’s defaults in effect.
 
 ```sh
 python3 apps/unreal/tools/package.py --engine /path/to/UnrealEngine \
@@ -24,35 +26,71 @@ python3 apps/unreal/tools/package.py --engine /path/to/UnrealEngine \
   --origin https://world.example.org --world my-world
 ```
 
-Use the Mac app or Windows executable listed in `receipt.json`. Start verification with `-windowed` every time. The packaged executable also requests windowed mode before Unreal reads saved display settings. Run the [existing Rust server](../../README.md#run-the-stand-alone-rust-server) separately for the selected world. Use WASD to walk and X to switch cameras. Lock camera angle holds the direction you chose while the character turns and walks. Left-click a target to inspect it or open ground to walk there. Briefly right-click a target for its actions. Hold the right mouse button and drag to look around. Drag right to look right and up to look up. Use the bottom bar, C or I for Character and Inventory. J opens Journal, M opens Map and K opens Crafting. Shift+S opens Speak, Shift+A opens Act, and Shift+T toggles combat mode. The reader also links to Notes and Events. The campfire opens the **Game menu** for nearby people and objects, actions, camera controls and sign-out. Administrators can pause or resume the world there. The world keeps running while the window is unfocused or disconnected. Escape closes the current window or opens the Game menu from the world. The [migration tracker](../../docs/maintainers/unreal-engine-5-migration.md) lists retained gameplay work and later platform qualification.
+Agents must follow the [background playtest rules](../../.agents/rules/verification.md#background-unreal-playtests). The default local path is [offscreen Mac Development](#background-mac-gameplay-checks).
+
+For manual play, use the Mac app or Windows executable listed in `receipt.json` with `-windowed`. The packaged executable also requests windowed mode before Unreal reads saved display settings. Run the [existing Rust server](../../README.md#run-the-stand-alone-rust-server) separately for the selected world. Use WASD to walk and X to switch cameras. Lock camera angle holds the direction you chose while the character turns and walks. Left-click a target to inspect it or open ground to walk there. Briefly right-click a target for its actions. Hold the right mouse button and drag to look around. Drag right to look right and up to look up. Use the bottom bar, C or I for Character and Inventory. J opens Journal, M opens Map and K opens Crafting. Shift+S opens Speak, Shift+A opens Act, and Shift+T toggles combat mode. The reader also links to Notes and Events. The campfire opens the **Game menu** for nearby people and objects, actions, camera controls and sign-out. Administrators can pause or resume the world there. The world keeps running while the window is unfocused or disconnected. Escape closes the current window or opens the Game menu from the world. The [migration tracker](../../docs/maintainers/unreal-engine-5-migration.md) lists retained gameplay work and later platform qualification.
 
 On Mac, the packaged player uses the display’s native backing scale. At 2×, launch with `-windowed -ResX=2560 -ResY=1600` for a 1280 × 800 logical viewport. For a 1× comparison, use `-windowed -nohighdpi -ResX=1280 -ResY=800`.
 
-The package recipe imports the selected people, animals, tools, resources, camp objects, movement clips, woodland scenery and parchment map from the exact development artwork release. The player interface uses the released campfire seal, button artwork, silver and gold icons, fonts, item and character portraits, and 19 selectable character frames. Choose a frame in **Character** and the same choice appears while walking. Unreal places the scenery at the public positions sent by Rust and shades the ground with the colors on the installed map. Mike uses his existing full-body illustration as a temporary camera-facing stand-in. Ada and Mara use their selected character-sheet models. Tavin Vale, Kest and Orin use their existing released game models. The package includes the notices, and the build receipt records the artwork identities. Rust must publish the matching permitted release and appearance. Other appearances use the existing geometry fallback. Use `--without-art` for a local geometry diagnostic.
+The package recipe imports the selected people, animals, tools, resources, camp objects, movement clips, woodland scenery and parchment map from the exact development artwork release. The player interface uses the released campfire seal, button artwork, silver and gold icons, fonts, item and character portraits, and 19 selectable character frames. Choose a frame in **Character** and the same choice appears while walking. Unreal places the scenery at the public positions sent by Rust and shades the ground with the colors on the installed map. Mike uses his existing full-body illustration as a temporary camera-facing stand-in. Ada and Mara use their selected character-sheet models. Tavin Vale, Kest and Orin use their existing released game models. The package includes art notices. The build receipt identifies the release and selected input hashes. For the full inventory, including item images and portraits, follow the [recipe](tools/package.py) against the [locked release](../../assets/locks/development.json). Rust must publish the matching permitted release and appearance. Other appearances use the existing geometry fallback. Use `--without-art` for a local geometry diagnostic.
 
-The player sends requests immediately and keeps recovery identities in scoped process memory. Saved sign-in credentials use the OS credential vault. Each ground click replaces the previous destination request and draws its own ring. Rust checks the order of destinations, Stop and keyboard input before applying a route. Walking uses confirmed positions and keeps accepting fresh input after a missing reply. Stopping other work, trading, ending an offer and writing Journal keep their own recovery slots. See the [gameplay I/O design](../../docs/projects/gameplay-io-isolation-tech-design.md#client).
+The player sends requests immediately and keeps recovery identities in scoped process memory. Hosted sign-in uses the OS credential vault. Local development sign-in stays in memory and skips the vault, including during sign-out and session rejection. A temporary loss of the world hides the Game menu. Ending the session closes it. Each ground click replaces the previous destination request and draws its own ring. Rust checks the order of destinations, Stop and keyboard input before applying a route. Walking uses confirmed positions and keeps accepting fresh input after a missing reply. Stopping other work, trading, ending an offer and writing Journal keep their own recovery slots. See the [gameplay I/O design](../../docs/projects/gameplay-io-isolation-tech-design.md#client).
 
 For actions with retained recovery identities, Unreal reads the original outcome automatically after a lost response or same-process reconnect. One player receipt lookup runs at a time, with retries at 1.5, 3, 6, 12, 24 and then 30 seconds. Unavailable access suspends lookup until a fresh eligible scope. The permitted reply stream normally settles acknowledged jobs. A lost acknowledgement, a job outside the recent list, or an unavailable job section triggers an exact receipt read. A pending optional snapshot can finish before checking an already acknowledged job. **Cancel reply** remains deliberate, and **Retry reply** requires a confirmed failure and control of the original speaker with **Manage access**.
 
 A full client restart discards pending request identities. Unreal reads the current world, inventory, offers and permitted recent reply statuses from Rust. Expanding **Recent replies** reads a page of permitted active jobs, with more pages available on demand. The first page refreshes on a recent-job change while the disclosure is open, and later pages stay in place while the player reads. **Cancel reply** and **Retry reply** apply to the original submission. Checkpoint and map/note uncertainty also reconcile automatically in their screens. See the [gameplay I/O design](../../docs/projects/gameplay-io-isolation-tech-design.md#client).
 
-Unsent speech, action, note and nickname edits survive editor close, recreation and a transport reconnect in scoped session memory. An accepted send clears its exact submitted text, and later edits stay available. Reopening notes and nicknames reads current server state before enabling Save and retains revision conflicts. Real private-owner or timeline loss and application exit discard those drafts. Saved notes and nicknames still use the explicit server Save action.
+The session keeps unsent speech, action, note and nickname edits across editor close, recreation and transport reconnect. [One known exception](../../docs/maintainers/unreal-engine-5-migration.md#background-mac-play) affects Speak on both tested engines. After reconnecting as an observer, opening the menu to retake control can lose the draft. An accepted send clears its exact submitted text, and later edits stay available. Reopening notes and nicknames reads current server state before enabling Save and retains revision conflicts. Real private-owner or timeline loss and application exit discard those drafts. Saved notes and nicknames still use the explicit server Save action.
 
 OpenLegend camera, input and interface preferences update memory immediately and share one background writer for `Saved/OpenLegendPreferences.json`. The writer coalesces changes, has at most one file write in flight, and atomically replaces the file. Camera gestures keep their existing settling timer before snapshot creation. Startup reads cannot replace newer choices; shutdown does not wait, and an unsuccessful save leaves the live choice intact. These are device-wide preferences, separate from credentials and private drafts. Unreal-owned graphics settings retain `UGameUserSettings`. The previous OpenLegend INI keys are no longer read or written; development preferences are not migrated.
 
+The background driver creates its own profile. For manual Mac comparisons, check the signed app’s bundle ID and create a fresh profile **inside its sandbox**. For example, after the first launch, use a new subdirectory of `~/Library/Containers/<bundle-id>/Data/tmp/`. Pass its absolute path in `-UserDir=` and put any `-abslog=` there too. Reuse the profile only for the same comparison leg. A directory in `/private/tmp` outside the container prevented the packaged client from saving preferences.
+
+## Background Mac gameplay checks
+
+The default [playtest driver](tools/playtest-mac.py) needs a trusted **Mac Development** package with matching playtest code and a disposable [local server](#optional-local-mac-smoke-check). Check for an [existing client](#mac-profiling) first. Use the server’s world ID. Set `--port` to the server port for direct play or the relay port when [simulating a lost acknowledgement](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release). Start in a fresh private output directory outside the checkout. Frames and the exit log can contain private gameplay.
+
+On Mike’s Mac, look for a compatible copy under `~/Library/Application Support/OpenLegend/Playtests/`. Check its `README.txt` for the source, cooked content and executable hash before reuse. A rebuilt executable needs its own identity even when the original cook is unchanged.
+
+```sh
+driver="$PWD/apps/unreal/tools/playtest-mac.py"
+cd "$(mktemp -d)" || exit
+python3 -B "$driver" /path/to/package/Mac/OpenLegend.app --port 3210 --world ue-preview --width 960 --height 600
+```
+
+The driver clones the app, sets macOS to prohibit activation, signs that copy locally and launches with offscreen Metal and a private clipboard and profile. It verifies the executable, PID and requested viewport size and waits for a game window without a native handle before accepting input. Never open the app directly on Mike’s desktop, even if already installed. That starts a normal game window. The original package stays unchanged. The driver sends one event per frame over an inherited socket. There is no listening port or gameplay API. Editor and Shipping builds omit the hook.
+
+Enter commands one per line or pipe them to standard input. Use `frame` to see where the controls actually are. Use whole pixels at 100% scale. At 960 × 600 the top left is `0 0` and the bottom right is `959 599`. Omit the two size flags for the default 1920 × 1080.
+
+```text
+frame welcome.png
+click 480 340
+wait 1
+frame world.png
+press I
+frame inventory.png
+quit
+```
+
+The example assumes a centered Sign in button at the compact size. Wait for it to appear before clicking. Use `move X Y`, `right X Y`, `double X Y` and `scroll DELTA` for hover, context menus, double-clicks and wheel input. Drag with `move`, `down LeftMouseButton`, one or more moves and `up LeftMouseButton`. Hold a key with `down W` and release with `up W`. Use Unreal key names and `text words to type` for a focused field. Modifier keys are rejected. A menu control can check the action. Verifying the shortcut needs equivalent modifier support in an isolated setup. An `ok` acknowledges dispatch. Check the next frame and server outcome for the result. Wait for asynchronous UI changes as needed. `quit` or end of input exits and saves `playtest.log`. The driver removes the temporary copy and profile.
+
+This exercises Unreal's normal UI routing, game and local network at a 15 fps cap. It does not qualify physical devices, modifier chords, native focus, sound, display scaling, Metal presentation or performance. Keep those [release checks](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release) separate. For unsupported actions, follow the [isolated alternatives](../../.agents/rules/verification.md#background-unreal-playtests). Never switch to desktop input.
+
 ## Local Mac launcher
 
-Use [the standalone launcher](tools/play-local-mac.sh) with the packaged Mac app, trusted release directory, Rust server executable and world ID. Set `OPEN_LEGEND_DATABASE_URL`, `OPEN_LEGEND_DATA_DIR` and `PORT` for that local world. To offer **Restart scenario** in the Escape menu, set `OPEN_LEGEND_CREATION_OPENING_SHA256` to the reviewed release's published opening digest. Restart asks for confirmation, then opens the selected start running and keeps the prior world under **Before last load** in Checkpoints.
+For manual play only, use [the standalone launcher](tools/play-local-mac.sh) with the packaged Mac app, trusted release directory, Rust server executable and world ID. Set `OPEN_LEGEND_DATABASE_URL`, `OPEN_LEGEND_DATA_DIR` and `PORT` for that local world. To offer **Restart scenario** in the Escape menu, set `OPEN_LEGEND_CREATION_OPENING_SHA256` to the reviewed release's published opening digest. Restart asks for confirmation, then opens the selected start running and keeps the prior world under **Before last load** in Checkpoints.
 
 The packaged game starts in a regular window. Debug and Development games show Unreal’s FPS and frame-time counter when the local player starts.
 
-The Mac launcher fits the window to the main display using backing pixels. It defaults to 1920 × 1080. To save a size for one monitor, run `defaults write org.openlegend.launcher WindowSizesByDisplay -dict-add "$display_uuid" 3840x2160` with that display’s Core Graphics UUID. An explicit `OPEN_LEGEND_WINDOW_SIZE=960x680` overrides the saved size for one launch. See the [Unreal playtest launch rules](../../.agents/rules/verification.md#windowed-unreal-playtests).
+The Mac launcher fits the window to the main display using backing pixels. It defaults to 1920 × 1080. A saved size can restore a larger window when displays change. Use `OPEN_LEGEND_WINDOW_SIZE=1920x1080` to override it for one launch while [Mac memory growth](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth) remains open. To save that size for one monitor, use `defaults write org.openlegend.launcher WindowSizesByDisplay -dict-add "$display_uuid" 1920x1080` with that display’s Core Graphics UUID.
 
 The launcher loads `.env` for the configured AI services and defaults to $10 for the current game launch. Closing the app drains the dedicated server and ends that allowance. Switching windows or restarting the scenario keeps the same balance. [Local AI setup](../../docs/live-ai-setup.md)
 
 ### Lower graphics for local gameplay
 
-Launch with `OPEN_LEGEND_WINDOW_SIZE=3840x2160` and keep the window at that size. In a Development build, enter these commands in the Unreal console in order. The interface stays at 4K and the 3D scene renders at 1920 × 1080. Artwork, animation and nearby shadows remain visible. Maximizing the window can increase the render resolution at the same percentage.
+**Historical 4K configuration.** Keep 4K out of ordinary play and migration checks until [UE08](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth) qualifies it. These settings reduce scene work while the window still uses 4K display buffers. They cannot fix the Metal leak.
+
+The Development recipe uses `OPEN_LEGEND_WINDOW_SIZE=3840x2160` and the following console commands in order. The interface stays at 4K and the 3D scene renders at 1920 × 1080. Artwork, animation and nearby shadows remain visible. Maximizing the window can increase the render resolution at the same percentage.
 
 ```text
 r.ScreenPercentage 50
@@ -66,19 +104,23 @@ r.Shadow.CSM.TransitionScale 0.8
 t.MaxFPS 60
 ```
 
-Use the normal launcher AI configuration and budget for ordinary play with these settings. The graphics commands apply to the current Unreal session. If the frame rate drops, `stat unit` shows total frame time and GPU time separately.
+The graphics commands apply to the current Unreal session and leave the launcher's AI configuration and budget unchanged. If the frame rate drops, `stat unit` shows total frame time and GPU time separately.
 
 ### Mac profiling
 
-Run one local Unreal client at a time. Close the previous client and confirm its process exited before starting the next. An FPS cap reduces how often the client draws, while the client keeps the memory it already holds. A lower scene render scale also leaves the window's full-size display buffers in use. Check macOS memory pressure and swap during a capture, stop if memory keeps growing or pressure worsens, and close the client when the capture ends.
+Run one local Unreal client at a time, including across different package paths. Check running processes read-only. Reuse a compatible background session you started, or close only your own client and confirm it exited before starting the next. If someone else’s client is running, leave it alone and defer the check. For gameplay checks, a macOS memory warning alone is not a reason to quit. Close the client if memory pressure prevents the check or makes the Mac unsafe to use. An FPS cap can slow accumulation if it reduces the number of frames presented. It cannot release memory already held.
+
+**When profiling memory**, start only with normal memory pressure and stable swap. The [stock 5.9.0 package retained drawables at 1080p while idle](../../docs/maintainers/unreal-engine-5-migration.md#independent-migration-evidence). For the [5.9 comparison](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#4-experiments-and-decision-rule), start at ordinary window size and 100% scene scale. Record footprint, Metal memory, retained drawables, pressure and swap at fixed intervals. Close the client immediately for continued growth, worsening pressure or swap, or other unsafe conditions. Limit the initial observation to 20 minutes after warm-up. Leave 4K and [`-MetalIntermediateBackBuffer`](../../docs/projects/unreal-engine-5-9-upstream-evidence.md#mac-metal-presentation) out of this check.
+
+For a diagnostic sample, use `heap -s --noContent "$pid"` on the verified client PID and read the `CAMetalDrawable` count. Compare it with frames presented over the same interval. Record the game's physical footprint and Metal allocations separately. An object count alone cannot tell how much graphics memory remains in use. Keep heap sampling separate from clean frame timing.
 
 Before starting an FPS chart capture, set `t.FPSChart.OpenFolderOnDump 0`. Read the saved chart files directly and verify with one short capture that no new Finder window opens before running a batch. See the [Mac memory growth investigation](../../docs/maintainers/unreal-engine-5-migration.md#mac-memory-growth).
 
 ## Optional local Mac smoke check
 
-Use this disposable setup when an interactive diagnostic is useful. The code delivery does not require a hand-tested playthrough.
+Use this disposable setup for an interactive diagnostic. The [migration checks](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release) require separate packaged play.
 
-Build the Rust binary with `cargo build --release --locked --offline -p openlegend-game-server` from `native/`. From the repository root use `pnpm exec vite build --config apps/client/vite.config.ts` to supply `dist/client`. Supply a matching compiled language release from the linked server entry instructions. Point the disposable runner at a local PostgreSQL cluster where you can create a temporary database.
+Build the Rust binary with `cargo build --release --locked --offline -p openlegend-game-server` from `native/`. From the repository root use `pnpm exec vite build --config apps/client/vite.config.ts` to supply `dist/client`. Supply a matching compiled language release from the linked server entry instructions. Point the disposable runner at a local PostgreSQL cluster where you can create a temporary database. In the examples below substitute fresh, task-owned paths for both output directories and use the same world path in both terminals.
 
 ```sh
 export OPENLEGEND_FIXTURE_ADMIN_URL=postgresql://127.0.0.1/postgres
@@ -101,7 +143,7 @@ OPEN_LEGEND_DATA_DIR=/private/tmp/openlegend-ue-world \
 native/target/release/openlegend-game-server serve /private/tmp/openlegend-ue-world/release
 ```
 
-Use Xcode 26.3 with its macOS SDK and Metal Toolchain. Check the tools, then package a Development client for world `ue-preview` into a new output directory.
+Start with the control's Xcode 26.3, macOS SDK and Metal Toolchain. Confirm the installed engine accepts them. For the geometry world, package a Development client for `ue-preview` into a new output directory.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -109,15 +151,17 @@ xcodebuild -version
 xcodebuild -checkFirstLaunchStatus
 xcrun --sdk macosx --find metal
 xcrun --sdk macosx --find metallib
-python3 apps/unreal/tools/package.py --engine '/Users/Shared/Epic Games/UE_5.8' \
-  --output /private/tmp/openlegend-ue-mac-build --development \
+python3 apps/unreal/tools/package.py --engine '/Users/Shared/Epic Games/UE_5.9' \
+  --output /private/tmp/openlegend-ue-mac-build --development --without-art \
   --origin http://127.0.0.1:3210 --world ue-preview
 ```
 
-Open the native app recorded in `receipt.json` and select **Sign in**. Open the **Game menu** with Escape. If it offers **Take control**, select it. Then choose **Back to the world**. If the diagnostic world was explicitly paused, a local administrator can resume it from this menu. The cursor starts free. Click a visible subject to inspect it, click walkable ground to walk there, or right-click a subject for its actions. Hold the right button and drag to turn the camera. Choose **Lock camera angle** beside the portrait to hold the current view direction. Shift-right drag or middle drag pans, the wheel zooms, and Home recenters. X cycles Follow, Elevated and Shoulder. Releasing the button or closing a menu should leave the character in place.
+For full-art Main, omit `--without-art`, use a fresh output path and compare the receipt's `art.release` with the disposable world's binding. For either Development build, pass the app under `package/Mac/` to the [background driver](#background-mac-gameplay-checks).
+
+Inspect a frame and click **Sign in**. Open the **Game menu** with Escape. If it offers **Take control**, select it. Then choose **Back to the world**. If the diagnostic world was explicitly paused, a local administrator can resume it from this menu. The cursor starts free. Click a visible subject to inspect it, click walkable ground to walk there, or right-click a subject for its actions. Hold the right button and drag to turn the camera. Choose **Lock camera angle** beside the portrait to hold the current view direction. Use middle drag to pan, the wheel to zoom and Home to recenter. Shift-right drag also pans during manual play. X cycles Follow, Elevated and Shoulder. Releasing the button or closing a menu should leave the character in place.
 
 Pick a visible NPC or select one from **In view**, then choose the offered speech action. With character AI disabled or no player allowance, Rust shows why speech is unavailable, including unaddressed speech. To exercise sending, captions, replies and cancellation without provider charges, use the controlled local HTTPS provider and a test allowance in a disposable world. Drop one acknowledgement after Rust accepts the request and verify that the original outcome appears automatically without a second submission. Keep the app open for the loopback journey, since this development sign-in lives only in the running app. Use **Retry reply** only for a confirmed failure that offers it.
 
 After an ordinary save, stop Rust gracefully and run the same serve command with the same directory and database. Let the app reconnect and check the accepted position and permitted speech. Then stop Rust and enter `q` in the world preparation terminal to release the disposable database.
 
-Run a separate native Win64 build and the same journey on the Windows target. Internal Development gives early feedback. The signed release and two-device gates retain their own requirements.
+The same journey needs a separate native Win64 build and an isolated Windows test environment. Internal Development gives early feedback. The signed release and two-device gates retain their own requirements.

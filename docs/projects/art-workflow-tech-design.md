@@ -166,19 +166,17 @@ The script is a tool, so verification is a disposable run, not a new test suite:
 
 ## 5. Local model preview in the study viewer
 
-**Problem.** The [study viewer](../../apps/client/src/art-study.ts) shows only published catalog assets, so judging a fresh candidate in the game's own look requires publishing it first. Because the current look is applied by the renderer, a Blender viewport cannot show what Mike will see.
+The [study viewer](../../apps/client/src/art-study.ts) previews local candidates alongside published models in PlayCanvas. For Unreal delivery, verify the [cooked result](../production-workflows/unreal/art.md) separately.
 
-**Change.**
-
-- **Control.** Add a **Compare a local model…** control (file picker and drag-and-drop) to the study page. The chosen GLB joins the current comparison (for example the cast) as one more subject, through the same preparation path as catalog assets: material treatment, small-subject density and `installLocomotion` when it has `Idle` and `Run` clips.
-- **Loader.** [`BundledModels`](../../apps/client/src/bundled-models.ts) gains `loadBytes(name, filename, bytes)`, sharing the existing parse path instead of `readAssetBytes`, so ownership, cancellation and teardown stay as they are.
+- **Control.** Choose **Compare a local model…** or drop a file on the page. The chosen GLB joins the current comparison (for example the cast) as one more subject, through the same preparation path as catalog assets: material treatment, small-subject density and `installLocomotion` when it has `Idle` and `Run` clips.
+- **Loader.** [`BundledModels`](../../apps/client/src/bundled-models.ts) provides `loadBytes(name, filename, contents)`, sharing the existing parse path instead of `readAssetBytes`, so ownership, cancellation and teardown stay as they are.
 - **Bounds.** These come from the loaded meshes, since a local file has no catalog entry: world bounds for rigid meshes, and the bind pose for skinned ones, because a skin's inverse bind matrices already cancel the providers' 0.01-scaled armature node.
 - **Card.** Like a catalog subject's card, showing the file name, height, triangles, texture sizes and clip names, with a note when `Idle` or `Run` is missing; there is no download link, since the file is already local.
 
 **Boundaries:**
 
-- The file never leaves the browser and is never uploaded, cached or published.
-- Files over the [A3D02](../limits/3d-pixel-art.md#a3d02--encoded-intake-and-runtime-payload) 16 MiB runtime payload bound are refused with a message: the game would not load them either, so a larger raw candidate is resized or reduced first.
+- The viewer keeps the local file in the browser without uploading, caching or publishing it. Preserve study outputs separately under the [asset workflow](../asset-workflow.md#where-files-belong).
+- Files over the [A3D02](../limits/3d-pixel-art.md#a3d02--encoded-intake-and-runtime-payload) 16 MiB payload bound are refused with a message. Resize or reduce a larger raw candidate first.
 - Replacing or removing the local model releases its resources like any other comparison.
 - It is a developer study tool, not a game feature.
 - It works on the hosted public viewer and the local study server alike.
@@ -275,7 +273,7 @@ Stages 2 and 3 are delivered. PPL01/PPL02 settle the people design; the authoriz
 - **A provider abstraction for many vendors.** Rejected for now. Two connected 3D models on Higgsfield (Meshy and Tripo) plus library fits are enough until the proof run shows a need ([OD2](art-workflow-feature-spec.md#od2--a-second-3d-provider)).
 - **Keep separate Standard and Higgsfield pages.** Rejected: they duplicated the shared procedure. Presets keep Mike's vocabulary.
 - **Rename the dated art-direction heading.** Rejected: 56 incoming links; a stable entry point achieves the same independence.
-- **Turntables in the game renderer instead of Blender.** The game renderer is used for look review (§5); Blender's Workbench is used for shape sheets because it runs headless and identically every time.
+- **Turntables in the game renderer instead of Blender.** The study viewer previews the look (§5). Blender’s Workbench renders repeatable shape sheets headlessly.
 - **An interactive review page with pick buttons.** Optional, not required ([OD6](art-workflow-feature-spec.md#od6--review-surface)); a labelled sheet in the conversation works in every host.
 - **Pillow or ImageMagick for image sheets.** Rejected: neither is a project dependency, and Blender is already required for the 3D route.
 - **`@gltf-transform/cli inspect` for model reports.** Rejected as a new dependency; Blender is already required and also renders the sheets. It remains a good manual cross-check.

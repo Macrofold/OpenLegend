@@ -625,6 +625,8 @@ void AOpenLegendPlayer::ApplyView()
             bLookReady = false;
             bHasPresentedWorld = false;
             bOpeningFrameUnavailable = false;
+            // A reconnect can restore the drawer. A new session must not inherit it.
+            if (MenuPage == EOpenLegendMenuPage::Game) ShowMenu(EOpenLegendMenuPage::Closed);
         }
     }
     if (bScopeChanged)

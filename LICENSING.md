@@ -1,16 +1,12 @@
 # Open Legend licensing
 
-## Navigation and collision dependencies
-
-The server uses `recast-navigation@0.43.1` (MIT wrapper; retain the applicable upstream Recast/Detour notices with distributed WASM) and `@dimforge/rapier3d-compat@0.20.0` (Apache-2.0). Applicable packaged notices are preserved in [licenses/navigation](licenses/navigation); retain upstream/transitive notices when redistributing binaries. These dependencies do not relicense Open Legend first-party code. No navcat runtime, third-party reference screenshot or game artwork was added.
-
-Accepted September 19, 2026. This guide distinguishes the license effective in this repository from policies for components that do not exist yet. The applicable license texts and explicit component notices govern permissions.
+The applicable license texts and explicit component notices govern permissions. The repository policy was accepted September 19, 2026.
 
 ## Current repository license
 
 Unless a file or component has an explicit separate license, first-party material in this repository is available under the **GNU Affero General Public License, version 3 only**, SPDX identifier `AGPL-3.0-only`. The complete, unmodified text is in [LICENSE](LICENSE). “Only” selects version 3 rather than automatically accepting future AGPL versions.
 
-This applies to the current first-party documentation and reference-board code as well as future core game code. It does not license external works merely linked, cited, or displayed by the reference board. Third-party assets, dependencies, and quotations retain their applicable rights and notices; no production-art reuse rights are granted by linking a preview.
+This includes the Rust game server, simulation, documentation and reference-board code. It does not license external works merely linked, cited, or displayed by the reference board. Third-party assets, dependencies, and quotations retain their applicable rights and notices; no production-art reuse rights are granted by linking a preview.
 
 Earlier revisions were released under Apache-2.0. Existing grants for those revisions remain in effect; this change does not revoke recipients' rights in them. The former license is retained at [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt) for that history and future explicitly designated components. Its presence does **not** dual-license this entire revision. Preserve applicable third-party and inherited notices when incorporating work.
 
@@ -18,13 +14,17 @@ The imported UI assets have separate notices in [design-system assets](apps/clie
 
 ## Unreal desktop client
 
-The [Unreal client licensing decision](docs/features/unreal-player/README.md#decisions-and-needs-design) selects MIT for newly authored Open Legend client code in the separate Unreal project. The [Unreal project notice](apps/unreal/LICENSE) covers newly authored client material and identifies its copyright holders. The client connects to the AGPL Rust host over the public interface. Unreal Engine and third-party dependencies retain their own terms. Reusing existing AGPL material under MIT requires permission from the applicable rights holders.
+Under the [client decision](docs/features/unreal-player/README.md#decisions-and-needs-design), the [MIT notice](apps/unreal/LICENSE) covers independently authored Open Legend client code, configuration and build recipes in [the Unreal project](apps/unreal/README.md). The client uses the AGPL Rust host’s public interface. Reusing AGPL material under MIT requires permission from the relevant rights holders. Unreal Engine, plugins and [artwork](art-direction/decisions.md#current-visual-requirements) have separate terms. Check [distribution and creator use](docs/projects/unreal-engine-5-migration-feature-spec.md#installation-operations-and-legal-boundaries) for the actual package.
+
+## Navigation and collision dependencies
+
+Offline navigation preparation uses `recast-navigation@0.43.1` (MIT wrapper) and the shared spatial package uses `@dimforge/rapier3d-compat@0.20.0` (Apache-2.0). Preserve [dependency notices](licenses/navigation), including applicable Recast/Detour notices with distributed WASM and other transitive notices with binaries. These dependencies do not relicense Open Legend code.
 
 ## Why AGPL
 
 The primary adoption path is expected to be people playing and creating hosted worlds. Open Legend benefits when operators who improve its shared engine make covered improvements available. This favors AGPL reciprocity over permitting closed engine forks by default.
 
-AGPL permits commercial operation, paid access, and self-hosting. Section 13 requires a modified version supporting remote interaction to offer its corresponding source to those users. Distribution also carries the license's source obligations. Purely private modifications are not all required to be published. The license does not require a pull request, maintenance help, payment to Open Legend, or disclosure of unrelated services and ordinary private world records. It does not guarantee that a fork's improvements will be easy to incorporate.
+AGPL permits commercial operation, paid access, and self-hosting. Section 13 requires a modified version supporting remote interaction to prominently offer those users its corresponding source at no charge. Distribution also carries the license's source obligations. Purely private modifications are not all required to be published. The license does not require a pull request, maintenance help, payment to Open Legend, or disclosure of unrelated services and ordinary private world records. It does not guarantee that a fork's improvements will be easy to incorporate.
 
 ## Component boundaries
 
@@ -32,7 +32,7 @@ AGPL permits commercial operation, paid access, and self-hosting. Section 13 req
 | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Core simulation, authoritative game server, and application code without a separate notice | AGPL-3.0-only                                                                                    | Applied to the implemented local game and first-party UI                    |
 | Standalone creator SDKs, integration libraries, and reusable examples                      | Apache-2.0 when explicitly released as independent components                                    | Planned; no SDK/library/example directory is currently designated Apache    |
-| World state, character memories, player records, and histories                             | Private access by default; not automatically distributed with engine source                      | Product direction; no live hosted world exists                              |
+| World state, character memories, player records, and histories                             | Private access by default; not automatically distributed with engine source                      | Access depends on the authorized audience                                   |
 | Independent original world content, assets, and mechanics packs                            | Creator-selected terms, compatible with inherited material and dependencies                      | Supported product direction; individual packages must declare actual rights |
 | Engine patches and executable extensions forming part of covered software                  | AGPL obligations unless applicable additional permission or another license authorizes otherwise | Do not assume a proprietary-pack exemption exists                           |
 | Public starter libraries and selected official content                                     | Explicit package licenses and dependency notices at release                                      | Exact contents and licenses remain open                                     |
@@ -49,7 +49,7 @@ An independently packaged SDK can live here or in a separate repository. Use a p
 
 ## Contributions, content, and branding
 
-Contributions submitted for inclusion should use the license of the target component and identify any third-party material. Contributors retain their copyright; this guide does not create a copyright assignment or a separate contributor agreement. Future exceptions or relicensing must account for all relevant contributors' rights.
+Contributions submitted for inclusion should use the license of the target component and identify any third-party material. Contributors retain their copyright; this guide does not create a copyright assignment or a separate contributor agreement. Changing repository visibility does not revoke existing grants. Future exceptions or relicensing must account for all relevant contributors’ rights.
 
 Product recognition and community voting are described in the [patron/contributor proposal](archive/06-marketing/patrons-contributors-and-world-history.md). A contribution badge, patron purchase, or community seat does not itself confer company equity, copyright ownership, or engine relicensing authority.
 
@@ -57,7 +57,7 @@ World owners do not automatically acquire all rights in material supplied by pla
 
 ## References
 
-- [AGPL text, especially sections 2, 5, 7, and 13](https://opensource.org/license/agpl-3.0)
+- [AGPL text, especially sections 2, 5, 7, and 13](https://opensource.org/license/agpl-3-0)
 - [Apache-2.0 terms](https://www.apache.org/licenses/LICENSE-2.0)
 - [Canonical AGPL text source used for this repository](https://github.com/spdx/license-list-data/blob/main/text/AGPL-3.0-only.txt)
 - [Open platform and private-world product boundaries](archive/06-marketing/open-platform-and-private-worlds.md)

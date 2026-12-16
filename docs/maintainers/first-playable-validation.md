@@ -151,7 +151,7 @@ owns the full sequence and cross-layer risk. FPV01 closes build/coverage selecti
 
 - [ ] Qualify predator danger, camp defenses and escape/failure through actual geometry and valid choices; distinguish authored test setup from naturally encountered events.
 - [ ] Establish independent camp contact from the originating purpose through known/perceived destination, travel and discovery, without hidden player tracking or manually directing the encounter.
-- [ ] Observe whether ordinary resource trips, exploration and camp use expose understandable, worthwhile opportunities. Technical reachability alone does not establish good pacing; legitimate avoidance need not be a defect.
+- [ ] On ordinary resource trips, exploration and camp visits, observe what drew the player’s attention, what they expected and whether what they found felt worthwhile or changed their plans. Distinguish deliberate avoidance from an unclear route or a trip that took too long for its payoff.
 - [ ] Cover applicable fight, de-escalation, exchange and retreat outcomes across suitable sessions. Observe optional return play with coherent camp/resources and consequences; separate voluntary return from a requested QA revisit.
 
 **Exit:** the covered journeys have appropriate technical/behavioral evidence and bounded human observations, with missing outcomes stated explicitly.

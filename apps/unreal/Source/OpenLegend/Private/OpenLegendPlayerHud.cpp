@@ -1108,7 +1108,8 @@ void AOpenLegendPlayer::BuildHud()
             [HotbarClearance] { return FMargin(12, 24, 92, FMath::Max(108., HotbarClearance())); }))[
             SNew(SBox).WidthOverride_Lambda([WorkspaceSize] {
                 return FOptionalSize(FMath::Min(336., FMath::Max(1., WorkspaceSize().X - 112.))); })
-                .Visibility(VisibleWhen(EMenu::Game))[
+                .Visibility_Lambda([this, AtEntry]
+                { return MenuPage == EMenu::Game && !AtEntry() ? EVisibility::Visible : EVisibility::Collapsed; })[
                 SNew(SJadePane).Padding(FMargin(18, 20, 15, 12)).AddMetaData(TaskNavigation)[
                     SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[
