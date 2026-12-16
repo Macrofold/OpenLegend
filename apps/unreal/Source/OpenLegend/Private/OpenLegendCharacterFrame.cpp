@@ -484,7 +484,7 @@ TSharedRef<SWidget> EffectButton(UOpenLegendSession& Session, const FObject& Eff
         {
             const double Rate = NumberOr(Clock, TEXT("baseRatio"), 1) * NumberOr(Clock, TEXT("speed"), 1);
             const double Left = FMath::Max(0., NumberOr(Timing, TEXT("expiresAt"), 0) - NumberOr(Clock, TEXT("seconds"), 0));
-            if (Rate > 0) Words += FString::Printf(TEXT("\n%s%d seconds at the current speed"),
+            if (Rate > 0) Words += FString::Printf(TEXT("\n%s%lld seconds at the current speed"),
                 Bool(Clock, TEXT("paused")) ? TEXT("Paused; ") : TEXT(""), FMath::CeilToInt(Left / Rate));
         }
         return FText::FromString(Words);

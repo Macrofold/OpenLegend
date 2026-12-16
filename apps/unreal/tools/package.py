@@ -136,6 +136,7 @@ def tool_environment():
         "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "NUMBER_OF_PROCESSORS",
         "DEVELOPER_DIR", "VISUALSTUDIOVERSION", "VCTOOLSVERSION", "WINDOWSSDKVERSION", "INCLUDE",
         "LIB", "LIBPATH", "ONECORESDKDIR", "WINDOWSSDKDIR",
+        "UE-ZENDATAPATH",  # Keep import, cook and staging on the same isolated Zen cache when requested.
     }
     return {key: value for key, value in os.environ.items() if key.upper() in allowed}
 
