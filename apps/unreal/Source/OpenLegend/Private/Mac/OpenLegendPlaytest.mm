@@ -50,11 +50,15 @@ bool Dispatch(FSlateApplication& Slate, const TSharedRef<SWindow>& Window, const
     if (Op == TEXT("move"))
     {
         FString X, Y;
-        FVector2D Point;
-        if (!Value.Split(TEXT(" "), &X, &Y) || !LexTryParseString(Point.X, *X) || !LexTryParseString(Point.Y, *Y)
-            || Point.ContainsNaN() || !FSlateRect(FVector2f::ZeroVector, Window->GetSizeInScreen()).ContainsPoint(Point))
-            return false;
-        Point += Window->GetPositionInScreen();
+        if (!Value.Split(TEXT(" "), &X, &Y) || X.IsEmpty() || Y.IsEmpty()) return false;
+        // A numeric prefix or a point on the far edge must not turn into a click.
+        const auto Size = Window->GetSizeInScreen();
+        TCHAR* End;
+        const int64 PixelX = FCString::Strtoi64(*X, &End, 10);
+        if (*End || PixelX < 0 || PixelX >= Size.X) return false;
+        const int64 PixelY = FCString::Strtoi64(*Y, &End, 10);
+        if (*End || PixelY < 0 || PixelY >= Size.Y) return false;
+        const auto Point = Window->GetPositionInScreen() + FVector2f(float(PixelX), float(PixelY));
         Slate.GetPlatformApplication()->Cursor->SetPosition(Point.X, Point.Y);
         Slate.OnMouseMove();
         return true;
@@ -62,7 +66,7 @@ bool Dispatch(FSlateApplication& Slate, const TSharedRef<SWindow>& Window, const
     if (Op == TEXT("scroll"))
     {
         float Delta;
-        if (!LexTryParseString(Delta, *Value) || !FMath::IsFinite(Delta)) return false;
+        if (!Value.IsNumeric() || !LexTryParseString(Delta, *Value) || !FMath::IsFinite(Delta)) return false;
         Slate.OnMouseWheel(Delta);
         return true;
     }
@@ -71,7 +75,8 @@ bool Dispatch(FSlateApplication& Slate, const TSharedRef<SWindow>& Window, const
     const bool bDouble = Op == TEXT("double");
     if (!bDown && !bDouble && Op != TEXT("up")) return false;
     const FKey Key{FName(*Value, FNAME_Find)};
-    if (!Key.IsValid()) return false;
+    // The null application reports no modifiers. A simulated Shift+wheel would zoom instead of orbit.
+    if (!Key.IsValid() || Key.IsModifierKey()) return false;
     if (Key.IsMouseButton())
     {
         // Use Slate's platform entry points so pressed-button state is updated
@@ -140,7 +145,8 @@ static FDelayedAutoRegisterHelper Install(EDelayedRegisterRunPhase::PreRHIInit, 
         }
         if (!bReady)
         {
-            const FString Ready = FString::Printf(TEXT("ready %d"), getpid());
+            const auto Size = Window->GetSizeInScreen();
+            const FString Ready = FString::Printf(TEXT("ready %d %d %d"), getpid(), int32(Size.X), int32(Size.Y));
             send(Socket, TCHAR_TO_UTF8(*Ready), Ready.Len(), MSG_DONTWAIT);
             bReady = true;
             return;

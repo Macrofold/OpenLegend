@@ -2,10 +2,12 @@
 """Drive a private offscreen copy of a trusted Mac Development package through Slate."""
 
 import argparse
+import math
 import mmap
 import plistlib
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -42,19 +44,20 @@ def background_copy(app, root):
 
 def receive(channel, game, timeout):
     end = time.monotonic() + timeout
-    while game.poll() is None:
+    while True:
         try:
             return channel.recv(256).decode()
         except TimeoutError:
+            if game.poll() is not None:
+                raise RuntimeError(f"The game exited with status {game.returncode}.")
             if time.monotonic() >= end:
                 raise TimeoutError("The game did not respond. Check its log.")
-    raise RuntimeError(f"The game exited with status {game.returncode}.")
 
 
 def interact(channel, game, profile):
     def event(line):
         payload = line.encode()
-        if not 0 < len(payload) < 2048:
+        if b"\0" in payload or not 0 < len(payload) < 2048:
             raise ValueError("Send one short input at a time.")
         channel.send(payload)
         if receive(channel, game, 20) != "ok":
@@ -73,7 +76,15 @@ def interact(channel, game, profile):
                   "text STRING, wait SECONDS, frame [PATH], quit", flush=True)
             continue
         if op == "wait":
-            time.sleep(float(value))
+            seconds = float(value)
+            if not math.isfinite(seconds) or seconds < 0:
+                raise ValueError("Wait requires a finite, nonnegative duration.")
+            try:
+                status = game.wait(timeout=seconds)
+            except subprocess.TimeoutExpired:
+                pass
+            else:
+                raise RuntimeError(f"The game exited during wait with status {status}.")
         elif op == "frame":
             event("frame")
             shutil.copyfile(profile / "frame.png", value or "frame.png")
@@ -89,6 +100,8 @@ def interact(channel, game, profile):
         else:
             event(line)
         print("ok", op, flush=True)
+    # An isolation failure can close the game with status zero. Require its acknowledgement.
+    event("quit")
 
 
 def main():
@@ -129,20 +142,22 @@ def run_game(args, exe, profile):
         try:
             ready = receive(parent, game, 75)
             actual = subprocess.check_output(["ps", "-p", str(game.pid), "-o", "comm="], text=True).strip()
-            if ready != f"ready {game.pid}" or Path(actual).resolve() != exe.resolve():
-                raise RuntimeError("Could not confirm the isolated game process.")
+            if ready != f"ready {game.pid} {args.width} {args.height}" or Path(actual).resolve() != exe.resolve():
+                raise RuntimeError("Could not confirm the game process and viewport size. Check the build and log.")
             interact(parent, game, profile)
-        finally:
+        except BaseException:
             if game.poll() is None:
                 try:
                     parent.send(b"quit")
                 except OSError:
                     pass
-                try:
-                    game.wait(timeout=12)
-                except subprocess.TimeoutExpired:
-                    game.kill()
-                    game.wait()
+            raise
+        finally:
+            try:
+                game.wait(timeout=12)
+            except subprocess.TimeoutExpired:
+                game.kill()
+                game.wait()
             if (profile / "game.log").exists():
                 shutil.copyfile(profile / "game.log", "playtest.log")
         if game.returncode:
@@ -150,7 +165,12 @@ def run_game(args, exe, profile):
 
 
 if __name__ == "__main__":
+    # Let cancelled runs release the child, private profile and signed copy too.
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, signal.default_int_handler)
     try:
         main()
-    except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
+    except KeyboardInterrupt:
+        sys.exit("playtest-mac: cancelled")
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
         sys.exit(f"playtest-mac: {error}")

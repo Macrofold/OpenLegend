@@ -59,7 +59,7 @@ PostgreSQL is the only database for game state. For database-dependent checks, g
 
 ### Run and report the selected checks
 
-Follow [Windowed Unreal playtests](#windowed-unreal-playtests) for native client checks.
+Follow [Background Unreal playtests](#background-unreal-playtests) for native client checks.
 
 Use pinned Prettier on the changed files it supports. Select other checks by impact.
 
@@ -94,13 +94,13 @@ Use stress for an explicit requirement or a concrete growth, concurrency, latenc
 
 Record specific missing coverage, reproduction and expected behavior in its focused tracker, using [TODO](../../docs/maintainers/TODO.md) only without a focused owner. Consolidate related gaps; deferred verification is not acceptance. Distinguish helper, service, HTTP and rendered-interaction costs. Exclude runs that did not exercise the intended caller from valid performance comparisons; retain their outcomes, evidence and spending. Never claim a full pass from a narrower check.
 
-### Windowed Unreal playtests
+### Background Unreal playtests
 
-Always launch the Unreal game client windowed. Start the exact intended executable with `-windowed` and explicit test dimensions, or use a launcher that forwards those flags on every path that can start the client. Confirm the executable path and running PID with a read-only check. Confirm that process owns a regular window before sending input.
+Run Unreal gameplay checks in the background. Never take desktop focus, move or click Mike’s pointer, send system keystrokes or interact with his windows. This includes setup, sign-in, retries and cleanup. Do not launch a visible game or browser, attach desktop controls or look up the app through a tool that can launch it. On Mac even `cua.getApp` by path can start another copy. Hiding a window or passing `-RenderOffScreen` alone does not isolate input.
 
-For ordinary playtests and visual review, use 1920 × 1080 at 100% render scale when it fits. On a smaller display, use the largest window that fits up to those dimensions. Use a smaller size for a deliberate layout check or to match a reference. The [local Mac launcher](../../apps/unreal/README.md#local-mac-launcher) fits the window automatically.
+Use the [Mac Development driver](../../apps/unreal/README.md#background-mac-gameplay-checks) with a compatible package and disposable local world. Reuse a suitable build or session under these same conditions. The driver starts a private copy with activation prohibited, checks the executable and PID and waits for a virtual game window with no native handle. Keep `-windowed` and explicit dimensions. Default to 1920 × 1080 at 100% scale. Use smaller dimensions for a layout check or reference match.
 
-Use desktop controls only through an attach-only method that targets the existing process or window and fails if it disappears. On macOS, Computer Use's `cua.getApp` can launch an application on lookup, including when given its full path. Selecting `OpenLegend` by name launched a second installed copy without the test flags. Use read-only app inventory to check what is running. If the available input tool can launch an app during lookup, keep that control check open and continue independent work. If an unexpected copy launches, stop input, verify its identity and close only the extra process you started.
+Drive the real controls through Unreal’s virtual pointer and keys. Inspect game frames and the resulting server state where relevant. Acknowledged input alone does not prove success. If isolation fails, stop input, identify and close only the process you started. If a build, platform or check lacks an isolated path, leave that check open and continue independent work. Never fall back to the desktop. Keep physical input, native window and display behavior, sound, timing and release qualification separate from offscreen evidence.
 
 ## Rebase verification
 
