@@ -17,5 +17,11 @@ sha2 = "=0.11.1"
 serde = { version = "=1.0.229", features = ["derive", "rc"] }
 serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundtrip", "raw_value"] }
 
+# Tests inherit dev. For variable inspection, select the package you need, e.g.
+# CARGO_PROFILE_DEV_DEBUG=full cargo build --locked -p openlegend-simulation
+# For tests, use CARGO_PROFILE_TEST_DEBUG=full on the test command.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 debug = "line-tables-only"
