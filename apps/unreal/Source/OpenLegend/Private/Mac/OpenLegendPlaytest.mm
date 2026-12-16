@@ -1,0 +1,168 @@
+// Copyright Open Legend contributors
+#include "CoreMinimal.h"
+
+#if UE_BUILD_DEVELOPMENT && !WITH_EDITOR && PLATFORM_MAC
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Framework/Application/SlateApplication.h"
+#include "ImageUtils.h"
+#include "Misc/DelayedAutoRegister.h"
+#include "Misc/FileHelper.h"
+#include "Null/NullApplication.h"
+#include "Widgets/SWindow.h"
+
+#import <AppKit/NSRunningApplication.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+namespace OpenLegendPlaytest
+{
+// Only tools/playtest-mac.py's private, background-only copy may drive Slate.
+// On Mac even a synthetic left release can ask AppKit to activate the process.
+bool BackgroundOnly()
+{
+    return NSRunningApplication.currentApplication.activationPolicy == NSApplicationActivationPolicyProhibited;
+}
+
+bool Capture(const TSharedRef<SWindow>& Window, const FString& Path)
+{
+    FIntVector Size;
+    TArray<FColor> Pixels;
+    if (!FSlateApplication::Get().TakeScreenshot(Window, Pixels, Size) || Pixels.IsEmpty()) return false;
+    for (FColor& Pixel : Pixels) Pixel.A = 255;
+    TArray64<uint8> Png;
+    FImageUtils::PNGCompressImageArray(Size.X, Size.Y, Pixels, Png);
+    return !Png.IsEmpty() && FFileHelper::SaveArrayToFile(Png, *Path);
+}
+
+bool Dispatch(FSlateApplication& Slate, const TSharedRef<SWindow>& Window, const FString& Line)
+{
+    FString Op, Value;
+    if (!Line.Split(TEXT(" "), &Op, &Value)) return false;
+    const FModifierKeysState Mods;
+    if (Op == TEXT("text"))
+    {
+        for (const TCHAR Character : Value)
+            Slate.ProcessKeyCharEvent(FCharacterEvent(Character, Mods, 0, false));
+        return true;
+    }
+
+    if (Op == TEXT("move"))
+    {
+        FString X, Y;
+        FVector2D Point;
+        if (!Value.Split(TEXT(" "), &X, &Y) || !LexTryParseString(Point.X, *X) || !LexTryParseString(Point.Y, *Y)
+            || Point.ContainsNaN() || !FSlateRect(FVector2f::ZeroVector, Window->GetSizeInScreen()).ContainsPoint(Point))
+            return false;
+        Point += Window->GetPositionInScreen();
+        Slate.GetPlatformApplication()->Cursor->SetPosition(Point.X, Point.Y);
+        Slate.OnMouseMove();
+        return true;
+    }
+    if (Op == TEXT("scroll"))
+    {
+        float Delta;
+        if (!LexTryParseString(Delta, *Value) || !FMath::IsFinite(Delta)) return false;
+        Slate.OnMouseWheel(Delta);
+        return true;
+    }
+
+    const bool bDown = Op == TEXT("down");
+    const bool bDouble = Op == TEXT("double");
+    if (!bDown && !bDouble && Op != TEXT("up")) return false;
+    const FKey Key{FName(*Value, FNAME_Find)};
+    if (!Key.IsValid()) return false;
+    if (Key.IsMouseButton())
+    {
+        // Use Slate's platform entry points so pressed-button state is updated
+        // before the pointer event snapshots it (capture, dragging and release).
+        EMouseButtons::Type Button;
+        if (Key == EKeys::LeftMouseButton) Button = EMouseButtons::Left;
+        else if (Key == EKeys::RightMouseButton) Button = EMouseButtons::Right;
+        else if (Key == EKeys::MiddleMouseButton) Button = EMouseButtons::Middle;
+        else if (Key == EKeys::ThumbMouseButton) Button = EMouseButtons::Thumb01;
+        else if (Key == EKeys::ThumbMouseButton2) Button = EMouseButtons::Thumb02;
+        else return false;
+        if (bDouble) Slate.OnMouseDoubleClick(Window->GetNativeWindow(), Button);
+        else if (bDown) Slate.OnMouseDown(Window->GetNativeWindow(), Button);
+        else Slate.OnMouseUp(Button);
+    }
+    else
+    {
+        if (bDouble) return false;
+        const FKeyEvent Event(Key, Mods, 0, false, 0, 0);
+        if (bDown) Slate.ProcessKeyDownEvent(Event);
+        else Slate.ProcessKeyUpEvent(Event);
+    }
+    return true;
+}
+
+static FDelayedAutoRegisterHelper Install(EDelayedRegisterRunPhase::PreRHIInit, []
+{
+    const TCHAR* Args = FCommandLine::Get();
+    int32 Socket;
+    if (!FParse::Value(Args, TEXT("OpenLegendPlaytest="), Socket)) return;
+    FString Origin, Profile;
+    if (!BackgroundOnly() || !FSlateApplication::IsInitialized() || !FSlateApplication::Get().IsRenderingOffScreen()
+        || !FParse::Param(Args, TEXT("MetalOffscreenOnly")) || !FParse::Param(Args, TEXT("UseInProcessClipboard"))
+        || !FParse::Value(Args, TEXT("OpenLegendOrigin="), Origin) || !Origin.StartsWith(TEXT("http://127.0.0.1:"))
+        || !FParse::Value(Args, TEXT("UserDir="), Profile) || Profile.IsEmpty())
+    {
+        FPlatformMisc::RequestExit(true);
+        return;
+    }
+
+    // Mac's -RenderOffScreen creates a generic window but leaves the real input
+    // application attached. Detach its event handler AND replace Slate's cursor.
+    auto& Slate = FSlateApplication::Get();
+    const auto Native = Slate.GetPlatformApplication();
+    const TSharedRef<GenericApplication> Virtual = MakeShareable(FNullApplication::CreateNullApplication());
+    Virtual->Cursor->SetPosition(0, 0);
+    Slate.SetPlatformApplication(Virtual);
+    Slate.OverridePlatformApplication(Virtual);
+    const FString Frame = Profile / TEXT("frame.png");
+
+    // Keep the native Mac application alive for the engine's platform globals.
+    // Only this launch polls an inherited socket. Each packet is one input frame.
+    const FDelegateHandle Tick = FCoreDelegates::OnEndFrame.AddLambda([Socket, Native, Virtual, Frame, bReady = false]() mutable
+    {
+        if (IsEngineExitRequested() || !GEngine || !GEngine->GameViewport) return;
+        // Mac still queues global events. Release them via its detached, no-op handler.
+        Native->ProcessDeferredEvents(0.f);
+        const auto Window = GEngine->GameViewport->GetWindow();
+        if (!Window || !Window->GetNativeWindow()) return;
+        auto& App = FSlateApplication::Get();
+        if (getppid() == 1 || App.GetPlatformApplication() != Virtual || !App.IsUsingPlatformCursorForCursorUser()
+            || Window->GetNativeWindow()->GetOSWindowHandle() || !Window->IsRegularWindow())
+        {
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        if (!bReady)
+        {
+            const FString Ready = FString::Printf(TEXT("ready %d"), getpid());
+            send(Socket, TCHAR_TO_UTF8(*Ready), Ready.Len(), MSG_DONTWAIT);
+            bReady = true;
+            return;
+        }
+        char Buffer[2048];
+        const ssize_t Count = recv(Socket, Buffer, sizeof(Buffer), MSG_DONTWAIT);
+        if (Count < 0 && errno == EAGAIN) return;
+        if (Count <= 0 || Count >= ssize_t(sizeof(Buffer)) || !BackgroundOnly())
+        {
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        Buffer[Count] = 0;
+        const FString Line(UTF8_TO_TCHAR(Buffer));
+        if (Line == TEXT("quit")) FPlatformMisc::RequestExit(false);
+        const bool Ok = Line == TEXT("quit") || (Line == TEXT("frame") ? Capture(Window.ToSharedRef(), Frame)
+            : Dispatch(App, Window.ToSharedRef(), Line));
+        if (send(Socket, Ok ? "ok" : "no", 2, MSG_DONTWAIT) != 2) FPlatformMisc::RequestExit(false);
+    });
+    // Both applications own engine resources. Release the delegate's references
+    // during Slate shutdown, before the process tears down platform services.
+    Slate.OnPreShutdown().AddLambda([Tick] { FCoreDelegates::OnEndFrame.Remove(Tick); });
+});
+}
+#endif

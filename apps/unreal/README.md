@@ -44,6 +44,34 @@ OpenLegend camera, input and interface preferences update memory immediately and
 
 For isolated Mac playtests, check the signed app’s bundle ID and create a fresh profile **inside its sandbox**. For example, after the first launch, use a new subdirectory of `~/Library/Containers/<bundle-id>/Data/tmp/`. Pass its absolute path in `-UserDir=` and put any `-abslog=` there too. Reuse the profile only for the same comparison leg. A directory in `/private/tmp` outside the container prevented the packaged client from saving preferences.
 
+## Background Mac gameplay checks
+
+Use [the playtest driver](tools/playtest-mac.py) with a trusted **Mac Development** package built with playtest support and a disposable [local server](#optional-local-mac-smoke-check). Run one game at a time. Use the server's world ID and port. Start in a fresh private output directory outside the checkout. Frames and the exit log can contain private gameplay.
+
+```sh
+driver="$PWD/apps/unreal/tools/playtest-mac.py"
+cd "$(mktemp -d)" || exit
+python3 -B "$driver" /path/to/package/Mac/OpenLegend.app --port 3210 --world ue-preview --width 960 --height 600
+```
+
+The driver clones the app, sets macOS to prohibit activation, signs that copy locally and launches with offscreen Metal and a private clipboard and profile. It checks the process and waits for a viewport without a native window before accepting input. Use the driver even when the package is already installed. Opening the app directly starts a normal game window. The original package stays unchanged. The driver sends one event per frame over an inherited socket. There is no listening port or gameplay API. Editor and Shipping builds omit the hook.
+
+Enter commands one per line or pipe them to standard input. Use `frame` to see where the controls actually are. Coordinates start at the top left in pixels at 100% scale. Omit the two size flags for the default 1920 × 1080.
+
+```text
+frame welcome.png
+click 480 340
+wait 1
+frame world.png
+press I
+frame inventory.png
+quit
+```
+
+The example click assumes a centered Sign in button at the compact size. Use `move X Y`, `right X Y`, `double X Y` and `scroll DELTA` for hover, context menus, double-clicks and wheel input. Drag with `move`, `down LeftMouseButton`, one or more moves and `up LeftMouseButton`. Hold a key with `down W` and release with `up W`. Use Unreal key names and `text words to type` for a focused field. An `ok` acknowledges dispatch. Check the next frame and server outcome for the result. Wait for asynchronous UI changes as needed. `quit` or end of input exits and saves `playtest.log`. The driver removes the temporary copy and profile.
+
+This exercises Unreal's normal UI routing, game and local network at a 15 fps cap. It does not qualify physical devices, modifier chords, native focus, sound, display scaling, Metal presentation or performance. Use the [windowed checks](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release) for those.
+
 ## Local Mac launcher
 
 Use [the standalone launcher](tools/play-local-mac.sh) with the packaged Mac app, trusted release directory, Rust server executable and world ID. Set `OPEN_LEGEND_DATABASE_URL`, `OPEN_LEGEND_DATA_DIR` and `PORT` for that local world. To offer **Restart scenario** in the Escape menu, set `OPEN_LEGEND_CREATION_OPENING_SHA256` to the reviewed release's published opening digest. Restart asks for confirmation, then opens the selected start running and keeps the prior world under **Before last load** in Checkpoints.
