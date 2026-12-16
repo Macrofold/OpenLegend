@@ -47,7 +47,7 @@ The leak remains open under UE08. Verify a packaged build with the renderer fix 
 
 ### UE07a — Agent visual review
 
-- [ ] **Planned UE07 investigation.** At the first authorized visual review with a working 5.9 editor and matching Development package, run the [paired camera investigation](../../research/unreal-engine-5-9-capabilities-and-workflows.md#can-an-agent-find-and-verify-a-visual-fix) on an isolated copy. Start with the camera issue near the Southern resting hearth. Record the case, matched before/after evidence, errors, intervention and effort here. Close the comparison with a supported decision to keep, narrow or drop the extra tools. Missing packaged evidence keeps it open. Send confirmed camera defects to UE03, art or motion issues to UE06 and measured stalls to UE08. Keep useful repeatable steps in [UE07](../projects/unreal-engine-5-migration-tech-design.md#ue07--rebuild-and-publish-from-a-clean-worker). The port and engine upgrade can proceed independently.
+- [ ] On a host safe for repeated play, use a 5.9 editor and matching full-art Development package for the [agent comparison](../../research/unreal-engine-5-9-capabilities-and-workflows.md#can-an-agent-find-and-verify-a-visual-fix). Start with the Southern resting hearth. Record matched observations, errors, intervention, effort and the decision to keep, narrow or drop editor access. A claimed correction needs packaged before/after evidence. Route camera defects to UE03, art or motion to UE06 and measured stalls to UE08. Retain useful automation in [UE07](../projects/unreal-engine-5-migration-tech-design.md#ue07--rebuild-and-publish-from-a-clean-worker). This trial does not block the port or upgrade.
 
 ## Unreal Engine 5.9 upgrade
 
