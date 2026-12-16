@@ -492,6 +492,17 @@ TSharedRef<SWidget> EffectButton(UOpenLegendSession& Session, const FObject& Eff
     return StatusButton(Tip, Icon, String(Effect, TEXT("tone")), Activate, Timing, &Session, Size);
 }
 
+class SCharacterPlateScaleBox final : public SScaleBox
+{
+    float GetRelativeLayoutScale(int32 ChildIndex, float LayoutScaleMultiplier) const override
+    {
+        // A newly mounted plate can inherit zero width for one pass. Slate skips
+        // painting it then, but still needs a positive scale to measure its text.
+        const float Scale = SScaleBox::GetRelativeLayoutScale(ChildIndex, LayoutScaleMultiplier);
+        return FMath::IsNearlyZero(Scale) ? 1.f : Scale;
+    }
+};
+
 class SConditionHud final : public SCompoundWidget
 {
 public:
@@ -620,7 +631,7 @@ private:
         }
         // The HUD supplies the regular scale. Only squeeze the whole fitted
         // piece further when a compact viewport is narrower than the plate.
-        return SNew(SScaleBox).HAlign(HAlign_Left).VAlign(VAlign_Top)
+        return SNew(SCharacterPlateScaleBox).HAlign(HAlign_Left).VAlign(VAlign_Top)
             .Stretch(EStretch::ScaleToFitX).StretchDirection(EStretchDirection::DownOnly)
             [SNew(SBox).WidthOverride(Shape.Width)[Plate]];
     }
