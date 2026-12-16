@@ -297,6 +297,16 @@ def import_texture(source, destination):
     return textures[0].get_path_name()
 
 
+def save_compiled_material(material):
+    """Wait for the edited graph's shaders and save the asset only after a clean compile."""
+    errors = unreal.MaterialEditingLibrary.recompile_material(material)
+    if errors:
+        raise RuntimeError(f"Could not compile {material.get_name()}: {', '.join(errors)}")
+    if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(material):
+        raise RuntimeError(f"Could not save {material.get_name()}.")
+    return material.get_path_name()
+
+
 def make_terrain_material(ground_paint):
     material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         "TerrainTiles", "/Game/CurrentArt/Presentation", unreal.Material, unreal.MaterialFactoryNew()
@@ -420,12 +430,7 @@ def make_terrain_material(ground_paint):
             and graph.connect_material_property(layer, "GroundOcclusion", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
             and graph.connect_material_property(layer, "PaintSpecular", unreal.MaterialProperty.MP_SPECULAR)):
         raise RuntimeError("Could not bind the authored surface colors.")
-    errors = graph.recompile_material(material)
-    if errors:
-        raise RuntimeError(f"The terrain material did not compile: {', '.join(errors)}")
-    if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(material):
-        raise RuntimeError("Could not save the authored terrain material.")
-    return material.get_path_name()
+    return save_compiled_material(material)
 
 
 def make_reveal_materials():
@@ -444,12 +449,6 @@ def make_reveal_materials():
             item.set_editor_property("input_name", name)
             inputs.append(item)
         return inputs
-
-    def finish(material):
-        errors = graph.recompile_material(material)
-        if errors or not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(material):
-            raise RuntimeError(f"Could not prepare {material.get_name()}: {errors}")
-        return material.get_path_name()
 
     mask = new("PictureSilhouette")
     mask.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -547,7 +546,7 @@ def make_reveal_materials():
     wire(hover, "", mix, "hover")
     if not graph.connect_material_property(mix, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not attach the scenery reveal to the world view.")
-    return {"pictureMask": finish(mask), "sceneReveal": finish(tone)}
+    return {"pictureMask": save_compiled_material(mask), "sceneReveal": save_compiled_material(tone)}
 
 
 def prepare_instanced_materials(slots, assets):
@@ -568,10 +567,11 @@ def foliage_material():
     path = "/Game/CurrentArt/Presentation"
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     material = tools.create_asset("Canopy", path, unreal.Material, unreal.MaterialFactoryNew())
+    graph = unreal.MaterialEditingLibrary
+    graph.set_base_material_usage(material, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
     material.set_editor_property("two_sided", True)
     material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     material.set_editor_property("shading_model", next(getattr(unreal.MaterialShadingModel, key) for key in dir(unreal.MaterialShadingModel) if key.endswith("_FOLIAGE")))
-    graph = unreal.MaterialEditingLibrary
     node = lambda kind: graph.create_material_expression(material, kind)
     def wire(source, output, target, pin):
         if not graph.connect_material_expressions(source, output, target, pin):
@@ -634,9 +634,7 @@ def foliage_material():
                                   (position, "XY", "pos"), (time, "", "seconds")):
         wire(source, output, sway, name)
     result(sway, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-    graph.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
-    graph.recompile_material(material)
-    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    save_compiled_material(material)
     return material
 
 

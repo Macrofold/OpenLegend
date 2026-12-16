@@ -474,10 +474,11 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "characterFrames": frame_request,
     }), encoding="utf-8")
     with log.open("ab") as output:
+        # Shader compile results require a renderer even in the unattended importer.
         subprocess.run(
             [str(editor), str(import_project), "-run=pythonscript",
              f"-Script={driver}",
-             "-unattended", "-nullrhi", "-nosplash", "-nop4", "-nosound", "-stdout",
+             "-unattended", "-AllowCommandletRendering", "-nosplash", "-nop4", "-nosound", "-stdout",
              "-FullStdOutLogOutput"],
             env=env, stdout=output, stderr=subprocess.STDOUT, check=True,
         )
