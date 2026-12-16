@@ -6,6 +6,7 @@ promotion, and platform signing are separate operations.
 """
 
 import argparse
+from functools import cache
 import hashlib
 import json
 import math
@@ -49,13 +50,9 @@ SOURCE_ROOTS = (DESCRIPTOR, "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPOR
                 WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART)
 
 
-def capture(*command, env=None):
-    return subprocess.check_output(command, stderr=subprocess.STDOUT, text=True, env=env).strip()
-
-
-def committed_file(revision, path):
-    """Read one Git blob without applying the build host's text encoding or newline rules."""
-    return subprocess.check_output(["git", "-C", REPO, "cat-file", "blob", f"{revision}:{path}"])
+def capture(*command, env):
+    # Callers parse stdout as a commit, version, architecture or JSON. Keep warnings separate.
+    return subprocess.check_output(command, text=True, env=env).strip()
 
 
 def digest(path):
@@ -84,13 +81,14 @@ def write_receipt(output, receipt):
     temporary.replace(output / "receipt.json")
 
 
-def checkout_project(work, revision):
-    source = capture("git", "-C", REPO, "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}")
+def checkout_project(work, revision, env):
+    source = capture("git", "-C", REPO, "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}", env=env)
     archive = work / "source.tar"
     with archive.open("wb") as output:
         subprocess.run(
-            ["git", "-C", REPO, "archive", f"{source}:apps/unreal", *SOURCE_ROOTS],
-            stdout=output, check=True,
+            # Keep the staged source hashes independent of the host's checkout settings.
+            ["git", "-C", REPO, "-c", "core.autocrlf=false", "archive", f"{source}:apps/unreal", *SOURCE_ROOTS],
+            stdout=output, env=env, check=True,
         )
     project = work / "project"
     with tarfile.open(archive) as tree:
@@ -133,7 +131,7 @@ def tool_environment():
         "PATH", "PATHEXT", "HOME", "TMP", "TEMP", "TMPDIR", "LANG", "LC_ALL", "USER",
         "USERNAME", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "PROGRAMDATA",
         "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMW6432", "SYSTEMDRIVE",
-        "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "NUMBER_OF_PROCESSORS",
+        "SYSTEMROOT", "WINDIR", "COMSPEC", "NUMBER_OF_PROCESSORS",
         "DEVELOPER_DIR", "VISUALSTUDIOVERSION", "VCTOOLSVERSION", "WINDOWSSDKVERSION", "INCLUDE",
         "LIB", "LIBPATH", "ONECORESDKDIR", "WINDOWSSDKDIR",
         # Unreal replaces the hyphen in UE-ZenDataPath with an underscore on Apple platforms.
@@ -221,32 +219,32 @@ def run_uat(uat, arguments, env, log):
         ).returncode
 
 
-def neutral_model_height(revision, source, released):
+def neutral_model_height(read_source, source, released):
     """Read the grounded model's authored height in metres, matched to its exact motion export."""
     prefix = PurePosixPath(source).parent
     if source.startswith("apps/client/src/props/art-study/"):
-        catalog = json.loads(committed_file(revision, prefix / "catalog.json"))
+        catalog = json.loads(read_source(str(prefix / "catalog.json")))
         matches = [asset["bounds"] for asset in catalog["assets"]
                    if asset.get("animatedFile") == PurePosixPath(source).name
                    and asset.get("animatedSha256") == released["sha256"]]
         heights = [box["max"][1] - box["min"][1] for box in matches]
     else:
-        preparation = json.loads(committed_file(revision, prefix / "preparation.json"))
+        preparation = json.loads(read_source(str(prefix / "preparation.json")))
         heights = [entry["heightMetres"] for entry in preparation if entry["runtimeSha256"] == released["sha256"]]
     if len(heights) != 1 or not math.isfinite(heights[0]) or heights[0] <= 0:
         raise ValueError(f"Missing neutral height for the selected animated model {source}.")
     return heights[0]
 
 
-def selected_static_contacts(revision, files):
+def selected_static_contacts(read_source, files):
     """Resolve the player’s selected appearances against this exact public release."""
     root = "apps/client/src/props/art-study/"
-    selections = json.loads(committed_file(revision, root + "selections.json"))
+    selections = json.loads(read_source(root + "selections.json"))
     catalogs = sorted({str(PurePosixPath(path).parent / "catalog.json") for path in files
                        if path.startswith(root) and path.endswith(".glb")})
     available = {}
     for catalog in catalogs:
-        content = json.loads(committed_file(revision, catalog))
+        content = json.loads(read_source(catalog))
         for asset in content["assets"]:
             source = str(PurePosixPath(catalog).parent / asset["file"])
             if source in files:
@@ -277,8 +275,14 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         import brotli  # FontTools needs Brotli to unpack the released WOFF2 fonts.
     except ImportError as error:
         raise ValueError("Preparing the released menu fonts requires fonttools[woff].") from error
+
+    @cache
+    def read_source(path):
+        """Read exact Git bytes once per path for this build's models, contacts and notices."""
+        return subprocess.check_output(["git", "-C", REPO, "cat-file", "blob", f"{revision}:{path}"], env=env)
+
     recipe = json.loads((project / ART_RECIPE).read_text(encoding="utf-8"))
-    index = json.loads(committed_file(revision, "assets/locks/development.json"))
+    index = json.loads(read_source("assets/locks/development.json"))
     inputs = {}
     def add_input(source, media_type):
         entry = index["files"][source]
@@ -299,7 +303,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     for source in mercenary.values():
         add_input(source, {".glb": "model/gltf-binary", ".json": "application/json",
                            ".png": "image/png"}[PurePosixPath(source).suffix])
-    contacts, contact_notices = selected_static_contacts(revision, index["files"])
+    contacts, contact_notices = selected_static_contacts(read_source, index["files"])
     for alias, appearance in recipe["staticAliases"].items():
         contacts[alias] = contacts[appearance]
     contact_sources = sorted({path for paths in contacts.values() for path in paths})
@@ -355,7 +359,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     if not pnpm:
         raise ValueError("Install the repository's developer dependencies to prepare the current public art.")
     # This recipe selects development.json. Its public blobs live under /development.
-    public_config = json.loads(committed_file(revision, "assets/config.json"))
+    public_config = json.loads(read_source("assets/config.json"))
     public_config["runtimeEnvironment"] = "development"
     delivery = work / "public-development.json"
     delivery.write_text(json.dumps(public_config), encoding="utf-8")
@@ -369,10 +373,10 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
 
     # The bundled game's hearth has original procedural art in the client source.
     # Bake exactly that revision's frames alongside the released art.
-    opening = committed_file(revision, "packages/domain/src/worlds/base/config/first-playable/opening.yaml").decode("utf-8")
+    opening = read_source("packages/domain/src/worlds/base/config/first-playable/opening.yaml").decode("utf-8")
     ground_seed = re.search(r"^seed: (\d+)\s*$", opening, re.MULTILINE).group(1)
     drawings = work / "art.ts"
-    drawings.write_bytes(committed_file(revision, "apps/client/src/art.ts"))
+    drawings.write_bytes(read_source("apps/client/src/art.ts"))
     with log.open("ab") as output:
         subprocess.run(["node", str(project / WORLD_ART_RENDER), str(drawings), str(work), ground_seed],
                        cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=60)
@@ -383,7 +387,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     models = {key: str(workspace / source) for key, source in recipe["models"].items()}
     for module in ("mercenary-cloth", "cloth-solver"):
         source = f"apps/client/src/characters/{module}.ts"
-        (work / f"{module}.ts").write_bytes(committed_file(revision, source))
+        (work / f"{module}.ts").write_bytes(read_source(source))
     parts = work / "mercenary-source.json"
     parts.write_text(json.dumps({"body": models["mercenary-model"], **{
         key: str(workspace / source) for key, source in mercenary.items()
@@ -394,7 +398,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     mercenary_height = float(result.stdout)
     models["mercenary-model"] = str(assembled)
     heights = {key: mercenary_height if key == "mercenary-model" else neutral_model_height(
-        revision, source, inputs[source]) for key, source in recipe["models"].items()}
+        read_source, source, inputs[source]) for key, source in recipe["models"].items()}
     combat_fits = {}
     prepared_combat_models = {}
     if combat_fit_plan:
@@ -444,9 +448,9 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     driver = importer / Path(ART_IMPORT).name
     shutil.copyfile(project / ART_IMPORT, driver)
     scenery = json.loads(capture(sys.executable, project / SCENERY_IMPORT,
-                                 workspace / recipe["scenery"], work / "scenery"))
+                                 workspace / recipe["scenery"], work / "scenery", env=env))
     panels = json.loads((workspace / panel_root / "styles.json").read_bytes())
-    tokens = json.loads(committed_file(revision, f"{skin}/tokens.json"))
+    tokens = json.loads(read_source(f"{skin}/tokens.json"))
     panels["colors"] = {"meter." + t["name"]: t["value"] for t in tokens["color"]["tokens"]
                        if t["name"] in ("health", "food", "energy")}
     frame_request = {}
@@ -477,7 +481,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         # Shader compile results require a renderer even in the unattended importer.
         subprocess.run(
             [str(editor), str(import_project), "-run=pythonscript",
-             f"-Script={driver}",
+             # Unreal interprets backslash escapes in quoted Windows script paths.
+             f"-Script={driver.as_posix()}",
              "-unattended", "-AllowCommandletRendering", "-nosplash", "-nop4", "-nosound", "-stdout",
              "-FullStdOutLogOutput"],
             env=env, stdout=output, stderr=subprocess.STDOUT, check=True,
@@ -530,9 +535,9 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         shutil.copyfile(workspace / source, target)
     kit = json.loads((workspace / kit_source).read_text(encoding="utf-8"))
     glass_recipe = work / "jade-glass-material.ts"
-    glass_recipe.write_bytes(committed_file(revision, "apps/client/src/design-system/jade-glass-material.ts"))
+    glass_recipe.write_bytes(read_source("apps/client/src/design-system/jade-glass-material.ts"))
     hud_tokens = work / "hud-gradients.json"
-    tokens = json.loads(committed_file(revision, "apps/client/src/design-system/tokens/tokens.json"))
+    tokens = json.loads(read_source("apps/client/src/design-system/tokens/tokens.json"))
     theme = tokens["themes"]["gildmoss"]
     glass_tokens = {key: theme["variables"][key] for key in (
         "metal-gold-rim", "daylight-dial-face", "daylight-dial-sky", "shadow-panel", "shadow-tooltip",
@@ -578,7 +583,8 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "figtree-bold": ("figtree", 700),
     }
     for face, (family, weight) in font_faces.items():
-        with TTFont(workspace / menu_fonts[family]) as font:
+        # Preserve the release timestamp so identical faces have stable receipt hashes.
+        with TTFont(workspace / menu_fonts[family], recalcTimestamp=False) as font:
             font.flavor = None
             instantiateVariableFont(font, {"wght": weight}).save(interface / f"{face}.ttf")
     for family in ("gelasio", "figtree"):
@@ -618,7 +624,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     settings.append("MenuCrestGeometry=" + "|".join(map(str, [crest_design_height, *ornament["size"]])))
     settings.extend(f"+MenuCrest={entry}" for entry in crest_bindings)
     settings.extend(f"+MenuIcon={icon}" for icon in recipe["menuIcons"])
-    structure_colors = json.loads(committed_file(revision, recipe["structureColors"]))
+    structure_colors = json.loads(read_source(recipe["structureColors"]))
     settings.extend(
         f"+Structure={json.dumps(role + ':' + material + '|' + color)}"
         for role, materials in structure_colors.items() for material, color in materials.items()
@@ -683,7 +689,7 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         path = Path(name)
         out = notices / path.parent.name / path.name
         out.parent.mkdir(exist_ok=True)
-        out.write_bytes(committed_file(revision, name))
+        out.write_bytes(read_source(name))
     return {
         "staticContacts": {source: inputs[source] for source in contact_sources},
         "scenery": {"path": recipe["scenery"], **inputs[recipe["scenery"]]},
@@ -791,7 +797,7 @@ def build(options):
         receipt["toolchain"], sdk_arguments = toolchain(target, env)
         with tempfile.TemporaryDirectory(prefix=".work-", dir=output) as temporary:
             work = Path(temporary)
-            receipt["sourceCommit"], project = checkout_project(work, options.revision)
+            receipt["sourceCommit"], project = checkout_project(work, options.revision, env)
             deployment_config(project, options.origin, options.world, options.development)
             if target == "Mac":
                 enable_mac_backing_scale(project, engine)
