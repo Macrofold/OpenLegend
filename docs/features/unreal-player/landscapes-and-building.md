@@ -4,7 +4,7 @@ From a wooded ridge, a player spots a sunlit crossing and roofs beyond it. They 
 
 ## From an image to a place
 
-The bundled world uses grounded 3D without a deliberate pixel-art treatment. People, trees, tools and buildings have believable proportions. Forms, color and texture can be painterly. The textured Quaternius line anchors the material and detail treatment, with plants closer to natural growth. Reserve dense detail for forms a player can approach or use. A distant roof needs a recognizable outline. Close to the same house, a person should be able to find its door and judge whether they can enter. The reference paintings and illustrations guide composition. Their use for review grants no distribution or reproduction rights. [Selected art requirements](https://github.com/Macrofold/OpenLegend/blob/d8e39b132611a10641704c3fc87b0f9409901532/art-direction/decisions.md) · [Creative brief](https://github.com/Macrofold/OpenLegend/blob/d8e39b132611a10641704c3fc87b0f9409901532/art-direction/final-board/creative-brief.md)
+In the bundled world, use [grounded fantasy realism](../../../art-direction/decisions.md#current-visual-requirements). Give people, trees, tools and buildings believable proportions and materials that respond to moving light. Reserve dense detail for forms a player can approach or use. A distant roof needs a recognizable outline. Close to the same house, a person should be able to find its door and judge whether they can enter. The reference paintings and illustrations guide composition. Their use for review grants no distribution or reproduction rights. [Creative brief](../../../art-direction/final-board/creative-brief.md)
 
 | Reference scene | What a player should experience |
 | --- | --- |

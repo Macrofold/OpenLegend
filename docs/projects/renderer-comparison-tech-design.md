@@ -40,7 +40,7 @@ Baseline: `Macrofold/OpenLegend` commit `7e95b415f18cc58828eacbddc88da8a86693c3d
 
 Independent preparation uses refreshed `origin/main` at `d2f03a1e434e83191620e734351a7edee0e24eae`; its client source is unchanged from that design baseline. The [preparation inventory and evidence](../verification/renderer-preparation.md) records actual callers, exact study assets/settings and coverage limits. Neither the stealth runtime nor Cognition Lab is integrated for this slice.
 
-The current art direction is grounded-stylized plain 3D. The old pixel-specific source paths and treatment are retired; the extraction map below names the current owners, while the pinned baseline and earlier evidence keep their original scope.
+The comparison baseline retains the former grounded-stylized 3D treatment. See [current art direction](../../art-direction/decisions.md#current-visual-requirements) for new work. The old pixel-specific source paths and treatment are retired; the extraction map below names the current owners, while the pinned baseline and earlier evidence keep their original scope.
 
 Start source inspection at the [public renderer boundary](../../apps/client/src/world-renderer.ts), [current scene](../../apps/client/src/scene.ts), [scene study](../../apps/client/src/scene-study.ts) and [browser profiling driver](../../scripts/performance/profile-browser.mjs). These existing callers determine the extraction and integration steps below.
 

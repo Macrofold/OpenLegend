@@ -12,6 +12,8 @@ A player should be able to walk up a slope, gather an item, hear permitted speec
 
 Keep the current client module, transport, packaging recipe and asset pipeline. Rust still owns simulation, time, permissions, NPC decisions, receipts and saves. Do not introduce Unreal replication, a parallel engine path, save conversion, compatibility wrappers, an engine fork or 5.9-only features. Leave Nanite, Lumen, MegaLights, legacy hardware ray tracing, experimental Web export and MetaHuman tooling off. Section 5 covers changes that would require a new decision.
 
+Keep [UE07a’s agent comparison](../maintainers/unreal-engine-5-migration.md#ue07a--agent-visual-review) and [AD09’s visual study](../maintainers/art-direction.md#ad09--landscape-and-asset-comparisons) on separate copies. A working UE59-02 Development build can supply the starting point. Neither trial changes the qualification inputs, required checks or adoption decision.
+
 ## 2. Baseline and affected owners
 
 The [audited 5.8.4 baseline](https://github.com/Macrofold/OpenLegend/tree/aac72446257f4325c850ef81c2ac3202df306945) has one Unreal C++ game module and no tracked `Content/`, `.uasset` or `.umap` under the client. The [frozen control and candidate](../maintainers/unreal-engine-5-migration.md#independent-migration-evidence) retain that structure. The table describes the control. The executable starts from the engine's Entry map with a native game mode and controller. It builds the playable scene from published geometry, permitted current views and exact selected artwork. **Reimport and cook from clean inputs.** Leave external artist projects untouched.
