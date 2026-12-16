@@ -4,7 +4,9 @@ Read before requesting, starting, claiming or using any remote verification mach
 
 ## Standard speed-test worker
 
-The standard machine for speed tests is **m7i.xlarge: 4 vCPU, 16 GiB RAM, x86_64, in `us-east-2`, project `027677879749`**. Use the managed pool when available, through its matching maintained runner and current claim. Verify the actual machine and environment. Select an available matching worker through the pool. Record the hardware and stop/start session because matching instance type alone does not establish a matched comparison.
+The standard machine for server speed tests is **m7i.xlarge: 4 vCPU, 16 GiB RAM, x86_64, in `us-east-2`, project `027677879749`**. Use the managed pool when available, through its matching maintained runner and current claim. Verify the actual machine and environment. Select an available matching worker through the pool. Record the hardware and stop/start session because matching instance type alone does not establish a matched comparison.
+
+For [device-specific diagnostics](verification.md#choose-the-execution-location), use hardware that can reproduce the issue. A CPU-only worker cannot verify native GPU behavior. Browser approval does not cover native Unreal timing.
 
 For player-visible browser checks, Mike approves his **Apple M1 Pro Mac during normal use**, including while other applications are active. Keep the measured game server on the standard AWS worker. The attached-browser workflow opens the visible local browser through a private tunnel to the worker and its disposable Rust game. Record the Mac, browser and version, graphics backend, display settings (including viewport and scale), competing load and network path. For comparisons, repeat the relevant conditions and disclose changes that limit the result. Report client rendering and input-to-visible time separately from isolated server timing. Client-to-server communication includes the network and tunnel delay. Identify any part of that delay you could not measure separately.
 

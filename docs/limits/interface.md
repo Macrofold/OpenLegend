@@ -4,17 +4,17 @@
 
 Values describe the stated baseline, not approved future targets. **Reported** means the merged implementation report (2026-09-26, `c133000` / `a90d411`); **Historical** means the original audit and needs code recheck. Ratings describe restrictiveness, not correctness or measured capacity. New rationale is an engineering assessment unless an authored decision is explicitly identified.
 
-Implementation starting points: [http.ts](../../apps/server/src/http.ts), [index.ts](../../packages/protocol/src/index.ts).
+For current behavior follow the [Rust routes](../../native/game-server/src/player_http.rs), [protocol](../../packages/protocol/src/index.ts) and [Unreal coverage](../projects/unreal-engine-5-migration-coverage.md#player-and-tool-destinations). TypeScript host entries describe the earlier browser game. Look up retired filenames under `apps/server/src/` at [the conversion baseline](../maintainers/native-simulation-core-coverage.md#full-server-conversion-inventory).
 
 ## LA179
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Medium.**
+**Current · Restrictiveness: Medium.**
 
-The browser controls admit **0.5×, 1×, 3× or 8×**. Server configuration currently fixes the base ratio at **60 game seconds per real second**; the service multiplies admitted active elapsed time by that ratio and the selected speed. This conversion is not a requirement to execute sixty integration steps per second, and selecting a speed does not establish that the current workload sustains it. [Elapsed-time ownership](../simulation-time.md) retains pause, technical-barrier and unadvanced-time semantics.
+[Changing speed](../../native/game-server/src/player_http.rs#L439-L467) requires God mode and creator access. [Available speeds](../../apps/server/src/world-control-display.json) are **0.5×, 1×, 3× and 8×**. [Rust](../../native/game-server/src/game_clock.rs) scales admitted active elapsed time by the [installed world’s base ratio](../../scripts/rust-game-server-view.ts#L43) and selected speed. [Base](../../packages/domain/src/worlds/base/time.ts) uses **60 game seconds per real second**. That ratio requires no particular number of integration steps and does not establish sustainable speed. [Elapsed-time ownership](../simulation-time.md) covers pause, barriers and unadvanced time.
 
 **Reason / tradeoff:** Treat these as game-speed presets and measure how much simulation work the server can complete before offering faster choices.
 
-[Control schema](../../apps/server/src/http.ts) · [Configured ratio](../../apps/server/src/config.ts) · [Elapsed-time admission](../../apps/server/src/world-service.ts).
+The TypeScript host used the same [configured ratio](../../apps/server/src/config.ts) in `world-service.ts`.
 
 Original recommendation: **Review**.
 
@@ -22,35 +22,35 @@ Original recommendation: **Review**.
 
 **Current — source inspected October 6, 2026 · Restrictiveness: Medium.**
 
-Server ports are restricted to 1,024–65,535 and world-generation seeds to 1–2,147,483,647.
+The [Node configuration](../../apps/server/src/config.ts) accepts ports 1,024–65,535 and world-generation seeds 1–2,147,483,647.
 
 **Reason / tradeoff:** Keep valid configuration ranges unless a concrete deployment or reproducible-world requirement needs values outside them.
 
-[Configuration](../../apps/server/src/config.ts). These are environment-setting ranges, not a claim that the operating system forbids privileged ports or that every native random-seed representation uses this envelope.
+These ranges describe configuration inputs. OS port privileges and native seed representations are separate.
 
 Original recommendation: **Keep**.
 
 ## LA205
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Safe.**
+**TypeScript host — source inspected October 6, 2026 · Restrictiveness: Safe.**
 
 The invention-job repository defaults to **50 records** and accepts a selected page size of **1–50**. The person-memory editor uses **100 records**, with a **101-row** lookahead over eligible awareness, memory and summary sources. The SQL page is tied to the current storage generation; its caller rechecks current private-inspection authority. These are record-count bounds, not total payload or preparation-time bounds. The memory editor’s resident fallback sorts its available entries before slicing; it is not a complete cold-history substitute. Other player memory/history views use their own page sizes.
 
 **Reason / tradeoff:** Keep pagination so large histories remain available without loading them all at once.
 
-[Invention-job pages](../../apps/server/src/store.ts) · [Memory pages](../../apps/server/src/memory-repository.ts) · [Editor and scope recheck](../../apps/server/src/world-service.ts) · [Resident fallback](../../apps/server/src/person-memory-page.ts).
+Invention pages use `store.ts`, memory pages use `memory-repository.ts`, scope checks use `world-service.ts` and the fallback uses `person-memory-page.ts`. See the [Rust person editor](../../native/game-server/src/player_http/person_editor.rs) for current reads.
 
 Original recommendation: **Keep**.
 
 ## LA206
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Safe.**
+**TypeScript host — source inspected October 6, 2026 · Restrictiveness: Safe.**
 
 The stored-event editor returns **100 events** and queries **101** to detect continuation. The ordinary history read defaults to **40** and clamps its selected page size to **1–100**. These distinct readers retain their own audience, timeline, ordering and cursor checks; the person-memory editor and owner memory browser are not the same route.
 
 **Reason / tradeoff:** Keep paginated history access and make the next page available whenever additional records exist.
 
-[Event editor and transcript history](../../apps/server/src/history.ts) · [Route admission](../../apps/server/src/http.ts).
+TypeScript host `history.ts` and `http.ts`. See [current history access](#la207).
 
 Original recommendation: **Keep**.
 
@@ -66,49 +66,49 @@ Original recommendation: **Replace** — delivered through the durable history r
 
 ## LA211
 
-**Current — source inspected October 16, 2026. Restrictiveness: Safe.**
+**Browser — source inspected October 16, 2026. Restrictiveness: Safe.**
 
-Speak requesting a direct AI reply allows 1,000 characters; ambient/native speech allows 1,500, matching the existing route boundaries. The optional item mention contributes a visible name-only prefix within that total. Over-limit combined text is refused before sending, with the draft and removable mention retained. Neither draft storage nor sending truncates text. Recipient, mode and mentioned-item drafts are distinct. This October 16 UI replacement does not expand either native route limit.
+The browser composer allows 1,000 UTF-16 code units for a direct AI reply request and 1,500 for other speech. The optional item mention contributes a visible name-only prefix within that total. Over-limit combined text is refused before sending, with the draft and removable mention retained. Neither draft storage nor sending truncates text. Recipient, mode and mentioned-item drafts are distinct. The October 16 change preserved the route limits.
 
 **Reason / tradeoff:** Keep editing and submission consistent while making the cost of the optional item prefix visible. Removing the mention frees its characters without deleting the player's words. [Conversation contract](../ui-ux/chat-and-invention.md) and [current evidence](../verification/game-interaction-redesign.md) distinguish the implemented guard from native-IME and assistive-device qualification.
 
-[Speak and private drafts](../../apps/client/src/ui/world-composer.tsx), [Interaction admission](../../apps/server/src/http.ts).
+[Speak and private drafts](../../apps/client/src/ui/world-composer.tsx) · [Rust direct reply admission](../../native/game-server/src/npc/speech.rs#L97) · [Unreal submission](../../apps/unreal/Source/OpenLegend/Private/OpenLegendPlayer.cpp#L2054).
 
 Original recommendation: **Expand**.
 
 ## LA212
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Safe.**
+**Browser — source inspected October 6, 2026 · Restrictiveness: Safe.**
 
-The World Agent conversation composer and invention-purpose field allow **2,000 characters**. The `/api/world-agent/messages` route also validates a 2,000-character text field. This UI/route envelope does not define all authoring tool, question-answer or candidate limits; those belong to [the invention inventory](inventions.md).
+The browser’s World Agent composer and invention-purpose field allow **2,000 characters**. Rust retains `/api/world-agent/messages` for existing-recipe reuse with up to 2,000 UTF-16 code units after trimming. [Live authoring is deferred](#iw02--invention-workspace). This UI/route envelope does not define all authoring tool, question-answer or candidate limits; those belong to [the invention inventory](inventions.md).
 
 **Reason / tradeoff:** Align these input allowances with downstream authoring validators so accepted text does not fail later because another limit is smaller.
 
-[World Agent composer](../../apps/client/src/ui/world-agent-session.tsx) · [Invention-purpose UI](../../apps/client/src/ui/inventions.tsx) · [Message route](../../apps/server/src/http.ts).
+[World Agent composer](../../apps/client/src/ui/world-agent-session.tsx) · [Invention-purpose UI](../../apps/client/src/ui/inventions.tsx) · [Rust reuse route](../../native/game-server/src/player_http/inventions/reuse.rs).
 
 Original recommendation: **Expand**.
 
 ## LA213
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Safe.**
+**TypeScript host — source inspected October 6, 2026 · Restrictiveness: Safe.**
 
 The direct native **say** command accepts **1–1,500 characters**. The **350-character** check belongs to the direct **goal** command, which replaces the actor’s goals; it is not a private-thought command. Model-generated speech, structured goal operations and person editing retain their separate schemas and limits.
 
 **Reason / tradeoff:** Identify the operation actually constrained before changing a limit. A direct-goal envelope must not be applied to private memories or used as evidence that model thought text has the same bound.
 
-[Native admission](../../packages/domain/src/kernel.ts) · [HTTP command envelope](../../apps/server/src/world-service.ts).
+[Domain admission](../../packages/domain/src/kernel.ts) · TypeScript command envelope in `world-service.ts`.
 
 Original recommendation: **Expand**.
 
 ## LA214
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Safe.**
+**TypeScript host — source inspected October 6, 2026 · Restrictiveness: Safe.**
 
 The person editor allows an 80-character name, 2,000-character description, 1,000-character personality and 4,000-character backstory.
 
 **Reason / tradeoff:** Expand descriptions when useful while preserving clear total character-data and model-input allowances.
 
-[Person editor schema](../../apps/server/src/http.ts) · [Native person editing](../../packages/domain/src/god-tools.ts) · [Human form](../../apps/client/src/ui/god-tools.tsx). These are person-editor fields, not permission to include all authored private text in another actor’s model context.
+Editor schema in `http.ts` · [Domain person editing](../../packages/domain/src/god-tools.ts) · [Human form](../../apps/client/src/ui/god-tools.tsx). These are person-editor fields, not permission to include all authored private text in another actor’s model context.
 
 Original recommendation: **Expand**.
 
@@ -128,37 +128,37 @@ Original recommendation: **Expand**.
 
 ## LA216
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Safe.**
+**TypeScript host — source inspected October 6, 2026 · Restrictiveness: Safe.**
 
 The generic memory/event editor envelopes permit **20,000-character text**, **100 referenced entity IDs**, and **1,000 source IDs** on summaries or **1,000 audience IDs** on events. These fields are not interchangeable. The native edit boundary still rejects forbidden speech, identity, evidence and unresolved-commitment changes; fitting the envelope and holding creator permission do not grant a new disclosure or correction capability.
 
 **Reason / tradeoff:** Ensure legitimate large-group events and their explanations can be edited without losing who participated or who perceived them.
 
-[Editor schemas](../../apps/server/src/http.ts) · [History edit preparation](../../apps/server/src/history-edit.ts) · [Current memory contract](../memory-architecture.md).
+Editor schemas in `http.ts` · Edit preparation in `history-edit.ts` · [Current memory contract](../memory-architecture.md).
 
 Original recommendation: **Expand**.
 
 ## LA217
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Liberal.**
+**TypeScript host — source inspected October 6, 2026 · Restrictiveness: Liberal.**
 
 One owner request can edit up to 10,000 memory/event records, subject also to the editor HTTP request's 1 MiB size limit.
 
 **Reason / tradeoff:** Measure and bound total editing work rather than assuming the large entry count alone makes a batch safe.
 
-[Batch schemas](../../apps/server/src/http.ts) · [Editor request bytes](multiplayer.md#la163) · [Native edit preparation](../../apps/server/src/history-edit.ts). The envelope does not qualify a 10,000-record workload or bypass per-record expected-content, private-data and dependency checks.
+Batch schemas in `http.ts` · [Editor request bytes](multiplayer.md#la163) · Edit preparation in `history-edit.ts`. The envelope does not qualify a 10,000-record workload or bypass per-record expected-content, private-data and dependency checks.
 
 Original recommendation: **Review**.
 
 ## LA218
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Safe.**
+**TypeScript host — source inspected October 6, 2026 · Restrictiveness: Safe.**
 
 Save labels allow **80 characters**, person-memory editor entry identifiers **200**, and that editor’s `before` cursor **240**. The **300-character** identifier belongs to **narration regeneration**, not a general inspection-request ID. Character/history cursors and inventory/discovery cursors have different envelopes ([PB04](#pb04), [IW01](#iw01--inventory-task-workspace)); none of these numbers is a universal identifier length.
 
 **Reason / tradeoff:** Keep labels readable and ensure identifiers fit consistently through every endpoint that stores or reads the same record.
 
-[Route-specific schemas](../../apps/server/src/http.ts).
+Route schemas in `http.ts`. [Rust narration regeneration](../../native/game-server/src/player_http/history.rs#L44-L49) separately limits the narration ID to 300 UTF-16 code units and the request ID to 120 ASCII characters.
 
 Original recommendation: **Expand**.
 
@@ -238,13 +238,13 @@ Original recommendation: **Keep**.
 
 ## LA227
 
-**Current — source inspected October 6, 2026 · Restrictiveness: Safe.**
+**TypeScript host — source inspected October 6, 2026 · Restrictiveness: Safe.**
 
 The native World Agent session owner initializes its conversation title from the first **60 characters** of the opening text when the title is absent; the earlier **36-character** description is obsolete. A temporary main-screen notice clears after **6 seconds**. Title initialization, notice display and durable conversation/error records are separate concerns.
 
 **Reason / tradeoff:** Keep compact titles and temporary notices without deleting the underlying conversation or important error information.
 
-[Session title](../../apps/server/src/world-authoring.ts) · [Main-screen notice](../../apps/client/src/main.tsx).
+Session title in `world-authoring.ts` · [Main-screen notice](../../apps/client/src/main.tsx).
 
 Original recommendation: **Keep**.
 
@@ -252,11 +252,11 @@ Original recommendation: **Keep**.
 
 **Current — zoom limit changed November 1, 2026 · Restrictiveness: Medium.**
 
-The client camera clamps zoom to **4–15** and tilt to **25–75 degrees**. A manual pan first clamps each input delta to **±1,000 viewport pixels**, then converts it using zoom, viewport height, pitch and yaw; those are not metre-per-command bounds. Only that manual-pan path clamps horizontal focus to **−64–192**. An explicit finite focus point is accepted without those coordinate clamps. The October 16 camera revision removes level selection and its floor shortcuts; physical support and camera focus remain separate. These presentation controls neither move the actor nor grant sight outside its permitted projection.
+Both clients clamp zoom to **4–15**. Tilt below horizontal ranges from **4–75 degrees** in Unreal and **25–75 degrees** in the browser. In the browser, a manual pan first clamps each input delta to **±1,000 viewport pixels**, then converts it using zoom, viewport height, pitch and yaw; those are not metre-per-command bounds. Only that manual-pan path clamps horizontal focus to **−64–192**. An explicit finite focus point is accepted without those coordinate clamps. The October 16 camera revision removes level selection and its floor shortcuts; physical support and camera focus remain separate. These presentation controls neither move the actor nor grant sight outside its permitted projection.
 
-**Reason / tradeoff:** Choose camera bounds that fit the actual authored world and viewport rather than only the starter map. Mike halved the zoom-out limit from 30 to 15: wider views were GPU-bound at 30 fps on the measured Mac, because the scenery in view grows with the square of the zoom ([SW18.18](../maintainers/spatial-world.md#sw18--world-presentation-delivery), [evidence](../verification/wide-view-frame-rate.md)). At the default tilt, zoom 15 shows about 53×48 m of ground in a 16:9 view, most of the original clearing but about a sixth of the 128×112 m Main; no view now shows all of Main at once. A stored preference above 15 restores as 15.
+**Reason / tradeoff:** Choose camera bounds that fit the actual authored world and viewport rather than only the starter map. Mike halved the zoom-out limit from 30 to 15: wider views were GPU-bound at 30 fps on the measured Mac, because the scenery in view grows with the square of the zoom ([SW18.18](../maintainers/spatial-world.md#sw18--world-presentation-delivery), [evidence](../verification/wide-view-frame-rate.md)). At the default browser tilt, zoom 15 shows about 53×48 m of ground in a 16:9 view, most of the original clearing but about a sixth of the 128×112 m Main; no view now shows all of Main at once. A stored preference above 15 restores as 15.
 
-[Client camera controller](../../apps/client/src/world-camera.ts).
+[Browser camera](../../apps/client/src/world-camera.ts) · [Unreal camera](../../apps/unreal/Source/OpenLegend/Private/OpenLegendCamera.cpp).
 
 Original recommendation: **Review**.
 
@@ -286,11 +286,11 @@ Original recommendation: **Review**.
 
 ## QU11
 
-**Current — implemented 2026-09-28 · Restrictiveness: Medium.**
+**TypeScript host — implemented 2026-09-28 · Restrictiveness: Medium.**
 
 The private-mind subject pickers (knowledge notepads and creator-authored feelings) search the inspected character's subjects on the server: every currently recognized visible person plus every subject that character has notes about. The former cap of the **first 40 visible people** is **removed**. Results come in pages of **40** with a fenced continuation cursor (at most 2,048 characters, shared with [PB04](#pb04)); queries are at most 120 characters and debounced by [QU15](#qu15). A search request makes one in-memory pass over that character's current sightings and note subjects with no independent cap on either count and no storage read. Paging is keyed by (status, label, ID): entries can appear, leave or move to a later status group between pages as sightings change, so a person can come back on a later page; the picker lists each person once. A changed query, scope or world generation restarts the search. When a search finds no one, a status line under the field says so, because the fixed first choice keeps the list itself non-empty.
 
-**Reason / tradeoff:** Every permitted subject is reachable without sending an unbounded list on each mind load. Search and ordering use only the character's own labels (learned given names or species descriptions), never global names, so a query cannot reveal who an unnamed stranger is. Identical labels such as “a person” are distinguished only by status and distance. Measure large crowds or note collections before caching sorted candidates. Implementation: [continuity-view.ts](../../apps/server/src/continuity-view.ts), [subject-picker.tsx](../../apps/client/src/ui/subject-picker.tsx).
+**Reason / tradeoff:** Every permitted subject is reachable without sending an unbounded list on each mind load. Search and ordering use only the character's own labels (learned given names or species descriptions), never global names, so a query cannot reveal who an unnamed stranger is. Identical labels such as “a person” are distinguished only by status and distance. Measure large crowds or note collections before caching sorted candidates. The [browser picker](../../apps/client/src/ui/subject-picker.tsx) uses the [Rust subject reader](../../native/game-server/src/player_http/notes/subjects.rs). The earlier reader was `continuity-view.ts`.
 
 ## QU12
 
@@ -370,7 +370,7 @@ PW10's October 2 shared-layout consumer also tracks usable height: at most 600 l
 
 Expanding a workspace also uses more vertical HUD space until the player chooses **Compact workspace**. The panel-fit calculation accounts for that larger task surface and can temporarily remove another panel from the visible slots; Compact restores ordinary space accounting and normal slot placement. This favors a usable task workspace over retaining every prior panel alongside it. Expansion grants no additional access or mutation authority.
 
-**Reason / tradeoff:** Improve the concrete camp task without hiding rows or inventing unsupported transaction semantics. Explicit pages keep routine reads small while preserving access to later eligible choices. Cold-index/native-bag costs and broader search need their own evidence. [Current bounded evidence](../verification/parallel-batch-01-playable-week-engineer-4.md#pw04--native-inventory-and-partial-browser-checks) covers native 250-owned/230-private-granted discovery, exact transfers and contents/offer fences through `4f86b1e1`, with partial actual layout/draft observations. Final current-server, large-content and input acceptance remains in PW04. Implementation: [inventory-view.ts](../../apps/server/src/inventory-view.ts), [inventory.tsx](../../apps/client/src/ui/inventory.tsx), [shared destination picker](../../apps/client/src/ui/inventory-destinations.tsx).
+Explicit pages keep routine reads small while preserving access to later eligible choices. Cold-index/native-bag costs and broader search need their own evidence. [PW04 evidence](../verification/parallel-batch-01-playable-week-engineer-4.md#pw04--native-inventory-and-partial-browser-checks) covers native 250-owned/230-private-granted discovery, exact transfers and contents/offer fences through `4f86b1e1`, with partial actual layout/draft observations. Final current-server, large-content and input acceptance remains in PW04. See `inventory-view.ts` for that baseline. [Rust inventory](../../native/game-server/src/player_http/inventory.rs) · [Browser inventory](../../apps/client/src/ui/inventory.tsx) · [Shared destination picker](../../apps/client/src/ui/inventory-destinations.tsx).
 
 <a id="iw02--proposed-invention-workspace"></a>
 
@@ -380,7 +380,7 @@ The ten hotbar slots store exact item IDs in the current character's private bro
 
 The read renews on private/control scope, history epoch, bound IDs or the compact binding revision, which covers current stock, holds, equipment, definitions and artwork, and when the active game workspace resumes. It does not scan every possession or repeat on ordinary clock/position updates. The bound limits requested facts, not native execution or inventory size; actual activation opens the current action reader. Exact binding preparation and containment-access work are not a measured latency guarantee.
 
-[Shortcut read](../../apps/server/src/inventory-view.ts) · [Hotbar and assignment](../../apps/client/src/ui/gildmoss-hud.tsx) · [Inventory pages](objects.md#qu03).
+[Shortcut read](../../native/game-server/src/player_http/inventory.rs#L100-L137) · [Slot count](../../packages/domain/src/object-storage.json) · [Hotbar and assignment](../../apps/client/src/ui/gildmoss-hud.tsx) · [Inventory pages](objects.md#qu03).
 
 ## TD01 — Remembered trade item pages
 
@@ -394,13 +394,15 @@ The [exchange design](../technical/goals-and-intentions/exchange.md#2-allow-insp
 
 ## IW02 — Invention workspace
 
-**Current — native evidence 2026-10-02; final browser/stream qualification pending · Restrictiveness: Very safe for direct editing, Safe for presentation.** [PW11](../maintainers/parallel-batch-01-playable-week.md#pw11--inspectable-and-editable-invention-workspace) supplies exact saved-work inspection for the current authoring kinds; [Batch 07](../maintainers/parallel-batch-07-playable-world-creation.md) adds the eighth, initial-world opening, with history and structural comparison. Direct structured human edits cover recipe fields supplied by installed native family metadata and supported opening fields supplied by the world-owned profile; other kinds retain conversational revision and current exact review. Changed fields without editor metadata remain accessible as scoped exact values, without a second model summary or invented mechanical claim. Revision history and reviews for one exact draft/revision return **20 entries** with **21-row lookahead** and explicit continuation; they do not scan the latest session review page to infer that an old revision has no review.
+**TypeScript host evidence 2026-10-02 · final browser/stream qualification pending · Restrictiveness: Very safe for direct editing, Safe for presentation.** Rust retains inspection and existing-recipe reuse. [Live sessions, draft editing and application remain deferred](../maintainers/native-simulation-core-coverage.md#default-server-cutover-dispositions).
+
+In the TypeScript host, [PW11](../maintainers/parallel-batch-01-playable-week.md#pw11--inspectable-and-editable-invention-workspace) supplies exact saved-work inspection for the current authoring kinds; [Batch 07](../maintainers/parallel-batch-07-playable-world-creation.md) adds the eighth, initial-world opening, with history and structural comparison. Direct structured human edits cover recipe fields supplied by installed native family metadata and supported opening fields supplied by the world-owned profile; other kinds retain conversational revision and current exact review. Changed fields without editor metadata remain accessible as scoped exact values, without a second model summary or invented mechanical claim. Revision history and reviews for one exact draft/revision return **20 entries** with **21-row lookahead** and explicit continuation; they do not scan the latest session review page to infer that an old revision has no review.
 
 The server rejects new human Save, Prepare, review decisions and Apply while that session has an active or recovering turn or unanswered question. Read-only inspection, native Preview and Check remain available when current disclosure permits them. Reconciliation of an earlier exact Save/Prepare/Apply receipt precedes new-mutation admission; retaining a request identity grants no new authority. Existing [session/revision/record/operation quotas](inventions.md#reviewed-authoring-and-remaining-usage) remain; no extra retained-history cap or automatic deletion.
 
 Local editable fields and saved-work selection persist on the device under world/access/session/draft/revision scope, with explicit Keep editing/Discard on a dirty selection change. Retained fields absent from refreshed family metadata remain inspectable and block a new Save/reapplication rather than being silently dropped. Save creates a new immutable revision through the existing owner. A stale revision preserves attempted input but requires inspection and deliberate reapplication to the newer base; a saved edit needs fresh validation/review and cannot inherit another revision's approval. Native preview, checking and structured editing need no provider call. Ordinary players receive permitted learned-recipe output, materials, facts, limitations and native Craft, without creator controls.
 
-**Reason / tradeoff:** Make corrections and comparisons practical without a parallel server draft store, paid rewrite for numeric changes, or races between two writers. A player may prepare local changes while a turn runs, but new mutations wait for the native gate to clear. Owner-described recipe/opening forms avoid pretending arbitrary policy payloads have validated human templates. [Batch 07 evidence](../verification/playable-world-creation.md#browser-interaction) qualifies the changed opening interface, without closing PW11’s separate broader interface/streaming gates. [Current native evidence](../verification/parallel-batch-01-playable-week-engineer-4.md#pw11--exact-saved-work-and-native-receipt-authority) covers V2/history/receipt/gate/reopen and expiry/delayed-title revocation with `b4580543`; local-field preservation is reviewed through `51ebeafa`. [Task brief](../projects/parallel-batch-01-playable-week/invention-workspace.md) defines remaining actual browser/stream, deployment and broad accessibility qualification. Implementation: [saved-work view](../../apps/client/src/ui/world-agent-work.tsx), [structured draft editor](../../apps/client/src/ui/world-agent-draft-editor.tsx), [native owner](../../apps/server/src/world-authoring.ts).
+**Reason / tradeoff:** Make corrections and comparisons practical without a parallel server draft store, paid rewrite for numeric changes, or races between two writers. A player may prepare local changes while a turn runs, but new mutations wait for the native gate to clear. Owner-described recipe/opening forms avoid pretending arbitrary policy payloads have validated human templates. [Batch 07 evidence](../verification/playable-world-creation.md#browser-interaction) qualifies the changed opening interface, without closing PW11’s separate broader interface/streaming gates. [TypeScript host evidence](../verification/parallel-batch-01-playable-week-engineer-4.md#pw11--exact-saved-work-and-native-receipt-authority) covers V2/history/receipt/gate/reopen and expiry/delayed-title revocation with `b4580543`; local-field preservation is reviewed through `51ebeafa`. [Task brief](../projects/parallel-batch-01-playable-week/invention-workspace.md) defines remaining actual browser/stream, deployment and broad accessibility qualification. Implementation: [saved-work view](../../apps/client/src/ui/world-agent-work.tsx), [structured draft editor](../../apps/client/src/ui/world-agent-draft-editor.tsx), TypeScript owner `world-authoring.ts`.
 
 ## IW03 — Creator editor layout
 

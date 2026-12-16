@@ -16,7 +16,7 @@ This is a selected design, not a migration decision or a claim that Three.js is 
 
 The [first playable world](../worlds/base/playable-openings.md#first-playable-game-target) and [gameplay priorities](../repertoires/gameplay-priorities.md) remain controlling. Complete useful survival, making, camp, exploration, opposition, recovery, independent people and practical invention. Do not make two complete renderer ecosystems a prerequisite for developing those activities. Deliver a representative comparison slice, expand it through the actual currently supported presentation, then decide what continued dual support earns.
 
-The [current visual requirements](../../art-direction/decisions.md#current-visual-requirements--october-31-2026) own the art target: grounded stylized plain 3D, natural proportions, recognizable expressive people, purposeful light, readable material groups and a living wilderness with emotional range. “Modern graphics” means accomplished art, stable motion, convincing depth, responsive controls and sufficient performance. It does not select photorealism, visible low-poly geometry, a new interface theme or expensive effects regardless of their benefit.
+The [current visual requirements](../../art-direction/decisions.md#current-visual-requirements) own the art target. Interpret the original measurements against their recorded art and settings. “Modern graphics” means accomplished art, stable motion, convincing depth, responsive controls and sufficient performance. It does not select photorealism, visible low-poly geometry, a new interface theme or expensive effects regardless of their benefit.
 
 ## 2. What exists and what this project adds
 

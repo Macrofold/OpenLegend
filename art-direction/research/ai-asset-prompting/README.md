@@ -106,7 +106,7 @@ The following are bounded summaries, not copies of provider recipes. Documentati
 
 ## Applying the evidence to the current OpenLegend look
 
-The [current direction](../../decisions.md#current-direction-at-a-glance) and [creative brief](../../final-board/creative-brief.md), not the sources above, own these requirements: grounded stylized plain 3D, convincing proportions and construction, painted-looking material groups, sculpted faces and hair, and rejection of visibly faceted, toy-like and chibi results. The Quaternius stylized textured anchor is not permission to adopt its rejected flat low-poly families. Previously rejected visible MakeHuman/MPFB bodies remain rejected; a hidden rig/layout use is a different decision. No human family is qualified by this research.
+Follow the [current direction](../../decisions.md#current-direction-at-a-glance) and [creative brief](../../final-board/creative-brief.md) for natural material response, convincing proportions and construction, sculpted faces and hair. Reject visibly faceted, toy-like and chibi results. Previously rejected visible MakeHuman/MPFB bodies remain rejected; a hidden rig/layout use is a different decision. No human family is qualified by this research.
 
 The practical changes are in directing inputs, not changing that look:
 

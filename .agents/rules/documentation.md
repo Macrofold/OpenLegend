@@ -6,6 +6,8 @@ Give each substantive concept one canonical owner. Reuse an existing owner befor
 
 Gameplay/runtime numerical and behavioral policies retain [limits tracking](../../docs/limits/README.md) and same-change reconciliation, including reasons, restrictiveness and removed/no-limit decisions. Assess [Remove / Change / Expand](../../docs/maintainers/limits-audit.md) without turning every default into a task. Guidance-only workflow changes use their operational owner and consequential decision record, not a new gameplay limits inventory. New or substantially changed feature/design documents follow [Feature documentation](../../docs/feature-documentation.md).
 
+When writing instructions, define the outcome and the constraints that protect it. Distinguish requirements from defaults and examples. Require a specific method only when the task, an explicit decision or a real dependency demands it. Explain why and where it applies.
+
 ## Verification reports
 
 Keep the [verification index](../../docs/verification.md) for topic navigation and [playtest procedure](../../docs/verification/playtest-protocol.md) separate from results. Detailed evidence belongs in bounded question/campaign records under the [documentation system](../../docs/documentation-system.md#growth-rules-that-do-not-require-another-maintenance-programme); one investigation groups meaningful retries. Guidance/tool evidence can stay in a commit or handoff linked from its tracker when that suffices. Create a report only for required or useful durable detail, not every check or fixture repair.
@@ -42,7 +44,7 @@ When working on a project, keep one **Project resync** section at the **bottom o
 - **Learnings so far.** Keep pitfalls to avoid again, corrections to the process, and the reason for each correction. Be specific enough that someone who missed the conversation can avoid repeating the mistake.
 - **References in use.** Give the actual filenames, document sections, evidence locations, websites or URLs needed to continue. Link to details in their owners and keep credentials out of the notes.
 
-Read the **entire section** at the start of project development, whenever work resumes and after conversation context is compacted or lost. During active development, **read the entire section and write it back up to date at least once every 20 minutes**. Record the last resync date and time. If the state is unchanged, update that time without adding another entry. Refresh the section before handoff as well.
+Read the entire section at project start, on resumption and after context loss or compaction. Keep it current at meaningful checkpoints and before handoff. During long stretches between milestones, periodically capture progress that would otherwise be hard to recover. Date substantive updates. Skip timestamp-only edits.
 
 Treat this as persistent compaction of the ongoing work. Keep the **most important 10,000 tokens** you would want to remember if the conversation disappeared. **10,000 tokens is the maximum for the whole section**. Keep it shorter whenever possible. Replace stale details and condense or link lower-priority material before it would exceed the cap. The short status at the top and the focused tracker retain their existing purposes. Routine resyncs require no separate report, commit or verification run. Material planning risks and explicitly requested records still belong in their owners.
 

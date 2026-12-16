@@ -15,6 +15,8 @@ Use the [architecture map](../architecture.md) to locate an implemented owner; r
 | Rendering, controls and asset delivery    | [UI/UX](../ui-ux/README.md), [asset workflow](../asset-workflow.md)                                |
 | Documentation and development guidance    | [Documentation system](../documentation-system.md), [agent guidance](../../.agents/README.md)      |
 
+For the installed player, use the [Unreal client workflow](../production-workflows/unreal/client.md) and the [Rust session and stream contract](../projects/unreal-engine-5-migration-tech-design.md#ue02--entry-identity-and-the-first-frame).
+
 For changes to metabolism, usable Energy, hunger-related work rates or private body feedback, use the [food and hunger design](food-and-hunger.md).
 
 For changes to personal goals, recall, cooperation, the Journal or handover, use the [goals and intentions design](goals-and-intentions/README.md). It distinguishes the target from installed behavior.
