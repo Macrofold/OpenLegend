@@ -116,6 +116,8 @@ Both versions logged an audio device sample-rate warning. The 5.9 startup also l
 
 **Still open.** Finish the [native journeys](../projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release) when memory allows. Remaining Mac cases include Editor sign-in, the final offline Shipping screen, slope and wall contact, a moving subject leaving view, resize and focus, 1× picking, daylight and night, binding fallback, gather, equip, placement, combat and return to the same save on 5.8.4. The local checks establish neither hosted access and privacy nor a Windows result. [After integration](../projects/unreal-engine-5-9-upgrade-tech-design.md#after-gameplay-integration), repeat all journeys on fresh matched builds before matched timing and release qualification.
 
+Use the [three-asset spot check](../../research/unreal-engine-5-9-capabilities-and-workflows.md#adopt-the-small-import-proof-alongside-the-normal-production-path) inside UE59-02’s existing art cook. Under UE59-03 or UE08, use the [packaged hitch workflow](../../research/unreal-engine-5-9-capabilities-and-workflows.md#packaged-profiling-reuse-now-add-59-attribution-when-available) to attribute a measurable regression or existing pacing gap. Capture the clean comparison first; optional tooling and renderer experiments are not migration gates.
+
 ## Project resync — Gildmoss in packaged Unreal
 
 **Branch and base.** `codex/unreal-gildmoss-ui-parity` starts at local `main` (`cfa6a80e2788f45fda3fd9965bfa5e63096d2762`). The packaged control adds the early windowed startup change from `68aeea68b6c307bc15238b61fdbd6a54f9448eb8` without that branch's feature changes. Every game launch uses explicit windowed arguments.
