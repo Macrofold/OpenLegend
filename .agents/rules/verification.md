@@ -39,7 +39,15 @@ Exercise changed behavior, including review fixes, through the real caller in a 
 
 ### Reuse the working build and setup
 
-Reuse the last working build and launch settings that support the check, even when checks need separate sessions, databases or processes. For a Rust-only change, rebuild and restart the affected server and reconnect the same packaged Unreal client. If connection or sign-in fails, check the server, relay (if used) and configured ports first. Before packaging Unreal again, identify the changed input the client must include (code, bundled assets, build settings or a shared message format), the required package you lack, or the packaging behavior under test. A new commit alone is no reason to rebuild.
+Reuse the last working build and launch settings that support the check, even when checks need separate sessions, databases or processes. Reuse a running app or server for content, configuration or audition changes it can load directly. Skip a repeat check when prior build or check results still cover the same claim, setup and dependencies. Preserve required tests and end-to-end checks.
+
+For Unreal-only changes, reuse a compatible Rust server. For a Rust-only change, rebuild and restart the affected server when the check needs it. Reconnect the same packaged Unreal client if its contract remains compatible. Before repackaging, identify the changed client input (code, bundled assets, build settings or shared message format), missing package or packaging behavior under test. A new commit alone is no reason to rebuild.
+
+Prefer the worktree's usual build directory and profile unless isolation, parallel runs or experiments warrant separate builds. Run local Cargo commands from `native/`. Use `cargo check --locked` when compiler feedback suffices. For routine local Rust checks, reuse the worktree’s normal Cargo cache. Default to incremental builds in `native/target` for development. Use `CARGO_INCREMENTAL=0` per command for disposable one-off builds or experiments that need it.
+
+For isolated builds, use a separate target directory without copying the existing cache. Remove your disposable build output after its last use, once no build or test depends on it. Keep source, fixtures, results and build identities. Preserve runnable builds still needed, including for replay. Report the path and size of large caches retained for ongoing work.
+
+When authorized local-game development or verification needs sign-in, use `OPEN_LEGEND_LOCAL_USER` and `OPEN_LEGEND_LOCAL_PASS` from the local environment or ignored `.env`, when available, before asking Developer to sign in. Developer authorizes their use for the configured OpenLegend sign-in flow, including its identity provider. Pass the values directly through approved tooling; never display, log, commit or reuse them for another account or service. If connection or sign-in fails, check the server, relay (if used) and configured ports first.
 
 Share a running game when each step leaves the next in its required starting state and each outcome can be observed separately. Preserve the conditions that expose the behavior, such as a cold start, independent player sessions or a request still waiting during revocation. After a change or failure, keep earlier results only for claims their caller, setup and dependencies still support. If repeating a cheap check is simpler than establishing that its evidence still applies, repeat it.
 
@@ -59,7 +67,7 @@ PostgreSQL is the only database for game state. For database-dependent checks, g
 
 ### Run and report the selected checks
 
-Follow [Background Unreal playtests](#background-unreal-playtests) for native client checks.
+Follow [build reuse and setup](#reuse-the-working-build-and-setup) for builds and local game sign-in, and [Background Unreal playtests](#background-unreal-playtests) for native client checks.
 
 Use pinned Prettier on the changed files it supports. Select other checks by impact. Batch static checks after a coherent set of changes. Repeat them only for affected inputs or to investigate a failure. A commit alone warrants no rerun. Avoid repository-wide formatting churn.
 
@@ -81,8 +89,6 @@ Before costly verification, confirm only prerequisites used by that run. Reuse s
 **Keep a small verification record.** Record what was tested, its revision or working changes, the outcome and any material failure or limit in the existing handoff or evidence record. For measurements, include the workload, conditions and figures needed to interpret successful and failed attempts. Preserve required evidence and applicable collection and spending receipts. A generated report can embed a full trace. Retain the detailed export when required or when its detail has a specific use.
 
 Before a large run, budget for the peak overlap of source extraction, builds and result collection. Reuse qualified immutable inputs where the comparison permits. Keep disposable builds, extracted source, installs and logs in task-owned scratch. Leave database teardown to its fixture helper, linked worktree removal to Git and shared cache eviction to the cache owner. The producer can release a bulky intermediate after its last dependent step, even in an ongoing task. Follow the [task cleanup rule](../../AGENTS.md#completion-and-handoff--every-task) and [development save policy](../../AGENTS.md#development-save-policy).
-
-For routine local Rust checks, use the checkout's normal Cargo cache. When a check needs isolated build output, use a separate target directory without copying the existing cache, then remove the disposable output after its last consumer finishes. Preserve the build identity and any executable still needed for replay.
 
 For large local verification batches, record the volume's free space, swap usage and sizes of the build and scratch directories before starting and after cleanup. Compare available volume space separately from the sizes of removed files when the filesystem shares blocks.
 

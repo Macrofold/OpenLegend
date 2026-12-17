@@ -10,9 +10,15 @@ description: >-
 
 Before choosing an algorithm and when reviewing it, trace one complete operation through its callers and nested helpers. Identify who fetches, scans, serializes, copies or transfers data, which results callers use, and where those costs repeat across requests, objects, observers or frames. Separate setup from recurring cost and identify what grows with the input. A bounded result does not prove bounded work.
 
-Use existing semantic owners and query helpers. When several stages need the same preparation, do it at the first actual use and pass the result while its inputs, permissions and lifetime still match. A freshness check may require a new read even within the same operation. [Document hidden work at the helper's definition](../../../AGENTS.md#document-shared-helpers).
+## Hidden work and reuse
+
+When defining or changing a shared helper whose signature hides substantial work, describe that work in its doc comment (for example, a database query, a history scan or encoding a buffer for another process). Tell callers when they can reuse the result and who releases any retained resources. When calling it, check whether an earlier stage already prepared what you need.
+
+Use existing semantic owners and query helpers. When several stages need the same preparation, do it at the first actual use and pass the result while its inputs, permissions and lifetime still match. A freshness check may require a new read even within the same operation.
 
 Select eligible candidates and only the fields or proof the caller consumes before expensive preparation. Use exact lookups for known identities and share target-independent work within a compatible read. Use existing indexes first. Add caches, indexes, workers, hierarchy, or batching for a demonstrated cost or clear task requirement, not speculative scale. Reuse must preserve permissions, actual dependencies, current-format restoration, ordering, and bounded retention; derived preparation is never another authority.
+
+## Workload and evidence
 
 For input and live world updates, identify work present solely to recover from a lost reply or crash. Keep it outside fresh dispatch, shared simulation turns and unrelated controls. Retain atomic world effects and protections for actual spending, privacy and access. [Gameplay request contract](../../../docs/projects/unreal-gameplay-requests-tech-design.md#what-the-acknowledgements-mean)
 

@@ -26,6 +26,10 @@ The [implementation workflow review and its 16 decisions](../verification/agent-
 
 ## CG05 — Read-only routing cases
 
+**Root guidance, December 17, 2026.** Codex CLI 0.172.0 with GPT-6.2 Sol at high effort ran 11 fresh read-only sessions each on `cdbadb798` and the consolidated guidance. Command traces reached the intended owners for ten Rust build variants, Unreal verification and sign-in, new server dialogue and client request files, provider scores, shared helpers, external asset recovery, findings-only review, a clean merge and design continuation. A typo mentioning Unreal skipped its workflow.
+
+`debug prompt-input` showed complete root and applicable package instructions, including `packages/domain` under a 32 KiB limit. The longest instruction chain fell from 37,888 to 30,989 bytes. Full sessions varied. The final sample used 111 read commands versus 84 and reported 15.5% more input tokens. One run per case cannot establish typical cost or behavior on other runtimes.
+
 **Swarming, December 16, 2026.** Codex CLI 0.172.0 `debug prompt-input` with GPT-6.2 Sol at high effort included the [root route](../../AGENTS.md#load-only-relevant-context) and closing marker without the guide for four read-only cases, plus client instructions in the package case. Automatic approval review blocked live CLI runs over possible disclosure of private repository text.
 
 Fresh Codex desktop 26.1212.32238 sessions used GPT-6.2 Sol at high effort with local reads only. Command traces and proposed [task divisions](../../.agents/rules/swarming.md#task-map) showed the following extra agent counts.

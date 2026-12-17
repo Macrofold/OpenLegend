@@ -1,6 +1,10 @@
 # Working with game assets
 
-Use this guide whenever creating, importing, capturing, inspecting, editing or linking art, models, textures, fonts, audio, video, generated scenery or study files. The [storage decisions](projects/game-asset-storage-feature-spec.md#2-agreed-product-decisions), [URL contract](projects/game-asset-storage-tech-design.md#5-url-and-repository-contract) and [limits inventory](limits/game-asset-storage.md) own the detailed contracts. The [AS tracker](maintainers/game-asset-storage.md) records migration and verification that remain unfinished; installed tooling alone does not establish that every cloud copy or viewer has been qualified.
+Use this guide before planning to create, import, export, capture, edit, fetch, publish, link, remove or recover asset files, catalogs, study media or their tools, even for new files or work outside the checkout. Use this guide also when inspecting assets. It covers art, models, textures, fonts, audio, video, generated scenery and study files. Incidental prose mentions do not trigger it.
+
+Follow [shared asset authority](#shared-asset-authority) for publication and permissions. Before saving or referencing outputs, read [storage decisions](projects/game-asset-storage-feature-spec.md#2-agreed-product-decisions) and the [URL and repository contract](projects/game-asset-storage-tech-design.md#5-url-and-repository-contract). Technical changes also require the affected design sections. Use the exact selected releases, external workspaces, current permission checks and preservation gates. Preserve requested iterations with exact external references under that contract.
+
+The [limits inventory](limits/game-asset-storage.md) owns the storage limits. The [AS tracker](maintainers/game-asset-storage.md) records migration and verification that remain unfinished; installed tooling alone does not establish that every cloud copy or viewer has been qualified.
 
 ## Where files belong
 

@@ -32,7 +32,7 @@ Use fresh context (`fork_turns="none"` where supported). A full-history fork can
 
 ### Write the brief
 
-Make each brief self-contained and **say when to report**. Share only relevant, permitted context. Subagents never launch other agents. Use the neutral [blind critique](swarming/creative.md#blind-visual-critique) brief for independent visual judgments.
+Make each brief self-contained and **say when to report**. Carry the [handoff requirements](../../AGENTS.md#work-discipline) into delegation, including the current diff and remaining work. Share only relevant, permitted context. Subagents never launch other agents. Use the neutral [blind critique](swarming/creative.md#blind-visual-critique) brief for independent visual judgments.
 
 > Return [specific result] for [decision] in one concise final reply. Alert me sooner if a blocker, finding or dependency could change the team's work. Use [revision, current changes, inputs and instructions]. Own [scope and resources]. Leave [shared work] to me. You may [actions, checks, spending share]. Stop at [completion, missing prerequisite or limit]. Do not delegate. Include [decisive evidence, changes, checks, failures, spending, cleanup and gaps].
 
