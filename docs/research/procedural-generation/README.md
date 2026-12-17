@@ -31,6 +31,8 @@ A few connected traces may carry more meaning than centuries of simulated backst
 
 ## Evidence worth following
 
+[Environment production research](../../../research/environment-production/README.md) adds worked examples for reference photos, editable City Sample graphs, real terrain and a comparison on the inhabited crossing.
+
 - [Pax Dei’s world builders](https://playpaxdei.com/en-us/faq) describe a rough terrain sculpt, an annotated map and regional data feeding Houdini. Geology and water precede roads, building sites and vegetation. Their process also produces navigation and resource data. Study how they revise inputs and keep outputs aligned. Open Legend still needs to check its own movement and construction.
 - [Guerrilla’s Horizon Zero Dawn presentation](https://www.guerrilla-games.com/read/gpu-based-procedural-placement-in-horizon-zero-dawn) describes artist-authored rules evaluated around a moving player. Investigate how regions meet and how deliberate exceptions survive. Shared, changeable places add the problem of different observers knowing different things.
 - [Sentient Sketchbook](https://yannakakis.net/wp-content/uploads/2013/08/ALiapis_SentientSketchbook.pdf) found that generated alternatives could change something a designer cared about, such as the number of bases. Designers asked to lock features. Compare exploration with the narrower job of repairing a chosen layout. See [world-creation research](../../projects/world-creation-feature-spec.md#13-research-and-design-judgments) for related work and limits.

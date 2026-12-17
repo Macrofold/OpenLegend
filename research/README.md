@@ -1,6 +1,10 @@
 # Research
 
-Research on server economics, engines and platforms, and persistent-world foundations. The [installed Unreal desktop player](../docs/features/unreal-player/README.md) owns the current play direction; older browser-first studies retain their original scope.
+Research on environment production, server economics, engines and platforms, and persistent-world foundations. The [installed Unreal desktop player](../docs/features/unreal-player/README.md) owns the current play direction; older browser-first studies retain their original scope.
+
+## Environment production
+
+[AI-assisted environment production](environment-production/README.md) follows Old Hollinside and City Sample from reference to editable scene, works through a New Zealand terrain crop and proposes how to judge a medieval crossing before scaling up to a continent. The [landscape atlas](environment-production/landscape-atlas.md) pairs real formations with original routes and settlements.
 
 ## Server economics
 
