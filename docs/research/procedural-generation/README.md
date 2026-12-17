@@ -10,6 +10,17 @@ A crossing brings trade and company, perhaps more traffic than you want. A site 
 
 Now return. Suppose residents have thinned the wood, a player has built a second crossing, and people actually travel by it. The old approach might still lead to an abandoned building. Which signs of use could someone see? Could they tell that travel changed without learning who made the bridge? A landscape could carry a visible history. A worn path should reflect authored history or actual travel. If a shortcut merely looks plausible, drawing a trail there would invent evidence.
 
+## One crossing, two reasons to stay
+
+**Try the same kit in two study layouts.** Start with the [camp tradeoffs already proposed for Main](../../worlds/base/first-playable-layout.md#ground-and-readable-places). Keep the bridge, available materials, overall scale and destination comparable. Change one relationship before settling the route for the [matched art comparison](../../../research/environment-production/README.md#a-pilot-mike-can-judge-in-motion).
+
+- **Meeting place.** The path to supplies passes the dry building site. A resident can offer help or trade without making a special trip. A builder may prefer a place away from the traffic.
+- **Retreat.** The same path skirts a shoulder of ground. The site remains accessible, but a resident who wants company must go to the landing or invite others. Check actual sight and access from both directions. A decorative hedge cannot create privacy.
+
+An empty path tests access and expectation. For evidence of company or interruption, someone else must have a reason to use the path. A staged passerby can exercise the scene. [FPV07](../../maintainers/first-playable-validation.md#fpv07--danger-unscripted-contact-and-returning-play) distinguishes independently motivated contact and a voluntary return. Ask what the visitor expected **after** observing the choice. A deliberate refusal to settle can be an excellent result.
+
+Now keep one layout and move only the approach in a fresh draft. Preserve the usable site, doorway, bridge landings and authored exceptions. Check which placements changed, which trips became longer and whose view changed. In an inhabited world use a supported edit instead of replaying generation. If the meaningful difference disappears when you swap art kits, find out which visual cue conveyed it. If it disappears when you remove a proposed simulation, identify the [smallest supported alternative](../../../research/environment-production/landscape-atlas.md#choose-by-what-a-player-might-want-to-do) first.
+
 ## What could rules contribute?
 
 | Layer                       | What to explore                                                                                                                                                                               | What deserves deliberate direction                                                                                                                                        |
@@ -33,7 +44,7 @@ A few connected traces may carry more meaning than centuries of simulated backst
 
 [Environment production research](../../../research/environment-production/README.md) adds worked examples for reference photos, editable City Sample graphs, real terrain and a comparison on the inhabited crossing.
 
-- [Pax Dei’s world builders](https://playpaxdei.com/en-us/faq) describe a rough terrain sculpt, an annotated map and regional data feeding Houdini. Geology and water precede roads, building sites and vegetation. Their process also produces navigation and resource data. Study how they revise inputs and keep outputs aligned. Open Legend still needs to check its own movement and construction.
+- [Pax Dei’s world builders](https://playpaxdei.com/en-us/faq/world) describe a rough terrain sculpt, an annotated map and regional data feeding Houdini. Geology and water precede roads, building sites and vegetation. Their process also produces navigation and resource data. Study how they revise inputs and keep outputs aligned. Open Legend still needs to check its own movement and construction.
 - [Guerrilla’s Horizon Zero Dawn presentation](https://www.guerrilla-games.com/read/gpu-based-procedural-placement-in-horizon-zero-dawn) describes artist-authored rules evaluated around a moving player. Investigate how regions meet and how deliberate exceptions survive. Shared, changeable places add the problem of different observers knowing different things.
 - [Sentient Sketchbook](https://yannakakis.net/wp-content/uploads/2013/08/ALiapis_SentientSketchbook.pdf) found that generated alternatives could change something a designer cared about, such as the number of bases. Designers asked to lock features. Compare exploration with the narrower job of repairing a chosen layout. See [world-creation research](../../projects/world-creation-feature-spec.md#13-research-and-design-judgments) for related work and limits.
 - [Epic’s biome sample](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-pcg-biome-core-and-sample-plugins-reference-guide-in-unreal-engine) demonstrates priorities and exclusions for overlapping groups. Compare that control with our existing placement tools on the same terrain before investing in another pipeline.

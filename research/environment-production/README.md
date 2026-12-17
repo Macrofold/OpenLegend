@@ -2,9 +2,9 @@
 
 **Research and proposed experiments · 16 December 2026**
 
-A small team can credibly attempt a woodland, ruin and crossing at the target visual quality with existing tools. The strongest approach is to **generate and revise the rules for a place**, buy or reuse the ordinary ingredients where rights permit, and spend original work on its silhouette, construction, history and route through it. The evidence supports individual assets, convincing scenes and large procedural worlds. We have no measured cost or performance case for an entire Open Legend continent at this finish.
+**A high-fidelity crossing is a credible experiment. The cost of a continent is unknown.** Old Hollinside shows how an artist can finish a particular view. City Sample shows how agents can edit reusable rules for many sites. Neither measures the cost of building, changing and running an inhabited Open Legend region. Reuse ordinary assets where rights permit. Spend original work on the silhouette, construction, history and route through a place.
 
-**Start with a ruined toll house at the inhabited crossing.** A photograph fixes the intended view. A plan fixes the dimensions. A rough landscape fixes the skyline. A curated kit supplies most surfaces and parts. An agent fits the pieces, edits generation rules and brings back matched views. Moving the crossing after the first pass tells us whether we have a repeatable method.
+**First try the inhabited crossing with the assets already cleared for it.** Can a traveler spot the destination, find it under the canopy, choose a place to stay and guide someone back? A ruined toll house is one optional landmark. A photo can guide the view, a measured plan the dimensions and a rough landscape the skyline. Give the agent those constraints and the available kit, then ask for a local revision.
 
 ## Choose a starting point
 
@@ -14,12 +14,12 @@ A small team can credibly attempt a woodland, ruin and crossing at the target vi
 | Can an AI actually change an Unreal world generator? | [Reproduce the City Sample forest edit](city-sample.md) and adapt its rules to a medieval gate. | Downloadable graph, prompt in the asset and expected result. This is the best first agent exercise. |
 | Can we start with New Zealand? | [Prepare a 4.032 km valley](terrain.md) · [Apply learned terrain detail inside a mask](terrain.md#use-ai-directly-on-the-terrain) | Public data and documented tools. Raster arithmetic and seams checked on synthetic data only. |
 | How do we extend a valley into a continent? | [Five game pipelines, terrain, travel, settlements, forests and revision costs](continent.md) | Developer accounts and working examples. Applying them here is a recommendation. |
-| What should fill the world? | [Sixteen linked landscape studies](landscape-atlas.md) from wet fiords and upland passes to worked hillsides, mining towns and tidal ports. | Real visual references, original fictional places and construction ideas. |
+| What should fill the world? | [82 landscape studies organized by player interest](landscape-atlas.md) and by terrain, from a hidden orchard to a disappearing lake. | Real visual references, original fictional places and construction ideas. |
 
 ## The shortest practical route
 
-1. **Learn the editor interaction in a sample.** Try Epic’s small graph with Codex or Claude. Give it a selected graph and working example. Confirm that redrawing a road regenerates its dependent lots and forest. Avoid paying for generated models during this exercise.
-2. **Make an original place with a small kit.** Use an approved set of props, vegetation and materials. Assemble a measured blockout in Blender. Generate individual missing pieces from owned images where the fit is forgiving. Keep a direct kit-based assembly as the baseline. Test the optional whole-scene intermediary on the same brief.
+1. **Test the journey with simple shapes.** Use two plausible sites and one visible destination. [Change the reason to stop](../../docs/research/procedural-generation/README.md#one-crossing-two-reasons-to-stay) before polishing the view. Once the route works, freeze it for the art comparisons.
+2. **Pick the experiment that addresses the expensive step.** For repeated placement edits, try Epic’s small graph with an agent before making your own. For a missing shape, compare one approved prop with a generated candidate from permitted views. For uncertain composition, compare direct kit assembly against a generated scene guide. Skip steps that do not address a problem.
 3. **Learn what a region costs.** Use GIS and Houdini for a separate valley study if those tools are available. Keep the same ground across procedural and hand-placed comparisons. Use Unreal’s procedural content generation (PCG) graphs for a controlled public patch if the existing approach needs improvement. A full Houdini setup is unnecessary for the first site.
 4. **Expand by evidence.** Repeat the recipe at another crossing, change one route, cross a region boundary and revisit the first site. Then try a second geology and building tradition. Compare time saved on reuse with time spent on cleanup and revisions.
 
@@ -44,9 +44,9 @@ For an actual import, follow [the project asset workflow](../../docs/asset-workf
 
 This is a proposed way to answer [AD09](../../docs/maintainers/art-direction.md#ad09--landscape-and-asset-comparisons) and the [procedural environment questions](../../docs/research/procedural-generation/README.md). The [Unreal 5.9 workflow](../../docs/production-workflows/unreal/README.md), [visual brief](../../art-direction/final-board/creative-brief.md) and [playable landscape acceptance](../../docs/features/unreal-player/landscapes-and-building.md#acceptance) remain authoritative. Use a study world and retain Main’s opening.
 
-**One continuous journey.** Begin in the released woodland. Turn through irregular foreground boughs toward a distant notch. Follow a worn path to a gravel bank. Cross into an inhabited clearing, approach a clothed person in motion, step inside a building and look back across water. Frame a damaged toll house as a landmark. Keep a changeable structure on the route even if the ruin itself is only scenery.
+**One continuous journey.** Begin in the released woodland. Turn through irregular foreground boughs toward a distant notch. Follow a worn path to a gravel bank. Cross into an inhabited clearing, approach a clothed person in motion, step inside a building and look back across water. Keep a changeable structure on the route even if the landmark itself is only scenery.
 
-**Give the agent** a plan and section in metres, anchor locations, a held camera, annotated photos with their purposes, the approved catalog, the most relevant working graph, an exclusion mask built from public inputs and the proposed change. Retain an extra view outside its input.
+**For an agent-assisted pass**, select the relevant inputs from a metric plan and section, fixed camera, annotated photos, approved catalog, example graph, public exclusion mask and requested change. Retain an independent view for comparison. AD09’s provider approval and source permissions still apply.
 
 > Inspect the supplied plan, height profile, references and approved kit. Identify the smallest set of edits for the crossing. Mark measured, inferred and invented details. Preserve the skyline, water profile, approach width, entry and foundation. Report unknowns and missing pieces before generating anything. Work on the study copy. Return the changed rules, object list and transforms, before and after views, rejected candidates, cost and the affected area.
 
@@ -62,4 +62,6 @@ This is a proposed way to answer [AD09](../../docs/maintainers/art-direction.md#
 
 **Record for each candidate** the input and recipe versions, device and settings, person-minutes for preparation through repair, generation cost including retries, waiting time, attempts, accepted assets, edit time, unplanned changes, visible defects, frame-time spikes, memory and streaming behavior. Divide total labor and spend separately by accepted outputs. A batch with zero accepted results is a failed batch. Keep unsupported checks open.
 
-**The deciding observation** is an uncoached player noticing a destination, wanting to go, reaching it, identifying somewhere to build and recognizing a change on return. Record Mike’s assessment of atmosphere separately. Prefer the simplest approach that preserves those results and reduces the cost of the second place. This research made no player, renderer, asset, policy or world-generation changes.
+**Interpret each result separately.** A successful traversal establishes access. An unprompted detour or return is evidence of interest. Mike’s assessment covers atmosphere. A timed revision measures production work. If players want to go but lose the way, repair the approach. If they understand the choice and prefer somewhere else, learn why before making it louder or more expensive.
+
+The [existing landscape task](../../docs/maintainers/art-direction.md#ad09--landscape-and-asset-comparisons) owns the art comparison. [FPV06 and FPV07](../../docs/maintainers/first-playable-validation.md#fpv06--observe-survival-building-and-character-choice) own ordinary play evidence. A directed study in a separate region cannot qualify Main. The atlas adds no required scenes, new gameplay or approval to purchase, upload or publish assets.

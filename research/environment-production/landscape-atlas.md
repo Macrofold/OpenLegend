@@ -2,7 +2,20 @@
 
 These are original design studies for a low-fantasy continent. The links lead to observations and photographs. The proposed towns, histories and routes are inventions. Use the references to understand form, scale and cause. Check separate rights for any source files and respect the cultural context of real sites.
 
-**Start with one connected transect.** A rain-bearing sea faces a mountain chain. The western approach is steep, wet and easiest by boat. A saddle lets pack animals cross into a drier basin. Gravel rivers meet below the pass, then become a navigable river through cultivated land. At its mouth a tidal causeway leads to a fortified island. Travel changes from oars to pack train to cart to barge. The continent becomes legible through the journey.
+**Follow one journey across the continent.** A rain-bearing sea faces a mountain chain. The western approach is steep, wet and easiest by boat. A saddle lets pack animals cross into a drier basin. Gravel rivers meet below the pass, then become a navigable river through cultivated land. At its mouth a tidal causeway leads to a fortified island. Travel changes from oars to pack train to cart to barge. The continent becomes legible through the journey.
+
+## Choose by what a player might want to do
+
+The atlas has **82 studies**. The first sixteen below establish a connected region and alternatives. The four field guides add sixty-six more. Each source documents a real place or practice. Treat a fictional example that depends on unavailable travel, season, craft or social behavior as a design possibility. Start with what works in a single visit on existing ground.
+
+| If someone wants to… | Start here | Try before adding a new system |
+| --- | --- | --- |
+| Explore somewhere beautiful and bring a friend back | [Cloud forest and tree circles](atlas/woods-and-open-land.md#woods-that-seem-enchanted-for-physical-reasons) | Leave enough quiet ground to wander in. Can the first visitor describe the place well enough for someone else to find it? |
+| Build a home, host travelers or be left alone | [A lane, orchard and common](atlas/woods-and-open-land.md#a-days-walk-through-working-woodland) · [Raised yards](atlas/water-margins.md#read-a-coast-from-its-old-edges) | Offer two genuinely usable sites with different relationships to the same activity. Let someone prefer neither. |
+| Make a living carrying or trading things | [Stone runs and plateaus](atlas/rock-and-ice.md#barriers-that-change-with-the-load) · [Brine channels and gardens](atlas/working-landscapes.md#water-binds-distant-neighbors) | Walk the whole job, including the empty return. Place the point where a load changes hands. See who has a reason to wait there. |
+| Solve a problem by talking to someone | [Stacked houses and common courts](atlas/working-landscapes.md#shared-surfaces-and-crowded-homes) | Give two people different uses for the same space. Ask what each can offer the other, and what either could still do if refused. |
+| Read a mystery in the land | [Traces in ice and stone](atlas/rock-and-ice.md#where-the-land-tells-time) · [Drowned field walls](atlas/water-margins.md#read-a-coast-from-its-old-edges) | Let a visitor reach a reasonable first conclusion and later revise it from another angle. Keep [evidence, testimony and interpretation](../../docs/narrative/authoring-discoverable-history.md) distinct. |
+| Scout, hide or rescue someone | [Grass height and silhouette](atlas/woods-and-open-land.md#open-country-with-a-memory) · [Ice blades and cliff access](atlas/rock-and-ice.md#barriers-that-change-with-the-load) | Compare what each observer can see and where a companion can actually fit. Check that scenery respects the [playable landscape](../../docs/features/unreal-player/landscapes-and-building.md#ground-routes-and-repeated-placement). |
 
 ## Field studies by terrain
 
@@ -48,6 +61,16 @@ Choose a few coherent families. A tundra coast, tropical karst and dry sandstone
 Give a place a physically understandable baseline, then change one observation. A tide bell might sound before the first visible movement of the sea. The same pale flood line might cross three valleys separated by a high pass. Every mason near the ruined ford might reuse lintels upside down. Decide which is a physical anomaly, a historical clue or a human belief before asking an agent to repeat it. One recurring practice can connect settlements more powerfully than a new monument in each.
 
 For a first trial, give two distant villages the same old ring-shaped flood measure. In one it is set into a maintained quay. In the other it hangs well above a pasture far from the modern stream. The object is reusable. The placement changes its meaning.
+
+## Let the same place matter twice
+
+Try this sequence at the crossing. A traveler uses a crooked pier to find the ford. A person living beside the main road likes the company but would gladly stop hauling supplies around the old wall. Someone camping upstream values the quiet. All three have a reason to care where a new opening goes.
+
+- **Before the change**, approach from each bank. A visitor can follow the obvious road, notice where it used to go or simply sit at the water. Keep the old stonework interesting even for someone who never asks about it.
+- **After an actual permitted building edit**, see whether the owner can still direct a friend to the place. A visitor may see the new opening and infer a shortcut. They can be wrong about who made it or whether the household welcomes them. Only show a new worn track if the world has evidence of that use.
+- **For a late arrival**, the current place should make sense without a recap. If the wall hid the old pier, a surviving road bend or a resident’s own recollection could still explain the old approach. Let knowledge be lost when no source survives.
+
+A useful alternative reverses the intuitive fix. Someone deliberately keeps the indirect road to preserve a gathering place at the old landing. The shortest path and the most interesting social outcome can lead in different directions.
 
 ## Give an agent a bounded landscape brief
 
