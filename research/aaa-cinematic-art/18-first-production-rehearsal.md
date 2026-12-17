@@ -14,13 +14,13 @@
 
 ## 1. Compare the live look on the existing route
 
-Use [Southern resting hearth and its existing camera study](../../docs/maintainers/unreal-engine-5-migration.md#ue07a--agent-visual-review). Walk past foliage to the threshold, identify the same permitted person or object, then look back in Follow and Elevated. Use the [controlled A/B](10-live-and-retold.md#turn-the-visual-read-into-a-controlled-experiment): warmer at equal exposure first, not a new renderer or catalog. Pass when route, doorway, material and subject stay readable and the player prefers the place **in motion**. This is a look test, not [whole-landscape acceptance](../../docs/features/unreal-player/landscapes-and-building.md#acceptance).
+Use [Southern resting hearth and its existing camera study](../../docs/maintainers/unreal-engine-5-migration.md#ue07a--agent-visual-review). Walk past foliage to the cold ring, identify the same permitted ring or object, then look back in Follow and Elevated. Don’t require a resident, working fire or door at that fixture. Use the [controlled A/B](10-live-and-retold.md#turn-the-visual-read-into-a-controlled-experiment): warmer at equal exposure first, not a new renderer or catalog. Pass when route, doorway, material and subject stay readable and the player prefers the place **in motion**. This is a look test, not [whole-landscape acceptance](../../docs/features/unreal-player/landscapes-and-building.md#acceptance).
 
 ## 2. Finish the smallest useful source test
 
 Start with a neutral soil/stone/wood bench and one named rigid prop (e.g. an inn jug). Compare unchanged existing, premade, manual or generated sources only if each is a viable choice. Check scale, pivot, feasible grip, surfaces under two lights, and exact revision in a full-art package. The [Unreal import plan](../unreal-engine-5-9-capabilities-and-workflows.md#check-three-imports-in-the-full-cook) covers a multipart tool, moving person and masked foliage; it isn't a report that all three passed packaged play.
 
-For construction, replace only the **appearance** of one gate panel in the existing restricted-camp fixture. The visible opening stays aligned with actual clearance, pick state and persisted state. Only after that fit works, try two different layouts from one kit. Don't make a whole village to test one joint.
+For construction, use one visual overlay of the existing restricted-camp gate panel. It is drawn from Rust parts, not a swappable GLB. Check alignment with actual clearance and slide before proposing a material or appearance system. Only after an authorized fit works, try two layouts from one kit. Don't make a whole village to test one joint.
 
 ## 3. Give one worker one believable action
 
