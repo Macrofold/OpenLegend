@@ -5,9 +5,10 @@ import { parseArgs } from 'node:util';
 import { createHash, randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { surfaceContains, surfaceHeight } from '@open-legend/spatial';
-import type { ApiResult, GameView } from '@open-legend/protocol';
+import type { ApiResult, GameView, WorldInputResult } from '@open-legend/protocol';
 import { externalAssetPath } from '../apps/server/src/asset-directories.js';
 import { localGameOrigin, localGameSession } from './assets/local-game.js';
+import { createDestinationInput, requireAcceptedWalk, sameWalk } from './player-movement-input.js';
 import { toolDelay, toolHttp, toolSequence } from './network.js';
 
 const { values } = parseArgs({
@@ -39,7 +40,6 @@ type SignedView = GameView & {
   access: NonNullable<GameView['access']>;
   saveTimeline: string;
   historyEpoch: string;
-  commandEpoch: string;
 };
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -57,12 +57,11 @@ const specimen = await toolSequence(180_000, async () => {
     });
     if (!response.ok) throw new Error('The game refused the player view.');
     const view = await response.json<GameView>();
-    const { access, saveTimeline, historyEpoch, commandEpoch } = view;
+    const { access, saveTimeline, historyEpoch } = view;
     if (
       access?.mode !== 'local' ||
       !saveTimeline ||
       !historyEpoch ||
-      !commandEpoch ||
       view.worldId !== worldId ||
       view.map.seed !== 1086 ||
       view.ai.allowanceLimitUsd !== 0 ||
@@ -72,9 +71,13 @@ const specimen = await toolSequence(180_000, async () => {
       throw new Error(
         'Use the selected local Main opening with AI unconfigured and a zero budget.',
       );
-    return { ...view, access, saveTimeline, historyEpoch, commandEpoch };
+    return { ...view, access, saveTimeline, historyEpoch };
   };
-  const post = async (path: string, body: unknown, view: SignedView) => {
+  const post = async <T extends ApiResult = ApiResult>(
+    path: string,
+    body: unknown,
+    view: SignedView,
+  ) => {
     const response = await toolHttp(new URL(path, origin), {
       method: 'POST',
       redirect: 'error',
@@ -87,9 +90,10 @@ const specimen = await toolSequence(180_000, async () => {
       },
       body: JSON.stringify(body),
     });
-    const result = await response.json<ApiResult>();
+    const result = await response.json<T>();
     if (!response.ok || !result.ok)
       throw new Error(result.message || 'The game refused ' + path + '.');
+    return result;
   };
 
   const opening = await read();
@@ -107,8 +111,25 @@ const specimen = await toolSequence(180_000, async () => {
     assert.equal(digest(state.map), mapSha256, 'The installed map changed during capture.');
     // The replay uses one unchanged opening. Request and recovery identities
     // remain with the signed reader and do not belong in the exported views.
-    const { map, access, checkpoint, commandEpoch, saveTimeline, historyEpoch, ...view } = state;
-    const { inputScope, attackReview, attackSource, ...player } = view.player;
+    const {
+      map,
+      access,
+      checkpoint,
+      commandEpoch,
+      commandStream,
+      saveTimeline,
+      historyEpoch,
+      ...view
+    } = state;
+    const {
+      inputScope,
+      walkRoute,
+      steeringProfile,
+      steeringProgress,
+      attackReview,
+      attackSource,
+      ...player
+    } = view.player;
     stops.push({ id, label, view: { ...view, player } });
   };
   const ground = (x: number, z: number) => {
@@ -142,40 +163,44 @@ const specimen = await toolSequence(180_000, async () => {
   };
   let sequence = 1;
   let lastPresence = performance.now();
+  const destinationInput = createDestinationInput();
   const move = async (position: ReturnType<typeof ground>) => {
     let view = await current();
-    await post(
-      '/api/command',
-      {
-        commandId: randomUUID(),
-        commandEpoch: view.commandEpoch,
-        command: { type: 'move', position },
-      },
-      view,
-    );
+    const request = destinationInput(view.player.inputScope, position);
+    const result = await post<WorldInputResult>('/api/input', request, view);
+    requireAcceptedWalk(request, result);
+    const actionId = result.inputScope.walk?.actionId;
     do {
       await toolDelay(500);
       view = await current();
-      const actual = view.player.position;
-      if (
-        view.player.supportSurfaceId === position.surfaceId &&
-        Math.hypot(actual.x - position.x, actual.y - position.y, actual.z - position.z) < 0.05 &&
-        !view.player.action
-      )
-        return view;
-      if (view.clock.paused || (!view.player.action && !view.clock.preparingNavigation))
-        throw new Error('The walk stopped before reaching the requested support.');
+      const scope = view.player.inputScope;
+      if (!scope || !sameWalk(request, scope))
+        throw new Error('Another input replaced the capture walk.');
       if (performance.now() - lastPresence >= 5000) {
         await post('/api/presence', { clientId: tab, visible: true, sequence: ++sequence }, view);
         lastPresence = performance.now();
       }
+      if (scope.movementPending) continue;
+      if (scope.walk && (!sameWalk(request, scope.walk) || scope.walk.actionId !== actionId))
+        throw new Error('The capture walk changed.');
+      const actual = view.player.position;
+      if (
+        view.player.supportSurfaceId === position.surfaceId &&
+        Math.hypot(actual.x - position.x, actual.y - position.y, actual.z - position.z) < 0.05 &&
+        !scope.walk &&
+        !view.player.action
+      )
+        return view;
+      if (view.clock.paused || !scope.walk || view.player.action?.id !== actionId)
+        throw new Error('The walk stopped before reaching the requested support.');
     } while (true);
   };
 
   try {
     record('camp', 'Camp · people, fire and shelter', seat);
     if (!values['camp-only']) {
-      await post('/api/control', { paused: false, clientId: tab, presenceSequence: sequence }, seat);
+      await post('/api/presence', { clientId: tab, visible: true, sequence }, seat);
+      await post('/api/control', { paused: false }, seat);
       record('river', 'Riverbank · reeds and stones', await move(ground(6, 15)));
       record(
         'lookout',

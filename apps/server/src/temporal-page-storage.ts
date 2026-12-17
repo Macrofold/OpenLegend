@@ -114,28 +114,6 @@ export function captureTemporalPageChange(
     bytes += receivedBatchStorageBytes(after.batches[index]!);
   return { before, after, replacement, reservedBytes: 4096 + bytes * 8 + count * 2048 };
 }
-export function mergeTemporalPageIntent(
-  previous: PendingTemporalPage | undefined,
-  next: PendingTemporalPage,
-): PendingTemporalPage {
-  if (!previous) return next;
-  if (next.deleted) return { ...next, before: previous.before ?? previous.after };
-  if (previous.deleted) throw new Error('A deleted temporal block cannot be reused.');
-  if (previous.after !== next.before && previous.after !== next.after) {
-    if (residencyDescendsFrom(next.before ?? next.after, previous.after))
-      return captureTemporalPageChange(
-        undefined,
-        next.after,
-        previous.replacement || next.replacement,
-      );
-    throw new Error('Temporal save intent has discontinuous native ancestry.');
-  }
-  return captureTemporalPageChange(
-    previous.before,
-    next.after,
-    previous.replacement || next.replacement,
-  );
-}
 
 const unique = <T>(values: Iterable<T>) => [...new Set(values)];
 export type ReceiptLookup = 'subjects' | 'sourceIds' | 'individualIds' | 'tracks';

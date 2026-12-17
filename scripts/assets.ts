@@ -58,6 +58,9 @@ const { values, positionals } = parseArgs({
     account: { type: 'string' },
     permissions: { type: 'string' },
     expected: { type: 'string' },
+    'expected-revision': { type: 'string' },
+    timeline: { type: 'string' },
+    result: { type: 'boolean' },
     selection: { type: 'string' },
     'source-root': { type: 'string' },
     'server-release': { type: 'string' },
@@ -85,10 +88,10 @@ const required = (name: keyof typeof values): string => {
   if (typeof value !== 'string' || !value) throw new Error(`Missing --${name}.`);
   return value;
 };
-const expectedRevision = () => {
-  const number = Number(values.expected ?? 0);
+const expectedRevision = (key: 'expected' | 'expected-revision' = 'expected') => {
+  const number = Number(key === 'expected' ? values.expected ?? 0 : required(key));
   if (!Number.isSafeInteger(number) || number < 0)
-    throw new Error('--expected must be a nonnegative revision.');
+    throw new Error(`--${key} must be a nonnegative revision.`);
   return number;
 };
 const configuration = await readAssetConfiguration(values.config);
@@ -238,7 +241,8 @@ async function run(): Promise<void> {
     [--operation ID] [--source-config FROZEN_ENV_CONFIG] [--prohibit-bytes [--path MANIFEST_PATH]]
   serve [--port PORT] [--page /art-study.html]
   login --page /restricted/curated-private/PUBLISHED/PAGE.html
-  install --operation ID [--origin http://127.0.0.1:3211]
+  install --operation ID [--origin http://127.0.0.1:3211] [--index FILE]
+  install --result --operation ID --timeline T --expected-revision N --index FILE [--origin URL]
   sync   (copy the shared authority's records into this machine's game database)
   mount-runtime [--public] --server-release DIRECTORY --output NEW_DIRECTORY
   authority-export --output /outside/repository/current-authority.json
@@ -956,11 +960,17 @@ AWS credentials remain in the named CLI/SDK session and are never written to a l
     return;
   }
   if (command === 'install') {
+    if (!values.result && (values.timeline !== undefined || values['expected-revision'] !== undefined))
+      throw new Error('Use --result with the original timeline and revision.');
     const { installLocalAssetRelease } = await import('./assets/install.js');
     const receipt = await installLocalAssetRelease({
       origin: values.origin ?? 'http://127.0.0.1:' + (process.env['PORT'] ?? '3211'),
       operationId: required('operation'),
-      reference: (await readAssetIndex(values.index)).release,
+      reference: (await readAssetIndex(values.result ? required('index') : values.index)).release,
+      ...(values.result ? { original: {
+        timeline: required('timeline'),
+        expectedRevision: expectedRevision('expected-revision'),
+      } } : {}),
     });
     console.log(JSON.stringify(receipt));
     return;

@@ -247,6 +247,7 @@ pub struct ReceptionState {
     pub visible_places: Option<IndexMap<String, IndexMap<String, u64>>>,
     pub(crate) map_markers: crate::knowledge::cartography::MapMarkers,
     pub(crate) journal: crate::journal::Journal,
+    pub(crate) geography: crate::geography::Atlas,
 }
 
 impl ReceptionState {

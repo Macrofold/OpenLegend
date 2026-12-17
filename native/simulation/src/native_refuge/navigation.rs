@@ -5,6 +5,7 @@ use crate::encoding::{json_record, json_record_eq, json_record_len};
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{
     GeometryAnswers, GeometryBinding, GeometryQueries, NavigationAnswer, NavigationResult,
+    RoutingScope,
 };
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation, CandidateKey};
@@ -16,6 +17,7 @@ use std::mem::size_of;
 
 pub(crate) struct ProposalBinding {
     key: String,
+    routing: RoutingScope,
     _reservation: ByteReservation,
 }
 
@@ -68,6 +70,7 @@ fn with_scope<T>(
 
 pub(crate) fn binding(
     physical: &PhysicalState,
+    routing: RoutingScope,
     actor: &str,
     generation: u64,
     budget: &ByteBudget,
@@ -83,6 +86,7 @@ pub(crate) fn binding(
         let key = json_record(&scope).map_err(|_| ExecutionError::Invariant)?;
         Ok(ProposalBinding {
             key,
+            routing,
             _reservation: reservation,
         })
     })
@@ -94,10 +98,14 @@ impl ProposalBinding {
     pub(crate) fn is_current(
         &self,
         physical: &PhysicalState,
+        routing: &RoutingScope,
         actor: &str,
         generation: u64,
         budget: &ByteBudget,
     ) -> Result<bool, ExecutionError> {
+        if self.routing != *routing {
+            return Ok(false);
+        }
         with_scope(physical, actor, generation, budget, |scope| {
             json_record_eq(&scope, &self.key).map_err(|_| ExecutionError::Invariant)
         })
@@ -123,7 +131,16 @@ impl PendingRefugeNavigation {
         candidate: CandidateKey,
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
-        let scope = binding(&core.state.physical, actor, candidate.generation, budget)?;
+        // This question follows the direct probe in the same turn. Retain
+        // exactly its scope until dispatch and check it anew on reuse.
+        let routing = request.routing.clone().ok_or(ExecutionError::Invariant)?;
+        let scope = binding(
+            &core.state.physical,
+            routing,
+            actor,
+            candidate.generation,
+            budget,
+        )?;
         let proposal = core
             .state
             .physical
@@ -157,18 +174,14 @@ impl PendingRefugeNavigation {
         let bytes = heap_sum([
             size_of::<Self>(),
             size_of::<NavigationRequest>(),
-            request.from.heap_bytes().ok_or(ExecutionError::Capacity)?,
-            request
-                .destinations
-                .heap_bytes()
-                .ok_or(ExecutionError::Capacity)?,
-            request.body.id.capacity(),
+            request.heap_bytes().ok_or(ExecutionError::Capacity)?,
             wait.len(),
         ])
         .ok_or(ExecutionError::Capacity)?;
         let reservation = budget.reserve(bytes)?;
         request.wait = Some(wait.into());
         let mut queries = GeometryQueries::new(binding);
+        queries.routing = scope.routing.clone();
         queries.navigation = vec![request];
         Ok(Self {
             binding: scope,
@@ -181,12 +194,14 @@ impl PendingRefugeNavigation {
     }
     pub(crate) fn is_current(
         &self,
-        physical: &crate::simulation::PhysicalState,
+        physical: &PhysicalState,
+        routing: &RoutingScope,
         actor: &str,
         generation: u64,
         budget: &ByteBudget,
     ) -> Result<bool, ExecutionError> {
-        self.binding.is_current(physical, actor, generation, budget)
+        self.binding
+            .is_current(physical, routing, actor, generation, budget)
     }
     /// The host keeps this exact finite request across admission/dispatch. Only
     /// its actual bound provider product can become a prepared answer.
@@ -207,13 +222,7 @@ impl PendingRefugeNavigation {
         self._reservation.resize(
             heap_sum([
                 size_of::<NavigationRequest>(),
-                request.from.heap_bytes().ok_or(ExecutionError::Capacity)?,
-                request
-                    .destinations
-                    .heap_bytes()
-                    .ok_or(ExecutionError::Capacity)?,
-                request.body.id.capacity(),
-                request.wait.heap_bytes().ok_or(ExecutionError::Capacity)?,
+                request.heap_bytes().ok_or(ExecutionError::Capacity)?,
             ])
             .ok_or(ExecutionError::Capacity)?,
         )?;
@@ -249,12 +258,14 @@ impl PendingRefugeNavigation {
 impl PreparedRefugeNavigation {
     pub(crate) fn is_current(
         &self,
-        physical: &crate::simulation::PhysicalState,
+        physical: &PhysicalState,
+        routing: &RoutingScope,
         actor: &str,
         generation: u64,
         budget: &ByteBudget,
     ) -> Result<bool, ExecutionError> {
-        self.binding.is_current(physical, actor, generation, budget)
+        self.binding
+            .is_current(physical, routing, actor, generation, budget)
     }
     pub(crate) fn matches(
         &self,
@@ -278,11 +289,15 @@ impl PreparedRefugeNavigation {
             || request.from != self.request.from
             || request.body != self.request.body
             || request.outside_bounds != self.request.outside_bounds
+            || request.avoid_exposure != self.request.avoid_exposure
+            || request.max_metres != self.request.max_metres
+            || request.remaining != self.request.remaining
             || request.destinations != self.request.destinations
         {
             return Ok(false);
         }
-        self.is_current(&core.state.physical, actor, generation, budget)
+        let routing = GeometryQueries::character_routing(core.state, actor, budget)?;
+        self.is_current(&core.state.physical, &routing, actor, generation, budget)
     }
     pub(crate) fn into_current_answer(
         self,

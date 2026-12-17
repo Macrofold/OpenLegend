@@ -17,6 +17,7 @@ impl MoveAdvanceCursor {
         let installed = core.state.installed.clone();
         let copy = installed.ordinary_actions.value();
         let work = action.boundary_impact.as_deref().ok_or(ExecutionError::Invariant)?;
+        let contact = work.point.ok_or(ExecutionError::Invariant)?;
         let stance = action.destination.as_ref().ok_or(ExecutionError::Invariant)?.physical();
         let Some(ready) = impact::ready(core.state, &self.actor_id, &work.intent, Some((id, work)), &self.budget)?
         else { self.fail(&copy.not_applicable.message)?; return self.drive(core, None); };
@@ -26,21 +27,18 @@ impl MoveAdvanceCursor {
             return self.drive(core, None);
         }
         let Some(from) = actor.supported_position() else {
-            self.fail(&copy.out_of_reach.message)?;
-            return self.drive(core, None);
+            return self.lost_stance(core, &copy.out_of_reach.message);
         };
         if from.surface_id != stance.surface_id
             || crate::spatial::distance(from.point(), stance.point()) > installed.movement_settings.arrival_tolerance
             || !ready.target.work_points(actor, installed.spatial.epsilon)
-                .any(|point| point.point == work.point && point.stance == *stance)
+                .any(|point| point.point == contact && point.stance == *stance)
         {
-            self.fail(&copy.out_of_reach.message)?;
-            return self.drive(core, None);
+            return self.lost_stance(core, &copy.out_of_reach.message);
         }
-        let Some(ray) = crate::commands::gate_handle_ray(actor, from.point(), work.point, ready.profile.reach)
+        let Some(ray) = crate::commands::gate_handle_ray(actor, from.point(), contact, ready.profile.reach)
         else {
-            self.fail(&copy.out_of_reach.message)?;
-            return self.drive(core, None);
+            return self.lost_stance(core, &copy.out_of_reach.message);
         };
         if action.stage == "working" && ready.target.value <= ready.profile.impact {
             let crate::assembly::Assembly::Boundary { parts, sections, gates, .. } = ready.target.component
@@ -63,7 +61,7 @@ impl MoveAdvanceCursor {
         )?;
         let mut geometry = GeometryQueries::new(self.binding);
         geometry.standing.push(StandingQuery { point: from, body: body.into_owned() });
-        geometry.sight.push(SightRay { from: eye, to: work.point });
+        geometry.sight.push(SightRay { from: eye, to: contact });
         geometry.movement_rays.push(ray);
         if let Some(failure) = &self.impact_failure {
             geometry.solid_spaces.push(failure.solid.clone());
@@ -86,6 +84,9 @@ impl MoveAdvanceCursor {
             || answer.solid_spaces.contains(&false)
         {
             self.impact_failure = None;
+            if !answer.solid_spaces.contains(&false) {
+                return self.lost_stance(core, &installed.ordinary_actions.value().out_of_reach.message);
+            }
             self.fail(&installed.ordinary_actions.value().out_of_reach.message)?;
             return self.drive(core, None);
         }

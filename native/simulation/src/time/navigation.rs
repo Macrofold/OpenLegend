@@ -19,33 +19,32 @@ pub(crate) use action::{PendingActionNavigation, PreparedActionNavigation};
 pub(crate) fn action_navigation_pending(
     entity: &Entity,
     now: f64,
-    revision: u64,
     budget: &ByteBudget,
 ) -> Result<bool, ExecutionError> {
-    Ok(action_navigation_wait(entity, now, revision, budget)? == Some(NavigationWait::World))
+    Ok(action_navigation_wait(entity, now, budget)? == Some(NavigationWait::World))
 }
 
-pub(crate) fn action_navigation_wait(
+impl NavigationRequest {
+    fn wait_scope(&self) -> NavigationWait {
+        if self.wait.as_deref() == Some("entity") {
+            NavigationWait::Entity
+        } else {
+            NavigationWait::World
+        }
+    }
+}
+
+fn action_navigation_wait(
     entity: &Entity,
     now: f64,
-    revision: u64,
     budget: &ByteBudget,
 ) -> Result<Option<NavigationWait>, ExecutionError> {
-    Ok(
-        current_action_navigation(entity, now, revision, budget)?.map(|(_, request)| {
-            if request.wait.as_deref() == Some("entity") {
-                NavigationWait::Entity
-            } else {
-                NavigationWait::World
-            }
-        }),
-    )
+    Ok(current_action_navigation(entity, now, budget)?.map(|(_, request)| request.wait_scope()))
 }
 
 fn current_action_navigation<'a>(
     entity: &'a Entity,
     now: f64,
-    revision: u64,
     budget: &ByteBudget,
 ) -> Result<Option<(&'a Action, &'a NavigationRequest)>, ExecutionError> {
     let Some(actor) = &entity.actor else {
@@ -60,6 +59,7 @@ fn current_action_navigation<'a>(
     if !actor.alive
         || actor.incapacitated
         || !entity.actively_participates()
+        || pending.request.refresh
         || !action.owns_ground_route()
         || pending
             .failure
@@ -82,17 +82,16 @@ fn current_action_navigation<'a>(
     }
     let request = &pending.request;
     Ok(
-        action_route_request_current(entity, request, revision, budget)?
+        action_route_origin_current(entity, request, budget)?
             .then_some((action, request)),
     )
 }
 
-/// Compare the geometric source of a retained route request. A recorded
-/// failure also belongs to this source until its origin, body or map changes.
-pub(crate) fn action_route_request_current(
+/// A route (including a stored miss) belongs to the same supported foot
+/// and travel profile. The permitted scene is checked by Action::page_current.
+pub(crate) fn action_route_origin_current(
     entity: &Entity,
     request: &NavigationRequest,
-    revision: u64,
     budget: &ByteBudget,
 ) -> Result<bool, ExecutionError> {
     let Some(Placement::World {
@@ -110,8 +109,7 @@ pub(crate) fn action_route_request_current(
         .map(|_| budget.reserve(entity.ordinary_body_profile().id.len()))
         .transpose()?;
     let body = entity.travel_body_profile();
-    Ok(request.geometry_revision == revision
-        && *surface == request.from.surface_id
+    Ok(*surface == request.from.surface_id
         && crate::spatial::distance(*position, request.from.point()) < 1e-7
         && body.radius == request.body.radius
         && body.height == request.body.height
@@ -159,12 +157,7 @@ impl NavigationGate {
                 .entities
                 .get(id)
                 .ok_or(ExecutionError::Invariant)?;
-            match action_navigation_wait(
-                entity,
-                result.at,
-                core.state.geometry_revision(),
-                budget,
-            )? {
+            match action_navigation_wait(entity, result.at, budget)? {
                 Some(NavigationWait::World) => {
                     result.blocked = true;
                     break;
@@ -312,6 +305,8 @@ impl NavigationGate {
             core.state.geometry_revision(),
             core.journal.next_provider_serial()?,
         ));
+        question.plan_for(core.state, &entity.id, budget)?;
+        question.bound_refuge(core.state, entity)?;
         question.routes = vec![route];
         self.question = Some((question, reservation));
         Ok(NavigationGateStep::Geometry(

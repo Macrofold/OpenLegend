@@ -18,7 +18,7 @@ Research conducted September 30–October 1, 2026 inspected UI structure, releva
 | Primary-source evidence     | Primer searchable panels; Adobe prop/overlay code; company design/engineering notes                      | Support precise interaction contracts without certifying local runtime                        |
 | Future guidance             | Advanced comparisons, bulk management, loadouts and trading                                              | Not delivered game features                                                                   |
 
-Implementation references: [shared controls](../../apps/client/src/design-system/components.tsx), [subject picker](../../apps/client/src/ui/subject-picker.tsx), [inventory](../../apps/client/src/ui/inventory.tsx). Contracts: [production guide](../../apps/client/src/design-system/README.md), [UI brief](../ui-design-brief.md). Sources, pins and retrieval limits: [research ledger](research.md).
+Implementation references: [shared controls](../../apps/client/src/design-system/components.tsx), [subject picker](../../apps/client/src/ui/subject-picker.tsx), [inventory](https://github.com/Macrofold/OpenLegend/blob/6829469f41bb4672e8ccfc0fc5c9c53c1d6a610c/apps/client/src/ui/inventory.tsx). Contracts: [production guide](../../apps/client/src/design-system/README.md), [UI brief](../ui-design-brief.md). Sources, pins and retrieval limits: [research ledger](research.md).
 
 ## Current-surface coverage
 

@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { prepareReusableCaseBuild } from './build-cache.js';
 import { readCaseBuild } from './case-build.js';
 import { readRaw, writeCaseEvidence } from './case-evidence.js';
-import { buildMode, jsonFile, object, sha256, text, writeJson } from './contract.js';
-import type { CasePlan } from './contract.js';
+import { buildFeatures, buildMode, jsonFile, object, sha256, text, writeJson } from './contract.js';
+import type { BuildMode, CasePlan } from './contract.js';
 import { writeCpuEvidence } from './cpu-evidence.js';
 import { stageFixture } from './fixture.js';
 import { verifyCaseInputs } from './inputs.js';
@@ -89,7 +89,7 @@ export async function runCase(plan: CasePlan, outputDirectory: string): Promise<
     plan.mode === 'sampled' || plan.mode === 'sql' ? [plan.mode] : [];
   const cacheMode = buildMode(plan.mode);
   const usesFramePointers = plan.mode === 'sampled' || plan.mode === 'sampling-control';
-  const usesFeature = plan.mode === 'enabled' || plan.mode === 'disabled';
+  const features = buildFeatures(plan.mode);
   const rustflags =
     usesFramePointers || cacheMode === 'changed-build' ? '-C force-frame-pointers=yes' : undefined;
   try {
@@ -111,22 +111,30 @@ export async function runCase(plan: CasePlan, outputDirectory: string): Promise<
           CARGO_PROFILE_RELEASE_STRIP: usesFramePointers ? 'none' : undefined,
         },
       );
+    const cachedBuild = (mode: BuildMode, stagingDirectory: string) =>
+      prepareReusableCaseBuild(
+        {
+          mode,
+          sourcePath,
+          source,
+          home,
+          stagingDirectory,
+          output,
+          inputs,
+          recipeSha256: fixture.hashes.build,
+          features,
+          rustflags,
+        },
+        build,
+      );
     const built = cacheMode
-      ? await prepareReusableCaseBuild(
-          {
-            mode: cacheMode,
-            sourcePath,
-            source,
-            home,
-            work,
-            output,
-            inputs,
-            recipeSha256: fixture.hashes.build,
-            rustflags,
-          },
-          build,
-        )
-      : await readCaseBuild(plan, source, output, pairedBuild, build);
+      ? await cachedBuild(cacheMode, work)
+      : await readCaseBuild(plan, source, output, pairedBuild, async () => {
+          // Keep the checked copy in the case home until both arms have run.
+          // The supervisor releases this home after the matched pair.
+          if (features.length) await cachedBuild('reuse-build', plan.sharedBuild ? home : work);
+          else await build();
+        });
     executableSha256 = text(object(built.executable).sha256, 'release executable digest', sha256);
     if (plan.repetition === 0) {
       const reuse = object(built.buildReuse, 'cache preparation receipt');
@@ -219,7 +227,7 @@ export async function runCase(plan: CasePlan, outputDirectory: string): Promise<
     databaseIdHash: createHash('sha256').update(database.pathname).digest('hex'),
     build: {
       profile: 'release',
-      features: usesFeature ? ['profile-campaign'] : [],
+      features,
       framePointers: rustflags !== undefined,
     },
     ...(cacheMode ? { preparationMs, gameplayMs } : {}),

@@ -30,6 +30,7 @@ use std::{collections::BTreeMap, future::Future, path::PathBuf, pin::Pin, sync::
 pub(crate) struct ValidatedOpening {
     pub(crate) session: NativeWorldSession,
     pub(crate) artwork: Option<crate::store::assets::AssetRevision>,
+    pub(crate) copied_game: bool,
 }
 
 pub(crate) type OpeningValidator = Arc<

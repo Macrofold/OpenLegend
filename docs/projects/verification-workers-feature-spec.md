@@ -1,8 +1,8 @@
 # Reusable verification workers — feature specification
 
-| Status      | Current progress                                                                   | Last updated |
-| ----------- | ---------------------------------------------------------------------------------- | ------------ |
-| In progress | The Rust checkout includes the managed batch runner and verified Rust build reuse. | 2026-11-25   |
+| Status      | Current progress                                                                                                     | Last updated |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | The managed batch runner supports Rust profiling and retained browser tools. Rendered gameplay uses packaged Unreal. | 2026-12-10   |
 
 The [managed campaign feature](../features/verification-workers.md) owns shared campaign behavior and prior worker qualification. This project tracks the Rust server’s build, hosted preparation and rendered checks.
 
@@ -10,7 +10,7 @@ The [managed campaign feature](../features/verification-workers.md) owns shared 
 
 Run expensive game checks without occupying Mike's computer, while making setup cheap, measurements comparable and ownership unambiguous. Reuse stopped AWS machines with installed tools and dependency caches. Give each experiment a clean source snapshot, database and process lifecycle. Use the existing game profilers and browser tools rather than another test framework.
 
-The repository already has native, PostgreSQL-backed server and browser profilers. Previous AWS runs copied checksummed source archives with SCP and used SSH wrappers to invoke Node/tsx profiling tools. The current Rust profiler launches the stand-alone server against its own disposable PostgreSQL database. Reports/process logs are retained outside Git; [existing remote evidence](../verification/performance/2026-10/attention-runtime.md) covers several runs, not a first experiment. The held-worker Rust compilation comparison has measured evidence. Fresh-machine versus stopped-worker preparation and representative graphics remain unqualified. This project supplies the reusable workflow without changing game mechanics, world defaults or gameplay acceptance.
+The [current Rust profiler](../maintainers/performance-profiling.md#stand-alone-rust-campaigns) launches the stand-alone server with its own disposable PostgreSQL database. The held-worker Rust compilation comparison has measured evidence. Fresh-machine versus stopped-worker preparation and representative graphics remain unqualified. Reports and logs stay outside Git. [Earlier remote evidence](../verification/performance/2026-10/attention-runtime.md) · [Rust build-reuse evidence](../maintainers/verification-workers.md#verified-rust-build-reuse--november-25-2026)
 
 ## Selected behavior
 
@@ -20,7 +20,7 @@ The repository already has native, PostgreSQL-backed server and browser profiler
 - Stopping retains tools and caches on encrypted EBS; it preserves no live game and needs no hibernation. Fresh installation means installing OS/toolchain/database prerequisites; reuse skips it. Pnpm reuses unchanged package content across lockfile changes while each workspace gets a validated fresh installation. Build once for matching inputs and reuse verified artifacts across repetitions under the [build identity contract](verification-workers-tech-design.md#verified-build-reuse). Cache misses or changed inputs prepare the required build before measurement.
 - Transfer a compressed, checksummed source snapshot. No push is required just to test. A cached Git fetch of an exact commit is an optional later transport only if timing demonstrates a benefit; moving-branch pulls and long-lived repository credentials are excluded.
 - One report explains setup, actual gameplay, logs and cleanup, preserving failures. Release returns after verified cleanup; it does not hold the agent for the idle-stop delay. Required results cannot expire before verified collection. Workload questions select duration; cold/warm overhead is measured, not promised.
-- Server speed, browser frame pacing and input-to-visible-response are separate outcomes. A full-game smoothness claim requires representative rendered play. Select the browser device under the [machine and device policy](../../.agents/rules/verification-workers.md#standard-speed-test-worker) and record display and network conditions. A software renderer on a CPU worker cannot establish hardware graphics performance.
+- Server speed, frame pacing and input-to-visible response are separate outcomes. A full-game smoothness claim requires packaged Unreal on a representative graphics device. Record the device, display and network conditions. A browser-tool job on a CPU worker can establish functional behavior in that tool. [Machine and device policy](../../.agents/rules/verification-workers.md#standard-speed-test-worker)
 
 ## Agent journeys and failure behavior
 
@@ -32,13 +32,13 @@ The repository already has native, PostgreSQL-backed server and browser profiler
 
 **Lost owner or uncertain execution:** missed heartbeats stop further dispatch. The supervisor terminates owned work; recovery confirms old processes and commands cannot resume before reuse. A failed database cleanup or uncertain late command quarantines the machine. A cancelled command is never silently replayed. Another worker may serve independent work within the same cap; replacing a quarantined machine does not create an extra unaccounted slot.
 
-**Interactive graphics check:** the agent selects a representative visible browser under Verification, exercises actual controls and records network/client/server conditions. A browser running with its server on the worker uses worker-local ready metadata and start signaling. A separately located browser uses a private tunnel to the worker's loopback server and shared remote start signaling; a copied local filename does not coordinate capture. Headless diagnostics remain separately labeled. Release the tunnel/worker after collection; GPU fleets and browser-device farms are outside delivery.
+**Interactive graphics check.** Use packaged Unreal to exercise real game controls and record the network, client and server conditions. Keep rendered movement separate from clean server measurements. The former attached browser-game capture remains historical evidence. [Packaged Unreal procedure](../../apps/unreal/README.md#optional-local-mac-smoke-check) · [Historical capture](../technical/verification-workers.md#remote-browser-integration)
 
 ## Acceptance and stages
 
 The [VW tracker](../maintainers/verification-workers.md) owns execution order and exit criteria. Required passes establish exclusive ownership, stale-owner rejection, clean reuse, source fidelity, aggregate spending admission, crash cleanup and reliable result retrieval. A cold and warm standard experiment must produce a complete stage timeline and actual gameplay/progress evidence. Measure overhead and cache benefits; no guessed speedup is a pass threshold. Report poor results and their bottlenecks before designing extra infrastructure.
 
-Browser integration must demonstrate one real input-to-rendered-response journey and retain frame-pacing/network evidence on a named device. This verifies the workflow; it does not certify every GPU or establish hundreds-of-characters capacity. Project-specific correctness, gameplay and capacity gates remain with their existing owners. New automated test authoring still requires Mike's request; use existing tooling and controlled disposable fault scenarios for this delivery.
+Current input-to-rendered response and frame-pacing evidence belong to the existing Unreal and gameplay trackers. New automated test authoring still requires Mike's request. Use existing tooling and controlled disposable fault scenarios. [Unreal device and gameplay checks](../maintainers/unreal-engine-5-migration.md)
 
 ## Maintained records
 

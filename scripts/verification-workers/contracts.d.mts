@@ -12,7 +12,7 @@ type WorkerInstanceType = 'm7i.xlarge' | 'm7i.2xlarge' | 'r7iz.xlarge';
 
 export interface WorkerJob {
   id: string;
-  mode: 'batch' | 'browser-session';
+  mode: 'batch';
   timeoutSeconds: number;
   cases: WorkerCase[];
   environment?: {

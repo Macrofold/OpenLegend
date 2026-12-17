@@ -4,7 +4,11 @@ use super::*;
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::host::{ByteBudget, retained_size::HeapBytes};
 use indexmap::IndexSet;
-fn revoked(id: &str, ordinal: u64, affected: &IndexSet<String>) -> Result<bool, ExecutionError> {
+pub(crate) fn revoked(
+    id: &str,
+    ordinal: u64,
+    affected: &IndexSet<String>,
+) -> Result<bool, ExecutionError> {
     Ok(affected.contains(id)
         || ["awareness:", "memory:", "summary:"]
             .iter()

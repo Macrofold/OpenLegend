@@ -102,7 +102,7 @@ PW03/PW10 preserve AG04's existing admission owner: explicit activity parameters
 
 - [x] PX04 delivered exact destination invitations through the previous paired outing flow. [CP04](first-playable-cooperation.md#cp04--grounded-guidance-and-practical-preparation) now owns ordinary guidance and independent movement through the existing action owners.
 
-- [x] Offer body-admitted one-shot approaches to visible entities, including cognitive animals, through native movement. Preserve separate target descriptions when approach destinations coincide.
+- [x] Offer body-admitted one-shot approaches to visible entities, including cognitive animals, through native movement. Preserve separate target descriptions when approach destinations coincide. [AC04.6 B](action-capabilities.md#ac046--walking-into-reach) tracks qualification of alternative standing places through selection and execution.
 - [x] Extend locomotion with sustained target following, distinct from one-time destination movement. AC05.1–AC05.4 deliver permitted target observation, relation holding, honest loss/reacquisition, disclosed last-seen pursuit and native replanning. AC05.5 retains the complete cancellation/restore and adversarial acceptance matrix; do not reimplement following to satisfy this parent item.
 
 - [x] Retain bounded private unlisted intents and reuse exact normalized request-bound native descriptions without another provider call.

@@ -683,16 +683,6 @@ impl Authority {
         })?
     }
 
-    pub(crate) fn current_checkpoint_operator<T>(
-        &self,
-        authorized: &AuthorizedScope,
-        publish: impl FnOnce(&RequestScope, &[Capability], bool) -> T,
-    ) -> Result<T, AccessError> {
-        self.with_current(authorized, Capability::Save, false, |scope, grant, _| {
-            publish(scope, &grant.capabilities, self.local)
-        })
-    }
-
     /// Check administrative permission and current character control together.
     pub(crate) fn current_npc_reply_retry<T>(
         &self,
@@ -741,12 +731,12 @@ impl Authority {
         authorized.publish(||use_scope(&authorized.scope, grant, controls))
     }
 
-    pub(crate) fn current_inputs<T>(
+    pub(crate) fn current_inputs<'a, T>(
         &self,
-        permits: &[Arc<AuthorizedScope>],
+        permits: impl ExactSizeIterator<Item = &'a AuthorizedScope>,
         accept: impl FnOnce() -> T,
     ) -> Result<T, AccessError> {
-        if permits.is_empty() {
+        if permits.len() == 0 {
             return Ok(accept());
         }
         let cache = self.cache.lock().map_err(|_| AccessError::Availability)?;

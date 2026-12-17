@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                                            | Last updated |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Existing-channel personal evidence, dialogue, native sound and recipient controls are connected; physical producers and combined qualification remain open. | 2026-10-27   |
+| In progress | Existing-channel personal evidence, dialogue, native sound and recipient controls are connected; physical producers and combined qualification remain open. | 2026-12-14   |
 
 ## Purpose and design status
 
@@ -120,6 +120,8 @@ Logs written as the player's personal account use “I/me.” A control or capti
 Current person displays and the composer recipient use the observer's current permitted name or description. Events, participant-filtered occurrence history, historical evidence and committed captions use the labels known at that occurrence. Model evidence keeps those historical labels explicit while its current person references may also supply a newly learned name. This is a shared presentation-context choice, not a new display toggle, and never mutates remembered facts or restarts a caption. An unknown, forgotten or no-longer-permitted participant must not fall back to a private true name or raw ID. Empty or missing words are different from an empty record and must not be reconstructed from another listener's experience.
 
 ### History without a social membership object
+
+[Giving directions](../features/navigation/directions.md) specifies an additional target for ordinary speech. Understanding a reference to a particular known plot can convey its entire remembered travel layout. Keep the recipient's map note separate from quoted words, with the same event-time recognition and history access.
 
 The existing Events history can filter the viewer's retained experiences involving one exact person, with chronological order, paging and links to permitted sources. Its general view shows speech among other perceived events under the installed event-display policy. This organization stays inside the shared Events surface; it does not require restoring a separate Talk transcript. Neither view is proof that all displayed people participated socially, and neither can fetch other people's private memories to complete a transcript.
 

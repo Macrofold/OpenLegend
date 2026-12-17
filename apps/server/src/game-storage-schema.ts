@@ -12,7 +12,7 @@ import { initializeWorldAgentSchema } from './world-agent-storage-schema.js';
 import { WORLD_RECORD_TABLES } from './world-record-schema.js';
 import { WorldRecords } from './world-records.js';
 
-export const DATABASE_SCHEMA = '69';
+export const DATABASE_SCHEMA = '70';
 
 /** Detect gameplay or operational leftovers without counting their rows. An
  * external art catalog and the creation registration may predate a world. */
@@ -78,18 +78,9 @@ export async function assertGameSchema(db: Pick<SqlDatabase, 'prepare'>): Promis
     throw new Error('Database schema marker is missing. Existing data was not changed.');
 }
 
-interface LiveSchemaPreparation {
-  verifyMemoryLayout(): Promise<void>;
-  prepareCheckpointDirectory(): Promise<void>;
-}
-
 /** Apply the exact ordered current-schema SQL. The caller owns its transaction.
- * The release exporter records these statements without a connection or world writer.
- * Only a running repository supplies the existing database and checkpoint checks. */
-export async function initializeGameSchema(
-  db: Pick<SqlDatabase, 'exec'>,
-  live?: LiveSchemaPreparation,
-): Promise<void> {
+ * The release exporter records these statements without a connection or world writer. */
+export async function initializeGameSchema(db: Pick<SqlDatabase, 'exec'>): Promise<void> {
   const schema = `
       CREATE TABLE IF NOT EXISTS jobs (
         id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, payload TEXT NOT NULL, selection JSONB NOT NULL, created_at BIGINT NOT NULL
@@ -146,11 +137,9 @@ export async function initializeGameSchema(
   await VectorStore.initializeSchema(db);
   await WorldRecords.initializeSchema(db);
   await ReceivedValueOwnership.initializeSchema(db);
-  await live?.verifyMemoryLayout();
   await initializeMemorySchema(db);
   await initializeWorldAgentSchema(db);
   await initializeHistorySchema(db);
-  await live?.prepareCheckpointDirectory();
   await initializeCheckpointSchema(db);
   await CommandReceipts.initializeSchema(db);
   await AuthorityRepository.initializeSchema(db);

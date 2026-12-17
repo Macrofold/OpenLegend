@@ -8,7 +8,8 @@ pub use crate::capture::npc_intake::{
 pub use crate::experience::intake::IntakeSelection as RuntimeNpcIntakeSelection;
 mod direct;
 pub use direct::{NpcScheduleCause, NpcSchedulePopulation, NpcScheduleSources, RuntimeNpcRelationNotice};
-pub enum RuntimeDiscoveryOperation {
+pub enum RuntimeNpcIntakeOperation {
+    EndRouteDecision { life: Option<u64>, revision: u64 },
     Reserve { interval: u64 },
     Settle { dispatched: bool },
 }
@@ -118,18 +119,40 @@ impl NativeWorldSession {
                     })
             }))
     }
+    pub fn npc_route_current(
+        &self,
+        actor: &str,
+        id: &str,
+        life: Option<u64>,
+        revision: u64,
+    ) -> Result<bool, RuntimeError> {
+        self.require_active()?;
+        Ok(self
+            .session
+            .accepted()
+            .map_err(session_failure)?
+            .state
+            .current_route_decision(actor, id, life, revision))
+    }
     /// The application owns the funded actor and reservation through queue
     /// admission. The native intake cursor still validates and journals them.
-    pub fn begin_npc_discovery(
+    pub fn begin_scoped_npc_intake(
         &mut self,
         actor_id: String,
         reservation: String,
-        operation: RuntimeDiscoveryOperation,
+        operation: RuntimeNpcIntakeOperation,
     ) -> Result<CandidateKey, RuntimeError> {
         use crate::simulation::npc_intake::{NpcIntakeOperation, NpcIntakeRequest};
         self.require_active()?;
         let operation = match operation {
-            RuntimeDiscoveryOperation::Reserve { interval } => {
+            RuntimeNpcIntakeOperation::EndRouteDecision { life, revision } => {
+                NpcIntakeOperation::EndRouteDecision {
+                    action: reservation,
+                    life,
+                    revision,
+                }
+            }
+            RuntimeNpcIntakeOperation::Reserve { interval } => {
                 if interval > crate::identity::MAX_SAFE_INTEGER {
                     return Err(failure(
                         "NPC discovery interval exceeds the supported range",
@@ -140,7 +163,7 @@ impl NativeWorldSession {
                     reservation,
                 }
             }
-            RuntimeDiscoveryOperation::Settle { dispatched } => {
+            RuntimeNpcIntakeOperation::Settle { dispatched } => {
                 NpcIntakeOperation::SettleDiscovery {
                     reservation,
                     dispatched,

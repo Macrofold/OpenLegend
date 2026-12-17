@@ -450,7 +450,7 @@ export interface WorldCreationOpeningChoice {
 }
 
 export interface WorldCreationHostStatus {
-  status: 'awaiting-creation' | 'host-unavailable';
+  status: 'awaiting-creation' | 'host-unavailable' | 'ready';
   message: string;
   worldId?: string;
 }

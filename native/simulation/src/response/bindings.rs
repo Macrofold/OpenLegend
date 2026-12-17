@@ -19,7 +19,7 @@ pub(crate) use native::{ResponseGoalTarget, ResponseNativeGuard, ResponseValidit
 mod creates;
 pub(crate) use creates::{AppraisalCreatesAnswer, AppraisalCreatesRequest};
 mod offers;
-pub(crate) use offers::{ResponseAttemptCandidate, capture_attempt_candidates};
+pub(crate) use offers::{ApproachSubject, ResponseAttemptCandidate, capture_attempt_candidates};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -122,6 +122,8 @@ impl ResponseWorkIdentity {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ResponseActionChoice {
+    #[serde(skip)]
+    pub approach: Option<std::sync::Arc<ApproachSubject>>,
     pub invocation: Option<crate::records::SqlCell>,
     #[serde(skip)]
     pub handover: Option<crate::handover::NpcHandover>,
@@ -137,6 +139,10 @@ pub(crate) struct ResponseActionChoice {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ResponseAttemptBinding {
+    #[serde(skip)]
+    pub approach: Option<std::sync::Arc<ApproachSubject>>,
+    #[serde(skip)]
+    pub navigation_technical: Option<JsText>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub operation_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -277,9 +283,15 @@ impl ResponseBindings {
     }
     pub(crate) fn timing_walk(
         &self, state: &crate::simulation::SimulationState, timing: Option<&crate::plans::review_timing::TimingInput>,
-    ) -> Option<f64> {
+    ) -> Option<crate::plans::review_timing::WalkLead> {
+        if timing?.lead_seconds.is_some() {
+            return None;
+        }
         let id = timing?.destination.as_deref()?;
-        self.native_guard()?.remembered_places.as_ref()?.walking_seconds(state, self.actor_id(), id)
+        self.native_guard()?
+            .remembered_places
+            .as_ref()?
+            .walking_lead(state, self.actor_id(), id)
     }
     pub(super) fn goal_target_current(&self, state: &crate::simulation::SimulationState, id: &str) -> bool {
         let Some(guard) = self.native_guard() else { return false };
@@ -642,6 +654,7 @@ impl HeapBytes for ResponseActionChoice {
 impl HeapBytes for ResponseAttemptBinding {
     fn heap_bytes(&self) -> Option<usize> {
         heap_sum([
+            self.navigation_technical.heap_bytes()?,
             self.operation_id.heap_bytes()?,
             self.target_episodes.heap_bytes()?,
             self.fulfillment.heap_bytes()?,

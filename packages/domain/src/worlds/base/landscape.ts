@@ -92,7 +92,7 @@ export function starterTiles(
     const river = z <= 23 ? 2 : 2 + (z - 23) * 0.24 + Math.sin((z - 23) * 0.28) * 1.5;
     tiles.push(
       Array.from({ length: width }, (_, x) => {
-        if (z >= 11 && z <= 12 && x <= 4) return 'grass'; // Existing shallow ford.
+        if (z >= 11 && z <= 12 && x <= 4) return x === 1 || x === 2 ? 'wading' : 'grass';
         if (x < river + 0.6) return 'water';
         if (x < river + 1.6) return 'sand';
         return 'grass';
@@ -145,6 +145,25 @@ export function starterTiles(
         !firstThreatLocations.some(([px, pz]) => Math.hypot(x - px, z - pz) < 1.5)
       )
         tiles[z]![x] = 'rock';
+  // The road curves round the north of the woods. A shallow channel across
+  // the low ground has dry ends, so a short crossing can be worth the risk.
+  for (let z = 8; z < Math.min(25, depth); z++) {
+    for (let x = 14; x < Math.min(46, width); x++) {
+      if (
+        tiles[z]![x] !== 'grass' ||
+        inSoloClearing(x, z) ||
+        reservations.some(
+          (r) => x + 0.5 >= r.minX && x - 0.5 <= r.maxX && z + 0.5 >= r.minZ && z - 0.5 <= r.maxZ,
+        )
+      )
+        continue;
+      const road = Math.round(13 + Math.max(0, 4 - Math.abs(x - 27) * 0.45));
+      if (z === road || z === road + 1) tiles[z]![x] = 'road';
+      else if (x === 17 && z >= 14 && z <= 21) tiles[z]![x] = 'wading';
+      else if (x >= 16 && x <= 18 && z >= 15 && z <= 20) tiles[z]![x] = 'mud';
+      else if (x >= 26 && x <= 41 && z > road + 1) tiles[z]![x] = 'woodland';
+    }
+  }
   return tiles;
 }
 export function starterGroundAt(layout: SpatialLayout, x: number, z: number) {
@@ -195,7 +214,8 @@ export function starterScenery(
       const edge = Math.min(px, pz, width - 1 - px, depth - 1 - pz);
       const perimeter = 6 + Math.sin(px * 0.25) * 2 + Math.cos(pz * 0.31) * 1.8;
       const outside = px < 0 || pz < 0 || px > width - 1 || pz > depth - 1;
-      if (!outside && tiles[Math.round(pz)]?.[Math.round(px)] !== 'grass') continue;
+      const ground = tiles[Math.round(pz)]?.[Math.round(px)];
+      if (!outside && ground !== 'grass' && ground !== 'woodland') continue;
       if (inSoloClearing(px, pz)) continue;
       if (
         birdRefuges.some(

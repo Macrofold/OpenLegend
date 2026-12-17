@@ -26,6 +26,7 @@ fn fund_body(
         size_of::<WalkableSurface>(),
         size_of::<SpatialBlocker>(),
         size_of::<SpatialLevel>(),
+        size_of::<crate::geometry::passages::MapPassage>(),
         size_of::<SceneryInstance>(),
         size_of::<Vec<String>>(),
         size_of::<Value>(),
@@ -251,7 +252,27 @@ pub(crate) fn install_geometry(
         }
     }
     map.insert("spatial".to_owned(), Value::Object(spatial));
-    let value =
+    let value: crate::geometry::GeometryMap =
         serde_json::from_value(Value::Object(map)).map_err(|_| InstallError::CurrentFormat)?;
-    OwnedGeometry::from_storage(value, construction, budget).map_err(|_| InstallError::Capacity)
+    // Reject malformed dimensions before creating the dense travel index.
+    if value.height != value.tiles.len() as u64
+        || value.width < 2
+        || value.height < 2
+        || value.tiles.iter().any(|row| {
+            row.len() as u64 != value.width || row.iter().any(|id| !value.terrain.contains_key(id))
+        })
+        || value
+            .terrain
+            .values()
+            .any(|t| t.footing.is_some_and(|f| !f.valid()))
+        || value.spatial.surfaces.iter().any(|s| {
+            s.footing
+                .is_some_and(|f| s.terrain == Some(true) || !f.valid())
+        })
+    {
+        return Err(InstallError::CurrentFormat);
+    }
+    let passages = crate::geometry::passages::PassageIndex::from_map(&value, budget)?;
+    OwnedGeometry::from_storage(value, construction, budget, passages)
+        .map_err(|_| InstallError::Capacity)
 }

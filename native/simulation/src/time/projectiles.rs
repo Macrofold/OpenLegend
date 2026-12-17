@@ -1,7 +1,6 @@
 //! A flight shortens the existing elapsed interval before bodies move. Current
 //! contact resolves later, after those bodies and the endpoint owners settle.
 
-use super::input::{PreparedSteering, can_steer};
 use super::{NativeParticipants, flight, travel};
 use crate::combat_pose::{BodyFitScratch, BodySweep, JointTransform, active_fit};
 use crate::execution::{CoreMutation, ExecutionError};
@@ -10,7 +9,7 @@ use crate::geometry::{
 };
 use crate::host::retained_size::heap_sum;
 use crate::host::{ByteBudget, ByteReservation};
-use crate::movement::{MotionForecast, MotionOperation, MotionStep};
+use crate::movement::MotionForecast;
 use crate::projectile::ProjectileFlight;
 use crate::spatial::{Extent, distance, interpolate, moving_point_contact};
 use crate::state::{Entity, EntityHandle, Point};
@@ -47,10 +46,8 @@ pub(super) struct ProjectilePrediction {
     solid_bytes: usize,
     melee: Option<melee::MeleePrediction>,
     candidates: Vec<Candidate>,
-    current: Option<MotionOperation>,
     passage_scan: Option<PassageScan>,
     approaches: Option<passage::PassageHits>,
-    next: usize,
     _reservation: ByteReservation,
 }
 
@@ -92,8 +89,7 @@ impl ProjectilePrediction {
     pub(super) fn prepare(
         core: &mut CoreMutation<'_>,
         roster: &NativeParticipants,
-        steering: &PreparedSteering,
-        input_seconds: f64,
+        ground: &mut super::movement::GroundPlan,
         horizon: f64,
         binding: GeometryBinding,
         budget: &ByteBudget,
@@ -146,9 +142,8 @@ impl ProjectilePrediction {
             } else {
                 travel::reach(installed, entity, horizon)?
             };
-            let travel = steering.routes.get(&handle).map_or(travel, |route| {
-                travel.max(route.distance * horizon / input_seconds)
-            });
+            let travel =
+                travel.max(ground.travel_budget(handle) * installed.geometry.travel.max_factor());
             core.journal.meters.charge(&[(WorkUnit::Candidates, 1)])?;
             let height = if entity.spatial.local_pose.is_some() {
                 entity.ordinary_body_profile().height
@@ -231,6 +226,7 @@ impl ProjectilePrediction {
                 },
                 _ => None,
             };
+            ground.request_forecast(handle);
             candidates.push(Candidate {
                 handle,
                 point,
@@ -262,26 +258,47 @@ impl ProjectilePrediction {
             solid_bytes: 0,
             melee,
             candidates,
-            current: None,
             passage_scan: None,
             approaches: None,
-            next: 0,
             _reservation: reservation,
         })
     }
 
+    /// Install the agreed ground tracks after traffic arbitration. Airborne
+    /// candidates retain the flight owner's independent exact trajectory.
+    pub(super) fn use_ground(
+        &mut self,
+        ground: &mut super::movement::GroundPlan,
+        serial: u64,
+    ) -> Result<(), ExecutionError> {
+        if let Some(q) = &mut self.query {
+            q.binding.serial = serial;
+        }
+        for candidate in &mut self.candidates {
+            candidate.motion = ground.lend_forecast(candidate.handle)?;
+        }
+        Ok(())
+    }
+    pub(super) fn return_ground(
+        &mut self,
+        ground: &mut super::movement::GroundPlan,
+    ) -> Result<(), ExecutionError> {
+        for candidate in &mut self.candidates {
+            if let Some(forecast) = candidate.motion.take() {
+                ground.return_forecast(candidate.handle, forecast)?;
+            }
+        }
+        Ok(())
+    }
     pub(super) fn question(&self) -> Option<&GeometryQueries> {
         self.query
             .as_ref()
-            .or_else(|| self.current.as_ref().and_then(MotionOperation::queries))
             .or_else(|| self.passage_scan.as_ref().and_then(PassageScan::request))
     }
 
     pub(super) fn step(
         &mut self,
         core: &mut CoreMutation<'_>,
-        steering: &PreparedSteering,
-        input_seconds: f64,
         mut answer: Option<GeometryAnswers>,
         binding: GeometryBinding,
         budget: &ByteBudget,
@@ -359,80 +376,6 @@ impl ProjectilePrediction {
                 }
             }
             return Ok(PredictionStep::Done(self.bound));
-        }
-        while let Some(candidate) = self.candidates.get_mut(self.next) {
-            let state = &core.state;
-            if self.current.is_none() {
-                let entity = state
-                    .physical
-                    .entities
-                    .resolve(candidate.handle)
-                    .ok_or(ExecutionError::Invariant)?;
-                let route = match steering.routes.get(&candidate.handle) {
-                    Some(route) if can_steer(state, entity)? => Some(route),
-                    _ => None,
-                };
-                if let Some(route) = route {
-                    self.current = Some(MotionOperation::forecast(
-                        core,
-                        entity,
-                        &route.path,
-                        None,
-                        route.distance * (self.horizon / input_seconds),
-                        true,
-                        self.horizon,
-                        binding,
-                        budget,
-                    )?);
-                } else if let Some(action) = entity
-                    .actor
-                    .as_ref()
-                    .filter(|a| a.alive && !a.incapacitated)
-                    .and_then(|a| a.action.as_ref())
-                {
-                    if (action.stage == "approaching" && action.has_ground_motion())
-                        || action.strike_motion.is_some()
-                    {
-                        if !state
-                            .installed
-                            .capabilities
-                            .capability_blocked(Some(entity), "locomotion")?
-                        {
-                            let occupied = action.is_evading()
-                                || action.strike_motion.is_some()
-                                || action.native_locomotion.is_some()
-                                || entity.animal.is_some();
-                            self.current = Some(MotionOperation::forecast(
-                                core,
-                                entity,
-                                &action.path,
-                                Some(&action.id),
-                                state.installed.movement_speed_at(entity, state.physical.header.sim_time)? * self.horizon,
-                                occupied,
-                                self.horizon,
-                                binding,
-                                budget,
-                            )?);
-                        }
-                    }
-                }
-            }
-            if let Some(current) = &mut self.current {
-                match current.step(core, answer.take())? {
-                    MotionStep::Geometry(_) => return Ok(PredictionStep::Geometry),
-                    MotionStep::Complete(_) => {
-                        candidate.motion = Some(
-                            self.current
-                                .take()
-                                .ok_or(ExecutionError::Invariant)?
-                                .into_forecast()?,
-                        );
-                    }
-                }
-            } else if answer.is_some() {
-                return Err(ExecutionError::Invariant);
-            }
-            self.next += 1;
         }
         self.bound = self.body_boundary(core, budget)?;
         if let Some(melee) = &mut self.melee {
@@ -659,7 +602,15 @@ impl ProjectilePrediction {
                             // cross the whole ordinary body.
                             let epsilon = core.state.installed.time_epsilon;
                             let entry = until * interval.enter;
-                            let inside = entry + epsilon.min(until * (interval.exit - interval.enter) / 2.0);
+                            // If the shortened horizon already ends inside, keep
+                            // that foot instead of repeatedly halving the last
+                            // sub-epsilon span. A complete crossing still
+                            // needs an interior point before the body's exit.
+                            let inside = if interval.exit == 1.0 {
+                                (entry + epsilon).min(until)
+                            } else {
+                                entry + epsilon.min(until * (interval.exit - interval.enter) / 2.0)
+                            };
                             bound = bound.min(inside);
                         }
                         if interval.exit < 1.0 {

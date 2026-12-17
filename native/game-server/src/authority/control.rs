@@ -156,14 +156,14 @@ impl Authority {
         })
     }
 
-    /// Check replay under the protected save barrier before preparing new
-    /// participation. The caller rechecks the grant before returning a result.
+    /// Look up the exact control receipt without blocking native intake.
+    /// A recorded outcome is disclosed only while the original grant remains current.
     pub async fn control_replayed(
         &self,
-        scope: &RequestScope,
+        authorized: &AuthorizedScope,
         request: &ControlRequest,
     ) -> Result<bool, AccessError> {
-        let scope = scope.clone();
+        let scope = self.current(authorized, Capability::Play, false, |scope, _| scope.clone())?;
         let fingerprint = fingerprint(&scope, request)?;
         let id = request.id.clone();
         // An exact operational receipt is bounded by current identity fields.
@@ -171,14 +171,18 @@ impl Authority {
             .budget
             .reserve(8192)
             .map_err(|_| StoreError::Capacity)?;
-        Ok(self
+        let replayed = self
             .store
             .read_simulation_cut(move |tx| {
                 Box::pin(
                     async move { Ok(read_receipt(tx, &scope, &id, &fingerprint).await?.is_some()) },
                 )
             })
-            .await?)
+            .await?;
+        if replayed {
+            self.current(authorized, Capability::Play, false, |_, _| ())?;
+        }
+        Ok(replayed)
     }
 }
 

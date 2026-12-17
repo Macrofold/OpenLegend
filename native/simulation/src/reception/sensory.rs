@@ -404,6 +404,7 @@ impl SensoryJournal {
                 };
             }
             PhysicalChange::AnimalClock { .. }
+            | PhysicalChange::GroundDeadline { .. }
             | PhysicalChange::Navigation { .. }
             | PhysicalChange::Behavior {
                 outward_change: false,

@@ -30,6 +30,7 @@
     "tokens:generate": "tsx scripts/generate-interface-tokens.ts",
     "tokens:check": "tsx scripts/generate-interface-tokens.ts --check",
     "verify:worker": "node --import tsx scripts/verification-workers/cli.mjs",
+    "benchmark:visibility": "node --import tsx scripts/performance/witness-visibility.ts",
     "verify:execution": "node --import tsx scripts/verification-workers/serve-execution.ts"
   },
   "dependencies": {

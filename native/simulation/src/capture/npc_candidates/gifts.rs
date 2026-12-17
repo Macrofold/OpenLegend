@@ -274,7 +274,6 @@ impl NpcCandidateCursor {
             completed: 0,
             _storage: storage,
         });
-        self.waiting = Some(Waiting::GiftReach);
         self.queries = Some(queries);
         self._query_storage = Some(query_storage);
         Ok(())
@@ -290,7 +289,6 @@ impl NpcCandidateCursor {
         queries
             .validate_answers(&answer)
             .map_err(|_| ExecutionError::Invariant)?;
-        self.waiting = None;
         let mut prepared = self
             .gift_proposals
             .take()

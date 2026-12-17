@@ -5,9 +5,13 @@
 #include "Widgets/SLeafWidget.h"
 
 struct FStreamableHandle;
+class UOpenLegendSession;
 
 namespace OpenLegend
 {
+FString AreaLabel(const FObject& Key);
+FString MapDisclosurePreview(const FObject& Response);
+FString EventWithMapReports(const FObject& Event);
 FString MapMarkerIcon(const FObject& Cartography, const FObject& Marker);
 bool ReadMapPoint(const FObject& Record, FVector2D& Point);
 
@@ -42,7 +46,14 @@ public:
     SLATE_END_ARGS()
 
     void Construct(const FArguments& Args);
-    void SetView(const FObject& View);
+    void SetView(const FObject& View, UOpenLegendSession* Owner = nullptr);
+    FString InspectPlot() const;
+    FObject SelectedPlotKey() const;
+    void FocusReport(const FObject& Report);
+    void PickPlot(FVector2D Point);
+    void StepPlot(int32 Step);
+    bool HasPlots() const { return !Plots.IsEmpty(); }
+    FObject PlotWalk() const;
     void ResetView();
     void SetPins(TArray<FMapPin> Next);
     void AppendMinimapPlaces(TArray<FMapPin> NewPlaces);
@@ -67,13 +78,27 @@ private:
     FReply OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override;
     void OnMouseCaptureLost(const FCaptureLostEvent& Event) override;
 
-    void UpdateArt(const FObject& Art, const FObject& Release);
+    // Returns whether the map's coordinate bounds changed.
+    bool UpdateArt(const FObject& Art, const FObject& Release);
     void FinishTextureLoad();
     void FinishPortraitLoad();
     FVector2D PictureSize(FVector2D Viewport) const;
+    FVector2D MinimapWindow() const;
     FVector2D Normalized(FVector2D Point) const;
-    void PanTo(FVector2D Point);
+    void PanTo(FVector2D Point, bool bForceRefresh = false);
 
+    void ReadPlots(const FString& Cursor = {});
+    void RefreshPlots(bool bForce = false);
+    void UpdateSelection();
+    TWeakObjectPtr<UOpenLegendSession> PlotSession;
+    FString PlotScope, PlotEpoch, PlotRevision, PlotLevel;
+    FObject SelectedReport, SelectedPlot;
+    TArray<FObject> Plots, IncomingPlots;
+    TOptional<FVector2D> SelectedPoint;
+    FVector2D PlotMin = FVector2D::ZeroVector, PlotMax = FVector2D::ZeroVector;
+    uint64 PlotRequest = 0;
+    bool bReadingPlots = false, bRefreshPlots = false;
+    double PlotTime = 0.;
     TFunction<void(FVector2D, int32)> Select;
     FObject LastArt, LastRelease, LastPortrait;
     FString MapFile, MapTexture, PortraitPath;
@@ -82,7 +107,7 @@ private:
     FSlateBrush Picture;
     TArray<FMapPin> Pins, MinimapMarkers;
     TOptional<FVector2D> Player, Draft, DragStart;
-    FVector2D Min, Max, Center = FVector2D(0.5, 0.5), StartCenter;
+    FVector2D Min = FVector2D::ZeroVector, Max = FVector2D::ZeroVector, Center = FVector2D(0.5, 0.5), StartCenter;
     double Zoom = 1.0, Heading = 0.0;
     bool bValidBounds = false, bDragged = false, bMini = false, bMinimapNight = false;
 };

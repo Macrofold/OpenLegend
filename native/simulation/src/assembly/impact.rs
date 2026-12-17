@@ -41,16 +41,19 @@ impl ImpactIntent {
     }
 }
 
-#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ImpactWork {
     pub intent: ImpactIntent,
     pub tool: DefinitionPin,
     pub target: DefinitionPin,
-    pub point: Point,
+    #[serde(default, deserialize_with = "crate::values::deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub point: Option<Point>,
+    /// Only faces the actor actually saw on admission may be selected again.
+    pub observed: Vec<Point>,
     pub grant: MaterialGrantFence,
 }
-heap_record!(ImpactWork { intent, tool, target, grant });
+heap_record!(ImpactWork { intent, tool, target, observed, grant });
 
 pub(crate) struct Target<'a> {
     pub root: &'a Entity,
@@ -67,24 +70,38 @@ pub(crate) struct Target<'a> {
 
 impl<'a> Target<'a> {
     pub(crate) fn read(state: &'a SimulationState, root: &str, item: &str) -> Option<Self> {
-        let root = state.physical.entities.get(root)?;
+        Self::read_in(&state.physical, &state.installed, root, item)
+    }
+
+    fn read_in(
+        physical: &'a PhysicalState, installed: &'a InstalledWorld, root: &str, item: &str,
+    ) -> Option<Self> {
+        let root = physical.entities.get(root)?;
         let component = root.assembly.as_deref()?;
         let Assembly::Boundary { family, parts, retired: None, .. } = component else { return None };
         let (_, surface_id) = root.world_support()?;
-        let surface = state.installed.geometry.spatial.surfaces.iter().find(|surface| surface.id == surface_id)?;
+        let surface = installed.geometry.spatial.surfaces.iter().find(|surface| surface.id == surface_id)?;
         let role = parts.get(item)?.role;
-        let (item, _) = component.installed_part(&state.physical.entities, &root.id, item)?;
-        let entry = state.installed.retained.structures.get(&family.id).filter(|entry| entry.pin == *family)?;
+        let (item, _) = component.installed_part(&physical.entities, &root.id, item)?;
+        let entry = installed.retained.structures.get(&family.id).filter(|entry| entry.pin == *family)?;
         let FamilyRules::Boundary(rules) = &entry.rules else { return None };
         let law = rules.damage.as_ref()?;
         let pin = rules.integrity_for(role)?;
-        let definition = state.installed.attributes.get(&pin.id).filter(|entry| entry.pin() == pin)?;
+        let definition = installed.attributes.get(&pin.id).filter(|entry| entry.pin() == pin)?;
         let value = item.attributes.as_ref()?.get(&pin.id)?;
         let AttributeValue::Number(value) = value.value else { return None };
-        let solid = state.physical.structures.as_ref()?.root(&root.id).iter().find(|shape| shape.id == item.id)?;
+        let solid = physical.structures.as_ref()?.root(&root.id).iter().find(|shape| shape.id == item.id)?;
         (value.is_finite() && value > 0.0).then_some(Self {
             root, rules, law, component, item, role, value, solid, surface, integrity: definition.value(),
         })
+    }
+
+    pub(crate) fn observed(&self, state: &SimulationState, actor: &str) -> Result<bool, ExecutionError> {
+        let Assembly::Boundary { revision, .. } = self.component else { return Ok(false); };
+        use crate::worlds::base_observed::ObservedAssembly;
+        Ok(matches!(crate::assembly::observed_boundary(state, actor, &self.root.id, *revision)?,
+            Some(ObservedAssembly::GroundedBoundary { shapes, .. })
+                if shapes.iter().any(|shape| shape.id == self.item.id)))
     }
 
     pub(crate) fn footprint(&self) -> ConstructionSite {
@@ -114,7 +131,11 @@ impl<'a> Target<'a> {
     pub(crate) fn work_points(
         &self, actor: &Entity, epsilon: f64,
     ) -> impl Iterator<Item = PlacementStance> + '_ {
-        let clearance = actor.body_profile().radius + self.rules.work_points.clearance;
+        self.work_points_for_radius(actor.travel_body_profile().radius, epsilon)
+    }
+
+    fn work_points_for_radius(&self, radius: f64, epsilon: f64) -> impl Iterator<Item = PlacementStance> + '_ {
+        let clearance = radius + self.rules.work_points.clearance;
         self.solid.boxes.as_deref().unwrap_or(std::slice::from_ref(&self.solid.bounds)).iter()
             .flat_map(move |bounds| {
                 let centre = Point {
@@ -216,13 +237,24 @@ pub(crate) fn valid_saved(
             .is_some_and(|entry| work.intent.selects(&entry.pin)
                 && matches!(&entry.rules, FamilyRules::Boundary(rules) if rules.damage.as_ref().is_some_and(|damage|
                     damage.tools.iter().any(|profile| profile.definition == work.tool && profile.seconds == action.total_seconds))));
-    work.intent.valid() && same_law && work.target.is_valid() && work.tool.is_valid()
+    let known_choices = match (&action.work_approach, &action.navigation) {
+        (Some(approach), Some(navigation)) => Target::read_in(state, installed, &root.id, &work.intent.item_id)
+            .is_some_and(|target| approach.choices.iter().all(|choice| {
+                let crate::state::WorkContact::Point(point) = choice.contact else { return false; };
+                work.observed.contains(&point) && target.work_points_for_radius(navigation.request.body.radius, installed.spatial.epsilon)
+                    .any(|actual| actual.stance == choice.stance && actual.point == point)
+            })),
+        (Some(_), None) => false,
+        (None, _) => true,
+    };
+    !work.observed.is_empty() && work.observed.len() <= crate::state::NavigationRequest::MAX_CHOICES
+        && work.observed.iter().all(|p| p.x.is_finite() && p.y.is_finite() && p.z.is_finite())
+        && work.point.is_none_or(|point| work.observed.contains(&point))
+        && work.intent.valid() && same_law && known_choices && work.target.is_valid() && work.tool.is_valid()
         && matches!(action.stage.as_str(), "approaching" | "working")
         && action.target_id.as_deref() == Some(work.intent.assembly_id.as_str())
         && action.item_id.as_deref() == Some(work.intent.tool_id.as_str())
-        && root.world_support().is_some_and(|(_, surface)|
-            action.destination.as_ref().is_some_and(|stance| stance.surface_id == surface))
-        && work.point.x.is_finite() && work.point.y.is_finite() && work.point.z.is_finite()
+        && root.world_support().is_some_and(|(_, surface)| action.valid_work_point(work.point, surface))
         && is_safe_record_id(&work.grant.id)
         && work.grant.revision > 0 && work.grant.revision <= crate::identity::MAX_SAFE_INTEGER
         && state.entities.get(&work.intent.item_id).is_some_and(|item|

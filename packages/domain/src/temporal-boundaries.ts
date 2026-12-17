@@ -267,6 +267,7 @@ export function nativeInterval(
       const speed = nativeMovementSpeed(world, entity);
       if (
         action.type === 'move' &&
+        !action.approach &&
         !action.navigation &&
         !action.evasion &&
         !activeActivityControl(plan) &&

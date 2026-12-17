@@ -817,6 +817,7 @@ export function nativeResponseDecision(
       changed(world, animal);
       return { status: 'pending' };
     }
+    if (routes === 'unavailable') search.incomplete = true;
     let route = routes === 'unavailable' ? undefined : routes[0];
     if (
       (!route || route.length > search.distance * rule.maximumDetourFactor) &&
@@ -865,6 +866,12 @@ export function nativeResponseDecision(
     if (search.attempted >= rule.angles.length) break;
     const candidate = nativeRefugeCandidate(world, animal, proposal);
     proposal.candidates = candidate ? [candidate] : [];
+  }
+  if (search.incomplete) {
+    delete episode.proposal;
+    episode.reviewAt = world.simTime + profile.reviewSeconds;
+    changed(world, animal);
+    return { status: 'none' };
   }
   episode.mode = 'blocked';
   episode.blocked = { reason: 'no-usable-route', basis: String(proposal.generation) };

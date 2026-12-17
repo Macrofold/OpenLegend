@@ -10,7 +10,7 @@ use crate::{
     game_clock::GameClock,
     live_save::LiveSaves,
     npc::Director,
-    player_command::PlayerCommands,
+    player_command::{CommandRequest, PlayerCommands},
     player_references::ReferenceIssuer,
     presence::Presence,
     store::{CommitError, StoreError, checkpoint::CheckpointSchedule},
@@ -23,6 +23,7 @@ use axum::{
     body::{Body, Bytes, to_bytes},
     extract::{Query, Request, State},
     http::{HeaderMap, StatusCode, header},
+    middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::post,
 };
@@ -49,6 +50,8 @@ mod object_history;
 mod inventions;
 mod notes;
 mod known_places;
+mod trip;
+pub(crate) mod geography;
 mod journal;
 mod operations;
 mod person_editor;
@@ -63,6 +66,8 @@ mod view;
 mod world_inspection;
 
 const REQUEST_LIMIT: usize = 4096;
+// Speech and its private preview can contain six JSON bytes per UTF-16 unit.
+const COMMAND_LIMIT: usize = 16_384;
 pub(crate) const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
@@ -79,6 +84,8 @@ struct PlayerRoutes {
     expected_world: String,
     god_mode: bool,
     capacity: Arc<Semaphore>,
+    recovery_reads: Arc<Semaphore>,
+    optional_reads: Arc<Semaphore>,
     grace: Duration,
     checkpoints: Arc<CheckpointSchedule>,
     loads: Arc<crate::launch::checkpoint_load::LoadInbox>,
@@ -118,6 +125,10 @@ pub(crate) fn router(
         clock.maintenance().clone(),
         inputs.clone(),
     ));
+    // Nonwaiting subsets of the four slots per configured player (SV24).
+    // File and panel requests share one, receipts and duplicates share
+    // another. Overlapping HTTP state retries must leave room for input.
+    let players = capacity / 4;
     let state = PlayerRoutes {
         authority,
         game,
@@ -131,6 +142,8 @@ pub(crate) fn router(
         expected_world,
         god_mode,
         capacity: Arc::new(Semaphore::new(capacity)),
+        recovery_reads: Arc::new(Semaphore::new(players)),
+        optional_reads: Arc::new(Semaphore::new(players)),
         grace,
         checkpoints,
         loads,
@@ -140,32 +153,101 @@ pub(crate) fn router(
     let streams = Arc::new(Semaphore::new(streams));
     let reads = view::router(
         state.clone(),
+        players,
         streams.clone(),
         ai_display,
         god_mode,
         stop.clone(),
     )
     .merge(preview::router(state.clone(), streams, stop.clone()));
-    let operations = Router::new()
-        .route("/api/construction/boundaries", axum::routing::get(construction::catalogue))
-        .route("/api/construction/boundary-preview", post(construction::preview))
-        .route("/api/construction/hearths", axum::routing::get(hearth::catalogue))
-        .route("/api/construction/hearth-preview", post(hearth::preview))
-        .route("/api/construction/assemblies", axum::routing::get(camp::catalogue))
-        .route("/api/construction/assembly-preview", post(camp::preview))
-        .route("/api/command", post(command))
+    let recovery = Router::new()
         .route("/api/command/receipt", post(command))
+        .route("/api/action-attempt/receipt", post(typed_actions::access))
+        .route("/api/chat/receipt", post(dialogue::receipt))
+        .route("/api/inventions/receipt", post(inventions::receipt))
+        .route_layer(middleware::from_fn_with_state(
+            (state.recovery_reads.clone(), false),
+            admit_background,
+        ));
+    let file_changes = Router::new()
+        .route("/api/saves/create", post(checkpoint::create))
+        .route("/api/saves/load", post(checkpoint::load))
+        .route("/api/saves/delete", post(checkpoint::delete))
+        .route("/api/saves/acknowledge", post(checkpoint::ack))
+        .route("/api/assets/install", post(assets::selection::install))
+        .route_layer(middleware::from_fn_with_state(
+            (state.optional_reads.clone(), true),
+            admit_background,
+        ));
+    let optional = Router::new()
+        .route(
+            "/api/assets/selection-result",
+            post(assets::selection::receipt),
+        )
+        .route("/api/navigation/compare", post(trip::compare))
+        .route("/api/operations", axum::routing::get(operations::state))
+        .route("/api/inventions/list", post(inventions::list))
+        .route("/api/world-agent/inspect", post(world_inspection::read))
+        .route(
+            "/api/construction/boundaries",
+            axum::routing::get(construction::catalogue),
+        )
+        .route(
+            "/api/construction/boundary-preview",
+            post(construction::preview),
+        )
+        .route(
+            "/api/construction/hearths",
+            axum::routing::get(hearth::catalogue),
+        )
+        .route("/api/construction/hearth-preview", post(hearth::preview))
+        .route(
+            "/api/construction/assemblies",
+            axum::routing::get(camp::catalogue),
+        )
+        .route("/api/construction/assembly-preview", post(camp::preview))
+        .route("/api/saves/receipt", post(checkpoint::receipt))
+        .route("/api/saves/list", post(checkpoint::list))
+        .route("/api/known-places", post(known_places::list))
+        .route("/api/navigation/plots", post(geography::plots))
+        .route("/api/navigation/speech-preview", post(geography::preview))
+        .route("/api/journal", post(journal::read))
+        .route("/api/inventory/bindings", post(inventory::bindings))
+        .route("/api/inventory", post(inventory::page))
+        .route("/api/inventory/destinations", post(offer_recipients::read))
+        .route("/api/inventory/history", post(object_history::read))
+        .route("/api/inventory/access", post(inventory::access))
+        .route("/api/trade", post(trade::read))
+        .route("/api/trade/disclosures", post(trade::disclosures::list))
+        .route("/api/known-places/inspect", post(known_places::inspect))
+        .route("/api/history", axum::routing::get(history::journal))
+        .route("/api/memories", post(recall::recollections))
+        .route("/api/mind", post(notes::get))
+        .route("/api/mind/subjects", post(notes::subjects::read))
+        .route("/api/activity-history", post(activity_history::read))
+        .route(
+            "/api/world-events",
+            axum::routing::get(event_history::events),
+        )
+        .route("/api/world-events/sources", post(event_history::sources))
+        .route("/api/actions", post(actions::menu))
+        .route(
+            "/api/player-interaction/availability",
+            axum::routing::get(dialogue::availability),
+        )
+        .route_layer(middleware::from_fn_with_state(
+            (state.optional_reads.clone(), false),
+            admit_background,
+        ));
+    let operations = Router::new()
+        .route("/api/command", post(command))
         .route("/api/expression", post(expression::submit))
         .route("/api/action-attempt", post(typed_actions::access))
-        .route("/api/action-attempt/receipt", post(typed_actions::access))
         .route("/api/embodiment", post(control))
         .route("/api/presence", post(presence_report))
         .route("/api/control", post(manual_clock))
         .route("/api/input", post(update_input))
-        .route("/api/saves/create", post(checkpoint::create))
-        .route("/api/saves/load", post(checkpoint::load))
-        .route("/api/saves/receipt", post(checkpoint::receipt))
-        .route("/api/operations", axum::routing::get(operations::state))
+        .route("/api/navigation/select", post(trip::select))
         .route(
             "/api/performance",
             axum::routing::get(operations::performance::status),
@@ -194,52 +276,17 @@ pub(crate) fn router(
         .route("/api/invites/revoke", post(operations::access::revoke))
         .route("/api/access", post(operations::access::update_grant))
         .route("/api/access/binding", post(operations::access::change))
-        .route("/api/saves/list", post(checkpoint::list))
-        .route("/api/saves/delete", post(checkpoint::delete))
-        .route("/api/saves/settings", post(checkpoint::settings))
-        .route("/api/saves/acknowledge", post(checkpoint::ack))
-        .route("/api/assets/install", post(assets::selection::install))
-        .route("/api/assets/selection-result", post(assets::selection::receipt))
-        .route("/api/known-places", post(known_places::list))
-        .route("/api/journal", post(journal::read))
-        .route("/api/inventory/bindings", post(inventory::bindings))
-        .route("/api/inventory", post(inventory::page))
-        .route("/api/inventory/destinations", post(offer_recipients::read))
-        .route("/api/inventory/history", post(object_history::read))
-        .route("/api/inventory/access", post(inventory::access))
-        .route("/api/trade", post(trade::read))
-        .route("/api/trade/disclosures", post(trade::disclosures::list))
-        .route("/api/known-places/inspect", post(known_places::inspect))
-        .route("/api/history", axum::routing::get(history::journal))
-        .route("/api/memories", post(recall::recollections))
-        .route("/api/mind", post(notes::get))
-        .route("/api/mind/subjects", post(notes::subjects::read))
         .route("/api/attention", post(notes::attention::edit))
         .route("/api/knowledge", post(notes::edit))
         .route("/api/map/marker", post(notes::marker::edit))
-        .route("/api/activity-history", post(activity_history::read))
         .route("/api/nickname", post(notes::nickname::edit))
         .route("/api/narration/regenerate", post(history::regenerate))
-        .route(
-            "/api/world-events",
-            axum::routing::get(event_history::events),
-        )
-        .route("/api/world-events/sources", post(event_history::sources))
-        .route("/api/actions", post(actions::menu))
         .route("/api/chat", post(dialogue::chat))
         .route("/api/chat/retry", post(dialogue::chat))
-        .route("/api/chat/receipt", post(dialogue::receipt))
         // Preserve existing invention reads and reuse. New World Agent and invention
         // work is deferred in docs/projects/completed/2026/rust-server-completion-feature-spec.md#rust-cutover-scope.
-        .route("/api/inventions/list", post(inventions::list))
-        .route("/api/inventions/receipt", post(inventions::receipt))
         .route("/api/world-agent/messages", post(inventions::reuse::submit))
-        .route("/api/world-agent/inspect", post(world_inspection::read))
-        .route("/api/ai/cancel", post(dialogue::cancel))
-        .route(
-            "/api/player-interaction/availability",
-            axum::routing::get(dialogue::availability),
-        );
+        .route("/api/ai/cancel", post(dialogue::cancel));
     let operations = if god_mode {
         operations
             .merge(diagnostics::router(stop))
@@ -247,7 +294,10 @@ pub(crate) fn router(
             .route("/api/god/mind", post(notes::get))
             .route("/api/god/knowledge", post(notes::edit))
             .route("/api/god/editor/person", post(person_editor::read))
-            .route("/api/god/editor/person/inventory", post(person_inventory::read))
+            .route(
+                "/api/god/editor/person/inventory",
+                post(person_inventory::read),
+            )
             .route("/api/god/editor/person/memory", post(person_editor::read))
             .route("/api/god/editor/person/save", post(person_editor::save))
             .route("/api/god/person", post(person_creation::create))
@@ -259,7 +309,28 @@ pub(crate) fn router(
     } else {
         operations
     };
-    operations.with_state(state).merge(reads)
+    operations
+        .merge(recovery)
+        .merge(optional)
+        .merge(file_changes)
+        .with_state(state)
+        .merge(reads)
+}
+
+async fn admit_background(
+    State((capacity, mutation)): State<(Arc<Semaphore>, bool)>,
+    request: Request,
+    next: Next,
+) -> Response {
+    let Ok(_slot) = capacity.try_acquire() else {
+        if mutation {
+            return save_access::deferred("The request could not start. Try again shortly.");
+        }
+        // The observing client already coalesces exact reads and knows when
+        // to retry. Don't keep a server queue for disconnected observers.
+        return busy();
+    };
+    next.run(request).await
 }
 
 async fn edit_recall(State(state): State<PlayerRoutes>, request: Request) -> Response {
@@ -305,34 +376,52 @@ async fn edit_recall(State(state): State<PlayerRoutes>, request: Request) -> Res
 }
 
 async fn command(State(state): State<PlayerRoutes>, request: Request) -> Response {
-    use http_body::Body as _;
-
-    let Ok(_request) = state.capacity.try_acquire() else {
-        return busy();
+    let recovery = request.uri().path() == "/api/command/receipt";
+    let admission = |response| {
+        if recovery {
+            response
+        } else {
+            before_dispatch(response)
+        }
     };
-    let (parts, body) = request.into_parts();
-    let recovery = parts.uri.path() == "/api/command/receipt";
+    let Ok(_request) = state.capacity.try_acquire() else {
+        return admission(busy());
+    };
+    let (mut parts, body) = request.into_parts();
     let scope = match scope(&state.authority, &parts.headers, None).await {
         Ok(scope) => scope,
-        Err(error) => return access_failure(error),
+        Err(error) => return admission(access_failure(error)),
     };
-    // An allowed utterance may use six JSON bytes per UTF-16 unit. Keep
-    // the ordinary admission for short bodies with a known transport length.
-    const COMMAND_LIMIT: usize = 16_384;
-    let limit = body.size_hint().exact()
-        .and_then(|bytes| usize::try_from(bytes).ok())
-        .map_or(COMMAND_LIMIT, |bytes| bytes.clamp(REQUEST_LIMIT, COMMAND_LIMIT));
-    let (input, custody) = match read_json(&parts.headers, body, state.game.host.budget(), false, limit).await {
-        Ok(input) => input,
-        Err(error) => return error,
+    let (input, custody): (CommandRequest, _) =
+        match speech_json(&parts.headers, body, state.game.host.budget()).await {
+            Ok(input) => input,
+            Err(error) => return admission(error),
+        };
+    let lab = if !recovery && input.is_speech() {
+        parts.extensions.remove::<crate::lab::LabSpeech>()
+    } else {
+        None
     };
-    match state
-        .commands
-        .command(Arc::new(scope), input, recovery, custody, &state.decisions)
-        .await
-    {
-        Ok(bytes) => json_response(StatusCode::OK, bytes),
-        Err(error) => failed(error),
+    let submit = async {
+        match state
+            .commands
+            .command(
+                Arc::new(scope),
+                input,
+                recovery,
+                custody,
+                &state.decisions,
+                &state.recovery_reads,
+            )
+            .await
+        {
+            Ok(bytes) => json_response(StatusCode::OK, bytes),
+            Err(error) => failed(error),
+        }
+    };
+    match lab {
+        Some(intent) => intent.submit(parts.headers.get("x-ol-scope"), submit).await,
+        None => submit.await,
     }
 }
 
@@ -371,7 +460,7 @@ async fn control(State(state): State<PlayerRoutes>, request: Request) -> Respons
             &state,
             true,
             "replayed",
-            "Control request already committed. Refresh to see current control.",
+            "Control request already committed.",
         ),
         Ok(EmbodimentChange::Returned) => {
             control_response(&state, true, "participation", "Resumed here.")
@@ -405,7 +494,7 @@ async fn control(State(state): State<PlayerRoutes>, request: Request) -> Respons
 struct PresenceReport {
     client_id: String,
     visible: bool,
-    sequence: Option<u64>,
+    sequence: u64,
 }
 
 #[derive(Deserialize)]
@@ -507,24 +596,17 @@ async fn presence_report(State(state): State<PlayerRoutes>, request: Request) ->
         };
     if input.client_id != authorized.scope.connection_id
         || (beacon.is_some() && input.visible)
-        || input
-            .sequence
-            .is_some_and(|sequence| sequence > openlegend_simulation::identity::MAX_SAFE_INTEGER)
+        || input.sequence > openlegend_simulation::identity::MAX_SAFE_INTEGER
     {
         return access_failure(AccessError::Changed);
     }
-    let actor = authorized.scope.actor_id.clone();
-    match state
-        .presence
-        .report(Arc::new(authorized), input.visible, input.sequence)
-    {
+    match state.presence.report(
+        Arc::new(authorized),
+        input.visible,
+        input.sequence,
+        &state.inputs,
+    ) {
         Ok(changed) => {
-            if changed
-                && !input.visible
-                && let Err(error) = state.inputs.clear_actor(&actor)
-            {
-                return access_failure(error);
-            }
             if changed && let Err(error) = state.clock.presence_changed().await {
                 return failed(error);
             }
@@ -540,6 +622,7 @@ async fn presence_report(State(state): State<PlayerRoutes>, request: Request) ->
 }
 
 async fn update_input(State(state): State<PlayerRoutes>, request: Request) -> Response {
+    let received = tokio::time::Instant::now();
     let Ok(_request) = state.capacity.try_acquire() else {
         return busy();
     };
@@ -548,45 +631,50 @@ async fn update_input(State(state): State<PlayerRoutes>, request: Request) -> Re
         Ok(scope) => Arc::new(scope),
         Err(error) => return access_failure(error),
     };
-    let (input, _custody): (InputUpdate, _) =
-        match json(&parts.headers, body, state.game.host.budget()).await {
+    let (input, custody): (InputUpdate, _) =
+        // A full steering suffix carries 32 timestamped two-axis samples.
+        match read_json(&parts.headers, body, state.game.host.budget(), false, 8192).await {
             Ok(input) => input,
             Err(error) => return error,
         };
-    let _ordinary = state.saves.enter_ordinary().await;
-    if let Err(error) = state
-        .clock
-        .maintenance()
-        .allow_ordinary(&state.authority, &authorized)
-    {
-        return failed(error);
+    if !matches!(&input, InputUpdate::Renew { .. }) {
+        return match state.commands.locomotion(authorized.clone(), input, custody, received).await {
+            Ok(result) => match state.authority.current(&authorized, Capability::Play, true, |_, _| {
+                wire::encode(&result, b"", b"", state.game.host.budget())
+            }) {
+                Ok(Ok(bytes)) => json_response(StatusCode::OK, bytes),
+                Ok(Err(_)) => busy(),
+                Err(error) => access_failure(error),
+            },
+            Err(error) => failed(error),
+        };
     }
     let inputs = state.inputs.clone();
-    if let Err(error) = inputs.note_steering_intent(&authorized, &input) {
-        return access_failure(error);
-    }
     let accepted_scope = authorized.clone();
-    state.game.world.request_advance_publication();
-    let report = match inputs.update_during_advance(&authorized, &input) {
+    let report = match inputs.update_during_advance(&authorized, &input, received) {
         Ok(Some(result)) => Ok(Ok(result)),
         Err(error) => Ok(Err(error)),
         Ok(None) => {
+            // A checked renewal can finish alongside the current simulation turn.
+            // Only wake that turn early when the request really needs the world.
+            state.game.world.request_advance_publication();
             state
                 .game
                 .world
                 .capture(move |world| {
+                    let _custody = custody;
                     let scope = &accepted_scope.scope;
                     let facts = world.player_input_direct(&scope.account_id, &scope.actor_id)?;
                     let clock = world.clock()?;
                     // A completed or refused release no longer has an accepted
-                    // native intention. Tell the browser to stop renewing it.
+                    // native intention. Tell the client to stop renewing it.
                     if matches!(&input, InputUpdate::Renew { pending_release: Some(_), .. }) {
                         return Ok(world.with_player_attack(&scope.account_id, &scope.actor_id, |attack| {
                             let pending = attack.and_then(|(action, pending)| pending.then_some(action));
-                            inputs.update(accepted_scope.clone(), facts, clock, input, pending)
+                            inputs.update(accepted_scope.clone(), facts, clock, received, &input, pending)
                         })?);
                     }
-                    Ok(inputs.update(accepted_scope, facts, clock, input, None))
+                    Ok(inputs.update(accepted_scope, facts, clock, received, &input, None))
                 })
                 .await
         }
@@ -693,6 +781,27 @@ async fn json<T: DeserializeOwned>(
     read_json(headers, body, budget, false, REQUEST_LIMIT).await
 }
 
+/// Read a command, speech request or private preview and keep its body
+/// charged to the caller until the returned reservation drops.
+async fn speech_json<T: DeserializeOwned>(
+    headers: &HeaderMap,
+    body: Body,
+    budget: &ByteBudget,
+) -> Result<(T, ByteReservation), Response> {
+    use http_body::Body as _;
+
+    // An allowed utterance may use six JSON bytes per UTF-16 unit. Keep
+    // the ordinary admission for short bodies with a known transport length.
+    let limit = body
+        .size_hint()
+        .exact()
+        .and_then(|bytes| usize::try_from(bytes).ok())
+        .map_or(COMMAND_LIMIT, |bytes| {
+            bytes.clamp(REQUEST_LIMIT, COMMAND_LIMIT)
+        });
+    read_json(headers, body, budget, false, limit).await
+}
+
 async fn read_json<T: DeserializeOwned>(
     headers: &HeaderMap,
     body: Body,
@@ -781,6 +890,16 @@ pub(crate) fn json_response(status: StatusCode, bytes: Bytes) -> Response {
         bytes,
     )
         .into_response()
+}
+
+/// Only the original submission can be refused definitively here. A failed
+/// receipt lookup or response encoding says nothing about the earlier effect.
+fn before_dispatch(response: Response) -> Response {
+    if response.status() == StatusCode::SERVICE_UNAVAILABLE {
+        save_access::deferred("The request could not start. Try again shortly.")
+    } else {
+        response
+    }
 }
 
 fn busy() -> Response {

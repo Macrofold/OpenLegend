@@ -107,13 +107,46 @@ pub(super) struct Resident {
     pub(super) account: Option<String>,
     pub(super) timeline: String,
     pub(super) stop: watch::Sender<bool>,
-    done: watch::Sender<bool>,
+    phase: watch::Sender<Phase>,
     _custody: ByteReservation,
+}
+
+enum Phase {
+    Admitting,
+    Accepted,
+    Released,
+}
+
+pub(super) struct Occupied {
+    phase: watch::Receiver<Phase>,
+    pub(super) same_request: bool,
+}
+
+impl Occupied {
+    /// An overlapping submission needs only the original admission. Read
+    /// the current phase too, since publication can race the first lookup.
+    /// A different request still waits for the actor to finish.
+    pub(super) async fn ready(mut self) {
+        let _ = self
+            .phase
+            .wait_for(|phase| {
+                matches!(phase, Phase::Released)
+                    || (self.same_request && matches!(phase, Phase::Accepted))
+            })
+            .await;
+    }
+}
+
+impl DecisionSlot {
+    /// The ordinary job lookup can now verify the fingerprint and authority.
+    pub(super) fn admitted(&self) {
+        self.resident.phase.send_replace(Phase::Accepted);
+    }
 }
 
 pub(super) enum Admission {
     Accepted(DecisionSlot),
-    Held(watch::Receiver<bool>),
+    Held(Occupied),
     Capacity(watch::Receiver<u64>),
     Closed,
 }
@@ -147,16 +180,23 @@ impl Slots {
         if active.closed {
             return Ok(Admission::Closed);
         }
-        if let Some(ended) = active
+        if let Some(occupied) = active
             .by_request
             .get(id)
             .or_else(|| active.by_actor.get(npc))
-            .map(|found| found.done.subscribe())
+            .map(|found| Occupied {
+                phase: found.phase.subscribe(),
+                same_request: found.id == id
+                    && found.timeline == timeline
+                    && found.account.as_deref() == account,
+            })
         {
-            if let SlotPriority::Send(waiting) = priority {
+            if !occupied.same_request
+                && let SlotPriority::Send(waiting) = priority
+            {
                 waiting.mark(&mut active, npc, false)?;
             }
-            return Ok(Admission::Held(ended));
+            return Ok(Admission::Held(occupied));
         }
         if active.by_actor.len() >= self.maximum {
             if let SlotPriority::Send(waiting) = priority {
@@ -179,7 +219,7 @@ impl Slots {
             timeline: timeline.to_owned(),
             account: account.map(str::to_owned),
             stop: watch::channel(false).0,
-            done: watch::channel(false).0,
+            phase: watch::channel(Phase::Admitting).0,
             _custody: custody,
         });
         active
@@ -291,7 +331,7 @@ impl Drop for DecisionSlot {
             .expect("decision ordering owner poisoned");
         active.by_actor.remove(&self.resident.actor);
         active.by_request.remove(&self.resident.id);
-        self.resident.done.send_replace(true);
+        self.resident.phase.send_replace(Phase::Released);
         self.owner.changed.send_modify(|count| *count += 1);
     }
 }

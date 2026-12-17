@@ -1,9 +1,10 @@
-import { CreatePerson } from './create-person';
+import { CreatePerson } from '../ui/create-person';
 import { useEffect, useRef, useState } from 'react';
 import type { GameView } from '@open-legend/protocol';
-import { changeTabControl, post, setWorldPaused } from '../api';
+import { changeToolControl, post, setWorldPaused } from '../api';
 import { Mind, Diagnostics, type DiagnosticSelection } from '../ui/diagnostics';
 import { WorldClockProvider } from '../ui/event-time';
+import type { CheckpointOperation } from '../ui/checkpoint-operation';
 import { GameSavesPanel } from '../ui/game-saves';
 import { PersonMemoryEditor } from '../ui/god-tools';
 import { WorldComposer, type WorldIntent } from '../ui/world-composer';
@@ -20,12 +21,12 @@ import '../design-system/components.css';
 import './workspace.css';
 
 export function CognitionLabApp() {
-  const { view, current, refresh, error, unavailable, signedOut } = useLabWorld();
+  const { view, current, refresh, error, unavailable, signedOut, checkpoint } = useLabWorld();
   return (
     <main className="cognition-workspace">
       <header>
         <h1>Cognition Lab</h1>
-        <a href="/">Open game</a>
+        <a href="/">Open Legend</a>
         <button onClick={refresh}>Refresh Lab</button>
       </header>
       {error && <p role="alert">{error}</p>}
@@ -35,6 +36,7 @@ export function CognitionLabApp() {
             key={JSON.stringify([view.worldId, view.saveTimeline, view.access?.scope])}
             view={view}
             current={current}
+            checkpoint={checkpoint}
             refresh={refresh}
           />
         </WorldClockProvider>
@@ -54,10 +56,12 @@ export function CognitionLabApp() {
 
 function Workspace({
   view,
+  checkpoint,
   current,
   refresh,
 }: {
   view: GameView;
+  checkpoint: CheckpointOperation | undefined;
   current: boolean;
   refresh(): void;
 }) {
@@ -69,6 +73,7 @@ function Workspace({
     label: firstResident?.name,
   }));
   const [holdNext, setHoldNext] = useState(false);
+  const [checkpointsOpen, setCheckpointsOpen] = useState(false);
   const [speaker, setSpeaker] = useState(view.player.id);
   const [submittedJob, setSubmittedJob] = useState<string>();
   const [repeat, setRepeat] = useState<{ runId: string; loadId: string; label: string }>();
@@ -138,7 +143,7 @@ function Workspace({
           disabled={!current || busy}
           onClick={() =>
             void change(() =>
-              changeTabControl(
+              changeToolControl(
                 view,
                 control ? 'release' : view.access?.controlledElsewhere ? 'replace' : 'acquire',
               ),
@@ -152,11 +157,31 @@ function Workspace({
               : 'Take Lab control'}
         </button>
         <CreatePerson view={view} current={current} refresh={refresh} />
-        <span>Character {view.player.participation === 'inactive' ? 'outside the scene' : view.player.participation === 'exiting' ? 'leaving the scene' : 'in the scene'}</span>
-        <button disabled={!control || !current || busy || !view.player.alive || view.player.participationRevision === undefined}
-          onClick={() => void change(() => post('/api/cognition-lab/scene/participation', {
-            expectedRevision: view.player.participationRevision, present: view.player.participation !== 'active',
-          }))}>
+        <span>
+          Character{' '}
+          {view.player.participation === 'inactive'
+            ? 'outside the scene'
+            : view.player.participation === 'exiting'
+              ? 'leaving the scene'
+              : 'in the scene'}
+        </span>
+        <button
+          disabled={
+            !control ||
+            !current ||
+            busy ||
+            !view.player.alive ||
+            view.player.participationRevision === undefined
+          }
+          onClick={() =>
+            void change(() =>
+              post('/api/cognition-lab/scene/participation', {
+                expectedRevision: view.player.participationRevision,
+                present: view.player.participation !== 'active',
+              }),
+            )
+          }
+        >
           {view.player.participation === 'active' ? 'Leave scene' : 'Enter scene'}
         </button>
         <button
@@ -167,10 +192,27 @@ function Workspace({
         </button>
       </div>
       {message && <p role="alert">{message}</p>}
-      {dirty && <p role="status">
-        Unapplied edits in {[scenarioDirty && 'the character editor', modelFieldsDirty && 'model fields', mindDirty && 'the mind editor'].filter(Boolean).join(', ')}.{' '}
-        <label><input type="checkbox" checked={useApplied} onChange={e => setUseApplied(e.target.checked)} /> Use the currently applied values for runs and checkpoints while these drafts are open.</label>
-      </p>}
+      {dirty && (
+        <p role="status">
+          Unapplied edits in{' '}
+          {[
+            scenarioDirty && 'the character editor',
+            modelFieldsDirty && 'model fields',
+            mindDirty && 'the mind editor',
+          ]
+            .filter(Boolean)
+            .join(', ')}
+          .{' '}
+          <label>
+            <input
+              type="checkbox"
+              checked={useApplied}
+              onChange={(e) => setUseApplied(e.target.checked)}
+            />{' '}
+            Use the currently applied values for runs and checkpoints while these drafts are open.
+          </label>
+        </p>
+      )}
       <div className="lab-panes">
         <section>
           <h2>Current character</h2>
@@ -324,10 +366,22 @@ function Workspace({
             view={view}
             addressPerson={address}
           />
-          {view.checkpoint && (
-            <details>
-              <summary>Scenario checkpoints</summary>
-              <fieldset disabled={!canRun}><GameSavesPanel context={view.checkpoint} /></fieldset>
+          {checkpoint && (
+            <details
+              open={checkpointsOpen}
+              onToggle={(event) => setCheckpointsOpen(event.currentTarget.open)}
+            >
+              <summary>
+                Scenario checkpoints
+                {checkpoint.dismiss
+                  ? ' · Result unconfirmed'
+                  : checkpoint.pending
+                    ? ' · Waiting for confirmation'
+                    : ''}
+              </summary>
+              <fieldset disabled={!canRun}>
+                <GameSavesPanel operation={checkpoint} visible={checkpointsOpen} />
+              </fieldset>
             </details>
           )}
           <RunLibrary

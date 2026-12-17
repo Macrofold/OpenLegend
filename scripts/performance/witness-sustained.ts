@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync, fork, spawn, type ChildProcess } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createReadStream, readFileSync } from 'node:fs';
-import { mkdir, realpath, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, symlink, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,8 +14,9 @@ import { AuthorityRepository } from '../../apps/server/src/authority.js';
 import { prepareWorldForStartup } from '../../apps/server/src/initial-world-preparation.js';
 import { IntegrationValues } from '../../apps/server/src/integration-values.js';
 import { PostgresDatabase } from '../../apps/server/src/postgres.js';
+import { entityValues } from '../../packages/domain/src/entity-collection.js';
 import { initializeCollisionRuntime } from '../../packages/spatial/src/rapier.js';
-import type { GameView } from '@open-legend/protocol';
+import type { GameView, SpeechMapPreview } from '@open-legend/protocol';
 import { createDisposableDatabase } from '../disposable-postgres.mjs';
 import { externalDirectory } from '../model-files.js';
 import { writeRustGameServerStorage } from '../rust-game-server-storage.js';
@@ -22,6 +24,8 @@ import { writeOpeningRecords } from '../rust-opening-records.js';
 import {
   movementIntervalMs,
   movementOffsetMs,
+  visibilityModes,
+  visibilitySeconds,
   type SustainedClientMessage,
   type SustainedClientResult,
   type SustainedClientSettings,
@@ -43,6 +47,11 @@ import { actorActivity, observeSaves } from './witness-sustained-saves.js';
 import { stageSustainedDriver } from './witness-sustained-driver.js';
 import { createSustainedHttp, type SustainedHttpWrite } from './witness-sustained-http.js';
 import { createSustainedNormalOpening } from './witness-sustained-normal.js';
+import {
+  checkRecoveryMembers,
+  prepareRecovery,
+  recoveryEvidence,
+} from './witness-sustained-recovery.js';
 import { createSustainedCrowdOpening } from './witness-sustained-opening.js';
 
 const [
@@ -52,8 +61,7 @@ const [
   output,
   executable,
   language,
-  browser,
-  archive,
+  driver,
   variant,
   fitReceipt,
   fitReceiptSha256,
@@ -64,24 +72,33 @@ const seconds = Number(duration);
 const layout = variant === 'districts' ? variant : 'dense';
 const combatArm =
   scenario === 'combat' && (variant === 'coarse' || variant === 'fitted') ? variant : undefined;
+const recoveryArm =
+  scenario === 'recovery' && (variant === 'on' || variant === 'off' || variant === 'removed')
+    ? variant
+    : undefined;
+const visibilityMode =
+  scenario === 'visibility' ? visibilityModes.find((mode) => mode === variant) : undefined;
+const withSpeech = scenario === 'normal' || Boolean(recoveryArm);
 if (
-  (scenario !== 'normal' && scenario !== 'crowd' && scenario !== 'combat') ||
+  (!withSpeech && !visibilityMode && scenario !== 'crowd' && scenario !== 'combat') ||
   (playerCount !== 1 && playerCount !== 25) ||
   !Number.isSafeInteger(seconds) ||
   seconds < 8 ||
-  seconds > 300 ||
+  (recoveryArm ? playerCount !== 1 || (seconds !== 8 && seconds !== 750) : seconds > 300) ||
   !output ||
   !executable ||
   !language ||
-  !browser ||
-  !archive ||
+  !driver ||
+  (visibilityMode && seconds !== visibilitySeconds) ||
   (scenario === 'combat'
     ? !combatArm ||
       seconds !== combatWindowSeconds ||
       !fitReceipt ||
       !fitReceiptSha256 ||
       !sha256.test(fitReceiptSha256)
-    : (variant !== undefined &&
+    : (!recoveryArm &&
+        !visibilityMode &&
+        variant !== undefined &&
         variant !== 'dense' &&
         (variant !== 'districts' || scenario !== 'crowd')) ||
       fitReceipt !== undefined ||
@@ -89,7 +106,7 @@ if (
   extra.length
 )
   throw new Error(
-    'Usage: witness-sustained.ts normal|crowd 1|25 SECONDS NEW_OUTPUT RUST_EXECUTABLE LANGUAGE_DIR BROWSER_DIR DRIVER_TAR_GZ [dense|districts], or combat 1|25 8 NEW_OUTPUT RUST_EXECUTABLE LANGUAGE_DIR BROWSER_DIR DRIVER_TAR_GZ coarse|fitted FIT_RECEIPT FIT_RECEIPT_SHA256',
+    'Usage: witness-sustained.ts normal|crowd 1|25 SECONDS NEW_OUTPUT RUST_EXECUTABLE LANGUAGE_DIR DRIVER_TAR_GZ [dense|districts], recovery 1 8|750 NEW_OUTPUT RUST_EXECUTABLE LANGUAGE_DIR DRIVER_TAR_GZ on|off|removed, combat 1|25 8 NEW_OUTPUT RUST_EXECUTABLE LANGUAGE_DIR DRIVER_TAR_GZ coarse|fitted FIT_RECEIPT FIT_RECEIPT_SHA256, or use benchmark:visibility for the managed visibility comparison.',
   );
 const admin =
   process.env['OPENLEGEND_BUILD_DATABASE_ADMIN_URL'] ??
@@ -98,9 +115,10 @@ assert(admin, 'Supply the explicit loopback PostgreSQL administrative URL.');
 const pgWitness = process.env['OPENLEGEND_JOB_POSTGRES_OWNERSHIP'];
 const executionManifest = process.env['OPENLEGEND_VERIFICATION_MANIFEST'];
 const managed = executionManifest ? await readVerifiedWorkerSource(executionManifest) : undefined;
-let combatPostgres: Awaited<ReturnType<typeof readVerifiedWorkerPostgres>> | undefined;
-if (combatArm) {
-  assert(managed && pgWitness, 'Combat timing requires the managed worker and its owned database.');
+let verifiedPostgres: Awaited<ReturnType<typeof readVerifiedWorkerPostgres>> | undefined;
+const requiresWorker = Boolean(combatArm || recoveryArm || visibilityMode);
+if (requiresWorker) {
+  assert(managed && pgWitness, 'This case requires the managed worker and its owned database.');
   const hardware = object(managed.execution.hardware);
   const machine = object(managed.execution.machine);
   assert(
@@ -109,29 +127,33 @@ if (combatArm) {
       machine.memoryMiB === standardWorker.memoryMiB &&
       process.platform === 'linux' &&
       process.arch === 'x64',
-    'Combat timing requires the standard worker.',
+    'This case requires the standard worker.',
   );
   assertWorkerPostgresDatabase(new URL(admin));
-  combatPostgres = await readVerifiedWorkerPostgres(pgWitness, managed.execution);
+  verifiedPostgres = await readVerifiedWorkerPostgres(pgWitness, managed.execution);
 }
 const requestedDirectory = resolve(output);
-const directory = combatArm
+const directory = requiresWorker
   ? externalDirectory(
       join(await realpath(dirname(requestedDirectory)), basename(requestedDirectory)),
     )
   : requestedDirectory;
-if (combatArm) {
+if (requiresWorker) {
   const fromSource = relative(await realpath(process.cwd()), directory);
   assert(
     isAbsolute(fromSource) || fromSource === '..' || fromSource.startsWith('..' + sep),
-    'Combat results and fit exports belong outside the supervised source.',
+    'Managed results and fit exports belong outside the supervised source.',
   );
 }
-const driverDirectory = join(directory, 'driver');
 await mkdir(directory, { mode: 0o700 });
+// Managed collection exports every file under results and rejects symlinks.
+// The case supervisor owns cleanup of its private home, including failed runs.
+const work = managed ? await mkdtemp(join(homedir(), 'sustained-')) : directory;
+const driverDirectory = join(work, 'driver');
 await mkdir(driverDirectory);
-await stageSustainedDriver(archive, driverDirectory, {
-  provider: scenario === 'normal',
+await stageSustainedDriver(driver, driverDirectory, {
+  mounted: Boolean(visibilityMode),
+  provider: withSpeech,
   resources: Boolean(pgWitness && managed),
 });
 
@@ -142,6 +164,9 @@ for await (const bytes of createReadStream(executablePath)) executableHash.updat
 const warmupSeconds = seconds < 60 ? 5 : 10;
 
 const providerUsd = 0;
+// Local play funds all actors from one session. Held NPC calls must leave
+// room for Speak in the same way as the other loopback witness scenarios.
+const fixtureAllowanceUsd = withSpeech ? 2 : 0;
 const now = () => performance.timeOrigin + performance.now();
 function bounded<T>(promise: Promise<T>, message: string, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
@@ -180,8 +205,7 @@ assert.equal(playerIds.length, playerCount);
 const clockRatio = world.timePolicy?.normalGameSecondsPerSecond;
 assert.equal(clockRatio, 60);
 const constructionSeeds = opening.constructionSeeds;
-const talkAt =
-  scenario === 'normal' ? [4, 4.25, 4.5, 60, 120, 180, 240].filter((s) => s < seconds) : [];
+const talkAt = withSpeech ? [4, 4.25, 4.5, 60, 120, 180, 240].filter((s) => s < seconds) : [];
 const warmupMs = warmupSeconds * 1000;
 const measuredMs = seconds * 1000;
 function scheduledMovesBefore(index: number, relativeMs: number) {
@@ -202,12 +226,15 @@ const report: Record<string, unknown> = {
   executableSha256: executableHash.digest('hex'),
   configuration: {
     scenario,
+    visibilityMode,
+    recoveryArm,
     layout: scenario === 'crowd' ? layout : undefined,
     seconds,
     warmupSeconds,
     movementMs: movementIntervalMs,
     talkAt,
     providerUsd,
+    fixtureAllowanceUsd,
     baseGameSecondsPerRealSecond: clockRatio,
     playerCount,
     npcCount: npcIds.length,
@@ -235,7 +262,8 @@ const report: Record<string, unknown> = {
   },
 };
 const reportFile = join(directory, 'result.json');
-const writeReport = () => writeFile(reportFile, JSON.stringify(report, null, 2));
+const writeReport = () =>
+  writeFile(reportFile, JSON.stringify(report, null, visibilityMode ? 0 : 2));
 const owned = await createDisposableDatabase(admin);
 report['disposableDatabase'] = { ...owned.details, removed: false };
 const database = new URL(owned.url);
@@ -316,12 +344,11 @@ try {
   } finally {
     await seed.close();
   }
-  const release = join(directory, 'release');
+  const release = join(work, 'release');
   await writeRustGameServerStorage(release, database.href, undefined, true, combat?.fitDirectory);
   await symlink(await realpath(language), join(release, 'language'));
-  await symlink(await realpath(browser), join(release, 'browser'));
   const providerSettings: { macrofoldUrl?: string; macrofoldKey?: string } = {};
-  if (scenario === 'normal') {
+  if (withSpeech) {
     const { startTypedProvider } = await import(
       pathToFileURL(join(driverDirectory, 'typed-provider.mts')).href
     );
@@ -332,6 +359,17 @@ try {
     });
     assert.equal(new URL(providerSettings.macrofoldUrl!).hostname, '127.0.0.1');
   }
+  // Choose the same observer slots in every arm. Solo shows real opening bodies
+  // without adding controllers, changing the world, or selecting by distance.
+  const roster = visibilityMode && [
+    ...bindings.map(({ actorId, accountId }) => ({ actorId, accountId })),
+    ...(playerCount === 1
+      ? entityValues(world.entities)
+          .filter((e) => e.kind === 'npc' || e.kind === 'animal')
+          .slice(0, 24)
+          .map(({ id }) => ({ actorId: id }))
+      : []),
+  ];
   const listening = deferred<string>();
   const launchAt = now();
   server = spawn(executablePath, ['serve', release], {
@@ -340,13 +378,16 @@ try {
       LANG: 'C.UTF-8',
       PORT: '0',
       OPEN_LEGEND_DATABASE_URL: database.href,
-      OPEN_LEGEND_DATA_DIR: join(directory, 'runtime'),
+      OPEN_LEGEND_DATA_DIR: join(work, 'runtime'),
       OPEN_LEGEND_HOST: '127.0.0.1',
       OPEN_LEGEND_AUTH_MODE: 'local',
-      // The plain Speak command checks one interactive allowance even when
-      // it has no NPC recipient. Reserve only that allowance for this
-      // disposable account. Any hosted inference is held at loopback.
-      AI_BUDGET_USD: provider ? '0.525' : '0',
+      ...(visibilityMode && {
+        OPEN_LEGEND_DIAGNOSTIC_VISIBILITY: visibilityMode,
+        OPEN_LEGEND_BENCHMARK_PLAYERS: JSON.stringify(roster),
+        OPENLEGEND_VERIFICATION_MANIFEST: executionManifest,
+        OPENLEGEND_FIXTURE_DATABASE_PREFIX: process.env['OPENLEGEND_FIXTURE_DATABASE_PREFIX'],
+      }),
+      AI_BUDGET_USD: provider ? String(fixtureAllowanceUsd) : '0',
       ...(provider && {
         MACROFOLD_API_KEY: providerSettings.macrofoldKey,
         MACROFOLD_BASE_URL: providerSettings.macrofoldUrl,
@@ -401,7 +442,7 @@ try {
     try {
       assertWorkerPostgresDatabase(database);
       const { cgroup } =
-        combatPostgres ?? (await readVerifiedWorkerPostgres(pgWitness, managed.execution));
+        verifiedPostgres ?? (await readVerifiedWorkerPostgres(pgWitness, managed.execution));
       const pgRoot = '/sys/fs/cgroup' + cgroup;
       const accounting = await import(
         pathToFileURL(join(driverDirectory, 'linux-process-accounting.mjs')).href
@@ -425,10 +466,13 @@ try {
             browser: client!.pid,
             harness: process.pid,
           });
-          assert(
-            owners.application?.members.length === 1,
-            'The sampled server must remain a standalone process.',
-          );
+          if (recoveryArm)
+            checkRecoveryMembers(owners.application.members, server!.pid!, executablePath);
+          else
+            assert(
+              owners.application?.members.length === 1,
+              'The sampled server must remain a standalone process.',
+            );
           const cpuMicroseconds = Number(
             /^usage_usec (\d+)$/m.exec(readFileSync(join(pgRoot, 'cpu.stat'), 'utf8'))?.[1],
           );
@@ -455,7 +499,8 @@ try {
     samples: resourceSamples,
     errors: resourceErrors,
   };
-  if (combat) assert(resources, resourceUnavailable ?? 'Combat accounting is unavailable.');
+  if (combat || visibilityMode)
+    assert(resources, resourceUnavailable ?? 'Process accounting is unavailable.');
 
   const players: SustainedPlayer[] = bindings.map((binding, index) => ({
     accountId: binding.accountId,
@@ -515,7 +560,7 @@ try {
     driverDirectory,
     base,
     players,
-    measuring: Boolean(resources),
+    visibilityMode,
     ...(combat ? { combat: combat.workload } : {}),
   };
   client.send(clientSettings);
@@ -525,9 +570,27 @@ try {
   assert.equal(commandEpochs.length, playerCount);
   const operator = await operatorRequest<GameView>('/api/state');
   const generation = operator.historyEpoch?.split(':')[0];
-  assert(operator.access?.controlling && generation, 'Expected a controlling signed player view.');
+  assert(
+    operator.access?.controlling && operator.commandStream && generation,
+    'Expected a controlling signed player view.',
+  );
   const operatorAuthority = { generation, scope: operator.access.scope };
   report['allStreamsReadyMs'] = now() - launchAt;
+  if (visibilityMode) {
+    assert(
+      stderr.includes(
+        `diagnostic_visibility=${visibilityMode} recurring_perception=${visibilityMode === 'normal'}`,
+      ),
+      'Server did not confirm the requested benchmark mode.',
+    );
+  }
+  const recoveryPost = (view: GameView) => (path: string, body: object) => {
+    const generation = view.historyEpoch?.split(':')[0];
+    assert(view.access?.scope && generation);
+    return operatorRequest(path, { authority: { generation, scope: view.access.scope }, body });
+  };
+  if (recoveryArm)
+    report['initialRecovery'] = await prepareRecovery(recoveryArm, recoveryPost(operator));
   const resumeRequestedAt = now();
   assert(
     (
@@ -560,6 +623,7 @@ try {
   const speech: {
     scheduledAt: number;
     at: number;
+    sentAt?: number;
     completedAt: number;
     commandId?: string;
     ok?: boolean;
@@ -588,6 +652,7 @@ try {
       }
     }
   };
+  let speechSequence = 0;
   const speak = async (offset: number) => {
     const scheduledAt = start + offset * 1000;
     await until(scheduledAt);
@@ -596,8 +661,19 @@ try {
       speech.push({ scheduledAt, at, completedAt: at, error: 'late-skipped' });
       return;
     }
-    const commandId = randomUUID();
+    const draft = { volume: 'normal', text: 'I am walking along the wayside.' };
+    let sentAt: number | undefined;
+    let commandId: string | undefined;
     try {
+      const preview = await operatorRequest<SpeechMapPreview>(
+        '/api/navigation/speech-preview',
+        { authority: operatorAuthority, body: { ...draft, reply: false } },
+        measurementSignal,
+      );
+      assert(preview.ok && preview.proof && !preview.mentions.length, 'Expected plain speech.');
+      assert(now() < end, 'Speech preview exceeded the measurement window.');
+      commandId = `${operator.commandStream}.${++speechSequence}`;
+      sentAt = now();
       const response = await operatorRequest<{ ok: boolean }>(
         '/api/command',
         {
@@ -605,14 +681,14 @@ try {
           body: {
             commandId,
             commandEpoch: operator.commandEpoch,
-            command: { type: 'say', volume: 'normal', text: 'I am walking along the wayside.' },
+            command: { type: 'say', ...draft, mapProof: preview.proof },
           },
         },
         measurementSignal,
       );
-      speech.push({ scheduledAt, at, completedAt: now(), commandId, ...response });
+      speech.push({ scheduledAt, at, sentAt, completedAt: now(), commandId, ...response });
     } catch (error) {
-      speech.push({ scheduledAt, at, completedAt: now(), commandId, error: String(error) });
+      speech.push({ scheduledAt, at, sentAt, completedAt: now(), commandId, error: String(error) });
     }
   };
   const sampleResources = async () => {
@@ -644,11 +720,10 @@ try {
       }
     }
   })();
-  const resourceTask = sampleResources();
-  void resourceTask.catch(() => {});
-  const probeTask = probes();
-  const speechTask = Promise.allSettled(talkAt.map(speak));
-  void probeTask.catch(() => {});
+  const resourceTask = sampleResources().catch((error) => {
+    if (!measurementSignal.aborted) report['resourceObservationError'] = String(error);
+  });
+  const observations = Promise.allSettled([probes(), ...talkAt.map(speak), motionTask]);
   report['health'] = health;
   report['speech'] = speech;
   const observedEnd = await guarded(
@@ -661,19 +736,24 @@ try {
   const earlyClientEnd = observedEnd.offeredAtUnixMs < end;
   report['observedEnd'] = observedEnd;
   if (earlyClientEnd) measurement.abort();
-  if (resources) {
-    try {
-      if (!earlyClientEnd) await resourceTask;
-    } catch (error) {
-      report['resourceObservationError'] = String(error);
-    } finally {
-      client.send({ finalResourceCutTaken: true });
+  let finalCatalog: unknown;
+  try {
+    // Releasing the last controller can invalidate the final Inspect read
+    // as well as the recovery catalog. The client has frozen its cutoff.
+    if (!earlyClientEnd) await Promise.all([resourceTask, observations]);
+    if (recoveryArm && !earlyClientEnd) {
+      const post = recoveryPost(await operatorRequest<GameView>('/api/state'));
+      finalCatalog = await post('/api/saves/list', {});
     }
+  } catch (error) {
+    report['catalogFailure'] = String(error);
+  } finally {
+    client.send({ observationsFinished: true });
   }
   const result = await guarded(
     bounded(finished.promise, 'Signed client did not return its observations', 45_000),
   );
-  await Promise.allSettled([probeTask, speechTask, motionTask]);
+  if (earlyClientEnd) await observations;
 
   const keysById = new Map<string, string>();
   function selectReceipt(accountIndex: number, commandId: string) {
@@ -687,8 +767,6 @@ try {
     keysById.set(key, commandId);
   }
   for (const [index, player] of result.pockets.entries()) {
-    for (const command of player.commands)
-      if (command.sent) selectReceipt(index, command.commandId);
     for (const shot of player.shots ?? []) {
       if (shot.aim?.sent) selectReceipt(index, shot.aim.commandId);
       if (shot.release?.sent) selectReceipt(index, shot.release.commandId);
@@ -774,7 +852,7 @@ try {
       allMeasuredShotsResolved,
     };
   }
-  report['progress'] = progress;
+  report['progress'] = { ...progress, firstPause: result.firstPause };
 
   const npcActivity = final && actorActivity(npcIds, initialSave.roster, final.roster);
   const animalActivity = final && actorActivity(animalIds, initialSave.roster, final.roster);
@@ -815,9 +893,8 @@ try {
     acknowledgedBeforeCutoff: 0,
     warmupDispatches: 0,
     streamedMotion: 0,
-    saved: persisted ? 0 : undefined,
   };
-  const totals = { sent: 0, accepted: 0, savedBeforeShutdown: persisted ? 0 : undefined };
+  const totals = { sent: 0, accepted: 0 };
   const inMeasuredWindow = (at: number) => at >= start && at < cutoff;
   const playerReports = result.pockets.map((player) => {
     const measured = { ...defaults };
@@ -829,24 +906,20 @@ try {
       const dispatchedInWindow = command.sent && inMeasuredWindow(command.at);
       const acknowledgedBeforeCutoff =
         dispatchedInWindow && command.ok && command.completedAt < cutoff;
-      const durable = savedEvidence(command.sent ? command.commandId : undefined);
       if (command.sent) totals.sent++;
       if (command.ok) totals.accepted++;
-      if (durable.savedAccepted) totals.savedBeforeShutdown!++;
       if (dispatchedInWindow) {
         measured.sent++;
         if (!scheduledInWindow) measured.warmupDispatches++;
         if (command.ok) measured.accepted++;
         if (acknowledgedBeforeCutoff) measured.acknowledgedBeforeCutoff++;
         if (command.firstStreamMovementAt !== undefined) measured.streamedMotion++;
-        if (durable.savedAccepted) measured.saved!++;
       }
       return {
         ...command,
         scheduledInWindow,
         measured: dispatchedInWindow,
         acknowledgedBeforeCutoff,
-        ...durable,
         firstStreamMovementMs:
           command.firstStreamMovementAt === undefined
             ? undefined
@@ -863,6 +936,13 @@ try {
     playerReports.length === playerCount &&
     playerReports.every((player, index) => player.actorId === playerIds[index]);
   const coverage = {
+    allSpeechAcceptedAndSaved: providerResult
+      ? speech.length === talkAt.length &&
+        speech.every(
+          (attempt) =>
+            attempt.ok && attempt.commandId && persisted?.get(attempt.commandId) === true,
+        )
+      : undefined,
     fullMeasurementWindow: !earlyClientEnd,
     oneTimesClockConfirmed:
       progress.samples.length > 0 &&
@@ -905,6 +985,44 @@ try {
     crowdWorkDurationQualified: scenario === 'crowd' ? false : undefined,
   };
   report['coverage'] = coverage;
+  if (visibilityMode) {
+    assert(
+      !result.firstPause && !health.some((sample) => sample.paused || sample.saveFailed),
+      'Clock paused or ordinary saving failed during the measurement.',
+    );
+  }
+  if (recoveryArm) {
+    assert(finalCatalog, 'Final recovery catalog unavailable. See result.json.');
+    const evidence = await recoveryEvidence(
+      recoveryArm,
+      finalCatalog,
+      observer,
+      world.id,
+      work,
+      start,
+      end,
+    );
+    const resourceSamplesComplete =
+      resourceErrors.length === 0 && resourceSamples.length === seconds + 1;
+    // A configured speed of one also survives a pause. Require signed progress
+    // covering both five-minute intervals, including in the two control arms.
+    const runningSecondsLowerBound = (progress.fractionBounds?.lower ?? 0) * seconds;
+    const clockCovered =
+      !result.firstPause &&
+      !health.some((sample) => sample.paused) &&
+      progress.samples.every((sample) => !sample.paused) &&
+      (seconds === 8 || runningSecondsLowerBound >= 600);
+    report['recovery'] = {
+      ...evidence,
+      resourceSamplesComplete,
+      runningSecondsLowerBound,
+      clockCovered,
+    };
+    assert(
+      evidence.filesComplete && resourceSamplesComplete && clockCovered,
+      'Recovery evidence incomplete. See result.json.',
+    );
+  }
 
   assert(coverage.fullMeasurementWindow, 'The workload ended before its measured cutoff.');
   assert(
@@ -935,17 +1053,17 @@ try {
       coverage.everyPlayerObservedInMotion,
       'At least one player lacked an action-correlated movement update in the measured window.',
     );
-    if (seconds === 300)
+    if (seconds === 300 || seconds === 750)
       assert(
         coverage.allMeasuredMovesSent && coverage.allMeasuredMovesAccepted,
-        'At least one movement slot was missed or refused in the five-minute case.',
+        'At least one movement slot was missed or refused in the sustained case.',
       );
     assert(
       final &&
         final.save.revision > initialSave.save.revision &&
         final.save.gameSeconds > initialSave.save.gameSeconds &&
-        playerReports.some((player) => (player.measured.saved ?? 0) > 0),
-      'Ordinary saves did not show both game progress and acceptance of a measured move.',
+        actorActivity(playerIds, initialSave.roster, final.roster).placementAdvanced.length > 0,
+      'Ordinary saves did not show both game progress and controlled player movement.',
     );
   }
   if (scenario === 'crowd')
@@ -963,11 +1081,7 @@ try {
     );
     assert.equal(providerResult.problems.length, 0);
     assert(
-      speech.length === talkAt.length &&
-        speech.every(
-          (attempt) =>
-            attempt.ok && attempt.commandId && persisted?.get(attempt.commandId) === true,
-        ),
+      coverage.allSpeechAcceptedAndSaved,
       'At least one scheduled speech request did not reach an ordinary save.',
     );
   }

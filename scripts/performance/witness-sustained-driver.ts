@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { realpath, writeFile } from 'node:fs/promises';
+import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { containedFile } from './rust-profile/contract.js';
 
 const extract = promisify(execFile);
 const driverHashes = [
@@ -49,29 +50,34 @@ function holdModelRequests(source: string) {
   );
 }
 
-/** Prepare just the selected helpers before launch. Only explicitly named,
- * hash-verified members are read. The source archive stays read-only. */
+/** Stage the selected helpers from the signed archive or the equivalent
+ * mounted Rust profiling inputs. Verify the same bytes in both cases. */
 export async function stageSustainedDriver(
-  archive: string,
+  source: string,
   directory: string,
-  use: { provider: boolean; resources: boolean },
+  use: { provider: boolean; resources: boolean; mounted?: boolean },
 ) {
   // GNU tar can interpret a relative name like host:path as a remote archive.
-  const archivePath = await realpath(archive);
+  const root = await realpath(source);
+  const maxBuffer = 128 * 1024;
   for (const [name, hash] of driverHashes) {
     if (
       (name === 'typed-provider.mts' && !use.provider) ||
       (name === 'linux-process-accounting.mjs' && !use.resources)
     )
       continue;
-    const { stdout } = await extract('tar', ['-xOzf', archivePath, 'ordinary/' + name], {
-      encoding: 'buffer',
-      maxBuffer: 128 * 1024,
-    });
-    assert.equal(createHash('sha256').update(stdout).digest('hex'), hash, name);
+    const bytes = use.mounted
+      ? await readFile((await containedFile(root, name, maxBuffer)).path)
+      : (
+          await extract('tar', ['-xOzf', root, 'ordinary/' + name], {
+            encoding: 'buffer',
+            maxBuffer,
+          })
+        ).stdout;
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), hash, name);
     await writeFile(
       join(directory, name),
-      name === 'typed-provider.mts' ? holdModelRequests(stdout.toString()) : stdout,
+      name === 'typed-provider.mts' ? holdModelRequests(bytes.toString()) : bytes,
       { flag: 'wx', mode: 0o600 },
     );
   }

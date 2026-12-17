@@ -43,9 +43,9 @@ impl Identity {
         scope: &RequestScope,
         slot: &str,
         timeline: &str,
-        keep: Option<bool>,
+        keep: bool,
     ) -> bool {
-        if keep.is_some_and(|value| self.keep_models != value) {
+        if self.keep_models != keep {
             return false;
         }
         self.slot == slot && self.account == scope.account_id && self.timeline == timeline
@@ -96,7 +96,7 @@ impl LoadInbox {
             request.id,
             &request.slot,
             &scope.timeline_id,
-            Some(request.models.is_some()),
+            request.models.is_some(),
         );
         if !matches!(state, LoadState::Missing) {
             return Ok(state);
@@ -115,12 +115,13 @@ impl LoadInbox {
         id: Uuid,
         slot: &str,
         timeline: &str,
+        keep: bool,
     ) -> Result<LoadState, ()> {
         Ok(self
             .queue
             .lock()
             .map_err(|_| ())?
-            .state(scope, id, slot, timeline, None))
+            .state(scope, id, slot, timeline, keep))
     }
 
     pub(super) async fn next(&self) -> Result<LoadRequest, ()> {
@@ -161,12 +162,12 @@ impl Queue {
         id: Uuid,
         slot: &str,
         timeline: &str,
-        keep: Option<bool>,
+        keep: bool,
     ) -> LoadState {
         if let Some(Active::Waiting(request)) = &self.active
             && request.id == id
         {
-            return if keep.is_none_or(|value| value == request.models.is_some())
+            return if keep == request.models.is_some()
                 && request.slot == slot
                 && request.authorized.scope.account_id == scope.account_id
                 && request.authorized.scope.timeline_id == timeline

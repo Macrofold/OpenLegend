@@ -131,6 +131,7 @@ pub(crate) struct OrdinaryActionRules {
     pub out_of_reach: ActionMessage,
     pub not_active: ActionMessage,
     pub not_applicable: ActionMessage,
+    pub approach_departure: String,
     pub movement_departure: String,
     pub action_started_event: String,
     pub status_outcome_code: String,

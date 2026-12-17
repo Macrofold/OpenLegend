@@ -22,7 +22,6 @@ pub(super) fn prepare(
         if crate::time::action_navigation_pending(
             entity,
             state.physical.header.sim_time,
-            state.geometry_revision(),
             budget,
         )? {
             return Ok((true, budget.reserve(0)?));

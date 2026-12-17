@@ -113,12 +113,12 @@ pub(in crate::player_http) async fn edit(
         Ok(None) => refusal(
             StatusCode::SERVICE_UNAVAILABLE,
             "map-save-unconfirmed",
-            "The marker’s save hasn’t been confirmed. Refresh the map to check.",
+            "Saving the map marker could not be confirmed.",
         ),
         Err(WorldError::ProjectionChanged) => refusal(
             StatusCode::CONFLICT,
             "stale-world",
-            "The world changed. Reopen your map.",
+            "The world changed while you were editing the map.",
         ),
         Err(error) => failed(error),
     }

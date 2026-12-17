@@ -561,7 +561,7 @@ pub(crate) struct GoalGrounding<'a> {
     pub cue_unavailable: bool,
     pub condition_origin: Option<&'a super::ConditionCueOrigin>,
     pub timing_offer: Option<((f64, f64), &'a [crate::experience::PersonalSourceRef])>,
-    pub walking_seconds: Option<f64>,
+    pub walking_lead: Option<super::review_timing::WalkLead>,
     pub promotion: Option<(&'a str, Option<f64>, bool)>,
 }
 
@@ -656,7 +656,7 @@ pub(crate) fn change_with_support(
     let proposed_timing = timing_input.and_then(|input| {
         super::review_timing::AdoptedTiming::resolve(
             core.state, actor_id, grounding.considered_at?, input,
-            grounding.timing_offer.map(|(at, _)| at), grounding.walking_seconds,
+            grounding.timing_offer.map(|(at, _)| at), grounding.walking_lead,
         )
     });
     let missed_timing = timing_input.is_some() && proposed_timing.is_none();

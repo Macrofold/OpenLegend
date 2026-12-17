@@ -1,7 +1,7 @@
 import { useAutomaticReconciliation } from './use-automatic-reconciliation';
 import { useEffect, useRef, useState } from 'react';
 import { sameAssetRevision, type AssetRevisionReference } from '@open-legend/assets';
-import type { CheckpointContext } from '@open-legend/protocol';
+import type { OperationsView, RecoveryIdentity } from '@open-legend/protocol';
 import { installedAssetRelease } from '../asset-files';
 import { AccessError, selectInstalledArtwork, type AssetReleaseSelectionRequest } from '../api';
 import {
@@ -13,26 +13,28 @@ import {
 } from '../retained-request';
 import { Button } from '../design-system/components';
 
-/** Both owner entry points use the same exact choice and retained receipt. A
- * result check never dispatches a new selection after an uncertain reply. */
+/** A result check never dispatches a new selection after an uncertain reply. */
 export function AssetReleaseControl({
-  context,
+  scope,
+  recovery,
   connected = true,
   selected,
   revision,
-  onChanged,
+  refresh,
 }: {
-  context: CheckpointContext;
+  scope: string;
+  recovery: RecoveryIdentity;
   connected?: boolean;
   selected?: AssetRevisionReference;
   revision: number;
-  onChanged?(): void;
+  refresh(): Promise<OperationsView | undefined>;
 }) {
-  const key = assetSelectionRequestKey(context.recoveryScope);
+  const key = assetSelectionRequestKey(recovery.recoveryScope);
   const [retained, setRetained] = useState<RetainedRequest<AssetReleaseSelectionRequest>>(() =>
     readRetainedRequest<AssetReleaseSelectionRequest>(key),
   );
   const [busy, setBusy] = useState(false);
+  const [retryable, setRetryable] = useState(false);
   const [message, setMessage] = useState('');
   const sending = useRef(false);
   const alive = useRef(true);
@@ -48,23 +50,37 @@ export function AssetReleaseControl({
     if (retained.status === 'empty' && (installed || operation !== 'install')) return;
     sending.current = true;
     setBusy(true);
-    setMessage('');
+    if (operation === 'install') {
+      setRetryable(false);
+      setMessage('');
+    }
     let request: AssetReleaseSelectionRequest;
     try {
       if (retained.status === 'pending') request = retained.request;
       else {
         request = {
           requestId: crypto.randomUUID(),
-          timeline: context.timeline,
+          timeline: recovery.timeline,
           reference: installedAssetRelease,
           expectedRevision: revision,
         };
         retainRequest(key, request);
         setRetained({ status: 'pending', request });
       }
+      if (operation === 'selection-result') {
+        const current = await refresh();
+        if (
+          !alive.current ||
+          signal?.aborted ||
+          current?.recovery?.recoveryScope !== recovery.recoveryScope
+        )
+          return;
+      }
       const result = await selectInstalledArtwork(request, operation, signal);
-      if (!alive.current) return;
+      if (!alive.current || signal?.aborted) return;
       if (!result.ok) throw new Error(result.message || 'Artwork selection is not confirmed.');
+      if (result.reference && !sameAssetRevision(result.reference, request.reference))
+        throw new Error('The artwork result did not match the selected release.');
       if (result.reference || (operation === 'selection-result' && result.retryable === false)) {
         releaseRequest(key, request.requestId);
         setRetained({ status: 'empty' });
@@ -73,14 +89,17 @@ export function AssetReleaseControl({
             ? 'The earlier artwork selection completed, but its artwork is unavailable. Refreshing the world.'
             : result.reference
               ? 'Artwork selection was saved. Refreshing the world.'
-              : 'The earlier artwork choice is no longer current. Review the refreshed world before selecting again.',
+              : 'The earlier artwork choice is unconfirmed and can’t be retried. Review the current selection and your access.',
         );
-        onChanged?.();
-      } else setMessage('No completed selection is recorded. You can retry the original choice.');
+        void refresh();
+      } else if (operation === 'selection-result' && result.retryable) {
+        setRetryable(true);
+        setMessage('No completed selection is recorded. You can retry the original choice.');
+      }
     } catch (error) {
       if (error instanceof AccessError) {
-        if (alive.current) setMessage(error.message);
-        return false;
+        if (alive.current) void refresh();
+        return;
       }
       if (alive.current) {
         setRetained(readRetainedRequest<AssetReleaseSelectionRequest>(key));
@@ -92,9 +111,7 @@ export function AssetReleaseControl({
     }
   }
   useAutomaticReconciliation(
-    retained.status === 'pending'
-      ? JSON.stringify([context.scope, retained.request.requestId])
-      : undefined,
+    retained.status === 'pending' ? JSON.stringify([scope, retained.request.requestId]) : undefined,
     connected,
     busy,
     (signal) => send('selection-result', signal),
@@ -109,9 +126,11 @@ export function AssetReleaseControl({
       {retained.status === 'pending' ? (
         <>
           <p role="status">The artwork choice is being confirmed automatically.</p>
-          <Button busy={busy} onPress={() => void send('install')}>
-            Retry original artwork choice
-          </Button>
+          {retryable && recovery.timeline === retained.request.timeline && (
+            <Button busy={busy} onPress={() => void send('install')}>
+              Retry original artwork choice
+            </Button>
+          )}
         </>
       ) : retained.status === 'unavailable' ? (
         <p role="alert">Reconnect before selecting artwork.</p>

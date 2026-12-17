@@ -1,5 +1,10 @@
 import { Worker } from 'node:worker_threads';
-import type { NavigationRequest, NavigationResult, SpatialMap } from '@open-legend/spatial';
+import {
+  nextApproachPage,
+  type NavigationRequest,
+  type NavigationResult,
+  type SpatialMap,
+} from '@open-legend/spatial';
 import { OverloadError, WorkLane } from '../work-lane.js';
 import { beginTiming, endTiming, profilingEnabled, recordDuration } from '../performance.js';
 import type { NavigationMessage, NavigationReply } from './messages.js';
@@ -80,10 +85,17 @@ export class NavigationPreparation {
             let resultAllocation: GeometryReservation | undefined;
             let transferred = false;
             try {
+              // The coordinator alone owns the goal and any second page.
+              const {
+                approach: _goal,
+                remaining: _next,
+                incomplete: _partial,
+                ...request
+              } = task.request;
               messageAllocation = this.allocation?.clone({
                 id,
                 key: this.key,
-                request: task.request,
+                request,
               });
               resultAllocation = this.allocation?.result('navigation', 1);
               if (!this.worker) this.start();
@@ -102,7 +114,7 @@ export class NavigationPreparation {
                   id,
                   key: this.key,
                   ...(changed && index === 0 ? { map } : {}),
-                  request: task.request,
+                  request,
                 };
                 try {
                   worker.postMessage(message);
@@ -226,7 +238,20 @@ export async function prepareCandidateNavigation(
 ): Promise<ReadonlyMap<string, NavigationResult>> {
   const provider = new NavigationPreparation();
   try {
-    return await provider.compute(map, requests);
+    const first = await provider.compute(map, requests);
+    const retries: Request[] = [];
+    for (const { id, request } of requests) {
+      const next = nextApproachPage(request, first.get(id)!);
+      if (next) retries.push({ id, request: next });
+    }
+    if (!retries.length) return first;
+    const completed = new Map(first);
+    for (const [id, result] of await provider.compute(map, retries)) {
+      // A partial first search must not become a definitive failure.
+      if (result.status !== 'no-route' || first.get(id)?.status === 'no-route')
+        completed.set(id, result);
+    }
+    return completed;
   } finally {
     await provider.close();
   }

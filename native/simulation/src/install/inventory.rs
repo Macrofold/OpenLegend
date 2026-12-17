@@ -521,6 +521,19 @@ pub struct OwnedItem<'a> {
 #[derive(Clone, Copy, PartialEq, Serialize)]
 pub struct OwnedContainer {
     pub capacity: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    revision: Option<u64>,
+}
+
+impl OwnedItem<'_> {
+    /// Only carried inventory publishes this move fence. An inspection of a
+    /// world container does not grant a read of its nested bags.
+    pub(crate) fn for_inventory_page(mut self, entity: &Entity) -> Self {
+        if let Some(bag) = &mut self.container {
+            bag.revision = Some(entity.inventory_revision.unwrap_or_default());
+        }
+        self
+    }
 }
 
 pub struct InventoryDetail<'a> {
@@ -1033,6 +1046,7 @@ pub(crate) fn project_owned<'a>(
             .filter(|_| accessible)
             .map(|container| OwnedContainer {
                 capacity: container.capacity,
+                revision: None,
             }),
         equipment_ports: definition
             .equipment

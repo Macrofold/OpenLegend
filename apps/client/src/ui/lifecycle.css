@@ -13,11 +13,6 @@
   font-size: var(--text-caption-size, 12px);
   line-height: 1.5;
 }
-.ol-setting-details summary {
-  cursor: pointer;
-  padding-block: var(--space-3);
-  color: var(--ink);
-}
 .ol-lifecycle-actions,
 .ol-checkpoints .ol-save-actions {
   display: flex;
@@ -52,6 +47,10 @@
   justify-self: start;
 }
 .ol-checkpoints .ol-save-row {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 .ol-checkpoints .ol-save-row small {
@@ -69,8 +68,7 @@
 .ol-checkpoints .ol-checkpoint-confirm p {
   margin: 0;
 }
-.ol-checkpoint-confirm:focus-visible,
-.ol-setting-details summary:focus-visible {
+.ol-checkpoint-confirm:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -83,7 +81,7 @@
   display: grid;
   gap: var(--space-2);
 }
-[data-theme='gildmoss'] :is(.ol-checkpoint-confirm, .ol-setting-details summary):focus-visible {
+[data-theme='gildmoss'] .ol-checkpoint-confirm:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

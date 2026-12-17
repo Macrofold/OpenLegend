@@ -167,7 +167,7 @@ pub(super) fn valid_route(installed: &InstalledWorld, action: &Action) -> bool {
                 } else {
                     request.destinations.len() == 1
                 })
-                && request.destinations.iter().all(valid_point)
+                && request.goals().all(valid_point)
         })
 }
 
@@ -441,7 +441,7 @@ pub(crate) struct StrikeRoute {
 
 impl StrikeRoute {
     pub(crate) fn prepare(
-        installed: &InstalledWorld,
+        state: &crate::simulation::SimulationState,
         standoff: StrikeStance,
         actor: &Entity,
         target: &Entity,
@@ -467,7 +467,8 @@ impl StrikeRoute {
             .ok_or(ExecutionError::Capacity)?,
         )?;
         let mut queries = GeometryQueries::new(binding);
-        let check = |point: Point| standoff.ray(point, &a, to, &b, installed.spatial.epsilon);
+        queries.plan_for(state, &actor.id, budget)?;
+        let check = |point: Point| standoff.ray(point, &a, to, &b, state.installed.spatial.epsilon);
         let current = check(from);
         let last = existing.last().and_then(|point| check(point.point()));
         let (here, there) = (current.is_some(), last.is_some());
@@ -492,11 +493,15 @@ impl StrikeRoute {
         let stage = if here || there {
             queries.sight = Vec::with_capacity(usize::from(here) + usize::from(there));
             queries.sight.extend(current.into_iter().chain(last));
+            if there {
+                queries.planning_sight_from = Some(usize::from(here));
+            }
             RouteStage::Reach {
                 current: here,
                 last: there,
             }
         } else {
+            queries.planning_support = true;
             queries.support = vec![stance.take().ok_or(ExecutionError::Invariant)?];
             RouteStage::Support
         };
@@ -507,7 +512,7 @@ impl StrikeRoute {
                 z: from.z,
                 surface_id: from_surface.into(),
             }),
-            body: Some(actor.body_profile().into_owned()),
+            body: Some(actor.travel_body_profile().into_owned()),
             stance,
             queries,
             stage,
@@ -528,7 +533,7 @@ impl StrikeRoute {
         self.queries
             .validate_answers(&answers)
             .map_err(|_| ExecutionError::Invariant)?;
-        let next = match self.stage {
+        let mut next = match self.stage {
             RouteStage::Reach { current, last } => {
                 let mut clear = answers.sight.into_iter();
                 if current && clear.next() == Some(true) {
@@ -538,6 +543,7 @@ impl StrikeRoute {
                     return Ok(StrikeRouteStep::KeepRoute);
                 }
                 let mut query = GeometryQueries::new(self.queries.binding);
+                query.planning_support = true;
                 query.support = vec![self.stance.take().ok_or(ExecutionError::Invariant)?];
                 self.stage = RouteStage::Support;
                 query
@@ -568,6 +574,7 @@ impl StrikeRoute {
                 )?));
             }
         };
+        next.routing = std::mem::take(&mut self.queries.routing);
         self.queries = next;
         self.queries.binding.serial = next_serial()?;
         Ok(StrikeRouteStep::Geometry)

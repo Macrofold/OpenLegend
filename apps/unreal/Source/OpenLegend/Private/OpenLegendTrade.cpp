@@ -32,6 +32,7 @@ struct FTradeKey
     FString Timeline;
     FString History;
     FString Generation;
+    FString PrivateOwner;
     FString Disclosure;
     FString Revision;
     double InventoryRevision = -1;
@@ -46,6 +47,16 @@ struct FTradeKey
     bool SamePrivateView(const FTradeKey& Other) const
     {
         return SameWireText(Scope, Other.Scope) && SameWireText(Timeline, Other.Timeline) && SameWireText(Generation, Other.Generation);
+    }
+
+    bool SameDraftViewer(const FTradeKey& Other) const
+    {
+        return !PrivateOwner.IsEmpty() && SameWireText(PrivateOwner, Other.PrivateOwner);
+    }
+
+    bool SameDraftOwner(const FTradeKey& Other) const
+    {
+        return SameDraftViewer(Other) && SameWireText(Contact, Other.Contact) && SameWireText(TradeScope, Other.TradeScope);
     }
 
     bool operator==(const FTradeKey& Other) const
@@ -68,6 +79,7 @@ struct FTerm
     FObject ComparedOffer;
     // A fresh exact read invalidated this selection. Only removing the row releases it.
     bool bUnavailable = false;
+    FString UnavailableReason;
 };
 
 struct FRemovedTerm
@@ -233,6 +245,19 @@ public:
         return !Key.Contact.IsEmpty() && SameWireText(Key.Contact, String(Selected, TEXT("personId")));
     }
 
+    void WriteResult(const FObject& Command, bool bAccepted, const FString& Message)
+    {
+        const bool bLocalOffer = OfferedWrites.RemoveSingle(Command) > 0;
+        const bool bLocalDraft = SubmittedTerms == Command;
+        if (!bLocalOffer && !bLocalDraft) return;
+        if (!bAccepted && bLocalDraft) SubmittedTerms.Reset();
+        // Live trade reads already see the settled transfers and exact terms,
+        // independently of when that accepted transition is saved.
+        if (!Message.IsEmpty()) Status = FText::FromString(Message);
+        bReadAfterWrite = true;
+        Read();
+    }
+
 private:
     EVisibility PanelVisibility() const
     {
@@ -265,6 +290,7 @@ private:
         Result.Timeline = String(View, TEXT("saveTimeline"));
         Result.History = String(View, TEXT("historyEpoch"));
         Result.Generation = OpenLegendWire::HistoryGeneration(Result.History);
+        Result.PrivateOwner = Session.IsValid() ? Session->GetPrivateDraftOwner() : FString();
         const auto InventoryRead = Object(Player, TEXT("inventoryReadRevision"));
         Result.Disclosure = String(InventoryRead, TEXT("disclosure"));
         // The player's own material detail can change without a membership
@@ -290,7 +316,7 @@ public:
         {
             Key = Now;
             if (Key.Contact.IsEmpty()) return FReply::Handled();
-            if (SuspendedDraft && SuspendedDraft->Owner.SameOwner(Key))
+            if (SuspendedDraft && SuspendedDraft->Owner.SameDraftOwner(Key))
             {
                 Terms = MoveTemp(SuspendedDraft->Terms);
                 PriorOffer = MoveTemp(SuspendedDraft->PriorOffer);
@@ -345,16 +371,17 @@ private:
         return FReply::Handled();
     }
 
-    FReply ClosePanel()
+    FReply ClosePanel(bool bPreserveDraft = true)
     {
         const auto Now = Current();
-        if (!Now.Scope.IsEmpty() && bEditing && !Key.Contact.IsEmpty() && Now.SamePrivateView(Key))
+        const bool bTemporary = Session.IsValid() && Session->IsViewTemporarilyUnavailable();
+        if (bPreserveDraft && bEditing && !Key.Contact.IsEmpty() && Now.SameDraftViewer(Key))
         {
-            HideUnprovenRequests(Terms, Now.History);
+            if (!bTemporary) HideUnprovenRequests(Terms, Now.History);
             SuspendedDraft = FSuspendedTradeDraft{Key, MoveTemp(Terms), MoveTemp(PriorOffer), MoveTemp(SubmittedTerms),
                 MoveTemp(InventorySource), bInventorySelectionPending};
         }
-        else if (SuspendedDraft && !Now.SamePrivateView(SuspendedDraft->Owner)) SuspendedDraft.Reset();
+        else if (SuspendedDraft && (!bPreserveDraft || !Now.SameDraftViewer(SuspendedDraft->Owner))) SuspendedDraft.Reset();
         Key = {};
         ++ReadId;
         bLoading = false;
@@ -383,6 +410,8 @@ private:
         ChosenOffer.Reset();
         SubmittedTerms.Reset();
         InventorySource.Reset();
+        OfferedWrites.Reset();
+        bReadAfterWrite = false;
         bInventorySelectionPending = false;
         Stock.Reset();
         Baskets.Reset();
@@ -410,8 +439,8 @@ private:
         const FTradeKey Now = Current();
         if (SuspendedDraft)
         {
-            if (!Now.SamePrivateView(SuspendedDraft->Owner)) SuspendedDraft.Reset();
-            else HideUnprovenRequests(SuspendedDraft->Terms, Now.History);
+            if (!Now.SameDraftViewer(SuspendedDraft->Owner)) SuspendedDraft.Reset();
+            else if (!Now.History.IsEmpty()) HideUnprovenRequests(SuspendedDraft->Terms, Now.History);
         }
         if (Key.Contact.IsEmpty()) return;
         if (!Now.SameOwner(Key))
@@ -494,7 +523,7 @@ private:
     {
         auto* Owner = Session.Get();
         if (!Owner || bLoading || bSuspendedForSpeech || Key.Contact.IsEmpty()) return;
-        Status = FText::FromString(TEXT("Reading current offers…"));
+        bReadAfterWrite = false;
         auto Body = MakeShared<FJsonObject>();
         Body->SetStringField(TEXT("personId"), Key.Contact);
         const auto OwnItem = String(InventorySource, TEXT("itemId"));
@@ -511,9 +540,9 @@ private:
         if (!OwnItems.IsEmpty()) Body->SetArrayField(TEXT("ownDraftItemIds"), MoveTemp(OwnItems));
         const auto Requested = Key;
         const uint64 Id = ++ReadId;
-        bLoading = Owner->Send(TEXT("/api/trade"), Body,
-            [Weak = TWeakPtr<SOpenLegendTrade>(SharedThis(this)), Id, Requested, OwnItem,
-                RequestedOwnItems = MoveTemp(RequestedOwnItems)](int32, FObject Result)
+        const auto Weak = TWeakPtr<SOpenLegendTrade>(SharedThis(this));
+        bLoading = Owner->Read(EOpenLegendRead::Trade, Body,
+            [Weak, Id, Requested, OwnItem, RequestedOwnItems = MoveTemp(RequestedOwnItems)](int32 Code, FObject Result)
         {
             const auto Self = Weak.Pin();
             if (!Self || Self->ReadId != Id) return;
@@ -530,6 +559,16 @@ private:
                 return;
             }
             if (!SameWireText(OwnItem, String(Self->InventorySource, TEXT("itemId"))))
+            {
+                Self->Read();
+                return;
+            }
+            if (Code == 401 || Code == 403)
+            {
+                Self->ClosePanel(false);
+                return;
+            }
+            if (Self->bReadAfterWrite)
             {
                 Self->Read();
                 return;
@@ -553,6 +592,9 @@ private:
             Self->ReviewInventorySelection(false);
             Self->Render();
             Self->ReadUncheckedOwnLots();
+        }, [Weak, Id] {
+            const auto Self = Weak.Pin();
+            return Self && Self->ReadId == Id && !Self->Key.Contact.IsEmpty() && !Self->bSuspendedForSpeech;
         });
         if (!bLoading) Fail({});
     }
@@ -561,14 +603,7 @@ private:
     {
         Status = FText::FromString(Reason.IsEmpty() ? TEXT("Offers are unavailable.") : Reason);
         DataKey = {};
-        Rows->ClearChildren();
-        Rows->AddSlot().AutoHeight()[
-            SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh"))).OnClicked_Lambda([this]
-            {
-                ViewChanged();
-                Read();
-                return FReply::Handled();
-            })];
+
     }
 
     FString Label(const TCHAR* Name) const
@@ -889,6 +924,8 @@ private:
                 {
                     Term.bUnavailable = true;
                     Term.bCurrent = false;
+                    Term.UnavailableReason = bLostPortion ? TEXT("The available quantity changed. Remove this item to continue.")
+                        : TEXT("This item is no longer available from your belongings. Remove it to continue.");
                     continue;
                 }
                 Term.bCurrent = !!Item;
@@ -904,6 +941,7 @@ private:
                     Term.Item = LotPins(Term.Item);
                     Term.bUnavailable = true;
                     Term.bCurrent = false;
+                    Term.UnavailableReason = TEXT("The disclosed item changed. Remove it to continue.");
                     Term.ReviewedHistory.Reset();
                     Term.ComparedOffer.Reset();
                     continue;
@@ -930,7 +968,7 @@ private:
         const FTradeKey Requested = Key;
         const uint64 Id = ++OtherSerial;
         OtherReadId = Id;
-        if (!Owner->Send(TEXT("/api/trade/disclosures"), Body,
+        if (!Owner->Read(EOpenLegendRead::TradeDisclosures, Body,
             [Weak = TWeakPtr<SOpenLegendTrade>(SharedThis(this)), Id, Requested](int32, FObject Result)
         {
             const auto Self = Weak.Pin();
@@ -1050,6 +1088,14 @@ private:
         if (Actions.Negotiate && Bool(Actions.SelectedContact(), TEXT("canTalk")))
             SpeechHeading->AddSlot().AutoWidth()[Button(TEXT("Speak"), [this] {
                 bSuspendedForSpeech = true;
+                if (bLoading)
+                {
+                    // The composer hides this panel, so its old read can no
+                    // longer settle. Reopen against the current offer instead.
+                    ++ReadId;
+                    bLoading = false;
+                    DataKey = {};
+                }
                 Actions.Negotiate();
             })];
         Rows->AddSlot().AutoHeight()[SpeechHeading];
@@ -1271,8 +1317,8 @@ private:
         }
         Contents->AddSlot().AutoHeight().Padding(0, 2)[Controls];
         if (bEditable && Term.bUnavailable)
-            Line(NSLOCTEXT("OpenLegend", "TradeRemoveUnavailableTerm",
-                "This selection is no longer available. Remove it to continue.").ToString(), Contents);
+            Line(Term.UnavailableReason.IsEmpty() ? NSLOCTEXT("OpenLegend", "TradeRemoveUnavailableTerm",
+                "This selection is no longer available. Remove it to continue.").ToString() : Term.UnavailableReason, Contents);
         double Transferable;
         if (bEditable && Term.bGive && Term.bCurrent)
         {
@@ -1453,9 +1499,17 @@ private:
                 const bool bAgree = Operation == TEXT("accept");
                 const bool bEnding = Operation == TEXT("withdraw") || Operation == TEXT("decline");
                 Controls->AddSlot()[Button(bAgree ? TEXT("Agree") : String(Action, TEXT("label")),
-                    [this, Command] { Actions.Submit(MakeShared<FJsonObject>(*Command)); },
-                    TAttribute<bool>::CreateLambda([this, Action, bAgree] {
-                        return Bool(Action, TEXT("enabled")) && (!bAgree || !WorldPaused());
+                    [this, Command] {
+                        auto Request = MakeShared<FJsonObject>(*Command);
+                        if (Actions.Submit(Request)) OfferedWrites.Add(MoveTemp(Request));
+                    },
+                    TAttribute<bool>::CreateLambda([this, Action, Command, bAgree] {
+                        return Bool(Action, TEXT("enabled")) && (!bAgree || !WorldPaused())
+                            && !OfferedWrites.ContainsByPredicate([&](const FObject& Pending) {
+                                return SameWireText(String(Pending, TEXT("offerId")), String(Command, TEXT("offerId")))
+                                    && NumberOr(Pending, TEXT("expectedOfferRevision"), -1)
+                                        == NumberOr(Command, TEXT("expectedOfferRevision"), -1);
+                            });
                     }), bAgree, bEnding)];
                 Line(String(Action, TEXT("reason")), Baskets);
             }
@@ -1593,6 +1647,7 @@ private:
     };
     TOptional<FSuspendedTradeDraft> SuspendedDraft;
     FObject Data, PriorOffer, SubmittedTerms, InventorySource;
+    TArray<FObject> OfferedWrites;
     FString ChosenOffer, LastOfferId;
     TWireStringMap<FTerm> DisplayTerms;
     TWeakPtr<const FJsonObject> DisplayRead;
@@ -1620,7 +1675,7 @@ private:
     static constexpr int32 LotsPerPage = 30;
     int32 VisibleLots = LotsPerPage;
     uint64 ReadId = 0, OtherSerial = 0, OtherReadId = 0;
-    bool bLoading = false;
+    bool bLoading = false, bReadAfterWrite = false;
     bool bReadRemembered = false;
     bool bBrowseRequested = false;
     bool bSuspendedForSpeech = false;
@@ -1647,4 +1702,9 @@ bool IsOpenLegendTradeOpen(const SWidget& Widget)
 void SetOpenLegendTradeContact(SWidget& Widget, const FString& Contact)
 {
     static_cast<SOpenLegendTrade&>(Widget).SetContact(Contact);
+}
+
+void ReportOpenLegendTradeWrite(SWidget& Widget, const FObject& Command, bool bAccepted, const FString& Message)
+{
+    static_cast<SOpenLegendTrade&>(Widget).WriteResult(Command, bAccepted, Message);
 }

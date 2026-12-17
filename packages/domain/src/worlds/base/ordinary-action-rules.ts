@@ -134,6 +134,7 @@ export const BASE_ORDINARY_ACTION_RULES = {
     code: 'not-applicable',
     message: 'The status effect activation conditions are not met.',
   },
+  approachDeparture: 'started walking closer.',
   movementDeparture: 'started moving to {x}, {z}.',
   actionStartedEvent: 'action-started',
   statusOutcomeCode: 'status-effect',

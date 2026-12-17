@@ -321,6 +321,16 @@ impl CoreMutation<'_> {
                     crate::install::InstallError::Capacity => ExecutionError::Capacity,
                     _ => ExecutionError::Invariant,
                 })?;
+            crate::geography::edit(
+                &self.state.installed.geometry,
+                physical.structures.as_deref(),
+                &prepared,
+                &intent.assembly_id,
+                physical.header.sim_time,
+                &mut self.state.reception.geography,
+                &mut self.journal.geography,
+                &self.journal.budget,
+            )?;
             physical.structures = Some(prepared);
             self.journal.physical.change(PhysicalChange::Spatial {
                 entity_id: intent.assembly_id.clone(),

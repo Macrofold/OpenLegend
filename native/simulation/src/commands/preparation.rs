@@ -31,6 +31,7 @@ pub(crate) enum CommandChoiceStep<'a> {
     Complete(PreparedCommandChoice),
 }
 pub(crate) struct PreparedCommandChoice {
+    pub(crate) already_near: bool,
     outcome: Outcome,
     _reservation: ByteReservation,
 }
@@ -43,6 +44,7 @@ impl PreparedCommandChoice {
     }
     pub(super) fn new(outcome: Outcome, reservation: ByteReservation) -> Self {
         Self {
+            already_near: false,
             outcome,
             _reservation: reservation,
         }
@@ -55,6 +57,9 @@ pub(crate) struct CommandChoiceCursor {
     done: bool,
 }
 impl CommandChoiceCursor {
+    pub(crate) fn use_routing(&mut self, routing: Option<crate::geometry::RoutingScope>) {
+        self.cursor.preview_routing = routing;
+    }
     pub(crate) fn geometry_request(&self) -> Option<&GeometryQueries> {
         self.cursor.geometry_request()
     }
@@ -78,6 +83,7 @@ impl CommandChoiceCursor {
             command,
             source,
             CommandOptions {
+                trip: None,
                 preview: false,
                 native_controller: false,
                 native_movement: None,
@@ -150,7 +156,8 @@ impl CommandChoiceCursor {
                     .display_cursor()
                     .ok_or(ExecutionError::Invariant)?,
             ),
-            super::run::Progress::Choice(prepared) => {
+            super::run::Progress::Choice(mut prepared) => {
+                prepared.already_near = self.cursor.already_near;
                 self.done = true;
                 CommandChoiceStep::Complete(prepared)
             }

@@ -503,7 +503,9 @@ Trusted spatial binding resolves the intended support and height. A planar pair 
 
 A point can be an intended destination even when not currently occupied by a visible object. Public terrain or remembered geometry may support it under the world's disclosure policy. Physical collision authority and actor route knowledge remain separate, as specified by SW. No need to enumerate every point as an offered handle.
 
-Current target-approach admission accepts an explicitly repeated `near` relation because it adds no requirement to that movement. Other relations, distances, loss policies and time qualifiers remain unsupported for a point/target move; they must not be silently ignored. A permitted target and normal route admission are still required.
+A [one-time approach](projects/walk-to-interact-tech-design.md#4-bind-a-one-time-movement-without-tracking) binds the place seen in the selected offer, or the current permitted sighting for a fresh invocation. Only a successful route supplies a standing point. A pending search allows an attempt. At arrival the walker must have support, reach and a clear line to that original place. A moving subject does not change it. A remembered sighting selected as a point stays exact.
+
+An explicit `near` adds no requirement to `place: target`. Reject other relations, distances, loss policies and time qualifiers on a point or target move. Only the separate follow action maintains proximity.
 
 After binding, use the existing native move/route admission, movement timing and terminal receipt. Route preparation, path following and native collision handling require no paid model call. A failed path search can mean no known route, unsupported traversal, stale geometry, search budget exhaustion or technical unavailability—not a proof of physical impossibility.
 

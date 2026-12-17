@@ -54,6 +54,8 @@ pub(super) struct PassageHit {
     pub at: f64,
     pub origin: Point,
     pub duck: Option<EarlyDuckPoint>,
+    // The preceding sample checks this same short span at its endpoint.
+    interior_fallback: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -210,7 +212,8 @@ impl PassageSight {
             .sight_sweeps
             .iter()
             .try_fold(0usize, |count, sweep| {
-                count.checked_add(sweep.fractions.len().checked_add(7)?)
+                // One extra ray can check the final endpoint beside its interior sample.
+                count.checked_add(sweep.fractions.len().checked_add(8)?)
             })
             .ok_or(ExecutionError::Capacity)?;
         let _storage = budget.reserve(storage::<SightRay, PassageHit, PassageRays>(count)?)?;
@@ -252,20 +255,38 @@ impl PassageSight {
                 {
                     continue;
                 }
+                let sample = |at: f64, interior_fallback: bool| {
+                    let origin = interpolate(query.point_from, query.point_to, at);
+                    let foot = interpolate(piece.feet[0], piece.feet[1], at);
+                    (
+                        PassageHit {
+                            key: piece.key,
+                            at: piece.starts + at * piece.seconds,
+                            origin,
+                            duck: piece.approach_until.map(|until| EarlyDuckPoint { foot, until }),
+                            interior_fallback,
+                        },
+                        SightRay { from: interpolate(query.eye_from, query.eye_to, at), to: origin },
+                    )
+                };
+                // A rechecked, shorter horizon can end in the middle of an
+                // already-visible span. Sampling only its midpoint halves the
+                // horizon forever. Prefer the actual endpoint at clock
+                // resolution, preserving a witnessed interior if cover or the
+                // cone excludes that endpoint.
+                let check_end = pair[1] == 1.0
+                    && (1.0 - pair[0]) * piece.seconds <= time_epsilon
+                    && distance(piece.feet[1], query.point_to) <= piece.vision.radius
+                    && horizontal_cone(piece.feet[1], piece.heading, piece.vision.field_of_view, query.point_to);
+                if check_end {
+                    let (hit, ray) = sample(1.0, false);
+                    samples.push(hit);
+                    queries.sight.push(ray);
+                }
                 let seen = pair[0] + (time_epsilon / piece.seconds).min(middle - pair[0]);
-                samples.push(PassageHit {
-                    key: piece.key,
-                    at: piece.starts + seen * piece.seconds,
-                    origin: interpolate(query.point_from, query.point_to, seen),
-                    duck: piece.approach_until.map(|until| EarlyDuckPoint {
-                        foot: interpolate(piece.feet[0], piece.feet[1], seen),
-                        until,
-                    }),
-                });
-                queries.sight.push(SightRay {
-                    from: interpolate(query.eye_from, query.eye_to, middle),
-                    to: target,
-                });
+                let (hit, ray) = sample(seen, check_end);
+                samples.push(hit);
+                queries.sight.push(ray);
             }
         }
         meters.charge(&[(WorkUnit::Tests, queries.sight.len() as u64)])?;
@@ -289,11 +310,14 @@ impl PassageRays {
         // A predicted air leg and its possible blocked/stationary outcome
         // are adjacent samples of the same pair. Keep their earliest time.
         let mut retained = 0;
+        let mut previous_visible = false;
         for (index, seen) in answer.sight.into_iter().enumerate() {
-            if !seen {
+            let sample = self.samples[index];
+            let skip = sample.interior_fallback && previous_visible;
+            previous_visible = seen;
+            if !seen || skip {
                 continue;
             }
-            let sample = self.samples[index];
             if retained > 0 && self.samples[retained - 1].key == sample.key
                 && self.samples[retained - 1].duck.is_some() == sample.duck.is_some()
             {

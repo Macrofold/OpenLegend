@@ -25,6 +25,10 @@ pub(crate) enum ViewSelection<'a> {
 }
 
 impl PreparedPlayerView {
+    pub(crate) fn input_revision(&self) -> Option<u64> {
+        self.owned.input.as_ref().map(|input| input.scope.revision)
+    }
+
     /// Wire ordering is local to this stream. A private section can advance
     /// it without waking other audiences or changing the native wake revision.
     pub(crate) fn order_stream_revision(&mut self, previous: Option<&PreviousView>, same_source: bool) {
@@ -35,6 +39,8 @@ impl PreparedPlayerView {
             return;
         }
         let changed = !same_source
+            || self.owned.input.as_ref().map(|input| input.scope.revision)
+                != previous.data.input.as_ref().map(|input| input.scope.revision)
             || (!Arc::ptr_eq(&before.telemetry, &after.telemetry) && before.telemetry.ai != after.telemetry.ai)
             || before.history.narrator != after.history.narrator
             || raw(before.presentation_release.as_ref()) != raw(after.presentation_release.as_ref())
@@ -56,7 +62,7 @@ impl PreparedPlayerView {
         };
         let before = &previous.data;
         let after = &self.owned;
-        // These sections have no patch lane in the existing browser protocol.
+        // These sections have no patch representation.
         // A changed observer or privacy epoch always needs a fresh full view.
         let review = show_attack_review.then(|| self.attack_review().map(|review| review.id())).flatten();
         if previous.attack_review != review
@@ -69,7 +75,6 @@ impl PreparedPlayerView {
             || before.own.seed != after.own.seed
             || before.own.vision != after.own.vision
             || before.own.hearing != after.own.hearing
-            || before.contacts.current_place_label != after.contacts.current_place_label
             || raw(before.host.presentation_release.as_ref())
                 != raw(after.host.presentation_release.as_ref())
             || before.host.presentation_release_revision != after.host.presentation_release_revision
@@ -116,9 +121,11 @@ fn same_output(
     new_inventory: bool,
 ) -> bool {
     before.clock == after.clock
+        && before.location_name() == after.location_name()
         && before.host.weather == after.host.weather
         && before.contacts.sight_confirmed_through == after.contacts.sight_confirmed_through
         && before.host.command_epoch == after.host.command_epoch
+        && before.host.command_stream == after.host.command_stream
         && before.host.history.events_revision == after.host.history.events_revision
         && before.host.history.revision == after.host.history.revision
         && before.host.history.narrator == after.host.history.narrator
@@ -132,6 +139,7 @@ fn same_output(
         && same_recipes(&before.own, &after.own)
         && before.own.map_markers == after.own.map_markers
         && before.host.history.places_revision == after.host.history.places_revision
+        && before.host.history.plots_revision == after.host.history.plots_revision
         && before.events.journal() == after.events.journal()
         && before.events.conversation() == after.events.conversation()
         && (Arc::ptr_eq(&before.host.telemetry, &after.host.telemetry)
@@ -142,6 +150,12 @@ fn same_output(
 
 fn same_recipes(before: &PreparedSelf, after: &PreparedSelf) -> bool {
     before.recipes == after.recipes
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LocationChange<'a> {
+    location_name: &'a JsText,
 }
 
 #[derive(Serialize)]
@@ -260,6 +274,10 @@ impl Serialize for GamePatch<'_> {
         map.serialize_entry("scope", &after.host.access.scope)?;
         map.serialize_entry("baseRevision", &before.host.revision)?;
         map.serialize_entry("revision", &after.host.revision)?;
+        // Crossing a place boundary changes a label, not the presentation release.
+        if before.location_name() != after.location_name() {
+            map.serialize_entry("presentation", &LocationChange { location_name: after.location_name() })?;
+        }
         if before.contacts.sight_confirmed_through != after.contacts.sight_confirmed_through {
             map.serialize_entry(
                 "sightConfirmedThrough",
@@ -280,6 +298,11 @@ impl Serialize for GamePatch<'_> {
         }
         if before.host.command_epoch != after.host.command_epoch {
             map.serialize_entry("commandEpoch", &after.host.command_epoch)?;
+        }
+        if before.host.command_stream != after.host.command_stream
+            && let Some(stream) = &after.host.command_stream
+        {
+            map.serialize_entry("commandStream", stream)?;
         }
         if before.host.history.events_revision != after.host.history.events_revision {
             map.serialize_entry("worldEventsRevision", &after.host.history.events_revision)?;
@@ -317,7 +340,8 @@ impl Serialize for GamePatch<'_> {
             map.serialize_entry("persistence", &after.host.persistence)?;
         }
         if let Some(policy) = after.policy.world.cartography.as_ref()
-            && (before.host.history.places_revision != after.host.history.places_revision
+            && (before.host.history.plots_revision != after.host.history.plots_revision
+                || before.host.history.places_revision != after.host.history.places_revision
                 || before.own.player.knowledge_revision != after.own.player.knowledge_revision
                 || before.own.map_markers != after.own.map_markers)
         {

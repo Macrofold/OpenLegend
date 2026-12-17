@@ -52,6 +52,7 @@ export interface BoundaryImpactWork {
   tool: DefinitionPin;
   target: DefinitionPin;
   point: import('@open-legend/spatial').WorldPoint;
+  observed: import('@open-legend/spatial').WorldPoint[];
   grant: { id: string; revision: number };
 }
 

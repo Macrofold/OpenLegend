@@ -17,10 +17,9 @@ it('ends an ignored fetch wait without a replacement mutation or late result ado
   );
   vi.stubGlobal('fetch', send);
   const api = await import('./api.js');
-  // Finish the already bounded tab identity probe before controlling network time.
   await (
-    await import('./tab-session.js')
-  ).tabIdentityReady;
+    await import('./tool-session.js')
+  ).toolIdentityReady;
   vi.useFakeTimers();
   const body = { id: 'original-item', name: 'The retained item' };
   const result = api.post('/api/god/items', body).catch((error) => error);
@@ -37,37 +36,6 @@ it('ends an ignored fetch wait without a replacement mutation or late result ado
   expect(await result).toBe(failure);
 });
 
-it('records consumed acknowledgments without changing dispatch and drops a stopped capture', async () => {
-  let release!: (response: Response) => void;
-  const send = vi.fn().mockImplementation(
-    () =>
-      new Promise<Response>((resolve) => {
-        release = resolve;
-      }),
-  );
-  vi.stubGlobal('fetch', send);
-  const api = await import('./api.js');
-  const { observeBrowserRequests } = await import('./browser-network.js');
-  await (
-    await import('./tab-session.js')
-  ).tabIdentityReady;
-  const observations: string[] = [];
-  const stop = observeBrowserRequests((value) => {
-    observations.push(value.phase);
-    // Optional diagnostics cannot stop the server from handling the request.
-    throw new Error('Recorder unavailable');
-  });
-  const request = { commandId: 'original-command', command: { type: 'cancel' } };
-  const pending = api.post('/api/command', request);
-  await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
-  expect(observations).toEqual(['started']);
-  stop();
-  release(Response.json({ ok: true, message: 'Confirmed' }));
-  await expect(pending).resolves.toMatchObject({ ok: true });
-  expect(observations).toEqual(['started']);
-  expect(JSON.parse(send.mock.calls[0]![1].body)).toEqual(request);
-});
-
 it('preserves a known sign-in rejection when its error body never arrives', async () => {
   vi.stubGlobal(
     'fetch',
@@ -79,8 +47,8 @@ it('preserves a known sign-in rejection when its error body never arrives', asyn
   );
   const api = await import('./api.js');
   await (
-    await import('./tab-session.js')
-  ).tabIdentityReady;
+    await import('./tool-session.js')
+  ).toolIdentityReady;
   vi.useFakeTimers();
   const result = api.getState().catch((error) => error);
   await vi.advanceTimersByTimeAsync(15_000);
@@ -288,6 +256,7 @@ function publicView(): import('@open-legend/protocol').GameView {
       supportSurfaceId: null,
       heading: 0,
       bodySize: { width: 0.7, height: 1.8 },
+      movementBodySize: { width: 0.7, height: 1.8 },
       alive: true,
       attributes: [],
       practice: [],
@@ -480,64 +449,6 @@ it('applies small entity field changes atomically and keeps unchanged public obj
   expect(previous).toEqual(before);
 });
 
-it('keeps inventory preparation stable through received movement but updates relevant controls and roots', async () => {
-  const { inventoryPresentation } = await import('./ui/inventory-presentation');
-  const { applyGamePatch } = await import('./api.js');
-  const previous = publicView();
-  const resident: import('@open-legend/protocol').EntityView = {
-    id: 'resident',
-    name: 'Resident',
-    observation: {
-      kind: 'current',
-      modality: 'sight',
-      measurementAt: 0,
-      acquiredAt: 0,
-      confirmedThrough: 0,
-    },
-    kind: 'actor',
-    subtype: 'human',
-    position: { x: 1, y: 0, z: 1 },
-    supportSurfaceId: null,
-    heading: 0,
-    appearance: 'sprite',
-    radius: 1,
-    status: '',
-  };
-  const box = {
-    ...resident,
-    id: 'box',
-    kind: 'station' as const,
-    storage: { containerId: 'box', placementRevision: 1, revision: 1 },
-  };
-  previous.entities = [resident, box];
-  const initial = inventoryPresentation(previous);
-  const received = applyGamePatch(
-    previous,
-    wirePatch(previous, {
-      clock: { seconds: 1 },
-      entities: {
-        add: [],
-        update: [{ id: 'resident', set: { position: { x: 2, y: 0, z: 1 } } }],
-        remove: [],
-      },
-    }),
-  );
-  expect(inventoryPresentation(received, initial)).toBe(initial);
-  const movedBox = {
-    ...received,
-    entities: [received.entities[0]!, { ...box, position: { x: 3, y: 0, z: 1 } }],
-  };
-  expect(inventoryPresentation(movedBox, initial)).not.toBe(initial);
-  for (const relevant of [
-    { ...received, clock: { ...received.clock, paused: true } },
-    { ...received, player: { ...received.player, canUseInventory: false } },
-    { ...received, access: { ...received.access!, scope: 'new-access' } },
-    { ...received, entities: [box] },
-    { ...received, recipes: [...received.recipes] },
-  ])
-    expect(inventoryPresentation(relevant, initial)).not.toBe(initial);
-});
-
 it('clears private drafts on logout or ownership replacement, but preserves ordinary Resume', async () => {
   const { acceptAccess, clearAccess } = await import('./api.js');
   const { composerDraftKey, composerDraftScope, emptyDraft, readDraft, saveDraft } = await import(
@@ -580,19 +491,23 @@ it('clears private drafts on logout or ownership replacement, but preserves ordi
   }
 });
 
-it('reloads only a successful selected save acknowledgment across access changes', async () => {
+it('rejects stale responses across access changes without reloading the Lab', async () => {
   const reload = vi.fn();
   vi.stubGlobal('window', { location: { reload } });
   const api = await import('./api.js');
-  const request = { id: 'selected-save', requestId: 'stable-load-request' };
+  const request = {
+    id: 'selected-save',
+    requestId: 'stable-load-request',
+    keepCurrentModels: false,
+  };
   const cases = [
-    { operation: 'load', status: 200, ok: true, succeeds: true },
-    { operation: 'load', status: 403, ok: false, succeeds: false },
-    { operation: 'load', status: 500, ok: true, succeeds: false },
-    { operation: 'post', status: 200, ok: true, succeeds: false },
-    { operation: 'private', status: 200, ok: true, succeeds: false },
-    { operation: 'unreadable', status: 200, ok: true, succeeds: false },
-    { operation: 'logout', status: 200, ok: true, succeeds: true },
+    { operation: 'load', status: 200, ok: true },
+    { operation: 'load', status: 403, ok: false },
+    { operation: 'load', status: 500, ok: true },
+    { operation: 'post', status: 200, ok: true },
+    { operation: 'private', status: 200, ok: true },
+    { operation: 'unreadable', status: 200, ok: true },
+    { operation: 'logout', status: 200, ok: true },
   ];
   for (const [index, scenario] of cases.entries()) {
     reload.mockClear();
@@ -605,7 +520,7 @@ it('reloads only a successful selected save acknowledgment across access changes
         ? api.post('/api/memories', {})
         : scenario.operation === 'private'
           ? api.getScoped('/api/history')
-          : api.loadGameSave(request);
+          : api.post('/api/saves/load', request);
     if (scenario.operation === 'logout') api.clearAccess();
     else api.acceptAccess({ ...publicView(), historyEpoch: `after-${index}:1` });
     // The bounded adapter observes tab preparation before dispatch. Wait until
@@ -625,13 +540,9 @@ it('reloads only a successful selected save acknowledgment across access changes
             { status: scenario.status },
           ),
     );
-    if (scenario.succeeds) {
-      await expect(pending).resolves.toBeUndefined();
-      expect(reload).toHaveBeenCalledOnce();
+    await expect(pending).rejects.not.toThrow('Obsolete private text');
+    expect(reload).not.toHaveBeenCalled();
+    if (scenario.operation === 'load')
       expect(JSON.parse(fetch.mock.calls[0]![1]!.body)).toEqual(request);
-    } else {
-      await expect(pending).rejects.not.toThrow('Obsolete private text');
-      expect(reload).not.toHaveBeenCalled();
-    }
   }
 });

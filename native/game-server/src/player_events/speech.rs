@@ -79,6 +79,7 @@ pub(super) fn words(speech: &PerceivedSpeech) -> JsText {
 
 pub(super) fn wire_speech(speech: &PerceivedSpeech) -> PerceivedSpeech {
     let mut speech = speech.clone();
+    speech.map_reports.clear();
     if speech.perception == SpeechPerception::Seen {
         speech.addressing = None;
         speech.intelligibility = Intelligibility::None;

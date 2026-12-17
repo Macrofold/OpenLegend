@@ -197,7 +197,7 @@ private:
         bHasUnprojectedBindings=!Ids.IsEmpty();
         if(!bHasUnprojectedBindings || !Session.IsValid())return;
         auto Body=MakeShared<FJsonObject>();Body->SetArrayField(TEXT("itemIds"),MoveTemp(Ids));
-        Session->Send(TEXT("/api/inventory/bindings"),Body,[Weak=TWeakPtr<SQuickSlots>(SharedThis(this)),Request](int32 Code,FObject Page){
+        Session->Read(EOpenLegendRead::InventoryBindings,Body,[Weak=TWeakPtr<SQuickSlots>(SharedThis(this)),Request](int32 Code,FObject Page){
             const auto Self=Weak.Pin();if(!Self||Request!=Self->BindingGeneration||Code!=200||!Bool(Page,TEXT("ok")))return;
             for(const auto& Value:Array(Page,TEXT("items"))){
                 const auto Item=Record(Value);const auto Id=String(Item,TEXT("id"));
@@ -313,7 +313,7 @@ private:
         if(!Filter.IsEmpty())Body->SetStringField(TEXT("filter"),Filter);
         if(!Sort.IsEmpty())Body->SetStringField(TEXT("sort"),Sort);
         const auto Weak=TWeakPtr<SQuickSlots>(SharedThis(this));
-        Session->Send(TEXT("/api/inventory"),Body,[Weak,Request,bAppend](int32 Code,FObject Page){
+        Session->Read(EOpenLegendRead::Inventory,Body,[Weak,Request,bAppend](int32 Code,FObject Page){
             const auto Self=Weak.Pin();if(!Self || Request!=Self->PageGeneration || !Self->Rows)return;
             if(Code!=200 || !Bool(Page,TEXT("ok"))){Self->AddText(TEXT("Could not read your belongings."));return;}
             const auto& S=FMenuStyle::Get();

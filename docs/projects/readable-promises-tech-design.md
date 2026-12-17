@@ -65,13 +65,13 @@ Recognition, gathering interpretation and the limit come from the [bundled promi
 
 - Rust scans the selected actor's resident memories once per request. The retained resolved set and the PostgreSQL `recall_commitments` selection each hold at most 21 records. The lookup, including transfer admission, stays in one reversible read snapshot. The response keeps at most 20 past rows, including on the partial fallback.
 - The former Source handler scanned resident memory separately for display and admission. Its partial fallback returned the resident resolved list without Rust’s page bound.
-- Client fetches on mount and on explicit Refresh; no polling.
+- The historical browser client fetched on opening and explicit Refresh.
 
 Page size (20) and the reuse of the admission limit are recorded in [BW04](../limits/base-world.md#bw04).
 
 ## 6. Client
 
-The retained browser reader (`apps/client/src/ui/promises.tsx`) serves Journal and person details. Keep shared reading controls, wrapping on narrow displays, text status and accessible announcements of errors and pending reads. Unreal uses the Commitments reader in `OpenLegendReading.cpp`. Invalidate private pages on access, timeline or disclosure change.
+Use the [Unreal Commitments reader](../../apps/unreal/Source/OpenLegend/Private/OpenLegendReading.cpp) for player presentation. Keep shared reading controls, wrapping on narrow displays, text status and accessible announcements of errors and pending reads. Invalidate private pages on access, timeline or disclosure change.
 
 ## 7. Extension seams and deferred work
 

@@ -221,11 +221,7 @@ impl Store {
                                 &replacement.installed_release,
                                 None,
                                 before_load.as_ref(),
-                                if before_load.is_some() {
-                                    ReplacementAuthority::ReadableBackup
-                                } else {
-                                    ReplacementAuthority::DamagedBackup
-                                },
+                                ReplacementAuthority::Backup,
                                 None,
                             )
                             .await?;

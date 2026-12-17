@@ -61,13 +61,12 @@ pub(crate) use working_set::InstalledWorkingSet;
 pub use working_set::WorkingSetSelection;
 mod scope;
 pub(crate) use core::{
-    CoreInstallError, CoreInstallInput, CoreInstallation, InstallPurpose, assemble_core,
+    CoreInstallError, CoreInstallInput, CoreInstallation, assemble_core,
     assemble_working_core,
 };
 pub(crate) use scope::{SelectedInstallation, finish_selected_installation};
 
 mod physical;
-pub(crate) mod row_input;
 pub(crate) mod rows;
 mod typed_parse;
 pub(crate) use physical::*;

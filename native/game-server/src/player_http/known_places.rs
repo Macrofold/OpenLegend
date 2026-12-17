@@ -564,6 +564,6 @@ pub(super) fn changed() -> Response {
     refusal(
         StatusCode::CONFLICT,
         "history-changed",
-        "Remembered places changed. Refresh Known places.",
+        "Your known places changed while they were loading.",
     )
 }

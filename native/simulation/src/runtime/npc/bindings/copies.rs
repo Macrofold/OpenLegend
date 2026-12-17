@@ -18,6 +18,7 @@ pub(super) fn map<V>(
 
 pub(super) fn action(source: &ResponseActionChoice) -> ResponseActionChoice {
     ResponseActionChoice {
+        approach: source.approach.clone(),
         invocation: source
             .invocation
             .as_ref()

@@ -106,7 +106,16 @@ impl InstalledAssets {
             }
             // The public build's static handler must never reach the
             // protected mount without passing the current catalog grant.
-            let public = index_path.with_file_name("browser").canonicalize()?;
+            let tools = index_path.with_file_name("browser");
+            let public = match tools.canonicalize() {
+                Ok(path) => path,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => index_path
+                    .parent()
+                    .ok_or("The asset index has no release directory")?
+                    .canonicalize()?
+                    .join("browser"),
+                Err(error) => return Err(error.into()),
+            };
             if root.starts_with(&public) || public.starts_with(root) {
                 return Err(
                     "The runtime asset mount must be outside the browser build tree".into(),

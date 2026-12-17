@@ -1,20 +1,11 @@
-import { writeFile, mkdir, stat, readdir } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { writeFile, mkdir, stat } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
 import { STSClient, GetCallerIdentityCommand } from '@aws-sdk/client-sts';
-import { createServer } from 'node:net';
-import { createNetworkOwner, requestText } from '@open-legend/network';
-import { exec } from './process.mjs';
-import {
-  SSMClient,
-  StartSessionCommand,
-  TerminateSessionCommand,
-  DescribeSessionsCommand,
-} from '@aws-sdk/client-ssm';
 import { clientOptions, send } from './aws.mjs';
 import {
   campaign as validatePlan,
@@ -32,11 +23,6 @@ import { preflight } from './preflight.mjs';
 import { campaignHardware } from './hardware.mjs';
 import { mapBounded } from './parallel.mjs';
 import { executionRequest, executionUrl, executionCapability } from './execution.mjs';
-import {
-  claimBrowserDevice,
-  browserDeviceStatus,
-  recoverBrowserDevice,
-} from '../performance/browser-device.mjs';
 const home =
   process.env.OPENLEGEND_VERIFICATION_HOME ??
   join(homedir(), '.codex', 'verification', 'OpenLegend', 'workers');
@@ -359,8 +345,6 @@ async function run(config, path) {
   console.error(
     `Campaign ${campaignId}; ${plan.jobs.length} jobs; requested concurrency ${plan.concurrency}; private state/results: ${directory}`,
   );
-  const device =
-    plan.jobs[0].mode === 'browser-session' ? await claimBrowserDevice(campaignId) : undefined;
   let admitted = false,
     finished = false;
   try {
@@ -386,14 +370,13 @@ async function run(config, path) {
     } finally {
       await stopHeartbeat();
     }
-    await watchCampaign(config, campaignId, directory, device);
+    await watchCampaign(config, campaignId, directory);
     finished = true;
   } finally {
     if (admitted && !finished && plan.lifetime === 'attached')
       await invoke(config, { action: 'campaign-cancel', campaignId, secret: capability }).catch(
         (error) => console.error(`Cancellation uncertain: ${error.message}`),
       );
-    await device?.release();
   }
 }
 async function uploadCampaign(config, campaignId, directory) {
@@ -462,6 +445,7 @@ async function uploadCampaign(config, campaignId, directory) {
 async function resumeCampaign(config, campaignId) {
   const saved = await campaignState(campaignId),
     directory = join(home, 'campaigns', campaignId);
+  validatePlan(saved.plan);
   let status = await invoke(config, {
     action: 'campaign-status',
     campaignId,
@@ -480,52 +464,43 @@ async function resumeCampaign(config, campaignId) {
     await invoke(config, { action: 'campaign-reconcile', campaignId, secret: saved.secret });
     status = await invoke(config, { action: 'campaign-status', campaignId, secret: saved.secret });
   }
-  const device =
-    saved.plan.jobs[0].mode === 'browser-session' &&
-    !['completed', 'cancelled'].includes(status.campaign?.phase)
-      ? await claimBrowserDevice(campaignId)
-      : undefined;
-  try {
-    if (!status.campaign)
-      await verifyCapacity(
-        config,
-        saved.plan.concurrency,
-        saved.plan.deadlineSeconds,
-        saved.plan.jobs[0].environment,
-        saved.plan.workerAffinity,
-        saved.plan.requireRetainedWorkers,
-      );
-    if (!status.campaign || status.campaign.phase === 'uploading') {
-      if (saved.plan.jobs.some((job) => job.paid) && !config.execution)
-        throw new Error('Original shared execution configuration is required to resume uploads.');
-      // Re-admission checks the original origin and closure capability before funding any service.
-      await invoke(config, {
-        action: 'campaign-admit',
-        campaignId,
-        secret: saved.secret,
-        dispatchSecret: saved.dispatchSecret,
-        manifestHash: saved.manifestHash,
-        executionUrl: config.execution?.url,
-        executionControlToken: saved.plan.jobs.some((j) => j.paid)
-          ? executionCapability(config.execution.adminToken, 'campaign', campaignId)
-          : undefined,
-        summary: campaignSummary(
-          saved.plan,
-          (await json(join(directory, 'manifest.json'))).preparationBytes,
-        ),
-        worktree: saved.worktree,
-      });
-      const stopHeartbeat = campaignHeartbeat(config, campaignId, saved.secret);
-      try {
-        await uploadCampaign(config, campaignId, directory);
-      } finally {
-        await stopHeartbeat();
-      }
+  if (!status.campaign)
+    await verifyCapacity(
+      config,
+      saved.plan.concurrency,
+      saved.plan.deadlineSeconds,
+      saved.plan.jobs[0].environment,
+      saved.plan.workerAffinity,
+      saved.plan.requireRetainedWorkers,
+    );
+  if (!status.campaign || status.campaign.phase === 'uploading') {
+    if (saved.plan.jobs.some((job) => job.paid) && !config.execution)
+      throw new Error('Original shared execution configuration is required to resume uploads.');
+    // Re-admission checks the original origin and closure capability before funding any service.
+    await invoke(config, {
+      action: 'campaign-admit',
+      campaignId,
+      secret: saved.secret,
+      dispatchSecret: saved.dispatchSecret,
+      manifestHash: saved.manifestHash,
+      executionUrl: config.execution?.url,
+      executionControlToken: saved.plan.jobs.some((j) => j.paid)
+        ? executionCapability(config.execution.adminToken, 'campaign', campaignId)
+        : undefined,
+      summary: campaignSummary(
+        saved.plan,
+        (await json(join(directory, 'manifest.json'))).preparationBytes,
+      ),
+      worktree: saved.worktree,
+    });
+    const stopHeartbeat = campaignHeartbeat(config, campaignId, saved.secret);
+    try {
+      await uploadCampaign(config, campaignId, directory);
+    } finally {
+      await stopHeartbeat();
     }
-    return await watchCampaign(config, campaignId, directory, device, true);
-  } finally {
-    await device?.release();
   }
+  return watchCampaign(config, campaignId, directory, true);
 }
 async function campaignState(campaignId) {
   return json(join(home, 'campaigns', id(campaignId), 'private.json'));
@@ -549,14 +524,12 @@ async function watchCampaign(
   config,
   campaignId,
   directory = join(home, 'campaigns', id(campaignId)),
-  device,
   explicitCollection = false,
 ) {
   const local = await campaignState(campaignId),
     request = (action, extra = {}) =>
       invoke(config, { action, campaignId, secret: local.secret, ...extra });
-  let browserStarted = false,
-    final;
+  let final;
   const stopHeartbeat = campaignHeartbeat(config, campaignId, local.secret);
   try {
     for (;;) {
@@ -571,20 +544,6 @@ async function watchCampaign(
       );
       if (result.blocked)
         throw new Error(`Campaign blocked: ${result.blocked}. No capacity reduction was applied.`);
-      if (local.plan.jobs[0].mode === 'browser-session' && !browserStarted) {
-        const runId = jobRunId(campaignId, 0),
-          status = await invoke(config, { action: 'status', runId });
-        if (status.run?.ready) {
-          browserStarted = true;
-          await browserSession(
-            config,
-            status.run,
-            local.dispatchSecret,
-            join(home, 'runs', runId),
-            device,
-          );
-        }
-      }
       if (Date.now() > current.deadline + defaults.cleanupMs)
         throw new Error('Campaign deadline elapsed; inspect and recover quarantined jobs.');
       await delay(3000);
@@ -692,203 +651,6 @@ async function collectCampaign(
   if (incomplete.length || pageError) process.exitCode = 1;
   return results;
 }
-async function browserSession(config, run, capability, directory, device) {
-  const status = await invoke(config, { action: 'status', runId: run.runId });
-  const worker = status.slots.find((w) => w.workerId === run.workerId);
-  const currentCase = run.plan.cases.find((item) => item.id === run.ready.caseId);
-  if (
-    !currentCase ||
-    run.ready.runId !== run.runId ||
-    run.ready.generation !== run.generation ||
-    run.ready.sourceProvenance?.ready?.head !== currentCase.source ||
-    run.ready.sourceProvenance?.ready?.archiveSha256 !== currentCase.sourceHash
-  )
-    throw new Error('Remote readiness does not match the admitted run, case and source.');
-  const endpoint = new URL(run.ready.url);
-  if (
-    endpoint.hostname !== '127.0.0.1' ||
-    endpoint.protocol !== 'http:' ||
-    endpoint.href !== endpoint.origin + '/' ||
-    !endpoint.port ||
-    Number(endpoint.port) < 1024
-  )
-    throw new Error('The browser fixture must publish a loopback HTTP listener.');
-  const server = createServer();
-  // Keep the exact Host/Origin checks. A transparent TCP tunnel must use the
-  // fixture's registered port locally too; do not relax game authentication.
-  await new Promise((r, reject) => {
-    server.once('error', reject);
-    server.listen(Number(endpoint.port), '127.0.0.1', r);
-  });
-  const port = server.address().port;
-  await new Promise((r) => server.close(r));
-  // Session Manager plugin owns the actual private tunnel. No public HTTP listener.
-  const ssm = new SSMClient(clientOptions());
-  const session = await send(ssm, StartSessionCommand, {
-    Target: worker.instanceId,
-    DocumentName: 'AWS-StartPortForwardingSession',
-    Parameters: {
-      portNumber: [endpoint.port],
-      localPortNumber: [String(port)],
-    },
-  });
-  const stopTunnel = new AbortController(),
-    interruptBrowser = new AbortController();
-  const tunnel = exec(
-    'session-manager-plugin',
-    [
-      JSON.stringify(session),
-      defaults.region,
-      'StartSession',
-      'openlegend',
-      JSON.stringify({ Target: worker.instanceId }),
-      `https://ssm.${defaults.region}.amazonaws.com`,
-    ],
-    { timeoutMs: Math.max(1, run.deadline - Date.now()), signal: stopTunnel.signal },
-  );
-  tunnel.then(
-    () => {
-      if (!stopTunnel.signal.aborted) interruptBrowser.abort();
-    },
-    () => {
-      if (!stopTunnel.signal.aborted) interruptBrowser.abort();
-    },
-  );
-  try {
-    const readiness = createNetworkOwner({ role: 'verification-loopback-readiness', capacity: 1 });
-    const deadline = Date.now() + 20000;
-    for (;;) {
-      try {
-        await readiness.run({ timeoutMs: 1000 }, (operation) =>
-          requestText(operation, {
-            url: `http://127.0.0.1:${port}/`,
-            bodyPolicy: { kind: 'bounded', maxBytes: 1048576 },
-          }),
-        );
-        break;
-      } catch (error) {
-        if (Date.now() > deadline || interruptBrowser.signal.aborted) throw error;
-        await delay(250);
-      }
-    }
-    const ready = {
-      ...run.ready,
-      url: `http://127.0.0.1:${port}`,
-      startMarkerPath: join(directory, 'browser-start.json'),
-    };
-    await json(join(directory, 'ready.json'), ready);
-    await import('../performance/profile-browser.mjs').then((module) =>
-      module.profileBrowser({
-        readyPath: join(directory, 'ready.json'),
-        device,
-        outputPath: join(directory, 'browser.json'),
-        seconds: run.ready.seconds,
-        signal: interruptBrowser.signal,
-        mode: 'representative',
-        signalCaptureComplete: () =>
-          invoke(config, {
-            action: 'signal',
-            runId: run.runId,
-            secret: capability,
-            caseId: run.ready.caseId,
-            finished: true,
-          }),
-        awaitServerResult: async () => {
-          const until = Math.min(run.deadline, Date.now() + 60000);
-          while (Date.now() < until) {
-            const status = await invoke(config, { action: 'status', runId: run.runId });
-            if (status.run.artifacts) return;
-            if (status.run.phase === 'failed')
-              throw new Error('Server capture failed; inspect preserved evidence.');
-            await delay(1000);
-          }
-          throw new Error('Server artifact publication timed out.');
-        },
-        signalCaptureStart: async () => {
-          const clientSendAtUnixMs = Date.now();
-          await invoke(config, {
-            action: 'signal',
-            runId: run.runId,
-            secret: capability,
-            caseId: run.ready.caseId,
-          });
-          const until = Date.now() + 30000;
-          do {
-            const status = await invoke(config, { action: 'status', runId: run.runId });
-            if (status.run.ready?.captureAck)
-              return {
-                ...status.run.ready.captureAck,
-                clientSendAtUnixMs,
-                clientAckAtUnixMs: Date.now(),
-              };
-            await delay(1000);
-          } while (Date.now() < until);
-          throw new Error('Remote capture acknowledgement timed out.');
-        },
-      }),
-    );
-    const captured = [];
-    const serverStatus = await invoke(config, { action: 'status', runId: run.runId });
-    const serverManifest = await readManifest(config, serverStatus.run, serverStatus.run.artifacts);
-    let bytes = serverManifest.files.reduce((sum, file) => sum + file.bytes, 0);
-    for (const name of (await readdir(directory)).filter(
-      (name) => name === 'browser.json' || name.startsWith('browser.json.'),
-    )) {
-      const path = join(directory, name);
-      bytes += (await stat(path)).size;
-      if (bytes > run.plan.outputLimitBytes)
-        throw new Error('Browser artifact allowance exceeded.');
-      const key = `workers/${worker.workerId}/runs/${run.runId}/browser/${name}`;
-      captured.push({
-        path: `browser/${name}`,
-        key,
-        bytes: (await stat(path)).size,
-        sha256: await hashFile(path),
-      });
-    }
-    for (const entry of captured)
-      await upload(config.bucket, entry.key, join(directory, basename(entry.path)));
-    const manifest = {
-      runId: run.runId,
-      generation: run.generation,
-      caseId: run.ready.caseId,
-      files: captured,
-    };
-    const path = join(directory, 'browser-manifest.json');
-    await json(path, manifest);
-    await upload(
-      config.bucket,
-      `workers/${worker.workerId}/runs/${run.runId}/browser/manifest.json`,
-      path,
-    );
-    await invoke(config, {
-      action: 'client-complete',
-      runId: run.runId,
-      secret: capability,
-      manifestHash: digest(manifest),
-    });
-  } finally {
-    stopTunnel.abort();
-    await tunnel.catch((error) => {
-      if (error.kind !== 'cancelled') console.error('Tunnel cleanup:', error.message);
-    });
-    try {
-      await send(ssm, TerminateSessionCommand, { SessionId: session.SessionId });
-    } catch (error) {
-      if (error.name !== 'ValidationException') throw error;
-      const history = await send(ssm, DescribeSessionsCommand, {
-        State: 'History',
-        Filters: [{ key: 'SessionId', value: session.SessionId }],
-      });
-      if (
-        !history.Sessions?.some(
-          (item) => item.SessionId === session.SessionId && item.Status === 'Terminated',
-        )
-      )
-        throw error;
-    }
-  }
-}
 async function image(config, args) {
   const [action, first, second] = args;
   if (action === 'prepare') {
@@ -995,12 +757,6 @@ async function image(config, args) {
 }
 async function main() {
   const [action, ...rest] = args;
-  if (action === 'device') {
-    if (rest[0] === 'status') return console.log(await browserDeviceStatus());
-    if (rest[0] === 'release')
-      return console.log(await recoverBrowserDevice(rest[1], rest.includes('--confirmed-closed')));
-    throw new Error('Use device status or device release OWNER_ID [--confirmed-closed].');
-  }
   if (action === 'deploy') {
     if (rest[0] === '--controller-only') {
       if (rest.length !== 2) throw new Error('Use deploy --controller-only CONFIG.json.');
@@ -1195,7 +951,7 @@ async function main() {
     throw new Error('Recovery remains incomplete; keep the slot quarantined.');
   }
   throw new Error(
-    'Use plan, deploy, allocate, snapshot, run, status, cancel, collect, resume, image, execution, device, retire or recover.',
+    'Use plan, deploy, allocate, snapshot, run, status, cancel, collect, resume, image, execution, retire or recover.',
   );
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)

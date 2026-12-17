@@ -11,7 +11,6 @@ import {
 import { liveEvidenceRowSql } from './world-record-schema.js';
 import {
   captureTemporalPageChange,
-  mergeTemporalPageIntent,
   packTemporalSave,
   temporalPageColumns,
   type TemporalStorageSource,
@@ -215,98 +214,6 @@ export interface RecordChanges {
   savedTemporalActors?: readonly string[];
   /** Actor-permitted semantic expiry, never re-archived as an old source version. */
   expired?: Map<string, string[]>;
-}
-/** Fold the next accepted delta without losing a pending full-content write or
- * turning a certified insert into an upsert. Historical rows retain exact IDs. */
-export function mergeRowChange(
-  previous: RowChange | undefined,
-  next: RowChange,
-  table = 'mind_perception_current',
-): RowChange {
-  if (!previous) return next;
-  const fields = Object.keys(RECORD_NODES.get(table)?.columns ?? {});
-  // The caller supplies the table when extra-column reconstruction is needed;
-  // the row carries its mask, so stable extra values survive a metadata-only update.
-  const knownPrevious =
-    previous.receivedUsesChanged === false || previous.receivedValueAdditions !== undefined;
-  const knownNext = next.receivedUsesChanged === false || next.receivedValueAdditions !== undefined;
-  const added = new Set(previous.receivedValueAdditions ?? []);
-  const removed = new Set(previous.receivedValueRemovals ?? []);
-  for (const id of next.receivedValueRemovals ?? []) {
-    if (!added.delete(id)) removed.add(id);
-  }
-  for (const id of next.receivedValueAdditions ?? []) {
-    if (!removed.delete(id)) added.add(id);
-  }
-  return {
-    ...next,
-    create: previous.create || next.create,
-    writeColumns:
-      !previous.writeColumns || !next.writeColumns
-        ? undefined
-        : [...new Set([...previous.writeColumns, ...next.writeColumns])],
-    receivedUsesChanged:
-      previous.receivedUsesChanged !== false || next.receivedUsesChanged !== false,
-    logicalRemoval: previous.logicalRemoval || next.logicalRemoval,
-    receivedValueAdditions: knownPrevious && knownNext ? [...added] : undefined,
-    receivedValueRemovals: knownPrevious && knownNext ? [...removed] : undefined,
-    extra: next.writeColumns
-      ? previous.extra.map((value, at) =>
-          next.writeColumns!.includes(fields[at]!) ? next.extra[at] : value,
-        )
-      : next.extra,
-  };
-}
-export function mergeRecordChanges(previous: RecordChanges, next: RecordChanges): RecordChanges {
-  const writes = new Map(
-    [...previous.writes].map(([table, rows]) => [table, new Map(rows.map((row) => [row.id, row]))]),
-  );
-  const deletes = new Map([...previous.deletes].map(([table, ids]) => [table, new Set(ids)]));
-  for (const [table, ids] of next.deletes) {
-    let removed = deletes.get(table);
-    if (!removed) deletes.set(table, (removed = new Set()));
-    for (const id of ids) {
-      writes.get(table)?.delete(id);
-      removed.add(id);
-    }
-  }
-  for (const [table, rows] of next.writes) {
-    let target = writes.get(table);
-    if (!target) writes.set(table, (target = new Map()));
-    for (const row of rows) {
-      deletes.get(table)?.delete(row.id);
-      target.set(row.id, mergeRowChange(target.get(row.id), row, table));
-    }
-  }
-  const expired = new Map(
-    [...(previous.expired ?? [])].map(([table, ids]) => [table, new Set(ids)]),
-  );
-  for (const [table, ids] of next.expired ?? []) {
-    let selected = expired.get(table);
-    if (!selected) expired.set(table, (selected = new Set()));
-    for (const id of ids) selected.add(id);
-  }
-  const temporal = new Map(previous.temporal);
-  for (const [key, intent] of next.temporal ?? [])
-    temporal.set(key, mergeTemporalPageIntent(temporal.get(key), intent));
-  return {
-    ...(temporal.size ? { temporal } : {}),
-    ...(previous.temporalEdits?.length || next.temporalEdits?.length
-      ? { temporalEdits: [...(previous.temporalEdits ?? []), ...(next.temporalEdits ?? [])] }
-      : {}),
-    writes: new Map(
-      [...writes]
-        .filter(([, rows]) => rows.size)
-        .map(([table, rows]) => [table, [...rows.values()]]),
-    ),
-    deletes: new Map(
-      [...deletes].filter(([, ids]) => ids.size).map(([table, ids]) => [table, [...ids]]),
-    ),
-    rows: [...writes.values()].reduce((sum, rows) => sum + rows.size, 0),
-    ...(expired.size
-      ? { expired: new Map([...expired].map(([table, ids]) => [table, [...ids]])) }
-      : {}),
-  };
 }
 export const retainedSourceTables: ReadonlySet<string> = new Set([
   'mind_awareness',
@@ -568,17 +475,17 @@ export class WorldRecords {
       : null;
   }
   /** Acquire the write fence before touching any effects. Caller owns the transaction. */
-  async advance(worldId: string, expected: number, restore = false): Promise<number> {
+  async advance(worldId: string, expected: number): Promise<number> {
     if (expected === 0)
       await this.db
         .prepare('INSERT INTO world_head VALUES (1,?,0,?) ON CONFLICT(id) DO NOTHING')
         .run(worldId, randomUUID());
     const row = await this.db
       .prepare(
-        `UPDATE world_head SET revision=revision+1${restore ? ',generation=?' : ''}
+        `UPDATE world_head SET revision=revision+1
       WHERE id=1 AND world_id=? AND revision=? RETURNING revision`,
       )
-      .get(...(restore ? [randomUUID()] : []), worldId, expected);
+      .get(worldId, expected);
     if (!row) throw new Error('Save conflict: another writer changed this world.');
     return Number(row['revision']);
   }
@@ -1569,45 +1476,32 @@ export class WorldRecords {
         .run(worldId, keys, worldId);
     }
   }
-  /** `active` selects only the working set; cold history/retirements remain in SQL.
-   * Portable copies use GameSaves, including the other repositories.
-   * docs/save-and-load.md#current-history-capture-boundary */
-  async load(active = false): Promise<{ revision: number; state: SavedWorld } | null> {
+  /** Read the opening's active working set for release preparation. Recover
+   * cold histories through the Rust checkpoint owner, never this projection. */
+  async loadActive(): Promise<{ revision: number; state: SavedWorld } | null> {
     return this.db.readTransaction
-      ? this.db.readTransaction(() => this.readRecords(active))
-      : this.db.transaction(() => this.readRecords(active));
+      ? this.db.readTransaction(() => this.readRecords())
+      : this.db.transaction(() => this.readRecords());
   }
-  /** Shared startup SQL selection, before either authority is constructed.
-   * The caller owns one fixed database snapshot. Native consumers receive these
-   * actual current rows and coverage; they never assemble a TypeScript world.
-   * Feature reads continue to use their scoped repositories below. */
-  async readCurrentRows(active: boolean, columns: 'source' | 'native') {
+
+  private async readCurrentRows() {
     const head = await this.head();
     if (!head) return null;
-    const settings = active
-      ? await this.db
-          .prepare('SELECT payload FROM world_settings WHERE world_id=?')
-          .get(head.worldId)
-      : undefined;
+    const settings = await this.db
+      .prepare('SELECT payload FROM world_settings WHERE world_id=?')
+      .get(head.worldId);
     const simTime = settings ? Number(JSON.parse(String(settings['payload'])).simTime) : 0,
       cutoff = simTime - EXPERIENCE_LIMITS.rawHours * 3600;
     const groups = new Map<string, Map<string, JsonRecord[]>>();
-    // Startup recovery loads the simulation working set. Ordinary feature reads use
-    // scoped repositories below, not this complete reconstruction path.
     for (const table of RECORD_NODES.keys()) {
-      if (active && ['mind_temporal_pages', 'mind_perception_values'].includes(table)) {
-        groups.set(table, new Map());
-        continue;
-      }
-      if (active && table === 'world_hot_events') {
+      if (['mind_temporal_pages', 'mind_perception_values', 'world_hot_events'].includes(table)) {
         groups.set(table, new Map());
         continue;
       }
       const eventId = "(t.payload::jsonb ->> 'id')";
-      const partial = active && HISTORY_TABLES.has(table);
-      const currentPredicate = !active
-        ? ''
-        : table === 'sim_status_effects'
+      const partial = HISTORY_TABLES.has(table);
+      const currentPredicate =
+        table === 'sim_status_effects'
           ? ` AND ${WorldRecords.currentContributionsPredicate('t.')}`
           : table === 'mind_appraisals'
             ? ` AND (t.payload::jsonb ->> 'state'='active' OR t.payload::jsonb ->> 'state' IS NULL)`
@@ -1616,7 +1510,7 @@ export class WorldRecords {
               : '';
       const objectPredicate =
         currentPredicate +
-        (active && !['sim_object_lineage', 'sim_object_retirements'].includes(table)
+        (!['sim_object_lineage', 'sim_object_retirements'].includes(table)
           ? this.currentEntityPredicate(table)
           : '');
       let rows: JsonRecord[] = [];
@@ -1626,9 +1520,7 @@ export class WorldRecords {
         'slot',
         'position',
         'payload',
-        ...(columns === 'native'
-          ? Object.keys(RECORD_NODES.get(table)!.columns ?? {})
-          : personalMetadataColumns(RECORD_NODES.get(table)!).map(([name]) => name)),
+        ...personalMetadataColumns(RECORD_NODES.get(table)!).map(([name]) => name),
       ];
       if (partial && (table === 'activity_occurrences' || table === 'mind_awareness')) {
         const awareness = table === 'mind_awareness';
@@ -1701,9 +1593,10 @@ export class WorldRecords {
         siblings.sort((a, b) => Number(a['position']) - Number(b['position']));
       groups.set(table, parents);
     }
-    const nextPositions = active
-      ? await this.readOrdinalHighwaters(head.worldId, [...HISTORY_TABLES, ...HISTORY_MAP_TABLES])
-      : new Map<string, number>();
+    const nextPositions = await this.readOrdinalHighwaters(head.worldId, [
+      ...HISTORY_TABLES,
+      ...HISTORY_MAP_TABLES,
+    ]);
     return { head, groups, nextPositions };
   }
   /** Indexed metadata only. Omitted bodies must never make a native append
@@ -1807,22 +1700,14 @@ export class WorldRecords {
     );
     return { rows, count };
   }
-  private async readRecords(
-    active: boolean,
-  ): Promise<{ revision: number; state: SavedWorld } | null> {
-    const captured = await this.readCurrentRows(active, 'source');
+  private async readRecords(): Promise<{ revision: number; state: SavedWorld } | null> {
+    const captured = await this.readCurrentRows();
     if (!captured) return null;
     const { head, groups, nextPositions } = captured;
-    const state = assembleWorldRecords(
-      groups,
-      head.worldId,
-      active,
-      nextPositions,
-      WORLD_RECORD_SCHEMA,
-    );
-    if (active && state.world.experience?.temporal)
+    const state = assembleWorldRecords(groups, head.worldId, nextPositions);
+    if (state.world.experience?.temporal)
       restoreTemporalDirectories(state.world, await this.readTemporalDirectories(head.worldId));
-    if (active && state.world.receivedValues) {
+    if (state.world.receivedValues) {
       const received = state.world.receivedValues;
       const temporal = state.world.experience?.temporal;
       const maximum = HOT_TEMPORAL_BYTES;
@@ -1854,27 +1739,24 @@ export class WorldRecords {
           received.sources[source.id] = source;
         }
     }
-    if (active)
-      for (const actor of Object.values(state.world.experience?.temporal?.actors ?? {}))
-        for (const chunk of actor.pages) validateTemporalPageSources(chunk, state.world);
-    if (active) {
-      await this.validateHistoricalMaterialOrigins(state);
-      markPartialObjectHistory(state.world.entities);
-      const { rows, count } = await this.readHotEvents(head.worldId, [
-        ...hotEventDependencies(state.world),
-      ]);
-      state.world.events = rows.map((row) => JSON.parse(String(row['payload'])));
-      historyPositions.set(state.world.events, {
-        positions: new Map(
-          state.world.events.map((entry, i) => [entry.id, Number(rows[i]!['position'])]),
-        ),
-        next: rows.length ? Number(rows.at(-1)!['position']) + 1 : 0,
-      });
-      const removed = count - state.world.events.length;
-      if (removed < 0) throw new Error('Invalid active event coverage.');
-      if (removed) state.world.archivedEventCount = (state.world.archivedEventCount ?? 0) + removed;
-      this.needsHotPrune ||= removed > 0;
-    }
+    for (const actor of Object.values(state.world.experience?.temporal?.actors ?? {}))
+      for (const chunk of actor.pages) validateTemporalPageSources(chunk, state.world);
+    await this.validateHistoricalMaterialOrigins(state);
+    markPartialObjectHistory(state.world.entities);
+    const { rows, count } = await this.readHotEvents(head.worldId, [
+      ...hotEventDependencies(state.world),
+    ]);
+    state.world.events = rows.map((row) => JSON.parse(String(row['payload'])));
+    historyPositions.set(state.world.events, {
+      positions: new Map(
+        state.world.events.map((entry, i) => [entry.id, Number(rows[i]!['position'])]),
+      ),
+      next: rows.length ? Number(rows.at(-1)!['position']) + 1 : 0,
+    });
+    const removed = count - state.world.events.length;
+    if (removed < 0) throw new Error('Invalid active event coverage.');
+    if (removed) state.world.archivedEventCount = (state.world.archivedEventCount ?? 0) + removed;
+    this.needsHotPrune ||= removed > 0;
     await this.auditRetentionTotals(state, groups);
     return { revision: head.revision, state };
   }
@@ -2543,12 +2425,10 @@ export function temporalDirectoriesFromRows(
   }
   return result;
 }
-export function assembleWorldRecords(
+function assembleWorldRecords(
   groups: Map<string, Map<string, JsonRecord[]>>,
   worldId: string,
-  active = false,
-  nextPositions = new Map<string, number>(),
-  schema = WORLD_RECORD_SCHEMA,
+  nextPositions: ReadonlyMap<string, number>,
 ): SavedWorld {
   let consumed = 0;
   const personalRows: Array<{ node: RecordNode; row: JsonRecord; value: Value }> = [];
@@ -2623,15 +2503,11 @@ export function assembleWorldRecords(
         ) {
           const entries = target as unknown[];
           historyPositions.set(entries, {
-            complete: !active,
+            complete: false,
             positions: new Map(
               entries.map((entry, i) => [historyKey(entry), Number(children[i]!['position'])]),
             ),
-            next: active
-              ? (nextPositions.get(`${child.node.table}:${row['id']}`) ?? 0)
-              : children.length
-                ? Number(children.at(-1)!['position']) + 1
-                : 0,
+            next: nextPositions.get(`${child.node.table}:${row['id']}`) ?? 0,
           });
         }
         if (HISTORY_MAP_TABLES.has(child.node.table) || child.stablePositions)
@@ -2639,12 +2515,11 @@ export function assembleWorldRecords(
             positions: new Map(
               children.map((entry) => [String(entry['slot']), Number(entry['position'])]),
             ),
-            next:
-              active && HISTORY_MAP_TABLES.has(child.node.table)
-                ? (nextPositions.get(`${child.node.table}:${row['id']}`) ?? 0)
-                : children.length
-                  ? Number(children.at(-1)!['position']) + 1
-                  : 0,
+            next: HISTORY_MAP_TABLES.has(child.node.table)
+              ? (nextPositions.get(`${child.node.table}:${row['id']}`) ?? 0)
+              : children.length
+                ? Number(children.at(-1)!['position']) + 1
+                : 0,
           });
         if (field !== '$') put(value, field, target);
       }
@@ -2666,9 +2541,9 @@ export function assembleWorldRecords(
       throw new Error('Current received-value membership disagrees with its canonical contact.');
     return result;
   };
-  const roots = groups.get(schema.table)?.get('') ?? [];
+  const roots = groups.get(WORLD_RECORD_SCHEMA.table)?.get('') ?? [];
   if (roots.length !== 1) throw new Error('Missing world control record; recovery refused.');
-  const state = assemble(schema, roots[0]!) as SavedWorld;
+  const state = assemble(WORLD_RECORD_SCHEMA, roots[0]!) as SavedWorld;
   for (const { node, row, value } of personalRows) {
     const path = JSON.parse(String(row['id'])) as string[];
     for (const [name, column] of personalMetadataColumns(node)) {
@@ -2685,20 +2560,9 @@ export function assembleWorldRecords(
         );
     }
   }
-  if (!active && state.world.experience?.temporal) {
-    for (const actor of Object.values(state.world.experience.temporal.actors))
-      for (const page of actor.pages) validateTemporalPageSources(page, state.world);
-    restoreTemporalDirectories(
-      state.world,
-      [...(groups.get('mind_temporal_pages')?.values() ?? [])].flat(),
-    );
-  }
-  if (active) {
-    for (const records of Object.values(state.world.appraisals ?? {}))
-      markPartialAppraisals(records);
-    for (const entity of entityValues(state.world.entities))
-      if (entity.statusEffects) markPartialContributions(entity.statusEffects);
-  }
+  for (const records of Object.values(state.world.appraisals ?? {})) markPartialAppraisals(records);
+  for (const entity of entityValues(state.world.entities))
+    if (entity.statusEffects) markPartialContributions(entity.statusEffects);
   const total = [...groups.values()].reduce(
     (sum, parents) => sum + [...parents.values()].reduce((count, rows) => count + rows.length, 0),
     0,

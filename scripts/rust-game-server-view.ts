@@ -50,7 +50,15 @@ export function rustGameServerViewPolicy(world: WorldState) {
       map: {
         width: map.width,
         height: map.height,
-        spatial: map.spatial,
+        spatial: {
+          version: map.spatial.version,
+          revision: map.spatial.revision,
+          disclosure: map.spatial.disclosure,
+          surfaces: map.spatial.surfaces,
+          blockers: map.spatial.blockers,
+          levels: map.spatial.levels,
+          scenery: map.spatial.scenery,
+        },
         tiles: map.tiles,
         terrain: map.terrain,
       },

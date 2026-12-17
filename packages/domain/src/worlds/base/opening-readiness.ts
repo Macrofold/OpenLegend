@@ -1,14 +1,9 @@
 import { entityGet } from '../../entity-collection.js';
 import { cloneEntities, entitySet } from '../../entity-collection.js';
-import {
-  canWalkSegment,
-  distance3D,
-  SPATIAL_LIMITS,
-  type NavigationResult,
-  type SurfacePoint,
-} from '@open-legend/spatial';
+import { type NavigationResult, type SurfacePoint } from '@open-legend/spatial';
 import { nativeOperationAvailable, SIMULATION_RULES } from '../../kernel.js';
 import { inventoryTotals } from '../../objects.js';
+import { navigationResultProblem } from '../../navigation-result.js';
 import { findApproachPath, isWalkable } from '../../spatial.js';
 import { bodyProfile, spatialMap, supportedPosition, worldPlacement } from '../../spatial-state.js';
 import { recipeFamily } from '../../world-modules.js';
@@ -86,25 +81,16 @@ export function checkBaseOpeningReadiness(
     }
     if (completed.status !== 'reached')
       return {
-        status: ['budget-exceeded', 'unavailable'].includes(completed.status)
-          ? 'incomplete'
-          : 'blocked',
+        status:
+          plan.request.incomplete || completed.status !== 'no-route' ? 'incomplete' : 'blocked',
       };
-    // Use the same physical segment/endpoint requirements as native route admission.
-    // A corridor or partial path alone is never proof of a reachable work stance.
-    let previous = plan.request.from;
-    if (completed.path.length > SPATIAL_LIMITS.maxPathPoints) return { status: 'incomplete' };
-    for (const point of completed.path) {
-      if (!canWalkSegment(spatialMap(world), previous, point, bodyProfile(player)))
-        return { status: 'blocked' };
-      previous = point;
-    }
-    return plan.request.destinations.some(
-      (destination) =>
-        destination.surfaceId === previous.surfaceId && distance3D(destination, previous) < 1e-6,
-    )
-      ? { status: 'ready', stance: previous }
-      : { status: 'incomplete' };
+    // Opening preparation resolves both pages before returning a single answer.
+    const request = plan.request.remaining
+      ? { ...plan.request, destinations: [...plan.request.destinations, ...plan.request.remaining] }
+      : plan.request;
+    return navigationResultProblem(spatialMap(world), request, completed, bodyProfile(player))
+      ? { status: 'incomplete' }
+      : { status: 'ready', stance: completed.path.at(-1) ?? start };
   };
   const sourceQuantity = (
     definitionId: string,

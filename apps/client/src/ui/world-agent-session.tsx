@@ -46,6 +46,7 @@ export function WorldAgentSession({
   sessionId,
   visible,
   connected,
+  controlling,
   seed,
   purpose,
   nativeCreation,
@@ -58,6 +59,7 @@ export function WorldAgentSession({
   sessionId: string;
   visible: boolean;
   connected: boolean;
+  controlling: boolean;
   seed?: { id: string; text: string } | null;
   purpose?: 'invention' | 'creation';
   nativeCreation?: boolean;
@@ -532,13 +534,17 @@ export function WorldAgentSession({
                       turn.question.state === 'answered'
                 }
                 canContinue={
-                  (session?.question?.question.turnId === turn.id &&
+                  (controlling &&
+                    session?.question?.question.turnId === turn.id &&
                     session.question.canContinue) ||
                   false
                 }
                 reason={
                   session?.question?.question.turnId === turn.id
-                    ? session.question.reason
+                    ? (session.question.reason ??
+                      (!controlling
+                        ? 'Take character control to continue the saved answer.'
+                        : undefined))
                     : undefined
                 }
                 onChanged={() => void refresh()}

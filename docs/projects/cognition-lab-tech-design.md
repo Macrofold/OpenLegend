@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                          | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Runtime and Library delivered; affected-only experiments are complete, with broader character-quality qualification open. | 2026-11-04   |
+| In progress | Runtime and Library delivered; affected-only experiments are complete, with broader character-quality qualification open. | 2026-12-14   |
 
 Last used for implementation/review: **2026-11-01 23:31 EST**. The feature specification records the current interaction contract.
 
@@ -546,9 +546,11 @@ Saved-work management rechecks current host and lab create authority. An owned r
 
 ### 11.2 Whole-state save and restore
 
-`GameSaves`/checkpoint streaming owns a coherent native capture, including complete required cold event/memory rows and installed dependencies, with its existing consistency/admission controls. Do not save only the in-memory hot `World` JSON or just the selected person's form. Do not hold the world mutation lock while streaming a whole export.
+Use the [shared Rust capture and restore owners](world-recovery-tech-design.md#lab-isolation-and-repeatability), including complete required cold event and memory rows, installed dependencies and existing admission controls. Keep the world mutation lock free during streaming. A hot in-memory world or one actor’s form is insufficient.
 
-A new run automatically captures its actual applied origin once under §4.3, including unsaved applied edits. Reset restores the selected native checkpoint and its associated lab experiment snapshot, with that destination shown; New uses the current initializer. A scenario save captures reusable starting state plus settings/sequence. A continuation checkpoint includes native clock/RNG/work and the exact lab context/hold/settings snapshot at that boundary. Restore the pair before applying declared variant differences; never retain today's custom field or model setting merely because it lives outside native tables. Restore hold declarations through their native capability owners without replaying earlier edits or accepted effects. Retain run stores evidence and metadata; a run without a checkpoint cannot resume a world. Shared artifacts need no generalized versioning system.
+The current Rust Library binds a retained job to the active restored source when available. A new run alone does not establish an independent restore. Use explicit saved scenarios for comparisons. Keep any automatic origin work under [CL08](../maintainers/cognition-lab.md#cl08--starting-scenarios-checkpoints-and-retained-runs), separate from periodic export retirement.
+
+The full Lab target automatically captures a new run’s actual applied origin once under §4.3, including unsaved applied edits. Reset restores the selected native checkpoint and its associated lab experiment snapshot, with that destination shown; New uses the current initializer. A scenario save captures reusable starting state plus settings/sequence. A continuation checkpoint includes native clock/RNG/work and the exact lab context/hold/settings snapshot at that boundary. Restore the pair before applying declared variant differences; never retain today's custom field or model setting merely because it lives outside native tables. Restore hold declarations through their native capability owners without replaying earlier edits or accepted effects. Retain run stores evidence and metadata; a run without a checkpoint cannot resume a world. Shared artifacts need no generalized versioning system.
 
 `loadScenario` and `restoreCheckpoint` optionally accept `keepCurrentModels`; omission or false retains exact saved restoration. Explicit true captures the current validated six-purpose model map, effort and output allowance as one inference configuration. Merge it through `resolveLabSettings` onto the saved experiment before installed-model validation; explicit null clears an absent current effort or output override. Other saved settings and native context remain the selected artifact's values, and the artifact is never rewritten. The existing paired replacement intent stores the choice and exact captured inference configuration before native installation. Same-command repair and restart recovery reuse that configuration, including null clears, rather than reading newer current settings.
 

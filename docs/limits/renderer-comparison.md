@@ -2,7 +2,9 @@
 
 ## Scope and status
 
-This inventory owns discretionary constraints for the selected [shared presentation and renderer comparison design](../projects/renderer-comparison-feature-spec.md). Independent preparation extracts cloth arithmetic without changing its [existing quality limits](3d-pixel-art.md#a3d20--experimental-cloth-quality-tiers), settings or PlayCanvas default. The remaining comparison constraints are selected implementation targets, not current runtime capacities or measured optimal values. [RCP](../maintainers/renderer-comparison.md) owns delivery and evidence.
+The [browser player retirement](../projects/browser-player-retirement-tech-design.md) withdraws these bounds for game delivery. Historical proposals and experiments below do not constrain Unreal.
+
+This inventory owns discretionary constraints for the selected [shared presentation and renderer comparison design](../projects/archive/2026/renderer-comparison-feature-spec.md). Independent preparation extracts cloth arithmetic without changing its [existing quality limits](3d-pixel-art.md#a3d20--experimental-cloth-quality-tiers), settings or PlayCanvas default. The remaining comparison constraints are selected implementation targets, not current runtime capacities or measured optimal values. [RCP](../maintainers/completed/2026/renderer-comparison.md) owns delivery and evidence.
 
 The [independent baseline](../verification/renderer-preparation.md) is a bounded local PlayCanvas diagnostic using fresh current-format views and exact public art dependencies. Its ten-second study windows are not implementation or qualification of RCP-L03–L05's replay/campaign envelope. Measured costs, unlit-fire coverage and unpublished fixture/delivery limits remain explicit; no limit or performance guarantee is changed.
 
@@ -16,7 +18,7 @@ At most one GPU backend draws or receives canvas interaction. At most one replac
 
 The shared controller owns gesture cancellation and canvas replacement inside a stable React/study host. Backend stop owns native scheduling/callbacks; cleanup still settles after UI interest is retired. Suspension retains resources and permits the existing one-shot fresh-view frame; it is not terminal stop or a world-pause operation.
 
-This permits a loading gap and disallows live dual-canvas timing or an unbounded queue of retired parsers/renderers. Failed initialization/cleanup produces an explicit recoverable state rather than silently stacking successors. The purpose is interpretable measurements and simple resource ownership, not a restriction on how many independent people may play. See [RCP08](../maintainers/renderer-comparison.md#rcp08--deliver-the-selector-and-replacement-lifecycle) and the [technical design](../projects/renderer-comparison-tech-design.md).
+This permits a loading gap and disallows live dual-canvas timing or an unbounded queue of retired parsers/renderers. Failed initialization/cleanup produces an explicit recoverable state rather than silently stacking successors. The purpose is interpretable measurements and simple resource ownership, not a restriction on how many independent people may play. See [RCP08](../maintainers/completed/2026/renderer-comparison.md#rcp08--deliver-the-selector-and-replacement-lifecycle) and the [technical design](../projects/archive/2026/renderer-comparison-tech-design.md).
 
 ## RCP-L02 — Initial backend and graphics API matrix
 
@@ -98,7 +100,7 @@ Share presentation decisions, clocks, geometry/math and portable shader kernels 
 
 The current preparation shares only cloth constraint arithmetic, distance and size-tier calculations through a pure module consumed by PlayCanvas. Native contacts, integration, anchors and vertex publication remain in `CapeCloth`; this partial extraction does not establish cross-backend cloth parity or implement a shared presentation controller.
 
-Feature coverage is explicit. A missing required cue/effect keeps that comparison incomplete; an experimental backend-specific improvement is separately labelled and evaluated in best-practical mode. Do not promise automatic arbitrary GLSL/WGSL interchange or force CPU work solely to increase a shared-code percentage. This balances genuine reuse against engine-specific quality/performance. See RCP05–RCP07 and the [technical design](../projects/renderer-comparison-tech-design.md).
+Feature coverage is explicit. A missing required cue/effect keeps that comparison incomplete; an experimental backend-specific improvement is separately labelled and evaluated in best-practical mode. Do not promise automatic arbitrary GLSL/WGSL interchange or force CPU work solely to increase a shared-code percentage. This balances genuine reuse against engine-specific quality/performance. See RCP05–RCP07 and the [technical design](../projects/archive/2026/renderer-comparison-tech-design.md).
 
 Shared animation samples are absolute; adapters can derive native deltas from them without owning another wall clock. Normal-session blend semantics remain; install/seek resets a transient blend to the requested current clip/sample. Exact interrupted multi-clip fade continuity through a loading gap is not required. Cloth consumes current native pose anchors before vertex publication/drawing, with one evaluated pose across passes.
 

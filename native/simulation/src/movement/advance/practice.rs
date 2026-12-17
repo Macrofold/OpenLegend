@@ -117,6 +117,23 @@ impl MoveAdvanceCursor {
         Ok(Some(event))
     }
 
+    fn repair_practice(&mut self, core: &mut CoreMutation<'_>, range: f64) -> Result<Progress, ExecutionError> {
+        let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
+        let (actor, action) = bound(core, &self.actor_id, id, self.physical_life)?;
+        let installed = core.state.installed.clone();
+        if !self.refreshing && action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
+            self.fail(&installed.ordinary_actions.value().movement_changing_route)?;
+            return self.drive(core, None);
+        }
+        let target = action.target_id.as_deref().and_then(|id| core.state.physical.entities.get(id))
+            .ok_or(ExecutionError::Invariant)?;
+        let route = crate::projectile::approach_to_shot(
+            actor, target, practice::approach_range(&installed, range)?,
+            crate::geometry::ApproachOptions::for_walk(core.state, false), &self.budget,
+        )?;
+        self.ask_repair(core, route)
+    }
+
     pub(super) fn check_practice(
         &mut self,
         core: &mut CoreMutation<'_>,
@@ -127,6 +144,7 @@ impl MoveAdvanceCursor {
             .target_id
             .as_deref()
             .and_then(|id| core.state.physical.entities.get(id))
+            .filter(|target| action.site_matches(target))
         else {
             self.fail(
                 &core
@@ -169,6 +187,11 @@ impl MoveAdvanceCursor {
             .and_then(|(_, tool)| tool.ranged_weapon.as_ref())
             .ok_or(ExecutionError::Invariant)?
             .range;
+        if action.stage == "approaching"
+            && crate::spatial::distance(ray.from, ray.to) > practice::approach_range(&core.state.installed, range)?
+        {
+            return self.repair_practice(core, range);
+        }
         if crate::spatial::distance(ray.from, ray.to) > range {
             self.fail(&offer.profile.presentation.lane_out_of_reach)?;
             return self.drive(core, None);
@@ -206,6 +229,11 @@ impl MoveAdvanceCursor {
         )?
         .filter(|offer| offer.reason.is_none())
         .ok_or(ExecutionError::Invariant)?;
+        if !clear && action.stage == "approaching" {
+            let range = offer.weapon.and_then(|(_, tool)| tool.ranged_weapon.as_ref())
+                .ok_or(ExecutionError::Invariant)?.range;
+            return self.repair_practice(core, range);
+        }
         if !clear || practice::body_in_firing_line(core.state, actor, target, offer.profile)? {
             self.fail(if clear {
                 &offer.profile.presentation.lane_unsafe

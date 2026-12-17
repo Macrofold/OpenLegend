@@ -7,7 +7,6 @@
 #include "OpenLegendHotbarStyle.h"
 #include "Brushes/SlateColorBrush.h"
 #include "OpenLegendSettings.h"
-#include "OpenLegendCheckpoints.h"
 #include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/Layout/SScaleBox.h"
 #include "OpenLegendMenuStyle.h"
@@ -165,11 +164,10 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
 {
     if (!Session() || (Page != EMenu::Closed && (!bHasPresentedWorld || !Session()->GetView()))) return false;
     if (MenuPage == Page && Page != EMenu::Map && Page != EMenu::Notes) return true;
-    if ((MenuPage == EMenu::Checkpoints || MenuPage == EMenu::Restart)
-        && !SetOpenLegendCheckpointsOpen(*CheckpointsPanel, false)) return false;
+    if (Page == EMenu::Restart && !Session()->CanRestartScenario()) return false;
     if (!SetOpenLegendReadingPage(*ReadingPanel, Page)) return false;
-    if ((Page == EMenu::Checkpoints || Page == EMenu::Restart)
-        && !SetOpenLegendCheckpointsOpen(*CheckpointsPanel, true, Page == EMenu::Restart)) return false;
+    if (Page == EMenu::Restart) RestartReviewOwner = Session()->GetPrivateDraftOwner();
+    else if (MenuPage == EMenu::Restart) RestartReviewOwner.Reset();
     if (Page != EMenu::Closed && bComposerOpen) CloseWorldComposer();
     SetOpenLegendCraftingOpen(*CraftingPanel, Page == EMenu::Crafting);
     const bool bReviewBuild = Page == EMenu::Building && bPickingBuildSite && BuildDraft && BuildDraft->Site;
@@ -184,6 +182,13 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
     else ResetBuildDraft();
     if (PreviousPage == EMenu::Building) ClearBoundaryBuildPresentation();
     if (Page == EMenu::Allowance) ReadAllowance();
+    else if (PreviousPage == EMenu::Allowance)
+    {
+        ++AllowanceRequest;
+        AllowanceStarted = 0.;
+        AllowanceFraction.Reset();
+        AllowanceText.Reset();
+    }
     if (bReviewBuild) ShowBuildReview();
     else if (Page == EMenu::Building) ReadBuildChoices();
     else ++BuildRequest;
@@ -243,13 +248,13 @@ void AOpenLegendPlayer::UpdateAllowanceScope(const FObject& View)
     if (View && MenuPage == EMenu::Allowance) ReadAllowance();
 }
 
-void AOpenLegendPlayer::ReadAllowance(bool bRefresh)
+void AOpenLegendPlayer::ReadAllowance()
 {
     auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
-    if (!View || AllowanceStarted || (!bRefresh && AllowanceFraction.IsSet())) return;
+    if (!View || AllowanceStarted || AllowanceFraction.IsSet()) return;
     const auto Unavailable = NSLOCTEXT("OpenLegend", "AllowanceUnavailable",
-        "Allowance could not be read. Try refreshing.").ToString();
+        "Allowance is unavailable.").ToString();
     const double Limit = AllowanceScope.Limit;
     if (!AllowanceScope.bConfigured || Limit <= 0.)
     {
@@ -264,21 +269,33 @@ void AOpenLegendPlayer::ReadAllowance(bool bRefresh)
     AllowanceStarted = FPlatformTime::Seconds();
     AllowanceError.Reset();
     const TWeakObjectPtr<AOpenLegendPlayer> Weak(this);
-    if (!Owner->Read(TEXT("/api/ai/usage"), [Weak, Request, Limit, Unavailable](int32 Code, FObject Result) {
+    if (!Owner->ReadGet(EOpenLegendRead::Allowance, {}, [Weak, Request, Limit, Unavailable](int32 Code, FObject Result) {
         auto* Player = Weak.Get();
         if (!Player || Request != Player->AllowanceRequest) return;
         Player->AllowanceStarted = 0.;
         const auto Budget = Object(Result, TEXT("budget"));
         if (Code != 200 || !Budget)
         {
+            if (Code == 401 || Code == 403)
+            {
+                Player->AllowanceFraction.Reset();
+                Player->AllowanceText.Reset();
+            }
             Player->AllowanceError = Unavailable;
             return;
         }
-        const double Spent = NumberOr(Budget, TEXT("spentUsd"), 0.);
-        const double Reserved = NumberOr(Budget, TEXT("reservedUsd"), 0.);
+        double Spent, Reserved;
+        if (!Number(Budget, TEXT("spentUsd"), Spent) || !Number(Budget, TEXT("reservedUsd"), Reserved))
+        {
+            Player->AllowanceError = Unavailable;
+            return;
+        }
         const double Remaining = FMath::Clamp(Limit - Spent - Reserved, 0., Limit);
         Player->AllowanceFraction = float(Remaining / Limit);
         Player->AllowanceText = FString::Printf(TEXT("$%.2f remaining · %s"), Remaining, *String(Budget, TEXT("period")));
+    }, [Weak, Request] {
+        const auto* Player = Weak.Get();
+        return Player && Player->MenuPage == EMenu::Allowance && Request == Player->AllowanceRequest;
     }))
     {
         AllowanceStarted = 0.;
@@ -377,19 +394,11 @@ void AOpenLegendPlayer::BuildHud()
         if (auto* Player = Weak.Get()) return Player->SubmitCommand(MoveTemp(Command));
         return false;
     };
-    const auto CanEndTrade = [Weak] {
-        const auto* Player = Weak.Get();
-        return Player && Player->CanSendReceiptCommand(EOpenLegendReceiptGroup::TradeEnding);
-    };
-    const auto CanStartTrade = [Weak] {
-        const auto* Player = Weak.Get();
-        return Player && Player->CanSendReceiptCommand(EOpenLegendReceiptGroup::Trade);
-    };
-    TradePanel = Owner ? MakeOpenLegendTrade(*Owner, {SelectedContact, CanStartTrade, TradeSubmit, Inspect, [Weak, SelectedContact]
+    TradePanel = Owner ? MakeOpenLegendTrade(*Owner, {SelectedContact, CanSubmit, TradeSubmit, Inspect, [Weak, SelectedContact]
         {
             if (auto* P = Weak.Get(); P && Bool(SelectedContact(), TEXT("canTalk")))
                 P->OpenWorldComposer(false, P->Target);
-        }, CanEndTrade, [Weak]
+        }, CanSubmit, [Weak]
         {
             auto* P = Weak.Get();
             if (!P || !P->ShowMenu(EMenu::Inventory)) return false;
@@ -411,27 +420,40 @@ void AOpenLegendPlayer::BuildHud()
         : SNullWidget::NullWidget;
     NotesPanel = Owner ? MakeOpenLegendNotes(*Owner, Inspect) : SNullWidget::NullWidget;
     const auto InitialPlaces = MakeShared<FInitialKnownPlaces>();
-    PlacesPanel = Owner ? MakeOpenLegendPlaces(*Owner, InitialPlaces, Inspect, CanSubmit, Submit) : SNullWidget::NullWidget;
+    PlacesPanel = Owner ? MakeOpenLegendPlaces(*Owner, InitialPlaces, Inspect,
+        [Weak] { return Weak.IsValid() && Weak->CanSubmitWords(); }, Submit,
+        [Weak](const FObject& Destination) { if (auto* Player = Weak.Get()) Player->WalkTo(Destination); },
+        [Weak](const FObject& Destination) {
+            if (auto* Player = Weak.Get())
+            {
+                auto Goal = MakeShared<FJsonObject>();
+                for (const TCHAR* Field : {TEXT("knownPlace"), TEXT("knownPlot")})
+                    if (const auto Value = Object(Destination, Field))
+                        Goal->SetObjectField(Field, MakeShared<FJsonObject>(*Value));
+                Player->CompareRoutes(Goal);
+            }
+        }) : SNullWidget::NullWidget;
     ReadingPanel = Owner ? MakeOpenLegendReading(*Owner, CanSubmit, Submit, NotesPanel.ToSharedRef(), PlacesPanel.ToSharedRef(),
         FSimpleDelegate::CreateWeakLambda(this, [this] { Escape(); }))
         : SNullWidget::NullWidget;
     CraftingPanel = Owner ? MakeOpenLegendCrafting(*Owner, CanSubmit, Submit,
         FSimpleDelegate::CreateWeakLambda(this, [this] { ShowMenu(EMenu::Closed); })) : SNullWidget::NullWidget;
-    CheckpointsPanel = Owner ? MakeOpenLegendCheckpoints(*Owner) : SNullWidget::NullWidget;
     if (Owner)
     {
+        SetOpenLegendReaderStorage(*ReadingPanel, [Weak](const FString& Contact, const FString& Id, TFunction<bool(bool)> Current) {
+            if (auto* P = Weak.Get()) P->OpenStorage(Contact, Id, MoveTemp(Current));
+        });
         SetOpenLegendReaderTrade(*ReadingPanel, [Weak](const FString& Id, FObject Source) {
             if (auto* P = Weak.Get()) P->OpenTrade(Id, MoveTemp(Source));
         });
-        SetOpenLegendReaderTradeEnding(*ReadingPanel, CanEndTrade);
-        SetOpenLegendJournalWriting(*ReadingPanel, [Weak] {
-            const auto* P = Weak.Get();
-            return P && P->CanSendReceiptCommand(EOpenLegendReceiptGroup::Journal);
-        }, [Weak]() -> FObject {
-            const auto* P = Weak.Get();
-            const auto* Session = P ? P->Session() : nullptr;
-            return Session && P->ReceiptOwnerMatches(P->JournalReceipt, Session->GetView())
-                ? Object(P->JournalReceipt.Body, TEXT("command")) : nullptr;
+        SetOpenLegendReaderTradeEnding(*ReadingPanel, CanSubmit);
+        SetOpenLegendInventoryWriting(*ReadingPanel, [Weak]() -> FObject {
+            const auto* Player = Weak.Get();
+            return Player ? Player->PendingInventoryWrite() : nullptr;
+        });
+        SetOpenLegendJournalWriting(*ReadingPanel, CanSubmit, [Weak]() -> FObject {
+            const auto* Player = Weak.Get();
+            return Player ? Player->RetainedJournalCommand() : nullptr;
         });
     }
     Attack = MakeShared<FOpenLegendAttack>(
@@ -441,6 +463,10 @@ void AOpenLegendPlayer::BuildHud()
             return Player && Player->SubmitCommand(MoveTemp(Command), Id);
         },
         CanSubmit,
+        [Weak] {
+            auto* Player = Weak.Get();
+            return Player && Player->Session() ? Player->Session()->NewCommandId() : FString();
+        },
         [Weak]
         {
             if (auto* Player = Weak.Get())
@@ -466,12 +492,9 @@ void AOpenLegendPlayer::BuildHud()
         + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[
             SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
             .Visibility_Lambda([this] {
-                return Receipt && (HasVisibleOutcome() || ShowsPendingNotice())
-                    ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+                return Attack && Attack->ShowsReviewSubmission() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
             })
-            .Text_Lambda([this] {
-                return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game…"));
-            })];
+            .Text(NSLOCTEXT("OpenLegend", "ConfirmAttackPending", "Waiting for the game…"))];
     FString SealPath;
     if (GConfig->GetString(TEXT("OpenLegend.Art"), TEXT("MenuSeal"), SealPath, GGameIni))
     {
@@ -597,7 +620,6 @@ void AOpenLegendPlayer::BuildHud()
         if (MenuPage == EMenu::Actions && !TargetName.IsEmpty()) return FText::FromString(TargetName);
         if (MenuPage == EMenu::Events || MenuPage == EMenu::Notes) return FText::FromString(TEXT("Journal"));
         if (MenuPage == EMenu::Inventory) return FText::FromString(TEXT("Character"));
-        if (MenuPage == EMenu::Checkpoints) return FText::FromString(TEXT("Checkpoints"));
         if (MenuPage == EMenu::Restart) return FText::FromString(TEXT("Restart scenario"));
         if (MenuPage == EMenu::Settings) return FText::FromString(TEXT("Settings & help"));
         if (MenuPage == EMenu::Allowance) return FText::FromString(TEXT("Intelligence & allowance"));
@@ -701,10 +723,7 @@ void AOpenLegendPlayer::BuildHud()
             SNew(STextBlock).Font(Style.Body(10.5f)).ColorAndOpacity(Style.Ink).AutoWrapText(true)
                 .Text_Lambda([Name] { return FText::FromString(Name(TEXT("persistence"), TEXT("message"))); })]
         + SVerticalBox::Slot().AutoHeight().Padding(8, 4)[
-            SNew(SBox).Visibility_Lambda([WorldView] { return Bool(Object(WorldView(), TEXT("access")), TEXT("canManageSaves"))
-                ? EVisibility::Visible : EVisibility::Collapsed; })[GameAction(TEXT("Checkpoints"), Go(EMenu::Checkpoints))]]
-        + SVerticalBox::Slot().AutoHeight().Padding(8, 4)[
-            SNew(SBox).Visibility_Lambda([WorldView] { return Bool(Object(WorldView(), TEXT("checkpoint")), TEXT("canRestart"))
+            SNew(SBox).Visibility_Lambda([this] { return Session() && Session()->CanRestartScenario()
                 ? EVisibility::Visible : EVisibility::Collapsed; })[GameAction(TEXT("Restart scenario"), Go(EMenu::Restart))]]
         + SVerticalBox::Slot().AutoHeight().Padding(8, 16)[
             SNew(STextBlock).AutoWrapText(true).Font(Style.Body(10.5f)).ColorAndOpacity(Style.Ink)
@@ -879,7 +898,7 @@ void AOpenLegendPlayer::BuildHud()
     const auto IsDockedTask = [this]
     {
         return MenuPage == EMenu::Settings || MenuPage == EMenu::Controls
-            || MenuPage == EMenu::Checkpoints || MenuPage == EMenu::Restart || MenuPage == EMenu::InView
+            || MenuPage == EMenu::Restart || MenuPage == EMenu::InView
             || MenuPage == EMenu::Building;
     };
     const auto IsSettings = [this] { return MenuPage == EMenu::Controls || MenuPage == EMenu::Settings; };
@@ -940,7 +959,7 @@ void AOpenLegendPlayer::BuildHud()
             return FMargin(8, FMath::Clamp(Size.Y - Bar - 316., 8., 156.), 8, Bar);
         if (MenuPage == EMenu::Building)
             return FMargin(92, 174, FMath::Max(0., Size.X - 428.), FMath::Max(Bar, Size.Y - 692.));
-        if (MenuPage == EMenu::Checkpoints || MenuPage == EMenu::Restart)
+        if (MenuPage == EMenu::Restart)
             return FMargin(FMath::Max(0., Size.X - 504. - 92.), 252, 92, FMath::Max(Bar, Size.Y - 656.));
         if (MenuPage == EMenu::InView)
         {
@@ -1060,18 +1079,56 @@ void AOpenLegendPlayer::BuildHud()
             SNew(SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
             .Visibility_Lambda([this, AtEntry, ReviewReminder, ShowStopChoice] {
                 if (AtEntry()) return EVisibility::Collapsed;
-                if (ReviewReminder() || ShowStopChoice()) return EVisibility::Visible;
+                if ((Storage && Storage->Phase == EStoragePhase::Offer) || ReviewReminder() || ShowStopChoice() || CanStopLocomotion() || CurrentTrip()) return EVisibility::Visible;
                 return HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty()
                     ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
             })[SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()
                         ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-                    .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game…")); })]
+                    .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game to confirm your request…")); })]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(SHorizontalBox)
+                    .Visibility_Lambda([this] { return Storage && Storage->Phase == EStoragePhase::Offer
+                        ? EVisibility::Visible : EVisibility::Collapsed; })
+                    + SHorizontalBox::Slot().AutoWidth()[
+                        SAssignNew(StorageOffer, SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+                        .Text(FText::FromString(TEXT("Walk to and open")))
+                        .IsEnabled_Lambda([this] { return Steering.CanControl(); })
+                        .OnClicked_Lambda([this] { WalkToStorage(); return FReply::Handled(); })]
+                    + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[
+                        SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Routes")))
+                        .AccessibleText(FText::FromString(TEXT("Compare routes to this container")))
+                        .OnClicked_Lambda([this] {
+                            if (StorageCurrent(Storage, EStoragePhase::Offer)) CompareRoutes(StorageDestination());
+                            return FReply::Handled();
+                        })]
+                    + SHorizontalBox::Slot().AutoWidth().Padding(4, 0)[
+                        SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Dismiss")))
+                        .OnClicked_Lambda([this] { EndStorage(); return FReply::Handled(); })]]
+                + SVerticalBox::Slot().AutoHeight()[
+                    SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
+                    .Visibility_Lambda([this] { return CurrentTrip() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                    .Text_Lambda([this] { return TripSummary(); })]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
+                    SNew(SMenuCrestButton)
+                    .Visibility_Lambda([this] {
+                        return Bool(CurrentTrip(), TEXT("canCompare")) ? EVisibility::Visible : EVisibility::Collapsed;
+                    })
+                    .Text_Lambda([this] { return FText::FromString(Bool(CurrentTrip(), TEXT("required"))
+                        ? TEXT("Choose a route") : TEXT("Compare routes")); })
+                    .OnClicked_Lambda([this] { CompareRoutes(); return FReply::Handled(); })]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
+                    SNew(SMenuCrestButton).Text_Lambda([this] {
+                        return StorageWalking() ? NSLOCTEXT("OpenLegend", "StopStorageWalk", "Stop walking")
+                            : NSLOCTEXT("OpenLegend", "StopLocomotion", "Stop moving");
+                    })
+                    .Visibility_Lambda([this] { return CanStopLocomotion() ? EVisibility::Visible : EVisibility::Collapsed; })
+                    .OnClicked_Lambda([this] { StopLocomotion(); return FReply::Handled(); })]
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[
                     SNew(SMenuCrestButton).Text_Lambda([this] { return FText::FromString(String(StopChoice(), TEXT("label"))); })
                     .Visibility_Lambda([ShowStopChoice] { return ShowStopChoice() ? EVisibility::Visible : EVisibility::Collapsed; })
-                    .IsEnabled_Lambda([this] { return CanSendReceiptCommand(EOpenLegendReceiptGroup::Stop); })
+                    .IsEnabled_Lambda([this] { return CanSubmitCommand(); })
                     .OnClicked_Lambda([this] {
                         const auto Choice = StopChoice();
                         if (const auto Command = Object(Choice, TEXT("command")); Command && Bool(Choice, TEXT("enabled")))
@@ -1166,10 +1223,7 @@ void AOpenLegendPlayer::BuildHud()
                         + SOverlay::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::InView))[Contacts]]
                         + SOverlay::Slot()[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar).Visibility_Lambda([this, IsSettings]
                             { return IsRecord(MenuPage) || IsSettings() || MenuPage == EMenu::InView ? EVisibility::Collapsed : EVisibility::Visible; })
-                        + SScrollBox::Slot()[SNew(SBox).Visibility_Lambda([this] {
-                            return MenuPage == EMenu::Checkpoints || MenuPage == EMenu::Restart
-                                ? EVisibility::Visible : EVisibility::Collapsed;
-                        })[CheckpointsPanel.ToSharedRef()]]
+                        + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Restart))[BuildRestartPanel()]]
                         + SScrollBox::Slot()[SNew(SVerticalBox).Visibility(VisibleWhen(EMenu::Building))
                             + SVerticalBox::Slot().AutoHeight()[BuildConstructionPanel()]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Allowance))[SNew(SVerticalBox)
@@ -1187,18 +1241,15 @@ void AOpenLegendPlayer::BuildHud()
                             + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[SNew(STextBlock)
                                 .TextStyle(&Style.Label).ColorAndOpacity(Style.Muted).AutoWrapText(true)
                                 .Visibility_Lambda([this] { return AllowanceError.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-                                .Text_Lambda([this] { return FText::FromString(AllowanceError); })]
-                            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SNew(SMenuCrestButton)
-                                .Text(NSLOCTEXT("OpenLegend", "AllowanceRefresh", "Refresh allowance"))
-                                .IsEnabled_Lambda([this] { return !AllowanceStarted; })
-                                .OnClicked_Lambda([this] { ReadAllowance(true); return FReply::Handled(); })]]]
+                                .Text_Lambda([this] { return FText::FromString(AllowanceError); })]]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Actions))[Interactions]]]]]]]]
-        + SOverlay::Slot()[Owner ? MakeOpenLegendInventoryWindows(*ReadingPanel, WorkspaceSize,
-            [TaskMargins, WorkspaceSize] { return TaskMargins(WorkspaceSize()).Top; }, HotbarClearance) : SNullWidget::NullWidget]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)
             .Padding(TAttribute<FMargin>::CreateLambda([HotbarInset] { return FMargin(0, 0, 0, HotbarInset()); }))[
             SNew(SBox)
             .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Collapsed : EVisibility::Visible; })[Hotbar]]
+        // Bags leave the hotbar clear. The transfer dialog blocks it while an amount is being edited.
+        + SOverlay::Slot()[Owner ? MakeOpenLegendInventoryWindows(*ReadingPanel, WorkspaceSize,
+            [TaskMargins, WorkspaceSize] { return TaskMargins(WorkspaceSize()).Top; }, HotbarClearance) : SNullWidget::NullWidget]
         + SOverlay::Slot()[
             // Actions and world input share the review. Keep its opener alive underneath it.
             SNew(SBorder).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16)

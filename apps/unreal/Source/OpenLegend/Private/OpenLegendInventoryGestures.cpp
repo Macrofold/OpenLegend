@@ -9,41 +9,81 @@
 
 namespace OpenLegend
 {
-TSharedRef<FInventoryDrag> FInventoryDrag::Start(FObject Item, FString Source, FString SourceLabel, FString Scope,
-    TFunction<bool()> Current)
+TSharedRef<FInventoryDrag> FInventoryDrag::Start(TSharedPtr<FInventoryMove> Source)
 {
     auto Drag = MakeShared<FInventoryDrag>();
-    Drag->Item = MoveTemp(Item);
-    Drag->Source = MoveTemp(Source);
-    Drag->SourceLabel = MoveTemp(SourceLabel);
-    Drag->Scope = MoveTemp(Scope);
-    Drag->Current = MoveTemp(Current);
+    Drag->Move = MoveTemp(Source);
     Drag->Construct();
     return Drag;
 }
 
 TSharedPtr<SWidget> FInventoryDrag::GetDefaultDecorator() const
 {
-    return SNew(SBorder).BorderImage(&FMenuStyle::Get().Hud).Padding(6)[
-        SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(String(Item, TEXT("name"))))];
+    // The drag can outlive the source window or the permission to see its contents.
+    return SNew(SBorder).BorderImage(&FMenuStyle::Get().Hud).Padding(6)
+        .Visibility_Lambda([Source = Move] { return Source->Current() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+        [SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(String(Move->Record, TEXT("name"))))];
+}
+
+static bool QuickModifier(const FInputEvent& Event)
+{
+    return Event.IsShiftDown() && !Event.IsControlDown() && !Event.IsAltDown() && !Event.IsCommandDown();
+}
+
+FReply SInventoryTile::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+    if (Event.GetKey() != EKeys::Enter || !QuickModifier(Event) || !PrepareQuickMove)
+        return SButton::OnKeyDown(Geometry, Event);
+    if (!Event.IsRepeat()) PrepareQuickMove().ExecuteIfBound();
+    return FReply::Handled();
 }
 
 FReply SInventoryTile::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
+    if (Event.GetEffectingButton() != EKeys::LeftMouseButton) return SButton::OnMouseButtonDown(Geometry, Event);
+    if (QuickModifier(Event) && PrepareQuickMove)
+    {
+        // Pin on press, commit on release. Drag detection or capture loss
+        // supersedes the click even when the pointer returns to this tile.
+        QuickMove = PrepareQuickMove();
+        return FReply::Handled().CaptureMouse(SharedThis(this)).SetUserFocus(SharedThis(this), EFocusCause::Mouse)
+            .DetectDrag(SharedThis(this), EKeys::LeftMouseButton);
+    }
     auto Reply = SButton::OnMouseButtonDown(Geometry, Event);
-    if (Begin && Event.GetEffectingButton() == EKeys::LeftMouseButton)
-        Reply.DetectDrag(SharedThis(this), EKeys::LeftMouseButton);
+    if (Begin) Reply.DetectDrag(SharedThis(this), EKeys::LeftMouseButton);
     return Reply;
+}
+
+FReply SInventoryTile::OnMouseButtonDoubleClick(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+    // A fast reply may already have filled the same cell with another item.
+    if (QuickModifier(Event) && Event.GetEffectingButton() == EKeys::LeftMouseButton) return FReply::Handled();
+    return SButton::OnMouseButtonDoubleClick(Geometry, Event);
+}
+
+FReply SInventoryTile::OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+    if (Event.GetEffectingButton() != EKeys::LeftMouseButton || !QuickMove.IsBound())
+        return SButton::OnMouseButtonUp(Geometry, Event);
+    auto Commit = MoveTemp(QuickMove);
+    if (HasMouseCapture() && Geometry.IsUnderLocation(Event.GetScreenSpacePosition())) Commit.ExecuteIfBound();
+    return FReply::Handled().ReleaseMouseCapture();
+}
+
+void SInventoryTile::OnMouseCaptureLost(const FCaptureLostEvent& Event)
+{
+    QuickMove.Unbind();
+    SButton::OnMouseCaptureLost(Event);
 }
 
 FReply SInventoryTile::OnDragDetected(const FGeometry&, const FPointerEvent&)
 {
-    if (const auto Drag = Begin ? Begin() : nullptr)
+    QuickMove.Unbind();
+    if (const auto Source = Begin ? Begin() : nullptr)
     {
-        Drag->Origin = SharedThis(this);
-        return FReply::Handled().BeginDragDrop(Drag.ToSharedRef());
+        return FReply::Handled().BeginDragDrop(FInventoryDrag::Start(Source));
     }
-    return FReply::Unhandled();
+    return FReply::Handled().ReleaseMouseCapture();
 }
 
 namespace
@@ -80,7 +120,7 @@ private:
         Body->SetStringField(TEXT("containerId"), Container);
         Body->SetStringField(TEXT("mergeSourceId"), String(Item, TEXT("id")));
         if (!Cursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), Cursor);
-        bPending = Session->Send(TEXT("/api/inventory"), Body,
+        bPending = Session->Read(EOpenLegendRead::Inventory, Body,
             [Weak = TWeakPtr<SMatchingStacks>(SharedThis(this))](int32 Code, FObject Page)
             {
                 const auto Self = Weak.Pin();

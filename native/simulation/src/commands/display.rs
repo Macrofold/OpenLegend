@@ -71,7 +71,8 @@ enum Command {
     Move {
         #[serde(flatten)]
         purpose: Purpose,
-        destination: Point,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        destination: Option<Point>,
     },
     #[serde(rename = "say")]
     Say {
@@ -478,12 +479,15 @@ impl ActivityDisplayCursor {
                 .map(|purpose| purpose.description.clone()),
         };
         let command = match &self.command {
-            NativeCommand::Move { destination, .. } => Command::Move {
+            NativeCommand::Move { goal, .. } => Command::Move {
                 purpose,
-                destination: Point {
-                    x: destination.x,
-                    y: destination.y,
-                    z: destination.z,
+                destination: match goal {
+                    super::MoveGoal::Point(point) => Some(Point {
+                        x: point.x,
+                        y: point.y,
+                        z: point.z,
+                    }),
+                    super::MoveGoal::Approach(_) => None,
                 },
             },
             NativeCommand::Say { text, .. } => Command::Say {

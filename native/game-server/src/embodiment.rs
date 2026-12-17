@@ -81,14 +81,22 @@ pub(crate) async fn change(
     presence: &Arc<Presence>,
     grace: Duration,
 ) -> Result<EmbodimentChange, WorldError> {
-    let _barrier = saves.enter_protected().await?;
-    let scope = authority.current(authorized, Capability::Play, false, |scope, _| {
-        scope.clone()
-    })?;
-    if authority.control_replayed(&scope, &request).await? {
-        authority.current(authorized, Capability::Play, false, |_, _| ())?;
+    if authority.control_replayed(authorized, &request).await? {
         return Ok(EmbodimentChange::Replayed);
     }
+    let barrier = saves.enter_protected().await?;
+    if let Err(error) = authority.current_view(authorized, |_, _| ()) {
+        // A duplicate may have committed between the read and acquiring
+        // exclusive intake. Recheck only that race, outside the barrier.
+        drop(barrier);
+        if matches!(error, AccessError::Changed)
+            && authority.control_replayed(authorized, &request).await?
+        {
+            return Ok(EmbodimentChange::Replayed);
+        }
+        return Err(error.into());
+    }
+    let scope = &authorized.scope;
     let exit = (request.operation == ControlOperation::Release).then(|| Exit::new(grace));
     let operation = match &exit {
         Some(exit) => RuntimeParticipation::BeginExit(exit.id.clone()),
@@ -132,8 +140,8 @@ pub(crate) async fn change(
     let candidate = apply(
         game,
         saves,
-        scope.account_id,
-        scope.actor_id,
+        scope.account_id.clone(),
+        scope.actor_id.clone(),
         operation,
         host,
     )

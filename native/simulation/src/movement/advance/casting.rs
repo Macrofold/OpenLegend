@@ -13,7 +13,7 @@ impl MoveAdvanceCursor {
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         let (actor, action) = bound(core, &self.actor_id, id, self.physical_life)?;
         let epsilon = core.state.installed.time_epsilon;
-        if action.remaining_seconds > self.seconds + epsilon {
+        if action.stage == "working" && action.remaining_seconds > self.seconds + epsilon {
             core.physical()
                 .advance_timed_work(&self.actor_id, id, self.seconds, epsilon)?;
             self.phase = Phase::Done;
@@ -51,7 +51,7 @@ impl MoveAdvanceCursor {
                 .budget
                 .reserve(size_of::<GeometryQueries>() + casts::check_storage(actor, source.cast))?;
             let mut queries = GeometryQueries::new(self.binding);
-            casts::check_line(&mut queries, actor, source.cast, &self.budget)?;
+            casts::check_line(&mut queries, actor, &source, &self.budget)?;
             self.binding.serial = core.journal.next_provider_serial()?;
             queries.binding = self.binding;
             self.queries = Some((queries, storage));
@@ -72,6 +72,9 @@ impl MoveAdvanceCursor {
         }
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;
+        if action.stage == "approaching" {
+            return self.start_contact_work(core);
+        }
         let source = action
             .target_id
             .as_deref()

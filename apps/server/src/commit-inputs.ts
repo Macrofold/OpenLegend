@@ -1,4 +1,3 @@
-import type { ExperiencePrivacy } from '@open-legend/domain';
 import type { HistoryProjection } from './history-preparation.js';
 import type { PreparedMemorySources } from './memory-writer.js';
 import type { RecordChanges } from './world-records.js';
@@ -9,17 +8,8 @@ import type { RecordChanges } from './world-records.js';
 export interface CommitInputs {
   readonly worldId: string;
   readonly initial: boolean;
-  readonly restore: boolean;
   readonly changes: RecordChanges;
   readonly history: HistoryProjection;
   readonly sources: PreparedMemorySources;
-  readonly outcomes: readonly {
-    id: string;
-    outcome: { ok: boolean; message: string; code: string; recipeId?: string };
-  }[];
-  readonly privacy: ExperiencePrivacy;
-  readonly privacyChanged: boolean;
-  readonly invalidations: Readonly<Record<string, readonly string[]>>;
   readonly hotEventIds: readonly string[];
-  readonly collectReceivedValues: boolean;
 }

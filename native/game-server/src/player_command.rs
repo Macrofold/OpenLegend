@@ -1,5 +1,5 @@
-//! A prior receipt is resolved before new target preparation. A read that
-//! spans acceptance or ACK pins that receipt until its final checking turn.
+//! Distinct live commands claim their issued stream before target
+//! preparation. Exact historical reads separately pin the selected receipt.
 
 use crate::{
     authority::{AccessError, Authority, AuthorizedScope, Capability, RequestScope, now_ms},
@@ -12,7 +12,7 @@ use crate::{
     spatial::AimGeometry,
     store::{AdmittedReceipt, GameplayReceipt, KnownPlaceViewPage, PlaceViewRequest, StoreError},
     wire,
-    world_input::{AttackControl, AttackOperation, AttackTurn, InputScope, MovementIntent, WorldInputs},
+    world_input::{AttackControl, AttackOperation, AttackTurn, InputScope, StorageSelection, WalkRef, WorldInputs},
     world::{ApplicationStart, PlayerHistoryRead, WorldError},
 };
 use axum::body::Bytes;
@@ -23,7 +23,7 @@ use openlegend_simulation::{
     gathering::GatheringMode,
     host::{ByteBudget, ByteReservation},
     reception::EncounterExposure,
-    runtime::{InteractionMode, RuntimeDirectOutput, RuntimeError, RuntimePlayerCommand,
+    runtime::{InteractionMode, NativeWorldSession, RuntimeDirectOutput, RuntimeError, RuntimePlayerCommand,
         StockGroupRefusal, StockGroupRequest, stock_group_limit_message},
     state::{Point, SurfacePoint},
     text::JsText,
@@ -36,12 +36,15 @@ use openlegend_simulation::{
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use std::sync::Arc;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Semaphore};
 use uuid::Uuid;
 mod attack_result;
 mod contact;
 mod context_choice;
+mod hearth_routes;
 mod late_review;
+mod locomotion;
+mod stream;
 mod typed;
 pub(crate) use contact::Reviews as AttackReviews;
 pub(crate) use late_review::{LateReviewInvite, ReleaseReviewRequest, StagedLateReview, prepare_late_review};
@@ -65,7 +68,9 @@ struct CommandInput {
     #[serde(rename = "type")]
     kind: CommandKind,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
-    movement_intent: Option<MovementIntent>,
+    expected_storage: Option<StorageSelection>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    after_walk: Option<WalkRef>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     goal: Option<openlegend_simulation::runtime::GoalChange>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
@@ -100,6 +105,14 @@ struct CommandInput {
     known_place: Option<PlaceReference>,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     directions_span: Option<DirectionsSpan>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    map_proof: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    map_choices: Vec<openlegend_simulation::geography::Clarification>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -313,7 +326,7 @@ impl PlaceReference {
     }
 }
 
-pub(crate) const KNOWN_PLACE_UNAVAILABLE: &str = "This remembered destination cannot be used now. Refresh Known places or inspect it again when you can.";
+pub(crate) const KNOWN_PLACE_UNAVAILABLE: &str = "This remembered destination cannot be used now.";
 
 /// Own the single selected source and its independently admitted personal
 /// evidence after the SQL transaction and save can release their own pins.
@@ -400,7 +413,6 @@ impl SelectedKnownPlace {
 enum CommandKind {
     Goal,
     Journal,
-    Move,
     Evade,
     Strike,
     #[serde(rename = "release-strike")]
@@ -512,10 +524,20 @@ pub(crate) struct PlayerCommands {
     maintenance: Arc<crate::operator_maintenance::OperatorMaintenance>,
     reviews: Arc<contact::Reviews>,
     inputs: Arc<WorldInputs>,
+    streams: stream::Streams,
+    hearth_routes: hearth_routes::PendingRoutes,
 }
+
+const STOPPED_BUILD: ResultOwner = ResultOwner::Refused(
+    "build-superseded", "This build attempt was stopped.",
+);
+const STORAGE_CHANGED: ResultOwner = ResultOwner::Refused(
+    "storage-changed", "This container or your walk changed. Open it again.",
+);
 
 enum ResultOwner {
     Accepted(Arc<AcceptedSaveInput>),
+    Inspection { value: Arc<AcceptedSaveInput>, ok: bool },
     Acknowledged(Arc<AcceptedSaveInput>),
     WithReview(Arc<AcceptedSaveInput>, contact::Update),
     WithAttack {
@@ -531,7 +553,7 @@ enum ResultOwner {
 impl ResultOwner {
     fn receipt(&self) -> Option<&GameplayReceipt> {
         match self {
-            Self::Accepted(value) | Self::Acknowledged(value) | Self::WithReview(value, _)
+            Self::Accepted(value) | Self::Inspection { value, .. } | Self::Acknowledged(value) | Self::WithReview(value, _)
             | Self::WithAttack { value, .. } => value.receipt(),
             Self::Durable(value) => Some(value.receipt()),
             Self::Refused(_, _) => None,
@@ -557,6 +579,8 @@ impl PlayerCommands {
             identity,
             maintenance,
             reviews: inputs.reviews().clone(),
+            streams: stream::Streams::new(inputs.capacity()),
+            hearth_routes: Default::default(),
             inputs,
         }
     }
@@ -577,6 +601,22 @@ impl PlayerCommands {
             current.revision,
             current.retained_notice(),
         )
+    }
+
+    pub(crate) async fn view_command_stream(
+        &self,
+        audience: &AuthorizedScope,
+        epoch: &str,
+        life: Option<u64>,
+        revision: u64,
+    ) -> Result<Option<String>, AccessError> {
+        let identity = self.identity.lock().await;
+        if identity.epoch.token != epoch {
+            return Ok(None);
+        }
+        self.authority.current(audience, Capability::Play, true, |scope, _| {
+            self.streams.issue(scope, epoch, life, revision, self.game.host.budget())
+        })?
     }
 
     /// Paused work follows the ordinary checked Stop command through a
@@ -712,6 +752,7 @@ impl PlayerCommands {
         recovery: bool,
         body: ByteReservation,
         decisions: &Director,
+        recovery_reads: &Semaphore,
     ) -> Result<Bytes, WorldError> {
         openlegend_simulation::profile_body!(
             COMMAND,
@@ -728,35 +769,67 @@ impl PlayerCommands {
                     )
                 };
                 let budget = self.game.host.budget();
-                let movement = input.command.movement_intent;
-                let current_movement = if let Some(intent) = movement.filter(|_| !recovery && epoch.1) {
-                    self.inputs.supersede_destination(&scope, intent)?
-                } else {
-                    true
-                };
                 let facts = Arc::new(input.prepare(&scope.scope, epoch.0, body, budget)?);
-                // Keep a live watch from before the database read through acceptance.
-                // A concurrent acceptance stays pinned even if a save acknowledges
-                // it while this request waits to enter ordinary intake.
-                // docs/projects/gameplay-io-isolation-tech-design.md#admission
-                let watch = self.saves.read_receipt(&facts.id)?;
-                let mut prior = self.read_original_receipt(world_id, &facts.id, &watch).await?;
-                if recovery || prior.is_some() || !epoch.1 {
-                    let fresh_epoch = if recovery && prior.is_none() {
+                if recovery {
+                    let watch = self.saves.read_receipt(&facts.id)?;
+                    let prior = self.read_original_receipt(world_id, &facts.id, &watch).await?;
+                    let fresh_epoch = if prior.is_none() {
                         self.identity.lock().await.epoch.token == facts.request.command_epoch
                     } else {
                         epoch.1
                     };
-                    return permits.current(&scope, Capability::Play, !recovery, |scope, _| {
-                        report(prior.as_ref(), &facts, scope, fresh_epoch, recovery, budget)
+                    return permits.current(&scope, Capability::Play, false, |scope, _| {
+                        report(prior.as_ref(), &facts, scope, fresh_epoch, true, budget)
                     })?;
                 }
-                if !current_movement {
-                    return permits.current(&scope, Capability::Play, true, |scope, _| {
-                        let stale = ResultOwner::Refused("movement-superseded", "That movement input is no longer current.");
-                        report(Some(&stale), &facts, scope, true, false, budget)
-                    })?;
-                }
+                let admission = if epoch.1 {
+                    permits.current(&scope, Capability::Play, true, |scope, _| {
+                        self.streams.claim(
+                            scope, &facts.request.command_epoch, &facts.request.command_id,
+                            &facts.fingerprint, budget,
+                        )
+                    })??
+                } else {
+                    stream::Admission::Expired
+                };
+                let claim = match admission {
+                    stream::Admission::Fresh(claim) => claim,
+                    other => {
+                        let prior = match other {
+                            stream::Admission::Seen => {
+                                // A replay sent to the mutation endpoint uses
+                                // the same read allowance as explicit recovery.
+                                let _read = recovery_reads
+                                    .try_acquire()
+                                    .map_err(|_| StoreError::Capacity)?;
+                                let watch = self.saves.read_receipt(&facts.id)?;
+                                self.read_original_receipt(world_id, &facts.id, &watch).await?
+                                    .or(Some(ResultOwner::Refused("unconfirmed", "The earlier result is unavailable.")))
+                            }
+                            stream::Admission::Pending => Some(ResultOwner::Refused(
+                                "unconfirmed", "The earlier submission is still in progress.",
+                            )),
+                            stream::Admission::Conflict => Some(ResultOwner::Refused(
+                                "idempotency-conflict", "That command ID was used for different input.",
+                            )),
+                            stream::Admission::Expired => None,
+                            stream::Admission::Fresh(_) => unreachable!(),
+                        };
+                        return permits.current(&scope, Capability::Play, true, |scope, _| {
+                            report(prior.as_ref(), &facts, scope, prior.is_some(), false, budget)
+                        })?;
+                    }
+                };
+                // The command stream already protects duplicates. This lease
+                // cancels only unfinished route work on a newer build or Stop.
+                let build_route = match facts.request.command.kind {
+                    CommandKind::PlaceHearth => Some(self.hearth_routes.start(&scope.scope.actor_id, budget)?),
+                    CommandKind::Cancel => {
+                        self.hearth_routes.cancel(&scope.scope.actor_id);
+                        None
+                    }
+                    _ => None,
+                };
                 let cancellation = match &facts.request.command.execution {
                     Some(control @ AttackControl::Cancel { .. }) => Some(control),
                     _ => None,
@@ -850,19 +923,12 @@ impl PlayerCommands {
                 };
                 // Preparation may touch storage, but no new simulation effect
                 // can take ownership until all its live witnesses are checked.
-                let intake = self.saves.enter_ordinary().await;
+                let intake = self.saves.enter_ordinary_owned().await;
                 permits.current(&scope, Capability::Play, true, |_, _| ())?;
                 if self.identity.lock().await.epoch.token != facts.request.command_epoch {
                     drop(intake);
-                    let receipt = self.read_original_receipt(world_id, &facts.id, &watch).await?;
                     return permits.current(&scope, Capability::Play, true, |scope, _| {
-                        report(receipt.as_ref(), &facts, scope, false, false, budget)
-                    })?;
-                }
-                if let Some((value, saved)) = watch.accepted_status()? {
-                    let result = if saved { ResultOwner::Acknowledged(value) } else { ResultOwner::Accepted(value) };
-                    return permits.current(&scope, Capability::Play, true, |scope, _| {
-                        report(Some(&result), &facts, scope, true, false, budget)
+                        report(None, &facts, scope, false, false, budget)
                     })?;
                 }
                 if let Some(control) = cancellation {
@@ -885,10 +951,9 @@ impl PlayerCommands {
                 if material_revision.is_some_and(|revision| revision != self.game.material_revision()) {
                     return Err(AccessError::Changed.into());
                 }
-                let _intake = intake;
                 let prepare = facts.clone();
+                let preview_game = self.game.clone();
                 let begin_facts = facts.clone();
-                let begin_saves = self.saves.clone();
                 let begin_scope = scope.clone();
                 let begin_authority = permits.clone();
                 let begin_references = self.references.clone();
@@ -923,15 +988,69 @@ impl PlayerCommands {
                 let finish_selected = selected_review.clone();
                 let begin_inputs = self.inputs.clone();
                 let finish_inputs = self.inputs.clone();
+                let claimed_life = claim.life();
+                let finish_after_walk = facts.request.command.after_walk;
                 let attack_turn = facts.request.command.execution.as_ref()
                     .map(|_| Arc::new(std::sync::OnceLock::<AttackTurn>::new()));
                 let stage_attack = attack_turn.clone();
                 let finish_attack = attack_turn.clone();
+                let mut intake = Some(intake);
+                let route_cancel = build_route.as_ref().map(hearth_routes::RouteLease::cancellation);
+                let begin_route_cancel = route_cancel.clone();
+                let pending_route = route_cancel.clone();
+                let settle_route = route_cancel.clone();
+                let route_restart: Option<crate::world::RouteRestart<ResultOwner>> =
+                    route_cancel.as_ref().map(|cancel| {
+                        let owned_intake = intake.take().expect("route owns intake");
+                        let cancel = cancel.clone();
+                        let facts = facts.clone();
+                        let scope = scope.clone();
+                        let authority = permits.clone();
+                        let game = self.game.clone();
+                        let materials = materials.clone();
+                        let reenter_saves = self.saves.clone();
+                        let maintenance = self.maintenance.clone();
+                        let identity = self.identity.clone();
+                        let reenter_facts = facts.clone();
+                        crate::world::RouteRestart::new(owned_intake, move |world: &mut NativeWorldSession| {
+                            if cancel.is_cancelled() {
+                                return Ok(ApplicationStart::Existing(STOPPED_BUILD));
+                            }
+                            authority.current(&scope, Capability::Play, true, |_, _| ())?;
+                            if world.player_plan_identity(&scope.scope.account_id, &scope.scope.actor_id)?.0 != claimed_life {
+                                return Err(AccessError::Changed.into());
+                            }
+                            maintenance.allow_ordinary(&authority, &scope)?;
+                            if material_revision != Some(game.material_revision()) {
+                                return Err(AccessError::Changed.into());
+                            }
+                            if world.clock()?.paused {
+                                return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                    "paused", "Resume the world to act.",
+                                )));
+                            }
+                            let plan = facts.request.command.hearth_plan.as_ref()
+                                .ok_or(StoreError::InvalidRecord)?;
+                            Ok(ApplicationStart::Candidate(world.begin_player_command_with_materials(
+                                &facts.id, &scope.scope.actor_id, RuntimePlayerCommand::PlaceHearth {
+                                    definition: &plan.definition, site: &plan.site,
+                                    review_digest: plan.review_digest.as_deref(),
+                                }, false, materials,
+                            )?))
+                        }, move || async move {
+                            let intake = reenter_saves.enter_ordinary_owned().await;
+                            if identity.lock().await.epoch.token != reenter_facts.request.command_epoch {
+                                return Err(AccessError::Changed.into());
+                            }
+                            reenter_saves.check_admission(tokio::time::Instant::now())?;
+                            Ok(intake)
+                        })
+                    });
                 self.game.world.request_advance_publication();
-                prior = self
+                let applied = self
                     .game
                     .world
-                    .execute_and_publish(
+                    .execute_and_publish_routing(
                         #[cfg(feature = "profile-campaign")]
                         openlegend_simulation::profile::sites::TURN_COMMAND,
                         move |world| {
@@ -941,10 +1060,13 @@ impl PlayerCommands {
                                 true,
                                 |_, _| (),
                             )?;
-                            if let Some(value) = begin_saves.watched_receipt(&begin_facts.id)? {
-                                return Ok(ApplicationStart::Existing(ResultOwner::Accepted(
-                                    value,
-                                )));
+                            let scope = &begin_scope.scope;
+                            if begin_route_cancel.as_ref().is_some_and(|route| route.is_cancelled()) {
+                                return Ok(ApplicationStart::Existing(STOPPED_BUILD));
+                            }
+                            let (life, generation) = world.player_plan_identity(&scope.account_id, &scope.actor_id)?;
+                            if life != claimed_life {
+                                return Err(AccessError::Changed.into());
                             }
                             let raw = &begin_facts.request.command;
                             if let Some(id) = raw.lethal_review_id {
@@ -967,33 +1089,40 @@ impl PlayerCommands {
                                     "Resume the world to act.",
                                 )));
                             }
-                            if let Some(intent) = movement {
-                                let life = world.player_input_direct(
-                                    &begin_scope.scope.account_id, &begin_scope.scope.actor_id,
-                                )?.physical_life;
-                                let current = begin_inputs.with_current_destination(
-                                    &begin_scope, intent, |current, expected_life| current && life == expected_life,
-                                )?;
-                                if !current {
-                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
-                                        "movement-superseded", "That movement input is no longer current.",
-                                    )));
-                                }
-                            }
-                            let stop_walk = if movement.is_some() && raw.kind == CommandKind::Cancel
-                                && raw.expected_action_id.is_none() && raw.expected_work.is_none()
-                            {
-                                let Some(action) = world.player_walk_action(
-                                    &begin_scope.scope.account_id, &begin_scope.scope.actor_id,
-                                )? else {
-                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
-                                        "no-active-walk", "There is no active walk to stop.",
-                                    )));
+                            if raw.after_walk.is_some() || raw.expected_storage.is_some() {
+                                let stale = || ApplicationStart::Existing(STORAGE_CHANGED);
+                                let scope = &begin_scope.scope;
+                                let arrived = if let Some(id) = &raw.after_walk {
+                                    let Some(walk) = begin_inputs.storage_walk(
+                                        &begin_scope, id, raw.container_id.as_deref().ok_or(StoreError::InvalidRecord)?,
+                                    )? else { return Ok(stale()) };
+                                    let facts = world.player_input_direct(&scope.account_id, &scope.actor_id)?;
+                                    if walk.plan_generation != generation || !facts.can_steer || facts.physical_life != walk.life {
+                                        return Ok(stale());
+                                    }
+                                    Some(walk.selection)
+                                } else {
+                                    None
                                 };
-                                Some(action)
-                            } else {
-                                None
-                            };
+                                let selection = raw.expected_storage.as_ref()
+                                    .or(arrived.as_deref()).ok_or(StoreError::InvalidRecord)?;
+                                let nested = (selection.container_id != selection.root_id).then_some(selection.container_id.as_str());
+                                let target = begin_references.resolve_contact_matching(
+                                    world, scope, &selection.root_id, None, |contact| {
+                                        world.storage_open_matches(
+                                            &scope.actor_id, contact, nested, arrived.is_some(),
+                                            selection.placement_revision, selection.geometry_revision,
+                                        )
+                                    }, &begin_budget,
+                                )?;
+                                let Some(target) = target else { return Ok(stale()) };
+                                let command = RuntimePlayerCommand::InspectStorage {
+                                    root: nested.unwrap_or(&target.id), after: None, expected_scope: None, expected_revision: None,
+                                };
+                                return Ok(ApplicationStart::Candidate(world.begin_player_command_with_materials(
+                                    &begin_facts.id, &scope.actor_id, command, false, materials,
+                                )?));
+                            }
                             if let Some(expected) = raw.expected_work.as_deref() {
                                 let actual = world.player_stop_reference(
                                     &begin_scope.scope.account_id,
@@ -1156,6 +1285,18 @@ impl PlayerCommands {
                                     observed_at,
                                 })
                             });
+                            if matches!(raw.kind, CommandKind::Say) {
+                                let draft=crate::player_http::geography::SpeechDraft {
+                                    text:raw.text.as_ref().ok_or(StoreError::InvalidRecord)?,
+                                    target:raw.target_id.as_deref(), volume:raw.volume,
+                                    reply:false,precise:directions.as_ref(),choices:&raw.map_choices,
+                                };
+                                if !draft.matches(world,&begin_scope.scope,&begin_references,&preview_game,raw.map_proof.as_deref())? {
+                                    return Ok(ApplicationStart::Existing(ResultOwner::Refused(
+                                        "map-preview-changed", "The directions changed. Review the areas before speaking.",
+                                    )));
+                                }
+                            }
                             let inspected_world = matches!(raw.kind, CommandKind::InspectItem) && raw.item_id.is_none();
                             let target_ref = if inspected_world { raw.container_id.as_deref() } else { raw.target_id.as_deref() };
                             let own_status = matches!(raw.kind, CommandKind::StatusEffect)
@@ -1184,15 +1325,16 @@ impl PlayerCommands {
                                     )?;
                                     if !current {
                                         return Ok(ApplicationStart::Existing(ResultOwner::Refused(
-                                            "stale", "The selected interaction changed. Refresh it.",
+                                            "stale", "The selected interaction changed.",
                                         )));
                                     }
                                     Some(target)
                                 }
                                 _ => None,
                             };
-                            let exact_move = matches!(raw.kind, CommandKind::TransferItem)
-                                && raw.inventory_group.is_none();
+                            // A group seals the carried source. Its destination still
+                            // needs the same observed storage binding as a single lot.
+                            let exact_move = matches!(raw.kind, CommandKind::TransferItem);
                             let nested = match target_ref {
                                 Some(id) if !id.starts_with("contact-") && (exact_move || inspected_world)
                                    && world.disclosed_world_container(
@@ -1290,7 +1432,7 @@ impl PlayerCommands {
                                     .filter(|claim| claim.scope == current);
                                 let refusal = || ApplicationStart::Existing(ResultOwner::Refused(
                                     "stale-inventory",
-                                    "These belongings changed. Refresh before moving them.",
+                                    "These belongings changed.",
                                 ));
                                 let Some(claim) = claim else {
                                     return Ok(refusal());
@@ -1317,7 +1459,7 @@ impl PlayerCommands {
                             } else {
                                 None
                             };
-                            let world_source = if exact_move && !world_destination {
+                            let world_source = if exact_move && !world_destination && group.is_none() {
                                 world.inspected_move_source(
                                     &begin_scope.scope.account_id,
                                     &begin_scope.scope.actor_id,
@@ -1434,9 +1576,7 @@ impl PlayerCommands {
                             }
                             let approval = selected_review.as_ref().and_then(|slot| slot.get())
                                 .filter(|_| raw.kind != CommandKind::Cancel);
-                            let command = if let Some(action) = stop_walk.as_deref() {
-                                RuntimePlayerCommand::Cancel(Some(action))
-                            } else if let Some(approval) = approval {
+                            let command = if let Some(approval) = approval {
                                 RuntimePlayerCommand::ConfirmFinalBlow(&approval.permission)
                             } else if let Some((binding, _)) = &encounter {
                                 let operation = raw.encounter_preference.as_ref().ok_or(StoreError::InvalidRecord)?.operation;
@@ -1464,9 +1604,11 @@ impl PlayerCommands {
                                 materials,
                             )?))
                         },
+                        route_restart,
                         move |question| {
                             let game = game.clone();
-                            async move { game.answer_operation(question).await }
+                            let cancel = pending_route.clone();
+                            async move { game.answer_operation_cancellable(question, cancel).await }
                         },
                         move |output, budget| {
                             let RuntimeDirectOutput::Prepared(product) = output else {
@@ -1514,12 +1656,17 @@ impl PlayerCommands {
                                 ResultOwner::WithAttack { value: accepted, result, review, request }
                             } else if let Some(update) = review {
                                 ResultOwner::WithReview(accepted, update)
+                            } else if prepare.request.command.after_walk.is_some() {
+                                ResultOwner::Inspection { value: accepted, ok: product.outcome().ok }
                             } else {
                                 ResultOwner::Accepted(accepted)
                             })
                         },
                         move |fence, key, staged| {
                             let settle = || {
+                                if settle_route.as_ref().is_some_and(|route| route.is_cancelled()) {
+                                    return Ok(fence.settle(key, false)?);
+                                }
                                 let consumes_review = matches!(staged,
                                     ResultOwner::WithReview(_, contact::Update::Consume(_))
                                     | ResultOwner::WithAttack { review: Some(contact::Update::Consume(_)), .. }
@@ -1541,14 +1688,13 @@ impl PlayerCommands {
                                     },
                                 )?
                             };
-                            if let Some(intent) = movement {
-                                finish_inputs.with_current_destination(&finish_scope, intent, |current, _| {
-                                    if current {
-                                        settle()
-                                    } else {
-                                        Ok(fence.settle(key, false)?)
-                                    }
-                                })?
+                            if let Some(walk) = &finish_after_walk {
+                                let ResultOwner::Inspection { ok, .. } = staged else {
+                                    return Err(StoreError::InvalidRecord.into());
+                                };
+                                finish_inputs.settle_storage_inspection(&finish_scope, walk, *ok, |current| {
+                                    if current { settle() } else { Ok(fence.settle(key, false)?) }
+                                })
                             } else if let Some(turn) = finish_attack.as_ref().and_then(|turn| turn.get()) {
                                 let ResultOwner::WithAttack { result, review, request, .. } = staged else {
                                     return Err(StoreError::InvalidRecord.into());
@@ -1562,8 +1708,13 @@ impl PlayerCommands {
                             }
                         },
                         move |result| {
+                            // Keep the exact claim through publication, even
+                            // when the HTTP caller has dropped its interest.
+                            let _claim = claim;
+                            let _build_route = build_route;
+                            let _intake = intake;
                             match result {
-                                ResultOwner::Accepted(value) => accept.accept(value),
+                                ResultOwner::Accepted(value) | ResultOwner::Inspection { value, .. } => accept.accept(value),
                                 ResultOwner::WithReview(value, update) => {
                                     publish_reviews.as_ref().expect("accepted attack review owns its publisher").publish(update);
                                     accept.accept(value);
@@ -1578,14 +1729,18 @@ impl PlayerCommands {
                             }
                         },
                     )
-                    .await?;
-                if prior.is_none() && let Some(intent) = movement
-                    && !self.inputs.with_current_destination(&scope, intent, |current, _| current)?
-                {
-                    prior = Some(ResultOwner::Refused(
-                        "movement-superseded", "That movement input is no longer current.",
-                    ));
-                }
+                    .await;
+                let prior = match applied {
+                    Ok(None) | Err(WorldError::RouteChanged)
+                        if route_cancel.as_ref().is_some_and(|route| route.is_cancelled()) => Some(STOPPED_BUILD),
+                    // A newer key or click can retire the walk after admission.
+                    // A rejected settlement is a known refusal, not lost access.
+                    Ok(None) if facts.request.command.after_walk.is_some() => Some(STORAGE_CHANGED),
+                    Err(WorldError::RouteChanged) => Some(ResultOwner::Refused(
+                        "site-review-stale", "The route changed. Review the building site and try again.",
+                    )),
+                    other => other?,
+                };
                 permits.current(&scope, Capability::Play, true, |scope, _| {
                     report(prior.as_ref(), &facts, scope, epoch.1, false, budget)
                 })?
@@ -1651,15 +1806,26 @@ impl CommandInput {
 }
 
 impl CommandRequest {
+    pub(crate) fn is_speech(&self) -> bool {
+        self.command.kind == CommandKind::Say
+    }
+
     fn check(&self) -> Result<(), WorldError> {
-        fn id(text: &str) -> bool {
-            !text.is_empty()
-                && text.len() <= 120
-                && text.bytes().all(|byte| {
-                    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.' | b':')
-                })
-        }
+        use crate::world_input::valid_input_id as id;
         let command = &self.command;
+        if command.after_walk.is_some() || command.expected_storage.is_some() {
+            let valid = command.container_id.as_deref().is_some_and(|container| match (&command.after_walk, &command.expected_storage) {
+                (Some(walk), None) => walk.valid() && container.starts_with("contact-"),
+                (None, Some(selection)) => selection.valid() && container == selection.container_id
+                    && (container == selection.root_id || !container.starts_with("contact-")),
+                _ => false,
+            });
+            if !valid || command.kind != CommandKind::InspectItem ||
+                !serde_json::to_value(command).is_ok_and(|value| value.as_object().is_some_and(|fields| fields.len() == 3))
+            {
+                return Err(AccessError::Forbidden.into());
+            }
+        }
         let point_binding_valid = match (command.aim_point, command.aim_basis.as_ref()) {
             (None, None) => true,
             (Some(_), Some(basis)) if command.body_reference.is_none()
@@ -1703,16 +1869,7 @@ impl CommandRequest {
         }
         let equip_strike =
             matches!(command.kind, CommandKind::Strike) && command.auto_equip == Some(true);
-        if !id(&self.command_id)
-            || self.command_id.starts_with("gameplay:")
-            || command.movement_intent.is_some_and(|intent| {
-                !intent.valid()
-                    || match command.kind {
-                        CommandKind::Move => command.position.is_none() || command.known_place.is_some(),
-                        CommandKind::Cancel => command.execution.is_some() || command.lethal_review_id.is_some(),
-                        _ => true,
-                    }
-            })
+        if stream::parse(&self.command_id).is_none()
             || !point_binding_valid
             || command.primary_action.as_ref().is_some_and(|selection| {
                 !matches!(command.kind, CommandKind::Gather | CommandKind::Strike | CommandKind::Aim
@@ -1797,7 +1954,10 @@ impl CommandRequest {
             || (!matches!(command.kind, CommandKind::Say)
                 && (command.text.is_some()
                     || command.volume.is_some()
-                    || command.public_appeal.is_some() || command.directions_span.is_some()))
+                    || command.public_appeal.is_some()
+                    || command.directions_span.is_some()
+                    || command.map_proof.is_some()
+                    || !command.map_choices.is_empty()))
             || (!matches!(
                 command.kind,
                 CommandKind::StatusEffect | CommandKind::Strike
@@ -1852,7 +2012,7 @@ impl CommandRequest {
                         // The caller binds an opaque body contact or a bag
                         // disclosed by the current native inspection.
                         None => match (command.after.as_deref(), command.expected_scope.as_ref(), command.expected_revision) {
-                            (None, None, None) => true,
+                            (None, None, None) => command.after_walk.is_some() || command.expected_storage.is_some(),
                             (Some(after), Some(scope), Some(_)) => id(after) && scope.units_len() == 64,
                             _ => false,
                         },
@@ -1877,24 +2037,6 @@ impl CommandRequest {
                         id(&point.surface_id)
                             && [point.x, point.y, point.z].iter().all(|n| n.is_finite())
                     }) => Ok(()),
-            CommandKind::Move
-                if command.expected_action_id.is_none()
-                    && command.target_id.is_none()
-                    && command.item_id.is_none()
-                    && command.gathering_mode.is_none()
-                    && (command
-                        .known_place
-                        .as_ref()
-                        .is_some_and(PlaceReference::valid)
-                        && command.position.is_none()
-                        || command.known_place.is_none()
-                            && command.position.as_ref().is_some_and(|point| {
-                                id(&point.surface_id)
-                                    && [point.x, point.y, point.z].iter().all(|n| n.is_finite())
-                            })) =>
-            {
-                Ok(())
-            }
             CommandKind::Aim | CommandKind::ShootOnce | CommandKind::Hunt
                 if command.position.is_none()
                     && command.known_place.is_none()
@@ -1974,8 +2116,7 @@ impl CommandRequest {
                     && command.gathering_mode.is_none()
                     && command.expected_action_id.as_deref().is_none_or(id)
                     && (command.expected_work.is_some() || command.expected_action_id.is_some()
-                        || command.lethal_review_id.is_some() || command.execution.is_some()
-                        || command.movement_intent.is_some()) =>
+                        || command.lethal_review_id.is_some() || command.execution.is_some()) =>
             {
                 Ok(())
             }
@@ -2199,35 +2340,16 @@ impl CommandRequest {
         custody
             .merge(additional)
             .map_err(|_| StoreError::Capacity)?;
-        #[derive(Serialize)]
-        struct Original<'a> {
-            actor: &'a str,
-            input: &'a CommandInput,
-            scope: &'a RequestScope,
-        }
-        #[derive(Serialize)]
-        struct Recovery<'a, T> {
-            input: &'a CommandInput,
-            scope: T,
-        }
         let body = |value: Result<String, serde_json::Error>| {
             value.map_err(|_| WorldError::Storage(StoreError::InvalidRecord))
         };
         let id = sha256_hex(body(json_record(&self.command_id))?.as_bytes());
+        let digest = sha256_hex(body(json_record(&self.command))?.as_bytes());
         let fingerprint = sha256_hex(
-            body(json_record(&Original {
-                actor: &scope.actor_id,
-                input: &self.command,
-                scope,
-            }))?
-            .as_bytes(),
+            body(json_record(&(&self.command_epoch, &digest, scope)))?.as_bytes(),
         );
         let recovery_fingerprint = sha256_hex(
-            body(json_record(&Recovery {
-                input: &self.command,
-                scope: scope.recovery_fields(),
-            }))?
-            .as_bytes(),
+            body(json_record(&(&self.command_epoch, &digest, scope.recovery_fields())))?.as_bytes(),
         );
         Ok(PreparedRequest {
             actor_id: scope.actor_id.clone(),
@@ -2297,17 +2419,6 @@ impl PreparedRequest {
             Some(PlayerAttackInput::Release { input, may_wait }) => (input, may_wait),
             _ => (TimedReleaseInput::Ordinary, false),
         };
-        if let Some(group) = group {
-            return match input.kind {
-                CommandKind::Drop => Ok(RuntimePlayerCommand::DropGroup {
-                    item: input.item_id.as_deref().ok_or(StoreError::InvalidRecord)?,
-                    group,
-                }),
-                CommandKind::TransferItem =>
-                    Ok(RuntimePlayerCommand::MoveGroup(input.owned_move()?, group)),
-                _ => Err(StoreError::InvalidRecord.into()),
-            };
-        }
         match input.kind {
             CommandKind::Goal | CommandKind::Journal | CommandKind::EncounterPreference => Err(StoreError::InvalidRecord.into()),
             CommandKind::Handover => Ok(RuntimePlayerCommand::Handover {
@@ -2417,9 +2528,6 @@ impl PreparedRequest {
             CommandKind::Evade => Ok(RuntimePlayerCommand::Evade(
                 destination.ok_or(StoreError::InvalidRecord)?,
             )),
-            CommandKind::Move => Ok(RuntimePlayerCommand::Move(
-                destination.ok_or(StoreError::InvalidRecord)?,
-            )),
             CommandKind::Cancel if attack.is_some_and(|turn| turn.operation == AttackOperation::Cancel) => {
                 Ok(attack.and_then(|turn| turn.action.as_deref())
                     .map_or(RuntimePlayerCommand::DismissStrikeReview, |id| RuntimePlayerCommand::Cancel(Some(id))))
@@ -2445,10 +2553,16 @@ impl PreparedRequest {
                 quantity: input.quantity,
                 expected_claim_revision: input.expected_claim_revision,
             }),
-            CommandKind::Drop => Ok(RuntimePlayerCommand::Drop {
-                item: input.item_id.as_deref().ok_or(StoreError::InvalidRecord)?,
-                quantity: input.quantity.ok_or(StoreError::InvalidRecord)?,
-            }),
+            CommandKind::Drop => {
+                let item = input.item_id.as_deref().ok_or(StoreError::InvalidRecord)?;
+                Ok(match group {
+                    Some(group) => RuntimePlayerCommand::DropGroup { item, group },
+                    None => RuntimePlayerCommand::Drop {
+                        item,
+                        quantity: input.quantity.ok_or(StoreError::InvalidRecord)?,
+                    },
+                })
+            }
             CommandKind::Fish => Ok(RuntimePlayerCommand::Fish {
                 target: target.ok_or(StoreError::InvalidRecord)?,
                 tool: input.item_id.as_deref().ok_or(StoreError::InvalidRecord)?,
@@ -2458,6 +2572,7 @@ impl PreparedRequest {
                 tools: input.tools.as_ref(),
             }),
             CommandKind::Say => Ok(RuntimePlayerCommand::Say {
+                map_choices: &input.map_choices,
                 text: input.text.as_ref().ok_or(StoreError::InvalidRecord)?,
                 target: speech_target,
                 volume: input.volume,
@@ -2507,7 +2622,10 @@ impl PreparedRequest {
                     selection.target_id = target.unwrap_or(selection.target_id);
                     selection.world_storage = target.or(world_source);
                 }
-                Ok(RuntimePlayerCommand::TransferItem(selection))
+                Ok(match group {
+                    Some(group) => RuntimePlayerCommand::MoveGroup(selection, group),
+                    None => RuntimePlayerCommand::TransferItem(selection),
+                })
             }
             CommandKind::Eat => Ok(RuntimePlayerCommand::Eat(input.item_id.as_deref().ok_or(StoreError::InvalidRecord)?)),
             CommandKind::Equip => Ok(RuntimePlayerCommand::Equip(
@@ -2603,7 +2721,7 @@ fn report(
         }
         None if !fresh_epoch => (
             "expired",
-            "This command epoch has closed. Refresh before issuing a new action.",
+            "The earlier controls are no longer current.",
         ),
         None => match owner {
             Some(ResultOwner::Refused(code, message)) => (*code, *message),

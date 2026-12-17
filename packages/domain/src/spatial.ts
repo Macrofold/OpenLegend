@@ -42,7 +42,7 @@ import {
   spatialMap,
   supportedPosition,
 } from './spatial-state.js';
-import type { Entity, Position, WorldState } from './types.js';
+import type { ApproachGoal, Entity, Position, WorldState } from './types.js';
 
 const CANDIDATE_CELL_SIZE = 28;
 // Physical body queries are much shorter than discovery queries. Cell size changes
@@ -285,6 +285,42 @@ export function hasLineOfEffect(
     interactionAnchor(world, target),
   );
 }
+/** A visible place has no continuing link to its occupant. */
+export function observedApproach(world: WorldState, target: Entity): ApproachGoal {
+  const support = worldSupport(target);
+  return {
+    position: { ...worldPosition(target) },
+    ...(support ? { supportSurfaceId: support } : {}),
+    goal: interactionAnchor(world, target),
+    ...(target.actor && activelyParticipates(target) ? { occupied: bodySpace(world, target) } : {}),
+    storage: false,
+  };
+}
+/** Both one-time movement and a sighted Follow keep the selected body's
+ * occupied space out of the destination choices. */
+export function observedApproachPath(
+  world: WorldState,
+  actor: Entity,
+  observation: ApproachGoal,
+  reach: number,
+): RoutePlan | null {
+  const start = supportedPosition(actor);
+  if (!start) return null;
+  const { position, supportSurfaceId, goal, occupied } = observation;
+  return findApproachRoute(
+    spatialMap(world),
+    start,
+    bodyProfile(actor),
+    position,
+    supportSurfaceId ? { ...position, surfaceId: supportSurfaceId } : null,
+    reach,
+    goal,
+    undefined,
+    effectiveBodyProfile(world, actor).interactionHeight,
+    occupied,
+  );
+}
+
 export function canReachEntity(
   world: WorldState,
   actor: Entity,
@@ -292,6 +328,15 @@ export function canReachEntity(
   reach: number,
   origin: Position = worldPosition(actor),
   targetPoint: Position = interactionAnchor(world, target),
+): boolean {
+  return canReachPoint(world, actor, targetPoint, reach, origin);
+}
+export function canReachPoint(
+  world: WorldState,
+  actor: Entity,
+  targetPoint: Position,
+  reach: number,
+  origin: Position,
 ): boolean {
   const from = interactionAnchor(world, actor, origin);
   return (
@@ -499,6 +544,7 @@ export function findApproachPath(
     reach,
     goal,
     occupiedBodies ? occupiedBodySweepReader(world, actor) : undefined,
+    effectiveBodyProfile(world, actor).interactionHeight,
   );
 }
 /** Project a short voluntary movement only onto its existing support, not the floor below. */

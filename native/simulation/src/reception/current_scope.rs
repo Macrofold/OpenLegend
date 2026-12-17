@@ -206,6 +206,22 @@ impl<'a> CurrentBodyReadScope<'a> {
         }
     }
 
+    /// Resolve an assembly's outward value under the same current sight
+    /// lease used for the player's observed body. The received shapes are
+    /// absolute, so the caller does not need a separate live transform.
+    pub(crate) fn observed_structure(
+        &self,
+        id: &str,
+    ) -> Result<Option<(&'a crate::worlds::base_observed::ObservedAssembly, CurrentNativeFacet<'a>)>, ReceivedError> {
+        let Some(body) = self.native_body(id)? else {
+            return Ok(None);
+        };
+        let assembly = self.value(&body.field.value.reference)
+            .ok_or_else(unavailable)?
+            .observed_assembly();
+        Ok(assembly.map(|value| (value, body)))
+    }
+
     pub(crate) fn native_location(
         &self,
         id: &str,
@@ -575,20 +591,49 @@ impl<'a> CurrentBodyReadScope<'a> {
         Ok(received_body_parts(self.lookup(), &body.field.value)
             .and_then(|(details, _)| details.label.as_ref()))
     }
-    pub(crate) fn body_position(
+    /// Borrow the observed dimensions, effects and latest compatible pose from
+    /// this receiver's current sight grant. No live transform is substituted.
+    pub(crate) fn observed_actor_parts(
         &self,
         id: &str,
-    ) -> Result<Option<crate::state::Point>, ReceivedError> {
+    ) -> Result<Option<(&ObservedBodyDetails, &ObservedBodyPose)>, ReceivedError> {
         let Some(body) = self.native_body(id)? else {
             return Ok(None);
         };
+        if body.grant.subject_physical_life.is_none() {
+            return Ok(None);
+        }
+        let Some((details, initial)) = received_body_parts(self.lookup(), &body.field.value) else {
+            return Ok(None);
+        };
+        Ok(Some((details, self.location_pose(id, body)?.unwrap_or(initial))))
+    }
+    fn location_pose(
+        &self,
+        id: &str,
+        body: CurrentNativeFacet<'a>,
+    ) -> Result<Option<&'a ObservedBodyPose>, ReceivedError> {
         if let Some(location) = self.location_for_body(id, body)?
             && let Some(ReceivedValueFragment::BodyPose(value)) =
                 self.value(&location.field.value.reference)
         {
-            return Ok(Some(value.pose.position));
+            return Ok(Some(&value.pose));
         }
-        Ok(received_body_parts(self.lookup(), &body.field.value).map(|(_, pose)| pose.position))
+        Ok(None)
+    }
+    pub(crate) fn body_pose(&self, id: &str) -> Result<Option<&ObservedBodyPose>, ReceivedError> {
+        let Some(body) = self.native_body(id)? else {
+            return Ok(None);
+        };
+        Ok(self.location_pose(id, body)?.or_else(|| {
+            received_body_parts(self.lookup(), &body.field.value).map(|(_, pose)| pose)
+        }))
+    }
+    pub(crate) fn body_position(
+        &self,
+        id: &str,
+    ) -> Result<Option<crate::state::Point>, ReceivedError> {
+        Ok(self.body_pose(id)?.map(|pose| pose.position))
     }
     pub(crate) fn capture(
         &self,

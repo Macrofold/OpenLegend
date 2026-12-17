@@ -66,7 +66,7 @@ pub(super) async fn page(State(state): State<PlayerRoutes>, request: Request) ->
                             Err(InventoryPageError::Stale) => refusal(
                                 StatusCode::OK,
                                 "stale-inventory",
-                                "Contents or access changed. Refresh your inventory.",
+                                "Contents or access changed.",
                             ),
                             Err(InventoryPageError::Capacity) => busy(),
                             Err(InventoryPageError::Read(error)) => failed(WorldError::from(error)),

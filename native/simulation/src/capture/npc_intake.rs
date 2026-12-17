@@ -730,7 +730,14 @@ fn prepare(
     add!(goal);
     add!(goals.stamp());
     add!(actor.agency.plan.as_ref().map(|plan| plan.revision));
-    add!((actions_blocked, &protection_labels));
+    add!((
+        actions_blocked,
+        &protection_labels,
+        actor
+            .action
+            .as_ref()
+            .and_then(|a| Some((&a.id, a.due_route_choice(state.physical.header.sim_time)?.0)))
+    ));
     add!(actor.conditions);
     add!(entity.inventory_revision);
     add!(reconsideration);

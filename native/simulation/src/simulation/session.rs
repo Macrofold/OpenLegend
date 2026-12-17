@@ -331,12 +331,6 @@ impl Session {
     pub(crate) fn durable_identity_through(&self) -> u64 {
         self.save.durable_identity_through()
     }
-    /// Actual validated install facts used by the existing SQL writer's cold
-    /// adoption. This finite summary conveys no actor facts or write permission.
-    pub(crate) fn current_installation(&self) -> Result<CurrentInstallation<'_>, SessionError> {
-        CurrentInstallation::capture(&self.accepted()?.state)
-    }
-
     /// Lend the current candidate only to its actual pending provider. A tentative
     /// geometry or restore input cannot become a public read before SQL adoption.
     pub(crate) fn pending_provider_state(
@@ -593,6 +587,10 @@ impl Session {
     }
     pub(crate) fn enable_witnessed_motion(&mut self) -> Result<(), SessionError> {
         self.accepted()?;
+        #[cfg(feature = "benchmark-visibility")]
+        if crate::runtime::benchmark_visibility::suppressed() {
+            return Ok(());
+        }
         self.simulation.state.witness_motion.get_or_insert_with(Default::default);
         Ok(())
     }
@@ -1223,6 +1221,7 @@ impl Session {
             command,
             canonical,
             crate::commands::CommandOptions {
+                trip: None,
                 preview: true,
                 native_controller: false,
                 native_movement: None,
@@ -1664,6 +1663,19 @@ impl Session {
             state,
         ))
     }
+    pub(crate) fn prepared_storage_arrivals(
+        &self,
+        key: CandidateKey,
+    ) -> Result<&[crate::execution::StorageArrival], SessionError> {
+        let Some(Candidate::Prepared(prepared)) = self.candidate.as_ref() else {
+            return Err(FenceError::NotReady.into());
+        };
+        if prepared.key != key {
+            return Err(FenceError::Stale.into());
+        }
+        Ok(&prepared.journal.storage_arrivals)
+    }
+
     pub(crate) fn prepared_material_acquisitions(
         &self,
         key: CandidateKey,

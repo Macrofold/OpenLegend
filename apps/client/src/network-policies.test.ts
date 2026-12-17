@@ -13,17 +13,6 @@ it('classifies POST reads, shared-path operations, and retained recovery without
     semantic: 'mutation',
     recovery: 'current-state',
   });
-  expect(browserRequestPolicy('POST', '/api/attention', { targetId: null })).toMatchObject({
-    semantic: 'mutation',
-    timeoutMs: 30_000,
-    recovery: 'current-state',
-  });
-  expect(browserRequestPolicy('POST', '/api/god/status-effects', {})).toMatchObject({
-    semantic: 'read',
-  });
-  expect(browserRequestPolicy('POST', '/api/god/status-effects', { policy: {} })).toMatchObject({
-    semantic: 'mutation',
-  });
   expect(
     browserRequestPolicy('POST', '/api/world-agent/messages', { mode: 'invent' }),
   ).toMatchObject({ timeoutMs: 15_000, recovery: 'receipt' });
@@ -33,13 +22,19 @@ it('classifies POST reads, shared-path operations, and retained recovery without
       mode: 'discuss',
     }),
   ).toMatchObject({ timeoutMs: 30_000, recovery: 'same-id' });
-  expect(browserRequestPolicy('POST', '/api/saves/load', {})).toMatchObject({
+  expect(
+    browserRequestPolicy('POST', '/api/saves/load', {
+      id: 'slot',
+      requestId: 'load',
+      keepCurrentModels: false,
+    }),
+  ).toMatchObject({
     timeoutMs: 60_000,
     recovery: 'receipt',
   });
   expect(browserRequestPolicy('POST', '/api/god/items', {})).toMatchObject({ recovery: 'same-id' });
-  expect(browserRequestPolicy('GET', '/api/history?cursor=private')).toMatchObject({
-    pathname: '/api/history',
+  expect(browserRequestPolicy('GET', '/api/world-events?cursor=private')).toMatchObject({
+    pathname: '/api/world-events',
     semantic: 'read',
   });
   expect(() => browserRequestPolicy('POST', '/api/unclassified', {})).toThrow();

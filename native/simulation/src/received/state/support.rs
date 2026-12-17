@@ -110,13 +110,12 @@ impl TemporalState {
             .reserve(actor_id.len().checked_add(id.len()).ok_or_else(invalid)?)
             .map_err(|_| invalid())?;
         self.reserve_undo_slots(2, &self.budget.clone())?;
+        let supports = self.actors.get_mut(actor_id)
+            .and_then(|actor| actor.supports.as_mut()).ok_or_else(invalid)?;
         if after.is_some() && before.is_none() {
-            self.actors
-                .get_mut(actor_id)
-                .and_then(|actor| actor.supports.as_mut())
-                .ok_or_else(invalid)?
-                .reserve_insert()?;
+            supports.reserve_insert()?;
         }
+        supports.reserve_routing_insert(id, after.as_ref())?;
         self.undo.push(TemporalUndo::Reservation(ids));
         self.undo.push(TemporalUndo::Support {
             actor_id: actor_id.to_owned(),
@@ -130,6 +129,7 @@ impl TemporalState {
             .get_mut(actor_id)
             .and_then(|actor| actor.supports.as_mut())
             .ok_or_else(invalid)?;
+        supports.set_routing(id, after.as_ref())?;
         match after {
             Some(record) => {
                 supports.coverage.next_ordinal = next;

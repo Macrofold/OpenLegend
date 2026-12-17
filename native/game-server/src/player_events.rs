@@ -557,6 +557,8 @@ pub struct PublicEvent {
     speech: Option<SpokenEvent>,
     #[serde(skip_serializing_if = "Option::is_none")]
     speech_presentation: Option<speech::SpeechPresentation>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    map_reports: Vec<openlegend_simulation::geography::MapReport>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sound: Option<SoundEvent>,
 }
@@ -879,6 +881,11 @@ fn project_row(
             .then(|| evidence.actor_id.clone()),
         speech,
         speech_presentation,
+        map_reports: evidence
+            .speech
+            .as_ref()
+            .map(|s| s.map_reports.clone())
+            .unwrap_or_default(),
         sound,
     })
 }

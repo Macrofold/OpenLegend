@@ -105,6 +105,7 @@ fn fulfilled(item: &Item, mut description: JsText) -> Rendered {
     };
     fields.insert("reason".into(), reason.as_str().into());
     Rendered {
+        navigation_technical: None,
         fulfillment: Some(SqlCell::Object(fields)),
         resolution: None,
     }
@@ -116,6 +117,7 @@ pub(super) fn render(item: &Item, core: &CoreMutation<'_>) -> Result<Rendered, E
     let prepared = item.prepared.as_ref().ok_or(ExecutionError::Invariant)?;
     let words = words();
     let refused = |category: &str, reason: JsText| Rendered {
+        navigation_technical: None,
         fulfillment: None,
         resolution: Some(ResolutionWords {
             category: category.into(),
@@ -150,6 +152,16 @@ pub(super) fn render(item: &Item, core: &CoreMutation<'_>) -> Result<Rendered, E
             "needs_clarification",
             words.distance_needed.as_str().into(),
         )),
+        Prepared::InvocationRefused { outcome } | Prepared::PreviewRefused { outcome }
+            if outcome.code == crate::commands::NAVIGATION_TECHNICAL =>
+        {
+            // No world conclusion, resolution signature or deferred intention.
+            Ok(Rendered {
+                navigation_technical: Some(outcome.message.clone()),
+                fulfillment: None,
+                resolution: None,
+            })
+        }
         Prepared::InvocationRefused { outcome } => {
             let code = outcome.code.as_str();
             let reason = if code == "invalid-invocation" {

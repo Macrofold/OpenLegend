@@ -1,14 +1,109 @@
 //! Recognize actual supports, then check clearance and continuous support along a leg.
 
-use super::{collision::clears_ground_face, scene::StandardSupport};
-use super::{Bounds, EPS, Point, SpatialProvider, SurfacePoint, distance, finite, lerp};
+use super::{
+    Bounds, EPS, Point, SKIN, SpatialProvider, SurfacePoint, distance, dot, finite, lerp, scale,
+    sub,
+};
+use super::{
+    collision::{SweepHit, clears_ground_face},
+    recast::MAX_PATH,
+    scene::{Shape, StandardSupport},
+};
 use openlegend_simulation::{
-    geometry::{FlightSegment, RoutePlan, RouteQuery},
+    geometry::{FlightSegment, RoutePlan, RouteQuery, SteeringWallAnswer, WalkingSegment},
     state::{BodyProfile, NavigationRequest},
 };
 
 pub(super) const SUPPORT: f64 = 0.015;
-const MAX_PATH_POINTS: usize = 2048;
+
+// An interior point on a vertical face makes the plane a separating axis
+// up to first contact. Calculate that hit exactly rather than depending on
+// a rounded shape-cast normal at shallow contact on every held step.
+fn vertical_face_hit(
+    shape: &Shape,
+    from: Point,
+    to: Point,
+    body: &BodyProfile,
+) -> Option<SweepHit> {
+    let delta = sub(to, from);
+    let horizontal = delta.x.hypot(delta.z);
+    let centre = Point {
+        y: from.y + body.height / 2.0,
+        ..from
+    };
+    let radius = body.radius + SKIN;
+    shape.planes.iter().enumerate().find_map(|(face, plane)| {
+        let length = plane.normal.x.hypot(plane.normal.z);
+        if length <= EPS || plane.normal.y.abs() > f64::EPSILON * length {
+            return None;
+        }
+        let normal = scale(
+            Point {
+                y: 0.0,
+                ..plane.normal
+            },
+            length.recip(),
+        );
+        let inward = -dot(normal, delta);
+        if inward <= EPS * horizontal {
+            return None;
+        }
+        let bound = plane.bound / length;
+        let gap = dot(normal, centre) - bound - radius;
+        if gap <= -SKIN / 2.0 || gap > inward {
+            return None;
+        }
+        let fraction = gap.max(0.0) / inward;
+        let at = lerp(
+            centre,
+            Point {
+                y: to.y + body.height / 2.0,
+                ..to
+            },
+            fraction,
+        );
+        let witness = sub(at, scale(normal, dot(normal, at) - bound));
+        // Any point along the capsule's vertical axis can contact the face.
+        // Clip that interval to the other planes, including a low wall's top.
+        let axis = (body.height / 2.0 - body.radius).max(0.0);
+        let (mut low, mut high) = (-axis, axis);
+        for (index, other) in shape.planes.iter().enumerate() {
+            if index == face {
+                continue;
+            }
+            let gap = other.bound - dot(other.normal, witness) - EPS;
+            if other.normal.y > EPS {
+                high = high.min(gap / other.normal.y);
+            } else if other.normal.y < -EPS {
+                low = low.max(gap / other.normal.y);
+            } else if gap < 0.0 {
+                return None;
+            }
+        }
+        (low <= high).then_some(SweepHit { fraction, normal })
+    })
+}
+
+// Snap a noisy swept normal to the actual face. A true edge or sloped
+// obstruction does not choose a wall tangent for a held direction.
+fn wall_normal(shape: &Shape, separating: Point, delta: Point, horizontal: f64) -> Option<Point> {
+    let separating_length = separating.x.hypot(separating.y).hypot(separating.z);
+    if !separating_length.is_finite() || separating_length <= EPS {
+        return None;
+    }
+    shape.planes.iter().find_map(|plane| {
+        let normal = plane.normal;
+        let along = normal.x.hypot(normal.z);
+        if along <= EPS
+            || normal.y.abs() > EPS * along
+            || dot(normal, separating) < 0.9999 * along * separating_length
+        {
+            return None;
+        }
+        let normal = scale(Point { y: 0.0, ..normal }, along.recip());
+        (dot(normal, delta) < -EPS * horizontal).then_some(normal)
+    })
+}
 
 /// Clamping a sloped patch at its edges makes its height piecewise linear.
 /// Test both ends and every crossed edge of the actual contact interval.
@@ -61,12 +156,11 @@ impl SpatialProvider {
         if !finite(point) {
             return None;
         }
-        let on = |s: &StandardSupport| {
-            self.is_on_support(point, s)
-                .then(|| s.point(point.x, point.z))
-        };
         if let Some(surface) = surface {
-            return on(self.scene.named(surface)?);
+            let s = self.scene.named(surface)?;
+            return self
+                .is_on_support(point, s)
+                .then(|| s.point(point.x, point.z));
         }
         let bounds = Bounds {
             min: Point {
@@ -78,7 +172,13 @@ impl SpatialProvider {
                 ..point
             },
         };
-        self.scene.supports_in(&bounds).into_iter().find_map(on)
+        let mut best = None;
+        self.scene.visit_supports(&bounds, |index, support| {
+            if best.is_none_or(|prior| index < prior) && self.is_on_support(point, support) {
+                best = Some(index);
+            }
+        });
+        best.map(|index| self.scene.supports[index].point(point.x, point.z))
     }
 
     pub(super) fn relative(
@@ -119,65 +219,142 @@ impl SpatialProvider {
                 z,
             },
         };
-        let mut choices = self.scene.supports_in(&bounds);
-        choices.sort_by(|a, b| {
-            (a.y_at(x, z) - y)
-                .abs()
-                .total_cmp(&(b.y_at(x, z) - y).abs())
-                .then_with(|| super::id_cmp(&a.id, &b.id))
+        let mut best: Option<(f64, &StandardSupport)> = None;
+        self.scene.visit_supports(&bounds, |_, support| {
+            let point = Point {
+                x,
+                y: support.y_at(x, z),
+                z,
+            };
+            let height = (point.y - y).abs();
+            if best.is_none_or(|(prior, s)| {
+                height
+                    .total_cmp(&prior)
+                    .then_with(|| super::id_cmp(&support.id, &s.id))
+                    .is_lt()
+            }) && self.can_stand_on(point, support, body)
+            {
+                best = Some((height, support));
+            }
         });
-        choices
-            .into_iter()
-            .map(|s| s.point(x, z))
-            .find(|p| self.can_stand(p, body))
+        best.map(|(_, s)| s.point(x, z))
     }
 
     pub(crate) fn can_stand(&self, point: &SurfacePoint, body: &BodyProfile) -> bool {
         let Some(s) = self.scene.named(&point.surface_id) else {
             return false;
         };
-        let p = point.point();
-        if !finite(p)
-            || !s.contains(p)
-            || (s.y_at(p.x, p.z) - p.y).abs() > SUPPORT
-            || (s.terrain && !self.terrain_walkable(p))
-            || s.slope_x.hypot(s.slope_z) > body.max_slope
-        {
-            return false;
-        }
-        self.walk_clear_with_support(point, point, s, body)
+        self.can_stand_on(point.point(), s, body)
     }
 
-    fn walk_clear_with_support(
+    pub(super) fn can_stand_on(&self, p: Point, s: &StandardSupport, body: &BodyProfile) -> bool {
+        if !finite(p) || !self.is_on_support(p, s) || s.slope_x.hypot(s.slope_z) > body.max_slope {
+            return false;
+        }
+        !self.visit_walk_hits([p, p], s, &s.id, body, false, |_, _| true)
+    }
+
+    // Use the same indexed solids, supporting-face exclusion and skin rules for
+    // all walking. Route checks stop at any hit. Steering needs the nearest.
+    fn visit_walk_hits(
         &self,
-        from: &SurfacePoint,
-        to: &SurfacePoint,
+        [a, b]: [Point; 2],
         support: &StandardSupport,
+        end_id: &str,
         body: &BodyProfile,
+        wall_contact: bool,
+        mut hit: impl FnMut(&Shape, SweepHit) -> bool,
     ) -> bool {
+        self.scene
+            .visit_segment(a, b, Some(body), &mut |shape, (enter, exit)| {
+                let Some(solid) = &shape.solid else {
+                    return false;
+                };
+                if shape.id == support.id || shape.id == end_id {
+                    return false;
+                }
+                // A cell solid keeps its blocker faces and has a separately indexed walkable top.
+                if let Some(s) = shape
+                    .surface
+                    .map(|i| &self.scene.supports[i])
+                    .or_else(|| self.scene.named(&shape.id))
+                {
+                    if shape.bounds.max.y <= a.y.min(b.y) + SUPPORT {
+                        return false;
+                    }
+                    let allowance = body.radius * support.slope_x.hypot(support.slope_z);
+                    if above_support(s, a, b, (enter, exit), allowance) {
+                        return false;
+                    }
+                }
+                let face = wall_contact
+                    .then(|| vertical_face_hit(shape, a, b, body))
+                    .flatten();
+                face.or_else(|| solid.sweep(a, b, body, true))
+                    .is_some_and(|contact| {
+                        !clears_ground_face(&shape.planes, a, b, body) && hit(shape, contact)
+                    })
+            })
+    }
+
+    /// Report the first fixed obstruction on a steering leg and its safe
+    /// prefix. The movement owner still checks live bodies along both legs.
+    pub(super) fn steering_wall(&self, query: &WalkingSegment) -> SteeringWallAnswer {
+        let WalkingSegment { from, to, body } = query;
         let a = from.point();
         let b = to.point();
-        let mut blocks = |shape: &super::scene::Shape, (enter, exit)| {
-            let Some(solid) = &shape.solid else {
-                return false;
+        let delta = sub(b, a);
+        let horizontal = delta.x.hypot(delta.z);
+        if from.surface_id != to.surface_id || horizontal <= EPS {
+            return if self.can_walk(from, to, body) {
+                SteeringWallAnswer::Clear
+            } else {
+                SteeringWallAnswer::Blocked
             };
-            if shape.id == from.surface_id || shape.id == to.surface_id {
-                return false;
-            }
-            if let Some(index) = shape.surface {
-                if shape.bounds.max.y <= a.y.min(b.y) + SUPPORT {
-                    return false;
-                }
-                let s = &self.scene.supports[index];
-                let allowance = body.radius * support.slope_x.hypot(support.slope_z);
-                if above_support(s, a, b, (enter, exit), allowance) {
-                    return false;
-                }
-            }
-            solid.sweep(a, b, body, true).is_some()
-                && !clears_ground_face(&shape.planes, a, b, body)
+        }
+        let Some(support) = self.scene.named(&from.surface_id) else {
+            return SteeringWallAnswer::Blocked;
         };
-        !self.scene.visit_segment(a, b, Some(body), &mut blocks)
+        if !self.can_stand(from, body)
+            || !finite(b)
+            || !support.contains(b)
+            || (support.y_at(b.x, b.z) - b.y).abs() > SUPPORT
+        {
+            return SteeringWallAnswer::Blocked;
+        }
+
+        let mut first: Option<(f64, Option<Point>)> = None;
+        self.visit_walk_hits(
+            [a, b],
+            support,
+            &to.surface_id,
+            body,
+            true,
+            |shape, contact| {
+                if first.is_none_or(|(fraction, _)| contact.fraction < fraction) {
+                    first = Some((
+                        contact.fraction,
+                        wall_normal(shape, contact.normal, delta, horizontal),
+                    ));
+                }
+                false
+            },
+        );
+        match first {
+            Some((hit, Some(normal))) => {
+                let fraction = (hit - EPS / distance(a, b)).max(0.0);
+                if support.terrain && !self.terrain_segment(a, lerp(a, b, fraction)) {
+                    return SteeringWallAnswer::Blocked;
+                }
+                SteeringWallAnswer::Wall { fraction, normal }
+            }
+            None if (!support.terrain || self.terrain_segment(a, b))
+                && self.can_stand(to, body) =>
+            {
+                SteeringWallAnswer::Clear
+            }
+            _ => SteeringWallAnswer::Blocked,
+        }
     }
 
     pub(super) fn can_fly(&self, leg: &FlightSegment) -> bool {
@@ -217,12 +394,29 @@ impl SpatialProvider {
         if !self.can_stand(a, body) || !self.can_stand(b, body) {
             return false;
         }
+        self.walk_between_stances(a, b, body)
+    }
+
+    /// Sweep a leg whose two feet are already certified on this immutable
+    /// scene for this body. Callers must use one support or a checked seam.
+    pub(super) fn walk_between_stances(
+        &self,
+        a: &SurfacePoint,
+        b: &SurfacePoint,
+        body: &BodyProfile,
+    ) -> bool {
         let support = self
             .scene
             .named(&a.surface_id)
             .expect("checked stance support");
-        self.walk_clear_with_support(a, b, support, body)
-            && (!support.terrain || self.terrain_segment(a.point(), b.point()))
+        !self.visit_walk_hits(
+            [a.point(), b.point()],
+            support,
+            &b.surface_id,
+            body,
+            false,
+            |_, _| true,
+        ) && (!support.terrain || self.terrain_segment(a.point(), b.point()))
     }
 
     pub(super) fn terrain_at(&self, x: i64, z: i64) -> bool {
@@ -240,42 +434,9 @@ impl SpatialProvider {
     }
 
     fn terrain_segment(&self, a: Point, b: Point) -> bool {
-        let (mut x, mut z) = (a.x.round() as i64, a.z.round() as i64);
-        let (dx, dz) = (b.x - a.x, b.z - a.z);
-        let (sx, sz) = (dx.signum() as i64, dz.signum() as i64);
-        let (step_x, step_z) = (1.0 / dx.abs(), 1.0 / dz.abs());
-        let (mut tx, mut tz) = (
-            if dx == 0.0 {
-                f64::INFINITY
-            } else {
-                (x as f64 + sx as f64 * 0.5 - a.x) / dx
-            },
-            if dz == 0.0 {
-                f64::INFINITY
-            } else {
-                (z as f64 + sz as f64 * 0.5 - a.z) / dz
-            },
-        );
-        loop {
-            if !self.terrain_at(x, z) {
-                return false;
-            }
-            let next = tx.min(tz);
-            if next >= 1.0 {
-                return self.terrain_walkable(b);
-            }
-            if tx == tz && (!self.terrain_at(x + sx, z) || !self.terrain_at(x, z + sz)) {
-                return false;
-            }
-            if tx == next {
-                x += sx;
-                tx += step_x;
-            }
-            if tz == next {
-                z += sz;
-                tz += step_z;
-            }
-        }
+        openlegend_simulation::geometry::travel::visit_cells(a, b, |x, z, _, _| {
+            self.terrain_at(x, z)
+        }) && self.terrain_walkable(b)
     }
 
     pub(super) fn surface_line(
@@ -306,11 +467,16 @@ impl SpatialProvider {
         };
         let mut path = Vec::new();
         let mut fraction: f64 = 0.0;
-        for _ in 0..self.authored_supports {
+        // A rising interior patch can hand movement back to the original support.
+        while path.len() < MAX_PATH {
             let exit = fraction.max(exit_at(s));
             let current_point = |t| {
                 let (x, z) = (from.x + dx * t, from.z + dz * t);
-                Point { x, y: s.y_at(x, z), z }
+                Point {
+                    x,
+                    y: s.y_at(x, z),
+                    z,
+                }
             };
             let start = current_point(fraction);
             let end = current_point(exit);
@@ -333,8 +499,8 @@ impl SpatialProvider {
                 }
                 // An ascending support can meet our plane before its rectangle
                 // ends. At an outer edge either direction can change support.
-                let rise = (candidate.slope_x - s.slope_x) * dx
-                    + (candidate.slope_z - s.slope_z) * dz;
+                let rise =
+                    (candidate.slope_x - s.slope_x) * dx + (candidate.slope_z - s.slope_z) * dz;
                 let candidate_exit = exit_at(candidate);
                 let seam = (rise > 0.0)
                     .then(|| {
@@ -362,8 +528,16 @@ impl SpatialProvider {
                 if !candidate.contains(cut) {
                     return;
                 }
-                let end = s.point(cut.x, cut.z);
+                let mut end = s.point(cut.x, cut.z);
                 let entry = candidate.point(end.x, end.z);
+                // A previous step may have stopped partway through this vertical seam.
+                if path.is_empty()
+                    && seam == 0.0
+                    && (end.y.min(entry.y)..=end.y.max(entry.y)).contains(&from.y)
+                    && (entry.y - end.y).abs() <= SUPPORT
+                {
+                    end.y = from.y;
+                }
                 if body.map_or_else(
                     || (entry.y - end.y).abs() <= SUPPORT,
                     |body| self.can_walk(&end, &entry, body),
@@ -389,31 +563,22 @@ impl SpatialProvider {
         None
     }
 
-    pub(super) fn route(&self, query: &RouteQuery) -> RoutePlan {
+    pub(super) fn route<'a>(
+        &'a self,
+        query: &RouteQuery,
+        samples: &mut Vec<super::approach::Sample<'a>>,
+        avoid_exposure: bool,
+    ) -> RoutePlan {
         match query {
-            RouteQuery::Surface { from, to, body } => self.surface_route(from, to, body),
+            RouteQuery::Surface { from, to, body } => {
+                self.surface_route(from, to, body, avoid_exposure)
+            }
             RouteQuery::Outside { from, bounds, body } => self.outside_route(from, bounds, body),
-            RouteQuery::Approach {
-                from,
-                body,
-                source_interaction_height,
-                target_position,
-                target_support,
-                reach,
-                goal,
-            } => self.approach_route(
-                from,
-                body,
-                *source_interaction_height,
-                *target_position,
-                target_support.as_ref(),
-                *reach,
-                *goal,
-            ),
+            RouteQuery::Approach { .. } => self.approach_route(query, samples, avoid_exposure),
         }
     }
 
-    fn pending_route(
+    pub(super) fn pending_route(
         &self,
         from: &SurfacePoint,
         destinations: Vec<SurfacePoint>,
@@ -424,9 +589,16 @@ impl SpatialProvider {
             path: [],
             expanded: 0,
             request: NavigationRequest {
+                avoid_exposure: false,
                 wait: None,
                 from: from.clone(),
                 destinations,
+                remaining: Vec::new(),
+                incomplete: false,
+                max_metres: None,
+                refresh: false,
+                routing: None,
+                approach: None,
                 outside_bounds,
                 body: body.clone(),
                 geometry_revision: self.revision,
@@ -439,6 +611,7 @@ impl SpatialProvider {
         from: &SurfacePoint,
         to: &SurfacePoint,
         body: &BodyProfile,
+        avoid_exposure: bool,
     ) -> RoutePlan {
         if !self.can_stand(from, body) || !self.can_stand(to, body) {
             return RoutePlan::InvalidEndpoint {
@@ -446,18 +619,65 @@ impl SpatialProvider {
                 expanded: 0,
             };
         }
+        self.direct_route(from, to, body)
+            .filter(|route| self.direct_is_optimal(from, to, route, avoid_exposure))
+            .unwrap_or_else(|| self.pending_route(from, vec![to.clone()], body, None))
+    }
+
+    /// A clear segment alone says nothing about the speed of a detour.
+    pub(super) fn direct_is_optimal(
+        &self,
+        from: &SurfacePoint,
+        to: &SurfacePoint,
+        route: &RoutePlan,
+        avoid_exposure: bool,
+    ) -> bool {
+        let RoutePlan::Reached { travel, path, .. } = route else {
+            return false;
+        };
+        let stops = if path.is_empty() {
+            std::slice::from_ref(to)
+        } else {
+            path.as_slice()
+        };
+        if travel.exposure_metres > 0.0
+            || (avoid_exposure
+                && stops
+                    .iter()
+                    .any(|p| self.travel.at(&p.surface_id, p.point()).exposed))
+        {
+            return false;
+        }
+        let lower = distance(from.point(), to.point());
+        lower == travel.metres
+            && (lower == 0.0
+                || !self.travel.any_faster(
+                    from.point(),
+                    to.point(),
+                    travel.seconds,
+                    lower / travel.seconds,
+                ))
+    }
+
+    /// Probe checked endpoints without constructing a pending request for
+    /// every failed stance. Keep any distinct terminal foot, however close.
+    pub(super) fn direct_route(
+        &self,
+        from: &SurfacePoint,
+        to: &SurfacePoint,
+        body: &BodyProfile,
+    ) -> Option<RoutePlan> {
         if from.surface_id == to.surface_id {
-            if self.can_walk(from, to, body) {
+            if self.walk_between_stances(from, to, body) {
                 let length = distance(from.point(), to.point());
-                return RoutePlan::Reached {
-                    path: if length < 1e-7 {
-                        vec![]
-                    } else {
-                        vec![to.clone()]
-                    },
+                return Some(RoutePlan::Reached {
+                    travel: self
+                        .travel
+                        .segment(&from.surface_id, from.point(), to.point()),
+                    path: if from == to { vec![] } else { vec![to.clone()] },
                     length,
                     expanded: 0,
-                };
+                });
             }
         } else {
             for seam in [
@@ -473,11 +693,13 @@ impl SpatialProvider {
                 if self.can_walk(from, &seam, body) && self.can_walk(&seam, to, body) {
                     let length =
                         distance(from.point(), seam.point()) + distance(seam.point(), to.point());
-                    return RoutePlan::Reached {
-                        path: vec![seam, to.clone()],
+                    let path = vec![seam, to.clone()];
+                    return Some(RoutePlan::Reached {
+                        travel: self.travel.path(from, &path),
+                        path,
                         length,
                         expanded: 0,
-                    };
+                    });
                 }
             }
             if let Some(mut path) = self.surface_line(from, to.x, to.z, Some(body)) {
@@ -485,22 +707,23 @@ impl SpatialProvider {
                     path.pop();
                 }
                 let end = path.last().unwrap_or(from);
-                if path.len() < MAX_PATH_POINTS && self.can_walk(end, to, body) {
+                if path.len() < MAX_PATH && self.can_walk(end, to, body) {
                     path.push(to.clone());
                     let length = std::iter::once(from)
                         .chain(path.iter())
                         .zip(path.iter())
                         .map(|(a, b)| distance(a.point(), b.point()))
                         .sum();
-                    return RoutePlan::Reached {
+                    return Some(RoutePlan::Reached {
+                        travel: self.travel.path(from, &path),
                         path,
                         length,
                         expanded: 0,
-                    };
+                    });
                 }
             }
         }
-        self.pending_route(from, vec![to.clone()], body, None)
+        None
     }
 
     fn outside_route(&self, from: &SurfacePoint, bounds: &Bounds, body: &BodyProfile) -> RoutePlan {
@@ -514,6 +737,7 @@ impl SpatialProvider {
             return RoutePlan::Reached {
                 path: vec![],
                 length: 0.0,
+                travel: Default::default(),
                 expanded: 0,
             };
         }
@@ -525,99 +749,15 @@ impl SpatialProvider {
                 (from.x, bounds.max.z + EPS),
             ] {
                 let to = s.point(x, z);
-                if outside(to.point(), bounds) {
-                    let direct = self.surface_route(from, &to, body);
-                    if matches!(direct, RoutePlan::Reached { .. }) {
-                        return direct;
-                    }
+                if outside(to.point(), bounds)
+                    && self.can_stand(&to, body)
+                    && let Some(direct) = self.direct_route(from, &to, body)
+                {
+                    return direct;
                 }
             }
         }
         self.pending_route(from, vec![], body, Some(bounds.clone()))
-    }
-
-    fn approach_route(
-        &self,
-        from: &SurfacePoint,
-        body: &BodyProfile,
-        source_interaction_height: f64,
-        target: Point,
-        support: Option<&SurfacePoint>,
-        reach: f64,
-        goal: Point,
-    ) -> RoutePlan {
-        let anchor = |p: Point| Point {
-            y: p.y + source_interaction_height,
-            ..p
-        };
-        let reaches = |p: Point| {
-            let a = anchor(p);
-            distance(a, goal) <= reach && self.clear_sight(a, goal)
-        };
-        let mut candidates = Vec::new();
-        if let Some(p) = support.filter(|p| self.can_stand(p, body) && reaches(p.point())) {
-            candidates.push(p.clone());
-        }
-        let radius = reach.clamp(1.0, 12.0);
-        let y = goal.y - source_interaction_height;
-        let bounds = Bounds {
-            min: Point {
-                x: target.x - radius,
-                y: y - reach,
-                z: target.z - radius,
-            },
-            max: Point {
-                x: target.x + radius,
-                y: y + reach,
-                z: target.z + radius,
-            },
-        };
-        for s in self.scene.supports_in(&bounds) {
-            let min_x = s.min_x.max(bounds.min.x).ceil() as i64;
-            let max_x = s.max_x.min(bounds.max.x).floor() as i64;
-            let min_z = s.min_z.max(bounds.min.z).ceil() as i64;
-            let max_z = s.max_z.min(bounds.max.z).floor() as i64;
-            for z in min_z..=max_z {
-                for x in min_x..=max_x {
-                    let (x, z) = (x as f64, z as f64);
-                    let p = Point {
-                        x,
-                        y: s.y_at(x, z),
-                        z,
-                    };
-                    if distance(anchor(p), goal) <= reach {
-                        candidates.push(s.point(x, z));
-                    }
-                }
-            }
-        }
-        candidates.sort_by(|a, b| {
-            distance(from.point(), a.point())
-                .total_cmp(&distance(from.point(), b.point()))
-                .then_with(|| super::id_cmp(&a.surface_id, &b.surface_id))
-                .then_with(|| a.z.total_cmp(&b.z))
-                .then_with(|| a.x.total_cmp(&b.x))
-        });
-        let mut destinations = Vec::new();
-        for candidate in candidates
-            .into_iter()
-            .filter(|p| self.can_stand(p, body) && reaches(p.point()))
-            .take(NavigationRequest::MAX_DESTINATIONS)
-        {
-            let route = self.surface_route(from, &candidate, body);
-            if matches!(route, RoutePlan::Reached { .. }) {
-                return route;
-            }
-            destinations.push(candidate);
-        }
-        if destinations.is_empty() {
-            RoutePlan::NoRoute {
-                path: [],
-                expanded: 0,
-            }
-        } else {
-            self.pending_route(from, destinations, body, None)
-        }
     }
 }
 

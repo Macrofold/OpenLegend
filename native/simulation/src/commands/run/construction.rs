@@ -3,6 +3,7 @@
 use super::*;
 use crate::assembly::construction::{BoundaryPlan, BoundaryWork, copy, prepare};
 use crate::geometry::{PlacementStance, StandingQuery};
+use crate::state::{WorkCandidate, WorkContact, WorkRoute, choose_work_route};
 use crate::text::JsText;
 
 pub(super) struct PendingBoundary {
@@ -22,11 +23,18 @@ impl CommandCursor {
             self.refuse(&copy().allocation);
             return Ok(false);
         }
+        let BoundaryPlan::Grounded { root_id, expected_revision, .. } = plan.as_ref();
+        if let (Some(root), Some(revision)) = (root_id, expected_revision)
+            && crate::assembly::observed_boundary(core.state, &envelope.actor_id, root, *revision)?.is_none()
+        {
+            self.refuse(&copy().unavailable);
+            return Ok(false);
+        }
         let Some(boundary) = prepare::prepare(core.state, &envelope.actor_id, plan, None, &self.budget)?
         else { self.refuse(&copy().unavailable); return Ok(false); };
         let actor = core.state.physical.entities.get(&envelope.actor_id).ok_or(ExecutionError::MissingActor)?;
         let from = actor.supported_position().ok_or(ExecutionError::InvalidPosition)?;
-        let body = actor.body_profile().into_owned();
+        let body = actor.travel_body_profile().into_owned();
         let BoundaryPlan::Grounded { site, .. } = plan.as_ref();
         let centre = boundary.work_points.first().ok_or(ExecutionError::Invariant)?.point;
         let mut question = GeometryQueries::new(self.binding);
@@ -39,8 +47,10 @@ impl CommandCursor {
             )? else { self.refuse(&copy().obstructed); return Ok(false); };
             question.sight.push(visible);
         }
+        question.physical_standing_prefix = boundary.supports.len();
         question.standing.extend(boundary.supports);
         question.solid_spaces.push(boundary.solid);
+        question.routing = self.planning_scope(core)?;
         let reach = core.state.installed.movement.interaction_radius();
         let mut points = Vec::new();
         for candidate in boundary.work_points {
@@ -54,7 +64,7 @@ impl CommandCursor {
         let pending = PendingBoundary {
             points,
             work: BoundaryWork { plan: *plan.clone(), physical_life: actor.physical_life().unwrap_or_default(),
-                point: centre, lowered_source: boundary.lowered_source.map(str::to_owned), materials: boundary.materials },
+                point: None, lowered_source: boundary.lowered_source.map(str::to_owned), materials: boundary.materials },
             seconds: boundary.seconds,
             _storage: boundary._funding,
         };
@@ -86,42 +96,42 @@ impl CommandCursor {
             self.refuse(&copy().obstructed);
             return self.drive(core, None);
         }
-        let mut best = None;
-        let mut pending = None;
-        for (((stance, route), clear), reaching) in points.into_iter().zip(answer.routes)
+        let eligible = points.into_iter().zip(answer.routes)
             .zip(answer.standing.into_iter().skip(supports)).zip(answer.movement_rays)
-        {
-            if !clear || reaching.is_some() { continue; }
-            match route {
-                RoutePlan::Reached { path, length, .. } => {
-                    if best.as_ref().is_none_or(|(_, _, previous)| length < *previous) {
-                        best = Some((stance, path, length));
-                    }
-                }
-                RoutePlan::Pending { request, .. } if pending.is_none() => pending = Some((stance, request)),
-                _ => {}
+            .filter_map(|(((candidate, route), clear), obstruction)| {
+                (clear && obstruction.is_none()).then_some((
+                    WorkCandidate { stance: candidate.stance, contact: WorkContact::Point(candidate.point) },
+                    route,
+                ))
+            });
+        let route = choose_work_route(eligible, &self.budget)?;
+        let id = self.command.envelope().id.clone();
+        let action = match route {
+            WorkRoute::Reached(WorkCandidate { stance, contact: WorkContact::Point(point) }, path) => {
+                work.point = Some(point);
+                let mut action = Action::construct(id, Some(stance), work, seconds);
+                action.path = path;
+                action
             }
-        }
-        let (stance, path, navigation) = match (best, pending) {
-            (Some((stance, path, _)), _) => (stance, path, None),
-            (None, Some((stance, request))) => (stance, Vec::new(), Some(NavigationPending { request, failure: None })),
-            _ => {
+            WorkRoute::Choosing { mut approach, request, _funding } => {
+                let actor = core.state.physical.entities.get(self.actor_id())
+                    .ok_or(ExecutionError::MissingActor)?;
+                approach.grip_height = Some(actor.body_profile().interaction_height);
+                let mut action = Action::construct(id, None, work, seconds);
+                action.choose_work_approach(approach, request);
+                _storage.merge(_funding)?;
+                action
+            }
+            WorkRoute::NoRoute => {
                 self.refuse(&copy().obstructed);
                 return self.drive(core, None);
             }
+            WorkRoute::Unavailable => {
+                self.refuse_outcome(WorkRoute::unavailable(core.state));
+                return self.drive(core, None);
+            }
+            WorkRoute::Reached(..) => return Err(ExecutionError::Invariant),
         };
-        let from = core.state.physical.entities.get(self.actor_id())
-            .and_then(|actor| actor.supported_position()).ok_or(ExecutionError::InvalidPosition)?;
-        let working = from.surface_id == stance.stance.surface_id
-            && crate::spatial::distance(from.point(), stance.stance.point())
-                <= core.state.installed.movement_settings.arrival_tolerance && navigation.is_none();
-        work.point = stance.point;
-        let mut action = Action::construct(self.command.envelope().id.clone(), stance.stance, work, seconds);
-        if !working {
-            action.stage = "approaching".into();
-            action.path = path;
-            action.navigation = navigation;
-        }
         _storage.resize(action.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         self.action = Some(action);
         self.action_storage = Some(_storage);

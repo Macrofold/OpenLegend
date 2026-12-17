@@ -41,7 +41,8 @@ heap_record!(PlaceChoice { id, place, evidence, request });
 struct WalkEstimate {
     distance: f64,
     at_destination: bool,
-    seconds: Option<u64>,
+    seconds: Option<f64>,
+    route: bool,
 }
 
 impl PlaceChoice {
@@ -49,7 +50,12 @@ impl PlaceChoice {
         RuntimeNpcRememberedMove {
             id: &self.id,
             request: &self.request,
-            walking_seconds: self.walk.as_ref().and_then(|estimate| estimate.seconds),
+            walking_seconds: self
+                .walk
+                .as_ref()
+                .and_then(|estimate| estimate.seconds)
+                .map(|s| s.ceil() as u64),
+            walking_route: self.walk.as_ref().is_some_and(|estimate| estimate.route),
         }
     }
 }
@@ -162,8 +168,9 @@ impl RememberedPlaces {
         let mut custody = budget.reserve(bound)?;
         let mut choices = Vec::new();
         choices.try_reserve_exact(selected.len()).map_err(|_| CapacityError)?;
-        // One actor's current accepted pose and ordinary speed suffice for
-        // every retained destination. Do not look up routes or special motion.
+        // Only the active destination can use a committed route. Every other
+        // estimate stays a cheap straight line, without route preparation.
+        let trip = crate::plans::review_timing::trip(state, entity);
         let origin = match entity.placement.as_ref() {
             Some(Placement::World { position, support_surface_id, .. }) => {
                 Some((*position, support_surface_id.as_deref()))
@@ -187,11 +194,12 @@ impl RememberedPlaces {
                 let distance = crate::spatial::distance(position, place.point.point());
                 let at_destination = distance <= tolerance
                     && support == Some(place.point.surface_id.as_str());
-                let seconds = speed.filter(|_| distance > tolerance || at_destination).and_then(|speed| {
-                    let seconds = if at_destination { 0.0 } else { (distance / speed).ceil() };
-                    (seconds <= crate::identity::MAX_SAFE_INTEGER as f64).then_some(seconds as u64)
-                });
-                WalkEstimate { distance, at_destination, seconds }
+                let route = trip.filter(|(goal,_)| **goal == place.point);
+                let seconds = if let Some((_,seconds)) = route { seconds } else {
+                    speed.filter(|_| distance > tolerance || at_destination)
+                        .map(|speed| if at_destination { 0. } else { distance/speed })
+                }.filter(|seconds| *seconds <= crate::identity::MAX_SAFE_INTEGER as f64);
+                WalkEstimate { distance, at_destination, seconds, route:route.is_some() }
             });
             choices.push(PlaceChoice {
                 id: format!("place-{serial}-{ordinal}"),
@@ -267,12 +275,20 @@ impl RememberedPlaces {
         self.current_place(state, actor_id, self.choices.iter().find(|choice| choice.id == id)?)
     }
 
-    pub(crate) fn walking_seconds(
+    pub(crate) fn walking_lead(
         &self, state: &SimulationState, actor: &str, id: &str,
-    ) -> Option<f64> {
+    ) -> Option<crate::plans::review_timing::WalkLead> {
         let choice = self.choices.iter().find(|choice| choice.id == id)?;
         self.current_place(state, actor, choice)?;
-        Some(choice.walk.as_ref()?.seconds? as f64)
+        let seconds =
+            match crate::plans::review_timing::trip(state, state.physical.entities.get(actor)?) {
+                Some((goal, seconds)) if goal == &choice.place.point => seconds?,
+                _ => choice.walk.as_ref()?.seconds?,
+            };
+        Some(crate::plans::review_timing::WalkLead::new(
+            &choice.place.point,
+            seconds,
+        ))
     }
 
     fn current_place<'a>(

@@ -279,11 +279,6 @@ export class LexicalProjection {
     await this.active;
   }
 
-  restored() {
-    this.cancelScheduled();
-    this.pendingKnown = true;
-  }
-
   private cancelScheduled() {
     if (this.scheduled) clearTimeout(this.scheduled);
     this.scheduled = undefined;

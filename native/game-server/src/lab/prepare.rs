@@ -54,16 +54,14 @@ pub(crate) struct Proof {
 }
 pub(crate) struct SourceGuard {
     pub(super) identity: Arc<str>,
-    proof: Proof,
-    store: Arc<Store>,
+    pub(super) proof: Proof,
     checked: Mutex<Option<(u64, u64)>>,
 }
 impl SourceGuard {
-    pub(super) fn new(proof: Proof, store: Arc<Store>) -> Self {
+    pub(super) fn new(proof: Proof) -> Self {
         Self {
             identity: openlegend_simulation::encoding::json_record_digest(&proof).expect("bounded source proof").into(),
             proof,
-            store,
             checked: Mutex::default(),
         }
     }
@@ -78,24 +76,69 @@ impl SourceGuard {
         {
             return Err(AccessError::Forbidden);
         }
-        for permission in [Capability::Play, Capability::Inspect, Capability::Save] {
-            permit
-                .host
-                .current(&permit.scope, permission, false, |_, _| ())?;
-        }
-        let epoch = permit.host.evidence_epoch()?;
+        let epoch = permit.source_epoch()?;
         if *self.checked.lock().map_err(|_| AccessError::Availability)? != Some(epoch) {
-            let scope = s.clone();
-            let proof = self
-                .store
-                .read_operational(move |tx| Box::pin(async move { ledger(tx, &scope).await }))
-                .await?;
-            if p.ledger != proof || epoch != permit.host.evidence_epoch()? {
+            let ledger = permit.source_ledger().await?;
+            if epoch != permit.host.evidence_epoch()? {
                 return Err(AccessError::Changed);
+            }
+            // Refreshing the running scenario cannot make an older Main copy
+            // eligible again. End pending reads just as for an owner change.
+            if p.ledger != ledger {
+                return Err(AccessError::Forbidden);
             }
             *self.checked.lock().map_err(|_| AccessError::Availability)? = Some(epoch);
         }
         Ok(epoch)
+    }
+}
+
+impl HostPermit {
+    fn source_epoch(&self) -> Result<(u64, u64), AccessError> {
+        for permission in [Capability::Play, Capability::Inspect, Capability::Save] {
+            self.host.current(&self.scope, permission, false, |_, _| ())?;
+        }
+        self.host.evidence_epoch()
+    }
+
+    /// Read the Main privacy ledger and check actor ownership in one SQL snapshot.
+    async fn source_ledger(&self) -> Result<String, AccessError> {
+        let scope = self.scope.scope.clone();
+        self.source_store
+            .read_operational(move |tx| Box::pin(async move { ledger(tx, &scope).await }))
+            .await
+            .map_err(|error| match error {
+                // Only the other-owner predicate in ledger returns StaleCut
+                // here. A failed SQL read still needs a later receipt check.
+                StoreError::StaleCut => AccessError::Forbidden,
+                other => AccessError::Read(other),
+            })
+    }
+
+    /// A catalog has at most one readable Main source. Reuse the proof admitted
+    /// on Lab entry, or read the current ledger once when running an opening.
+    pub(crate) async fn for_catalog(&self) -> Result<Self, AccessError> {
+        let mut checked = self.clone();
+        if self.source.is_none() {
+            checked.imported = Some(self.source_epoch()?);
+            let proof = Proof::new(self.scope.scope.clone(), self.source_ledger().await?);
+            checked.source = Some(Arc::new(SourceGuard::new(proof)));
+        }
+        checked.check()?;
+        Ok(checked)
+    }
+}
+
+impl Proof {
+    fn new(scope: RequestScope, ledger: String) -> Self {
+        Self {
+            world: scope.world_id,
+            timeline: scope.timeline_id,
+            actor: scope.actor_id,
+            account: scope.account_id,
+            grant: scope.grant_revision,
+            ledger,
+        }
     }
 }
 
@@ -278,6 +321,9 @@ pub(super) async fn read_snapshot(
     };
     let (result, ()) = tokio::join!(capture, release);
     let (world, ledger, structural_exposure, structural_assets) = result?;
+    if world != scope.world_id {
+        return Err(StoreError::StaleCut.into());
+    }
     let file = startup
         .store
         .retained_checkpoint(stage, id, world.clone())
@@ -298,13 +344,6 @@ pub(super) async fn read_snapshot(
             structural_assets,
             construction_grants: Arc::from([]),
         },
-        Proof {
-            world,
-            timeline: scope.timeline_id,
-            actor: scope.actor_id,
-            account: scope.account_id,
-            grant: scope.grant_revision,
-            ledger,
-        },
+        Proof::new(scope, ledger),
     ))
 }

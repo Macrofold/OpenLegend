@@ -610,6 +610,25 @@ impl Director {
                 work.wake.discovery_at,
             )
             .map_err(RuntimeError::application_refused)?;
+        // Only idle actors reach inspection. A still-pending decision whose
+        // job was already admitted (including across restore) cannot be retried.
+        if let Some((action, life, revision)) = proposal.route_choice.as_ref()
+            && proposal.route_choice == prior.cursor.attempted_route
+        {
+            discovery::change(
+                &self.game,
+                &self.saves,
+                &observed.actor_id,
+                &observed.generation,
+                action,
+                Operation::EndRouteDecision {
+                    life: *life,
+                    revision: *revision,
+                },
+            )
+            .await?;
+            return Ok(None);
+        }
         let (at, accepted_cut) = (plan.at(), plan.through());
         drop(plan);
         // The evidence reader's sequence and the writer's cut are different counters.
@@ -731,6 +750,7 @@ impl Director {
         )?;
         cursor.attempted_opportunity = Some(proposal.opportunity);
         cursor.attempted_job_id = Some(id.clone());
+        cursor.attempted_route = proposal.route_choice.clone();
         cursor.review_key = proposal.review_key;
         let claims_reviews = proposal.review_context.is_some();
         if let Some(context) = proposal.review_context {
@@ -786,12 +806,22 @@ impl Director {
         }
         let controller = self.clone();
         let automatic = AutomaticTrigger {
+            route_choice: proposal.route_choice.is_some(),
             read: trigger,
             evidence: proposal.evidence,
             causes: proposal.causes,
             goal_reviews: proposal.goal_reviews,
             discovery: discovery.clone(),
         };
+        let route = proposal.route_choice.map(|key| {
+            (
+                key,
+                observed.actor_id.clone(),
+                observed.generation.clone(),
+                self.game.clone(),
+                self.saves.clone(),
+            )
+        });
         self.start_job(async move {
             controller
                 .run(
@@ -804,6 +834,19 @@ impl Director {
                 )
                 .await;
             drop(sources);
+            if let Some(((action, life, revision), actor, generation, game, saves)) = route {
+                // The same journal checks the exact key again. A selection,
+                // wait, replacement or expiry already consuming it wins.
+                let _ = discovery::change(
+                    &game,
+                    &saves,
+                    &actor,
+                    &generation,
+                    &action,
+                    Operation::EndRouteDecision { life, revision },
+                )
+                .await;
+            }
             if let Some(ticket) = discovery {
                 // If the in-flight publication rolled back, the existing
                 // scheduler also reconciles the exact reservation on cold open.

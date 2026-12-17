@@ -1588,6 +1588,7 @@ dependencies = [
 name = "openlegend-simulation"
 version = "0.1.0"
 dependencies = [
+ "hashbrown 0.17.1",
  "indexmap 2.14.2",
  "rayon",
  "ryu-js",

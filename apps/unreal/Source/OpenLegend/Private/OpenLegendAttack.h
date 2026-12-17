@@ -29,7 +29,8 @@ class FOpenLegendAttack final
 {
 public:
     using FSubmit = TFunction<bool(TSharedPtr<FJsonObject>, const FString&)>;
-    FOpenLegendAttack(FSubmit Submit, TFunction<bool()> CanSubmit, TFunction<void()> OnReview);
+    FOpenLegendAttack(FSubmit Submit, TFunction<bool()> CanSubmit, TFunction<FString()> NewCommandId,
+        TFunction<void()> OnReview);
 
     /** Returns whether the last world aim cursor still belongs to the current attack input scope. */
     bool AcceptView(const OpenLegend::FObject& Next);
@@ -54,6 +55,7 @@ public:
     bool CanRelease() const;
     bool CanCancel() const;
     bool CanConfirm() const;
+    bool ShowsReviewSubmission() const;
     bool ShowsControls() const;
     void ConfirmReview();
 
@@ -74,10 +76,10 @@ public:
     /** Clear the exact release after its renewal owner reports local expiry or replaced input authority. */
     void AcceptRenewal(const OpenLegend::FObject& SentRelease, const OpenLegend::FObject& Result);
     /** Pass the flat original outcome, including a resolved receipt lookup.
-     * Clear the previous completed command slot first. An uncertain result
+     * Clear the previous completed command slot first. A null (uncertain) result
      * clears automatic release while retaining its original request identity.
      */
-    void AcceptCommandResult(const OpenLegend::FObject& OriginalEnvelope, int32 Status,
+    void AcceptCommandResult(const OpenLegend::FObject& OriginalEnvelope,
         const OpenLegend::FObject& Result);
     void AbandonCommandResult(const OpenLegend::FObject& OriginalEnvelope);
 
@@ -113,6 +115,7 @@ private:
         FText Summary;
         FString Action, ConfirmId;
         bool bTimed = false, bPublished = false;
+        double SubmittedAt = 0.;
     };
     struct FPointerPress
     {
@@ -143,6 +146,7 @@ private:
 
     FSubmit Submit;
     TFunction<bool()> CanSubmit;
+    TFunction<FString()> NewCommandId;
     TFunction<void()> OnReview;
     OpenLegend::FObject View, Renewal;
     FOwner Owner;

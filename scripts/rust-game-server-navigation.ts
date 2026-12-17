@@ -15,6 +15,7 @@ import {
 } from '../packages/spatial/src/index.js';
 import {
   initializeNavigationRuntime,
+  navigationBuildRecipe,
   RecastPlanner,
 } from '../apps/server/src/navigation/backend.js';
 
@@ -58,10 +59,12 @@ export async function writeRustNavigationRelease(
   await initializeNavigationRuntime();
   const planner = new RecastPlanner(map);
   try {
+    const { bytes: trianglesBytes, vertices, triangles, grid } = planner.exportBuildInput();
     await mkdir(directory);
     await Promise.all([
       writeFile(join(directory, 'geometry.json'), geometry, { flag: 'wx' }),
       writeFile(join(directory, 'recast-navigation.wasm'), wasm, { flag: 'wx' }),
+      writeFile(join(directory, 'triangles.bin'), trianglesBytes, { flag: 'wx' }),
       writeFile(join(directory, 'recast-navigation.LICENSE'), license, { flag: 'wx' }),
     ]);
     const meshes: { file: string; bytes: number; sha256: string; body: BodyProfile }[] = [];
@@ -73,7 +76,19 @@ export async function writeRustNavigationRelease(
     }
     await writeFile(
       join(directory, 'navigation.json'),
-      JSON.stringify({ geometrySha256: hash(geometry), wasmSha256, meshes }),
+      JSON.stringify({
+        geometrySha256: hash(geometry),
+        wasmSha256,
+        meshes,
+        build: {
+          bytes: trianglesBytes.length,
+          sha256: hash(trianglesBytes),
+          vertices,
+          triangles,
+          grid,
+          recipe: navigationBuildRecipe,
+        },
+      }),
       { flag: 'wx' },
     );
   } finally {

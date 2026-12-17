@@ -6,23 +6,23 @@ use crate::npc::{ExpressionRequest, SubmitResult, job_report, valid_request_id};
 
 pub(super) async fn submit(State(state): State<PlayerRoutes>, request: Request) -> Response {
     let Ok(_slot) = state.capacity.try_acquire() else {
-        return busy();
+        return before_dispatch(busy());
     };
     let (parts, body) = request.into_parts();
     let access = match scope(&state.authority, &parts.headers, None).await {
         Ok(access) => Arc::new(access),
-        Err(error) => return access_failure(error),
+        Err(error) => return before_dispatch(access_failure(error)),
     };
     if let Err(error) = state
         .clock
         .maintenance()
         .allow_ordinary(&state.authority, &access)
     {
-        return failed(error);
+        return before_dispatch(failed(error));
     }
     let (input, custody) = match json(&parts.headers, body, state.game.host.budget()).await {
         Ok(input) => input,
-        Err(response) => return response,
+        Err(response) => return before_dispatch(response),
     };
     match state
         .decisions

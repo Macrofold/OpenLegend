@@ -132,6 +132,7 @@ pub(crate) fn begin_ground_proposal(
             bearing,
             side,
             attempted: 0,
+            incomplete: false,
             best: None,
         }),
         body: navigation_body,

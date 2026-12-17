@@ -13,7 +13,6 @@ enum Prepared {
     },
     Approach {
         label: JsText,
-        destination: crate::state::SurfacePoint,
     },
     LastSeen {
         label: JsText,
@@ -42,8 +41,8 @@ impl HeapBytes for Prepared {
             Self::NamedRefused { category, reason } => {
                 category.heap_bytes()?.checked_add(reason.heap_bytes()?)
             }
-            Self::Approach { label, destination }
-            | Self::LastSeen {
+            Self::Approach { label } => label.heap_bytes(),
+            Self::LastSeen {
                 label, destination, ..
             } => label.heap_bytes()?.checked_add(destination.heap_bytes()?),
             Self::InvocationRefused { outcome } | Self::PreviewRefused { outcome } => {
@@ -69,6 +68,7 @@ struct Item {
     unmet: Vec<JsText>,
 }
 struct Rendered {
+    navigation_technical: Option<JsText>,
     fulfillment: Option<SqlCell>,
     resolution: Option<ResolutionWords>,
 }
@@ -353,62 +353,39 @@ impl TypedGroundingCursor {
     }
 
     fn finish_command(&mut self) -> Result<(), ExecutionError> {
+        use crate::commands::MoveGoal;
         let item = &self.items[self.index];
-        let destination = match item.command.as_ref().ok_or(ExecutionError::Invariant)? {
-            NativeCommand::Move { destination, .. } => destination,
-            _ => return Err(ExecutionError::Invariant),
+        let Some(NativeCommand::Move { goal, .. }) = &item.command else {
+            return Err(ExecutionError::Invariant);
         };
-        let label_bytes = match &item.syntax {
-            FreeTypedActionSyntax::NamedApproach { label } => label.heap_bytes(),
-            FreeTypedActionSyntax::RememberedPlace => self
-                .original_place()
-                .ok_or(ExecutionError::Invariant)?
-                .label
-                .heap_bytes(),
-            _ => Some(0),
-        }
-        .ok_or(ExecutionError::Capacity)?;
-        let bytes = destination
-            .physical()
-            .heap_bytes()
-            .and_then(|n| n.checked_add(label_bytes))
-            .ok_or(ExecutionError::Capacity)?;
-        self.grow(bytes)?;
-        let remembered = if matches!(
-            self.items[self.index].syntax,
-            FreeTypedActionSyntax::RememberedPlace
-        ) {
-            let original = self.original_place().ok_or(ExecutionError::Invariant)?;
-            Some((original.label.clone(), original.at))
-        } else {
-            None
-        };
-        let item = &mut self.items[self.index];
-        let destination = match item.command.as_ref().ok_or(ExecutionError::Invariant)? {
-            NativeCommand::Move { destination, .. } => destination.physical().clone(),
-            _ => return Err(ExecutionError::Invariant),
-        };
-        item.prepared = Some(match item.syntax {
-            FreeTypedActionSyntax::Offset {
-                x: Some(x),
-                z: Some(z),
-            } => Prepared::Offset { x, z, destination },
-            FreeTypedActionSyntax::NamedApproach { ref label } => Prepared::Approach {
-                label: label.clone(),
-                destination,
-            },
-            FreeTypedActionSyntax::RememberedPlace => {
-                let (label, at) = remembered.ok_or(ExecutionError::Invariant)?;
+        let mut copy = self.budget.reserve(0)?;
+        // A deferred approach has no endpoint until the walker's route resolves.
+        let prepared = match (&item.syntax, goal) {
+            (FreeTypedActionSyntax::NamedApproach { label }, MoveGoal::Approach(_)) => {
+                copy.resize(label.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+                Prepared::Approach { label: label.clone() }
+            }
+            (FreeTypedActionSyntax::Offset { x: Some(x), z: Some(z) }, MoveGoal::Point(point)) => {
+                copy.resize(point.physical().heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+                Prepared::Offset { x: *x, z: *z, destination: point.physical().clone() }
+            }
+            (FreeTypedActionSyntax::RememberedPlace, MoveGoal::Point(point)) => {
+                let place = self.original_place().ok_or(ExecutionError::Invariant)?;
+                copy.resize(place.label.heap_bytes()
+                    .and_then(|n| n.checked_add(point.physical().heap_bytes()?))
+                    .ok_or(ExecutionError::Capacity)?)?;
                 Prepared::LastSeen {
-                    label,
-                    at,
+                    label: place.label.clone(),
+                    at: place.at,
                     still_seen: false,
                     sim_time: self.at,
-                    destination,
+                    destination: point.physical().clone(),
                 }
             }
             _ => return Err(ExecutionError::Invariant),
-        });
+        };
+        self.merge(copy)?;
+        self.items[self.index].prepared = Some(prepared);
         self.index += 1;
         Ok(())
     }
@@ -536,7 +513,7 @@ impl TypedGroundingCursor {
                 )
             );
             if successful != rendered.fulfillment.is_some()
-                || successful == rendered.resolution.is_some()
+                || successful == (rendered.resolution.is_some() || rendered.navigation_technical.is_some())
             {
                 return Err(ExecutionError::InvalidCheckpoint);
             }
@@ -600,6 +577,8 @@ impl TypedGroundingCursor {
             }
             let item = &mut self.items[index];
             bindings.push(ResponseAttemptBinding {
+                approach: None,
+                navigation_technical: rendered.navigation_technical,
                 operation_id: Some(std::mem::take(&mut item.operation_id)),
                 manifest_revision: Some(core.state.installed.manifest.revision),
                 target_episodes: None,

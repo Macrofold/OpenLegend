@@ -65,7 +65,6 @@ export async function writeOpeningRecords(
       undefined,
       world,
       prepareHistory(undefined, world),
-      false,
       changes,
     );
     const revision = await records.advance(worldId, 0);
@@ -80,7 +79,7 @@ export async function writeOpeningRecords(
     );
     await writeCanonicalWorldRows(
       { records, history, memories, receivedOwnership },
-      { worldId, changes, sources, initial: true, restore: false, hotEventIds: [] },
+      { worldId, changes, sources, initial: true, hotEventIds: [] },
       revision,
       batch,
     );

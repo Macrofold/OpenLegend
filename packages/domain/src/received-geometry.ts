@@ -84,6 +84,7 @@ export interface ReceivedGeometryFeature {
   recording?: TemporalCurrentGroupCheckpoint;
 }
 interface GeometryFragment extends FeatureExtent, ReceivedGeometryFeature {
+  movement: boolean;
   key: string;
 }
 export interface ReceivedGeometryState {
@@ -795,6 +796,7 @@ function refreshGeometry(
       // recording. Project coordinates explicitly so a new patch earns its own
       // admission instead of inheriting a parent's reserved close.
       // docs/performance/preparation.md#simulation-cpu-and-growing-history
+      movement: candidate.feature.movement,
       featureId: candidate.extent.featureId,
       u0: candidate.extent.u0,
       u1: candidate.extent.u1,
@@ -1566,9 +1568,10 @@ export function validateReceivedGeometryState(
     if (
       !hasRecordFields(
         fragment,
-        ['featureId', 'u0', 'u1', 'v0', 'v1', 'key', 'observation'],
+        ['movement', 'featureId', 'u0', 'u1', 'v0', 'v1', 'key', 'observation'],
         ['recording'],
       ) ||
+      typeof fragment.movement !== 'boolean' ||
       typeof fragment.featureId !== 'string' ||
       !fragment.featureId ||
       [fragment.u0, fragment.u1, fragment.v0, fragment.v1].some(

@@ -12,9 +12,9 @@ Run these checks after changing what an NPC notices, what they can decide, or wh
 
 ## Run locally
 
-Use the checkout's pinned workspace dependencies and [native release setup](../../../README.md#run-the-stand-alone-rust-server). Build the Rust server and browser in the same checkout, or point the runner at compatible builds. The checks require OpenSSL on the local PATH for the controlled provider and a loopback PostgreSQL admin URL with permission to create disposable databases. Install pgvector on that PostgreSQL server.
+Use the checkout's pinned workspace dependencies and [native release setup](../../../README.md#run-the-stand-alone-rust-server). Build the Rust server for the current checkout. The checks require OpenSSL on the local PATH for the controlled provider and a loopback PostgreSQL admin URL with permission to create disposable databases. Install pgvector on that PostgreSQL server.
 
-Set `OPENLEGEND_TEST_DATABASE_URL` to the disposable database helper's explicit loopback admin URL. Set `OPENLEGEND_WITNESS_LANGUAGE` to the native language build directory. The defaults for `OPENLEGEND_WITNESS_BINARY` and `OPENLEGEND_WITNESS_BROWSER` are the checkout's `native/target/release/openlegend-game-server` and `dist/client`. Override either when using a separate build directory.
+Set `OPENLEGEND_TEST_DATABASE_URL` to the disposable database helper's explicit loopback admin URL. Set `OPENLEGEND_WITNESS_LANGUAGE` to the native language build directory. Set `OPENLEGEND_WITNESS_BINARY` when using a build outside the checkout's `native/target/release/openlegend-game-server`.
 
 From the repository root, run each desired scenario with a fresh output subdirectory outside Git.
 

@@ -19,14 +19,13 @@ pub(crate) use endpoint::{EndpointAnswer, EndpointCursor, EndpointStep};
 mod input;
 mod movement;
 pub(crate) mod witness_motion;
-pub(crate) use input::can_steer;
-pub use input::{AdmittedWorldInput, Direction, ReleaseInput, SteeringInput};
+pub(crate) use input::{can_steer, steering_eligibility, SteeringEligibility};
+pub use input::{AdmittedWorldInput, Direction, ReleaseInput, SteeringInput, SteeringWait};
 pub(crate) use movement::MotionSliceCursor;
 mod advance;
 mod navigation;
 pub(crate) use navigation::{
-    PendingActionNavigation, PreparedActionNavigation, action_navigation_pending,
-    action_navigation_wait, action_route_request_current,
+    PendingActionNavigation, PreparedActionNavigation, action_navigation_pending, action_route_origin_current,
 };
 mod reconcile;
 mod sensing;

@@ -50,7 +50,7 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
         return refusal(
             StatusCode::BAD_REQUEST,
             "invalid-cursor",
-            "Refresh action history and try again.",
+            "Action history is temporarily unavailable.",
         );
     }
 
@@ -81,6 +81,6 @@ pub(super) async fn read(State(state): State<PlayerRoutes>, request: Request) ->
     refusal(
         StatusCode::CONFLICT,
         "activity-history-changed",
-        "Action history changed. Refresh to continue.",
+        "Action history changed.",
     )
 }

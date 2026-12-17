@@ -6,72 +6,24 @@ use super::{
     scenario::Snapshot,
 };
 use crate::{
-    access_http::{access_failure, refusal},
     authority::{Capability, assert_saved_grant},
     creation::bundle::Bundle,
     store::{StoreError, checkpoint::exchange::private_stage},
 };
-use axum::{
-    Extension, Json, Router,
-    extract::State,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-    routing::post,
-};
-use serde::Deserialize;
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Selection {
+pub(super) async fn prepare(
+    lab: &LabRuntime,
+    op: &LabOperator,
     id: Uuid,
     source: Source,
-}
-pub(super) fn router() -> Router<Arc<LabRuntime>> {
-    Router::new().route("/scenarios/start", post(start))
-}
-async fn start(
-    State(lab): State<Arc<LabRuntime>>,
-    Extension(op): Extension<LabOperator>,
-    Json(input): Json<Selection>,
-) -> Response {
-    if let Err(e) = op.current(Capability::Save, || ()).and_then(|_| {
-        op.authority
-            .current_recall_operator(&op.scope, true, |_| ())
-    }) {
-        return access_failure(e);
-    }
-    let writer = op.clone();
-    let id = input.id;
-    match tokio::spawn(async move { prepare(&lab, &writer, input).await }).await {
-        Ok(Ok(())) => op
-            .current(Capability::Save, || {
-                Json(serde_json::json!({"ok":true,"id":id})).into_response()
-            })
-            .unwrap_or_else(access_failure),
-        outcome => {
-            if let Ok(Err(error)) = outcome {
-                eprintln!("Lab scenario source unavailable: {error}");
-            }
-            refusal(
-                StatusCode::CONFLICT,
-                "source-unavailable",
-                "Check the selected world, paused game, current player permissions and reviewed opening.",
-            )
-        }
-    }
-}
-
-async fn prepare(lab: &LabRuntime, op: &LabOperator, input: Selection) -> Result<(), LabError> {
+) -> Result<LabOperator, LabError> {
     let (_files, root) = lab.checkpoints.hold_files().await;
-    let id = input.id.to_string();
+    let id = id.to_string();
     let target = root.join(&id);
     let world = op.scope.scope.world_id.clone();
-    if target.try_exists()? {
+    if tokio::fs::try_exists(&target).await? {
         let (db, dir, key, selected) = (
             lab.game.store.clone(),
             target.clone(),
@@ -82,24 +34,23 @@ async fn prepare(lab: &LabRuntime, op: &LabOperator, input: Selection) -> Result
             db.transfer_scenario_files(&dir, None, &selected, &key)
         })
         .await??;
-        if !known.snapshot.source_start
-            || (input.source == Source::Game) != known.snapshot.origin.is_some()
+        if Some(known.snapshot.namespace) != lab.game.store.scenario_namespace()
+            || !known.snapshot.source_start
+            || (source == Source::Game) != known.snapshot.origin.is_some()
         {
             return Err(StoreError::StaleCut.into());
         }
-        op.host
-            .for_source(known.snapshot.origin.as_ref())
-            .await?
-            .check()?;
+        let approved = op.for_source(known.snapshot.origin.as_ref()).await?;
+        tokio::fs::File::open(root).await?.sync_all().await?;
         lab.game
             .store
             .complete_checkpoint_assets(&world, &id)
             .await?;
-        return Ok(());
+        return Ok(approved);
     }
     let root_copy = root.to_owned();
     let stage = tokio::task::spawn_blocking(move || private_stage(&root_copy)).await??;
-    let result = materialize(lab, op, root, &stage, &target, &id, input.source).await;
+    let result = materialize(lab, op, root, &stage, &target, &id, source).await;
     let _ = tokio::fs::remove_dir_all(stage).await;
     result
 }
@@ -112,17 +63,16 @@ async fn materialize(
     target: &Path,
     id: &str,
     source: Source,
-) -> Result<(), LabError> {
+) -> Result<LabOperator, LabError> {
     let host = lab.setup.0.upgrade().ok_or(StoreError::Cancelled)?;
     let startup = &lab.setup.1;
     let (input, installation, origin, label) = match source {
         Source::Opening => {
             let checksum = std::env::var("OPEN_LEGEND_LAB_OPENING_SHA256")?;
-            let bundle = Bundle::open(
-                &lab.game.store,
-                host.release.join("opening.json"),
-                &checksum,
-            )?;
+            let store = lab.game.store.clone();
+            let path = host.release.join("opening.json");
+            let bundle = tokio::task::spawn_blocking(move || Bundle::open(&store, path, &checksum))
+                .await??;
             if bundle.account() != op.scope.scope.account_id
                 || bundle.actor() != op.scope.scope.actor_id
             {
@@ -163,7 +113,7 @@ async fn materialize(
     if installation.head.world_id != world {
         return Err("The selected source belongs to a different native world".into());
     }
-    let approved = op.host.for_source(origin.as_ref()).await?;
+    let approved = op.for_source(origin.as_ref()).await?;
     let grants = (source == Source::Opening).then_some(installation.construction_grants);
     startup
         .validate_first_opening(
@@ -208,18 +158,15 @@ async fn materialize(
             Ok::<PathBuf, StoreError>(child)
         })
         .await??;
-        let scope=op.scope.for_lab_source(approved);
-        op.authority.current(&scope,Capability::Save,false,|_,_| std::fs::rename(generated,target))??;
-        let out = root.to_owned();
-        tokio::task::spawn_blocking(move || std::fs::File::open(out)?.sync_all()).await??;
+        approved.publish_scenario(generated, target, None).await?;
         lab.game
             .store
             .complete_checkpoint_assets(&world, id)
             .await?;
-        Ok::<(), LabError>(())
+        Ok::<_, LabError>(approved)
     }
     .await;
-    if result.is_err() && !target.try_exists()? {
+    if result.is_err() && !tokio::fs::try_exists(target).await? {
         let _ = lab
             .game
             .store

@@ -5,7 +5,7 @@ import {
   subscribeEvents,
 } from '@open-legend/network';
 import type { EventFrame, Subscription, ConsumptionContext } from '@open-legend/network';
-import { browserRequestPolicy, runtimeApiPath, STEERING_STOP } from './network-policies';
+import { browserRequestPolicy, runtimeApiPath } from './network-policies';
 
 // Stable document owners count abandoned underlying work as well as visible waits.
 const reads = createNetworkOwner({ role: 'browser-api-reads', capacity: 16 });
@@ -53,28 +53,6 @@ export class BrowserRequestError extends Error {
     super(message, { cause: failure });
   }
 }
-export interface BrowserRequestObservation {
-  phase: 'started' | 'completed' | 'failed';
-  id: number;
-  path: string;
-  at: number;
-  input?: unknown;
-  status?: number;
-  result?: unknown;
-}
-let requestObserver: ((value: BrowserRequestObservation) => undefined) | undefined;
-let observationId = 0;
-/** Optional profiling observes already-consumed replies; it never clones a body
- * or changes transport ownership. Stopping removes preparation from later calls. */
-export function observeBrowserRequests(
-  observer: (value: BrowserRequestObservation) => undefined,
-): () => void {
-  if (requestObserver) throw new Error('A browser request recorder is already active.');
-  requestObserver = observer;
-  return () => {
-    if (requestObserver === observer) requestObserver = undefined;
-  };
-}
 export function browserRequest(
   path: string,
   init: Omit<RequestInit, 'body' | 'method' | 'headers'> & {
@@ -87,36 +65,15 @@ export function browserRequest(
 ): Promise<BrowserReply> {
   const method = init.method === 'POST' ? 'POST' : 'GET';
   const policy = browserRequestPolicy(method, path, body);
-  // Withdrawing steering must reach control while the presence owner is
-  // still waiting for the earlier input response.
   const owner =
-    policy.semantic === 'presence' && policy.discriminator !== STEERING_STOP
+    policy.semantic === 'presence'
       ? presence
       : policy.semantic === 'read' || policy.semantic === 'preparation'
         ? reads
         : commands;
-  let captured: typeof requestObserver;
-  let id = 0;
-  const observe = (
-    phase: BrowserRequestObservation['phase'],
-    status?: number,
-    result?: unknown,
-  ) => {
-    if (!captured || captured !== requestObserver) return;
-    try {
-      captured({ phase, id, path, at: performance.now(), input: body, status, result });
-    } catch {
-      /* Optional recording cannot change request acceptance or delivery. */
-    }
-  };
   return owner
     .run({ timeoutMs: policy.timeoutMs, signal: init.signal ?? undefined }, async (operation) => {
       const preparedHeaders = prepare ? await operation.wait('admission', prepare) : undefined;
-      if (requestObserver) {
-        captured = requestObserver;
-        id = ++observationId;
-        observe('started');
-      }
       const request = {
         url: runtimeApiPath(path),
         init: { ...init, method, headers: { ...init.headers, ...preparedHeaders } },
@@ -160,7 +117,6 @@ export function browserRequest(
           );
           continue;
         }
-        observe('completed', result.status, parsed);
         return {
           status: result.status,
           ok: result.status >= 200 && result.status < 300,
@@ -169,7 +125,6 @@ export function browserRequest(
       }
     })
     .catch((error: unknown) => {
-      observe('failed');
       if (!(error instanceof NetworkError)) throw error;
       // Known authorization/rejection status survives an unreadable error body.
       // No body/private result from the expired operation is adopted here.

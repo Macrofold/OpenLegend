@@ -26,7 +26,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 use std::{collections::BTreeSet, future::Future};
-use tokio::sync::{Mutex as TurnLock, Semaphore, oneshot, watch};
+use tokio::sync::{Mutex as TurnLock, OwnedRwLockReadGuard, Semaphore, oneshot, watch};
 use tokio::time::Instant;
 use tokio_util::task::TaskTracker;
 
@@ -59,6 +59,8 @@ pub enum WorldError {
     ClockChanged,
     OperatorMaintenance,
     ProjectionChanged,
+    SteeringUnavailable,
+    RouteChanged,
     NpcDecisionExpired,
     SourceEditPending,
 }
@@ -105,6 +107,32 @@ impl WorldError {
     }
 }
 
+type BeginRoute<T> =
+    Box<dyn FnOnce(&mut NativeWorldSession) -> Result<ApplicationStart<T>, WorldError> + Send>;
+type ReadmitRoute = Pin<Box<dyn Future<Output = Result<OwnedRwLockReadGuard<()>, WorldError>> + Send>>;
+
+pub(crate) struct RouteRestart<T> {
+    begin: BeginRoute<T>,
+    reenter: Box<dyn FnOnce() -> ReadmitRoute + Send>,
+    intake: OwnedRwLockReadGuard<()>,
+}
+
+impl<T> RouteRestart<T> {
+    pub(crate) fn new<S, A, F>(intake: OwnedRwLockReadGuard<()>, begin: S, reenter: A) -> Self
+    where
+        S: FnOnce(&mut NativeWorldSession) -> Result<ApplicationStart<T>, WorldError> + Send + 'static,
+        A: FnOnce() -> F + Send + 'static,
+        F: Future<Output = Result<OwnedRwLockReadGuard<()>, WorldError>> + Send + 'static,
+    {
+        Self { begin: Box::new(begin), reenter: Box::new(|| Box::pin(reenter())), intake }
+    }
+}
+
+enum Driven<T> {
+    Finished(Option<T>),
+    ReadRoute(RuntimeProvider),
+}
+
 impl std::fmt::Display for WorldError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -128,6 +156,8 @@ impl std::fmt::Display for WorldError {
                 f.write_str("The accepted clock changed before the elapsed offer")
             }
             Self::ProjectionChanged => f.write_str("The allowed player view changed"),
+            Self::SteeringUnavailable => f.write_str("This action prevents steering"),
+            Self::RouteChanged => f.write_str("The route inputs changed during preparation"),
             Self::NpcDecisionExpired => {
                 f.write_str("The character's original decision deadline passed")
             }
@@ -1136,10 +1166,10 @@ impl HostedWorld {
 
     pub(crate) async fn navigation(
         self: &Arc<Self>,
-        include_world: bool,
+        wait: openlegend_simulation::native_response::NavigationWait,
     ) -> Result<Option<RuntimeNavigationRead>, WorldError> {
         let _turn = self.enter().await?;
-        self.call(move |session| session.read_deferred_navigation(include_world))
+        self.call(move |session| session.read_deferred_navigation(wait))
             .await
     }
 
@@ -1220,10 +1250,44 @@ impl HostedWorld {
             + 'static,
         P: FnOnce(&T) + Send + 'static,
     {
+        self.execute_and_publish_routing(
+            #[cfg(feature = "profile-campaign")]
+            holder,
+            begin, None, answer, stage, settle, publish,
+        ).await
+    }
+
+    pub(crate) async fn execute_and_publish_routing<T, B, Q, A, R, S, P>(
+        self: &Arc<Self>,
+        #[cfg(feature = "profile-campaign")] holder: openlegend_simulation::profile::Site,
+        begin: B,
+        restart: Option<RouteRestart<T>>,
+        answer: Q,
+        stage: A,
+        settle: S,
+        publish: P,
+    ) -> Result<Option<T>, WorldError>
+    where
+        T: Send + 'static,
+        B: FnOnce(&mut NativeWorldSession) -> Result<ApplicationStart<T>, WorldError>
+            + Send
+            + 'static,
+        Q: FnMut(RuntimeProvider) -> R + Send + 'static,
+        R: Future<Output = Result<(RuntimeProvider, RuntimeProviderInput), WorldError>> + Send,
+        A: Fn(RuntimeDirectOutput<'_>, &ByteBudget) -> Result<T, RuntimeError>
+            + Send
+            + Sync
+            + 'static,
+        S: FnOnce(&CandidateFence, CandidateKey, &T) -> Result<Settlement, WorldError>
+            + Send
+            + 'static,
+        P: FnOnce(&T) + Send + 'static,
+    {
         self.execute_inner(
             #[cfg(feature = "profile-campaign")]
             holder,
             begin,
+            restart,
             answer,
             stage,
             |world, key, prepared| async move {
@@ -1311,6 +1375,7 @@ impl HostedWorld {
             #[cfg(feature = "profile-campaign")]
             openlegend_simulation::profile::sites::TURN_OTHER,
             |session| Ok(ApplicationStart::Candidate(begin(session)?)),
+            None,
             answer,
             stage,
             |world, key, prepared| async move {
@@ -1351,6 +1416,7 @@ impl HostedWorld {
         self: &Arc<Self>,
         #[cfg(feature = "profile-campaign")] holder: openlegend_simulation::profile::Site,
         begin: B,
+        mut restart: Option<RouteRestart<T>>,
         mut answer: Q,
         stage: A,
         finish: F,
@@ -1380,34 +1446,39 @@ impl HostedWorld {
         let parent = openlegend_simulation::profile::current();
         let operation = async move {
             let result = async {
-                let guard = tokio::select! {
-                    biased;
-                    _ = sender.closed() => return Err(HostError::Cancelled.into()),
-                    turn = wait_for_turn(world.turn.lock()) => turn?,
-                };
-                let _turn = held_turn(guard, #[cfg(feature = "profile-campaign")] holder);
-                drop(queued);
-                if world.closing.load(Ordering::Acquire) {
-                    world.require_recovered()?;
-                    return Err(HostError::Closed.into());
-                }
-                world.store.assert_write_admission()?;
-                let key = match world.call(move |session| Ok(begin(session))).await?? {
-                    ApplicationStart::Candidate(key) => key,
-                    ApplicationStart::Existing(value) => return Ok(Some(value)),
-                };
+                let mut next_begin: BeginRoute<T> = Box::new(begin);
+                let mut _readmission_guard = None;
+                let mut queued = Some(queued);
+                let mut finish = Some(finish);
+                let mut detached = None::<(RuntimeProvider, RuntimeProviderInput)>;
                 let stage = Arc::new(stage);
-                let driven = async {
-                    let mut supplied: Option<(RuntimeProvider, RuntimeProviderInput)> = None;
-                    loop {
-                        if sender.is_closed() {
-                            return Err(HostError::Cancelled.into());
-                        }
-                        let stage = Arc::clone(&stage);
-                        let step = world
-                            .call(move |session| {
-                                let ticket_and_input = supplied;
-                                let (ticket, input) = match ticket_and_input {
+                loop {
+                    let guard = tokio::select! {
+                        biased;
+                        _ = sender.closed() => return Err(HostError::Cancelled.into()),
+                        turn = wait_for_turn(world.turn.lock()) => turn?,
+                    };
+                    let turn = held_turn(guard, #[cfg(feature = "profile-campaign")] holder);
+                    drop(queued.take());
+                    if world.closing.load(Ordering::Acquire) {
+                        world.require_recovered()?;
+                        return Err(HostError::Closed.into());
+                    }
+                    world.store.assert_write_admission()?;
+                    let key = match world.call(move |session| Ok(next_begin(session))).await?? {
+                        ApplicationStart::Candidate(key) => key,
+                        ApplicationStart::Existing(value) => return Ok(Some(value)),
+                    };
+                    let can_restart = restart.is_some();
+                    let driven = async {
+                        let mut supplied: Option<(RuntimeProvider, RuntimeProviderInput)> = None;
+                        loop {
+                            if sender.is_closed() {
+                                return Err(HostError::Cancelled.into());
+                            }
+                            let stage = Arc::clone(&stage);
+                            let step = world.call(move |session| {
+                                let (ticket, input) = match supplied {
                                     Some((ticket, input)) => (Some(ticket), Some(input)),
                                     None => (None, None),
                                 };
@@ -1416,32 +1487,72 @@ impl HostedWorld {
                                     ticket.as_ref().zip(input),
                                     |product, budget| stage(product, budget),
                                 )
-                            })
-                            .await?;
-                        match step {
-                            RuntimeDirectStep::Continue => supplied = None,
-                            RuntimeDirectStep::Provider(ticket) => {
-                                supplied = Some(tokio::select! {
-                                    biased;
-                                    _ = sender.closed() => return Err(HostError::Cancelled.into()),
-                                    result = openlegend_simulation::profile_result!(QUESTION, answer(ticket)) => result?,
-                                });
-                            }
-                            RuntimeDirectStep::Preview(value) => return Ok(Some(value)),
-                            RuntimeDirectStep::Prepared(prepared) => {
-                                if sender.is_closed() {
-                                    return Err(HostError::Cancelled.into());
+                            }).await?;
+                            match step {
+                                RuntimeDirectStep::Continue => supplied = None,
+                                RuntimeDirectStep::Provider(mut ticket) => {
+                                    if (can_restart || detached.is_some()) && ticket.detach_route()? {
+                                        if let Some((previous, input)) = detached.take() {
+                                            let input = ticket.resume_route(&previous, input)?.ok_or(WorldError::RouteChanged)?;
+                                            supplied = Some((ticket, input));
+                                            continue;
+                                        }
+                                        if can_restart {
+                                            return Ok(Driven::ReadRoute(ticket));
+                                        }
+                                    }
+                                    supplied = Some(tokio::select! {
+                                        biased;
+                                        _ = sender.closed() => return Err(HostError::Cancelled.into()),
+                                        result = openlegend_simulation::profile_result!(QUESTION, answer(ticket)) => result?,
+                                    });
                                 }
-                                return finish(Arc::clone(&world), key, prepared).await;
+                                RuntimeDirectStep::Preview(value) => return Ok(Driven::Finished(Some(value))),
+                                RuntimeDirectStep::Prepared(prepared) => {
+                                    if sender.is_closed() {
+                                        return Err(HostError::Cancelled.into());
+                                    }
+                                    let finish = finish.take().ok_or(WorldError::ProviderKind)?;
+                                    return finish(Arc::clone(&world), key, prepared).await.map(Driven::Finished);
+                                }
                             }
+                        }
+                    }.await;
+                    match driven {
+                        Ok(Driven::Finished(value)) => return Ok(value),
+                        Ok(Driven::ReadRoute(ticket)) => {
+                            world.cleanup_candidate(key).await?;
+                            drop(turn);
+                            let RouteRestart { begin: resume, reenter, intake } =
+                                restart.take().ok_or(WorldError::ProviderKind)?;
+                            drop(intake);
+                            let (generation, origin) = ticket.detached_route_origin()?;
+                            next_begin = Box::new(move |session| {
+                                if !session.detached_route_is_current(generation, &origin)? {
+                                    return Err(WorldError::RouteChanged);
+                                }
+                                resume(session)
+                            });
+                            detached = Some(tokio::select! {
+                                biased;
+                                _ = sender.closed() => return Err(HostError::Cancelled.into()),
+                                result = openlegend_simulation::profile_result!(QUESTION, answer(ticket)) => result?,
+                            });
+                            queued = Some(world.waiting.clone().try_acquire_owned().map_err(|_| HostError::Busy)?);
+                            _readmission_guard = Some(tokio::select! {
+                                biased;
+                                _ = sender.closed() => return Err(HostError::Cancelled.into()),
+                                result = reenter() => result?,
+                            });
+                        }
+                        Err(error) => {
+                            if world.require_recovered().is_ok() {
+                                world.cleanup_candidate(key).await?;
+                            }
+                            return Err(error);
                         }
                     }
                 }
-                .await;
-                if driven.is_err() && world.require_recovered().is_ok() {
-                    world.cleanup_candidate(key).await?;
-                }
-                driven
             }
             .await;
             let _ = sender.send(result);

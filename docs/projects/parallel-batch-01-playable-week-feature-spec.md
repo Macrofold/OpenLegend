@@ -1,8 +1,8 @@
 # Parallel batch 01 — Playable week — feature specification
 
-| Status      | Current progress                                                                                                                    | Last updated |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The native changes are integrated; combined browser, voluntary learning, deployed streaming and performance acceptance remain open. | 2026-10-16   |
+| Status      | Current progress                                                                                                                             | Last updated |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | The native changes are integrated. Combined player and owner, voluntary learning, deployed streaming and performance acceptance remain open. | 2026-12-10   |
 
 Implementation was authorized in chat. The original proposal was prepared on October 2, 2026 against local `main` / refreshed `origin/main` at `6664144a`; assigned implementation worktrees inherit planning commit `8005f7c7245cfecec128652efe3ef07926604e0a`. Branch evidence and combined acceptance remain separate in the delivery tracker. The expanded allocation is **five AI-assisted engineers × 80 hours = 400 engineer-hours** over the requested week: 312 hours of scoped delivery, including focused checks, and 88 hours of shared integration, review and qualification. This supersedes the original 200-hour allocation. Estimates assume repository familiarity; no fixed AI speed multiplier or guaranteed completion time is asserted.
 
@@ -29,7 +29,7 @@ The audit read the maintainer index and related focused trackers, project plans,
 | Six reliability/accounting defects and a Unicode recall defect are selected from established action, memory, recovery and provider paths.                                        | Fix them before evaluating richer autonomous behavior; they can make good decisions disappear or look successful when they are already impossible.                                         |
 | Inventory supports paging, search, details and exact transfers, but makes the player move between collection and detail views. World Agent replies are final-only.               | Improve concrete tasks with the existing design system and projection owners; do not begin a new theme or framework.                                                                       |
 
-Source checkpoints: [recipe contract](../../packages/domain/src/invention-families.ts), [admission](../../packages/domain/src/declarations.ts), [authoring kinds](../../apps/server/src/world-authoring-kinds.ts), [inventory](../../apps/client/src/ui/inventory.tsx), [decision refresh](../../apps/server/src/decision-context.ts), [Macrofold integration](../../apps/server/src/macrofold.ts). The technical design gives failure-specific evidence.
+Source checkpoints: [recipe contract](../../packages/domain/src/invention-families.ts), [admission](../../packages/domain/src/declarations.ts), [authoring kinds](../../apps/server/src/world-authoring-kinds.ts), [inventory](https://github.com/Macrofold/OpenLegend/blob/6829469f41bb4672e8ccfc0fc5c9c53c1d6a610c/apps/client/src/ui/inventory.tsx), [decision refresh](../../apps/server/src/decision-context.ts), [Macrofold integration](../../apps/server/src/macrofold.ts). The technical design gives failure-specific evidence.
 
 ## Priority, capacity and sequencing
 
@@ -145,9 +145,9 @@ Source provenance and qualifications remain in the [game research](../repertoire
 
 ## Acceptance and evidence
 
-The [delivery tracker](../maintainers/parallel-batch-01-playable-week.md) owns task status and completion criteria. A week demo is not acceptance by itself. Required evidence includes the ordinary journey, negative authority/staleness cases, current-format restart, actual browser interactions and the shared engineering gates. A native supplied proposal proves mechanics; it does not prove that a model can invent or choose the behavior. If live generation or voluntary NPC selection is not demonstrated, leave that acceptance open rather than adding a forced script.
+The [delivery tracker](../maintainers/parallel-batch-01-playable-week.md) owns task status and completion criteria. A week demo is not acceptance by itself. Required evidence includes the ordinary journey, negative authority/staleness cases, current-format restart, actual interactions in Unreal and retained authorized owner tools, and the shared engineering gates. A native supplied proposal proves mechanics; it does not prove that a model can invent or choose the behavior. If live generation or voluntary NPC selection is not demonstrated, leave that acceptance open rather than adding a forced script.
 
-Collect matched browser/task timings and work/byte/query counts. This week can demonstrate that these changed paths avoid repeated whole-world scans and per-token inference; it cannot establish million-memory or dense-population capacity. No acceptance criterion may be satisfied by dropping history, shrinking the scene or lowering stored memories without disclosing the changed workload.
+Collect matched timings and work, byte and query counts for each affected journey. This week can demonstrate that these changed paths avoid repeated whole-world scans and per-token inference; it cannot establish million-memory or dense-population capacity. No acceptance criterion may be satisfied by dropping history, shrinking the scene or lowering stored memories without disclosing the changed workload.
 
 The original proposal made explicit implementation choices for each assigned package, including the survival numeric-attribute contract and finite-versus-conditional activity-learning boundary. The owner subsequently authorized implementation. Those accepted contracts and the still-unperformed scenarios remain controlling; this historical proposal is not another approval prerequisite. Upstream stream capability and existing branch contents are engineering checks, not reasons to silently substitute a smaller result.
 

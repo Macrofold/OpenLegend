@@ -234,7 +234,33 @@ impl Clone for PlanStep {
     }
 }
 
+impl PlanStep {
+    fn has_technical_outcome(&self) -> bool {
+        self.outcome
+            .as_ref()
+            .is_some_and(|outcome| outcome.code == crate::commands::NAVIGATION_TECHNICAL)
+    }
+
+    pub(crate) fn is_gameplay_blocked(&self) -> bool {
+        self.status == StepStatus::Blocked && !self.has_technical_outcome()
+    }
+}
+
 impl ActorPlan {
+    pub(crate) fn has_gameplay_blockage(&self) -> bool {
+        if self.status != PlanStatus::Blocked {
+            return false;
+        }
+        // An activity can block before issuing a leaf. Only a blocked
+        // frontier with exclusively technical failures is hidden.
+        if self.activity.as_ref().is_some_and(|activity| activity.reason.is_some()) {
+            return true;
+        }
+        let mut blocked = self.steps.iter().filter(|step| step.status == StepStatus::Blocked);
+        !blocked.next().is_some_and(PlanStep::has_technical_outcome)
+            || !blocked.all(PlanStep::has_technical_outcome)
+    }
+
     /// The physical journal admits the complete body before copying it. Keeping
     /// the execution envelope here also preserves a suspended activity exactly;
     /// executable-family admission belongs to the plan and command owners.

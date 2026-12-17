@@ -215,8 +215,18 @@ impl Store {
         native.session.check_initial_structural_exposure(structural_exposure.as_ref())
             .map_err(|_| StoreError::InvalidRecord)?;
         Store::stage_initial_artwork(tx, &head.world_id, native.artwork.as_ref(), account).await?;
-        let decoder = native.session.opening_recall_decoder().map_err(|error| {
-            eprintln!("OpenLegend refused the opening recall preparation: {error}");
+        // A Lab copy has a fresh target revision and keeps the source game
+        // time. Validate the copy's exact staged head before rebuilding recall.
+        let decoder = if native.copied_game {
+            native.session.operational_recall_decoder(
+                &head.world_id,
+                &head.generation,
+                head.revision,
+            )
+        } else {
+            native.session.opening_recall_decoder()
+        }.map_err(|error| {
+            eprintln!("OpenLegend refused initial recall preparation: {error}");
             StoreError::InvalidRecord
         })?;
         self.rebuild_checkpoint_projections(tx, &head.world_id, &decoder)

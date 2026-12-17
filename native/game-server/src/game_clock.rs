@@ -10,11 +10,11 @@ use crate::{
     operator_maintenance::{OperatorMaintenance, Snapshot, Window},
     presence::Presence,
     store::{
-        CommitError, MetadataProjection, StoreError, checkpoint::CheckpointSchedule,
+        CommitError, MetadataProjection, StoreError,
         construction_gather::MaterialGatherProjection,
     },
     world::{ApplicationStart, IO_YIELD, ProtectedCommit, WorldError},
-    world_input::{InputSnapshot, TimedReviewUpdates, WorldInputs},
+    world_input::{ClockInputReset, InputSnapshot, TimedReviewUpdates, WorldInputs},
 };
 use openlegend_simulation::{
     construction_gather::{ConstructionEffect, MaterialGrants},
@@ -31,6 +31,7 @@ use tokio::{
     sync::watch,
     time::{Instant, MissedTickBehavior},
 };
+use tokio_util::sync::CancellationToken;
 
 const CADENCE: Duration = Duration::from_millis(50);
 const TICK_SLICE: Duration = Duration::from_millis(32);
@@ -40,6 +41,29 @@ const MAX_GAME_OFFER: f64 = 86400.0;
 struct SpeedChange {
     value: f64,
     creator: Arc<AuthorizedScope>,
+}
+
+fn clock_change(
+    previous: RuntimeClock,
+    setting: Option<bool>,
+    speed: Option<f64>,
+    recovery: bool,
+) -> Result<Option<RuntimeClock>, WorldError> {
+    if previous.maintenance && !recovery && (setting.is_some() || speed.is_none()) {
+        return Err(WorldError::OperatorMaintenance);
+    }
+    let manually_paused = setting.unwrap_or(previous.manually_paused);
+    let paused = previous.maintenance || manually_paused;
+    let speed = speed.unwrap_or(previous.speed);
+    let changed = manually_paused != previous.manually_paused
+        || paused != previous.paused
+        || speed != previous.speed;
+    Ok(changed.then_some(RuntimeClock {
+        paused,
+        manually_paused,
+        speed,
+        ..previous
+    }))
 }
 
 struct Advance {
@@ -99,7 +123,7 @@ fn begin_current_offer(
     match (inputs, capture) {
         (Some(inputs), Some(capture)) => {
             let mut held = capture.lock().map_err(|_| RuntimeError::application_refused(HostError::Poisoned))?;
-            let mut snapshot = inputs.snapshot(session, current.at).map_err(|error| match error {
+            let mut snapshot = inputs.snapshot(session, current.at, current.at + seconds).map_err(|error| match error {
                 AccessError::Busy | AccessError::Changed => RuntimeError::application_busy(error),
                 error => RuntimeError::application_refused(error),
             })?;
@@ -113,33 +137,48 @@ fn begin_current_offer(
     }
 }
 
-fn stage_release_reviews(
+/// Narrow the original movement offer when navigation, work limits or a
+/// publication request cut it short. The accepted pose, progress and authority
+/// checks then refer to the same interval. Release reviews keep their exact scope.
+fn stage_advance_inputs(
     product: &openlegend_simulation::runtime::RuntimePreparedProducts<'_>,
+    offered: std::ops::Range<f64>,
     inputs: Option<&WorldInputs>,
     snapshot: Option<&Mutex<Option<InputSnapshot>>>,
     budget: &openlegend_simulation::host::ByteBudget,
 ) -> Result<Option<TimedReviewUpdates>, RuntimeError> {
     let offers = product.timed_release_reviews();
+    let through = product.progress().at;
+    let mut waits = product.steering_wait_updates().peekable();
+    if offers.is_empty() && waits.peek().is_none() && through >= offered.end && product.storage_arrivals().is_empty() {
+        return Ok(None);
+    }
+    let Some((input, snapshot)) = inputs.zip(snapshot) else {
+        return if offers.is_empty() && waits.peek().is_none() {
+            Ok(None)
+        } else {
+            Err(RuntimeError::application_refused(
+                "The native advance has no matching live input.",
+            ))
+        };
+    };
+    let mut snapshot = snapshot.lock().map_err(RuntimeError::application_refused)?;
+    let snapshot = snapshot.as_mut().ok_or_else(|| {
+        RuntimeError::application_refused("Native advance has no input snapshot.")
+    })?;
+    snapshot.stage_storage_arrivals(product.storage_arrivals(), budget)?;
+    // Slots align with the original candidate until trimming removes windows
+    // that it did not use. A later rejected publication drops these claims.
+    for (slot, wait) in waits {
+        snapshot.stage_steering_wait(slot, wait)?;
+    }
+    if through < offered.end {
+        snapshot.trim_steering(offered.start, through);
+    }
     if offers.is_empty() {
         return Ok(None);
     }
-    let missing = || RuntimeError::application_refused("Native release review has no live input.");
-    let input = inputs.ok_or_else(missing)?;
-    let snapshot = snapshot.ok_or_else(missing)?.lock()
-        .map_err(RuntimeError::application_refused)?;
-    let snapshot = snapshot.as_ref().ok_or_else(missing)?;
     input.stage_timed_reviews(snapshot, offers, budget).map(Some)
-}
-
-struct CheckpointInterval<'a> {
-    checkpoints: &'a CheckpointSchedule,
-    elapsed: Duration,
-}
-
-impl Drop for CheckpointInterval<'_> {
-    fn drop(&mut self) {
-        self.checkpoints.advance(self.elapsed);
-    }
 }
 
 /// One monotonic host cursor for wall time and the still owed game time. The
@@ -186,14 +225,14 @@ impl ElapsedOffers {
         ratio: f64,
         next_ratio: Option<f64>,
         inputs: Option<&WorldInputs>,
-    ) -> Result<Duration, WorldError> {
+    ) -> Result<(), WorldError> {
         let gap = suspended.saturating_sub(self.suspended);
         self.suspended = suspended;
         let advance = self.accepted_at.map_or(0.0, |previous| accepted_at - previous);
         let mut debt = (self.debt - advance).max(0.0);
         if !gap.is_zero() {
             if let Some(inputs) = inputs {
-                inputs.exclude()?;
+                inputs.exclude(ClockInputReset::Suspended)?;
             }
             openlegend_simulation::profile_count!(RELEASE_DEBT, (debt * 1_000_000.0) as u64);
             debt = 0.0;
@@ -207,7 +246,7 @@ impl ElapsedOffers {
         self.accepted_at = Some(accepted_at);
         self.debt = debt + offered;
         openlegend_simulation::profile_count!(OFFERED, (offered * 1_000_000.0) as u64);
-        Ok(elapsed)
+        Ok(())
     }
 }
 
@@ -215,14 +254,13 @@ pub struct GameClock {
     lab: std::sync::OnceLock<std::sync::Weak<crate::lab::decisions::DecisionControl>>,
     game: Arc<CurrentServer>,
     saves: Arc<LiveSaves>,
-    checkpoints: Arc<CheckpointSchedule>,
     base_ratio: f64,
     presence: Option<Arc<Presence>>,
     exit_grace: Duration,
     inputs: Option<Arc<WorldInputs>>,
     started: Instant,
     elapsed: Arc<Mutex<ElapsedOffers>>,
-    suspension: watch::Sender<Duration>,
+    suspension: watch::Sender<(Instant, Duration)>,
     maintenance: Arc<OperatorMaintenance>,
     identity: Arc<tokio::sync::Mutex<RequestIdentity>>,
 }
@@ -231,7 +269,6 @@ impl GameClock {
     pub(crate) fn new(
         game: Arc<CurrentServer>,
         saves: Arc<LiveSaves>,
-        checkpoints: Arc<CheckpointSchedule>,
         base_ratio: f64,
         identity: Arc<tokio::sync::Mutex<RequestIdentity>>,
     ) -> Self {
@@ -240,14 +277,13 @@ impl GameClock {
             lab: Default::default(),
             game,
             saves,
-            checkpoints,
             base_ratio,
             presence: None,
             exit_grace: Duration::ZERO,
             inputs: None,
             started,
             elapsed: Arc::new(Mutex::new(ElapsedOffers::new(started))),
-            suspension: watch::channel(Duration::ZERO).0,
+            suspension: watch::channel((started, Duration::ZERO)).0,
             maintenance: Arc::new(OperatorMaintenance::default()),
             identity,
         }
@@ -396,9 +432,9 @@ impl GameClock {
                         elapsed
                             .lock()
                             .map_err(|_| HostError::Poisoned)?
-                            .reset(Instant::now(), *suspension.borrow());
+                            .reset(Instant::now(), suspension.borrow().1);
                         if let Some(inputs) = inputs {
-                            inputs.exclude()?;
+                            inputs.exclude(ClockInputReset::NewEpoch)?;
                         }
                         if !paused {
                             saves.resume_semantic_index();
@@ -523,29 +559,37 @@ impl GameClock {
         setting: Option<bool>,
         speed: Option<SpeedChange>,
         recovery: bool,
-        validate: impl Fn() -> Result<(), WorldError> + Send + 'static,
+        validate: impl Fn() -> Result<(), WorldError> + Send + Sync + 'static,
     ) -> Result<(), WorldError> {
         validate()?;
+        let validate = Arc::new(validate);
+        let requested_speed = speed.as_ref().map(|change| change.value);
+        // An unchanged ordinary control settles at this accepted native cut
+        // without taking exclusive intake or asking the writer to flush.
+        // Recovery callers keep the durable barrier even if already paused.
+        if !recovery && !self.saves.has_failed() {
+            let check = validate.clone();
+            let unchanged = self.game.world.capture(move |session| {
+                Ok(match clock_change(session.clock()?, setting, requested_speed, false) {
+                    Ok(None) => check().map(|()| true),
+                    _ => Ok(false),
+                })
+            }).await??;
+            if unchanged {
+                return Ok(());
+            }
+        }
         let _protected = self.saves.enter_protected().await?;
         let previous = self.game.world.capture(NativeWorldSession::clock).await?;
-        if previous.maintenance && !recovery && (setting.is_some() || speed.is_none()) {
-            return Err(WorldError::OperatorMaintenance);
-        }
-        let manual = setting.unwrap_or(previous.manually_paused);
-        let paused = previous.maintenance || manual;
-        let (speed, creator) = match speed {
-            Some(change) => (change.value, Some(change.creator)),
-            None => (previous.speed, None),
-        };
-        if manual != previous.manually_paused || paused != previous.paused || speed != previous.speed {
-            let active = RuntimeClock {
-                paused,
-                manually_paused: manual,
-                speed,
-                ..previous
-            };
-            self.persist_control(previous, active, previous.paused || paused, creator, validate)
-                .await?;
+        if let Some(active) = clock_change(previous, setting, requested_speed, recovery)? {
+            self.persist_control(
+                previous,
+                active,
+                previous.paused || active.paused,
+                speed.map(|change| change.creator),
+                move || validate(),
+            )
+            .await?;
         } else {
             validate()?;
         }
@@ -568,7 +612,6 @@ impl GameClock {
         let elapsed = self.elapsed.clone();
         let suspension = self.suspension.clone();
         let inputs = self.inputs.clone();
-        let checkpoints = self.checkpoints.clone();
         let saves = self.saves.clone();
         let base_ratio = self.base_ratio;
         self.game
@@ -597,12 +640,12 @@ impl GameClock {
                 },
                 move |_| {
                     let mut offers = elapsed.lock().map_err(|_| HostError::Poisoned)?;
-                    let suspended = *suspension.borrow();
+                    let (_, suspended) = *suspension.borrow();
                     let at = Instant::now();
                     if reset_elapsed {
                         offers.reset(at, suspended);
                         if let Some(inputs) = inputs {
-                            inputs.exclude()?;
+                            inputs.exclude(ClockInputReset::PauseChanged(next.paused))?;
                         }
                         if !next.paused {
                             saves.resume_semantic_index();
@@ -610,7 +653,7 @@ impl GameClock {
                     } else if previous.speed != next.speed {
                         // The accepted change does not rescale earlier time or
                         // either held input. The new ratio starts at this cut.
-                        let running = offers.admit(
+                        offers.admit(
                             at,
                             suspended,
                             previous.at,
@@ -619,7 +662,6 @@ impl GameClock {
                             inputs.as_deref(),
                         )?;
                         offers.cutover = at;
-                        checkpoints.advance(running);
                     }
                     world.publish_decision_clock(next.paused);
                     Ok(())
@@ -756,7 +798,7 @@ impl GameClock {
                         let key = match (inputs, capture) {
                             (Some(inputs), Some(capture)) => {
                                 let mut held = capture.lock().map_err(|_| HostError::Poisoned)?;
-                                let mut snapshot = inputs.snapshot(session, current.at)?;
+                                let mut snapshot = inputs.snapshot(session, current.at, current.at + seconds)?;
                                 let values = snapshot.take();
                                 // A refused begin drops the input proof before this world
                                 // turn ends. A running candidate retains it until settlement.
@@ -781,7 +823,6 @@ impl GameClock {
                             return Err(RuntimeError::application_refused(&result.code));
                         }
                         let accepted_at = product.progress().at;
-                        let seconds = accepted_at - clock.at;
                         let navigation_pending = result.code == "navigation-pending";
                         let deferred_routes = product.has_deferred_navigation();
                         let save = if product.is_read_only_navigation_wait() {
@@ -790,13 +831,17 @@ impl GameClock {
                             Some(prepare.stage(&product, None)?)
                         };
                         Ok(Advance {
-                            seconds,
+                            seconds: accepted_at - clock.at,
                             accepted_at,
                             navigation_pending,
                             deferred_routes,
                             save,
-                            timed_reviews: stage_release_reviews(
-                                &product, review_inputs.as_deref(), review_snapshots.as_deref(), budget,
+                            timed_reviews: stage_advance_inputs(
+                                &product,
+                                clock.at..clock.at + seconds,
+                                review_inputs.as_deref(),
+                                review_snapshots.as_deref(),
+                                budget,
                             )?,
                         })
                     },
@@ -808,9 +853,9 @@ impl GameClock {
                                 let snapshot = held.as_ref().expect("prepared input snapshot");
                                 match inputs.accept_inputs(snapshot, || fence.settle(key, true)) {
                                     Ok(result) => Ok(result?),
-                                    Err(crate::authority::AccessError::Changed) => {
-                                        Ok(fence.settle(key, false)?)
-                                    }
+                                    // The rejected offer owes time, but it did
+                                    // not establish a world navigation wait.
+                                    Err(AccessError::Changed) => Err(WorldError::ClockChanged),
                                     Err(error) => Err(error.into()),
                                 }
                             }
@@ -909,8 +954,12 @@ impl GameClock {
                     (
                         Some(ProtectedGameplaySave::prepare(&product, &staging_store, budget)?),
                         staging_saves.stage_schedule(&product)?,
-                        stage_release_reviews(
-                            &product, review_inputs.as_deref(), review_snapshots.as_deref(), budget,
+                        stage_advance_inputs(
+                            &product,
+                            clock.at..clock.at + seconds,
+                            review_inputs.as_deref(),
+                            review_snapshots.as_deref(),
+                            budget,
                         )?,
                     )
                 } else {
@@ -1008,7 +1057,7 @@ impl GameClock {
                 if gap > SUSPENDED_GAP {
                     suspended += gap;
                 }
-                if offered.send(suspended).is_err() {
+                if offered.send((now, suspended)).is_err() {
                     return;
                 }
             }
@@ -1022,14 +1071,25 @@ impl GameClock {
         result
     }
 
+    fn route_ready(
+        result: Result<Result<bool, WorldError>, tokio::task::JoinError>,
+    ) -> Result<bool, WorldError> {
+        match result.map_err(|_| HostError::WorkerFailed)? {
+            Err(error) if error.is_admission_refusal() => Ok(false),
+            other => other,
+        }
+    }
+
     async fn run_offers(
         &self,
         mut stop: watch::Receiver<bool>,
-        mut sample: watch::Receiver<Duration>,
-        route: &mut tokio::task::JoinSet<Result<(), WorldError>>,
+        mut sample: watch::Receiver<(Instant, Duration)>,
+        route: &mut tokio::task::JoinSet<Result<bool, WorldError>>,
     ) -> Result<(), WorldError> {
         let mut more = false;
         let mut was_paused = true;
+        let mut warming: Option<CancellationToken> = None;
+        let mut background_route: Option<CancellationToken> = None;
         while !*stop.borrow() {
             if more {
                 tokio::task::yield_now().await;
@@ -1037,10 +1097,24 @@ impl GameClock {
                 tokio::select! {
                     _ = stop.changed() => break,
                     _ = sample.changed() => (),
+                    // Reuse the elapsed cursor as soon as a blocking answer
+                    // arrives. Empty reads and refusals wait for the timer.
+                    Some(result) = route.join_next(), if !route.is_empty() => {
+                        background_route = None;
+                        if !Self::route_ready(result)? {
+                            continue;
+                        }
+                    }
                 }
             }
-            let suspended = *sample.borrow_and_update();
+            let (sampled_at, suspended) = *sample.borrow_and_update();
             let now = Instant::now();
+            // A route or catch-up wake can beat the sampler after suspension.
+            // Let it classify the gap before crediting time or held input.
+            if now.saturating_duration_since(sampled_at) > SUSPENDED_GAP {
+                more = false;
+                continue;
+            }
             let (clock, changed) = match self.clock_with_presence().await {
                 Err(WorldError::Storage(StoreError::WriterUnavailable)
                     | WorldError::Access(AccessError::Busy | AccessError::Changed)
@@ -1061,12 +1135,6 @@ impl GameClock {
                 if bound==Some(0.) {control.pause_finished_clock(self).await?;more=false;continue;}
                 bound
             }else{None};
-            // The checkpoint uses nonwaiting save admission. Deliver its
-            // interval after this pass drops the ordinary intake read guard.
-            let mut checkpoint = CheckpointInterval {
-                checkpoints: &self.checkpoints,
-                elapsed: Duration::ZERO,
-            };
             let _ordinary = self.saves.enter_ordinary().await;
             let debt = {
                 let mut offers = self.elapsed.lock().map_err(|_| HostError::Poisoned)?;
@@ -1084,14 +1152,14 @@ impl GameClock {
                         && !was_paused
                         && let Some(inputs) = &self.inputs
                     {
-                        inputs.exclude()?;
+                        inputs.exclude(ClockInputReset::PauseChanged(true))?;
                     }
                     was_paused = true;
                     more = false;
                     continue;
                 }
                 was_paused = false;
-                checkpoint.elapsed = offers.admit(
+                offers.admit(
                     now,
                     suspended,
                     clock.at,
@@ -1104,12 +1172,6 @@ impl GameClock {
             more = false;
             if debt < 1e-6 {
                 continue;
-            }
-            while let Some(result) = route.try_join_next() {
-                match result.map_err(|_| HostError::WorkerFailed)? {
-                    Err(error) if error.is_admission_refusal() => {}
-                    other => other?,
-                }
             }
             match self.saves.check_admission(now) {
                 Err(WorldError::Storage(StoreError::WriterUnavailable)) => continue,
@@ -1153,11 +1215,56 @@ impl GameClock {
                 Err(error) if error.is_admission_refusal() => None,
                 Err(error) => return Err(error),
             };
-            if let Some(include_world) = routes
-                && route.is_empty()
-            {
+            // A route may have finished during the advance. Reap it before
+            // deciding whether the world wait needs to interrupt anything.
+            if let Some(result) = route.try_join_next() {
+                background_route = None;
+                if Self::route_ready(result)? && routes == Some(true) {
+                    // The timer may have checked the wait just before the
+                    // answer arrived. Consume it before seeking another job.
+                    more = true;
+                    continue;
+                }
+            }
+            if let Some(world_wait) = routes {
+                if let Some(job) = warming.take() {
+                    job.cancel();
+                }
+                // A world wait stops everyone's clock. Let an entity-only
+                // search yield the builder between completed columns.
+                if world_wait && let Some(job) = background_route.take() {
+                    job.cancel();
+                }
+                if route.is_empty() {
+                    let game = self.game.clone();
+                    let background = (!world_wait).then(CancellationToken::new);
+                    background_route = background.clone();
+                    route.spawn(async move {
+                        let ready = game.complete_route(background.clone()).await?;
+                        if background.is_some_and(|signal| signal.is_cancelled()) {
+                            // Re-read current authority after releasing the worker
+                            // and cold builder, without waiting another clock tick.
+                            return game.complete_route(None).await;
+                        }
+                        Ok(ready)
+                    });
+                }
+            } else if route.is_empty() && self.game.spatial.renewal_pending() {
                 let game = self.game.clone();
-                route.spawn(async move { game.complete_route(include_world).await });
+                let cancel = CancellationToken::new();
+                warming = Some(cancel.clone());
+                route.spawn(async move {
+                    let _guard = cancel.clone().drop_guard();
+                    let spatial = game.spatial.clone();
+                    let budget = game.host.budget().clone();
+                    // A failed warmup cannot decide gameplay. The actual
+                    // ticket can always prepare matching columns on demand.
+                    let _ = game
+                        .host
+                        .compute(move || spatial.renew(&budget, || cancel.is_cancelled()))
+                        .await;
+                    Ok(false)
+                });
             }
         }
         Ok(())

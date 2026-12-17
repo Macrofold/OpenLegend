@@ -119,12 +119,12 @@ impl<'a> PickupRead<'a> {
 
     pub(super) fn allows(&self, item: Option<&str>) -> bool {
         if let Some(id) = item {
-            return pickup_lot(self.state, self.pile, id).is_some()
-                && (self
-                    .observed
-                    .iter()
-                    .any(|fact| fact.portable && fact.id == id)
-                    || self.inspected_members().any(|(known, _)| known == id));
+            // A split can leave the same ID with a different quantity before
+            // sight catches up. Require the same evidence as the menu.
+            return pickup_lot(self.state, self.pile, id).is_some_and(|lot| {
+                self.observed_name(&lot).is_some()
+                    || self.inspected_members().any(|(known, _)| known == id)
+            });
         }
         let mut available = 0;
         for lot in self.lots() {

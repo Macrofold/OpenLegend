@@ -109,3 +109,23 @@ export function navigationTriangles(map: SpatialMap) {
   }
   return { positions: new Float32Array(positions), indices: new Uint32Array(indices) };
 }
+
+/** Integer tile ranges relative to the installed map origin. Negative margins
+ * may contain scenery without displacing a single interior tile boundary. */
+export function navigationGrid(
+  { positions, indices }: ReturnType<typeof navigationTriangles>,
+  width: number,
+) {
+  const first = [0, 0];
+  const end = [0, 0];
+  let floor = Infinity;
+  for (const index of indices) {
+    floor = Math.min(floor, positions[index * 3 + 1]!);
+    for (const axis of [0, 1]) {
+      const cells = positions[index * 3 + axis * 2]! / width;
+      first[axis] = Math.min(first[axis]!, Math.floor(cells));
+      end[axis] = Math.max(end[axis]!, Math.ceil(cells));
+    }
+  }
+  return { first, end, floor };
+}

@@ -358,7 +358,7 @@ impl PlayerCommands {
                     )
                 })?;
         }
-        let _ordinary = self.saves.enter_ordinary().await;
+        let intake = self.saves.enter_ordinary_owned().await;
         self.saves.check_admission(tokio::time::Instant::now())?;
         let begin_scope = scope.clone();
         let begin_authority = self.authority.clone();
@@ -475,6 +475,7 @@ impl PlayerCommands {
                     })?
                 },
                 move |result| {
+                    let _intake = intake;
                     if let ResultOwner::Accepted(value) = result {
                         accept.accept(value);
                     }

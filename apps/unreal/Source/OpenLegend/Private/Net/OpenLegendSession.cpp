@@ -1,5 +1,6 @@
 #include "Net/OpenLegendSession.h"
 #include "OpenLegendPreferences.h"
+#include "OpenLegendWalkPlayback.h"
 
 #include "Net/OpenLegendDesktopLogin.h"
 #include "Net/OpenLegendHttp.h"
@@ -33,26 +34,49 @@ constexpr int32 WorldBuffer = 32 * 1024 * 1024;
 constexpr int32 RouteBuffer = 2 * 1024 * 1024;
 constexpr int32 BootstrapBuffer = 4096;
 
-enum class ERequestKind { Read, OptionalPostRead, Command, Walk };
-
-// These routes use a POST body to select a permitted read. Reconciliation uses
-// read capacity so background status checks cannot fill the command slots.
-bool IsOptionalPostRead(const FString& Route)
+const TCHAR* ObservationPath(EOpenLegendRead Observation)
 {
-    static constexpr const TCHAR* Routes[] = {
-        TEXT("/api/actions"), TEXT("/api/activity-history"), TEXT("/api/commitments"),
-        TEXT("/api/command/receipt"), TEXT("/api/chat/receipt"),
-        TEXT("/api/action-attempt/receipt"), TEXT("/api/saves/receipt"),
-        TEXT("/api/inventory"), TEXT("/api/inventory/bindings"), TEXT("/api/inventory/destinations"),
-        TEXT("/api/inventory/history"), TEXT("/api/known-places"), TEXT("/api/memories"),
-        TEXT("/api/mind"), TEXT("/api/mind/subjects"), TEXT("/api/saves/list"),
-        TEXT("/api/trade"), TEXT("/api/trade/disclosures"), TEXT("/api/world-events/sources")
-    };
-    for (const TCHAR* Path : Routes)
+    switch (Observation)
     {
-        if (Route.Equals(Path, ESearchCase::CaseSensitive)) return true;
+    case EOpenLegendRead::Actions: return TEXT("/api/actions");
+    case EOpenLegendRead::ActivityHistory: return TEXT("/api/activity-history");
+    case EOpenLegendRead::Commitments: return TEXT("/api/commitments");
+    case EOpenLegendRead::CommandReceipt: return TEXT("/api/command/receipt");
+    case EOpenLegendRead::ChatReceipt: return TEXT("/api/chat/receipt");
+    case EOpenLegendRead::ActionAttemptReceipt: return TEXT("/api/action-attempt/receipt");
+    case EOpenLegendRead::RestartReceipt: return TEXT("/api/saves/receipt");
+    case EOpenLegendRead::Inventory: return TEXT("/api/inventory");
+    case EOpenLegendRead::InventoryAccess: return TEXT("/api/inventory/access");
+    case EOpenLegendRead::InventoryBindings: return TEXT("/api/inventory/bindings");
+    case EOpenLegendRead::InventoryDestinations: return TEXT("/api/inventory/destinations");
+    case EOpenLegendRead::InventoryHistory: return TEXT("/api/inventory/history");
+    case EOpenLegendRead::NavigationCompare: return TEXT("/api/navigation/compare");
+    case EOpenLegendRead::NavigationPlots: return TEXT("/api/navigation/plots");
+    case EOpenLegendRead::SpeechPreview: return TEXT("/api/navigation/speech-preview");
+    case EOpenLegendRead::KnownPlaces: return TEXT("/api/known-places");
+    case EOpenLegendRead::KnownPlace: return TEXT("/api/known-places/inspect");
+    case EOpenLegendRead::Memories: return TEXT("/api/memories");
+    case EOpenLegendRead::Mind: return TEXT("/api/mind");
+    case EOpenLegendRead::MindSubjects: return TEXT("/api/mind/subjects");
+    case EOpenLegendRead::Trade: return TEXT("/api/trade");
+    case EOpenLegendRead::TradeDisclosures: return TEXT("/api/trade/disclosures");
+    case EOpenLegendRead::EventSources: return TEXT("/api/world-events/sources");
+    case EOpenLegendRead::Journal: return TEXT("/api/journal");
+    case EOpenLegendRead::BoundaryPreview: return TEXT("/api/construction/boundary-preview");
+    case EOpenLegendRead::AssemblyPreview: return TEXT("/api/construction/assembly-preview");
+    case EOpenLegendRead::HearthPreview: return TEXT("/api/construction/hearth-preview");
+    case EOpenLegendRead::State: return TEXT("/api/state");
+    case EOpenLegendRead::Allowance: return TEXT("/api/ai/usage");
+    case EOpenLegendRead::WorldEvents: return TEXT("/api/world-events");
+    case EOpenLegendRead::History: return TEXT("/api/history");
+    case EOpenLegendRead::InteractionAvailability: return TEXT("/api/player-interaction/availability");
+    case EOpenLegendRead::AiJobs: return TEXT("/api/ai/jobs");
+    case EOpenLegendRead::Profile: return TEXT("/api/profile");
+    case EOpenLegendRead::Boundaries: return TEXT("/api/construction/boundaries");
+    case EOpenLegendRead::Hearths: return TEXT("/api/construction/hearths");
+    case EOpenLegendRead::Assemblies: return TEXT("/api/construction/assemblies");
     }
-    return false;
+    return nullptr;
 }
 
 double Now()
@@ -122,7 +146,8 @@ bool IsStaleScope(const FOpenLegendHttpCall::FDelivery& Received)
         return false;
     }
     const auto Json = JsonResponse(Received);
-    return Json && Field(*Json, TEXT("code")).Equals(TEXT("stale-scope"), ESearchCase::CaseSensitive);
+    return Json ? Field(*Json, TEXT("code")).Equals(TEXT("stale-scope"), ESearchCase::CaseSensitive)
+        : Received.Status == 403;
 }
 
 bool Bool(const FJsonObject& Object, const TCHAR* Key)
@@ -133,18 +158,16 @@ bool Bool(const FJsonObject& Object, const TCHAR* Key)
 
 bool ReceiptRouteIsKnown(const FString& Route)
 {
-    return Route.Equals(TEXT("/api/saves/receipt"), ESearchCase::CaseSensitive) ||
-        Route.Equals(TEXT("/api/command/receipt"), ESearchCase::CaseSensitive) ||
-        Route.Equals(TEXT("/api/chat/receipt"), ESearchCase::CaseSensitive) ||
-        Route.Equals(TEXT("/api/action-attempt/receipt"), ESearchCase::CaseSensitive);
+    return Route.Equals(ObservationPath(EOpenLegendRead::CommandReceipt), ESearchCase::CaseSensitive) ||
+        Route.Equals(ObservationPath(EOpenLegendRead::ChatReceipt), ESearchCase::CaseSensitive) ||
+        Route.Equals(ObservationPath(EOpenLegendRead::ActionAttemptReceipt), ESearchCase::CaseSensitive);
 }
 
-FString RecoveryScope(const FJsonObject& View, EOpenLegendReceiptGroup Group)
+FString RecoveryScope(const FJsonObject& View, bool bRestart = false)
 {
-    // The load itself changes timelines. Its separately granted recovery identity survives that change.
-    const bool bCheckpoint = Group == EOpenLegendReceiptGroup::Checkpoint;
-    const auto* Access = Child(View, bCheckpoint ? TEXT("checkpoint") : TEXT("access"));
-    FString Scope = Access ? Field(*Access, bCheckpoint ? TEXT("recoveryScope") : TEXT("commandRecoveryScope")) : FString();
+    // Only a scenario restart's separately granted result survives a timeline change.
+    const auto* Access = Child(View, bRestart ? TEXT("checkpoint") : TEXT("access"));
+    FString Scope = Access ? Field(*Access, bRestart ? TEXT("recoveryScope") : TEXT("commandRecoveryScope")) : FString();
     return OpenLegendWire::IsSessionCookie(Scope) ? MoveTemp(Scope) : FString();
 }
 
@@ -188,7 +211,18 @@ struct UOpenLegendSession::FRequest
     uint64 ConnectionGeneration = 0;
     uint64 ViewGeneration = 0;
     bool bExpiresWithScope = false;
-    ERequestKind Kind = ERequestKind::Read;
+    ERequestKind Kind = ERequestKind::Baseline;
+};
+
+struct UOpenLegendSession::FObservation
+{
+    FString Route;
+    TSharedPtr<FJsonObject> Selection;
+    FReply Completion;
+    FObservationCurrent Current;
+    uint64 Scope = 0;
+    double RetryAt = 0;
+    ERequestKind Kind = ERequestKind::Optional;
 };
 
 UOpenLegendSession::UOpenLegendSession() = default;
@@ -230,11 +264,6 @@ bool UOpenLegendSession::Connect(const FString& ConfiguredOrigin, const FString&
         ShowStatus(LOCTEXT("InvalidHost", "This game build has an invalid server address."));
         return false;
     }
-    if (!Transport || !Transport->IsReady())
-    {
-        ShowStatus(LOCTEXT("TransportUnavailable", "Could not start the connection. Restart the game to try again."));
-        return false;
-    }
     ResetConnection();
     Origin = MoveTemp(Selected);
     ExpectedWorldId = ExpectedWorld;
@@ -247,15 +276,20 @@ bool UOpenLegendSession::Connect(const FString& ConfiguredOrigin, const FString&
 
 bool UOpenLegendSession::Bootstrap()
 {
+    if (!Transport || !Transport->IsReady())
+    {
+        Transport.Reset();
+        Transport = MakeUnique<FOpenLegendHttp>();
+    }
     const bool bStarted = Request(TEXT("/api/desktop/bootstrap"), nullptr, EntryTimeout, false, false, [this](FResult&& Result)
     {
-        if (Result.Code == 0 || Result.Code >= 500)
+        const auto Protocol = Result.Json ? Field(*Result.Json, TEXT("protocol")) : FString();
+        if (Result.Code == 0 || Result.Code >= 500 || (Result.Code == 200 && Protocol.IsEmpty()))
         {
             RetryBootstrap();
             return;
         }
-        if (Result.Code != 200 || !Result.Json ||
-            !Field(*Result.Json, TEXT("protocol")).Equals(TEXT("openlegend-desktop-1"), ESearchCase::CaseSensitive))
+        if (Result.Code != 200 || !Protocol.Equals(TEXT("openlegend-desktop-1"), ESearchCase::CaseSensitive))
         {
             ShowStatus(LOCTEXT("UpdateRequired", "This server needs a different game build."));
             return;
@@ -302,11 +336,14 @@ bool UOpenLegendSession::SignIn(const FString& Invitation)
                 Cookie = MoveTemp(Result.Cookie);
                 Enter();
             }
+            else if (Result.Code == 0 || Result.Code >= 500)
+            {
+                bProtocolReady = false;
+                RetryBootstrap();
+            }
             else
             {
-                ShowStatus(Result.Code == 0 || Result.Code >= 500
-                    ? LOCTEXT("LocalServerUnavailable", "The local game server is unavailable. Close this window and reopen Play Open Legend.")
-                    : LOCTEXT("LocalSignInRefused", "The local server could not sign you in."));
+                ShowStatus(LOCTEXT("LocalSignInRefused", "The local server could not sign you in."));
             }
         });
         return bSigningIn;
@@ -339,7 +376,7 @@ void UOpenLegendSession::SignOut()
                 ShowStatus(Result.Code >= 200 && Result.Code < 300 ?
                     LOCTEXT("SignedOut", "Signed out.") :
                     LOCTEXT("LocalSignOutUnconfirmed", "Signed out here. Server sign-out is unconfirmed."));
-            });
+            }, ERequestKind::Command);
     }
     const bool bHadSession = !Cookie.IsEmpty();
     Cookie.Reset();
@@ -361,10 +398,9 @@ void UOpenLegendSession::Disconnect()
 void UOpenLegendSession::ResetConnection()
 {
     ++Generation;
+    DeferredObservations.Reset();
     PrivateDraftOwner.Reset();
     PrivateDrafts.Reset();
-    for (const auto& Entry : PendingReceipts) ClearPendingReceipt(Entry.Value);
-    PendingReceipts.Reset();
     bSigningIn = false;
     bReconnect = false;
     bControlPending = false;
@@ -373,9 +409,6 @@ void UOpenLegendSession::ResetConnection()
     NextPresenceAt = 0;
     EntryDeadline = 0;
     ReconnectAt = 0;
-    LoadingFromTimeline.Reset();
-    WorldLoadDeadline = 0;
-    WorldLoadStatus = FText::GetEmpty();
     PresenceSequence = 0;
     AccountId.Reset();
     StreamScope.Reset();
@@ -397,7 +430,8 @@ void UOpenLegendSession::ResetConnection()
 }
 
 bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObject>& Body, double Timeout,
-    bool bAuthenticated, bool bScoped, FCompletion Completion, bool bWalk)
+    bool bAuthenticated, bool bScoped, FCompletion Completion, ERequestKind Kind,
+    TFunction<bool()>* CancelMovement, double MovementUntil, double ReleaseUntil)
 {
     if (!Transport || !Transport->IsReady() || Origin.IsEmpty() ||
         !(Route.StartsWith(TEXT("/api/"), ESearchCase::CaseSensitive) || Route == TEXT("/auth/login")) ||
@@ -413,31 +447,26 @@ bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObj
         return false;
     }
     const bool bPost = Body.IsValid();
-    ERequestKind Kind = ERequestKind::Read;
-    if (bWalk) Kind = ERequestKind::Walk;
-    else if (bPost) Kind = IsOptionalPostRead(Route) ? ERequestKind::OptionalPostRead : ERequestKind::Command;
-    const bool bCommand = Kind == ERequestKind::Command;
-    int32 Used = 0;
-    int32 OptionalReads = 0;
-    for (const auto& Entry : Requests)
-    {
-        if (Entry->Kind == ERequestKind::Walk) continue;
-        Used += (Entry->Kind == ERequestKind::Command) == bCommand;
-        OptionalReads += Entry->Kind == ERequestKind::OptionalPostRead;
-    }
-    // A run of abandoned lookups must leave room for both commands and state
-    // reads. Keep the original ceiling on concurrent optional POST requests.
-    if (!bWalk && (Used >= (bCommand ? WriteSlots : ReadSlots) ||
-        (Kind == ERequestKind::OptionalPostRead && OptionalReads >= WriteSlots)))
-    {
-        return false;
-    }
+    if (!CanAdmit(Kind)) return false;
     auto Entry = MakeUnique<FRequest>();
     const int32 Limit = Route == TEXT("/api/state") ? WorldBuffer :
         Route == TEXT("/api/desktop/bootstrap") ? BootstrapBuffer : RouteBuffer;
     Entry->Call = MakeShared<FOpenLegendHttpCall, ESPMode::ThreadSafe>(
         Origin + Route, Origin, ConnectionId, bAuthenticated ? Cookie : FString(), MoveTemp(RequestScope),
-        Body ? OpenLegendWire::WriteObject(*Body) : FString(), bPost, false, Timeout, Limit);
+        Body && !CancelMovement ? OpenLegendWire::WriteObject(*Body) : FString(), bPost, false, Timeout, Limit);
+    if (CancelMovement)
+    {
+        Entry->Call->SetInput(Body, MovementUntil, ReleaseUntil, Kind == ERequestKind::Stop);
+        *CancelMovement = [Owner = TWeakObjectPtr<UOpenLegendSession>(this), Pending = Entry->Call.ToWeakPtr()] {
+            if (const auto Call = Pending.Pin())
+            {
+                const bool bDispatched = Call->CancelMovement();
+                if (auto* Session = Owner.Get(); Session && Session->Transport) Session->Transport->Wake();
+                return bDispatched;
+            }
+            return true;
+        };
+    }
     Entry->Done = MoveTemp(Completion);
     Entry->ConnectionGeneration = Generation;
     Entry->ViewGeneration = ScopeGeneration;
@@ -445,7 +474,6 @@ bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObj
     // Its result still belongs to the acquisition attempt that started it.
     Entry->bExpiresWithScope = bScoped || Route == TEXT("/api/state");
     Entry->Kind = Kind;
-    if (bWalk) WithdrawWalkReply();
     Transport->Start(Entry->Call.ToSharedRef());
     Requests.Add(MoveTemp(Entry));
     return true;
@@ -453,89 +481,333 @@ bool UOpenLegendSession::Request(const FString& Route, const TSharedPtr<FJsonObj
 
 bool UOpenLegendSession::Send(const FString& Route, TSharedPtr<FJsonObject> Body, FReply Completion)
 {
-    if (!View || !Body || Route == TEXT("/api/session/logout"))
+    if (!View || !Body || Route == TEXT("/api/session/logout") || Route == TEXT("/api/input"))
     {
         return false;
     }
-    const bool bInput = Route == TEXT("/api/input");
-    return Request(Route, Body, bInput ? 1.0 : RequestTimeout, true, true,
+    return Request(Route, Body, RequestTimeout, true, true,
         [Completion = MoveTemp(Completion)](FResult&& Result)
         {
             if (Completion)
             {
                 Completion(Result.Code, MoveTemp(Result.Json));
             }
-        });
+        }, ERequestKind::Command);
 }
 
-bool UOpenLegendSession::SendWalk(TSharedPtr<FJsonObject> Body, FReply Completion)
+bool UOpenLegendSession::CanRestartScenario() const
 {
-    return View && Body && Request(TEXT("/api/command"), Body, RequestTimeout, true, true,
-        [Completion = MoveTemp(Completion)](FResult&& Result)
+    const auto* Context = View ? Child(*View, TEXT("checkpoint")) : nullptr;
+    return Context && Bool(*Context, TEXT("canRestart"));
+}
+
+void UOpenLegendSession::RestartScenario()
+{
+    if (Restart || !CanRestartScenario()) return;
+    const FString Owner = RecoveryScope(*View, true);
+    if (Owner.IsEmpty()) return;
+    constexpr TCHAR Opening[] = TEXT("scenario-start");
+    const FString Id = FGuid::NewGuid().ToString(EGuidFormats::DigitsWithHyphensLower);
+    const auto Body = MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("id"), Opening);
+    Body->SetStringField(TEXT("requestId"), Id);
+    Body->SetBoolField(TEXT("keepCurrentModels"), false);
+
+    Restart = MakeShared<FOpenLegendRestart>();
+    Restart->Owner = Owner;
+    const auto* Access = Child(*View, TEXT("access"));
+    Restart->bWasControlling = Access && Bool(*Access, TEXT("controlling"));
+    Restart->Receipt = MakeShared<FJsonObject>();
+    Restart->Receipt->SetStringField(TEXT("operation"), TEXT("load"));
+    Restart->Receipt->SetStringField(TEXT("requestId"), Id);
+    Restart->Receipt->SetStringField(TEXT("saveId"), Opening);
+    Restart->Receipt->SetStringField(TEXT("timeline"), Field(*View, TEXT("saveTimeline")));
+    Restart->Receipt->SetBoolField(TEXT("keepCurrentModels"), false);
+    Restart->WaitingSince = Now();
+    if (!Send(TEXT("/api/saves/load"), Body,
+        [this, Original = Restart](int32 Code, TSharedPtr<const FJsonObject> Result)
         {
-            Completion(Result.Code, MoveTemp(Result.Json));
-        }, true);
+            if (Restart == Original) ReceiveRestart(Code, Result, false);
+        }))
+    {
+        Restart->WaitingSince = 0;
+        Restart->bFinished = true;
+        Restart->Message = LOCTEXT("RestartUnsent", "The restart request could not be sent.");
+        return;
+    }
+    WorldLoadDeadline = Restart->WaitingSince + RequestTimeout;
 }
 
-void UOpenLegendSession::WithdrawWalkReply()
+void UOpenLegendSession::DismissRestartResult()
 {
-    const int32 Index = Requests.IndexOfByPredicate([](const auto& Entry) {
-        return Entry->Kind == ERequestKind::Walk;
-    });
-    if (Index == INDEX_NONE) return;
-    Requests[Index]->Call->Cancel();
-    Requests.RemoveAtSwap(Index, 1, EAllowShrinking::No);
-    Transport->Wake();
+    if (Restart && Restart->bFinished) Restart.Reset();
 }
 
-bool UOpenLegendSession::LoadWorld(TSharedPtr<FJsonObject> Body, bool bRestart, FReply Completion)
+void UOpenLegendSession::ScheduleRestartCheck()
 {
-    if (!View) return false;
-    const FString Timeline = Field(*View, TEXT("saveTimeline"));
-    if (!Send(TEXT("/api/saves/load"), MoveTemp(Body),
-        [this, Completion = MoveTemp(Completion), Timeline](int32 Code, TSharedPtr<const FJsonObject> Result)
-        {
-            const bool bLoaded = Result && Bool(*Result, TEXT("ok"));
-            if (!bLoaded && Code != 0)
+    Restart->WaitingSince = 0;
+    Restart->CheckAt = Now() + Restart->Delay;
+    Restart->Delay = FMath::Min(Restart->Delay * 2., 30.);
+}
+
+// Session-owned, with one due read or one active read. A lost reply never repeats the write.
+void UOpenLegendSession::CheckRestart()
+{
+    Restart->CheckAt = 0;
+    Restart->WaitingSince = Now();
+    if (Restart->bNeedsBaseline)
+    {
+        // Check against a fresh signed view without tearing down a healthy stream.
+        if (!ReadGet(EOpenLegendRead::State, FString(),
+            [this, Original = Restart](int32 Code, TSharedPtr<const FJsonObject> State)
             {
-                LoadingFromTimeline.Reset();
-                WorldLoadDeadline = 0;
-                ShowStatus(FText::GetEmpty());
-            }
-            Completion(Code, MoveTemp(Result));
-            // A successful restore revokes this view's scope. Read its replacement
-            // immediately if the stream hasn't already withdrawn the old one.
-            if (bLoaded && View && Field(*View, TEXT("saveTimeline")) == Timeline) Refresh();
-        })) return false;
-    LoadingFromTimeline = Timeline;
-    WorldLoadDeadline = Now() + RequestTimeout;
-    WorldLoadStatus = bRestart ? LOCTEXT("RestartingScenario", "Restarting the scenario…")
-        : LOCTEXT("LoadingCheckpoint", "Loading the checkpoint…");
-    ShowStatus(WorldLoadStatus);
+                if (Restart != Original) return;
+                if (IsAccessFailure(Code))
+                {
+                    ReceiveRestart(Code, State, true);
+                    return;
+                }
+                if (Code == 200 && State)
+                {
+                    const auto* Access = Child(*State, TEXT("access"));
+                    if (!Access || !OpenLegend::SameWireText(Field(*Access, TEXT("scope")), CurrentScope())
+                        || !OpenLegend::SameWireText(RecoveryScope(*State, true), Restart->Owner))
+                    {
+                        Refresh();
+                        return;
+                    }
+                    Restart->bNeedsBaseline = false;
+                }
+                ScheduleRestartCheck();
+            })) ScheduleRestartCheck();
+        return;
+    }
+    if (!Read(EOpenLegendRead::RestartReceipt, Restart->Receipt,
+        [this, Original = Restart](int32 Code, TSharedPtr<const FJsonObject> Result)
+        {
+            if (Restart == Original) ReceiveRestart(Code, Result, true);
+        })) ScheduleRestartCheck();
+}
+
+void UOpenLegendSession::ReceiveRestart(int32 Code, const TSharedPtr<const FJsonObject>& Reply, bool bReceipt)
+{
+    Restart->WaitingSince = 0;
+    if (IsAccessFailure(Code))
+    {
+        Restart.Reset();
+        WorldLoadDeadline = 0;
+        Refresh();
+        return;
+    }
+    const bool bCurrent = Code == 200 && Reply && Bool(*Reply, TEXT("ok"))
+        && (!bReceipt || OpenLegend::SameWireText(Field(*Reply, TEXT("scope")), CurrentScope()));
+    const FString State = bCurrent && bReceipt ? Field(*Reply, TEXT("status")) : FString();
+    const auto* Result = bReceipt
+        ? (State == TEXT("resolved") ? Child(*Reply, TEXT("result")) : nullptr)
+        : Reply.Get();
+    bool bAccepted = false;
+    if (Result && Result->TryGetBoolField(TEXT("ok"), bAccepted)
+        && (bAccepted ? bCurrent && Field(*Result, TEXT("code")) == TEXT("loaded")
+                      : OpenLegendWire::IsDefiniteRestartRefusal(Field(*Result, TEXT("code")))))
+    {
+        // An early success still needs the new signed view. Publish will check
+        // the same receipt there, provided the restart owner still matches.
+        if (bAccepted && View && OpenLegend::SameWireText(Field(*View, TEXT("saveTimeline")),
+            Field(*Restart->Receipt, TEXT("timeline"))))
+        {
+            Refresh();
+            return;
+        }
+        Restart->bFinished = true;
+        Restart->Message = FText::FromString(Field(*Result, TEXT("message")));
+        if (Restart->Message.IsEmpty())
+            Restart->Message = bAccepted ? LOCTEXT("RestartDone", "The scenario restarted.")
+                : LOCTEXT("RestartRefused", "The server refused this restart.");
+        WorldLoadDeadline = 0;
+        // Reopening retires control even after a refused installation. Only
+        // this resolved receipt gets one attempt to reclaim a vacant seat.
+        if (bReceipt && Restart->bWasControlling) AcquireControl(false);
+        return;
+    }
+    // A conflicting lookup can never identify this request. Unlike a refusal
+    // of the original write, it says nothing about whether the world changed.
+    bool bReceiptOk = false;
+    const bool bConflict = bReceipt && Code == 409 && Reply
+        && Reply->TryGetBoolField(TEXT("ok"), bReceiptOk) && !bReceiptOk
+        && Field(*Reply, TEXT("code")) == TEXT("idempotency-conflict");
+    if (bConflict || (State == TEXT("unknown") && Restart->bSawUnknown))
+    {
+        Restart->bFinished = true;
+        WorldLoadDeadline = 0;
+        Restart->Message = FText::Format(LOCTEXT("RestartUnknown",
+            "The server could not confirm this restart. It may still take effect. Review the world before trying again. Request {0}"),
+            FText::FromString(Field(*Restart->Receipt, TEXT("requestId"))));
+        return;
+    }
+    if (State == TEXT("unknown"))
+    {
+        Restart->bSawUnknown = true;
+        Restart->bNeedsBaseline = true;
+    }
+    if (State == TEXT("pending")) Restart->bSawUnknown = false;
+    Restart->Message = State == TEXT("pending") || (!bReceipt && Code == 202 && Reply && Field(*Reply, TEXT("code")) == TEXT("pending"))
+        ? LOCTEXT("RestartPending", "The server is preparing the restart.")
+        : LOCTEXT("RestartChecking", "The restart is unconfirmed. The game will check automatically.");
+    if (bReceipt && !Restart->bNeedsBaseline) ScheduleRestartCheck();
+    else Restart->CheckAt = Now();
+}
+
+bool UOpenLegendSession::ReadGet(EOpenLegendRead Read, const FString& Query, FReply Completion, FObservationCurrent Current)
+{
+    const auto* Route = ObservationPath(Read);
+    if (!Route || Read < EOpenLegendRead::State || (!Query.IsEmpty() && !Query.StartsWith(TEXT("?")))) return false;
+    auto Observation = MakeShared<FObservation>();
+    Observation->Route = FString(Route) + Query;
+    Observation->Completion = MoveTemp(Completion);
+    Observation->Current = MoveTemp(Current);
+    Observation->Scope = ScopeGeneration;
+    if (Read == EOpenLegendRead::State) Observation->Kind = ERequestKind::Baseline;
+    return StartObservation(Observation) || RetryObservation(Observation);
+}
+
+bool UOpenLegendSession::Read(EOpenLegendRead Read, TSharedPtr<FJsonObject> Selection, FReply Completion,
+    FObservationCurrent Current)
+{
+    const auto* Route = ObservationPath(Read);
+    if (!Route || Read >= EOpenLegendRead::State || !Selection) return false;
+    auto Observation = MakeShared<FObservation>();
+    Observation->Route = Route;
+    if (ReceiptRouteIsKnown(Observation->Route)) Observation->Kind = ERequestKind::Receipt;
+    Observation->Selection = MoveTemp(Selection);
+    Observation->Completion = MoveTemp(Completion);
+    Observation->Current = MoveTemp(Current);
+    Observation->Scope = ScopeGeneration;
+    return StartObservation(Observation) || RetryObservation(Observation);
+}
+
+bool UOpenLegendSession::StartObservation(const TSharedRef<FObservation>& Observation)
+{
+    return View && Observation->Scope == ScopeGeneration
+        && (!Observation->Current || Observation->Current())
+        && Request(Observation->Route, Observation->Selection, EntryTimeout, true, true,
+            [this, Observation](FResult&& Result)
+            {
+                if (Observation->Current && !Observation->Current()) return;
+                const bool bSuccessStatus = Result.Code >= 200 && Result.Code < 300;
+                bool bValid = Result.Json.IsValid();
+                if (bValid && bSuccessStatus)
+                {
+                    if (Observation->Kind == ERequestKind::Baseline) bValid = ValidView(*Result.Json, AccountId, ExpectedWorldId);
+                    else if (Observation->Selection)
+                    {
+                        bool bOk = false;
+                        bValid = Result.Json->TryGetBoolField(TEXT("ok"), bOk);
+                    }
+                }
+                if (Result.Code == 0 || Result.Code == 429 || Result.Code >= 500 || (bSuccessStatus && !bValid))
+                {
+                    if (RetryObservation(Observation)) return;
+                    UE_LOG(LogTemp, Verbose, TEXT("Open Legend read unavailable (%d, baseline=%d)"),
+                        Result.Code, Observation->Kind == ERequestKind::Baseline);
+                    if (bSuccessStatus) Result.Code = 0;
+                    Result.Json.Reset();
+                }
+                if (Observation->Completion) Observation->Completion(Result.Code, MoveTemp(Result.Json));
+            }, Observation->Kind);
+}
+
+bool UOpenLegendSession::RetryObservation(const TSharedRef<FObservation>& Observation)
+{
+    if (!View || Observation->Scope != ScopeGeneration || !Observation->Current || !Observation->Current()
+        || Observation->RetryAt != 0 || DeferredObservations.Num() >= ReadSlots - 1)
+        return false;
+    Observation->RetryAt = Now() + 1.5;
+    DeferredObservations.Add(Observation);
     return true;
 }
 
-bool UOpenLegendSession::Read(const FString& Route, FReply Completion)
+void UOpenLegendSession::PollObservations(double Time)
 {
-    return View && Request(Route, nullptr, EntryTimeout, true, true, [Completion = MoveTemp(Completion)](FResult&& Result)
+    if (Restart && Restart->CheckAt > 0 && Time >= Restart->CheckAt && View) CheckRestart();
+    for (int32 Index = DeferredObservations.Num() - 1; Index >= 0; --Index)
     {
-        if (Completion)
+        const auto Observation = DeferredObservations[Index];
+        if (!View || Observation->Scope != ScopeGeneration || !Observation->Current())
+            DeferredObservations.RemoveAtSwap(Index, 1, EAllowShrinking::No);
+        else if (Time >= Observation->RetryAt)
         {
-            Completion(Result.Code, MoveTemp(Result.Json));
+            DeferredObservations.RemoveAtSwap(Index, 1, EAllowShrinking::No);
+            if (!StartObservation(Observation) && Observation->Completion)
+                Observation->Completion(0, nullptr);
         }
-    });
+    }
+}
+
+FString UOpenLegendSession::NewCommandId()
+{
+    constexpr uint64 MaxSafeInteger = 9007199254740991ULL;
+    if (!HasCommandStream() || CommandSequence >= MaxSafeInteger) return FString();
+    return CommandStream + FString::Printf(TEXT(".%llu"), static_cast<unsigned long long>(++CommandSequence));
+}
+
+bool UOpenLegendSession::CanAdmit(ERequestKind Kind) const
+{
+    // IO08 transport pressure. A cancellation remains charged until Take sees
+    // completion after the worker has removed its handle. No independent pools.
+    int32 Baselines = 0, Receipts = 0, Optional = 0, Commands = 0, Regular = 0, Stops = 0, Turns = 0, Renewals = 0;
+    for (const auto& Entry : Requests)
+    {
+        switch (Entry->Kind)
+        {
+        case ERequestKind::Baseline: ++Baselines; break;
+        case ERequestKind::Receipt: ++Receipts; break;
+        case ERequestKind::Optional: ++Optional; break;
+        case ERequestKind::Command: ++Commands; break;
+        case ERequestKind::Destination: ++Regular; break;
+        case ERequestKind::Direction: ++Regular; ++Turns; break;
+        case ERequestKind::Renewal: ++Regular; ++Renewals; break;
+        case ERequestKind::Stop: ++Stops; break;
+        }
+    }
+    // IO08 C experiment. Even with stalled panel and Restart reads, leave
+    // room for a fresh state and the player's one outstanding result lookup.
+    if (Kind == ERequestKind::Baseline) return Baselines + FMath::Max(1, Receipts) + Optional < ReadSlots;
+    if (Kind == ERequestKind::Receipt) return FMath::Max(1, Baselines) + Receipts + Optional < ReadSlots;
+    if (Kind == ERequestKind::Optional) return FMath::Max(1, Baselines) + FMath::Max(1, Receipts) + Optional < ReadSlots;
+    if (Kind == ERequestKind::Stop) return !Stops;
+    if (Commands + Regular >= WriteSlots - 1) return false;
+    if (Kind == ERequestKind::Command) return Commands < WriteSlots - 2;
+    if (Regular >= 4) return false;
+    if (Kind == ERequestKind::Direction) return Turns < 2;
+    if (Kind == ERequestKind::Renewal) return Renewals < MaxInputRenewals;
+    return true;
+}
+
+bool UOpenLegendSession::CanSendInput(ERequestKind Kind) const
+{
+    return View && Kind >= ERequestKind::Destination && CanAdmit(Kind);
+}
+
+bool UOpenLegendSession::SendInput(ERequestKind Kind, TSharedPtr<FJsonObject> Body, double MovementUntil,
+    double ReleaseUntil, FReply Completion, TFunction<bool()>& CancelMovement)
+{
+    if (!View || !Body || Kind < ERequestKind::Destination) return false;
+    return Request(TEXT("/api/input"), Body, InputTimeout, true, true,
+        [Completion = MoveTemp(Completion)](FResult&& Result) {
+            if (Completion) Completion(Result.Code, MoveTemp(Result.Json));
+        }, Kind, &CancelMovement, MovementUntil, ReleaseUntil);
 }
 
 bool UOpenLegendSession::RetainPendingReceipt(
-    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle, EOpenLegendReceiptGroup Group)
+    const FString& Route, const FJsonObject& Body, FOpenLegendReceiptHandle& Handle)
 {
     if (!View || !ReceiptRouteIsKnown(Route)) return false;
-    FString Owner = RecoveryScope(*View, Group);
+    FString Owner = RecoveryScope(*View);
     if (Owner.IsEmpty()) return false;
-    auto& Slot = PendingReceipts.FindOrAdd(Group);
+    auto& Slot = PlayerReceipt;
     // A widget cannot overwrite an unresolved request owned by the same scope.
     if (Slot.Pending && Slot.Pending->Body && Slot.Pending->Owner.Equals(Owner, ESearchCase::CaseSensitive)
-        && (Group == EOpenLegendReceiptGroup::Checkpoint || Slot.Pending->Timeline.Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive))
+        && Slot.Pending->Timeline.Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive)
         && !Slot.IsExpired()) return false;
     ClearPendingReceipt(Slot);
     Slot.Pending = MakeShared<FOpenLegendPendingReceipt>();
@@ -549,21 +821,20 @@ bool UOpenLegendSession::RetainPendingReceipt(
 }
 
 bool UOpenLegendSession::LoadPendingReceipt(
-    FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle, EOpenLegendReceiptGroup Group)
+    FString& Route, TSharedPtr<FJsonObject>& Body, FOpenLegendReceiptHandle& Handle)
 {
-    auto* Slot = PendingReceipts.Find(Group);
-    if (!Slot || !Slot->Pending || !Slot->Pending->Body || !View) return false;
-    const auto& Pending = Slot->Pending;
-    if (Slot->IsExpired()
-        || !Pending->Owner.Equals(RecoveryScope(*View, Group), ESearchCase::CaseSensitive)
-        || (Group != EOpenLegendReceiptGroup::Checkpoint && !Pending->Timeline.Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive)))
+    const auto& Pending = PlayerReceipt.Pending;
+    if (!Pending || !Pending->Body || !View) return false;
+    if (PlayerReceipt.IsExpired()
+        || !Pending->Owner.Equals(RecoveryScope(*View), ESearchCase::CaseSensitive)
+        || !Pending->Timeline.Equals(Field(*View, TEXT("saveTimeline")), ESearchCase::CaseSensitive))
     {
-        ClearPendingReceipt(*Slot);
+        ClearPendingReceipt(PlayerReceipt);
         return false;
     }
     Route = Pending->Route;
     Body = Pending->Body;
-    Handle = *Slot;
+    Handle = PlayerReceipt;
     return true;
 }
 
@@ -604,7 +875,10 @@ void UOpenLegendSession::Enter()
         AccountId = Result.Json ? Field(*Result.Json, TEXT("accountId")) : FString();
         if (Result.Code != 200 || AccountId.IsEmpty())
         {
-            EndEvents(Result.Code, Result.Code == 200);
+            uint64 Schema = 0;
+            const bool bIncompatible = Result.Code == 200 && Result.Json
+                && OpenLegendWire::ReadRevision(*Result.Json, TEXT("schemaVersion"), Schema) && Schema != 3;
+            EndEvents(Result.Code, bIncompatible);
             return;
         }
         ReadState();
@@ -653,7 +927,7 @@ void UOpenLegendSession::ReadState()
             if (Request(TEXT("/api/embodiment"), Body, EntryTimeout, true, true, [this](FResult&&)
             {
                 ReadState();
-            }))
+            }, ERequestKind::Command))
             {
                 return;
             }
@@ -683,12 +957,13 @@ void UOpenLegendSession::AcquireControl(bool bReplace)
     {
         bTriedControl = true;
         Refresh();
-    });
+    }, ERequestKind::Command);
 }
 
 void UOpenLegendSession::CancelScopedRequests()
 {
     ++ScopeGeneration;
+    DeferredObservations.Reset();
     for (const auto& Entry : Requests)
     {
         if (Entry->bExpiresWithScope)
@@ -764,7 +1039,7 @@ void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
         if (bReconnect && Now() < WorldLoadDeadline)
         {
             ReconnectAt = Now() + WorldOpeningRetry;
-            ShowStatus(WorldLoadStatus);
+            ShowStatus(LOCTEXT("RestartConnection", "Reconnecting after your restart request…"));
         }
         else
         {
@@ -776,6 +1051,12 @@ void UOpenLegendSession::EndEvents(int32 Code, bool bIncompatible)
 
 void UOpenLegendSession::Publish(TSharedPtr<const FJsonObject> Next, bool bTemporaryLoss)
 {
+    const FString NextStream = Next ? Field(*Next, TEXT("commandStream")) : FString();
+    if ((Next || !bTemporaryLoss) && !OpenLegend::SameWireText(CommandStream, NextStream))
+    {
+        CommandStream = NextStream;
+        CommandSequence = 0;
+    }
     const bool bDiscardSuspendedView = bViewTemporarilyUnavailable && !bTemporaryLoss;
     bViewTemporarilyUnavailable = bTemporaryLoss;
     // Ordinary position publications share the same access object. Only an owner transition
@@ -799,8 +1080,30 @@ void UOpenLegendSession::Publish(TSharedPtr<const FJsonObject> Next, bool bTempo
     {
         PrivateDraftOwner.Reset();
         PrivateDrafts.Reset();
-        for (const auto& Entry : PendingReceipts) ClearPendingReceipt(Entry.Value);
-        PendingReceipts.Reset();
+        ClearPendingReceipt(PlayerReceipt);
+        PlayerReceipt = {};
+        Restart.Reset();
+        WorldLoadDeadline = 0;
+    }
+    if (Restart && Next && (!View || NextAccess != BeforeAccess
+        || Child(*Next, TEXT("checkpoint")) != Child(*View, TEXT("checkpoint"))))
+    {
+        const auto* Context = Child(*Next, TEXT("checkpoint"));
+        if (!Context || !Bool(*Context, TEXT("canRestart"))
+            || !OpenLegend::SameWireText(Restart->Owner, RecoveryScope(*Next, true)))
+        {
+            Restart.Reset();
+            WorldLoadDeadline = 0;
+        }
+        else if (!View && !Restart->bFinished)
+        {
+            // The previous connection cancelled its in-flight callback. This signed
+            // baseline also satisfies the refresh needed between two unknown results.
+            Restart->WaitingSince = 0;
+            Restart->Delay = 1.5;
+            Restart->CheckAt = Now() + (Restart->bSawUnknown ? Restart->Delay : 0.);
+            Restart->bNeedsBaseline = false;
+        }
     }
     if (Next || View || bDiscardSuspendedView)
     {
@@ -911,7 +1214,7 @@ void UOpenLegendSession::Presence()
     bPresencePending = Request(TEXT("/api/presence"), Body, PresenceInterval, true, true, [this](FResult&&)
     {
         bPresencePending = false;
-    });
+    }, ERequestKind::Command);
     NextPresenceAt = Now() + PresenceInterval;
 }
 
@@ -962,15 +1265,37 @@ void UOpenLegendSession::PumpEvents()
     EStreamEvent Outcome = EStreamEvent::Accepted;
     bool bComplete = false;
     auto Next = View;
+    constexpr int32 Carry = FOpenLegendWalkPlayback::MaxCarryCorners;
+    TArray<FOpenLegendWalkCut, TInlineAllocator<Carry>> Earlier;
     // Rust can send its last permission notice before curl sees EOF.
     // Apply the full ordered chain before notifying any subscribers.
     const bool bParsed = Received.Status == 200 && HasMediaType(Received.Type, TEXT("text/event-stream"))
         && EventReader->Append(MoveTemp(Received.Bytes), WorldBuffer,
-            [this, &Next, &Outcome, &bComplete, bClosed = Received.bDone](
+            [this, &Next, &Outcome, &bComplete, &Earlier, bClosed = Received.bDone](
                 const FString& Event, const TArray<uint8>& Text)
             {
                 bComplete = true;
+                const auto Before = Next;
                 Outcome = StageEvent(Event, Text, bClosed, Next);
+                if (Before != View && Before != Next)
+                {
+                    // A later patch can overtake a corner before the frame.
+                    // Keep only the same short carry the walk renderer can use.
+                    const auto Player = OpenLegend::Object(Before, TEXT("player"));
+                    const auto Clock = OpenLegend::Object(Before, TEXT("clock"));
+                    const double Ratio = OpenLegend::Bool(Clock, TEXT("paused")) ? 0.
+                        : OpenLegend::NumberOr(Clock, TEXT("speed"), 0.) * OpenLegend::NumberOr(Clock, TEXT("baseRatio"), 0.);
+                    const auto Route = OpenLegend::Object(Player, TEXT("walkRoute"));
+                    FOpenLegendWalkPoint Foot;
+                    Foot.Surface = OpenLegend::String(Player, TEXT("supportSurfaceId"));
+                    if (Earlier.Num() == Carry || !Route || Ratio <= 0. || Foot.Surface.IsEmpty()
+                        || !OpenLegend::Point(OpenLegend::Object(Player, TEXT("position")), Foot.Position))
+                    {
+                        Earlier.Reset();
+                        Earlier.AddDefaulted(); // Discard carry earned before this cut.
+                    }
+                    else Earlier.Add({Route, MoveTemp(Foot), Ratio});
+                }
                 return Outcome == EStreamEvent::Accepted;
             });
     if (Outcome == EStreamEvent::AccessChanged)
@@ -988,15 +1313,11 @@ void UOpenLegendSession::PumpEvents()
         if (Next != View)
         {
             const bool bFirst = !View;
+            TGuardValue<TConstArrayView<FOpenLegendWalkCut>> Buffered(WalkCuts, Earlier);
             Publish(MoveTemp(Next));
             if (bFirst && View)
             {
-                if (Now() >= WorldLoadDeadline || Field(*View, TEXT("saveTimeline")) != LoadingFromTimeline)
-                {
-                    LoadingFromTimeline.Reset();
-                    WorldLoadDeadline = 0;
-                    ShowStatus(FText::GetEmpty());
-                }
+                ShowStatus(FText::GetEmpty());
                 NextPresenceAt = 0;
             }
         }
@@ -1062,6 +1383,7 @@ bool UOpenLegendSession::Tick(float)
         }
     }
 
+    PollObservations(Now());
     if (bReconnect && !Stream && Now() >= ReconnectAt)
     {
         bReconnect = false;

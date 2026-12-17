@@ -5,7 +5,7 @@ use super::selected_profile;
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{
     GeometryAnswers, GeometryBinding, GeometryQueries, GuardedRoutePlan, NavigationResult,
-    RoutePlan, RouteQuery, SurfaceLineQuery, route_plan,
+    RoutePlan, RouteQuery, RoutingScope, SurfaceLineQuery, route_plan,
 };
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation, CandidateKey};
@@ -55,6 +55,7 @@ pub(super) struct GroundSearchCursor {
     stop_on_failure: bool,
     phase: Phase,
     support: Option<RefugeCandidateBatch>,
+    routing: Option<RoutingScope>,
     question: Option<(GeometryQueries, ByteReservation)>,
     direct: Option<GuardedRoutePlan>,
     prepared: Option<PreparedRefugeNavigation>,
@@ -117,6 +118,7 @@ impl GroundSearchCursor {
                 Phase::Direct
             },
             support: None,
+            routing: None,
             question: None,
             direct,
             prepared,
@@ -199,6 +201,19 @@ impl GroundSearchCursor {
             reservation: guard,
         })
     }
+    // A later bearing or prefix may still win. Keep uncertainty across
+    // detached waits so an exhausted search cannot claim a sealed route.
+    fn mark_incomplete(&self, core: &mut CoreMutation<'_>) -> Result<(), ExecutionError> {
+        core.physical()
+            .snapshot_episode(&self.actor)?
+            .as_mut()
+            .and_then(|episode| episode.proposal.as_mut())
+            .and_then(|proposal| proposal.search.as_mut())
+            .ok_or(ExecutionError::Invariant)?
+            .incomplete = true;
+        Ok(())
+    }
+
     fn take_answer(&mut self, answer: GeometryAnswers) -> Result<GeometryAnswers, ExecutionError> {
         let (question, _guard) = self
             .question
@@ -224,11 +239,11 @@ impl GroundSearchCursor {
                         }
                         let binding = self.binding(core)?;
                         self.support = Some(RefugeCandidateBatch::prepare(
-                            &core.state.physical,
-                            &core.state.installed,
+                            core.state,
                             &self.actor,
                             binding,
                             budget,
+                            &mut self.routing,
                         )?);
                     }
                     let Some(response) = answer.take() else {
@@ -270,6 +285,7 @@ impl GroundSearchCursor {
                     }
                     if self.direct.is_none() {
                         if self.question.is_none() {
+                            let binding = self.binding(core)?;
                             let entity = core
                                 .state
                                 .physical
@@ -290,7 +306,11 @@ impl GroundSearchCursor {
                                 to: to.clone(),
                                 body: entity.travel_body_profile().into_owned(),
                             };
-                            let mut question = GeometryQueries::new(self.binding(core)?);
+                            let mut question = GeometryQueries::new(binding);
+                            question.routing = GeometryQueries::decision_routing(
+                                core.state, &self.actor, budget, &mut self.routing,
+                            )?;
+                            question.bound_refuge(core.state, entity)?;
                             question.routes = vec![query];
                             self.question = Some((question, guard));
                         }
@@ -317,15 +337,17 @@ impl GroundSearchCursor {
                                 None => None,
                             };
                             if let Some((response, guard)) = prepared {
-                                if response.problem.is_none() {
-                                    if let NavigationResult::Reached { path, .. } = response.result
+                                match response.result {
+                                    NavigationResult::Reached { path, length, .. }
+                                        if response.problem.is_none() =>
                                     {
-                                        let length =
-                                            path_length(&self.proposal(core)?.origin, &path);
                                         self.route = Some(
                                             self.planned(core, path, length, guard, false, budget)?,
                                         );
                                     }
+                                    NavigationResult::NoRoute { .. }
+                                    | NavigationResult::InvalidEndpoint { .. } => {}
+                                    _ => self.mark_incomplete(core)?,
                                 }
                             } else {
                                 let pending = PendingRefugeNavigation::prepare(
@@ -347,6 +369,7 @@ impl GroundSearchCursor {
                                 return Ok(SearchStep::Complete(SearchDecision::Pending(pending)));
                             }
                         }
+                        RoutePlan::BudgetExceeded { .. } => self.mark_incomplete(core)?,
                         _ => {}
                     }
                     self.phase = Phase::DirectScore;
@@ -497,6 +520,10 @@ impl GroundSearchCursor {
                             body: Some(entity.travel_body_profile().into_owned()),
                         };
                         let mut question = GeometryQueries::new(self.binding(core)?);
+                        question.routing = GeometryQueries::decision_routing(
+                            core.state, &self.actor, budget, &mut self.routing,
+                        )?;
+                        question.planning_surface_lines = true;
                         question.surface_lines = vec![query];
                         self.question = Some((question, guard));
                     }
@@ -516,14 +543,25 @@ impl GroundSearchCursor {
                             <= search.distance * rule.maximum_detour_factor
                                 + core.state.installed.spatial.epsilon
                         {
-                            let progress = progress(
-                                &self.proposal(core)?.origin,
-                                &route.route.candidate.point,
-                            );
+                            let origin = &self.proposal(core)?.origin;
+                            let progress = progress(origin, &route.route.candidate.point);
                             let preferred = progress
                                 >= search.distance * rule.preferred_progress
                                     - core.state.installed.spatial.epsilon;
-                            if progress > search.best.as_ref().map_or(0.0, |best| best.progress) {
+                            // Preserve escape progress first. Only equal advances
+                            // compare route time, leaving the sampled bearing order
+                            // and all thresholds independent of terrain.
+                            let better = search.best.as_ref().map_or(progress > 0., |best| {
+                                if progress != best.progress {
+                                    return progress > best.progress;
+                                }
+                                let travel = &core.state.installed.geometry.travel;
+                                travel
+                                    .path(origin, &route.route.path)
+                                    .cmp_time(&travel.path(origin, &best.path))
+                                    .is_lt()
+                            });
+                            if better {
                                 let bytes = heap_sum([
                                     size_of::<SavedRoute>(),
                                     route.route.candidate.point.surface_id.len(),
@@ -620,6 +658,24 @@ impl GroundSearchCursor {
                     {
                         self.phase = Phase::Candidate;
                         continue;
+                    }
+                    if proposal
+                        .search
+                        .as_ref()
+                        .is_some_and(|search| search.incomplete)
+                    {
+                        let review = core.state.physical.header.sim_time
+                            + self.profile(core)?.review_seconds;
+                        let mut mutation = core.physical();
+                        let episode = mutation
+                            .snapshot_episode(&self.actor)?
+                            .as_mut()
+                            .ok_or(ExecutionError::Invariant)?;
+                        episode.proposal = None;
+                        episode.review_at = review;
+                        mutation.behavior_changed(&self.actor, false)?;
+                        self.phase = Phase::Done;
+                        return Ok(SearchStep::Complete(SearchDecision::None));
                     }
                     let basis = proposal.generation.to_string();
                     let at = core.state.physical.header.sim_time;

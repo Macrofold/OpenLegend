@@ -238,7 +238,7 @@ impl PreparedPrompt {
             return Ok(false);
         }
         self.section()?;
-        self.text("Places you remember or were told about. To walk to one, use act.kind proposal, copy the matching sentence into description and its selector into rememberedPlaceId. Leave targetEntityId and slots null. Omit rememberedPlaceId from other actions. If you give directions to one of these places in your own words, use its selector in talk.directions.rememberedPlaceId and copy the exact words that identify the place into talk.directions.passage. Leave directions out of ordinary speech.
+        self.text("Places you remember or were told about. To walk to one, use act.kind proposal, copy the matching sentence into description and its selector into rememberedPlaceId. Leave targetEntityId and slots null. Omit rememberedPlaceId from other actions. If you give directions to one of these places in your own words, use its selector in talk.directions.rememberedPlaceId and copy the exact words that identify the place into talk.directions.passage. Leave directions out of ordinary speech. Naming an identifiable place can still share your remembered layout of the surrounding area. Only deliberate directions give an exact point.
 ")?;
         for choice in places {
             self.text("- ")?;
@@ -256,22 +256,32 @@ impl PreparedPrompt {
         &mut self,
         places: &[RuntimeNpcRememberedMove<'_>],
     ) -> Result<(), RenderError> {
-        const GUIDE: &str = "Straight-line walking times from where I considered these places, at my ordinary pace. The actual route or work already in progress can add time.";
+        const GUIDE: &str = "Walking times in game seconds. Rough estimates use straight-line distance. Current routes include the terrain along the way. Delays can add time.";
         let estimates = places.iter().filter_map(|choice| {
-            choice.walking_seconds.map(|seconds| (choice.id, seconds))
+            choice.walking_seconds.map(|seconds| {
+                (
+                    choice.id,
+                    seconds,
+                    if choice.walking_route {
+                        "current route"
+                    } else {
+                        "rough estimate"
+                    },
+                )
+            })
         });
         let fixed = GUIDE.len() + SECTION_BREAK.len();
-        let bytes = estimates.clone().try_fold(fixed, |bytes, (id, seconds)| {
+        let bytes = estimates.clone().try_fold(fixed, |bytes, (id, seconds,label)| {
             let digits = seconds.checked_ilog10().unwrap_or(0) as usize + 1;
-            bytes.checked_add(id.len() + digits + "\n- : about  game seconds".len())
+            bytes.checked_add(id.len() + digits + label.len() + "\n-  () about ".len())
         }).ok_or(RenderError::Capacity)?;
         if bytes == fixed || bytes > self.remaining() {
             return Ok(());
         }
         self.section()?;
         self.text(GUIDE)?;
-        for (id, seconds) in estimates {
-            write!(self, "\n- {id}: about {seconds} game seconds").map_err(|_| self.failure())?;
+        for (id, seconds, label) in estimates {
+            write!(self, "\n- {id} ({label}) about {seconds}").map_err(|_| self.failure())?;
         }
         Ok(())
     }
@@ -320,6 +330,41 @@ impl PreparedPrompt {
             self.text("]")?;
         }
         Ok(listed)
+    }
+
+    pub(crate) fn append_trip_instruction(&mut self, label: &str) -> Result<bool, RenderError> {
+        const BEFORE: &str =
+            "For a remembered walk, omit routePreference for the quickest way. If ";
+        const AFTER: &str = " matters on this trip, choose avoid to rule it out or compare to decide before crossing.\n";
+        let term = Value::String(label.to_owned());
+        let size = openlegend_simulation::encoding::json_record_len(&term)
+            .map_err(|_| RenderError::Contract)?;
+        if size.saturating_add(SECTION_BREAK.len() + BEFORE.len() + AFTER.len()) > self.remaining()
+        {
+            return Ok(false);
+        }
+        self.section()?;
+        self.text(BEFORE)?;
+        self.json(&term)?;
+        self.text(AFTER)?;
+        Ok(true)
+    }
+
+    pub(crate) fn append_crossing(
+        &mut self,
+        label: &str,
+        advice: &openlegend_simulation::state::RouteAdvice,
+    ) -> Result<(), RenderError> {
+        self.section()?;
+        let choice = &advice.choice;
+        self.text("Your walk is waiting for a decision. Times are estimates in game seconds. ")?;
+        if let Some((quickest, avoiding)) = advice.arrival {
+            self.text("Estimated arrival for your next planned time at this destination ")?;
+            self.json(&serde_json::json!({"quickest":quickest, "avoiding":avoiding}))?;
+            self.text(" ")?;
+        }
+        self.json(&serde_json::json!({"crossing":label,"quickest":choice.quickest,"avoiding":choice.alternative,"comparisonIncomplete":choice.incomplete}))?;
+        self.text(" Use act.kind route with decision quickest, avoid if offered, decline to abandon this walk, or wait with positive reviewAfterSeconds to reconsider. Other decisions leave reviewAfterSeconds null.\n")
     }
 
     fn text(&mut self, text: &str) -> Result<(), RenderError> {

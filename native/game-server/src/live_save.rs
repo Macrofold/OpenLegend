@@ -26,7 +26,7 @@ use std::{
     time::Duration,
 };
 use tokio::{
-    sync::{Mutex as AsyncMutex, Notify, RwLock, RwLockReadGuard, RwLockWriteGuard, watch},
+    sync::{Mutex as AsyncMutex, Notify, OwnedRwLockReadGuard, RwLock, RwLockReadGuard, RwLockWriteGuard, watch},
     time::Instant,
 };
 
@@ -166,7 +166,7 @@ pub struct LiveSaves {
     budget: ByteBudget,
     pending: Mutex<Pending>,
     detached: AsyncMutex<Option<Detached>>,
-    intake: RwLock<()>,
+    intake: Arc<RwLock<()>>,
     wake: Notify,
     lexical_wake: Arc<Notify>,
     semantic_wake: Arc<Notify>,
@@ -205,7 +205,7 @@ impl LiveSaves {
                 fault: false,
             }),
             detached: AsyncMutex::new(None),
-            intake: RwLock::new(()),
+            intake: Arc::new(RwLock::new(())),
             wake: Notify::new(),
             lexical_wake: Arc::new(Notify::new()),
             semantic_wake: Arc::new(Notify::new()),
@@ -251,6 +251,12 @@ impl LiveSaves {
     /// from detaching and acknowledging ordinary prefixes.
     pub(crate) async fn enter_ordinary(&self) -> RwLockReadGuard<'_, ()> {
         self.intake.read().await
+    }
+
+    /// Commands that release an application turn before a detached route can
+    /// transfer and drop the admission guard with that turn.
+    pub(crate) async fn enter_ordinary_owned(&self) -> OwnedRwLockReadGuard<()> {
+        self.intake.clone().read_owned().await
     }
 
     /// Serialize only the in-memory epoch handoff with ordinary acceptance

@@ -55,6 +55,8 @@ impl EventAudienceBatch {
         let source = source_id.and_then(|id| physical.entities.get(id));
         let external =
             scope == EventScope::External && source.is_some_and(Entity::actively_participates);
+        #[cfg(feature = "benchmark-visibility")]
+        let external = external && !crate::runtime::benchmark_visibility::suppressed();
         let radius = installed
             .senses
             .values()

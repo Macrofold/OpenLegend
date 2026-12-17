@@ -251,7 +251,8 @@ fn movement_command(
     .map_err(|_| ExecutionError::Invariant)?;
     Ok(BoundNativeMovement(NativeCommand::Move {
         envelope: headers.envelope(encoding),
-        destination: destination.into(),
+        preference: None,
+        goal: crate::commands::MoveGoal::Point(destination.into()),
     }))
 }
 

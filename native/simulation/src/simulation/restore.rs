@@ -16,7 +16,6 @@ use crate::restore::{
     finish_restore_metadata,
 };
 use crate::text::JsText;
-use serde::Deserialize;
 use std::sync::Arc;
 mod retention;
 pub use retention::RestoreRetentionPreparation;
@@ -89,8 +88,6 @@ impl RestoreReadProjection {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RestoreInput {
     pub privacy: RestorePrivacyInput,
     pub metadata: RestoreMetadataInput,

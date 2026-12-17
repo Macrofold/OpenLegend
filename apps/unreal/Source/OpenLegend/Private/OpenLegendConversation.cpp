@@ -1,5 +1,7 @@
 #include "OpenLegendPlayer.h"
+#include "Engine/World.h"
 #include "OpenLegendArt.h"
+#include "OpenLegendMap.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendGlass.h"
 #include "OpenLegendDisclosure.h"
@@ -226,7 +228,13 @@ void AOpenLegendPlayer::SettleSubmittedDraft(bool bAccepted)
         Owner->LoadPrivateDraft(TEXT("composer.submitted"))) : nullptr;
     if (!Submitted || !SameWireText(Submitted->RequestId, DraftRequestId(Receipt))) return;
     Owner->RetainPrivateDraft(TEXT("composer.submitted"), Owner->GetPrivateDraftOwner(), nullptr);
-    if (!bAccepted || !Submitted->Draft) return;
+    if (!Submitted->Draft) return;
+    if (!bAccepted)
+    {
+        // A late refusal cannot invalidate another draft's disclosure review.
+        if (bComposerOpen && CurrentComposerDraft == Submitted->Draft) ScheduleSpeechPreview();
+        return;
+    }
     // The snapshot survives closing the editor. A later edit gets its own identity,
     // including when the player happens to type the same words again.
     if (Owner->LoadPrivateDraft(Submitted->Key) == Submitted->Draft)
@@ -238,10 +246,197 @@ void AOpenLegendPlayer::SettleSubmittedDraft(bool bAccepted)
     }
 }
 
+void AOpenLegendPlayer::ClearSpeechPreview()
+{
+    ++MapDraft;
+    GetWorldTimerManager().ClearTimer(MapPreviewTimer);
+    MapProof.Reset();
+    if (AreaChoices) AreaChoices->ClearChildren();
+    MapPreviewNotice.Reset();
+    bSendAfterPreview = false;
+}
+
+void AOpenLegendPlayer::ScheduleSpeechPreview()
+{
+    ClearSpeechPreview();
+    if (!bComposerOpen || !Composer || ComposerMode != EComposerMode::Speak ||
+        Composer->GetText().IsEmptyOrWhitespace()) return;
+    MapPreviewNotice = TEXT("Checking which areas your words will reveal…");
+    GetWorldTimerManager().SetTimer(MapPreviewTimer, this, &AOpenLegendPlayer::ReadSpeechPreview, .25f, false);
+}
+
+void AOpenLegendPlayer::ReadSpeechPreview()
+{
+    auto* Owner = Session();
+    if (!Owner || !bComposerOpen || !Composer || ComposerMode != EComposerMode::Speak || MapReading) return;
+    const FString Text = Composer->GetText().ToString().TrimStartAndEnd();
+    if (Text.IsEmpty()) return;
+    const auto Draft = MakeShared<FJsonObject>();
+    Draft->SetStringField(TEXT("text"), Text);
+    Draft->SetStringField(TEXT("volume"), SpeechVolume);
+    if (!DraftTarget.IsEmpty()) Draft->SetStringField(TEXT("targetId"), DraftTarget);
+    Draft->SetBoolField(TEXT("reply"), bReply);
+    if (!MapClarifications.IsEmpty()) Draft->SetArrayField(TEXT("mapChoices"),MapClarifications);
+    const auto Failure = TEXT("Could not check directions. Try sending again.");
+    MapReading = ++MapDraft;
+    if (!Owner->Read(EOpenLegendRead::SpeechPreview, Draft,
+        [Weak=TWeakObjectPtr(this), Request=MapReading, Draft, Failure](int32 Code, FObject Reply)
+        {
+            auto* Self = Weak.Get();
+            if (!Self || Self->MapReading != Request) return;
+            Self->MapReading = 0;
+            if (!Self->bComposerOpen || !Self->Composer) return;
+            if (Self->MapDraft != Request || !SameWireText(Self->DraftTarget, String(Draft, TEXT("targetId"))) ||
+                Self->bReply != Bool(Draft,TEXT("reply")) || Self->SpeechVolume != String(Draft,TEXT("volume")) ||
+                !SameWireText(String(Draft,TEXT("text")),Self->Composer->GetText().ToString().TrimStartAndEnd()))
+            {
+                if (!Self->GetWorldTimerManager().IsTimerActive(Self->MapPreviewTimer)) Self->ReadSpeechPreview();
+                return;
+            }
+            const bool bContinue = Self->bSendAfterPreview;
+            Self->bSendAfterPreview = false;
+            Self->MapProof = Code == 200 ? String(Reply,TEXT("proof")) : FString();
+            if (Self->MapProof.IsEmpty())
+            {
+                Self->MapPreviewNotice = Failure;
+                if (!Self->MapClarifications.IsEmpty())
+                {
+                    Self->MapClarifications.Reset();
+                    Self->MapPreviewNotice = TEXT("Check the words and area again. Your area choices have been cleared.");
+                }
+                return;
+            }
+            Self->MapPreviewNotice = MapDisclosurePreview(Reply);
+            Self->ShowAreaChoices(Reply);
+            if (bContinue && Self->MapPreviewNotice.IsEmpty()) Self->Say();
+        }))
+    {
+        MapReading = 0;
+        bSendAfterPreview = false;
+        MapPreviewNotice = Failure;
+    }
+}
+
+void AOpenLegendPlayer::SetAreaChoice(int32 From, int32 To, const FObject& Key, bool bPointed)
+{
+    MapClarifications.RemoveAll([From](const auto& V){return NumberOr(Record(V),TEXT("start"),-1)==From;});
+    if (Key)
+    {
+        auto Entry = MakeShared<FJsonObject>();
+        Entry->SetNumberField(TEXT("start"),From);
+        Entry->SetNumberField(TEXT("end"),To);
+        Entry->SetObjectField(TEXT("key"),MakeShared<FJsonObject>(*Key));
+        Entry->SetBoolField(TEXT("pointed"),bPointed);
+        MapClarifications.Add(MakeShared<FJsonValueObject>(Entry));
+        MapClarifications.Sort([](const auto& A,const auto& B){
+            return NumberOr(Record(A),TEXT("start"),0)<NumberOr(Record(B),TEXT("start"),0);
+        });
+    }
+    ScheduleSpeechPreview();
+}
+
+void AOpenLegendPlayer::ShowAreaChoices(const FObject& Preview)
+{
+    if (!AreaChoices || !Composer) return;
+    AreaChoices->ClearChildren();
+    const auto Text = Composer->GetText().ToString().TrimStartAndEnd();
+    for (const auto& Item : Array(Preview,TEXT("options")))
+    {
+        const auto Option = Record(Item);
+        const int32 From = int32(NumberOr(Option,TEXT("start"),0));
+        const int32 To = int32(NumberOr(Option,TEXT("end"),0));
+        auto Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4));
+        auto Choose = [this,From,To](const FObject& Key)
+        {
+            SetAreaChoice(From, To, Key, false);
+            return FReply::Handled();
+        };
+        for (const auto& Value : Array(Option,TEXT("keys")))
+        {
+            const auto Key = Value->AsObject();
+            if (!Key) continue;
+            Buttons->AddSlot()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Quiet)
+                .Text(FText::FromString(AreaLabel(Key))).OnClicked_Lambda([Choose,Key]{return Choose(Key);})];
+        }
+        Buttons->AddSlot()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Quiet)
+            .Text(FText::FromString(TEXT("Leave unclear"))).OnClicked_Lambda([Choose]{return Choose(nullptr);})];
+        AreaChoices->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
+            .Text(FText::FromString(TEXT("Which area do you mean by “")+Text.Mid(From,To-From)+TEXT("”?"))).AutoWrapText(true)];
+        AreaChoices->AddSlot().AutoHeight()[Buttons];
+    }
+    const auto& Style = FMenuStyle::Get();
+    auto Picker = SNew(SOpenLegendMap);
+    auto Phrase = SNew(SEditableTextBox).Style(&Style.Field)
+        .HintText(FText::FromString(TEXT("Copy the words that describe this area")));
+    auto Controls = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4));
+    for (const auto& Item : Array(Preview, TEXT("mentions")))
+    {
+        const auto Report = Record(Item);
+        const int32 From = int32(NumberOr(Report, TEXT("start"), 0));
+        const int32 To = int32(NumberOr(Report, TEXT("end"), 0));
+        Controls->AddSlot()[SNew(SButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.Label)
+            .Text(FText::FromString(TEXT("Show “") + Text.Mid(From,To-From) + TEXT("”")))
+            .OnClicked_Lambda([Picker,Report] { Picker->FocusReport(Report); return FReply::Handled(); })];
+    }
+    for (const auto& Item : MapClarifications)
+    {
+        const auto Entry = Record(Item);
+        if (!Bool(Entry, TEXT("pointed"))) continue;
+        const int32 From = int32(NumberOr(Entry, TEXT("start"), 0));
+        const int32 To = int32(NumberOr(Entry, TEXT("end"), 0));
+        Controls->AddSlot()[SNew(SButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.Label)
+            .Text(FText::FromString(TEXT("Remove “") + Text.Mid(From,To-From) + TEXT("”")))
+            .OnClicked_Lambda([this,From,To] { SetAreaChoice(From,To,nullptr,true); return FReply::Handled(); })];
+    }
+    for (int32 Step : {-1, 1})
+        Controls->AddSlot()[SNew(SButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.Label)
+            .Text(FText::FromString(Step<0 ? TEXT("Previous area") : TEXT("Next area")))
+            .OnClicked_Lambda([Picker, Step] { Picker->StepPlot(Step); return FReply::Handled(); })];
+    Controls->AddSlot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
+        .Text(FText::FromString(TEXT("Point out this area")))
+        .IsEnabled_Lambda([Picker,Phrase] { return Picker->SelectedPlotKey() && !Phrase->GetText().IsEmptyOrWhitespace(); })
+        .OnClicked_Lambda([this,Picker,Phrase,Text,Preview] {
+            const auto Words = Phrase->GetText().ToString().TrimStartAndEnd();
+            const int32 From = Text.Find(Words, ESearchCase::CaseSensitive);
+            const int32 To = From + Words.Len();
+            if (From < 0 || Words.IsEmpty() || Text.Find(Words, ESearchCase::CaseSensitive, ESearchDir::FromEnd) != From)
+            {
+                MapPreviewNotice = MapDisclosurePreview(Preview) + TEXT(" Choose a phrase that appears exactly once in your message.");
+                return FReply::Handled();
+            }
+            for (const auto* Field : {TEXT("mentions"),TEXT("options")})
+                for (const auto& Item : Array(Preview,Field))
+                    if (NumberOr(Record(Item),TEXT("end"),0) > From && NumberOr(Record(Item),TEXT("start"),0) < To)
+                    {
+                        MapPreviewNotice = MapDisclosurePreview(Preview) + TEXT(" These words already refer to a place. Choose a different phrase.");
+                        return FReply::Handled();
+                    }
+            SetAreaChoice(From, To, Picker->SelectedPlotKey(), true);
+            return FReply::Handled();
+        })];
+    AreaChoices->AddSlot().AutoHeight()[SNew(SMenuDisclosure).InitiallyCollapsed(true)
+        .OnAreaExpansionChanged_Lambda([this, Picker](bool bOpen) {
+            if (bOpen && Session()) Picker->SetView(Session()->GetView(),Session());
+            else Picker->ResetView();
+        })
+        .HeaderContent()[SNew(STextBlock).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Describe an area on your map")))]
+        .BodyContent()[SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight()[SNew(SBox).HeightOverride(180)[Picker]]
+            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label)
+                .Text_Lambda([Picker]{ return FText::FromString(Picker->InspectPlot()); })]
+            + SVerticalBox::Slot().AutoHeight()[Phrase]
+            + SVerticalBox::Slot().AutoHeight()[Controls]]];
+}
+
 void AOpenLegendPlayer::CloseWorldComposer()
 {
+    MapReading = 0;
     SaveComposerDraft();
+    ClearSpeechPreview();
+    MapClarifications.Reset();
     bComposerOpen = false;
+    ++ActiveReplyRequest;
+    bActiveRepliesLoading = false;
     ClearSelection();
     if (FSlateApplication::IsInitialized()) FSlateApplication::Get().SetAllUserFocusToGameViewport();
 }
@@ -414,7 +609,8 @@ void AOpenLegendPlayer::SubmitTypedWords(const FString& Words)
 {
     const auto* Owner = Session();
     const auto View = Owner ? Owner->GetView() : nullptr;
-    if (!View || !CanSubmitCommand() || ExpireReceipt()) return;
+    ExpireReceipt();
+    if (!View || !CanSubmitWords()) return;
     const bool bExpression = ComposerMode == EComposerMode::Act;
     auto Request = MakeShared<FJsonObject>();
     Request->SetStringField(TEXT("requestId"), FGuid::NewGuid().ToString(EGuidFormats::Digits));
@@ -460,6 +656,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
             .NormalPaddingOverride(FMargin(0)).PressedPaddingOverride(FMargin(0))
             .OnClicked_Lambda([this,Id] {
                 SpeechVolume = Id;
+                ScheduleSpeechPreview();
                 OpenLegendPreferences::Set(TEXT("Input.SpeechVolume"), Id);
                 return FReply::Handled();
             })[SNew(SBox).WidthOverride(16).HeightOverride(16)[
@@ -521,6 +718,8 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
                 ? TEXT("Say something…") : TEXT("Describe your action…")); })
             .OnTextChanged_Lambda([this](const FText& Value) {
                 CurrentComposerDraft.Reset();
+                MapClarifications.Reset();
+                ScheduleSpeechPreview();
                 if (!SameWireText(Value.ToString(), AppealWords)) { PublicAppeal.Reset(); AppealWords.Reset(); }
             })
             .OnKeyDownHandler(FOnKeyDown::CreateWeakLambda(this, [this](const FGeometry&, const FKeyEvent& Event)
@@ -535,7 +734,7 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
         SNew(SMenuToggleButton).ButtonStyle(&Style.Primary).ContentPadding(FMargin(6, 0))
             .HAlign(HAlign_Center).VAlign(VAlign_Center).AccessibleText_Lambda(SubmitText)
             .IsEnabled_Lambda([this] {
-                return CanSubmitCommand() && bMaySpeak && !bUnaddressedSpeechDraft && Composer && !Composer->GetText().IsEmptyOrWhitespace();
+                return CanSubmitWords() && bMaySpeak && !bUnaddressedSpeechDraft && Composer && !Composer->GetText().IsEmptyOrWhitespace();
             })
             .OnClicked_Lambda([this] { Say(); return FReply::Handled(); })[SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 5, 0)[
@@ -558,24 +757,22 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
             .Visibility_Lambda([this] { return ActiveReplyNotice.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[SNew(SHorizontalBox)
             + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
-                .Text(FText::FromString(TEXT("Refresh active replies"))).IsEnabled_Lambda([this] { return !bActiveRepliesLoading; })
-                .OnClicked_Lambda([this] { ReadActiveReplies(); return FReply::Handled(); })]
-            + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label)
                 .Text(FText::FromString(TEXT("More active replies")))
                 .Visibility_Lambda([this] { return ActiveReplyNext ? EVisibility::Visible : EVisibility::Collapsed; })
                 .IsEnabled_Lambda([this] { return !bActiveRepliesLoading; })
                 .OnClicked_Lambda([this] { ReadActiveReplies(true); return FReply::Handled(); })]];
     const auto Width = [AvailableSpace] { return FMath::Clamp(AvailableSpace().X - 48., 1., 986.); };
-    const auto CanCheckAvailability = [this] {
-        return bComposerOpen && SpeechAvailability && !bMaySpeak && !bUnaddressedSpeechDraft && CanSubmitCommand();
-    };
     constexpr float FocusClearance = 6.f;
     const auto Contents = SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[SNew(SComposerFields, Width() - 24.)
             .Recipient()[Recipient].Volumes()[Volumes].Draft()[Draft].Submit()[Submit]]
+        + SVerticalBox::Slot().AutoHeight()[SAssignNew(AreaChoices,SVerticalBox)]
         + SVerticalBox::Slot().AutoHeight()[SAssignNew(AppealChoices,SVerticalBox).Visibility_Lambda([this] {
             return Composer && Composer->GetText().IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed;
         })]
+        + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+            .Text_Lambda([this]{return FText::FromString(MapPreviewNotice);})
+            .Visibility_Lambda([this]{return MapPreviewNotice.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
             .Text_Lambda([this]{return FText::FromString(ComposerReason);})
             .Visibility_Lambda([this]{return ComposerReason.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible;})]
@@ -585,20 +782,17 @@ TSharedRef<SWidget> AOpenLegendPlayer::BuildWorldComposer(TFunction<FVector2D()>
             .OnAreaExpansionChanged_Lambda([this](bool bOpen) {
                 bReplyHistoryOpen = bOpen;
                 if (ShowsReplyHistory()) ReadActiveReplies();
+                else
+                {
+                    ++ActiveReplyRequest;
+                    bActiveRepliesLoading = false;
+                }
             })
             .HeaderContent()[SNew(STextBlock).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Recent replies")))]
             .BodyContent()[SNew(SBox).MaxDesiredHeight(160)[SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar)
                 .ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
                 + SScrollBox::Slot()[ReplyHistory]]]]
         + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[SNew(SWrapBox).UseAllottedSize(true)
-            + SWrapBox::Slot()[SNew(SBox).MinDesiredWidth(200)
-                .Visibility_Lambda([CanCheckAvailability] { return CanCheckAvailability() ? EVisibility::Visible : EVisibility::Collapsed; })[
-                    SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Check availability")))
-                        .OnClicked_Lambda([this, CanCheckAvailability] {
-                            if (!CanCheckAvailability()) return FReply::Handled();
-                            ReadSpeechAvailability();
-                            return FReply::Handled().SetUserFocus(Composer.ToSharedRef());
-                        })]]
             + SWrapBox::Slot()[SNew(SButton).ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(FText::FromString(TEXT("Intelligence & allowance")))
                 .Visibility_Lambda([this] {
                     return String(SpeechAvailability, TEXT("code")) == TEXT("ai-unavailable") ? EVisibility::Visible : EVisibility::Collapsed;

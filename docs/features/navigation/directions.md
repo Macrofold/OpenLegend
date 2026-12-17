@@ -1,0 +1,47 @@
+# Giving directions
+
+[Navigation](README.md) · [Remembered geography](geography.md) · [Travel](travel.md)
+
+John says, “I left my scarf by the bend at the mill.” He says nothing about the wall across the road. If that bend identifies a plot John knows, everyone who understands that reference learns the entire travel layout of that plot as John remembers it. A neighbor may immediately know a better way through. The scarf itself remains to be found.
+
+**Players and NPCs share known plots through ordinary speech.** A brief mention stands for a detailed description. This makes directions useful and gives speakers a reason to watch what they say around strangers.
+
+## What counts as describing a plot
+
+| Words or situation                                                                                           | Result                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| “The north gate is beautiful.” “Is the north gate closed?” “Don't go to the north gate.”                     | If the speaker means one known gate at a known spot, all three convey that plot. A question, denial, casual aside or attempt to discourage travel still identifies it.                                                                           |
+| “Right here by my feet.”                                                                                     | This deliberately gives away the speaker's known plot on the indicated level, even to an unseen listener. It gives no exact foot position or tracking. Ordinary speech without that reference never shares the speaker’s location automatically. |
+| “We walked all the way from the mill to the ford.”                                                           | Share the two known reference plots. Reveal no intervening strip, journey history or tracking trail. Describing several specific bends gives each of those plots. Repeated references to one plot in the same utterance share it once.           |
+| “The pass is dangerous.”                                                                                     | A particular pass with a known reference point shares that point's plot. A broad range with no single intended spot gives a verbal lead. Do not pick a convenient center or expose every plot in a region.                                       |
+| “At the well.” The speaker knows two wells.                                                                  | If the conversation or an indicated point establishes which, use that one. Otherwise the words remain ambiguous and convey no map. The listener can ask which well.                                                                              |
+| A story about an imagined island, or a name the speaker has heard without any location                       | The story or lead can be remembered. No search of hidden geography, invented layout or precise destination.                                                                                                                                      |
+| A map pin, private thought, unsent draft, silent inspection, inaccessible speech or mere mention of a person | No speech transfer. A spoken reference to that person's **known campsite** can convey the campsite plot without revealing their present whereabouts.                                                                                             |
+
+Use the place intended by the speaker, even if the listener has never been there. Mentioning an object qualifies only if the words also locate it. For a long wall, use the indicated section or an established reference point. No guessing at missing geography. A place the speaker cannot locate can still be a useful verbal lead.
+
+**Before sending**, show the areas a player's words will share in Speak. Describe each area and allow inspection or clarification of the place and level by pointing or keyboard. The player can reword or withdraw the draft. A resolved mention shares automatically without a second confirmation. If the speaker's own knowledge or position changes what would be shared, preserve the draft and show the new scope before sending. An unseen edit cannot change the preview or interrupt speech. NPCs can also consider what they would give away.
+
+## Who receives what
+
+1. **When speech begins**, use the speaker's location and remembered layouts at the first words actually spoken. Keep these fixed for the utterance, including repeated mentions and “here.” If John walks across a bridge while speaking, this sentence cannot reveal his later position or changes he learns across the river. A new utterance can.
+2. **When speech ends**, give each eligible listener each plot once if they understood a complete reference to it, even if they missed an earlier mention. Follow [ordinary hearing](../../projects/speech-and-social-perception-feature-spec.md#detecting-speech-and-understanding-words-are-separate). A stranger can understand the place and miss the warning or the speaker's name. The addressee may hear only a voice and learn nothing.
+3. **For [progressive speech](../../projects/npc-speech-streaming-feature-spec.md#hearing-is-decided-once)**, the audience is fixed at the start. Leaving mid-sentence does not change hearing. Joining late or seeing a caption grants nothing. If interrupted after “the ford” but before “at the mill,” share only an already unambiguous ford. Resolve a restored interruption the same way. Respect current eligibility to learn, forgetting and access. No second grant on retry or rereading.
+4. **On learning**, apply the [whole plot and freshness rules](geography.md#how-a-plot-becomes-known). If John means the western ford, that plot travels with his words even if the listener expected the eastern ford. Retelling shares the teller's own best layout, preserving its original age without revealing prior informants.
+5. **On the map**, the listener can inspect their best account of that ground and choose an eligible point immediately. They may lack a known way there. [Precise directions](../../technical/goals-and-intentions/social.md#travel-guidance-and-finding-one-another) can separately identify a destination. Map knowledge alone grants no object pin, permission, agreement, visit or [named-place discovery](../../spatial-world.md#static-named-places-and-known-places).
+
+A report can affect an existing trip or warrant [reconsideration](travel.md#when-an-npc-should-think-again). It never starts travel or forces a reply, goal or belief. Someone who suspects a trap can decline the route.
+
+## What the player sees and what can be retold
+
+Keep the exact words each listener understood. Add a quiet, accessible note beneath the speech in **Events**, such as _John shared map information near Mill Bend._ Use the speaker's identity as recognized then, and the nearest landmark the reader could associate with that plot at the time. Omit remote or ambiguous labels. _Someone described the ground here_ fits only when “here” was the listener's location. Otherwise use a neutral description such as _Someone described the area._
+
+- Group plots under that speech, distinguishing levels. Show new, confirmed and older reports accurately. Repetition alone gives no independent confirmation, even from two friends relaying the same sighting. Give no note for mere sound. Speakers see what they shared without a list of listeners.
+- Keep chronology, attribution and reading position in general and person-filtered history. From the note, focus only a still-permitted plot. Show its current remembered account and indicate if it has superseded the report. Forgetting leaves only permitted historical text. No replay, new evidence or automatic walk.
+- “John told me the road was clear” can coexist with a map showing a wall. A speaker can lie, give a misleading reference or describe an outdated crossing. Words alone cannot create an invented bridge on the map.
+
+**Example across three days.** On Monday John sees a wall with a southern gap. On Tuesday someone seals the gap. On Wednesday John mentions the bend to Ada, who has never been there, and Mara, who saw the sealed wall yesterday. Ada can plan through the remembered gap. Mara keeps her newer layout. John gets no list of witnesses. Ada may ask John about the wall, warn a friend or discover the closure on arrival. A later answer about who sealed it requires separate evidence.
+
+## Maintained records
+
+[SW05](../../maintainers/spatial-world.md#sw05--ground-navigation-and-scoped-route-discovery) · [SP10](../../limits/spatial.md#sp10) · [Personal accounts](../../projects/speech-and-social-perception-feature-spec.md#history-without-a-social-membership-object) · [Speech and hearing](../../hearing-and-speech.md) · [Cooperation](../goals-and-intentions/cooperation.md#company-travel-and-guidance) · [Keeping and forgetting evidence](../noticing-and-remembering/what-a-witness-can-remember.md)

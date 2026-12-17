@@ -26,7 +26,7 @@ import { witnessInputs, prepareWitnessRelease, launchWitnessServer } from './fix
 import { startTypedProvider } from './provider.js';
 
 const [outputArg] = process.argv.slice(2);
-const { executable, output: dir, language, browser, adminUrl, revision } = witnessInputs(outputArg);
+const { executable, output: dir, language, adminUrl, revision } = witnessInputs(outputArg);
 await mkdir(dir);
 const arm = 'free-text childhood association';
 await initializeCollisionRuntime();
@@ -170,7 +170,6 @@ async function seed() {
     databaseUrl: owned.url,
     world: prepared.world,
     language,
-    browser,
   });
   report.storageSha256 = createHash('sha256')
     .update(await readFile(join(release, 'storage.json')))
@@ -239,14 +238,9 @@ async function wait<T>(
 function personPosition(current: any) {
   return current?.player?.position;
 }
-async function move(destination: any, cmd: string) {
-  const current = await wait(state, Boolean, 'signed state');
-  const answer = await post('/api/command', {
-    commandId: cmd,
-    commandEpoch: current.commandEpoch,
-    command: { type: 'move', position: destination },
-  });
-  assert.equal(answer.ok, true, JSON.stringify(answer));
+async function move(destination: ReturnType<typeof floor>) {
+  await wait(state, Boolean, 'signed state');
+  await player.move(destination);
   return wait(
     state,
     (current) =>
@@ -351,7 +345,7 @@ try {
     null,
     'The screen should prevent the witness seeing the wearer',
   );
-  const moved = await move(floor(13.5, 11), 'emerge-from-behind-screen');
+  const moved = await move(floor(13.5, 11));
   const seen = await wait(
     contact,
     (value) => value?.body?.fields?.body,
@@ -393,7 +387,7 @@ try {
       body.position &&
       Math.hypot(body.position.x - 11, body.position.z - 11) < 0.4,
   );
-  const sent = await post('/api/chat', {
+  const sent = await player.chat({
     requestId: 'ask-about-visible-coat',
     npcId: target.id,
     text: question,

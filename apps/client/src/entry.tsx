@@ -1,5 +1,5 @@
 import { inCognitionLab } from './lab-location';
-/** Choose the developer workspace before loading the game's renderer or presence loop. */
+/** Browser entry points are tools. Ordinary play opens in Unreal. */
 if (inCognitionLab) {
   document.documentElement.dataset.cognitionLab = '';
   const [{ createRoot }, { CognitionLabApp }] = await Promise.all([
@@ -11,7 +11,8 @@ if (inCognitionLab) {
   document.title = 'Cognition Lab · Open Legend';
   createRoot(root).render(<CognitionLabApp />);
 } else {
-  await import('./main');
+  const { openTools } = await import('./tools-entry');
+  await openTools();
 }
 
 export {};

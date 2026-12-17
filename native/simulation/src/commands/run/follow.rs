@@ -36,14 +36,18 @@ impl CommandCursor {
             }
         };
         self.binding.serial = core.journal.next_provider_serial()?;
-        self.follow = Some(FollowCursor::prepare(
+        let mut follow = FollowCursor::prepare(
             core,
             &envelope.actor_id,
             target_id,
             FollowMode::Start(*parameters, distance, *target_life),
             self.binding,
             &self.budget,
-        )?);
+        )?;
+        if self.preparation_mode.is_some() {
+            follow.for_preview(self.preview_routing.take());
+        }
+        self.follow = Some(follow);
         self.phase = Phase::Follow;
         self.follow_step(core, None)
     }
@@ -72,7 +76,11 @@ impl CommandCursor {
         let update = match decision {
             FollowDecision::Update(update) => update,
             FollowDecision::Stop(reason) => {
-                let code = &rules.availability.follow_unavailable_code;
+                let code = if matches!(reason, crate::movement::follow::FollowStop::Budget) {
+                    crate::commands::NAVIGATION_TECHNICAL
+                } else {
+                    &rules.availability.follow_unavailable_code
+                };
                 let message = match reason {
                     crate::movement::follow::FollowStop::Restricted => {
                         &rules.availability.follow_restricted

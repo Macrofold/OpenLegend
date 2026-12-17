@@ -64,136 +64,6 @@ export interface SourceVersionPreparation {
   actorIds?: readonly string[];
   /** Selected original bodies already hydrated by account retirement. */
   previous?: ReadonlyMap<string, ReadonlyMap<string, unknown>>;
-  /** The restore owner proves complete current source coverage. Its changed
-   * input includes every current owner plus cumulative initial deletions, and
-   * these are the exact archives approved before the first retention pass.
-   * The abandoned live timeline's SQL indexes cannot answer this purpose. */
-  complete?: { readonly archiveRows: readonly Record<string, unknown>[] };
-}
-export const sourceVersionKey = (value: VersionKey) =>
-  JSON.stringify([value.actorId, value.kind, value.id, value.revision]);
-/** Pending cuts compose old expected state through to latest desired state. */
-export function mergeSourceVersionChanges(
-  before: SourceVersionChange,
-  after: SourceVersionChange,
-): SourceVersionChange {
-  if (
-    sourceVersionKey(before) !== sourceVersionKey(after) ||
-    (before.desired?.category ?? null) !== (after.expectedPrior?.category ?? null) ||
-    (before.desired?.bytes ?? null) !== (after.expectedPrior?.bytes ?? null)
-  )
-    throw new Error('Exact source-version plan does not continue its accepted predecessor.');
-  return {
-    ...after,
-    expectedPrior: before.expectedPrior,
-    desired: after.desired && {
-      ...after.desired,
-      ...(after.desired.payload === undefined && before.desired?.payload !== undefined
-        ? { payload: before.desired.payload }
-        : {}),
-    },
-  };
-}
-/** Restore owns complete canonical accounts. Original saved bytes are validated
- * first; this projection removes archive bodies that current privacy/owners no longer retain. */
-export function restoredSourceVersions(
-  state: SavedWorld,
-  rows: readonly Record<string, unknown>[],
-): { state: SavedWorld; rows: Record<string, unknown>[] } {
-  function* owners(): Generator<{ actorId: string; entry: ExperienceEntry }> {
-    for (const [actorId, values] of Object.entries(state.world.experience?.summaries ?? {}))
-      for (const value of values) yield { actorId, entry: { source: 'summary', value } };
-    for (const [actorId, values] of Object.entries(state.world.memories))
-      for (const value of values) yield { actorId, entry: { source: 'memory', value } };
-  }
-  const selection = new RestoredSourceVersionSelection(
-    (actorId, sourceId) => !!state.world.experience?.forgotten[actorId]?.includes(sourceId),
-  );
-  for (const { actorId, entry } of owners()) selection.include(actorId, entry);
-  const selected = selection.select(rows);
-  const world = updateWorld(
-    state.world,
-    (draft) => {
-      // Archive accounting changes no rate input or sampling deadline.
-      // docs/save-and-load.md#continuation-and-identity
-      if (state.world.nativeInterval) draft.nativeInterval = { ...state.world.nativeInterval };
-      for (const [actorId, actor] of Object.entries(draft.experience?.temporal?.actors ?? {})) {
-        const old = actor.accounts?.archives ?? zero(),
-          next = selected.totals.get(actorId) ?? zero();
-        if (JSON.stringify(old) === JSON.stringify(next)) continue;
-        ensureExperienceAccounting(draft, actorId);
-        for (const category of ['optional', 'required', 'speech'] as const) {
-          actor.accounts![category].bytes += next[category].bytes - old[category].bytes;
-          actor.accounts![category].count += next[category].count - old[category].count;
-        }
-        actor.accounts!.archives = next;
-      }
-    },
-    { retainNativeValues: true },
-  );
-  return { state: world === state.world ? state : { ...state, world }, rows: selected.rows };
-}
-
-/** Both restore authorities use the same archive selection. Native callers
- * stream their strictly installed canonical memory/summary rows here; only
- * referenced identities and the resulting byte/count totals are retained. */
-export class RestoredSourceVersionSelection {
-  private readonly needed = new Map<string, Category>();
-  constructor(private readonly forgotten: (actorId: string, sourceId: string) => boolean) {}
-
-  include(actorId: string, entry: ExperienceEntry): void {
-    if (entry.source === 'memory' && entry.value.kind === 'impression') return;
-    const refs =
-      entry.source === 'summary'
-        ? [...entry.value.sources, ...entry.value.manifest.coverage]
-        : entry.source === 'memory'
-          ? (entry.value.manifest?.coverage ?? [])
-          : [];
-    this.includeReferences(actorId, accountClass(entry), refs);
-  }
-
-  includeReferences(actorId: string, category: Category, refs: Iterable<PersonalSourceRef>): void {
-    for (const source of refs) {
-      if (this.forgotten(actorId, source.id)) continue;
-      const id = key({ actorId, kind: source.kind, id: source.id, revision: source.revision }),
-        old = this.needed.get(id);
-      if (old === undefined || sourceVersionPriority(category) > sourceVersionPriority(old))
-        this.needed.set(id, category);
-    }
-  }
-
-  retainedClass(actorId: string, source: PersonalSourceRef): Category | undefined {
-    return this.needed.get(
-      key({ actorId, kind: source.kind, id: source.id, revision: source.revision }),
-    );
-  }
-
-  select(rows: readonly Record<string, unknown>[]) {
-    const totals = new Map<string, ReturnType<typeof zero>>();
-    const retained = rows.flatMap((row) => {
-      if (row['source_kind'] === 'perspective')
-        return this.forgotten(String(row['actor_id']), String(row['source_id']))
-          ? []
-          : [{ ...row }];
-      const actorId = String(row['actor_id']),
-        category = this.needed.get(
-          key({
-            actorId,
-            kind: String(row['source_kind']),
-            id: String(row['source_id']),
-            revision: String(row['revision']),
-          }),
-        );
-      if (!category) return [];
-      const bytes = Buffer.byteLength(String(row['payload']));
-      const value = totals.get(actorId) ?? zero();
-      value[category].bytes += bytes;
-      value[category].count++;
-      totals.set(actorId, value);
-      return [{ ...row, retention_class: category, logical_bytes: bytes }];
-    });
-    return { rows: retained, totals };
-  }
 }
 const key = (value: VersionKey) =>
   JSON.stringify([value.actorId, value.kind, value.id, value.revision]);
@@ -401,7 +271,6 @@ export async function prepareSourceVersionPlan(
   // one alias; resolve it once, with no per-reference SQL or changed.find walk.
   for (const [kind, sources] of unresolved)
     for (const batch of sqlRowBatches(sources.map((source) => [source.actorId, source.id]))) {
-      if (preparation.complete) throw new Error('Exact learned-identity source is unavailable.');
       const requests = batch.map(([actor_id, source_id]) => ({ actor_id, source_id }));
       const found = new Map<string, string>();
       for (const row of await db
@@ -459,20 +328,7 @@ export async function prepareSourceVersionPlan(
     ),
   );
   const archives = new Map<string, RetainedSourceVersion>();
-  if (preparation.complete)
-    for (const row of preparation.complete.archiveRows) {
-      const value = {
-        actorId: String(row['actor_id']),
-        kind: String(row['source_kind']),
-        id: String(row['source_id']),
-        revision: String(row['revision']),
-        category: row['retention_class'] as Category,
-        bytes: Buffer.byteLength(String(row['payload'])),
-      };
-      if (affected.has(key(value))) archives.set(key(value), value);
-    }
   for (let offset = 0; offset < keys.length; offset += 256) {
-    if (preparation.complete) break;
     const batch = keys.slice(offset, offset + 256).map((value) => ({
       actor_id: value.actorId,
       kind: value.kind,

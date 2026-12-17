@@ -4,7 +4,6 @@
 use super::*;
 use crate::contact::{StrikeRoute, StrikeRouteStep, StrikeStance};
 use crate::geometry::{GuardedRoutePlan, SightRay};
-use crate::state::Point;
 
 impl CommandCursor {
     pub(super) fn discovery_result(
@@ -292,7 +291,7 @@ impl CommandCursor {
                     }
                     self.binding.serial = core.journal.next_provider_serial()?;
                     self.contact_route = Some(StrikeRoute::prepare(
-                        &installed, stance, actor, target, &[], self.binding, &self.budget,
+                        core.state, stance, actor, target, &[], self.binding, &self.budget,
                     )?);
                     self.phase = Phase::DiscoveryRoute;
                     return Ok(());
@@ -317,29 +316,14 @@ impl CommandCursor {
                 if reached {
                     return self.discovery_ready(core, None);
                 }
-                self.reserve(
-                    crate::host::retained_size::heap_sum([
-                        std::mem::size_of::<RouteQuery>(),
-                        support_bytes(actor),
-                        support_bytes(target),
-                        actor_profile.id.len(),
-                    ])
-                    .ok_or(ExecutionError::Capacity)?,
+                let (route, funding) = crate::geometry::approach::approach_to(
+                    actor, target, reach, goal, self.approach_options(core).with_observation(core.state, target)?, &self.budget,
                 )?;
-                let route = RouteQuery::Approach {
-                    from: actor
-                        .supported_position()
-                        .ok_or(ExecutionError::InvalidPosition)?,
-                    body: actor.travel_body_profile().into_owned(),
-                    source_interaction_height: actor_profile.interaction_height,
-                    target_position: position,
-                    target_support: target.supported_position(),
-                    reach,
-                    goal,
-                };
-                self.question(core, Phase::DiscoveryRoute)?
-                    .routes
-                    .push(route);
+                self._reservation.merge(funding)?;
+                let routing = self.planning_scope(core)?;
+                let query = self.question(core, Phase::DiscoveryRoute)?;
+                query.routing = routing;
+                query.routes.push(route);
             }
             Phase::DiscoveryRoute => {
                 if let Some(route) = self.contact_route.as_mut() {
@@ -381,7 +365,7 @@ impl CommandCursor {
             }
             other => {
                 let code = match other {
-                    RoutePlan::BudgetExceeded { .. } => "budget-exceeded",
+                    RoutePlan::BudgetExceeded { .. } => crate::commands::NAVIGATION_TECHNICAL,
                     RoutePlan::InvalidEndpoint { .. } => "invalid-endpoint",
                     _ => "no-route",
                 };
@@ -428,15 +412,5 @@ impl CommandCursor {
         self.discovery_starts_work = true;
         self.phase = Phase::Choice;
         Ok(())
-    }
-}
-
-fn support_bytes(entity: &crate::state::Entity) -> usize {
-    match &entity.placement {
-        Some(crate::state::Placement::World {
-            support_surface_id: Some(id),
-            ..
-        }) => id.len(),
-        _ => 0,
     }
 }

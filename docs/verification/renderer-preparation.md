@@ -1,6 +1,6 @@
 # Independent renderer preparation — October 31, 2026
 
-This record supports the independently deliverable part of [RCP01](../maintainers/renderer-comparison.md#rcp01--establish-the-baseline-and-exact-workload) and pure preparation in RCP04. It identifies the existing PlayCanvas workload before a second backend is introduced. It does not qualify Three.js, replay, switching, full W0–W5 coverage, broader devices or gameplay quality.
+This record supports the independently deliverable part of [RCP01](../maintainers/completed/2026/renderer-comparison.md#rcp01--establish-the-baseline-and-exact-workload) and pure preparation in RCP04. It identifies the existing PlayCanvas workload before a second backend is introduced. It does not qualify Three.js, replay, switching, full W0–W5 coverage, broader devices or gameplay quality.
 
 ## Revision and unchanged boundaries
 

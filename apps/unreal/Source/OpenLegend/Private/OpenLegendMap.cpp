@@ -1,4 +1,5 @@
 #include "OpenLegendMap.h"
+#include "Net/OpenLegendSession.h"
 #include "OpenLegendArt.h"
 #include "OpenLegendMenuStyle.h"
 #include "Framework/Application/SlateApplication.h"
@@ -56,6 +57,55 @@ private:
 
 namespace OpenLegend
 {
+FString AreaLabel(const FObject& Key)
+{
+    return FString::Printf(TEXT("%s (%.0f, %.0f)"), *String(Key,TEXT("level")),
+        NumberOr(Key,TEXT("x"),0)+1,NumberOr(Key,TEXT("z"),0)+1);
+}
+
+FString MapDisclosurePreview(const FObject& Response)
+{
+    TArray<FString> Areas;
+    for (const auto& Value : Array(Response, TEXT("mentions")))
+        Areas.AddUnique(AreaLabel(Object(Record(Value), TEXT("key"))));
+    return Areas.IsEmpty() ? FString() :
+        TEXT("Anyone who understands these words can learn the layout of ") + FString::Join(Areas,TEXT(", ")) + TEXT(".");
+}
+
+FString EventWithMapReports(const FObject& Event)
+{
+    const auto Presentation = Object(Event, TEXT("speechPresentation"));
+    FString Text = String(Presentation, TEXT("personalText"));
+    FString Speaker = String(Presentation, TEXT("speakerLabel"));
+    if (Speaker.IsEmpty()) Speaker = TEXT("Someone");
+    if (Text.IsEmpty()) Text = String(Event,TEXT("text"));
+    for (const auto& Value : Array(Event,TEXT("mapReports")))
+    {
+        const auto Row=Record(Value);
+        const auto Outcome=String(Row,TEXT("outcome"));
+        FString Label=String(Row,TEXT("label"));
+        if (Label.IsEmpty()) Label=AreaLabel(Object(Row,TEXT("key")));
+        if (Outcome == TEXT("shared"))
+            Text += TEXT("\nYou described the area around ") + Label + TEXT(".");
+        else
+        {
+            Text += TEXT("\n") + Speaker;
+            if (Outcome == TEXT("older"))
+                Text += TEXT(" described an older layout near ") + Label + TEXT(".");
+            else if (Outcome == TEXT("contradicted"))
+                Text += TEXT(" described a different layout from what you saw near ") + Label + TEXT(".");
+            else if (Outcome == TEXT("confirmed"))
+                Text += TEXT(" confirmed the layout near ") + Label + TEXT(".");
+            else if (Outcome == TEXT("repeated"))
+                Text += TEXT(" repeated directions you already knew near ") + Label + TEXT(".");
+            else if (Outcome == TEXT("replaced"))
+                Text += TEXT(" gave you a newer map of ") + Label + TEXT(".");
+            else Text += TEXT(" shared map information near ") + Label + TEXT(".");
+        }
+    }
+    return Text;
+}
+
 bool FInitialKnownPlaces::Matches(const FObject& View) const
 {
     return Page && !Scope.IsEmpty()
@@ -97,12 +147,12 @@ void SOpenLegendMap::Construct(const FArguments& Args)
     }
 }
 
-void SOpenLegendMap::SetView(const FObject& View)
+void SOpenLegendMap::SetView(const FObject& View, UOpenLegendSession* Owner)
 {
     const auto Art = Object(Object(View, TEXT("cartography")), TEXT("art"));
     const auto Release = Object(View, TEXT("presentationRelease"));
     const bool bArtChanged = Art != LastArt || Release != LastRelease;
-    if (bArtChanged) UpdateArt(Art, Release);
+    const bool bBoundsChanged = bArtChanged && UpdateArt(Art, Release);
     const auto Self = Object(View, TEXT("player"));
     const auto ArtPortrait = Object(Self, TEXT("portrait"));
     if (!bMini && (ArtPortrait != LastPortrait || bArtChanged))
@@ -129,6 +179,229 @@ void SOpenLegendMap::SetView(const FObject& View)
         Heading = NextHeading;
         Invalidate(EInvalidateWidgetReason::Paint);
     }
+    PlotTime = NumberOr(Object(View, TEXT("clock")), TEXT("seconds"), PlotTime);
+    const auto Scope = String(Object(View, TEXT("access")), TEXT("scope"));
+    const auto Epoch = String(View, TEXT("historyEpoch"));
+    const auto Revision = String(Object(View, TEXT("cartography")), TEXT("plotsRevision"));
+    const bool bChanged = !SameWireText(Scope, PlotScope) || !SameWireText(Epoch, PlotEpoch)
+        || Owner != PlotSession.Get() || (Revision.IsEmpty() && !PlotRevision.IsEmpty())
+        || (bBoundsChanged && !bValidBounds);
+    if (bChanged)
+    {
+        ++PlotRequest;
+        Plots.Reset();
+        IncomingPlots.Reset();
+        SelectedPoint.Reset();
+        SelectedPlot.Reset();
+        SelectedReport.Reset();
+        PlotLevel.Reset();
+        bReadingPlots = bRefreshPlots = false;
+        PlotScope = Scope;
+        PlotEpoch = Epoch;
+        PlotSession = Owner;
+        Invalidate(EInvalidateWidgetReason::Paint);
+    }
+    // Marker and note updates can replace the art JSON without changing any plots.
+    const bool bRefresh = bChanged || bBoundsChanged || !SameWireText(Revision, PlotRevision);
+    if (bRefresh) PlotRevision = Revision;
+    if (bRefresh || bMini) RefreshPlots(bRefresh);
+}
+
+void SOpenLegendMap::RefreshPlots(bool bForce)
+{
+    if (!PlotSession.IsValid() || PlotRevision.IsEmpty() || !bValidBounds) return;
+    // Near an edge the minimap clamps its centre, so the visible region
+    // extends farther in the opposite direction than half a view from the player.
+    const auto Span = Max - Min;
+    const auto Half = bMini ? Span * MinimapWindow() * .5 : Span * (.5 / FMath::Max(1., Zoom));
+    const auto At = bMini && Player
+        ? FVector2D::Max(Min + Half, FVector2D::Min(Max - Half, *Player))
+        : Min + Center * Span;
+    const auto Left = !bMini && Zoom <= 1. ? Min : FVector2D::Max(Min, At - Half);
+    const auto Right = !bMini && Zoom <= 1. ? Max : FVector2D::Min(Max, At + Half);
+    if (!bForce && Left.X >= PlotMin.X && Left.Y >= PlotMin.Y && Right.X <= PlotMax.X && Right.Y <= PlotMax.Y) return;
+    if (bReadingPlots) { bRefreshPlots = true; return; }
+    IncomingPlots.Reset();
+    // Keep a quarter-view margin on each side to reuse pages while moving.
+    PlotMin = FVector2D::Max(Min, Left - Half * .5);
+    PlotMax = FVector2D::Min(Max, Right + Half * .5);
+    ReadPlots();
+}
+
+void SOpenLegendMap::ReadPlots(const FString& Cursor)
+{
+    auto* Owner=PlotSession.Get();
+    if (!Owner) return;
+    auto Body = MakeShared<FJsonObject>();
+    Body->SetArrayField(TEXT("bounds"),{MakeShared<FJsonValueNumber>(PlotMin.X),MakeShared<FJsonValueNumber>(PlotMin.Y),
+        MakeShared<FJsonValueNumber>(PlotMax.X),MakeShared<FJsonValueNumber>(PlotMax.Y)});
+    if (!PlotLevel.IsEmpty()) Body->SetStringField(TEXT("level"), PlotLevel);
+    if (!Cursor.IsEmpty()) Body->SetStringField(TEXT("cursor"),Cursor);
+    const auto Weak = TWeakPtr<SOpenLegendMap>(SharedThis(this));
+    const uint64 Request = ++PlotRequest;
+    // Reuse the session's bounded retry for a busy read slot. The map may
+    // have closed or changed owners by the time the request is dispatched.
+    const auto Current = [Weak, Request] {
+        const auto Self = Weak.Pin();
+        return Self && Self->PlotRequest == Request;
+    };
+    bReadingPlots = Owner->Read(EOpenLegendRead::NavigationPlots, Body,
+        [Weak, Request, bPaged = !Cursor.IsEmpty()](int32 Code, FObject Page)
+        {
+            auto Self=Weak.Pin();
+            if (!Self || Self->PlotRequest != Request) return;
+            Self->bReadingPlots=false;
+            if (!Self->bRefreshPlots && Code == 200 && Bool(Page, TEXT("ok")))
+            {
+                for (const auto& Value:Array(Page,TEXT("plots")))
+                    if (const auto Plot=Record(Value)) Self->IncomingPlots.Add(Plot);
+                const auto Next=String(Page,TEXT("cursor"));
+                if (!Next.IsEmpty()) { Self->ReadPlots(Next); return; }
+                Self->PlotTime=NumberOr(Page,TEXT("now"),0.);
+                Self->Plots = MoveTemp(Self->IncomingPlots);
+                Self->UpdateSelection();
+            }
+            if (bPaged && Code == 409) Self->bRefreshPlots = true;
+            if (Self->bRefreshPlots)
+            {
+                Self->bRefreshPlots=false;
+                Self->RefreshPlots(true);
+            }
+        }, Current);
+}
+
+static bool PlotBounds(const FObject& Plot,FVector2D& A,FVector2D& B)
+{
+    const auto& Bounds=Array(Plot,TEXT("bounds"));
+    return Bounds.Num()==4 && Bounds[0]->TryGetNumber(A.X) && Bounds[1]->TryGetNumber(A.Y)
+        && Bounds[2]->TryGetNumber(B.X) && Bounds[3]->TryGetNumber(B.Y);
+}
+
+static bool InPlot(const FObject& Plot,FVector2D Point,FVector2D Max)
+{
+    FVector2D A,B;
+    return PlotBounds(Plot,A,B) && Point.X>=A.X && Point.Y>=A.Y &&
+        (Point.X<B.X || (Point.X==Max.X && B.X==Max.X)) && (Point.Y<B.Y || (Point.Y==Max.Y && B.Y==Max.Y));
+}
+
+void SOpenLegendMap::PickPlot(FVector2D Point)
+{
+    SelectedReport.Reset();
+    SelectedPoint = Point;
+    UpdateSelection();
+}
+
+void SOpenLegendMap::UpdateSelection()
+{
+    // Resolve once per pick or page, never in Slate's text and button bindings.
+    SelectedPlot.Reset();
+    if (SelectedPoint)
+        for (const auto& Plot : Plots)
+            if (InPlot(Plot, *SelectedPoint, Max))
+            {
+                SelectedPlot = Plot;
+                break;
+            }
+    Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+FObject SOpenLegendMap::SelectedPlotKey() const
+{
+    return Object(SelectedPlot, TEXT("key"));
+}
+
+void SOpenLegendMap::FocusReport(const FObject& Report)
+{
+    const auto Key = Object(Report, TEXT("key"));
+    if (!PlotSession.IsValid() || !Key || !bValidBounds || PlotRevision.IsEmpty()) return;
+    // An event is history, never a travel capability. Ask for the current
+    // account before selecting anything on the map.
+    auto Body = MakeShared<FJsonObject>();
+    Body->SetArrayField(TEXT("bounds"), {MakeShared<FJsonValueNumber>(Min.X), MakeShared<FJsonValueNumber>(Min.Y),
+        MakeShared<FJsonValueNumber>(Max.X), MakeShared<FJsonValueNumber>(Max.Y)});
+    Body->SetObjectField(TEXT("focus"), MakeShared<FJsonObject>(*Key));
+    SelectedReport = Report;
+    SelectedPoint.Reset();
+    UpdateSelection();
+    PlotSession->Read(EOpenLegendRead::NavigationPlots, Body,
+        [Weak=TWeakPtr<SOpenLegendMap>(SharedThis(this)), Report](int32 Code, FObject Page)
+        {
+            auto Self = Weak.Pin();
+            if (!Self || Self->SelectedReport != Report || Code != 200) return;
+            const auto& Rows = Array(Page, TEXT("plots"));
+            FVector2D A, B;
+            if (Rows.Num() != 1 || !PlotBounds(Record(Rows[0]), A, B)) return;
+            const auto Plot = Record(Rows[0]);
+            if (String(Plot,TEXT("source")) == TEXT("public") && NumberOr(Report,TEXT("observed"),-1.) >= 0.) return;
+            // A report can point to the same coordinates on a different level.
+            // Never offer travel using a reference from the previous level.
+            const auto Level = String(Object(Plot, TEXT("key")), TEXT("level"));
+            const bool bNewLevel = !SameWireText(Level, Self->PlotLevel);
+            Self->PlotLevel = Level;
+            Self->PlotTime = NumberOr(Page, TEXT("now"), 0.);
+            Self->SelectedPoint = (A + B) * .5;
+            // Use the freshly issued reference even when an older page
+            // already covered this plot on the same level.
+            if (bNewLevel) Self->Plots.Reset();
+            auto* Existing = Self->Plots.FindByPredicate([&](const FObject& Item) {
+                return InPlot(Item, *Self->SelectedPoint, Self->Max);
+            });
+            if (Existing) *Existing = Plot;
+            else Self->Plots.Add(Plot);
+            Self->SelectedPlot = Plot;
+            Self->Zoom = FMath::Max(2., Self->Zoom);
+            Self->PanTo(Self->Normalized(*Self->SelectedPoint), bNewLevel);
+        });
+}
+
+void SOpenLegendMap::StepPlot(int32 Step)
+{
+    if (Plots.IsEmpty()) return;
+    const int32 Index = SelectedPlot ? Plots.IndexOfByKey(SelectedPlot) : INDEX_NONE;
+    const auto& Plot=Plots[(Index==INDEX_NONE ? (Step<0?Plots.Num()-1:0) : (Index+Step+Plots.Num())%Plots.Num())];
+    FVector2D A,B;
+    if (PlotBounds(Plot,A,B))
+    {
+        PickPlot((A+B)*.5);
+        Focus(*SelectedPoint);
+    }
+}
+
+FString SOpenLegendMap::InspectPlot() const
+{
+    if (!SelectedPoint) return SelectedReport ? FString(TEXT("This area isn't available on your map.")) : FString();
+    const auto& Plot = SelectedPlot;
+    if (!Plot) return {};
+    const auto Source=String(Plot,TEXT("source"));
+    const auto Origin=Source==TEXT("public")?TEXT("Public map"):Source==TEXT("seen")?TEXT("Seen"):TEXT("Reported");
+    FString Result=AreaLabel(Object(Plot,TEXT("key")))+TEXT(" · ")+Origin;
+    double At;
+    if (Number(Plot,TEXT("observed"),At))
+        Result+=FString::Printf(TEXT(" · %.0f min ago"),FMath::Max(0.,(PlotTime-At)/60.));
+    else if (Source!=TEXT("public")) Result+=TEXT(" · date unknown");
+    if (SelectedReport && NumberOr(Plot,TEXT("observed"),-1.) != NumberOr(SelectedReport,TEXT("observed"),-1.))
+        Result+=TEXT(" · your current map differs from this report");
+    if (Bool(Plot,TEXT("visible"))) Result+=TEXT(" · in sight");
+    if (const auto Footing = Object(Plot,TEXT("footing")))
+    {
+        const double Factor = NumberOr(Footing, TEXT("factor"), 1.);
+        if (Factor != 1.) Result += FString::Printf(TEXT(" · %.0f%% speed at center"), 100. * Factor);
+    }
+    return Result;
+}
+
+FObject SOpenLegendMap::PlotWalk() const
+{
+    const auto Ref = String(SelectedPlot, TEXT("reference"));
+    if (Ref.IsEmpty()) return {};
+    auto Selection=MakeShared<FJsonObject>();
+    Selection->SetStringField(TEXT("reference"),Ref);
+    Selection->SetNumberField(TEXT("x"),SelectedPoint->X);
+    Selection->SetNumberField(TEXT("z"),SelectedPoint->Y);
+    auto Command=MakeShared<FJsonObject>();
+    Command->SetStringField(TEXT("type"),TEXT("move"));
+    Command->SetObjectField(TEXT("knownPlot"),Selection);
+    return Command;
 }
 
 void SOpenLegendMap::ResetView()
@@ -142,9 +415,9 @@ void SOpenLegendMap::ResetView()
     DragStart.Reset();
 }
 
-void SOpenLegendMap::UpdateArt(const FObject& Art, const FObject& Release)
+bool SOpenLegendMap::UpdateArt(const FObject& Art, const FObject& Release)
 {
-    if (Art == LastArt && Release == LastRelease) return;
+    const auto OldMin = Min, OldMax = Max;
     const FString File = String(Art, TEXT("path"));
     const bool bNewFile = !SameWireText(File, String(LastArt, TEXT("path"))) || Release != LastRelease;
     const bool bHadBounds = bValidBounds;
@@ -155,7 +428,8 @@ void SOpenLegendMap::UpdateArt(const FObject& Art, const FObject& Release)
         && Number(Bounds, TEXT("maxX"), Max.X) && Number(Bounds, TEXT("maxZ"), Max.Y)
         && FMath::IsFinite(Max.X - Min.X) && FMath::IsFinite(Max.Y - Min.Y) && Max.X > Min.X && Max.Y > Min.Y;
 
-    if (!bNewFile && bValidBounds == bHadBounds) return;
+    const bool bChanged = bValidBounds != bHadBounds || OldMin != Min || OldMax != Max;
+    if (!bNewFile && bValidBounds == bHadBounds) return bChanged;
     Picture.SetResourceObject(nullptr);
     if (TextureHandle) TextureHandle->CancelHandle();
     TextureHandle.Reset();
@@ -164,6 +438,7 @@ void SOpenLegendMap::UpdateArt(const FObject& Art, const FObject& Release)
         TextureHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
             FSoftObjectPath(MapTexture), FStreamableDelegate::CreateSP(SharedThis(this), &SOpenLegendMap::FinishTextureLoad));
     }
+    return bChanged;
 }
 
 void SOpenLegendMap::FinishTextureLoad()
@@ -231,13 +506,15 @@ FVector2D SOpenLegendMap::Normalized(FVector2D Point) const
     return FVector2D((Point.X - Min.X) / Span.X, (Point.Y - Min.Y) / Span.Y);
 }
 
-void SOpenLegendMap::PanTo(FVector2D Point)
+void SOpenLegendMap::PanTo(FVector2D Point, bool bForceRefresh)
 {
     const FVector2D Size = GetCachedGeometry().GetLocalSize();
-    if (!bValidBounds || Size.X <= 0 || Size.Y <= 0) return;
-    const FVector2D Half = Zoom >= 1. ? Size / PictureSize(Size) * .5 : FVector2D::ZeroVector;
+    if (!bValidBounds) return;
+    const FVector2D Half = Zoom >= 1. && Size.X > 0 && Size.Y > 0
+        ? Size / PictureSize(Size) * .5 : FVector2D::ZeroVector;
     Center.X = FMath::Clamp(Point.X, Half.X, 1. - Half.X);
     Center.Y = FMath::Clamp(Point.Y, Half.Y, 1. - Half.Y);
+    if (!DragStart || bForceRefresh) RefreshPlots(bForceRefresh);
     Invalidate(EInvalidateWidgetReason::Paint);
 }
 
@@ -274,6 +551,13 @@ FVector2D SOpenLegendMap::PictureSize(FVector2D Viewport) const
     return FVector2D(Aspect * Height, Height);
 }
 
+FVector2D SOpenLegendMap::MinimapWindow() const
+{
+    // The minimap crops a square out of the zoomed picture.
+    const FVector2D Unit(1., 1.);
+    return Unit / PictureSize(Unit);
+}
+
 int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
     const FSlateRect& Culling, FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style,
     bool bEnabled) const
@@ -285,6 +569,40 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         FSlateDrawElement::MakeBox(Elements, Level, Geometry.ToPaintGeometry(
             Extent, FSlateLayoutTransform(Position)), Brush, ESlateDrawEffect::None, Color * Brush->GetTint(Style));
     };
+    const auto DrawPlots = [&](auto Pixel, int32 Level)
+    {
+        for (const auto& Plot:Plots)
+        {
+            FVector2D A,B;
+            if (!PlotBounds(Plot,A,B)) continue;
+            const auto P=Pixel(A), Q=Pixel(B);
+            if (Q.X<0 || P.X>Size.X || Q.Y<0 || P.Y>Size.Y) continue;
+            const bool bSelected = Plot == SelectedPlot;
+            if (!bMini && (bSelected || String(Plot,TEXT("source"))!=TEXT("public")))
+            {
+                const FLinearColor Tint=bSelected?FLinearColor(.95f,.66f,.18f,.32f):
+                    Bool(Plot,TEXT("visible"))?FLinearColor(.42f,.79f,.60f,.13f):FLinearColor(.63f,.51f,.28f,.11f);
+                Box(Level,P,Q-P,White,Tint);
+            }
+            for (const auto& Piece:Array(Plot,TEXT("obstacles")))
+            {
+                const auto Shape=Record(Piece);
+                FVector2D Left,Right;
+                if (!ReadMapPoint(Object(Shape,TEXT("min")),Left)||!ReadMapPoint(Object(Shape,TEXT("max")),Right)) continue;
+                const auto From = Pixel(Left);
+                const auto Extent = FVector2D::Max(Pixel(Right) - From, FVector2D(1.5));
+                // Test each shape, not its entire plot. A plot may be larger
+                // than the minimap even when a nearby wall is fully visible.
+                if (bMini)
+                {
+                    const auto Offset = From - Size * .5;
+                    const auto Corner = FVector2D::Max(Offset.GetAbs(), (Offset + Extent).GetAbs());
+                    if (Corner.SizeSquared() > FMath::Square((Size.GetMin() - 6) * .5)) continue;
+                }
+                Box(Level, From, Extent, White, FLinearColor(.18f,.10f,.055f,.82f));
+            }
+        }
+    };
     const auto& Menu = FMenuStyle::Get();
     const FSlateRoundedBoxBrush Disc(FLinearColor::FromSRGBColor(FColor(10,15,9,220)), 12.f,
         FLinearColor::FromSRGBColor(FColor(208,186,133,179)), 1.f);
@@ -295,9 +613,8 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         const FVector2D MapSize(Diameter - 6, Diameter - 6);
         const FVector2D Inset = (Size - MapSize) * 0.5;
         const auto* Texture = Cast<UTexture2D>(Picture.GetResourceObject());
-        const double Aspect = Texture && Texture->GetSizeY() > 0 ? double(Texture->GetSizeX()) / Texture->GetSizeY()
-            : (Max.X - Min.X) / (Max.Y - Min.Y);
-        const FVector2D Window(1. / (Zoom * FMath::Max(1., Aspect)), 1. / (Zoom * FMath::Max(1., 1. / Aspect)));
+        const auto Window = MinimapWindow();
+        const double Aspect = Window.Y / Window.X;
         const auto Half = Window * 0.5;
         const auto At = Normalized(*Player);
         const FVector2D First(FMath::Clamp(At.X, Half.X, 1. - Half.X) - Half.X,
@@ -326,6 +643,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Map.SetUVRegion(FBox2d(First, First + Window));
         Box(Layer + 2, Inset, MapSize, &Map, bMinimapNight ? FLinearColor(.64f, .68f, .77f) : FLinearColor::White);
         const auto Pixel = [&](FVector2D World) { return Inset + (Normalized(World) - First) / Window * MapSize; };
+        DrawPlots(Pixel,Layer+3);
         const auto DrawPin = [&](const FMapPin& Pin)
         {
             const auto Location = Pixel(Pin.Point);
@@ -397,6 +715,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
                 FVector2D(Extent.X, 1), White, GridColor);
         }
     }
+    DrawPlots([&](FVector2D P){return TopLeft+Normalized(P)*Extent;},Layer+2);
     const auto Pin = [&](FVector2D Point, double Radius, FLinearColor Color, int32 Level)
     {
         if (!Contains(Point)) return;
@@ -407,6 +726,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Box(Level, Pixel - Half, Half * 2, White, FLinearColor(0.052, 0.065, 0.058));
         Box(Level + 1, Pixel - Half + FVector2D(1, 1), (Half - FVector2D(1, 1)) * 2, White, Color);
     };
+    if (SelectedPoint) Pin(*SelectedPoint,4.,Menu.Gold,Layer+3);
     const FLinearColor MapInk = FLinearColor::FromSRGBColor(FColor(42,35,20));
     auto LabelFont = Menu.Body(10);
     LabelFont.OutlineSettings.OutlineSize = 1;
@@ -478,6 +798,14 @@ FReply SOpenLegendMap::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Eve
     const FKey Key = Event.GetKey();
     if (Key == EKeys::Equals || Key == EKeys::Add) ZoomBy(2);
     else if (Key == EKeys::Hyphen || Key == EKeys::Subtract) ZoomBy(.5);
+    else if (Key == EKeys::Enter && !bMini)
+    {
+        if (const auto Point = CentrePoint())
+        {
+            if (Select) Select(*Point, INDEX_NONE);
+            else PickPlot(*Point);
+        }
+    }
     else if (Key == EKeys::Left) PanTo(Center - FVector2D(Step, 0));
     else if (Key == EKeys::Right) PanTo(Center + FVector2D(Step, 0));
     else if (Key == EKeys::Up) PanTo(Center - FVector2D(0, Step));
@@ -500,7 +828,7 @@ FReply SOpenLegendMap::OnMouseButtonUp(const FGeometry& Geometry, const FPointer
     if (!DragStart || Event.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
     DragStart.Reset();
     const auto Size = Geometry.GetLocalSize();
-    if (bValidBounds && !bDragged && Select && Size.X > 0 && Size.Y > 0)
+    if (bValidBounds && !bDragged && Size.X > 0 && Size.Y > 0)
     {
         const auto Local = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
         const auto Extent = PictureSize(Size);
@@ -525,9 +853,11 @@ FReply SOpenLegendMap::OnMouseButtonUp(const FGeometry& Geometry, const FPointer
                     if (Distance == 0.) break;
                 }
             }
-            if (Hit != INDEX_NONE || Contains(Point)) Select(Point, Hit);
+            if (Select && (Hit != INDEX_NONE || Contains(Point))) Select(Point, Hit);
+            else if (!Select && Contains(Point)) PickPlot(Point);
         }
     }
+    if (bDragged) RefreshPlots();
     return FReply::Handled().ReleaseMouseCapture();
 }
 

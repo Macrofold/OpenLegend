@@ -46,10 +46,11 @@ interface BuildContext {
   sourcePath: string;
   source: RecordValue;
   home: string;
-  work: string;
+  stagingDirectory: string;
   output: string;
   inputs: RunnerInput[];
   recipeSha256: string;
+  features: string[];
   rustflags: string | undefined;
 }
 
@@ -116,7 +117,7 @@ async function buildInputs(context: BuildContext) {
     },
     target: 'x86_64-unknown-linux-gnu',
     profile: 'release',
-    features: [],
+    features: context.features,
     rustflags: context.rustflags ?? null,
   };
 }
@@ -287,7 +288,7 @@ export async function prepareReusableCaseBuild(
 
   const interruptedEntriesRemoved = await prepareCache(context);
   const entry = join(cache, identity);
-  const staged = join(context.work, fileName);
+  const staged = join(context.stagingDirectory, fileName);
   if (context.mode === 'corrupt-build') await corrupt(entry);
   let originalBuild: ReturnType<typeof compiledBuild> | undefined;
   let found = false;

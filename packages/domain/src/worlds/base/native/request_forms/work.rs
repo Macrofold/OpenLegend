@@ -1040,7 +1040,7 @@ pub(crate) fn matches(
                         }
                     })
         }
-        NativeCommand::Move { destination, .. } => {
+        NativeCommand::Move { goal: crate::commands::MoveGoal::Point(destination), .. } => {
             value("destination").is_some_and(|v| destination.matches_cell(v))
         }
         NativeCommand::TransferStock { request, .. } => {

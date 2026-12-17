@@ -21,6 +21,11 @@ pub(super) fn sensory_bound(
     steering: bool,
     budget: &ByteBudget,
 ) -> Result<SensoryBound, ExecutionError> {
+    #[cfg(feature = "benchmark-visibility")]
+    if crate::runtime::benchmark_visibility::suppressed() {
+        // Disabled samples cannot renew their deadlines. Keep all physical horizons.
+        return Ok(SensoryBound { seconds: requested, ends_at: None });
+    }
     let now = core.state.physical.header.sim_time;
     let mut bound = requested;
     let mut absolute = f64::INFINITY;

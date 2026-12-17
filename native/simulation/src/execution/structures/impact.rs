@@ -61,7 +61,7 @@ impl CoreMutation<'_> {
             ).ok_or(ExecutionError::Capacity)?)?,
             root: target.root.id.clone(),
             part: target.item.id.clone(),
-            location: work.point,
+            location: work.point.ok_or(ExecutionError::Invariant)?,
             label: target.law.label.clone(),
             clause: target.law.past_tense.clone(),
             definition: definition.id.clone(),

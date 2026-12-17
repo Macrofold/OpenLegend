@@ -23,7 +23,7 @@ Use the SDK's documented `createMcpHandler` and Node bridge rather than copy v1 
 
 ## 2. HTTP surface and lifecycle
 
-Expose one explicit MCP route, initially `/mcp`, with HTTPS at the deployment boundary. Keep browser gameplay/admin routes and cookies separate. Authenticate before dispatch, reject invalid Host/Origin, enforce request body/read/decode deadlines and size limits, and reject unsupported methods through SDK-compatible responses. For server-to-server requests with no Origin, authenticate normally; a missing browser Origin is not itself a credential.
+Expose one explicit MCP route, initially `/mcp`, with HTTPS at the deployment boundary. Keep desktop gameplay and browser administration routes and credentials separate from MCP. Authenticate before dispatch, reject invalid Host/Origin, enforce request body/read/decode deadlines and size limits, and reject unsupported methods through SDK-compatible responses. For server-to-server requests with no Origin, authenticate normally; a missing browser Origin is not itself a credential.
 
 For the initial 2025-11-25 compatibility profile, use the SDK stateless Streamable HTTP handler with JSON responses for short tools. That protocol still requires SDK initialization/negotiation; disabling `Mcp-Session-Id` is not skipping initialization. A fresh request-scoped server/transport or an equally isolated SDK pattern must not retain one principal's closures for another. Long operations return durable Open Legend job handles rather than holding an HTTP stream open for minutes.
 

@@ -1,7 +1,7 @@
 //! The checkpoint panel consumes only file summaries and operational policy.
 //! No gameplay rows or checkpoint contents go to an HTTP response.
 
-use super::{CheckpointSchedule, Settings, Uuid};
+use super::{CheckpointSchedule, Uuid};
 use crate::store::{
     CommitError, Store, StoreError, StoreResult,
     checkpoint::{CaptureError, CheckpointCursor, MetadataKind, catalog},
@@ -17,54 +17,22 @@ use tokio_postgres::GenericClient;
 pub(crate) struct CheckpointListing {
     ok: bool,
     saves: Vec<catalog::CheckpointSummary>,
-    autosaves: CheckpointStatus,
+    status: CheckpointStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
     next: Option<CheckpointCursor>,
     #[serde(skip)]
     _custody: ByteReservation,
 }
 
-impl CheckpointListing {
-    /// A page can contain scenarios copied from different game timelines.
-    /// Resolve each distinct source once and bind final publication to the current epoch.
-    pub(crate) async fn restrict_sources(&mut self, scope:&crate::authority::AuthorizedScope,namespace:Option<uuid::Uuid>) -> crate::authority::AuthorizedScope {
-        let Some(host)=scope.lab_permit() else{return scope.clone()};
-        self.saves.retain(|row|row.namespace==namespace);
-        let mut approvals=std::collections::HashMap::new();
-        for row in &self.saves{
-            if let Some(source)=&row.origin && !approvals.contains_key(source){
-                approvals.insert(source.clone(),host.for_source(Some(source)).await.ok());
-            }
-        }
-        let mut result=scope.clone();
-        self.saves.retain(|row| match &row.origin {
-            None=>true,
-            Some(source)=>match approvals.get(source).and_then(Option::as_ref){
-                Some(permit) if permit.check().is_ok()=>{result=scope.for_lab_source(permit.clone());true}
-                _=>false,
-            },
-        });
-        result
-    }
-    pub(crate) fn autosaves(&self) -> &CheckpointStatus {
-        &self.autosaves
-    }
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct CheckpointStatus {
+struct CheckpointStatus {
     saving: bool,
     pending_manual: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    last_completed_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     failure: Option<Failure>,
     unavailable_saves: usize,
     storage_bytes: u64,
-    settings: Settings,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    settings_error: Option<&'static str>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -124,7 +92,7 @@ impl Failure {
         Self {
             id: DAMAGED_FAILURE,
             at: "1970-01-01T00:00:00.000Z".to_owned(),
-            kind: MetadataKind::Auto,
+            kind: MetadataKind::Manual,
             message: "The stored checkpoint failure record is unreadable. Acknowledge to clear it."
                 .to_owned(),
             acknowledged_at: None,
@@ -136,10 +104,11 @@ impl CheckpointSchedule {
     /// Inspect a retained creation without starting another capture. A
     /// resolved file has the requested identity and its original digest.
     pub(crate) async fn creation_receipt(
-        &self,
+        self: &Arc<Self>,
         id: Uuid,
         label: String,
-    ) -> Result<CreationReceipt, CaptureError> {
+        kind: MetadataKind,
+    ) -> Result<(CreationReceipt, Option<catalog::CheckpointSummary>), CaptureError> {
         {
             let queue = self.manual.lock().map_err(|_| CaptureError::Format)?;
             if let Some(prior) = queue
@@ -149,77 +118,77 @@ impl CheckpointSchedule {
                 .chain(&queue.waiting)
                 .find(|request| request.id == id)
             {
-                return if prior.label == label {
-                    Ok(CreationReceipt::Pending)
+                return if prior.label == label && prior.kind == kind {
+                    Ok((CreationReceipt::Pending, None))
                 } else {
                     Err(CaptureError::Conflict)
                 };
             }
         }
-        let store = self.store.clone();
-        let root = self.directory.clone();
-        let world = self.world.clone();
-        let result = tokio::task::spawn_blocking(move || {
-            let _custody = store
-                .budget
-                .reserve(super::super::FILE_BUFFER)
-                .map_err(|_| StoreError::Capacity)?;
-            catalog::verify_repeated_manual(
-                &root,
-                &world,
-                &id.to_string(),
-                &label,
-                None,
-                &store.schema.checkpoint,
-            )
+        let work = self.admit()?;
+        // A disconnected read can leave a blocking hash running. The task
+        // owns the lease until that hash and any promotion have both settled.
+        tokio::spawn(async move {
+            let owner = &work.owner;
+            let _lease = owner.slot.try_lock().map_err(|_| CaptureError::Busy)?;
+            Ok(match owner.existing(id, label, kind).await {
+                Ok(Some(point)) => (CreationReceipt::Resolved, Some(point)),
+                Ok(None) | Err(CaptureError::Damaged) => (CreationReceipt::Unknown, None),
+                Err(error) => return Err(error),
+            })
+        }).await.map_err(|_| CaptureError::Format)?
+    }
+
+    pub(crate) async fn authorized_source(
+        self: &Arc<Self>,
+        scope: &crate::authority::AuthorizedScope,
+        slot: &str,
+    ) -> Result<crate::authority::AuthorizedScope, crate::authority::AccessError> {
+        use crate::authority::AccessError;
+        let Some(host) = scope.lab_permit() else { return Ok(scope.clone()) };
+        let id = if slot == super::super::pre_load::ID {
+            self.store.pre_load_file(&self.world).await?.ok_or(AccessError::Changed)?
+        } else {
+            Uuid::parse_str(slot).map_err(|_| AccessError::Changed)?.to_string()
+        };
+        let dir = self.directory.join(&id);
+        let work = self.admit().map_err(|_| AccessError::Busy)?;
+        let source = tokio::task::spawn_blocking(move || {
+            work.owner.store.scenario_origin(&dir, &work.owner.world, &id)
         })
         .await
-        .map_err(|_| CaptureError::Format)??;
-        Ok(if result {
-            CreationReceipt::Resolved
-        } else {
-            CreationReceipt::Unknown
-        })
-    }
-    /// Read only one page of checkpoint summaries, with independent custody
-    /// through HTTP serialization. No payload is opened for content hashing.
-    pub(crate) async fn authorized_source(&self,scope: &crate::authority::AuthorizedScope, slot:&str)
-        ->Result<crate::authority::AuthorizedScope,crate::authority::AccessError>{
-        use crate::authority::AccessError;
-        let Some(host)=scope.lab_permit() else{return Ok(scope.clone())};
-        let id=if slot==super::super::pre_load::ID{
-            self.store.pre_load_file(&self.world).await?.ok_or(AccessError::Changed)?
-        }else{uuid::Uuid::parse_str(slot).map_err(|_|AccessError::Changed)?.to_string()};
-        let dir=self.directory.join(&id);
-        let db=self.store.clone();let world=self.world.clone();
-        let source=tokio::task::spawn_blocking(move||db.scenario_origin(&dir,&world,&id)).await.map_err(|_|AccessError::Availability)??;
+        .map_err(|_| AccessError::Availability)??;
         Ok(scope.for_lab_source(host.for_source(source.as_ref()).await?))
     }
 
+    /// Scan metadata for one authorized page. Keep its byte custody through encoding.
     pub(crate) async fn catalog(
-        &self,
+        self: &Arc<Self>,
         before: Option<CheckpointCursor>,
+        source: Option<crate::lab::Proof>,
     ) -> Result<CheckpointListing, CaptureError> {
-        let store = self.store.clone();
-        let world = self.world.clone();
-        let root = self.directory.clone();
         let (protected, damaged_pointer) = match self.store.pre_load_file(&self.world).await {
             Ok(pointer) => (pointer, false),
             Err(StoreError::InvalidRecord) => (None, true),
             Err(error) => return Err(error.into()),
         };
-        let (mut catalog, custody) = tokio::task::spawn_blocking(move || {
+        let work = self.admit()?;
+        let (catalog, custody) = tokio::task::spawn_blocking(move || {
+            let schedule = &work.owner;
+            let store = &schedule.store;
             let custody = store
                 .budget
                 .reserve(catalog::LIST_WORKSPACE)
                 .map_err(|_| StoreError::Capacity)?;
             Ok::<_, CaptureError>((
                 catalog::list(
-                    &root,
-                    &world,
+                    &schedule.directory,
+                    &schedule.world,
                     before.as_ref(),
                     &store.schema.checkpoint,
                     protected.as_deref(),
+                    store.scenario_namespace(),
+                    source.as_ref(),
                 )?,
                 custody,
             ))
@@ -232,14 +201,6 @@ impl CheckpointSchedule {
             .map_err(|_| CaptureError::Format)?
             .waiting
             .is_some();
-        let (settings, settings_error) = match self.store.checkpoint_settings(&self.world).await {
-            Ok(settings) => (settings, None),
-            Err(StoreError::InvalidRecord) => (
-                self.store.schema.checkpoint.schedule.defaults,
-                Some("Stored autosave settings are invalid; save them again."),
-            ),
-            Err(error) => return Err(error.into()),
-        };
         let undurable = self
             .undurable_failure
             .lock()
@@ -252,46 +213,43 @@ impl CheckpointSchedule {
         let status = CheckpointStatus {
             saving: self.slot.try_lock().is_err(),
             pending_manual,
-            last_completed_at: catalog.last_automatic.take(),
             failure: failure.filter(|failure| failure.acknowledged_at.is_none()),
             unavailable_saves: catalog.unavailable + usize::from(damaged_pointer),
             storage_bytes: catalog.bytes,
-            settings,
-            settings_error,
         };
         Ok(CheckpointListing {
             ok: true,
             saves: catalog.saves,
-            autosaves: status,
+            status,
             next: catalog.next,
             _custody: custody,
         })
     }
 
     pub(crate) async fn delete_pre_load(
-        &self,
+        self: &Arc<Self>,
         authorize: impl Fn() -> Result<(), WorldError> + Send + Sync + 'static,
     ) -> Result<(), CaptureError> {
-        let _slot = self.slot.lock().await;
-        let scope = &self.world;
-        let id = self.store.pre_load_file(scope).await?;
-        let writer = self.store.writer.lock().await;
-        self.store.assert_write_admission()?;
-        authorize()?;
-        writer
-            .client
-            .execute(
+        let schedule = self.clone();
+        let work = self.admit()?;
+        tokio::spawn(async move {
+            let _work = work;
+            let _slot = schedule.slot.lock().await;
+            let scope = &schedule.world;
+            let id = schedule.store.pre_load_file(scope).await?;
+            let writer = schedule.store.writer.lock().await;
+            schedule.store.assert_write_admission()?;
+            authorize()?;
+            writer.client.execute(
                 "DELETE FROM game_saves WHERE world_id=$1 AND id=$2",
                 &[&scope, &super::super::pre_load::ID],
-            )
-            .await?;
-        drop(writer);
-        if let Some(id) = id {
-            self.store
-                .remove_pre_load_file(&self.directory, scope, &id)
-                .await?;
-        }
-        Ok(())
+            ).await?;
+            drop(writer);
+            if let Some(id) = id {
+                schedule.store.remove_pre_load_file(&schedule.directory, scope, &id).await?;
+            }
+            Ok(())
+        }).await.map_err(|_| CaptureError::Format)?
     }
 
     /// A delete joins an already running publication and competes for the
@@ -304,15 +262,22 @@ impl CheckpointSchedule {
         authorize()?;
         self.refuse_waiting_delete(id)?;
         let schedule = Arc::clone(self);
+        let work = self.admit()?;
         tokio::spawn(async move {
+            let _work = work;
             let _slot = schedule.slot.lock().await;
             schedule.refuse_waiting_delete(id)?;
             let id = id.to_string();
             let world = schedule.world.clone();
-            if schedule.store.scenario_namespace.get().is_some() {
+            // The pointer protects the predecessor even if its manifest is damaged.
+            if schedule.store.pre_load_file(&world).await?.as_deref() == Some(id.as_str()) {
+                return Err(CaptureError::Conflict);
+            }
+            let namespace = schedule.store.scenario_namespace();
+            if namespace.is_some() {
                 // A manual restore pins its active source in the same transaction as
                 // the new timeline. A retained run takes over that pin before the
-                // timeline can change. Automatic rotation only owns other kinds.
+                // timeline can change.
                 let candidate = id.clone();
                 let pinned = schedule.store.read_operational(move |tx| Box::pin(async move {
                     Ok(tx.query_one(
@@ -330,7 +295,7 @@ impl CheckpointSchedule {
             let authorize = Arc::new(authorize);
             let check = authorize.clone();
             tokio::task::spawn_blocking(move || {
-                catalog::delete(&root, &world, &remove, || check())
+                catalog::delete(&root, &world, &remove, namespace, || check())
             })
             .await
             .map_err(|_| CaptureError::Format)??;
@@ -357,82 +322,33 @@ impl CheckpointSchedule {
         Ok(())
     }
 
-    pub(crate) async fn update_settings(
-        self: &Arc<Self>,
-        mut requested: Settings,
-        authorize: impl Fn() -> Result<(), WorldError> + Send + Sync + 'static,
-    ) -> Result<(), CaptureError> {
-        authorize()?;
-        let schedule = self.clone();
-        tokio::spawn(async move {
-            let store = schedule.store.clone();
-            let policy = &store.schema.checkpoint.schedule;
-            if !policy.valid_settings(requested) {
-                return Err(StoreError::InvalidRecord.into());
-            }
-            let key = format!("checkpoint:settings:{}", schedule.world);
-            let default = policy.defaults;
-            let limits = policy.limits;
-            let authorize = Arc::new(authorize);
-            let check = authorize.clone();
-            let result = store
-                .operational(move |tx| {
-                    Box::pin(async move {
-                        let policy = super::SchedulePolicy {
-                            defaults: default,
-                            limits,
-                        };
-                        let current = read_settings(tx, &key, &policy).await;
-                        match current {
-                            Ok(current) if current.revision != requested.revision => {
-                                return Err(StoreError::StaleCut);
-                            }
-                            Err(StoreError::InvalidRecord) | Ok(_) => (),
-                            Err(error) => return Err(error),
-                        }
-                        requested.revision = requested
-                            .revision
-                            .checked_add(1)
-                            .filter(|value| *value <= crate::store::MAX_SAFE_INTEGER)
-                            .ok_or(StoreError::InvalidRecord)?;
-                        let value = serde_json::to_string(&requested)
-                            .map_err(|_| StoreError::InvalidRecord)?;
-                        check().map_err(|_| StoreError::StaleCut)?;
-                        put(tx, &key, &value).await
-                    })
-                })
-                .await
-                .map_err(write_refusal);
-            drop(authorize);
-            result?;
-            schedule.configured.send_replace(());
-            Ok(())
-        })
-        .await
-        .map_err(|_| CaptureError::Format)?
-    }
-
+    /// Return the outstanding notice from the same transaction, including a
+    /// replacement or a stored notice uncovered by clearing a memory-only one.
     pub(crate) async fn acknowledge(
         self: &Arc<Self>,
         id: Uuid,
         authorize: impl Fn() -> Result<(), WorldError> + Send + Sync + 'static,
-    ) -> Result<bool, CaptureError> {
+    ) -> Result<(bool, Option<Failure>), CaptureError> {
         authorize()?;
         let schedule = self.clone();
+        let work = self.admit()?;
         tokio::spawn(async move {
+            let _work = work;
             let key = format!("checkpoint:failure:{}", schedule.world);
             let authorize = Arc::new(authorize);
             let check = authorize.clone();
-            let result = schedule
+            let (acknowledged, stored) = schedule
                 .store
                 .operational(move |tx| {
                     Box::pin(async move {
-                        let current = read_failure(tx, &key).await?;
-                        let Some(mut failure) = current.filter(|failure| {
-                            failure.id == id && failure.acknowledged_at.is_none()
-                        }) else {
-                            return Ok(false);
+                        let current = read_failure(tx, &key).await?
+                            .filter(|failure| failure.acknowledged_at.is_none());
+                        let Some(mut failure) = current else {
+                            return Ok((false, None));
                         };
+                        if failure.id != id {
+                            return Ok((false, Some(failure)));
+                        }
                         check().map_err(|_| StoreError::StaleCut)?;
                         if id == DAMAGED_FAILURE {
                             tx.execute("DELETE FROM meta WHERE key=$1", &[&key]).await?;
@@ -442,28 +358,21 @@ impl CheckpointSchedule {
                                 .map_err(|_| StoreError::InvalidRecord)?;
                             put(tx, &key, &payload).await?;
                         }
-                        Ok(true)
+                        Ok((true, None))
                     })
                 })
                 .await
-                .map_err(write_refusal);
-            let was_undurable = if result.is_ok() {
-                authorize()?;
-                let mut failure = schedule
-                    .undurable_failure
-                    .lock()
-                    .map_err(|_| CaptureError::Format)?;
-                if failure.as_ref().is_some_and(|failure| failure.id == id) {
-                    *failure = None;
-                    true
-                } else {
-                    false
-                }
-            } else {
-                false
-            };
-            drop(authorize);
-            result.map(|acknowledged| acknowledged || was_undurable)
+                .map_err(write_refusal)?;
+            authorize()?;
+            let mut memory = schedule
+                .undurable_failure
+                .lock()
+                .map_err(|_| CaptureError::Format)?;
+            if memory.as_ref().is_some_and(|failure| failure.id == id) {
+                *memory = None;
+                return Ok((true, stored));
+            }
+            Ok((acknowledged, memory.clone().or(stored)))
         })
         .await
         .map_err(|_| CaptureError::Format)?
@@ -471,12 +380,6 @@ impl CheckpointSchedule {
 }
 
 impl Store {
-    pub(super) async fn checkpoint_settings(&self, world: &str) -> StoreResult<Settings> {
-        let reader = self.reader.lock().await;
-        let key = format!("checkpoint:settings:{world}");
-        read_settings(&reader.client, &key, &self.schema.checkpoint.schedule).await
-    }
-
     async fn checkpoint_failure(&self, world: &str) -> StoreResult<Option<Failure>> {
         let reader = self.reader.lock().await;
         read_failure(&reader.client, &format!("checkpoint:failure:{world}")).await
@@ -492,24 +395,6 @@ impl Store {
         let writer = self.writer.lock().await;
         self.assert_write_admission()?;
         put(&writer.client, &key, &value).await
-    }
-}
-
-async fn read_settings(
-    db: &impl GenericClient,
-    key: &str,
-    policy: &super::SchedulePolicy,
-) -> StoreResult<Settings> {
-    let Some(row) = db.query_opt(
-        "SELECT CASE WHEN octet_length(value)<=1024 THEN value ELSE '' END FROM meta WHERE key=$1",
-        &[&key],
-    ).await? else { return Ok(policy.defaults) };
-    let value: &str = row.try_get(0)?;
-    let settings: Settings = serde_json::from_str(value).map_err(|_| StoreError::InvalidRecord)?;
-    if settings.revision > 0 && policy.valid_settings(settings) {
-        Ok(settings)
-    } else {
-        Err(StoreError::InvalidRecord)
     }
 }
 

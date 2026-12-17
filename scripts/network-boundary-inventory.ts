@@ -19,7 +19,6 @@ export const sdkOwners: Readonly<Record<string, readonly string[]>> = {
     '@smithy/node-http-handler',
   ],
   'infrastructure/assets/study-access.cts': ['@aws-sdk/client-secrets-manager'],
-  'scripts/performance/profile-browser.mjs': ['@playwright/test'],
   'scripts/art/texel-splatting/run.mjs': ['@playwright/test'],
   'scripts/verification-workers/aws.mjs': ['@aws-sdk/credential-providers'],
   'scripts/verification-workers/artifacts.mjs': ['@aws-sdk/client-s3'],
@@ -39,11 +38,7 @@ export const sdkOwners: Readonly<Record<string, readonly string[]>> = {
     '@aws-sdk/client-service-quotas',
     '@aws-sdk/client-ec2',
   ],
-  'scripts/verification-workers/cli.mjs': [
-    '@aws-sdk/client-lambda',
-    '@aws-sdk/client-sts',
-    '@aws-sdk/client-ssm',
-  ],
+  'scripts/verification-workers/cli.mjs': ['@aws-sdk/client-lambda', '@aws-sdk/client-sts'],
   'scripts/verification-workers/deploy.mjs': [
     '@aws-sdk/client-cloudformation',
     '@aws-sdk/client-sts',
@@ -89,7 +84,8 @@ export const rustServerNetworkOwners: Readonly<Record<string, readonly RegExp[]>
  * move that invocation through runRemoteProcess with an explicit finite profile.
  */
 export const localProcessOwners: Readonly<Record<string, string>> = {
-  'scripts/disposable-rust-game.ts': 'Restore a prepared backup and serve its signed game on loopback.',
+  'scripts/disposable-rust-game.ts':
+    'Restore a prepared backup and serve its signed game on loopback.',
   'scripts/model-files.ts': 'Local macOS sips image reduction of fetched files only.',
   'scripts/cognition-lab/response-format.ts':
     'Local Git object existence check only; model calls reuse execute-ai and shared execution.',
@@ -101,6 +97,8 @@ export const localProcessOwners: Readonly<Record<string, string>> = {
     'Extracts only named archive members from a resolved local path and checks their digests before staging.',
   'scripts/performance/witness-sustained.ts':
     'Reads local Git and OS metadata, starts the supplied local Rust release on loopback, and forks the checked-in signed workload client.',
+  'scripts/performance/witness-visibility.ts':
+    'Resolve the selected local commit and check that it contains the benchmark before planning.',
   'scripts/check-agent-guidance.mjs': 'Local Git inventory only.',
   'scripts/check-assets.ts': 'Local Git inventory only.',
   'scripts/assets/migration.ts': 'Local Git object inspection; no fetch/clone/pull.',
@@ -117,6 +115,7 @@ export const localGitCommands: Readonly<Record<string, readonly string[]>> = {
   'scripts/decision-benchmark/run.ts': ['rev-parse', 'ls-files', 'diff'],
   'scripts/performance/rust-profile/registry.ts': ['cat-file', 'ls-tree', 'grep', 'diff'],
   'scripts/performance/witness-sustained.ts': ['rev-parse', 'status'],
+  'scripts/performance/witness-visibility.ts': ['rev-parse', 'cat-file'],
   'scripts/check-agent-guidance.mjs': ['ls-files'],
   'scripts/check-assets.ts': ['ls-files'],
   'scripts/assets/migration.ts': [
@@ -205,8 +204,8 @@ export const acquisitionObservers: Readonly<Record<string, string>> = {};
 
 export const inboundOwners: Readonly<Record<string, string>> = {
   'scripts/assets/serve.ts': 'Incoming local exact-asset HTTP.',
-  'apps/server/src/shared-execution-http.ts': 'Scoped execution control with bounded incoming requests.',
-  'scripts/verification-workers/cli.mjs': 'Loopback port reservation before the owned SSM tunnel.',
+  'apps/server/src/shared-execution-http.ts':
+    'Scoped execution control with bounded incoming requests.',
 };
 
 export const networkDependencies: Readonly<Record<string, string>> = {
@@ -223,7 +222,8 @@ export const networkDependencies: Readonly<Record<string, string>> = {
   '@aws-sdk/client-cloudtrail': 'Bounded managed verification control, never game runtime.',
   '@aws-sdk/client-sts': 'Asset storage and managed verification account checks.',
   '@aws-sdk/credential-providers': 'Asset storage and managed verification scoped credentials.',
-  '@aws-sdk/rds-signer': 'Signs the asset authority database token after the scoped credential lookup.',
+  '@aws-sdk/rds-signer':
+    'Signs the asset authority database token after the scoped credential lookup.',
   '@smithy/node-http-handler': 'asset-storage.ts',
   '@aws-sdk/client-secrets-manager':
     'Generated study-access source; the runtime supplies this exact SDK family.',
@@ -264,11 +264,7 @@ export const localDependencies: Readonly<Record<string, string>> = {
     'Exact build-generated local study catalogues from the reviewed Vite plugin.',
 };
 
-export const continuousBrowserPaths = new Set([
-  '/api/events',
-  '/api/world-agent/session/progress',
-  '/api/chat/preview',
-]);
+export const continuousBrowserPaths = new Set(['/api/events', '/api/world-agent/session/progress']);
 
 /** Dynamic loading is confined to these exact local source/binding owners.
  * Archived modules also pin the filenames. The fixture verifies hashes before

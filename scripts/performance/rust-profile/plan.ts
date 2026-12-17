@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import type { CasePlan, Mode } from './contract.js';
 import {
+  buildFeatures,
   coreArtifacts,
   digest,
   groupRunnerCases,
@@ -35,6 +36,15 @@ type Comparison = {
 
 const reuseExecutable = (row: Comparison) =>
   row.measured === 'enabled' || row.measured === 'sampled';
+
+function caseSource(
+  arm: Mode,
+  plan: Pick<FrozenPlan, 'gameSource' | 'toolSource' | 'recorderSource'>,
+) {
+  if (arm === 'untouched' || (plan.recorderSource === 'game' && buildFeatures(arm).length))
+    return plan.gameSource;
+  return plan.toolSource;
+}
 
 function placement(row: Comparison, repetition: number, position: number, mode: Mode) {
   if (repetition === 0) {
@@ -74,6 +84,7 @@ export type FrozenPlan = {
   cloudAllocationId: string;
   gameSource: string;
   toolSource: string;
+  recorderSource?: 'game';
   limitUsd: number;
   authorizationRef: string;
   comparisons: Comparison[];
@@ -189,6 +200,8 @@ function expectedArtifacts(mode: Mode) {
 
 const pathspecs = ['scripts/performance/profile-campaign.ts', 'scripts/performance/rust-profile'];
 
+const toolFile = (path: string) => path === pathspecs[0] || path.startsWith(pathspecs[1] + '/');
+
 async function freezeTool(root: string, source: string, target: string) {
   const paths = gitToolFiles(root, source);
   if (!paths.includes(pathspecs[0]!) || !paths.includes('scripts/performance/rust-profile/case.ts'))
@@ -223,6 +236,7 @@ export async function planCampaign(path: string, root: string) {
     'id',
     'gameSource',
     'toolSource',
+    'recorderSource',
     'select',
     'repetitions',
     'seed',
@@ -269,13 +283,18 @@ export async function planCampaign(path: string, root: string) {
   const selection = selectors(input.select);
 
   const changes = gitChanges(root, gameSource, toolSource);
+  const recorderSource = input.recorderSource;
+  if (recorderSource !== undefined && (recorderSource !== 'game' || !changes.every(toolFile)))
+    throw new Error(
+      'Reusing the frozen game source for the recorder requires profiler-only changes.',
+    );
+  const sources = { gameSource, toolSource, recorderSource } as const;
   if (
     changes.some(
       (file) =>
         !file.startsWith('native/') &&
         !file.startsWith('docs/') &&
-        file !== pathspecs[0] &&
-        !file.startsWith(pathspecs[1] + '/') &&
+        !toolFile(file) &&
         file !== 'scripts/network-boundary-inventory.ts' &&
         file !== 'scripts/check-network-boundaries.ts',
     )
@@ -310,6 +329,7 @@ export async function planCampaign(path: string, root: string) {
     const proof = digest({
       gameSource,
       toolSource,
+      recorderSource,
       ...opening,
       hardware: standardWorker,
       id: item.id,
@@ -331,7 +351,7 @@ export async function planCampaign(path: string, root: string) {
       ]);
       cases.push({
         ...placement(item, repetition, position, arm),
-        source: arm === 'untouched' ? gameSource : toolSource,
+        source: caseSource(arm, sources),
         toolSource,
         mode: arm,
         probeIds: arm === 'enabled' ? item.probeIds : [],
@@ -359,8 +379,7 @@ export async function planCampaign(path: string, root: string) {
     id,
     taskId,
     cloudAllocationId,
-    gameSource,
-    toolSource,
+    ...sources,
     limitUsd,
     authorizationRef,
     comparisons,
@@ -440,6 +459,15 @@ export function parsePlan(value: unknown): FrozenPlan {
   text(raw.cloudAllocationId, 'cloud allocation ID', identifier);
   const gameSource = text(raw.gameSource, 'game source', gitHash);
   const toolSource = text(raw.toolSource, 'tool source', gitHash);
+  const recorderSource = raw.recorderSource;
+  if (
+    recorderSource !== undefined &&
+    (recorderSource !== 'game' ||
+      !Array.isArray(verified.instrumentationFiles) ||
+      !verified.instrumentationFiles.every(toolFile))
+  )
+    throw new Error('Frozen game source reuse requires profiler-only changes.');
+  const sources = { gameSource, toolSource, recorderSource } as const;
   const ids = verified.comparisons.map((row) => text(row.id, 'comparison ID', identifier));
   if (
     !ids.length ||
@@ -466,7 +494,7 @@ export function parsePlan(value: unknown): FrozenPlan {
         !identifier.test(item.id) ||
         item.repetition !== repetition ||
         item.mode !== arm ||
-        item.source !== (arm === 'untouched' ? gameSource : toolSource) ||
+        item.source !== caseSource(arm, sources) ||
         item.toolSource !== toolSource ||
         item.scenarioId !== opening.scenarioId ||
         item.seed !== opening.seed ||

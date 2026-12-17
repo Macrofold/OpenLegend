@@ -4,30 +4,42 @@
 use openlegend_simulation::{
     geometry::{
         BodySweepAnswer, BodySweepMode, GeometryAnswers, GeometryMap, GeometryQueries,
-        HorizontalDirection, MovementRayHit, RoutePlan, RouteQuery, SightRay, StandingSelection,
-        SurfaceLineAnswer,
+        HorizontalDirection, MovementRayHit, NavigationAnswer, RoutePlan, RouteQuery, SightRay, SpatialBlocker, StandingSelection,
+        SteeringWallAnswer, SurfaceLineAnswer,
     },
     host::{ByteBudget, ByteReservation, CapacityError, ResidentReservation},
-    state::{Bounds, Point, SurfacePoint},
+    state::{Bounds, NavigationRequest, Point, SurfacePoint},
 };
 use std::{
     fmt,
     mem::size_of,
-    sync::{Mutex, TryLockError},
+    sync::{Arc, Mutex, TryLockError},
 };
 
+mod approach;
 mod collision;
 mod installed;
 pub use installed::InstalledSpatial;
+/// A cached read cannot open the cold builder. A background search can
+/// give it back between columns when a shared clock wait needs a route.
+#[derive(Clone, Copy)]
+pub(crate) enum NavigationBuild<'a> {
+    Cached,
+    OnDemand,
+    Background(&'a tokio_util::sync::CancellationToken),
+}
+
 mod features;
 pub(crate) mod index;
 mod navigation;
+mod placement;
 mod recast;
 mod release;
 mod scene;
 mod sight;
+mod tiles;
 mod walking;
-mod placement;
+mod weighted;
 
 use features::Features;
 use recast::{NavigationMesh, Recast};
@@ -35,7 +47,7 @@ pub use release::NavigationReleaseError;
 use scene::Scene;
 
 const EPS: f64 = 1e-5;
-const SKIN: f64 = 0.01;
+use openlegend_simulation::geometry::ground_sweep::SKIN;
 const MAX_EXTENT: f64 = 512.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,10 +95,10 @@ pub struct SpatialProvider {
     revision: u64,
     width: usize,
     height: usize,
-    walkable: Vec<bool>,
-    authored_supports: usize,
+    walkable: Arc<[bool]>,
+    travel: Arc<openlegend_simulation::geometry::travel::TravelGrid>,
     scene: Scene,
-    features: Features,
+    features: Arc<Features>,
     navigation: Option<std::sync::Arc<Mutex<Recast>>>,
     surface_units: usize,
     _resident: ResidentReservation,
@@ -133,9 +145,28 @@ impl SpatialProvider {
         Self::with_structures(map,None,budget)
     }
     fn with_structures(map: &GeometryMap, structures: Option<&openlegend_simulation::assembly::scene::StructureScene>, budget: &ByteBudget) -> Result<Self,SpatialError> {
-        let blocks=||map.spatial.blockers.iter().chain(structures.into_iter().flat_map(|cut|cut.blockers()));
+        Self::with_blockers(
+            map,
+            structures.map_or(map.spatial.revision, |cut| cut.revision()),
+            structures.is_some(),
+            None,
+            || structures.into_iter().flat_map(|cut| cut.blockers()),
+            budget,
+        )
+    }
+
+    fn with_blockers<'a, I: Iterator<Item = &'a SpatialBlocker>>(
+        map: &'a GeometryMap,
+        revision: u64,
+        overlay: bool,
+        planning_base: Option<&Self>,
+        extras: impl Fn() -> I,
+        budget: &ByteBudget,
+    ) -> Result<Self, SpatialError> {
         let layout = &map.spatial;
-        if !(2..=128).contains(&map.width)
+        let opening = if planning_base.is_none() { layout.blockers.as_slice() } else { &[] };
+        let blocks = || opening.iter().chain(extras());
+        if planning_base.is_none() && (!(2..=128).contains(&map.width)
             || !(2..=128).contains(&map.height)
             || layout.version != 1
             || !(1..=32).contains(&layout.surfaces.len())
@@ -162,7 +193,7 @@ impl SpatialProvider {
                     || s.thickness <= 0.0
                     || !attenuation(s.acoustic_transmission)
             })
-            || blocks().any(|b| {
+            ) || blocks().any(|b| {
                 !volume(&b.bounds)
                     || !attenuation(b.acoustic_transmission)
                     || b.boxes.as_ref().is_some_and(|bs| {
@@ -172,16 +203,16 @@ impl SpatialProvider {
         {
             return Err(SpatialError::InvalidMap);
         }
-        let terrain_solids = map
+        let terrain_solids = if planning_base.is_some() { 0 } else { map
             .tiles
             .iter()
             .flatten()
             .filter(|tile| map.terrain[*tile].solid.is_some())
-            .count();
+            .count() };
         let pieces = blocks().try_fold(terrain_solids, |count, block| {
             count.checked_add(block.boxes.as_ref().map_or(1, Vec::len))
         }).ok_or(SpatialError::Capacity)?;
-        if structures.is_none() && pieces > 256 {
+        if !overlay && pieces > 256 {
             return Err(SpatialError::InvalidMap);
         }
         let source_units = layout
@@ -197,26 +228,46 @@ impl SpatialProvider {
         let shape_bytes = source_units.checked_mul(4)
             .and_then(|n| n.checked_add(4096))
             .and_then(|per| per.checked_mul(shape_count))
-            .and_then(|n| n.checked_add((map.width * map.height) as usize))
+            .and_then(|n| {
+                let cells = if planning_base.is_some() { 0 } else { (map.width * map.height) as usize };
+                n.checked_add(cells)?.checked_add(if planning_base.is_some() { 0 } else { openlegend_simulation::geometry::travel::TravelGrid::storage_bytes(map)? })
+            })
             .ok_or(SpatialError::Capacity)?;
         let scratch = budget.reserve(shape_bytes.checked_mul(2).ok_or(SpatialError::Capacity)?)?;
-        let scene = Scene::new(map, blocks())?;
-        let features = Features::new(map, &scene, source_units, budget)?;
+        let scene = match planning_base {
+            Some(base) => base.scene.observed(blocks())?,
+            None => Scene::new(map, extras())?,
+        };
+        // Planning answers never publish feature faces. Reuse the immutable
+        // opening catalogue and terrain mask while indexing the known blockers.
+        let (features, walkable) = if let Some(base) = planning_base {
+            (base.features.clone(), base.walkable.clone())
+        } else {
+            let features = Arc::new(Features::new(map, &scene, source_units, budget)?);
+            let walkable = map
+                .tiles
+                .iter()
+                .flatten()
+                .map(|tile| map.terrain[tile].walkable)
+                .collect();
+            (features, walkable)
+        };
         let surface_units = scene.supports.iter().map(|s| s.id.len()).max().unwrap_or(0);
-        let walkable = map
-            .tiles
-            .iter()
-            .flatten()
-            .map(|tile| map.terrain[tile].walkable)
-            .collect();
         let resident = budget.resident().reserve(shape_bytes)?;
         drop(scratch);
         Ok(Self {
-            revision: structures.map_or(layout.revision,|cut|cut.revision()),
+            revision,
             width: map.width as usize,
             height: map.height as usize,
             walkable,
-            authored_supports: layout.surfaces.len(),
+            travel: planning_base.map_or_else(
+                || {
+                    Arc::new(openlegend_simulation::geometry::travel::TravelGrid::new(
+                        map,
+                    ))
+                },
+                |base| base.travel.clone(),
+            ),
             scene,
             features,
             navigation: None,
@@ -233,7 +284,50 @@ impl SpatialProvider {
         q: &GeometryQueries,
         budget: &ByteBudget,
     ) -> Result<FundedAnswers, SpatialError> {
-        if q.binding.geometry_revision != self.revision {
+        self.compute_routed(q, self, self.revision, budget, |request, workspace| {
+            if request.outside_bounds.is_some() {
+                self.outside_navigation(request, || {
+                    self.with_recast(|host| self.navigate_outside(host, request, workspace))
+                })
+            } else {
+                self.weighted_navigation(
+                    self,
+                    request,
+                    &q.navigation_reach,
+                    budget,
+                    workspace,
+                    NavigationBuild::OnDemand,
+                    &mut || false,
+                )
+            }
+        })
+    }
+
+    fn with_recast<T>(
+        &self,
+        read: impl FnOnce(&mut Recast) -> Result<T, SpatialError>,
+    ) -> Result<T, SpatialError> {
+        let mut recast = self
+            .navigation
+            .as_ref()
+            .ok_or(SpatialError::NavigationUnavailable)?
+            .try_lock()
+            .map_err(|err| match err {
+                TryLockError::WouldBlock => SpatialError::NavigationBusy,
+                TryLockError::Poisoned(_) => SpatialError::NavigationUnavailable,
+            })?;
+        read(&mut recast)
+    }
+
+    fn compute_routed(
+        &self,
+        q: &GeometryQueries,
+        planning: &Self,
+        current_revision: u64,
+        budget: &ByteBudget,
+        mut navigate: impl FnMut(&NavigationRequest, usize) -> Result<NavigationAnswer, SpatialError>,
+    ) -> Result<FundedAnswers, SpatialError> {
+        if q.binding.geometry_revision != current_revision {
             return Err(SpatialError::StaleGeometry);
         }
         if q.sight
@@ -261,7 +355,7 @@ impl SpatialProvider {
         }) {
             return Err(SpatialError::InvalidQuery);
         }
-        let (mut allocation, _scratch) = self.reserve_answers(q, budget)?;
+        let (mut allocation, scratch, max_samples) = self.reserve_answers(q, planning, budget)?;
         let sight = {
             // Support, movement and routes can arrive without any sight rays.
             #[cfg(feature = "profile-campaign")]
@@ -272,45 +366,88 @@ impl SpatialProvider {
             });
             q.sight
                 .iter()
-                .map(|r| self.clear_sight(r.from, r.to))
+                .enumerate()
+                .map(|(index, ray)| {
+                    let view = if q.planning_sight_from.is_some_and(|first| index >= first) {
+                        planning
+                    } else {
+                        self
+                    };
+                    view.clear_sight(ray.from, ray.to)
+                })
                 .collect()
         };
+        let walking_view = if q.planning_walking { planning } else { self };
         let walking = q
             .walking
             .iter()
-            .map(|r| self.can_walk(&r.from, &r.to, &r.body))
+            .map(|r| walking_view.can_walk(&r.from, &r.to, &r.body))
             .collect();
+        let steering_walls = q.steering_walls.iter().map(|r| self.steering_wall(r)).collect();
         let flight = q.flight.iter().map(|leg| self.can_fly(leg)).collect();
         let movement_rays = collect_funded_answers(&q.movement_rays, |ray| {
-            self.movement_ray(ray, &mut allocation)
+            planning.movement_ray(ray, &mut allocation)
         })?;
         let solid_sphere_sweeps = collect_funded_answers(&q.solid_sphere_sweeps, |sweep| {
             self.solid_sphere_sweep(sweep, &mut allocation)
         })?;
+        let support_view = if q.planning_support { planning } else { self };
         let support = q
             .support
             .iter()
             .map(|q| match &q.relative {
-                Some(r) => self.relative(q.point, q.surface_id.as_deref()?, r.heading, r.x, r.z),
-                None => self.support(q.point, q.surface_id.as_deref()),
+                Some(r) => {
+                    support_view.relative(q.point, q.surface_id.as_deref()?, r.heading, r.x, r.z)
+                }
+                None => support_view.support(q.point, q.surface_id.as_deref()),
             })
             .collect();
         let standing = q
             .standing
             .iter()
-            .map(|q| self.can_stand(&q.point, &q.body))
+            .enumerate()
+            .map(|(index, query)| {
+                let view = if index < q.physical_standing_prefix { self } else { planning };
+                view.can_stand(&query.point, &query.body)
+            })
             .collect();
+        let line_view = if q.planning_surface_lines {
+            planning
+        } else {
+            self
+        };
         let surface_lines = q
             .surface_lines
             .iter()
             .map(|q| {
-                self.surface_line(&q.from, q.x, q.z, q.body.as_ref())
+                line_view
+                    .surface_line(&q.from, q.x, q.z, q.body.as_ref())
                     .map(|path| SurfaceLineAnswer { path })
             })
             .collect();
         let sight_sweeps = collect_funded_answers(&q.sight_sweeps, |q| self.sight_sweep(q))?;
         let sound = q.sound.iter().map(|r| self.sound(r.from, r.to)).collect();
-        let routes = q.routes.iter().map(|q| self.route(q)).collect();
+        let mut samples = Vec::new();
+        samples
+            .try_reserve_exact(max_samples.unwrap_or(0))
+            .map_err(|_| SpatialError::Capacity)?;
+        let routes = collect_funded_answers(&q.routes, |query| {
+            if max_samples.is_none() {
+                return Ok(RoutePlan::BudgetExceeded {
+                    path: [],
+                    expanded: 0,
+                });
+            }
+            let mut result = planning.route(query, &mut samples, q.avoid_exposure);
+            if let RoutePlan::Pending { request, .. } = &mut result {
+                request.geometry_revision = current_revision;
+                request.avoid_exposure = q.avoid_exposure;
+                request.max_metres = q.max_metres;
+                request.routing = Some(q.routing.clone());
+            }
+            Ok(result)
+        })?;
+        drop(samples);
         let features = collect_funded_answers(&q.features, |q| self.features.query(q))?;
         let feature_ids = q
             .feature_ids
@@ -345,7 +482,7 @@ impl SpatialProvider {
                     z: q.angle.sin(),
                 };
                 q.distances.iter().enumerate().find_map(|(index, &d)| {
-                    let point = self.standing_column(
+                    let point = planning.standing_column(
                         q.origin.x + direction.x * d,
                         q.origin.z + direction.z * d,
                         q.origin.y,
@@ -359,24 +496,21 @@ impl SpatialProvider {
                 })
             })
             .collect();
-        let navigation = if q.navigation.is_empty() {
-            Vec::new()
-        } else {
-            let mut recast = self
-                .navigation
-                .as_ref()
-                .ok_or(SpatialError::NavigationUnavailable)?
-                .try_lock()
-                .map_err(|err| match err {
-                    TryLockError::WouldBlock => SpatialError::NavigationBusy,
-                    TryLockError::Poisoned(_) => SpatialError::NavigationUnavailable,
-                })?;
-            collect_funded_answers(&q.navigation, |q| self.navigation_answer(&mut recast, q))?
-        };
+        let navigation = collect_funded_answers(&q.navigation, |request| {
+            if request.geometry_revision != current_revision {
+                return Err(SpatialError::StaleGeometry);
+            }
+            if max_samples.is_none() {
+                return Ok(planning.checked_answer(request, navigation::unavailable(), None));
+            }
+            let build_limit = budget.limit() - allocation.bytes() - scratch.bytes();
+            navigate(request, build_limit)
+        })?;
         let answers = GeometryAnswers {
             binding: q.binding,
             sight,
             walking,
+            steering_walls,
             flight,
             movement_rays,
             solid_sphere_sweeps,
@@ -394,7 +528,10 @@ impl SpatialProvider {
             standing_columns,
             solid_spaces: q.solid_spaces.iter().map(|space| self.solid_space(space)).collect(),
             placement_volumes: q.placement_volumes.iter().map(|volume| self.placement_clearance(volume)).collect(),
-            placement_stances: q.placement_stances.iter().map(|query| self.placement_stances(query)).collect(),
+            placement_stances: q.placement_stances.iter().map(|query| {
+                let view = if query.exact.is_some() { self } else { planning };
+                view.placement_stances(query)
+            }).collect(),
             assembly_sites: q.assembly_sites.iter().map(|query| self.assembly_site(query)).collect(),
         };
         Ok(FundedAnswers {
@@ -469,18 +606,37 @@ impl SpatialProvider {
         Ok(Some(SolidSphereHit { fraction, collider_id: collider.into(), point, normal }))
     }
 
+    /// Count indexed support patches over the possible line endpoints. Each patch
+    /// has one exit. Between exits an interior transition strictly increases slope,
+    /// so each sloped patch and the flat direction can occur at most once.
+    fn line_point_bound(&self, points: impl IntoIterator<Item = Point>) -> usize {
+        let mut bounds = extent(points);
+        bounds.min.y = f64::NEG_INFINITY;
+        bounds.max.y = f64::INFINITY;
+        let (mut supports, mut sloped) = (0, 0);
+        self.scene.visit_supports(&bounds, |_, support| {
+            supports += 1;
+            sloped += usize::from(support.slope_x != 0.0 || support.slope_z != 0.0);
+        });
+        (2 * supports.max(1) * (sloped + 1)).min(recast::MAX_PATH)
+    }
+
+    /// Fund retained answers and the largest sequential workspace. None
+    /// means only a technical route failure fits, even in an idle host.
     fn reserve_answers(
         &self,
         q: &GeometryQueries,
+        planning: &Self,
         budget: &ByteBudget,
-    ) -> Result<(ByteReservation, ByteReservation), SpatialError> {
-        let line_points = 2 * self.authored_supports;
-        let point = size_of::<SurfacePoint>() + self.surface_units;
+    ) -> Result<(ByteReservation, ByteReservation, Option<usize>), SpatialError> {
+        let surface_units = self.surface_units.max(planning.surface_units);
+        let point = size_of::<SurfacePoint>() + surface_units;
         let roots = 54 * self.scene.shapes.len();
         let features = &self.features;
         let mut bytes = size_of::<GeometryAnswers>()
             + q.sight.len()
             + q.walking.len()
+            + size_of::<SteeringWallAnswer>() * q.steering_walls.len()
             + q.flight.len()
             + size_of::<Option<MovementRayHit>>() * q.movement_rays.len()
             + size_of::<Option<openlegend_simulation::geometry::SolidSphereHit>>()
@@ -488,7 +644,7 @@ impl SpatialProvider {
             + q.standing.len()
             + 8 * q.sound.len()
             + size_of::<BodySweepAnswer>() * q.body_sweeps.len()
-            + (size_of::<StandingSelection>() + self.surface_units) * q.standing_columns.len()
+            + (size_of::<StandingSelection>() + surface_units) * q.standing_columns.len()
             + q.solid_spaces.len()
             + (q.placement_volumes.len() + q.assembly_sites.len())
                 * size_of::<openlegend_simulation::geometry::PlacementClearance>()
@@ -497,9 +653,8 @@ impl SpatialProvider {
                 size_of::<Vec<PlacementStance>>() + 8 * (size_of::<PlacementStance>() + query.site.surface_id.len())
             }).sum::<usize>()
             + size_of::<Option<SurfacePoint>>() * q.support.len()
-            + self.surface_units * q.support.len()
-            + (size_of::<Option<SurfaceLineAnswer>>() + 2 * line_points * point)
-                * q.surface_lines.len()
+            + surface_units * q.support.len()
+            + size_of::<Option<SurfaceLineAnswer>>() * q.surface_lines.len()
             + (size_of::<openlegend_simulation::geometry::SightSweep>()
                 + 2 * roots * size_of::<f64>())
                 * q.sight_sweeps.len()
@@ -507,28 +662,27 @@ impl SpatialProvider {
                 + 8 * size_of::<Point>())
                 * q.convex_views.len()
             + features.element_bytes() * q.feature_ids.len();
-        let mut scratch = 4_096 + self.scene.supports.len() * 48 + self.scene.shapes.len() * 64;
-        for query in &q.routes {
-            let body = match query {
-                RouteQuery::Approach { body, .. }
-                | RouteQuery::Outside { body, .. }
-                | RouteQuery::Surface { body, .. } => body,
-            };
-            bytes += size_of::<RoutePlan>() + 2 * (line_points + 13) * point + body.id.len();
-            if let RouteQuery::Approach { reach, .. } = query {
-                // Existing finite square at this reach, once per indexed surface.
-                let cells = (2.0 * reach.clamp(1.0, 12.0) + 1.0).ceil() as usize;
-                scratch = scratch.max(3 * point * cells * cells * self.scene.supports.len());
-            }
-        }
-        if !q.navigation.is_empty() {
-            bytes += q.navigation.len()
-                * (2 * recast::MAX_PATH * point
-                    + size_of::<openlegend_simulation::geometry::NavigationAnswer>()
-                    + 128);
-            scratch += 2 * recast::MAX_PATH * (point + 2 * size_of::<Point>())
-                + recast::SEARCH_NODES * size_of::<i32>()
-                + 256 * self.scene.supports.len();
+        // Walking and local approach traversals visit the indexes directly.
+        // Only consumers that materialize lists need whole-scene scratch.
+        let shape_bytes = if q.sound.is_empty()
+            && q.sight_sweeps.is_empty()
+            && q.convex_views.is_empty()
+            && q.movement_rays.is_empty()
+            && q.solid_sphere_sweeps.is_empty()
+        {
+            0
+        } else {
+            self.scene.shape_count().max(planning.scene.shape_count()) * 64
+        };
+        let mut scratch = 4_096 + shape_bytes;
+        let line_view = if q.planning_surface_lines {
+            planning
+        } else {
+            self
+        };
+        for line in &q.surface_lines {
+            let end = Point { x: line.x, y: line.from.y, z: line.z };
+            bytes += 2 * line_view.line_point_bound([line.from.point(), end]) * point;
         }
         for query in &q.features {
             let visits = (query.allowance as usize).min(features.len() * 3);
@@ -537,7 +691,74 @@ impl SpatialProvider {
                 + features.cursor_bytes();
             scratch = scratch.max(features.working_bytes(visits));
         }
-        Ok((budget.reserve(bytes)?, budget.reserve(scratch)?))
+        bytes += q.routes.len() * size_of::<RoutePlan>()
+            + q.navigation.len() * (size_of::<NavigationAnswer>() + 128);
+        let failure_bytes = bytes;
+        let failure_scratch = scratch;
+        let mut max_samples = 0;
+        for query in &q.routes {
+            let (body, line_points, choices) = match query {
+                RouteQuery::Surface { from, to, body } if from.surface_id != to.surface_id => (
+                    body,
+                    planning.line_point_bound([from.point(), to.point()]),
+                    1,
+                ),
+                RouteQuery::Surface { body, .. } | RouteQuery::Outside { body, .. } => (body, 0, 1),
+                RouteQuery::Approach {
+                    from,
+                    target_support,
+                    body,
+                    options,
+                    ..
+                } => {
+                    let (bounds, samples) = planning.approach_bound(query);
+                    max_samples = max_samples.max(samples);
+                    let points = [from.point(), bounds.min, bounds.max]
+                        .into_iter()
+                        .chain(target_support.iter().map(SurfacePoint::point));
+                    let choices = if options.preview {
+                        1
+                    } else {
+                        NavigationRequest::MAX_CHOICES
+                    };
+                    bytes += size_of::<openlegend_simulation::state::ApproachInput>()
+                        + target_support.as_ref().map_or(0, |p| p.surface_id.len());
+                    (body, planning.line_point_bound(points), choices)
+                }
+            };
+            // The origin, queued alternatives and direct line can coexist
+            // until a direct winner discards the pending options.
+            bytes += (1 + choices + 2 * line_points) * point + body.id.len();
+        }
+        let route_scratch = max_samples
+            .saturating_mul(size_of::<approach::Sample>())
+            .saturating_add(6 * point);
+        scratch = scratch.max(route_scratch);
+        if !q.navigation.is_empty() {
+            bytes += q.navigation.len() * 2 * recast::MAX_PATH * point;
+            scratch = scratch.max(
+                2 * recast::MAX_PATH * (point + 2 * size_of::<Point>())
+                    + recast::SEARCH_NODES * size_of::<i32>()
+                    + 256 * planning.scene.supports.len(),
+            );
+        }
+        if bytes.saturating_add(scratch) > budget.limit()
+            && (!q.routes.is_empty() || !q.navigation.is_empty())
+        {
+            if failure_bytes.saturating_add(failure_scratch) > budget.limit() {
+                return Err(SpatialError::NavigationUnavailable);
+            }
+            return Ok((
+                budget.reserve(failure_bytes)?,
+                budget.reserve(failure_scratch)?,
+                None,
+            ));
+        }
+        Ok((
+            budget.reserve(bytes)?,
+            budget.reserve(scratch)?,
+            Some(max_samples),
+        ))
     }
 }
 

@@ -656,6 +656,7 @@ impl TemporalState {
                         .supports
                         .as_mut()
                         .ok_or(ReceivedError("Temporal support rollback owner is absent."))?;
+                    supports.set_routing(&id, before.as_ref().map(|(_, row)| row))?;
                     supports.records.shift_remove(&id);
                     if let Some((at, record)) = before {
                         supports.records.shift_insert(at, id, record);

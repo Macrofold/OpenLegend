@@ -1383,6 +1383,7 @@ impl ResponseCursor {
                         command,
                         body,
                         CommandOptions {
+                            trip: None,
                             preview: false,
                             native_controller: false,
                             native_movement: None,
@@ -1830,7 +1831,7 @@ impl ResponseCursor {
                 && op.kind != ResponseKind::Remember
                 && op.kind != ResponseKind::Appraise
             {
-                if let Some(result) = actions::target_gate(core, &self.bindings, &op, &self.budget)?
+                if let Some(result) = actions::target_gate(core, &self.bindings, &op, &self.attempt_bindings, &self.budget)?
                 {
                     self.store(core, result)?;
                     continue;
@@ -1914,7 +1915,7 @@ impl ResponseCursor {
                                 self.bindings.native_guard()?.thought_references.get(alias)?
                                     .support.as_ref().map(|support| support.sources.as_slice())
                             }).or_else(|| inherited.as_ref().map(|(evidence, _)| evidence.as_slice()));
-                            let walking_seconds = self.bindings.timing_walk(core.state, change.timing.as_ref());
+                            let walking_lead = self.bindings.timing_walk(core.state, change.timing.as_ref());
                             let promotion = change.from_thought.as_deref().and_then(|id| {
                                 self.bindings.native_guard()?.thought_targets.iter()
                                     .find(|(target, _, _, _)| target == id)
@@ -1935,7 +1936,7 @@ impl ResponseCursor {
                                         condition_origin: change.observed_cue.as_ref().and_then(Option::as_ref)
                                             .and_then(|cue| self.bindings.condition_origin(cue.condition_id()?)),
                                         timing_offer: self.bindings.timing_offer(change.timing.as_ref()),
-                                        walking_seconds,
+                                        walking_lead,
                                         promotion,
                                     },
                                     &self.budget,

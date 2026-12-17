@@ -436,7 +436,9 @@ impl PlanEditCursor {
                         })
                     {
                         let plan = current.ok_or(ExecutionError::Invariant)?;
-                        if plan.status == PlanStatus::Blocked {
+                        // Appending leaves a technical block in place. An
+                        // explicit recovery still owns the failed step.
+                        if plan.has_gameplay_blockage() {
                             self.refuse(&rules.plan_blocked)?;
                             continue;
                         }

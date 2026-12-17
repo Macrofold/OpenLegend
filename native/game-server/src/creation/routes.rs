@@ -42,6 +42,7 @@ impl CreationTarget {
     pub(crate) fn waiting_router(self: &Arc<Self>, adopt: Adoption) -> Router {
         Router::new()
             .route("/api/state", get(waiting))
+            .route("/api/operations", get(waiting))
             .route("/auth/login", get(waiting))
             .with_state(self.routes(adopt.clone()))
             .merge(self.router(adopt))

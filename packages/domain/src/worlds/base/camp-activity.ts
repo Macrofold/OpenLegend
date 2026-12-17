@@ -8,7 +8,6 @@ import type {
 import { activityHostForCommand, activityHostPin } from '../../activity-hosts.js';
 import type { ActivityNode, ActivityArgument } from '../../action-experience.js';
 import { ACTIVITY_LIMITS } from '../../action-experience.js';
-import { targetApproachPoint } from '../../action-capabilities.js';
 import { inspectedContainer, currentInventoryInspection } from '../../inventory-inspection.js';
 import { accessiblePossession, canAccessContainer, possessionItems } from '../../object-access.js';
 import { custodian, objectAncestors, itemFor } from '../../objects.js';
@@ -20,7 +19,7 @@ import { itemDefinitionPin } from '../../resource-claims.js';
 import { outcome } from '../../events.js';
 import { isFuel } from './fire.js';
 import { observeActor } from '../../kernel.js';
-import { worldPosition } from '../../spatial-state.js';
+import { supportedPosition, worldPosition } from '../../spatial-state.js';
 import { observerDescription } from './knowledge.js';
 import type { Command, WorldState, Outcome } from '../../types.js';
 import { isSafeRecordId, getOwn } from '../../records.js';
@@ -236,7 +235,7 @@ function compile(
     const root = objectAncestors(world, containerId).find(
       (value) => value.placement?.mode === 'world',
     );
-    const point = root && targetApproachPoint(world, actor, root);
+    const point = root && supportedPosition(root);
     if (!point) return refuse('The selected return point cannot currently be reached.');
     return {
       id,

@@ -153,8 +153,6 @@ export {
   advanceWorld,
   projectWorldHistory,
   preserveReceivedValuePreparation,
-  navigationBlocked,
-  navigationPending,
   observeActor,
   initializePerception,
   queryMemories,
@@ -359,8 +357,10 @@ export { advanceWorldSlices, ammoFor } from './kernel.js';
 export {
   completeNavigation,
   completeNavigationBatch,
+  navigationBlocked,
+  navigationPending,
   type NavigationCompletion,
-} from './kernel.js';
+} from './navigation-operations.js';
 
 export * from './action-targets.js';
 export * from './acoustics.js';

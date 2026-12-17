@@ -178,6 +178,7 @@ pub struct PlayerBodyView {
     pub knowledge_revision: u64,
     pub goals_revision: String,
     body_size: BodySize,
+    movement_body_size: BodySize,
     attributes: Vec<AttributeView>,
     practice: Vec<PracticeView>,
     status_effects: Vec<StatusEffectProjection>,
@@ -914,6 +915,7 @@ pub fn prepare_self(
                 .reach(floor, SpeechVolume::Normal, Some(threshold))
         })
     };
+    let (movement_width, movement_height) = facts.movement_body_size();
     Ok(PreparedSelf {
         player: PlayerBodyView {
             id: facts.actor_id.to_owned(),
@@ -939,6 +941,10 @@ pub fn prepare_self(
             body_size: BodySize {
                 width: facts.body_profile.radius * 2.0,
                 height: facts.body_profile.height,
+            },
+            movement_body_size: BodySize {
+                width: movement_width,
+                height: movement_height,
             },
             attributes: facts
                 .attributes
@@ -1087,7 +1093,7 @@ impl BodyFields<'_> {
         fields!(map,before,after; required {
           "id"=>id,"name"=>name.name,"position"=>position,"supportSurfaceId"=>support_surface_id,
           "heading"=>heading,"appearance"=>appearance,"knowledgeRevision"=>knowledge_revision,"goalsRevision"=>goals_revision,
-          "bodySize"=>body_size,"attributes"=>attributes,"practice"=>practice,"statusEffects"=>status_effects,"injuries"=>injuries,
+          "bodySize"=>body_size,"movementBodySize"=>movement_body_size,"attributes"=>attributes,"practice"=>practice,"statusEffects"=>status_effects,"injuries"=>injuries,
           "alive"=>alive,"hasWork"=>has_work,"life"=>life,"participation"=>participation,
           "death"=>death,"scars"=>scars,"action"=>action,"actionAnimation"=>action_animation,
           "inventory"=>inventory,"inventoryRevision"=>inventory_revision,"equipmentPorts"=>equipment_ports,

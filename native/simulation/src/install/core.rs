@@ -55,14 +55,7 @@ impl From<crate::execution::ExecutionError> for CoreInstallError {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum InstallPurpose {
-    Current,
-    Restore,
-}
-
 pub(crate) struct CoreInstallInput {
-    pub purpose: InstallPurpose,
     pub records: CurrentRecords,
     pub originals: Vec<OriginalOccurrenceInput>,
     pub definitions: NativeDefinitionInputs,
@@ -137,7 +130,6 @@ fn assemble_selected_core(
         return Err(InstallError::Identity.into());
     }
     let CoreInstallInput {
-        purpose,
         records,
         originals,
         definitions,
@@ -236,6 +228,16 @@ fn assemble_selected_core(
     )?;
     let map_present = child(&mut root.children, "map", true)?;
     let geometry = install_geometry(&mut import, map_present, budget)?;
+    // One visible face or assembly may span a level. Reuse the installed
+    // spatial site budget before enumerating its plot range.
+    if let Some(policy) = &geometry.spatial.map_navigation {
+        let columns = |size: u64| ((size - 1) as f64 / policy.plot_size).ceil();
+        if !policy.valid()
+            || columns(geometry.width) * columns(geometry.height) > spatial.max_graph_nodes as f64
+        {
+            return Err(InstallError::CurrentFormat.into());
+        }
+    }
     let social = install_social(
         &mut import,
         root.children.take("socialPolicy")?,
@@ -313,7 +315,6 @@ fn assemble_selected_core(
         mut children,
     } = install_physical(
         &mut import,
-        purpose,
         root,
         &PhysicalDefinitions {
             prepared_response_pin: cognition.prepared_responses.as_ref(),
@@ -480,6 +481,7 @@ fn assemble_selected_core(
         map_markers: child(&mut children, "mapMarkers", false)?,
         player_journal: child(&mut children, crate::journal::FIELD, false)?,
         player_journal_access: child(&mut children, crate::journal::ACCESS_FIELD, false)?,
+        navigation_plots: child(&mut children, crate::geography::FIELD, false)?,
     };
     for field in ["experience", "memories", "receivedValues", "events"] {
         child(&mut children, field, matches!(field, "memories" | "events"))?;
@@ -497,7 +499,7 @@ fn assemble_selected_core(
         budget,
     )?;
     let mut reception = read_reception_rows(
-        &mut import, roots, received, installed.content.cartography.as_ref(),
+        &mut import, roots, received, installed.content.cartography.as_ref(), &installed.geometry,
         &physical.entities, &schema, physical.header.sim_time, budget,
     )?;
     reception.fund_originals(budget)?;

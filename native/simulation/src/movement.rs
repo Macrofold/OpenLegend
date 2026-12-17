@@ -12,6 +12,9 @@ pub(crate) use advance::clear_people as clear_construction_space;
 mod residency;
 pub(crate) use advance::{MoveAdvanceAnswer, MoveAdvanceCursor, MoveAdvanceStep};
 mod execution;
+mod steering;
+mod traffic;
+pub(crate) use traffic::PreparedGroundMotion;
 pub(crate) mod work_rate;
 pub(crate) mod evasion;
 pub(crate) mod follow;
@@ -45,6 +48,12 @@ pub(crate) enum MovementError {
     InvalidAnswer,
     InvalidPath,
     Stale,
+}
+
+impl From<crate::work::WorkError> for MovementError {
+    fn from(error: crate::work::WorkError) -> Self {
+        Self::Work(error)
+    }
 }
 
 struct BodyPoint {
@@ -110,6 +119,30 @@ impl CellBounds {
             * (high.1 as f64 - low.1 as f64 + 1.0)
             * (high.2 as f64 - low.2 as f64 + 1.0)
     }
+    fn visit<'a, E>(
+        &self,
+        cells: &'a BTreeMap<(i64, i64, i64), BTreeSet<String>>,
+        mut visit: impl FnMut(&'a BTreeSet<String>) -> Result<(), E>,
+    ) -> Result<(), E> {
+        if self.volume() > cells.len() as f64 {
+            for (key, ids) in cells {
+                if self.contains(*key) {
+                    visit(ids)?;
+                }
+            }
+        } else {
+            for x in self.low.0..=self.high.0 {
+                for y in self.low.1..=self.high.1 {
+                    for z in self.low.2..=self.high.2 {
+                        if let Some(ids) = cells.get(&(x, y, z)) {
+                            visit(ids)?;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 impl BodyIndex {
@@ -136,32 +169,50 @@ impl BodyIndex {
         radius: f64,
         mut visit: impl FnMut(&'a str, &'a BodyPoint),
     ) {
-        let bounds = CellBounds::around(origin, radius);
-        let mut include = |ids: &BTreeSet<String>| {
+        let Ok(()) = CellBounds::around(origin, radius).visit(cells, |ids| {
             for id in ids {
-                if let Some((key, point)) = points.get_key_value(id) {
-                    visit(key.as_str(), point);
+                if let Some((id, point)) = points.get_key_value(id) {
+                    visit(id, point);
                 }
             }
-        };
-        if bounds.volume() > cells.len() as f64 {
-            for (key, ids) in cells {
-                if bounds.contains(*key) {
-                    include(ids);
+            Ok::<_, std::convert::Infallible>(())
+        });
+    }
+
+    /// Visit intersecting resident cells once. Charge each bucket before its
+    /// bodies are examined, including the cost of probes that found no bucket.
+    fn visit_metered<'a, E: From<crate::work::WorkError>>(
+        &'a self,
+        origin: Point,
+        radius: f64,
+        meters: &mut crate::work::WorkMeters,
+        mut visit: impl FnMut(&'a str, &'a BodyPoint) -> Result<(), E>,
+    ) -> Result<(), E> {
+        use crate::work::WorkUnit;
+        let bounds = CellBounds::around(origin, radius);
+        let probes = bounds.volume().min(self.cells.len() as f64) as u64;
+        meters.charge(&[(WorkUnit::Tests, probes)])?;
+        bounds.visit(&self.cells, |ids| {
+            meters.charge(&[(WorkUnit::Candidates, ids.len() as u64)])?;
+            for id in ids {
+                if let Some((id, body)) = self.points.get_key_value(id) {
+                    visit(id, body)?;
                 }
             }
-        } else {
-            let CellBounds { low, high } = bounds;
-            for x in low.0..=high.0 {
-                for y in low.1..=high.1 {
-                    for z in low.2..=high.2 {
-                        if let Some(ids) = cells.get(&(x, y, z)) {
-                            include(ids);
-                        }
-                    }
-                }
-            }
-        }
+            Ok(())
+        })
+    }
+
+    /// Visit resident feet in intersecting grid cells without allocating or
+    /// sorting a neighbour list. Charge probes even when a cell is empty.
+    pub(crate) fn visit_ground_neighbours<E: From<crate::work::WorkError>>(
+        &self,
+        origin: Point,
+        radius: f64,
+        meters: &mut crate::work::WorkMeters,
+        mut visit: impl FnMut(EntityHandle) -> Result<(), E>,
+    ) -> Result<(), E> {
+        self.visit_metered(origin, radius, meters, |_, body| visit(body.handle))
     }
     pub(crate) fn local_pose_ids(&self) -> impl Iterator<Item = (&str, bool)> {
         self.local_poses.iter().map(|(id, dirty)| (id.as_str(), *dirty))
@@ -200,7 +251,12 @@ impl BodyIndex {
     pub(crate) fn candidates(&self, origin: Point, radius: f64) -> Vec<(&str, EntityHandle)> {
         let mut found = Vec::new();
         self.visit_candidates(origin, radius, |id, point| found.push((id, point)));
-        found.sort_by(|(_, a), (_, b)| a.order.cmp(&b.order));
+        Self::ordered_candidates(found)
+    }
+    fn ordered_candidates<'a>(
+        mut found: Vec<(&'a str, &BodyPoint)>,
+    ) -> Vec<(&'a str, EntityHandle)> {
+        found.sort_unstable_by(|(_, a), (_, b)| a.order.cmp(&b.order));
         found
             .into_iter()
             .map(|(id, point)| (id, point.handle))
@@ -269,31 +325,37 @@ impl BodyIndex {
         radius: f64,
         meters: &mut crate::work::WorkMeters,
     ) -> Result<Vec<(&str, EntityHandle)>, crate::work::WorkError> {
-        use crate::work::WorkUnit;
-        let bounds = CellBounds::around(origin, radius);
-        if bounds.volume() > self.cells.len() as f64 {
-            for (key, ids) in &self.cells {
-                meters.charge(&[(WorkUnit::Tests, 1)])?;
-                if bounds.contains(*key) {
-                    meters.charge(&[(WorkUnit::Candidates, ids.len() as u64)])?;
-                }
-            }
-        } else {
-            let CellBounds { low, high } = bounds;
-            for x in low.0..=high.0 {
-                for y in low.1..=high.1 {
-                    for z in low.2..=high.2 {
-                        let count = self.cells.get(&(x, y, z)).map_or(0, BTreeSet::len);
-                        meters.charge(&[
-                            (WorkUnit::Tests, 1),
-                            (WorkUnit::Candidates, count as u64),
-                        ])?;
-                    }
-                }
-            }
-        }
-        Ok(self.candidates(origin, radius))
+        let mut found = Vec::new();
+        self.visit_metered(origin, radius, meters, |id, point| {
+            found.push((id, point));
+            Ok::<_, crate::work::WorkError>(())
+        })?;
+        Ok(Self::ordered_candidates(found))
     }
+}
+
+/// For a target whose current pose has just been seen. A remembered
+/// observation must supply its own recorded dimensions and heading instead.
+pub(crate) fn observed_occupancy(
+    target: &Entity,
+    policy: &StatusEffectPolicy,
+) -> Result<Option<Bounds>, MovementError> {
+    let Some(shape) = observed_shape(target, policy)? else {
+        return Ok(None);
+    };
+    let foot = target.world_position().ok_or(MovementError::MissingEntity)?;
+    Ok(Some(shape.at(foot, target.spatial.heading)))
+}
+
+/// A current sighting lets Follow compare pose at a common foot, separately
+/// from how far the subject has moved since the route was requested.
+pub(crate) fn observed_shape(
+    target: &Entity,
+    policy: &StatusEffectPolicy,
+) -> Result<Option<OccupiedShape>, MovementError> {
+    (target.actor.is_some() && target.actively_participates())
+        .then(|| OccupiedShape::of(target, policy))
+        .transpose()
 }
 
 /// The occupied box uses the current shape, including an admitted local pose.
@@ -304,55 +366,65 @@ pub(crate) fn body_space(
     let point = entity
         .world_position()
         .ok_or(MovementError::MissingEntity)?;
-    let profile = entity.body_profile();
-    let states = entity.status_effects.as_ref();
-    if states.is_some_and(|s| s.values().any(|state| state.contribution.is_some())) {
-        return Err(MovementError::UnsupportedFamily);
+    Ok(OccupiedShape::of(entity, policy)?.at(point, entity.spatial.heading))
+}
+
+/// Keep the occupied shape for a motion interval whose pose cannot change.
+/// Its axis-aligned box may still change when a horizontal body turns.
+#[derive(Clone, Copy)]
+pub(crate) struct OccupiedShape {
+    radius: f64,
+    height: f64,
+    pub(crate) horizontal: bool,
+}
+
+impl OccupiedShape {
+    pub(crate) fn from_dimensions(radius: f64, height: f64, horizontal: bool) -> Self {
+        Self {
+            radius,
+            height,
+            horizontal,
+        }
     }
-    let horizontal = policy.definitions.iter().any(|definition| {
-        definition
-            .presentation
-            .as_ref()
-            .is_some_and(|p| p.pose.as_deref() == Some("horizontal"))
-            && states
-                .and_then(|s| s.get(&definition.id))
-                .is_some_and(|s| s.active)
-    });
-    let width = profile.radius * 2.0;
-    let length = if horizontal {
-        profile.height
-    } else {
-        profile.radius * 2.0
-    };
-    let x = if horizontal {
-        (entity.spatial.heading.cos().abs() * width + entity.spatial.heading.sin().abs() * length)
-            / 2.0
-    } else {
-        width / 2.0
-    };
-    let z = if horizontal {
-        (entity.spatial.heading.sin().abs() * width + entity.spatial.heading.cos().abs() * length)
-            / 2.0
-    } else {
-        width / 2.0
-    };
-    Ok(Bounds {
-        min: Point {
-            x: point.x - x,
-            y: point.y,
-            z: point.z - z,
-        },
-        max: Point {
-            x: point.x + x,
-            y: point.y
-                + if horizontal {
-                    profile.radius * 2.0
-                } else {
-                    profile.height
-                },
-            z: point.z + z,
-        },
-    })
+
+    pub(crate) fn of(entity: &Entity, policy: &StatusEffectPolicy) -> Result<Self, MovementError> {
+        let profile = entity.actual_extent();
+        let states = entity.status_effects.as_ref();
+        if states.is_some_and(|s| s.values().any(|state| state.contribution.is_some())) {
+            return Err(MovementError::UnsupportedFamily);
+        }
+        let horizontal = states.is_some_and(|states| policy.definitions.iter().any(|definition| {
+            definition.presentation.as_ref().is_some_and(|p| p.pose.as_deref() == Some("horizontal"))
+                && states.get(&definition.id).is_some_and(|s| s.active)
+        }));
+        Ok(Self::from_dimensions(profile.radius, profile.height, horizontal))
+    }
+
+    pub(crate) fn at(self, foot: Point, heading: f64) -> Bounds {
+        let (x, z, height) = if self.horizontal {
+            let (s, c) = heading.sin_cos();
+            let length = self.height * 0.5;
+            (
+                c.abs() * self.radius + s.abs() * length,
+                s.abs() * self.radius + c.abs() * length,
+                2. * self.radius,
+            )
+        } else {
+            (self.radius, self.radius, self.height)
+        };
+        Bounds {
+            min: Point {
+                x: foot.x - x,
+                y: foot.y,
+                z: foot.z - z,
+            },
+            max: Point {
+                x: foot.x + x,
+                y: foot.y + height,
+                z: foot.z + z,
+            },
+        }
+    }
 }
 
 pub(crate) struct OccupiedSweep {
@@ -397,59 +469,96 @@ impl OccupiedSweep {
         budget: &crate::host::ByteBudget,
         meters: &mut crate::work::WorkMeters,
     ) -> Result<Self, MovementError> {
+        Self::prepare_filtered(
+            index,
+            entities,
+            policy,
+            actor,
+            profile,
+            from,
+            furthest,
+            budget,
+            meters,
+            |_| false,
+        )
+    }
+
+    /// Visit resident cells once along a supported leg, charging candidates
+    /// and retaining only ordered bounds that can meet the travel shape.
+    /// Exclude only bodies covered by another check for this cut. The returned
+    /// guard owns the retained bounds until the sweep is released.
+    pub(crate) fn prepare_filtered(
+        index: &BodyIndex,
+        entities: &EntityStore,
+        policy: &StatusEffectPolicy,
+        actor: &Entity,
+        profile: &BodyProfile,
+        from: Point,
+        furthest: Point,
+        budget: &ByteBudget,
+        meters: &mut crate::work::WorkMeters,
+        exclude: impl Fn(EntityHandle) -> bool,
+    ) -> Result<Self, MovementError> {
         let mut reservation = budget
             .reserve(std::mem::size_of::<Self>() + profile.id.len())
             .map_err(|_| MovementError::Capacity)?;
         let body = profile.clone();
         let radius =
             distance(from, furthest) + body.radius.max(body.height) + index.maximum_extent();
-        let (count, _) = index.candidate_capacity(from, radius);
-        let mut scratch = 0usize;
-        index.visit_candidates(from, radius, |_, point| {
-            if let Some(entity) = entities
-                .resolve(point.handle)
-                .filter(|entity| entity.spatial.soft_footprint.is_some() || entity.spatial.local_pose.is_some())
-            {
-                scratch = scratch.max(entity.ordinary_body_profile().id.len());
+        let mut candidates: Vec<(&str, Bounds)> = Vec::new();
+        let base_bytes = reservation.bytes();
+        index.visit_metered(from, radius, meters, |id, point| {
+            if id == actor.id || exclude(point.handle) {
+                return Ok(());
             }
-        });
-        let buffers = count
-            .max(4)
-            .checked_mul(
-                2 * (std::mem::size_of::<(&str, &BodyPoint)>()
-                    + std::mem::size_of::<(&str, EntityHandle)>()),
-            )
-            .and_then(|n| n.checked_add(count.checked_mul(std::mem::size_of::<Bounds>())?))
-            .and_then(|n| n.checked_add(scratch))
-            .ok_or(MovementError::Capacity)?;
-        reservation
-            .resize(
-                reservation
-                    .bytes()
-                    .checked_add(buffers)
-                    .ok_or(MovementError::Capacity)?,
-            )
-            .map_err(|_| MovementError::Capacity)?;
-        let mut bounds = Vec::with_capacity(count);
-        for (id, handle) in index
-            .candidates_metered(from, radius, meters)
-            .map_err(MovementError::Work)?
-        {
-            if id == actor.id {
-                continue;
-            }
-            let other = entities.resolve(handle).ok_or(MovementError::Stale)?;
+            let other = entities.resolve(point.handle).ok_or(MovementError::Stale)?;
             if other.actor.is_some() && other.actively_participates() {
-                bounds.push(body_space(other, policy)?);
+                let occupied = body_space(other, policy)?;
+                if !crate::geometry::ground_sweep::disjoint_box(&occupied, from, furthest, &body) {
+                    if candidates.len() == candidates.capacity() {
+                        let extra = candidates.capacity().max(1);
+                        let bytes = extra
+                            .checked_add(candidates.len())
+                            .and_then(|n| n.checked_mul(size_of::<(&str, Bounds)>()))
+                            .and_then(|n| n.checked_add(base_bytes))
+                            .ok_or(MovementError::Capacity)?;
+                        reservation
+                            .resize(bytes)
+                            .map_err(|_| MovementError::Capacity)?;
+                        candidates
+                            .try_reserve_exact(extra)
+                            .map_err(|_| MovementError::Capacity)?;
+                    }
+                    candidates.push((point.order.as_str(), occupied));
+                }
             }
+            Ok::<_, MovementError>(())
+        })?;
+        // First-hit consumers charge the tested prefix. Keep the original
+        // unique entity ordering while sorting only possible contacts.
+        candidates.sort_unstable_by(|a, b| a.0.cmp(b.0));
+        let mut bounds = Vec::new();
+        if !candidates.is_empty() {
+            let bytes = candidates
+                .len()
+                .checked_mul(size_of::<Bounds>())
+                .ok_or(MovementError::Capacity)?;
+            reservation
+                .resize(
+                    reservation
+                        .bytes()
+                        .checked_add(bytes)
+                        .ok_or(MovementError::Capacity)?,
+                )
+                .map_err(|_| MovementError::Capacity)?;
+            bounds
+                .try_reserve_exact(candidates.len())
+                .map_err(|_| MovementError::Capacity)?;
+            bounds.extend(candidates.into_iter().map(|(_, bounds)| bounds));
+            reservation
+                .resize(base_bytes + bytes)
+                .map_err(|_| MovementError::Capacity)?;
         }
-        reservation
-            .resize(
-                std::mem::size_of::<Self>()
-                    + body.id.capacity()
-                    + bounds.capacity() * std::mem::size_of::<Bounds>(),
-            )
-            .map_err(|_| MovementError::Capacity)?;
         Ok(Self {
             from,
             furthest,
@@ -465,6 +574,8 @@ use crate::spatial::{distance, interpolate};
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum MotionQuestion {
     Walk,
+    SteeringWall,
+    SlideLine,
     OccupiedClear,
     OccupiedFirstContact,
 }
@@ -481,6 +592,7 @@ enum Phase {
     Walk(Probe),
     Bodies(Probe),
     Contact,
+    SlideLine,
     Done(bool),
 }
 
@@ -490,6 +602,7 @@ enum Phase {
 pub(crate) struct MotionCursor {
     pub actor: EntityHandle,
     pub action_id: Option<String>,
+    pub(crate) courtesy_leg: bool,
     pub path: Vec<SurfacePoint>,
     pub position: SurfacePoint,
     pub heading: f64,
@@ -497,7 +610,19 @@ pub(crate) struct MotionCursor {
     pub consumed_points: usize,
     pub travelled: f64,
     body: BodyProfile,
+    // One unit is one metre of level, neutral travel at the interval's base
+    // pace. A hunt's remaining range is a separate physical distance.
     remaining: f64,
+    range_left: f64,
+    grid: Option<std::sync::Arc<crate::geometry::travel::TravelGrid>>,
+    rate: f64,
+    ends_interval: bool,
+    seconds_per_unit: f64,
+    elapsed: f64,
+    interval: f64,
+    fixed_rate: bool,
+    wetness_rate: f64,
+    wetness: f64,
     occupied: bool,
     territory: Option<(Point, f64)>,
     epsilon: f64,
@@ -510,6 +635,9 @@ pub(crate) struct MotionCursor {
     high: f64,
     pending_to: SurfacePoint,
     preview: Option<MotionPreview>,
+    steering: Option<steering::SteeringTravel>,
+    ground_trace: Option<traffic::GroundTrace>,
+    body_blocked: bool,
 }
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct MotionTrack {
@@ -519,7 +647,6 @@ pub(crate) struct MotionTrack {
 struct MotionPreview {
     forecast: bool,
     seconds: f64,
-    distance_budget: f64,
     track: MotionTrack,
     exact: bool,
     support_changed: bool,
@@ -528,13 +655,34 @@ struct MotionPreview {
     reservation: crate::host::ByteReservation,
 }
 impl MotionPreview {
-    fn push(&mut self, at: f64, point: Point) {
-        if self.knot_limit.is_some_and(|limit| self.track.at.len() == limit) {
+    fn push(&mut self, at: f64, point: Point) -> Result<(), MovementError> {
+        let len = self.track.at.len();
+        if self.knot_limit == Some(len) {
             self.exact = false;
-            return;
+            return Ok(());
+        }
+        // Terrain boundaries and wall contacts can introduce extra timed
+        // knots after the waypoint list is funded. Grow both arrays together.
+        if len == self.track.at.capacity() {
+            let extra = self.knot_limit.map_or(len, |limit| len.min(limit - len));
+            let bytes = extra
+                .checked_mul(size_of::<Point>() + size_of::<f64>())
+                .and_then(|n| n.checked_add(self.reservation.bytes()))
+                .ok_or(MovementError::Capacity)?;
+            if self.reservation.resize(bytes).is_err() {
+                if self.knot_limit.is_none() {
+                    return Err(MovementError::Capacity);
+                }
+                self.knot_limit = Some(len);
+                self.exact = false;
+                return Ok(());
+            }
+            self.track.at.reserve_exact(extra);
+            self.track.pose.reserve_exact(extra);
         }
         self.track.at.push(at);
         self.track.pose.push(point);
+        Ok(())
     }
 }
 pub(crate) struct MotionForecast {
@@ -575,6 +723,7 @@ impl MotionCursor {
         Ok(Self {
             actor,
             action_id: action_id.map(str::to_owned),
+            courtesy_leg: false,
             path,
             position: position.clone(),
             heading: entity.spatial.heading,
@@ -582,11 +731,21 @@ impl MotionCursor {
             consumed_points: 0,
             travelled: 0.0,
             body: entity.travel_body_profile().into_owned(),
-            remaining: entity
+            remaining: distance_budget,
+            grid: None,
+            rate: 1.,
+            seconds_per_unit: 0.,
+            elapsed: 0.,
+            interval: 0.,
+            fixed_rate: false,
+            wetness_rate: 0.,
+            wetness: 0.,
+            ends_interval: false,
+            range_left: entity
                 .threat
                 .as_ref()
                 .and_then(|threat| threat.remaining_pursuit_distance())
-                .map_or(distance_budget, |limit| limit.min(distance_budget)),
+                .unwrap_or(f64::INFINITY),
             occupied,
             territory: entity
                 .threat
@@ -603,6 +762,9 @@ impl MotionCursor {
             high: 1.0,
             pending_to: position,
             preview: None,
+            steering: None,
+            ground_trace: None,
+            body_blocked: false,
         })
     }
     /// Same path reader, with source event-time samples and no canonical write.
@@ -660,6 +822,7 @@ impl MotionCursor {
         let mut pose = Vec::with_capacity(count);
         at.push(0.0);
         pose.push(point.point());
+        cursor.set_clock(seconds, distance_budget);
         cursor.preview = Some(MotionPreview {
             forecast: true,
             exact: true,
@@ -667,7 +830,6 @@ impl MotionCursor {
             knot_limit: None,
             rounded_waypoint: None,
             seconds,
-            distance_budget,
             track: MotionTrack { at, pose },
             reservation,
         });
@@ -700,11 +862,24 @@ impl MotionCursor {
         at.push(0.0);
         pose.push(self.position.point());
         self.preview = Some(MotionPreview {
-            forecast: false, seconds, distance_budget, exact: true, support_changed: false, knot_limit,
+            forecast: false,
+            seconds,
+            exact: true,
+            support_changed: false,
+            knot_limit,
             rounded_waypoint: None,
             track: MotionTrack { at, pose }, reservation,
         });
         Ok(())
+    }
+
+    /// A sub-skin correction at continued body contact is still the same wait.
+    /// A clear step, even a short key tap, always counts as forward progress.
+    pub(crate) fn progressed_from_wait(&self) -> bool {
+        self.consumed_points > 0
+            || (self.travelled > 0.0
+                && (!self.body_blocked
+                    || self.travelled > crate::geometry::ground_sweep::SKIN / 2.0))
     }
 
     pub(crate) fn is_forecast(&self) -> bool {
@@ -724,7 +899,7 @@ impl MotionCursor {
             || preview.track.at.len() == 1
         {
             let last = *preview.track.pose.last().ok_or(MovementError::InvalidAnswer)?;
-            preview.push(preview.seconds, last);
+            preview.push(preview.seconds, last)?;
         }
         Ok(Some(MotionForecast {
             track: preview.track,
@@ -738,36 +913,76 @@ impl MotionCursor {
     pub(crate) fn body(&self) -> &BodyProfile {
         &self.body
     }
+    fn set_clock(&mut self, seconds: f64, budget: f64) {
+        self.interval = seconds;
+        self.seconds_per_unit = if budget > 0. { seconds / budget } else { 0. };
+    }
+
+    fn max_rate(&self) -> f64 {
+        self.grid.as_ref().map_or(1., |g| g.max_factor())
+    }
+
+    /// Bound the lookup by the time still available, then stop at the first
+    /// actual rate change. Contacts can shorten that span before it is charged.
+    fn next_span(&mut self) -> Option<()> {
+        let point = self.path.get(self.consumed_points)?;
+        self.start = self.position.clone();
+        let from = self.start.point();
+        let to = point.point();
+        let length = distance(from, to);
+        let tangent = self.steering.map_or(1., |s| s.speed_scale());
+        let reach = length
+            .min(self.range_left)
+            .min(self.remaining * tangent * self.max_rate());
+        if length > 0. && reach <= 0. {
+            return None;
+        }
+        let mut end = reach;
+        self.rate = tangent;
+        if let Some(grid) = &self.grid
+            && length > 0.
+        {
+            let limit = if reach < length {
+                interpolate(from, to, reach / length)
+            } else {
+                to
+            };
+            grid.visit(&self.start.surface_id, from, limit, |_, hi, footing| {
+                self.rate = tangent * if self.fixed_rate { 1. } else { footing.factor };
+                self.wetness_rate = footing.wetness_per_second;
+                end = reach * hi;
+                false
+            });
+        }
+        let funded = self.remaining * self.rate;
+        self.delta = end.min(funded);
+        self.ends_interval = self.delta >= funded || self.delta >= self.range_left;
+        self.full_waypoint = self.delta >= length;
+        self.next = if self.full_waypoint {
+            point.clone()
+        } else {
+            let p = interpolate(from, to, self.delta / length);
+            if p == from {
+                return None;
+            }
+            SurfacePoint {
+                x: p.x,
+                y: p.y,
+                z: p.z,
+                surface_id: self.start.surface_id.clone(),
+            }
+        };
+        Some(())
+    }
+
     pub(crate) fn question(&mut self) -> Option<(MotionQuestion, SurfacePoint, SurfacePoint)> {
         loop {
             match self.phase {
                 Phase::Next => {
-                    let Some(point) = self.path.get(self.consumed_points) else {
-                        self.phase = Phase::Done(true);
-                        continue;
-                    };
-                    self.start = self.position.clone();
-                    self.delta = distance(self.start.point(), point.point());
-                    if self.delta > self.epsilon && self.remaining <= 0.0 {
+                    if self.next_span().is_none() {
                         self.phase = Phase::Done(true);
                         continue;
                     }
-                    self.full_waypoint = self.delta <= self.epsilon || self.delta <= self.remaining;
-                    self.next = if self.full_waypoint {
-                        point.clone()
-                    } else {
-                        let p = interpolate(
-                            self.start.point(),
-                            point.point(),
-                            self.remaining / self.delta,
-                        );
-                        SurfacePoint {
-                            x: p.x,
-                            y: p.y,
-                            z: p.z,
-                            surface_id: self.start.surface_id.clone(),
-                        }
-                    };
                     self.pending_to = self.next.clone();
                     self.phase = Phase::Walk(Probe::Full);
                 }
@@ -780,11 +995,14 @@ impl MotionCursor {
                         }
                         continue;
                     }
-                    return Some((
-                        MotionQuestion::Walk,
-                        self.start.clone(),
-                        self.pending_to.clone(),
-                    ));
+                    let kind = if matches!(self.phase, Phase::Walk(Probe::Full))
+                        && self.checks_steering_wall()
+                    {
+                        MotionQuestion::SteeringWall
+                    } else {
+                        MotionQuestion::Walk
+                    };
+                    return Some((kind, self.start.clone(), self.pending_to.clone()));
                 }
                 Phase::Bodies(_) => {
                     return Some((
@@ -800,11 +1018,23 @@ impl MotionCursor {
                         self.next.clone(),
                     ));
                 }
+                Phase::SlideLine => return Some((
+                    MotionQuestion::SlideLine,
+                    self.position.clone(),
+                    self.pending_to.clone(),
+                )),
                 Phase::Done(_) => return None,
             }
         }
     }
     pub(crate) fn answer_clear(&mut self, clear: bool) -> Result<(), MovementError> {
+        if !clear {
+            match self.phase {
+                Phase::Walk(_) => self.body_blocked = false,
+                Phase::Bodies(_) => self.body_blocked = true,
+                _ => (),
+            }
+        }
         match self.phase {
             Phase::Walk(probe) if clear && self.occupied && self.delta > self.epsilon => {
                 self.phase = Phase::Bodies(probe);
@@ -863,7 +1093,7 @@ impl MotionCursor {
             if self.low > 0.0 {
                 let point = interpolate(self.start.point(), self.next.point(), self.low);
                 let support = self.start.surface_id.clone();
-                self.move_to(point, support);
+                self.move_to(point, support)?;
             }
             self.phase = Phase::Done(false);
         } else {
@@ -883,14 +1113,15 @@ impl MotionCursor {
             Probe::Full if clear => {
                 let point = self.next.point();
                 let support = self.next.surface_id.clone();
-                self.move_to(point, support);
+                self.move_to(point, support)?;
+                if self.finish_wall_contact() {
+                    return Ok(());
+                }
                 if self.full_waypoint {
                     self.consumed_points += 1;
-                    if self.delta > self.epsilon {
-                        self.remaining -= self.delta;
-                    }
-                } else {
-                    self.remaining = 0.0;
+                }
+                if self.ends_interval {
+                    self.remaining = 0.;
                 }
                 self.phase = Phase::Next;
                 Ok(())
@@ -938,12 +1169,19 @@ impl MotionCursor {
             }
         }
     }
-    fn move_to(&mut self, point: Point, support: String) {
+    fn move_to(&mut self, point: Point, support: String) -> Result<(), MovementError> {
         let from = self.position.point();
         let support_changed = support != self.position.surface_id;
         self.heading = travel_heading(from, point, self.heading);
         if point != from || support != self.position.surface_id {
-            self.travelled += distance(from, point);
+            let metres = distance(from, point);
+            let cost = (metres / self.rate).min(self.remaining);
+            self.remaining -= cost;
+            self.range_left = (self.range_left - metres).max(0.);
+            let dt = cost * self.seconds_per_unit;
+            self.elapsed += dt;
+            self.wetness += dt * self.wetness_rate;
+            self.travelled += metres;
             self.steps += 1;
         }
         self.position = SurfacePoint {
@@ -952,13 +1190,25 @@ impl MotionCursor {
             z: point.z,
             surface_id: support,
         };
+        if let Some(trace) = &mut self.ground_trace {
+            let reached =
+                self.full_waypoint && self.path.get(self.consumed_points) == Some(&self.position);
+            trace.push(
+                &self.position,
+                self.heading,
+                self.steps,
+                self.consumed_points + usize::from(reached),
+                self.travelled,
+                self.elapsed,
+                self.wetness,
+            )?;
+        }
         if let Some(preview) = &mut self.preview {
             preview.support_changed |= support_changed;
-            if preview.distance_budget > 0.0 {
-                let at = (self.travelled / preview.distance_budget * preview.seconds)
-                    .min(preview.seconds);
+            if self.seconds_per_unit > 0. {
+                let at = self.elapsed.min(preview.seconds);
                 if at > *preview.track.at.last().expect("initial motion sample") {
-                    preview.push(at, self.position.point());
+                    preview.push(at, self.position.point())?;
                 } else {
                     let index = preview.track.pose.len() - 1;
                     let last = &mut preview.track.pose[index];
@@ -980,6 +1230,21 @@ impl MotionCursor {
                 }
             }
         }
+        Ok(())
+    }
+    /// Include any time standing at the actual end of the checked prefix.
+    pub(crate) fn ground_wetness(&self) -> f64 {
+        let rest = (self.interval - self.elapsed).max(0.);
+        self.wetness
+            + if rest > 0. {
+                self.grid.as_ref().map_or(0., |grid| {
+                    grid.at(&self.position.surface_id, self.position.point())
+                        .wetness_per_second
+                        * rest
+                })
+            } else {
+                0.
+            }
     }
     pub(crate) fn result(&self) -> Option<bool> {
         if let Phase::Done(result) = self.phase {

@@ -341,7 +341,7 @@ An aged test must actually cross installed deadlines and exercise both optional 
 
 ## S15 — Checkpoints, restoration and recovery
 
-Owners: [`game-saves.ts`](../../apps/server/src/game-saves.ts), [`checkpoint.ts`](../../apps/server/src/checkpoint.ts), [`checkpoint-worker-client.ts`](../../apps/server/src/checkpoint-worker-client.ts), [`checkpoint-worker.ts`](../../apps/server/src/checkpoint-worker.ts), [`save-files.ts`](../../apps/server/src/save-files.ts), [`autosaves.ts`](../../apps/server/src/autosaves.ts), [`operational-backup.ts`](../../apps/server/src/operational-backup.ts), [`upgrade-world.ts`](../../apps/server/src/upgrade-world.ts).
+Owners include [capture](../../native/game-server/src/store/checkpoint/capture.rs), [file output](../../native/game-server/src/checkpoint_file.rs), [recovery](../../native/game-server/src/store/checkpoint/recover.rs) and [stopped backup](../../native/game-server/src/store/checkpoint/backup.rs). S15.01 includes automatic admission only on the [pre-removal baseline](../projects/world-recovery-tech-design.md#sl116--evidence-and-experiments).
 
 | ID     | Operation and timing boundary                                                              | Unit / work to count                                                           |
 | ------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |

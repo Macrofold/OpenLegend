@@ -6,7 +6,7 @@
 
 ## Selected direction and ownership
 
-Mike requested this reconciliation after reviewing the gap between the game's priorities and its next assignments. **The next milestone is to finish, observe and improve one complete browser-playable experience, not to port the engine or expand every prepared design.** Preserve useful invention, an independently choosing character and a consequence worth revisiting within that experience. This is the coordination entry point for the existing P1 milestone, not a replacement feature specification or a second list of subsystem implementation tasks.
+Mike requested this reconciliation after reviewing the gap between the game's priorities and its next assignments. **The next milestone is to finish, observe and improve one complete playable experience in Unreal.** Preserve useful invention, an independently choosing character and a consequence worth revisiting within that experience. This is the coordination entry point for the existing P1 milestone, not a replacement feature specification or a second list of subsystem implementation tasks.
 
 The [first-playable specification](../../archive/05-project/first-playable-mvp.md) retains functional and live-provider acceptance. [Gameplay priorities](../repertoires/gameplay-priorities.md) and [whole-game coverage](../repertoires/coverage.md) retain the required player value. The [roadmap](../../archive/05-project/roadmap.md) owns milestone sequencing. [ND26/DG03 in the design register](needs-design.md) supplies audience-learning preparation; a paid commercial test is a separate later decision. Existing feature trackers continue to own their tasks, evidence and unresolved acceptance.
 
@@ -40,9 +40,7 @@ Record the initial baseline, improvements, failures, human observations and meas
 
 ## Engine and AI-tooling gate
 
-The selected [shared presentation and renderer comparison design](../projects/renderer-comparison-feature-spec.md) has implementation and evidence open in [RCP](renderer-comparison.md). It supplies a bounded browser comparison without replacing this integrated-session milestone or making complete dual-renderer support its prerequisite.
-
-The current browser/PlayCanvas decision stands. A native comparison may be justified by required visual/device capability, sustained performance, or credible evidence that another engine substantially reduces future authoring and verification work. It need not wait for an absolute browser impossibility, but a popularity spike or an attractive demo alone is insufficient.
+Qualify the integrated play session in [packaged Unreal](../features/unreal-player/README.md). The [browser retirement](../projects/browser-player-retirement-tech-design.md) supersedes the earlier browser comparison milestone. Historical browser baselines still describe their recorded devices and workloads.
 
 Godot's AI-assisted development ecosystem deserves a serious productivity comparison when selected; [the community and AI research](../../research/game-engines/godot-community-and-ai-2026.md) separates adoption evidence, tool claims and measured agent results. Compare time to an accepted, inspected and recoverable change, including human correction and setup, not time to first generated code. No MCP tool receives production authority or permission to spend merely because it can operate an editor.
 

@@ -116,6 +116,29 @@ export function installWatchpost(
       },
     });
   }
+  // The broken front and the side gap are real openings in the same wall
+  // solids. Translating this encounter moves their traffic mouths with it.
+  const wall = (id: (typeof layout.walls)[number]['id']) => layout.walls.find((w) => w.id === id)!;
+  const west = wall('front-west');
+  const east = wall('front-east');
+  const side = wall('east-cover');
+  const stump = wall('east-stump');
+  const x = (west.maxX + east.minX) / 2;
+  const z = (side.maxZ + stump.minZ) / 2;
+  (world.map.spatial.passages ??= []).push(
+    {
+      id: 'watchpost:front',
+      mouths: [ground({ x, z: west.minZ }), ground({ x, z: west.maxZ })],
+      width: east.minX - west.maxX,
+      height: Math.min(west.height, east.height),
+    },
+    {
+      id: 'watchpost:side',
+      mouths: [ground({ x: side.maxX, z }), ground({ x: side.minX, z })],
+      width: stump.minZ - side.maxZ,
+      height: Math.min(side.height, stump.height),
+    },
+  );
   world.map.spatial.revision++;
   const point = ground(layout.cache);
   const cache: Entity = {

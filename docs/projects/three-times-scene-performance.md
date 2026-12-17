@@ -4,6 +4,8 @@
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | In progress | Implementation continues in Performance Overhaul; the latest compromise averages 2.995× but fails busy-period, input and survival gates. | 2026-10-17   |
 
+The browser game and profile driver described here are historical. Current rendered gameplay uses the [Unreal qualification procedure](unreal-gameplay-requests-tech-design.md#delivery-and-acceptance).
+
 ## Current continuation — October 17, 2026, 15:52 EDT
 
 The [authorized overhaul](performance-overhaul/execution.md) continues implementation/testing; the earlier stopped/source-analysis status below is historical. The latest 450-second observation averages 2.995×, with busy intervals around 2.04×/2.43×, a 10.2-second accepted walking confirmation, four busy walking refusals and Orin dead at closure. Fifteen residents sleep/wake; the saved history shows Orin died of hunger despite carrying food. A driver error path can strand an idle resident after a busy exception; a narrow repair now passes focused qualification, with no hunger-rule change and no exact failed-request ID available. Drawing averages 107.23 engine submissions/second with a 178 ms maximum gap. **Smooth 3× is not achieved.**

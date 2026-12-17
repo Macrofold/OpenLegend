@@ -131,18 +131,7 @@ SSM targets an exact instance; S3 transfers compressed source/results, not comma
 
 ### Remote browser integration
 
-An attached campaign has one job, case and browser. Use `mode: "browser-session"` with this case step:
-
-```json
-{
-  "id": "capture",
-  "argv": ["node", "--import", "tsx", "scripts/verification-workers/browser-fixture.ts", "30"]
-}
-```
-
-Mount the case inputs as `runtime`, `release` and `backup`. The first contains the Linux executable `openlegend-game-server` and its original native build receipt `toolchain.json`. The fixture verifies the recorded executable size and checksum, source commit and source archive against the supervisor’s read-only manifest. The release contains the selected current server data, language and built browser. The backup contains a paused, current-format world with local player access. Use the ordinary private input transfer and verify the intended release and backup before submitting. Each run restores the backup into a fresh, owned PostgreSQL database and binds Rust on loopback with zero model budget.
-
-The signed read-only observer publishes the starting state, source and listening port. The supervisor binds readiness and start/completion signals to the exact case, run and lease generation. The retained browser device claim, matching-port private tunnel, normal sign-in and browser input start the capture. Rust acknowledges only after the selected world resumes. Server and browser outputs share one admitted byte allowance and retain separate checksums. The [shared browser capture contract](../technical/verification-workers.md#remote-browser-integration) describes measurement limits. The [Rust qualification tracker](../maintainers/verification-workers.md#delivery-order) distinguishes an exercised local handshake from remote deployment and graphics measurements.
+The attached browser-game capture is retired. Its [pinned browser fixture](https://github.com/Macrofold/OpenLegend/blob/48c553fa6974cae576294902a441e828f9b61f8a/scripts/verification-workers/browser-fixture.ts) and collected manifests remain available for interpreting earlier runs. The worker runs native and browser-tool batch jobs. Qualify rendered gameplay through the [packaged Unreal procedure](../../apps/unreal/README.md#optional-local-mac-smoke-check).
 
 ## Measurement and artifacts
 
@@ -152,7 +141,7 @@ Capture: local packaging/compression → source upload → wait/claim → instan
 
 Inside a standard five-minute experiment, preserve the existing actual workload evidence: actors and active actions, accepted/refused commands, speech, achieved game time versus requested speed, debt/backlog, pauses/recording blocks, event-loop delay, CPU, memory and storage growth. Preserve the profiler's available samples; if its timeline is insufficient, add a low-volume one-second progress sample in the shared reporting owner, with collection cost disclosed. Include startup and final drain separately so a fast unfinished run cannot pass. CPU/SQL detail captures remain separate from minimally instrumented throughput runs with the same workload. A fixture with idle NPCs is not evidence of active hundreds-of-actors capacity.
 
-For browser work reuse `scripts/performance/profile-browser.mjs`: record frame interval percentiles/stalls, actual command acceptance and first rendered response, server-to-client updates and visible movement continuity. Record browser/OS/GPU, headless/software versus hardware rendering, viewport/pixel ratio, quality, asset release, network/tunnel topology and competing host load. Browser callbacks and renderer submission timestamps are not physical display presentation measurements. An AWS CPU-only browser can check UI behavior; qualify graphics on a representative device selected under Verification, or leave that evidence open. Keep server loopback throughput distinct from real-network responsiveness. Report a measured result against the task's existing target; do not invent a universal FPS/device gate here.
+For rendered gameplay, record the Unreal package, device, renderer, viewport and scale, asset release, network path and competing load. Measure acknowledged input, received authoritative positions and displayed movement separately. A browser tool check on a CPU-only worker can establish functional behavior in that tool.
 
 Before release, upload case outputs under the registered worker/run prefix, seal their checksum/size manifest and verify receipt. A separate run completion receipt references those manifests and records cleanup/financial outcomes; stop may initially be pending. `run` returns after verified cleanup and artifact receipt, **without waiting through the five-minute idle tail**. Later status records either the stop or reuse by the next run, without changing experiment bytes or claiming unknown charges settled.
 

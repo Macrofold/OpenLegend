@@ -18,7 +18,7 @@ use crate::execution::{
 };
 use crate::experience::AcquiredActivityResult;
 use crate::geometry::{
-    GeometryAnswers, GeometryBinding, GeometryQueries, GuardedRoutePlan, RoutePlan, RouteQuery,
+    GeometryAnswers, GeometryBinding, GeometryQueries, GuardedRoutePlan, RoutePlan,
     SightRay,
 };
 use crate::host::retained_size::HeapBytes;
@@ -42,6 +42,7 @@ pub(crate) enum ContactStep {
     AdvanceComplete,
     ActionComplete,
     SightLost,
+    Technical,
     Invalidated,
 }
 
@@ -249,6 +250,8 @@ impl ImpactCursor {
                 self.reserve(size_of::<GeometryQueries>() + size_of::<SightRay>())?;
                 self.binding.serial = core.journal.next_provider_serial()?;
                 let mut query = GeometryQueries::new(self.binding);
+                query.plan_for(core.state, &source.id, &self.budget)?;
+                query.planning_sight_from = Some(0);
                 query.sight.push(ray);
                 self.impact = Some(query);
                 self.phase = Phase::ApproachEndpoint;
@@ -264,7 +267,7 @@ impl ImpactCursor {
     ) -> Result<ContactStep, ExecutionError> {
         let (source, action) = self.source(&core.state.physical.entities)?;
         let installed = &core.state.installed;
-        if action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
+        if action.navigation.is_none() && action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
             return Ok(ContactStep::Invalidated);
         }
         let target = core
@@ -275,7 +278,7 @@ impl ImpactCursor {
             .ok_or(ExecutionError::MissingEntity)?;
         let definition = ContactRead::action(installed, &core.state.physical.entities, source, action)
             .ok_or(ExecutionError::Invariant)?;
-        let Some((from, surface)) = support_parts(source) else {
+        if support_parts(source).is_none() {
             return Ok(ContactStep::Invalidated);
         };
         if let Some(gap) = definition.fitted_equipment_gap {
@@ -284,44 +287,23 @@ impl ImpactCursor {
             }
             self.binding.serial = core.journal.next_provider_serial()?;
             self.route = Some(StrikeRoute::prepare(
-                installed, StrikeStance::FittedEquipment(gap), source, target, &[],
+                core.state, StrikeStance::FittedEquipment(gap), source, target, &[],
                 self.binding, &self.budget,
             )?);
             self.phase = Phase::ApproachRoute;
             return Ok(ContactStep::Geometry);
         }
-        let body = crate::status::effective_body_profile(source, &self.budget)?;
-        let target_body = crate::status::effective_body_profile(target, &self.budget)?;
-        let position = target
-            .world_position()
-            .ok_or(ExecutionError::InvalidPosition)?;
-        let support = support_parts(target);
-        self.reserve(
-            size_of::<GeometryQueries>()
-                + size_of::<RouteQuery>()
-                + surface.len()
-                + support.map_or(0, |(_, surface)| surface.len())
-                + body.id.len(),
+        self.reserve(size_of::<GeometryQueries>())?;
+        let (route, funding) = crate::geometry::approach::interaction(
+            source, target, definition.approach_range.unwrap_or(definition.range),
+            crate::geometry::ApproachOptions::for_walk(core.state, false).with_observation(core.state, target)?,
+            &self.budget,
         )?;
-        let supported = |point: crate::state::Point, surface: &str| crate::state::SurfacePoint {
-            x: point.x,
-            y: point.y,
-            z: point.z,
-            surface_id: surface.into(),
-        };
-        let mut goal = position;
-        goal.y += target_body.interaction_height;
+        self.storage.merge(funding)?;
         self.binding.serial = core.journal.next_provider_serial()?;
         let mut query = GeometryQueries::new(self.binding);
-        query.routes.push(RouteQuery::Approach {
-            from: supported(from, surface),
-            body: source.travel_body_profile().into_owned(),
-            source_interaction_height: body.interaction_height,
-            target_position: position,
-            target_support: support.map(|(at, surface)| supported(at, surface)),
-            reach: definition.approach_range.unwrap_or(definition.range),
-            goal,
-        });
+        query.plan_for(core.state, &source.id, &self.budget)?;
+        query.routes.push(route);
         self.impact = Some(query);
         self.phase = Phase::ApproachRoute;
         Ok(ContactStep::Geometry)
@@ -378,14 +360,12 @@ impl ImpactCursor {
                     }),
                 )
             }
+            RoutePlan::BudgetExceeded { .. } => return Ok(ContactStep::Technical),
             _ => return Ok(ContactStep::Invalidated),
         };
-        let replans = self
-            .source(&core.state.physical.entities)?
-            .1
-            .replans
-            .unwrap_or(0)
-            .checked_add(1)
+        let (_, action) = self.source(&core.state.physical.entities)?;
+        let replans = action.replans.unwrap_or(0)
+            .checked_add(u64::from(action.navigation.is_none()))
             .ok_or(ExecutionError::Invariant)?;
         custody.resize(
             custody
@@ -446,15 +426,8 @@ impl ImpactCursor {
         let same_point = action.strike_motion.as_ref().is_some_and(|motion| {
             motion.observed.point.point() == observed && motion.observed.point.surface_id == surface
         });
-        // An identical request, including a recorded rejection, keeps its
-        // result while this observation, body and map remain current.
         let same_route = match &action.navigation {
-            Some(navigation) if same_point => crate::time::action_route_request_current(
-                source,
-                &navigation.request,
-                self.binding.geometry_revision,
-                &self.budget,
-            )?,
+            Some(nav) if same_point => action.recheck_route(core.state, source, &nav.request, &self.budget)?,
             _ => false,
         };
         let new_motion = action
@@ -469,7 +442,7 @@ impl ImpactCursor {
                 .ok_or(ExecutionError::Invariant)?;
             self.binding.serial = core.journal.next_provider_serial()?;
             self.route = Some(StrikeRoute::prepare(
-                installed,
+                core.state,
                 StrikeStance::Moving(definition.stand_off_range),
                 source,
                 target,
@@ -540,6 +513,8 @@ impl ImpactCursor {
                 (action.path.clone(), None, custody)
             }
             StrikeRouteStep::AtStance => (Vec::new(), None, self.budget.reserve(0)?),
+            StrikeRouteStep::Route(GuardedRoutePlan(RoutePlan::BudgetExceeded { .. }, _)) =>
+                return Ok(ContactStep::Technical),
             StrikeRouteStep::Unavailable | StrikeRouteStep::Route(_) => {
                 if awaiting {
                     return Ok(ContactStep::Invalidated);
@@ -643,21 +618,6 @@ impl ImpactCursor {
                         if !self.advance_active(core)? { return Ok(ContactStep::AdvanceComplete); }
                         continue;
                     }
-                    if action.awaiting_moving_contact()
-                        && let Some(navigation) = &action.navigation
-                        && crate::time::action_route_request_current(
-                            source,
-                            &navigation.request,
-                            self.binding.geometry_revision,
-                            &self.budget,
-                        )?
-                    {
-                        return Ok(if navigation.failure.is_some() {
-                            ContactStep::Invalidated
-                        } else {
-                            ContactStep::AdvanceComplete
-                        });
-                    }
                     if action.strike_phase == Some(StrikePhase::Recovery) {
                         let epsilon = core.state.installed.time_epsilon;
                         return Ok(
@@ -734,11 +694,17 @@ impl ImpactCursor {
                     if visible.seen(&self.target) != Some(true) {
                         return Ok(ContactStep::SightLost);
                     }
-                    if self
-                        .source(&core.state.physical.entities)?
-                        .1
-                        .awaiting_moving_contact()
-                    {
+                    let (source, action) = self.source(&core.state.physical.entities)?;
+                    if action.awaiting_moving_contact() {
+                        if let Some(nav) = &action.navigation
+                            && action.recheck_route(core.state, source, &nav.request, &self.budget)?
+                        {
+                            return Ok(if nav.failure.is_some() {
+                                ContactStep::Invalidated
+                            } else {
+                                ContactStep::AdvanceComplete
+                            });
+                        }
                         return self.check_start_range(core);
                     }
                     let epsilon = core.state.installed.time_epsilon;

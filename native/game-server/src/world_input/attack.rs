@@ -62,6 +62,12 @@ pub(crate) struct ReleaseRenewal {
 }
 
 impl ReleaseRenewal {
+    pub(super) fn valid(&self) -> bool {
+        (1..=MAX_SAFE_INTEGER).contains(&self.gesture_sequence)
+            && valid_input_id(&self.begin_command_id)
+            && valid_input_id(&self.action_id)
+    }
+
     pub(super) fn action_id(&self) -> &str {
         &self.action_id
     }
@@ -182,6 +188,7 @@ impl AttackState {
         token: Uuid,
         sequence: u64,
         now: Instant,
+        expires: Instant,
         live_pending_release: Option<&str>,
     ) -> bool {
         if live_pending_release != Some(update.action_id()) || !self.matches_renewal(update, token, sequence, now) {
@@ -191,7 +198,7 @@ impl AttackState {
             return false;
         };
         window.renewal = sequence;
-        window.expires = now + EXPIRES;
+        window.expires = window.expires.max(expires);
         true
     }
 
@@ -306,7 +313,7 @@ impl WorldInputs {
         action: Option<&str>,
         current_action: Option<&str>,
     ) -> Result<AttackTurn, AccessError> {
-        self.use_input(audience.clone(), facts, clock.paused, |input, account| {
+        self.use_input(audience.clone(), facts, clock.paused, None, |input, account| {
             let (epoch, token, sequence) = control.identity();
             if input.scope.input_epoch != epoch || input.scope.attack_input_token != token {
                 return Err(AccessError::Changed);
@@ -384,9 +391,7 @@ impl WorldInputs {
         }
         let version = current.attack.version.checked_add(1).ok_or(AccessError::Availability)?;
         let movement_scope = if reviewed {
-            let next = state.revision.checked_add(1)
-                .filter(|revision| *revision <= MAX_SAFE_INTEGER)
-                .ok_or(AccessError::Availability)?;
+            let next = current.next_revision()?;
             Some((next, Uuid::new_v4()))
         } else {
             None
@@ -410,9 +415,6 @@ impl WorldInputs {
             action: action.map(str::to_owned), phase,
         };
         let output = accept()?;
-        if let Some((revision, _)) = movement_scope {
-            state.revision = revision;
-        }
         let current = &mut state.actors[actor];
         if let Some((revision, token)) = movement_scope {
             // Opening a review withdraws held movement in the same gate.

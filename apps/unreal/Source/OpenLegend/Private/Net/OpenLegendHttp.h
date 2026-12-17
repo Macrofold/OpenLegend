@@ -4,8 +4,10 @@
 #include "HAL/Runnable.h"
 #include "HAL/ThreadSafeBool.h"
 #include "HAL/CriticalSection.h"
+#include <atomic>
 
 class FRunnableThread;
+class FJsonObject;
 struct curl_slist;
 
 /** Curl and its request handles live on a single I/O thread. Data crosses to the game thread in bounded byte buffers. */
@@ -27,6 +29,8 @@ struct FOpenLegendHttpCall
     ~FOpenLegendHttpCall();
     FDelivery Take();
     void Cancel();
+    void SetInput(TSharedPtr<FJsonObject> Packet, double MovementDeadline, double ReleaseDeadline, bool bUrgent);
+    bool CancelMovement();
 
 private:
     friend class FOpenLegendHttp;
@@ -40,7 +44,11 @@ private:
     const FString Connection;
     const FString Cookie;
     const FString Scope;
-    const FString Body;
+    FString Body;
+    TSharedPtr<FJsonObject> Input;
+    double MovementUntil = 0., ReleaseUntil = 0.;
+    bool bPriority = false;
+    std::atomic_bool bMovementTaken{false};
     const bool bPost;
     const bool bEvents;
     const double Timeout;

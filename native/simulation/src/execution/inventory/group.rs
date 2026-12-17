@@ -2,9 +2,15 @@
 //! Plan one aggregate load change per ancestor before relocating any member.
 use super::packing::PackingChange;
 use super::pickup::DirectRelocation;
+use super::transfer::move_container;
 use super::*;
 use crate::identity::MAX_SAFE_INTEGER;
 use crate::work::WorkUnit;
+
+enum Destination<'a> {
+    Move(OwnedMove<&'a str>),
+    Drop(&'a str),
+}
 
 impl CoreMutation<'_> {
     pub(crate) fn check_stock_group(
@@ -25,7 +31,7 @@ impl CoreMutation<'_> {
         {
             return Ok(Err(Refuse::Unavailable));
         }
-        let Some(source) = group_container(state, actor, &group.container_id, |_| {})? else {
+        let Some(source) = move_container(state, actor, &group.container_id, None, |_| {})? else {
             return Ok(Err(Refuse::Unavailable));
         };
         if source.inventory_revision.unwrap_or_default() != group.revision {
@@ -66,7 +72,7 @@ impl CoreMutation<'_> {
                 return Ok(Err(Refuse::Quantity));
             }
             if (action.is_some() || !state.physical.holds.is_empty())
-                && inventory_work_bound(state, action, entity, &mut || {
+                && inventory_work_bound(state, action, entity, Some(member.quantity), &mut || {
                     self.journal.meters.charge(&[(WorkUnit::Candidates, 1)])?;
                     Ok(())
                 })?
@@ -91,14 +97,13 @@ impl CoreMutation<'_> {
         &mut self,
         actor: &str,
         group: &OwnedStockSelection,
-        target: &str,
-        revision: u64,
+        request: OwnedMove<&str>,
         cause: &str,
     ) -> Result<Result<String, OwnedMoveError>, ExecutionError> {
         if let Err(reason) = self.check_stock_group(actor, group)? {
             return Ok(Err(reason));
         }
-        self.relocate_stock_group(actor, group, target, Some(revision), cause)
+        self.relocate_stock_group(actor, group, Destination::Move(request), cause)
     }
 
     pub(crate) fn drop_stock_group(
@@ -111,19 +116,18 @@ impl CoreMutation<'_> {
             // A one-source choice uses the ordinary drop's pile merge rule.
             return self.drop_checked_lot(actor, &member.item_id, member.quantity, pile);
         }
-        self.relocate_stock_group(actor, group, pile, None, "drop")?
+        self.relocate_stock_group(actor, group, Destination::Drop(pile), "drop")?
             .map(|_| ())
             .map_err(|_| ExecutionError::Invariant)
     }
 
-    /// All branches keep the existing relocation journal. A move targets
-    /// another owned container. A drop supplies its already selected pile.
+    /// Check one destination and aggregate load for the whole group. Deposits
+    /// reuse the exact lot's storage admission before any member is moved.
     fn relocate_stock_group(
         &mut self,
         actor_id: &str,
         group: &OwnedStockSelection,
-        target: &str,
-        target_revision: Option<u64>,
+        to: Destination<'_>,
         cause: &str,
     ) -> Result<Result<String, OwnedMoveError>, ExecutionError> {
         use OwnedMoveError as Refuse;
@@ -141,23 +145,35 @@ impl CoreMutation<'_> {
         )?;
         let mut source_path = Vec::with_capacity(limit + 1);
         let mut destination_path = Vec::with_capacity(limit + 1);
-        if group_container(state, actor, &group.container_id, |handle| {
+        if move_container(state, actor, &group.container_id, None, |handle| {
             source_path.push(handle)
         })?
         .is_none()
         {
             return Ok(Err(Refuse::Unavailable));
         }
+        let target = match to {
+            Destination::Move(request) => request.target_id,
+            Destination::Drop(pile) => pile,
+        };
         if group.container_id == target {
             return Ok(Err(Refuse::Unavailable));
         }
-        if let Some(revision) = target_revision {
-            let Some(destination) =
-                group_container(state, actor, target, |handle| destination_path.push(handle))?
-            else {
+        if let Destination::Move(request) = to {
+            let inspected = if request.world_storage.is_some() {
+                let Some(storage) = request.inspected_storage(state, actor_id, &self.journal.budget, None)? else {
+                    return Ok(Err(Refuse::Unavailable));
+                };
+                Some(storage)
+            } else {
+                None
+            };
+            let Some(destination) = move_container(state, actor, target, inspected, |handle| {
+                destination_path.push(handle)
+            })? else {
                 return Ok(Err(Refuse::Unavailable));
             };
-            if destination.inventory_revision.unwrap_or_default() != revision {
+            if destination.inventory_revision.unwrap_or_default() != request.target_revision {
                 return Ok(Err(Refuse::Stale));
             }
             if destination_path.len() >= limit {
@@ -244,7 +260,9 @@ impl CoreMutation<'_> {
                     destination: target,
                     actor: actor_id,
                     source_owner: Some(actor_id),
-                    destination_owner: Some(actor_id),
+                    // Group transfers preserve physical lots, so there is no
+                    // receiving merge or debit to attribute to a custodian.
+                    destination_owner: None,
                     item: &member.item_id,
                     quantity: member.quantity,
                     cause,
@@ -261,7 +279,7 @@ impl CoreMutation<'_> {
                 self.publish_packing(*handle, change, false)?;
             }
         }
-        if target_revision.is_none() {
+        if matches!(to, Destination::Drop(_)) {
             self.journal
                 .physical
                 .change(PhysicalChange::ObservationParameters {
@@ -271,43 +289,4 @@ impl CoreMutation<'_> {
         }
         Ok(Ok(first.ok_or(ExecutionError::Invariant)?))
     }
-}
-
-/// A current owned source/destination and its inner-to-outer chain. No child
-/// scan is needed for access and the actor's inventory is the common root.
-fn group_container<'a>(
-    state: &'a crate::simulation::SimulationState,
-    actor: &'a Entity,
-    id: &str,
-    mut visit: impl FnMut(EntityHandle),
-) -> Result<Option<&'a Entity>, ExecutionError> {
-    let physical = &state.physical;
-    if id == actor.id {
-        visit(
-            physical
-                .entities
-                .handle(id)
-                .ok_or(ExecutionError::Invariant)?,
-        );
-        return Ok(Some(actor));
-    }
-    let Some(bag_handle) = physical.entities.handle(id) else {
-        return Ok(None);
-    };
-    visit(bag_handle);
-    let selected = crate::install::owned_item_ancestry(physical, &actor.id, id, |parent| {
-        if let Some(handle) = physical.entities.handle(&parent.id) {
-            visit(handle);
-        }
-    })?
-    .filter(|bag| crate::install::inventory_bag_access(bag, &actor.id));
-    if selected.is_some() {
-        visit(
-            physical
-                .entities
-                .handle(&actor.id)
-                .ok_or(ExecutionError::Invariant)?,
-        );
-    }
-    Ok(selected)
 }

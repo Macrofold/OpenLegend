@@ -1908,18 +1908,10 @@ export class AssetRepository {
       reference,
       await this.worldPrincipal(worldId, reference),
     );
-    await this.assertRetainedOwner('world', worldId, reference);
+    await this.assertRetainedOwner(worldId, reference);
     return status;
   }
-  async assertRetainedSave(
-    worldId: string,
-    saveId: string,
-    reference: AssetRevisionReference,
-  ): Promise<void> {
-    await this.assertRetainedOwner('save', JSON.stringify([worldId, saveId]), reference);
-  }
   private async assertRetainedOwner(
-    kind: 'world' | 'save',
     owner: string,
     reference: AssetRevisionReference,
   ): Promise<void> {
@@ -1929,7 +1921,7 @@ export class AssetRepository {
       .prepare(
         'SELECT revision_key,manifest_sha256 FROM asset_pins WHERE owner_kind=? AND owner_id=? ORDER BY revision_key LIMIT 10001',
       )
-      .all(kind, owner);
+      .all('world', owner);
     const held = new Map(
       pins.map((pin) => [String(pin['revision_key']), String(pin['manifest_sha256'])]),
     );
@@ -1942,13 +1934,13 @@ export class AssetRepository {
     )
       throw new AssetAccessError(
         'integrity',
-        'The retained save or world does not hold its exact asset dependencies.',
+        'The world does not hold its exact asset dependencies.',
       );
     const files = await this.db
       .prepare(
         'SELECT artifact_key,payload FROM asset_pin_files WHERE owner_kind=? AND owner_id=? ORDER BY artifact_key LIMIT 20001',
       )
-      .all(kind, owner);
+      .all('world', owner);
     const artifacts = new Map(
       files.map((file) => [String(file['artifact_key']), parse<ArtifactReference>(file)!]),
     );
@@ -1961,180 +1953,7 @@ export class AssetRepository {
         }),
       )
     )
-      throw new AssetAccessError(
-        'integrity',
-        'The retained save or world does not hold its exact asset files.',
-      );
-  }
-  /** Existing save retention is proof for unavailable art, never authority to make
-   * a new binding. The world/save owner admits this call after verifying the slot. */
-  async restoreWorldBinding(
-    principal: AssetPrincipal | undefined,
-    worldId: string,
-    reference: AssetRevisionReference | undefined,
-    saveId: string,
-  ): Promise<void> {
-    if (!reference) return this.bindWorld(principal, worldId, reference);
-    const current = principal ?? (await this.worldPrincipal(worldId, reference));
-    const status = await this.retainedReleaseStatus(reference, current);
-    if (status.available) return this.bindWorld(current, worldId, reference);
-    await this.assertRetainedSave(worldId, saveId, reference);
-    const owner = JSON.stringify([worldId, saveId]);
-    await this.db.transaction(async () => {
-      await this.assertAuthority();
-      await this.assertRetainedSave(worldId, saveId, reference);
-      await this.db
-        .prepare("DELETE FROM asset_pins WHERE owner_kind='world' AND owner_id=?")
-        .run(worldId);
-      await this.db
-        .prepare("DELETE FROM asset_pin_files WHERE owner_kind='world' AND owner_id=?")
-        .run(worldId);
-      await this.db
-        .prepare(
-          "INSERT INTO asset_pins SELECT 'world',?,revision_key,manifest_sha256 FROM asset_pins WHERE owner_kind='save' AND owner_id=?",
-        )
-        .run(worldId, owner);
-      await this.db
-        .prepare(
-          "INSERT INTO asset_pin_files SELECT 'world',?,artifact_key,payload FROM asset_pin_files WHERE owner_kind='save' AND owner_id=?",
-        )
-        .run(worldId, owner);
-      await this.db
-        .prepare(
-          `INSERT INTO asset_world_bindings VALUES (?,?,?,?) ON CONFLICT(world_id) DO UPDATE
-        SET revision_key=excluded.revision_key,manifest_sha256=excluded.manifest_sha256,payload=excluded.payload`,
-        )
-        .run(
-          worldId,
-          assetRevisionKey(reference),
-          reference.manifestSha256,
-          JSON.stringify({ reference, principal: { accountId: current.accountId } }),
-        );
-    });
-  }
-  /** Main writer creates this durable hold before its independent checkpoint reader
-   * starts. The expected revision and canonical binding establish the same world cut. */
-  async claimSaveSnapshot(
-    worldId: string,
-    saveId: string,
-    expectedRevision?: number,
-  ): Promise<AssetRevisionReference | undefined> {
-    return this.db.transaction(async () => {
-      const head = await this.db
-        .prepare('SELECT world_id,revision FROM world_head WHERE id=1')
-        .get();
-      if (
-        !head ||
-        head['world_id'] !== worldId ||
-        (expectedRevision !== undefined && Number(head['revision']) !== expectedRevision)
-      )
-        throw new AssetAccessError(
-          'conflict',
-          'The world changed before its asset dependencies could be held.',
-        );
-      const row = await this.db
-        .prepare("SELECT payload FROM data_world WHERE world_id=? AND parent_id='' LIMIT 1")
-        .get(worldId);
-      const state = parse<{ presentationRelease?: AssetRevisionReference }>(row);
-      const reference = state?.presentationRelease;
-      if (!reference) return undefined;
-      assertAssetRevisionReference(reference);
-      const active = await this.db
-        .prepare(
-          "SELECT manifest_sha256 FROM asset_pins WHERE owner_kind='world' AND owner_id=? AND revision_key=?",
-        )
-        .get(worldId, assetRevisionKey(reference));
-      if (active?.['manifest_sha256'] !== reference.manifestSha256)
-        throw new AssetAccessError(
-          'integrity',
-          'The installed asset release has no coherent world retention hold.',
-        );
-      await this.worldReleaseStatus(worldId, reference);
-      const ownerId = JSON.stringify([worldId, saveId]);
-      const old = await this.db
-        .prepare(
-          'SELECT expected_revision,payload FROM asset_save_claims WHERE world_id=? AND save_id=?',
-        )
-        .get(worldId, saveId);
-      if (
-        old &&
-        (Number(old['expected_revision']) !== Number(head['revision']) ||
-          !sameAssetRevision(parse<AssetRevisionReference>(old), reference))
-      )
-        throw new AssetAccessError(
-          'conflict',
-          'This save ID already holds another asset dependency cut.',
-        );
-      await this.db
-        .prepare(
-          'INSERT INTO asset_save_claims VALUES (?,?,?,?,?) ON CONFLICT(world_id,save_id) DO NOTHING',
-        )
-        .run(worldId, saveId, Number(head['revision']), 'capturing', JSON.stringify(reference));
-      await this.db
-        .prepare(
-          `INSERT INTO asset_pins SELECT 'save-capture',?,revision_key,manifest_sha256
-        FROM asset_pins WHERE owner_kind='world' AND owner_id=? ON CONFLICT DO NOTHING`,
-        )
-        .run(ownerId, worldId);
-      await this.db
-        .prepare(
-          `INSERT INTO asset_pin_files SELECT 'save-capture',?,artifact_key,payload
-        FROM asset_pin_files WHERE owner_kind='world' AND owner_id=? ON CONFLICT DO NOTHING`,
-        )
-        .run(ownerId, worldId);
-      return reference;
-    });
-  }
-  /** File publication and SQL use the durable save identity to recover the same
-   * operation. Promoting a hold grants no delivery or restored access. */
-  async completeSaveSnapshot(worldId: string, saveId: string): Promise<void> {
-    const ownerId = JSON.stringify([worldId, saveId]);
-    await this.db.transaction(async () => {
-      await this.db
-        .prepare(
-          `INSERT INTO asset_pins SELECT 'save',?,revision_key,manifest_sha256
-        FROM asset_pins WHERE owner_kind='save-capture' AND owner_id=? ON CONFLICT DO NOTHING`,
-        )
-        .run(ownerId, ownerId);
-      await this.db
-        .prepare(
-          `INSERT INTO asset_pin_files SELECT 'save',?,artifact_key,payload
-        FROM asset_pin_files WHERE owner_kind='save-capture' AND owner_id=? ON CONFLICT DO NOTHING`,
-        )
-        .run(ownerId, ownerId);
-      await this.db
-        .prepare("DELETE FROM asset_pins WHERE owner_kind='save-capture' AND owner_id=?")
-        .run(ownerId);
-      await this.db
-        .prepare("DELETE FROM asset_pin_files WHERE owner_kind='save-capture' AND owner_id=?")
-        .run(ownerId);
-      await this.db
-        .prepare("UPDATE asset_save_claims SET status='published' WHERE world_id=? AND save_id=?")
-        .run(worldId, saveId);
-    });
-  }
-  /** SaveFiles has proved the immutable slot absent before this call. No asset or
-   * published source/study pin is deleted by checkpoint cleanup. */
-  async releaseSaveSnapshot(
-    worldId: string,
-    saveId: string,
-    provisionalOnly = false,
-  ): Promise<void> {
-    const ownerId = JSON.stringify([worldId, saveId]);
-    await this.db.transaction(async () => {
-      const kinds = provisionalOnly ? ['save-capture'] : ['save-capture', 'save'];
-      await this.db
-        .prepare('DELETE FROM asset_pins WHERE owner_kind=ANY(?::text[]) AND owner_id=?')
-        .run(kinds, ownerId);
-      await this.db
-        .prepare('DELETE FROM asset_pin_files WHERE owner_kind=ANY(?::text[]) AND owner_id=?')
-        .run(kinds, ownerId);
-      await this.db
-        .prepare(
-          `DELETE FROM asset_save_claims WHERE world_id=? AND save_id=?${provisionalOnly ? " AND status='capturing'" : ''}`,
-        )
-        .run(worldId, saveId);
-    });
+      throw new AssetAccessError('integrity', 'The world does not hold its exact asset files.');
   }
   /** Current restriction authority must be established before restored records are served. */
   async quarantineAuthority(): Promise<void> {

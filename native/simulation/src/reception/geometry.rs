@@ -11,7 +11,7 @@ pub(super) use math::EPSILON as RECEIVED_GEOMETRY_EPSILON;
 mod privacy;
 mod receive;
 mod recording;
-pub(crate) use privacy::revoke_received_geometry_evidence;
+pub(crate) use privacy::{revoke_received_geometry_evidence, revoked as geometry_source_revoked};
 pub(crate) use receive::{
     CompletedGeometryReception, CurrentReceivedGeometry, GeometryReceptionAnswer,
     GeometryReceptionCursor, GeometryReceptionStep, current_received_geometry,
@@ -147,6 +147,7 @@ pub struct ReceivedGeometryFeature {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GeometryFragment {
+    pub movement: bool,
     pub feature_id: String,
     pub u0: f64,
     pub u1: f64,

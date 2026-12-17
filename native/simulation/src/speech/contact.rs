@@ -63,6 +63,8 @@ impl SpeechContactBatch {
             .ok_or(SensorError::PhysicalPosition)?;
         let origin = sound_origin(source).ok_or(SensorError::PhysicalPosition)?;
         let external = scope == EventScope::External && source.actively_participates();
+        #[cfg(feature = "benchmark-visibility")]
+        let external = external && !crate::runtime::benchmark_visibility::suppressed();
         let acoustic = installed.acoustics.value();
         let reach = installed
             .senses

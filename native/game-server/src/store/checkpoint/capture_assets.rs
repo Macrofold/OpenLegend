@@ -103,6 +103,29 @@ impl Store {
         copy_holds(tx, "world", world, "save-capture", &owner).await
     }
 
+    /// A synced file can outlive its final promotion. Under the file lease,
+    /// finish only its original claim. Normal observations need no write.
+    pub(super) async fn reconcile_checkpoint_assets(
+        &self,
+        world: &str,
+        id: &str,
+        revision: u64,
+    ) -> StoreResult<()> {
+        let row = self.reader.lock().await.client.query_opt(
+            "SELECT expected_revision, status FROM asset_save_claims WHERE world_id=$1 AND save_id=$2",
+            &[&world, &id],
+        ).await?;
+        let Some(row) = row else { return Ok(()) };
+        if ordinal(row.try_get(0)?)? != revision {
+            return Err(StoreError::StaleCut);
+        }
+        match row.try_get::<_, &str>(1)? {
+            "published" => Ok(()),
+            "capturing" => self.complete_checkpoint_assets(world, id).await,
+            _ => Err(StoreError::InvalidRecord),
+        }
+    }
+
     pub(crate) async fn complete_checkpoint_assets(
         &self,
         world: &str,

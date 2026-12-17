@@ -1,6 +1,7 @@
 #include "OpenLegendReading.h"
 #include "OpenLegendNotes.h"
 #include "OpenLegendPlaces.h"
+#include "OpenLegendMap.h"
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendMenuPage.h"
 #include "OpenLegendCharacterFrame.h"
@@ -32,7 +33,7 @@
 #include "Brushes/SlateColorBrush.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SMenuAnchor.h"
-#include "Widgets/Input/SSlider.h"
+#include "OpenLegendInventoryAmount.h"
 #include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
@@ -82,6 +83,7 @@ struct FReadKey
     FString Disclosure;
     FString Action, Support;
     TSharedPtr<FJsonValue> Stock;
+    double Custody = -1.;
     TStaticArray<double, 3> Details{-1.0, -1.0, -1.0};
     bool bCanUseInventory = false;
     bool bItemArt = false;
@@ -97,7 +99,7 @@ struct FReadKey
     {
         return SameOwner(Other) && Epoch.Equals(Other.Epoch, ESearchCase::CaseSensitive)
             && Revision.Equals(Other.Revision, ESearchCase::CaseSensitive)
-            && Disclosure.Equals(Other.Disclosure, ESearchCase::CaseSensitive) && Details == Other.Details
+            && Disclosure.Equals(Other.Disclosure, ESearchCase::CaseSensitive) && Details == Other.Details && Custody == Other.Custody
             && SameWireText(Action, Other.Action) && SameWireText(Support, Other.Support) && Stock == Other.Stock
             && bCanUseInventory == Other.bCanUseInventory && bItemArt == Other.bItemArt && bPaused == Other.bPaused;
     }
@@ -119,9 +121,17 @@ struct FJournalDraftOwner
     }
 };
 
+FString InventoryLoad(const FObject& Container)
+{
+    double Load, Capacity;
+    return Number(Container, TEXT("load"), Load) && Number(Container, TEXT("capacity"), Capacity)
+        ? FString::Printf(TEXT("Load %s / %s"), *FText::AsNumber(Load).ToString(), *FText::AsNumber(Capacity).ToString())
+        : FString();
+}
+
 // Drag, Move and matching-stack choices all go through the same revision-checked inventory command.
 TSharedPtr<FJsonObject> ArrangeItem(const FObject& Item, const FString& TargetId, uint64 TargetRevision,
-    uint64 Quantity, bool bMerge, TOptional<uint64> CheckedContents = {})
+    uint64 Quantity, bool bMerge, bool bWorldStorage = false)
 {
     uint64 ItemRevision, Placement;
     if (!Item || !Quantity || TargetId.IsEmpty() || !OpenLegendWire::ReadRevision(*Item, TEXT("revision"), ItemRevision)
@@ -134,11 +144,10 @@ TSharedPtr<FJsonObject> ArrangeItem(const FObject& Item, const FString& TargetId
     Command->SetNumberField(TEXT("expectedRevision"), ItemRevision);
     Command->SetNumberField(TEXT("placementRevision"), Placement);
     Command->SetNumberField(TEXT("targetRevision"), TargetRevision);
-    if (const auto Bag = Object(Item, TEXT("container")))
+    if (const auto Bag = Object(Item, TEXT("container")); Bag && !bWorldStorage)
     {
         uint64 Contents;
-        if (CheckedContents) Contents = *CheckedContents;
-        else if (!OpenLegendWire::ReadRevision(*Bag, TEXT("revision"), Contents)) return nullptr;
+        if (!OpenLegendWire::ReadRevision(*Bag, TEXT("revision"), Contents)) return nullptr;
         Command->SetNumberField(TEXT("expectedContentsRevision"), Contents);
     }
     const auto Group = Object(Item, TEXT("group"));
@@ -146,121 +155,11 @@ TSharedPtr<FJsonObject> ArrangeItem(const FObject& Item, const FString& TargetId
     return Command;
 }
 
-struct FCarriedMove
+bool ContainsMovingBag(const FInventoryMove& Move, const FObject& Destination)
 {
-    FObject Record;
-    FString Item, Source, Actor;
-    uint64 Available = 0;
-    bool bBag = false;
-};
-
-class SInventoryAmount final : public SCompoundWidget
-{
-public:
-    SLATE_BEGIN_ARGS(SInventoryAmount) : _Initial(1) {}
-        SLATE_ARGUMENT(uint64, Maximum)
-        SLATE_ARGUMENT(uint64, Initial)
-        SLATE_EVENT(FSimpleDelegate, OnChanged)
-    SLATE_END_ARGS()
-
-    void Construct(const FArguments& Args)
-    {
-        Maximum = Args._Maximum;
-        Amount = Args._Initial;
-        OnChanged = Args._OnChanged;
-        const auto& Style = FMenuStyle::Get();
-        static const FSliderStyle Slider = [&Style] {
-            const FSlateRoundedBoxBrush Track(FLinearColor::Transparent, 2.f);
-            FSlateRoundedBoxBrush Thumb(Style.Gold, 8.f, FLinearColor::FromSRGBColor(FColor(14, 20, 12)), 2.f);
-            Thumb.ImageSize = FVector2f(16, 16);
-            return FSliderStyle().SetNormalBarImage(Track).SetHoveredBarImage(Track).SetDisabledBarImage(Track)
-                .SetNormalThumbImage(Thumb).SetHoveredThumbImage(Thumb).SetDisabledThumbImage(Thumb).SetBarThickness(4.f);
-        }();
-        const auto Step = [this, &Style](bool bIncrease) {
-            const auto Label = FText::FromString(bIncrease ? TEXT("Increase quantity") : TEXT("Decrease quantity"));
-            return SNew(SBox).WidthOverride(32).HeightOverride(32)[SNew(SButton).ButtonStyle(&Style.Quiet)
-                .ContentPadding(7).AccessibleText(Label).ToolTip(MakeJadeToolTip(Label))
-                .IsEnabled_Lambda([this, bIncrease] { return Amount && (bIncrease ? *Amount < Maximum : *Amount > 1); })
-                .OnClicked_Lambda([this, bIncrease] { if (Amount) Write(bIncrease ? *Amount + 1 : *Amount - 1); return FReply::Handled(); })
-                [SNew(SImage).Image(Style.Icon(bIncrease ? TEXT("ui-plus") : TEXT("ui-minus")))]];
-        };
-        ChildSlot[SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth()[Step(false)]
-                + SHorizontalBox::Slot().AutoWidth().Padding(6, 0)[SNew(SBox).WidthOverride(64).HeightOverride(32)[
-                    SAssignNew(Entry, SEditableTextBox).Style(&Style.Field).Font(Style.Eyebrow(10.5f))
-                    .Justification(ETextJustify::Center).SelectAllTextWhenFocused(true)
-                    .AccessibleText(FText::FromString(TEXT("Quantity"))).Text(FText::FromString(LexToString(*Amount)))
-                    .OnTextChanged_Lambda([this](const FText& Text) { SetAmount(Parse(Text)); })]]
-                + SHorizontalBox::Slot().AutoWidth()[Step(true)]
-                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(8, 0)[
-                    SNew(STextBlock).Font(Style.Body(9.75f)).ColorAndOpacity(Style.Muted).AutoWrapText(true)
-                    .Text(FText::Format(FText::FromString(TEXT("of {0}")), FText::AsNumber(Maximum)))]
-                + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&Style.Quiet).ContentPadding(FMargin(8, 3))
-                    .OnClicked_Lambda([this] { Write(Maximum); return FReply::Handled(); })
-                    [SNew(STextBlock).Font(Style.Action(10.5f)).Text(FText::FromString(TEXT("Max")))]]]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[SNew(SOverlay)
-                .Visibility(Maximum > 1 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed)
-                + SOverlay::Slot().VAlign(VAlign_Center).Padding(8, 0)[SNew(SBox).HeightOverride(4)
-                    .Visibility(EVisibility::HitTestInvisible)[SNew(SProgressBar)
-                        .Percent_Lambda([this] { return TOptional<float>(Fraction()); })
-                        .BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(Style.Gold).Style(&AmountTrack())]]
-                + SOverlay::Slot()[SNew(SBox).MinDesiredHeight(24)[SNew(SSlider).Style(&Slider)
-                    .AccessibleText(FText::FromString(TEXT("Quantity slider"))).IsEnabled_Lambda([this] { return Amount.IsSet(); })
-                    .Value_Lambda([this] { return Fraction(); }).MouseUsesStep(true)
-                    .StepSize(Maximum > 1 ? float(1. / double(Maximum - 1)) : 1.f)
-                    .OnValueChanged_Lambda([this](float Next) { Write(1 + uint64(FMath::RoundToInt64(double(Next) * double(Maximum - 1)))); })]]]
-            + SVerticalBox::Slot().AutoHeight().Padding(0, 3)[SNew(STextBlock).Font(Style.Body(9.75f)).AutoWrapText(true)
-                .ColorAndOpacity(OpenLegendConditionInk(true)).Text(FText::Format(FText::FromString(TEXT("Enter a whole number from 1 to {0}.")),
-                    FText::AsNumber(Maximum)))
-                .Visibility_Lambda([this] { return Amount ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]];
-    }
-
-    TOptional<uint64> GetAmount() const { return Amount; }
-    TSharedRef<SWidget> EntryWidget() const { return Entry.ToSharedRef(); }
-
-private:
-    static const FProgressBarStyle& AmountTrack()
-    {
-        static const FProgressBarStyle Track = FProgressBarStyle()
-            .SetBackgroundImage(FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(14, 20, 12)), 2.f))
-            .SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 2.f));
-        return Track;
-    }
-
-    TOptional<uint64> Parse(const FText& Text) const
-    {
-        const FString Digits = Text.ToString().TrimStartAndEnd();
-        uint64 Value = 0;
-        for (TCHAR Character : Digits)
-        {
-            if (Character < TEXT('0') || Character > TEXT('9')) return {};
-            const uint64 Digit = Character - TEXT('0');
-            if (Digit > Maximum || Value > (Maximum - Digit) / 10) return {};
-            Value = Value * 10 + Digit;
-        }
-        return Value ? TOptional<uint64>(Value) : TOptional<uint64>();
-    }
-
-    float Fraction() const { return Maximum > 1 ? float(double(Amount.Get(1) - 1) / double(Maximum - 1)) : 0.f; }
-    void SetAmount(TOptional<uint64> Next)
-    {
-        if (Amount == Next) return;
-        Amount = Next;
-        OnChanged.ExecuteIfBound();
-    }
-
-    void Write(uint64 NewAmount)
-    {
-        SetAmount(NewAmount);
-        Entry->SetText(FText::FromString(LexToString(NewAmount)));
-    }
-
-    uint64 Maximum = 0;
-    TOptional<uint64> Amount;
-    FSimpleDelegate OnChanged;
-    TSharedPtr<SEditableTextBox> Entry;
-};
+    return Object(Move.Record, TEXT("container")) && Array(Destination, TEXT("breadcrumbs")).ContainsByPredicate(
+        [&Move](const auto& Entry) { return SameWireText(String(Record(Entry), TEXT("id")), Move.Item); });
+}
 
 // One explicitly opened, scoped destination read. Rust supplies each exact
 // container revision and still validates capacity, access and ancestry at commit.
@@ -269,7 +168,7 @@ class SOpenLegendCarriedMove final : public SCompoundWidget
 public:
     SLATE_BEGIN_ARGS(SOpenLegendCarriedMove) {}
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
-        SLATE_ARGUMENT(FCarriedMove, Move)
+        SLATE_ARGUMENT(TSharedPtr<FInventoryMove>, Move)
         SLATE_ARGUMENT(TFunction<bool()>, CanSubmit)
         SLATE_ARGUMENT(TFunction<void(TSharedPtr<FJsonObject>)>, Submit)
     SLATE_END_ARGS()
@@ -287,37 +186,35 @@ public:
             + SVerticalBox::Slot().AutoHeight()[SAssignNew(Rows, SVerticalBox)]];
     }
 
-    void Start()
+    void Start(bool bHasOpenDestinations)
     {
-        // A bag's item revision is separate from its contents revision.
-        // Read the exact current bag only when someone requests a move.
-        if (Move.bBag) Read(Move.Item, FString(), true);
-        else Read(Move.Actor);
+        if (!bHasOpenDestinations) Read(Move->Actor);
+        else Button(TEXT("Browse carried bags…"), [this] { Read(Move->Actor); });
     }
 
 private:
-    void Read(const FString& Container, const FString& Cursor = {}, bool bSource = false)
+    void Read(const FString& Container, const FString& Cursor = {})
     {
         auto* Owner = Session.Get();
-        if (!Owner || bLoading || bSubmitted || !CanSubmit()) return;
+        if (!Owner || bLoading || !CanSubmit()) return;
         Rows->ClearChildren();
         Status = FText::FromString(TEXT("Opening inventory…"));
         auto Body = MakeShared<FJsonObject>();
         Body->SetStringField(TEXT("containerId"), Container);
         Body->SetStringField(TEXT("filter"), TEXT("containers"));
         if (!Cursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), Cursor);
-        bLoading = Owner->Send(TEXT("/api/inventory"), Body,
-            [Weak = TWeakPtr<SOpenLegendCarriedMove>(SharedThis(this)), Container, bSource](int32 Code, FObject Result)
+        bLoading = Owner->Read(EOpenLegendRead::Inventory, Body,
+            [Weak = TWeakPtr<SOpenLegendCarriedMove>(SharedThis(this)), Container](int32 Code, FObject Result)
         {
-            if (const auto Self = Weak.Pin()) Self->Finish(Code, Result, Container, bSource);
+            if (const auto Self = Weak.Pin()) Self->Finish(Code, Result, Container);
         });
         if (!bLoading) Status = FText::FromString(TEXT("Could not open this container."));
     }
 
-    void Finish(int32 Code, const FObject& Result, const FString& Container, bool bSource)
+    void Finish(int32 Code, const FObject& Result, const FString& Container)
     {
         bLoading = false;
-        if (!CanSubmit())
+        if (!Session.IsValid() || !CanSubmit())
         {
             Status = FText::FromString(TEXT("Choose where to move this item again."));
             return;
@@ -327,28 +224,23 @@ private:
         uint64 Revision = 0;
         if (Code != 200 || !Bool(Result, TEXT("ok")) || !Target
             || !String(Target, TEXT("id")).Equals(Container, ESearchCase::CaseSensitive)
-            || Path.IsEmpty() || !String(Record(Path[0]), TEXT("id")).Equals(Move.Actor, ESearchCase::CaseSensitive)
+            || Path.IsEmpty() || !String(Record(Path[0]), TEXT("id")).Equals(Move->Actor, ESearchCase::CaseSensitive)
+            || NumberOr(Record(Path[0]), TEXT("revision"), -1.) != NumberOr(Object(Session->GetView(), TEXT("player")), TEXT("inventoryRevision"), -2.)
             || !OpenLegendWire::ReadRevision(*Target, TEXT("revision"), Revision))
         {
             const FString Message = String(Result, TEXT("message"));
             Status = FText::FromString(Message.IsEmpty() ? TEXT("Could not open this container.") : Message);
             return;
         }
-        if (bSource)
-        {
-            ContentsRevision = Revision;
-            Read(Move.Actor);
-            return;
-        }
-        if (Path.ContainsByPredicate([this](const auto& Entry) {
-            return String(Record(Entry), TEXT("id")).Equals(Move.Item, ESearchCase::CaseSensitive);
-        }))
+        if (ContainsMovingBag(*Move, Result))
         {
             Status = FText::FromString(TEXT("Choose a different container."));
             return;
         }
-        Status = FText::FromString(Container.Equals(Move.Actor, ESearchCase::CaseSensitive)
+        Status = FText::FromString(Container.Equals(Move->Actor, ESearchCase::CaseSensitive)
             ? TEXT("Your belongings") : String(Target, TEXT("name")));
+        if (const auto Load = InventoryLoad(Target); !Load.IsEmpty())
+            Rows->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Load))];
         if (Path.Num() > 1)
         {
             const FString Parent = String(Record(Path[Path.Num() - 2]), TEXT("id"));
@@ -359,54 +251,50 @@ private:
             const auto Bag = Record(Entry);
             const FString Id = String(Bag, TEXT("id"));
             const FString Name = String(Bag, TEXT("name"));
-            if (!Id.IsEmpty() && !Id.Equals(Move.Item, ESearchCase::CaseSensitive)
+            if (!Id.IsEmpty() && !Id.Equals(Move->Item, ESearchCase::CaseSensitive)
                 && !Name.IsEmpty() && Object(Bag, TEXT("container")))
                 Button(TEXT("Open ") + Name, [this, Id] { Read(Id); });
         }
         const FString Next = String(Result, TEXT("next"));
         if (!Next.IsEmpty()) Button(TEXT("More bags"), [this, Container, Next] { Read(Container, Next); });
-        if (Container.Equals(Move.Source, ESearchCase::CaseSensitive)) return;
+        if (Container.Equals(Move->Source, ESearchCase::CaseSensitive)) return;
 
         TSharedPtr<SInventoryAmount> Amount;
-        if (Move.Available > 1)
+        if (Move->Available > 1 && Bool(Move->Record, TEXT("divisible")))
         {
             Rows->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Amount to move")))];
             Rows->AddSlot().AutoHeight()[
-                SAssignNew(Amount, SInventoryAmount).Maximum(Move.Available)];
+                SAssignNew(Amount, SInventoryAmount).Maximum(Move->Available)];
         }
         Button(TEXT("Move here"), [this, Container, Revision, Amount] {
-            const auto Quantity = Amount ? Amount->GetAmount() : TOptional<uint64>(1);
+            const auto Quantity = Amount ? Amount->GetAmount() : TOptional<uint64>(Move->Available);
             if (!Quantity) return;
-            auto Command = ArrangeItem(Move.Record, Container, Revision, *Quantity, false, ContentsRevision);
+            auto Command = ArrangeItem(Move->Record, Container, Revision, *Quantity, false, Move->bWorldStorage);
             if (!Command) { Status = FText::FromString(TEXT("This item changed. Open its details again.")); return; }
             // The existing command owner retains this operation for receipt recovery.
-            bSubmitted = true;
             Submit(MoveTemp(Command));
-        });
+        }, Amount);
     }
 
-    bool Ready() const { return !bLoading && !bSubmitted && CanSubmit(); }
-
-    void Button(const FString& Label, TFunction<void()> Action)
+    void Button(const FString& Label, TFunction<void()> Action, TSharedPtr<SInventoryAmount> Amount = nullptr)
     {
+        const auto Enabled = [this, Amount] { return !bLoading && CanSubmit() && (!Amount || Amount->GetAmount().IsSet()); };
         Rows->AddSlot().AutoHeight()[
             SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label))
-            .IsEnabled_Lambda([this] { return Ready(); })
-            .OnClicked_Lambda([this, Action = MoveTemp(Action)] {
-                if (Ready()) Action();
+            .IsEnabled_Lambda(Enabled)
+            .OnClicked_Lambda([Enabled, Action = MoveTemp(Action)] {
+                if (Enabled()) Action();
                 return FReply::Handled();
             })];
     }
 
     TWeakObjectPtr<UOpenLegendSession> Session;
-    FCarriedMove Move;
+    TSharedPtr<FInventoryMove> Move;
     TFunction<bool()> CanSubmit;
     TFunction<void(TSharedPtr<FJsonObject>)> Submit;
     TSharedPtr<SVerticalBox> Rows;
-    TOptional<uint64> ContentsRevision;
     FText Status;
     bool bLoading = false;
-    bool bSubmitted = false;
 };
 
 class SInventoryBagWindow final : public SCompoundWidget
@@ -623,6 +511,12 @@ public:
                         SNew(STextBlock).Font(Style.Narration(16)).ColorAndOpacity(Style.Ink)
                             .Text_Lambda([this] { return CurrentStory; }).AutoWrapText(true)]]
                 + SVerticalBox::Slot().AutoHeight()[InventoryTools()]
+                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label)
+                    .Text(FText::FromString(TEXT("Updating inventory…")))
+                    .Visibility_Lambda([this] {
+                        return Selected == EReading::Inventory && InventoryPending && InventoryPending()
+                            ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+                    })]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 4)[
                     SAssignNew(RecordColumns, SResponsiveGridPanel, 12).ColumnGutter(4).RowGutter(4)]
                 + SVerticalBox::Slot().AutoHeight()[SNew(SBox).MinDesiredHeight(18).Visibility_Lambda([this] {
@@ -643,13 +537,18 @@ public:
                         return IsPaged() ? EVisibility::Visible : EVisibility::Collapsed;
                     })
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] {
-                            if (Selected == EReading::Events) return FText::FromString(TEXT("Recent"));
-                            if (Selected == EReading::Journal)
-                                return FText::FromString(bJournalLoaded
-                                    && !LoadedJournalRevision.Equals(Key.Revision, ESearchCase::CaseSensitive)
-                                    ? TEXT("Read latest entries") : TEXT("Refresh"));
-                            return FText::FromString(TEXT("Refresh"));
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
+                        .Visibility_Lambda([this] {
+                            if ((Selected == EReading::Inventory && !bNeedsInspection)
+                                || (Selected == EReading::Events && bHistoricEvents)
+                                || (Selected == EReading::Journal && bJournalLoaded
+                                    && !SameWireText(LoadedJournalRevision, Key.Revision))) return EVisibility::Visible;
+                            return EVisibility::Collapsed;
+                        })
+                        .Text_Lambda([this] {
+                            if (Selected == EReading::Inventory)
+                                return FText::FromString(InventoryStart.IsEmpty() ? TEXT("Refresh") : TEXT("First"));
+                            return FText::FromString(Selected == EReading::Events ? TEXT("Recent") : TEXT("Read latest entries"));
                         })
                         .IsEnabled_Lambda([this] { return !ActiveRead && !Key.Scope.IsEmpty(); })
                         .OnClicked(this, &SOpenLegendReading::Navigate, false)]
@@ -695,7 +594,7 @@ public:
                 .Text(FText::FromString(TEXT("Choose an event to read what happened and what you remember."))) ]];
         LayoutRecords();
         Columns = SNew(SResponsiveGridPanel, 12).ColumnGutter(6).RowGutter(4);
-        const auto Body = SNew(SScrollBox).ScrollBarStyle(&Style.ScrollBar).ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
+        const auto Body = SAssignNew(BodyScroll, SScrollBox).ScrollBarStyle(&Style.ScrollBar).ConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible)
             .ScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll).NavigationScrollPadding(8)
             + SScrollBox::Slot()[Columns.ToSharedRef()];
         if (bBagReader) Scroll = Body;
@@ -835,6 +734,7 @@ private:
 
 public:
     TFunction<void(const FString&, FObject)> OpenTrade;
+    FOpenLegendInspectStorage InspectStorage;
     TFunction<bool()> CanEndTrade;
     TFunction<void()> FindConversation;
     TFunction<FObject()> RetainedJournalCommand;
@@ -886,11 +786,44 @@ public:
         ReloadFirst();
     }
 
+    void SetInventoryWriting(TFunction<FObject()> Pending)
+    {
+        InventoryPending = MoveTemp(Pending);
+        CanSubmitCommand = [CanSubmit = CanSubmitCommand, PendingWrite = InventoryPending] {
+            return CanSubmit() && !PendingWrite();
+        };
+    }
+
+    void InventoryWriteResult(const FObject& Command, bool bAccepted, const FString& Message)
+    {
+        if (Selected != EReading::Inventory) return;
+        if (TransferRequest.Pin() == Command)
+        {
+            TransferRequest.Reset();
+            if (bAccepted) CancelTransfer();
+            else TransferError = FText::FromString(Message.IsEmpty()
+                ? TEXT("Move not confirmed. Check both inventories before trying again.") : Message);
+        }
+        // Ordered view updates normally drive refresh. An uncertain reply
+        // needs a fresh read even if no inventory revision changed.
+        if (!bAccepted && Message.IsEmpty())
+        {
+            InventoryChanged();
+            for (const auto& Bag : Bags) Bag.ReaderView->InventoryChanged();
+        }
+    }
+
+    void InventoryChanged()
+    {
+        if (Selected == EReading::Inventory) RefreshInventory();
+    }
+
     void JournalWriteResult(const FObject& Command, bool bSaved)
     {
         if (Selected != EReading::Plans) return;
         ViewChangedNow();
         if (bJournalReadDenied || !JournalDraftOwner || Key.Scope.IsEmpty()) return;
+        if (bSaved && bMounted && !ActiveRead) Request(false);
         if (bSaved && SameWireText(JournalSource, String(Command, TEXT("journalSource")))) JournalSource.Reset();
         const auto Goal = Object(Command, TEXT("goal"));
         const auto Note = Object(Command, TEXT("journal"));
@@ -975,13 +908,29 @@ public:
             + SOverlay::Slot()[TransferHost.ToSharedRef()];
     }
 
-    bool OpenStorage(const FString& Id)
+    bool OpenStorage(const FString& Id, FObject Page = {})
     {
         if (!bMounted || !Session.IsValid() || Id.IsEmpty() || Selected != EReading::Inventory) return false;
-        if (const auto Owner = BagOwner.Pin()) return Owner->OpenStorage(Id);
+        if (const auto Owner = BagOwner.Pin()) return Owner->OpenStorage(Id, Page);
         if (!BagHost) return false;
         if (auto* Existing = FindBag(Id))
         {
+            auto& ExistingBag = *Existing->ReaderView;
+            const FString Root = String(Object(Page, TEXT("inspection")), TEXT("rootId"));
+            // Only a deliberate Open can follow a bag between world and carried custody.
+            if (Page || !SameWireText(Root, ExistingBag.WorldRoot) || ExistingBag.Selected != EReading::Inventory)
+            {
+                ++ExistingBag.InventoryChoice;
+                ExistingBag.Invalidate();
+                ExistingBag.bNeedsInspection = false;
+                ExistingBag.InventoryFilter.Reset();
+                ExistingBag.InventorySort.Reset();
+                ExistingBag.ResetInventorySearch();
+                ExistingBag.WorldRoot = Root;
+                ExistingBag.InitialInventory = Page;
+                if (ExistingBag.Selected == EReading::Inventory) ExistingBag.Request(false);
+                else ExistingBag.ChangeTo(EReading::Inventory);
+            }
             RaiseBag(*Existing);
             RestoreInventoryFocus(Existing->ReaderView->InventorySearch);
             return true;
@@ -994,9 +943,17 @@ public:
             .CanSubmitCommand(CanSubmitCommand).SubmitCommand(SubmitCommand);
         const auto BagReading = NewBag.ReaderView.ToSharedRef();
         BagReading->BagOwner = SharedThis(this);
+        BagReading->InventoryPending = InventoryPending;
         BagReading->OpenTrade = OpenTrade;
-        BagReading->ViewChangedNow();
+        BagReading->InspectStorage = InspectStorage;
+        // The new reader is still closed. Seed its owner before ChangeTo builds
+        // the first read key or an apparent owner change will erase the bag ID.
+        BagReading->Key.Scope = Key.Scope;
+        BagReading->Key.Timeline = Key.Timeline;
+        BagReading->Key.Actor = Key.Actor;
         BagReading->InventoryContainer = Id;
+        BagReading->WorldRoot = String(Object(Page, TEXT("inspection")), TEXT("rootId"));
+        BagReading->InitialInventory = MoveTemp(Page);
 
         const auto WeakOwner = TWeakPtr<SOpenLegendReading>(SharedThis(this));
         const auto WeakReader = TWeakPtr<SOpenLegendReading>(BagReading);
@@ -1026,7 +983,7 @@ public:
 
     bool InventoryWindowOwnsFocus() const
     {
-        return (TransferHost && TransferHost->HasFocusedDescendants()) || (BagHost && BagHost->HasFocusedDescendants());
+        return TransferOwner.IsValid() || (BagHost && BagHost->HasFocusedDescendants());
     }
 
     bool DismissInventoryLayer()
@@ -1080,6 +1037,7 @@ private:
     {
         if (ActiveBag.Pin() == Entry.Window) return;
         ActiveBag = Entry.Window;
+        QuickBag = Entry.ReaderView;
         Entry.Layer->SetZOrder(INDEX_NONE);
         SWidget::Invalidate(EInvalidateWidgetReason::Visibility);
     }
@@ -1103,7 +1061,9 @@ private:
         const bool bReturnFocus = Closing->HasFocusedDescendants() || Closing->Compact();
         const auto Opener = Entry->Opener.Pin();
         const bool bWasTop = ActiveBag.Pin() == Entry->Window;
-        if (TransferOwner.Pin() == Entry->ReaderView) ResetTransfer();
+        if (QuickBag.Pin() == Entry->ReaderView) QuickBag.Reset();
+        if (TransferUses(*Entry->ReaderView)) ResetTransfer();
+        Entry->ReaderView->Suspend();
         BagHost->RemoveSlot(Closing);
         Bags.RemoveAt(int32(Entry - Bags.GetData()));
         if (bWasTop)
@@ -1119,8 +1079,10 @@ private:
     {
         ResetTransfer();
         if (Bags.IsEmpty()) return;
+        for (auto& Entry : Bags) Entry.ReaderView->Suspend();
         BagHost->ClearChildren();
         ActiveBag.Reset();
+        QuickBag.Reset();
         Bags.Reset();
         RefreshBagLinks();
     }
@@ -1132,10 +1094,19 @@ private:
         RestoreInventoryFocus(InventorySearch);
     }
 
+    bool TransferUses(const SOpenLegendReading& Endpoint) const
+    {
+        return TransferOwner.IsValid() && (TransferOwner.Pin().Get() == &Endpoint
+            || SameWireText(TransferSource, Endpoint.DisplayedContainer));
+    }
+
     void ResetTransfer()
     {
         if (!TransferHost) return;
         TransferOwner.Reset();
+        TransferSource.Reset();
+        TransferRequest.Reset();
+        TransferError = FText::GetEmpty();
         TransferOpener.Reset();
         TransferHost->SetContent(SNullWidget::NullWidget);
         TransferHost->SetVisibility(EVisibility::Collapsed);
@@ -1148,34 +1119,55 @@ private:
         RestoreInventoryFocus(Restore);
     }
 
-    void ShowTransfer(const TSharedRef<SOpenLegendReading>& Destination, const FInventoryDrag& Drag, uint64 Available,
-        TFunction<bool()> CanMove, TFunction<void(uint64)> Send)
+    void ShowTransfer(const TSharedRef<SOpenLegendReading>& Destination, const FInventoryMove& Move,
+        TFunction<bool()> CanMove, TFunction<FObject(uint64)> Send)
     {
         if (!TransferHost || !bMounted) return;
         ResetTransfer();
         TransferOwner = Destination;
-        TransferOpener = Drag.Origin;
+        TransferSource = Move.Source;
+        TransferOpener = Move.Origin;
         const auto& Style = FMenuStyle::Get();
-        const auto Amount = SNew(SInventoryAmount).Maximum(Available);
+        const auto Amount = SNew(SInventoryAmount).Maximum(Move.Available);
         const auto Cancel = FSimpleDelegate::CreateSP(SharedThis(this), &SOpenLegendReading::CancelTransfer);
-        const FString Endpoints = TEXT("From ") + Drag.SourceLabel + TEXT("\nTo ") + Destination->InventoryLocationLabel();
+        FString Endpoints = TEXT("From ") + Move.SourceLabel + TEXT("\nTo ") + Destination->InventoryLocationLabel();
+        if (const auto Notice = String(Move.Record, TEXT("propertyNotice")); !Notice.IsEmpty())
+            Endpoints += TEXT("\n") + Notice;
+        if (const auto Notice = String(Object(Destination->PresentedInventory, TEXT("container")), TEXT("propertyNotice")); !Notice.IsEmpty())
+            Endpoints += TEXT("\n") + Notice;
+        if (const auto Load = InventoryLoad(Object(Destination->PresentedInventory, TEXT("container"))); !Load.IsEmpty())
+            Endpoints += TEXT("\n") + Load;
         TransferHost->SetContent(SNew(SInventoryTransferWindow).WorkspaceBounds(BagBounds).Cancel(Cancel)[SNew(SVerticalBox)
             + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Style.Title(18)).ColorAndOpacity(Style.Ink).AutoWrapText(true)
-                .Text(FText::Format(FText::FromString(TEXT("Move {0}")), FText::FromString(String(Drag.Item, TEXT("name"))))) ]
+                .Text(FText::Format(FText::FromString(TEXT("Move {0}")), FText::FromString(String(Move.Record, TEXT("name"))))) ]
             + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 16)[SNew(STextBlock).Font(Style.Body(10.5f))
                 .ColorAndOpacity(Style.Muted).Text(FText::FromString(Endpoints)).AutoWrapText(true)]
-            + SVerticalBox::Slot().AutoHeight()[Amount]
+            + SVerticalBox::Slot().AutoHeight()[SNew(SBox)
+                .IsEnabled_Lambda([this] { return !TransferRequest.IsValid(); })[Amount]]
+            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true)
+                .Text_Lambda([this, CanMove] {
+                    if (TransferRequest.IsValid()) return FText::FromString(TEXT("Moving items…"));
+                    if (!TransferError.IsEmpty()) return TransferError;
+                    return CanMove() ? FText::GetEmpty() : FText::FromString(TEXT("Check the item and destination before moving."));
+                })]
             + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 16, 0, 0)[SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 6, 0)[SNew(SButton).ButtonStyle(&Style.Quiet)
-                    .TextStyle(&Style.ControlLabel).Text(FText::FromString(TEXT("Cancel")))
+                    .TextStyle(&Style.ControlLabel).Text_Lambda([this] {
+                        return FText::FromString(TransferRequest.IsValid() ? TEXT("Close") : TEXT("Cancel"));
+                    })
                     .OnClicked_Lambda([Cancel] { Cancel.ExecuteIfBound(); return FReply::Handled(); })]
                 + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&Style.Primary).TextStyle(&Style.ControlLabel)
                     .Text(FText::FromString(TEXT("Move"))).IsEnabled_Lambda([Amount, CanMove] { return Amount->GetAmount() && CanMove(); })
-                    .OnClicked_Lambda([Amount, CanMove, Send, Cancel] {
+                    .OnClicked_Lambda([this, Amount, CanMove, Send] {
                         if (const auto Chosen = Amount->GetAmount(); Chosen && CanMove())
                         {
-                            Send(*Chosen);
-                            Cancel.ExecuteIfBound();
+                            const auto Sent = Send(*Chosen);
+                            if (Sent && InventoryPending && InventoryPending() == Sent)
+                            {
+                                TransferRequest = Sent;
+                                TransferError = FText::GetEmpty();
+                            }
+                            else TransferError = FText::FromString(TEXT("Could not send the move. Check the item and destination."));
                         }
                         return FReply::Handled();
                     })]]]);
@@ -1211,7 +1203,14 @@ private:
         for (const auto& Mounted : Bags)
         {
             BagLinks->AddSlot()[SNew(SButton).ButtonStyle(&Style.Quiet).ContentPadding(FMargin(6, 3))
-                .OnClicked_Lambda([this, Id=Mounted.Container] { OpenStorage(Id); return FReply::Handled(); })
+                .OnClicked_Lambda([this, Id=Mounted.Container] {
+                    if (auto* Entry = FindBag(Id))
+                    {
+                        RaiseBag(*Entry);
+                        RestoreInventoryFocus(Entry->ReaderView->InventorySearch);
+                    }
+                    return FReply::Handled();
+                })
                 [SNew(STextBlock).Font(Style.Action(10.5f)).Text_Lambda([Weak = TWeakPtr<SOpenLegendReading>(Mounted.ReaderView)] {
                     const auto ContainerView = Weak.Pin();
                     return FText::FromString(ContainerView && !ContainerView->InventoryTitle.IsEmpty()
@@ -1227,6 +1226,7 @@ private:
         if (const auto* Tile = InventoryTiles.FindByPredicate([this](const auto& Entry) {
             return SameWireText(Entry.Key, InspectedInventoryItem);
         })) Target = Tile->Value.Pin();
+        ++InventoryChoice;
         ClearDetail();
         RestoreInventoryFocus(Target);
         return true;
@@ -1265,6 +1265,14 @@ public:
         if (!bMounted) return true;
         if (!OpenAuxiliary(EReading::Closed)) return false;
         bMounted = false;
+        // Hidden readers discard callbacks. Resume must be free to request a replacement.
+        if (Selected == EReading::Inventory && !bNeedsInspection)
+        {
+            ++Revision;
+            bRefresh = true;
+        }
+        if (ActiveRead) { ActiveRead = 0; bRefresh = true; }
+        ++InventoryChoice;
         ClearGoalImpact();
         ResetTransfer();
         SWidget::Invalidate(EInvalidateWidgetReason::Visibility);
@@ -1299,7 +1307,7 @@ private:
                         if (!Chosen())
                         {
                             InventoryFilter = Filter.Value;
-                            RefreshInventory();
+                            RefreshInventory(true);
                         }
                         return FReply::Handled();
                     })[SNew(SBorder).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -1316,14 +1324,14 @@ private:
             .OnClicked_Lambda([this] {
                 const bool bHadQuery = !InventoryQuery.IsEmpty();
                 ResetInventorySearch();
-                if (bHadQuery) RefreshInventory();
+                if (bHadQuery) RefreshInventory(true);
                 FSlateApplication::Get().SetKeyboardFocus(InventorySearch);
                 return FReply::Handled();
             })[SNew(SBox).WidthOverride(12).HeightOverride(12)[SNew(SImage).Image(Style.Icon(TEXT("ui-close")))]];
         const auto SortButton = SNew(SBox).WidthOverride(32).HeightOverride(32)[
             SNew(SMenuChoice).Name(TEXT("Sort inventory")).Icon(TEXT("ui-sort")).Options(MoveTemp(Sorts))
             .Current([this] { return InventorySort; }).Change([this](FString Value) {
-                if (Value != InventorySort) { InventorySort = MoveTemp(Value); RefreshInventory(); }
+                if (Value != InventorySort) { InventorySort = MoveTemp(Value); RefreshInventory(true); }
             })];
         auto Tools = SNew(SVerticalBox).Visibility_Lambda([this] {
             return Selected == EReading::Inventory && !Key.Scope.IsEmpty() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
@@ -1360,14 +1368,16 @@ private:
         return Tools;
     }
 
+    static constexpr int32 RecordSplitWidth = 560;
+
     void LayoutRecords()
     {
         const bool bSplit = bHasDetail || (bJournal && Selected == EReading::Events);
         if (RecordColumns->GetChildren()->Num() == (bSplit ? 2 : 1)) return;
         RecordColumns->ClearChildren();
-        RecordColumns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(560, bSplit ? 7 : 12).VAlign(VAlign_Top)[ListPane.ToSharedRef()];
+        RecordColumns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(RecordSplitWidth, bSplit ? 7 : 12).VAlign(VAlign_Top)[ListPane.ToSharedRef()];
         if (bSplit)
-            RecordColumns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(560, 5).VAlign(VAlign_Top)[DetailPane.ToSharedRef()];
+            RecordColumns->AddSlot(0).ColumnSpan(0, 12).ColumnSpan(RecordSplitWidth, 5).VAlign(VAlign_Top)[DetailPane.ToSharedRef()];
     }
 
     virtual void Tick(const FGeometry& Geometry, const double Now, const float Delta) override
@@ -1499,6 +1509,12 @@ private:
     {
         if (!ActiveRead && IsPaged() && !Key.Scope.IsEmpty())
         {
+            if (Selected == EReading::Inventory)
+            {
+                ++InventoryChoice;
+                InventoryStart = bOlder ? InventoryCursor : FString();
+                Scroll->ScrollToStart();
+            }
             if (Selected == EReading::Plans && !bOlder) { PlanAfter.Reset(); GoalAfter.Reset(); }
             if (Selected == EReading::Events && !bOlder && !FilteredEvents())
             {
@@ -1546,13 +1562,22 @@ private:
     {
         ++Revision;
         ClearGoalImpact();
+        // Withdraw private names and drafts with either endpoint, including
+        // a source whose item tile is still held by a pointer capture.
+        if (InventoryPageId)
+        {
+            const auto Workspace = InventoryWorkspace();
+            if (Workspace->TransferUses(*this)) Workspace->ResetTransfer();
+        }
         InventoryPageId = InventoryPageRevision = 0;
         PresentedInventory.Reset();
         InventoryTiles.Reset();
         ContainerRevision.Reset();
         DisplayedContainer.Reset();
         InventoryCursor.Reset();
+        InventoryStart.Reset();
         InventoryTitle.Reset();
+        QuickMoveHint = FText::GetEmpty();
         RecordCursor.Reset();
         NextActivity.Reset();
         Older.Reset();
@@ -1680,11 +1705,12 @@ private:
                 }
             if (Selected == EReading::Inventory)
             {
+                Next.Custody = NumberOr(Player, TEXT("inventoryRevision"), -1.);
                 if (InventoryContainer.IsEmpty())
                 {
                     // Use the player's own contents revision. Nearby actors changing their stock
                     // must not interrupt this read. The compact stock also reports holds and item edits.
-                    Next.Details[0] = NumberOr(Player, TEXT("inventoryRevision"), -1.0);
+                    Next.Details[0] = Next.Custody;
                     Next.Details[2] = 0;
                     Next.Stock = Player ? Player->TryGetField(TEXT("inventory")) : nullptr;
                 }
@@ -1714,13 +1740,26 @@ private:
                 CloseAllBags();
                 ResetCharacter();
                 ActiveRead = 0;
-                InventoryContainer.Reset();
+                if (!bBagReader) InventoryContainer.Reset();
                 RecordQuery.Reset(); RecordSearch->SetText(FText::GetEmpty()); EventCategory.Reset(); EventAt.Reset(); InventoryFilter.Reset(); InventorySort.Reset();
                 ResetInventorySearch();
             }
+            // An unavailable world page stays empty until the next inspection.
+            // Changes to someone else's stock cannot restore access.
+            if (Selected == EReading::Inventory && bNeedsInspection && bSameReadOwner && SameWireText(Next.Disclosure, Key.Disclosure))
+            {
+                Key = MoveTemp(Next);
+                return;
+            }
+            bNeedsInspection = false;
             const bool bJournalAppend = Selected == EReading::Journal && bSameReadOwner && bSameReadEpoch;
-            const bool bRefreshBelongings = Selected == EReading::Inventory && InventoryContainer.IsEmpty()
-                && bSameReadOwner && SameWireText(Next.Disclosure, Key.Disclosure) && Next.bItemArt == Key.bItemArt;
+            // The global membership hint also changes for other actors. Keep
+            // a draft disabled through revalidation if our custody and the
+            // inspection disclosure are unchanged. Withdraw on access loss.
+            const bool bRefreshInventory = Selected == EReading::Inventory && bSameReadOwner
+                && SameWireText(Next.Disclosure, Key.Disclosure) && Next.bItemArt == Key.bItemArt
+                && (InventoryContainer.IsEmpty() || (Next.Custody >= 0 && Next.Custody == Key.Custody
+                    && !Next.Disclosure.IsEmpty() && Next.bCanUseInventory == Key.bCanUseInventory));
             const bool bRefreshPlans = Selected == EReading::Plans && bSameReadOwner && bSameReadEpoch;
             if (Selected == EReading::Plans) ClearGoalImpact();
             Key = MoveTemp(Next);
@@ -1728,7 +1767,7 @@ private:
             // A changed history epoch withdraws every retained private page immediately.
             if (!bJournalAppend)
             {
-                if (bRefreshBelongings) RefreshInventory();
+                if (bRefreshInventory) RefreshInventory();
                 else if (bRefreshPlans && PlansPage)
                 {
                     PlanAfter.Reset();
@@ -1853,8 +1892,7 @@ private:
 
     static FString RecordText(const FObject& Entry, bool bEvent)
     {
-        const FString Words = bEvent ? String(Object(Entry, TEXT("speechPresentation")), TEXT("personalText")) : FString();
-        return Words.IsEmpty() ? String(Entry, TEXT("text")) : Words;
+        return bEvent ? OpenLegend::EventWithMapReports(Entry) : String(Entry,TEXT("text"));
     }
 
     FString GameTime(const FObject& Entry, const TCHAR* Field, FString* OutDay = nullptr, FString* OutTime = nullptr) const
@@ -1885,7 +1923,7 @@ private:
         RequestData->SetArrayField(TEXT("references"), References);
         Output->ClearChildren();
         const uint64 RequestId = ++EvidenceRead;
-        const bool bSent = Owner->Send(TEXT("/api/world-events/sources"), RequestData,
+        const bool bSent = Owner->Read(EOpenLegendRead::EventSources, RequestData,
             [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Panel = TWeakPtr<SVerticalBox>(Output),
                 RequestId, Generation = Revision](int32 Code, FObject Result)
             {
@@ -1932,6 +1970,19 @@ private:
         Body->AddSlot().AutoHeight().Padding(0, 0, 0, 16)[SNew(STextBlock).Font(Style.Body(12))
             .ColorAndOpacity(Style.Ink).LineHeightPercentage(1.4f).AutoWrapText(true)
             .Text(FText::FromString(RecordText(Entry, bEvent)))];
+        if (bEvent)
+            for (const auto& Value : Array(Entry, TEXT("mapReports")))
+            {
+                const auto Report = Record(Value);
+                if (!Object(Report, TEXT("key"))) continue;
+                Body->AddSlot().AutoHeight().Padding(0, 0, 0, 4)[SNew(SButton)
+                    .ButtonStyle(&Style.Quiet).TextStyle(&Style.Label)
+                    .Text(FText::FromString(TEXT("Show on map · ") + OpenLegend::AreaLabel(Object(Report, TEXT("key")))))
+                    .OnClicked_Lambda([this, Report] {
+                        if (Places && Open(EReading::Map, false)) FocusOpenLegendReport(*Places, Report);
+                        return FReply::Handled();
+                    })];
+            }
         Body->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[SNew(SBox).HeightOverride(1)[SNew(SImage).Image(&Style.Divider)]];
         auto Fact = [&](const TCHAR* Label, const FString& Value) {
             if (!Value.IsEmpty()) Body->AddSlot().AutoHeight().Padding(0, 2)[SNew(SHorizontalBox)
@@ -2807,7 +2858,7 @@ private:
         const uint64 Read = ++ReadSequence;
         GoalImpactRead = Read;
         Status = FText::FromString(TEXT("Checking what this plan will affect…"));
-        if (!Owner->Send(TEXT("/api/journal"), Body,
+        if (!Owner->Read(EOpenLegendRead::Journal, Body,
             [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Read, Command, Objective](int32 Code, FObject Page)
             {
                 const auto Reader = Weak.Pin();
@@ -3525,8 +3576,10 @@ private:
         else Request(false);
     }
 
-    void RefreshInventory()
+    void RefreshInventory(bool bFirst = false)
     {
+        if (bNeedsInspection) return;
+        if (bFirst) { ++InventoryChoice; InventoryStart.Reset(); Scroll->ScrollToStart(); }
         // Keep the last permitted page in view while its replacements are read.
         // A new request revision immediately retires commands on that page.
         ++Revision;
@@ -3548,7 +3601,13 @@ private:
         const uint64 Candidate = ++Revision;
         if (Selected == EReading::Inventory)
         {
-            ++RecipientRead;
+            if (InitialInventory)
+            {
+                // Reuse the scoped page that authorized opening or raising this bag.
+                const auto Initial = MoveTemp(InitialInventory);
+                Finish(Read, Candidate, 200, Initial, Key.Revision, false);
+                return;
+            }
             if (!Rows->NumSlots()) AddEmptyInventorySlots(MakeInventoryGrid(), 0);
         }
         auto Completion = [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Read, Candidate,
@@ -3557,29 +3616,33 @@ private:
             if (auto Reader = Weak.Pin()) Reader->Finish(Read, Candidate, Code, Result, JournalRevision, bOlder);
         };
 
+        const auto StillReading = [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Read] {
+            const auto Self = Weak.Pin();
+            return Self && Self->bMounted && Self->ActiveRead == Read;
+        };
         bool bSent;
         if (Selected == EReading::Events)
         {
-            FString Route = TEXT("/api/world-events");
+            FString Query;
             TArray<FString> Parameters;
             if (bNewer) Parameters.Add(TEXT("cursor=") + OpenLegendWire::UrlEncode(NewerEvents));
             else if (!bOlder && EventAt) Parameters.Add(TEXT("at=") + FString::SanitizeFloat(*EventAt));
             if (bOlder && !EventsCursor.IsEmpty()) Parameters.Add(TEXT("cursor=") + OpenLegendWire::UrlEncode(EventsCursor));
             if (!RecordQuery.IsEmpty()) Parameters.Add(TEXT("q=") + OpenLegendWire::UrlEncode(RecordQuery));
             if (!EventCategory.IsEmpty()) Parameters.Add(TEXT("category=") + OpenLegendWire::UrlEncode(EventCategory));
-            if (Parameters.Num()) Route += TEXT("?") + FString::Join(Parameters, TEXT("&"));
-            bSent = Owner->Read(Route, MoveTemp(Completion));
+            if (Parameters.Num()) Query = TEXT("?") + FString::Join(Parameters, TEXT("&"));
+            bSent = Owner->ReadGet(EOpenLegendRead::WorldEvents, Query, MoveTemp(Completion), StillReading);
         }
         else if (Selected == EReading::Journal)
         {
-            FString Route = TEXT("/api/history");
+            FString Query;
             if (bOlder && Older.IsSet() && Watermark.IsSet())
             {
-                Route += FString::Printf(TEXT("?before=%llu&watermark=%llu"),
+                Query = FString::Printf(TEXT("?before=%llu&watermark=%llu"),
                     static_cast<unsigned long long>(Older.GetValue()),
                     static_cast<unsigned long long>(Watermark.GetValue()));
             }
-            bSent = Owner->Read(Route, MoveTemp(Completion));
+            bSent = Owner->ReadGet(EOpenLegendRead::History, Query, MoveTemp(Completion), StillReading);
         }
         else if (Selected == EReading::Activity)
         {
@@ -3587,7 +3650,7 @@ private:
             Body->SetStringField(TEXT("actorId"), String(Object(Owner->GetView(), TEXT("player")), TEXT("id")));
             Body->SetNumberField(TEXT("after"), bOlder ? NextActivity.Get(-1) : -1);
             Body->SetNumberField(TEXT("methodAfter"), Method);
-            bSent = Owner->Send(TEXT("/api/activity-history"), Body, MoveTemp(Completion));
+            bSent = Owner->Read(EOpenLegendRead::ActivityHistory, Body, MoveTemp(Completion), StillReading);
         }
         else if (Selected == EReading::Memories || Selected == EReading::Plans || Selected == EReading::ObjectHistory)
         {
@@ -3613,7 +3676,7 @@ private:
                 if (PlanBefore) Body->SetNumberField(TEXT("before"), *PlanBefore);
                 if (bIncludeHiddenPlans) Body->SetBoolField(TEXT("includeHidden"), true);
             }
-            bSent = Owner->Send(bMemory ? TEXT("/api/memories") : Selected == EReading::ObjectHistory ? TEXT("/api/inventory/history") : TEXT("/api/journal"), Body, MoveTemp(Completion));
+            bSent = Owner->Read(bMemory ? EOpenLegendRead::Memories : Selected == EReading::ObjectHistory ? EOpenLegendRead::InventoryHistory : EOpenLegendRead::Journal, Body, MoveTemp(Completion), StillReading);
         }
         else
         {
@@ -3622,13 +3685,13 @@ private:
             if (!InventoryQuery.IsEmpty()) Body->SetStringField(TEXT("query"), InventoryQuery);
             if (!InventoryFilter.IsEmpty()) Body->SetStringField(TEXT("filter"), InventoryFilter);
             if (!InventorySort.IsEmpty()) Body->SetStringField(TEXT("sort"), InventorySort);
-            if (bOlder && !InventoryCursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), InventoryCursor);
-            bSent = Owner->Send(TEXT("/api/inventory"), Body, MoveTemp(Completion));
+            if (!InventoryStart.IsEmpty()) Body->SetStringField(TEXT("cursor"), InventoryStart);
+            bSent = Owner->Read(EOpenLegendRead::Inventory, Body, MoveTemp(Completion), StillReading);
         }
         if (!bSent)
         {
             ActiveRead = 0;
-            ReadError = FText::FromString(TEXT("Could not open this page. Try refreshing."));
+            ReadError = FText::FromString(TEXT("This page is unavailable."));
         }
     }
 
@@ -3648,12 +3711,24 @@ private:
             if (bMounted && bRefresh && !Key.Scope.IsEmpty()) Request(false);
             return;
         }
+        if (Code == 401 || Code == 403)
+        {
+            if (Selected == EReading::Plans)
+            {
+                bJournalReadDenied = true;
+                ClearJournalDrafts();
+                WithdrawJournalRead(true);
+            }
+            Invalidate();
+            ReadError = FText::FromString(TEXT("You no longer have access to this page."));
+            return;
+        }
         if (Selected == EReading::Activity)
         {
             const auto History = Object(Page, TEXT("page"));
             if (Code != 200 || !Bool(Page, TEXT("ok")) || !History)
             {
-                ReadError = FText::FromString(TEXT("Action history could not be opened. Refresh to try again."));
+                ReadError = FText::FromString(TEXT("Action history is unavailable."));
                 return;
             }
             RevealReadRows();
@@ -3678,15 +3753,31 @@ private:
         const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
         const TCHAR* ItemField = Selected == EReading::Events ? TEXT("events")
             : (Selected == EReading::Memories || Selected == EReading::ObjectHistory) ? TEXT("entries") : Selected == EReading::Plans ? TEXT("goals") : TEXT("items");
-        if (Code != 200 || !Page || !Page->TryGetArrayField(ItemField, Items)
+        // A current page under a different root cannot renew an old window,
+        // even when the bag itself has the same identity after a transfer.
+        const bool bWrongRoot = bBagReader && Selected == EReading::Inventory
+            && Bool(Page, TEXT("ok")) && !MatchesInventoryWindow(Page);
+        if (bWrongRoot || Code != 200 || !Page || !Page->TryGetArrayField(ItemField, Items)
             || ((Selected == EReading::Inventory || Selected == EReading::Plans) && !Bool(Page, TEXT("ok"))))
         {
             // A failed page turn leaves the previous same-owner story or event page readable.
             // Inventory commands from a failed refresh stay disabled until a fresh page arrives.
-            if (Selected == EReading::Inventory && (!InventoryContainer.IsEmpty() || (Code > 0 && Code < 500 && Code != 429)))
+            if (Selected == EReading::Inventory && Code > 0 && Code < 500 && Code != 429)
             {
+                const FString Reason = String(Page, TEXT("code"));
+                if (!InventoryStart.IsEmpty() && Reason == TEXT("stale-inventory"))
+                {
+                    // This cursor no longer names a valid page. Start over once.
+                    Invalidate();
+                    Status = FText::FromString(TEXT("Contents changed. Opening the first page."));
+                    Scroll->ScrollToStart();
+                    Request(false);
+                    return;
+                }
+                bNeedsInspection = !WorldRoot.IsEmpty() && (bWrongRoot || Reason == TEXT("inventory-unavailable"));
                 Invalidate();
                 if (!InventoryContainer.IsEmpty()) AddInventoryHome();
+                if (!WorldRoot.IsEmpty() && InspectStorage) AddInspectAgain();
             }
             if (Selected == EReading::Plans)
             {
@@ -3704,7 +3795,7 @@ private:
             }
             const FString Message = String(Page, TEXT("message"));
             ReadError = FText::FromString(Message.IsEmpty()
-                ? TEXT("Could not open this page. Try refreshing.") : Message);
+                ? TEXT("This page is unavailable.") : Message);
             return;
         }
 
@@ -3815,6 +3906,7 @@ private:
             return;
         }
 
+        bNeedsInspection = false;
         InventoryPageRevision = Candidate;
         InventoryCursor = String(Page, TEXT("next"));
         Status = FText::GetEmpty();
@@ -3826,9 +3918,19 @@ private:
                 : InventoryContainer.IsEmpty() ? TEXT("You are carrying nothing.") : TEXT("This container is empty."));
         }
         if (!bOlder && SameInventoryContent(Page, PresentedInventory)) return;
+        ++RecipientRead;
         PresentedInventory = Page;
         InventoryPageId = Candidate;
         RenderInventory(Page, *Items, bOlder);
+    }
+
+    bool MatchesInventoryWindow(const FObject& Page) const
+    {
+        if (!SameWireText(InventoryContainer, String(Object(Page, TEXT("container")), TEXT("id")))) return false;
+        const auto Inspection = Object(Page, TEXT("inspection"));
+        if (!WorldRoot.IsEmpty()) return SameWireText(WorldRoot, String(Inspection, TEXT("rootId")));
+        const auto& Path = Array(Page, TEXT("breadcrumbs"));
+        return !Inspection && !Path.IsEmpty() && SameWireText(Key.Actor, String(Record(Path[0]), TEXT("id")));
     }
 
     bool InventoryIsOpen() const
@@ -3861,44 +3963,109 @@ private:
         return CurrentInventoryPage(Page) && Key.bCanUseInventory && CanSubmitCommand && CanSubmitCommand();
     }
 
-    bool AcceptsDrop(const TSharedPtr<FInventoryDrag>& Drag) const
+    TSharedRef<SOpenLegendReading> InventoryWorkspace()
     {
-        return Drag && Drag->Current() && SameWireText(Drag->Scope, Key.Scope) && CurrentInventoryPage(InventoryPageId)
-            && ContainerRevision && !DisplayedContainer.IsEmpty() && !SameWireText(Drag->Source, DisplayedContainer)
-            && !SameWireText(String(Drag->Item, TEXT("id")), DisplayedContainer);
+        if (const auto Root = BagOwner.Pin()) return Root.ToSharedRef();
+        return SharedThis(this);
+    }
+
+    TSharedPtr<SOpenLegendReading> QuickDestination()
+    {
+        if (bBagReader) return BagOwner.Pin();
+        return QuickBag.Pin();
+    }
+
+    TSharedPtr<FInventoryMove> PrepareMove(const FObject& Item, uint64 Page, TWeakPtr<SWidget> Origin)
+    {
+        uint64 Available;
+        if (!Item || !CurrentInventoryPage(Page) || DisplayedContainer.IsEmpty()
+            || !OpenLegendWire::ReadRevision(*Item, TEXT("availableQuantity"), Available) || !Available) return nullptr;
+        uint64 Total;
+        if (!Bool(Item, TEXT("divisible"))
+            && (!OpenLegendWire::ReadRevision(*Item, TEXT("quantity"), Total) || Available != Total)) return nullptr;
+        auto Move = MakeShared<FInventoryMove>();
+        Move->Record = Item;
+        Move->Item = String(Item, TEXT("id"));
+        Move->Source = DisplayedContainer;
+        Move->SourceLabel = InventoryLocationLabel();
+        Move->Actor = Key.Actor; // World storage breadcrumbs start at the inspected object.
+        Move->Scope = Key.Scope;
+        Move->Available = Available;
+        Move->bWorldStorage = Object(PresentedInventory, TEXT("inspection")).IsValid();
+        Move->Origin = Origin;
+        Move->Current = [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Page, Custody = Key.Custody] {
+            const auto View = Weak.Pin();
+            return View && View->Key.Custody == Custody && View->CurrentInventoryPage(Page) && View->Key.bCanUseInventory
+                && View->SubmitCommand && View->CanSubmitCommand && View->CanSubmitCommand();
+        };
+        return Move;
+    }
+
+    bool AcceptsMove(const FInventoryMove& Move) const
+    {
+        return Move.Current() && SameWireText(Move.Scope, Key.Scope) && SameWireText(Move.Actor, Key.Actor)
+            && CurrentInventoryPage(InventoryPageId) && ContainerRevision && !DisplayedContainer.IsEmpty()
+            && !SameWireText(Move.Source, DisplayedContainer) && !ContainsMovingBag(Move, PresentedInventory)
+            && !(Move.bWorldStorage && Object(PresentedInventory, TEXT("inspection")));
+    }
+
+    // Drag, the named destination buttons and quick move all commit this
+    // exact selection. Raising another bag cannot retarget a pending move.
+    void ReceiveMove(const TSharedPtr<FInventoryMove>& Move, bool bQuick)
+    {
+        if (!Move || !AcceptsMove(*Move)) return;
+        const auto Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this));
+        const auto CanMove = [Weak, Move, Page = InventoryPageId] {
+            const auto Receiver = Weak.Pin();
+            return Receiver && Receiver->InventoryPageId == Page && Receiver->AcceptsMove(*Move);
+        };
+        const auto Send = [Weak, Move, CanMove, Target = DisplayedContainer, TargetRevision = *ContainerRevision](uint64 Number) -> FObject {
+            if (const auto Receiver = Weak.Pin(); Receiver && CanMove())
+            {
+                if (const auto Command = ArrangeItem(Move->Record, Target, TargetRevision, Number, false, Move->bWorldStorage))
+                {
+                    Receiver->SubmitCommand(Command);
+                    return Command;
+                }
+                Receiver->Status = FText::FromString(TEXT("This item changed. Open its details again."));
+            }
+            return nullptr;
+        };
+        if (bQuick || Move->Available == 1 || !Bool(Move->Record, TEXT("divisible")))
+            Send(Move->Available);
+        else InventoryWorkspace()->ShowTransfer(SharedThis(this), *Move, CanMove, Send);
+    }
+
+    FSimpleDelegate PinQuickMove(const TSharedPtr<FInventoryMove>& Move)
+    {
+        const auto Target = QuickDestination();
+        const uint64 Page = Target && Move && Target->AcceptsMove(*Move) ? Target->InventoryPageId : 0;
+        return FSimpleDelegate::CreateLambda([Source = TWeakPtr<SOpenLegendReading>(SharedThis(this)),
+            Destination = TWeakPtr<SOpenLegendReading>(Target), Page, Move] {
+            const auto Sender = Source.Pin();
+            if (!Sender) return;
+            const auto Receiver = Destination.Pin();
+            if (!Move) Sender->Status = FText::FromString(TEXT("No items available to move."));
+            else if (!Receiver)
+                Sender->Status = FText::FromString(TEXT("Open a container before using quick move."));
+            else if (!Page || Page != Receiver->InventoryPageId || !Receiver->AcceptsMove(*Move))
+                Sender->Status = FText::FromString(TEXT("Cannot move there right now. Check the item and destination."));
+            else Receiver->ReceiveMove(Move, true);
+        });
     }
 
     FReply OnDragOver(const FGeometry&, const FDragDropEvent& Event) override
     {
-        return AcceptsDrop(Event.GetOperationAs<FInventoryDrag>()) ? FReply::Handled() : FReply::Unhandled();
+        const auto Drag = Event.GetOperationAs<FInventoryDrag>();
+        return Drag && AcceptsMove(*Drag->Move) ? FReply::Handled() : FReply::Unhandled();
     }
 
     FReply OnDrop(const FGeometry&, const FDragDropEvent& Event) override
     {
         const auto Drag = Event.GetOperationAs<FInventoryDrag>();
-        if (!AcceptsDrop(Drag)) return FReply::Unhandled();
-        const auto Item = Drag->Item;
-        const auto Target = DisplayedContainer;
-        const uint64 TargetRevision = *ContainerRevision;
-        uint64 Available;
-        if (!OpenLegendWire::ReadRevision(*Item, TEXT("availableQuantity"), Available) || !Available) return FReply::Handled();
-        const auto Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this));
-        auto CanMove = [Weak, Drag, Page = InventoryPageId] {
-            const auto Receiver = Weak.Pin();
-            return Receiver && Receiver->CurrentInventoryPage(Page) && Receiver->AcceptsDrop(Drag)
-                && Receiver->SubmitCommand && Receiver->CanSubmitCommand && Receiver->CanSubmitCommand();
-        };
-        const bool Whole = Bool(Item, TEXT("individual")) || Object(Item, TEXT("container")).IsValid();
-        const auto Send = [Weak, Item, Target, TargetRevision, CanMove](uint64 Number) {
-            if (const auto Receiver = Weak.Pin(); Receiver && CanMove())
-            {
-                if (const auto Command = ArrangeItem(Item, Target, TargetRevision, Number, false)) Receiver->SubmitCommand(Command);
-                else Receiver->Status = FText::FromString(TEXT("Open this item’s Move menu to check its current contents."));
-            }
-        };
-        if (Whole || Available == 1) Send(Available);
-        else if (const auto Owner = BagOwner.Pin()) Owner->ShowTransfer(SharedThis(this), *Drag, Available, CanMove, Send);
-        else ShowTransfer(SharedThis(this), *Drag, Available, CanMove, Send);
+        if (!Drag) return FReply::Unhandled();
+        if (AcceptsMove(*Drag->Move)) ReceiveMove(Drag->Move, false);
+        else Status = FText::FromString(TEXT("Cannot move there right now. Check the item and destination."));
         return FReply::Handled();
     }
 
@@ -3917,7 +4084,30 @@ private:
         const FString Query = Text.ToString().TrimStartAndEnd();
         if (Query.Equals(InventoryQuery, ESearchCase::CaseSensitive)) return;
         InventoryQuery = Query;
-        RefreshInventory();
+        RefreshInventory(true);
+    }
+
+    // A successful transfer can retire the previous inspection. Inspection
+    // records a new observation, so only an explicit gesture may renew it.
+    void AddInspectAgain()
+    {
+        const auto Current = [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Root = WorldRoot,
+            Id = InventoryContainer, Scope = Key.Scope] {
+            const auto View = Weak.Pin();
+            return View && View->InventoryIsOpen() && SameWireText(View->Key.Scope, Scope)
+                && SameWireText(View->WorldRoot, Root) && SameWireText(View->InventoryContainer, Id);
+        };
+        Rows->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+            .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(SameWireText(WorldRoot, InventoryContainer)
+                ? TEXT("Inspect again") : TEXT("Inspect outer container")))
+            .IsEnabled_Lambda([this, Current] { return Current() && CanSubmitCommand && CanSubmitCommand(); })
+            .OnClicked_Lambda([this, Current] {
+                // A lapsed nested page cannot authorize selection of an inner
+                // bag. Reacquire the exterior first and let the player choose.
+                if (Current() && InspectStorage && CanSubmitCommand && CanSubmitCommand())
+                    InspectStorage(WorldRoot, WorldRoot, [Current](bool) { return Current(); });
+                return FReply::Handled();
+            })];
     }
 
     void AddInventoryHome()
@@ -3960,11 +4150,45 @@ private:
                 SNew(SBorder).BorderImage(&FMenuStyle::Get().ItemSlot(false).Normal)]];
     }
 
+    // Group and Drop carry fresh encrypted tokens on each read. Only after
+    // matching the server's scoped group revision may we ignore those fields.
+    static bool SameGroupRows(const TSharedPtr<FJsonValue>& A, const TSharedPtr<FJsonValue>& B, FStringView Field)
+    {
+        if (A == B) return true;
+        if (!A || !B || A->Type != B->Type) return false;
+        if (A->Type == EJson::Array)
+        {
+            const auto& Left = A->AsArray();
+            const auto& Right = B->AsArray();
+            if (Left.Num() != Right.Num()) return false;
+            for (int32 I = 0; I < Left.Num(); ++I)
+                if (!SameGroupRows(Left[I], Right[I], Field)) return false;
+            return true;
+        }
+        if (A->Type != EJson::Object) return *A == *B;
+        const auto& Left = A->AsObject()->Values;
+        const auto& Right = B->AsObject()->Values;
+        if (Left.Num() != Right.Num()) return false;
+        for (const auto& [Name, Value] : Left)
+        {
+            const auto* Other = Right.Find(Name);
+            if (!Other) return false;
+            if ((Field == TEXT("group") && Name == TEXT("token"))
+                || (Field == TEXT("command") && Name == TEXT("inventoryGroup"))) continue;
+            if (Name == TEXT("group") || Name == TEXT("actions") || Name == TEXT("command"))
+            {
+                if (!SameGroupRows(Value, *Other, Name.ToView())) return false;
+            }
+            else if (*Value != **Other) return false;
+        }
+        return true;
+    }
+
     static bool SameInventoryContent(const FObject& Page, const FObject& Displayed)
     {
-        // These fields own the rendered row and action payload. The next cursor
-        // is refreshed separately and does not require new widgets.
-        return SameReadFields(Page, Displayed, {TEXT("items"), TEXT("container"), TEXT("breadcrumbs"), TEXT("inspection")});
+        if (!SameReadFields(Page, Displayed, {TEXT("container"), TEXT("breadcrumbs"), TEXT("inspection"), TEXT("groupRevision")})) return false;
+        if (String(Page, TEXT("groupRevision")).IsEmpty()) return SameReadFields(Page, Displayed, {TEXT("items")});
+        return SameGroupRows(Page->TryGetField(TEXT("items")), Displayed->TryGetField(TEXT("items")), TEXT("items"));
     }
 
     void RenderInventory(const FObject& Page, const TArray<TSharedPtr<FJsonValue>>& Items, bool bNewPage)
@@ -3983,6 +4207,8 @@ private:
                 }
             }
         }
+        const int32 FocusedIndex = FocusedItem.IsEmpty() ? INDEX_NONE :
+            InventoryTiles.IndexOfByPredicate([&](const auto& Entry) { return SameWireText(Entry.Key, FocusedItem); });
         InventoryTiles.Reset();
         Rows->ClearChildren();
         if (bNewPage) Scroll->ScrollToStart();
@@ -3993,9 +4219,7 @@ private:
         ContainerRevision.Reset();
         if (Source && OpenLegendWire::ReadRevision(*Source, TEXT("revision"), CurrentRevision)) ContainerRevision = CurrentRevision;
         InventoryTitle = InventoryContainer.IsEmpty() ? TEXT("Inventory") : String(Source, TEXT("name"));
-        const auto& InventoryBreadcrumbs = Array(Page, TEXT("breadcrumbs"));
-        const FString Actor = InventoryBreadcrumbs.IsEmpty()
-            ? FString() : String(Record(InventoryBreadcrumbs[0]), TEXT("id"));
+        QuickMoveHint = FText::FromString(TEXT("Shift-click or Shift + Enter moves all available units to ") + InventoryLocationLabel() + TEXT("."));
         InventoryPath->ClearChildren();
         if (!InventoryContainer.IsEmpty())
         {
@@ -4010,13 +4234,16 @@ private:
                     SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Name))
                     .IsEnabled_Lambda([this, Generation = InventoryPageId] { return CurrentInventoryPage(Generation); })
                     .OnClicked_Lambda([this, Id, Generation = InventoryPageId] {
-                        if (CurrentInventoryPage(Generation)) ChangeInventory(Id);
+                        if (CurrentInventoryPage(Generation))
+                        {
+                            if (bBagReader) OpenStorage(Id);
+                            else ChangeInventory(Id);
+                        }
                         return FReply::Handled();
                     })];
             }
-            double Load, Capacity;
-            if (Number(Source, TEXT("load"), Load) && Number(Source, TEXT("capacity"), Capacity))
-                AddLine(FString::Printf(TEXT("Load %s / %s"), *FText::AsNumber(Load).ToString(), *FText::AsNumber(Capacity).ToString()));
+            AddLine(String(Source, TEXT("propertyNotice")));
+            AddLine(InventoryLoad(Source));
         }
         bool bKeptSelection = false;
         TSharedPtr<SInventoryTile> ReplacementFocus;
@@ -4029,7 +4256,12 @@ private:
             uint64 Quantity = 0;
             if (OpenLegendWire::ReadRevision(*Item, TEXT("quantity"), Quantity) && Quantity > 1)
                 Name += FString::Printf(TEXT(" × %llu"), static_cast<unsigned long long>(Quantity));
+            uint64 Available;
+            const bool bHeld = OpenLegendWire::ReadRevision(*Item, TEXT("availableQuantity"), Available) && Available < Quantity;
+            if (bHeld) Name += FString::Printf(TEXT(" (%llu available)"), static_cast<unsigned long long>(Available));
             if (Bool(Item, TEXT("equipped"))) Name += TEXT(" (equipped)");
+            const auto Notice = String(Item, TEXT("propertyNotice"));
+            if (!Notice.IsEmpty()) Name += TEXT("\n") + Notice;
             const FString Id = String(Item, TEXT("id"));
             const auto ItemDetail = SNew(SBox);
             TSharedPtr<SInventoryTile> Tile;
@@ -4039,9 +4271,14 @@ private:
                     .ToolTip(MakeJadeToolTip(FText::FromString(Name)))
                     .AccessibleText(FText::FromString(Name))
                     .IsEnabled_Lambda([this, Generation = InventoryPageId] { return CurrentInventoryPage(Generation); })
-                    .OnClicked_Lambda([this, Item, Container, Actor, ItemDetail, Generation = InventoryPageId] {
-                        if (CurrentInventoryPage(Generation))
-                            SelectInventoryItem(Item, Container, Actor, TWeakPtr<SBox>(ItemDetail), Generation);
+                    .OnClicked_Lambda([this, Item, Container, ItemDetail, Generation = InventoryPageId] {
+                        if (!CurrentInventoryPage(Generation)) return FReply::Handled();
+                        ++InventoryChoice;
+                        SelectInventoryItem(Item, Container, TWeakPtr<SBox>(ItemDetail), Generation);
+                        // In a narrow inventory the details open below the grid. Reveal an
+                        // explicit selection once; a live row refresh must keep the reading position.
+                        if (OpenInventoryDetail.Pin() == ItemDetail && RecordColumns->GetCachedGeometry().GetLocalSize().X <= RecordSplitWidth)
+                            BodyScroll->ScrollDescendantIntoView(DetailPane, false, EDescendantScrollDestination::TopOrLeft);
                         return FReply::Handled();
                     })[
                         SNew(SOverlay)
@@ -4050,24 +4287,28 @@ private:
                             SNew(STextBlock).Font(FMenuStyle::Get().Action(9))
                                 .ShadowOffset(FVector2D(0, 1)).ShadowColorAndOpacity(FLinearColor::Black)
                                 .Text(Quantity > 1 ? FText::AsNumber(Quantity) : FText::GetEmpty())]
+                        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)[
+                            SNew(STextBlock).Font(FMenuStyle::Get().Action(9)).Text(FText::FromString(TEXT("•")))
+                                .ColorAndOpacity(FMenuStyle::Get().Gold)
+                                .Visibility(bHeld ? EVisibility::HitTestInvisible : EVisibility::Collapsed)]
                         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)[
                             SNew(SBox).WidthOverride(12).HeightOverride(12)[SNew(SImage).Image(FMenuStyle::Get().Icon(
                                 Bool(Item, TEXT("equipped")) ? TEXT("ui-act") : Object(Item, TEXT("container"))
                                 ? TEXT("category-containers") : TEXT("")))]]]]];
-            Tile->Begin = [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Item, Container, PageId = InventoryPageId]() -> TSharedPtr<FInventoryDrag>
-            {
-                const auto Self = Weak.Pin();
-                const auto Current = [Weak, PageId] {
-                    const auto Holder = Weak.Pin();
-                    return Holder && Holder->CurrentInventoryPage(PageId) && Holder->CanSubmitCommand && Holder->CanSubmitCommand();
-                };
-                if (!Self || !Current() || !Self->Key.bCanUseInventory || NumberOr(Item, TEXT("availableQuantity"), 0) < 1) return nullptr;
-                return FInventoryDrag::Start(Item, Container, Self->InventoryLocationLabel(), Self->Key.Scope, Current);
+            const auto WeakReader = TWeakPtr<SOpenLegendReading>(SharedThis(this));
+            const auto Origin = TWeakPtr<SWidget>(Tile);
+            Tile->Begin = [WeakReader, Item, Origin, Page = InventoryPageId]() -> TSharedPtr<FInventoryMove> {
+                const auto View = WeakReader.Pin();
+                return View ? View->PrepareMove(Item, Page, Origin) : nullptr;
+            };
+            Tile->PrepareQuickMove = [WeakReader, Begin = Tile->Begin] {
+                const auto View = WeakReader.Pin();
+                return View ? View->PinQuickMove(Begin()) : FSimpleDelegate();
             };
             InventoryTiles.Emplace(Id, TWeakPtr<SInventoryTile>(Tile));
             if (!Id.IsEmpty() && SameWireText(Id, SelectedItem))
             {
-                SelectInventoryItem(Item, Container, Actor, TWeakPtr<SBox>(ItemDetail), InventoryPageId);
+                SelectInventoryItem(Item, Container, TWeakPtr<SBox>(ItemDetail), InventoryPageId);
                 bKeptSelection = true;
             }
             if (!FocusedItem.IsEmpty() && SameWireText(Id, FocusedItem)) ReplacementFocus = Tile;
@@ -4089,11 +4330,13 @@ private:
         if (!FocusedItem.IsEmpty())
         {
             auto& Slate = FSlateApplication::Get();
+            if (!ReplacementFocus && !bNewPage && FocusedIndex != INDEX_NONE && !InventoryTiles.IsEmpty())
+                ReplacementFocus = InventoryTiles[FMath::Min(FocusedIndex, InventoryTiles.Num() - 1)].Value.Pin();
             if (!ReplacementFocus || !Slate.SetKeyboardFocus(ReplacementFocus)) Slate.SetKeyboardFocus(InventorySearch);
         }
     }
 
-    void SelectInventoryItem(const FObject& Item, const FString& Container, const FString& Actor,
+    void SelectInventoryItem(const FObject& Item, const FString& Container,
         const TWeakPtr<SBox>& Spot, uint64 Page)
     {
         const auto SelectedSpot = Spot.Pin();
@@ -4114,10 +4357,17 @@ private:
         Details->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 6)[
             MakeItemArt(Item, Key.bItemArt, 96, true)];
         Details->AddSlot().AutoHeight().Padding(0, 0, 0, 6)[Heading(String(Item, TEXT("name")))];
+        uint64 Total, Free;
+        if (OpenLegendWire::ReadRevision(*Item, TEXT("quantity"), Total)
+            && OpenLegendWire::ReadRevision(*Item, TEXT("availableQuantity"), Free) && Free < Total)
+            Details->AddSlot().AutoHeight()[SText(FText::Format(FText::FromString(TEXT("{0} available of {1}.")),
+                FText::AsNumber(Free), FText::AsNumber(Total)).ToString())];
         const FString Description = String(Item, TEXT("description"));
         if (!Description.IsEmpty())
             Details->AddSlot().AutoHeight()[SText(Description)];
 
+        if (const FString Notice = String(Item, TEXT("propertyNotice")); !Notice.IsEmpty())
+            Details->AddSlot().AutoHeight()[SText(Notice)];
         const FString Owner = String(Object(Item, TEXT("declaredOwner")), TEXT("name"));
         if (!Owner.IsEmpty()) Details->AddSlot().AutoHeight()[SText(TEXT("Owner: ") + Owner)];
         const FString Condition = String(Object(Item, TEXT("materialCondition")), TEXT("label"));
@@ -4137,7 +4387,24 @@ private:
                 SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Open")))
                 .IsEnabled_Lambda([this, Page] { return CurrentInventoryPage(Page); })
                 .OnClicked_Lambda([this, Id, Page] {
-                    if (CurrentInventoryPage(Page)) OpenStorage(Id);
+                    if (!CurrentInventoryPage(Page)) return FReply::Handled();
+                    if (const auto Inspection = Object(PresentedInventory, TEXT("inspection")); Inspection && InspectStorage)
+                    {
+                        InspectStorage(String(Inspection, TEXT("rootId")), Id,
+                            [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Page, Id,
+                                Choice = InventoryChoice, Disclosure = Key.Disclosure](bool bInspectionSent) {
+                                const auto Parent = Weak.Pin();
+                                if (!Parent || !Parent->InventoryIsOpen() || Parent->InventoryChoice != Choice) return false;
+                                // Rust can publish the new inspection before its
+                                // receipt. It replaces the parent disclosure.
+                                // The controller still verifies the child's exact
+                                // root, placement and freshly authorized page.
+                                if (bInspectionSent && !SameWireText(Parent->Key.Disclosure, Disclosure)) return true;
+                                return SameWireText(Parent->InspectedInventoryItem, Id)
+                                    && (bInspectionSent ? Parent->InventoryPageId == Page : Parent->CurrentInventoryPage(Page));
+                            });
+                    }
+                    else OpenStorage(Id);
                     return FReply::Handled();
                 })];
         }
@@ -4151,7 +4418,14 @@ private:
             Details->AddSlot().AutoHeight()[SText(TEXT("Equipping this puts away: ") + FString::Join(PutAway, TEXT(", ")))];
         for (const auto& Entry : Array(Item, TEXT("actions")))
             AddInventoryAction(Details, Item, Record(Entry), Page);
-        AddCarriedMove(Details, Item, Container, Actor, Spot, Page);
+        AddMove(Details, Item, Spot, Page);
+        // Trading and stack merging require custody. An inspected world page
+        // permits taking the item but does not make it part of our belongings.
+        if (Object(PresentedInventory, TEXT("inspection")))
+        {
+            SelectedSpot->SetContent(Details);
+            return;
+        }
         AddRecipients(Details, Item, Container, Page);
         const auto Group = Object(Item, TEXT("group"));
         const auto Fact = Group ? Group : Item;
@@ -4196,13 +4470,15 @@ private:
             && OpenLegendWire::ReadRevision(*BagContents, TEXT("revision"), Contents))
             Source->SetNumberField(TEXT("contentsRevision"), Contents);
         const auto Output = SNew(SVerticalBox);
+        const auto ClearRecipients = [this, Output] {
+            ++RecipientRead;
+            Output->ClearChildren();
+        };
         const auto Search = SNew(SEditableTextBox).Style(&FMenuStyle::Get().Field)
-            .HintText(FText::FromString(TEXT("Find a recipient")));
+            .HintText(FText::FromString(TEXT("Find a recipient")))
+            .OnTextChanged_Lambda([ClearRecipients](const FText&) { ClearRecipients(); });
         const auto Amount = SNew(SInventoryAmount).Maximum(Quantity)
-            .OnChanged(FSimpleDelegate::CreateLambda([this, Output] {
-                ++RecipientRead;
-                Output->ClearChildren();
-            }));
+            .OnChanged(FSimpleDelegate::CreateLambda(ClearRecipients));
         const auto Read = [this, Source, Search, Amount, Generation, Output, ItemName = String(Item, TEXT("name"))] {
             const auto Chosen = Amount->GetAmount();
             if (!Chosen || !CanReadRecipients(Generation)) return FReply::Handled();
@@ -4232,7 +4508,7 @@ private:
         if (!Cursor.IsEmpty()) Body->SetStringField(TEXT("cursor"), Cursor);
         Output->ClearChildren();
         const uint64 RequestId = ++RecipientRead;
-        const bool Sent = Session->Send(TEXT("/api/inventory/destinations"), Body,
+        const bool Sent = Session->Read(EOpenLegendRead::InventoryDestinations, Body,
             [Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this)), Target = TWeakPtr<SVerticalBox>(Output),
              Source, Query, RequestId, Generation, ItemName](int32 Code, FObject Result)
             {
@@ -4289,56 +4565,93 @@ private:
         if (!Sent) Output->AddSlot().AutoHeight()[SText(TEXT("Recipients could not be found."))];
     }
 
-    void AddCarriedMove(const TSharedRef<SVerticalBox>& Details, const FObject& Item,
-        const FString& Container, const FString& Actor, TWeakPtr<SBox> Spot, uint64 Page)
+    // Only enumerate mounted readers when the player opens Move. The separate
+    // carried-bag browser reads pages on demand, including bags not yet open.
+    TSharedRef<SWidget> Destinations(const TSharedPtr<FInventoryMove>& Move, TFunction<bool()> CanChoose)
     {
-        FCarriedMove Move;
-        Move.Actor = Actor;
-        Move.Source = Container;
-        Move.Item = String(Item, TEXT("id"));
-        const auto Group = Object(Item, TEXT("group"));
-        Move.Record = Item;
-        Move.bBag = Object(Item, TEXT("container")).IsValid();
-        if (Move.Item.IsEmpty() || Container.IsEmpty() || Actor.IsEmpty() || (Group && String(Group, TEXT("token")).IsEmpty())
-            || !OpenLegendWire::ReadRevision(*Item, TEXT("availableQuantity"), Move.Available)
-            || Move.Available == 0)
+        const auto Choices = SNew(SVerticalBox);
+        const auto Workspace = InventoryWorkspace();
+        bool bHasOpen = false;
+        const auto Add = [&](const TSharedPtr<SOpenLegendReading>& Target) {
+            if (!Target || !Target->AcceptsMove(*Move)) return;
+            const auto Weak = TWeakPtr<SOpenLegendReading>(Target);
+            const uint64 Page = Target->InventoryPageId;
+            const auto Current = [Weak, Page] {
+                const auto Receiver = Weak.Pin();
+                return Receiver && Receiver->InventoryPageId == Page && Receiver->InventoryIsOpen();
+            };
+            const auto CanMove = [Weak, Current, CanChoose, Move] {
+                return CanChoose() && Current() && Weak.Pin()->AcceptsMove(*Move);
+            };
+            const auto Label = FText::FromString(TEXT("Move to ") + Target->InventoryLocationLabel());
+            Choices->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
+                .IsEnabled_Lambda(CanMove)
+                .OnClicked_Lambda([Weak, Move, CanMove] {
+                    if (CanMove())
+                    {
+                        Move->Origin = FSlateApplication::Get().GetKeyboardFocusedWidget();
+                        Weak.Pin()->ReceiveMove(Move, false);
+                    }
+                    return FReply::Handled();
+                })[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true)
+                    .Text_Lambda([Label, Current] {
+                        return Current() ? Label : FText::FromString(TEXT("Destination changed. Reopen Move."));
+                    })]];
+            bHasOpen = true;
+        };
+        Add(Workspace);
+        for (const auto& Bag : Workspace->Bags) Add(Bag.ReaderView);
+        const auto Picker = SNew(SOpenLegendCarriedMove).Session(Session.Get()).Move(Move)
+            .CanSubmit(CanChoose).Submit(SubmitCommand);
+        Choices->AddSlot().AutoHeight()[Picker];
+        Picker->Start(bHasOpen);
+        return Choices;
+    }
+
+    void AddMove(const TSharedRef<SVerticalBox>& Details, const FObject& Item, TWeakPtr<SBox> Spot, uint64 Page)
+    {
+        const auto Move = PrepareMove(Item, Page, {});
+        if (!Move)
+        {
+            Details->AddSlot().AutoHeight()[SText(TEXT("No items available to move."))];
             return;
+        }
         const auto Panel = SNew(SBox);
         const auto Open = MakeShared<bool>(false);
         const auto Weak = TWeakPtr<SOpenLegendReading>(SharedThis(this));
-        const auto CanMove = [Weak, Spot, Page] {
+        const auto CanChoose = [Weak, Spot, Move] {
             const auto Owner = Weak.Pin();
-            const auto Detail = Spot.Pin();
-            return Owner && Detail && Owner->OpenInventoryDetail.Pin() == Detail
-                && Owner->CurrentInventoryPage(Page) && Owner->Key.bCanUseInventory
-                && Owner->SubmitCommand && Owner->CanSubmitCommand && Owner->CanSubmitCommand();
+            return Owner && Spot.IsValid() && Owner->OpenInventoryDetail.Pin() == Spot.Pin() && Move->Current();
         };
         Details->AddSlot().AutoHeight()[
             SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([Open] {
                 return FText::FromString(*Open ? TEXT("Close destinations") : TEXT("Move…"));
             })
-            .IsEnabled_Lambda([Open, CanMove] { return *Open || CanMove(); })
-            .OnClicked_Lambda([Weak, Move, CanMove, Open, Place = TWeakPtr<SBox>(Panel)] {
+            .IsEnabled_Lambda([Open, CanChoose] { return *Open || CanChoose(); })
+            .OnClicked_Lambda([Weak, Move, CanChoose, Open, Place = TWeakPtr<SBox>(Panel)] {
                 const auto Owner = Weak.Pin();
                 const auto Widget = Place.Pin();
-                auto* Session = Owner ? Owner->Session.Get() : nullptr;
-                if (!Widget || !Session) return FReply::Handled();
+                if (!Owner || !Widget || !Owner->Session.IsValid()) return FReply::Handled();
                 if (*Open)
                 {
                     *Open = false;
                     Widget->SetContent(SNullWidget::NullWidget);
                 }
-                else if (CanMove())
+                else if (CanChoose())
                 {
                     *Open = true;
-                    const auto Picker = SNew(SOpenLegendCarriedMove).Session(Session).Move(Move).CanSubmit(CanMove)
-                        .Submit(Owner->SubmitCommand);
-                    Widget->SetContent(Picker);
-                    Picker->Start();
+                    Widget->SetContent(Owner->Destinations(Move, [Open, CanChoose] { return *Open && CanChoose(); }));
                 }
                 return FReply::Handled();
             })];
         Details->AddSlot().AutoHeight()[Panel];
+        Details->AddSlot().AutoHeight()[SNew(STextBlock).Font(FMenuStyle::Get().Body(9.75f))
+            .ColorAndOpacity(FMenuStyle::Get().Muted).AutoWrapText(true)
+            .Text_Lambda([Weak] {
+                const auto View = Weak.Pin();
+                const auto Target = View ? View->QuickDestination() : nullptr;
+                return Target ? Target->QuickMoveHint : FText::GetEmpty();
+            })];
     }
 
     static TSharedRef<STextBlock> SText(const FString& Text)
@@ -4383,7 +4696,7 @@ private:
         const bool bHasAmount = Type == TEXT("drop") || Type == TEXT("split-item");
         const uint64 Maximum = bHasAmount ? MaximumAmount(Item, Command) : 0;
         TSharedPtr<SInventoryAmount> Amount;
-        if (Maximum > 1)
+        if (Maximum > 1 && Bool(Item, TEXT("divisible")))
             SAssignNew(Amount, SInventoryAmount).Maximum(Maximum);
         const auto CanApply = [this, Page, bOffered, bHasAmount, Maximum, Amount] {
             return bOffered && (!bHasAmount || Maximum > 0) && (!Amount || Amount->GetAmount()) && CurrentInventoryPage(Page)
@@ -4394,11 +4707,11 @@ private:
             Row->AddSlot().AutoHeight().Padding(0, 4, 0, 8)[Amount.ToSharedRef()];
         Row->AddSlot().AutoHeight().HAlign(HAlign_Left)[
             SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(Label)).IsEnabled_Lambda(CanApply)
-            .OnClicked_Lambda([this, Command, Amount, CanApply, bHasAmount] {
+            .OnClicked_Lambda([this, Command, Amount, CanApply, bHasAmount, Maximum] {
                 if (CanApply())
                 {
                     auto Chosen = MakeShared<FJsonObject>(*Command);
-                    if (bHasAmount) Chosen->SetNumberField(TEXT("quantity"), Amount ? *Amount->GetAmount() : 1);
+                    if (bHasAmount) Chosen->SetNumberField(TEXT("quantity"), Amount ? *Amount->GetAmount() : Maximum);
                     SubmitCommand(MoveTemp(Chosen));
                 }
                 return FReply::Handled();
@@ -4435,6 +4748,7 @@ private:
     bool bHasPresentedRows = false;
     TSharedPtr<SEditableTextBox> RecordSearch;
     TSharedPtr<SScrollBox> Scroll;
+    TSharedPtr<SScrollBox> BodyScroll;
     TSharedPtr<SSpinBox<int32>> EventDay;
     TSharedPtr<SEditableTextBox> EventClock;
     TOptional<double> EventAt;
@@ -4444,7 +4758,7 @@ private:
     TWeakPtr<FJsonValue> LastPortrait, LastPorts, LastRelease;
     TWeakPtr<FJsonValue> LastEvents, LastStory, LastPractice;
     FObject Sources[2];
-    FObject PresentedInventory;
+    FObject PresentedInventory, InitialInventory;
     FObject PlansPage, PlanBeingEdited, PrivateNoteTarget, PlanReminder;
     FObject GoalImpact;
     TSharedPtr<FJsonObject> ImpactCommand;
@@ -4485,10 +4799,17 @@ private:
     TArray<FBagView> Bags;
     TSharedPtr<SOverlay> BagHost;
     TSharedPtr<SBox> TransferHost;
+    TFunction<FObject()> InventoryPending;
+    TWeakPtr<const FJsonObject> TransferRequest;
+    FText TransferError;
+    FString TransferSource;
     TWeakPtr<SOpenLegendReading> TransferOwner;
     TWeakPtr<SWidget> TransferOpener;
     TSharedPtr<SWrapBox> BagLinks;
     TWeakPtr<SInventoryBagWindow> ActiveBag;
+    // A compact window hides the bag to show belongings. It is still the
+    // player's chosen quick destination until another opens or it closes.
+    TWeakPtr<SOpenLegendReading> QuickBag;
     TFunction<FVector2D()> BagBounds;
     TFunction<double()> BagInset, BagFooter;
     bool bBagReader = false;
@@ -4497,16 +4818,18 @@ private:
     TSharedPtr<SBox> CharacterSheet;
     TSharedPtr<SWidget> Reader;
     TWeakPtr<SOpenLegendReading> BagOwner;
-    FString InventoryTitle, DisplayedContainer;
+    FText QuickMoveHint;
+    FString InventoryTitle, DisplayedContainer, WorldRoot;
     EReading Selected = EReading::Closed;
     FReadKey Key;
     FText Status, ReadError, CurrentStory, EquipmentName;
-    FString InventoryCursor, InventoryContainer, InventoryQuery, EventsCursor, LoadedJournalRevision;
+    bool bNeedsInspection = false;
+    FString InventoryStart, InventoryCursor, InventoryContainer, InventoryQuery, EventsCursor, LoadedJournalRevision;
     bool bHistoricEvents = false;
     bool bJournalLoaded = false;
     TOptional<uint64> Older, Watermark;
     uint64 Revision = 0;
-    uint64 InventoryPageId = 0, InventoryPageRevision = 0;
+    uint64 InventoryPageId = 0, InventoryPageRevision = 0, InventoryChoice = 0;
     uint64 ReadSequence = 0;
     uint64 ActiveRead = 0;
     double Started = 0.0;
@@ -4762,9 +5085,14 @@ bool DismissOpenLegendInventoryLayer(SWidget& Reading)
     return static_cast<SOpenLegendReadingWorkspace&>(Reading).Belongings->DismissInventoryLayer();
 }
 
-bool OpenOpenLegendStorage(SWidget& Widget, const FString& Contact)
+bool OpenOpenLegendStorage(SWidget& Widget, const FString& Contact, FObject Page)
 {
-    return static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->OpenStorage(Contact);
+    return static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->OpenStorage(Contact, MoveTemp(Page));
+}
+
+void SetOpenLegendReaderStorage(SWidget& Widget, FOpenLegendInspectStorage Inspect)
+{
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->InspectStorage = MoveTemp(Inspect);
 }
 
 void SetOpenLegendReaderTrade(SWidget& Widget, TFunction<void(const FString&, FObject)> OpenTrade)
@@ -4783,6 +5111,21 @@ void SetOpenLegendJournalWriting(SWidget& Widget, TFunction<bool()> CanWrite,
     auto& Workspace = static_cast<SOpenLegendReadingWorkspace&>(Widget);
     Workspace.CanWriteJournal = MoveTemp(CanWrite);
     Workspace.RetainedJournalCommand = MoveTemp(RetainedCommand);
+}
+
+void SetOpenLegendInventoryWriting(SWidget& Widget, TFunction<FObject()> Pending)
+{
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->SetInventoryWriting(MoveTemp(Pending));
+}
+
+void ReportOpenLegendInventoryWrite(SWidget& Widget, const FObject& Command, bool bAccepted, const FString& Message)
+{
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->InventoryWriteResult(Command, bAccepted, Message);
+}
+
+void ReportOpenLegendInventoryChanged(SWidget& Widget)
+{
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).Belongings->InventoryChanged();
 }
 
 void ReportOpenLegendJournalWrite(SWidget& Widget, const FObject& Command, bool bSaved)

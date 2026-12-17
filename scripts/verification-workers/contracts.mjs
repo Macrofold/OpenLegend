@@ -68,8 +68,7 @@ export function jobPlan(input) {
     input.paid.lanes.forEach(id);
   }
 
-  if (!['batch', 'browser-session'].includes(input.mode))
-    throw new Error('mode must be batch or browser-session.');
+  if (input.mode !== 'batch') throw new Error('mode must be batch.');
   if (!Array.isArray(input.cases) || !input.cases.length || input.cases.length > 16)
     throw new Error('One to sixteen ordered cases are supported.');
   validateEnvironment(input.environment);
@@ -163,9 +162,6 @@ export function jobPlan(input) {
           'OPENLEGEND_JOB_INPUTS',
           'OPENLEGEND_VERIFICATION_MANIFEST',
           'OPENLEGEND_PROFILE_SOURCE_SHA',
-          'OPENLEGEND_PROFILE_BROWSER',
-          'OPENLEGEND_PROFILE_READY_PATH',
-          'OPENLEGEND_PROFILE_BROWSER_START_PATH',
         ].includes(key)
       )
         throw new Error(`Protected environment setting: ${key}`);
@@ -204,8 +200,6 @@ export function jobPlan(input) {
   integer(result.deadlineSeconds, 'deadline', 180, 28800);
   integer(result.outputLimitBytes, 'output limit', 1024, 8 * 1024 ** 3);
   integer(result.diskLimitBytes, 'disk limit', 1024 ** 2, 48 * 1024 ** 3);
-  if (result.mode === 'browser-session' && result.cases.length !== 1)
-    throw new Error('Browser sessions use one case.');
   return result;
 }
 // A campaign is the sole public plan; a physical job plan is its immutable execution record.
@@ -329,11 +323,6 @@ export function campaign(input) {
   // Physical types are separate campaign batches sharing the same task allocation.
   // This avoids pretending one scalar-rate settlement can price heterogeneous hosts.
   campaignHardware(result, { hourlyMicroUsd: 1 });
-  if (
-    input.jobs.some((job) => job.mode === 'browser-session') &&
-    (input.jobs.length !== 1 || input.concurrency !== 1 || result.lifetime !== 'attached')
-  )
-    throw new Error('An attached browser campaign owns one exclusive local device and one job.');
   if (Buffer.byteLength(JSON.stringify(result)) > 16 * 1024 ** 2)
     throw new Error('Campaign exceeds 16 MiB.');
   return result;

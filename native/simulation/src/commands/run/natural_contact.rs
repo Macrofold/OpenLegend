@@ -36,7 +36,7 @@ impl CommandCursor {
             .ok_or(ExecutionError::Invariant)?;
         self.binding.serial = core.journal.next_provider_serial()?;
         self.contact_route = Some(StrikeRoute::prepare(
-            installed,
+            core.state,
             StrikeStance::Moving(definition.stand_off_range),
             actor,
             target,

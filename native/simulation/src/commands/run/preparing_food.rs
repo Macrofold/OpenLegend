@@ -173,14 +173,12 @@ impl CommandCursor {
             .get(&envelope.actor_id)
             .ok_or(ExecutionError::MissingActor)?;
         let heat = food::heat(core.state, heat_id).ok_or(ExecutionError::MissingEntity)?;
-        let (route, custody) = crate::native_controller::feeding::approach(
-            actor,
-            heat,
-            core.state.installed.movement.interaction_radius(),
-            &self.budget,
+        let route = crate::geometry::approach::interaction(
+            actor, heat, core.state.installed.movement.interaction_radius(),
+            self.approach_options(core), &self.budget,
         )?;
-        self.question(core, Phase::Route)?.routes = vec![route];
-        self._reservation.merge(custody)?;
+        self.ask_approach(core, route)?;
+        if matches!(self.phase, Phase::Done) { return self.drive(core, None); }
         Ok(Progress::Geometry)
     }
 

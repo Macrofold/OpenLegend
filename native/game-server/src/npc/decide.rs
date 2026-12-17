@@ -243,6 +243,7 @@ pub(super) struct Work {
 }
 
 pub(super) struct AutomaticTrigger {
+    pub(super) route_choice: bool,
     pub(super) read: Arc<openlegend_simulation::runtime::RuntimeNpcTrigger>,
     pub(super) evidence: Option<String>,
     pub(super) causes: Vec<usize>,
@@ -273,7 +274,7 @@ impl Work {
             .is_some_and(|trigger| {
                 self.source.is_empty()
                     && self.stimulus_event().is_none()
-                    && trigger.evidence.is_none()
+                    && !trigger.route_choice && trigger.evidence.is_none()
                     && trigger.causes.is_empty()
                     && !trigger.goal_reviews.is_empty()
             })

@@ -233,32 +233,16 @@ function mount(): void {
         scene.select(entity?.id ?? null);
         status.textContent = entity ? entity.name + ' · ' + entity.kind : 'Ground';
       },
-      move() {
-        status.textContent = 'This is a visual replay. Open the game to travel.';
-      },
-      target(entity) {
-        status.textContent = entity.name;
-      },
-      beginPrimaryAction(entity) {
-        status.textContent = entity.name + ' · Open the game to act.';
-        return null;
-      },
-      commitPrimaryAction() {},
-      cancelPrimaryAction() {},
-      hover() {},
       selectionDenied(message) {
         status.textContent = message;
       },
     },
     {
-      rememberCamera: false,
-      notices: false,
       art: treatment(),
       artControls: true,
       studyRelease: installedAssetRelease,
     },
   );
-  scene.setPerceptionOptions({ vision: false, hearing: false });
   // Automated motion captures read the renderer's own diagnostics through this study page.
   Object.assign(globalThis, { sceneStudy: scene });
   scene.setShadowQuality(select('world-shadows').value as 'detailed' | 'economy');

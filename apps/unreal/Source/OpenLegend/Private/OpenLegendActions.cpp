@@ -2,6 +2,8 @@
 #include "OpenLegendPlayer.h"
 #include "OpenLegendScene.h"
 #include "OpenLegendReading.h"
+#include "OpenLegendInventoryAmount.h"
+#include "Net/OpenLegendWire.h"
 #include "OpenLegendCoordinates.h"
 #include "OpenLegendTrade.h"
 #include "OpenLegendMenuStyle.h"
@@ -41,9 +43,10 @@ class SContextSubmenu final : public SMenuAnchor
 {
 public:
     void SetBuilder(FOnGetContent Builder) { OnGetMenuContent = MoveTemp(Builder); }
-    void SetFirstChoice(TWeakPtr<SButton> Choice) { FirstChoice = MoveTemp(Choice); }
-    void SetTrigger(TSharedRef<SButton> Trigger)
+    void SetFirstChoice(TWeakPtr<SWidget> Choice) { FirstChoice = MoveTemp(Choice); }
+    void SetTrigger(TSharedRef<SButton> Trigger, bool bOnHover = true)
     {
+        bOpenOnHover = bOnHover;
         GroupButton = Trigger;
         SetContent(Trigger);
     }
@@ -64,7 +67,7 @@ public:
     void OnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event) override
     {
         SMenuAnchor::OnMouseEnter(Geometry, Event);
-        if (ShouldOpenDueToClick()) SetIsOpen(true, false);
+        if (bOpenOnHover && ShouldOpenDueToClick()) SetIsOpen(true, false);
     }
 
     FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override
@@ -84,7 +87,8 @@ public:
 
 private:
     TWeakPtr<SButton> GroupButton;
-    TWeakPtr<SButton> FirstChoice;
+    TWeakPtr<SWidget> FirstChoice;
+    bool bOpenOnHover = true;
 };
 
 TSharedRef<SWidget> MenuGlyph(const TCHAR* Icon, float Size = 16.f)
@@ -163,6 +167,129 @@ bool Displays(const FObject& Row)
     const auto Command = Object(Object(Row,TEXT("intent")),TEXT("command"));
     return !String(Row,TEXT("label")).IsEmpty() && (Kind == TEXT("unavailable") || (Kind == TEXT("compose") && String(Object(Row,TEXT("intent")),TEXT("mode")) == TEXT("chat"))
         || (Kind == TEXT("command") && Command));
+}
+
+// The normal button deliberately leaves quantity absent (whole stack at pickup).
+// A confirmed amount, even today's maximum, must remain exact through approach.
+FObject ExactPickup(const FObject& Row, uint64 Quantity)
+{
+    const auto Choice = MakeShared<FJsonObject>(*Row);
+    const auto Intent = MakeShared<FJsonObject>(*Object(Row, TEXT("intent")));
+    const auto Command = MakeShared<FJsonObject>(*Object(Intent, TEXT("command")));
+    Command->SetNumberField(TEXT("quantity"), Quantity);
+    Intent->SetObjectField(TEXT("command"), Command);
+    Choice->SetObjectField(TEXT("intent"), Intent);
+    return Choice;
+}
+
+class SPickupAmountMenu final : public SCompoundWidget
+{
+public:
+    SLATE_BEGIN_ARGS(SPickupAmountMenu) {}
+        SLATE_ARGUMENT(TWeakPtr<SContextSubmenu>, Anchor)
+        SLATE_ARGUMENT(FObject, Row)
+        SLATE_ARGUMENT(uint64, Maximum)
+        SLATE_ARGUMENT(TFunction<bool()>, Current)
+        SLATE_ARGUMENT(TFunction<void(FObject)>, Execute)
+    SLATE_END_ARGS()
+
+    void Construct(const FArguments& Args)
+    {
+        Anchor = Args._Anchor;
+        const auto& Style = FMenuStyle::Get();
+        const auto Amount = SNew(SInventoryAmount).Maximum(Args._Maximum).Initial(Args._Maximum);
+        if (const auto Menu = Anchor.Pin()) Menu->SetFirstChoice(Amount->EntryWidget());
+        const auto CanSend = [Weak = Anchor, Amount, Current = Args._Current] {
+            const auto Menu = Weak.Pin();
+            return Menu && Menu->IsOpen() && Amount->GetAmount().IsSet() && Current();
+        };
+        ChildSlot[SNew(SBox).WidthOverride(300)[SNew(SJadePane).Padding(12)[SNew(SVerticalBox)
+            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.ControlLabel)
+                .AutoWrapText(true).Text(Words(Help(Args._Row)))]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 6)[SNew(STextBlock).TextStyle(&Style.Label)
+                .Text(Words(TEXT("Exact quantity")))]
+            + SVerticalBox::Slot().AutoHeight()[Amount]
+            + SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.Label)
+                    .Text(Words(TEXT("Cancel"))).OnClicked_Lambda([this] { return Close(); })]
+                + SHorizontalBox::Slot().FillWidth(1).Padding(8, 0, 0, 0)[SNew(SButton)
+                    .ButtonStyle(&Style.Button).TextStyle(&Style.Label).Text(Words(String(Args._Row, TEXT("category"))))
+                    .IsEnabled_Lambda(CanSend)
+                    .OnClicked_Lambda([this, CanSend, Amount, Row = Args._Row, Execute = Args._Execute] {
+                        if (!CanSend()) return FReply::Handled();
+                        const auto Choice = ExactPickup(Row, *Amount->GetAmount());
+                        Close();
+                        Execute(Choice);
+                        return FReply::Handled();
+                    })]]]]];
+    }
+
+    FReply OnPreviewKeyDown(const FGeometry&, const FKeyEvent& Event) override
+    {
+        // The quantity field otherwise consumes Escape just to clear focus.
+        if (Event.GetKey() != EKeys::Escape) return FReply::Unhandled();
+        return Event.IsRepeat() ? FReply::Handled() : Close();
+    }
+
+private:
+    FReply Close()
+    {
+        if (const auto Menu = Anchor.Pin()) Menu->CloseToTrigger();
+        return FReply::Handled();
+    }
+
+    TWeakPtr<SContextSubmenu> Anchor;
+};
+
+// Shortcuts, search results and category menus share one activation path. Build
+// the editor only on request, even when a pile has many divisible stacks.
+TSharedRef<SButton> AddActionRow(SVerticalBox& List, const FObject& Row, const TFunction<bool()>& Current,
+    const TFunction<void(FObject)>& Execute, float BottomPadding = 0)
+{
+    const auto& Style = FMenuStyle::Get();
+    const bool bAllowed = Bool(Row, TEXT("enabled"));
+    const auto Detail = Help(Row);
+    const auto Command = Object(Object(Row, TEXT("intent")), TEXT("command"));
+    const bool bPickup = String(Command, TEXT("type")) == TEXT("pickup");
+    const bool bClaim = bPickup && Command->HasField(TEXT("expectedClaimRevision"));
+    uint64 Limit = 0;
+    const bool bDivisible = bPickup && OpenLegendWire::ReadRevision(*Row, TEXT("pickupLimit"), Limit) && Limit > 1;
+    const FText Reason = bClaim ? Words(Detail) : bAllowed ? FText::GetEmpty() : Words(String(Row, TEXT("reason")));
+    const FText Title = Words(String(Row, TEXT("label")));
+    const FText Label = bDivisible ? FText::Format(Words(TEXT("{0} · whole stack")), Title) : Title;
+    const FText Accessible = Reason.IsEmpty() ? Label : FText::Format(Words(TEXT("{0}. {1}")), Label, Reason);
+    const auto Button = SNew(SMenuToggleButton).ButtonStyle(&Style.MenuRow)
+        .ContentPadding(FMargin(8, 4)).HAlign(HAlign_Fill).VAlign(VAlign_Center).AccessibleText(Accessible)
+        .IsEnabled_Lambda([Current, bAllowed] { return bAllowed && Current(); })
+        .OnClicked_Lambda([Current, Execute, Row, bAllowed] {
+            if (bAllowed && Current()) Execute(Row);
+            return FReply::Handled();
+        })[MenuRowContent(Label, Reason, *ActionIcon(Row))];
+    const auto Main = SNew(SBox).MinDesiredHeight(32)
+        .ToolTip(Detail.IsEmpty() ? TSharedPtr<IToolTip>() : TSharedPtr<IToolTip>(MakeJadeToolTip(Words(Detail))))[Button];
+    TSharedRef<SWidget> Content = Main;
+    if (bAllowed && bDivisible)
+    {
+        const auto Anchor = SNew(SContextSubmenu).Method(EPopupMethod::UseCurrentWindow)
+            .Placement(MenuPlacement_BelowAnchor).ShowMenuBackground(false).IsCollapsedByParent(true);
+        const TWeakPtr<SContextSubmenu> Weak = Anchor;
+        Anchor->SetBuilder(FOnGetContent::CreateLambda([Weak, Row, Limit, Current, Execute] {
+            return SNew(SPickupAmountMenu).Anchor(Weak).Row(Row).Maximum(Limit).Current(Current).Execute(Execute);
+        }));
+        const auto Trigger = SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.Label)
+            .Text(Words(TEXT("Amount…"))).AccessibleText(FText::Format(Words(TEXT("Amount… {0}, up to {1}")),
+                Words(String(Row, TEXT("description"))), FText::AsNumber(Limit)))
+            .IsEnabled_Lambda([Current] { return Current(); }).OnClicked_Lambda([Weak, Current] {
+                if (const auto Menu = Weak.Pin(); Menu && Current() && Menu->ShouldOpenDueToClick()) Menu->OpenWithFocus();
+                return FReply::Handled();
+            });
+        Anchor->SetTrigger(Trigger, false);
+        Content = SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1)[Main]
+            + SHorizontalBox::Slot().AutoWidth().Padding(4, 0, 0, 0)[Anchor];
+    }
+    List.AddSlot().AutoHeight().Padding(0, 0, 0, BottomPadding)[Content];
+    return Button;
 }
 
 class SActionList final : public SCompoundWidget
@@ -320,22 +447,8 @@ private:
             if (Count == PageSize) break;
             ++Count;
             const auto Row = Rows[NextRow];
-            const bool bAllowed = Bool(Row,TEXT("enabled"));
-            const auto Detail = Help(Row);
-            const FText Reason = bAllowed ? FText::GetEmpty() : Words(String(Row, TEXT("reason")));
-            const FText Label = Words(String(Row, TEXT("label")));
-            const FText Accessible = Reason.IsEmpty() ? Label : FText::Format(FText::FromString(TEXT("{0}. {1}")), Label, Reason);
-            const FString Icon = ActionIcon(Row);
-            const auto Button = SNew(SMenuToggleButton).ButtonStyle(&FMenuStyle::Get().MenuRow)
-                .ContentPadding(FMargin(8, 4)).HAlign(HAlign_Fill).VAlign(VAlign_Center).AccessibleText(Accessible)
-                .IsEnabled_Lambda([this, bAllowed] { return bAllowed && Current(); })
-                .OnClicked_Lambda([this, Row, bAllowed] { if (bAllowed && Current()) Execute(Row); return FReply::Handled(); })[
-                    MenuRowContent(Label, Reason, *Icon)];
-            if (bAllowed && !FirstEnabled) FirstEnabled = Button;
-            // The reason stays in the visible row even if there is no pointer.
-            Results->AddSlot().AutoHeight().Padding(0, 0, 0, 2)[
-                SNew(SBox).MinDesiredHeight(32)
-                    .ToolTip(Detail.IsEmpty() ? TSharedPtr<IToolTip>() : TSharedPtr<IToolTip>(MakeJadeToolTip(Words(Detail))))[Button]];
+            const auto Button = AddActionRow(*Results, Row, Current, Execute, 2);
+            if (!FirstEnabled && Bool(Row, TEXT("enabled"))) FirstEnabled = Button;
         }
         if (bFirstPage && !Count) Results->AddSlot().AutoHeight()[SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label)
             .AutoWrapText(true).Text(Words(!Error.IsEmpty() ? Error : !bOwnSearchField ? TEXT("No additional actions match.")
@@ -430,6 +543,31 @@ void AOpenLegendPlayer::OpenContextAtCursor(const FVector2D& Cursor, const FVect
     if (PickContextAtCursor(Cursor, Hit, bSelf)) OpenContextForHit(Hit, bSelf, Cursor, At, false);
 }
 
+void AOpenLegendPlayer::BindContextDismissal(TWeakPtr<SWidget> Restore)
+{
+    ContextPopup.Pin()->GetOnMenuDismissed().AddWeakLambda(this,[this, Restore](TSharedRef<IMenu> Dismissed)
+    {
+        if (ContextPopup.Pin() != Dismissed) return;
+        ContextPopup.Reset();
+        ContextContent.Reset();
+        // Slate clears focus after removing an in-window popup. Give the
+        // active player back keyboard input unless the destination took it.
+        if (auto* World=GetWorld()) World->GetTimerManager().SetTimerForNextTick(
+            FTimerDelegate::CreateWeakLambda(this,[this, Restore]
+        {
+            auto& Slate=FSlateApplication::Get();
+            if (bWasActive && !bComposerOpen &&
+                !Slate.AnyMenusVisible() && !Slate.GetKeyboardFocusedWidget())
+            {
+                const auto Opener = Restore.Pin();
+                if (!Opener || !Opener->IsEnabled() || !Opener->GetVisibility().IsVisible()
+                    || !Slate.SetKeyboardFocus(Opener, EFocusCause::Navigation))
+                    Slate.SetAllUserFocusToGameViewport();
+            }
+        }));
+    });
+}
+
 void AOpenLegendPlayer::OpenContextForHit(const FSelectionHit& Hit, bool bSelf,
     const FVector2D& Cursor, const FVector2D& At, bool bFromList)
 {
@@ -479,6 +617,14 @@ void AOpenLegendPlayer::OpenContextForHit(const FSelectionHit& Hit, bool bSelf,
         ? MakeItemArt(Here, IsInstalledArtRelease(Release), 40, false, TEXT("ui-inview"))
         : MakePlayerPortrait(Portrait, Release, 48);
     int32 Remaining = 4;
+    if (bGroundContext && Steering.CanControl() && !Hit.Surface.IsEmpty())
+    {
+        auto Destination = MakeShared<FJsonObject>(*Context);
+        AddQuickUtility(*Utilities, Valid, TEXT("Compare routes"), TEXT("ui-search"),
+            [Weak, Destination] { if (auto* Player = Weak.Get()) Player->CompareRoutes(Destination); },
+            Visible(TEXT("Compare routes")));
+        --Remaining;
+    }
     if (bSelfContext)
     {
         AddQuickUtility(*Utilities, Valid, TEXT("Speak"), TEXT("ui-speech"),
@@ -489,14 +635,12 @@ void AOpenLegendPlayer::OpenContextForHit(const FSelectionHit& Hit, bool bSelf,
         [Weak, Selected] { if (Weak.IsValid()) Weak->OpenWorldComposer(true, Selected); }, Visible(TEXT("Act")));
     if (!Selected.IsEmpty() && Here)
     {
-        double Revision;
-        if (Number(Object(Here, TEXT("storage")), TEXT("revision"), Revision))
+        const auto Hint = Object(Here, TEXT("storage"));
+        if (!String(Hint, TEXT("containerId")).IsEmpty() && NumberOr(Hint, TEXT("placementRevision"), -1.) >= 0.)
         {
             const FString Label = TEXT("Open ") + Name;
             AddQuickUtility(*Utilities, Valid, Label, TEXT("ui-inventory"), [Weak, Selected] {
-                auto* Player = Weak.Get();
-                if (Player && Player->ReadingPanel && Player->ShowMenu(EOpenLegendMenuPage::Character))
-                    OpenOpenLegendStorage(*Player->ReadingPanel, Selected);
+                if (auto* Player = Weak.Get()) Player->OpenStorage(Selected);
             }, Visible(Label));
             --Remaining;
         }
@@ -590,22 +734,7 @@ void AOpenLegendPlayer::OpenContextForHit(const FSelectionHit& Hit, bool bSelf,
             + SScrollBox::Slot()[Contents]]], FPopupTransitionEffect(FPopupTransitionEffect::ContextMenu), At);
     if (!ContextPopup.IsValid()) return;
     Slate.SetKeyboardFocus(Search, EFocusCause::SetDirectly);
-    ContextPopup.Pin()->GetOnMenuDismissed().AddWeakLambda(this,[this](TSharedRef<IMenu> Dismissed)
-    {
-        if (ContextPopup.Pin() != Dismissed) return;
-        ContextPopup.Reset();
-        ContextContent.Reset();
-        // Slate clears focus after removing an in-window popup. Give the
-        // active player back keyboard input unless the destination took it.
-        if (auto* World=GetWorld()) World->GetTimerManager().SetTimerForNextTick(
-            FTimerDelegate::CreateWeakLambda(this,[this]
-        {
-            auto& Slate=FSlateApplication::Get();
-            if (bWasActive && !bComposerOpen &&
-                !Slate.AnyMenusVisible() && !Slate.GetKeyboardFocusedWidget())
-                Slate.SetAllUserFocusToGameViewport();
-        }));
-    });
+    BindContextDismissal();
     ContextContent = Panel;
 #if UE_BUILD_DEVELOPMENT
     if (PointerCheck && !bFromList)
@@ -618,7 +747,7 @@ void AOpenLegendPlayer::OpenContextForHit(const FSelectionHit& Hit, bool bSelf,
     }
 #endif
     UE_LOG(LogOpenLegendPointer,Verbose,TEXT("Right click opened the %s context menu"), bSelfContext ? TEXT("player") : bGroundContext ? TEXT("ground") : TEXT("subject"));
-    if (!Session()->Send(TEXT("/api/actions"),Context,[Weak,Generation,Remaining,Query](int32 Status,FObject Result)
+    if (!Session()->Read(EOpenLegendRead::Actions,Context,[Weak,Generation,Remaining,Query](int32 Status,FObject Result)
     {
         auto* Self = Weak.Get();
         if (!Self || !Self->ContextPopup.IsValid() || Self->SelectionGeneration != Generation) return;
@@ -657,19 +786,6 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
         FSlateApplication::Get().DismissAllMenus();
         if (auto* Player = Weak.Get()) Player->RunWorldChoice(Row);
     };
-    const auto Entry = [CanAct, Execute](SVerticalBox& List, const FObject& Row) {
-        const bool bAllowed = Bool(Row, TEXT("enabled"));
-        const FText Name = Words(String(Row, TEXT("label")));
-        const FText Reason = bAllowed ? FText::GetEmpty() : Words(String(Row, TEXT("reason")));
-        const FString Icon = ActionIcon(Row);
-        List.AddSlot().AutoHeight()[
-            SNew(SBox).MinDesiredHeight(32).ToolTip(MakeJadeToolTip(Words(Help(Row))))[
-                SNew(SMenuToggleButton).ButtonStyle(&FMenuStyle::Get().MenuRow).ContentPadding(FMargin(8, 4))
-                    .HAlign(HAlign_Fill).VAlign(VAlign_Center).AccessibleText(Name)
-                    .IsEnabled_Lambda([CanAct, bAllowed] { return bAllowed && CanAct(); })
-                    .OnClicked_Lambda([Execute, Row] { Execute(Row); return FReply::Handled(); })[
-                        MenuRowContent(Name, Reason, *Icon)]]];
-    };
     TArray<FObject> All;
     for (const auto& Value : Array(Catalogue,TEXT("actions"))) if (const auto Row=Record(Value); Displays(Row)) All.Add(Row);
     const auto Talk = All.FindByPredicate([](const FObject& Row){return Bool(Row,TEXT("enabled")) &&
@@ -680,7 +796,7 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
     };
     if (Talk && Remaining > 0)
     {
-        Entry(*Menu, *Talk);
+        AddActionRow(*Menu, *Talk, CanAct, Execute);
         Shown.Add(String(*Talk,TEXT("id")));
         --Remaining;
     }
@@ -688,7 +804,7 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
     auto AddImmediate = [&](const FObject& Row){
         const FString Id=String(Row,TEXT("id"));
         if (Remaining > 0 && Bool(Row,TEXT("enabled")) && !WasShown(Id))
-        { Entry(*Menu, Row); Shown.Add(Id); --Remaining; }
+        { AddActionRow(*Menu, Row, CanAct, Execute); Shown.Add(Id); --Remaining; }
     };
     if (Remaining > 0 && !Primary.IsEmpty())
         if (const auto* Row=All.FindByPredicate([&Primary](const FObject& Row) {
@@ -719,7 +835,7 @@ void AOpenLegendPlayer::ShowQuickActions(const FObject& Catalogue, uint64 Genera
         const auto& Group = Groups.FindChecked(Key);
         if (Group.Num() == 1)
         {
-            Entry(*Menu, Group[0]);
+            AddActionRow(*Menu, Group[0], CanAct, Execute);
             continue;
         }
         const FText Title = Words(Key);

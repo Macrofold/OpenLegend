@@ -233,7 +233,8 @@ impl ResponseCursor {
                     .enumerate()
                     .filter(|(ordinal, candidate)| {
                         let target_matches = target.is_none_or(|target| {
-                            ["targetId", "heatId"].into_iter().any(|field| {
+                            candidate.approach.as_ref().is_some_and(|subject| subject.id == target)
+                                || ["targetId", "heatId"].into_iter().any(|field| {
                                 candidate.command.get(field).and_then(SqlCell::as_str)
                                     == Some(target)
                             })
@@ -259,6 +260,8 @@ impl ResponseCursor {
             if let Some(candidate) = selected {
                 seen.push((index, position, additions.len()));
                 additions.push(ResponseAttemptBinding {
+                    approach: candidate.approach.clone(),
+                    navigation_technical: None,
                     operation_id: Some(op.local_id.into()),
                     manifest_revision: Some(core.state.installed.manifest.revision),
                     target_episodes: None,

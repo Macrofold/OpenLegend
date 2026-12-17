@@ -28,21 +28,23 @@ it('bounds script HTTP bodies even when transport cancellation is ignored', asyn
   expect(send).toHaveBeenCalledOnce();
 });
 
-it('keeps asset installation identity and its two bounded opportunities within one sequence', async () => {
+it('keeps asset installation identity and its signed requests within one sequence', async () => {
   const send = vi
     .fn()
+    .mockResolvedValueOnce(
+      new Response(null, {
+        status: 303,
+        headers: { Location: '/', 'Set-Cookie': 'ol_session=fixture; Path=/' },
+      }),
+    )
     .mockImplementationOnce(async () => {
       await new Promise((resolve) => setTimeout(resolve, 9_000));
-      return Response.json(
-        {
-          access: { scope: 'selected-scope' },
-          checkpoint: { timeline: 'selected-timeline' },
-          presentationReleaseRevision: 3,
-        },
-        {
-          headers: { 'Set-Cookie': 'ol_session=fixture; Path=/' },
-        },
-      );
+      return Response.json({
+        ok: true,
+        scope: 'selected-scope',
+        recovery: { timeline: 'selected-timeline', recoveryScope: 'selected-recovery' },
+        presentationReleaseRevision: 3,
+      });
     })
     .mockImplementationOnce(() => new Promise<Response>(() => {}));
   vi.stubGlobal('fetch', send);
@@ -59,8 +61,8 @@ it('keeps asset installation identity and its two bounded opportunities within o
     reference,
   }).catch((error) => error);
   await vi.advanceTimersByTimeAsync(9_000);
-  expect(send).toHaveBeenCalledTimes(2);
-  const request = JSON.parse(send.mock.calls[1]![1].body);
+  expect(send).toHaveBeenCalledTimes(3);
+  const request = JSON.parse(send.mock.calls[2]![1].body);
   expect(request).toMatchObject({
     id: 'original-selection',
     timeline: 'selected-timeline',
@@ -69,7 +71,7 @@ it('keeps asset installation identity and its two bounded opportunities within o
   });
   await vi.advanceTimersByTimeAsync(10_000);
   expect(await result).toMatchObject({ kind: 'deadline_exceeded' });
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(3);
 });
 
 it('uses argument arrays, bounds remote children, and keeps credential-bearing output out of errors', async () => {

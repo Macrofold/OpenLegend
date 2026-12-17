@@ -73,7 +73,7 @@ import { finitePoint, type SurfacePoint } from '@open-legend/spatial';
 import { validHearthCommand } from './hearths.js';
 import { seesEntity } from './perception.js';
 import { observerDescription } from './worlds/base/knowledge.js';
-import { supportedPosition } from './spatial-state.js';
+import { supportedPosition, validApproachGoal } from './spatial-state.js';
 import { isFireCareCommand } from './worlds/base/fire.js';
 import { validAssemblyPhase } from './assemblies.js';
 import { validManufactureTools } from './manufacture.js';
@@ -214,6 +214,7 @@ export interface AdoptedGoalTiming {
   targetAt: number;
   targetThrough?: number;
   leadSeconds: number;
+  leadSource: 'noLead' | 'explicit' | { walk: number[] };
   defaultAt?: number;
 }
 const nonnegativeTime = (value: unknown): value is number =>
@@ -232,7 +233,17 @@ export function validGoalTimingInput(value: unknown): boolean {
 }
 export function validAdoptedGoalTiming(value: unknown): boolean {
   return (
-    hasRecordFields(value, ['targetAt', 'leadSeconds'], ['targetThrough', 'defaultAt']) &&
+    hasRecordFields(
+      value,
+      ['targetAt', 'leadSeconds', 'leadSource'],
+      ['targetThrough', 'defaultAt'],
+    ) &&
+    (value.leadSource === 'noLead' ||
+      value.leadSource === 'explicit' ||
+      (hasRecordFields(value.leadSource, ['walk'], []) &&
+        Array.isArray(value.leadSource.walk) &&
+        value.leadSource.walk.length === 32 &&
+        value.leadSource.walk.every((n) => Number.isInteger(n) && n >= 0 && n < 256))) &&
     nonnegativeTime(value.targetAt) &&
     (value.targetThrough === undefined ||
       (nonnegativeTime(value.targetThrough) && value.targetThrough >= value.targetAt)) &&
@@ -1931,8 +1942,13 @@ export function isPhysicalCommand(command: Command): boolean {
         command.minimumHeld >= 0
       );
     case 'move':
+      return command.approach === undefined
+        ? validPlacePoint(command.destination)
+        : command.destination === undefined &&
+            validApproachGoal(command.approach) &&
+            !command.approach.storage;
     case 'evade':
-      return finitePoint(command.destination) && isSafeRecordId(command.destination.surfaceId);
+      return validPlacePoint(command.destination);
     case 'follow':
       return (
         isSafeRecordId(command.targetId) &&

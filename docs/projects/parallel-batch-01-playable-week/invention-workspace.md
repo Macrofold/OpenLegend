@@ -124,7 +124,7 @@ Approximately **650–1,050 changed logic lines**, excluding tests. Medium/high 
 | Ordinary player opens learned container recipe               | Materials/work/output are clear; native Craft behaves normally; no creator controls or private owner data appear.                                                            |
 | Keyboard/IME, narrow/short/enlarged layout, long description | Named actions, focus restoration, scrolling and errors remain usable; child dismissal never moves the character.                                                             |
 
-Use the umbrella browser matrix and suitable existing authoring/native HTTP checks. Record actual task completion steps and failures before/after with the same saved fixture. No paid call is needed for structured edits, comparison or validation; streaming/provider quality remains PW05's separately authorized evidence. This documentation reconciliation reports no new runtime checks or provider costs; the linked evidence retains its actual completed scenarios and failures.
+Use the umbrella client matrix and suitable existing authoring/native HTTP checks. Run ordinary learned-recipe and Craft scenarios in Unreal and authoring scenarios in the authorized World Agent tool. Record actual task completion steps and failures before/after with the same saved fixture. No paid call is needed for structured edits, comparison or validation; streaming/provider quality remains PW05's separately authorized evidence. This documentation reconciliation reports no new runtime checks or provider costs; the linked evidence retains its actual completed scenarios and failures.
 
 ## Maintained records
 

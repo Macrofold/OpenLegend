@@ -1,6 +1,5 @@
-//! Node-free calls into the exact pinned Detour artifact. The existing tiled
-//! Recast generator prepares meshes at build time for the installed map/body
-//! profiles. This binding keeps that backend's 32-bit references and f32 math.
+//! Node-free queries against the pinned Recast/Detour artifact. Opening meshes
+//! and scoped detours share its 32-bit polygon references and f32 math.
 
 use super::SpatialError;
 use openlegend_simulation::{
@@ -8,12 +7,15 @@ use openlegend_simulation::{
     host::{ByteBudget, ByteReservation, ResidentReservation},
     state::{BodyProfile, Point},
 };
-use std::{collections::HashMap, mem::size_of};
+use std::{collections::HashMap, mem::size_of, sync::Arc};
 use wasmi::{
     Caller, Engine, Instance, Linker, Memory, Module, ResourceLimiter, Store, WasmParams,
     WasmResults,
     errors::{LimiterError, MemoryError},
 };
+
+mod generator;
+pub(super) use generator::{BuildGrid, BuildRecipe, Columns, NavigationGenerator, Product};
 
 const MODULE: &str = "008696e1a67df34aa3c830417a520034a2a358c838fc631084681f7f8f1f7a38";
 const PAGE: usize = 65_536;
@@ -53,17 +55,18 @@ pub(super) struct Mesh {
 pub(super) enum Search<T> {
     Found(T),
     Budget,
-    Missing,
+    Disconnected,
+    Unavailable,
 }
 
 // Export names in this file are from the installed package's
 // recast-navigation.wasm.js. They are specific to MODULE; other artifacts
-// refuse before instantiation. Only the native query functions are exposed.
+// refuse before instantiation. The nested generator uses the same artifact.
 struct Runtime {
     store: Store<MemoryAdmission>,
     instance: Instance,
     memory: Memory,
-    _module: ResidentReservation,
+    _module: Arc<Compiled>,
     poisoned: bool,
 }
 
@@ -71,6 +74,7 @@ struct MemoryAdmission {
     resident: ResidentReservation,
     workspace: ByteReservation,
     denied: bool,
+    max_bytes: Option<usize>,
 }
 impl MemoryAdmission {
     fn settle(&mut self, bytes: usize) -> Result<(), SpatialError> {
@@ -86,7 +90,11 @@ impl ResourceLimiter for MemoryAdmission {
         desired: usize,
         maximum: Option<usize>,
     ) -> Result<bool, LimiterError> {
-        if maximum.is_some_and(|max| desired > max) {
+        if maximum.is_some_and(|max| desired > max)
+            || self.max_bytes.is_some_and(|max| desired > max)
+        {
+            // A guest or request-local hard ceiling cannot free up on
+            // a later host wake. Reserve "denied" for transient pressure.
             return Ok(false);
         }
         // The prior backing stays resident until Wasmi finishes growing it.
@@ -122,8 +130,12 @@ impl ResourceLimiter for MemoryAdmission {
     }
 }
 
-impl Runtime {
-    fn new(module: &[u8], budget: &ByteBudget) -> Result<Self, SpatialError> {
+struct Compiled {
+    module: Module,
+    _storage: ResidentReservation,
+}
+impl Compiled {
+    fn new(module: &[u8], budget: &ByteBudget) -> Result<Arc<Self>, SpatialError> {
         if sha256_hex(module) != MODULE {
             return Err(SpatialError::InvalidMap);
         }
@@ -132,18 +144,32 @@ impl Runtime {
         let translation = budget.reserve(module.len() * 16)?;
         let engine = Engine::default();
         let wasm = Module::new(&engine, module).map_err(|_| SpatialError::InvalidMap)?;
-        let module_bytes = budget.resident().reserve(translation.bytes())?;
-        drop(translation);
+        let storage = budget.resident().reserve(translation.bytes())?;
+        Ok(Arc::new(Self {
+            module: wasm,
+            _storage: storage,
+        }))
+    }
+}
+
+impl Runtime {
+    fn instantiate(
+        compiled: Arc<Compiled>,
+        budget: &ByteBudget,
+        max_bytes: Option<usize>,
+    ) -> Result<Self, SpatialError> {
+        let engine = compiled.module.engine();
         let mut store = Store::new(
-            &engine,
+            engine,
             MemoryAdmission {
                 resident: budget.resident().reserve(0)?,
                 workspace: budget.reserve(0)?,
                 denied: false,
+                max_bytes,
             },
         );
         store.limiter(|state| state);
-        let mut linker = Linker::new(&engine);
+        let mut linker = Linker::new(engine);
         linker
             .func_wrap(
                 "a",
@@ -175,7 +201,7 @@ impl Runtime {
             .func_wrap("a", "f", resize_heap)
             .map_err(|_| SpatialError::InvalidMap)?;
         let instance = linker
-            .instantiate_and_start(&mut store, &wasm)
+            .instantiate_and_start(&mut store, &compiled.module)
             .map_err(|_| {
                 if store.data().denied {
                     SpatialError::Capacity
@@ -190,7 +216,7 @@ impl Runtime {
             store,
             instance,
             memory,
-            _module: module_bytes,
+            _module: compiled,
             poisoned: false,
         };
         runtime.call::<_, ()>("h", ())?;
@@ -313,6 +339,7 @@ fn resize_heap(mut caller: Caller<'_, MemoryAdmission>, requested: i32) -> i32 {
 
 pub(super) struct Recast {
     runtime: Runtime,
+    generator: Option<Arc<NavigationGenerator>>,
     meshes: HashMap<BodyKey, Mesh>,
     filter: i32,
     vector: i32,
@@ -335,11 +362,15 @@ impl Recast {
         meshes: &[NavigationMesh<'_>],
         budget: &ByteBudget,
     ) -> Result<Self, SpatialError> {
+        let runtime = Runtime::instantiate(Compiled::new(module, budget)?, budget, None)?;
+        Self::load(runtime, meshes)
+    }
+
+    fn load(mut runtime: Runtime, meshes: &[NavigationMesh<'_>]) -> Result<Self, SpatialError> {
         // Preserve the current planner's six-profile resident bound.
         if meshes.is_empty() || meshes.len() > 6 {
             return Err(SpatialError::InvalidMap);
         }
-        let mut runtime = Runtime::new(module, budget)?;
         let mut catalog = HashMap::new();
         for artifact in meshes {
             let key = BodyKey::from(artifact.body);
@@ -348,11 +379,19 @@ impl Recast {
             }
             catalog.insert(key, runtime.load_mesh(artifact.bytes)?);
         }
+        Self::with_meshes(runtime, catalog)
+    }
+
+    fn with_meshes(
+        mut runtime: Runtime,
+        meshes: HashMap<BodyKey, Mesh>,
+    ) -> Result<Self, SpatialError> {
         let filter = runtime.pointer("En", ())?;
         runtime.call::<_, ()>("In", (filter, 65535_i32))?;
         runtime.call::<_, ()>("Kn", (filter, 0_i32))?;
         Ok(Self {
-            meshes: catalog,
+            meshes,
+            generator: None,
             filter,
             vector: runtime.pointer("di", ())?,
             a: runtime.pointer("k", 12_i32)?,
@@ -370,8 +409,23 @@ impl Recast {
             runtime,
         })
     }
+    /// Grab the immutable generator inputs without keeping the query store locked.
+    pub(super) fn generator(&self) -> Option<Arc<NavigationGenerator>> {
+        self.generator.clone()
+    }
+
+    /// A cached mesh outlives the export buffers and the request that
+    /// built it. Its next memory growth must use the current query's cap.
+    pub(super) fn set_workspace_limit(&mut self, bytes: usize) {
+        self.runtime.store.data_mut().max_bytes = Some(bytes);
+    }
+
+    pub(super) fn is_usable(&self) -> bool {
+        !self.runtime.poisoned
+    }
+
     pub(super) fn mesh(&self, body: &BodyProfile) -> Result<Option<Mesh>, SpatialError> {
-        if self.runtime.poisoned {
+        if !self.is_usable() {
             return Err(SpatialError::NavigationUnavailable);
         }
         Ok(self.meshes.get(&body.into()).copied())
@@ -404,7 +458,10 @@ impl Recast {
             ),
         )?;
         let poly: i32 = rt.call("yr", self.poly_ref)?;
-        if (status & SUCCESS) == 0 || poly == 0 {
+        if status & SUCCESS == 0 {
+            return Err(SpatialError::NavigationUnavailable);
+        }
+        if poly == 0 {
             return Ok(None);
         }
         let [x, y, z] = ["fi", "hi", "ji"].map(|f| rt.call::<_, f32>(f, self.vector));
@@ -444,12 +501,12 @@ impl Recast {
         if status & (OUT_OF_NODES | BUFFER_TOO_SMALL) != 0 {
             return Ok(Search::Budget);
         }
-        if status & SUCCESS == 0 || status & PARTIAL != 0 {
-            return Ok(Search::Missing);
+        if status & SUCCESS == 0 {
+            return Ok(Search::Unavailable);
         }
         let len: i32 = rt.call("is", self.corridor)?;
         if len == 0 || len > cap {
-            return Ok(Search::Missing);
+            return Ok(Search::Unavailable);
         }
         let pointer = rt.pointer("fs", self.corridor)?;
         let last = i32::from_le_bytes(
@@ -457,8 +514,18 @@ impl Recast {
                 .try_into()
                 .expect("four bytes"),
         );
+        if last == 0 {
+            return Ok(Search::Unavailable);
+        }
         if last != to.poly {
-            return Ok(Search::Missing);
+            return Ok(if status & PARTIAL != 0 {
+                Search::Disconnected
+            } else {
+                Search::Unavailable
+            });
+        }
+        if status & PARTIAL != 0 {
+            return Ok(Search::Unavailable);
         }
         rt.call::<_, ()>("Qs", (self.vertex_array, cap * 3))?;
         rt.call::<_, ()>("os", (self.flags, cap))?;
@@ -478,12 +545,15 @@ impl Recast {
                 2_i32,
             ),
         )?;
-        if status & SUCCESS == 0 || status & BUFFER_TOO_SMALL != 0 {
+        if status & (OUT_OF_NODES | BUFFER_TOO_SMALL) != 0 {
             return Ok(Search::Budget);
         }
+        if status & SUCCESS == 0 || status & PARTIAL != 0 {
+            return Ok(Search::Unavailable);
+        }
         let count: i32 = rt.call("ur", self.count)?;
-        if !(0..=cap).contains(&count) {
-            return Err(SpatialError::InvalidQuery);
+        if !(1..=cap).contains(&count) {
+            return Ok(Search::Unavailable);
         }
         let data = rt.pointer("Vs", self.vertex_array)?;
         let raw = rt.read(data, count as usize * 3 * size_of::<f32>())?;
@@ -531,8 +601,8 @@ impl Recast {
         if status & (OUT_OF_NODES | BUFFER_TOO_SMALL) != 0 {
             return Ok(Search::Budget);
         }
-        if status & SUCCESS == 0 {
-            return Ok(Search::Missing);
+        if status & SUCCESS == 0 || status & PARTIAL != 0 {
+            return Ok(Search::Unavailable);
         }
         let count: i32 = rt.call("ur", self.count)?;
         if !(0..=cap).contains(&count) {

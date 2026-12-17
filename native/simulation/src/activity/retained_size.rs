@@ -140,11 +140,14 @@ impl HeapBytes for NativeCommand {
             Self::Monitor { envelope, category } => {
                 heap_sum([envelope.heap_bytes()?, category.heap_bytes()?])
             }
-            Self::Move {
-                envelope,
-                destination,
-            }
-            | Self::Evade {
+            Self::Move { envelope, goal, .. } => heap_sum([
+                envelope.heap_bytes()?,
+                match goal {
+                    crate::commands::MoveGoal::Point(point) => point.heap_bytes()?,
+                    crate::commands::MoveGoal::Approach(approach) => approach.heap_bytes()?,
+                },
+            ]),
+            Self::Evade {
                 envelope,
                 destination,
             } => heap_sum([envelope.heap_bytes()?, destination.heap_bytes()?]),
@@ -216,7 +219,7 @@ impl HeapBytes for NativeCommand {
             Self::TransferStock { envelope, request } => heap_sum([envelope.heap_bytes()?,request.source.heap_bytes()?,request.destination.heap_bytes()?,request.definition.heap_bytes()?]),
             Self::TransferItem { envelope, selection, group } => heap_sum([
                 envelope.heap_bytes()?, selection.item_id.heap_bytes()?, selection.target_id.heap_bytes()?,
-                group.heap_bytes()?,
+                selection.world_storage.heap_bytes()?, group.heap_bytes()?,
             ]),
             Self::Gather {
                 envelope,

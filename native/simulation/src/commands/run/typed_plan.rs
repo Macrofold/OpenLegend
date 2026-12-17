@@ -53,7 +53,7 @@ impl CommandCursor {
             .typed_plan_mode
             .take()
             .ok_or(ExecutionError::Invariant)?;
-        let NativeCommand::Move { destination, .. } = &self.command else {
+        let NativeCommand::Move { goal: crate::commands::MoveGoal::Point(destination), .. } = &self.command else {
             return Err(ExecutionError::UnsupportedFamily);
         };
         let watch = match watch {

@@ -1,12 +1,11 @@
 //! One selected exposed meal. The physical owners prepare reach,
 //! stock and attribute writes. The installed world supplies diet and wording.
 use crate::execution::{CoreMutation, ExecutionError, StagedOccurrence};
-use crate::geometry::RouteQuery;
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::native_response::{FoodSourceKind, FoodStock, ResourceFeeding};
 use crate::simulation::SimulationState;
-use crate::state::{Entity, ItemLot, Placement, Point, Remains, Resource};
+use crate::state::{Entity, ItemLot, Placement, Remains, Resource};
 use crate::worlds::base_foraging::{InstalledFood, InstalledForagingProfile, ResourceDiet};
 
 #[derive(Clone, Copy)]
@@ -232,60 +231,6 @@ impl Meal<'_> {
             _ => false,
         })
     }
-}
-
-pub(crate) fn approach(
-    actor: &Entity,
-    target: &Entity,
-    reach: f64,
-    budget: &ByteBudget,
-) -> Result<(RouteQuery, ByteReservation), ExecutionError> {
-    let mut goal = target.world_position().ok_or(ExecutionError::InvalidPosition)?;
-    goal.y += crate::status::effective_body_profile(target, budget)?.interaction_height;
-    approach_to(actor, target, reach, goal, budget)
-}
-
-/// Build one funded route request to an interaction point on the subject.
-pub(crate) fn approach_to(
-    actor: &Entity,
-    target: &Entity,
-    reach: f64,
-    goal: Point,
-    budget: &ByteBudget,
-) -> Result<(RouteQuery, ByteReservation), ExecutionError> {
-    let profile = crate::status::effective_body_profile(actor, budget)?;
-    let support_bytes = |entity: &Entity| match entity.placement.as_ref() {
-        Some(crate::state::Placement::World {
-            support_surface_id, ..
-        }) => support_surface_id.as_ref().map_or(0, String::len),
-        _ => 0,
-    };
-    let reservation = budget.reserve(
-        heap_sum([
-            std::mem::size_of::<RouteQuery>(),
-            support_bytes(actor),
-            support_bytes(target),
-            profile.id.len(),
-        ])
-        .ok_or(ExecutionError::Capacity)?,
-    )?;
-    let target_position = target
-        .world_position()
-        .ok_or(ExecutionError::InvalidPosition)?;
-    Ok((
-        RouteQuery::Approach {
-            from: actor
-                .supported_position()
-                .ok_or(ExecutionError::InvalidPosition)?,
-            body: actor.travel_body_profile().into_owned(),
-            source_interaction_height: profile.interaction_height,
-            target_position,
-            target_support: target.supported_position(),
-            reach,
-            goal,
-        },
-        reservation,
-    ))
 }
 
 pub(crate) fn stage(

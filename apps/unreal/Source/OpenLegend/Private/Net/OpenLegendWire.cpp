@@ -305,6 +305,12 @@ FString OpenLegendWire::HistoryGeneration(const FString& Epoch)
     return Epoch.Split(TEXT(":"), &Generation, nullptr) ? Generation : Epoch;
 }
 
+bool OpenLegendWire::IsDefiniteRestartRefusal(const FString& Code)
+{
+    return Code == TEXT("request") || Code == TEXT("idempotency-conflict")
+        || Code == TEXT("loading") || Code == TEXT("deferred");
+}
+
 bool OpenLegendWire::IsSessionCookie(const FString& Value)
 {
     return Value.Len() == SessionCookieLength && Value.FindLastCharByPredicate([](TCHAR Unit)
@@ -363,7 +369,7 @@ TSharedPtr<const FJsonObject> OpenLegendWire::Apply(const FJsonObject& Current, 
         }
     }
 
-    for (const TCHAR* Key : { TEXT("player"), TEXT("clock"), TEXT("ai") })
+    for (const TCHAR* Key : { TEXT("player"), TEXT("clock"), TEXT("ai"), TEXT("presentation") })
     {
         const TSharedPtr<FJsonObject>* Delta = nullptr;
         const TSharedPtr<FJsonObject>* Before = nullptr;
@@ -403,7 +409,7 @@ TSharedPtr<const FJsonObject> OpenLegendWire::Apply(const FJsonObject& Current, 
         }
     }
     for (const TCHAR* Key : { TEXT("evaluationCut"), TEXT("sightConfirmedThrough"),
-        TEXT("communicationReferences"), TEXT("recipes"), TEXT("commandEpoch"), TEXT("historyEpoch"),
+        TEXT("communicationReferences"), TEXT("recipes"), TEXT("commandEpoch"), TEXT("commandStream"), TEXT("historyEpoch"),
         TEXT("worldEventsRevision"), TEXT("historyRevision"), TEXT("narrator"), TEXT("conversation"),
         TEXT("milestones"), TEXT("persistence"), TEXT("cartography"), TEXT("revision") })
     {

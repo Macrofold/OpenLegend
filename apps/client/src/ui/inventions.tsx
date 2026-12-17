@@ -61,6 +61,7 @@ const merge = (current: InventionRequestView[], incoming: InventionRequestView[]
   );
 export function Inventions({
   canAuthor,
+  controlling,
   worldId,
   accessScope,
   requestScope,
@@ -73,6 +74,7 @@ export function Inventions({
   allowance,
 }: {
   canAuthor: boolean;
+  controlling: boolean;
   worldId: string;
   accessScope: string;
   requestScope: string;
@@ -308,6 +310,7 @@ export function Inventions({
   async function submit(submission = formRef.current, retry = false) {
     if (
       (!canAuthor && submission.continuation?.action !== 'reuse') ||
+      !controlling ||
       !connected ||
       sending.current ||
       !submission.text.trim()
@@ -375,6 +378,7 @@ export function Inventions({
   ) {
     if (
       (!canAuthor && action !== 'reuse') ||
+      !controlling ||
       !connected ||
       sending.current ||
       retainedRef.current.status !== 'empty'
@@ -476,7 +480,7 @@ export function Inventions({
               {retryAllowed && (canAuthor || retained.request.continuation?.action === 'reuse') && (
                 <Button
                   variant="quiet"
-                  disabled={!connected || pending || checking}
+                  disabled={!connected || !controlling || pending || checking}
                   onPress={() => void submit(retained.request, true)}
                 >
                   Resubmit the same invention
@@ -572,7 +576,7 @@ export function Inventions({
         <Button
           variant="primary"
           onPress={() => void submit()}
-          isDisabled={!connected || blocked || !form.text.trim()}
+          isDisabled={!connected || !controlling || blocked || !form.text.trim()}
         >
           {form.continuation
             ? 'Send follow-up'
@@ -717,7 +721,7 @@ export function Inventions({
                         <Button
                           size="sm"
                           variant="primary"
-                          isDisabled={!connected || blocked}
+                          isDisabled={!connected || !controlling || blocked}
                           onPress={() => follow(request, 'apply')}
                         >
                           Apply saved proposal
@@ -726,7 +730,7 @@ export function Inventions({
                       {canReviewChoices(request, canAuthor) && (
                         <Button
                           size="sm"
-                          isDisabled={!connected || blocked}
+                          isDisabled={!connected || !controlling || blocked}
                           onPress={() => setChoiceId(request.id)}
                         >
                           Review choices
@@ -736,7 +740,7 @@ export function Inventions({
                         <Button
                           size="sm"
                           variant="quiet"
-                          isDisabled={!connected || blocked}
+                          isDisabled={!connected || !controlling || blocked}
                           onPress={() =>
                             follow(
                               request,
@@ -849,7 +853,7 @@ export function Inventions({
                     </details>
                     <div className="ol-invention-actions">
                       <Button
-                        isDisabled={!connected || blocked}
+                        isDisabled={!connected || !controlling || blocked}
                         onPress={() => follow(choice, 'reuse', match.recipeId)}
                       >
                         Use this recipe
@@ -857,7 +861,7 @@ export function Inventions({
                       {canAuthor && (
                         <Button
                           variant="quiet"
-                          isDisabled={!connected || blocked}
+                          isDisabled={!connected || !controlling || blocked}
                           onPress={() => follow(choice, 'modify', match.recipeId)}
                         >
                           Modify this recipe
@@ -881,7 +885,7 @@ export function Inventions({
                 {canAuthor && choice.search.status === 'unavailable' && (
                   <Button
                     variant="secondary"
-                    isDisabled={!connected || blocked}
+                    isDisabled={!connected || !controlling || blocked}
                     onPress={() => follow(choice, 'search')}
                   >
                     Retry search
@@ -890,7 +894,7 @@ export function Inventions({
                 {canAuthor && (
                   <Button
                     variant="primary"
-                    isDisabled={!connected || blocked}
+                    isDisabled={!connected || !controlling || blocked}
                     onPress={() => follow(choice, 'new')}
                   >
                     {choice.search.status === 'unavailable'

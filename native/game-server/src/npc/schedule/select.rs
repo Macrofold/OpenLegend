@@ -18,6 +18,7 @@ pub(super) struct Inspection {
 }
 
 pub(super) struct Proposal {
+    pub(super) route_choice: Option<(String, Option<u64>, u64)>,
     pub(super) references: Vec<(PersonalSourceKind, String)>,
     pub(super) next_at: f64,
     pub(super) personal_review_at: Option<f64>,
@@ -121,6 +122,9 @@ impl Inspection {
         let previous = &prior.cursor;
         let blocked = facts.blocked_plan.as_ref();
         let mut review = review(facts, policy);
+        if let Some(at) = facts.route_review_at {
+            review.next_at = review.next_at.min(at);
+        }
         if !facts.actions_blocked || facts.next_goal_review > facts.at {
             review.next_at = review.next_at.min(facts.next_goal_review);
         }
@@ -210,6 +214,7 @@ impl Inspection {
         });
         let discovery = if let Some(interval) = facts.discovery_interval
             && policy.discovery
+            && facts.route_decision.is_none()
             && unseen.is_empty()
             && first_unserved.is_none()
             && causes.is_empty()
@@ -229,6 +234,7 @@ impl Inspection {
             None
         };
         let opportunity = digest(&OpportunityIdentity {
+            route_decision: facts.route_decision.as_ref(),
             semantic_revision: &semantic_revision,
             evidence: unseen.iter().map(|item| item.event()).collect(),
             native_causes: &causes,
@@ -237,7 +243,8 @@ impl Inspection {
             discovery,
         })?;
         let has_reopened_review = distinct && due.len() > facts.goal_reviews.len();
-        let available = (!unseen.is_empty()
+        let available = (facts.route_decision.is_some()
+            || !unseen.is_empty()
             || !causes.is_empty()
             || changed
             || new_review
@@ -258,6 +265,8 @@ impl Inspection {
             "It is time to reconsider a personal intention.".into()
         } else if !causes.is_empty() {
             "I notice a newly supported change in nearby physical relations.".into()
+        } else if facts.route_decision.is_some() {
+            "I need to decide how to continue my journey.".into()
         } else if discovery.is_some() {
             "I have a free moment to consider my surroundings.".into()
         } else if blocked.is_some() {
@@ -266,6 +275,7 @@ impl Inspection {
             "A personally acquired goal, capability or bodily condition changed.".into()
         };
         Ok(Proposal {
+            route_choice: facts.route_decision.clone(),
             references: unseen
                 .iter()
                 .map(|item| (item.kind, item.id().to_owned()))
@@ -384,6 +394,8 @@ struct SemanticRevision<'a> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OpportunityIdentity<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    route_decision: Option<&'a (String, Option<u64>, u64)>,
     semantic_revision: &'a str,
     evidence: Vec<&'a str>,
     native_causes: &'a [NpcScheduleCause<'a>],

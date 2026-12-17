@@ -2,7 +2,7 @@
 //! the operational restore policy. Files only move before an admitted install.
 
 use super::*;
-use crate::store::checkpoint::MetadataKind;
+use crate::store::checkpoint::{MetadataKind, read_json_member};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -47,9 +47,7 @@ pub(super) fn read_json<T: serde::de::DeserializeOwned>(
     if !exists(path).map_err(io_error)? {
         return Ok(None);
     }
-    serde_json::from_reader(file(path, limit)?.take(limit as u64 + 1))
-        .map(Some)
-        .map_err(|_| StoreError::InvalidRecord)
+    Ok(Some(read_json_member(path, limit)?))
 }
 
 fn durable_json(path: &Path, body: &impl Serialize) -> StoreResult<()> {

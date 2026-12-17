@@ -599,33 +599,6 @@ impl SaveJournal {
     }
 }
 
-fn prefix_index_bound(changes: &ChangedRows) -> Option<usize> {
-    // Index keys clone only the used string bytes; their source rows may own
-    // spare capacity, which remains charged separately by changes_heap.
-    let outer_node = tree_node_bound::<String, indexmap::IndexMap<String, usize>>()?;
-    let mut bytes = 0_usize;
-    for (table, rows) in &changes.writes {
-        bytes = bytes
-            .checked_add(outer_node)?
-            .checked_add(table.len())?
-            .checked_add(crate::host::retained_size::map_storage::<String, usize>(rows.len().checked_mul(2)?.checked_add(4)?)?)?;
-        for row in rows {
-            bytes = bytes
-                .checked_add(row.id.len())?;
-        }
-    }
-    for (table, rows) in &changes.deletes {
-        bytes = bytes
-            .checked_add(outer_node)?
-            .checked_add(table.len())?
-            .checked_add(crate::host::retained_size::map_storage::<String, usize>(rows.len().checked_mul(2)?.checked_add(4)?)?)?;
-        for id in rows {
-            bytes = bytes.checked_add(id.len())?;
-        }
-    }
-    Some(bytes)
-}
-
 pub(crate) fn cell_heap(value: &SqlCell) -> Option<usize> {
     crate::host::retained_size::HeapBytes::heap_bytes(value)
 }
@@ -676,7 +649,7 @@ fn changes_materialization_bound(changes: &ChangedRows) -> Option<usize> {
             .checked_add(rows.len().checked_mul(size_of::<String>())?)
     })?;
     changes.writes.keys().chain(changes.deletes.keys()).try_fold(rows, |bytes, name| {
-        bytes.checked_add(tree_node_bound::<String, indexmap::IndexMap<String, usize>>()?)?.checked_add(name.len())
+        bytes.checked_add(PrefixPresence::index_node_bound()?)?.checked_add(name.len())
     })
 }
 fn changes_heap(changes: &ChangedRows) -> Option<usize> {

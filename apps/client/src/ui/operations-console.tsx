@@ -3,18 +3,27 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AccessCapability, OperationsView, WorldOverview } from '@open-legend/protocol';
 import { ACCESS_CAPABILITY_TEXT, worldClockText } from '@open-legend/protocol';
 import { ClockPresentationProvider } from './event-time';
-import { AccessError, SignInRequiredError, getOperations, logOut } from '../api';
+import {
+  AccessError,
+  SignInRequiredError,
+  WorldCreationHostError,
+  clearAccess,
+  getOperations,
+  logOut,
+} from '../api';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { Button, Section, Tag } from '../design-system/components';
 import { LoadingIndicator } from '../design-system/loading';
 import { isTheme } from '../design-system/themes';
 import { EntryNotice } from './entry-notice';
+import { useCheckpointOperation } from './checkpoint-operation';
 import { GameSavesPanel } from './game-saves';
 import { AssetReleaseControl } from './asset-release-control';
 import { AccessSection } from './operations-access';
 import { MaintenanceNotice } from './maintenance-notice';
 import { MaintenanceSection } from './operations-maintenance';
 import { usePreference } from '../preferences';
+import { onToolLogout } from '../tool-session';
 import './operations.css';
 
 /** Characterless sessions poll instead of streaming: no presence, no control lease. */
@@ -24,6 +33,14 @@ const PAUSE_TEXT = {
   away: 'Paused while players are away',
   storage: 'Paused: storage needs attention',
   maintenance: 'Paused for maintenance',
+} as const;
+const ENTRY_HEADINGS = {
+  'signed-out': 'Sign in to World operations',
+  forbidden: 'No access to World operations',
+  failed: 'World operations could not connect',
+  'awaiting-creation': 'Waiting for a world',
+  'host-unavailable': 'World created. The host is unavailable.',
+  ready: 'World operations',
 } as const;
 
 /** World operations for operators, spectators and creators; see
@@ -45,58 +62,86 @@ export function OperationsConsole() {
   }, [theme, reduceMotion]);
   const [view, setView] = useState<OperationsView | null>(null);
   const [error, setError] = useState('');
-  const [entry, setEntry] = useState<'signed-out' | 'forbidden' | 'failed'>();
+  const [entry, setEntry] = useState<keyof typeof ENTRY_HEADINGS>();
   const [refreshing, setRefreshing] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number>();
   const [task, setTask] = useState('overview');
   const latest = useRef(0);
-  const inFlight = useRef<number | undefined>(undefined);
-  const refresh = useCallback(async () => {
-    // Polling and explicit Refresh share one read; slow replies must not
-    // accumulate requests or keep superseding one another before adoption.
-    if (inFlight.current !== undefined) return;
+  const inFlight = useRef<Promise<OperationsView | undefined>>(undefined);
+  const awaitingAdoption = useRef(false);
+  const read = useCallback(async () => {
     const request = ++latest.current;
-    inFlight.current = request;
     setRefreshing(true);
     try {
       const next = await getOperations();
       if (request !== latest.current) return;
+      awaitingAdoption.current = false;
       setView(next);
       setError('');
       setEntry(undefined);
       setUpdatedAt(Date.now());
+      return next;
     } catch (reason) {
       if (request !== latest.current) return;
-      if (reason instanceof AccessError) setView(null);
-      setEntry(
-        reason instanceof SignInRequiredError
-          ? 'signed-out'
-          : reason instanceof AccessError
-            ? 'forbidden'
-            : 'failed',
-      );
+      if (reason instanceof WorldCreationHostError) {
+        // Checking a committed opening can retry runtime adoption. Leave the
+        // next attempt to the operator instead of using the live-world poll.
+        awaitingAdoption.current = reason.host.status !== 'ready';
+        clearAccess();
+        setView(null);
+        setEntry(reason.host.status);
+      } else if (reason instanceof AccessError) {
+        clearAccess();
+        setView(null);
+        setEntry(reason instanceof SignInRequiredError ? 'signed-out' : 'forbidden');
+      } else {
+        setEntry('failed');
+      }
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
-      if (inFlight.current === request) inFlight.current = undefined;
+      inFlight.current = undefined;
       if (request === latest.current) setRefreshing(false);
     }
   }, []);
+  // Polling, explicit refresh and result observers all need the same signed
+  // baseline. A slow poll must neither start extra reads nor starve observers.
+  const refresh = useCallback(() => (inFlight.current ??= read()), [read]);
   useEffect(() => {
     void refresh();
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh();
+      if (!awaitingAdoption.current && document.visibilityState === 'visible') void refresh();
     }, REFRESH_MS);
+    const unsubscribe = onToolLogout(() => {
+      latest.current++;
+      clearAccess();
+      setView(null);
+      setEntry('signed-out');
+      setError('Sign in to continue.');
+      setRefreshing(false);
+    });
     return () => {
+      unsubscribe();
       clearInterval(timer);
       latest.current++;
     };
   }, [refresh]);
+  const checkpoint = useCheckpointOperation(
+    view?.recovery && {
+      ...view.recovery,
+      scope: view.scope,
+      worldId: view.worldId,
+      canLoad: false,
+    },
+    refresh,
+  );
+  const checkingCreationHost =
+    entry === 'awaiting-creation' || entry === 'host-unavailable' || entry === 'ready';
   const can = (capability: AccessCapability) => !!view?.capabilities.includes(capability);
   const selectedTask =
     (task === 'access' && !view?.access) ||
     (task === 'maintenance' && !can('create')) ||
-    (task === 'checkpoints' && !can('save'))
+    (task === 'checkpoints' && !checkpoint)
       ? 'overview'
       : task;
   return (
@@ -106,7 +151,11 @@ export function OperationsConsole() {
           <h1 className="ol-wordmark t-wordmark">OPEN LEGEND</h1>
           <span className="ol-heading">World operations</span>
           <div className="ol-operations-links">
-            {view?.actorId && <a href="/">Return to your character</a>}
+            <a href="/">Open Legend</a>
+            <a href="/cognition">Cognition Lab</a>
+            {view?.actorId && can('create') && can('inspect') && (
+              <a href="/?view=world-agent">World Agent</a>
+            )}
             {view?.mode === 'oidc' && (
               <Button
                 size="sm"
@@ -134,17 +183,9 @@ export function OperationsConsole() {
         {!view ? (
           <main className="ol-card ol-operations-card ol-operations-entry">
             <JadeGlass identity="operations-console:ol-operations-card:ol-operations-entry:card:1" />
-            <h2 className="ol-heading">
-              {entry === 'signed-out'
-                ? 'Sign in to World operations'
-                : entry === 'forbidden'
-                  ? 'No access to World operations'
-                  : entry === 'failed'
-                    ? 'World operations could not connect'
-                    : 'World operations'}
-            </h2>
+            <h2 className="ol-heading">{entry ? ENTRY_HEADINGS[entry] : 'World operations'}</h2>
             {error ? (
-              <p role="alert">{error}</p>
+              <p role={checkingCreationHost ? 'status' : 'alert'}>{error}</p>
             ) : (
               <LoadingIndicator active={refreshing} label="Checking world access" />
             )}
@@ -154,20 +195,36 @@ export function OperationsConsole() {
                 account.
               </p>
             )}
+            {entry === 'awaiting-creation' && (
+              <p>
+                Prepare and review an opening in the source world’s World Agent, then choose this
+                host.
+              </p>
+            )}
             <div className="ol-operations-row">
               {entry === 'signed-out' ? (
-                <a className="ol-btn" data-variant="primary" href="/auth/login">
+                <a
+                  className="ol-btn"
+                  data-variant="primary"
+                  href="/auth/login?returnTo=%2F%3Fview%3Doperations"
+                >
                   Sign in
                 </a>
               ) : (
                 entry && (
                   <Button busy={refreshing} onPress={() => void refresh()}>
-                    {entry === 'forbidden' ? 'Check access again' : 'Retry connection'}
+                    {checkingCreationHost
+                      ? 'Check host again'
+                      : entry === 'forbidden'
+                        ? 'Check access again'
+                        : 'Retry connection'}
                   </Button>
                 )
               )}
               {entry === 'forbidden' && (
-                <a href="/auth/login?change-account=true">Change account</a>
+                <a href="/auth/login?change-account=true&returnTo=%2F%3Fview%3Doperations">
+                  Change account
+                </a>
               )}
             </div>
           </main>
@@ -189,7 +246,7 @@ export function OperationsConsole() {
                 </p>
                 <p className="ol-muted">
                   {view.actorId
-                    ? 'This account has a character. Return to your character to play.'
+                    ? 'Open the Open Legend desktop app to play your character.'
                     : 'This account has no character here. Viewing operations does not control a character or keep the world running.'}
                 </p>
               </div>
@@ -215,7 +272,7 @@ export function OperationsConsole() {
               )}
             </section>
             <Tabs
-              key={`${view.worldId}:${view.accountId}`}
+              key={JSON.stringify([view.worldId, view.accountId])}
               className="ol-operations-tabs"
               selectedKey={selectedTask}
               onSelectionChange={(key) => setTask(String(key))}
@@ -234,7 +291,7 @@ export function OperationsConsole() {
                     <span>Maintenance</span>
                   </Tab>
                 )}
-                {can('save') && (
+                {checkpoint && (
                   <Tab id="checkpoints" className="ol-operations-task ol-navigation-tab">
                     <span>Checkpoints</span>
                   </Tab>
@@ -257,14 +314,15 @@ export function OperationsConsole() {
                         ))}
                       </ul>
                     </Section>
-                    {view.checkpoint && (
+                    {view.recovery && (
                       <Section title="World artwork">
                         <AssetReleaseControl
-                          key={view.checkpoint.recoveryScope}
-                          context={view.checkpoint}
+                          key={view.recovery.recoveryScope}
+                          scope={view.scope}
+                          recovery={view.recovery}
                           selected={view.presentationRelease}
                           revision={view.presentationReleaseRevision ?? 0}
-                          onChanged={() => void refresh()}
+                          refresh={refresh}
                         />
                       </Section>
                     )}
@@ -325,21 +383,21 @@ export function OperationsConsole() {
                   />
                 </TabPanel>
               )}
-              {can('save') && (
+              {checkpoint && (
                 <TabPanel
                   id="checkpoints"
                   className="ol-operations-task-panel ol-card ol-operations-card"
                   shouldForceMount
                 >
                   <JadeGlass identity="operations-console:ol-operations-task-panel:ol-operations-card:card:7" />
-                  {view.checkpoint && (
-                    <GameSavesPanel
-                      key={view.checkpoint.recoveryScope}
-                      context={view.checkpoint}
-                      visible={selectedTask === 'checkpoints'}
-                      timeDisplay="elapsed"
-                    />
-                  )}
+                  <GameSavesPanel
+                    key={JSON.stringify([
+                      checkpoint.access.recoveryScope,
+                      checkpoint.access.timeline,
+                    ])}
+                    operation={checkpoint}
+                    visible={selectedTask === 'checkpoints'}
+                  />
                 </TabPanel>
               )}
             </Tabs>

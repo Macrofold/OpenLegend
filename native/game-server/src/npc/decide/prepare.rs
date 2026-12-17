@@ -137,7 +137,8 @@ impl Prepared {
             self.ticket.remembered_walk_choices().map(|(choice, distance)| {
                 let mut caption = format!("{} Straight-line distance about {distance:.1} m.", prompt_text(choice.request));
                 if let Some(seconds) = choice.walking_seconds {
-                    write!(caption, " About {seconds} game seconds at my current walking pace, before route delays.")
+                    let basis = if choice.walking_route { "on my current route" } else { "as a rough straight-line estimate" };
+                    write!(caption, " About {seconds} game seconds {basis}, before delays.")
                         .expect("writing to String is infallible");
                 }
                 caption.push_str(work);
@@ -173,6 +174,7 @@ impl Prepared {
 }
 
 pub(super) struct Projection {
+    travel: Option<(String, Option<openlegend_simulation::state::RouteAdvice>)>,
     lab_fields: Option<Arc<crate::lab::fields::Context>>,
     pub(super) fields: Value,
     pub(super) offers: Vec<NativeOffer>,
@@ -260,6 +262,7 @@ impl Projection {
             "naming",
         ];
         if !offered.is_empty()
+            || self.route_choice().is_some()
             || self.fields["triggerFacts"]["observerRelationship"] != "addressed_speech"
             || self
                 .fields
@@ -289,6 +292,11 @@ impl Projection {
             return None;
         }
         ticket.stage_witness(budget).ok().flatten()
+    }
+
+    fn route_choice(&self) -> Option<(&str, &openlegend_simulation::state::RouteAdvice)> {
+        let (label, advice) = self.travel.as_ref()?;
+        Some((label, advice.as_ref()?))
     }
 
     pub(super) fn render_response<'a>(
@@ -321,6 +329,14 @@ impl Projection {
             .generation_prompt(fields, offered, include_actions, queries, budget)
             .map_err(super::generation_failure)
             .map_err(|error| error.at("generation-prompt"))?;
+        // A pending comparison and its response form are one required unit.
+        // Account for it before optional references, estimates and trade menus.
+        let route_choice = self.route_choice();
+        if let Some((label, choice)) = route_choice {
+            prompt
+                .append_crossing(label, choice)
+                .map_err(super::generation_failure)?;
+        }
         if let Some(fields) = &self.lab_fields {
             prompt
                 .append_lab_fields(fields)
@@ -388,7 +404,13 @@ impl Projection {
         let thought = prompt
             .append_thought_references(&self.thought_references)
             .map_err(super::generation_failure)?;
+        let mut trip_instruction = false;
         if !remembered_places.is_empty() {
+            if let Some((label, _)) = &self.travel {
+                trip_instruction = prompt
+                    .append_trip_instruction(label)
+                    .map_err(super::generation_failure)?;
+            }
             prompt.append_remembered_walking_times(&places).map_err(super::generation_failure)?;
         }
         let goals = self.fields["agency"]["goals"]
@@ -446,6 +468,8 @@ impl Projection {
                     trade_baskets,
                     appraisal: self.appraisal_schema.as_ref(),
                     remembered_places: &remembered_places,
+                    trip_instruction,
+                    route_choice: route_choice.map(|(_, c)| c.choice.alternative.is_some()),
                 },
                 budget,
             )
@@ -683,6 +707,11 @@ async fn finish_prepared(
                 )
                 .map_err(super::generation_failure)
                 .map_err(|error| error.at("routing-prompt"))?;
+            // The router must see the same dilemma as the decision writer.
+            // Its remaining bytes also set the optional recall and action budgets.
+            if let Some((label, choice)) = context.route_choice() {
+                route.append_crossing(label, choice).map_err(super::generation_failure)?;
+            }
             if let Some(fields) = &work.lab_fields {
                 route.append_lab_fields(fields).map_err(super::generation_failure)?;
             }
@@ -1042,7 +1071,7 @@ fn project(
         && work
             .automatic
             .as_ref()
-            .is_none_or(|trigger| trigger.causes.is_empty() && trigger.goal_reviews.is_empty())
+            .is_none_or(|trigger| !trigger.route_choice && trigger.causes.is_empty() && trigger.goal_reviews.is_empty())
         && speech_only(&work.source, &source_entries);
     if consumer == RuntimeNpcConsumer::Chat && !addressed {
         return Err(CallFailure::Stale("decision-heard-addressing"));
@@ -1258,7 +1287,7 @@ fn project(
         && work
             .automatic
             .as_ref()
-            .is_some_and(|trigger| !trigger.goal_reviews.is_empty() && trigger.causes.is_empty())
+            .is_some_and(|trigger| !trigger.route_choice && !trigger.goal_reviews.is_empty() && trigger.causes.is_empty())
     {
         return Err(CallFailure::Stale("personal-intention-changed"));
     }
@@ -1478,6 +1507,11 @@ fn project(
     Ok((
         binding,
         Projection {
+            travel: own
+                .exposure_label
+                .as_ref()
+                .filter(|_| consumer == RuntimeNpcConsumer::Thought)
+                .map(|label| (label.clone(), own.route_decision.map(|(_, choice)| choice))),
             lab_fields: work.lab_fields.clone(),
             fields,
             offers,
@@ -1676,6 +1710,25 @@ fn experience_fact(
     let value = &entry.value;
     let mut fact = json!({"text":description,"at":clock.value(at),"eventType":value.event_type,
         "acquisition":value.modality,"observerRelationship":value.trigger_kind,"eventTime":event_time});
+    if let Some(speech) = &value.speech
+        && !speech.map_reports.is_empty()
+    {
+        // A personal disclosure records the speaker's knowledge at the time
+        // of the utterance. A direction is not a live sighting of that place.
+        fact["mapReports"] = Value::Array(
+            speech
+                .map_reports
+                .iter()
+                .map(|report| {
+                    json!({
+                        "area":report.label.as_ref().map(prompt_text),
+                        "observed":report.observed.map(|t|clock.display(t)),
+                        "outcome":report.outcome,
+                    })
+                })
+                .collect(),
+        );
+    }
     if entry.is_activity_result() {
         fact["acquisition"] = json!(ExperienceModality::Internal);
         fact["observerRelationship"] = json!(TriggerKind::SelfEvent);

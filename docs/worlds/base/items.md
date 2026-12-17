@@ -44,7 +44,7 @@ Pickup approaches through the existing supported movement path, then transfers t
 
 Inventory item details expose **Drop** and a whole-number quantity selector for portable items. Drop places that quantity at the actor's current supported location, only where the pile body can fit. Unrelated work may continue; dropping an item or bag needed by an active action or reservation is refused, including dependencies inside the bag. Release or cancel that specific dependency before moving it. Equipment changes retain their separate active-work restriction. Equipping individualizes one unit; dropping the unequipped remainder leaves that unit equipped. Moving the selected unit detaches it. Player and NPC concrete action options use the same native commands. Ordinary pause, body and capability restrictions still apply.
 
-For a visible divisible stack, the picker shows its available quantity. Leaving the field untouched selects the whole stack. An entered quantity stays exact through approach and work. A later shortage fails the pickup before any transfer. A compatible receiving lot keeps its identity, and the remaining ground stock stays visible. The installed handling policy supplies the pickup labels, group description and narration. [Single-stack evidence](../../verification/river-meal.md#stand-alone-rust-quantity-pickup) · [Grouped pickup evidence](../../verification/river-meal.md#stand-alone-rust-grouped-ground-pickup).
+For a visible divisible stack, the ordinary choice takes the whole stack. **Amount…** opens a separate picker showing how many are available. Confirming a number, even the displayed maximum, keeps that quantity exact through approach and work. A later shortage fails the pickup before any transfer. A compatible receiving lot keeps its identity, and the remaining ground stock stays visible. The installed handling policy supplies the pickup labels, group description and narration. [Single-stack evidence](../../verification/river-meal.md#stand-alone-rust-quantity-pickup) · [Grouped pickup evidence](../../verification/river-meal.md#stand-alone-rust-grouped-ground-pickup).
 
 ## Compatible held equipment
 
@@ -91,7 +91,8 @@ and custody owners; it grants no title, container access or inspection rights.
 Ingredient, food, ammunition and tool discovery includes accessible nested possessions.
 Equipping a nested tool moves it into the actor's equipment location through the same object
 owner. Transfer, split, merge and drop may coexist with unrelated work; operations touching
-active action dependencies or reservations, including descendants of a moved bag, reject.
+active action dependencies or reserved units, including descendants of a moved bag, reject.
+A divisible stack can release its free portion while reserved units keep their original identity.
 Equipment changes retain their separate active-work restriction. Reciprocal acceptance preflights both moves against
 final net container loads, contents identity and ordinary claims before publishing either move.
 Partial homogeneous transfers split before custody changes; whole individuals keep identity,

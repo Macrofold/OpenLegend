@@ -14,6 +14,7 @@ TSharedPtr<const FJsonObject> Apply(const FJsonObject& Current, const FJsonObjec
 bool ReadRevision(const FJsonObject& Object, const TCHAR* Field, uint64& Revision);
 FString HistoryGeneration(const FString& Epoch);
 bool IsSessionCookie(const FString& Value);
+bool IsDefiniteRestartRefusal(const FString& Code);
 FString UrlEncode(const FString& Text);
 }
 

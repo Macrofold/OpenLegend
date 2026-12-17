@@ -49,7 +49,7 @@ pub(super) fn reach(installed: &InstalledWorld, entity: &Entity, seconds: f64) -
         Some(_) => return Err(ExecutionError::UnsupportedFamily),
     };
     Ok(if moving {
-        installed.movement_speed(entity)? * seconds
+        installed.movement_speed(entity)? * seconds * installed.geometry.travel.max_factor()
     } else {
         0.0
     })

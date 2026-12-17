@@ -35,8 +35,9 @@ impl MoveAdvanceCursor {
             self.fail(&copy().access.message)?;
             return self.drive(core, None);
         };
-        let body = actor.body_profile();
-        let (handle, stance) = gate.stance(work.side, body.radius);
+        let body = actor.travel_body_profile();
+        let side = work.side.ok_or(ExecutionError::Invariant)?;
+        let (handle, stance) = gate.stance(side, body.radius);
         let Some(ray) = crate::commands::gate_handle_ray(
             actor,
             from.point(),
@@ -48,8 +49,7 @@ impl MoveAdvanceCursor {
                 && crate::spatial::distance(from.point(), stance.point())
                     <= core.state.installed.movement_settings.arrival_tolerance
         }) else {
-            self.fail(&copy().access.message)?;
-            return self.drive(core, None);
+            return self.lost_stance(core, &copy().access.message);
         };
         let mut storage = self.budget.reserve(
             size_of::<GeometryQueries>()
@@ -104,7 +104,7 @@ impl MoveAdvanceCursor {
             || answer.movement_rays[0].is_some()
             || answer.standing != [true]
         {
-            Some(&copy().access)
+            return self.lost_stance(core, &copy().access.message);
         } else if work.intent.operation == GateOperation::Open && work.barred {
             Some(&copy().barred)
         } else if answer.solid_spaces.contains(&false) {
@@ -145,7 +145,7 @@ impl MoveAdvanceCursor {
                 GateOperation::Close => crate::assembly::GatePosition::Closed,
                 _ => work.position,
             },
-            work.side == crate::assembly::gate::Side::Inside,
+            work.side.ok_or(ExecutionError::Invariant)? == crate::assembly::gate::Side::Inside,
         );
         let mut result = copy().unchanged.outcome(true);
         if changed {

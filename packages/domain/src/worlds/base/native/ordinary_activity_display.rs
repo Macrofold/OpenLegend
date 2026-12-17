@@ -136,7 +136,7 @@ pub struct StrikeRead {
 }
 
 pub enum OrdinaryAction {
-    Move(Point),
+    Move(Option<Point>),
     Say(JsText),
     Follow,
     Status {
@@ -204,6 +204,7 @@ pub struct ObservedTarget {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct MoveWords<'a> {
+    approach_name: &'a str,
     name: &'a str,
     target_prefix: &'a str,
     coordinate_separator: &'a str,
@@ -439,7 +440,7 @@ pub fn format(
     let name = match action {
         OrdinaryAction::Move(destination) => {
             let movement = &words.r#move;
-            if let Some(actor) = actor {
+            if let (Some(actor), Some(destination)) = (actor, destination) {
                 target = Some(
                     format!(
                         "{}{}{}{}",
@@ -457,7 +458,9 @@ pub fn format(
                 );
                 facts.push(fact(movement.distance_name, distance.into()));
             }
-            purpose.unwrap_or_else(|| movement.name.into())
+            purpose.unwrap_or_else(|| {
+                if destination.is_some() { movement.name } else { movement.approach_name }.into()
+            })
         }
         OrdinaryAction::Say(text) => {
             let speech = &words.say;

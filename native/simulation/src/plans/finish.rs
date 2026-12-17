@@ -27,10 +27,15 @@ pub(crate) fn finish_plan_action(
     }) else {
         return Ok(());
     };
+    let technical = result.code == crate::commands::NAVIGATION_TECHNICAL;
     let activity_step = plan.steps[index].activity_key.is_some();
     let activity = plan.activity.is_some();
     super::activity::require_supported_activity(plan)?;
-    if evidence.is_none()
+    if technical {
+        // Keep the typed step outcome for recovery without writing an action
+        // report, a primitive failure or the actor's last gameplay evidence.
+        evidence = None;
+    } else if evidence.is_none()
         && core
             .state
             .activity
@@ -83,7 +88,7 @@ pub(crate) fn finish_plan_action(
         .and_then(|bytes| bytes.checked_mul(2))
         .and_then(|bytes| bytes.checked_add(result.heap_bytes()?))
         .and_then(|bytes| {
-            bytes.checked_add(if activity && !activity_step && !result.ok {
+            bytes.checked_add(if !technical && activity && !activity_step && !result.ok {
                 result.message.heap_bytes()?
             } else {
                 0
@@ -91,19 +96,9 @@ pub(crate) fn finish_plan_action(
         })
         .ok_or(ExecutionError::Capacity)?;
     core.physical().reserve_plan_growth(growth)?;
-    if activity_step {
+    if !technical && activity_step {
         super::activity::record_single_result(core, actor, index, &result)?;
     }
-    {
-        let mut physical = core.physical();
-        physical
-            .plan_mut(actor)?
-            .as_mut()
-            .and_then(|plan| plan.steps.get_mut(index))
-            .ok_or(ExecutionError::Invariant)?
-            .result_evidence = evidence.clone();
-    }
-    core.physical().set_result_evidence(actor, evidence)?;
     {
         let mut physical = core.physical();
         let plan = physical
@@ -111,18 +106,20 @@ pub(crate) fn finish_plan_action(
             .as_mut()
             .ok_or(ExecutionError::Invariant)?;
         let ok = result.ok;
-        let retired_step = plan.steps[index].reasons.as_ref()
-            .is_some_and(|reasons| !reasons.has_basis());
+        let step = plan.steps.get_mut(index).ok_or(ExecutionError::Invariant)?;
+        let retired_step = step.reasons.as_ref().is_some_and(|reasons| !reasons.has_basis());
+        step.result_evidence = evidence.clone();
         // An ordinary queued prefix may fail after an activity was attached.
         // It blocks that activity without creating a primitive output entry.
-        if !ok
+        if !technical
+            && !ok
             && !activity_step
             && let Some(execution) = &mut plan.activity
         {
             execution.reason = Some(result.message.clone());
         }
-        plan.steps[index].outcome = Some(result);
-        plan.steps[index].status = if ok {
+        step.outcome = Some(result);
+        step.status = if ok {
             StepStatus::Completed
         } else if retired_step {
             // The actual failure remains in outcome. Losing the last reason
@@ -153,6 +150,9 @@ pub(crate) fn finish_plan_action(
             .checked_add(1)
             .filter(|n| *n <= crate::identity::MAX_SAFE_INTEGER)
             .ok_or(ExecutionError::Invariant)?;
+    }
+    if !technical {
+        core.physical().set_result_evidence(actor, evidence)?;
     }
     core.physical().advance_agency_revision(actor)
 }

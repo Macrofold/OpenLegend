@@ -77,10 +77,11 @@ export async function readCaseBuild(
   return toolchain;
 }
 
-/** The executable stays in the supervisor's case HOME through both arms.
+/** Check ownership and hash the whole executable, sealing its permissions on
+ * first use. The supervisor owns it in the case HOME through all comparisons.
  * Use the pinned builder's observed size as the bound, not the export cap.
  */
-async function verifyExecutable(
+export async function verifyExecutable(
   home: string,
   path: string,
   descriptor: RecordValue,
@@ -106,4 +107,5 @@ async function verifyExecutable(
   if (freeze) await chmod(file.path, 0o500);
   if ((await hashFile(file.path)) !== expected)
     throw new Error('The paired executable does not match the built digest.');
+  return { path: file.path, sha256: expected };
 }

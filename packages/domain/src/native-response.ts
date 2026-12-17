@@ -102,6 +102,7 @@ export interface NativeRefugeProposal {
     bearing: number;
     side: number;
     attempted: number;
+    incomplete?: true;
     best?: { point: SurfacePoint; path: SurfacePoint[]; length: number; progress: number };
   };
   body: { radius: number; height: number; maxSlope: number };
@@ -530,7 +531,12 @@ export function validateNativeResponse(world: WorldState, entity: Entity): void 
         search = q.search!,
         rule = activeProfile!.candidates;
       if (
-        !hasRecordFields(search, ['distance', 'bearing', 'side', 'attempted'], ['best']) ||
+        !hasRecordFields(
+          search,
+          ['distance', 'bearing', 'side', 'attempted'],
+          ['best', 'incomplete'],
+        ) ||
+        (search.incomplete !== undefined && search.incomplete !== true) ||
         !Number.isFinite(search.distance) ||
         search.distance < rule.distance.minimum ||
         search.distance > rule.distance.maximum ||

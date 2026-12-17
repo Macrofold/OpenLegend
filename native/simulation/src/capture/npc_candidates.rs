@@ -9,7 +9,7 @@ use crate::commands::{
 };
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{
-    GeometryAnswers, GeometryBinding, GeometryQueries, RoutePlan, RouteQuery, SightRay,
+    GeometryAnswers, GeometryBinding, GeometryQueries, RoutingScope, SightRay,
 };
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation, CandidateKey};
@@ -59,7 +59,7 @@ struct Target {
     body: usize,
     id: String,
     observed: Point,
-    support: Option<String>,
+    current_pose: bool,
     interaction_height: f64,
     alive: bool,
     heat_lit: Option<bool>,
@@ -94,13 +94,6 @@ enum Enumerate {
     PausedWork(usize),
     Done,
 }
-#[derive(Clone, Copy)]
-enum Waiting {
-    Reach(usize),
-    Route(usize),
-    GiftReach,
-}
-
 pub(crate) struct NpcCandidateCursor {
     actor: String,
     candidate: CandidateKey,
@@ -109,7 +102,7 @@ pub(crate) struct NpcCandidateCursor {
     selection: Option<NpcObservationSelection>,
     targets: Vec<Target>,
     stage: Enumerate,
-    waiting: Option<Waiting>,
+    preview_routing: Option<RoutingScope>,
     queries: Option<GeometryQueries>,
     _query_storage: Option<ByteReservation>,
     sight: Option<crate::reception::SightBatch>,
@@ -270,10 +263,7 @@ impl NpcCandidateCursor {
             storage.resize(
                 storage
                     .bytes()
-                    .checked_add(
-                        binding.source_id.len()
-                            + body.support_surface_id.as_ref().map_or(0, String::len),
-                    )
+                    .checked_add(binding.source_id.len())
                     .ok_or(ExecutionError::Capacity)?,
             )?;
             let pickups = if can_pick_up {
@@ -285,7 +275,14 @@ impl NpcCandidateCursor {
                 body: index,
                 id: binding.source_id.clone(),
                 observed: body.position,
-                support: body.support_surface_id.clone(),
+                // Sight is checked in one batch before any offers. A later
+                // profile may only fill in height on this exact observation.
+                current_pose: target.physical_life() == binding.physical_life
+                    && target.world_position() == Some(body.position)
+                    && target.spatial.heading == body.heading
+                    && target.world_support().map(|(_, id)| id) == body.support_surface_id.as_deref()
+                    && profile.height == body.height
+                    && profile.radius == body.radius,
                 interaction_height: profile.interaction_height,
                 alive: target.actor.as_ref().is_some_and(|actor| actor.alive),
                 heat_lit: body.heat_lit,
@@ -319,7 +316,7 @@ impl NpcCandidateCursor {
             selection: Some(selection),
             targets,
             stage,
-            waiting: None,
+            preview_routing: None,
             queries: None,
             _query_storage: None,
             sight: None,
@@ -448,8 +445,9 @@ impl NpcCandidateCursor {
                     resting_bay: None,
                 },
                 "move" => NativeCommand::Move {
+                    preference: None,
                     envelope,
-                    destination: input.destination.ok_or(ExecutionError::Invariant)?.clone().into(),
+                    goal: crate::commands::MoveGoal::Point(input.destination.ok_or(ExecutionError::Invariant)?.clone().into()),
                 },
                 "evade" => NativeCommand::Evade {
                     envelope,
@@ -556,12 +554,11 @@ impl NpcCandidateCursor {
             core.state.geometry_revision(),
             core.journal.next_provider_serial()?,
         );
-        self.child = Some(CommandChoiceCursor::new(
-            command,
-            offer.transition,
-            binding,
-            &self.budget,
-        )?);
+        let mut child = CommandChoiceCursor::new(command, offer.transition, binding, &self.budget)?;
+        if offer.command.command().is_some_and(|c| c.envelope().actor_id == self.actor) {
+            child.use_routing(self.preview_routing.clone());
+        }
+        self.child = Some(child);
         self.child_copy = Some(copy);
         self.pending = Some(offer);
         Ok(())
@@ -673,13 +670,8 @@ impl NpcCandidateCursor {
                         target.visible = sight.seen(&target.id) == Some(true);
                     }
                 }
-                NpcCandidateAnswer::Geometry(answer)
-                    if matches!(self.waiting, Some(Waiting::GiftReach)) =>
-                {
-                    self.finish_gift_reach(core, answer)?
-                }
                 NpcCandidateAnswer::Geometry(answer) if self.queries.is_some() => {
-                    self.answer_geometry(core, answer)?
+                    self.finish_gift_reach(core, answer)?
                 }
                 NpcCandidateAnswer::Geometry(answer) => {
                     child_answer = Some(CommandChoiceAnswer::Geometry(answer))
@@ -726,9 +718,10 @@ impl NpcCandidateCursor {
                     _ => None,
                 };
                 if let Some(completed) = completed {
+                    let already_near = completed.already_near;
                     let (outcome, guard) = completed.into_parts();
                     let mut offer = self.pending.take().ok_or(ExecutionError::Invariant)?;
-                    if outcome.ok {
+                    if outcome.ok && !already_near {
                         self.describe_cast(core, &mut offer)?;
                         self.describe_cooking(core, &mut offer)?;
                         self.describe_fire(core, &mut offer)?;
@@ -771,18 +764,21 @@ impl NpcCandidateCursor {
                     }
                     self.child = None;
                     self.child_copy = None;
-                } else if self
-                    .child
-                    .as_ref()
-                    .and_then(CommandChoiceCursor::geometry_request)
-                    .is_some()
-                {
-                    return Ok(NpcCandidateStep::Geometry(
-                        self.child
-                            .as_ref()
-                            .and_then(CommandChoiceCursor::geometry_request)
-                            .ok_or(ExecutionError::Invariant)?,
-                    ));
+                } else if self.child.as_ref().and_then(CommandChoiceCursor::geometry_request).is_some() {
+                    let query = self.child.as_ref().and_then(CommandChoiceCursor::geometry_request)
+                        .ok_or(ExecutionError::Invariant)?;
+                    // Point, Follow and work previews plan from the same actor's
+                    // observations. Share only that immutable view within this
+                    // cursor, never the physical scene or a route to a prior goal.
+                    if self.preview_routing.is_none()
+                        && (!query.routes.is_empty() || query.planning_support)
+                        && matches!(query.routing, RoutingScope::Character(_))
+                        && self.pending.as_ref().and_then(|offer| offer.command.command())
+                            .is_some_and(|c| c.envelope().actor_id == self.actor)
+                    {
+                        self.preview_routing = Some(query.routing.clone());
+                    }
+                    return Ok(NpcCandidateStep::Geometry(query));
                 } else {
                     return Ok(NpcCandidateStep::Display(
                         self.child

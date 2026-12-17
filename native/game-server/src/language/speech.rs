@@ -67,6 +67,9 @@ pub(crate) struct PreparedUtterance {
 }
 
 impl PreparedUtterance {
+    pub(crate) fn spans(&self) -> &[SpeechWord] {
+        &self.words
+    }
     pub(crate) fn into_answer(
         self,
         binding: GeometryBinding,

@@ -24,8 +24,10 @@ Static scenery travels as public saved artwork records with stable identities, t
 
 The [new layout](first-playable-layout.md) selects 128×112m supported Main terrain while preserving the existing northwest landmarks/geometry and useful scenario content, relocating the complete Watchpost and outer predators, and adding finite natural sources and three physically justified camp suggestions. [FPW02](../../maintainers/first-playable-world.md#fpw02--construct-the-complete-main-content-union) owns implementation and actual native validation. The 62×54m landscape described above is current runtime; new dimensions, placements and animal behavior are design targets until delivered. Saved worlds are not silently reseeded.
 
+For the selected pace, wading and knowledge of changing terrain, see [ground travel and map sharing](navigation.md#ground-travel-and-map-sharing).
+
 ## Maintained records
 
-- Implementation: [BW24](../../maintainers/base-world.md#bw24--fuller-starting-wilderness).
+- Implementation: [BW24](../../maintainers/base-world.md#bw24--fuller-starting-wilderness) · [Travel and map sharing](../../maintainers/spatial-world.md#sw05--ground-navigation-and-scoped-route-discovery).
 - Limits and tuning: [BW13](../../limits/base-world.md#bw13--starting-wilderness); shared artwork bounds: [SP07](../../limits/spatial.md#sp07--public-static-scenery).
 - Evidence: [native, persistence and browser checks](../../verification/wilderness-expansion.md).

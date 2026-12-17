@@ -3,7 +3,7 @@
 
 use crate::{
     authority::{AccessError, Authority, WorldGrant},
-    oidc::{Oidc, PendingLogins},
+    oidc::{LoginDestination, Oidc, PendingLogins},
     presence::Presence,
     wire,
 };
@@ -252,11 +252,16 @@ struct LoginQuery {
 }
 
 async fn login(State(state): State<AccessRoutes>, Query(query): Query<LoginQuery>) -> Response {
-    let lab = query.return_to.as_deref() == Some("/cognition");
+    let destination = match query.return_to.as_deref() {
+        Some("/cognition") => LoginDestination::Cognition,
+        Some("/?view=operations") => LoginDestination::Operations,
+        Some("/?view=world-agent") => LoginDestination::WorldAgent,
+        _ => LoginDestination::Home,
+    };
     match &state.identity {
         IdentityMode::Local(_) => match state.authority.sign_in_local().await {
             Ok(token) => redirect(
-                if lab { "/cognition" } else { "/" },
+                destination.path(),
                 &[set_cookie("ol_session", &token, false, None)],
             ),
             Err(error) => access_failure(error),
@@ -265,7 +270,7 @@ async fn login(State(state): State<AccessRoutes>, Query(query): Query<LoginQuery
             start_oidc(
                 oidc,
                 query.change_account.as_deref() == Some("true"),
-                lab,
+                destination,
                 None,
                 None,
             )
@@ -279,7 +284,7 @@ async fn login(State(state): State<AccessRoutes>, Query(query): Query<LoginQuery
 async fn start_oidc(
     oidc: &Arc<Oidc>,
     change_account: bool,
-    lab: bool,
+    destination: LoginDestination,
     invitation: Option<crate::authority::invites::InviteHash>,
     desktop_attempt: Option<Uuid>,
 ) -> Response {
@@ -289,7 +294,7 @@ async fn start_oidc(
     }
     let token = openlegend_simulation::encoding::sha256_hex(&nonce);
     match oidc
-        .begin(&token, change_account, lab, invitation, desktop_attempt)
+        .begin(&token, change_account, destination, invitation, desktop_attempt)
         .await
     {
         Ok(location) => redirect(
@@ -353,10 +358,8 @@ async fn callback(
                     Err(_) => return access_failure(AccessError::Availability),
                 }
             } else {
-                {
-                    let path = if login.lab { "/cognition" } else { "/" };
-                    (login, path)
-                }
+                let path = login.destination.path();
+                (login, path)
             };
             let mut destination = location.to_owned();
             if let Some(attempt) = login.desktop_attempt {

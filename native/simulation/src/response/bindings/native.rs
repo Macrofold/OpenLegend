@@ -60,6 +60,7 @@ pub(crate) struct ResponseNativeGuard {
     pub(crate) condition_targets: Vec<String>,
     pub(crate) remembered_conditions: Vec<Arc<crate::conditions::RememberedCondition>>,
     pub(crate) own_action: Option<String>,
+    pub(crate) route_decision: Option<(u64, crate::state::RouteAdvice)>,
     pub(crate) visit_targets: Vec<(String, u64)>,
     pub(crate) thought_references:
         Arc<IndexMap<String, crate::capture::npc_thoughts::ThoughtOffer>>,

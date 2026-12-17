@@ -1,5 +1,8 @@
 #include "Net/OpenLegendHttp.h"
+#include "Net/OpenLegendWire.h"
+#include "Dom/JsonObject.h"
 
+#include "HAL/PlatformTime.h"
 #include "HAL/RunnableThread.h"
 #include "Interfaces/ISslCertificateManager.h"
 #include "Misc/ScopeLock.h"
@@ -37,6 +40,24 @@ FOpenLegendHttpCall::~FOpenLegendHttpCall()
     check(Handle == nullptr && Headers == nullptr);
 }
 
+void FOpenLegendHttpCall::SetInput(TSharedPtr<FJsonObject> Packet, double MovementDeadline,
+    double ReleaseDeadline, bool bUrgent)
+{
+    Input = MoveTemp(Packet);
+    MovementUntil = MovementDeadline;
+    ReleaseUntil = ReleaseDeadline;
+    bPriority = bUrgent;
+}
+
+bool FOpenLegendHttpCall::CancelMovement()
+{
+    // Whichever side claims this first owns the dispatch decision. After
+    // Begin wins the race, even a timed-out tap may have reached the host.
+    const bool bDispatched = bMovementTaken.exchange(true);
+    if (ReleaseUntil <= 0.) Cancel();
+    return bDispatched;
+}
+
 void FOpenLegendHttpCall::Cancel()
 {
     bCanceled = true;
@@ -65,6 +86,22 @@ bool FOpenLegendHttpCall::Begin(void* Multi)
     if (bCanceled)
     {
         return false;
+    }
+    if (Input)
+    {
+        // Samples and deadlines use the device monotonic clock. Queueing must
+        // never grant an expired turn a new timestamp or drop an armed release.
+        const double Now = FPlatformTime::Seconds();
+        const bool bMove = Now < MovementUntil && !bMovementTaken.exchange(true);
+        const bool bRelease = Now < ReleaseUntil;
+        if (!bMove && !bRelease) return false;
+        if (!bMove) Input->RemoveField(TEXT("movement"));
+        if (!bRelease) Input->RemoveField(TEXT("pendingRelease"));
+        const TSharedPtr<FJsonObject>* Timing = nullptr;
+        if (Input->TryGetObjectField(TEXT("timing"), Timing))
+            (*Timing)->SetNumberField(TEXT("sentUs"), FMath::RoundToInt64(Now * 1.e6));
+        Body = OpenLegendWire::WriteObject(*Input);
+        Input.Reset();
     }
     auto* Easy = curl_easy_init();
     if (!Easy)
@@ -243,7 +280,8 @@ void FOpenLegendHttp::Start(TSharedRef<FOpenLegendHttpCall, ESPMode::ThreadSafe>
 {
     {
         FScopeLock Guard(&Lock);
-        Pending.Add(MoveTemp(Call));
+        if (Call->bPriority) Pending.Insert(MoveTemp(Call), 0);
+        else Pending.Add(MoveTemp(Call));
     }
     Wake();
 }

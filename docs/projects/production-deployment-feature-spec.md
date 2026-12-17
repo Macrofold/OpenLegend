@@ -10,7 +10,7 @@ The [game asset-storage specification](game-asset-storage-feature-spec.md) owns 
 
 ## Purpose
 
-Deliver the existing browser game to real players on a dependable platform, then expand to many persistent worlds and regional simulations without replacing the engine or making every subsystem distributed immediately. Start with a recoverable, invitation-only world. Qualify the existing first-release workload before advertising public capacity.
+Deliver the installed Unreal game to real players on a dependable platform, then expand to many persistent worlds and regional simulations without replacing the engine or making every subsystem distributed immediately. Start with a recoverable, invitation-only world. Qualify the existing first-release workload before advertising public capacity.
 
 The [technical design](production-deployment-tech-design.md) contains the hosting comparison, concrete stack, asset pipeline, inference economics, research reconciliation, and scale path. The [implementation playbook](production-deployment-playbook.md) specifies packaging, deployment commands, CI/CD, asset publication and recovery procedures; its game-hosting infrastructure and release coordinator remain proposed, while asset operations use the implemented [canonical workflow](../asset-workflow.md). The [delivery checklist](../maintainers/production-deployment.md) is the work entry point. This specification owns the player/operator outcome, not a second simulation, authentication, or persistence contract.
 

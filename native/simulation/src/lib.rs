@@ -36,6 +36,7 @@ pub use projectile::spread::AimSpread;
 pub mod gathering;
 pub mod handover;
 mod stock_transfer;
+pub mod geography;
 pub mod geometry;
 pub mod host;
 pub mod identity;

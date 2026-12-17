@@ -2,9 +2,8 @@
 //! container. The caller may encode the bounded result under this lease.
 use super::*;
 use crate::capture::PlayerObservedBody;
-use crate::geometry::RoutePlan;
 use crate::ground_items::inspection::WorldStorage;
-use crate::state::{InventoryInspection, Named, SurfacePoint};
+use crate::state::{InventoryInspection, Named};
 use crate::{reception::SensoryFacet, simulation::SimulationState};
 use indexmap::IndexMap;
 
@@ -21,7 +20,10 @@ pub struct RuntimeWorldStorage<'a> {
     pub geometry_revision: u64,
     pub ready: bool,
     pub paused: bool,
-    pub stance: Option<&'a SurfacePoint>,
+    pub input: RuntimePlayerInputState,
+    pub can_approach: bool,
+    pub idle: bool,
+    pub plan_generation: Option<u64>,
     pub inspection: Option<&'a InventoryInspection>,
     actor: &'a str,
     state: &'a SimulationState,
@@ -30,6 +32,7 @@ pub struct RuntimeWorldStorage<'a> {
 
 pub struct InspectedItemRead<'a> {
     pub lot: crate::install::OwnedItem<'a>,
+    pub divisible: bool,
     pub category: &'static str,
     pub description: Option<&'a crate::text::JsText>,
     pub property_notice: Option<&'static str>,
@@ -179,7 +182,10 @@ impl<'a> RuntimeWorldStorage<'a> {
             .get(index)
             .ok_or_else(|| failure("inspection name unavailable"))?;
         Ok(InspectedItemRead {
+            // Inspecting the parent doesn't disclose a nested bag's contents revision.
+            // The current parent inspection guards transfers from this page.
             lot,
+            divisible: lot.quantity > 1 && crate::execution::can_split_stock(body, definition),
             category: definition.category,
             description: definition.description.as_ref(),
             property_notice: crate::property::disclosed_claim(body, self.actor, false)
@@ -285,14 +291,66 @@ impl NativeWorldSession {
             .map_err(failure)
     }
 
-    /// Perform at most a single reach check and an explicitly requested
-    /// approach for the selected current storage contact. Neither check
-    /// captures contents or grants an inspection.
+    /// Recheck the observed exterior without preparing a second walking goal.
+    /// Automatic opening also requires an idle actor. Nested IDs still require
+    /// disclosure by the current parent page or an explicit share.
+    pub fn storage_open_matches(
+        &self,
+        actor: &str,
+        contact: &PlayerObservedBody<'_>,
+        nested: Option<&str>,
+        after_walk: bool,
+        placement_revision: u64,
+        geometry_revision: u64,
+    ) -> Result<bool, RuntimeError> {
+        self.require_active()?;
+        let state = &self.session.accepted().map_err(failure)?.state;
+        let storage = match nested {
+            Some(id) => WorldStorage::disclosed(state, actor, id, false, &self.budget).map_err(failure)?,
+            None => WorldStorage::selected(state, actor, contact.source_id),
+        };
+        Ok(storage.is_some_and(|root| {
+            root.placement_revision == placement_revision
+                && root.geometry_revision == geometry_revision
+                && (!after_walk || root.actor.actor.as_ref().is_some_and(|body| body.action.is_none()))
+                && observed_storage_matches(&root, contact)
+        }))
+    }
+
+    /// Reuse the contact already matched by the lease resolver. Capturing
+    /// perception again would repeat the entire observed-body traversal.
+    pub fn storage_approach(
+        &self,
+        account: &str,
+        actor: &str,
+        contact: &PlayerObservedBody<'_>,
+        placement_revision: u64,
+        geometry_revision: u64,
+    ) -> Result<Option<(StorageApproach, ByteReservation)>, RuntimeError> {
+        self.require_active()?;
+        let simulation = self.session.accepted().map_err(failure)?;
+        let Some(storage) = WorldStorage::selected(&simulation.state, actor, contact.source_id) else {
+            return Ok(None);
+        };
+        if storage.root.id != storage.container.id || storage.shared_carried()
+            || storage.placement_revision != placement_revision
+            || storage.geometry_revision != geometry_revision
+            || !simulation.player_input(account, actor).map_err(failure)?.can_steer
+            || storage.actor.actor.as_ref().is_some_and(|body| body.action.is_some())
+            || !observed_storage_matches(&storage, contact)
+        {
+            return Ok(None);
+        }
+        let custody = self.budget.reserve(storage.root.world_support().map_or(0, |(_, id)| id.len()))?;
+        let goal = crate::state::ApproachGoal::storage(storage.root, &self.budget).map_err(failure)?;
+        Ok(Some((StorageApproach(goal), custody)))
+    }
+
+    /// One reach check for the selected contact. No route search or inspection grant.
     pub fn with_player_world_storage<T>(
         &self,
         account: &str,
         actor: &str,
-        approach: bool,
         selected_id: Option<&str>,
         mut matching: impl FnMut(&PlayerObservedBody<'_>) -> bool,
         compute: impl Fn(&GeometryQueries) -> Result<(GeometryAnswers, ByteReservation), RuntimeError>,
@@ -300,9 +358,9 @@ impl NativeWorldSession {
     ) -> Result<Option<T>, RuntimeError> {
         self.require_active()?;
         let simulation = self.session.accepted().map_err(failure)?;
-        simulation
-            .require_player_read(account, actor)
-            .map_err(failure)?;
+        // Capture input on this same accepted cut. Taking another player
+        // read during the publication lease would reject our own disclosure.
+        let input = simulation.player_input(account, actor).map_err(failure)?;
         let _publication = self.session.fence().begin_publication().map_err(failure)?;
         let nested = if let Some(id) = selected_id {
             let Some(storage) =
@@ -361,28 +419,12 @@ impl NativeWorldSession {
                         questions.validate_answers(&answer).map_err(failure)?;
                         answer.sight.first().copied().unwrap_or(false)
                     };
-                    let route_answers = if !ready && approach {
-                        let (route, _query_custody) =
-                            root.approach(&self.budget).map_err(failure)?;
-                        let mut route_queries = GeometryQueries::new(binding);
-                        route_queries.routes.push(route);
-                        let (answer, custody) = compute(&route_queries)?;
-                        route_queries.validate_answers(&answer).map_err(failure)?;
-                        Some((answer, custody))
-                    } else {
-                        None
-                    };
-                    let stance = route_answers.as_ref().and_then(|(answer, _)| {
-                        match answer.routes.first()? {
-                            RoutePlan::Reached { path, .. } => path.last(),
-                            _ => None,
-                        }
-                    });
                     let inspection = if ready {
                         root.inspection(&self.budget).map_err(failure)?
                     } else {
                         None
                     };
+                    let idle = root.actor.actor.as_ref().is_some_and(|body| body.action.is_none());
                     let definitions = &simulation.state.installed.retained;
                     let bag = root.container.container.as_ref().and_then(|bag| {
                         let definition = definitions.items.get(&bag.definition_pin.id)?;
@@ -418,7 +460,12 @@ impl NativeWorldSession {
                             geometry_revision: root.geometry_revision,
                             ready,
                             paused: simulation.state.physical.header.paused,
-                            stance,
+                            input,
+                            idle,
+                            plan_generation: root.actor.actor.as_ref().map(|body| body.plan_generation),
+                            can_approach: idle && !ready && !simulation.state.physical.header.paused
+                                && root.root.id == root.container.id && !root.shared_carried()
+                                && input.can_steer,
                             inspection,
                             actor: &root.actor.id,
                             state: &simulation.state,

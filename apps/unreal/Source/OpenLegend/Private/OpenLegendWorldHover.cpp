@@ -270,7 +270,7 @@ void AOpenLegendPlayer::UpdateWorldHover()
             }
         Self->HoverText=FText::FromString(HoverWords(Body,Self->HoverAction,TEXT("No primary action is available.")));
     };
-    if (!Session()->Send(TEXT("/api/actions"),Payload,Result)) Result(0,nullptr);
+    if (!Session()->Read(EOpenLegendRead::Actions,Payload,Result)) Result(0,nullptr);
 }
 
 void AOpenLegendPlayer::BeginPrimaryClick(const FVector2D& Cursor)

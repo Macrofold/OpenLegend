@@ -4,8 +4,9 @@ use super::*;
 use crate::attack_execution::AttackExecutionState;
 use crate::execution::{ActionRouteWrite, ExecutionError};
 use crate::host::retained_size::{HeapBytes, heap_sum};
-use crate::host::{ByteBudget, ByteReservation};
+use crate::host::{ByteBudget, ByteReservation, ResidentReservation};
 use crate::reception::combat_observation::AttackObservers;
+use std::sync::{Arc, OnceLock, Weak};
 
 impl HeapBytes for Yield {
     fn heap_bytes(&self) -> Option<usize> {
@@ -18,6 +19,8 @@ impl HeapBytes for NavigationRequest {
             self.wait.heap_bytes()?,
             self.from.heap_bytes()?,
             self.destinations.heap_bytes()?,
+            self.remaining.heap_bytes()?,
+            self.approach.heap_bytes()?,
             self.body.id.capacity(),
         ])
     }
@@ -46,6 +49,7 @@ impl HeapBytes for Action {
         heap_sum([
             self.monitor.heap_bytes()?,
             self.native_locomotion.heap_bytes()?,
+            self.ground_wait.heap_bytes()?,
             self.strike_motion.heap_bytes()?,
             self.ranged.heap_bytes()?,
             self.evasion.heap_bytes()?,
@@ -68,6 +72,7 @@ impl HeapBytes for Action {
             self.assembly_work.heap_bytes()?,
             self.construction_grant.heap_bytes()?,
             self.gate_work.heap_bytes()?,
+            self.work_approach.heap_bytes()?,
             self.boundary_impact.heap_bytes()?,
             self.fishing.heap_bytes()?,
             self.food_preparation.heap_bytes()?,
@@ -84,6 +89,8 @@ impl HeapBytes for Action {
             self.stage.capacity(),
             self.target_id.heap_bytes()?,
             self.destination.heap_bytes()?,
+            self.approach_site.heap_bytes()?,
+            self.approach.heap_bytes()?,
             self.path.heap_bytes()?,
             self.navigation.heap_bytes()?,
             self.attribute_id.heap_bytes()?,
@@ -113,14 +120,29 @@ pub(crate) struct ActionStorage {
     base: crate::host::ResidentReservation,
     route: ActionRouteStorage,
     follow: Option<crate::host::ResidentReservation>,
+    ground_wait: Option<crate::host::ResidentReservation>,
     strike_motion: Option<crate::host::ResidentReservation>,
     attack_observers: Option<crate::host::ResidentReservation>,
     attack_execution: Option<crate::host::ResidentReservation>,
 }
 pub(crate) struct ActionRouteStorage {
+    // Derived display quote beyond the first waypoint. It moves with this
+    // route and is invalidated whenever even its path alone is replaced.
+    quote: std::sync::OnceLock<(f64, f64)>,
     path: crate::host::ResidentReservation,
-    navigation: crate::host::ResidentReservation,
+    navigation: NavigationStorage,
     stage: crate::host::ResidentReservation,
+}
+pub(crate) struct NavigationStorage {
+    record: ResidentReservation,
+    // The sole strong reference follows the navigation before-image through
+    // rollback. Only committing a replacement or removal retires a search.
+    lifetime: OnceLock<Arc<ResidentReservation>>,
+}
+impl From<ResidentReservation> for NavigationStorage {
+    fn from(record: ResidentReservation) -> Self {
+        Self { record, lifetime: OnceLock::new() }
+    }
 }
 impl ActionRouteStorage {
     fn from_storage(
@@ -137,26 +159,28 @@ impl ActionRouteStorage {
         }
         storage.resize(total)?;
         Ok(Self {
+            quote: Default::default(),
             path: budget.adopt_record(storage.split_off(path)?)?,
-            navigation: budget.adopt_record(storage.split_off(navigation)?)?,
+            navigation: budget.adopt_record(storage.split_off(navigation)?)?.into(),
             stage: budget.adopt_record(storage)?,
         })
     }
     fn install(action: &Action, budget: &ByteBudget) -> Result<Self, ExecutionError> {
         Ok(Self {
+            quote: Default::default(),
             path: budget.reserve_record(heap(&action.path)?)?,
-            navigation: budget.reserve_record(heap(&action.navigation)?)?,
+            navigation: budget.reserve_record(heap(&action.navigation)?)?.into(),
             stage: budget.reserve_record(action.stage.capacity())?,
         })
     }
     pub(crate) fn is_funded_by(&self, budget: &ByteBudget) -> bool {
-        [&self.path, &self.navigation, &self.stage]
+        [&self.path, &self.navigation.record, &self.stage]
             .iter()
             .all(|guard| budget.resident().owns(guard))
     }
     fn retain(&self, budget: &ByteBudget) -> Result<(), ExecutionError> {
         budget.retain_record(&self.path)?;
-        budget.retain_record(&self.navigation)?;
+        budget.retain_record(&self.navigation.record)?;
         budget.retain_record(&self.stage)?;
         Ok(())
     }
@@ -175,9 +199,24 @@ impl ActionStorage {
         let path = heap(&value.path)?;
         let navigation = heap(&value.navigation)?;
         let stage = value.stage.capacity();
-        let follow = value.follow.as_ref().map(|state| {
-            budget.adopt_record(storage.split_off(heap(state)?)?).map_err(ExecutionError::from)
-        }).transpose()?;
+        let ground_wait = value
+            .ground_wait
+            .as_ref()
+            .map(|wait| {
+                budget
+                    .adopt_record(storage.split_off(heap(wait)?)?)
+                    .map_err(ExecutionError::from)
+            })
+            .transpose()?;
+        let follow = value
+            .follow
+            .as_ref()
+            .map(|state| {
+                budget
+                    .adopt_record(storage.split_off(heap(state)?)?)
+                    .map_err(ExecutionError::from)
+            })
+            .transpose()?;
         let strike_motion = value
             .strike_motion
             .as_ref()
@@ -201,8 +240,9 @@ impl ActionStorage {
             .transpose()?;
         Ok(Self {
             route: ActionRouteStorage {
+                quote: Default::default(),
                 path: budget.adopt_record(storage.split_off(path)?)?,
-                navigation: budget.adopt_record(storage.split_off(navigation)?)?,
+                navigation: budget.adopt_record(storage.split_off(navigation)?)?.into(),
                 stage: budget.adopt_record(storage.split_off(stage)?)?,
             },
             base: budget.adopt_record(storage)?,
@@ -210,13 +250,24 @@ impl ActionStorage {
             attack_observers,
             attack_execution,
             follow,
+            ground_wait,
         })
     }
     pub(crate) fn is_funded_by(&self, budget: &ByteBudget) -> bool {
         budget.resident().owns(&self.base)
             && self.route.is_funded_by(budget)
-            && self.attack_execution.as_ref().is_none_or(|storage| budget.resident().owns(storage))
-            && self.follow.as_ref().is_none_or(|storage| budget.resident().owns(storage))
+            && self
+                .attack_execution
+                .as_ref()
+                .is_none_or(|storage| budget.resident().owns(storage))
+            && self
+                .ground_wait
+                .as_ref()
+                .is_none_or(|storage| budget.resident().owns(storage))
+            && self
+                .follow
+                .as_ref()
+                .is_none_or(|storage| budget.resident().owns(storage))
             && self
                 .attack_observers
                 .as_ref()
@@ -228,6 +279,9 @@ impl ActionStorage {
     }
     pub(crate) fn retain(&self, budget: &ByteBudget) -> Result<(), ExecutionError> {
         budget.retain_record(&self.base)?;
+        if let Some(storage) = &self.ground_wait {
+            budget.retain_record(storage)?;
+        }
         if let Some(storage) = &self.follow {
             budget.retain_record(storage)?;
         }
@@ -318,7 +372,7 @@ impl FundedActionPath {
 }
 pub(crate) struct FundedActionNavigation {
     pub value: Option<NavigationPending>,
-    pub storage: crate::host::ResidentReservation,
+    pub storage: NavigationStorage,
 }
 
 pub(crate) struct FundedAttackExecution {
@@ -399,7 +453,7 @@ impl FundedActionNavigation {
         storage.resize(bytes)?;
         Ok(Self {
             value,
-            storage: budget.adopt_record(storage)?,
+            storage: budget.adopt_record(storage)?.into(),
         })
     }
 }
@@ -425,6 +479,7 @@ impl EntityStore {
                         heap_sum([
                             heap(&action.path)?,
                             heap(&action.follow)?,
+                            heap(&action.ground_wait)?,
                             heap(&action.navigation)?,
                             action.stage.capacity(),
                             heap(&action.strike_motion)?,
@@ -437,12 +492,33 @@ impl EntityStore {
                 slot.action_storage = Some(ActionStorage {
                     base: budget.reserve_record(other)?,
                     route,
-                    follow: action.follow.as_ref().map(|state| {
-                        budget.reserve_record(heap(state)?).map_err(ExecutionError::from)
-                    }).transpose()?,
-                    attack_execution: action.attack_execution.as_ref().map(|execution| {
-                        budget.reserve_record(heap(execution)?).map_err(ExecutionError::from)
-                    }).transpose()?,
+                    ground_wait: action
+                        .ground_wait
+                        .as_ref()
+                        .map(|wait| {
+                            budget
+                                .reserve_record(heap(wait)?)
+                                .map_err(ExecutionError::from)
+                        })
+                        .transpose()?,
+                    follow: action
+                        .follow
+                        .as_ref()
+                        .map(|state| {
+                            budget
+                                .reserve_record(heap(state)?)
+                                .map_err(ExecutionError::from)
+                        })
+                        .transpose()?,
+                    attack_execution: action
+                        .attack_execution
+                        .as_ref()
+                        .map(|execution| {
+                            budget
+                                .reserve_record(heap(execution)?)
+                                .map_err(ExecutionError::from)
+                        })
+                        .transpose()?,
                     attack_observers: action
                         .attack_observers
                         .as_ref()
@@ -465,6 +541,31 @@ impl EntityStore {
             }
         }
         Ok(())
+    }
+    pub(crate) fn route_quote(&self, id: &str) -> Option<&std::sync::OnceLock<(f64, f64)>> {
+        Some(&self.action_storage(self.handle(id)?).ok()?.route.quote)
+    }
+
+    pub(crate) const NAVIGATION_LIFETIME_BYTES: usize =
+        size_of::<ResidentReservation>() + 2 * size_of::<usize>();
+
+    /// Allocate once for a dispatched search. Its ticket funds the weak
+    /// reference's backing allocation even after the navigation is removed.
+    pub(crate) fn navigation_lifetime(
+        &self,
+        id: &str,
+        budget: &ByteBudget,
+    ) -> Result<Weak<ResidentReservation>, ExecutionError> {
+        let handle = self.handle(id).ok_or(ExecutionError::MissingEntity)?;
+        let lifetime = &self.action_storage(handle)?.route.navigation.lifetime;
+        let owner = match lifetime.get() {
+            Some(owner) => owner,
+            None => {
+                let storage = budget.resident().reserve(Self::NAVIGATION_LIFETIME_BYTES)?;
+                lifetime.get_or_init(|| Arc::new(storage))
+            }
+        };
+        Ok(Arc::downgrade(owner))
     }
     pub(crate) fn action_storage(
         &self,
@@ -499,7 +600,7 @@ impl EntityStore {
         handle: EntityHandle,
         budget: &ByteBudget,
     ) -> Result<(), ExecutionError> {
-        budget.retain_record(&self.action_storage(handle)?.route.navigation)?;
+        budget.retain_record(&self.action_storage(handle)?.route.navigation.record)?;
         Ok(())
     }
     pub(crate) fn retain_action_route(
@@ -508,6 +609,52 @@ impl EntityStore {
         budget: &ByteBudget,
     ) -> Result<(), ExecutionError> {
         self.action_storage(handle)?.route.retain(budget)
+    }
+
+    /// Move the old wait and its exact resident allocation into the action journal.
+    pub(crate) fn swap_ground_wait(
+        &mut self,
+        handle: EntityHandle,
+        action_id: &str,
+        next: Option<(Box<GroundWait>, crate::host::ResidentReservation)>,
+    ) -> Result<Option<(Box<GroundWait>, crate::host::ResidentReservation)>, ExecutionError> {
+        let slot = self
+            .slots
+            .get_mut(handle.slot)
+            .filter(|slot| slot.generation == handle.generation)
+            .ok_or(ExecutionError::MissingEntity)?;
+        let action = slot
+            .entity
+            .as_mut()
+            .and_then(|entity| entity.actor.as_mut())
+            .and_then(|actor| actor.action.as_mut())
+            .filter(|action| action.id == action_id)
+            .ok_or(ExecutionError::Invariant)?;
+        let storage = &mut slot
+            .action_storage
+            .as_mut()
+            .ok_or(ExecutionError::Invariant)?
+            .ground_wait;
+        if action.ground_wait.is_some() != storage.is_some() {
+            return Err(ExecutionError::Invariant);
+        }
+        let old = action.ground_wait.take().zip(storage.take());
+        if let Some((wait, guard)) = next {
+            action.ground_wait = Some(wait);
+            *storage = Some(guard);
+        }
+        Ok(old)
+    }
+
+    pub(crate) fn retain_ground_wait(
+        &self,
+        handle: EntityHandle,
+        budget: &ByteBudget,
+    ) -> Result<(), ExecutionError> {
+        if let Some(storage) = &self.action_storage(handle)?.ground_wait {
+            budget.retain_record(storage)?;
+        }
+        Ok(())
     }
 
     pub(crate) fn retain_action_follow(
@@ -686,7 +833,9 @@ impl EntityStore {
         after: crate::host::ResidentReservation,
         bytes: usize,
     ) -> Result<crate::host::ResidentReservation, ExecutionError> {
-        let old = &mut self.action_storage_mut(handle)?.route.path;
+        let route = &mut self.action_storage_mut(handle)?.route;
+        route.quote.take();
+        let old = &mut route.path;
         if old.bytes() < bytes || !old.shares_owner(&after) {
             return Err(ExecutionError::Invariant);
         }
@@ -695,11 +844,11 @@ impl EntityStore {
     pub(crate) fn swap_action_navigation_storage(
         &mut self,
         handle: EntityHandle,
-        after: crate::host::ResidentReservation,
+        after: NavigationStorage,
         bytes: usize,
-    ) -> Result<crate::host::ResidentReservation, ExecutionError> {
+    ) -> Result<NavigationStorage, ExecutionError> {
         let old = &mut self.action_storage_mut(handle)?.route.navigation;
-        if old.bytes() < bytes || !old.shares_owner(&after) {
+        if old.record.bytes() < bytes || !old.record.shares_owner(&after.record) {
             return Err(ExecutionError::Invariant);
         }
         Ok(std::mem::replace(old, after))
@@ -711,7 +860,7 @@ impl EntityStore {
     ) -> Result<ActionRouteStorage, ExecutionError> {
         let old = &mut self.action_storage_mut(handle)?.route;
         if !old.path.shares_owner(&after.path)
-            || !old.navigation.shares_owner(&after.navigation)
+            || !old.navigation.record.shares_owner(&after.navigation.record)
             || !old.stage.shares_owner(&after.stage)
         {
             return Err(ExecutionError::Invariant);

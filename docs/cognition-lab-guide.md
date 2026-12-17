@@ -114,9 +114,9 @@ Use **Scenario checkpoints** to save a point you can reopen. Use **Run Library**
 
 ### Compare the same speech under different conditions
 
-1. Save a checkpoint before speaking. Send the first sentence and keep its decision in the Run Library.
-2. Restore the same checkpoint and apply one change. Use **Repeat conversation** on the first retained run when the Library offers it. This keeps the original speech, recipient and volume.
-3. Keep the second run. Choose both runs in the Library, select **Compare runs**, and check the inputs, outputs and actual game effects.
+1. Save a checkpoint before speaking. **Load that checkpoint before the first run** so the Library can identify where the run started. Send the first sentence and retain the decision.
+2. Load the same checkpoint again and apply one change. Choose **Repeat conversation** on the first retained run to reuse its speech, recipient and volume.
+3. Retain the second run. Select both in the Library and choose **Compare runs**. Check for independent restores and the same submitted stimulus. Inspect the recorded calls to see what each character received, then compare the results and game effects.
 
 For independent batches or a set of predefined variants, see [Cognition Lab campaigns](../scripts/cognition-lab/README.md).
 

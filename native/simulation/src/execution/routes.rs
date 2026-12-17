@@ -2,6 +2,54 @@
 //! replace the actor, its action identity, or unrelated private continuation.
 use super::*;
 impl PhysicalMutation<'_> {
+    /// A traffic retry on unchanged facts touches neither the journal nor the NPC scheduler.
+    pub(crate) fn set_ground_wait(
+        &mut self,
+        handle: EntityHandle,
+        action_id: &str,
+        next: Option<crate::state::GroundWait>,
+    ) -> Result<(), ExecutionError> {
+        let owner = self
+            .state
+            .entities
+            .resolve(handle)
+            .ok_or(ExecutionError::MissingEntity)?;
+        let action = owner
+            .actor
+            .as_ref()
+            .and_then(|actor| actor.action.as_ref())
+            .filter(|action| action.id == action_id)
+            .ok_or(ExecutionError::Invariant)?;
+        if action.ground_wait.as_deref() == next.as_ref() {
+            return Ok(());
+        }
+        let funded = next
+            .map(|wait| -> Result<_, ExecutionError> {
+                let bytes = size_of::<crate::state::GroundWait>()
+                    .checked_add(wait.heap_bytes().ok_or(ExecutionError::Capacity)?)
+                    .ok_or(ExecutionError::Capacity)?;
+                let guard = self.journal.budget.reserve_record(bytes)?;
+                Ok((Box::new(wait), guard))
+            })
+            .transpose()?;
+        let key = UndoKey::GroundWait(handle.slot, handle.generation);
+        let first = self.journal.first(&key)?;
+        let undo_bytes = if first { 2 * size_of::<Undo>() + action_id.len() } else { 0 };
+        self.journal.reserve(size_of::<PhysicalChange>() + owner.id.len() + undo_bytes)?;
+        if first {
+            self.state.entities.retain_ground_wait(handle, &self.journal.budget)?;
+        }
+        self.journal.change(PhysicalChange::GroundDeadline { entity_id: owner.id.clone() })?;
+        let before = self.state.entities.swap_ground_wait(handle, action_id, funded)?;
+        if first {
+            self.journal.retain(key, Undo::GroundWait {
+                entity: handle,
+                action_id: action_id.into(),
+                before,
+            })?;
+        }
+        Ok(())
+    }
     /// Private sampling is saved route continuation, not a new outward change.
     /// docs/simulation-time.md#native-interval-contract
     pub(crate) fn set_motion_sample_remaining(
@@ -167,6 +215,7 @@ impl PhysicalMutation<'_> {
             .and_then(|actor| actor.action.as_ref())
             .filter(|action| action.id == action_id && action.owns_ground_route())
             .ok_or(ExecutionError::Invariant)?;
+        self.set_ground_wait(handle, action_id, None)?;
         self.journal.reserve(
             heap_sum([2 * size_of::<Undo>(), action_id.len()]).ok_or(ExecutionError::Capacity)?,
         )?;
@@ -352,6 +401,30 @@ impl PhysicalMutation<'_> {
         if !after.storage.is_funded_by(&self.journal.budget) {
             return Err(ExecutionError::Invariant);
         }
+        if let Some(goal) = &action.approach {
+            // Only the winning route binds a Move destination. Replace it in the
+            // same journal write as the path, retaining the original observation.
+            let target = after.value.path.last();
+            if target != action.destination.as_ref().map(|to| to.physical()) {
+                let custody = self.journal.budget.reserve(heap_sum([
+                    action.id.len(), action.kind.len(), action.stage.len(),
+                    goal.heap_bytes().ok_or(ExecutionError::Capacity)?,
+                    target.map_or(0, |p| p.surface_id.len()),
+                ]).ok_or(ExecutionError::Capacity)?)?;
+                let mut next = crate::state::Action::approach_move(action.id.clone(), goal.clone());
+                next.avoid_exposure = action.avoid_exposure;
+                next.route_concern = action.route_concern;
+                next.route_revision = action.route_revision;
+                next.route_choice = action.route_choice;
+                next.destination = target.cloned().map(Into::into);
+                next.path = after.value.path;
+                next.navigation = after.value.navigation;
+                next.replans = after.value.replans;
+                drop(after.storage);
+                return self.publish_approach(id, next, custody);
+            }
+        }
+        self.set_ground_wait(handle, action_id, None)?;
         self.journal.reserve(
             heap_sum([
                 2 * size_of::<Undo>(),
@@ -416,5 +489,287 @@ impl PhysicalMutation<'_> {
             self.journal.retain(key, Undo::ActionFollow { entity: handle, action_id: action_id.into(), before })?;
         }
         Ok(())
+    }
+}
+
+impl PhysicalMutation<'_> {
+    /// Resolve an interaction only from the exact bound page and supported foot.
+    /// The ordinary action inverse holds the prior choices and claims together.
+    pub(crate) fn select_work_approach(
+        &mut self,
+        actor_id: &str,
+        action_id: &str,
+        page_candidate: usize,
+        path: &[crate::state::SurfacePoint],
+    ) -> Result<(), ExecutionError> {
+        let action = self.pending_work(actor_id, action_id)?;
+        let request = &action.navigation.as_ref().ok_or(ExecutionError::Invariant)?.request;
+        let candidate = action.work_approach.as_ref().ok_or(ExecutionError::Invariant)?
+            .matched(request, page_candidate, path).ok_or(ExecutionError::Invariant)?;
+        let bytes = heap_sum([
+            action.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            slice_route_bytes(path)?,
+            candidate.stance.surface_id.len(),
+        ]).ok_or(ExecutionError::Capacity)?;
+        let custody = self.journal.budget.reserve(bytes)?;
+        let mut selected = action.copy_approaching_work(Some(candidate)).ok_or(ExecutionError::Invariant)?;
+        selected.path = path.to_vec();
+        self.publish_approach(actor_id, selected, custody)
+    }
+
+    fn pending_work(&self, actor_id: &str, action_id: &str) -> Result<&crate::state::Action, ExecutionError> {
+        self.state.entities.get(actor_id)
+            .and_then(|actor| actor.actor.as_ref()?.action.as_ref())
+            .filter(|action| action.id == action_id && action.work_approach.is_some())
+            .ok_or(ExecutionError::Invariant)
+    }
+
+    fn publish_approach(
+        &mut self,
+        actor_id: &str,
+        action: crate::state::Action,
+        mut custody: ByteReservation,
+    ) -> Result<(), ExecutionError> {
+        custody.resize(action.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+        let action = crate::state::FundedAction::from_storage(action, custody, &self.journal.budget)?;
+        self.journal.reserve(size_of::<PhysicalChange>() + actor_id.len())?;
+        self.journal.change(PhysicalChange::Navigation { entity_id: actor_id.into() })?;
+        self.replace_action(actor_id, Some(action), ActionWrite {
+            generation: PlanGenerationWrite::Preserve,
+            behavior: None,
+        })
+    }
+}
+
+fn slice_route_bytes(path: &[crate::state::SurfacePoint]) -> Result<usize, ExecutionError> {
+    path.iter().try_fold(0usize, |used, point| {
+        used.checked_add(size_of::<crate::state::SurfacePoint>())?
+            .checked_add(point.heap_bytes()?)
+    }).ok_or(ExecutionError::Capacity)
+}
+
+impl CoreMutation<'_> {
+    /// Recreate the semantic work points from their owning action and restart
+    /// at the beginning. Physical feet and the travel profile may have changed.
+    pub(crate) fn refresh_work_approach(
+        &mut self,
+        actor_id: &str,
+        action_id: &str,
+    ) -> Result<bool, ExecutionError> {
+        use crate::state::{WorkApproach, WorkCandidate, WorkContact};
+        let actor = self.state.physical.entities.get(actor_id).ok_or(ExecutionError::MissingActor)?;
+        let action = actor.actor.as_ref().and_then(|state| state.action.as_ref())
+            .filter(|action| action.id == action_id).ok_or(ExecutionError::Invariant)?;
+        let repair = action.work_approach.is_none() && action.review_route.is_none();
+        if action.stage != "approaching" || repair && action.replans.unwrap_or(0) >= self.state.installed.movement_settings.max_replans {
+            return Ok(false);
+        }
+        let Some(from) = actor.supported_position() else { return Ok(false); };
+        let mut custody = self.journal.budget.reserve(
+            action.heap_bytes().ok_or(ExecutionError::Capacity)?,
+        )?;
+        let body = actor.travel_body_profile();
+        // A blocked route can still lead to the same handle from a detour.
+        // Exclude a contact only when the actor actually reached its stance.
+        let failed_contact = repair && action.at_destination(
+            actor, self.state.installed.movement_settings.arrival_tolerance,
+        );
+        let mut choices = Vec::new();
+        let mut insert = |candidate: WorkCandidate| -> Result<(), ExecutionError> {
+            if failed_contact && action.destination.as_ref().is_some_and(|d| d.physical() == &candidate.stance)
+                && match candidate.contact {
+                    WorkContact::Gate(side) => action.gate_work.as_ref().and_then(|w| w.side) == Some(side),
+                    WorkContact::Point(point) => action.boundary_impact.as_ref().and_then(|w| w.point)
+                        .or_else(|| action.assembly_phase.as_ref().and_then(|w| w.point)) == Some(point),
+                }
+            { return Ok(()); }
+            if choices.iter().any(|choice: &WorkCandidate| choice == &candidate) {
+                return Ok(());
+            }
+            if choices.len() == WorkApproach::MAX_CHOICES {
+                return Err(ExecutionError::Capacity);
+            }
+            let bytes = heap_sum([
+                custody.bytes(),
+                size_of::<WorkCandidate>(),
+                size_of::<crate::state::SurfacePoint>(),
+                candidate.stance.heap_bytes().ok_or(ExecutionError::Capacity)?,
+                candidate.stance.heap_bytes().ok_or(ExecutionError::Capacity)?,
+            ]).ok_or(ExecutionError::Capacity)?;
+            custody.resize(bytes)?;
+            choices.try_reserve_exact(1).map_err(|_| ExecutionError::Capacity)?;
+            choices.push(candidate);
+            Ok(())
+        };
+        if let Some(work) = action.gate_work.as_deref() {
+            let Some(gate) = work.intent.read(self.state) else { return Ok(false); };
+            if !crate::assembly::observed_gate_geometry(self.state, actor_id, &gate, &work.intent)?
+                || gate.gate.position != work.position || gate.gate.barred != work.barred
+                || gate.edit.is_none_or(|edit| edit.actor_id != actor_id || edit.invocation_id != action_id)
+                || self.journal.material_gather.scope()? != work.scope
+                || work.scope == crate::construction_gather::ConstructionScope::Restricted
+                    && self.journal.material_gather.gate_grant(self.state, &gate, &work.intent, Some(work))?.is_none()
+            {
+                return Ok(false);
+            }
+            for side in work.intent.sides() {
+                let (contact, stance) = gate.stance(side, body.radius);
+                if crate::commands::gate_handle_ray(
+                    actor, stance.point(), contact, self.state.installed.movement.interaction_radius(),
+                ).is_some() {
+                    insert(WorkCandidate { stance, contact: WorkContact::Gate(side) })?;
+                }
+            }
+        } else if let Some(work) = action.assembly_phase.as_deref() {
+            let crate::assembly::construction::BoundaryPlan::Grounded { root_id, expected_revision, .. } = &work.plan;
+            if let (Some(root), Some(revision)) = (root_id, expected_revision)
+                && crate::assembly::observed_boundary(self.state, actor_id, root, *revision)?.is_none()
+            {
+                return Ok(false);
+            }
+            let Some(prepared) = crate::assembly::construction::prepare::prepare(
+                self.state, actor_id, &work.plan, Some((action_id, work)), &self.journal.budget,
+            )? else { return Ok(false); };
+            for candidate in prepared.work_points {
+                if crate::commands::gate_handle_ray(actor, candidate.stance.point(), candidate.point,
+                    self.state.installed.movement.interaction_radius(),
+                ).is_some() {
+                    insert(WorkCandidate {
+                        stance: candidate.stance, contact: WorkContact::Point(candidate.point),
+                    })?;
+                }
+            }
+        } else if let Some(work) = action.boundary_impact.as_deref() {
+            let Some(ready) = crate::assembly::impact::ready(
+                self.state, actor_id, &work.intent, Some((action_id, work)), &self.journal.budget,
+            )? else { return Ok(false); };
+            if !ready.target.observed(self.state, actor_id)? || crate::assembly::impact::current_grant(
+                self.state, &self.journal.material_gather, &ready.target, Some(&work.grant),
+            )?.is_none() {
+                return Ok(false);
+            }
+            for candidate in ready.target.work_points(actor, self.state.installed.spatial.epsilon)
+                .filter(|candidate| work.observed.contains(&candidate.point))
+            {
+                if crate::commands::gate_handle_ray(
+                    actor, candidate.stance.point(), candidate.point, ready.profile.reach,
+                ).is_some() {
+                    insert(WorkCandidate {
+                        stance: candidate.stance, contact: WorkContact::Point(candidate.point),
+                    })?;
+                }
+            }
+        } else {
+            return Err(ExecutionError::Invariant);
+        }
+        if choices.is_empty() {
+            return Ok(false);
+        }
+        let wait = action.navigation.as_ref().and_then(|nav| nav.request.wait.clone());
+        let mut request = crate::state::NavigationRequest {
+            avoid_exposure: action.avoid_exposure,
+            from,
+            body: body.into_owned(),
+            destinations: Vec::new(),
+            remaining: Vec::new(),
+            incomplete: false,
+            max_metres: None,
+            refresh: false,
+            approach: None,
+            wait,
+            routing: Some(crate::geometry::GeometryQueries::character_routing(
+                self.state, actor_id, &self.journal.budget,
+            )?),
+            outside_bounds: None,
+            geometry_revision: self.state.geometry_revision(),
+        };
+        let mut approach = WorkApproach::bind(choices, &mut request)?;
+        approach.grip_height = Some(actor.body_profile().interaction_height);
+        let mut refreshed = action.copy_approaching_work(None).ok_or(ExecutionError::Invariant)?;
+        if repair { refreshed.replans = Some(action.replans.unwrap_or(0) + 1); }
+        refreshed.choose_work_approach(approach, request);
+        self.physical().publish_approach(actor_id, refreshed, custody)?;
+        Ok(true)
+    }
+}
+
+impl PhysicalMutation<'_> {
+    pub(crate) fn set_route_decision(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        avoid: bool,
+        choice: Option<crate::state::RouteChoice>,
+    ) -> Result<(), ExecutionError> {
+        self.edit_route_decision(id, action_id, |action| {
+            let revision = action
+                .route_revision
+                .unwrap_or(0)
+                .checked_add(1)
+                .filter(|v| *v <= crate::identity::MAX_SAFE_INTEGER)
+                .ok_or(ExecutionError::Capacity)?;
+            action.avoid_exposure = avoid;
+            action.route_revision = Some(revision);
+            action.route_choice = choice;
+            action.review_route = None;
+            Ok(())
+        })
+    }
+
+    pub(crate) fn review_ground_route(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        pending: Option<crate::state::RouteReview>,
+    ) -> Result<(), ExecutionError> {
+        self.edit_route_decision(id, action_id, |action| {
+            action.review_route = pending;
+            Ok(())
+        })
+    }
+
+    fn edit_route_decision(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        edit: impl FnOnce(&mut crate::state::Action) -> Result<(), ExecutionError>,
+    ) -> Result<(), ExecutionError> {
+        let entity = self
+            .state
+            .entities
+            .handle(id)
+            .ok_or(ExecutionError::MissingEntity)?;
+        let action = self
+            .state
+            .entities
+            .resolve_mut(entity)
+            .and_then(|e| e.actor.as_mut())
+            .and_then(|a| a.action.as_mut())
+            .filter(|a| a.id == action_id)
+            .ok_or(ExecutionError::Invariant)?;
+        let before = (
+            action.avoid_exposure,
+            action.route_revision,
+            action.route_choice,
+            action.review_route,
+        );
+        let key = UndoKey::RouteDecision(entity.slot, entity.generation);
+        self.journal.reserve(
+            2 * size_of::<Undo>() + action_id.len() + size_of::<PhysicalChange>() + id.len(),
+        )?;
+        if self.journal.first(&key)? {
+            self.journal.retain(
+                key,
+                Undo::RouteDecision {
+                    entity,
+                    action_id: action_id.into(),
+                    before,
+                },
+            )?;
+        }
+        self.journal.change(PhysicalChange::Navigation {
+            entity_id: id.to_owned(),
+        })?;
+        edit(action)
     }
 }

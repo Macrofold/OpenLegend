@@ -114,17 +114,17 @@ Environment changes take effect at server startup. If you started the server in 
 pnpm dev "$reviewed_release"
 ```
 
-`pnpm dev` loads `.env` and serves the browser files in the reviewed release. For a launch with explicitly exported settings, use the [production command](../README.md#run-the-stand-alone-rust-server). If Codex is running the game, ask it to **restart Open Legend** after saving `.env`. Keep the existing `.data` directory and PostgreSQL state when changing ports or credentials. Follow [local setup](../README.md#run-locally) to resolve a port or configuration problem.
+`pnpm dev` loads `.env`, starts Rust, and serves web tools if their current build is staged in the reviewed release. Connect to the world in Unreal. For a launch with explicitly exported settings, use the [production command](../README.md#run-the-stand-alone-rust-server). If Codex is running the game, ask it to **restart Open Legend** after saving `.env`. Keep the existing `.data` directory and PostgreSQL state when changing ports or credentials. Follow [local setup](../README.md#run-locally) to resolve a port or configuration problem.
 
 For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. The Rust provider connection requires HTTPS. If local Macrofold listens on plain HTTP, set its `APP_ORIGIN` and the game's `MACROFOLD_BASE_URL` to the same loopback HTTPS relay address. Set `SSL_CERT_FILE` for the game process to trust that relay. Returned Run links must use that same origin. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
 
 ## 5. Refresh and inspect configuration
 
-Open **Game → Intelligence & allowance**. It shows the local game balance or the hosted character's balance. In the browser's owner-enabled view, **Connect intelligence** also lists the language and decision services. A configured label confirms the server has settings. A successful request establishes that the selected service accepts them.
+Open **Game → Intelligence & allowance**. It shows the local game balance or the hosted character's balance. A configured label confirms the server has settings. A successful request establishes that the selected service accepts them.
 
 ## 6. Make a first live request
 
-With immediate inference configured and spending explicitly authorized, resume the world, move near Ada, select Talk, and send a short greeting. Observe the request status and the character’s actual reply, then review **Game → Intelligence & allowance**. Owner-enabled god mode additionally exposes call counts under **Execution details**. While the world is running, autonomous NPC thinking can also use the actor’s allowance. Pause when you finish the test.
+With immediate inference configured and spending explicitly authorized, resume the world, move near Ada, choose **Speak** for her, and send a short greeting. Observe the request status and the character’s actual reply, then review **Game → Intelligence & allowance**. Use permitted Cognition Lab diagnostics for a separate controlled study. While the world is running, autonomous NPC thinking can also use the actor’s allowance. Pause when you finish the test.
 
 If a request fails, inspect its recorded reason before sending again. Missing or rejected credentials, inaccessible models, insufficient provider funds, insufficient agent allowance, timeouts and invalid output are separate problems. The application does not silently retry paid requests. Live quality remains a separate acceptance check; follow [verification](verification.md) for the full playtest.
 

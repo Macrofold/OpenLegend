@@ -25,7 +25,11 @@ bool OpenLegendInventoryWindowOwnsFocus(const SWidget& Reading);
 bool DismissOpenLegendInventoryLayer(SWidget& Reading);
 
 /** Opens only a named, currently disclosed container alongside the character’s belongings. */
-bool OpenOpenLegendStorage(SWidget& Widget, const FString& Contact);
+bool OpenOpenLegendStorage(SWidget& Widget, const FString& Contact, OpenLegend::FObject Page);
+// The last callback receives whether inspection has already been sent.
+// A successful nested inspection retires the parent page before its reply.
+using FOpenLegendInspectStorage = TFunction<void(const FString&, const FString&, TFunction<bool(bool)>)>;
+void SetOpenLegendReaderStorage(SWidget& Widget, FOpenLegendInspectStorage Inspect);
 
 /** Open Trade with the chosen carried portion after the controller rechecks the recipient. */
 void SetOpenLegendReaderTrade(SWidget& Widget,
@@ -33,5 +37,8 @@ void SetOpenLegendReaderTrade(SWidget& Widget,
 void SetOpenLegendReaderTradeEnding(SWidget& Widget, TFunction<bool()> CanEndTrade);
 void SetOpenLegendJournalWriting(SWidget& Widget, TFunction<bool()> CanWrite,
     TFunction<TSharedPtr<const FJsonObject>()> RetainedCommand);
+void SetOpenLegendInventoryWriting(SWidget& Widget, TFunction<OpenLegend::FObject()> Pending);
+void ReportOpenLegendInventoryWrite(SWidget& Widget, const OpenLegend::FObject& Command, bool bAccepted, const FString& Message);
+void ReportOpenLegendInventoryChanged(SWidget& Widget);
 void ReportOpenLegendJournalWrite(SWidget& Widget, const TSharedPtr<const FJsonObject>& Command, bool bSaved);
 void OpenOpenLegendPlans(SWidget& Widget, bool bReviewReminder = false);

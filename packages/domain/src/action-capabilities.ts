@@ -1,19 +1,13 @@
 import { entityGet, entityHas } from './entity-collection.js';
-import {
-  surfaceContains,
-  surfaceHeight,
-  relativeSurfacePoint,
-  type SurfacePoint,
-} from '@open-legend/spatial';
+import { surfaceContains, surfaceHeight, relativeSurfacePoint } from '@open-legend/spatial';
 import { FOLLOW_RULES } from './follow.js';
 export { FOLLOW_RULES } from './follow.js';
 import { rememberedPlace, suspensionProblem } from './agency.js';
-import { canReachEntity, findApproachPath, sameSurfacePoint } from './spatial.js';
+import { observedApproach, sameSurfacePoint } from './spatial.js';
 import { supportedPosition, spatialMap, worldPosition, worldSupport } from './spatial-state.js';
 import { portableItems } from './item-handling.js';
 import { accessiblePossession } from './object-access.js';
 import { itemFor } from './objects.js';
-import { SIMULATION_RULES } from './kernel.js';
 import { combatRecoveryDeadline } from './contact-defense.js';
 import { cloneValue } from './draft.js';
 import { canonicalJson, outcome } from './events.js';
@@ -21,7 +15,7 @@ import { isSafeRecordId } from './records.js';
 import { isDefinitionPin } from './state-owners.js';
 import { seesEntity } from './perception.js';
 import { activityRequestDescriptors, bindActivityRequest } from './activity-hosts.js';
-import type { Action, Command, Entity, Outcome, WorldState } from './types.js';
+import type { Action, Command, Outcome, WorldState } from './types.js';
 
 export type WorkTransitionMode = 'continue' | 'enqueue' | 'replace' | 'interrupt';
 
@@ -590,19 +584,6 @@ export function validActionInvocation(world: WorldState, raw: unknown): raw is A
   );
 }
 
-/** A reachable stance near where a visible target is now; it does not track later motion. */
-export function targetApproachPoint(
-  world: WorldState,
-  actor: Entity,
-  target: Entity,
-  reach: number = SIMULATION_RULES.interactionRadius,
-): SurfacePoint | null {
-  if (canReachEntity(world, actor, target, reach)) return supportedPosition(actor);
-  const route = findApproachPath(world, actor, target, reach);
-  if (!route || (route.status !== 'reached' && route.status !== 'pending')) return null;
-  return (route.status === 'pending' ? route.request.destinations[0] : route.path.at(-1)) ?? null;
-}
-
 /** Binding creates an intention only. The ordinary command owner rechecks physics at start. */
 export function bindActionInvocation(
   world: WorldState,
@@ -690,16 +671,15 @@ export function bindActionInvocation(
     // A visible reference is a fresh snapshot of what is seen now; only an unseen reference
     // uses the actor's own remembered sighting. Tying a new sighting to an older record by
     // hidden entity ID would re-identify it, so neither case consults the other.
-    const destination = visibleTarget
-      ? targetApproachPoint(world, actor, target!)
-      : raw.place === 'last-seen'
-        ? (rememberedPlace(actor.actor, targetId!)?.point ?? null)
-        : null;
+    if (visibleTarget)
+      return { id, actorId, type: 'move', approach: observedApproach(world, target!) };
+    const destination =
+      raw.place === 'last-seen' ? rememberedPlace(actor.actor, targetId!)?.point : undefined;
     if (!destination)
       return outcome(
         false,
         'target-unavailable',
-        raw.place === 'last-seen' && !visibleTarget
+        raw.place === 'last-seen'
           ? 'There is no remembered sighting of that to return to.'
           : 'Choose something currently in view that can be reached.',
       );

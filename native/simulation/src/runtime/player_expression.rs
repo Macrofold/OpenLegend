@@ -174,7 +174,7 @@ impl NativeWorldSession {
             AuthoredNpcIntention::Say(volume)=>{
                 let Some(target)=target else{return Ok(Err("target-required"));};
                 self.begin_player_command(request,actor,super::RuntimePlayerCommand::DirectedSpeech {
-                    text,target,role:crate::commands::SpeechTargetRole::Body,volume,
+                    text,target,role:crate::commands::SpeechTargetRole::Body,volume,map_choices:&[],
                 },false).map(Ok)
             }
             AuthoredNpcIntention::Act=>self.begin_observable_act(actor,request,text,target),
@@ -195,6 +195,7 @@ impl NativeWorldSession {
             .begin_command_with_plan(
                 crate::commands::CommandStart::Player(command),
                 CommandOptions {
+                    trip: None,
                     preview: false,
                     native_controller: false,
                     native_movement: None,

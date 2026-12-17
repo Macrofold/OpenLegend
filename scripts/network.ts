@@ -81,8 +81,8 @@ export function toolHttp(
   if (!bodyPolicy) {
     const target = new URL(url);
     if (target.pathname.startsWith('/api/')) {
-      // Profilers emulate these same reviewed browser operations. Reuse their
-      // complete-view contract rather than inventing a diagnostic byte ceiling.
+      // Command-line tools use the same reviewed server operations and
+      // complete-view byte policy as the retained web tools.
       let body: unknown;
       try {
         if (typeof init.body === 'string') body = JSON.parse(init.body);

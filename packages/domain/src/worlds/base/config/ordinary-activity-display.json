@@ -3,6 +3,7 @@
   "chosenPurpose": "chosen purpose",
   "move": {
     "name": "Move",
+    "approachName": "Walk closer",
     "targetPrefix": "the chosen place at ",
     "coordinateSeparator": ", ",
     "distanceName": "distance",

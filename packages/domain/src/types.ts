@@ -3,6 +3,14 @@ import type { Named } from '@open-legend/language';
 import type { SurfacePoint, SpatialMap, WorldPoint } from '@open-legend/spatial';
 /** All authoritative state is JSON data. The kernel owns no I/O or ambient clock. */
 export type Position = WorldPoint;
+/** A place observed once. There is deliberately no subject to pursue. */
+export interface ApproachGoal {
+  position: Position;
+  supportSurfaceId?: string;
+  goal: Position;
+  occupied?: import('@open-legend/spatial').Bounds3;
+  storage: boolean;
+}
 export type Terrain = import('@open-legend/spatial').Terrain;
 export interface WorldMap extends SpatialMap {}
 export const MATERIAL_PROPERTIES = [
@@ -198,6 +206,25 @@ export type ActionType =
   | 'assemble'
   | 'impact-boundary'
   | 'operate-gate';
+/** Physical route continuation. Counterpart and passage bindings are private simulation state. */
+export interface GroundWait {
+  since: number;
+  legBlocked?: boolean;
+  conflict:
+    | { kind: 'leg'; endpoint: SurfacePoint }
+    | {
+        kind: 'passage';
+        key: { kind: 'map'; id: string } | { kind: 'assembly'; root: string; id: string };
+        side: 'first' | 'second';
+      };
+  courtesy?: {
+    departure: SurfacePoint;
+    holding: SurfacePoint;
+    phase: { kind: 'outward' } | { kind: 'holding' } | { kind: 'returning'; target: SurfacePoint };
+    counterpart?: { entityId: string; life: number; actionId: string };
+  };
+}
+
 export interface Action {
   feeding?: import('./native-feeding.js').NativeFeedingBinding;
   gathering?: import('./gathering.js').GatheringBinding;
@@ -267,9 +294,17 @@ export interface Action {
   stage: 'approaching' | 'working';
   targetId?: string;
   destination?: SurfacePoint;
+  approach?: ApproachGoal;
+  approachSite?: {
+    position: Position;
+    support: string | null;
+    revision: number;
+    life: number | null;
+  };
   path: SurfacePoint[];
   /** Remaining bounded travel before the next movement sample; persists across private timer steps. */
   motionSampleRemainingMetres?: number;
+  groundWait?: GroundWait;
   /** Admitted work awaiting derived data; no positions, costs or effects are supplied by a client. */
   navigation?: { request: import('@open-legend/spatial').NavigationRequest; failure?: string };
   replans?: number;
@@ -759,7 +794,9 @@ export type Command = Envelope &
         targetRevision: number;
       }
     | { type: 'unequip'; itemId: string; expectedRevision: number; placementRevision: number }
-    | (({ type: 'move' } | { type: 'evade' }) & { destination: SurfacePoint })
+    | { type: 'evade'; destination: SurfacePoint }
+    | { type: 'move'; destination: SurfacePoint; approach?: never }
+    | { type: 'move'; approach: ApproachGoal; destination?: never }
     | {
         type: 'follow';
         targetId: string;

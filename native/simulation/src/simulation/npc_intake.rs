@@ -6,6 +6,26 @@ use crate::host::{ByteBudget, ByteReservation};
 use serde::Deserialize;
 use std::mem::size_of;
 
+impl super::SimulationState {
+    pub(crate) fn current_route_decision(
+        &self,
+        actor: &str,
+        id: &str,
+        life: Option<u64>,
+        revision: u64,
+    ) -> bool {
+        self.physical
+            .entities
+            .get(actor)
+            .and_then(|e| e.actor.as_ref())
+            .filter(|a| a.physical_life == life && a.controller == "npc")
+            .and_then(|a| a.action.as_ref())
+            .filter(|a| a.id == id)
+            .and_then(|a| a.due_route_choice(self.physical.header.sim_time))
+            .is_some_and(|(r, _)| r == revision)
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct NpcIntakeRequest {
@@ -15,6 +35,12 @@ pub(crate) struct NpcIntakeRequest {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "kebab-case", deny_unknown_fields)]
 pub(crate) enum NpcIntakeOperation {
+    #[serde(skip)]
+    EndRouteDecision {
+        action: String,
+        life: Option<u64>,
+        revision: u64,
+    },
     #[serde(rename_all = "camelCase")]
     ReserveDiscovery {
         #[serde(deserialize_with = "crate::values::deserialize_safe_integer")]
@@ -40,6 +66,7 @@ impl NpcIntakeCursor {
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
         let reservation = match &request.operation {
+            NpcIntakeOperation::EndRouteDecision { action, .. } => action,
             NpcIntakeOperation::ReserveDiscovery { reservation, .. }
             | NpcIntakeOperation::SettleDiscovery { reservation, .. } => reservation,
         };
@@ -68,6 +95,15 @@ impl NpcIntakeCursor {
             .ok_or(ExecutionError::InvalidCheckpoint)?;
         let storage = budget.reserve(size_of::<CompletedNpcIntake>() + "npc-intake".len())?;
         let ok = match request.operation {
+            NpcIntakeOperation::EndRouteDecision {
+                action,
+                life,
+                revision,
+            } => {
+                core.state
+                    .current_route_decision(&request.actor_id, &action, life, revision)
+                    && core.end_technical_attempt(&request.actor_id, &action)?
+            }
             NpcIntakeOperation::ReserveDiscovery {
                 interval,
                 reservation,

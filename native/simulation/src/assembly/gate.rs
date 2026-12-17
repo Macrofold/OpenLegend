@@ -60,13 +60,14 @@ heap_record!(GateIntent {
     family_id,
     family_digest
 });
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GateWork {
     pub intent: GateIntent,
     pub position: GatePosition,
     pub barred: bool,
-    pub side: Side,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub side: Option<Side>,
     pub scope: ConstructionScope,
     #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
     pub grant: Option<MaterialGrantFence>,
@@ -455,7 +456,6 @@ pub(crate) fn valid_saved(
     };
     gate.gate.position == work.position
         && gate.gate.barred == work.barred
-        && work.intent.sides().any(|side| side == work.side)
         && match (work.scope, work.grant.as_ref()) {
             (ConstructionScope::Ordinary, None) => true,
             (ConstructionScope::Restricted, Some(grant)) => grant.revision > 0 && is_safe_record_id(&grant.id),
@@ -467,8 +467,16 @@ pub(crate) fn valid_saved(
         && gate.family.seconds.get(work.intent.operation.key()) == Some(&action.total_seconds)
         && action.remaining_seconds >= 0.0
         && action.remaining_seconds <= action.total_seconds
-        && action.destination.as_ref().is_some_and(|point| {
-            let (_, stance) = gate.stance(work.side, actor.body_profile().radius);
-            point.physical() == &stance
-        })
+        && match (&action.work_approach, work.side, &action.destination) {
+            (Some(approach), None, None) => action.navigation.as_ref().is_some_and(|navigation| {
+                approach.choices.iter().all(|choice| {
+                    let crate::state::WorkContact::Gate(side) = choice.contact else { return false; };
+                    work.intent.sides().any(|eligible| eligible == side)
+                        && choice.stance == gate.stance(side, navigation.request.body.radius).1
+                })
+            }),
+            (None, Some(side), Some(point)) => work.intent.sides().any(|eligible| eligible == side)
+                && point.physical() == &gate.stance(side, actor.travel_body_profile().radius).1,
+            _ => false,
+        }
 }

@@ -1,9 +1,6 @@
 //! Map-bound support and collision data shared by all physical queries.
 
-use super::{
-    Bounds, EPS, Point, SKIN, SpatialError, coordinates, dot, extent, point,
-    scale, sub,
-};
+use super::{Bounds, EPS, Point, SKIN, SpatialError, coordinates, dot, extent, point, scale, sub};
 use super::{
     collision::Solid,
     index::{Entry, Node},
@@ -16,7 +13,10 @@ use openlegend_simulation::{
 pub(super) use openlegend_simulation::geometry::PanelPlane as Plane;
 
 fn axis_plane(x: f64, y: f64, z: f64, bound: f64) -> Plane {
-    Plane { normal: Point { x, y, z }, bound }
+    Plane {
+        normal: Point { x, y, z },
+        bound,
+    }
 }
 
 pub(super) struct Shape {
@@ -26,6 +26,7 @@ pub(super) struct Shape {
     pub vertices: [Point; 8],
     pub edges: Vec<Point>,
     pub surface: Option<usize>,
+    pub panel: bool,
     pub sight: bool,
     pub transmission: f64,
     pub solid: Option<Solid>,
@@ -33,6 +34,7 @@ pub(super) struct Shape {
 
 pub(super) struct StandardSupport {
     pub id: String,
+    pub level_id: String,
     pub min_x: f64,
     pub max_x: f64,
     pub min_z: f64,
@@ -47,6 +49,7 @@ impl From<&WalkableSurface> for StandardSupport {
     fn from(value: &WalkableSurface) -> Self {
         Self {
             id: value.id.clone(),
+            level_id: value.level_id.clone(),
             min_x: value.min_x,
             max_x: value.max_x,
             min_z: value.min_z,
@@ -96,6 +99,20 @@ impl StandardSupport {
 }
 
 pub(super) struct Scene {
+    opening: std::sync::Arc<SceneData>,
+    additions: Option<(Vec<Shape>, Node)>,
+    // Only these constructed shapes supplement the release's opening triangles.
+    constructed: std::ops::Range<usize>,
+}
+
+impl std::ops::Deref for Scene {
+    type Target = SceneData;
+    fn deref(&self) -> &Self::Target {
+        &self.opening
+    }
+}
+
+pub(super) struct SceneData {
     pub supports: Vec<StandardSupport>,
     pub shapes: Vec<Shape>,
     pub shape_index: Option<Node>,
@@ -122,7 +139,10 @@ const AXES: [Point; 3] = [
 ];
 
 impl Scene {
-    pub(super) fn new<'a>(map: &GeometryMap, blockers: impl Iterator<Item=&'a openlegend_simulation::geometry::SpatialBlocker>) -> Result<Self, SpatialError> {
+    pub(super) fn new<'a>(
+        map: &GeometryMap,
+        extras: impl Iterator<Item = &'a openlegend_simulation::geometry::SpatialBlocker>,
+    ) -> Result<Self, SpatialError> {
         let mut supports: Vec<StandardSupport> =
             map.spatial.surfaces.iter().map(Into::into).collect();
         let mut shapes =
@@ -147,6 +167,7 @@ impl Scene {
                 bounds,
                 vertices,
                 surface: Some(index),
+                panel: false,
                 sight: true,
                 transmission: surface.acoustic_transmission,
                 solid: Some(solid),
@@ -178,22 +199,10 @@ impl Scene {
                 ],
             });
         }
-        for blocker in blockers {
-            let boxes = blocker
-                .boxes
-                .as_deref()
-                .unwrap_or(std::slice::from_ref(&blocker.bounds));
-            for bounds in boxes {
-                shapes.push(Shape::blocker(
-                    blocker.id.clone(),
-                    bounds.clone(),
-                    blocker.panel.as_ref(),
-                    blocker.movement,
-                    blocker.sight,
-                    blocker.acoustic_transmission,
-                )?);
-            }
-        }
+        Self::append_blockers(&mut shapes, map.spatial.blockers.iter())?;
+        let first = shapes.len();
+        Self::append_blockers(&mut shapes, extras)?;
+        let constructed = first..shapes.len();
         let authored_supports = supports.len();
         for (z, row) in map.tiles.iter().enumerate() {
             for (x, tile) in row.iter().enumerate() {
@@ -205,40 +214,24 @@ impl Scene {
                     continue;
                 };
                 let (x, z) = (x as f64, z as f64);
-                let heights = [-0.5, 0.5]
-                    .into_iter()
-                    .flat_map(|dx| [-0.5, 0.5].map(move |dz| (dx, dz)))
-                    .map(|(dx, dz)| {
-                        let p = Point {
-                            x: (x + dx).clamp(0.0, (map.width - 1) as f64),
-                            y: 0.0,
-                            z: (z + dz).clamp(0.0, (map.height - 1) as f64),
-                        };
-                        supports[..authored_supports]
-                            .iter()
-                            .find(|s| s.terrain && s.contains(p))
-                            .map_or(0.0, |s| s.y_at(p.x, p.z))
-                    });
-                let (min_y, max_y) = heights
-                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), y| {
-                        (min.min(y), max.max(y))
-                    });
                 let id = format!("terrain-solid:{x}:{z}");
-                let bounds = Bounds {
-                    min: Point {
-                        x: x - 0.5,
-                        y: min_y,
-                        z: z - 0.5,
-                    },
-                    max: Point {
-                        x: x + 0.5,
-                        y: max_y + solid.height,
-                        z: z + 0.5,
-                    },
-                };
+                let bounds = map.terrain_solid_bounds(x, z, solid.height, EPS);
                 if solid.movement {
+                    let level_id = supports[..authored_supports]
+                        .iter()
+                        .find(|s| {
+                            s.terrain
+                                && s.contains(Point {
+                                    x,
+                                    y: bounds.min.y,
+                                    z,
+                                })
+                        })
+                        .map(|s| s.level_id.clone())
+                        .unwrap_or_default();
                     supports.push(StandardSupport {
                         id: id.clone(),
+                        level_id,
                         min_x: bounds.min.x,
                         max_x: bounds.max.x,
                         min_z: bounds.min.z,
@@ -262,16 +255,7 @@ impl Scene {
         if shapes.len() > authored_supports + 256 {
             return Err(SpatialError::InvalidMap);
         }
-        let shape_index = Node::build(
-            shapes
-                .iter()
-                .enumerate()
-                .map(|(id, shape)| Entry {
-                    id,
-                    bounds: shape.bounds.clone(),
-                })
-                .collect(),
-        );
+        let shape_index = Self::index(&shapes);
         let supports_index = Node::build(
             supports
                 .iter()
@@ -288,12 +272,104 @@ impl Scene {
             .map(|(id, s)| (s.id.clone(), id))
             .collect();
         Ok(Self {
-            supports,
-            shapes,
-            shape_index,
-            supports_index,
-            support_by_id,
+            opening: std::sync::Arc::new(SceneData {
+                supports,
+                shapes,
+                shape_index,
+                supports_index,
+                support_by_id,
+            }),
+            additions: None,
+            constructed,
         })
+    }
+
+    fn append_blockers<'a>(
+        shapes: &mut Vec<Shape>,
+        blockers: impl Iterator<Item = &'a openlegend_simulation::geometry::SpatialBlocker>,
+    ) -> Result<(), SpatialError> {
+        for blocker in blockers {
+            let boxes = blocker
+                .boxes
+                .as_deref()
+                .unwrap_or(std::slice::from_ref(&blocker.bounds));
+            for bounds in boxes {
+                shapes.push(Shape::blocker(
+                    blocker.id.clone(),
+                    bounds.clone(),
+                    blocker.panel.as_ref(),
+                    blocker.movement,
+                    blocker.sight,
+                    blocker.acoustic_transmission,
+                )?);
+            }
+        }
+        Ok(())
+    }
+
+    fn index(shapes: &[Shape]) -> Option<Node> {
+        Node::build(
+            shapes
+                .iter()
+                .enumerate()
+                .map(|(id, shape)| Entry {
+                    id,
+                    bounds: shape.bounds.clone(),
+                })
+                .collect(),
+        )
+    }
+
+    /// Share admitted surfaces and solids. Only the remembered wall pieces
+    /// need a second index. Empty observations remove previous additions.
+    pub(super) fn observed<'a>(
+        &self,
+        blockers: impl Iterator<Item = &'a openlegend_simulation::geometry::SpatialBlocker>,
+    ) -> Result<Self, SpatialError> {
+        let mut shapes = Vec::new();
+        Self::append_blockers(&mut shapes, blockers)?;
+        let constructed = 0..shapes.len();
+        let additions = Self::index(&shapes).map(|index| (shapes, index));
+        Ok(Self {
+            opening: self.opening.clone(),
+            additions,
+            constructed,
+        })
+    }
+
+    /// Reuse the collision index for column builds. Physical scenes combine
+    /// opening and constructed shapes, observed scenes index additions alone.
+    pub(super) fn construction(&self) -> Option<(&Node, &[Shape], std::ops::Range<usize>)> {
+        if self.constructed.is_empty() {
+            return None;
+        }
+        let (index, shapes) = match &self.additions {
+            Some((shapes, index)) => (index, shapes),
+            None => (self.shape_index.as_ref()?, &self.shapes),
+        };
+        Some((index, shapes, self.constructed.clone()))
+    }
+
+    pub(super) fn shape_count(&self) -> usize {
+        self.shapes.len()
+            + self
+                .additions
+                .as_ref()
+                .map_or(0, |(shapes, _)| shapes.len())
+    }
+
+    fn visit_shapes<'a>(
+        &'a self,
+        intersects: &impl Fn(&Bounds) -> bool,
+        mut hit: impl FnMut(&'a Shape) -> bool,
+    ) -> bool {
+        self.shape_index
+            .as_ref()
+            .is_some_and(|idx| idx.visit(intersects, &mut |id| hit(&self.shapes[id])))
+            || self
+                .additions
+                .as_ref()
+                .is_some_and(|(shapes, idx)| idx.visit(intersects, &mut |id| hit(&shapes[id])))
     }
 
     pub(super) fn named(&self, id: &str) -> Option<&StandardSupport> {
@@ -333,12 +409,22 @@ impl Scene {
         bounds: &Bounds,
         mut visit: impl FnMut(usize, &'a StandardSupport),
     ) {
-        if let Some(index) = &self.supports_index {
+        self.any_support(bounds, |id, support| {
+            visit(id, support);
+            false
+        });
+    }
+
+    pub(super) fn any_support<'a>(
+        &'a self,
+        bounds: &Bounds,
+        mut visit: impl FnMut(usize, &'a StandardSupport) -> bool,
+    ) -> bool {
+        self.supports_index.as_ref().is_some_and(|index| {
             index.visit(&|b| super::overlaps(b, bounds, EPS), &mut |id| {
-                visit(id, &self.supports[id]);
-                false
-            });
-        }
+                visit(id, &self.supports[id])
+            })
+        })
     }
 
     pub(super) fn visit_segment<'a>(
@@ -377,11 +463,8 @@ impl Scene {
             }
             true
         };
-        self.shape_index.as_ref().is_some_and(|index| {
-            index.visit(&intersects, &mut |id| {
-                let shape = &self.shapes[id];
-                clip(from, to, &shape.planes, body).is_some_and(|range| hit(shape, range))
-            })
+        self.visit_shapes(&intersects, |shape| {
+            clip(from, to, &shape.planes, body).is_some_and(|range| hit(shape, range))
         })
     }
 
@@ -404,12 +487,13 @@ impl Scene {
                 z: from.z.max(to.z) + radius,
             },
         };
-        if let Some(index) = &self.shape_index {
-            index.visit(&|candidate| super::overlaps(candidate, &bounds, EPS), &mut |id| {
-                visit(&self.shapes[id]);
+        self.visit_shapes(
+            &|candidate| super::overlaps(candidate, &bounds, EPS),
+            |shape| {
+                visit(shape);
                 false
-            });
-        }
+            },
+        );
     }
 }
 
@@ -461,6 +545,7 @@ impl Shape {
             edges,
             vertices,
             surface: None,
+            panel: panel.is_some(),
             sight,
             transmission,
             solid,

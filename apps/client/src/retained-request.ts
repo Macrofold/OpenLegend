@@ -1,3 +1,4 @@
+import type { CheckpointRequest, RecoveryIdentity } from '@open-legend/protocol';
 import {
   pendingRequest,
   rememberPendingRequest,
@@ -38,13 +39,17 @@ const assetSelectionPrefix = 'open-legend:asset-selection:';
 export const checkpointRequestKey = (scope: string) => checkpointPrefix + scope;
 export const assetSelectionRequestKey = (scope: string) => assetSelectionPrefix + scope;
 
-/** Checkpoint-owner receipts have a separate lifetime from same-owner commands. */
-export function pruneAccessRequests(keepCommands: boolean, checkpointScope?: string): void {
-  const checkpoint = checkpointScope && checkpointRequestKey(checkpointScope);
-  const assets = checkpointScope && assetSelectionRequestKey(checkpointScope);
+/** Checkpoint and artwork receipts have a separate lifetime from same-owner commands. */
+export function pruneAccessRequests(keepCommands: boolean, recovery?: RecoveryIdentity): void {
+  const checkpoint = recovery && checkpointRequestKey(recovery.recoveryScope);
+  const pending = pendingRequest<CheckpointRequest>(checkpoint);
+  // A Load result belongs to the replaced timeline. A file alone cannot
+  // prove which timeline requested Create after a replacement.
+  const keepPoint = pending?.operation === 'load' || pending?.timeline === recovery?.timeline;
+  const assets = recovery && assetSelectionRequestKey(recovery.recoveryScope);
   prunePendingRequests(
     (key) =>
-      key === checkpoint ||
+      (key === checkpoint && keepPoint) ||
       key === assets ||
       (keepCommands && !key.startsWith(checkpointPrefix) && !key.startsWith(assetSelectionPrefix)),
   );

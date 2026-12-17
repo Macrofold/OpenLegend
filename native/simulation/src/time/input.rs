@@ -1,5 +1,9 @@
 //! Unsaved simulation-time permissions, already admitted by the host. Real-time
 //! expiry, account/control ownership and accept-time revocation remain host work.
+mod priority;
+pub use priority::SteeringWait;
+pub(super) use priority::settle_steering_wait;
+
 use super::MechanicalForecast;
 use crate::execution::{CoreMutation, ExecutionError, PhysicalChangeCursor};
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, SurfaceLineQuery};
@@ -23,7 +27,30 @@ pub struct SteeringInput {
     pub direction: Direction,
     pub starts_at: f64,
     pub ends_at: f64,
+    // This claim can come only from this world's in-process controller window.
+    #[serde(skip)]
+    pub wait: Option<SteeringWait>,
+    #[serde(skip)]
+    pub(crate) wait_changed: bool,
 }
+
+impl SteeringInput {
+    pub fn admitted(
+        direction: Direction,
+        starts_at: f64,
+        ends_at: f64,
+        wait: Option<SteeringWait>,
+    ) -> Self {
+        Self {
+            direction,
+            starts_at,
+            ends_at,
+            wait,
+            wait_changed: false,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Direction {
@@ -46,6 +73,8 @@ impl ReleaseInput {
         self.ends_at > self.starts_at
     }
 }
+// SteeringWait owns its allocation across host snapshots; vector funding
+// already includes the inline key and its shared pointer.
 heap_record!(AdmittedWorldInput { actor_id, release });
 heap_record!(ReleaseInput { action_id });
 impl AdmittedWorldInput {
@@ -66,21 +95,47 @@ pub(crate) fn can_steer(
     state: &crate::simulation::SimulationState,
     entity: &Entity,
 ) -> Result<bool, ExecutionError> {
-    let installed = &state.installed;
-    Ok(entity
-        .actor
-        .as_ref()
-        .is_some_and(|actor| actor.alive && !actor.incapacitated
+    Ok(steering_eligibility(state, entity)? == SteeringEligibility::Available)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SteeringEligibility {
+    Available,
+    BlockedByAction,
+    Unavailable,
+}
+
+pub(crate) fn steering_eligibility(
+    state: &crate::simulation::SimulationState,
+    entity: &Entity,
+) -> Result<SteeringEligibility, ExecutionError> {
+    Ok(if !body_allows_steering(state, entity)? {
+        SteeringEligibility::Unavailable
+    } else if state.installed.movement.steering_action_allowed(entity) {
+        SteeringEligibility::Available
+    } else {
+        SteeringEligibility::BlockedByAction
+    })
+}
+
+/// Whether this body could steer after releasing its current action.
+fn body_allows_steering(
+    state: &crate::simulation::SimulationState,
+    entity: &Entity,
+) -> Result<bool, ExecutionError> {
+    Ok(entity.actor.as_ref().is_some_and(|actor| {
+        actor.alive
+            && !actor.incapacitated
             && actor.action.as_ref().is_none_or(|action| {
                 action.strike_phase != Some(crate::contact::StrikePhase::Active)
-            }))
-        && entity.actively_participates()
-        && !installed
+            })
+    }) && entity.actively_participates()
+        && !state
+            .installed
             .capabilities
             .capability_blocked(Some(entity), "locomotion")?
         && entity.spatial.flight.is_none()
-        && entity.spatial.fall_velocity.is_none()
-        && installed.movement.steering_action_allowed(entity))
+        && entity.spatial.fall_velocity.is_none())
 }
 pub(super) fn input_boundary(
     core: &CoreMutation<'_>,
@@ -121,7 +176,8 @@ pub(super) fn input_boundary(
                         .ok_or(ExecutionError::Invariant)?;
                     bound = bound.min(
                         mechanics.travel_for(handle)
-                            / core.state.installed.movement_speed_at(entity, now)?,
+                            / core.state.installed.movement_speed_at(entity, now)?
+                            / core.state.installed.geometry.travel.max_factor(),
                     );
                 }
             }
@@ -131,6 +187,8 @@ pub(super) fn input_boundary(
 }
 
 pub(super) struct SteeringRoute {
+    pub input_index: usize,
+    pub wait: Option<SteeringWait>,
     pub path: Vec<SurfacePoint>,
     pub distance: f64,
 }
@@ -139,6 +197,8 @@ pub(super) struct PreparedSteering {
     _reservation: ByteReservation,
 }
 struct Target {
+    input_index: usize,
+    wait: Option<SteeringWait>,
     actor: EntityHandle,
     distance: f64,
 }
@@ -176,7 +236,7 @@ impl SteeringPreparation {
             _reservation: budget.reserve(0)?,
         };
         result.question.surface_lines.reserve_exact(inputs.len());
-        for input in inputs {
+        for (input_index, input) in inputs.iter().enumerate() {
             let Some(steering) = input
                 .steering
                 .as_ref()
@@ -209,6 +269,8 @@ impl SteeringPreparation {
             let distance = core.state.installed.movement_speed_at(entity, result.at)?
                 * seconds.min(steering.ends_at - result.at);
             result.targets.push(Target {
+                input_index,
+                wait: steering.wait.clone(),
                 actor: core
                     .state
                     .physical
@@ -217,9 +279,10 @@ impl SteeringPreparation {
                     .ok_or(ExecutionError::Invariant)?,
                 distance,
             });
+            let reach = distance * core.state.installed.geometry.travel.max_factor();
             result.question.surface_lines.push(SurfaceLineQuery {
-                x: from.x + steering.direction.x * distance,
-                z: from.z + steering.direction.z * distance,
+                x: from.x + steering.direction.x * reach,
+                z: from.z + steering.direction.z * reach,
                 from,
                 body: None,
             });
@@ -277,6 +340,8 @@ impl SteeringPreparation {
                 routes.insert(
                     target.actor,
                     SteeringRoute {
+                        input_index: target.input_index,
+                        wait: target.wait,
                         path: line.path,
                         distance: target.distance,
                     },

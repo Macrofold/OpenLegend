@@ -113,31 +113,3 @@ export function cameraPose(state: CameraState): { position: WorldPoint; target: 
     target: { ...state.focus },
   };
 }
-/** Only reusable view preferences survive reload; never retain a hidden-world focus or entity selection. */
-export function cameraPreferences(state: CameraState) {
-  return {
-    yaw: state.yaw,
-    pitch: state.pitch,
-    zoom: state.zoom,
-    projection: state.projection,
-    rotationLocked: state.rotationLocked,
-    perspectiveLocked: state.perspectiveLocked,
-    following: state.following,
-  };
-}
-export function restoreCameraPreferences(value: unknown): CameraState {
-  const state = initialCamera();
-  if (!value || typeof value !== 'object') return state;
-  const v = value as Partial<CameraState>;
-  if (typeof v.yaw === 'number' && Number.isFinite(v.yaw))
-    state.yaw = Math.atan2(Math.sin(v.yaw), Math.cos(v.yaw));
-  if (typeof v.pitch === 'number' && Number.isFinite(v.pitch))
-    state.pitch = clamp(v.pitch, Math.PI / 7.2, Math.PI / 2.4);
-  if (typeof v.zoom === 'number' && Number.isFinite(v.zoom))
-    state.zoom = clamp(v.zoom, MIN_ZOOM, MAX_ZOOM);
-  if (v.projection === 'perspective') state.projection = v.projection;
-  if (typeof v.rotationLocked === 'boolean') state.rotationLocked = v.rotationLocked;
-  if (typeof v.following === 'boolean') state.following = v.following;
-  if (typeof v.perspectiveLocked === 'boolean') state.perspectiveLocked = v.perspectiveLocked;
-  return state;
-}

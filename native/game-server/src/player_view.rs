@@ -25,8 +25,9 @@ use std::{error::Error, fmt, sync::Arc};
 mod host;
 mod patch;
 mod policy;
+mod walk;
 pub(crate) mod profile;
-pub(crate) use host::{ViewHostInput, capture_host, checkpoint_context};
+pub(crate) use host::{ViewHostInput, capture_host, recovery_identity};
 pub(crate) use patch::{PreviousView, ViewSelection};
 pub use policy::PlayerViewPolicy;
 use openlegend_simulation::weather::LocalWeather;
@@ -121,10 +122,17 @@ pub enum AuthenticationMode {
 
 #[derive(Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct RecoveryIdentity {
+    recovery_scope: String,
+    timeline: String,
+}
+
+#[derive(Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct CheckpointContext {
     pub scope: String,
-    pub recovery_scope: String,
-    pub timeline: String,
+    #[serde(flatten)]
+    pub recovery: RecoveryIdentity,
     pub can_load: bool,
     pub can_restart: bool,
 }
@@ -162,6 +170,7 @@ pub struct HistoryViewFacts {
     pub epoch: String,
     pub memory_revision: String,
     pub places_revision: String,
+    pub plots_revision: String,
     pub(crate) narrator: Option<Arc<NarrationBanner>>,
 }
 
@@ -271,6 +280,7 @@ pub struct ViewHostFacts {
     pub access: PlayerAccess,
     pub checkpoint: Option<CheckpointContext>,
     pub command_epoch: String,
+    pub command_stream: Option<String>,
     pub base_ratio: f64,
     pub persistence: PersistenceView,
     pub inventory: InventoryReadRevision,
@@ -296,6 +306,7 @@ struct ViewOwned {
     policy: Arc<PlayerViewPolicy>,
     host: ViewHostFacts,
     input: Option<InputView>,
+    walk_route: Option<walk::PreparedWalk>,
     attack_review: Option<crate::player_command::LateReviewInvite>,
     own: PreparedSelf,
     contacts: PreparedContacts,
@@ -367,7 +378,7 @@ pub(crate) async fn prepare_view(
     let audience = Arc::clone(&host.audience);
     let scope = &audience.scope;
     let controlling = host.controlling();
-    let (read, (own, input, revision, save_failed, can_review_attack)) = game
+    let (read, (own, input, revision, save_failed, can_review_attack, life)) = game
         .world
         .capture_player(
             scope.account_id.clone(),
@@ -383,6 +394,7 @@ pub(crate) async fn prepare_view(
                     // arrives later must still wake the stream for a new view.
                     let revision = saves.publication_revision();
                     let save_failed = saves.has_failed();
+                    let life = facts.physical_life;
                     let can_review_attack = facts.action.and_then(|action| action.execution)
                         .is_some_and(|execution| execution.ready && !execution.release_requested
                             && execution.assessment.is_none());
@@ -396,7 +408,10 @@ pub(crate) async fn prepare_view(
                             None
                         } else {
                             facts.steering_speed().map(|speed| SteeringProfile {
-                                metres_per_game_second: speed,
+                                base_metres_per_game_second: speed,
+                                max_metres_per_game_second: speed
+                                    * facts.travel_grid().max_factor(),
+                                can_steer: facts.can_steer,
                                 max_slope: facts.body_profile.max_slope,
                                 effective_at: clock.at,
                             })
@@ -408,13 +423,22 @@ pub(crate) async fn prepare_view(
                             profile,
                             revision,
                             fresh_state,
+                            facts.action.filter(|action| action.kind == "move").map(|action| action.id),
                         )
                     });
                     let projected = (|| {
                         let scoped = references.scoped(&audience.scope)?;
-                        prepare_self(facts, &policy.scene, &scoped, false, false, budget)
+                        let click = input.as_ref().and_then(|v| v.as_ref().ok())
+                            .and_then(|v| v.walk);
+                        let walk = if !controlling || clock.paused || save_failed {
+                            None
+                        } else {
+                            walk::prepare(&facts, click, clock.speed * policy.base_ratio(), budget)?
+                        };
+                        let own = prepare_self(facts, &policy.scene, &scoped, false, false, budget)?;
+                        Ok::<_, SceneError>((own, walk))
                     })();
-                    Ok((projected, input, revision, save_failed, can_review_attack))
+                    Ok((projected, input, revision, save_failed, can_review_attack, life))
                 }
             },
         )
@@ -423,7 +447,16 @@ pub(crate) async fn prepare_view(
     if read.clock().maintenance_revision != host.maintenance_revision {
         return Err(ViewError::Changed);
     }
-    let mut own = own.map_err(ViewError::Capture)?;
+    if controlling {
+        host.command_stream = Some(
+            commands
+                .view_command_stream(&audience, &host.command_epoch, life, revision)
+                .await
+                .map_err(|error| ViewError::World(error.into()))?
+                .ok_or(ViewError::Changed)?,
+        );
+    }
+    let (mut own, walk_route) = own.map_err(ViewError::Capture)?;
     if read.clock().paused
         && own.player.has_work
         && host.controlling()
@@ -476,6 +509,8 @@ pub(crate) async fn prepare_view(
                 &own.trade_reader_revision,
                 read.view_source().map_err(runtime)?.world_storage.as_ref()
                     .map(|(root, revision)| (root.as_str(), *revision)),
+                #[cfg(feature = "benchmark-visibility")]
+                read.benchmark.as_ref(),
                 &budget,
             )
             .map_err(ViewError::Capture)?;
@@ -531,6 +566,7 @@ pub(crate) async fn prepare_view(
                     policy,
                     host,
                     input,
+                    walk_route,
                     attack_review,
                     own,
                     contacts,
@@ -790,6 +826,8 @@ struct PlayerWire<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     steering_progress: Option<&'a SteeringProgress>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    walk_route: Option<&'a walk::WalkRoute>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     attack_review: Option<&'a crate::player_command::LateReviewInvite>,
     can_use_inventory: bool,
     work: Option<()>,
@@ -848,6 +886,7 @@ struct Cartography<'a> {
     art: &'a RawValue,
     revision: u64,
     places_revision: &'a str,
+    plots_revision: &'a str,
     max_markers: u64,
     label_characters: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -856,6 +895,10 @@ struct Cartography<'a> {
     markers: &'a [crate::player_scene::Marker],
 }
 impl ViewOwned {
+    fn location_name(&self) -> &JsText {
+        self.contacts.current_place_label.as_ref().unwrap_or(&self.policy.world.name)
+    }
+
     fn player(&self, can_use_inventory: bool) -> PlayerWire<'_> {
         PlayerWire {
             body: &self.own.player,
@@ -869,6 +912,7 @@ impl ViewOwned {
             input_scope: self.input.as_ref().map(|input| &input.scope),
             steering_profile: self.input.as_ref().map(|input| &input.profile),
             steering_progress: self.input.as_ref().map(|input| &input.progress),
+            walk_route: self.walk_route.as_ref().map(|walk| &walk.route),
             attack_review: None,
             can_use_inventory,
             work: None,
@@ -891,6 +935,7 @@ impl ViewOwned {
             art: &policy.art,
             revision: self.own.player.knowledge_revision,
             places_revision: &self.host.history.places_revision,
+            plots_revision: &self.host.history.plots_revision,
             max_markers: policy.max_markers,
             label_characters: policy.label_characters,
             note_characters: policy.note_characters,
@@ -928,6 +973,9 @@ impl Serialize for FullView<'_> {
             wire.serialize_entry("checkpoint", checkpoint)?;
         }
         wire.serialize_entry("commandEpoch", &host.command_epoch)?;
+        if let Some(stream) = &host.command_stream {
+            wire.serialize_entry("commandStream", stream)?;
+        }
         wire.serialize_entry("saveTimeline", &data.timeline)?;
         wire.serialize_entry("worldEventsRevision", &host.history.events_revision)?;
         wire.serialize_entry("historyRevision", &host.history.revision)?;
@@ -950,11 +998,7 @@ impl Serialize for FullView<'_> {
             "presentation",
             &PresentationView {
                 world_name: &world.name,
-                location_name: data
-                    .contacts
-                    .current_place_label
-                    .as_ref()
-                    .unwrap_or(&world.name),
+                location_name: data.location_name(),
                 time_label: &world.time_label,
                 introduction: world.introduction.as_deref(),
                 crafting: world.crafting.as_deref(),

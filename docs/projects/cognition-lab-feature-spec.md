@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                          | Last updated         |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| In progress | Runtime and Library delivered; affected-only experiments are complete, with broader character-quality qualification open. | 2026-11-01 23:31 EST |
+| In progress | Runtime and Library delivered; affected-only experiments are complete, with broader character-quality qualification open. | 2026-12-14 02:15 EST |
 
 ## 1. Purpose and product outcome
 
@@ -290,6 +290,8 @@ The run-until selector names its actual stop condition: One response, Next event
 One response completes an interval and leaves the run **Held**, preserving a natural conversation. Another submitted stimulus or explicit Continue can add to the same episode; it does not rewrite finalized stages. **End run** closes a held episode; **Stop** closes an active run after native cancellation/settlement. Reset/load also closes the prior episode before replacing its scenario. The visible lifecycle is Ready, Running, Held and Ended, with the actual held/stopped reason beside it. While admitted work settles, show **Finishing current work**, or **Stopping** after Stop, before reaching Held/Ended; this is the technical design's Settling state, not another state owner. The developer need not create, name or retain a new run for each sentence.
 
 Time advance uses simulation time and the installed world clock, with normal-play duration labels when appropriate. Real model latency never becomes an emotion's duration or unrequested world catch-up. Reading an old run or stopping follow does not freeze the world. Cancelling a pending request is distinct from pausing simulation and preserves the actual outcome/usage uncertainty.
+
+**Current Rust Lab.** For a repeatable comparison, [save and restore the point before each run](../cognition-lab-guide.md#compare-the-same-speech-under-different-conditions). The automatic origin described below belongs to the fuller Lab design. [Explicit recovery](world-recovery-tech-design.md#lab-isolation-and-repeatability) preserves the current explicit route.
 
 Starting a new run automatically captures its actual applied starting state once, without a name/save dialog, so origin restoration and matched comparisons include unsaved applied edits. A later utterance or Continue in the same held episode reuses that origin and records the ordered stimuli/interventions; this is not a full-world copy per utterance or model call. Failed origin capture preserves the draft and exposes the concrete storage/setup error before execution. **Reset** names and restores the selected run origin or saved scenario start; **New** initializes a fresh scene from the current world definitions.
 

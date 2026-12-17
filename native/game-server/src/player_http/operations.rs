@@ -4,15 +4,15 @@
 use super::{PlayerRoutes, access_failure, busy, failed, json_response, read_scope, wire};
 use crate::authority::{AccessError, Capability};
 use crate::player_view::{
-    AuthenticationMode, CheckpointContext, PauseReason, checkpoint_context, clock_parts,
+    AuthenticationMode, RecoveryIdentity, PauseReason, recovery_identity, clock_parts,
     pause_reason,
 };
 use crate::store::assets::AssetRevision;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use openlegend_simulation::runtime::{RuntimeError, RuntimeOverview};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 
 pub(super) mod access;
@@ -32,7 +32,7 @@ struct Operations<'a> {
     generation: &'a str,
     mode: AuthenticationMode,
     #[serde(skip_serializing_if = "Option::is_none")]
-    checkpoint: Option<&'a CheckpointContext>,
+    recovery: Option<&'a RecoveryIdentity>,
     #[serde(skip_serializing_if = "Option::is_none")]
     presentation_release: Option<&'a AssetRevision>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -77,7 +77,16 @@ struct Clock<'a> {
     pause_reason: Option<PauseReason>,
 }
 
-pub(super) async fn state(State(state): State<PlayerRoutes>, headers: HeaderMap) -> Response {
+#[derive(Deserialize)]
+pub(super) struct OperationsQuery {
+    view: Option<String>,
+}
+
+pub(super) async fn state(
+    State(state): State<PlayerRoutes>,
+    Query(query): Query<OperationsQuery>,
+    headers: HeaderMap,
+) -> Response {
     let Ok(_slot) = state.capacity.clone().try_acquire_owned() else {
         return busy();
     };
@@ -85,14 +94,17 @@ pub(super) async fn state(State(state): State<PlayerRoutes>, headers: HeaderMap)
         Ok(scope) => scope,
         Err(error) => return access_failure(error),
     };
+    // The authoring console checks current grants without preparing the operator's
+    // map, invitations or checkpoint artwork on each access refresh.
+    let include_overview = query.view.as_deref() != Some("authoring");
     let (manages_access, manages_saves, spectates) =
         match state
             .authority
             .current_operations(&authorized, |_, caps, _| {
                 (
-                    caps.contains(&Capability::ManageAccess),
-                    caps.contains(&Capability::Save),
-                    caps.contains(&Capability::Spectate),
+                    include_overview && caps.contains(&Capability::ManageAccess),
+                    include_overview && caps.contains(&Capability::Save),
+                    include_overview && caps.contains(&Capability::Spectate),
                 )
             }) {
             Ok(allowed) => allowed,
@@ -172,8 +184,8 @@ pub(super) async fn state(State(state): State<PlayerRoutes>, headers: HeaderMap)
             let Ok(key) = scope.key() else {
                 return busy();
             };
-            let context = if capabilities.contains(&Capability::Save) {
-                let Ok(context) = checkpoint_context(scope, &key, state.loads.restart_opening(&scope.world_id).is_some()) else {
+            let context = if manages_saves && capabilities.contains(&Capability::Save) {
+                let Ok(context) = recovery_identity(scope) else {
                     return busy();
                 };
                 Some(context)
@@ -208,7 +220,7 @@ pub(super) async fn state(State(state): State<PlayerRoutes>, headers: HeaderMap)
                 } else {
                     AuthenticationMode::Oidc
                 },
-                checkpoint: context.as_ref(),
+                recovery: context.as_ref(),
                 presentation_release: artwork.as_ref(),
                 presentation_release_revision: artwork_revision,
                 access: roster
@@ -226,8 +238,7 @@ pub(super) async fn state(State(state): State<PlayerRoutes>, headers: HeaderMap)
                     pause_reason: pause_reason(clock, save_failed),
                 },
                 maintenance: maintenance.notice(),
-                maintenance_history: capabilities
-                    .contains(&Capability::Create)
+                maintenance_history: (include_overview && capabilities.contains(&Capability::Create))
                     .then(|| maintenance.history().collect()),
             };
             match wire::encode(&value, b"", b"", state.game.host.budget()) {

@@ -6,18 +6,46 @@ import {
   surfaceById,
   surfaceContains,
   surfaceHeight,
+  supportSurfaces,
   surfacesInBounds,
 } from './geometry.js';
 import {
   SPATIAL_LIMITS,
   type BodyProfile,
   type Bounds3,
+  type NavigationRequest,
+  type NavigationResult,
   type RoutePlan,
   type SpatialMap,
   type SurfacePoint,
   type WalkableSurface,
   type WorldPoint,
 } from './types.js';
+
+/** Only an identical supported foot can stand in for a route's terminal step. */
+export function sameFoot(a: SurfacePoint, b: SurfacePoint): boolean {
+  return a.surfaceId === b.surfaceId && a.x === b.x && a.y === b.y && a.z === b.z;
+}
+
+/** One optional second page. Keep uncertainty if the first search hit its budget. */
+export function nextApproachPage(
+  request: NavigationRequest,
+  result: NavigationResult,
+): NavigationRequest | undefined {
+  if (
+    !request.remaining?.length ||
+    (result.status !== 'no-route' &&
+      result.status !== 'budget-exceeded' &&
+      result.status !== 'unsafe-route')
+  )
+    return;
+  const { remaining, ...page } = request;
+  return {
+    ...page,
+    destinations: remaining,
+    ...(result.status !== 'no-route' ? { incomplete: true } : {}),
+  };
+}
 
 /** The caller expands these foot-anchor bounds for its actual body/clearance.
  * This is a route goal, not a claim that the surrounding region is traversable. */
@@ -124,7 +152,8 @@ function surfaceLine(
     fraction = 0;
   // Rectangular patches cannot be re-entered along a straight line. Bound work by admitted
   // geometry, and query only the supports touching each seam through the existing index.
-  for (let i = 0; i < map.spatial.surfaces.length; i++) {
+  const supportCount = supportSurfaces(map).length;
+  for (let i = 0; i < supportCount; i++) {
     const exit = Math.max(fraction, exitAt(surface));
     const px = from.x + dx * exit,
       pz = from.z + dz * exit;
@@ -134,29 +163,38 @@ function surfaceLine(
       z: pz,
       surfaceId: surface.id,
     };
+    const tolerance = SPATIAL_LIMITS.supportTolerance;
+    const next =
+      exit === 1
+        ? undefined
+        : surfacesInBounds(map, {
+            min: { x: px, y: end.y - tolerance, z: pz },
+            max: { x: px, y: end.y + tolerance, z: pz },
+          }).find((candidate) => {
+            if (
+              candidate.id === surface.id ||
+              !surfaceContains(candidate, end) ||
+              exitAt(candidate) <= exit
+            )
+              return false;
+            const y = surfaceHeight(candidate, px, pz);
+            if (Math.abs(y - end.y) > tolerance) return false;
+            // Resume the remaining vertical distance when the previous step ended mid-seam.
+            const source =
+              exit === 0 &&
+              start === from &&
+              from.y >= Math.min(end.y, y) &&
+              from.y <= Math.max(end.y, y)
+                ? from
+                : end;
+            if (body && !canWalkSegment(map, source, { ...end, y, surfaceId: candidate.id }, body))
+              return false;
+            end.y = source.y;
+            return true;
+          });
     if (body && !canWalkSegment(map, start, end, body)) return null;
     path.push(end);
     if (exit === 1) return path;
-    const tolerance = SPATIAL_LIMITS.supportTolerance;
-    const next = surfacesInBounds(map, {
-      min: { x: px, y: end.y - tolerance, z: pz },
-      max: { x: px, y: end.y + tolerance, z: pz },
-    }).find((candidate) => {
-      if (
-        candidate.id === surface.id ||
-        !surfaceContains(candidate, end) ||
-        exitAt(candidate) <= exit
-      )
-        return false;
-      return body
-        ? canWalkSegment(
-            map,
-            end,
-            { ...end, y: surfaceHeight(candidate, px, pz), surfaceId: candidate.id },
-            body,
-          )
-        : Math.abs(surfaceHeight(candidate, px, pz) - end.y) <= tolerance;
-    });
     if (!next) return body ? null : path;
     surface = next;
     fraction = exit;
@@ -181,7 +219,7 @@ export function findSurfaceRoute(
   if (from.surfaceId === to.surfaceId && canWalkSegment(map, from, to, body))
     return {
       status: 'reached',
-      path: distance3D(from, to) < 1e-7 ? [] : [{ ...to }],
+      path: sameFoot(from, to) ? [] : [{ ...to }],
       length: distance3D(from, to),
       expanded: 0,
     };
@@ -251,7 +289,7 @@ export function simplifySurfacePath(
       if (canWalkSegment(map, start, path[j]!, body)) furthest = j;
     }
     const next = path[furthest]!;
-    if (distance3D(start, next) > 1e-7 || start.surfaceId !== next.surfaceId) out.push({ ...next });
+    if (!sameFoot(start, next)) out.push({ ...next });
     start = next;
     i = furthest + 1;
   }

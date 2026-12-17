@@ -19,7 +19,6 @@ import {
   structuralConstructionOperation,
   definitionPin,
   sameDefinitionPin,
-  materializeNativeValuesInPlace,
 } from '@open-legend/domain';
 import type { SqlDatabase } from './sql-database.js';
 
@@ -350,12 +349,6 @@ export const commandRecoveryFields = (scope: RequestScope) => {
 };
 export const commandRecoveryScopeKey = (scope: RequestScope) =>
   hash(JSON.stringify(commandRecoveryFields(scope)));
-/** Only checkpoint outcome descriptions cross their own load's timeline change.
- * Every live read still requires the complete current scope and save capability. */
-export const checkpointRecoveryScopeKey = (scope: RequestScope) => {
-  const { timelineId: _timelineId, ...privateScope } = commandRecoveryFields(scope);
-  return hash(JSON.stringify(privateScope));
-};
 const key = (worldId: string, id: string) => JSON.stringify([worldId, id]);
 
 /** Current authority is deliberately outside WorldRecords and every gameplay save.
@@ -1422,10 +1415,6 @@ export class AuthorityRepository {
       capabilities: z.array(capabilitySchema).parse(JSON.parse(String(row['capabilities']))),
     }));
   }
-  async worldGrants(worldId: string): Promise<WorldGrant[]> {
-    const rows = await this.db.prepare('SELECT * FROM auth_grants WHERE world_id=?').all(worldId);
-    return rows.map((row) => this.grantFromRow(worldId, String(row['account_id']), row));
-  }
   /** Historical human privacy is independent of the currently selected embodiment.
    * Rebinding never transfers another human's notes or makes an abandoned character an NPC.
    */
@@ -1438,42 +1427,6 @@ export class AuthorityRepository {
       await this.db
         .prepare('INSERT INTO auth_actor_owners VALUES (?,?,?)')
         .run(worldId, actorId, accountId);
-  }
-  /** Reapply current account-to-character bindings before installing the candidate.
-   * Restoring a checkpoint must honor access changes made since it was saved. */
-  async restoreBindings(world: WorldState): Promise<void> {
-    for (const [actorId, accountId] of await this.actorOwners(world.id)) {
-      const actor = entityGet(world.entities, actorId)?.actor;
-      if (actor && actor.controller !== 'player') {
-        // Control changes automatic status/rate eligibility. Account-only
-        // rebinding leaves the saved earned window and sampling progress intact.
-        // docs/save-and-load.md#continuation-and-identity
-        materializeNativeValuesInPlace(world);
-        delete world.nativeInterval;
-        actor.controller = 'player';
-      }
-      world.authorship.playerAccountIds[actorId] = accountId;
-    }
-    for (const grant of await this.worldGrants(world.id)) {
-      if (!grant.actorId) continue;
-      const actor = entityGet(world.entities, grant.actorId)?.actor;
-      if (!actor)
-        throw new Error(
-          'This checkpoint cannot be restored because it is missing a character currently assigned to an account in this world.',
-        );
-      if (actor.controller !== 'player') {
-        materializeNativeValuesInPlace(world);
-        delete world.nativeInterval;
-        actor.controller = 'player';
-      }
-      world.authorship.playerAccountIds[grant.actorId] = grant.accountId;
-    }
-  }
-  async actorOwners(worldId: string): Promise<Map<string, string>> {
-    const rows = await this.db
-      .prepare('SELECT actor_id,account_id FROM auth_actor_owners WHERE world_id=?')
-      .all(worldId);
-    return new Map(rows.map((row) => [String(row['actor_id']), String(row['account_id'])]));
   }
   private bindingFingerprint(scope: RequestScope, request: BindingRequest): string {
     return hash(JSON.stringify({ request, timelineId: scope.timelineId }));

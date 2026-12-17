@@ -1,0 +1,17 @@
+.ol-world-agent-console main {
+  display: grid;
+  gap: var(--space-4);
+}
+.ol-world-agent-console .ol-agent-with-conversations {
+  min-block-size: 28rem;
+  block-size: clamp(28rem, calc(100dvh - 15rem), 60rem);
+}
+.ol-agent-console-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ol-agent-console-toolbar input[type='number'] {
+  inline-size: 8ch;
+}

@@ -28,10 +28,12 @@ heap_record!(TerrainPresentation {
     glint_colors
 });
 heap_record!(SpatialLayout {
+    map_navigation,
     surfaces,
     blockers,
     levels,
-    scenery
+    scenery,
+    passages
 });
 heap_record!(WalkableSurface {
     id,
@@ -54,6 +56,8 @@ impl HeapBytes for Bounds {
 
 pub struct OwnedGeometry {
     value: GeometryMap,
+    pub travel: Arc<travel::TravelGrid>,
+    pub(crate) passage_index: passages::PassageIndex,
     _storage: ResidentReservation,
 }
 impl Deref for OwnedGeometry {
@@ -72,6 +76,7 @@ impl OwnedGeometry {
         value: GeometryMap,
         mut construction: ByteReservation,
         budget: &ByteBudget,
+        passage_index: passages::PassageIndex,
     ) -> Result<Arc<Self>, CapacityError> {
         let bytes = value
             .heap_bytes()
@@ -85,9 +90,14 @@ impl OwnedGeometry {
             return Err(CapacityError);
         }
         construction.resize(bytes)?;
+        let travel_bytes = travel::TravelGrid::storage_bytes(&value).ok_or(CapacityError)?;
+        construction.merge(budget.reserve(travel_bytes)?)?;
+        let travel = Arc::new(travel::TravelGrid::new(&value));
         let storage = budget.adopt_record(construction)?;
         Ok(Arc::new(Self {
             value,
+            travel,
+            passage_index,
             _storage: storage,
         }))
     }

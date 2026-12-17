@@ -6,11 +6,11 @@ use crate::{
     live_save::LiveSaves,
     world::{ApplicationStart, NpcDisclosureTurn, WorldError},
 };
+pub(super) use openlegend_simulation::runtime::RuntimeNpcIntakeOperation as Operation;
 use openlegend_simulation::{
     host::{ByteReservation, CapacityError},
     runtime::{RuntimeDirectOutput, RuntimeError, RuntimeNpcTrigger},
 };
-pub(super) use openlegend_simulation::runtime::RuntimeDiscoveryOperation as Operation;
 use std::{
     mem::size_of,
     sync::{
@@ -172,8 +172,14 @@ pub(super) async fn change(
                 if scope.generation != generation || (reserving && scope.paused) {
                     return Ok(ApplicationStart::Existing((false, None)));
                 }
+                if let Operation::EndRouteDecision { life, revision } = operation {
+                    // A valid selection, wait or replacement already settled the old choice.
+                    if !session.npc_route_current(&actor, &reservation, life, revision)? {
+                        return Ok(ApplicationStart::Existing((false, None)));
+                    }
+                }
                 Ok(ApplicationStart::Candidate(
-                    session.begin_npc_discovery(actor, reservation, operation)?,
+                    session.begin_scoped_npc_intake(actor, reservation, operation)?,
                 ))
             },
             move |question| {
@@ -183,7 +189,7 @@ pub(super) async fn change(
             move |output, _| {
                 let RuntimeDirectOutput::Prepared(products) = output else {
                     return Err(RuntimeError::application_refused(
-                        "NPC discovery prepared no result",
+                        "NPC intake prepared no result",
                     ));
                 };
                 Ok((products.outcome().ok, Some(stage.stage(&products, None)?)))

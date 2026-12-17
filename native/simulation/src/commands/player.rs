@@ -30,10 +30,14 @@ impl RuntimeGuardFacing<'_> {
     }
 }
 
+/// Only an admitted, currently observed ground root can supply this goal.
+pub struct StorageApproach(pub(crate) crate::state::ApproachGoal);
+
 #[derive(Clone, Copy)]
 pub enum RuntimePlayerCommand<'a> {
     EncounterPreference(crate::combat_encounters::EncounterOperation, &'a crate::capture::EncounterPreference),
     Move(&'a SurfacePoint),
+    StorageApproach(&'a StorageApproach),
     Evade(&'a SurfacePoint),
     Strike {
         target: &'a str,
@@ -81,6 +85,7 @@ pub enum RuntimePlayerCommand<'a> {
         tools: Option<&'a indexmap::IndexMap<String, String>>,
     },
     Say {
+        map_choices: &'a [crate::geography::Clarification],
         text: &'a JsText,
         target: Option<(&'a str, SpeechTargetRole)>,
         volume: Option<SpeechVolume>,
@@ -88,6 +93,7 @@ pub enum RuntimePlayerCommand<'a> {
         directions: Option<&'a crate::speech::SpokenDirections>,
     },
     DirectedSpeech {
+        map_choices: &'a [crate::geography::Clarification],
         text: &'a JsText,
         target: &'a str,
         role: SpeechTargetRole,
@@ -158,6 +164,7 @@ pub enum RuntimePlayerCommand<'a> {
 
 /// The owner binds executable facts and the exact receipt bytes together.
 pub(crate) struct BoundPlayerCommand {
+    pub(super) map_choices: Vec<crate::geography::Clarification>,
     command: NativeCommand,
     canonical: String,
 }
@@ -175,6 +182,7 @@ impl BoundPlayerCommand {
 impl RuntimePlayerCommand<'_> {
     pub(crate) fn selected_text_bytes(self) -> usize {
         match self {
+            Self::StorageApproach(goal) => goal.0.heap_bytes().unwrap_or(usize::MAX),
             Self::Move(point) | Self::Evade(point) => point.surface_id.len(),
             Self::Strike {
                 target, definition, weapon, ..
@@ -245,7 +253,8 @@ impl RuntimePlayerCommand<'_> {
             Self::TransferItem(selection) => selection.item_id.len() + selection.target_id.len()
                 + selection.world_storage.map_or(0, str::len),
             Self::MoveGroup(selection, group) =>
-                selection.item_id.len() + selection.target_id.len() + group_text_bytes(group),
+                selection.item_id.len() + selection.target_id.len()
+                + selection.world_storage.map_or(0, str::len) + group_text_bytes(group),
             Self::Eat(item) | Self::Equip(item) | Self::Unequip { item, .. } => item.len(),
         }
     }
@@ -256,7 +265,17 @@ impl RuntimePlayerCommand<'_> {
         actor: &str,
     ) -> Result<BoundPlayerCommand, serde_json::Error> {
         let (command, canonical) = self.bind_parts(id, actor)?;
-        Ok(BoundPlayerCommand { command, canonical })
+        let map_choices = match self {
+            Self::Say { map_choices, .. } | Self::DirectedSpeech { map_choices, .. } => {
+                map_choices.to_vec()
+            }
+            _ => Vec::new(),
+        };
+        Ok(BoundPlayerCommand {
+            command,
+            canonical,
+            map_choices,
+        })
     }
 
     fn bind_parts(
@@ -268,6 +287,7 @@ impl RuntimePlayerCommand<'_> {
             return super::encounter_input::bind(player_headers(id, actor), operation, selected);
         }
         if let Self::DirectedSpeech {
+            map_choices: _,
             text,
             target,
             role,
@@ -411,6 +431,8 @@ impl RuntimePlayerCommand<'_> {
             #[serde(skip_serializing_if = "Option::is_none")]
             destination: Option<&'a SurfacePoint>,
             #[serde(skip_serializing_if = "Option::is_none")]
+            approach: Option<&'a crate::state::ApproachGoal>,
+            #[serde(skip_serializing_if = "Option::is_none")]
             expected_action_id: Option<&'a str>,
             #[serde(skip_serializing_if = "Option::is_none")]
             target_id: Option<&'a str>,
@@ -454,6 +476,8 @@ impl RuntimePlayerCommand<'_> {
         struct Signature<'a> {
             actor_id: &'a str,
             #[serde(skip_serializing_if = "Option::is_none")]
+            approach: Option<&'a crate::state::ApproachGoal>,
+            #[serde(skip_serializing_if = "Option::is_none")]
             destination: Option<SignaturePoint<'a>>,
             #[serde(skip_serializing_if = "Option::is_none")]
             expected_action_id: Option<&'a str>,
@@ -490,7 +514,12 @@ impl RuntimePlayerCommand<'_> {
             #[serde(skip_serializing_if = "Option::is_none")]
             volume: Option<SpeechVolume>,
         }
+        let approach = match self {
+            Self::StorageApproach(goal) => Some(&goal.0),
+            _ => None,
+        };
         let (kind, destination, expected_action_id, target_id, item_id, gathering_mode) = match self {
+            Self::StorageApproach(_) => ("move", None, None, None, None, None),
             Self::Move(point) => ("move", Some(point), None, None, None, None),
             Self::Evade(point) => ("evade", Some(point), None, None, None, None),
             Self::Respawn => ("respawn", None, None, None, None, None),
@@ -566,6 +595,7 @@ impl RuntimePlayerCommand<'_> {
                 volume,
                 public_appeal,
                 directions,
+                ..
             } => (
                 Some(text),
                 target.map(|(_, role)| role),
@@ -608,6 +638,7 @@ impl RuntimePlayerCommand<'_> {
                 human_initiated: true,
                 kind,
                 destination,
+                approach,
                 expected_action_id,
                 target_id,
                 item_id,
@@ -626,6 +657,7 @@ impl RuntimePlayerCommand<'_> {
             },
             4 + [
                 destination.is_some(),
+                approach.is_some(),
                 expected_action_id.is_some(),
                 target_id.is_some(),
                 item_id.is_some(),
@@ -648,6 +680,7 @@ impl RuntimePlayerCommand<'_> {
         )?;
         let signature = json_record(&Signature {
             actor_id: actor,
+            approach,
             destination: destination.map(|point| SignaturePoint {
                 surface_id: &point.surface_id,
                 x: point.x,
@@ -675,9 +708,15 @@ impl RuntimePlayerCommand<'_> {
         })?;
         let envelope = headers.envelope(encoding);
         let command = match self {
-            Self::Move(point) => NativeCommand::Move {
+            Self::StorageApproach(goal) => NativeCommand::Move {
+                preference: None,
                 envelope,
-                destination: point.clone().into(),
+                goal: super::MoveGoal::Approach(Box::new(goal.0.clone())),
+            },
+            Self::Move(point) => NativeCommand::Move {
+                preference: None,
+                envelope,
+                goal: crate::commands::MoveGoal::Point(point.clone().into()),
             },
             Self::Evade(point) => NativeCommand::Evade {
                 envelope,
@@ -725,6 +764,7 @@ impl RuntimePlayerCommand<'_> {
                 volume,
                 public_appeal,
                 directions,
+                ..
             } => bound_speech(envelope, text, target, volume, public_appeal, directions),
             Self::Pickup {
                 target,
@@ -1067,7 +1107,7 @@ pub(crate) fn bind_transfer(
         || !crate::values::is_safe_record_id(selection.item_id)
         || !crate::values::is_safe_record_id(selection.target_id)
         || selection.world_storage.is_some_and(|root| {
-            group.is_some()
+            (group.is_some() && root != selection.target_id)
                 || selection.arrangement != OwnedArrangement::Move
                 || !crate::values::is_safe_record_id(root)
         })
@@ -1837,6 +1877,7 @@ impl NativeCommand {
         let input = Expression { actor_id: actor, id, predicate, target_id: target, kind: "descriptive-act" };
         let encoding = CommandEncoding::from_ordered(&input, 4 + usize::from(target.is_some()))?;
         Ok(BoundPlayerCommand {
+            map_choices: Vec::new(),
             command: Self::DescriptiveAct {
                 envelope: headers.envelope(encoding),
                 predicate: predicate.clone(),

@@ -281,7 +281,7 @@ fn label(template: &str, name: &str, number: u64) -> String {
     format!("{opening}{name}{middle}{number}{ending}")
 }
 
-const CHANGE_MESSAGE: &str = "Remembered trade items changed. Refresh this search.";
+const CHANGE_MESSAGE: &str = "Remembered trade items changed.";
 
 fn cursor_changed() -> Response {
     refusal(StatusCode::BAD_REQUEST, "history-changed", CHANGE_MESSAGE)

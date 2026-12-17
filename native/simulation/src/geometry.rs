@@ -2,11 +2,15 @@
 //! remain the existing physical providers: an answer is preparation for one
 //! unchanged native candidate, never permission to move or acquire evidence.
 
+pub(crate) mod approach;
+pub mod ground_sweep;
+pub mod travel;
 use crate::host::CandidateKey;
 use crate::reception::BoundsQueryCursor;
 use crate::state::{BodyProfile, Bounds, NavigationRequest, Point, SurfacePoint};
 use crate::values::{deserialize_present_option, deserialize_safe_integer};
 mod panel;
+pub mod passages;
 pub use panel::{PanelPlane, PanelPrism};
 pub(crate) mod rain;
 mod residency;
@@ -30,9 +34,131 @@ pub struct GeometryMap {
     pub spatial: SpatialLayout,
 }
 
+impl GeometryMap {
+    /// The walkable top of a terrain solid follows the highest corner of
+    /// its tile. Both the physics scene and restored destinations need these
+    /// exact bounds. Scans authored terrain supports once per corner.
+    pub fn terrain_solid_bounds(&self, x: f64, z: f64, height: f64, epsilon: f64) -> Bounds {
+        let heights = [-0.5, 0.5]
+            .into_iter()
+            .flat_map(|dx| [-0.5, 0.5].map(move |dz| (dx, dz)))
+            .map(|(dx, dz)| {
+                let px = (x + dx).clamp(0.0, self.width.saturating_sub(1) as f64);
+                let pz = (z + dz).clamp(0.0, self.height.saturating_sub(1) as f64);
+                self.spatial
+                    .surfaces
+                    .iter()
+                    .find(|s| {
+                        s.terrain == Some(true)
+                            && s.min_x - epsilon <= px
+                            && px <= s.max_x + epsilon
+                            && s.min_z - epsilon <= pz
+                            && pz <= s.max_z + epsilon
+                    })
+                    .map_or(0., |s| {
+                        s.y + (px - s.min_x) * s.slope_x + (pz - s.min_z) * s.slope_z
+                    })
+            });
+        let (low, high) = heights.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), y| {
+            (lo.min(y), hi.max(y))
+        });
+        Bounds {
+            min: Point {
+                x: x - 0.5,
+                y: low,
+                z: z - 0.5,
+            },
+            max: Point {
+                x: x + 0.5,
+                y: high + height,
+                z: z + 0.5,
+            },
+        }
+    }
+
+    /// For installation and restore, check one saved foot against its named
+    /// surface, including the terrain cell underneath it. Scans surface IDs
+    /// once and performs no provider work or allocation.
+    pub(crate) fn supports_saved_foot(
+        &self,
+        foot: &crate::state::SurfacePoint,
+        settings: &crate::install::SpatialSettings,
+    ) -> bool {
+        if ![foot.x, foot.y, foot.z]
+            .into_iter()
+            .all(|c| c.is_finite() && c.abs() <= settings.max_extent)
+        {
+            return false;
+        }
+        let Some(surface) = self
+            .spatial
+            .surfaces
+            .iter()
+            .find(|s| s.id == foot.surface_id)
+        else {
+            let tile = foot
+                .surface_id
+                .strip_prefix("terrain-solid:")
+                .and_then(|s| s.split_once(':'))
+                .and_then(|(x, z)| {
+                    let index = |s: &str| {
+                        (!s.starts_with('+') && (s == "0" || !s.starts_with('0')))
+                            .then(|| s.parse::<usize>().ok())
+                            .flatten()
+                    };
+                    Some((index(x)?, index(z)?))
+                });
+            let Some((x, z)) = tile else { return false };
+            let Some(solid) = self
+                .tiles
+                .get(z)
+                .and_then(|row| row.get(x))
+                .and_then(|id| self.terrain.get(id))
+                .and_then(|t| t.solid.as_ref())
+                .filter(|s| s.movement)
+            else {
+                return false;
+            };
+            let bounds =
+                self.terrain_solid_bounds(x as f64, z as f64, solid.height, settings.epsilon);
+            return (foot.x - x as f64).abs() <= 0.5 + settings.epsilon
+                && (foot.z - z as f64).abs() <= 0.5 + settings.epsilon
+                && (foot.y - bounds.max.y).abs() <= settings.support_tolerance;
+        };
+        let height = surface.y
+            + (foot.x - surface.min_x) * surface.slope_x
+            + (foot.z - surface.min_z) * surface.slope_z;
+        if foot.x < surface.min_x - settings.epsilon
+            || foot.x > surface.max_x + settings.epsilon
+            || foot.z < surface.min_z - settings.epsilon
+            || foot.z > surface.max_z + settings.epsilon
+            || (height - foot.y).abs() > settings.support_tolerance
+        {
+            return false;
+        }
+        surface.terrain != Some(true)
+            || (foot.x >= 0.
+                && foot.z >= 0.
+                && foot.x <= self.width.saturating_sub(1) as f64
+                && foot.z <= self.height.saturating_sub(1) as f64
+                && self
+                    .tiles
+                    .get(foot.z.round() as usize)
+                    .and_then(|row| row.get(foot.x.round() as usize))
+                    .and_then(|tile| self.terrain.get(tile))
+                    .is_some_and(|terrain| terrain.walkable))
+    }
+}
+
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TerrainDefinition {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_option"
+    )]
+    pub footing: Option<travel::Footing>,
     pub walkable: bool,
     #[serde(
         default,
@@ -91,11 +217,23 @@ pub enum TerrainStyle {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SpatialLayout {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_option"
+    )]
+    pub map_navigation: Option<crate::geography::MapPolicy>,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub version: u64,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub revision: u64,
     pub disclosure: SpatialDisclosure,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_option"
+    )]
+    pub passages: Option<Vec<passages::MapPassage>>,
     pub surfaces: Vec<WalkableSurface>,
     pub blockers: Vec<SpatialBlocker>,
     pub levels: Vec<SpatialLevel>,
@@ -116,6 +254,12 @@ pub enum SpatialDisclosure {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WalkableSurface {
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present_option"
+    )]
+    pub footing: Option<travel::Footing>,
     pub id: String,
     pub name: String,
     pub level_id: String,
@@ -143,7 +287,7 @@ pub struct WalkableSurface {
     pub material: String,
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SpatialBlocker {
     #[serde(
@@ -172,7 +316,7 @@ pub struct SpatialBlocker {
     pub material: String,
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FinitePanel {
     pub corners: [Point; 4],
@@ -273,6 +417,16 @@ pub struct WalkingSegment {
     pub body: BodyProfile,
 }
 
+/// Static clearance and the first fixed vertical wall along a steering leg.
+/// The cursor can redirect the straight leg at that wall and stop the tangent.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub enum SteeringWallAnswer {
+    Clear,
+    Blocked,
+    Wall { fraction: f64, normal: Point },
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SupportQuery {
@@ -328,6 +482,7 @@ pub struct SightSweepQuery {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PhysicalFeature {
+    pub movement: bool,
     pub id: String,
     pub source_id: String,
     pub kind: PhysicalFeatureKind,
@@ -470,6 +625,18 @@ pub struct StandingSelection {
     pub direction: HorizontalDirection,
 }
 
+/// Local planning inputs. The observed shape only filters candidate feet,
+/// and preview callers only need evidence that one usable foot exists.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ApproachOptions {
+    pub arrival_tolerance: f64,
+    pub occupied: Option<Bounds>,
+    pub exclude_origin: bool,
+    pub excluded: Option<SurfacePoint>,
+    pub preview: bool,
+    pub movement_line: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "kind",
@@ -487,6 +654,8 @@ pub enum RouteQuery {
         target_support: Option<SurfacePoint>,
         reach: f64,
         goal: Point,
+        #[serde(skip)]
+        options: ApproachOptions,
     },
     Surface {
         from: SurfacePoint,
@@ -506,6 +675,7 @@ pub enum RoutePlan {
     Reached {
         path: Vec<SurfacePoint>,
         length: f64,
+        travel: travel::TravelCost,
         #[serde(deserialize_with = "deserialize_safe_integer")]
         expanded: u64,
     },
@@ -564,9 +734,33 @@ impl GeometryBinding {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GeometryQueries {
+    #[serde(skip)]
+    pub avoid_exposure: bool,
+    #[serde(skip)]
+    pub max_metres: Option<f64>,
+    #[serde(skip)]
+    pub routing: RoutingScope,
+    #[serde(skip)]
+    pub deferred_origin: Option<DeferredRouteOrigin>,
+    #[serde(skip)]
+    pub physical_standing_prefix: usize,
+    #[serde(skip)]
+    pub planning_sight_from: Option<usize>,
+    // Only set for batches of hypothetical checks. Actual movement and
+    // arrival must still use current physical geometry.
+    #[serde(skip)]
+    pub planning_support: bool,
+    #[serde(skip)]
+    pub planning_walking: bool,
+    #[serde(skip)]
+    pub planning_surface_lines: bool,
+    #[serde(skip)]
+    pub navigation_reach: Vec<Option<SightRay>>,
     pub binding: GeometryBinding,
     pub sight: Vec<SightRay>,
     pub walking: Vec<WalkingSegment>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub steering_walls: Vec<WalkingSegment>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub flight: Vec<FlightSegment>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -593,6 +787,26 @@ pub struct GeometryQueries {
     pub solid_spaces: Vec<SolidSpace>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub assembly_sites: Vec<AssemblySite>,
+}
+
+/// The provider uses this source for route discovery and hypothetical stances.
+/// Actual motion, sensing, and placement volume checks use the physical scene.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum RoutingScope {
+    #[default]
+    Physical,
+    Unavailable,
+    Character(Option<std::sync::Arc<crate::assembly::RoutingObservations>>),
+}
+
+/// Bind detached pre-admission work to the actor and action it may replace.
+#[derive(Clone, Debug)]
+pub struct DeferredRouteOrigin {
+    actor: String,
+    life: u64,
+    generation: u64,
+    replacing: Option<String>,
+    _storage: std::sync::Arc<crate::host::ByteReservation>,
 }
 
 /// A finite upright footprint and its independent dynamic body boxes. Static
@@ -664,6 +878,8 @@ pub struct GeometryAnswers {
     pub sight: Vec<bool>,
     pub walking: Vec<bool>,
     #[serde(default)]
+    pub steering_walls: Vec<SteeringWallAnswer>,
+    #[serde(default)]
     pub flight: Vec<bool>,
     #[serde(default)]
     pub movement_rays: Vec<Option<MovementRayHit>>,
@@ -702,6 +918,14 @@ pub struct SurfaceLineAnswer {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NavigationAnswer {
+    /// A legal incumbent can survive exhaustion of the comparison budget.
+    #[serde(skip)]
+    pub comparison_incomplete: bool,
+    /// A separately certified dry stop never counts as reaching the goal.
+    #[serde(skip)]
+    pub exit: Option<Vec<SurfacePoint>>,
+    #[serde(default)]
+    pub candidate: Option<usize>,
     pub result: NavigationResult,
     #[serde(default, deserialize_with = "deserialize_present_option")]
     pub problem: Option<String>,
@@ -719,6 +943,7 @@ pub enum NavigationResult {
     Reached {
         path: Vec<SurfacePoint>,
         length: f64,
+        travel: travel::TravelCost,
     },
     #[serde(rename = "no-route")]
     NoRoute {
@@ -806,8 +1031,10 @@ mod query_custody {
                     from,
                     body,
                     target_support,
+                    options,
                     ..
                 } => heap_sum([
+                    options.excluded.heap_bytes()?,
                     from.heap_bytes()?,
                     body.heap_bytes()?,
                     target_support.heap_bytes()?,
@@ -822,8 +1049,10 @@ mod query_custody {
         }
     }
     heap_record!(GeometryQueries {
+        navigation_reach,
         sight,
         walking,
+        steering_walls,
         flight,
         movement_rays,
         solid_sphere_sweeps,
@@ -851,10 +1080,131 @@ mod query_custody {
     heap_record!(PlacementStance { stance });
 }
 
+impl DeferredRouteOrigin {
+    pub(crate) fn is_current(&self, state: &crate::simulation::SimulationState) -> bool {
+        state.physical.entities.get(&self.actor).is_some_and(|entity| {
+            entity.physical_life() == Some(self.life)
+                && entity.actor.as_ref().is_some_and(|actor| {
+                    actor.plan_generation == self.generation
+                        && actor.action.as_ref().map(|action| &action.id) == self.replacing.as_ref()
+                })
+        })
+    }
+}
+
+impl PartialEq for DeferredRouteOrigin {
+    fn eq(&self, other: &Self) -> bool {
+        self.actor == other.actor && self.life == other.life
+            && self.generation == other.generation && self.replacing == other.replacing
+    }
+}
+
 impl GeometryQueries {
+    pub(crate) fn bound_refuge(
+        &mut self,
+        state: &crate::simulation::SimulationState,
+        entity: &crate::state::Entity,
+    ) -> Result<(), crate::execution::ExecutionError> {
+        let Some(animal) = entity.animal.as_ref() else {
+            return Ok(());
+        };
+        if let Some(search) = animal
+            .episode
+            .as_ref()
+            .and_then(|e| e.proposal.as_ref())
+            .and_then(|p| p.search.as_ref())
+        {
+            let profile = crate::native_controller::selected_profile(&state.installed, animal)?;
+            self.max_metres = Some(
+                search.distance * profile.candidates.maximum_detour_factor
+                    + state.installed.spatial.epsilon,
+            );
+        }
+        Ok(())
+    }
+
+    pub(crate) fn plan_for(
+        &mut self,
+        state: &crate::simulation::SimulationState,
+        actor: &str,
+        budget: &crate::host::ByteBudget,
+    ) -> Result<(), crate::execution::ExecutionError> {
+        self.routing = Self::character_routing(state, actor, budget)?;
+        Ok(())
+    }
+
+    pub(crate) fn bind_deferred_origin(
+        &mut self,
+        state: &crate::simulation::SimulationState,
+        actor: &str,
+        budget: &crate::host::ByteBudget,
+    ) -> Result<(), crate::execution::ExecutionError> {
+        use crate::execution::ExecutionError;
+        let entity = state.physical.entities.get(actor).ok_or(ExecutionError::MissingActor)?;
+        let life = entity.physical_life().ok_or(ExecutionError::MissingActor)?;
+        let body = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
+        let replacing = body.action.as_ref().map(|action| &action.id);
+        let storage = budget.reserve(
+            actor.len() + replacing.map_or(0, String::len)
+                + std::mem::size_of::<crate::host::ByteReservation>()
+                + 2 * std::mem::size_of::<usize>(),
+        )?;
+        self.deferred_origin = Some(DeferredRouteOrigin {
+            actor: actor.to_owned(),
+            life,
+            generation: body.plan_generation,
+            replacing: replacing.cloned(),
+            _storage: std::sync::Arc::new(storage),
+        });
+        Ok(())
+    }
+
+    /// Reuse the actor's indexed structure observations within one unchanged
+    /// decision. The first question funds the snapshot. Drop the last clone
+    /// when the query or bound request ends. Re-read after detached work.
+    pub(crate) fn decision_routing(
+        state: &crate::simulation::SimulationState,
+        actor: &str,
+        budget: &crate::host::ByteBudget,
+        prepared: &mut Option<RoutingScope>,
+    ) -> Result<RoutingScope, crate::execution::ExecutionError> {
+        if let Some(scope) = prepared {
+            return Ok(scope.clone());
+        }
+        let scope = Self::character_routing(state, actor, budget)?;
+        *prepared = Some(scope.clone());
+        Ok(scope)
+    }
+
+    pub(crate) fn character_routing(
+        state: &crate::simulation::SimulationState,
+        actor: &str,
+        budget: &crate::host::ByteBudget,
+    ) -> Result<RoutingScope, crate::execution::ExecutionError> {
+        match crate::assembly::routing_observations(state, actor, budget) {
+            Ok(observations) => Ok(RoutingScope::Character(observations)),
+            Err(crate::execution::ExecutionError::Received(_)) => Ok(RoutingScope::Unavailable),
+            Err(error) => Err(error),
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
+        self.navigation.is_empty() && self.only_navigation_fields()
+    }
+
+    pub(crate) fn is_route_only(&self) -> bool {
+        !self.navigation.is_empty() && self.only_navigation_fields()
+    }
+
+    fn only_navigation_fields(&self) -> bool {
+        self.routes.is_empty() && self.only_route_queries()
+    }
+
+    /// Safe to skip the physical scene for an observer's route ticket.
+    pub fn only_route_queries(&self) -> bool {
         self.sight.is_empty()
             && self.walking.is_empty()
+            && self.steering_walls.is_empty()
             && self.flight.is_empty()
             && self.movement_rays.is_empty()
             && self.solid_sphere_sweeps.is_empty()
@@ -863,8 +1213,6 @@ impl GeometryQueries {
             && self.surface_lines.is_empty()
             && self.sight_sweeps.is_empty()
             && self.sound.is_empty()
-            && self.navigation.is_empty()
-            && self.routes.is_empty()
             && self.features.is_empty()
             && self.feature_ids.is_empty()
             && self.convex_views.is_empty()
@@ -877,9 +1225,20 @@ impl GeometryQueries {
     }
     pub fn new(binding: GeometryBinding) -> Self {
         Self {
+            routing: RoutingScope::Physical,
+            avoid_exposure: false,
+            max_metres: None,
+            deferred_origin: None,
+            physical_standing_prefix: 0,
+            planning_sight_from: None,
+            planning_support: false,
+            planning_walking: false,
+            planning_surface_lines: false,
+            navigation_reach: Vec::new(),
             binding,
             sight: Vec::new(),
             walking: Vec::new(),
+            steering_walls: Vec::new(),
             flight: Vec::new(),
             movement_rays: Vec::new(),
             solid_sphere_sweeps: Vec::new(),
@@ -911,6 +1270,7 @@ impl GeometryQueries {
         }
         if self.sight.len() != answer.sight.len()
             || self.walking.len() != answer.walking.len()
+            || self.steering_walls.len() != answer.steering_walls.len()
             || self.flight.len() != answer.flight.len()
             || self.movement_rays.len() != answer.movement_rays.len()
             || self.solid_sphere_sweeps.len() != answer.solid_sphere_sweeps.len()
@@ -939,6 +1299,16 @@ impl GeometryQueries {
                 && point.z.is_finite()
                 && !point.surface_id.is_empty()
         };
+        if answer.steering_walls.iter().any(|hit| match hit {
+            SteeringWallAnswer::Wall { fraction, normal } => {
+                !(0.0..=1.0).contains(fraction)
+                    || normal.y != 0.0
+                    || !(0.0..=1e-8).contains(&(normal.x.hypot(normal.z) - 1.0).abs())
+            }
+            _ => false,
+        }) {
+            return Err(GeometryAnswerError::Invalid);
+        }
         if answer.solid_sphere_sweeps.iter().flatten().any(|hit| {
             !(0.0..=1.0).contains(&hit.fraction)
                 || !crate::values::is_safe_record_id(&hit.collider_id)
@@ -975,15 +1345,20 @@ impl GeometryQueries {
                 .sound
                 .iter()
                 .any(|value| !value.is_finite() || *value < 0.0 || *value > 1.0)
-            || answer.navigation.iter().any(|answer| match &answer.result {
-                NavigationResult::Reached { path, length } => {
-                    !length.is_finite() || *length < 0.0 || path.iter().any(|value| !point(value))
+            || answer.navigation.iter().zip(&self.navigation).any(|(answer, request)| {
+                match &answer.result {
+                    NavigationResult::Reached { path, length, travel } => {
+                        !request.accepts_terminal(path, answer.candidate)
+                            || !travel.valid_for(*length)
+                            || path.iter().any(|value| !point(value))
+                    }
+                    _ => answer.candidate.is_some(),
                 }
-                _ => false,
             })
-            || answer.routes.iter().any(|result| match result {
-                RoutePlan::Reached { path, length, .. } => {
-                    !length.is_finite() || *length < 0.0 || path.iter().any(|value| !point(value))
+            || answer.routes.iter().zip(&self.routes).any(|(result, query)| match result {
+                RoutePlan::Reached { path, length, travel, .. } => {
+                    !query.accepts_terminal(path) || !travel.valid_for(*length)
+                        || path.iter().any(|value| !point(value))
                 }
                 _ => false,
             })

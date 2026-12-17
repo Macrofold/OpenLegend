@@ -300,6 +300,7 @@ impl Layout {
             },
             &mut outputs,
             &mut Vec::new(),
+            |_, _, _| Ok(()),
         )?;
         Ok(outputs)
     }

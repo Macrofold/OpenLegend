@@ -49,6 +49,8 @@ pub(crate) struct PlayerStream {
     authority: Arc<Authority>,
     world: Arc<HostedWorld>,
     revisions: watch::Receiver<u64>,
+    inputs: Arc<crate::world_input::WorldInputs>,
+    covered_input: Option<u64>,
     optional_updates: watch::Receiver<u64>,
     stop: watch::Receiver<bool>,
     pending: Option<NextFrame>,
@@ -75,6 +77,7 @@ impl PlayerStream {
         world: Arc<HostedWorld>,
         prepare: PrepareView,
         revisions: watch::Receiver<u64>,
+        inputs: Arc<crate::world_input::WorldInputs>,
         optional_updates: watch::Receiver<u64>,
         stop: watch::Receiver<bool>,
         first: ViewAttempt,
@@ -86,6 +89,8 @@ impl PlayerStream {
             authority,
             world,
             revisions,
+            inputs,
+            covered_input: None,
             optional_updates,
             stop,
             pending: None,
@@ -108,6 +113,8 @@ impl PlayerStream {
         let mut stop = self.stop.clone();
         let mut revisions = self.revisions.clone();
         let mut optional_updates = self.optional_updates.clone();
+        let inputs = self.inputs.clone();
+        let covered_input = self.covered_input;
         let covered_optional = self.covered_optional_revision;
         let after = self.after;
         let heartbeat = self.heartbeat;
@@ -126,6 +133,17 @@ impl PlayerStream {
                         // Wait for a revision beyond the view we actually covered.
                         if let Some(revision) = covered {
                             tokio::select! {
+                                _ = async {
+                                    // A refused destination can settle without a save.
+                                    // Only the controlling stream has a private revision.
+                                    if let Some(seen) = covered_input
+                                        && let Ok(Some(mut updates)) = inputs.subscribe(&scope)
+                                        && updates.wait_for(|latest| *latest > seen).await.is_ok()
+                                    {
+                                        return;
+                                    }
+                                    std::future::pending::<()>().await;
+                                } => {},
                                 result = revisions.wait_for(|latest| *latest > revision) => {
                                     if result.is_err() { return Next::Stop; }
                                 }
@@ -322,11 +340,13 @@ impl Body for PlayerStream {
                         }
                         Ok(PlayerDisclosure::Unchanged) => {
                             self.covered_revision = Some(revision);
+                            self.covered_input = attempt.view.input_revision();
                             self.covered_optional_revision = optional_revision;
                             self.fresh_attempt = false;
                         }
                         Ok(PlayerDisclosure::Published(bytes)) => {
                             self.covered_revision = Some(revision);
+                            self.covered_input = attempt.view.input_revision();
                             self.covered_optional_revision = optional_revision;
                             self.fresh_attempt = false;
                             self.scope = attempt.scope;

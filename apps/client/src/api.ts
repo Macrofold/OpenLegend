@@ -1,5 +1,4 @@
 import { adoptPrivateStateOwner, clearPrivateState } from './private-state';
-import { releaseAccountPreferences } from './preferences';
 import { runtimeApiPath } from './network-policies';
 import { inCognitionLab } from './lab-location';
 import { browserRequest, type BrowserReply } from './browser-network';
@@ -10,30 +9,25 @@ import type {
   GamePatch,
   GameView,
   OperationsView,
+  RecoveryIdentity,
   WorldCreationHostStatus,
   WorldAgentWorkResult,
   WorldCreationOperationView,
-  WorldInputUpdate,
-  WorldInputResult,
 } from '@open-legend/protocol';
 
-import { clearTradeDrafts } from './trade-drafts';
+import { clearDraft, composerDraftScope } from './draft';
 import {
-  acceptJournalDraftAccess,
-  clearDraft,
-  composerDraftScope,
-  resetJournalDraftAccess,
-} from './draft';
-import { announceLogout, tabClientId, tabIdentityReady } from './tab-session';
+  announceLogout,
+  nextPresenceSequence,
+  toolClientId,
+  toolIdentityReady,
+} from './tool-session';
 
-async function prepareTabHeaders(): Promise<Record<string, string>> {
-  await tabIdentityReady;
-  // A duplicate selects a fresh identity while claiming its browser lock.
-  // Capture it after that preparation, while retaining the request's old scope.
-  return { 'X-OL-Client': tabClientId() };
+async function prepareToolHeaders(): Promise<Record<string, string>> {
+  await toolIdentityReady;
+  return { 'X-OL-Client': toolClientId() };
 }
 
-let presenceSequence = 0;
 let worldGeneration = '';
 let viewScope = '';
 let privateDraftNamespace = '';
@@ -69,10 +63,9 @@ export class LabUnavailableError extends Error {}
 export function clearAccess(options?: {
   preservePendingCommands?: boolean;
   preserveLabComposer?: boolean;
-  preserveCheckpointResultsFor?: string;
-  suspendJournalDraftsFor?: string | null;
+  preserveRecoveryFor?: RecoveryIdentity;
 }): void {
-  pruneAccessRequests(!!options?.preservePendingCommands, options?.preserveCheckpointResultsFor);
+  pruneAccessRequests(!!options?.preservePendingCommands, options?.preserveRecoveryFor);
   if (!options?.preservePendingCommands) pendingMemoryOwner = undefined;
   pendingStreamRecoveryOwner = undefined;
   pendingComposerOwner = null;
@@ -81,14 +74,9 @@ export function clearAccess(options?: {
   viewScope = '';
   currentContacts.clear();
   privateDraftNamespace = '';
-  resetJournalDraftAccess(options?.suspendJournalDraftsFor);
   const preservePrivate =
     options?.preservePendingCommands || (inCognitionLab && options?.preserveLabComposer);
-  if (!preservePrivate) {
-    clearPrivateState();
-    clearTradeDrafts();
-    releaseAccountPreferences();
-  }
+  if (!preservePrivate) clearPrivateState();
 }
 
 /** A command receipt can outlive its stream, but belongs to the same private owner and timeline. */
@@ -110,8 +98,7 @@ export function invalidateStreamAccess(view: GameView): void {
   clearAccess({
     preservePendingCommands: !!owner,
     preserveLabComposer: !!composer,
-    preserveCheckpointResultsFor: view.checkpoint?.recoveryScope,
-    suspendJournalDraftsFor: inCognitionLab ? null : composerDraftScope(view),
+    preserveRecoveryFor: view.checkpoint,
   });
   pendingStreamRecoveryOwner = owner;
   pendingComposerOwner = composer;
@@ -121,20 +108,18 @@ export function acceptAccess(view: GameView): void {
   const nextPendingOwner = commandRecoveryOwner(view);
   const nextDraftOwner = composerDraftScope(view);
   const pendingOwnerChanged = !!pendingMemoryOwner && pendingMemoryOwner !== nextPendingOwner;
-  const checkpointScope = view.checkpoint?.recoveryScope;
+  const recovery = view.checkpoint;
   if (pendingComposerOwner && pendingComposerOwner !== nextDraftOwner) clearDraft();
   pendingComposerOwner = null;
   if (pendingStreamRecoveryOwner) {
     if (pendingStreamRecoveryOwner !== nextPendingOwner)
       clearAccess({
-        preserveCheckpointResultsFor: checkpointScope,
+        preserveRecoveryFor: recovery,
         preserveLabComposer: inCognitionLab && !!nextDraftOwner,
-        suspendJournalDraftsFor: inCognitionLab ? null : nextDraftOwner,
       });
     pendingStreamRecoveryOwner = undefined;
   }
   pendingMemoryOwner = nextPendingOwner;
-  if (!inCognitionLab) acceptJournalDraftAccess(view);
   currentContacts = new Set(
     view.entities.flatMap((entity) => [
       entity.id,
@@ -142,39 +127,31 @@ export function acceptAccess(view: GameView): void {
     ]),
   );
   const draftOwnerChanged = adoptPrivateStateOwner(nextDraftOwner);
-  if (draftOwnerChanged) {
-    clearTradeDrafts();
-    releaseAccountPreferences();
-  }
   const keepCommands = !pendingOwnerChanged && !draftOwnerChanged;
   const generation = view.historyEpoch?.split(':')[0] ?? '';
   const scope = view.access?.scope ?? '';
   if (generation === worldGeneration && scope === viewScope) {
-    if (!keepCommands) pruneAccessRequests(false, checkpointScope);
+    if (!keepCommands) pruneAccessRequests(false, recovery);
     return;
   }
   accessGeneration++;
   worldGeneration = generation;
   viewScope = scope;
   privateDraftNamespace = view.access?.privateDraftScope ?? '';
-  pruneAccessRequests(keepCommands, checkpointScope);
+  pruneAccessRequests(keepCommands, recovery);
 }
 export function eventsUrl(view: GameView): string {
-  return `/api/events?client=${tabClientId()}&scope=${view.access?.scope ?? ''}&revision=${view.revision}`;
+  return `/api/events?client=${toolClientId()}&scope=${view.access?.scope ?? ''}&revision=${view.revision}`;
 }
 export function worldAgentProgressUrl(worldId: string, sessionId: string): string {
   const query = new URLSearchParams({
     worldId,
     sessionId,
-    client: tabClientId(),
+    client: toolClientId(),
     scope: viewScope,
   });
   return `/api/world-agent/session/progress?${query}`;
 }
-export function npcReplyPreviewUrl(worldId: string, requestId: string): string {
-  return `/api/chat/preview?${new URLSearchParams({ worldId, requestId, client: tabClientId(), scope: viewScope })}`;
-}
-
 /** These controls use the plan's original identity. Recovery never dispatches Start. */
 export function worldCreationOperation(
   operation: 'start' | 'recover' | 'cancel',
@@ -191,6 +168,19 @@ export function setWorldPaused(paused: boolean): Promise<ApiResult> {
   return post('/api/control', { paused });
 }
 
+function requireCreatedWorld(response: BrowserReply): void {
+  if (response.status !== 503) return;
+  const body = (response.body ?? {}) as { code?: string; data?: WorldCreationHostStatus };
+  if (
+    body.code === 'creation-host' &&
+    body.data &&
+    (body.data.status === 'awaiting-creation' ||
+      body.data.status === 'host-unavailable' ||
+      body.data.status === 'ready')
+  )
+    throw new WorldCreationHostError(body.data);
+}
+
 export async function getState(signal?: AbortSignal): Promise<GameView> {
   const response = await browserRequest(
     '/api/state',
@@ -198,10 +188,10 @@ export async function getState(signal?: AbortSignal): Promise<GameView> {
       credentials: 'same-origin',
       cache: 'no-store',
       signal,
-      headers: { 'X-OL-Client': tabClientId() },
+      headers: { 'X-OL-Client': toolClientId() },
     },
     undefined,
-    prepareTabHeaders,
+    prepareToolHeaders,
   );
   if (response.status === 409) {
     const body = response.body;
@@ -227,18 +217,7 @@ export async function getState(signal?: AbortSignal): Promise<GameView> {
     throw new LabUnavailableError(
       'The Lab world is unavailable. Check its database and data directory, or prepare a fresh Lab.',
     );
-  if (response.status === 503) {
-    const body = (response.body ?? {}) as {
-      code?: string;
-      data?: WorldCreationHostStatus;
-    };
-    if (
-      body.code === 'creation-host' &&
-      body.data &&
-      (body.data.status === 'awaiting-creation' || body.data.status === 'host-unavailable')
-    )
-      throw new WorldCreationHostError(body.data);
-  }
+  requireCreatedWorld(response);
   if (!response.ok) throw new Error(`The world could not be loaded (${response.status}).`);
   if (!response.body) throw new Error('The world could not be read. Refresh to reconnect.');
   const view = response.body as GameView;
@@ -246,7 +225,7 @@ export async function getState(signal?: AbortSignal): Promise<GameView> {
 }
 /** Capture the authority of this page's intent. A late release must never use
  * the newer authority accepted after a Resume in another tab. */
-export async function changeTabControl(
+export async function changeToolControl(
   view: GameView,
   operation: 'acquire' | 'replace' | 'release',
 ): Promise<ApiResult> {
@@ -264,14 +243,14 @@ export async function changeTabControl(
       keepalive: operation === 'release',
       headers: {
         'Content-Type': 'application/json',
-        'X-OL-Client': tabClientId(),
+        'X-OL-Client': toolClientId(),
         'X-OL-Scope': view.access.scope,
         'X-OL-Generation': view.historyEpoch?.split(':')[0] ?? '',
       },
       body: JSON.stringify(body),
     },
     body,
-    prepareTabHeaders,
+    prepareToolHeaders,
   );
   const result = response.body as ApiResult | undefined;
   if (!result)
@@ -280,32 +259,49 @@ export async function changeTabControl(
   return result;
 }
 /** Operator/spectator console state. It opens no event stream and never counts as presence. */
-export async function getOperations(signal?: AbortSignal): Promise<OperationsView> {
+export async function getOperations(
+  signal?: AbortSignal,
+  projection?: 'authoring',
+): Promise<OperationsView> {
   const generation = accessGeneration;
   const response = await browserRequest(
-    '/api/operations',
+    projection ? '/api/operations?view=authoring' : '/api/operations',
     {
       signal,
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: { 'X-OL-Client': tabClientId() },
+      headers: { 'X-OL-Client': toolClientId() },
     },
     undefined,
-    prepareTabHeaders,
+    prepareToolHeaders,
   );
   const result = (response.body ?? {}) as Partial<OperationsView> & {
     message?: string;
   };
   if (generation !== accessGeneration)
-    throw new AccessError('Your access or world changed. Refresh World operations.');
+    throw new AccessScopeChangedError('Your access or world changed. Refresh World operations.');
   if (response.status === 401) throw new SignInRequiredError('Sign in to continue.');
   if (response.status === 403)
     throw new AccessError(result.message ?? 'This account has no access to this world.');
+  requireCreatedWorld(response);
   if (!response.ok || !result.ok)
     throw new Error(result.message ?? 'World operations could not be loaded. Try again.');
   signal?.throwIfAborted();
   const view = result as OperationsView;
-  if (!inCognitionLab) pruneAccessRequests(true, view.checkpoint?.recoveryScope);
+  // Lab's signed game stream owns access adoption. A result read may not
+  // switch authority behind the controls that are still on screen.
+  if (projection) return view;
+  if (
+    !view.scope ||
+    (view.capabilities.includes('save') &&
+      (!view.recovery?.recoveryScope || !view.recovery.timeline))
+  )
+    throw new Error('World operations did not return the current access details.');
+  if (inCognitionLab) return view;
+  pruneAccessRequests(true, view.recovery);
+  adoptPrivateStateOwner(
+    view.recovery ? JSON.stringify([view.recovery.recoveryScope, view.recovery.timeline]) : null,
+  );
   // Mutations carry this audience; a changed scope or world generation invalidates in-flight work.
   if (view.generation !== worldGeneration || view.scope !== viewScope) {
     accessGeneration++;
@@ -317,6 +313,27 @@ export async function getOperations(signal?: AbortSignal): Promise<OperationsVie
 /** A remembered or inspected role is not a live body; only contact tokens expire here. */
 export const currentContactAvailable = (reference: string): boolean =>
   !/^(contact|part)-[a-f0-9]{64}$/.test(reference) || currentContacts.has(reference);
+
+type ToolAccessChange = 'signed-out' | 'stale-scope';
+const toolAccessListeners = new Set<(change: ToolAccessChange) => void>();
+
+/** A scoped response can withdraw authoring access before the next visible poll. */
+export function onToolAccessChanged(listener: (change: ToolAccessChange) => void): () => void {
+  toolAccessListeners.add(listener);
+  return () => toolAccessListeners.delete(listener);
+}
+
+function reportToolAccessChange(response: BrowserReply, generation: number): void {
+  if (generation !== accessGeneration) return;
+  const body = response.body as { code?: unknown } | null | undefined;
+  const change =
+    response.status === 401
+      ? 'signed-out'
+      : response.status === 403 && body?.code === 'stale-scope'
+        ? 'stale-scope'
+        : undefined;
+  if (change) for (const listener of toolAccessListeners) listener(change);
+}
 
 /** Private readers distinguish lost permission from an unavailable refresh, including
  * when the server's error body is unreadable. Only the former revokes retained data. */
@@ -343,11 +360,12 @@ export async function getScoped<T>(path: string, signal?: AbortSignal): Promise<
       credentials: 'same-origin',
       cache: 'no-store',
       signal,
-      headers: { 'X-OL-Client': tabClientId(), 'X-OL-Scope': scope },
+      headers: { 'X-OL-Client': toolClientId(), 'X-OL-Scope': scope },
     },
     undefined,
-    prepareTabHeaders,
+    prepareToolHeaders,
   );
+  reportToolAccessChange(response, generation);
   requirePrivateReadAccess(generation, response);
   if (!response.ok)
     throw new Error(`The requested information is unavailable (${response.status}).`);
@@ -459,6 +477,7 @@ export function applyGamePatch(current: GameView, patch: GamePatch): GameView {
       ? { communicationReferences: patch.communicationReferences }
       : {}),
     ...(patch.commandEpoch !== undefined ? { commandEpoch: patch.commandEpoch } : {}),
+    ...(patch.commandStream !== undefined ? { commandStream: patch.commandStream } : {}),
     ...(patch.historyEpoch !== undefined ? { historyEpoch: patch.historyEpoch } : {}),
     ...(patch.worldEventsRevision !== undefined
       ? { worldEventsRevision: patch.worldEventsRevision }
@@ -466,6 +485,7 @@ export function applyGamePatch(current: GameView, patch: GamePatch): GameView {
     ...(patch.historyRevision !== undefined ? { historyRevision: patch.historyRevision } : {}),
     ...(Object.hasOwn(patch, 'narrator') ? { narrator: patch.narrator } : {}),
     ...(Object.hasOwn(patch, 'cartography') ? { cartography: patch.cartography } : {}),
+    presentation: applyFields(current.presentation, patch.presentation),
     clock: applyFields(current.clock, patch.clock, patch.remove?.clock),
     player: applyFields(current.player, patch.player, patch.remove?.player),
     ...(patch.entities ? { entities } : {}),
@@ -485,6 +505,7 @@ async function sendPost<T extends { ok: boolean; message?: string }>(
   signal?: AbortSignal,
   readGeneration?: number,
 ): Promise<{ response: { ok: boolean; status: number }; result: T }> {
+  const generation = accessGeneration;
   const response = await browserRequest(
     path,
     {
@@ -494,18 +515,21 @@ async function sendPost<T extends { ok: boolean; message?: string }>(
       headers: {
         'Content-Type': 'application/json',
         'X-OL-Generation': worldGeneration,
-        'X-OL-Client': tabClientId(),
+        'X-OL-Client': toolClientId(),
         'X-OL-Scope': viewScope,
       },
       body: JSON.stringify(body),
     },
     body,
-    prepareTabHeaders,
+    prepareToolHeaders,
   );
+  reportToolAccessChange(response, generation);
   if (readGeneration !== undefined) requirePrivateReadAccess(readGeneration, response);
   if (response.body === undefined)
     throw new Error(`The server returned an unreadable response (${response.status}).`);
   const result = response.body as T;
+  if (!response.ok && result?.ok)
+    throw new Error('The server returned a conflicting status. The result is unconfirmed.');
   return { response, result };
 }
 export async function post<T extends { ok: boolean; message?: string } = ApiResult>(
@@ -560,35 +584,6 @@ export async function postContactRead<T extends { ok: boolean; message?: string 
   return result;
 }
 
-export function updateWorldInput(
-  input: WorldInputUpdate,
-  signal?: AbortSignal,
-): Promise<WorldInputResult> {
-  return post<WorldInputResult>('/api/input', input, signal);
-}
-/** Loading intentionally replaces this timeline. Only the selected load's
- * non-disclosing success acknowledgment may cross that change; no old result
- * fields are adopted. Reload resolves the current account/session from scratch.
- * docs/save-and-load.md#loading-as-an-authority-transition
- */
-export async function loadGameSave(request: {
-  id: string;
-  requestId: string;
-  keepCurrentModels?: boolean;
-}): Promise<ApiResult | undefined> {
-  const generation = accessGeneration;
-  const { response, result } = await sendPost<ApiResult>('/api/saves/load', request);
-  if (response.ok && result.ok === true) {
-    window.location.reload();
-    return;
-  }
-  if (generation !== accessGeneration)
-    throw new Error('Your access or world changed. Reload before continuing.');
-  if (!response.ok && !result.message)
-    throw new Error(`The saved game could not be loaded (${response.status}).`);
-  return result;
-}
-
 export interface AssetReleaseSelectionRequest {
   requestId: string;
   timeline: string;
@@ -618,7 +613,11 @@ function flushPresence(): void {
   latestPresence = undefined;
   presenceSending = true;
   // Allocate ordering at dispatch, rather than accumulating expired heartbeats.
-  const body = { clientId: tabClientId(), visible: desired.visible, sequence: ++presenceSequence };
+  const body = {
+    clientId: toolClientId(),
+    visible: desired.visible,
+    sequence: nextPresenceSequence(),
+  };
   void browserRequest(
     '/api/presence',
     {
@@ -627,7 +626,7 @@ function flushPresence(): void {
       keepalive: true,
       headers: {
         'Content-Type': 'application/json',
-        'X-OL-Client': tabClientId(),
+        'X-OL-Client': toolClientId(),
         'X-OL-Scope': desired.scope,
       },
       body: JSON.stringify(body),
@@ -648,9 +647,9 @@ export function startPresence(scope: string): () => void {
   let focused = document.hasFocus();
   const send = (visible: boolean, beacon = false): void => {
     if (beacon) {
-      const body = { clientId: tabClientId(), visible, sequence: ++presenceSequence };
+      const body = { clientId: toolClientId(), visible, sequence: nextPresenceSequence() };
       const queued = navigator.sendBeacon(
-        runtimeApiPath(`/api/presence?client=${tabClientId()}&scope=${scope}`),
+        runtimeApiPath(`/api/presence?client=${toolClientId()}&scope=${scope}`),
         new Blob([JSON.stringify(body)], { type: 'application/json' }),
       );
       // Browser queue acceptance is not a server acknowledgement. Its newer
@@ -707,7 +706,7 @@ export async function logOut(): Promise<void> {
         body: '{}',
       },
       {},
-      prepareTabHeaders,
+      prepareToolHeaders,
     );
     const result = response.body as ApiResult | undefined;
     if (response.status !== 401 && (!response.ok || !result?.ok))
@@ -722,10 +721,10 @@ export async function logOut(): Promise<void> {
       {
         credentials: 'same-origin',
         cache: 'no-store',
-        headers: { 'X-OL-Client': tabClientId() },
+        headers: { 'X-OL-Client': toolClientId() },
       },
       undefined,
-      prepareTabHeaders,
+      prepareToolHeaders,
     ).catch(() => undefined);
     if (session?.status !== 401) throw error;
   }

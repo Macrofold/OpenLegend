@@ -1,8 +1,11 @@
-import type { GameView } from '@open-legend/protocol';
+import type { GameView, WalkRef } from '@open-legend/protocol';
 import type { SurfacePoint, WorldPoint } from '@open-legend/spatial';
 
 export const movementIntervalMs = 1000;
 export const movementOffsetMs = (index: number) => 150 + index * 29;
+export const visibilityModes = ['normal', 'off', '0', '4', '24'] as const;
+export type VisibilityMode = (typeof visibilityModes)[number];
+export const visibilitySeconds = 12;
 
 export interface SustainedPlayer {
   actorId: string;
@@ -17,7 +20,7 @@ export interface SustainedClientSettings {
   driverDirectory: string;
   base: string;
   players: SustainedPlayer[];
-  measuring: boolean;
+  visibilityMode?: VisibilityMode;
   combat?: SustainedCombat;
 }
 
@@ -48,11 +51,13 @@ export interface SustainedAttempt {
 }
 
 export interface SustainedMove extends SustainedAttempt {
-  commandId: string;
+  walk?: WalkRef;
   actionId?: string;
   before: WorldPoint;
   beforeActionId?: string;
   target: SurfacePoint;
+  firstStreamWalkMs?: number;
+  firstStreamRouteMs?: number;
   firstStreamMovementAt?: number;
   firstStreamMovementMatchedBy?: 'action-id' | 'destination';
 }
@@ -103,6 +108,8 @@ export interface SustainedPlayerResult {
   lateness: ScheduleObservation[];
   streamObservedPositionChange: boolean;
   measuredPatchFrames: number;
+  /** Visibility only. Receipt ms, game seconds, own x/z, entity count, then peer slot/x/z triples. */
+  samples?: number[][];
   stream: SustainedStreamStats & { close: SustainedStreamClose };
 }
 
@@ -120,13 +127,14 @@ export interface SustainedClockSample {
 export interface SustainedClientResult {
   pockets: SustainedPlayerResult[];
   clock: SustainedClockSample[];
+  firstPause?: SustainedClockReceipt;
 }
 
 export type SustainedHostMessage =
   | SustainedClientSettings
   | SustainedStart
   | { stop: true }
-  | { finalResourceCutTaken: true };
+  | { observationsFinished: true };
 
 export type SustainedClientMessage =
   | { booted: true }

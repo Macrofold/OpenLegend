@@ -25,6 +25,8 @@ pub(crate) struct ResponseReferences<'a> {
     pub(crate) trade_baskets: bool,
     pub(crate) appraisal: Option<&'a Value>,
     pub(crate) remembered_places: &'a [&'a str],
+    pub(crate) trip_instruction: bool,
+    pub(crate) route_choice: Option<bool>,
 }
 
 impl ResponseReferences<'_> {
@@ -235,6 +237,8 @@ impl DecisionPolicy {
             trade_baskets: false,
             appraisal: None,
             remembered_places: &[],
+            trip_instruction: false,
+            route_choice: None,
         };
         let template = &self.reflection.schema;
         let custody = budget
@@ -308,6 +312,18 @@ impl DecisionPolicy {
             .map_or(0, tree_bytes)
             .saturating_add(thought_reference_bytes)
             .saturating_add(directions_branch_bytes)
+            .saturating_add(if references.route_choice.is_some() {
+                4096usize.saturating_mul(variants_with_actions(template))
+            } else {
+                0
+            })
+            .saturating_add(if references.trip_instruction && remembered_bytes > 0 {
+                remembered_bytes
+                    .saturating_add(4096)
+                    .saturating_mul(variants_with_actions(template))
+            } else {
+                0
+            })
             .saturating_add(if remembered_bytes == 0 {
                 0
             } else {
@@ -348,7 +364,7 @@ impl DecisionPolicy {
             .as_array_mut()
             .ok_or(RenderError::Contract)?;
         let remembered_places = !references.remembered_places.is_empty();
-        if remembered_places {
+        if remembered_places || references.route_choice.is_some() {
             for action in variants.iter_mut().filter_map(|variant| {
                 variant["properties"].as_object_mut()?.get_mut("act")
             }).filter(|action| proposal_branch(action)) {
@@ -370,7 +386,34 @@ impl DecisionPolicy {
                     "additionalProperties": false,
                     "required": ["kind", "invocation", "slots", "mode", "actionId", "verb", "targetEntityId", "description", "rememberedPlaceId"],
                 });
-                let branches = Value::Array(vec![std::mem::take(action), walk]);
+                let mut forms = vec![std::mem::take(action)];
+                if remembered_places {
+                    if references.trip_instruction {
+                        let mut with_preference = walk.clone();
+                        with_preference["properties"]["routePreference"] =
+                            json!({"type":"string","enum":["compare","avoid"]});
+                        with_preference["required"]
+                            .as_array_mut()
+                            .ok_or(RenderError::Contract)?
+                            .push(json!("routePreference"));
+                        forms.push(with_preference);
+                    }
+                    forms.push(walk);
+                }
+                if let Some(alternative) = references.route_choice {
+                    let mut options = vec!["quickest", "decline", "wait"];
+                    if alternative {
+                        options.push("avoid")
+                    }
+                    forms.push(json!({
+                        "type":"object","additionalProperties":false,
+                        "properties":{"kind":{"type":"string","const":"route"},
+                            "decision":{"type":"string","enum":options},
+                            "reviewAfterSeconds":{"anyOf":[{"type":"null"},{"type":"number"}]}},
+                        "required":["kind","decision","reviewAfterSeconds"]
+                    }));
+                }
+                let branches = Value::Array(forms);
                 *action = Value::Object(serde_json::Map::from_iter([("anyOf".into(), branches)]));
             }
         }

@@ -10,6 +10,8 @@ export async function installLocalAssetRelease(options: {
   origin: string;
   operationId: string;
   reference: AssetRevisionReference;
+  /** Read the original result without reconstructing its input from current state. */
+  original?: { timeline: string; expectedRevision: number };
 }): Promise<unknown> {
   const origin = localGameOrigin(options.origin);
   if (!origin) throw new Error('Local asset installation requires an exact loopback HTTP origin.');
@@ -33,14 +35,23 @@ export async function installLocalAssetRelease(options: {
       throw new Error(
         `World operations refused the read (HTTP ${state.status}): ${view.message ?? 'No reason was reported.'}`,
       );
-    if (!view.scope || !view.checkpoint?.timeline)
+    if (!view.scope || !view.recovery?.timeline)
       throw new Error('This account cannot select the artwork for this world.');
+    const choice = {
+      id: options.operationId,
+      reference: options.reference,
+      ...(options.original ?? {
+        timeline: view.recovery.timeline,
+        expectedRevision: view.presentationReleaseRevision ?? 0,
+      }),
+    };
+    // Print the exact non-secret input before admission, even if the reply is lost.
+    if (!options.original) console.error('Artwork selection request', JSON.stringify(choice));
     const result = await toolHttp(
-      new URL('/api/assets/install', origin),
+      new URL(options.original ? '/api/assets/selection-result' : '/api/assets/install', origin),
       {
         method: 'POST',
         redirect: 'error',
-
         headers: {
           Cookie: session,
           Origin: origin.origin,
@@ -48,18 +59,13 @@ export async function installLocalAssetRelease(options: {
           'X-Ol-Client': tab,
           'X-Ol-Scope': view.scope,
         },
-        body: JSON.stringify({
-          id: options.operationId,
-          timeline: view.checkpoint.timeline,
-          reference: options.reference,
-          expectedRevision: view.presentationReleaseRevision ?? 0,
-        }),
+        body: JSON.stringify(choice),
       },
       { timeoutMs: 10_000, parent: operation },
     );
     const receipt: unknown = await result.json();
     if (!result.ok)
-      throw new Error('The game refused asset installation: ' + JSON.stringify(receipt));
+      throw new Error('The game refused the artwork request. ' + JSON.stringify(receipt));
     return receipt;
   });
 }

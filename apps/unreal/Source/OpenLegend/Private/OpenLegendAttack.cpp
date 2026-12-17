@@ -2,11 +2,11 @@
 #include "OpenLegendMenuStyle.h"
 
 #include "HAL/PlatformTime.h"
-#include "Misc/Guid.h"
 #include "Net/OpenLegendWire.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/SlateColor.h"
@@ -21,11 +21,6 @@ constexpr uint64 SafeSequence = 9007199254740991ULL;
 bool SameAttackText(const FString& A, const FString& B)
 {
     return A.Equals(B, ESearchCase::CaseSensitive);
-}
-
-FString NewCommandId()
-{
-    return FGuid::NewGuid().ToString(EGuidFormats::DigitsWithHyphensLower);
 }
 
 bool IsRanged(const FObject& Source)
@@ -125,8 +120,8 @@ FText ReviewSummary(const FObject& Display)
 }
 }
 
-FOpenLegendAttack::FOpenLegendAttack(FSubmit Send, TFunction<bool()> MaySend, TFunction<void()> ReviewOpened)
-    : Submit(MoveTemp(Send)), CanSubmit(MoveTemp(MaySend)), OnReview(MoveTemp(ReviewOpened))
+FOpenLegendAttack::FOpenLegendAttack(FSubmit Send, TFunction<bool()> MaySend, TFunction<FString()> AllocateId, TFunction<void()> ReviewOpened)
+    : Submit(MoveTemp(Send)), CanSubmit(MoveTemp(MaySend)), NewCommandId(MoveTemp(AllocateId)), OnReview(MoveTemp(ReviewOpened))
 {
 }
 
@@ -725,6 +720,7 @@ void FOpenLegendAttack::ConfirmReview()
         Command->SetObjectField(TEXT("execution"), Execution(TEXT("confirm-review"), ++Sequence));
     }
     Review->ConfirmId = NewCommandId();
+    Review->SubmittedAt = FPlatformTime::Seconds();
     const FString ConfirmId = Review->ConfirmId;
     if (!Submit(MoveTemp(Command), ConfirmId) && Review) Review->ConfirmId.Reset();
 }
@@ -755,17 +751,29 @@ void FOpenLegendAttack::AcceptRenewal(const FObject& SentRelease, const FObject&
     }
 }
 
+bool FOpenLegendAttack::ShowsReviewSubmission() const
+{
+    return Review && !Review->ConfirmId.IsEmpty() && FPlatformTime::Seconds() - Review->SubmittedAt >= .5;
+}
+
 void FOpenLegendAttack::AbandonCommandResult(const FObject& Envelope)
 {
-    if (Review && !Review->ConfirmId.IsEmpty()
-        && SameAttackText(String(Envelope, TEXT("commandId")), Review->ConfirmId))
+    const FString Id = String(Envelope, TEXT("commandId"));
+    if (Id.IsEmpty()) return;
+    if (Review && SameAttackText(Id, Review->ConfirmId))
     {
         Review.Reset();
         ResetAttempt();
     }
+    else if (Attempt && (SameAttackText(Id, Attempt->BeginId) || SameAttackText(Id, Attempt->ReleaseId)))
+    {
+        // Discard this local gesture. A permitted attack that Rust started
+        // remains available through its ordinary published controls.
+        ResetAttempt();
+    }
 }
 
-void FOpenLegendAttack::AcceptCommandResult(const FObject& Envelope, int32 StatusCode, const FObject& Result)
+void FOpenLegendAttack::AcceptCommandResult(const FObject& Envelope, const FObject& Result)
 {
     const FString Id = String(Envelope, TEXT("commandId"));
     const auto Command = Object(Envelope, TEXT("command"));
@@ -773,7 +781,7 @@ void FOpenLegendAttack::AcceptCommandResult(const FObject& Envelope, int32 Statu
     const bool bConfirming = Review && SameAttackText(Id, Review->ConfirmId);
     const bool bBeginning = Attempt && SameAttackText(Id, Attempt->BeginId);
     const bool bReleasing = Attempt && SameAttackText(Id, Attempt->ReleaseId);
-    if (!Result || StatusCode == 0 || StatusCode >= 500 || SameAttackText(String(Result, TEXT("code")), TEXT("unconfirmed")))
+    if (!Result)
     {
         if (Attempt && (bBeginning || bReleasing || bConfirming))
         {

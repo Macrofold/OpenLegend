@@ -11,7 +11,7 @@ use crate::received::{
     SupportRetentionCursor, SupportRetentionStep,
 };
 use indexmap::{IndexMap, IndexSet};
-use serde::Serialize;
+use serde::Deserialize;
 use std::{mem::size_of, sync::Arc};
 
 #[derive(Clone, Copy, Deserialize)]
@@ -20,9 +20,6 @@ pub struct RestoreRetentionPreparation {
     pub(super) accounts: crate::experience::RetentionPreparation,
     pub(super) support: SupportPreparation,
     pub(super) rounds: usize,
-    // Only the in-process Rust entry point can skip the Node packet.
-    #[serde(skip)]
-    pub(crate) direct_membership: bool,
 }
 enum Phase {
     Knowledge,
@@ -231,7 +228,6 @@ impl RestoreRetentionCursor {
                         self.experience_before,
                         self.temporal_before,
                         self.preparation.support,
-                        self.preparation.direct_membership,
                         budget,
                     )?);
                     self.phase = Phase::Individuals;
@@ -285,7 +281,6 @@ struct RetiredIndividualsCursor {
     requested: Option<(Arc<RestoreRetentionQuestion>, usize, usize)>,
     pruning: Option<crate::worlds::base_recognition::PreparedIndividualRetirement>,
     actor_storage: Option<ByteReservation>,
-    direct_membership: bool,
     key: CandidateKey,
     preparation: SupportPreparation,
     _storage: ByteReservation,
@@ -330,7 +325,6 @@ impl RetiredIndividualsCursor {
         experience: crate::experience::ExperienceCheckpoint,
         temporal: crate::received::TemporalCheckpoint,
         preparation: SupportPreparation,
-        direct_membership: bool,
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
         let mut storage = budget.reserve(size_of::<Self>())?;
@@ -396,7 +390,6 @@ impl RetiredIndividualsCursor {
             requested: None,
             pruning: None,
             actor_storage: None,
-            direct_membership,
             key,
             preparation,
             _storage: storage,
@@ -632,65 +625,15 @@ impl RetiredIndividualsCursor {
             .ok_or(ExecutionError::Invariant)?;
         let serial = core.journal.next_provider_serial()?;
         let max_age_seconds = core.state.installed.attention.value().retention.recent.max_age_seconds;
-        if self.direct_membership {
-            let question = RestoreRetentionQuestion::direct_membership(
-                core, &group.actor, self.key, serial, max_age_seconds,
-                history.recent(), &aliases, &individual_ids, budget,
-            )?;
-            self.requested = Some((Arc::clone(&question), aliases_end, individuals_end));
-            return Ok(IndividualStep::Question(question));
-        }
-        let privacy = &core
-            .state
-            .experience
-            .actor(&group.actor)
-            .ok_or(ExecutionError::Invariant)?
-            .privacy;
-        #[derive(Serialize)]
-        #[serde(rename_all = "camelCase")]
-        struct Membership<'a> {
-            actor_id: &'a str,
-            at: f64,
-            max_age_seconds: f64,
-            frontier: Option<&'a crate::received::ReceivedFrontier>,
-            recent_directories: Directories<'a>,
-            recent_bytes: u64,
-            recent_count: u64,
-            forgotten: &'a [String],
-            corrections: &'a IndexMap<String, String>,
-            aliases: Vec<&'a str>,
-            individual_ids: Vec<&'a str>,
-        }
-        struct Directories<'a>(&'a crate::received::ReceivedRecentDirectory);
-        impl Serialize for Directories<'_> {
-            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-                use serde::ser::SerializeSeq;
-                let mut output = serializer.serialize_seq(None)?;
-                for directory in self.0.directories() {
-                    output.serialize_element(directory)?;
-                }
-                output.end()
-            }
-        }
-        let data = Membership {
-            actor_id: &group.actor,
-            at: core.state.physical.header.sim_time,
-            max_age_seconds,
-            frontier: history.header().frontier.as_ref(),
-            recent_directories: Directories(history.recent()),
-            recent_bytes: history.recent().bytes(),
-            recent_count: history.recent().count(),
-            forgotten: privacy.forgotten_ids(),
-            corrections: privacy.corrections(),
-            aliases,
-            individual_ids,
-        };
         let question = RestoreRetentionQuestion::membership(
             core,
             &group.actor,
             self.key,
             serial,
-            &data,
+            max_age_seconds,
+            history.recent(),
+            &aliases,
+            &individual_ids,
             budget,
         )?;
         self.requested = Some((Arc::clone(&question), aliases_end, individuals_end));

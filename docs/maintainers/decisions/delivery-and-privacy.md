@@ -46,4 +46,4 @@ Scope/dependencies: [Interface](../../../archive/03-design-proposals/playability
 
 ## D60 — Gameplay save and load policy
 
-Creator/authorized-administrator save/load authority and delegated recovery defaults are settled in [save/load](../../save-and-load.md). Future shared/cloud consumers must settle participant notice/reconnect, private timelines, divergent branches and cross-world effects before shipping. These do not block the supported foundation or authorize legacy compatibility.
+[Explicit world recovery](../../projects/world-recovery-feature-spec.md) uses deliberate operator capture and stopped replacement for Main, reviewed local Restart and isolated Lab loads. [Current save/load](../../save-and-load.md) keeps ordinary database progress automatic. There are no rolling exports or live slot choices in Main. [SL11](../save-and-load.md#sl11--explicit-world-recovery) tracks qualification. Ordinary players have no save controls. Shared live rewind, private export, participant notice, divergent branches and cross-world effects require separate adoption. No legacy compatibility follows.

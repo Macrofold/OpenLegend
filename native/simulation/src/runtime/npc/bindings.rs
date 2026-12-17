@@ -990,6 +990,8 @@ impl NativeWorldSession {
                 remembered_conditions,
                 condition_targets: conditions.cloned().collect(),
                 own_action: action_id.map(str::to_owned),
+                route_decision: own.and_then(|o| o.route_decision)
+                    .filter(|_|matches!(maps.consumer,crate::response::ResponseConsumer::Thought)),
                 visit_targets: visits.iter().map(|place| (place.id.clone(), place.revision)).collect(),
                 thought_references: Arc::clone(&maps.thought_references),
                 perspectives: maps.perspectives.clone(),
@@ -1175,8 +1177,14 @@ impl NativeWorldSession {
                 .or(candidates),
         };
         let (attempt_candidates, attempt_storage) = if let Some(catalogue) = catalogue {
+            let observation = match request.selection.prototype_source {
+                NpcCatalogueSource::Original => first.read.as_ref(),
+                NpcCatalogueSource::Current => action_perception.unwrap_or(&fresh.read),
+            };
             crate::response::capture_attempt_candidates(
                 catalogue,
+                observation,
+                &action_candidates.or(candidates).unwrap_or(catalogue).work,
                 &fresh.read.perception.actor_id,
                 &request.decision_id,
                 &self.budget,

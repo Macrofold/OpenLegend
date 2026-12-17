@@ -180,7 +180,7 @@ export async function writeCaseEvidence(directory: string, plan: CasePlan, raw: 
     repliesPersistedExactlyOnce:
       conversationsCompleted === expected.conversations &&
       new Set(chats.map((chat) => record(chat.persisted).id)).size === expected.conversations,
-    durableCommands: raw.durableMovementReceipts === expected.walks,
+    durableCommands: raw.durableMovements === expected.walks,
     coldContinuation: cold.verified === true,
     cleanServerExit: JSON.stringify(raw.serverExit) === '[0,null]',
   };

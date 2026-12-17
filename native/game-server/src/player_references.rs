@@ -20,6 +20,46 @@ use std::{
     io::{self, Write},
 };
 
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PlotSelection {
+    pub reference: String,
+    pub x: f64,
+    pub z: f64,
+}
+
+#[derive(serde::Deserialize, Serialize)]
+pub(crate) struct PlotClaim {
+    pub(crate) scope: String,
+    pub(crate) key: openlegend_simulation::geography::PlotKey,
+    pub(crate) stamp: String,
+}
+
+impl PlotSelection {
+    pub(crate) fn resolve(
+        &self,
+        world: &NativeWorldSession,
+        scope: &RequestScope,
+        issuer: &ReferenceIssuer,
+    ) -> Result<Option<openlegend_simulation::state::SurfacePoint>, RuntimeError> {
+        let Some(claim) = issuer.open_private::<PlotClaim>(b"remembered-plot", &self.reference)
+        else {
+            return Ok(None);
+        };
+        if scope.key().ok().as_ref() != Some(&claim.scope) {
+            return Ok(None);
+        }
+        world.resolve_map_plot(
+            &scope.account_id,
+            &scope.actor_id,
+            &claim.key,
+            &claim.stamp,
+            self.x,
+            self.z,
+        )
+    }
+}
+
 pub struct ReferenceIssuer {
     body: hmac::Key,
     person: hmac::Key,
@@ -229,6 +269,22 @@ impl ReferenceIssuer {
         self.open_private(INVENTORY_GROUP, token)
     }
 
+    pub(crate) fn seal_plot(&self, claim: &PlotClaim) -> Option<String> {
+        self.seal_private(b"remembered-plot", claim)
+            .filter(|token| token.len() <= PRIVATE_CURSOR_BYTES)
+    }
+    pub(crate) fn seal_map_cursor(&self, v: &impl Serialize) -> Option<String> {
+        self.seal_private(b"map-page", v)
+    }
+    pub(crate) fn open_map_cursor<T: DeserializeOwned>(&self, v: &str) -> Option<T> {
+        self.open_private(b"map-page", v)
+    }
+    pub(crate) fn map_proof(&self, v: &impl Serialize) -> Option<String> {
+        let value = json_record(&("spoken-map", v)).ok()?;
+        let tag = hmac::sign(&self.historical, value.as_bytes());
+        Some(sha256_hex(tag.as_ref()))
+    }
+
     pub(crate) fn seal_gate_choice(&self, choice: &impl Serialize) -> Option<String> {
         self.seal_private(b"gate-choice", choice)
             .filter(|token| token.len() <= PRIVATE_CURSOR_BYTES)
@@ -236,6 +292,13 @@ impl ReferenceIssuer {
 
     pub(crate) fn open_gate_choice<T: DeserializeOwned>(&self, token: &str) -> Option<T> {
         self.open_private(b"gate-choice", token)
+    }
+
+    pub(crate) fn seal_route_choice(&self, value: &impl Serialize) -> Option<String> {
+        self.seal_private(b"route-choice", value)
+    }
+    pub(crate) fn open_route_choice<T: DeserializeOwned>(&self, value: &str) -> Option<T> {
+        self.open_private(b"route-choice", value)
     }
 
     pub(crate) fn seal_impact_choice(&self, choice: &impl Serialize) -> Option<String> {
@@ -405,13 +468,13 @@ impl ReferenceIssuer {
         )
     }
 
-    fn resolve_contact_matching(
+    pub(crate) fn resolve_contact_matching(
         &self,
         session: &NativeWorldSession,
         scope: &RequestScope,
         selected: &str,
         expected_body: Option<&str>,
-        matches: impl Fn(
+        mut matches: impl FnMut(
             &openlegend_simulation::capture::PlayerObservedBody<'_>,
         ) -> Result<bool, RuntimeError>,
         budget: &ByteBudget,

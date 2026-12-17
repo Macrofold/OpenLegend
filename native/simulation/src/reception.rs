@@ -295,6 +295,8 @@ pub enum SpeechAddressing {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PerceivedSpeech {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub map_reports: Vec<crate::geography::MapReport>,
     pub perception: SpeechPerception,
     pub intelligibility: Intelligibility,
     pub segments: Vec<SpeechSegment>,

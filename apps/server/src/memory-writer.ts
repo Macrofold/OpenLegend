@@ -465,12 +465,10 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
   async project(
     worldId: string,
     changes: RecordChanges,
-    archive = true,
     sharedWrites?: SqlWriteBatch,
     versions?: SourceVersionPlan,
   ): Promise<MemoryChanges> {
     if (
-      archive &&
       !versions &&
       ['mind_summaries', 'mind_memories'].some((table) =>
         (changes.writes.get(table) ?? []).some((row) => {
@@ -591,7 +589,7 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
           touch(String(row['actor_id']), String(row['source_id']));
           if (kind === 'awareness') invalidateConversations.add(String(row['actor_id']));
         }
-        if (archive && old.length) {
+        if (old.length) {
           const secured = new Set(
             (versions?.changes ?? [])
               .filter((change) => change.desired)
@@ -775,9 +773,9 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
     worldId: string,
     changes: RecordChanges,
     affected: MemoryChanges,
-    prepared?: PreparedMemorySources,
+    prepared: PreparedMemorySources,
   ) {
-    if (prepared && (prepared.worldId !== worldId || prepared.changes !== changes))
+    if (prepared.worldId !== worldId || prepared.changes !== changes)
       throw new Error('Prepared memory sources do not match these exact world changes.');
     const columns = [
       ...RECALL_SOURCE_COLUMNS,
@@ -789,10 +787,9 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
     ];
     const repository = this;
     for (const kind of Object.keys(sourceTables) as SourceKind[]) {
-      // Complete restores stream rows rather than allocating a second complete source set.
-      const writes = () => prepared?.groups.get(kind) ?? sourceRows(worldId, kind, changes);
+      const writes = prepared.groups.get(kind)!;
       function* derivationLinks() {
-        for (const entry of writes()) yield* sourceDerivationDependencies(worldId, kind, entry);
+        for (const entry of writes) yield* sourceDerivationDependencies(worldId, kind, entry);
       }
       await insertRows(
         this.db,
@@ -848,13 +845,13 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
           'ON CONFLICT DO NOTHING',
         );
       };
-      for (const entry of writes()) {
+      for (const entry of writes) {
         dependencyBatch.push(entry);
         if (dependencyBatch.length === 100) await flushDependencies();
       }
       await flushDependencies();
       function* incoming() {
-        for (const { row, actorId, id, values } of writes()) {
+        for (const { row, actorId, id, values } of writes) {
           if (affected.get(actorId) !== null) {
             const ids = affected.get(actorId) ?? new Set<string>();
             if (row.create && !ids.has(id)) {
@@ -869,9 +866,8 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
         }
       }
       for (const batch of sqlRecordBatches(columns, incoming())) {
-        const allowance = prepared?.allowance ?? this.derivedAllowance!;
         const pending = await this.db
-          .prepare(memoryProjectionSql(String(allowance.hardBytes)))
+          .prepare(memoryProjectionSql(String(prepared.allowance.hardBytes)))
           .get(batch);
         await this.admitLexical(pending);
       }
@@ -879,12 +875,12 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
       // Deleting/replacing its source cascades; eligibility/revision remain owned by
       // recall_sources and are checked in the same read snapshot. No second knowledge store.
       function* placeRows() {
-        for (const entry of writes()) yield* sourcePlaceRows(worldId, kind, entry);
+        for (const entry of writes) yield* sourcePlaceRows(worldId, kind, entry);
       }
       await insertRows(this.db, 'recall_place_capsules', placeRows());
       if (kind === 'memory') {
         const spans: unknown[][] = [];
-        for (const entry of writes())
+        for (const entry of writes)
           for (const span of (JSON.parse(entry.row.payload) as MemoryRecord).impression
             ?.provenance ?? [])
             spans.push([

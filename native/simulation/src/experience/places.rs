@@ -65,6 +65,7 @@ struct PlaceCapsuleOwner {
 pub struct PreparedKnownPlaceEvidence {
     capsules: Vec<Arc<PlaceCapsuleOwner>>,
     labels: IndexMap<JsText, Vec<usize>>,
+    spoken: IndexMap<String, Vec<usize>>,
     destinations: Vec<usize>,
     bytes: u64,
     _reservation: crate::host::ResidentReservation,
@@ -124,6 +125,15 @@ impl PreparedKnownPlaceEvidence {
             .flatten()
             .map(|index| &self.capsules[*index].value)
     }
+    /// Word lookups share the lifetime of the private place evidence. A
+    /// replacement or erasure cannot leave a stale pronunciation behind.
+    pub(crate) fn starting_with(&self, word: &str) -> impl Iterator<Item = &KnownPlaceCapsule> {
+        self.spoken
+            .get(word)
+            .into_iter()
+            .flatten()
+            .map(|index| &self.capsules[*index].value)
+    }
     /// Borrow the latest exact supported points from the prepared actor index.
     /// Decision menus can take a bounded prefix without rescanning place history.
     pub(crate) fn recent_destinations(&self) -> impl Iterator<Item = &KnownPlaceCapsule> {
@@ -174,7 +184,16 @@ impl PreparedKnownPlaceEvidence {
                     .ok_or(ExperienceError::Capacity)?,
             )
             .ok_or(ExperienceError::Capacity)?,
-            key_bytes,
+            map_storage::<String, Vec<usize>>(
+                destination_count
+                    .checked_mul(2)
+                    .ok_or(ExperienceError::Capacity)?,
+            )
+            .ok_or(ExperienceError::Capacity)?,
+            destination_count
+                .checked_mul(4 * size_of::<usize>())
+                .ok_or(ExperienceError::Capacity)?,
+            key_bytes.checked_mul(4).ok_or(ExperienceError::Capacity)?,
             capsules
                 .len()
                 .checked_mul(2 * size_of::<usize>())
@@ -188,11 +207,23 @@ impl PreparedKnownPlaceEvidence {
         labels
             .try_reserve(capsules.len())
             .map_err(|_| ExperienceError::Capacity)?;
+        let mut spoken = IndexMap::<String, Vec<usize>>::new();
+        spoken
+            .try_reserve(destination_count)
+            .map_err(|_| ExperienceError::Capacity)?;
         let mut destinations = Vec::new();
         destinations.try_reserve_exact(destination_count).map_err(|_| ExperienceError::Capacity)?;
         for (index, capsule) in capsules.iter().enumerate() {
             if capsule.value.exact_surface_point().is_some() {
                 destinations.push(index);
+                if let Some(first) = capsule
+                    .value
+                    .label
+                    .as_unicode()
+                    .and_then(|s| crate::geography::reports::terms(s).next())
+                {
+                    spoken.entry(first).or_default().push(index);
+                }
             }
             labels
                 .entry(capsule.value.label.clone())
@@ -208,6 +239,7 @@ impl PreparedKnownPlaceEvidence {
                 .checked_mul(size_of::<Arc<PlaceCapsuleOwner>>())
                 .ok_or(ExperienceError::Capacity)?,
             labels.heap_bytes().ok_or(ExperienceError::Capacity)?,
+            spoken.heap_bytes().ok_or(ExperienceError::Capacity)?,
         ])
         .ok_or(ExperienceError::Capacity)?;
         reservation
@@ -216,6 +248,7 @@ impl PreparedKnownPlaceEvidence {
         Ok(Self {
             capsules,
             labels,
+            spoken,
             destinations,
             bytes,
             _reservation: budget
@@ -381,7 +414,7 @@ pub(crate) fn place_capsule(
 impl ExperienceState {
     pub(crate) fn unprepared_place_actors(
         &self,
-    ) -> Result<impl Iterator<Item = &str>, ExperienceError> {
+    ) -> Result<impl Iterator<Item = &str> + Clone, ExperienceError> {
         let owners = self
             .owner_maps
             .get(&PersonalSourceKind::Awareness)

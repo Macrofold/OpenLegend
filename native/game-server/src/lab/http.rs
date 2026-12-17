@@ -77,7 +77,7 @@ pub(super) async fn dispatch(State(supervisor): State<Supervisor>, request: Requ
         scope,
         imported: None,
         source_store: supervisor.0.game.store.clone(),
-        origin: None,
+        source: None,
     };
     if let Err(error) = permit.check() {
         return access_failure(error);
@@ -187,6 +187,7 @@ fn lab_path(path: &str) -> bool {
             | "/api/chat/retry"
             | "/api/chat/receipt"
             | "/api/chat/preview"
+            | "/api/navigation/speech-preview"
             | "/api/ai/cancel"
             | "/api/player-interaction/availability"
             | "/api/command"
@@ -198,7 +199,6 @@ fn lab_path(path: &str) -> bool {
             | "/api/saves/load"
             | "/api/saves/receipt"
             | "/api/saves/delete"
-            | "/api/saves/settings"
             | "/api/saves/acknowledge"
             | "/api/god/editor/person"
             | "/api/god/editor/person/inventory"
@@ -245,7 +245,6 @@ pub(crate) async fn make_routes(
         .merge(super::holds::router())
         .merge(library::router())
         .merge(super::exchange::router())
-        .merge(super::start::router())
         .merge(super::fields::router())
         .with_state(runtime.clone());
     Ok(tools
@@ -266,13 +265,13 @@ async fn enter(
         match source.admit(&permit).await {
             Ok(epoch) => {
                 permit.imported = Some(epoch);
-                permit.origin = Some(source.identity.clone());
+                permit.source = Some(source.clone());
             },
             Err(error) => return access_failure(error),
         }
     }
     let binding = permit.clone();
-    let response = HOST
+    let mut response = HOST
         .scope(permit.clone(), async move {
             let Some(host_token) = read_cookie(request.headers(), "ol_session") else {
                 return access_failure(AccessError::Session);
@@ -348,9 +347,17 @@ async fn enter(
             if stimulus {
                 return player_intent(&runtime,&operator,request,|request|next.run(request)).await;
             }
+            // Only the ordinary decoder can distinguish Say from other
+            // commands. Receipts and previews never lift a Lab pause.
+            if request.uri().path() == "/api/command" {
+                request.extensions_mut().insert(LabSpeech(runtime.clone(), operator));
+            }
             next.run(request).await
         })
         .await;
+    // A selected checkpoint may come from Main even while an opening is
+    // running. Keep its source checks through the last response frame.
+    let binding = response.extensions_mut().remove::<HostPermit>().unwrap_or(binding);
     response.map(|body| {
         Body::new(ScopedBody {
             body,
@@ -361,13 +368,48 @@ async fn enter(
 
 /// Both a new conversation and an explicit repeat use the game's real intake
 /// while the Lab clock remains at the experiment's starting instant.
-pub(super) async fn player_intent<F,Fut>(lab:&LabRuntime,op:&LabOperator,request:Request,send:F)->Response
-where F:FnOnce(Request)->Fut,Fut:std::future::Future<Output=Response>{
-    if request.headers().get("x-ol-scope").and_then(|v|v.to_str().ok())!=op.scope.scope.key().ok().as_deref(){
+pub(super) async fn player_intent<Fut: Future<Output = Response>>(
+    lab: &LabRuntime,
+    op: &LabOperator,
+    request: Request,
+    send: impl FnOnce(Request) -> Fut,
+) -> Response {
+    let scope = request.headers().get("x-ol-scope").cloned();
+    admit_intent(lab, op, scope.as_ref(), send(request)).await
+}
+
+#[derive(Clone)]
+pub(crate) struct LabSpeech(Arc<LabRuntime>, LabOperator);
+
+impl LabSpeech {
+    pub(crate) async fn submit(
+        self,
+        scope: Option<&HeaderValue>,
+        send: impl Future<Output = Response>,
+    ) -> Response {
+        let Self(lab, operator) = self;
+        admit_intent(&lab, &operator, scope, send).await
+    }
+}
+
+async fn admit_intent(
+    lab: &LabRuntime,
+    op: &LabOperator,
+    scope: Option<&HeaderValue>,
+    send: impl Future<Output = Response>,
+) -> Response {
+    let Some(submitted) = scope.and_then(|v| v.to_str().ok()) else {
+        return access_failure(AccessError::Changed);
+    };
+    if op.scope.scope.key().ok().as_deref() != Some(submitted) {
         return access_failure(AccessError::Changed);
     }
-    if let Err(e)=op.authority.current(&op.scope,Capability::Play,true,|_,_|()) {return access_failure(e)}
-    if lab.decisions.lab_controls().is_some_and(|c|c.run_active()){return send(request).await;}
-    decisions::stimuli::during_intent(lab,op,async move{Ok(send(request).await)}).await
+    if let Err(error) = op.authority.current(&op.scope, Capability::Play, true, |_, _| ()) {
+        return access_failure(error);
+    }
+    if lab.decisions.lab_controls().is_some_and(|c| c.run_active()) {
+        return send.await;
+    }
+    decisions::stimuli::during_intent(lab, op, async move { Ok(send.await) }).await
         .unwrap_or_else(|_|refusal(StatusCode::CONFLICT,"lab-clock-changed","The Lab clock or operator changed. Check the original stimulus receipt."))
 }

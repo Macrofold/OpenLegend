@@ -86,6 +86,7 @@ export interface PlayerBodyFacts {
   readonly supportSurfaceId: Player['supportSurfaceId'];
   readonly heading: number;
   readonly profile: Pick<Entity['spatial']['body'], 'radius' | 'height'>;
+  readonly travelProfile: PlayerBodyFacts['profile'];
   readonly attributes: readonly Player['attributes'][number][];
   readonly alive: boolean;
   readonly physicalLife: number | undefined;
@@ -128,6 +129,7 @@ export function projectPlayerBody(facts: PlayerBodyFacts, input: PlayerBodyPrese
     supportSurfaceId: facts.supportSurfaceId,
     heading: facts.heading,
     bodySize: { width: facts.profile.radius * 2, height: facts.profile.height },
+    movementBodySize: { width: facts.travelProfile.radius * 2, height: facts.travelProfile.height },
     attributes: facts.attributes.filter(
       (attribute) => !input.practiceAttributeIds.has(attribute.id),
     ),

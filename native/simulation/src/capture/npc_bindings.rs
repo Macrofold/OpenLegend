@@ -630,7 +630,7 @@ impl NpcBindingMaps {
         let (mut actions, ordinary_aliases, action_storage) =
             if let Some(current) = read.action_candidates.or(read.candidates) {
                 prepare_ordinary_actions(
-                    read.original_candidates,
+                    &read,
                     current,
                     &selection.actions,
                     actor,
@@ -671,6 +671,7 @@ impl NpcBindingMaps {
                 .insert(
                     selected.alias.clone(),
                     ResponseActionChoice {
+                        approach: None,
                         invocation: Some(SqlCell::Object(command)),
                         handover: None,
                         learned: None,

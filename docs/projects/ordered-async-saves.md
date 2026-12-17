@@ -2,11 +2,13 @@
 
 | Status      | Current progress                                                                                                         | Last updated |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Background saves and the captured consumer barrier are implemented; broader storage/capacity qualification remains open. | 2026-11-05   |
+| In progress | Background saves and the captured consumer barrier are implemented; broader storage/capacity qualification remains open. | 2026-12-14   |
 
 Authorized by Mike on 2026-09-28 (chat go-ahead for the scope below). The recorded implementation base was refreshed `origin/main` at `be68b1e0`, on development branch `codex/save-stall-recovery`; the delivered save path is integrated on current main. The original estimate was 900–1,300 logic lines excluding documentation and ad-hoc drills. The recorded work used no new automated suites or paid calls (`AI_BUDGET_USD=0`), and disposable PostgreSQL databases only.
 
 Trackers: [PF00/PF02/PF06](../maintainers/performance.md), [SL08-A and SL09-A/B/C](../maintainers/save-and-load.md#recovery-qualifications-identified-by-the-save-limit-follow-up), [D1/D2 restore file reconciliation](../maintainers/production-data.md#remaining-d1d2-implementation-and-evidence), [C05/C22/C23/C24](../maintainers/limits-audit.md), [EPR05](../maintainers/events-perception-and-reactions.md#epr05--change-fed-actorwork-and-one-reaction-intake). Contracts: [save/load](../save-and-load.md), [development save policy](../../AGENTS.md#development-save-policy), [persistence limits](../limits/persistence.md).
+
+[Explicit recovery](world-recovery-tech-design.md) retains the ordered PostgreSQL saver and replaces this project’s periodic export and general Main load controls. The stages and file inventory below describe the original delivery.
 
 ## Problem
 

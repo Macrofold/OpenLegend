@@ -214,6 +214,16 @@ impl Simulation {
         account_id: &str,
         actor_id: &str,
     ) -> Result<PlayerInputState, ActorReadError> {
+        self.player_input_with_action(account_id, actor_id)
+            .map(|(facts, _)| facts)
+    }
+
+    /// Stop and takeover need the actual action even when steering is unavailable.
+    pub(crate) fn player_input_with_action(
+        &self,
+        account_id: &str,
+        actor_id: &str,
+    ) -> Result<(PlayerInputState, Option<&str>), ActorReadError> {
         self.require_player_read(account_id, actor_id)?;
         let entity = self
             .state
@@ -222,11 +232,14 @@ impl Simulation {
             .get(actor_id)
             .ok_or(ExecutionError::MissingActor)?;
         let actor = entity.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
-        Ok(PlayerInputState {
+        let steering = crate::time::steering_eligibility(&self.state, entity)?;
+        let facts = PlayerInputState {
             physical_life: actor.physical_life,
             alive: actor.alive,
-            can_steer: crate::time::can_steer(&self.state, entity)?,
-        })
+            can_steer: steering == crate::time::SteeringEligibility::Available,
+        };
+        let action = actor.action.as_ref().map(|action| action.id.as_str());
+        Ok((facts, action))
     }
     pub(crate) fn with_player_attack<T>(
         &self,

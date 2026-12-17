@@ -90,6 +90,7 @@ impl Director {
                     cut,
                     source,
                 }) => {
+                    slot.admitted();
                     let _ = reply.send(Ok(SubmitResult::Job(job.clone())));
                     let speech::SpeechSource {
                         reference,
@@ -161,12 +162,8 @@ impl Director {
             )? {
                 Admission::Accepted(slot) => slot,
                 Admission::Closed => return refuse(cancelled()),
-                Admission::Held(mut wait) => {
-                    if !wait_admission(until, &mut stopped, async {
-                        let _ = wait.changed().await;
-                    })
-                    .await
-                    {
+                Admission::Held(occupied) => {
+                    if !wait_admission(until, &mut stopped, occupied.ready()).await {
                         break;
                     }
                     continue;

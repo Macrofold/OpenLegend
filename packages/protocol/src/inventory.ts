@@ -1,12 +1,17 @@
 import type { Named } from '@open-legend/language';
-import type { SurfacePoint } from '@open-legend/spatial';
+import type { WalkRef } from './execution-input.js';
 
-/** Exterior access is separate from contents. A stance is a current intention, not a route guarantee. */
+export interface InventoryAccessRequest {
+  containerId: string;
+  afterWalk?: WalkRef;
+}
+
+/** Exterior access grants neither contents nor a route. */
 export interface InventoryAccessView {
   ok: boolean;
   scope: string;
   status: 'ready' | 'out-of-reach' | 'unavailable';
-  container?: {
+  container: null | {
     id: string;
     name: string;
     location: string;
@@ -16,7 +21,7 @@ export interface InventoryAccessView {
     geometryRevision: number;
     revision?: number;
   };
-  stance?: SurfacePoint;
+  canApproach: boolean;
   message?: string;
 }
 

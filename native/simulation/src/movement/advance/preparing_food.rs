@@ -18,7 +18,7 @@ impl MoveAdvanceCursor {
             .heat_id
             .as_deref()
             .and_then(|id| food::heat(core.state, id));
-        let Some(heat) = heat.filter(|_| food::current(core.state, action).is_some()) else {
+        let Some(heat) = heat.filter(|heat| action.site_matches(heat) && food::current(core.state, action).is_some()) else {
             self.fail(food::messages().interrupted)?;
             return self.drive(core, None);
         };
@@ -44,46 +44,13 @@ impl MoveAdvanceCursor {
         reached: bool,
     ) -> Result<Progress, ExecutionError> {
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
-        let (actor, action) = bound(core, &self.actor_id, id, self.physical_life)?;
+        let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;
         if !reached && action.stage == "working" {
             self.fail(food::messages().out_of_reach)?;
             return self.drive(core, None);
         }
         if !reached {
-            if !action.path.is_empty() {
-                if self.seconds == 0.0 {
-                    self.phase = Phase::Done;
-                    return Ok(Progress::Complete);
-                }
-                let distance = core.state.installed.movement_speed_at(actor, core.state.physical.header.sim_time - self.seconds)? * self.seconds;
-                self.start_motion(core, distance, Phase::PositiveMotion)?;
-                return self.drive(core, None);
-            }
-            let installed = core.state.installed.clone();
-            if action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
-                self.fail(&installed.ordinary_actions.value().movement_changing_route)?;
-                return self.drive(core, None);
-            }
-            let heat = action
-                .heat_id
-                .as_deref()
-                .and_then(|id| food::heat(core.state, id))
-                .ok_or(ExecutionError::Invariant)?;
-            let (route, mut allowance) = crate::native_controller::feeding::approach(
-                actor,
-                heat,
-                installed.movement.interaction_radius(),
-                &self.budget,
-            )?;
-            allowance.merge(self.budget.reserve(size_of::<GeometryQueries>())?)?;
-            core.physical()
-                .increment_action_replans(&self.actor_id, id)?;
-            self.binding.serial = core.journal.next_provider_serial()?;
-            let mut query = GeometryQueries::new(self.binding);
-            query.routes = vec![route];
-            self.queries = Some((query, allowance));
-            self.phase = Phase::Route;
-            return Ok(Progress::Geometry);
+            return self.continue_approach(core, Some(core.state.installed.movement.interaction_radius()));
         }
         if action.stage == "approaching" {
             return self.start_cook_work(core);
@@ -124,6 +91,7 @@ impl MoveAdvanceCursor {
             512 + id.len()
                 + heat.len()
                 + binding.heap_bytes().ok_or(ExecutionError::Capacity)?
+                + action.approach_site.heap_bytes().ok_or(ExecutionError::Capacity)?
                 + food::requirements_bound(recipe).ok_or(ExecutionError::Capacity)?,
         )?;
         let mut working = Action::cook(
@@ -132,6 +100,9 @@ impl MoveAdvanceCursor {
             recipe.definition.work_seconds,
             binding.clone(),
         );
+        // The debit starts work at the heat source admitted before travel.
+        // Keep that same placement through every work cut and save.
+        working.approach_site = action.approach_site.clone();
         working.replans = action.replans;
         working.consumed = food::work_requirements(recipe);
         let action = crate::state::FundedAction::from_storage(working, allowance, &self.budget)?;

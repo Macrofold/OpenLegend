@@ -28,3 +28,5 @@ bool IsOpenLegendTradeOpen(const SWidget& Widget);
 
 /** Lets Trade drop stale contact reads when the inspector selects another person. */
 void SetOpenLegendTradeContact(SWidget& Widget, const FString& Contact);
+
+void ReportOpenLegendTradeWrite(SWidget& Widget, const OpenLegend::FObject& Command, bool bAccepted, const FString& Message);

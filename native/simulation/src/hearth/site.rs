@@ -50,8 +50,8 @@ pub(crate) fn sight_to_site(
     Ok(Some(SightRay { from: eye, to }))
 }
 
-/// Fund only the nearby input bodies. The placement volume includes the builder;
-/// the stance clearance compares the builder's candidate body with other bodies.
+/// Fund nearby physical occupants for the site and the exact arrival stance.
+/// A prospective route leaves traffic to the movement owner.
 pub(crate) fn placement_geometry(
     core: &mut CoreMutation<'_>,
     actor_id: &str,
@@ -67,16 +67,17 @@ pub(crate) fn placement_geometry(
         .ok_or(ExecutionError::MissingActor)?;
     let point = site.point();
     let index = &physical.bodies;
-    let body = actor.body_profile();
+    let body = if exact.is_some() { actor.body_profile() } else { actor.travel_body_profile() };
     let clearance = definition.clearance_height_metres;
     let footprint = definition.radius_metres;
     let stance_reach = footprint
         + (std::f64::consts::SQRT_2 + 1.0) * body.radius
         + 3.0 * core.state.installed.movement_settings.skin;
-    let envelope = stance_reach.max(body.height).max(clearance) + index.maximum_extent();
+    let footprint_query = if exact.is_some() { stance_reach.max(footprint) } else { footprint };
+    let envelope = footprint_query + index.maximum_extent();
     let (count, _) = index.candidate_capacity(point, envelope);
-    let per_candidate =
-        6 * size_of::<(&str, crate::state::EntityHandle)>() + 2 * size_of::<Bounds>();
+    let per_candidate = 6 * size_of::<(&str, crate::state::EntityHandle)>()
+        + (1 + usize::from(exact.is_some())) * size_of::<Bounds>();
     let body_id = actor.ordinary_body_profile().id.len();
     let from = actor
         .supported_position()
@@ -99,9 +100,9 @@ pub(crate) fn placement_geometry(
     site_bodies
         .try_reserve_exact(count)
         .map_err(|_| ExecutionError::Capacity)?;
-    stance_bodies
-        .try_reserve_exact(count)
-        .map_err(|_| ExecutionError::Capacity)?;
+    if exact.is_some() {
+        stance_bodies.try_reserve_exact(count).map_err(|_| ExecutionError::Capacity)?;
+    }
     for (_, handle) in candidates {
         let entity = physical
             .entities
@@ -118,7 +119,7 @@ pub(crate) fn placement_geometry(
                 && bounds.max.z >= point.z - radius
                 && bounds.min.z <= point.z + radius
         };
-        if overlaps(stance_reach) && entity.id != actor_id {
+        if exact.is_some() && overlaps(stance_reach) && entity.id != actor_id {
             stance_bodies.push(bounds.clone());
         }
         if overlaps(footprint) && bounds.max.y >= point.y && bounds.min.y <= point.y + clearance {

@@ -39,9 +39,7 @@ pub(crate) fn drop_item_problem<'a>(
     }
     if quantity == 0
         || quantity > lot.quantity
-        || (quantity != lot.quantity
-            && (!partitionable_stock(entity, definition)
-                || lot.material_contribution_ids.is_some()))
+        || (quantity != lot.quantity && !can_split_stock(entity, definition))
     {
         return Ok(Some(&copy.quantity));
     }
@@ -52,39 +50,62 @@ pub(crate) fn drop_item_problem<'a>(
     // Without a current action or a held lot, no descendant can prevent
     // dropping this bag. Keep the same exact check for active work.
     if (action.is_some() || !physical.holds.is_empty())
-        && inventory_work_bound(state, action, entity, &mut visit)?
+        && inventory_work_bound(state, action, entity, Some(quantity), &mut visit)?
     {
         return Ok(Some(&copy.needed));
     }
     Ok(None)
 }
 
+/// Check this lot and its descendants for active dependencies. Only a
+/// splittable selection can leave held units on their original lot. Whole
+/// identity operations (None), action references and descendants stay fenced.
 pub(crate) fn inventory_work_bound(
     state: &SimulationState,
     action: Option<&Action>,
     item: &Entity,
+    quantity: Option<u64>,
+    visit: &mut impl FnMut() -> Result<(), ExecutionError>,
+) -> Result<bool, ExecutionError> {
+    inventory_work_bound_with_carrier(state, action, None, item, quantity, visit)
+}
+
+pub(super) fn work_needs_lot(action: Option<&Action>, id: &str) -> bool {
+    action.is_some_and(|action| {
+        action.item_id.as_deref() == Some(id)
+            || action.target_id.as_deref() == Some(id)
+            || action.heat_id.as_deref() == Some(id)
+            || action
+                .food_preparation
+                .as_ref()
+                .is_some_and(|meal| meal.inputs.values().any(|item| item == id))
+    })
+}
+
+/// Sharing a bag does not release the carrier's active inputs. Check both
+/// participants in one traversal, including when moving a whole nested bag.
+pub(super) fn inventory_work_bound_with_carrier(
+    state: &SimulationState,
+    action: Option<&Action>,
+    carrier: Option<&Action>,
+    item: &Entity,
+    quantity: Option<u64>,
     visit: &mut impl FnMut() -> Result<(), ExecutionError>,
 ) -> Result<bool, ExecutionError> {
     visit()?;
     let id = item.id.as_str();
-    if state.physical.holds.quantity(id) > 0
-        || action.is_some_and(|action| {
-            action.item_id.as_deref() == Some(id)
-                || action.target_id.as_deref() == Some(id)
-                || action.heat_id.as_deref() == Some(id)
-                || action
-                    .food_preparation
-                    .as_ref()
-                    .is_some_and(|meal| meal.inputs.values().any(|item| item == id))
-        })
-    {
+    let held = state.physical.holds.quantity(id);
+    let touches_hold = held > 0 && quantity.is_none_or(|amount| {
+        item.item.as_ref().is_none_or(|lot| amount > lot.quantity.saturating_sub(held))
+    });
+    if touches_hold || work_needs_lot(action, id) || work_needs_lot(carrier, id) {
         return Ok(true);
     }
     for child in state
         .inventory
         .children(&state.physical.entities, id, false)
     {
-        if inventory_work_bound(state, action, child, visit)? {
+        if inventory_work_bound_with_carrier(state, action, carrier, child, None, visit)? {
             return Ok(true);
         }
     }
@@ -240,7 +261,7 @@ impl CoreMutation<'_> {
             }
             if state.physical.holds.is_empty() {
                 visit()?;
-            } else if inventory_work_bound(state, None, item, &mut visit)? {
+            } else if inventory_work_bound(state, None, item, None, &mut visit)? {
                 return Ok(false);
             }
         }

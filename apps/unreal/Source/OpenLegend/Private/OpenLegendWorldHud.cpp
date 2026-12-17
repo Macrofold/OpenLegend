@@ -305,7 +305,7 @@ private:
         RefreshClock(View);
         const auto Cartography = Object(View,TEXT("cartography"));
         MapGroup->SetVisibility(Cartography ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
-        Map->SetView(View);
+        Map->SetView(View, Session.Get());
         const auto Markers = Cartography ? Cartography->TryGetField(TEXT("markers")) : nullptr;
         const auto NextScope = String(Object(View,TEXT("access")),TEXT("scope"));
         const auto NextEpoch = String(View,TEXT("historyEpoch"));
@@ -342,7 +342,7 @@ private:
     {
         auto Body=MakeShared<FJsonObject>();
         if (!Cursor.IsEmpty()) Body->SetStringField(TEXT("cursor"),Cursor);
-        Session->Send(TEXT("/api/known-places"),Body,[Weak=TWeakPtr<SMapCorner>(SharedThis(this)),Generation,Cursor](int32 Code,FObject Page){
+        Session->Read(EOpenLegendRead::KnownPlaces,Body,[Weak=TWeakPtr<SMapCorner>(SharedThis(this)),Generation,Cursor](int32 Code,FObject Page){
             const auto Self=Weak.Pin();
             if (!Self || Self->Request!=Generation || !Self->Session.IsValid() || Code!=200 || !Bool(Page,TEXT("ok"))) return;
             if (Cursor.IsEmpty()) Self->InitialPlaces->Page = Page;
@@ -750,14 +750,14 @@ private:
         if(LastRevision && *LastRevision==Revision)return;
         LastRevision=Revision;
         const uint64 Request=++Generation;
-        Session->Read(TEXT("/api/world-events?limit=8"),[Weak=TWeakPtr<SEventQuickView>(SharedThis(this)),Request](int32 Code,FObject Page){
+        Session->ReadGet(EOpenLegendRead::WorldEvents, TEXT("?limit=8"),[Weak=TWeakPtr<SEventQuickView>(SharedThis(this)),Request](int32 Code,FObject Page){
             const auto Self=Weak.Pin();if(!Self || Request!=Self->Generation)return;
             Self->Rows->ClearChildren();
             if(Code==200)for(const auto& Value:Array(Page,TEXT("events"))){
                 const auto Item=Record(Value);const auto Look=Object(Item,TEXT("presentation"));bool Show;
                 if(Look && Look->TryGetBoolField(TEXT("displayToPlayer"),Show) && !Show)continue;
-                FString Words=String(Object(Item,TEXT("speechPresentation")),TEXT("personalText"));
-                if(Words.IsEmpty())Words=String(Item,TEXT("text"));if(!Words.IsEmpty())Self->Add(Words);
+                const FString Words=EventWithMapReports(Item);
+                if(!Words.IsEmpty())Self->Add(Words);
             }
             if(!Self->Rows->NumSlots())Self->Add(Code==200?TEXT("No recent events."):TEXT("Could not read recent events."));
         });

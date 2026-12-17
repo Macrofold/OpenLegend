@@ -32,6 +32,8 @@ Current sample/trace/export limits remain in force. No tests call providers or a
 
 ## PC05: browser tool
 
+Historical scope. The [browser game profiler](https://github.com/Macrofold/OpenLegend/blob/48c553fa6974cae576294902a441e828f9b61f8a/scripts/performance/profile-browser.mjs) is retired with the playable browser client. Its earlier reports retain their original checks and limits.
+
 1. Add `--app-profiling=on|off` to `scripts/performance/profile-browser.mjs`, default on, with strict duplicate/value handling. This chooses scene collection only. Read and report the server mode from its readiness manifest separately; it never controls the server through the browser.
 2. When on, retain `profile=1` and the existing scene API workflow. When off, remove that query parameter, do not wait for the global scene API and never call its start/stop/snapshot/model methods. Retain ordinary scene-ready and visible-page checks. Missing scene data is explicit `null` plus its disabled status, not a zero-filled report.
 3. Keep the independently injected browser animation-callback and HTTP receipt observations in both comparison modes, at the same cadence and retention bounds. Their optional calls into the scene collector must remain optional. Gate pose/scene-dependent movement watches when the scene report is unavailable. Report click-to-scene-position or completion evidence as unavailable, not successful or instantaneous. Do not make the profiler-off result pass a full movement-completion gate it cannot observe.

@@ -5,6 +5,7 @@ import {
   type SpatialMap,
   type BodyProfile,
   type TerrainDefinition,
+  type GroundFooting,
 } from './types.js';
 const safeId = (v: unknown): v is string =>
   typeof v === 'string' &&
@@ -39,6 +40,18 @@ const overviewColor = (value: unknown): value is string =>
   color(value) ||
   (typeof value === 'string' &&
     /^color-mix\(in srgb, var\(--[a-z-]+\) (?:100|[0-9]{1,2})%, var\(--[a-z-]+\)\)$/.test(value));
+function validFooting(value: GroundFooting | undefined): boolean {
+  return (
+    value === undefined ||
+    (!!value &&
+      value.factor > 0 &&
+      Number.isFinite(value.factor) &&
+      Number.isFinite(1 / value.factor) &&
+      typeof value.exposed === 'boolean' &&
+      (value.wetnessPerSecond === undefined ||
+        (value.exposed && Number.isFinite(value.wetnessPerSecond) && value.wetnessPerSecond >= 0)))
+  );
+}
 function validateTerrain(definitions: Record<string, TerrainDefinition>): void {
   if (
     !definitions ||
@@ -54,6 +67,7 @@ function validateTerrain(definitions: Record<string, TerrainDefinition>): void {
       !safeId(id) ||
       !definition ||
       typeof definition.walkable !== 'boolean' ||
+      !validFooting(definition.footing) ||
       !p ||
       !['ground', 'earth', 'liquid'].includes(p.style) ||
       !color(p.color) ||
@@ -123,6 +137,26 @@ export function validateSpatialMap(map: SpatialMap): void {
   )
     throw new Error('Too many physical terrain blockers.');
   const layout = map.spatial;
+  const navigation = layout?.mapNavigation;
+  if (
+    navigation !== undefined &&
+    (!navigation ||
+      ![navigation.plotSize, navigation.quietSeconds, navigation.maximumSeconds].every(
+        (v) => Number.isFinite(v) && v > 0,
+      ) ||
+      // A single newly visible face can cover a whole level. Bound work
+      // before converting its extent to plot indices.
+      Math.ceil((map.width - 1) / navigation.plotSize) *
+        Math.ceil((map.height - 1) / navigation.plotSize) >
+        SPATIAL_LIMITS.maxGraphNodes ||
+      navigation.quietSeconds > navigation.maximumSeconds ||
+      (navigation.exposureLabel !== undefined &&
+        (typeof navigation.exposureLabel !== 'string' || !navigation.exposureLabel.trim())) ||
+      !Array.isArray(navigation.herePhrases) ||
+      navigation.herePhrases.some((p) => typeof p !== 'string' || !p.trim()))
+  ) {
+    throw new Error('Invalid map observation policy.');
+  }
   if (
     !layout ||
     layout.version !== 1 ||
@@ -189,6 +223,8 @@ export function validateSpatialMap(map: SpatialMap): void {
       s.name.length > 80 ||
       !safeId(s.material) ||
       (s.terrain !== undefined && typeof s.terrain !== 'boolean') ||
+      !validFooting(s.footing) ||
+      (s.terrain && s.footing !== undefined) ||
       ![
         s.minX,
         s.maxX,
@@ -233,6 +269,39 @@ export function validateSpatialMap(map: SpatialMap): void {
   }
   if (nodes > SPATIAL_LIMITS.maxGraphNodes)
     throw new Error('Spatial graph exceeds its native node budget.');
+  if (layout.passages !== undefined) {
+    if (!Array.isArray(layout.passages)) throw new Error('Invalid ground passages.');
+    const passageIds = new Set<string>();
+    const supports = new Map(layout.surfaces.map((s) => [s.id, s]));
+    for (const p of layout.passages) {
+      if (
+        !p ||
+        !safeId(p.id) ||
+        passageIds.has(p.id) ||
+        !Number.isFinite(p.height) ||
+        p.height <= 0 ||
+        !Number.isFinite(p.width) ||
+        p.width <= 0 ||
+        !Array.isArray(p.mouths) ||
+        p.mouths.length !== 2 ||
+        !p.mouths.every((m) => {
+          if (!finitePoint(m)) return false;
+          const s = supports.get(m.surfaceId);
+          return (
+            s &&
+            m.x >= s.minX &&
+            m.x <= s.maxX &&
+            m.z >= s.minZ &&
+            m.z <= s.maxZ &&
+            Math.abs(m.y - surfaceHeight(s, m.x, m.z)) <= 1e-8
+          );
+        }) ||
+        (p.mouths[0].x === p.mouths[1].x && p.mouths[0].z === p.mouths[1].z)
+      )
+        throw new Error('Invalid ground passage.');
+      passageIds.add(p.id);
+    }
+  }
   for (const b of layout.blockers) {
     if (
       !safeId(b.id) ||

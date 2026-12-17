@@ -4,7 +4,6 @@ use super::*;
 use crate::experience::HistoryPreparationError;
 use crate::geometry::GeometryBinding;
 use crate::host::CandidateKey;
-use serde_json::value::RawValue;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -42,7 +41,7 @@ heap_record!(RestoreAccountBinding {
     actor_id
 });
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 enum Phase {
     Metadata,
@@ -89,25 +88,15 @@ enum QuestionData {
         selected: Vec<AccountCandidate>,
     },
     Membership(RestoreMembershipRead),
-    MembershipPacket(Box<RawValue>),
 }
 impl QuestionData {
     fn phase(&self) -> Phase {
         match self {
             Self::Metadata { .. } => Phase::Metadata,
             Self::Records { .. } => Phase::Records,
-            Self::Membership(_) | Self::MembershipPacket(_) => Phase::Membership,
+            Self::Membership(_) => Phase::Membership,
         }
     }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Request<'a, T> {
-    binding: &'a RestoreAccountBinding,
-    phase: Phase,
-    data: T,
-    maximum_transfer_bytes: usize,
 }
 
 pub(crate) struct RestoreRetentionQuestion {
@@ -115,11 +104,6 @@ pub(crate) struct RestoreRetentionQuestion {
     data: QuestionData,
     maximum_transfer_bytes: usize,
     _storage: ByteReservation,
-}
-impl Serialize for RestoreRetentionQuestion {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.value().serialize(serializer)
-    }
 }
 impl RestoreRetentionQuestion {
     pub(crate) fn accounts(&self) -> Option<RestoreAccountRequest<'_>> {
@@ -132,7 +116,7 @@ impl RestoreRetentionQuestion {
             QuestionData::Records { at, selected } => {
                 RestoreAccountQuery::Records { at: *at, selected }
             }
-            QuestionData::Membership(_) | QuestionData::MembershipPacket(_) => return None,
+            QuestionData::Membership(_) => return None,
         };
         Some(RestoreAccountRequest {
             binding: &self.binding,
@@ -141,58 +125,9 @@ impl RestoreRetentionQuestion {
         })
     }
 
-    /// Compatibility with the active Node host. The stand-alone reader borrows
-    /// the typed question and the canonical changes through its SQL await.
-    pub(crate) fn value(&self) -> impl Serialize + '_ {
-        struct Body<'a>(&'a RestoreRetentionQuestion);
-        impl Serialize for Body<'_> {
-            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-                #[derive(Serialize)]
-                #[serde(rename_all = "camelCase")]
-                struct Records<'a> {
-                    actor_id: &'a str,
-                    at: f64,
-                    selected: &'a [AccountCandidate],
-                }
-                let binding = &self.0.binding;
-                match &self.0.data {
-                    QuestionData::Metadata { at, due, pressured } => AccountMetadataQuery {
-                        world_id: &binding.world_id,
-                        generation: &binding.generation,
-                        accepted_cut: binding.accepted_cut,
-                        actor_id: &binding.actor_id,
-                        at: *at,
-                        due: *due,
-                        pressured: *pressured,
-                    }
-                    .serialize(serializer),
-                    QuestionData::Records { at, selected } => Records {
-                        actor_id: &binding.actor_id,
-                        at: *at,
-                        selected,
-                    }
-                    .serialize(serializer),
-                    QuestionData::MembershipPacket(raw) => raw.serialize(serializer),
-                    QuestionData::Membership(_) => Err(serde::ser::Error::custom(
-                        "Rust restore membership has no Node packet",
-                    )),
-                }
-            }
-        }
-        Request {
-            binding: &self.binding,
-            phase: self.data.phase(),
-            data: Body(self),
-            maximum_transfer_bytes: self.maximum_transfer_bytes,
-        }
-    }
     pub(crate) fn provider_binding(&self, revision: u64) -> GeometryBinding {
         self.binding.provider_binding(revision)
     }
-    pub(crate) fn requires_membership_packet(&self) -> bool {
-        matches!(self.data, QuestionData::MembershipPacket(_))
-    }
-
     pub(crate) fn membership_read(&self) -> Option<(&RestoreAccountBinding, &RestoreMembershipRead)> {
         let QuestionData::Membership(read) = &self.data else {
             return None;
@@ -202,7 +137,7 @@ impl RestoreRetentionQuestion {
 
     /// Own only the keys the SQL reader uses. Recent receipts and privacy
     /// remain with the inactive candidate and are checked on return.
-    pub(crate) fn direct_membership(
+    pub(crate) fn membership(
         core: &CoreMutation<'_>,
         actor: &str,
         key: CandidateKey,
@@ -232,34 +167,6 @@ impl RestoreRetentionQuestion {
         })
     }
 
-    pub(crate) fn membership<T: Serialize + ?Sized>(
-        core: &CoreMutation<'_>,
-        actor: &str,
-        key: CandidateKey,
-        serial: u64,
-        data: &T,
-        budget: &ByteBudget,
-    ) -> Result<Arc<Self>, ExecutionError> {
-        let (binding, maximum_transfer_bytes, mut storage) =
-            Self::bind(core, actor, key, serial, budget)?;
-        let request = Request {
-            binding: &binding,
-            phase: Phase::Membership,
-            data,
-            maximum_transfer_bytes,
-        };
-        let encoded =
-            crate::encoding::json_record_len(&request).map_err(|_| ExecutionError::Invariant)?;
-        storage.merge(budget.reserve(encoded.checked_mul(2).ok_or(ExecutionError::Capacity)?)?)?;
-        let encoded = json_record(data).map_err(|_| ExecutionError::Invariant)?;
-        let data = RawValue::from_string(encoded).map_err(|_| ExecutionError::Invariant)?;
-        Ok(Arc::new(Self {
-            binding,
-            data: QuestionData::MembershipPacket(data),
-            maximum_transfer_bytes,
-            _storage: storage,
-        }))
-    }
     fn new(
         core: &CoreMutation<'_>,
         actor: &str,
@@ -322,8 +229,8 @@ enum Data {
     Records(AccountBodiesReply),
     Membership(RestoreMembershipAnswer),
 }
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct RestoreMembershipAnswer {
     pub(crate) aliases: Vec<usize>,
     pub(crate) individuals: Vec<usize>,
@@ -433,98 +340,6 @@ impl RestoreRetentionAnswer {
         };
         answer._storage = Some(self._data_storage);
         Ok(answer)
-    }
-    pub(crate) fn decode(text: &str, budget: &ByteBudget) -> Result<Self, HistoryPreparationError> {
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Envelope<'a> {
-            #[serde(borrow)]
-            binding: &'a RawValue,
-            phase: Phase,
-            #[serde(borrow)]
-            data: &'a RawValue,
-        }
-        // The borrowed envelope allocates no body. Its deserializer may still
-        // unescape an arbitrarily quoted outer key before rejecting it.
-        let envelope_storage = budget
-            .reserve(
-                text.len()
-                    .checked_mul(2)
-                    .and_then(|n| n.checked_add(size_of::<Envelope>()))
-                    .ok_or(HistoryPreparationError::Capacity)?,
-            )
-            .map_err(|_| HistoryPreparationError::Capacity)?;
-        let envelope: Envelope<'_> =
-            serde_json::from_str(text).map_err(|_| HistoryPreparationError::MalformedResponse)?;
-        drop(envelope_storage);
-        let binding_storage = crate::install::reserve_typed_parse::<RestoreAccountBinding>(
-            envelope.binding.get(),
-            0,
-            None,
-            budget,
-        )
-        .map_err(|error| match error {
-            crate::install::InstallError::Capacity => HistoryPreparationError::Capacity,
-            _ => HistoryPreparationError::MalformedResponse,
-        })?;
-        let binding = serde_json::from_str(envelope.binding.get())
-            .map_err(|_| HistoryPreparationError::MalformedResponse)?;
-        let (data, data_storage) = match envelope.phase {
-            Phase::Metadata => {
-                let storage = crate::install::reserve_typed_parse::<AccountMetadataReply>(
-                    envelope.data.get(),
-                    size_of::<AccountCandidate>(),
-                    None,
-                    budget,
-                )
-                .map_err(|error| match error {
-                    crate::install::InstallError::Capacity => HistoryPreparationError::Capacity,
-                    _ => HistoryPreparationError::MalformedResponse,
-                })?;
-                let value = serde_json::from_str(envelope.data.get())
-                    .map_err(|_| HistoryPreparationError::MalformedResponse)?;
-                (Data::Metadata(value), storage)
-            }
-            Phase::Records => {
-                let storage = crate::install::row_input::prepare_account_bodies(
-                    envelope.data.get().as_bytes(),
-                    budget,
-                )
-                .map_err(|error| match error.kind() {
-                    crate::install::row_input::InputErrorKind::Capacity => {
-                        HistoryPreparationError::Capacity
-                    }
-                    crate::install::row_input::InputErrorKind::Format => {
-                        HistoryPreparationError::MalformedResponse
-                    }
-                })?;
-                let value = serde_json::from_str(envelope.data.get())
-                    .map_err(|_| HistoryPreparationError::MalformedResponse)?;
-                (Data::Records(value), storage)
-            }
-            Phase::Membership => {
-                let storage = crate::install::reserve_typed_parse::<RestoreMembershipAnswer>(
-                    envelope.data.get(),
-                    size_of::<usize>(),
-                    None,
-                    budget,
-                )
-                .map_err(|error| match error {
-                    crate::install::InstallError::Capacity => HistoryPreparationError::Capacity,
-                    _ => HistoryPreparationError::MalformedResponse,
-                })?;
-                let value = serde_json::from_str(envelope.data.get())
-                    .map_err(|_| HistoryPreparationError::MalformedResponse)?;
-                (Data::Membership(value), storage)
-            }
-        };
-        Ok(Self {
-            binding,
-            data,
-            wire_bytes: text.len(),
-            _binding_storage: binding_storage,
-            _data_storage: data_storage,
-        })
     }
 }
 

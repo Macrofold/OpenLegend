@@ -87,32 +87,7 @@ export class ReceivedValueOwnership {
   }
 
   /** Canonical writes must finish first, inside the same direct transaction. */
-  async project(
-    worldId: string,
-    revision: number,
-    changes: RecordChanges,
-    restore: boolean,
-  ): Promise<void> {
-    if (restore) {
-      await this.db.prepare('DELETE FROM received_value_uses WHERE world_id=?').run(worldId);
-      const owners = [...currentOwners, 'mind_temporal_pages'];
-      await this.db
-        .prepare(
-          `INSERT INTO received_value_uses ${owners
-            .map(
-              (table) =>
-                `SELECT p.world_id,'${table}',p.id,p.actor_id,v.value FROM ${table} p
-           CROSS JOIN LATERAL unnest(p.value_refs) v(value) WHERE p.world_id=?`,
-            )
-            .join(' UNION ALL ')} ON CONFLICT DO NOTHING`,
-        )
-        .run(...owners.map(() => worldId));
-      await this.db
-        .prepare('UPDATE mind_perception_values SET gc_candidate_seq=? WHERE world_id=?')
-        .run(revision, worldId);
-      return;
-    }
-
+  async project(worldId: string, revision: number, changes: RecordChanges): Promise<void> {
     const replacements: Owner[] = [];
     for (const table of [...currentOwners, 'mind_temporal_pages']) {
       for (const row of changes.writes.get(table) ?? [])

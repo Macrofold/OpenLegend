@@ -18,7 +18,7 @@ The complete J01–J48 acceptance scope remains with [UIUX08–UIUX18](../mainta
 
 The [implementation gallery](runtime/README.md) contains **74 annotated capture records (73 distinct image hashes)** of the actual App and focused production components. Each identifies its source, controlled or native data, viewport and limits. These images are separate from the 98 external digital game screenshots and nine original design proposals.
 
-**Contract review: October 14, 2026.** The foundation hardening reconciles [inventory continuity](inventory.md), [draft cleanup](chat-and-invention.md#composer-contract), [private detail reads](react.md#effects-asynchronous-work-and-mutations), and [Resume presentation](world-interaction.md#paused-game-tabs). These are current contracts; the [foundation tracker](../maintainers/foundation-review-todos.md) records implementation and still-open verification. The dated research evidence below is not a new usability certification.
+**Contract review: October 14, 2026.** The foundation hardening reconciles [inventory continuity](inventory.md), [draft cleanup](chat-and-invention.md#composer-contract), [private detail reads](react.md#effects-asynchronous-work-and-mutations), and [pause, focus and return](world-interaction.md#pause-focus-and-return). These are current contracts; the [foundation tracker](../maintainers/foundation-review-todos.md) records implementation and still-open verification. The dated research evidence below is not a new usability certification.
 
 ## Start here, not everywhere
 

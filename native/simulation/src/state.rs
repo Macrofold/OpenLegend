@@ -6,6 +6,16 @@
 //! can silently replace such a field with an empty value.
 
 mod action_storage;
+mod approach;
+pub use approach::{ApproachGoal, ApproachInput};
+mod work_approach;
+pub(crate) use work_approach::{
+    WorkApproach, WorkCandidate, WorkContact, WorkRoute, choose_work_route,
+};
+mod ground_wait;
+mod route_choice;
+pub use route_choice::RouteAdvice;
+pub(crate) use ground_wait::{GroundWait, GroundConflict, Courtesy, CourtesyPhase, RoutedWalker};
 mod agency;
 mod goal_storage;
 mod intent_storage;
@@ -539,6 +549,8 @@ impl ActorAgency {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NavigationRequest {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub avoid_exposure: bool,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -547,6 +559,22 @@ pub struct NavigationRequest {
     pub wait: Option<String>,
     pub from: SurfacePoint,
     pub destinations: Vec<SurfacePoint>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remaining: Vec<SurfacePoint>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub incomplete: bool,
+    /// Permitted scene used to select these feet, including exact destinations.
+    /// Observation storage is shared and funded by its owner. Rebuild after load.
+    #[serde(skip)]
+    pub routing: Option<crate::geometry::RoutingScope>,
+    /// A sampled animal refuge can constrain detour length independently of time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_metres: Option<f64>,
+    /// A pre-gate refresh hands resampling back to the action at zero elapsed time.
+    #[serde(skip)]
+    pub refresh: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approach: Option<Box<ApproachInput>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -559,8 +587,31 @@ pub struct NavigationRequest {
 }
 
 impl NavigationRequest {
+    /// A character route depends on the permitted scene separately from the
+    /// physical revision stamped on the provider question.
+    pub(crate) fn same_route(&self, other: &Self) -> bool {
+        self.avoid_exposure == other.avoid_exposure && self.wait == other.wait && self.from == other.from && self.body == other.body
+            && self.refresh == other.refresh && self.max_metres == other.max_metres
+            && self.routing == other.routing && self.approach == other.approach && self.incomplete == other.incomplete
+            && self.remaining == other.remaining && self.destinations == other.destinations && self.outside_bounds == other.outside_bounds
+    }
+
+    /// Search both bounded pages together, preserving source order and contact identity.
+    pub fn goals(&self) -> impl Iterator<Item = &SurfacePoint> {
+        self.destinations.iter().chain(&self.remaining)
+    }
+
+    pub fn goal(&self, index: usize) -> Option<&SurfacePoint> {
+        if index < self.destinations.len() {
+            self.destinations.get(index)
+        } else {
+            self.remaining.get(index - self.destinations.len())
+        }
+    }
+
     /// The geometry provider's bounded set of alternative route endpoints.
     pub const MAX_DESTINATIONS: usize = 12;
+    pub const MAX_CHOICES: usize = 2 * Self::MAX_DESTINATIONS;
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -656,6 +707,12 @@ pub struct Action {
         skip_serializing_if = "Option::is_none"
     )]
     pub gate_work: Option<Box<crate::assembly::gate::GateWork>>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) work_approach: Option<Box<WorkApproach>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -878,13 +935,42 @@ pub struct Action {
         skip_serializing_if = "Option::is_none"
     )]
     pub destination: Option<RecordedSurfacePoint>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) approach: Option<Box<ApproachGoal>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) approach_site: Option<Box<approach::ApproachSite>>,
     pub path: Vec<SurfacePoint>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub avoid_exposure: bool,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub route_choice: Option<RouteChoice>,
+    /// Coalesce relevant changes until the action has a settled foot.
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) review_route: Option<RouteReview>,
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) route_concern: Option<RouteConcern>,
+    #[serde(
+        default,
+        deserialize_with = "crate::values::deserialize_present_safe_integer",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub route_revision: Option<u64>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
         skip_serializing_if = "Option::is_none"
     )]
     pub motion_sample_remaining_metres: Option<f64>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) ground_wait: Option<Box<GroundWait>>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -936,6 +1022,32 @@ pub fn action_phase_progress(total_seconds: f64, remaining_seconds: f64) -> f64 
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum RouteConcern {
+    Requested,
+    Appointment,
+}
+
+/// Only a change outside the corridor can leave the prior walk usable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum RouteReview {
+    Shortcut,
+    Replan,
+}
+
+/// A pending travel decision holds at the end of the authorized prefix.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RouteChoice {
+    pub quickest: crate::geometry::travel::TravelCost,
+    pub alternative: Option<crate::geometry::travel::TravelCost>,
+    pub selected: Option<bool>,
+    pub incomplete: bool,
+    pub review_at: Option<f64>,
+}
+
 impl Action {
     /// The finite native actions with a working clock and occurrence owner.
     /// Stationary phases never become ground movement just to pass this check.
@@ -964,16 +1076,26 @@ impl Action {
             || self.is_projectile_action()
             || self.is_following()
             || self.is_placing_hearth()
-            || self.is_operating_gate()
             || self.is_placing_assembly()
-            || self.is_constructing()
-            || self.is_structural_impact()
+            || self.uses_work_stance()
     }
 
     /// Only an ordinary approaching move may retain a private motion sample
     /// across a shared interval. Other approaches run on shared bounds.
     pub(crate) fn keeps_motion_sample(&self) -> bool {
-        self.kind == "move" && self.stage == "approaching"
+        self.kind == "move" && self.stage == "approaching" && self.approach.is_none()
+    }
+
+    /// These approaches check a live target or an activity-specific endpoint
+    /// instead of requiring a Move destination at the end of the route.
+    pub(crate) fn uses_target_approach_path(&self) -> bool {
+        self.feeding.is_some()
+            || self.is_gathering()
+            || self.is_harvesting()
+            || self.is_picking_up()
+            || self.is_tending_fire()
+            || self.is_cooking()
+            || self.is_projectile_action()
     }
 
     pub(crate) fn owns_ground_route(&self) -> bool {
@@ -1034,16 +1156,16 @@ impl Action {
     }
 
     pub(crate) fn is_structural_impact(&self) -> bool {
-        self.kind == "impact-boundary" && self.boundary_impact.is_some() && self.destination.is_some()
+        self.kind == "impact-boundary" && self.boundary_impact.is_some() && self.has_work_stance()
     }
 
     pub(crate) fn impact_boundary(
-        id: String, stance: SurfacePoint, work: crate::assembly::impact::ImpactWork, seconds: f64,
+        id: String, stance: Option<SurfacePoint>, work: crate::assembly::impact::ImpactWork, seconds: f64,
     ) -> Self {
-        let mut action = Self::native_action(id, "impact-boundary", "working");
+        let mut action = Self::native_action(id, "impact-boundary", "approaching");
         action.target_id = Some(work.intent.assembly_id.clone());
         action.item_id = Some(work.intent.tool_id.clone());
-        action.destination = Some(stance.into());
+        action.destination = stance.map(Into::into);
         action.boundary_impact = Some(Box::new(work));
         action.remaining_seconds = seconds;
         action.total_seconds = seconds;
@@ -1051,14 +1173,14 @@ impl Action {
     }
 
     pub(crate) fn is_operating_gate(&self) -> bool {
-        self.kind == "operate-gate" && self.gate_work.is_some() && self.destination.is_some()
+        self.kind == "operate-gate" && self.gate_work.is_some() && self.has_work_stance()
     }
 
     pub(crate) fn operate_gate(
-        id: String, stance: SurfacePoint, work: crate::assembly::gate::GateWork, seconds: f64,
+        id: String, stance: Option<SurfacePoint>, work: crate::assembly::gate::GateWork, seconds: f64,
     ) -> Self {
-        let mut action = Self::native_action(id, "operate-gate", "working");
-        action.destination = Some(stance.into());
+        let mut action = Self::native_action(id, "operate-gate", "approaching");
+        action.destination = stance.map(Into::into);
         action.gate_work = Some(Box::new(work));
         action.remaining_seconds = seconds;
         action.total_seconds = seconds;
@@ -1066,15 +1188,15 @@ impl Action {
     }
 
     pub(crate) fn is_constructing(&self) -> bool {
-        self.kind == "assemble" && self.assembly_phase.is_some() && self.destination.is_some()
+        self.kind == "assemble" && self.assembly_phase.is_some() && self.has_work_stance()
     }
 
     pub(crate) fn construct(
-        id: String, stance: SurfacePoint, work: crate::assembly::construction::BoundaryWork, seconds: f64,
+        id: String, stance: Option<SurfacePoint>, work: crate::assembly::construction::BoundaryWork, seconds: f64,
     ) -> Self {
-        let mut action = Self::native_action(id, "assemble", "working");
+        let mut action = Self::native_action(id, "assemble", "approaching");
         action.target_id = work.plan.root().map(str::to_owned);
-        action.destination = Some(stance.into());
+        action.destination = stance.map(Into::into);
         action.assembly_phase = Some(Box::new(work));
         action.remaining_seconds = seconds;
         action.total_seconds = seconds;
@@ -1105,7 +1227,7 @@ impl Action {
         id: String, destination: SurfacePoint, binding: crate::hearth::Binding,
         grant: Option<crate::construction_gather::MaterialGrantFence>, seconds: f64,
     ) -> Self {
-        let mut action = Self::native_action(id, "place-hearth", "working");
+        let mut action = Self::native_action(id, "place-hearth", "approaching");
         action.destination = Some(destination.into());
         action.hearth_work = Some(Box::new(binding));
         action.construction_grant = grant.map(Box::new);
@@ -1268,6 +1390,9 @@ impl Action {
             || self.attack_execution.is_some() && !(self.kind == "aim" || self.is_natural_contact())
             || (self.coaching_episode_id.is_some() || self.kind=="coaching") && !self.is_coaching()
             || (self.assembly_phase.is_some() || self.kind == "assemble") && !self.is_constructing()
+            || self.work_approach.is_some()
+                && (!self.uses_work_stance()
+                    || !self.valid_approach_shape())
             || self.assembly_exit_pending.is_some()
             || (self.gate_work.is_some() || self.kind == "operate-gate") && !self.is_operating_gate()
             || (self.boundary_impact.is_some() || self.kind == "impact-boundary") && !self.is_structural_impact()
@@ -1328,6 +1453,7 @@ impl Action {
             assembly_phase: None,
             assembly_exit_pending: None,
             gate_work: None,
+            work_approach: None,
             boundary_impact: None,
             hearth_work: None,
             assembly_work: None,
@@ -1368,8 +1494,16 @@ impl Action {
             stage: stage.to_owned(),
             target_id: None,
             destination: None,
+            approach: None,
+            approach_site: None,
             path: Vec::new(),
+            avoid_exposure: false,
+            route_choice: None,
+            review_route: None,
+            route_concern: None,
+            route_revision: None,
             motion_sample_remaining_metres: None,
+            ground_wait: None,
             navigation: None,
             replans: None,
             remaining_seconds: 0.0,

@@ -6,15 +6,15 @@ The [bookkeeping implementation](../projects/bookkeeping-simplification-feature-
 
 Values describe the stated baseline, not approved future targets. **Reported** means the merged implementation report (2026-09-26, `c133000` / `a90d411`); **Historical** means the original audit and needs code recheck. Ratings describe restrictiveness, not correctness or measured capacity. New rationale is an engineering assessment unless an authored decision is explicitly identified.
 
-Implementation starting points: [checkpoint-format.ts](../../apps/server/src/checkpoint-format.ts), [save-files.ts](../../apps/server/src/save-files.ts), [autosaves.ts](../../apps/server/src/autosaves.ts), [operational-backup.ts](../../apps/server/src/operational-backup.ts).
+Implementation starting points include the [format](../../apps/server/src/checkpoint-format.ts), [Rust capture](../../native/game-server/src/store/checkpoint/capture.rs), [catalog](../../native/game-server/src/store/checkpoint/catalog.rs) and [stopped backup](../../native/game-server/src/store/checkpoint/backup.rs). [SV24](#sv24) records the explicit recovery policy and retired limits.
 
 ## LA167
 
 **Current stand-alone Rust checkpoint path · Restrictiveness: Safe.**
 
-Only one checkpoint capture runs at once. One manual save may wait and runs before the next automatic save. If the slot is occupied or a manual save is waiting, the automatic opportunity remains due until a later running tick. A due automatic capture tries the ordered writer once and yields to a due ordinary save. The existing retry waits 30 s of running time after a writer admission refusal. The third consecutive refusal is reported ([SB12](#sb12)). A second, different manual save while one waits receives busy. Identical requests share completion. Restore fences concurrent mutation. Simulation can continue while the snapshot is pinned and written.
+One explicit Create runs and one can wait per world. The same UUID, trimmed label and kind share completion. A conflicting request with that UUID is refused. Another distinct request while one waits receives busy. Replacement fences concurrent mutation. Play can continue while the snapshot is pinned and written.
 
-**Reason / tradeoff:** Automatic files can trail live play by the current unsaved suffix. The capture records the actual durable cut and holds the writer only while claiming and establishing that snapshot. The retry bounds sustained contention. Single-capture admission is tunable. Atomic restore and authorization are required. [Capture](../../native/game-server/src/store/checkpoint/capture.rs) · [Checkpoint schedule](../../native/game-server/src/store/checkpoint/schedule.rs).
+**Reason / tradeoff.** Bound whole-world file work while preserving exact outcomes for duplicate subscribers. The writer protects sequence allocation and the first snapshot read, then releases before streaming. Authorization and atomic replacement remain required. [Capture](../../native/game-server/src/store/checkpoint/capture.rs) · [Admission](../../native/game-server/src/store/checkpoint/schedule.rs).
 
 Original finding and recommendation superseded by the merged implementation; the ID remains stable.
 
@@ -24,7 +24,7 @@ Original finding and recommendation superseded by the merged implementation; the
 
 **Reason / tradeoff:** A crash can lose accepted unsaved play. Storage latency is removed from ordinary acknowledgment, while bounded admission, exact outcomes and complete saved cuts remain required.
 
-[Implementation starting point](../../apps/server/src/world-service.ts).
+[Live saves](../../native/game-server/src/live_save.rs).
 
 ## LA172
 
@@ -34,7 +34,7 @@ The former whole-world snapshot/journal cadence was 120 durable revisions or a 1
 
 **Reason / tradeoff:** Avoid whole-world rewriting; current per-owner batching remains separately bounded.
 
-[Implementation starting point](../../apps/server/src/world-records.ts).
+[Current canonical writes](../../native/game-server/src/store/write.rs).
 
 Original finding and recommendation superseded by the merged implementation; the ID remains stable.
 
@@ -84,7 +84,7 @@ No named-manual-save count ceiling; saves persist until deleted. Current streame
 
 **Reason / tradeoff:** Keep complete user-selected saves; there is currently no overall disk quota. Backup separately refuses more than 10,000 retained packages (SV13).
 
-[Implementation starting point](../../apps/server/src/save-files.ts).
+[Catalog](../../native/game-server/src/store/checkpoint/catalog.rs).
 
 Original finding and recommendation superseded by the merged implementation; the ID remains stable.
 
@@ -96,7 +96,7 @@ Scoped gameplay commands have a 24-hour retry window. The service durably advanc
 
 **Reason / tradeoff:** Keep duplicate-action prevention when cleaning old retry records, rejecting commands that belong to an expired session.
 
-[Receipt retention](../../apps/server/src/command-receipts.ts) · [Command admission](../../apps/server/src/world-service.ts).
+[Receipt retention](../../native/game-server/src/command_epoch.rs) · [Command admission](../../native/game-server/src/player_command.rs).
 
 **BK28 disposition:** the 1 MiB current-epoch absence-filter experiment was evaluated and removed because complete-command benefit was not established outside control/workload variation. Exact lookup and the unchanged retry window remain; no filter storage is retained. [Mechanics and evidence](../projects/bookkeeping-simplification-runtime-design.md#conditional-current-epoch-absence-proof).
 
@@ -106,35 +106,27 @@ Original recommendation: **Review**.
 
 **Current; complete worker/session-failure qualification open · Restrictiveness: Medium.**
 
-One game server owns each database. A competing game server must obtain the exclusive PostgreSQL advisory reservation and is refused while the current server holds that reservation. The game service serializes authoritative mutations, while PostgreSQL maintains independent bounded write and read lanes. Read-only checkpoint/backup connections do not acquire the writer lock. One world per database remains the current operational contract; this is not a claim of distributed world ownership.
+One game server owns each database. A competing game server must obtain the exclusive PostgreSQL advisory reservation and is refused while the current server holds that reservation. The game service serializes authoritative mutations, while PostgreSQL maintains independent bounded write and read lanes. A checkpoint snapshot uses a separate reader. Stopped backup holds a shared advisory lock that excludes the writer. One world per database remains the current operational contract; this is not a claim of distributed world ownership.
 
 **Reason / tradeoff:** Keep exclusive authoritative writing so simultaneous changes cannot overwrite each other or produce inconsistent saved state.
 
-[Writer lock and database lanes](../../apps/server/src/postgres.ts) · [Mutation coordination](../../apps/server/src/world-service.ts).
+[Writer ownership](../../native/game-server/src/store.rs) · [Mutation coordination](../../native/game-server/src/world.rs).
 
 Original recommendation: **Keep**.
 
 ## SV01
 
-**Changed 2026-09-28 (C05) · Restrictiveness: Safe.**
-
-**Autosave cadence:** operator setting, default every 5 minutes of running real time, allowed 1–1440 minutes ([SV23](#sv23)). Paused time does not count. This is not in-game minutes.
-
-**Reason / tradeoff:** Periodic crash-recovery points without capturing every commit; operators can trade disk/work for recovery granularity. The default is an engineering choice.
+**Removed by [SV24](#sv24) · Restrictiveness: —.** C05 used a default interval of five running wall-clock minutes, excluding paused time. Operators could adjust recovery granularity within [SV23](#sv23). Ordinary database progress remains automatic.
 
 ## SV02
 
-**Changed 2026-09-28 (C05) · Restrictiveness: Safe.**
-
-**Autosave retention:** operator setting, default 3 integrity-checked checkpoints selected for retention, allowed 1–20 ([SV23](#sv23)); lowering it removes older automatic checkpoints after the next successful autosave. Normally about ten minutes between the oldest and newest retained points. This is not a hard count/byte limit on files: replacement publishes first, cleanup can fail, and damaged slots omitted from listing or protected recovery files can remain. Rotation checks byte/record counts and checksums, not successful world restoration ([SB08](#sb08)).
-
-**Reason / tradeoff:** Bound automatic disk use; three points offer only a short recovery window.
+**Removed by [SV24](#sv24) · Restrictiveness: —.** C05 retained three integrity-checked automatic points by default, normally spanning ten minutes. Lower settings took effect after successful publication. Damaged files and cleanup failures could leave extras. File checks never established restore success ([SB08](#sb08)).
 
 ## SV03
 
-**Reported · Restrictiveness: Safe.**
+**Current · Restrictiveness: Safe.**
 
-**Before-load recovery:** 2 integrity-checked recovery packages are the rotation target; the current protected recovery pointer can retain an additional file. Only the current pointer appears as “Before last load” in the UI. File verification does not prove restoration, and failed cleanup can leave more packages ([SV02](#sv02)).
+**Before-load recovery.** Rotation targets two integrity-checked predecessor packages. The protected pointer can retain another file. Only its current target has the **Before last load** alias. Stopped backup replacement and failed cleanup can leave extra files. Verification does not prove restoration ([SB08](#sb08)).
 
 **Reason / tradeoff:** Keep rollback protection across repeated loads without retaining every pre-load world forever.
 
@@ -166,17 +158,17 @@ Original recommendation: **Keep**.
 
 **Reported · Restrictiveness: Safe.**
 
-**Capture duration:** 2-minute scan budget checked between records, plus a 125-second runtime checkpoint-worker watchdog covering the whole capture. If that watchdog fires, the server terminates the worker, waits for its exit and cleans its private staging directory before reporting failure. The failed worker is not reused. Worker termination is asynchronous, so the 125 seconds start cancellation rather than guarantee an exact wall-clock completion time. The command-line operational backup uses a separate combined snapshot and is outside this runtime-worker limit.
+**Capture duration.** Rust sets a 120-second scan deadline and a 125-second outer deadline for the child file operation. On failure it requests termination, waits for exit and attempts stage cleanup. These deadlines do not bound the entire request, queue, database work, cleanup or stopped backup. A published file may need reconciliation after an ambiguous outcome.
 
-**Reason / tradeoff:** Bound normal database scans and cancel a worker stuck awaiting an individual write, sync or publication call without acknowledging failure before a late publication is ruled out. Operational backup consistency still requires its own snapshot policy.
+**Reason / tradeoff.** Limit snapshot pressure and stalled output. Check the original point before reporting publication. [Capture](../../native/game-server/src/store/checkpoint/capture.rs).
 
 ## SV08
 
-**Reported · Restrictiveness: Safe.**
+**Historical · Removed.**
 
-**Worker memory:** 256 MiB V8 old-generation heap. This is not a cap on total process memory or restore memory.
+The old V8 worker limited its old-generation heap to 256 MiB. Rust uses bounded records, buffers and file streaming.
 
-**Reason / tradeoff:** Contain worker heap growth; restore and total RSS need separate qualification.
+**Reason / tradeoff.** The retired heap limit contained worker growth. Total memory and restore peak still require measurement.
 
 ## SV11
 
@@ -228,27 +220,21 @@ The former **64 MiB non-streamed decode guard** accompanied whole-JSON checkpoin
 
 ## SB01
 
-**Changed 2026-09-28 (C05) · Restrictiveness: Safe.**
-
-Autosaves are enabled by default. Holders of the save grant can disable them or change cadence and retention in **Game → Checkpoints**; the settings are stored per world outside gameplay rewind (a load does not change them) and survive restart. Disabling them leaves only manual saves and database commits for recovery.
-
-**Reason / tradeoff:** Provide recovery by default while giving operators disk and recovery control. [Settings](../../apps/server/src/game-saves.ts) (`settings`, `updateSettings`).
+**Removed by [SV24](#sv24) · Restrictiveness: —.** C05 enabled periodic exports by default and let Save holders adjust per-world settings outside rewind. Main now exposes deliberate recovery in Operations. There is no export timer or settings route.
 
 ## SB02
 
-**Reported · Restrictiveness: Safe.**
+**Current · Restrictiveness: Safe.**
 
-The autosave timer restarts with the server. Elapsed time toward the next autosave is not persisted. Shutdown finishes admitted saves but does not force a final checkpoint.
+Graceful shutdown and live replacement close admission and drain registered file work before stopping the ordinary saver. No final checkpoint is forced. The retired timer restarted on launch without persisted elapsed time.
 
-**Reason / tradeoff:** Avoid another persisted scheduler and extra shutdown capture; database commits remain the primary durability path.
+**Reason / tradeoff.** A disconnected subscriber can leave an admitted task using the writer. Wait for completion even if it delays shutdown. The child watchdog does not bound every filesystem operation ([SB16](#sb16)). [Rust shutdown](../../native/game-server/src/launch.rs).
 
 ## SB03
 
-**Reported · Restrictiveness: Safe.**
+**Removed by [SV24](#sv24) · Restrictiveness: —.**
 
-Busy periods produce one pending autosave opportunity. Missed intervals do not accumulate into a queue. Failed saves wait for another cadence opportunity rather than retrying immediately.
-
-**Reason / tradeoff:** Avoid a save backlog and retry storms during load or failure.
+The former timer held one due opportunity behind manual work and yielded to due database writes. Writer admission refusals and unreadable settings retried after 30 running seconds and reported the third consecutive failure. Other failures waited for the next interval. This bounded contention and avoided a retry backlog.
 
 ## SB05
 
@@ -262,7 +248,7 @@ Each checkpoint remains a complete, uncompressed standalone copy. I chose stream
 
 **Reported · Restrictiveness: Too liberal.**
 
-Loading pauses before reading and validating the large package. Reconstruction uses memory proportional to the saved world. A failed validation can leave the existing world paused.
+Replacement stops gameplay admission. Reconstruction uses memory proportional to the saved world. Failed validation can leave the Lab paused. A failed reviewed local Restart retains the old clock setting.
 
 **Reason / tradeoff:** Prevent mutation during reconstruction and preserve a diagnosable failed restore; loading still materializes the full saved world.
 
@@ -270,7 +256,7 @@ Loading pauses before reading and validating the large package. Reconstruction u
 
 **Reported · Restrictiveness: Safe.**
 
-Listing saves checks metadata and file size, so same-size corruption can remain listed. Retention verification checks checksums and byte/record framing/counts; it does **not** decode the full current-format world or validate all restore invariants. A retained integrity-checked file is not a proven restorable world. Load performs the deeper reconstruction and validation. [Implementation](../../apps/server/src/save-files.ts) (`verify`), source inspected 2026-09-26.
+Listing saves checks metadata and file size, so same-size corruption can remain listed. Retention verification checks checksums and byte/record framing/counts; it does **not** decode the full current-format world or validate all restore invariants. A retained integrity-checked file is not a proven restorable world. Load performs the deeper reconstruction and validation. [Implementation](../../native/game-server/src/store/checkpoint/catalog.rs).
 
 **Reason / tradeoff:** Keep ordinary catalog browsing fast; integrity verification is deferred to use/retention.
 
@@ -284,9 +270,9 @@ Operational backup is deliberately strict about retained saves. One damaged reta
 
 ## SB10
 
-**Reported · Restrictiveness: Safe.**
+**Historical cleanup policy · Restrictiveness: Safe.**
 
-Interrupted-file cleanup is conservative. Startup removes staging directories only when their recorded local process is demonstrably gone. Ambiguous stages and interrupted operational backups require manual inspection.
+The former startup sweep removed only stages whose local writer was demonstrably gone. Rust attempts private-stage cleanup on file worker failure. Treat remaining stages and interrupted backups as unverified pending operator inspection.
 
 **Reason / tradeoff:** Avoid deleting another process’s in-flight capture; ambiguous ownership requires operator judgment.
 
@@ -294,15 +280,15 @@ Interrupted-file cleanup is conservative. Startup removes staging directories on
 
 **Reported · Restrictiveness: Safe.**
 
-The save worker starts with the server and is not automatically restarted after a fatal worker failure. Recovery currently requires restarting the server.
+Each Rust capture starts its own file process. The old idle worker whose death required a server restart has been retired.
 
-**Reason / tradeoff:** Avoid unsafe automatic replay after worker death; automatic fresh worker recovery is not implemented.
+**Reason / tradeoff.** A later requested capture can start a fresh child. An interrupted publication still needs exact verification. Never automatically replay it. [Worker](../../native/game-server/src/store/checkpoint/capture.rs).
 
 ## SB12
 
-**Reported · Restrictiveness: Safe.**
+**Current · Restrictiveness: Safe.**
 
-**Changed 2026-09-28 (SL08-A).** Checkpoint status is displayed in **Game → Checkpoints** and refreshed through catalog requests; it is not a continuously updating global notification. The latest checkpoint failure (automatic, manual or recovery) is stored with the world outside gameplay rewind and shown until a save-grant holder acknowledges it, including after restart. If storage cannot record it, it is shown from memory with that caveat. Catalog health (damaged/unlisted slots) stays separate. The last automatic checkpoint time comes from the catalog after restart, so the panel does not imply protection it cannot see. [Implementation](../../apps/server/src/game-saves.ts) (`recordFailure`, `acknowledgeFailure`).
+**Operations → Checkpoints** and the Lab refresh status with the catalog. They show file activity, a waiting Create, folder bytes and unavailable points separately from the latest failure. A persisted failure survives restart and replacement until acknowledged or superseded. If persistence fails, Rust displays it from memory with that caveat. Acknowledgement targets the current failure ID. [Failure and acknowledgement](../../native/game-server/src/store/checkpoint/schedule/operator.rs).
 
 **Reason / tradeoff:** Operators must not lose failure evidence to a restart; one retained record avoids a failure log without bounds.
 
@@ -316,35 +302,35 @@ Earlier feeling conversion supported only the known fear/discomfort format and d
 
 ## SV17
 
-**Current — source inspected at `af1eb02` · Restrictiveness: Liberal.**
+**Current Rust catalog · Restrictiveness: Liberal.**
 
-**Save catalog pages still scan the full directory.** SaveFiles.list iterates every save directory and reads metadata/file size before selecting a page. With limit set, retained result metadata is bounded to at most 101; directory visits and filesystem calls are not. Without limit, it retains all matching metadata. Three rolling autosaves do not bound indefinitely retained manual saves.
+**Catalog pages still scan the full directory.** Rust reads metadata and file sizes before selecting a page of 100. Selection keeps one extra cursor candidate and a transient insertion. Directory visits and filesystem calls grow with all entries. Rotation can collect all matching candidates. Manual saves have no count limit.
 
 **Exposure / consequence:** Catalog reads/rotation/backup get slower as manual-save counts grow. Reaching thousands of manual checkpoints requires sustained explicit saving; it is less imminent than automatic memory growth. This is separate from the 10,000-package operational backup refusal.
 
 **Reason / tradeoff:** Filesystem enumeration avoids another writable catalog for the first implementation. Keep the present policy until measured save counts warrant an indexed/paged catalog; do not prioritize a hypothetical 10,001st save over routine gameplay.
 
-**Evidence:** No new catalog timing run; page size is a result-memory bound, not an I/O-work bound. [Implementation](../../apps/server/src/save-files.ts) (`list`). [Revisit R02](../maintainers/limits-audit.md#r02).
+**Evidence:** No new catalog timing run; page size is a result-memory bound, not an I/O-work bound. [Implementation](../../native/game-server/src/store/checkpoint/catalog.rs). [Revisit R02](../maintainers/limits-audit.md#r02).
 
 ## SB13
 
-**Current — source inspected 2026-09-26 · Restrictiveness: Very safe.**
+**Readable targets · Restrictiveness: Very safe.**
 
-**Changed 2026-09-28 (SL09-A).** **Loading depends on a new complete recovery save.** A gameplay load first writes a full “Before last load” checkpoint pinned to the exact revision it replaces, before any database write. The candidate save is validated first; exhausted disk space, capture limits or capture failure then refuse the load. The current world is kept, still paused by the load request (in-flight AI work was already stopped), without a storage error, and the refusal is recorded as a recovery failure. If the load is refused or fails after the checkpoint was written (busy writer, revoked access, failed restore transaction), that recovery file is not listed; recovery rotation after every load attempt keeps the two newest recovery files plus the one the current “Before last load” entry references, and waits if that entry cannot be read. There is no supported bypass. Operator guidance: free disk space or resolve the limit and load again. If the world can no longer be captured at all, the operational backup cannot preserve it either (it uses the same capture limits); stop the server and take a PostgreSQL-level dump plus a copy of the data directory, and ask for an explicit, verified load path, which does not exist yet.
+**SL09-A.** A readable world needs a complete **Before last load** point at the exact revision being replaced. Full disk, denied access or an exceeded capture allowance blocks replacement. The [earlier refusal checks](../verification/ordered-async-saves.md#save-recovery-stages-47) preserved the paused world and recorded failure. Regular predecessor rotation targets two verified files plus the protected pointer and waits on an unreadable pointer. Stopped backup replacement can retain earlier predecessors. Structural damage requires [separate target proof](../save-and-load.md#stopped-operational-backup).
 
-**Reason / tradeoff:** Preserve the current world before a rewind; the same safeguard can obstruct recovery from a world that can no longer be saved. A future escape path needs a verified independent preservation, not silent deletion. [Open decision](../maintainers/save-and-load.md#recovery-qualifications-identified-by-the-save-limit-follow-up).
+**Decision.** No bypass after an independent copy. Stop writes and preserve the database, matching files and artwork in isolation. A normal backup can hit the same capture limit. Verify independent preservation, repair storage or the supported limit, then retry protected replacement. Otherwise leave the world stopped. [SL11.5](../projects/world-recovery-tech-design.md#sl115--stopped-recovery-and-protection) specifies the procedure.
 
-[Implementation](../../apps/server/src/game-saves.ts).
+[Recovery](../../native/game-server/src/store/checkpoint/recover.rs) · [Protected pointer](../../native/game-server/src/store/checkpoint/pre_load.rs).
 
 ## SB14
 
 **Changed 2026-09-28 (SL09-B) · Restrictiveness: Safe.**
 
-**Retention and paging use a durable capture sequence.** Each gameplay capture receives the next per-world sequence from the database before it starts; the value survives restart. The first capture in each server process raises the counter to at least the highest sequence among the slots on disk, so a restored slot never outranks a new capture. Catalog order, pagination cursors and rotation sort by sequence, then wall-clock time and UUID only as tie-breakers; wall-clock time is display only. The read-only operational backup deliberately makes an unordered root capture without updating this counter; absence of a sequence is therefore not exclusively a legacy format. Catalog comparison also accepts unsequenced slot metadata and orders it last. That compatibility exposure remains subject to [DF04](../maintainers/production-data.md#df04--retire-residual-compatibility-paths), without removing the current read-only backup use. A capture whose sequence allocation rolls back with a failed restore transaction can share a number with a later capture; ties then fall back to time and UUID.
+**Retention and paging use a durable capture sequence.** Each gameplay capture receives the next per-world sequence from the database before it starts; the value survives restart. Capture raises the counter to at least the highest sequence among the slots on disk, so a restored slot never outranks a new capture. Catalog order, pagination cursors and rotation sort by sequence, then wall-clock time and UUID only as tie-breakers; wall-clock time is display only. The read-only operational backup deliberately makes an unordered root capture without updating this counter; absence of a sequence is therefore not exclusively a legacy format. Catalog comparison also accepts unsequenced slot metadata and orders it last. That compatibility exposure remains subject to [DF04](../maintainers/production-data.md#df04--retire-residual-compatibility-paths), without removing the current read-only backup use. A capture whose sequence allocation rolls back with a failed restore transaction can share a number with a later capture; ties then fall back to time and UUID.
 
-**Reason / tradeoff:** A backwards clock can no longer make rotation delete the newest capture. [Implementation](../../apps/server/src/save-files.ts) (`compareSaves`).
+**Reason / tradeoff:** A backwards clock can no longer make rotation delete the newest capture. [Implementation](../../native/game-server/src/store/checkpoint/catalog.rs).
 
-[Implementation](../../apps/server/src/save-files.ts).
+[Sequence claim](../../native/game-server/src/store/checkpoint/capture.rs).
 
 ## SB15
 
@@ -354,7 +340,7 @@ Earlier feeling conversion supported only the known fear/discomfort format and d
 
 **Historical rationale / current scope:** The former reader converted one understood preceding foundation layout. That reader was removed with the history layout change; it is not a promised support window. Same-version integrity and complete recovery remain required. [RP02](../maintainers/revisitable-policies.md#rp02--development-state-compatibility) tracks any future owner decision.
 
-[Implementation](../../apps/server/src/checkpoint.ts). Normal startup's maintained-count check and explicit full-audit boundary are documented in [save/load](../save-and-load.md#current-history-capture-boundary).
+[Implementation](../../native/game-server/src/store/checkpoint/recover.rs). Normal startup's maintained-count check and explicit full-audit boundary are documented in [save/load](../save-and-load.md#current-history-capture-boundary).
 
 ## SB16
 
@@ -366,7 +352,7 @@ Earlier feeling conversion supported only the known fear/discomfort format and d
 
 **Measured 2026-09-28 and 2026-10-01 (shared hosts, SL09-C):** throttled output kept the snapshot open until the two-minute scan deadline aborted the capture; the oldest-snapshot age reached 85–132 transactions, and the abort released the snapshot and removed staging. A later 100,000-memory checkpoint with concurrent writes held five dead `world_head` tuples (465 bytes) until its snapshot ended; the whole-capture watchdog now covers an individual stalled file operation. These local samples do not quantify sustained or production-wide version/WAL retention. [Evidence](../verification/ordered-async-saves.md#slow-output-snapshot-pressure-sl09-c).
 
-[Implementation](../../apps/server/src/checkpoint.ts).
+[Implementation](../../native/game-server/src/store/checkpoint/capture.rs).
 
 ## SB17
 
@@ -408,19 +394,25 @@ The former SQLite writer/read workers, 128-RPC bounds and 128-statement caches w
 
 ## SV22
 
-**Current 2026-09-28 (PF06) · Restrictiveness: Safe.**
+**Historical TypeScript host, 2026-09-28 (PF06) · Restrictiveness: Safe.**
 
 **Shutdown deadline: 30 s, backstop 45 s.** Graceful shutdown stops admitting requests, then gives each stage (tick, checkpoint drain, AI director, navigation, final world save, projection, HTTP, storage) a share of one 30-second budget; a late or failed stage is reported and the next stage still runs. Storage close is always attempted; if it does not finish in the remaining budget (a stalled database), that is reported and the process exits one second after its report, which drops the connections. A latched storage failure skips the final save. The process reports whether the final save completed and the last revision it confirmed durable; without a confirmed save it says the database may be ahead if a commit was still outstanding. A repeated signal within one second of the first is treated as the same request (under `pnpm dev`, `tsx watch` relays Ctrl-C as a second SIGINT); a later one exits immediately, and a 45-second backstop exits a shutdown whose report never arrives. Under `pnpm dev`, `tsx watch` also force-kills the server 5 s after relaying a signal, so the 30-second budget applies only to `pnpm start` or a direct run.
 
-**Reason / tradeoff:** A stalled database or checkpoint must not keep the process and its writer lock alive indefinitely; unsaved simulation progress is reported rather than hidden. [Implementation](../../apps/server/src/http.ts) (`shutdown`), [signals](../../apps/server/src/main.ts).
+**Reason / tradeoff.** The earlier deadline bounded writer-lock retention during a stall. Do not assume that deadline for [Rust shutdown](../../native/game-server/src/launch.rs). [SB02](#sb02) describes the file drain.
 
 ## SV23
 
-**Current 2026-09-28 (C05) · Restrictiveness: Safe.**
+**Removed by [SV24](#sv24) · Restrictiveness: —.** C05 allowed 1–1440 running minutes and 1–20 automatic points. Invalid settings suspended automatic capture. Twenty complete packages at the 256 MiB limit cost 5 GiB before extra files. See [SV01](#sv01) and [SV02](#sv02).
 
-**Autosave setting bounds:** cadence 1–1440 minutes of running time; retention 1–20 automatic checkpoints. Invalid stored settings disable automatic saves and are reported until saved again; they are never guessed.
+## SV24
 
-**Reason / tradeoff:** Allow day-long cadence and a longer rolling window while bounding automatic disk use (20 complete packages at the 256 MiB package limit is 5 GiB).
+**Current · Restrictiveness: Medium.** [Explicit recovery](../projects/world-recovery-feature-spec.md) removes periodic export in Main and Lab, including SV01/SV02, SB01/SB03, SV23 and the timer parts of LA167, SB02 and SB12. Explicit captures retain bounded admission, failure acknowledgement, file and snapshot limits, protected predecessors and authorized Lab origins. [SL11](../maintainers/save-and-load.md#sl11--explicit-world-recovery) tracks qualification.
+
+**Reason / tradeoff.** The old default could trigger twelve complete copies per running hour even when keeping only three. Removal sacrifices recent automatic rollback after a bad committed change. Main permits deliberate operator points, stopped recovery and exact reviewed local restart. No live slot choice, including by Save holders. Lab keeps authorized live selection. Database durability and automatic receipt reconciliation stay unchanged.
+
+**Admission experiment.** Of four ordinary request slots per configured player, checkpoint and artwork file requests share one with optional reads, including route comparisons, map, speech preview and inventory. Gameplay receipts and recognized duplicate commands share another. A stream waiting for the serial view lane holds only its connection slot (three per configured player). It takes an ordinary slot for preparation. HTTP state reads share one slot per configured player across the server. Each holds its ordinary slot from before tab preparation through retries and final disclosure. Excess reads get a busy reply immediately. This keeps a burst of reconnects from filling the other slots while a save waits. Active stream frames and unrelated gameplay can still compete for capacity. These limits apply inside the total request and byte budgets. Unfinished checkpoint jobs, including disconnected Lab transfers, retain their separate two-per-player ceiling. Refuse excess work without queueing. [Earlier comparisons](../verification/checkpoints-and-recovery.md#explicit-recovery-and-admission) showed that joined Creates could block gameplay receipts. Sharing the file slot with panels can delay a panel or defer a second Create. Measure this tradeoff under [IO08](../maintainers/production-data.md#io08--player-movement-input) and [SL11](../maintainers/save-and-load.md#sl11--explicit-world-recovery).
+
+**Growth and evidence.** Keep [one observation per recovery scope](../projects/world-recovery-tech-design.md#one-outcome-for-each-request). The unknown-result dismissal rule applies only to Create, Load and Restart. Named points and older stopped predecessors can consume disk indefinitely. Full directory work ([SV17](#sv17)), retained-history size and snapshot lifetime still matter on request. [Compare](../projects/world-recovery-tech-design.md#sl116--evidence-and-experiments) fresh and aged workloads before claiming a gameplay improvement.
 
 ## SB20
 
@@ -444,10 +436,12 @@ Physical cleanup uses indexed candidates and actual transactional owner/value us
 
 **Implementation candidates installed December 7, 2026 · Restrictiveness: explicit recovery and resource tradeoffs.** [IO01–IO07](../maintainers/production-data.md#gameplay-io-isolation) owns delivery and isolated measurements. The [technical design](../projects/gameplay-io-isolation-tech-design.md) owns mechanisms.
 
+- **Transient movement, qualification open · Restrictiveness: Medium.** [IO08](../projects/player-movement-input-tech-design.md) removes per-walk recovery records and lookup. Keep only the current claim, active walk binding and one [opening match](ui-ux.md#uxl06) per controller. This limits retained work and deliberately loses automatic opening across restart. Native actions and distinct inspections keep their save and duplicate protections.
+- **Native interaction:** keep at most the latest unsent destination and bound admitted in-flight work. Only a real object/action dependency justifies blocking another input. Recovery reads yield admission to interactive work. The [implementation and measurement](../projects/unreal-gameplay-requests-tech-design.md) retain at-most-once effects and current disclosure.
 - **Client lifetime:** pending requests, creator request identities and private unsent drafts survive panel changes and same-process or same-tab reconnect. Full reload, tab close or process exit clears them. Automatic reconciliation uses at most one read in flight and one due retry per pending owner. Delay starts at 1.5 seconds, doubles to a 30-second ceiling and suspends when disconnected or unauthorized. Restart reads authorized current state without replay. Credentials and explicitly server-saved drafts retain their owners. Device preferences use coalesced asynchronous writes.
-- **Conditional fresh-command experiment:** if a residual exact lookup justifies a protocol change, trial a 256-position sequence window per existing server-declared operation group/controller. Separate Stop keeps ordinary/chat uncertainty from blocking it. Active claims and outstanding client send span cannot exceed the window; rollover/retirement never admits an old request as new. This provisional bound matches the order of existing mutation admission. Use existing controller byte admission and revise if legitimate grouped work is restricted. Exact cold recovery retains its existing expiry and permission checks.
+- **Fresh-command target, mechanism experimental.** Trial a 256-position history window per authorized controlling instance for distinct commands. This provisional size is on the order of existing mutation admission. Keep active preparations with their existing bounded owner across rollover. Late acknowledgements cannot pin the floor or block input. Never execute an unseen position below the floor. Measure actual reordering, peak bytes and player latency before adoption. Latest movement intent uses its own ordering. Exact cold reads retain existing expiry and permission checks.
 - **Accepted save inputs:** preserve BKS-L08's one-second opportunity, five-second oldest-unsaved stop, 64 MiB encoded-work ceiling and 64 KiB Pause reserve. Typed pending inputs, detached/reader-held values and encoding workspace also consume the existing host byte budget; small handles cannot conceal large retained bodies. Cold history remains selected through its owner, not fully scanned at each acceptance. No new history limit or larger buffer is selected.
-- **Checkpoint:** an automatic file captures a completed durable cut, which can lag live play. Explicit Save awaits its fixed captured ticket and successful file publication. Capture concurrency, package/row/time limits, asset custody and pre-load protections still apply. File failures belong to checkpoint status.
+- **Checkpoint:** Explicit Save awaits its fixed captured ticket and successful file publication. Capture concurrency, package/row/time limits, asset custody and pre-load protections still apply. File failures belong to checkpoint status.
 - **Optional work:** latest-value coalescing applies to preferences and compatible display sections only. Required distinct events, privacy changes, receipts and spending cannot be dropped. No new unlimited task queue, pool or backlog. Existing single-save and per-scope read owners bound concurrency; quantify retained/peak memory separately from encoded bytes.
 
 The real database may still stop authoritative admission under BKS-L08. Removing that protection would require choosing history loss or another bounded outage policy; this design does neither. Remove/change/expand assessment: these selected changes have their IO implementation/measurement entries; no duplicate limits-audit task is needed.
@@ -478,11 +472,11 @@ The real database may still stop authoritative admission under BKS-L08. Removing
 
 ## RW-L07 — Existing capture and load bounds
 
-**Existing values reused, no capacity claim.** LA167, SV01–SV08/SV11/SV23 and SB05/SB06/SB13/SB16 retain capture admission, 256 MiB package, 1 MiB record, two-million-record and duration bounds, autosave/retention settings, paged catalog and proportional-memory load. The current world must be capturable before deliberate restore; there is no new bypass. Full current private/cold history is required, not a subset fitting the budget.
+**Existing values reused, no capacity claim.** LA167, SV03–SV07/SV11/SV24 and SB05/SB06/SB13/SB16 retain capture admission, 256 MiB package, 1 MiB record, two-million-record and duration bounds, paged catalog and proportional-memory load. The current world must be capturable before deliberate restore; there is no new bypass. Full current private/cold history is required, not a subset fitting the budget.
 
 ## RW-L08 — Retention and recovery are finite promises
 
-**Proposed reuse · Restrictiveness: explicit retained-point availability.** Existing rolling automatic and pre-load counts are targets, not hard disk quotas or proven restore success; manual saves retain no fixed count ceiling. Current erasure still constrains older saves. A missing point, damaged/incompatible payload or failed current-world preservation refuses the operation while retaining current authority. SL09-A/PD06 owns any independently preserved operational escape path.
+**Proposed reuse · Restrictiveness: explicit retained-point availability.** [SV03](#sv03) is a rotation target only. Named saves have no fixed count ceiling. Current erasure still constrains older saves. A missing point, damaged or incompatible payload or failed preservation of the readable current world refuses replacement. [SB13](#sb13) requires protected retry after repair. PD06 owns hosted disaster rehearsal.
 
 ## RW-L09 — No first private portable transfer or branch merge
 

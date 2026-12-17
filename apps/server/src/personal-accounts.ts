@@ -1,4 +1,3 @@
-import { receivedValueAt } from '@open-legend/domain';
 import { createHash } from 'node:crypto';
 import {
   receivedEventEvidence,
@@ -440,46 +439,4 @@ export function storyTemporalCut(
 
 export function storySourceRow(row: Record<string, unknown>, field = 'payload'): StorySource {
   return decodeStoryAccount(String(row[field]), row['account_payload']);
-}
-
-export const personalAccountKey = (
-  world: string,
-  actor: string,
-  kind: string,
-  id: string,
-  revision: string,
-) => JSON.stringify([world, actor, kind, id, revision]);
-
-/** Restore has complete records already; resolve references without another query. */
-export function storedStoryAccount(
-  payload: string,
-  world: string,
-  actor: string,
-  accounts: ReadonlyMap<string, string>,
-  temporal?: {
-    receipts: ReadonlyMap<string, TemporalReceipt>;
-    sources: Readonly<Record<string, import('@open-legend/domain').ReceivedValue>>;
-  },
-) {
-  const source = JSON.parse(payload) as StoredStorySource;
-  const account = source.account;
-  if (account?.kind === 'temporal') {
-    const locator = account.receipt;
-    const receipt = temporal?.receipts.get(temporalReceiptId(locator));
-    if (!receipt) throw new Error('Recent personal receipt is unavailable.');
-    return decodeTemporalStoryAccount(
-      { ...source, account },
-      {
-        receipt,
-        values: receipt.facets
-          .map((ref) => receivedValueAt(temporal!.sources, ref))
-          .flatMap((value) => (value?.kind === 'event' || value?.kind === 'sound' ? [value] : [])),
-      },
-    );
-  }
-  return decodeStoryAccount(
-    payload,
-    account &&
-      accounts.get(personalAccountKey(world, actor, account.kind, source.id, account.revision)),
-  );
 }

@@ -208,7 +208,7 @@ impl RouteChoice {
                 });
                 let chosen = self.routes.select(answers, retain, rules.approach.improve_separation_metres, budget)?;
                 let work = self.next.work.as_mut().ok_or(ExecutionError::Invariant)?;
-                let decision = if let Some(route) = chosen {
+                let decision = if let route::Selection::Route(route) = chosen {
                     work.route_target = work.observed.as_ref().map(|seen| seen.point.clone());
                     self.next.mode = ForagingMode::Stalking;
                     self.next_storage.resize(self.next_storage.bytes()
@@ -221,6 +221,16 @@ impl RouteChoice {
                     } else {
                         None
                     }
+                } else if matches!(chosen, route::Selection::Incomplete) {
+                    // Keep the actual sighting and its existing review and
+                    // pursuit deadlines. No new target or failed trip.
+                    if retain.is_some() {
+                        self.next.mode = ForagingMode::Stalking;
+                        self.next.proposal = None;
+                    } else {
+                        super::defer_route(&mut self.next);
+                    }
+                    None
                 } else {
                     matches!(end(&mut self.next, animal.actor.as_ref().and_then(|actor| actor.action.as_ref()), self.at, rules), HuntChoice::Stop)
                         .then_some(ForageIntention::Stop)
@@ -432,6 +442,7 @@ impl HuntRead<'_> {
         }
         let bearings = found as usize..maximum as usize;
         Ok(HuntChoice::Routes(HuntRoutes::around(
+            self,
             observed,
             self.rules.lost_sight.radius_metres,
             0.0,

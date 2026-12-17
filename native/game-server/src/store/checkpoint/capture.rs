@@ -31,6 +31,7 @@ pub(crate) enum CaptureError {
     Format,
     Busy,
     Conflict,
+    Damaged,
     Referenced,
     Deadline,
 }
@@ -41,8 +42,9 @@ impl std::fmt::Display for CaptureError {
             Self::World(error) => error.fmt(out),
             Self::File(error) => error.kind().fmt(out),
             Self::Format => out.write_str("Checkpoint output could not be completed"),
-            Self::Busy => out.write_str("A checkpoint is already waiting to be saved"),
+            Self::Busy => out.write_str("Checkpoint files are busy"),
             Self::Conflict => out.write_str("Save identity conflicts"),
+            Self::Damaged => out.write_str("The checkpoint contents do not match the saved record"),
             Self::Referenced => out.write_str("The Lab is using this saved checkpoint."),
             Self::Deadline => out.write_str("Checkpoint capture reached its time limit"),
         }
@@ -50,13 +52,6 @@ impl std::fmt::Display for CaptureError {
 }
 
 impl std::error::Error for CaptureError {}
-
-impl CaptureError {
-    pub(super) fn is_admission_refusal(&self) -> bool {
-        matches!(self, Self::Busy)
-            || matches!(self, Self::World(error) if error.is_admission_refusal())
-    }
-}
 
 impl From<WorldError> for CaptureError {
     fn from(error: WorldError) -> Self {
@@ -80,15 +75,12 @@ impl From<io::Error> for CaptureError {
 }
 
 pub(super) enum CaptureCut<'a> {
-    Automatic(&'a LiveSaves),
     Requested(&'a LiveSaves, CheckpointTicket),
     Stopped,
 }
 
 impl Store {
-    /// Stream one committed cut. Automatic captures accept the current
-    /// durable head. Manual captures await their fixed ticket independently
-    /// of ordinary admission. Neither path holds the writer during streaming.
+    /// Await the requested progress once. Release the writer before streaming.
     pub(super) async fn capture_local_checkpoint(
         self: &Arc<Self>,
         cut: CaptureCut<'_>,
@@ -98,7 +90,7 @@ impl Store {
         id: String,
         kind: MetadataKind,
         label: String,
-        validate: impl Fn() -> Result<(), WorldError>,
+        validate: impl Fn() -> Result<(), WorldError> + Sync,
     ) -> Result<Metadata, CaptureError> {
         let opened = Instant::now();
         let known = self.clone();
@@ -118,12 +110,6 @@ impl Store {
         )
         .await?;
         let mut writer = match &cut {
-            CaptureCut::Automatic(saves) => {
-                if !saves.optional_writer_ready() {
-                    return Err(CaptureError::Busy);
-                }
-                self.writer.try_lock().map_err(|_| CaptureError::Busy)?
-            }
             CaptureCut::Requested(saves, ticket) => {
                 saves.cover_checkpoint(ticket, opened + CAPTURE_TIME).await?;
                 tokio::time::timeout_at(opened + CAPTURE_TIME, self.writer.lock())
@@ -160,6 +146,7 @@ impl Store {
             validate()?;
             drop(writer);
             let mut capture = SnapshotCapture::new(&self.schema, &self.budget, opened);
+            capture.authorize = Some(&validate);
             if let Some(namespace) = self.scenario_namespace.get() {
                 capture.scenario = Some(crate::lab::scenario::Snapshot::capture(&tx, *namespace).await?);
             }
@@ -208,6 +195,7 @@ pub(super) enum SnapshotKind {
 /// sets its deadline; no world or account authority is loaded into memory.
 pub(super) struct SnapshotCapture<'a> {
     scenario: Option<crate::lab::scenario::Snapshot>,
+    authorize: Option<&'a (dyn Fn() -> Result<(), WorldError> + Sync)>,
     schema: &'a StorageSchema,
     budget: &'a ByteBudget,
     opened: Instant,
@@ -219,6 +207,7 @@ impl<'a> SnapshotCapture<'a> {
             schema,
             budget,
             scenario: None,
+            authorize: None,
             opened,
         }
     }
@@ -336,6 +325,11 @@ impl<'a> SnapshotCapture<'a> {
             let manifest = serde_json::to_vec(&metadata).map_err(|_| CaptureError::Format)?;
             if manifest.len() > super::METADATA {
                 return Err(StoreError::InvalidRecord.into());
+            }
+            // The child cannot publish until it receives the final manifest.
+            // Recheck the current grant after streaming, outside the writer lock.
+            if let Some(authorize) = self.authorize {
+                authorize()?;
             }
             input.write_u32(0).await?;
             input.write_u32(manifest.len() as u32).await?;

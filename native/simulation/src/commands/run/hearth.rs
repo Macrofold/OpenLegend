@@ -5,6 +5,10 @@ use crate::activity::{ActivityDetail, ActivityFact, ActivityScalar};
 use crate::geometry::{NavigationResult, PlacementClearance, PlacementStance};
 use crate::hearth::{self as placement, MaterialSelection};
 use crate::text::JsText;
+use crate::state::{
+    NavigationRequest, WorkApproach, WorkCandidate, WorkContact, WorkRoute,
+    choose_work_route,
+};
 
 #[derive(Default)]
 pub(super) struct PreparedHearth {
@@ -12,7 +16,7 @@ pub(super) struct PreparedHearth {
     selection: Option<MaterialSelection>,
     stances: Vec<PlacementStance>,
     stance_storage: Option<ByteReservation>,
-    pending: Option<PlacementStance>,
+    pending: Option<(WorkApproach, NavigationRequest)>,
 }
 
 impl CommandCursor {
@@ -68,7 +72,9 @@ impl CommandCursor {
             None,
             &self.budget,
         )?;
+        let routing = self.planning_scope(core)?;
         let question = self.question(core, Phase::HearthGeometry)?;
+        question.routing = routing;
         question.sight.push(sight);
         question.placement_volumes.push(volume);
         question.placement_stances.push(stances);
@@ -84,7 +90,7 @@ impl CommandCursor {
         core: &mut CoreMutation<'_>,
         mut answer: GeometryAnswers,
     ) -> Result<Progress, ExecutionError> {
-        self.queries = None;
+        let routing = self.queries.take().ok_or(ExecutionError::Invariant)?.routing;
         let mut prepared = self.hearth.take().ok_or(ExecutionError::Invariant)?;
         prepared.geometry = None;
         let messages = placement::messages();
@@ -177,7 +183,7 @@ impl CommandCursor {
                     let from = actor
                         .supported_position()
                         .ok_or(ExecutionError::InvalidPosition)?;
-                    let profile = actor.body_profile().into_owned();
+                    let profile = actor.travel_body_profile().into_owned();
                     let extra = stances.heap_bytes().ok_or(ExecutionError::Capacity)?
                         + stances.len()
                             * (size_of::<RouteQuery>() + from.surface_id.len() + profile.id.len())
@@ -187,6 +193,7 @@ impl CommandCursor {
                             .sum::<usize>();
                     let storage = self.budget.reserve(extra)?;
                     let query = self.question(core, Phase::HearthRoutes)?;
+                    query.routing = routing;
                     query
                         .routes
                         .try_reserve_exact(stances.len())
@@ -214,38 +221,61 @@ impl CommandCursor {
         core: &mut CoreMutation<'_>,
         answer: GeometryAnswers,
     ) -> Result<Progress, ExecutionError> {
-        self.queries = None;
+        let routing = self.queries.take().ok_or(ExecutionError::Invariant)?.routing;
         let mut prepared = self.hearth.take().ok_or(ExecutionError::Invariant)?;
-        let mut best_pending = None;
-        for (stance, route) in std::mem::take(&mut prepared.stances)
-            .into_iter()
-            .zip(answer.routes)
-        {
-            match route {
-                RoutePlan::Reached { path, .. } => {
-                    return self.accept_hearth(core, prepared, stance, path);
+        let eligible = std::mem::take(&mut prepared.stances).into_iter()
+            .zip(answer.routes).map(|(candidate, route)| (
+                WorkCandidate { stance: candidate.stance, contact: WorkContact::Point(candidate.point) },
+                route,
+            ));
+        match choose_work_route(eligible, &self.budget)? {
+            WorkRoute::Reached(WorkCandidate { stance, contact: WorkContact::Point(point) }, path) =>
+                self.accept_hearth(core, prepared, PlacementStance { stance, point }, path),
+            WorkRoute::Choosing { approach, request, _funding } => {
+                if self.options.preview {
+                    self.reserve(64)?;
+                    let mut outcome = placement::messages().available.outcome(true);
+                    outcome.code = "hearth-route-on-start".into();
+                    self.outcome = Some(outcome);
+                    self.phase = Phase::Prepared;
+                    return self.drive(core, None);
                 }
-                RoutePlan::Pending { request, .. } if best_pending.is_none() => {
-                    best_pending = Some((stance, request))
-                }
-                _ => {}
+                prepared.stance_storage = Some(_funding);
+                self.ask_hearth_route(core, prepared, approach, request, routing)
             }
+            WorkRoute::NoRoute => {
+                self.refuse(&placement::messages().stance);
+                self.drive(core, None)
+            }
+            WorkRoute::Unavailable => self.hearth_route_unavailable(core),
+            WorkRoute::Reached(..) => Err(ExecutionError::Invariant),
         }
-        if let Some((stance, request)) = best_pending {
-            let storage = self.budget.reserve(
-                size_of::<crate::state::NavigationRequest>()
-                    + request.heap_bytes().ok_or(ExecutionError::Capacity)?,
-            )?;
-            self.question(core, Phase::HearthNavigation)?
-                .navigation
-                .push(request);
-            prepared.geometry = Some(storage);
-            prepared.pending = Some(stance);
-            self.hearth = Some(prepared);
-            return Ok(Progress::Geometry);
-        }
-        self.refuse(&placement::messages().stance);
-        self.drive(core, None)
+    }
+
+    fn ask_hearth_route(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        mut prepared: PreparedHearth,
+        approach: WorkApproach,
+        request: NavigationRequest,
+        routing: crate::geometry::RoutingScope,
+    ) -> Result<Progress, ExecutionError> {
+        let actor_id = self.actor_id().to_owned();
+        let budget = self.budget.clone();
+        let storage = budget.reserve(
+            size_of::<NavigationRequest>() + request.heap_bytes().ok_or(ExecutionError::Capacity)?,
+        )?;
+        // The fresh command reruns placement-stance checks before using a route.
+        // Asking the mesh worker to check grip again would use a different ray
+        // rule and could reject a stance that passed placement checks.
+        let query = self.question(core, Phase::HearthNavigation)?;
+        query.routing = routing;
+        query.bind_deferred_origin(core.state, &actor_id, &budget)?;
+        query.navigation.push(request.clone());
+        prepared.geometry = Some(storage);
+        prepared.pending = Some((approach, request));
+        self.hearth = Some(prepared);
+        Ok(Progress::Geometry)
     }
 
     pub(super) fn hearth_navigation(
@@ -256,35 +286,33 @@ impl CommandCursor {
         self.queries = None;
         let mut prepared = self.hearth.take().ok_or(ExecutionError::Invariant)?;
         prepared.geometry = None;
-        match answer
-            .navigation
-            .pop()
-            .ok_or(ExecutionError::Invariant)?
-            .result
-        {
+        let (approach, request) = prepared.pending.take().ok_or(ExecutionError::Invariant)?;
+        let answer = answer.navigation.pop().ok_or(ExecutionError::Invariant)?;
+        match answer.result {
             NavigationResult::Reached { path, .. } => {
-                let stance = prepared.pending.take().ok_or(ExecutionError::Invariant)?;
-                if path.last() != Some(&stance.stance) {
+                let selected = approach.matched(
+                    &request, answer.candidate.ok_or(ExecutionError::Invariant)?, &path,
+                ).ok_or(ExecutionError::Invariant)?;
+                let WorkContact::Point(point) = selected.contact else {
                     return Err(ExecutionError::Invariant);
-                }
-                self.accept_hearth(core, prepared, stance, path)
+                };
+                self.accept_hearth(core, prepared, PlacementStance { stance: selected.stance.clone(), point }, path)
             }
-            NavigationResult::NoRoute { .. } | NavigationResult::InvalidEndpoint { .. } => {
+            NavigationResult::NoRoute { .. } | NavigationResult::InvalidEndpoint { .. }
+                if !approach.incomplete =>
+            {
                 self.refuse(&placement::messages().stance);
                 self.drive(core, None)
             }
-            _ => {
-                self.refuse(
-                    &core
-                        .state
-                        .installed
-                        .ordinary_actions
-                        .value()
-                        .budget_exceeded,
-                );
-                self.drive(core, None)
-            }
+            _ => self.hearth_route_unavailable(core),
         }
+    }
+
+    fn hearth_route_unavailable(
+        &mut self, core: &mut CoreMutation<'_>,
+    ) -> Result<Progress, ExecutionError> {
+        self.refuse_outcome(WorkRoute::unavailable(core.state));
+        self.drive(core, None)
     }
 
     fn accept_hearth(
@@ -317,18 +345,12 @@ impl CommandCursor {
             .entities
             .get(&envelope.actor_id)
             .ok_or(ExecutionError::MissingActor)?;
-        let from = actor
-            .supported_position()
-            .ok_or(ExecutionError::InvalidPosition)?;
         let installed = &core.state.installed;
         let meaning = installed
             .retained
             .hearths
             .get(&definition.id)
             .ok_or(ExecutionError::Invariant)?;
-        let working = from.surface_id == stance.stance.surface_id
-            && crate::spatial::distance(from.point(), stance.stance.point())
-                <= installed.movement_settings.arrival_tolerance;
         custody.resize(
             custody.bytes()
                 + definition.heap_bytes().ok_or(ExecutionError::Capacity)?
@@ -351,10 +373,7 @@ impl CommandCursor {
             grant,
             meaning.definition.work_seconds,
         );
-        if !working {
-            action.stage = "approaching".into();
-            action.path = path;
-        }
+        action.path = path;
         self.action = Some(action);
         self.action_storage = Some(custody);
         self.phase = Phase::Prepared;

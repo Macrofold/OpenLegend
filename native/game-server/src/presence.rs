@@ -222,29 +222,25 @@ impl Presence {
         &self,
         authorized: Arc<AuthorizedScope>,
         shown: bool,
-        order: Option<u64>,
+        order: u64,
+        inputs: &crate::world_input::WorldInputs,
     ) -> Result<bool, AccessError> {
         let mut state = self.state.lock().map_err(|_| AccessError::Availability)?;
-        self.authority
-            .current(&authorized, Capability::Play, true, |scope, _| {
+        let (changed, connected) = self
+            .authority
+            .current(&authorized, Capability::Play, true, |scope, _| -> Result<_, AccessError> {
                 let now = Instant::now();
                 let key = page_key(&authorized);
                 if let Some(page) = state.pages.get_mut(&key) {
                     if page.scope.scope.control_generation == scope.control_generation
-                        && order
-                            .zip(page.order)
-                            .is_some_and(|(current, prior)| current <= prior)
+                        && page.order.is_some_and(|prior| order <= prior)
                     {
-                        return Ok(false);
+                        return Ok((false, false));
                     }
                     let transition = page.visible != shown
                         || now.saturating_duration_since(page.at) > LIVE
                         || page.scope.scope.control_generation != scope.control_generation;
-                    if order.is_some()
-                        || page.scope.scope.control_generation != scope.control_generation
-                    {
-                        page.order = order;
-                    }
+                    page.order = Some(order);
                     page.scope = authorized.clone();
                     page.abandoned = !shown && page.streams == 0;
                     page.visible = shown;
@@ -254,14 +250,15 @@ impl Presence {
                     } else {
                         page.check_at(now, now_ms())
                     };
+                    let connected = page.streams > 0;
                     Self::schedule(&mut state, next);
-                    return Ok(transition);
+                    return Ok((transition, connected));
                 }
                 self.admit_page(&mut state)?;
                 let custody = self.budget.reserve(8192).map_err(|_| AccessError::Busy)?;
                 let page = Page {
                     scope: authorized.clone(),
-                    order,
+                    order: Some(order),
                     visible: shown,
                     abandoned: !shown,
                     streams: 0,
@@ -277,8 +274,15 @@ impl Presence {
                 };
                 state.pages.insert(key, page);
                 Self::schedule(&mut state, next);
-                Ok(true)
-            })?
+                Ok((true, false))
+            })??;
+        // Keep the presence lock through withdrawal so a newer heartbeat or
+        // control handoff cannot install input that an older hide then clears.
+        // Release the authority lock first, as input settlement can take it.
+        if changed && !shown {
+            inputs.hide_actor(&authorized.scope, connected)?;
+        }
+        Ok(changed)
     }
 
     /// A controlling response owns one transport lease. Its destructor never
@@ -451,15 +455,10 @@ impl Presence {
         account: String,
     ) -> Result<Option<DepartureControl>, AccessError> {
         let state = self.state.lock().map_err(|_| AccessError::Availability)?;
-        let now = Instant::now();
-        // Reserving a selected tab while it loads is enough to avoid
-        // replacing it, but only verified heartbeat/transport counts here.
-        let present = state.pages.values().any(|page| {
-            page.scope.scope.actor_id == actor
-                && (page.visible || page.streams > 0)
-                && self.current(page, now)
-        });
-        if present {
+        // Restart reconciliation can run between acquiring the new seat and
+        // opening its stream. Respect the same first-heartbeat grace as
+        // acquisition without counting that reservation as foreground activity.
+        if self.has_controller(&state, &actor) {
             return Ok(None);
         }
         self.authority

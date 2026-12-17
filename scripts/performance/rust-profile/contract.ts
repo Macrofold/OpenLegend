@@ -21,6 +21,11 @@ export type Mode = (typeof modes)[number];
 export function buildMode(mode: Mode): BuildMode | undefined {
   return buildModes.find((buildMode) => buildMode === mode);
 }
+
+export function buildFeatures(mode: Mode): string[] {
+  return mode === 'enabled' || mode === 'disabled' ? ['profile-campaign'] : [];
+}
+
 export const coreArtifacts = [
   'manifest.json',
   'timeline.json',
@@ -52,7 +57,7 @@ export const opening = {
     humanNpcs: 10,
     deer: 10,
     hares: 5,
-    scenery: 1246,
+    scenery: 1162,
   },
 } as const;
 

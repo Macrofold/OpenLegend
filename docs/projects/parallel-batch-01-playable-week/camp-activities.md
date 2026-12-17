@@ -10,6 +10,8 @@ Originally prepared as a proposed design; current delivery and remaining accepta
 
 [Feature specification](../parallel-batch-01-playable-week-feature-spec.md) · [Technical design](../parallel-batch-01-playable-week-tech-design.md) · [PW10 assignment](../../maintainers/parallel-batch-01-playable-week.md#pw10--chosen-camp-activities-and-reusable-finite-methods) · [Authored rules and wording](../../worlds/base/camp-routines.md)
 
+Run remaining ordinary camp interaction and player observation in Unreal. The dated browser control checks describe their original client.
+
 ## Two complete results, with different kinds of reuse
 
 1. A character chooses a finite sequence: gather from a selected source, return to a selected camp container, put a specified amount inside while leaving a personal minimum, and add one unit of fuel to a selected fire. Actual successful steps can become a personally learned activity through the existing learning decision. Choosing that method later repeats those finite steps with current compatible bindings and fresh native admission.

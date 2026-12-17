@@ -144,6 +144,7 @@ struct Item<'a> {
     #[serde(flatten)]
     lot: OwnedItem<'a>,
     individual: bool,
+    divisible: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     art: Option<&'a PublicArt>,
     category: &'static str,
@@ -275,6 +276,8 @@ struct Page<'a> {
     container: Root<'a>,
     breadcrumbs: &'a [InventoryCrumb<'a>],
     items: Vec<Item<'a>>,
+    #[serde(rename = "groupRevision", skip_serializing_if = "Option::is_none")]
+    group_revision: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     next: Option<String>,
 }
@@ -310,7 +313,8 @@ impl PlayerScenePolicy {
             })
             .collect::<Vec<_>>();
         let root = *inventory.breadcrumbs.last().ok_or(Stale)?;
-        let groups = input.merge_source_id.is_none()
+        // Attached items and containers are always individual rows.
+        let groups = (input.merge_source_id.is_none() && matches!(input.filter, Filter::All))
             .then(|| inventory.display_groups(budget)).transpose().map_err(Read)?;
         let group_rows = groups.as_ref().map(|groups| groups.rows());
         let scope_key = scope.key().map_err(|_| Capacity)?;
@@ -582,12 +586,15 @@ impl PlayerScenePolicy {
                         target_revision: None,
                         expected_revision: None,
                         placement_revision: None,
-                        quantity: Some(if display_group.is_some() { lot.available_quantity } else { item.quantity }),
+                        quantity: Some(lot.available_quantity),
                         record_pin: None,
                         inventory_group: display_group.as_ref().map(|group| group.token.clone()),
                     },
                 });
             }
+            // A display group can move several whole members. An exact lot
+            // requires the native split offer even when it holds many units.
+            let divisible = display_group.is_some() || split.is_some();
             if let Some(split) = split {
                 custody.resize(
                     custody.bytes().checked_add(item.id.len() + 6).ok_or(Capacity)?,
@@ -690,6 +697,7 @@ impl PlayerScenePolicy {
                 material_condition: entry.material_condition,
                 lot,
                 individual: item.individual,
+                divisible,
                 art: self.observed.item_art.get(item.definition_id),
                 category: entry.category,
                 description: entry.description.unwrap_or(&blank),
@@ -734,6 +742,9 @@ impl PlayerScenePolicy {
                     location,
                 },
                 breadcrumbs: inventory.breadcrumbs,
+                // Issued group tokens vary on refresh. Reuse the scoped cursor
+                // cut to let clients compare the stock behind otherwise identical rows.
+                group_revision: items.iter().any(|item| item.group.is_some()).then_some(cut.as_str()),
                 items,
                 next: (checked < count).then(|| format!("{cut}.{checked}")),
             },

@@ -27,7 +27,15 @@ try {
     lab.request('/prepare', { source: 'game' }),
   );
   const opening = await lab.state();
-  await lab.control();
+  const checkpoint = randomUUID();
+  await measure('checkpoint creation acknowledgement', () =>
+    lab.request('/api/saves/create', {
+      id: checkpoint,
+      label: 'Performance fixture',
+      scenario: true,
+    }),
+  );
+  await lab.restore(checkpoint, randomUUID(), Date.now() + 120_000);
   for (const pass of ['first', 'repeat']) {
     await measure(pass + ' signed world view', () => lab.state());
     const menu = await measure(pass + ' ordinary action catalogue', () =>
@@ -38,14 +46,6 @@ try {
     await measure(pass + ' retained runs', () => lab.request('/runs'));
     await measure(pass + ' checkpoint listing', () => lab.request('/api/saves/list', {}));
   }
-  const checkpoint = randomUUID();
-  await measure('checkpoint creation acknowledgement', () =>
-    lab.request('/api/saves/create', {
-      id: checkpoint,
-      label: 'Performance fixture',
-      scenario: true,
-    }),
-  );
   await writeFile(
     resolve(output),
     JSON.stringify(

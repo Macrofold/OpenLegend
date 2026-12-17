@@ -20,6 +20,9 @@ use openlegend_simulation::{
 use serde::{Deserialize, Serialize};
 use std::{mem::size_of, sync::Arc};
 
+#[cfg(feature = "benchmark-visibility")]
+mod benchmark;
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ObservedPolicy {
@@ -387,12 +390,18 @@ pub fn prepare_contacts(
     player_can_speak: bool,
     trade_reader_revision: &str,
     inspected_storage: Option<(&str, u64)>,
+    #[cfg(feature = "benchmark-visibility")]
+    benchmark: Option<&openlegend_simulation::runtime::benchmark_visibility::Frame>,
     budget: &ByteBudget,
 ) -> Result<(PreparedContacts, Option<usize>), SceneError> {
     if read.trade_terms != "none"
         || !references.matches_reader(read.world_id, read.actor_id)
     {
         return Err(SceneError::Capture);
+    }
+    #[cfg(feature = "benchmark-visibility")]
+    if let Some(frame) = benchmark {
+        return Ok((benchmark::contacts(frame, read.at, policy, budget)?, None));
     }
     let count = read.bodies().len();
     let bytes = count

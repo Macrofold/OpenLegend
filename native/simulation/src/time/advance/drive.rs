@@ -161,6 +161,7 @@ impl AdvanceCursor {
                 .iter()
                 .any(|change| match change {
                     PhysicalChange::Body { .. }
+                    | PhysicalChange::GroundDeadline { .. }
                     | PhysicalChange::Participation { .. }
                     | PhysicalChange::Behavior { .. }
                     | PhysicalChange::Contribution { .. }
@@ -228,6 +229,7 @@ impl AdvanceCursor {
         for change in changes {
             let owner = match change {
                 PhysicalChange::Body { entity_id }
+                | PhysicalChange::GroundDeadline { entity_id }
                 | PhysicalChange::Behavior { entity_id, .. }
                 | PhysicalChange::Attribute { entity_id, .. }
                 | PhysicalChange::Contribution { entity_id } => {
@@ -446,6 +448,7 @@ impl AdvanceCursor {
                         matches!(
                             change,
                             PhysicalChange::Body { .. }
+                                | PhysicalChange::GroundDeadline { .. }
                                 | PhysicalChange::Participation { .. }
                                 | PhysicalChange::Behavior { .. }
                                 | PhysicalChange::Contribution { .. }
@@ -487,11 +490,12 @@ impl AdvanceCursor {
                                 core.journal.rollback_to(core.state, child)?;
                                 self.read_only_navigation_wait = blocked;
                             }
+                            // Publishing one answer does not remove another
+                            // actor's world wait. The read-only flag above
+                            // independently decides whether to save this cut.
                             self.outcome = Some(outcome(
                                 true,
-                                if self.action_routes_resolved {
-                                    "route-ready"
-                                } else if blocked {
+                                if blocked {
                                     "navigation-pending"
                                 } else {
                                     "unchanged"
@@ -529,6 +533,7 @@ impl AdvanceCursor {
                         matches!(
                             change,
                             PhysicalChange::Body { .. }
+                                | PhysicalChange::GroundDeadline { .. }
                                 | PhysicalChange::Participation { .. }
                                 | PhysicalChange::Membership { .. }
                         )
@@ -1318,6 +1323,15 @@ impl AdvanceCursor {
                         self.slice_cursor = core.journal.physical.change_cursor();
                         self.slice_events = self.event_count();
                     }
+                    #[cfg(feature = "benchmark-visibility")]
+                    if crate::runtime::benchmark_visibility::suppressed() {
+                        self.phase = if destination == Phase::SenseStart {
+                            Phase::Predict
+                        } else {
+                            Phase::Continue
+                        };
+                        continue;
+                    }
                     if destination == Phase::SenseStart
                         && !self.perceivers_changed(core)?
                         && !self.perception_work_due(core, budget)?
@@ -1360,6 +1374,7 @@ impl AdvanceCursor {
                 Phase::Steering => {
                     return self.steer_slice(core, answer.take(), budget);
                 }
+                Phase::Ground => return self.ground_slice(core, answer.take(), budget),
                 Phase::ProjectileBoundary => {
                     return self.projectile_boundary(core, answer.take(), budget);
                 }
@@ -1543,6 +1558,7 @@ impl AdvanceCursor {
                         return Err(invalid().into());
                     }
                     return Ok(Progress::Complete(CompletedAdvance {
+                        inputs: std::mem::take(&mut self.inputs),
                         outcome: self.outcome.take().ok_or_else(invalid)?,
                         read_only_navigation_wait: self.read_only_navigation_wait,
                         navigation: std::mem::take(&mut self.navigation),

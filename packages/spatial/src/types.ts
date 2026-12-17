@@ -19,7 +19,14 @@ export interface FinitePanel {
 }
 /** Authored identifiers; their meaning is supplied by the map, never inferred from the name. */
 export type Terrain = string;
+/** Multiplier of effective ground speed. Exposure refers to the world's selected crossing. */
+export interface GroundFooting {
+  factor: number;
+  exposed: boolean;
+  wetnessPerSecond?: number;
+}
 export interface TerrainDefinition {
+  footing?: GroundFooting;
   walkable: boolean;
   solid?: {
     height: number;
@@ -60,6 +67,8 @@ export interface WalkableSurface {
   acousticTransmission: number;
   /** Apply the map's authored cell walkability to this support patch. */
   terrain?: boolean;
+  /** Terrain supports use the cell instead. Named decks default to ordinary walking. */
+  footing?: GroundFooting;
   material: string;
 }
 export interface SpatialBlocker {
@@ -75,7 +84,24 @@ export interface SpatialBlocker {
   acousticTransmission: number;
   material: string;
 }
+/** A straight physical throat. The line joining the mouth centres points through
+ * the opening. Width spans the perpendicular at each mouth; height is above its floor. */
+export interface GroundPassage {
+  id: string;
+  mouths: [SurfacePoint, SurfacePoint];
+  width: number;
+  height: number;
+}
 export interface SpatialLayout {
+  mapNavigation?: {
+    plotSize: number;
+    quietSeconds: number;
+    maximumSeconds: number;
+    exposureLabel?: string;
+    herePhrases: string[];
+  };
+  /** Private movement arbitration. Only the installed geometry contains these openings. */
+  passages?: GroundPassage[];
   version: 1;
   revision: number;
   /** This first provider is for explicitly public starter geometry, not hidden world topology. */
@@ -126,7 +152,27 @@ export const MOVEMENT = {
   maxStepHeight: 0,
   maxReplans: 2,
 } as const;
+/** Native navigation compares two bounded pages in one search. Keep these
+ * aligned with NavigationRequest::MAX_DESTINATIONS in native simulation. */
+export const NAVIGATION_PAGE_SIZE = 12;
+export const MAX_APPROACH_CHOICES = 2 * NAVIGATION_PAGE_SIZE;
+
+/** Inputs retained with a supported approach. The caller selects the target. */
+export interface ApproachInput {
+  targetPosition: WorldPoint;
+  targetSupport: SurfacePoint | null;
+  goal: WorldPoint;
+  sourceInteractionHeight: number;
+  reach: number;
+  movementLine: boolean;
+  occupied: Bounds3 | null;
+}
 export interface NavigationRequest {
+  avoidExposure?: true;
+  maxMetres?: number;
+  approach?: ApproachInput;
+  remaining?: SurfacePoint[];
+  incomplete?: true;
   /** Absent/world holds simulation; entity holds only its requester. */
   wait?: 'world' | 'entity';
   from: SurfacePoint;

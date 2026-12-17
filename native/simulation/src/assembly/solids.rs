@@ -192,6 +192,7 @@ impl Assembly {
         definitions: &RetainedDefinitions,
         output: &mut Vec<SpatialBlocker>,
         covers: &mut Vec<crate::geometry::rain::Cover>,
+        passages: &mut Vec<crate::geometry::passages::Passage>,
     ) -> Result<(), InstallError> {
         if self.retirement().is_some() {
             return Ok(());
@@ -199,10 +200,27 @@ impl Assembly {
         let bad = || InstallError::CurrentFormat;
         let room = Axes::room(root.world_position().ok_or_else(bad)?, root.spatial.heading)
             .ok_or_else(bad)?;
-        self.append_layout_solids(room, definitions, |id| {
-            let (entity, local) = self.installed_part(entities, &root.id, id)?;
-            Some((local, &entity.item.as_ref()?.definition_pin))
-        }, output, covers)
+        self.append_layout_solids(
+            room,
+            definitions,
+            |id| {
+                let (entity, local) = self.installed_part(entities, &root.id, id)?;
+                Some((local, &entity.item.as_ref()?.definition_pin))
+            },
+            output,
+            covers,
+            |section, axis, geometry| {
+                use crate::geometry::passages::{Passage, PassageKey};
+                let ([a, b], width, height) = geometry.opening(axis);
+                let key = PassageKey::Assembly {
+                    root: root.id.clone(),
+                    id: section.id.clone(),
+                };
+                let opening = Passage::new(key, a, b, width, height).ok_or_else(bad)?;
+                passages.push(opening);
+                Ok(())
+            },
+        )
     }
 
     /// A queued layout or an installed assembly uses identical solids.
@@ -214,6 +232,11 @@ impl Assembly {
         part: impl Fn(&str) -> Option<(Point, &'a DefinitionPin)>,
         output: &mut Vec<SpatialBlocker>,
         covers: &mut Vec<crate::geometry::rain::Cover>,
+        mut gate_opening: impl FnMut(
+            &GateSection,
+            Axes,
+            &geometry::BoundaryGeometry,
+        ) -> Result<(), InstallError>,
     ) -> Result<(), InstallError> {
         let bad = || InstallError::CurrentFormat;
         let installed = definitions.structures.get(&self.family().id).ok_or_else(bad)?;
@@ -334,6 +357,7 @@ impl Assembly {
                         )?,
                         Section::Gate(g) => {
                             let gate = gates.get(&g.gate_id).ok_or_else(bad)?;
+                            gate_opening(g, axis, &rules.geometry)?;
                             add(Shape::Leaf, &g.gate_id)?;
                             for (index, id) in gate.rail_ids.iter().enumerate() {
                                 add(Shape::Rail(index == 0), id)?;

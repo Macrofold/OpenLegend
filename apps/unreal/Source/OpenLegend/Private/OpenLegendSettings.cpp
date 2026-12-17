@@ -119,7 +119,7 @@ private:
         bBusy = true;
         Message.Reset();
         const auto Current = ++Request;
-        const bool bStarted = Session->Read(TEXT("/api/profile"),
+        const bool bStarted = Session->ReadGet(EOpenLegendRead::Profile, {},
             [Weak = TWeakPtr<SSettings>(SharedThis(this)), Current, bAfterSave](int32 Code, FObject Result)
             {
                 auto Self = Weak.Pin();
@@ -269,6 +269,7 @@ private:
                 .OnClicked_Lambda([this] { OpenActions.ExecuteIfBound(); return FReply::Handled(); }));
             Add(Words(TEXT("Interacting with the world"), true));
             Add(Words(TEXT("Click the ground to walk or a subject to look closer. A short right-click opens the subject’s actions. Press V to browse what your character can see.")));
+            Add(Words(TEXT("Shift-click an item or press Shift + Enter to move all available units into the active container or back to your belongings. Choose Move… for another destination or a smaller amount.")));
             Add(Words(TEXT("Camera"),true));
             Add(Words(TEXT("Hold the right mouse button and drag to turn or tilt. Hold Shift while right-dragging, or drag with the middle button, to pan. Scroll to zoom.")));
             Add(Words(TEXT("Use the arrow keys to turn or tilt, Shift + arrows to pan, and Home to recenter. Camera & graphics lets you lock rotation and change the camera shortcut.")));

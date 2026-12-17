@@ -89,14 +89,8 @@ routes(
     '/api/state',
     '/api/operations',
     '/api/session',
-    '/api/history',
-    '/api/profile',
     '/api/ai/usage',
-    '/api/ai/jobs',
     '/api/world-events',
-    '/api/construction',
-    '/api/construction/boundaries',
-    '/api/construction/hearths',
     '/api/player-interaction/availability',
     '/api/world-agent/creation/openings',
     '/api/world-agent/creation/targets',
@@ -108,25 +102,8 @@ routes(
 routes(
   'POST',
   [
-    '/api/actions',
-    '/api/activity-requests',
-    '/api/activity-choices',
-    '/api/activity-status',
-    '/api/activity-preview',
     '/api/activity-history',
     '/api/god/activity-history',
-    '/api/journal',
-    '/api/construction/preview',
-    '/api/work-batches/preview',
-    '/api/inventory',
-    '/api/inventory/bindings',
-    '/api/trade/disclosures',
-    '/api/trade',
-    '/api/inventory/access',
-    '/api/inventory/destinations',
-    '/api/inventory/history',
-    '/api/known-places',
-    '/api/known-places/inspect',
     '/api/god/family',
     '/api/god/family/people',
     '/api/god/invention-policy',
@@ -149,6 +126,7 @@ routes(
     '/api/god/intelligence-stage',
     '/api/god/intelligence-calls',
     '/api/saves/list',
+    '/api/navigation/speech-preview',
     '/api/world-agent/session/list',
     '/api/world-agent/session/status',
     '/api/world-agent/session/turns',
@@ -182,12 +160,7 @@ routes(
 routes('POST', ['/api/inventions/list', '/api/inventions/receipt'], 'read', 15_000, 'receipt');
 routes(
   'POST',
-  [
-    '/api/construction/boundary-preview',
-    '/api/construction/hearth-preview',
-    '/api/world-agent/session/draft-preview',
-    '/api/world-agent/session/draft-check',
-  ],
+  ['/api/world-agent/session/draft-preview', '/api/world-agent/session/draft-check'],
   'preparation',
   15_000,
   'observation',
@@ -196,7 +169,6 @@ routes(
   'POST',
   [
     '/api/command',
-    '/api/action-attempt',
     '/api/expression',
     '/api/chat',
     '/api/chat/retry',
@@ -235,9 +207,7 @@ routes(
     '/api/world-agent/close',
     '/api/ai/cancel',
     '/api/saves/delete',
-    '/api/saves/settings',
     '/api/saves/acknowledge',
-    '/api/profile/preferences',
     '/api/invites/revoke',
     '/api/access',
     '/api/maintenance/schedule',
@@ -245,17 +215,11 @@ routes(
     '/api/maintenance/cancel',
     '/api/maintenance/start',
     '/api/maintenance/ready',
-    '/api/god/container-access',
-    '/api/god/ownership',
     '/api/god/family/edit',
     '/api/god/appraisal',
-    '/api/attention',
     '/api/knowledge',
-    '/api/nickname',
-    '/api/map/marker',
     '/api/god/knowledge',
     '/api/god/act',
-    '/api/god/construction-shower',
     '/api/god/invention-policy/save',
     '/api/god/editor/person/save',
     '/api/god/editor/story/save',
@@ -275,17 +239,8 @@ routes(
   'current-state',
 );
 routes('POST', ['/api/presence'], 'presence', 5_000, 'latest');
-// Fixed transient input never retries a stale direction or creates a durable action receipt.
+// The independent art capture requests a destination without a durable receipt.
 routes('POST', ['/api/input'], 'presence', 1_000, 'latest');
-export const STEERING_STOP = 'stop-steering';
-entries.push({
-  method: 'POST',
-  pathname: '/api/input',
-  discriminator: STEERING_STOP,
-  semantic: 'presence',
-  timeoutMs: 1_000,
-  recovery: 'latest',
-});
 entries.push(
   {
     method: 'POST',
@@ -303,41 +258,12 @@ entries.push(
     timeoutMs: 15_000,
     recovery: 'receipt',
   },
-  {
-    method: 'POST',
-    pathname: '/api/god/status-effects',
-    discriminator: 'read',
-    semantic: 'read',
-    timeoutMs: 15_000,
-    recovery: 'observation',
-  },
-  {
-    method: 'POST',
-    pathname: '/api/god/status-effects',
-    discriminator: 'write',
-    semantic: 'mutation',
-    timeoutMs: 30_000,
-    recovery: 'current-state',
-  },
 );
 /** Resource builders use this root; the closed path shapes below still admit each request. */
 export const cognitionLabApiRoot = '/api/cognition-lab';
 export const browserRequestPolicies: readonly Readonly<BrowserRequestPolicy>[] = Object.freeze(
   entries.map((entry) => Object.freeze(entry)),
 );
-
-function stopsSteering(input: object): boolean {
-  if (!('kind' in input) || input.kind !== 'steer' || !('direction' in input)) return false;
-  const direction = input.direction;
-  return (
-    direction !== null &&
-    typeof direction === 'object' &&
-    'x' in direction &&
-    direction.x === 0 &&
-    'z' in direction &&
-    direction.z === 0
-  );
-}
 
 export function browserRequestPolicy(
   method: BrowserRequestPolicy['method'],
@@ -359,13 +285,7 @@ export function browserRequestPolicy(
       ? 'sessionId' in object
         ? 'authoring'
         : 'invention'
-      : pathname === '/api/god/status-effects'
-        ? Object.keys(object).length
-          ? 'write'
-          : 'read'
-        : pathname === '/api/input' && stopsSteering(object)
-          ? STEERING_STOP
-          : undefined;
+      : undefined;
   const policy = browserRequestPolicies.find(
     (entry) =>
       entry.method === method &&

@@ -1,7 +1,7 @@
 import type { ApiResult, GameView, OperationsView } from '@open-legend/protocol';
 import { expect, test } from '@playwright/test';
-import { blockExternalBrowserRequests, enterGame } from '../fixtures/browser.js';
-import { browserTabHeaders, rustBrowserGame } from '../fixtures/rust-browser.js';
+import { blockExternalBrowserRequests } from '../fixtures/browser.js';
+import { rustBrowserGame } from '../fixtures/rust-browser.js';
 
 test('a discarded person draft can refresh immediately and stays readable at narrow width', async ({
   page,
@@ -16,9 +16,12 @@ test('a discarded person draft can refresh immediately and stays readable at nar
     if (new URL(request.url()).pathname === '/api/god/editor/person/save') saveRequests++;
   });
   try {
-    await page.goto(game.base);
-    await enterGame(page);
-    const tab = await browserTabHeaders(page);
+    const opening = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/api/state',
+    );
+    await page.goto(game.base + '/auth/login?returnTo=%2F%3Fview%3Dworld-agent');
+    const request = (await opening).request();
+    const tab = { 'X-OL-Client': (await request.allHeaders())['x-ol-client']! };
     const readState = async () => {
       const response = await page.request.get(game.base + '/api/state', { headers: tab });
       try {
@@ -30,7 +33,7 @@ test('a discarded person draft can refresh immediately and stays readable at nar
     };
     const initial = await readState();
     expect(initial.access).toMatchObject({
-      controlling: true,
+      controlling: false,
       canEditPersonMemory: true,
       canInspectMind: true,
     });
@@ -38,23 +41,17 @@ test('a discarded person draft can refresh immediately and stays readable at nar
       (entity) => entity.kind === 'actor' && entity.position.x === 13 && entity.position.z === 12,
     );
     if (!resident) throw new Error('The recorded resident must be visible to this creator.');
-    const menu = page.getByRole('button', { name: 'Game menu (Escape)', exact: true });
-    await menu.click();
-    await page.getByRole('button', { name: 'In view', exact: true }).click();
-    await page
-      .locator(`[data-entity=${JSON.stringify(resident.id)}]`)
-      .getByRole('button')
-      .click();
-    await page
-      .locator('summary')
-      .filter({ hasText: /^God mode$/ })
-      .last()
-      .click();
+    await page.getByRole('button', { name: 'Take character control' }).click();
+    await expect(page.getByRole('button', { name: 'Release character control' })).toBeVisible();
+    await page.getByRole('button', { name: 'Creator tools' }).click();
+    const picker = page.getByRole('combobox', { name: 'Person' });
+    await picker.fill(resident.name);
+    await page.getByRole('option', { name: resident.name, exact: true }).click();
     const listPath = '/api/god/editor/person';
     const listResponse = () =>
       page.waitForResponse((response) => new URL(response.url()).pathname === listPath);
     const opened = listResponse();
-    await page.getByRole('button', { name: 'Edit Person', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit person', exact: true }).click();
     const initialList = await opened;
     expect(initialList.ok()).toBe(true);
     expect(initialList.request().postDataJSON()).toMatchObject({ actorId: resident.id });
@@ -121,9 +118,9 @@ test('a discarded person draft can refresh immediately and stays readable at nar
     expect(((await changed.json()) as ApiResult).ok).toBe(true);
     await changed.dispose();
     await expect(editor).toBeHidden({ timeout: 15_000 });
-    await enterGame(page);
+    await expect(page.getByRole('alert')).toContainText('Create and Inspect access');
     const after = await readState();
-    expect(after.access).toMatchObject({ controlling: true, canInspectMind: true });
+    expect(after.access).toMatchObject({ canInspectMind: true });
     expect(after.access?.canEditPersonMemory).toBeUndefined();
     if (!after.access?.scope) throw new Error('The player needs a current signed scope.');
     // The reconnect may retire the earlier contact. The current own actor

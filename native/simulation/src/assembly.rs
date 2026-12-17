@@ -9,6 +9,9 @@ pub mod impact;
 pub(crate) mod geometry;
 mod membership;
 pub(crate) mod observed;
+mod routing;
+pub use routing::RoutingObservations;
+pub(crate) use routing::{observed_boundary, observed_gate_geometry, routing_observations};
 pub mod scene;
 mod solids;
 

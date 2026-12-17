@@ -1,6 +1,5 @@
 //! File ordering and retention use the same immutable metadata as the
-//! stopped recovery reader. Only integrity-checked automatic points count as
-//! replacements, and a failed capture never enters rotation.
+//! stopped recovery reader. A failed capture never enters rotation.
 
 use super::{
     CheckpointFormat, FILE_BUFFER, METADATA, Metadata, MetadataKind, capture::CaptureError, file,
@@ -11,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
 use std::fs::{self, File};
-use std::io::{self, Read};
+use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -51,15 +50,15 @@ pub(crate) fn valid_id(id: &str) -> bool {
     id == super::pre_load::ID || (id.len() == 36 && uuid::Uuid::parse_str(id).is_ok())
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CheckpointSummary {
     #[serde(skip)]
-    pub(super) origin: Option<crate::lab::Proof>,
-    #[serde(skip)]
-    pub(super) namespace:Option<uuid::Uuid>,
+    pub(crate) origin: Option<crate::lab::Proof>,
     #[serde(flatten)]
     position: CheckpointCursor,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    revision: Option<u64>,
     label: String,
     sim_time: f64,
     kind: MetadataKind,
@@ -70,7 +69,6 @@ pub(crate) struct CheckpointSummary {
 pub(super) struct Catalog {
     pub(super) saves: Vec<CheckpointSummary>,
     pub(super) next: Option<CheckpointCursor>,
-    pub(super) last_automatic: Option<String>,
     pub(super) unavailable: usize,
     pub(super) bytes: u64,
 }
@@ -81,6 +79,8 @@ pub(super) fn list(
     before: Option<&CheckpointCursor>,
     contract: &CheckpointFormat,
     protected: Option<&str>,
+    namespace: Option<uuid::Uuid>,
+    source: Option<&crate::lab::Proof>,
 ) -> Result<Catalog, CaptureError> {
     let mut result = Catalog::default();
     let entries = match fs::read_dir(root) {
@@ -89,7 +89,6 @@ pub(super) fn list(
         Err(error) => return Err(error.into()),
     };
     let mut points = Vec::with_capacity(PAGE + 2);
-    let mut last = None::<CheckpointCursor>;
     let mut found_protected = false;
     for entry in entries {
         let entry = entry?;
@@ -109,16 +108,24 @@ pub(super) fn list(
         if id.len() != 36 || uuid::Uuid::parse_str(id).is_err() {
             continue;
         }
-        let Some(mut point) = read_manifest(&directory) else {
+        let Ok(mut point) = read_manifest(&directory) else {
             result.unavailable += 1;
             continue;
         };
         if point.world_id != world
+            || point.lab_namespace != namespace
             || (point.kind == Some(MetadataKind::Recovery) && protected != Some(id))
         {
             continue;
         }
-        if !point.valid(id, world, contract) || !has_body(&directory, &point, contract) {
+        if protected == Some(id) && point.kind != Some(MetadataKind::Recovery) {
+            // Count the missing predecessor once, after the scan.
+            continue;
+        }
+        if point.kind != Some(MetadataKind::Recovery) && !named_point(&point, namespace)
+            || !point.valid(id, world, contract)
+            || !has_body(&directory, &point, contract)
+        {
             result.unavailable += 1;
             continue;
         }
@@ -126,12 +133,9 @@ pub(super) fn list(
             found_protected = true;
             point.id = super::pre_load::ID.to_owned();
         }
-        if point.kind == Some(MetadataKind::Auto)
-            && last.as_ref().is_none_or(|prior| {
-                compare(&point, &prior.id, &prior.created_at, prior.sequence).is_lt()
-            })
-        {
-            last = Some(CheckpointCursor::of(&point));
+        // Page only readable points. The cursor itself contains an ID and time.
+        if namespace.is_some() && point.origin.is_some() && point.origin.as_ref() != source {
+            continue;
         }
         if before.is_some_and(|cursor| {
             !compare(&point, &cursor.id, &cursor.created_at, cursor.sequence).is_gt()
@@ -149,21 +153,23 @@ pub(super) fn list(
         points.pop();
         result.next = points.last().map(CheckpointCursor::of);
     }
-    result.last_automatic = last.map(|point| point.created_at);
     result.unavailable += usize::from(protected.is_some() && !found_protected);
-    result.saves = points
-        .into_iter()
-        .map(|point| CheckpointSummary {
-            origin: point.origin.clone(),
-            namespace:point.lab_namespace,
+    result.saves = points.into_iter().map(CheckpointSummary::from).collect();
+    Ok(result)
+}
+
+impl From<Metadata> for CheckpointSummary {
+    fn from(point: Metadata) -> Self {
+        Self {
             position: CheckpointCursor::of(&point),
+            origin: point.origin,
+            revision: point.revision,
             label: point.label,
             sim_time: point.sim_time,
             kind: point.kind.unwrap_or(MetadataKind::Manual),
             compatible: true,
-        })
-        .collect();
-    Ok(result)
+        }
+    }
 }
 
 fn compare_points(left: &Metadata, right: &Metadata) -> Ordering {
@@ -178,10 +184,17 @@ fn compare(left: &Metadata, id: &str, at: &str, sequence: Option<u64>) -> Orderi
         .then_with(|| id.cmp(left.id.as_str()))
 }
 
+fn named_point(point: &Metadata, namespace: Option<uuid::Uuid>) -> bool {
+    point.lab_namespace == namespace
+        && (point.kind == Some(MetadataKind::Manual)
+            || (namespace.is_some() && point.kind == Some(MetadataKind::Scenario)))
+}
+
 pub(super) fn delete(
     root: &Path,
     world: &str,
     id: &str,
+    namespace: Option<uuid::Uuid>,
     authorize: impl FnOnce() -> Result<(), crate::world::WorldError>,
 ) -> Result<(), CaptureError> {
     let directory = root.join(id);
@@ -194,8 +207,8 @@ pub(super) fn delete(
         Ok(entry) if entry.is_dir() => {}
         Ok(_) => return Err(StoreError::InvalidRecord.into()),
     }
-    let point = read_manifest(&directory).ok_or(StoreError::InvalidRecord)?;
-    if point.id != id || point.world_id != world || point.kind == Some(MetadataKind::Recovery) {
+    let point = read_manifest(&directory)?;
+    if point.id != id || point.world_id != world || !named_point(&point, namespace) {
         return Err(CaptureError::Conflict);
     }
     authorize()?;
@@ -224,16 +237,6 @@ pub(super) fn highest_sequence(
 }
 
 impl Store {
-    pub(super) async fn rotate_automatic(
-        self: &Arc<Self>,
-        root: PathBuf,
-        world: &str,
-        retention: usize,
-    ) -> Result<(), CaptureError> {
-        self.rotate_checkpoints(root, world, retention, MetadataKind::Auto, None)
-            .await
-    }
-
     pub(super) async fn rotate_checkpoints(
         self: &Arc<Self>,
         root: PathBuf,
@@ -290,7 +293,7 @@ fn rotate_files(
     let supported: Vec<usize> = points
         .iter()
         .enumerate()
-        .filter(|(_, point)| digest_matches(root, point, contract).unwrap_or(false))
+        .filter(|(_, point)| digest_matches(root, point, contract, None).unwrap_or(false))
         .take(retention)
         .map(|(index, _)| index)
         .collect();
@@ -325,20 +328,36 @@ pub(super) fn read_metadata(
     world: &str,
     contract: &CheckpointFormat,
 ) -> Option<Metadata> {
-    if uuid::Uuid::parse_str(id).is_err()
-        || id.len() != 36
-        || !fs::symlink_metadata(directory).ok()?.is_dir()
-    {
-        return None;
-    }
-    let metadata = read_manifest(directory)?;
-    (metadata.valid(id, world, contract) && has_body(directory, &metadata, contract))
-        .then_some(metadata)
+    let metadata = valid_manifest(directory, id, world, contract).ok().flatten()?;
+    has_body(directory, &metadata, contract).then_some(metadata)
 }
 
-fn read_manifest(directory: &Path) -> Option<Metadata> {
-    let read = file(&directory.join("metadata.json"), METADATA).ok()?;
-    serde_json::from_reader(read.take(METADATA as u64 + 1)).ok()
+/// Only an absent UUID directory permits Create to start a new capture.
+/// An incomplete slot must stay intact even if its result cannot be confirmed.
+fn valid_manifest(
+    directory: &Path,
+    id: &str,
+    world: &str,
+    contract: &CheckpointFormat,
+) -> Result<Option<Metadata>, CaptureError> {
+    if id.len() != 36 || uuid::Uuid::parse_str(id).is_err() {
+        return Err(CaptureError::Damaged);
+    }
+    match fs::symlink_metadata(directory) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+        Ok(entry) if entry.is_dir() => (),
+        Ok(_) => return Err(CaptureError::Damaged),
+    }
+    let point = read_manifest(directory)?;
+    if !point.valid(id, world, contract) {
+        return Err(CaptureError::Damaged);
+    }
+    Ok(Some(point))
+}
+
+fn read_manifest(directory: &Path) -> Result<Metadata, CaptureError> {
+    super::read_json_member(&directory.join("metadata.json"), METADATA).map_err(Into::into)
 }
 
 fn has_body(directory: &Path, metadata: &Metadata, limit: &CheckpointFormat) -> bool {
@@ -353,47 +372,64 @@ pub(super) fn verify_repeated_manual(
     world: &str,
     id: &str,
     label: &str,
-    expected: Option<MetadataKind>,
-    contract: &CheckpointFormat,
-) -> Result<bool, CaptureError> {
+    expected: MetadataKind,
+    store: &Store,
+) -> Result<Option<Metadata>, CaptureError> {
+    let contract = &store.schema.checkpoint;
     let directory = root.join(id);
-    match fs::symlink_metadata(&directory) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => return Err(error.into()),
-        Ok(_) => (),
-    }
-    let point = read_metadata(&directory, id, world, contract).ok_or(StoreError::InvalidRecord)?;
-    let kind = point.kind.unwrap_or(MetadataKind::Manual);
-    if !matches!(kind, MetadataKind::Manual | MetadataKind::Scenario)
-        || expected.is_some_and(|wanted| wanted != kind) || point.label != label {
+    let Some(point) = valid_manifest(&directory, id, world, contract)? else {
+        return Ok(None);
+    };
+    if point.kind != Some(expected) || point.label != label {
         return Err(CaptureError::Conflict);
     }
-    if !digest_matches(root, &point, contract)? {
-        return Err(StoreError::InvalidRecord.into());
+    if point.revision.is_none() || !digest_matches(root, &point, contract, Some(&store.budget))? {
+        return Err(CaptureError::Damaged);
     }
     File::open(root)?.sync_all()?;
-    Ok(true)
+    Ok(Some(point))
 }
 
 fn digest_matches(
     root: &Path,
     metadata: &Metadata,
     contract: &CheckpointFormat,
+    verify_header: Option<&super::ByteBudget>,
 ) -> Result<bool, CaptureError> {
-    let mut reader = file(&root.join(&metadata.id).join("world.jsonl"), contract.bytes)?;
+    let input = file(&root.join(&metadata.id).join("world.jsonl"), contract.bytes)?;
+    if input.metadata()?.len() != metadata.bytes as u64 {
+        return Ok(false);
+    }
+    let mut reader = BufReader::with_capacity(FILE_BUFFER, input);
     let mut digest = Sha256::new();
-    let mut workspace = vec![0; FILE_BUFFER];
     let mut length = 0;
+    // An exact receipt discloses the revision and Lab origin. Bind both
+    // to the hashed bytes in the same pass. Rotation only checks integrity.
+    if let Some(budget) = verify_header {
+        let size = contract.row_bytes.checked_add(1).ok_or(StoreError::Capacity)?;
+        let _line = budget.reserve(size).map_err(|_| StoreError::Capacity)?;
+        let mut scratch = Vec::with_capacity(size);
+        let Some(text) = super::read_line(
+            &mut reader, &mut scratch, contract.row_bytes, &mut digest, &mut length,
+        )? else { return Ok(false) };
+        let Some(bound) = super::SqlCell::json_decode_bound(text) else { return Ok(false) };
+        let _decoded = budget.reserve(bound).map_err(|_| StoreError::Capacity)?;
+        if !serde_json::from_str::<super::Header>(text).is_ok_and(|head| head.matches(metadata)) {
+            return Ok(false);
+        }
+    }
     loop {
-        let bytes = reader.read(&mut workspace)?;
-        if bytes == 0 {
+        let bytes = reader.fill_buf()?;
+        let count = bytes.len();
+        if count == 0 {
             break;
         }
-        length += bytes;
+        length += count;
         if length > metadata.bytes {
             return Ok(false);
         }
-        digest.update(&workspace[..bytes]);
+        digest.update(bytes);
+        reader.consume(count);
     }
     Ok(length == metadata.bytes && hex_bytes(&digest.finalize()) == metadata.checksum)
 }

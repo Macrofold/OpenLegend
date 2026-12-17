@@ -31,6 +31,9 @@
 #include "TextureResource.h"
 #include "UObject/ConstructorHelpers.h"
 
+#include <cmath>
+#include <limits>
+
 using namespace OpenLegend;
 
 namespace
@@ -43,6 +46,69 @@ namespace
     // Match the server's public capsule clearance without predicting hidden geometry.
     constexpr double WalkSkinCm = 1.0;
     constexpr double SupportContactTolerance = 0.015;
+    // Each crossed seam adds an exit and an entry to Rust's 2048-point walking path.
+    constexpr int32 MaxWalkingLegs = 2048 / 2;
+
+    // An authored separating plane still proves outward or tangent clearance
+    // when Chaos reports a noisy normal at the start of a shallow contact.
+    bool ClearsWalkingFace(TConstArrayView<FPlane> Planes, const FVector& Center,
+        const FVector& Delta, double Radius, double Axis)
+    {
+        const double Tolerance = SeamEpsilon * Delta.Size();
+        for (const auto& Plane : Planes)
+        {
+            const double Advance = FVector::DotProduct(Plane, Delta);
+            const double Reach = Radius + Axis * FMath::Abs(Plane.Z);
+            if (Advance >= -Tolerance && Plane.PlaneDot(Center) + FMath::Min(0., Advance) - Reach > -WalkSkinCm / 2.)
+                return true;
+        }
+        return false;
+    }
+
+    // Prove contact on the interior of one vertical face. The actual sweep
+    // still chooses the first component and how far the capsule can travel.
+    FVector VerticalWalkingFace(TConstArrayView<FPlane> Planes, const FVector& Center,
+        const FVector& Delta, double Radius, double Axis)
+    {
+        constexpr double PlaneEpsilon = SeamEpsilon * 100.;
+        const double MinimumInward = SeamEpsilon * Delta.Size2D();
+        for (int32 Face = 0; Face < Planes.Num(); ++Face)
+        {
+            const FPlane& Plane = Planes[Face];
+            const double Inward = -FVector::DotProduct(Plane, Delta);
+            const double Gap = Plane.PlaneDot(Center) - Radius;
+            if (FMath::Abs(Plane.Z) > UE_DOUBLE_SMALL_NUMBER || Inward <= MinimumInward
+                || Gap <= -WalkSkinCm / 2. || Gap > Inward)
+                continue;
+
+            const FVector At = Center + Delta * (FMath::Max(0., Gap) / Inward);
+            const FVector Witness = At - FVector(Plane) * Plane.PlaneDot(At);
+            double Low = -Axis, High = Axis;
+            bool bInsideFace = true;
+            for (int32 I = 0; I < Planes.Num() && Low <= High; ++I)
+            {
+                if (I == Face) continue;
+                const FPlane& Side = Planes[I];
+                const double Clearance = -Side.PlaneDot(Witness) - PlaneEpsilon;
+                if (Side.Z > SeamEpsilon) High = FMath::Min(High, Clearance / Side.Z);
+                else if (Side.Z < -SeamEpsilon) Low = FMath::Max(Low, Clearance / Side.Z);
+                else if (Clearance < 0.)
+                {
+                    bInsideFace = false;
+                    break;
+                }
+            }
+            if (bInsideFace && Low <= High) return Plane;
+        }
+        return FVector::ZeroVector;
+    }
+
+    int32 TerrainCell(double Coordinate)
+    {
+        // Match Rust's round() at the boundary, including the double just below 0.5.
+        // Adding 0.5 first can round that value up before the integer conversion.
+        return static_cast<int32>(std::round(Coordinate));
+    }
 
     FString ContactChoiceLabel(const FObject& Row)
     {
@@ -230,6 +296,55 @@ double AOpenLegendScene::FSurface::DistanceToEdge(const FVector& P, const FVecto
     return FMath::Max(0.0, Exit);
 }
 
+bool AOpenLegendScene::FSurface::ClearsTop(const FVector& From, const FVector& To,
+    double Radius, double Height, double Tolerance) const
+{
+    if (SlopeX == 0. && SlopeZ == 0. && FMath::Min(From.Y, To.Y) + SupportContactTolerance >= Y)
+        return true;
+
+    // Match spatial/scene.rs::clip. A foot can start well below a neighbouring deck
+    // while climbing a ramp. Only its height while the body touches the deck counts.
+    double Enter = 0., Leave = 1.;
+    const auto ClipPlane = [&](double StartGap, double EndGap, double Expansion)
+    {
+        const double Limit = Expansion - SeamEpsilon;
+        const double Change = EndGap - StartGap;
+        if (FMath::Abs(Change) < SeamEpsilon) return StartGap <= Limit;
+        const double At = (Limit - StartGap) / Change;
+        if (Change < 0.) Enter = FMath::Max(Enter, At);
+        else Leave = FMath::Min(Leave, At);
+        return Enter <= Leave;
+    };
+    constexpr double Skin = WalkSkinCm / 100.;
+    const double Side = Radius + Skin;
+    if (!ClipPlane(From.X - MaxX, To.X - MaxX, Side) || !ClipPlane(MinX - From.X, MinX - To.X, Side)
+        || !ClipPlane(From.Z - MaxZ, To.Z - MaxZ, Side) || !ClipPlane(MinZ - From.Z, MinZ - To.Z, Side))
+        return true;
+    const double SlopePadding = Side * (FMath::Abs(SlopeX) + FMath::Abs(SlopeZ));
+    const double FromTop = HeightAt(From), ToTop = HeightAt(To);
+    if (!ClipPlane(From.Y - FromTop, To.Y - ToTop, Skin + SlopePadding)
+        || !ClipPlane(SolidBase.Get(FromTop - Thickness) - From.Y, SolidBase.Get(ToTop - Thickness) - To.Y,
+            Height + Skin + (SolidBase ? 0. : SlopePadding)))
+        return true;
+
+    const auto Above = [&](double At)
+    {
+        const FVector Point = FMath::Lerp(From, To, At);
+        return Point.Y + Tolerance >= HeightAt({FMath::Clamp(Point.X, MinX, MaxX), Point.Y, FMath::Clamp(Point.Z, MinZ, MaxZ)});
+    };
+    const auto AtEdges = [&](double A, double B, double Min, double Max)
+    {
+        if (FMath::Abs(B - A) < SeamEpsilon) return true;
+        for (const double Edge : {Min, Max})
+        {
+            const double At = (Edge - A) / (B - A);
+            if (At > Enter && At < Leave && !Above(At)) return false;
+        }
+        return true;
+    };
+    return Above(Enter) && Above(Leave) && AtEdges(From.X, To.X, MinX, MaxX) && AtEdges(From.Z, To.Z, MinZ, MaxZ);
+}
+
 UStaticMeshComponent* AOpenLegendScene::Body()
 {
     if (!BodyShape) return nullptr;
@@ -255,7 +370,19 @@ UStaticMeshComponent* AOpenLegendScene::Box(const FVector& Center, const FVector
     Mesh->SetRelativeLocation(Center);
     Mesh->SetRelativeScale3D(Size / BoxShape->GetBoundingBox().GetSize());
     Mesh->RegisterComponent();
-    if (bPublicLayout) Geometry.Add(Mesh);
+    if (bPublicLayout)
+    {
+        Geometry.Add(Mesh);
+        if (bMovement)
+        {
+            const FVector Min = Center - Size / 2., Max = Center + Size / 2.;
+            WalkingPlanes.Add(Mesh, {
+                {1., 0., 0., Max.X}, {-1., 0., 0., -Min.X},
+                {0., 1., 0., Max.Y}, {0., -1., 0., -Min.Y},
+                {0., 0., 1., Max.Z}, {0., 0., -1., -Min.Z},
+            });
+        }
+    }
     return Mesh;
 }
 
@@ -275,6 +402,7 @@ UPrimitiveComponent* AOpenLegendScene::Prism(
         }
     }
 
+    FWalkingPlanes Planes;
     TArray<FVector> Vertices, Normals;
     TArray<int32> Triangles;
     TArray<FVector2D> UV;
@@ -295,6 +423,7 @@ UPrimitiveComponent* AOpenLegendScene::Prism(
         if (Normal.IsNearlyZero()) continue;
         const bool bFlip = FVector::DotProduct(Normal, A - Center) < 0;
         if (bFlip) Normal = -Normal;
+        if (bPublicLayout && bMovement) Planes.Emplace(A, Normal);
         const int32 Base = Vertices.Num();
         for (int32 I = 0; I < 4; ++I)
         {
@@ -314,7 +443,12 @@ UPrimitiveComponent* AOpenLegendScene::Prism(
     if (Material) Mesh->SetMaterial(0, Material);
     Mesh->AddCollisionConvexMesh(MoveTemp(Hull));
     Mesh->RegisterComponent();
-    if (bPublicLayout) Geometry.Add(Mesh);
+    if (bPublicLayout)
+    {
+        Geometry.Add(Mesh);
+        // A degenerate hull needs its normal collision fallback.
+        if (Planes.Num() == 6) WalkingPlanes.Add(Mesh, MoveTemp(Planes));
+    }
     return Mesh;
 }
 
@@ -325,12 +459,14 @@ void AOpenLegendScene::ClearGeometry()
     for (const auto& Part : Geometry)
         if (Part.IsValid()) Part->DestroyComponent();
     Geometry.Reset();
+    WalkingPlanes.Reset();
     ProtectedGround.Reset();
     PickableSupports.Reset();
     PickableBlockers.Reset();
     SupportIds.Reset();
     Surfaces.Reset();
-    WalkableTiles.Reset();
+    TilePace.Reset();
+    MaxPaceFactor = 1.;
     WaterPaint.Reset();
     MapWidth = MapHeight = 0;
     Map.Reset();
@@ -800,7 +936,7 @@ void AOpenLegendScene::AddSurface(FSurface Surface, UPrimitiveComponent* Shape)
 
 void AOpenLegendScene::IndexSupportSeams(int32 AuthoredCount)
 {
-    const auto JoinIfCoincident = [&](int32 I, int32 J)
+    const auto JoinIfReachable = [&](int32 I, int32 J)
     {
         auto& A = Surfaces[I];
         auto& B = Surfaces[J];
@@ -821,7 +957,7 @@ void AOpenLegendScene::IndexSupportSeams(int32 AuthoredCount)
             Lowest = FMath::Min(Lowest, Difference);
             Highest = FMath::Max(Highest, Difference);
         }
-        if (Lowest <= 2 * SeamEpsilon && Highest >= -2 * SeamEpsilon)
+        if (Lowest <= SupportContactTolerance && Highest >= -SupportContactTolerance)
         {
             A.SeamCandidates.Add(J);
             B.SeamCandidates.Add(I);
@@ -831,7 +967,7 @@ void AOpenLegendScene::IndexSupportSeams(int32 AuthoredCount)
     // Authored supports can span arbitrary parts of the finite scene.
     for (int32 I = 0; I < AuthoredCount; ++I)
         for (int32 J = I + 1; J < Surfaces.Num(); ++J)
-            JoinIfCoincident(I, J);
+            JoinIfReachable(I, J);
 
     // Generated supports each cover one tile. In release order the only
     // possible earlier neighbours are the three above and the one to the left.
@@ -844,7 +980,7 @@ void AOpenLegendScene::IndexSupportSeams(int32 AuthoredCount)
         const FIntPoint Tile(FMath::RoundToInt(Surface.MinX + 0.5), FMath::RoundToInt(Surface.MinZ + 0.5));
         for (const auto& Offset : PriorNeighbours)
             if (const int32* Earlier = EarlierTiles.Find(Tile + Offset))
-                JoinIfCoincident(*Earlier, I);
+                JoinIfReachable(*Earlier, I);
         EarlierTiles.Add(Tile, I);
     }
 }
@@ -866,7 +1002,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
     MapHeight = static_cast<int32>(Depth);
     // Place the backdrop beyond the full public map and the third-person camera.
     Horizon->SetStartDistance(100.0f * (MapWidth + MapHeight + 10));
-    WalkableTiles.Reserve(MapWidth * MapHeight);
+    TilePace.Reserve(MapWidth * MapHeight);
 
     for (const auto& Entry : Authored)
     {
@@ -874,6 +1010,8 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         FSurface Surface{};
         Surface.Id = String(RecordValue, TEXT("id"));
         Surface.bTerrain = Bool(RecordValue, TEXT("terrain"));
+        Surface.PaceFactor = NumberOr(Object(RecordValue, TEXT("footing")), TEXT("factor"), 1.);
+        MaxPaceFactor = FMath::Max(MaxPaceFactor, Surface.PaceFactor);
         double Thickness, Base = 0;
         const bool bSolidBase = Number(RecordValue, TEXT("solidBase"), Base);
         if (Surface.Id.IsEmpty() || SupportIds.Contains(Surface.Id)
@@ -887,6 +1025,8 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             || !Number(RecordValue, TEXT("thickness"), Thickness)
             || Surface.MinX >= Surface.MaxX || Surface.MinZ >= Surface.MaxZ || Thickness <= 0)
             return false;
+        Surface.Thickness = Thickness;
+        if (bSolidBase) Surface.SolidBase = Base;
         FVector Top[] = {{Surface.MinX, 0, Surface.MinZ}, {Surface.MaxX, 0, Surface.MinZ},
             {Surface.MaxX, 0, Surface.MaxZ}, {Surface.MinX, 0, Surface.MaxZ}};
         FVector Bottom[4];
@@ -1004,7 +1144,9 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             const auto Terrain = Object(Definitions, *TerrainId);
             bool bWalkable;
             if (!Terrain || !Terrain->TryGetBoolField(TEXT("walkable"), bWalkable)) return false;
-            WalkableTiles.Add(bWalkable);
+            const double Factor = bWalkable ? NumberOr(Object(Terrain, TEXT("footing")), TEXT("factor"), 1.) : 0.;
+            TilePace.Add(Factor);
+            MaxPaceFactor = FMath::Max(MaxPaceFactor, Factor);
             if (!Pixels.IsEmpty()) Pixels[X * MapHeight + Z] = Palette.FindChecked(TerrainId);
             if (!Water.IsEmpty())
             {
@@ -1058,7 +1200,9 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             if (bMovement)
             {
                 if (SupportIds.Contains(Id)) return false;
-                AddSurface({MoveTemp(Id), X - 0.5, X + 0.5, Z - 0.5, Z + 0.5, High, 0, 0, false, {}}, Shape);
+                FSurface TileTop{MoveTemp(Id), X - 0.5, X + 0.5, Z - 0.5, Z + 0.5, High, 0, 0, false, 1., {}};
+                TileTop.SolidBase = Low;
+                AddSurface(MoveTemp(TileTop), Shape);
             }
         }
     }
@@ -1673,17 +1817,28 @@ void AOpenLegendScene::RefreshSightGuide()
 bool AOpenLegendScene::TileWalkable(int32 X, int32 Z) const
 {
     return X >= 0 && X < MapWidth && Z >= 0 && Z < MapHeight
-        && WalkableTiles[Z * MapWidth + X];
+        && TilePace[Z * MapWidth + X] > 0.;
 }
 
 bool AOpenLegendScene::IsWalkable(const FSurface& Surface, const FVector& P) const
 {
-    return !Surface.bTerrain || (P.X >= -SeamEpsilon && P.X <= MapWidth - 1 + SeamEpsilon
-        && P.Z >= -SeamEpsilon && P.Z <= MapHeight - 1 + SeamEpsilon
-        && TileWalkable(FMath::RoundToInt(P.X), FMath::RoundToInt(P.Z)));
+    return !Surface.bTerrain || (P.X >= 0. && P.X <= MapWidth - 1 && P.Z >= 0. && P.Z <= MapHeight - 1
+        && TileWalkable(TerrainCell(P.X), TerrainCell(P.Z)));
 }
 
-double AOpenLegendScene::TerrainTravelFraction(const FVector& From, const FVector& To) const
+TOptional<double> AOpenLegendScene::StraightTravelCost(const FString& Support, const FVector& From, const FVector& To) const
+{
+    const int32* Index = SupportIds.Find(Support);
+    if (!bHasGeometry || !Index) return {};
+    const auto& Floor = Surfaces[*Index];
+    if (!IsWalkable(Floor, From) || !IsWalkable(Floor, To) || Floor.PaceFactor <= 0.) return {};
+    if (!Floor.bTerrain) return FVector::Distance(From, To) / Floor.PaceFactor;
+    double Cost = 0.;
+    if (TerrainTravelFraction(From, To, nullptr, &Cost) < 1.) return {};
+    return Cost;
+}
+
+double AOpenLegendScene::TerrainTravelFraction(const FVector& From, const FVector& To, double* Budget, double* Total) const
 {
     const FVector Delta = To - From;
     double Edge = 1;
@@ -1695,82 +1850,115 @@ double AOpenLegendScene::TerrainTravelFraction(const FVector& From, const FVecto
 
     // Walk tile boundaries in order, including both neighbours of a
     // diagonal corner. Keep the clear prefix when any later tile is closed.
-    int32 X = FMath::RoundToInt(From.X), Z = FMath::RoundToInt(From.Z);
+    int32 X = TerrainCell(From.X), Z = TerrainCell(From.Z);
     const int32 SX = Delta.X >= 0 ? 1 : -1, SZ = Delta.Z >= 0 ? 1 : -1;
     const double Never = TNumericLimits<double>::Max();
+    const auto CrossX = [&] { return Delta.X == 0. ? Never : (X + 0.5 * SX - From.X) / Delta.X; };
+    const auto CrossZ = [&] { return Delta.Z == 0. ? Never : (Z + 0.5 * SZ - From.Z) / Delta.Z; };
+    double TX = CrossX(), TZ = CrossZ();
+    double Prior = 0.;
+    const double Length = Delta.Size();
+    const double LargestDelta = FMath::Max(FMath::Abs(Delta.X), FMath::Abs(Delta.Z));
+    const double Scale = FMath::Max3(1., FMath::Max(FMath::Abs(From.X), FMath::Abs(To.X)),
+        FMath::Max(FMath::Abs(From.Z), FMath::Abs(To.Z)));
+    const double CornerTolerance = LargestDelta > 0. ? 8. * std::numeric_limits<double>::epsilon() * Scale / LargestDelta : 0.;
     while (true)
     {
-        const double TX = Delta.X == 0 ? Never : (X + 0.5 * SX - From.X) / Delta.X;
-        const double TZ = Delta.Z == 0 ? Never : (Z + 0.5 * SZ - From.Z) / Delta.Z;
         const double Crossing = FMath::Min(TX, TZ);
-        if (Crossing > Edge) return Edge;
-        if ((TX <= TZ && !TileWalkable(X + SX, Z))
-            || (TZ <= TX && !TileWalkable(X, Z + SZ))
-            || (TX == TZ && !TileWalkable(X + SX, Z + SZ)))
+        if ((Budget || Total) && Length > 0.)
+        {
+            if (!TileWalkable(X, Z)) return Prior;
+            const double Factor = TilePace[Z * MapWidth + X];
+            const double Until = FMath::Min(Crossing, Edge);
+            const double Cost = (Until - Prior) * Length / Factor;
+            if (Budget && Cost > *Budget)
+            {
+                const double Funded = Prior + *Budget * Factor / Length;
+                *Budget = 0.;
+                return Funded;
+            }
+            if (Budget) *Budget -= Cost;
+            if (Total) *Total += Cost;
+            Prior = Until;
+        }
+        // Independent X/Z division can round a corner onto opposite sides.
+        // Use the same tie as Rust for clearance and for the next priced cell.
+        const bool bCorner = FMath::Abs(TX - TZ) <= CornerTolerance;
+        if (Crossing <= Edge && bCorner
+            && (!TileWalkable(X + SX, Z) || !TileWalkable(X, Z + SZ)))
             return FMath::Max(0.0, Crossing - SeamEpsilon / Delta.Size());
-        if (TX <= TZ) X += SX;
-        if (TZ <= TX) Z += SZ;
+        if (Crossing >= Edge)
+        {
+            const FVector End = Edge == 1. ? To : From + Delta * Edge;
+            return TileWalkable(TerrainCell(End.X), TerrainCell(End.Z)) ? Edge
+                : FMath::Max(0.0, Edge - SeamEpsilon / Delta.Size());
+        }
+        if (!TileWalkable(X + (bCorner || TX == Crossing ? SX : 0), Z + (bCorner || TZ == Crossing ? SZ : 0)))
+            return FMath::Max(0.0, Crossing - SeamEpsilon / Delta.Size());
+        if (bCorner || TX == Crossing)
+        {
+            X += SX;
+            TX = CrossX();
+        }
+        if (bCorner || TZ == Crossing)
+        {
+            Z += SZ;
+            TZ = CrossZ();
+        }
     }
 }
 
 bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
-    double Diameter, double Height, bool bPreviewContacts) const
+    double Diameter, double Height, bool bPreviewContacts, UPrimitiveComponent** OutBlockingBody, FVector2D* OutWallNormal) const
 {
     const double Radius = Diameter * 50;
     const double HalfHeight = Height * 50;
     const FVector Center(0, 0, HalfHeight);
-    const auto Shape = FCollisionShape::MakeCapsule(Radius + WalkSkinCm,
-        FMath::Max(Radius, HalfHeight) + WalkSkinCm);
-    const FVector Delta = ToScene(Next - Foot);
+    const double SkinRadius = Radius + WalkSkinCm;
+    const double Axis = FMath::Max(0., HalfHeight - Radius);
+    const auto Shape = FCollisionShape::MakeCapsule(SkinRadius, SkinRadius + Axis);
+    const FVector Start = ToScene(Foot) + Center, End = ToScene(Next) + Center;
+    const FVector Delta = End - Start;
     const double ContactTolerance = SupportContactTolerance
         + Diameter * 0.5 * FVector2D(Surface.SlopeX, Surface.SlopeZ).Size();
     FCollisionQueryParams Query;
     Query.AddIgnoredComponent(Surface.Mesh);
     FCollisionResponseParams Responses;
-    // Confirmed playback uses Rust's accepted endpoints. Only speculative
-    // steering needs to stop at the current public contact positions.
+    // Already-traveled segments can use Rust’s confirmed clearance. Both a key
+    // preview and the future part of a click route check current visible bodies.
     if (!bPreviewContacts) Responses.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
     const int32 PossibleHits = Geometry.Num() + (bPreviewContacts ? Contacts.Num() : 0);
     for (int32 Attempt = 0; Attempt <= PossibleHits; ++Attempt)
     {
         FHitResult Hit;
-        if (!GetWorld()->SweepSingleByChannel(Hit, ToScene(Foot) + Center,
-            ToScene(Next) + Center, FQuat::Identity, Movement, Shape, Query, Responses))
+        if (!GetWorld()->SweepSingleByChannel(Hit, Start, End, FQuat::Identity, Movement, Shape, Query, Responses))
         {
             Foot = Next;
             return true;
         }
-        const int32* Touched = PickableSupports.Find(Hit.GetComponent());
+        auto* Component = Hit.GetComponent();
+        const int32* Touched = PickableSupports.Find(Component);
         if (Touched)
         {
             const FSurface& Neighbour = Surfaces[*Touched];
-            const auto Above = [&](const FVector& P)
-            {
-                const FVector Nearest(FMath::Clamp(P.X, Neighbour.MinX, Neighbour.MaxX), P.Y,
-                    FMath::Clamp(P.Z, Neighbour.MinZ, Neighbour.MaxZ));
-                return P.Y + ContactTolerance >= Neighbour.HeightAt(Nearest);
-            };
-            const auto AtEdges = [&](double A, double B, double Min, double Max)
-            {
-                if (A == B) return true;
-                for (const double Edge : {Min, Max})
-                {
-                    const double Alpha = (Edge - A) / (B - A);
-                    if (Alpha > 0 && Alpha < 1 && !Above(FMath::Lerp(Foot, Next, Alpha))) return false;
-                }
-                return true;
-            };
-            if (Above(Foot) && Above(Next) && AtEdges(Foot.X, Next.X, Neighbour.MinX, Neighbour.MaxX)
-                && AtEdges(Foot.Z, Next.Z, Neighbour.MinZ, Neighbour.MaxZ))
+            if (Neighbour.ClearsTop(Foot, Next, Diameter * .5, Height, ContactTolerance))
             {
                 Query.AddIgnoredComponent(Neighbour.Mesh);
                 continue;
             }
         }
+        const bool bOccupant = Component && Component->GetCollisionObjectType() == ECC_Pawn;
+        const auto* Planes = !bOccupant && Component && Hit.GetActor() == this
+            ? WalkingPlanes.Find(Component) : nullptr;
+        if (Hit.Time == 0 && Planes && ClearsWalkingFace(*Planes, Start, Delta, SkinRadius, Axis))
+        {
+            Query.AddIgnoredComponent(Component);
+            continue;
+        }
         // Each movement component on this scene is one convex piece. Its
         // separating plane is safe to ignore for this outward or tangent leg
         // only if the entire move keeps at least half the capsule clearance.
-        if (Hit.Time == 0 && Hit.GetActor() == this && Hit.GetComponent() && !Hit.Normal.IsNearlyZero())
+        if (Hit.Time == 0 && Hit.GetActor() == this && Component && !Hit.Normal.IsNearlyZero())
         {
             const double Inward = -FVector::DotProduct(Delta, Hit.Normal);
             const double Tolerance = SeamEpsilon * Delta.Size();
@@ -1779,13 +1967,26 @@ bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FV
             // Match Rust's separating body sweep. Solids retain their own
             // clearance and subsequent hits along this leg still count.
             const bool bSeparatesOccupant = bPreviewContacts && Hit.bStartPenetrating
-                && Hit.PenetrationDepth > 0 && Hit.GetComponent()->GetCollisionObjectType() == ECC_Pawn
+                && Hit.PenetrationDepth > 0 && bOccupant
                 && Inward < -Tolerance;
             if (bLeavesSkin || bSeparatesOccupant)
             {
-                Query.AddIgnoredComponent(Hit.GetComponent());
+                Query.AddIgnoredComponent(Component);
                 continue;
             }
+        }
+        if (bOccupant)
+        {
+            if (OutBlockingBody) *OutBlockingBody = Component;
+        }
+        else if (OutWallNormal && Component && Hit.GetActor() == this && Delta.SizeSquared2D() > 0.)
+        {
+            FVector Normal = Planes ? VerticalWalkingFace(*Planes, Start, Delta, SkinRadius, Axis) : FVector::ZeroVector;
+            if (Normal.IsNearlyZero() && FMath::Abs(Hit.ImpactNormal.Z) <= SeamEpsilon
+                && FVector::DotProduct(Hit.ImpactNormal, Hit.Normal) >= .9999)
+                Normal = Hit.ImpactNormal;
+            const auto WorldNormal = ToWorld(Normal);
+            *OutWallNormal = FVector2D(WorldNormal.X, WorldNormal.Z).GetSafeNormal();
         }
         if (!Hit.bStartPenetrating)
         {
@@ -1798,30 +1999,75 @@ bool AOpenLegendScene::SweepLeg(const FSurface& Surface, FVector& Foot, const FV
     return false;
 }
 
-bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Dir,
-    double Metres, double Diameter, double Height, double MaxSlope, bool bPreviewContacts) const
+bool AOpenLegendScene::CanWalkOn(const FSurface& Surface, const FVector& Foot, double MaxSlope) const
 {
+    return Surface.Contains(Foot) && IsWalkable(Surface, Foot)
+        && FMath::Square(Surface.SlopeX) + FMath::Square(Surface.SlopeZ) <= FMath::Square(MaxSlope)
+        && FMath::Abs(Foot.Y - Surface.HeightAt(Foot)) <= SupportContactTolerance;
+}
+
+bool AOpenLegendScene::WalkLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
+    double Diameter, double Height, bool bPreviewContacts, UPrimitiveComponent** OutBlockingBody, FVector2D* OutWallNormal) const
+{
+    const double Clear = Surface.bTerrain ? TerrainTravelFraction(Foot, Next) : 1.;
+    if (Clear <= 0.) return false;
+    const FVector End = Clear < 1. ? FMath::Lerp(Foot, Next, Clear) : Next;
+    return SweepLeg(Surface, Foot, End, Diameter, Height, bPreviewContacts, OutBlockingBody, OutWallNormal) && Clear == 1.;
+}
+
+bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Dir,
+    double Metres, double Diameter, double Height, double MaxSlope, bool bPreviewContacts,
+    UPrimitiveComponent** OutBlockingBody, double* OutTravelledMetres, FVector2D* OutWallNormal, bool bTimed) const
+{
+    if (OutWallNormal) *OutWallNormal = FVector2D::ZeroVector;
+    if (OutTravelledMetres) *OutTravelledMetres = 0.;
+    if (OutBlockingBody) *OutBlockingBody = nullptr;
     const int32* Index = SupportIds.Find(Support);
     if (!bHasGeometry || !Index || Dir.IsNearlyZero() || Dir.ContainsNaN()
         || !FMath::IsFinite(Metres) || Metres <= 0 || Diameter <= 0 || Height <= 0 || MaxSlope < 0)
         return false;
-    const double Limit = MaxSlope * MaxSlope;
-    const auto Eligible = [&](const FSurface& S, const FVector& At)
-    {
-        return S.Contains(At) && IsWalkable(S, At)
-            && FMath::Square(S.SlopeX) + FMath::Square(S.SlopeZ) <= Limit
-            && FMath::Abs(At.Y - S.HeightAt(At)) <= SeamEpsilon;
-    };
     const FSurface* Surface = &Surfaces[*Index];
-    // Every successful transition moves into another finite patch. Never find
-    // a new floor solely by testing which one is above or below the camera.
-    for (int32 Leg = 0; Leg < Surfaces.Num() && Eligible(*Surface, Foot); ++Leg)
+    // Rust plans the straight line in X/Z, then spends the 3D distance to each
+    // waypoint, including any short vertical leg between adjoining supports.
+    // With a clock, Metres denotes seconds times neutral pace. Reach only
+    // bounds the supporting line. Charge each part at its own actual rate.
+    double RemainingHorizontalMetres = Metres * (bTimed ? MaxPaceFactor : 1.);
+    bool bReachedWaypoint = false;
+    const auto AdvanceTo = [&](FVector Next)
     {
-        const double Rise = Surface->SlopeX * Dir.X + Surface->SlopeZ * Dir.Y;
-        const double AlongPlane = FMath::Sqrt(1 + Rise * Rise);
-        const double Requested = Metres / AlongPlane;
+        const double Length = FVector::Distance(Foot, Next);
+        const double Offered = Metres;
+        const FVector Before = Foot;
+        const bool bTiles = bTimed && Surface->bTerrain;
+        const double Factor = bTimed ? Surface->PaceFactor : 1.;
+        if (Factor <= 0.) return false;
+        double Fraction = 1.;
+        if (bTiles) Fraction = TerrainTravelFraction(Foot, Next, &Metres);
+        else if (Length > Offered * Factor) { Fraction = Offered * Factor / Length; Metres = 0.; }
+        else Metres = FMath::Max(0., Offered - Length / Factor);
+        bReachedWaypoint = Fraction >= 1.;
+        if (Length == 0.) return true;
+        if (!bReachedWaypoint) Next = FMath::Lerp(Foot, Next, Fraction);
+        const bool bClear = bTiles
+            ? (Fraction > 0. && SweepLeg(*Surface, Foot, Next, Diameter, Height, bPreviewContacts, OutBlockingBody, OutWallNormal))
+            : WalkLeg(*Surface, Foot, Next, Diameter, Height, bPreviewContacts, OutBlockingBody, OutWallNormal);
+        if (!bClear)
+        {
+            // Contact can precede an expensive patch. Only the swept prefix
+            // may reduce the time available for sliding along the wall.
+            Metres = Offered;
+            if (bTiles) TerrainTravelFraction(Before, Foot, &Metres);
+            else Metres = FMath::Max(0., Offered - FVector::Dist(Before, Foot) / Factor);
+        }
+        if (OutTravelledMetres) *OutTravelledMetres += Offered - Metres;
+        return bClear && (bReachedWaypoint || Metres <= 0.);
+    };
+    if (!CanWalkOn(*Surface, Foot, MaxSlope)) return false;
+    // A ramp can lead back onto the original ground, so a path may have more legs than surfaces.
+    for (int32 Leg = 0; Leg < MaxWalkingLegs; ++Leg)
+    {
         const double Edge = Surface->DistanceToEdge(Foot, Dir);
-        double Step = FMath::Min(Requested, Edge);
+        double Step = FMath::Min(RemainingHorizontalMetres, Edge);
         const auto PointAt = [&](double Distance)
         {
             FVector Point = Foot + FVector(Dir.X, 0, Dir.Y) * Distance;
@@ -1839,37 +2085,115 @@ bool AOpenLegendScene::ConstrainStep(FVector& Foot, FString& Support, const FVec
             double Seam = Edge;
             if (Gain > 0)
             {
-                const double Offset = NextSupport.HeightAt(Foot) - Foot.Y;
+                const double Offset = NextSupport.HeightAt(Foot) - Surface->HeightAt(Foot);
                 const double Crossing = FMath::Abs(Offset) <= SeamEpsilon ? 0.0 : -Offset / Gain;
                 if (Crossing >= 0 && Crossing < Edge && Crossing <= Step)
                 {
                     const FVector At = PointAt(Crossing);
-                    if (NextSupport.Contains(At) && NextSupport.DistanceToEdge(At, Dir) > SeamEpsilon)
+                    if (NextSupport.Contains(At) && NextSupport.DistanceToEdge(At, Dir) > 0.)
                         Seam = Crossing;
                 }
             }
-            if (Seam > Step || Seam >= Requested
+            if (Seam > Step || Seam >= RemainingHorizontalMetres
                 || (Seam == Step && Candidate != INDEX_NONE && Neighbour >= Candidate)) continue;
             const FVector At = PointAt(Seam);
-            if (!Eligible(NextSupport, At) || NextSupport.DistanceToEdge(At, Dir) <= SeamEpsilon) continue;
+            // Rust chooses the support line first, then checks the body's slope and
+            // footing. An impassable first ramp must not let prediction select one behind it.
+            if (!NextSupport.Contains(At) || NextSupport.DistanceToEdge(At, Dir) <= 0.
+                || FMath::Abs(NextSupport.HeightAt(At) - At.Y) > SupportContactTolerance) continue;
             Candidate = Neighbour;
             Step = Seam;
         }
-        FVector Next = PointAt(Step);
-        const double Clear = Surface->bTerrain && Step > 0 ? TerrainTravelFraction(Foot, Next) : 1;
-        if (Clear <= 0) return false;
-        if (Clear < 1) Next = FMath::Lerp(Foot, Next, Clear);
-        if (Step > 0 && !SweepLeg(*Surface, Foot, Next, Diameter, Height, bPreviewContacts)) return false;
-        if (Clear < 1) return false;
-        if (Requested <= Step + SeamEpsilon) return true;
-
-        if (Candidate == INDEX_NONE) return false;
-        Metres -= Step * AlongPlane;
-        Surface = &Surfaces[Candidate];
+        FVector Exit = PointAt(Step);
+        if (Leg == 0 && Step == 0. && Candidate != INDEX_NONE && Foot.Y != Exit.Y)
+        {
+            // A shorter preceding update may have ended partway up or down the
+            // vertical seam. Continue from that height when already between its planes.
+            const double EntryY = Surfaces[Candidate].HeightAt(Foot);
+            if (Foot.Y >= FMath::Min(Exit.Y, EntryY) && Foot.Y <= FMath::Max(Exit.Y, EntryY))
+                Exit = Foot;
+        }
+        if (!AdvanceTo(Exit)) return false;
+        if (!bReachedWaypoint || Step >= RemainingHorizontalMetres) return true;
+        if (Candidate == INDEX_NONE) return Metres <= SeamEpsilon;
+        RemainingHorizontalMetres -= Step;
+        const auto& NextSupport = Surfaces[Candidate];
+        const FVector Entry(Foot.X, NextSupport.HeightAt(Foot), Foot.Z);
+        if (!CanWalkOn(NextSupport, Entry, MaxSlope) || !AdvanceTo(Entry)) return false;
+        if (!bReachedWaypoint) return true;
+        Surface = &NextSupport;
         Support = Surface->Id;
-        Foot.Y = Surface->HeightAt(Foot);
     }
     return false;
+}
+
+AOpenLegendScene::FSteeringStep AOpenLegendScene::SteerStep(FVector& Foot, FString& Support,
+    const FVector2D& Direction, double Seconds, double Pace, double Diameter, double Height, double MaxSlope) const
+{
+    FSteeringStep Result;
+    if (Seconds <= 0. || Pace <= 0.) return Result;
+    const double Metres = Seconds * Pace;
+    const FVector Start = Foot;
+    FVector2D WallNormal;
+    double StraightMetres = 0.;
+    Result.bComplete = ConstrainStep(Foot, Support, Direction, Metres, Diameter, Height, MaxSlope, true,
+        &Result.BlockingBody, &StraightMetres, &WallNormal, true);
+    Result.ConsumedGameSeconds = Result.bComplete ? Seconds : StraightMetres / Pace;
+    if (Start.X != Foot.X || Start.Z != Foot.Z) Result.LastDirection = Direction;
+
+    if (Result.bComplete || FVector2D::DotProduct(Direction, WallNormal) >= -SeamEpsilon)
+        return Result;
+
+    const FVector2D Tangent(-WallNormal.Y, WallNormal.X);
+    const double Along = FVector2D::DotProduct(Direction, Tangent);
+    const double Fraction = FMath::Abs(Along);
+    const double Budget = Fraction * FMath::Max(0., Metres - StraightMetres);
+    if (Fraction <= SeamEpsilon || Budget <= SeamEpsilon) return Result;
+
+    const FVector2D SlideDirection = Along > 0. ? Tangent : -Tangent;
+    const FVector Contact = Foot;
+    double SlideMetres = 0.;
+    Result.bComplete = ConstrainStep(Foot, Support, SlideDirection, Budget, Diameter, Height, MaxSlope, true,
+        &Result.BlockingBody, &SlideMetres, nullptr, true);
+    Result.ConsumedGameSeconds = Result.bComplete ? Seconds
+        : FMath::Min(Seconds, (StraightMetres + SlideMetres / Fraction) / Pace);
+    Result.bSlid = Contact.X != Foot.X || Contact.Z != Foot.Z;
+    if (Result.bSlid) Result.LastDirection = SlideDirection;
+    return Result;
+}
+
+AOpenLegendScene::FSteeringStep AOpenLegendScene::SlideCorrection(FVector& Foot, FString& Support, const FVector& Destination,
+    double Metres, double Diameter, double Height, double MaxSlope) const
+{
+    const FVector2D Toward(Destination.X - Foot.X, Destination.Z - Foot.Z);
+    const double Distance = Toward.Size();
+    if (Distance <= SeamEpsilon || Metres <= 0.) return {};
+    return SteerStep(Foot, Support, Toward / Distance, FMath::Min(Metres, Distance), 1. / MaxPaceFactor, Diameter, Height, MaxSlope);
+}
+
+bool AOpenLegendScene::AdvanceWalkWaypoint(FVector& Foot, FString& Support, const FVector& Target,
+    const FString& TargetSupport, double& RemainingMetres, double Diameter, double Height, double MaxSlope) const
+{
+    const int32* From = SupportIds.Find(Support);
+    const int32* To = SupportIds.Find(TargetSupport);
+    if (!bHasGeometry || !From || !To || Diameter <= 0. || Height <= 0. || MaxSlope < 0.) return false;
+    const FSurface& Floor = Surfaces[*From];
+    if (!CanWalkOn(Floor, Foot, MaxSlope) || !CanWalkOn(Surfaces[*To], Target, MaxSlope)) return false;
+    const FVector Delta = Target - Foot;
+    // Rust's named support transition joins coincident X/Z coordinates. Never turn
+    // an unchecked shortcut across a corner, gap or another storey into a route leg.
+    if (*From != *To && (FVector2D(Delta.X, Delta.Z).SizeSquared() > FMath::Square(SeamEpsilon)
+        || FMath::Abs(Delta.Y) > SupportContactTolerance)) return false;
+    const double Length = Delta.Size();
+    const bool bReached = Length <= RemainingMetres || FMath::IsNearlyEqual(Length, RemainingMetres, UE_DOUBLE_SMALL_NUMBER);
+    if (!bReached && RemainingMetres <= 0.) return false;
+    const FVector Next = bReached ? Target : Foot + Delta * (RemainingMetres / Length);
+    const FVector Before = Foot;
+    const bool bClear = Length == 0. || WalkLeg(Floor, Foot, Next, Diameter, Height, true, nullptr, nullptr);
+    RemainingMetres = FMath::Max(0., RemainingMetres - FVector::Distance(Before, Foot));
+    if (!bClear || !bReached) return false;
+    if (*From != *To) Support = TargetSupport;
+    return true;
 }
 
 bool AOpenLegendScene::HitsOwnBody(const FVector& Start, const FVector& End) const

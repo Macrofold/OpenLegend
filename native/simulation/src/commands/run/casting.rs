@@ -155,7 +155,11 @@ impl CommandCursor {
         let source = casts::source(core.state, target_id).ok_or(ExecutionError::Invariant)?;
         self.reserve(casts::check_storage(actor, source.cast) + size_of::<GeometryQueries>())?;
         let mut queries = GeometryQueries::new(self.binding);
-        casts::check_line(&mut queries, actor, source.cast, &self.budget)?;
+        casts::check_line(&mut queries, actor, &source, &self.budget)?;
+        if !casts::at_stance(actor, &source) {
+            queries.routing = self.planning_scope(core)?;
+            queries.planning_sight_from = Some(0);
+        }
         self.binding.serial = core.journal.next_provider_serial()?;
         queries.binding = self.binding;
         self.queries = Some(queries);
@@ -168,7 +172,7 @@ impl CommandCursor {
         core: &mut CoreMutation<'_>,
         mut answer: GeometryAnswers,
     ) -> Result<Progress, ExecutionError> {
-        self.queries = None;
+        let routing = self.queries.take().ok_or(ExecutionError::Invariant)?.routing;
         if answer.sight.pop() != Some(true) || answer.standing.pop() != Some(true) {
             let text = casts::messages().blocked_line;
             self.reserve(text.len() + 64)?;
@@ -196,7 +200,9 @@ impl CommandCursor {
         }
         self.reserve(casts::approach_storage(actor, &source))?;
         let query = casts::approach(actor, &source)?;
-        self.question(core, Phase::Route)?.routes = vec![query];
+        let question = self.question(core, Phase::Route)?;
+        question.routing = routing;
+        question.routes = vec![query];
         Ok(Progress::Geometry)
     }
 

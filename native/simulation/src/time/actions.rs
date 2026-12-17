@@ -24,6 +24,7 @@ pub(crate) struct CapturedWork {
 pub(crate) struct SliceActions {
     pub working: IndexMap<EntityHandle, CapturedWork>,
     pub approaching: Vec<EntityHandle>,
+    pub standing_exposure: Vec<(EntityHandle, f64)>,
     pub(in crate::time) aims: Option<Box<super::movement::AimTracks>>,
     pub(in crate::time) strikes: Option<super::projectiles::melee::StrikeBoundaries>,
     _reservation: ByteReservation,
@@ -50,7 +51,14 @@ impl SliceActions {
                 });
             }
         }
-        Ok(Self { working, approaching: Vec::new(), aims: None, strikes: Some(strikes), _reservation: storage })
+        Ok(Self {
+            working,
+            approaching: Vec::new(),
+            standing_exposure: Vec::new(),
+            aims: None,
+            strikes: Some(strikes),
+            _reservation: storage,
+        })
     }
 
     pub(crate) fn capture(
@@ -73,18 +81,41 @@ impl SliceActions {
         let mut working = IndexMap::with_capacity(count);
         let mut approaching = Vec::with_capacity(count);
         let mut aims = None;
+        let mut standing_exposure = Vec::new();
         for handle in participants.actors() {
             let Some(entity) = core.state.physical.entities.resolve(*handle) else {
                 continue;
             };
-            let Some(actor) = entity
-                .actor
-                .as_ref()
-                .filter(|actor| actor.alive && !actor.incapacitated)
-            else {
+            let Some(actor) = entity.actor.as_ref().filter(|actor| actor.alive) else {
                 continue;
             };
-            let Some(action) = &actor.action else {
+            // Reuse the active roster; only remember wet feet. Ground motions
+            // replace this static sample with their checked trajectory.
+            if let Some((point, support)) = entity.world_support()
+                && actor
+                    .body
+                    .as_ref()
+                    .is_some_and(|b| b.conditions.wetness < 100. && b.susceptibility.wetness > 0.)
+            {
+                let rate = core
+                    .state
+                    .installed
+                    .geometry
+                    .travel
+                    .at(support, point)
+                    .wetness_per_second;
+                if rate > 0. {
+                    if standing_exposure.len() == standing_exposure.capacity() {
+                        let extra = standing_exposure.len().max(4);
+                        reservation.resize(
+                            reservation.bytes() + extra * size_of::<(EntityHandle, f64)>(),
+                        )?;
+                        standing_exposure.reserve_exact(extra);
+                    }
+                    standing_exposure.push((*handle, rate));
+                }
+            }
+            let Some(action) = actor.action.as_ref().filter(|_| !actor.incapacitated) else {
                 continue;
             };
             if !action.supported_native_action() || action.has_unconverted_fields() {
@@ -132,6 +163,7 @@ impl SliceActions {
         Ok(Self {
             working,
             approaching,
+            standing_exposure,
             aims,
             strikes: None,
             _reservation: reservation,

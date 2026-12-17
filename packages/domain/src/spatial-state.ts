@@ -6,11 +6,12 @@ import { recordSemanticChange } from './dependencies.js';
 import { isStatusDefinitionActive, statusDefinitions } from './status-capabilities.js';
 import { assemblySpatialMap } from './assembly-geometry.js';
 import { activelyParticipates } from './participation-state.js';
-import { hasRecordFields, isImmutableData } from './records.js';
+import { hasRecordFields, isImmutableData, isSafeRecordId } from './records.js';
 import { canonicalJson, contentLabel } from './events.js';
 import { NATIVE_RESPONSE_LIMITS } from './native-response.js';
 import {
   canFlySegment,
+  sameFoot,
   canStand,
   finitePoint,
   horizontalDistance,
@@ -18,7 +19,9 @@ import {
   resolveSupport,
   surfaceById,
   SPATIAL_LIMITS,
+  NAVIGATION_PAGE_SIZE,
   validateSpatialMap,
+  type NavigationRequest,
   type Bounds3,
   type BodyProfile,
   validateBodyProfile,
@@ -26,7 +29,7 @@ import {
   type SurfacePoint,
   type WorldPoint,
 } from '@open-legend/spatial';
-import type { Entity, WorldState } from './types.js';
+import type { Action, ApproachGoal, Entity, GroundWait, WorldState } from './types.js';
 import { current, isDraft } from 'immer';
 import { readOnlyDraftView } from './draft.js';
 
@@ -208,6 +211,30 @@ export function spatialShapeChanged(world: WorldState, entity: Entity): void {
   });
   placement.revision++;
 }
+/** Reuse this travel profile only while the original foot, map and any
+ * interaction anchor still match. The action owner checks its own goal. */
+export function currentRouteBody(world: WorldState, actor: Entity, request: NavigationRequest) {
+  if (
+    !actor.actor?.alive ||
+    !activelyParticipates(actor) ||
+    actor.actor.incapacitated ||
+    request.geometryRevision !== spatialMap(world).spatial.revision ||
+    request.from.surfaceId !== worldSupport(actor) ||
+    distance3D(worldPosition(actor), request.from) >= 1e-7
+  )
+    return;
+  const body = bodyProfile(actor);
+  if (
+    body.radius !== request.body.radius ||
+    body.height !== request.body.height ||
+    body.maxSlope !== request.body.maxSlope ||
+    (request.approach &&
+      request.approach.sourceInteractionHeight !==
+        effectiveBodyProfile(world, actor).interactionHeight)
+  )
+    return;
+  return body;
+}
 export function sameBodyProfile(a: BodyProfile, b: BodyProfile): boolean {
   return (
     a.id === b.id &&
@@ -297,6 +324,196 @@ export const spatialMap = (world: WorldState) =>
   assemblySpatialMap(world, isDraft(world.map) ? current(world.map) : world.map);
 
 export { starterSpatialLayout, starterFlightRoutes } from './worlds/base/spatial.js';
+
+function validObservedBounds(bounds: Bounds3): boolean {
+  return (
+    !!bounds &&
+    finitePoint(bounds.min) &&
+    finitePoint(bounds.max) &&
+    bounds.min.x <= bounds.max.x &&
+    bounds.min.y <= bounds.max.y &&
+    bounds.min.z <= bounds.max.z
+  );
+}
+export function validApproachGoal(goal: ApproachGoal): boolean {
+  return (
+    hasRecordFields(goal, ['position', 'goal', 'storage'], ['supportSurfaceId', 'occupied']) &&
+    finitePoint(goal.position) &&
+    finitePoint(goal.goal) &&
+    goal.position.x === goal.goal.x &&
+    goal.position.z === goal.goal.z &&
+    (goal.supportSurfaceId === undefined || isSafeRecordId(goal.supportSurfaceId)) &&
+    (goal.occupied === undefined || validObservedBounds(goal.occupied)) &&
+    (goal.storage === false || (goal.storage === true && !goal.occupied && !!goal.supportSurfaceId))
+  );
+}
+
+export function requiresApproachSite(action: Action) {
+  return (
+    action.type === 'pickup' ||
+    action.type === 'feed' ||
+    action.type === 'gather' ||
+    action.type === 'harvest' ||
+    action.type === 'cook' ||
+    action.type === 'tend-fire' ||
+    action.type === 'practice-shot'
+  );
+}
+
+function validSavedApproach(action: Action): boolean {
+  const { approach, approachSite: site, navigation, destination, path } = action;
+  const request = navigation?.request,
+    input = request?.approach;
+  if (requiresApproachSite(action) !== !!site) return false;
+  if (
+    site &&
+    (!finitePoint(site.position) ||
+      !(site.support === null || isSafeRecordId(site.support)) ||
+      !Number.isSafeInteger(site.revision) ||
+      site.revision < 0 ||
+      !(site.life === null || (Number.isSafeInteger(site.life) && site.life >= 0)))
+  )
+    return false;
+  if (
+    approach !== undefined &&
+    (action.type !== 'move' ||
+      action.stage !== 'approaching' ||
+      !!action.targetId ||
+      !!action.nativeLocomotion ||
+      !validApproachGoal(approach) ||
+      (!request && (!destination || (path.length > 0 && !sameFoot(path.at(-1)!, destination)))))
+  )
+    return false;
+  if (action.type === 'move' && !approach && !destination) return false;
+  if (!request) return true;
+  if (!input) return !approach && !site && !request.remaining && !request.incomplete;
+  if (
+    action.stage !== 'approaching' ||
+    destination ||
+    path.length ||
+    (action.type === 'move' && !approach)
+  )
+    return false;
+  if (
+    request.remaining &&
+    (!Array.isArray(request.remaining) ||
+      request.destinations.length !== NAVIGATION_PAGE_SIZE ||
+      request.remaining.length > NAVIGATION_PAGE_SIZE ||
+      request.remaining.some((point) => !finitePoint(point)))
+  )
+    return false;
+  if (request.incomplete !== undefined && request.incomplete !== true) return false;
+  const feet = request.remaining
+    ? request.destinations.concat(request.remaining)
+    : request.destinations;
+  for (let i = 0; i < feet.length; i++) {
+    const foot = feet[i]!;
+    if (!isSafeRecordId(foot.surfaceId)) return false;
+    for (let j = 0; j < i; j++) if (sameFoot(foot, feet[j]!)) return false;
+  }
+  if (
+    !finitePoint(input.goal) ||
+    !finitePoint(input.targetPosition) ||
+    !Number.isFinite(input.reach) ||
+    input.reach <= 0 ||
+    !Number.isFinite(input.sourceInteractionHeight) ||
+    typeof input.movementLine !== 'boolean' ||
+    (input.targetSupport !== null &&
+      (!finitePoint(input.targetSupport) ||
+        !isSafeRecordId(input.targetSupport.surfaceId) ||
+        distance3D(input.targetSupport, input.targetPosition) !== 0)) ||
+    (input.occupied !== null && !validObservedBounds(input.occupied))
+  )
+    return false;
+  const position = approach?.position ?? site?.position;
+  if (
+    position &&
+    (distance3D(position, input.targetPosition) !== 0 ||
+      input.targetSupport?.surfaceId !== (approach?.supportSurfaceId ?? site?.support ?? undefined))
+  )
+    return false;
+  return (
+    !approach ||
+    (!input.movementLine &&
+      distance3D(input.goal, approach.goal) === 0 &&
+      canonicalJson(input.occupied) === canonicalJson(approach.occupied ?? null))
+  );
+}
+
+function validGroundWait(
+  wait: GroundWait,
+  action: Action,
+  entity: Entity,
+  map: ReturnType<typeof spatialMap>,
+  now: number,
+): boolean {
+  if (
+    !wait ||
+    !Number.isFinite(wait.since) ||
+    wait.since < 0 ||
+    wait.since > now ||
+    !action.path.length ||
+    action.stage !== 'approaching' ||
+    action.navigation ||
+    action.nativeLocomotion ||
+    action.type === 'evade' ||
+    action.strikeMotion ||
+    entity.animal?.foraging?.work?.actionId === action.id ||
+    (action.type === 'move' && entity.threat && entity.threat.mode !== 'idle')
+  )
+    return false;
+  const sameFoot = (a: SurfacePoint, b: SurfacePoint) =>
+    a.surfaceId === b.surfaceId && a.x === b.x && a.y === b.y && a.z === b.z;
+  const conflict = wait.conflict;
+  if (conflict?.kind === 'leg') {
+    if (!conflict.endpoint || !sameFoot(conflict.endpoint, action.path[0]!)) return false;
+  } else if (conflict?.kind === 'passage') {
+    if (conflict.side !== 'first' && conflict.side !== 'second') return false;
+    const key = conflict.key;
+    if (
+      !isSafeRecordId(key?.id) ||
+      !(key.kind === 'map' || (key.kind === 'assembly' && isSafeRecordId(key.root)))
+    )
+      return false;
+  } else return false;
+  const leg = wait.courtesy;
+  if (
+    wait.legBlocked !== undefined &&
+    (typeof wait.legBlocked !== 'boolean' || (wait.legBlocked && !leg))
+  )
+    return false;
+  if (leg === undefined) return true;
+  const supported = (foot: SurfacePoint) =>
+    !!foot && finitePoint(foot) && !!resolveSupport(map, foot, foot.surfaceId);
+  if (
+    !leg ||
+    !supported(leg.departure) ||
+    !supported(leg.holding) ||
+    sameFoot(leg.departure, leg.holding)
+  )
+    return false;
+  const other = leg.counterpart;
+  if (
+    other !== undefined &&
+    (!other ||
+      !isSafeRecordId(other.entityId) ||
+      other.entityId === entity.id ||
+      !isSafeRecordId(other.actionId) ||
+      !Number.isSafeInteger(other.life) ||
+      other.life < 0)
+  )
+    return false;
+  switch (leg.phase?.kind) {
+    case 'returning':
+      return supported(leg.phase.target);
+    case 'outward':
+      return !!other;
+    case 'holding':
+      return true;
+    default:
+      return false;
+  }
+}
 
 export function validateSpatialWorld(world: WorldState): void {
   const map = spatialMap(world);
@@ -572,11 +789,17 @@ export function validateSpatialWorld(world: WorldState): void {
       if (
         a.motionSampleRemainingMetres !== undefined &&
         (a.type !== 'move' ||
+          !!a.approach ||
           a.stage !== 'approaching' ||
           !Number.isFinite(a.motionSampleRemainingMetres) ||
           a.motionSampleRemainingMetres <= 0)
       )
         throw new Error('Invalid saved movement sampling progress.');
+      if (
+        a.groundWait !== undefined &&
+        !validGroundWait(a.groundWait, a, entity, map, world.simTime)
+      )
+        throw new Error('Invalid saved ground movement wait.');
       // Pending preparation is saved intent, never a saved WASM ref or worker handle.
       // Old geometry may legitimately await replanning; bound/validate its plain data here.
       if (a.navigation) {
@@ -591,7 +814,7 @@ export function validateSpatialWorld(world: WorldState): void {
           request.outsideBounds !== undefined ||
           !Array.isArray(request.destinations) ||
           !request.destinations.length ||
-          request.destinations.length > 12 ||
+          request.destinations.length > NAVIGATION_PAGE_SIZE ||
           request.destinations.some(
             (p) => !finitePoint(p) || typeof p.surfaceId !== 'string' || p.surfaceId.length > 120,
           ) ||
@@ -607,6 +830,7 @@ export function validateSpatialWorld(world: WorldState): void {
         (!Number.isSafeInteger(a.replans) || a.replans < 0 || a.replans > 2)
       )
         throw new Error('Invalid saved navigation retry count.');
+      if (!validSavedApproach(a)) throw new Error('Invalid saved movement goal.');
       if (a.destination && !resolveSupport(map, a.destination, a.destination.surfaceId))
         throw new Error('Invalid saved spatial destination.');
     }
@@ -617,14 +841,24 @@ export function validateSpatialWorld(world: WorldState): void {
 export function bodySpace(
   world: WorldState,
   entity: Entity,
+  horizontal?: boolean,
+  heading?: number,
+  margin?: number,
+): Bounds3 {
+  return bodySpaceAt(world, entity, worldPosition(entity), horizontal, heading, margin);
+}
+
+export function bodySpaceAt(
+  world: WorldState,
+  entity: Entity,
+  point: WorldPoint,
   horizontal = statusDefinitions(world).some(
     (d) => d.presentation?.pose === 'horizontal' && isStatusDefinitionActive(entity, d.id),
   ),
   heading = entity.spatial.heading,
   margin = 0,
 ): Bounds3 {
-  const point = worldPosition(entity),
-    profile = effectiveBodyProfile(world, entity);
+  const profile = effectiveBodyProfile(world, entity);
   const width = profile.radius * 2 + margin * 2,
     length = (horizontal ? profile.height : profile.radius * 2) + margin * 2;
   // Upright bodies have a round footprint. Rotating its bounding square would

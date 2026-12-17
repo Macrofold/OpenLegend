@@ -15,7 +15,7 @@ use std::{
 use tokio::sync::watch;
 mod http;
 mod holds;
-pub(crate) use http::make_routes;
+pub(crate) use http::{LabSpeech, make_routes};
 pub(crate) mod decisions;
 pub(crate) mod fields;
 pub(crate) mod library;
@@ -33,20 +33,33 @@ pub(crate) struct HostPermit {
     scope: Arc<AuthorizedScope>,
     imported: Option<(u64, u64)>,
     source_store: Arc<crate::store::Store>,
-    origin: Option<Arc<str>>,
+    source: Option<Arc<prepare::SourceGuard>>,
 }
 impl HostPermit {
     pub(crate) fn scope(&self) -> &crate::authority::RequestScope {
         &self.scope.scope
     }
-    pub(crate) fn origin(&self) -> Option<&str> { self.origin.as_deref() }
-    pub(crate) async fn for_source(&self, proof: Option<&Proof>) -> Result<Self,AccessError>{
-        let mut checked=self.clone();
-        checked.origin=None;
-        if let Some(proof)=proof{
-            let guard=prepare::SourceGuard::new(proof.clone(),self.source_store.clone());
-            checked.imported=Some(guard.admit(self).await?);
-            checked.origin=Some(guard.identity);
+    pub(crate) fn origin(&self) -> Option<&str> {
+        self.source.as_ref().map(|source| source.identity.as_ref())
+    }
+    pub(crate) fn source_proof(&self) -> Option<&Proof> {
+        self.source.as_ref().map(|source| &source.proof)
+    }
+    pub(crate) async fn for_source(&self, proof: Option<&Proof>) -> Result<Self, AccessError> {
+        if proof == self.source_proof() {
+            self.check()?;
+            return Ok(self.clone());
+        }
+        let mut checked = self.clone();
+        checked.source = None;
+        if let Some(proof) = proof {
+            let guard = prepare::SourceGuard::new(proof.clone());
+            let epoch = guard.admit(self).await?;
+            if self.imported.is_some_and(|active| active != epoch) {
+                return Err(AccessError::Changed);
+            }
+            checked.imported = Some(epoch);
+            checked.source = Some(Arc::new(guard));
         }
         Ok(checked)
     }
@@ -249,7 +262,7 @@ impl Supervisor {
         // Store::open takes the exclusive database writer lock before any
         // initialization or restore. Aliases pointing to the game writer fail.
         let startup = Arc::new(
-            StartupStorage::open(&host.release, database, 1, preparation.is_some()).await?,
+            StartupStorage::open_listener(&host.release, database, preparation.is_some()).await?,
         );
         let namespace=startup.store.operational(|tx| Box::pin(async move {
             tx.batch_execute(
@@ -277,7 +290,7 @@ impl Supervisor {
             // Source membership belongs to the selected checkpoint. Rebuild the
             // guard after the same transaction changes the live world and proof.
             let imported = prepare::initialize(&startup.store).await?
-                .map(|proof|Arc::new(prepare::SourceGuard::new(proof,host.game.store.clone())));
+                .map(|proof| Arc::new(prepare::SourceGuard::new(proof)));
             let parent=Parent{imported,director:host.director.clone(),data:data.clone(),namespace:namespace.clone(),
                 host:Arc::downgrade(host),startup:startup.clone()};
             let game = Arc::new(
@@ -295,7 +308,7 @@ impl Supervisor {
                 .clone();
             let prepared = PreparedGame::open(
                 game,
-                host.release.join("browser"),
+                &host.release,
                 &host.settings,
                 host.port,
                 loads.clone(),

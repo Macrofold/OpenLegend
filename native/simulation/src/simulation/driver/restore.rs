@@ -13,14 +13,6 @@ pub(super) enum RestoreReply {
     RetentionCollation,
     SourceVersions,
 }
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct RestoreReadRequest<'a, T: ?Sized> {
-    #[serde(flatten)]
-    pub(super) request: &'a T,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) restore_projection: Option<&'a crate::records::ChangedRows>,
-}
 pub(super) fn poll_restore(
     cursor: &mut RestoreReconcileCursor,
     core: &mut CoreMutation<'_>,
@@ -79,11 +71,6 @@ pub(super) fn poll_restore(
         }
         RestoreStep::Retention(request) => {
             let binding = request.provider_binding(core.state.geometry_revision());
-            if request.requires_membership_packet() {
-                // The mixed host needs the full directory in its actual packet.
-                return projected_question(core, answer, ProviderKind::RestoreRetention,
-                    binding, &request.value(), settings, budget, RestoreReply::Retention);
-            }
             if answer.is_some() {
                 return Err(DriveError::StaleResponse);
             }
@@ -141,30 +128,6 @@ pub(super) fn poll_restore(
         },
     }
 }
-fn projected_question<T: Serialize + ?Sized>(
-    core: &CoreMutation<'_>,
-    answer: &Option<Answer>,
-    kind: ProviderKind,
-    binding: GeometryBinding,
-    request: &T,
-    settings: (crate::received::TemporalSaveLimits, u64),
-    budget: &ByteBudget,
-    route: RestoreReply,
-) -> Result<Poll<CompletedRestore, RestoreReply>, DriveError> {
-    let projection = capture_projection(core, binding, settings, budget)?;
-    question(
-        answer,
-        kind,
-        binding,
-        &RestoreReadRequest {
-            request,
-            restore_projection: Some(&projection.changes),
-        },
-        budget,
-        route,
-    )
-}
-
 fn capture_projection(
     core: &CoreMutation<'_>,
     binding: GeometryBinding,

@@ -1072,6 +1072,8 @@ impl PhysicalJournal {
                         | Undo::ActionPath { entity, .. }
                         | Undo::ActionRoute { entity, .. }
                         | Undo::ActionFollow { entity, .. }
+                        | Undo::GroundWait { entity, .. }
+                        | Undo::RouteDecision { entity, .. }
                         | Undo::ActionReplans { entity, .. }
                         | Undo::ActionNavigation { entity, .. }
                         | Undo::ActionRemaining { entity, .. }
@@ -1158,6 +1160,8 @@ impl PhysicalJournal {
                         Undo::ActionPath { .. }
                         | Undo::ActionRoute { .. }
                         | Undo::ActionFollow { .. }
+                        | Undo::GroundWait { .. }
+                        | Undo::RouteDecision { .. }
                         | Undo::ActionReplans { .. }
                         | Undo::ActionNavigation { .. }
                         | Undo::ActionRemaining { .. }

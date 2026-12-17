@@ -634,6 +634,8 @@ pub struct RefugeSearch {
     pub side: f64,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub attempted: u64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub incomplete: bool,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",

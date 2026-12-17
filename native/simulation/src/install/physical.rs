@@ -304,6 +304,7 @@ const ROOT_CHILDREN: &[(&str, bool)] = &[
     ("mapMarkers", false),
     (crate::journal::FIELD, false),
     (crate::journal::ACCESS_FIELD, false),
+    (crate::geography::FIELD, false),
     ("perceptionEpisodes", false),
     ("visibleObjects", false),
     ("visiblePeople", false),
@@ -450,7 +451,6 @@ pub(crate) fn read_physical_root(
 
 pub(crate) fn install_physical(
     import: &mut RowImport,
-    purpose: super::InstallPurpose,
     root: PhysicalRoot,
     installed: &PhysicalDefinitions<'_>,
     budget: &crate::host::ByteBudget,
@@ -512,7 +512,7 @@ pub(crate) fn install_physical(
             }
         }
     }
-    let entities = install_entities(import, true, installed, header.sim_time, purpose, budget)?;
+    let entities = install_entities(import, true, installed, header.sim_time, budget)?;
     installed
         .population_work
         .require_population(&entities, &installed.work_policy)
@@ -684,7 +684,6 @@ fn validate_entity(
     entity: &mut Entity,
     installed: &PhysicalDefinitions<'_>,
     now: f64,
-    _purpose: super::InstallPurpose,
 ) -> Result<(), InstallError> {
     if !crate::narration::valid_name_parts(
         &entity.name,
@@ -906,7 +905,7 @@ fn validate_entity(
             }
         }
         if actor.action.as_ref().is_some_and(|a| {
-            a.has_unconverted_fields()
+            a.has_unconverted_fields() || !a.valid_saved_approach()
                 || a.motion_sample_remaining_metres.is_some_and(|remaining| {
                     !a.keeps_motion_sample() || !remaining.is_finite() || remaining <= 0.0
                 })
@@ -1271,7 +1270,10 @@ pub(super) fn validate_physical_item_references(
             return Err(InstallError::CurrentFormat);
         }
         if entity.actor.as_ref().and_then(|actor| actor.action.as_ref()).is_some_and(|action| {
-            action.attack_execution.is_some()
+            !action.valid_saved_trip(entity, installed)
+                || action.ground_wait.as_deref().is_some_and(|wait|
+                !wait.valid_for(entity, action, state.header.sim_time, &installed.geometry, &installed.spatial))
+                || action.attack_execution.is_some()
                 && !crate::attack_execution::valid_saved(state, installed, entity, action)
                 || action.is_placing_hearth() && !crate::hearth::valid_saved(state, installed, entity, action)
                 || action.is_placing_assembly() && !crate::assembly::build::valid_saved(state, installed, entity, action)

@@ -305,6 +305,7 @@ export const WORLD_RECORD_SCHEMA: RecordNode = {
         unordered: true,
       },
       playerJournalAccess: { ...map('player_journal_access'), unordered: true },
+      navigationPlots: { ...map('navigation_plots'), unordered: true },
       // A subject leaving view must not renumber every remaining sight binding.
       // Episode identities fence recognition by key, never by iteration order.
       // docs/performance.md#preserve-order-without-one-global-database-bottleneck

@@ -56,7 +56,7 @@ export function sharedOrdinaryActivityName(input: OrdinaryActivityNameInput): st
 export type OrdinaryActivityViewInput = {
   command: DisplayPurpose &
     (
-      | { type: 'move'; destination: Position }
+      | { type: 'move'; destination?: Position }
       | { type: 'say'; text: string }
       | { type: 'status-effect'; operation: 'activate' | 'deactivate' }
       | { type: 'follow'; complete?: boolean; distance?: number; until?: number }
@@ -100,7 +100,9 @@ export function ordinaryActivityView(input: OrdinaryActivityViewInput): Activity
       critical: true,
     });
   }
-  if (command.type === 'move' && actor) {
+  if (command.type === 'move' && !command.destination && !command.purpose)
+    view.name = display.move.approachName;
+  if (command.type === 'move' && actor && command.destination) {
     const from = actor.position,
       to = command.destination,
       move = display.move;

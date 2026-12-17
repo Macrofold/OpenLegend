@@ -160,6 +160,7 @@ pub(super) fn target_gate(
     core: &CoreMutation<'_>,
     bindings: &ResponseBindings,
     op: &ResponseOperation<'_>,
+    attempts: &[ResponseAttemptBinding],
     budget: &ByteBudget,
 ) -> Result<Option<ComponentResult>, ExecutionError> {
     let data = op.data;
@@ -241,53 +242,27 @@ pub(super) fn target_gate(
             )?));
         }
     }
-    let immediate_handover = (op.kind == ResponseKind::Act
-        && data.get("kind").and_then(SqlCell::as_str) == Some("known"))
-    .then(|| op.text("actionId"))
-    .flatten()
-    .and_then(JsText::as_unicode)
-    .and_then(|id| input.actions.get(id))
-    .and_then(|choice| choice.handover.as_ref());
-    let mut commands = Vec::<&SqlCell>::new();
-    let count = if op.kind == ResponseKind::Plan {
-        data.get("steps")
-            .and_then(SqlCell::as_array)
-            .map_or(0, |s| s.len())
+    let kind = data.get("kind").and_then(SqlCell::as_str);
+    let known = op.kind == ResponseKind::Act && kind == Some("known");
+    let steps = if op.kind == ResponseKind::Plan {
+        data.get("steps").and_then(SqlCell::as_array).ok_or(ExecutionError::Invariant)?
     } else {
-        1
+        &[]
     };
-    let _list = budget.reserve((count + 2) * size_of::<&SqlCell>())?;
-    if op.kind == ResponseKind::Act && data.get("kind").and_then(SqlCell::as_str) == Some("known") {
-        if let Some(command) = data
-            .get("actionId")
-            .and_then(SqlCell::as_str)
-            .and_then(|id| input.actions.get(id))
-            .and_then(|c| c.invocation.as_ref())
-        {
-            commands.push(command)
-        }
-    } else if op.kind == ResponseKind::Plan {
-        for step in data
-            .get("steps")
-            .and_then(SqlCell::as_array)
-            .ok_or(ExecutionError::Invariant)?
-        {
-            if let Some(command) = step
-                .get("actionId")
-                .and_then(SqlCell::as_str)
-                .and_then(|id| input.actions.get(id))
-                .and_then(|c| c.invocation.as_ref())
-            {
-                commands.push(command)
-            }
-        }
-    }
+    let choices = || steps.iter().chain(known.then_some(data)).filter_map(|step| {
+        step.get("actionId").and_then(SqlCell::as_str).and_then(|id| input.actions.get(id))
+    });
+    let literal = (op.kind == ResponseKind::Act && kind == Some("proposal"))
+        .then(|| attempts.iter().find(|attempt| attempt.operation_id.as_deref() == Some(op.local_id)))
+        .flatten()
+        .and_then(|attempt| attempt.approach.as_deref());
     let targets = || {
-        commands
-            .iter()
+        choices()
+            .filter_map(|choice| choice.invocation.as_ref())
             .flat_map(|command| raw_targets(command, actor))
-            .chain(immediate_handover
-                .filter(|choice| choice.requires_current_contact())
+            .chain(choices()
+                .filter_map(|choice| choice.handover.as_ref())
+                .filter(|choice| known && choice.requires_current_contact())
                 .map(crate::handover::NpcHandover::target))
             .chain(if op.kind == ResponseKind::Act {
                 direct.and_then(SqlCell::as_str)
@@ -406,6 +381,25 @@ pub(super) fn target_gate(
         &law,
         actor,
     )?;
+    for subject in choices().filter_map(|choice| choice.approach.as_deref()).chain(literal) {
+        let id = subject.id.as_str();
+        let current = scope.as_ref().map(|scope| scope.observed(id, "body")).transpose()?.flatten();
+        if current.is_none_or(|body| body.field.id != subject.lease)
+            || input.entity_leases.get(id).is_some_and(|lease| *lease != subject.lease)
+            || core.state.physical.entities.get(id).is_none_or(|entity| entity.physical_life() != subject.life)
+            || !target_current(core, actor, id, Some(&subject.episode))
+            || direct.and_then(SqlCell::as_str).is_some_and(|supplied| supplied != id)
+        {
+            return Ok(Some(ComponentResult::prepare(
+                false, "stale-body", "The observed body is no longer the same current observation.".into(), budget,
+            )?));
+        }
+        if subject.literal_work.as_ref().is_some_and(|work| !work.current(core.state, actor)) {
+            return Ok(Some(ComponentResult::prepare(
+                false, "stale-plan", "The current task changed.".into(), budget,
+            )?));
+        }
+    }
     for target in targets().chain(roles()) {
         if let Some(lease) = input.entity_leases.get(target) {
             let current = scope
@@ -602,6 +596,76 @@ pub(super) fn prepare(
     let data = op.data;
     let input = &bindings.input;
     let id = format!("{response_id}:{}", op.local_id);
+    if op.kind == ResponseKind::Act && data.get("kind").and_then(SqlCell::as_str) == Some("route") {
+        let stale = || result(false, "route-changed", "The journey has changed.", budget);
+        let Some((action_id, (revision, offered))) = bindings
+            .native_guard()
+            .and_then(|g| Some((g.own_action.as_deref()?, g.route_decision?)))
+        else {
+            return stale();
+        };
+        let now = core.state.physical.header.sim_time;
+        let Some(entity) = core.state.physical.entities.get(actor) else {
+            return stale();
+        };
+        let Some(action) = entity.actor.as_ref()
+            .and_then(|a| a.action.as_ref())
+            .filter(|a| a.id == action_id)
+        else {
+            return stale();
+        };
+        let Some((_, mut choice)) = action.due_route_choice(now).filter(|(r, _)| *r == revision)
+        else {
+            return stale();
+        };
+        let decision = data.get("decision").and_then(SqlCell::as_str);
+        let current = action.route_advice(core.state, entity, choice);
+        if current.arrival != offered.arrival && decision != Some("decline") {
+            // The actor may still decline. An old approval or wait cannot
+            // settle a different tradeoff. Retire only this opportunity.
+            choice.review_at = None;
+            core.physical()
+                .set_route_decision(actor, action_id, false, Some(choice))?;
+            return result(
+                true,
+                "route-review",
+                "The timing changed. Reconsider the journey.",
+                budget,
+            );
+        }
+        match decision {
+            Some("wait") => {
+                let at = now
+                    + data
+                        .get("reviewAfterSeconds")
+                        .and_then(SqlCell::as_f64)
+                        .ok_or(ExecutionError::Invariant)?;
+                if !at.is_finite() || at <= now {
+                    return stale();
+                }
+                choice.review_at = Some(current.next_change.map_or(at, |change| change.min(at)));
+                core.physical()
+                    .set_route_decision(actor, action_id, false, Some(choice))?;
+            }
+            Some("decline") => {
+                let raw = serde_json::json!({"type":"cancel","id":id,"actorId":actor,"expectedActionId":action_id});
+                let cmd = serde_json::from_str(&raw.to_string())
+                    .map_err(|_| ExecutionError::Invariant)?;
+                return Ok(ActionIntent::Command(cmd));
+            }
+            Some(decision @ ("quickest" | "avoid")) => {
+                let avoid = decision == "avoid";
+                if avoid && choice.alternative.is_none() {
+                    return stale();
+                }
+                choice.selected = Some(avoid);
+                choice.review_at = None;
+                core.request_route_choice(actor, action_id, choice, &[], budget)?;
+            }
+            _ => return stale(),
+        }
+        return result(true, "route-decision", "Travel decision recorded.", budget);
+    }
     if op.kind == ResponseKind::Talk {
         let target = data.get("addresseeEntityId").filter(|v| truthy(Some(v)));
         let valid = target.is_none_or(|v| {
@@ -853,6 +917,11 @@ pub(super) fn prepare(
             } else {
                 None
             };
+            if let Some(message) = binding.and_then(|binding| binding.navigation_technical.as_ref()) {
+                return Ok(ActionIntent::Complete(ComponentResult::prepare(
+                    false, crate::commands::NAVIGATION_TECHNICAL, message.into(), budget,
+                )?));
+            }
             if let Some(binding) = binding.filter(|b| b.resolution.is_some()) {
                 let resolution = binding
                     .resolution
@@ -1033,6 +1102,29 @@ pub(super) fn prepare(
                         budget,
                     )?));
                 }
+            }
+            if let Some(pref) = data.get("routePreference").and_then(SqlCell::as_str) {
+                let [
+                    command @ NativeCommand::Move {
+                        goal: crate::commands::MoveGoal::Point(_),
+                        ..
+                    },
+                ] = commands.as_mut_slice()
+                else {
+                    return result(
+                        false,
+                        "invalid-route",
+                        "Choose a walking destination first.",
+                        budget,
+                    );
+                };
+                // Store the preference on the selected command, including its
+                // ordered saved representation, before handing it to the plan.
+                let mut fields: indexmap::IndexMap<String, SqlCell> =
+                    serde_json::from_str(command.source_encoding())
+                        .map_err(|_| ExecutionError::Invariant)?;
+                fields.insert("routePreference".into(), pref.into());
+                *command = decode(&SqlCell::Object(fields))?;
             }
             if commands.len() == 1 {
                 self::selected(core, commands.remove(0), mode, None, budget)

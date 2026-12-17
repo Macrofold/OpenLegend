@@ -351,10 +351,10 @@ try {
     requestId: 'queued-follow-' + arm,
     npcId: contact.id,
     text: cue,
-    volume: 'normal',
+    volume: 'normal' as const,
   };
   const timeline = view.saveTimeline;
-  const chat = await post('/api/chat', send);
+  const chat = await playerSession.chat(send);
   result.chat = chat;
   assert(chat.ok && chat.jobId, JSON.stringify(chat));
   const jobId = chat.jobId;
@@ -475,13 +475,7 @@ try {
   assert.equal(beforeMovement.episode, targetEpisode);
   assert(hasSight(beforeMovement), 'Ada must see the player before the walk.');
   await state();
-  const move = await post('/api/command', {
-    commandId: 'move-target-' + arm,
-    commandEpoch: view.commandEpoch,
-    command: { type: 'move', position: playerEnd },
-  });
-  result.playerWalk = move;
-  assert(move.ok, JSON.stringify(move));
+  result.playerWalk = await playerSession.move(playerEnd);
   const afterMovement = await deadline(
     savedTargetAtQueue,
     (sample) =>

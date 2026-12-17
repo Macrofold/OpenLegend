@@ -177,10 +177,14 @@ void AOpenLegendPlayer::ReadBoundaryBuildChoices()
             Draft.Catalogue = Result;
             Draft.bCatalogueCurrent = true;
         }
-        else Draft.Status = TEXT("Could not check building choices. Try again.");
+        else Draft.Status = TEXT("Building choices are unavailable.");
         Player->RenderBoundaryBuild();
     };
-    if (!Connection->Read(TEXT("/api/construction/boundaries"), Arrived)) Arrived(0, nullptr);
+    if (!Connection->ReadGet(EOpenLegendRead::Boundaries, {}, Arrived,
+        [Weak = TWeakObjectPtr(this), Read] {
+            const auto* Player = Weak.Get();
+            return Player && Player->BuildOwnsCurrentView() && Player->BoundaryBuild.Read == Read;
+        })) Arrived(0, nullptr);
 }
 
 bool AOpenLegendPlayer::ReviewBoundaryBuildSite(const FVector& Position, const FString& Support)
@@ -219,11 +223,15 @@ void AOpenLegendPlayer::ReviewBoundaryBuild(TSharedPtr<FJsonObject> Plan)
         if (bAccepted) Draft.Reviewed = Plan;
         Draft.Status = String(Result, TEXT("message"));
         if (Draft.Status.IsEmpty())
-            Draft.Status = bAccepted ? TEXT("Ready to build.") : TEXT("Could not check this work. Try again.");
+            Draft.Status = bAccepted ? TEXT("Ready to build.") : TEXT("This work is unavailable for review.");
         Owner->ShowBoundaryBuildOutline(Result, bAccepted);
         Owner->RenderBoundaryBuild();
     };
-    if (!Session()->Send(TEXT("/api/construction/boundary-preview"), Plan, Arrived)) Arrived(0, nullptr);
+    if (!Session()->Read(EOpenLegendRead::BoundaryPreview, Plan, Arrived,
+        [Weak = TWeakObjectPtr(this), Review] {
+            const auto* Player = Weak.Get();
+            return Player && Player->BuildOwnsCurrentView() && Player->BoundaryBuild.Review == Review;
+        })) Arrived(0, nullptr);
 }
 
 void AOpenLegendPlayer::ShowBoundaryBuildOutline(const FObject& Result, bool bAccepted)
@@ -258,13 +266,11 @@ void AOpenLegendPlayer::RenderBoundaryBuild()
     const auto Catalogue = Draft.Catalogue;
     const auto Boundary = Object(Catalogue, TEXT("boundary"));
     const auto Weak = TWeakObjectPtr<AOpenLegendPlayer>(this);
-    const auto Retry = FSimpleDelegate::CreateWeakLambda(this, [this] { ReadBoundaryBuildChoices(); });
     if (!Boundary)
     {
         if (!Draft.Status.IsEmpty())
         {
             AddLine(Rows, Draft.Status);
-            Rows.AddSlot().AutoHeight().HAlign(HAlign_Left)[BuildButton(TEXT("Try again"), {}, Retry)];
         }
         return;
     }
@@ -274,7 +280,6 @@ void AOpenLegendPlayer::RenderBoundaryBuild()
     if (!Draft.bCatalogueCurrent && !Draft.bReading)
     {
         AddLine(Rows, Draft.Status);
-        Rows.AddSlot().AutoHeight().HAlign(HAlign_Left)[BuildButton(TEXT("Try again"), {}, Retry)];
         return;
     }
     if (!Bool(Boundary, TEXT("authorized")))
@@ -628,10 +633,6 @@ void AOpenLegendPlayer::RenderBoundaryBuild()
             Command->SetObjectField(TEXT("constructionPlan"), Reviewed);
             if (SubmitCommand(Command)) ShowMenu(EOpenLegendMenuPage::Closed);
         }), true)];
-    Buttons->AddSlot()[BuildButton(TEXT("Refresh choices"), [Weak] {
-        const auto* Player = Weak.Get();
-        return Player && !Player->BoundaryBuild.bReading && !Player->BoundaryBuild.bReviewing;
-    }, Retry)];
     Rows.AddSlot().AutoHeight().Padding(0, 4, 0, 16)[Buttons];
     if (FocusAfterRender && FSlateApplication::IsInitialized())
         FSlateApplication::Get().SetKeyboardFocus(FocusAfterRender, EFocusCause::SetDirectly);

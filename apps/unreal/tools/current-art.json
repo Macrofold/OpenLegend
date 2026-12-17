@@ -48,7 +48,7 @@
     "speech-shout", "speech-whisper", "status-damp", "status-inspired", "status-promise-kept",
     "status-smells-of-smoke", "status-stiff-leg", "status-trail-legs", "status-well-fed", "status-winded",
     "structure-campfire", "ui-act", "ui-all", "ui-attack-mode", "ui-attributes",
-    "ui-back", "ui-build", "ui-character", "ui-check", "ui-checkpoints",
+    "ui-back", "ui-build", "ui-character", "ui-check",
     "ui-choose", "ui-close", "ui-commitment", "ui-commitments", "ui-condition",
     "ui-copy", "ui-crafting", "ui-create", "ui-day", "ui-describe-action",
     "ui-edit", "ui-events", "ui-have-everything", "ui-hearing", "ui-help",

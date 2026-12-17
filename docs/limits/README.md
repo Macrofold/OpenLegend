@@ -18,7 +18,7 @@ The proposed [adult body and garment fit envelope](3d-pixel-art.md#adult-family-
 
 ## One owner per purpose
 
-The selected [renderer comparison inventory](renderer-comparison.md) owns one-active-backend switching, initial API coverage, bounded permitted replay and comparison defaults. Existing observability, asset, spatial and art constraints retain their owners; no renderer speed or capacity result follows from the design.
+The historical [renderer comparison inventory](renderer-comparison.md) owns one-active-backend switching, initial API coverage, bounded permitted replay and comparison defaults. Existing observability, asset, spatial and art constraints retain their owners; no renderer speed or capacity result follows from the design.
 
 The accepted [shared NPC text design](../projects/npc-speech-streaming-feature-spec.md) is inventoried in [NST-L01–NST-L09](npc-speech-streaming.md). Shared hearing, cognition, memory, response and HTTP/caption limits retain their existing owners; the new inventory distinguishes selected batching/presentation constraints from unmeasured multiplayer capacity.
 

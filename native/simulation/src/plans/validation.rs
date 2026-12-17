@@ -54,7 +54,11 @@ pub(crate) fn valid_command(
             review_digest.is_none() && crate::hearth::valid_plan(definition, site)
                 && world.retained.hearths.get(&definition.id).is_some_and(|meaning| &meaning.pin == definition)
         }
-        NativeCommand::Move { destination, .. } | NativeCommand::Evade { destination, .. } => {
+        NativeCommand::Move { goal: crate::commands::MoveGoal::Approach(goal), .. } => {
+            !goal.storage && goal.valid()
+        }
+        NativeCommand::Move { goal: crate::commands::MoveGoal::Point(destination), .. }
+        | NativeCommand::Evade { destination, .. } => {
             [destination.x, destination.y, destination.z]
                 .iter()
                 .all(|n| n.is_finite())

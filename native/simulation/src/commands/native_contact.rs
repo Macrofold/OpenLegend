@@ -81,6 +81,7 @@ fn prepare_contact(
         command,
         encoded,
         CommandOptions {
+            trip: None,
             preview: false,
             native_controller: true,
             native_movement: None,

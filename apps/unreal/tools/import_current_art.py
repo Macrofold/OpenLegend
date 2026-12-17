@@ -19,6 +19,23 @@ def import_assets(source, destination, options=None):
     return task.get_objects()
 
 
+def prepare_material_usage(slots, usage):
+    """Enable and save shader usage for the materials bound to this imported mesh."""
+    editor = unreal.MaterialEditingLibrary
+    assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
+    for slot in slots:
+        material = slot.get_editor_property("material_interface")
+        if not material or editor.has_material_usage(material, usage):
+            continue
+        # Keep usage on the imported instance instead of changing its shared glTF parent.
+        if isinstance(material, unreal.MaterialInstanceConstant):
+            editor.set_material_usage_override(material, usage, True, True)
+        elif isinstance(material, unreal.Material):
+            editor.set_base_material_usage(material, usage, True)
+        if not editor.has_material_usage(material, usage) or not assets.save_loaded_asset(material):
+            raise RuntimeError(f"Could not save {usage} for {material.get_path_name()}.")
+
+
 def import_static_contacts(sources):
     # Keep the stock glTF material/texture import. Bake the source scene’s node
     # transforms into one mesh so multi-part tools and plants retain their assembly.
@@ -53,6 +70,11 @@ def import_model(source, destination, fit=None):
     ]
     if not meshes:
         raise RuntimeError(f"No renderable mesh was imported from {source.name}.")
+
+    # Cook the shaders used when an imported morph deforms a skinned mesh.
+    for mesh in meshes:
+        if isinstance(mesh, unreal.SkeletalMesh) and mesh.get_all_morph_target_names():
+            prepare_material_usage(mesh.get_editor_property("materials"), unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
 
     clips = {}
     for name in ("Idle", "Run"):
@@ -549,19 +571,6 @@ def make_reveal_materials():
     return {"pictureMask": save_compiled_material(mask), "sceneReveal": save_compiled_material(tone)}
 
 
-def prepare_instanced_materials(slots, assets):
-    # Stock glTF imports material instances. Cook the instanced mesh shaders on
-    # those local instances so bark textures and masked foliage survive packaging.
-    editor = unreal.MaterialEditingLibrary
-    usage = unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES
-    for slot in slots:
-        material = slot.get_editor_property("material_interface")
-        if not editor.has_material_usage(material, usage):
-            editor.set_material_usage_override(material, usage, True, True)
-            if not editor.has_material_usage(material, usage) or not assets.save_loaded_asset(material):
-                raise RuntimeError(f"Could not prepare an instanced scenery material: {material.get_path_name()}")
-
-
 def foliage_material():
     """One masked leaf shader for the selected scenery; bark keeps its imported material."""
     path = "/Game/CurrentArt/Presentation"
@@ -679,7 +688,7 @@ def import_scenery(source, destination, master):
     dress_leaves(mesh, source, master, destination)
     slots = mesh.get_editor_property("static_materials")
     assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
-    prepare_instanced_materials(slots, assets)
+    prepare_material_usage(slots, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     has_solid_section = False
     for section in range(mesh.get_num_sections(0)):
         slot = editor.get_lod_material_slot(mesh, 0, section)

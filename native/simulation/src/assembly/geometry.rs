@@ -133,6 +133,22 @@ pub(crate) struct SliderLayout {
     pub hangers: [Point; 2],
 }
 impl BoundaryGeometry {
+    /// Both mouth centers, the clear span between post faces, and clearance
+    /// below the runner. The opening stays fixed when the leaf slides.
+    pub(crate) fn opening(&self, frame: Axes) -> ([Point; 2], f64, f64) {
+        let post = self.section.post_section;
+        let center = self.section.spacing / 2.;
+        let outside = (self.gate.inside_offset - self.gate.thickness / 2.).min(-post / 2.);
+        let inside = (self.gate.inside_offset + self.gate.thickness / 2.).max(post / 2.);
+        (
+            [
+                frame.point(center, outside, 0.),
+                frame.point(center, inside, 0.),
+            ],
+            self.section.spacing - post,
+            self.gate.rail_height - self.gate.rail_section / 2.,
+        )
+    }
     fn center(&self, position: GatePosition) -> f64 {
         self.section.spacing / 2.
             + if position == GatePosition::Open {

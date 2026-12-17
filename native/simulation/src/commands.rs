@@ -182,6 +182,21 @@ pub enum SpeechTargetRole {
     Remembered,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum RoutePreference {
+    Compare,
+    Avoid,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub(crate) enum MoveGoal {
+    #[serde(rename = "destination")]
+    Point(RecordedSurfacePoint),
+    #[serde(rename = "approach")]
+    Approach(Box<crate::state::ApproachGoal>),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum NativeCommand {
     EncounterPreference {
@@ -196,7 +211,8 @@ pub(crate) enum NativeCommand {
     },
     Move {
         envelope: CommandEnvelope,
-        destination: RecordedSurfacePoint,
+        goal: MoveGoal,
+        preference: Option<RoutePreference>,
     },
     Monitor {
         envelope: CommandEnvelope,
@@ -400,7 +416,7 @@ macro_rules! optional {
         }
     }
 }
-optional!(human_initiated:bool,purpose:crate::text::JsText,chosen_purpose:PurposeBinding,destination:RecordedSurfacePoint,text:crate::text::JsText,target_id:String,target_role:SpeechTargetRole,self_introduction:crate::text::JsText,directions:crate::speech::SpokenDirections,public_appeal:String,volume:String,definition_id:String,operation:StatusOperation,facing_heading:f64,resting_place_id:String,expected_action_id:String,distance:f64,weapon_item_id:String,ammo_item_id:String,auto_equip:bool,aim_point:crate::state::Point,after:i64,method_after:u64,attempt_id:String,item_id:String,gathering_mode:crate::gathering::GatheringMode,expected_revision:u64,placement_revision:u64,quantity:u64,heat_id:String,preparation_id:String,preparation_version:u64,preparation_digest:String,inputs:indexmap::IndexMap<String,String>,recipe_id:String,tools:crate::manufacturing::ToolSelection);
+optional!(human_initiated:bool,purpose:crate::text::JsText,chosen_purpose:PurposeBinding,destination:RecordedSurfacePoint,route_preference:RoutePreference,approach:Box<crate::state::ApproachGoal>,text:crate::text::JsText,target_id:String,target_role:SpeechTargetRole,self_introduction:crate::text::JsText,directions:crate::speech::SpokenDirections,public_appeal:String,volume:String,definition_id:String,operation:StatusOperation,facing_heading:f64,resting_place_id:String,expected_action_id:String,distance:f64,weapon_item_id:String,ammo_item_id:String,auto_equip:bool,aim_point:crate::state::Point,after:i64,method_after:u64,attempt_id:String,item_id:String,gathering_mode:crate::gathering::GatheringMode,expected_revision:u64,placement_revision:u64,quantity:u64,heat_id:String,preparation_id:String,preparation_version:u64,preparation_digest:String,inputs:indexmap::IndexMap<String,String>,recipe_id:String,tools:crate::manufacturing::ToolSelection);
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -1010,6 +1026,15 @@ impl<'de> Deserialize<'de> for NativeCommand {
         {
             return Err(D::Error::custom("Unexpected item selection."));
         }
+        if input.route_preference.is_some() && (input.kind != "move" || input.destination.is_none())
+        {
+            return Err(D::Error::custom(
+                "A route preference needs a walking destination.",
+            ));
+        }
+        if input.kind != "move" && input.approach.is_some() {
+            return Err(D::Error::custom("Only movement takes an approach goal."));
+        }
         if input.kind != "say" && input.directions.is_some() {
             return Err(D::Error::custom("Only speech can carry directions."));
         }
@@ -1098,9 +1123,12 @@ impl<'de> Deserialize<'de> for NativeCommand {
             }
             "move" if !extras_for_move => Ok(Self::Move {
                 envelope,
-                destination: input.destination.ok_or_else(|| {
-                    D::Error::custom("Movement requires its selected destination.")
-                })?,
+                preference: input.route_preference,
+                goal: match (input.destination, input.approach) {
+                    (Some(point), None) => MoveGoal::Point(point),
+                    (None, Some(goal)) if goal.valid() => MoveGoal::Approach(goal),
+                    _ => return Err(D::Error::custom("Movement requires one valid goal.")),
+                },
             }),
             "evade" if !extras_for_move => Ok(Self::Evade {
                 envelope,
@@ -1557,6 +1585,8 @@ pub struct ActivityOutput {
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub quantity: u64,
 }
+pub(crate) const NAVIGATION_TECHNICAL: &str = "navigation-technical";
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Outcome {

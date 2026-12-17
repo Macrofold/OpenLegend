@@ -348,12 +348,12 @@ pub(super) async fn edit(State(state): State<PlayerRoutes>, request: Request) ->
         Ok(None) => refusal(
             StatusCode::SERVICE_UNAVAILABLE,
             "note-save-unconfirmed",
-            "The save hasn’t been confirmed. Refresh notes to check.",
+            "Saving the note could not be confirmed.",
         ),
         Err(WorldError::ProjectionChanged) => refusal(
             StatusCode::CONFLICT,
             "stale-world",
-            "The world changed. Reload the editor.",
+            "The world changed while you were editing.",
         ),
         Err(WorldError::SourceEditPending) if place_edit => known_places::changed(),
         Err(error) => failed(error),
@@ -469,9 +469,9 @@ async fn apply_authorized_edit(
     + Send
     + 'static,
 ) -> Result<StagedEdit, WorldError> {
-    let _admitted = state.saves.enter_ordinary().await;
-    // Start and Ready need the exclusive save gate. Check the current window
-    // before taking the grant-cache lock for the synchronous candidate start.
+    let intake = state.saves.enter_ordinary_owned().await;
+    // Check the current window before taking the grant-cache lock for the
+    // synchronous candidate start.
     if check_maintenance {
         state
             .clock
@@ -541,7 +541,10 @@ async fn apply_authorized_edit(
                         .ok_or(WorldError::SourceEditPending)
                 })?
             },
-            move |edit| accept.accept(&edit.save),
+            move |edit| {
+                let _intake = intake;
+                accept.accept(&edit.save);
+            },
         )
         .await?
         .ok_or_else(|| WorldError::Access(AccessError::Changed))
@@ -602,7 +605,7 @@ async fn page(
         Ok(PlayerDisclosure::Changed) | Err(WorldError::ProjectionChanged) => refusal(
             StatusCode::CONFLICT,
             "notes-changed",
-            "Private notes changed. Refresh notes to continue.",
+            "Your notes changed while this page was loading.",
         ),
         Ok(_) => busy(),
         Err(error) => failed(error),
@@ -613,7 +616,7 @@ fn invalid_cursor() -> Response {
     refusal(
         StatusCode::BAD_REQUEST,
         "notes-page",
-        "Refresh notes to read this page.",
+        "This page of notes is no longer available.",
     )
 }
 

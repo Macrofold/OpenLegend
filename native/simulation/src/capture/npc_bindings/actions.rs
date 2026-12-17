@@ -3,7 +3,7 @@
 use super::*;
 
 pub(crate) fn prepare_ordinary_actions(
-    original: Option<&PreparedNpcCandidates>,
+    read: &NpcBindingRead<'_>,
     current: &PreparedNpcCandidates,
     selected: &[NpcActionOrdinal],
     actor: &str,
@@ -29,9 +29,9 @@ pub(crate) fn prepare_ordinary_actions(
     let mut actions = IndexMap::with_capacity(capacity);
     let mut aliases = Vec::with_capacity(selected.len());
     for selected in selected {
-        let catalogue = match selected.source {
-            NpcCatalogueSource::Original => original.ok_or_else(invalid)?,
-            NpcCatalogueSource::Current => current,
+        let (catalogue, observation) = match selected.source {
+            NpcCatalogueSource::Original => (read.original_candidates.ok_or_else(invalid)?, read.original),
+            NpcCatalogueSource::Current => (current, read.action_read.unwrap_or(read.current)),
         };
         let offer = catalogue
             .offers()
@@ -99,6 +99,7 @@ pub(crate) fn prepare_ordinary_actions(
         actions.insert(
             selected.alias.clone(),
             ResponseActionChoice {
+                approach: crate::response::ApproachSubject::capture(&offer.meaning, observation, None, budget)?,
                 invocation,
                 handover: handover.cloned(),
                 learned: offer.command.learned().cloned(),

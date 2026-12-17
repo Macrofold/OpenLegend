@@ -2,7 +2,11 @@
 //! in-flight questions can pin the old shapes while an edit prepares its successor.
 use super::{Assembly, family::FamilyRules};
 use crate::{
-    geometry::{SpatialBlocker, rain::Cover},
+    geometry::{
+        SpatialBlocker,
+        passages::{Passage, PassageIndex},
+        rain::Cover,
+    },
     host::{
         ByteBudget, ResidentReservation,
         retained_size::{HeapBytes, map_storage},
@@ -15,20 +19,57 @@ use std::{mem::size_of, sync::Arc};
 
 pub struct StructureScene {
     revision: u64,
+    pub(crate) passages: PassageIndex,
     roots: IndexMap<String, Arc<RootShapes>>,
     _storage: ResidentReservation,
 }
 struct RootShapes {
     blockers: Vec<SpatialBlocker>,
+    // Broad-phase bounds are shared by all scene revisions that retain
+    // this assembly, including loaded and in-flight observation cuts.
+    footprint: Option<[f64; 4]>,
     covers: Vec<Cover>,
+    passages: Vec<Passage>,
     _storage: ResidentReservation,
 }
 impl StructureScene {
+    fn index_passages(
+        roots: &IndexMap<String, Arc<RootShapes>>,
+        budget: &ByteBudget,
+    ) -> Result<PassageIndex, InstallError> {
+        let passages = roots.values().flat_map(|root| root.passages.iter());
+        let (count, keys) = passages
+            .clone()
+            .try_fold((0usize, 0usize), |(count, keys), p| {
+                Some((
+                    count.checked_add(1)?,
+                    keys.checked_add(p.key.heap_bytes()?)?,
+                ))
+            })
+            .ok_or(InstallError::Capacity)?;
+        PassageIndex::build(passages.cloned(), count, keys, budget)
+    }
     pub fn revision(&self) -> u64 {
         self.revision
     }
     pub fn blockers(&self) -> impl Iterator<Item = &SpatialBlocker> {
         self.roots.values().flat_map(|r| r.blockers.iter())
+    }
+    pub(crate) fn intersecting(
+        &self,
+        [x, z, right, far]: [f64; 4],
+    ) -> impl Iterator<Item = &SpatialBlocker> {
+        self.roots
+            .values()
+            .filter(move |root| {
+                root.footprint
+                    .is_some_and(|[left, near, r, f]| left < right && near < far && r > x && f > z)
+            })
+            .flat_map(|root| root.blockers.iter())
+            .filter(move |shape| {
+                let b = &shape.bounds;
+                b.min.x < right && b.min.z < far && b.max.x > x && b.max.z > z
+            })
     }
     pub(crate) fn root(&self, id: &str) -> &[SpatialBlocker] {
         self.roots.get(id).map_or(&[], |r| r.blockers.as_slice())
@@ -62,8 +103,14 @@ impl StructureScene {
         Self::validate_covers(&shape.covers, std::iter::empty())?;
         let mut roots = IndexMap::with_capacity(1);
         roots.insert(root.id.clone(), shape);
-        Ok(Arc::new(Self { revision, roots, _storage: budget.adopt_record(funding)
-            .map_err(|_| InstallError::Capacity)? }))
+        Ok(Arc::new(Self {
+            revision,
+            passages: Self::index_passages(&roots, budget)?,
+            roots,
+            _storage: budget
+                .adopt_record(funding)
+                .map_err(|_| InstallError::Capacity)?,
+        }))
     }
 
     pub(crate) fn after_edit(
@@ -125,6 +172,7 @@ impl StructureScene {
         }
         Ok(Arc::new(Self {
             revision,
+            passages: Self::index_passages(&roots, budget)?,
             roots,
             _storage: budget
                 .adopt_record(storage)
@@ -198,6 +246,7 @@ impl StructureScene {
         owned.resize(actual).map_err(|_| InstallError::Capacity)?;
         Ok(Some(Arc::new(Self {
             revision,
+            passages: Self::index_passages(&table, budget)?,
             roots: table,
             _storage: budget
                 .adopt_record(owned)
@@ -269,6 +318,25 @@ impl RootShapes {
                 .count(),
             Assembly::Boundary { .. } => 0,
         };
+        let (gates, passage_bytes) = match assembly {
+            Assembly::Boundary { sections, .. } => sections
+                .values()
+                .filter_map(|section| match section {
+                    super::Section::Gate(gate) => Some(gate),
+                    _ => None,
+                })
+                .try_fold((0usize, 0usize), |(count, bytes), gate| {
+                    Some((
+                        count.checked_add(1)?,
+                        bytes
+                            .checked_add(size_of::<Passage>())?
+                            .checked_add(gate.id.len())?
+                            .checked_add(root.id.len())?,
+                    ))
+                })
+                .ok_or(InstallError::Capacity)?,
+            _ => (0, 0),
+        };
         let cover_bytes = (size_of::<Cover>() + Cover::HEAP_BOUND)
             .checked_mul(cover_count)
             .ok_or(InstallError::Capacity)?;
@@ -276,25 +344,48 @@ impl RootShapes {
             .checked_add(label_bytes)
             .and_then(|per| per.checked_mul(count))
             .and_then(|n| n.checked_add(id_bytes?))
+            .and_then(|n| n.checked_add(passage_bytes))
             .and_then(|n| n.checked_add(cover_bytes + if cover_count > 0 { id_bytes? } else { 0 }))
             .and_then(|n| n.checked_add(size_of::<Self>() + 3 * size_of::<usize>()))
             .ok_or(InstallError::Capacity)?;
         let mut admit = budget.reserve(bound).map_err(|_| InstallError::Capacity)?;
         let mut blockers = Vec::with_capacity(count);
         let mut covers = Vec::with_capacity(cover_count);
-        assembly.append_solids(root, entities, definitions, &mut blockers, &mut covers)?;
+        let mut passages = Vec::with_capacity(gates);
+        assembly.append_solids(
+            root,
+            entities,
+            definitions,
+            &mut blockers,
+            &mut covers,
+            &mut passages,
+        )?;
         let bytes = blockers
             .heap_bytes()
             .and_then(|n| n.checked_add(covers.heap_bytes()?))
+            .and_then(|n| n.checked_add(passages.heap_bytes()?))
             .and_then(|n| n.checked_add(size_of::<Self>() + 3 * size_of::<usize>()))
             .ok_or(InstallError::Capacity)?;
         if bytes > admit.bytes() {
             return Err(InstallError::Capacity);
         }
         admit.resize(bytes).map_err(|_| InstallError::Capacity)?;
+        let footprint = blockers
+            .iter()
+            .map(|s| {
+                [
+                    s.bounds.min.x,
+                    s.bounds.min.z,
+                    s.bounds.max.x,
+                    s.bounds.max.z,
+                ]
+            })
+            .reduce(|[x, z, r, f], [a, b, c, d]| [x.min(a), z.min(b), r.max(c), f.max(d)]);
         Ok(Some(Arc::new(Self {
+            footprint,
             blockers,
             covers,
+            passages,
             _storage: budget
                 .adopt_record(admit)
                 .map_err(|_| InstallError::Capacity)?,

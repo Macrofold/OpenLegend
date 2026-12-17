@@ -1,6 +1,6 @@
 //! Bounded request custody and final disclosure for world save operators.
 
-use super::{PlayerRoutes, access_failure, busy, json, json_response, scope, wire};
+use super::{PlayerRoutes, access_failure, busy, json, json_response, refusal, scope, wire};
 use crate::{
     authority::{AuthorizedScope, Capability},
     world::WorldError,
@@ -26,7 +26,7 @@ pub(super) async fn operation<T: DeserializeOwned>(
         .capacity
         .clone()
         .try_acquire_owned()
-        .map_err(|_| busy())?;
+        .map_err(|_| deferred("Could not start the checkpoint request. Try again shortly."))?;
     let (parts, body) = request.into_parts();
     let authorized = Arc::new(
         scope(&state.authority, &parts.headers, None)
@@ -37,13 +37,26 @@ pub(super) async fn operation<T: DeserializeOwned>(
         .authority
         .current(&authorized, Capability::Save, false, |_, _| ())
         .map_err(access_failure)?;
-    let (input, custody) = json(&parts.headers, body, state.game.host.budget()).await?;
+    let (input, custody) = json(&parts.headers, body, state.game.host.budget())
+        .await
+        .map_err(|response| {
+            // The request has no side effects before this boundary.
+            if response.status() == StatusCode::SERVICE_UNAVAILABLE {
+                deferred("Could not start the checkpoint request. Try again shortly.")
+            } else {
+                response
+            }
+        })?;
     Ok(Operation {
         input,
         authorized,
         custody,
         _slot: slot,
     })
+}
+
+pub(super) fn deferred(message: &'static str) -> Response {
+    refusal(StatusCode::SERVICE_UNAVAILABLE, "deferred", message)
 }
 
 pub(super) fn authorizer(
@@ -77,7 +90,12 @@ pub(super) fn publish<T: Serialize>(
                 },
             }
         }) {
-        Ok(response) => response,
+        Ok(mut response) => {
+            if let Some(host) = authorized.lab_permit() {
+                response.extensions_mut().insert(host.clone());
+            }
+            response
+        }
         Err(error) => access_failure(error),
     }
 }

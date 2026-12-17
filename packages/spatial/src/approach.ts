@@ -7,8 +7,18 @@ import {
   surfaceHeight,
   surfacesInBounds,
 } from './geometry.js';
-import { findSurfaceRoute } from './navigation.js';
-import type { BodyProfile, RoutePlan, SpatialMap, SurfacePoint, WorldPoint } from './types.js';
+import { findSurfaceRoute, sameFoot } from './navigation.js';
+import { bodyIntersects } from './body-query.js';
+import {
+  MAX_APPROACH_CHOICES,
+  NAVIGATION_PAGE_SIZE,
+  type BodyProfile,
+  type Bounds3,
+  type RoutePlan,
+  type SpatialMap,
+  type SurfacePoint,
+  type WorldPoint,
+} from './types.js';
 
 /** The physical preparation used by ordinary target approaches. Inputs contain
  * anchors and a body, never an entity, private state or action permission. */
@@ -21,12 +31,14 @@ export function findApproachRoute(
   reach: number,
   goal: WorldPoint,
   sweeps?: (from: WorldPoint, to: WorldPoint) => { clear(point: WorldPoint): boolean },
+  sourceInteractionHeight = profile.interactionHeight,
+  occupied?: Bounds3,
 ): RoutePlan | null {
   // Every candidate uses the same captured body and anchor; provider scheduling
   // cannot change the stances or their stable Source ordering.
   const anchor = (p: WorldPoint): WorldPoint => ({
     x: p.x,
-    y: p.y + profile.interactionHeight,
+    y: p.y + sourceInteractionHeight,
     z: p.z,
   });
   const reaches = (p: WorldPoint): boolean => {
@@ -37,7 +49,7 @@ export function findApproachRoute(
   if (targetSupport && canStand(map, targetSupport, profile) && reaches(targetSupport))
     candidates.push(targetSupport);
   const radius = Math.min(12, Math.max(1, reach));
-  const footY = goal.y - profile.interactionHeight;
+  const footY = goal.y - sourceInteractionHeight;
   for (const surface of surfacesInBounds(map, {
     min: {
       x: targetPosition.x - radius,
@@ -74,12 +86,24 @@ export function findApproachRoute(
   );
   const destinations: SurfacePoint[] = [];
   let occupiedRoutes = 0;
+  let incomplete = false;
+  let previous: SurfacePoint | undefined;
   for (const candidate of candidates) {
+    if (previous && sameFoot(previous, candidate)) continue;
+    previous = candidate;
     if (!reaches(candidate) || !canStand(map, candidate, profile)) continue;
+    if (occupied && bodyIntersects({ bounds: occupied }, candidate, candidate, profile)) continue;
     if (sweeps && !sweeps(candidate, candidate).clear(candidate)) continue;
-    if (destinations.length === 12) break;
-    if (sweeps && occupiedRoutes++ === 12) break;
+    if (
+      destinations.length === MAX_APPROACH_CHOICES ||
+      (sweeps && occupiedRoutes++ === NAVIGATION_PAGE_SIZE)
+    ) {
+      incomplete = true;
+      break;
+    }
     const route = findSurfaceRoute(map, start, candidate, profile);
+    // The candidate is supported. An invalid endpoint here is the shared start.
+    if (route.status === 'invalid-endpoint') return route;
     if (route.status === 'reached') {
       // Different animals can approach the same food. A static route and a free
       // destination do not prove the body can pass its current neighbours.
@@ -96,6 +120,8 @@ export function findApproachRoute(
     }
     destinations.push(candidate);
   }
+  if (!destinations.length && incomplete)
+    return { status: 'budget-exceeded', path: [], expanded: 0 };
   return destinations.length
     ? {
         status: 'pending',
@@ -103,7 +129,20 @@ export function findApproachRoute(
         expanded: 0,
         request: {
           from: start,
-          destinations,
+          destinations: destinations.slice(0, NAVIGATION_PAGE_SIZE),
+          ...(destinations.length > NAVIGATION_PAGE_SIZE
+            ? { remaining: destinations.slice(NAVIGATION_PAGE_SIZE) }
+            : {}),
+          ...(incomplete ? { incomplete: true } : {}),
+          approach: {
+            targetPosition: { x: targetPosition.x, y: targetPosition.y, z: targetPosition.z },
+            targetSupport: targetSupport && { ...targetSupport },
+            goal: { x: goal.x, y: goal.y, z: goal.z },
+            sourceInteractionHeight,
+            reach,
+            movementLine: false,
+            occupied: occupied ? { min: { ...occupied.min }, max: { ...occupied.max } } : null,
+          },
           body: { ...profile },
           geometryRevision: map.spatial.revision,
         },

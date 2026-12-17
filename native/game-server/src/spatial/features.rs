@@ -64,7 +64,12 @@ impl Features {
                 support_feature(s, s.min_x, s.max_x, s.min_z, s.max_z, &mut values)?;
             }
         }
-        for (id, shape) in scene.shapes.iter().enumerate() {
+        // Number the pieces of an aperture locally. Adding or removing a
+        // different wall never renumbers a retained feature.
+        let mut counts = HashMap::new();
+        for shape in &scene.shapes {
+            let piece = counts.entry(shape.id.as_str()).or_insert(0usize);
+            *piece += 1;
             for (ordinal, plane) in shape.planes.iter().enumerate() {
                 if shape.surface.is_some() && ordinal == 4 {
                     continue;
@@ -110,9 +115,10 @@ impl Features {
                 } else {
                     "blocker"
                 };
-                let id = json_record(&("face", kind, &shape.id, id, ordinal))
+                let id = json_record(&("face", kind, &shape.id, *piece, ordinal))
                     .map_err(|_| SpatialError::InvalidMap)?;
                 values.push(PhysicalFeature {
+                    movement: shape.solid.is_some(),
                     id,
                     source_id: shape.id.clone(),
                     kind: PhysicalFeatureKind::SolidFace,
@@ -414,9 +420,10 @@ fn support_feature(
             -s.slope_z / length
         },
     };
-    let id = json_record(&("support", &s.id, min_x, max_x, min_z, max_z))
+    let id = json_record(&("support", &s.id, &s.level_id, min_x, max_x, min_z, max_z))
         .map_err(|_| SpatialError::InvalidMap)?;
     values.push(PhysicalFeature {
+        movement: true,
         id,
         source_id: s.id.clone(),
         kind: PhysicalFeatureKind::Support,

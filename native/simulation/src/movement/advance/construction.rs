@@ -12,6 +12,7 @@ impl MoveAdvanceCursor {
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         let (actor, action) = bound(core, &self.actor_id, id, self.physical_life)?;
         let work = action.assembly_phase.as_deref().ok_or(ExecutionError::Invariant)?;
+        let point = work.point.ok_or(ExecutionError::Invariant)?;
         let stance = action.destination.as_ref().ok_or(ExecutionError::Invariant)?.physical();
         let Some(position) = actor.supported_position() else {
             self.fail(&copy().changed.message)?;
@@ -30,20 +31,18 @@ impl MoveAdvanceCursor {
         }
         let Some(prepared) = prepare::prepare(core.state, &self.actor_id, &work.plan, Some((id, work)), &self.budget)?
         else { self.fail(&copy().changed.message)?; return self.drive(core, None); };
-        if !prepared.work_points.iter().any(|point| point.stance == *stance && point.point == work.point) {
-            self.fail(&copy().changed.message)?;
-            return self.drive(core, None);
+        if !prepared.work_points.iter().any(|candidate| candidate.stance == *stance && candidate.point == point) {
+            return self.lost_stance(core, &copy().changed.message);
         }
         let Some(ray) = crate::commands::gate_handle_ray(
-            actor, position.point(), work.point, core.state.installed.movement.interaction_radius(),
-        ) else { self.fail(&copy().obstructed.message)?; return self.drive(core, None); };
+            actor, position.point(), point, core.state.installed.movement.interaction_radius(),
+        ) else { return self.lost_stance(core, &copy().obstructed.message); };
         let mut geometry = GeometryQueries::new(self.binding);
         geometry.standing.extend(prepared.supports);
         geometry.standing.push(StandingQuery { point: position, body: actor.body_profile().into_owned() });
         geometry.movement_rays.push(ray);
         geometry.solid_spaces.push(prepared.solid);
         let mut storage = prepared._funding;
-        let point = work.point;
         if !geometry.solid_spaces[0].pieces.is_empty()
             && !crate::movement::clear_construction_space(
                 core, point, &geometry.solid_spaces[0].pieces, &self.budget,
@@ -63,9 +62,12 @@ impl MoveAdvanceCursor {
     pub(super) fn finish_boundary_geometry(
         &mut self, core: &mut CoreMutation<'_>, answer: GeometryAnswers,
     ) -> Result<Progress, ExecutionError> {
-        if answer.standing.contains(&false) || answer.solid_spaces != [true]
-            || answer.movement_rays.len() != 1 || answer.movement_rays[0].is_some()
+        if answer.movement_rays.len() != 1 || answer.movement_rays[0].is_some()
+            || answer.standing.last() == Some(&false)
         {
+            return self.lost_stance(core, &copy().obstructed.message);
+        }
+        if answer.standing.contains(&false) || answer.solid_spaces != [true] {
             self.fail(&copy().obstructed.message)?;
             return self.drive(core, None);
         }
@@ -74,7 +76,7 @@ impl MoveAdvanceCursor {
         if action.stage == "approaching" {
             return self.start_contact_work(core);
         }
-        let at = action.assembly_phase.as_deref().ok_or(ExecutionError::Invariant)?.point;
+        let at = action.assembly_phase.as_deref().and_then(|work| work.point).ok_or(ExecutionError::Invariant)?;
         let epsilon = core.state.installed.time_epsilon;
         if !core.physical().advance_timed_work(&self.actor_id, id, self.seconds, epsilon)? {
             return Err(ExecutionError::Invariant);

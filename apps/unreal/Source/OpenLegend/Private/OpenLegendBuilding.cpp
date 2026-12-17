@@ -7,6 +7,7 @@
 #include "Widgets/Layout/SBox.h"
 
 #include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformTime.h"
 #include "Widgets/Images/SImage.h"
@@ -86,7 +87,7 @@ void AOpenLegendPlayer::ReadBuildChoices()
     BoundaryBuildChoices->SetVisibility(EVisibility::Visible);
     ReadBoundaryBuildChoices();
     const TWeakObjectPtr<AOpenLegendPlayer> Weak(this);
-    const auto Read = [&](const TCHAR* Route, bool bAssembly, const TSharedPtr<SVerticalBox>& Panel)
+    const auto Read = [&](EOpenLegendRead Observation, bool bAssembly, const TSharedPtr<SVerticalBox>& Panel)
     {
         if (!bRetain || Panel->NumSlots() == 0)
         {
@@ -101,11 +102,6 @@ void AOpenLegendPlayer::ReadBuildChoices()
             if (Code != 200 || !Result)
             {
                 BuildLabel(*Panel, bAssembly ? TEXT("Building plans could not be read.") : TEXT("Hearth plans could not be read."));
-                Panel->AddSlot().AutoHeight().HAlign(HAlign_Left)[SNew(SMenuCrestButton)
-                    .Text(FText::FromString(TEXT("Try again"))).OnClicked_Lambda([Weak] {
-                        if (auto* Owner = Weak.Get()) Owner->ReadBuildChoices();
-                        return FReply::Handled();
-                    })];
                 return;
             }
             const auto Suggested = Object(Result, TEXT("suggested"));
@@ -173,10 +169,13 @@ void AOpenLegendPlayer::ReadBuildChoices()
                     return Weak.IsValid() && IsBuildingPaused(Weak->Session()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
                 })[BuildText(TEXT("Resume the world to choose a place or start work."), true)]];
         };
-        if (!Session()->Read(Route, Arrived)) Arrived(0, nullptr);
+        if (!Session()->ReadGet(Observation, {}, Arrived, [Weak, Generation] {
+            const auto* Player = Weak.Get();
+            return Player && Player->BuildOwnsCurrentView() && Player->BuildRequestIsCurrent(Generation);
+        })) Arrived(0, nullptr);
     };
-    Read(TEXT("/api/construction/hearths"), false, BuildChoices);
-    Read(TEXT("/api/construction/assemblies"), true, CampBuildChoices);
+    Read(EOpenLegendRead::Hearths, false, BuildChoices);
+    Read(EOpenLegendRead::Assemblies, true, CampBuildChoices);
 }
 
 bool AOpenLegendPlayer::BuildOwnsCurrentView() const
@@ -297,15 +296,21 @@ void AOpenLegendPlayer::UpdateBuildPlacement()
             Current.Status = TEXT("Could not review the materials for this work.");
         }
         else Current.Status = Bool(Current.Preview, TEXT("ok"))
-            ? FString(TEXT("Ready to build here.")) : String(Result, TEXT("message"));
-        if (Current.Status.IsEmpty()) Current.Status = TEXT("This site could not be checked. Try again.");
+            ? FString(String(Result, TEXT("code")) == TEXT("hearth-route-on-start")
+                ? TEXT("Start will check whether you can reach this spot.")
+                : TEXT("Ready to build here."))
+            : String(Result, TEXT("message"));
+        if (Current.Status.IsEmpty()) Current.Status = TEXT("This site is unavailable for review.");
         if (Player->Scene) Player->Scene->ShowConstructionPreview(Current.Preview);
         if (Player->bPickingBuildSite) Player->Outcome = PlacementStatus(Current.bAssembly, Current.Status);
         else if (Player->BuildOwnsCurrentView()) Player->ShowBuildReview();
     };
     Draft.bChecking = true;
-    const TCHAR* Route = Draft.bAssembly ? TEXT("/api/construction/assembly-preview") : TEXT("/api/construction/hearth-preview");
-    if (!Session()->Send(Route, MakeBuildPlan(), Complete)) Complete(0, nullptr);
+    const auto Observation = Draft.bAssembly ? EOpenLegendRead::AssemblyPreview : EOpenLegendRead::HearthPreview;
+    if (!Session()->Read(Observation, MakeBuildPlan(), Complete, [Weak, Request] {
+        const auto* Player = Weak.Get();
+        return Player && Player->BuildDraft && Player->BuildRequestIsCurrent(Request);
+    })) Complete(0, nullptr);
 }
 
 bool AOpenLegendPlayer::CanStartBuild() const
@@ -316,21 +321,29 @@ bool AOpenLegendPlayer::CanStartBuild() const
         && !Bool(Object(View, TEXT("clock")), TEXT("paused"));
 }
 
-void AOpenLegendPlayer::FinishBuildRequest(const FObject& Original, bool bAccepted, const FString& Message)
+void AOpenLegendPlayer::FinishBuildRequest(const FObject& Original, TOptional<bool> Accepted, const FString& Message)
 {
     // The result and its recovery lookup retain the same local command object.
     if (!BuildDraft || !BuildDraft->SubmittedCommand || BuildDraft->SubmittedCommand != Object(Original, TEXT("command"))) return;
     auto& Draft = *BuildDraft;
     Draft.SubmittedCommand.Reset();
-    if (bAccepted)
+    if (Accepted.Get(false))
     {
         ShowMenu(EOpenLegendMenuPage::Closed);
         return;
     }
-    Draft.Status = Message.IsEmpty() ? TEXT("Could not start building. Check this site again.") : Message;
+    if (!Accepted)
+    {
+        // A fresh preview describes the site now. It cannot confirm that the
+        // earlier command started work, and it never submits another build.
+        if (BuildOwnsCurrentView()) QueueBuildPreview(0);
+        ShowOutcome(TEXT("The game could not confirm that building started."));
+        return;
+    }
+    Draft.Status = Message.IsEmpty() ? TEXT("The game declined this building request.") : Message;
     if (Draft.Preview)
     {
-        // A refusal or unresolved result invalidates the old green outline.
+        // A refusal invalidates the old green outline.
         const auto Preview = MakeShared<FJsonObject>(*Draft.Preview);
         Preview->SetBoolField(TEXT("ok"), false);
         Draft.Preview = Preview;
@@ -350,7 +363,7 @@ void AOpenLegendPlayer::ShowBuildReview()
         .Text_Lambda([Weak]
         {
             if (!Weak.IsValid() || !Weak->BuildDraft) return FText::GetEmpty();
-            if (Weak->BuildDraft->SubmittedCommand && !Weak->bSending)
+            if (Weak->BuildDraft->SubmittedCommand)
                 return FText::FromString(TEXT("Waiting for the game to confirm this work."));
             const auto View = Weak->Session() ? Weak->Session()->GetView() : nullptr;
             return FText::FromString(Bool(Object(View, TEXT("clock")), TEXT("paused"))
@@ -390,14 +403,6 @@ void AOpenLegendPlayer::ShowBuildReview()
             }
             return FReply::Handled();
         }));
-    AddAction(TEXT("Check again"), Style.Button, TAttribute<bool>::CreateLambda([Weak]
-    {
-        return Weak.IsValid() && Weak->BuildDraft && !Weak->BuildDraft->SubmittedCommand && !Weak->BuildDraft->bChecking;
-    }), FOnClicked::CreateLambda([Weak]
-    {
-        if (auto* Player = Weak.Get()) Player->QueueBuildPreview(0);
-        return FReply::Handled();
-    }));
     const auto CanEdit = TAttribute<bool>::CreateLambda([Weak]
     {
         return Weak.IsValid() && Weak->BuildDraft && !Weak->BuildDraft->SubmittedCommand

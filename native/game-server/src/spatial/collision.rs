@@ -2,6 +2,7 @@
 //! Positions and velocities are computed in f64 then handed to the f32 solver
 //! at the same boundary as the pinned JavaScript adapter.
 
+use openlegend_simulation::geometry::ground_sweep::disjoint_box;
 use parry3d::{
     math::{Pose, Vector},
     query::{self, ShapeCastOptions},
@@ -21,6 +22,11 @@ enum InitialContact {
 
 fn vector(p: Point) -> Vector {
     Vector::new(p.x as f32, p.y as f32, p.z as f32)
+}
+
+pub(super) struct SweepHit {
+    pub fraction: f64,
+    pub normal: Point,
 }
 
 pub(super) struct Solid {
@@ -65,7 +71,7 @@ impl Solid {
 
     pub(super) fn sweep(
         &self, from: Point, to: Point, body: &BodyProfile, can_leave_skin: bool,
-    ) -> Option<f64> {
+    ) -> Option<SweepHit> {
         let initial_contact = if can_leave_skin {
             InitialContact::GroundSkin
         } else {
@@ -162,6 +168,93 @@ fn upright_contact(other_pose: &Pose, other: &dyn Shape, foot: Point, radius: f6
         .is_some_and(|contact| f64::from(contact.dist) < -1e-5)
 }
 
+/// Distance to an interval and its rate of change along this step. A negative
+/// distance is inside. At an exact tie either separating face is available.
+fn axis_gap(from: f64, step: f64, low: f64, high: f64) -> (f64, f64) {
+    let left = low - from;
+    let right = from - high;
+    if left > right {
+        (left, -step)
+    } else if right > left {
+        (right, step)
+    } else {
+        (right, step.abs())
+    }
+}
+
+fn outer_gap(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+    if a.0 > b.0 {
+        a
+    } else if b.0 > a.0 {
+        b
+    } else {
+        (a.0, a.1.max(b.1))
+    }
+}
+
+/// Outside the box the closest feature can be a face, an edge or a corner.
+/// Inside, its nearest exit face supplies the direction that reduces overlap.
+fn rounded_gap<const N: usize>(axes: [(f64, f64); N], radius: f64) -> (f64, f64) {
+    let distance = axes
+        .iter()
+        .map(|a| a.0.max(0.0).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    if distance > 0.0 {
+        let rate = axes.iter().map(|a| a.0.max(0.0) / distance * a.1).sum();
+        (distance - radius, rate)
+    } else {
+        let (gap, rate) = axes
+            .into_iter()
+            .reduce(outer_gap)
+            .expect("at least two axes");
+        (gap - radius, rate)
+    }
+}
+
+/// At touching feet a single-precision cast can miss even a full inward step.
+/// Classify the starting contact in the original world coordinates. Distance to
+/// this convex occupied box cannot decrease later on a straight separating leg.
+fn initial_occupant_hit(
+    bounds: &Bounds,
+    from: Point,
+    to: Point,
+    body: &BodyProfile,
+) -> Option<bool> {
+    let step = sub(to, from);
+    let x = axis_gap(from.x, step.x, bounds.min.x, bounds.max.x);
+    let z = axis_gap(from.z, step.z, bounds.min.z, bounds.max.z);
+    let radius = body.radius + SKIN;
+    let (gap, rate) = if body.height >= 2.0 * body.radius {
+        let y = axis_gap(
+            from.y,
+            step.y,
+            bounds.min.y - (body.height - body.radius),
+            bounds.max.y - body.radius,
+        );
+        rounded_gap([x, y, z], radius)
+    } else {
+        let y = axis_gap(
+            from.y,
+            step.y,
+            bounds.min.y - body.height - SKIN,
+            bounds.max.y + SKIN,
+        );
+        outer_gap(rounded_gap([x, z], radius), y)
+    };
+    let rounding =
+        f64::from(f32::EPSILON) * (1.0 + from.x.abs().max(from.y.abs()).max(from.z.abs())) * 4.0;
+    if gap > rounding {
+        return None;
+    }
+    let tangent = f64::EPSILON * (step.x.abs() + step.y.abs() + step.z.abs()) * 8.0;
+    Some(if gap <= -SKIN / 2.0 {
+        rate <= tangent
+    } else {
+        rate < -tangent
+    })
+}
+
 pub(super) fn sweep_box(
     bounds: &Bounds,
     from: Point,
@@ -170,6 +263,9 @@ pub(super) fn sweep_box(
 ) -> Option<f64> {
     if disjoint_box(bounds, from, to, body) {
         return None;
+    }
+    if let Some(blocked) = initial_occupant_hit(bounds, from, to, body) {
+        return blocked.then_some(0.0);
     }
     let centre = scale(add(bounds.min, bounds.max), 0.5);
     let shape = Cuboid::new(vector(scale(sub(bounds.max, bounds.min), 0.5)));
@@ -181,6 +277,7 @@ pub(super) fn sweep_box(
         body,
         InitialContact::Occupant,
     )
+    .map(|hit| hit.fraction)
 }
 
 fn sweep(
@@ -190,7 +287,7 @@ fn sweep(
     to: Point,
     body: &BodyProfile,
     initial_contact: InitialContact,
-) -> Option<f64> {
+) -> Option<SweepHit> {
     let centre = Point {
         y: from.y + body.height / 2.0,
         ..from
@@ -219,7 +316,7 @@ fn sweep(
         } else {
             separation < -EPS
         };
-        blocked.then_some(0.0)
+        blocked.then(|| sweep_hit(0.0, contact.normal2))
     } else {
         let velocity = vector(velocity);
         let hit = query::cast_shapes(
@@ -255,25 +352,13 @@ fn sweep(
                 return None;
             }
         }
-        Some(f64::from(hit.time_of_impact))
+        Some(sweep_hit(hit.time_of_impact, other_pos.rotation * hit.normal2))
     }
 }
 
-// The Source box preflight accounts for rounding before the f32 solver.
-fn disjoint_box(bounds: &Bounds, a: Point, b: Point, body: &BodyProfile) -> bool {
-    use super::coordinates;
-    let maximum = [a, b, bounds.min, bounds.max]
-        .into_iter()
-        .flat_map(coordinates)
-        .fold(body.radius.max(body.height), |largest, value| {
-            largest.max(value.abs())
-        });
-    let rounding = 1e-3_f64.max(maximum * (1.0 / (1 << 20) as f64));
-    let radius = body.radius + SKIN + rounding;
-    a.x.max(b.x) + radius < bounds.min.x
-        || a.x.min(b.x) - radius > bounds.max.x
-        || a.z.max(b.z) + radius < bounds.min.z
-        || a.z.min(b.z) - radius > bounds.max.z
-        || a.y.max(b.y) + body.height + SKIN + rounding < bounds.min.y
-        || a.y.min(b.y) - SKIN - rounding > bounds.max.y
+fn sweep_hit(fraction: f32, normal: Vector) -> SweepHit {
+    SweepHit {
+        fraction: f64::from(fraction),
+        normal: Point { x: f64::from(normal.x), y: f64::from(normal.y), z: f64::from(normal.z) },
+    }
 }

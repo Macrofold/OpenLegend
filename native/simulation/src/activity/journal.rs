@@ -1243,6 +1243,7 @@ impl ActivityJournal {
                     .ok_or(ActivityError::Capacity)?,
         )?;
         let id = entry.id.clone();
+        let technical = result.code == crate::commands::NAVIGATION_TECHNICAL;
         let outputs = result.outputs.as_deref().unwrap_or_default();
         let produced = self.produced_fact(outputs, item_definitions, &state.limits)?;
         self.record_item_sources(state, actor, &id, outputs)?;
@@ -1300,10 +1301,12 @@ impl ActivityJournal {
         if state.current.get(actor).is_some_and(|v| v == action_id) {
             state.current.shift_remove(actor);
         }
-        self.pending.insert((actor.to_owned(), id.clone()));
+        if !technical {
+            self.pending.insert((actor.to_owned(), id.clone()));
+        }
         state.settle_metadata(metadata, Some(actor), &[action_id], &mut self.reservation)?;
         self.settle_record(state, actor, &id)?;
-        Ok(Some(PendingActivityResult {
+        Ok((!technical).then(|| PendingActivityResult {
             actor_id: actor.to_owned(),
             occurrence_id: id,
         }))

@@ -188,7 +188,11 @@ export function preparedNativeRefugeRoutes(
     const answer = prepared
       ?.get(observer.id)
       ?.results.find((result) => result.candidateId === candidate.id);
-    if (answer?.result.status === 'unavailable' || answer?.result.status === 'budget-exceeded')
+    if (
+      answer?.result.status === 'unavailable' ||
+      answer?.result.status === 'budget-exceeded' ||
+      answer?.result.status === 'unsafe-route'
+    )
       return 'unavailable';
     if (
       !answer ||

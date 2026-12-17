@@ -1,3 +1,4 @@
+import { MAX_APPROACH_CHOICES } from '@open-legend/spatial';
 import type { Action, Outcome, WorldEvent, WorldState } from './types.js';
 import type { BoundaryImpactIntent } from './boundary-types.js';
 import type { CampAssetPermission } from './camp-asset-permissions.js';
@@ -188,6 +189,7 @@ export function prepareBoundaryImpact(
       tool: { ...details.tool.definitionPin },
       target: { ...details.item.item!.definitionPin },
       point: { ...approach.candidate.point },
+      observed: candidates.map(({ point }) => ({ ...point })),
       grant: { id: grant.id, revision: grant.revision },
     },
   };
@@ -362,11 +364,17 @@ export function validateBoundaryImpact(world: WorldState, actorId: string, actio
   if (
     action.type !== 'impact-boundary' ||
     !work ||
-    !hasRecordFields(work, ['intent', 'tool', 'target', 'point', 'grant']) ||
+    !hasRecordFields(work, ['intent', 'tool', 'target', 'point', 'observed', 'grant']) ||
     !validBoundaryImpactIntent(work.intent) ||
     !isDefinitionPin(work.tool) ||
     !isDefinitionPin(work.target) ||
     !finitePoint(work.point) ||
+    !Array.isArray(work.observed) ||
+    work.observed.length > MAX_APPROACH_CHOICES ||
+    !work.observed.every((point) => finitePoint(point)) ||
+    !work.observed.some(
+      (p) => p.x === work.point.x && p.y === work.point.y && p.z === work.point.z,
+    ) ||
     !hasRecordFields(work.grant, ['id', 'revision']) ||
     !isSafeRecordId(work.grant.id) ||
     !Number.isSafeInteger(work.grant.revision) ||

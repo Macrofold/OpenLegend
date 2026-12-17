@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -6,22 +6,12 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { clientViteConfiguration } from '../../apps/client/vite.config.js';
-import { blockExternalBrowserRequests, enterGame } from '../fixtures/browser.js';
-import { browserTabHeaders, rustBrowserGame } from '../fixtures/rust-browser.js';
-import type { AiUsageView, GameView, InviteView, OperationsView } from '@open-legend/protocol';
+import { blockExternalBrowserRequests } from '../fixtures/browser.js';
+import { rustBrowserGame } from '../fixtures/rust-browser.js';
+import type { GameView, InviteView, OperationsView } from '@open-legend/protocol';
 
-interface NetworkProbe {
-  holdState: boolean;
-  stateRequests: number;
-  eventRequests: number;
-  heartbeats: number;
-  eventMode: 'native' | 'incomplete' | 'forbidden';
-  releaseState?: () => Promise<number>;
-  stateSignal?: AbortSignal;
-}
 declare global {
   interface Window {
-    __networkProbe: NetworkProbe;
     __operationsProbe: {
       holdReads: boolean;
       reads: number;
@@ -31,228 +21,6 @@ declare global {
   }
 }
 
-async function controlledBrowser(page: Page, holdState = false) {
-  await blockExternalBrowserRequests(page);
-  await page.clock.install();
-  await page.addInitScript((hold) => {
-    const original = window.fetch.bind(window);
-    const probe: NetworkProbe = (window.__networkProbe = {
-      holdState: hold,
-      stateRequests: 0,
-      eventRequests: 0,
-      heartbeats: 0,
-      eventMode: 'native',
-    });
-    window.fetch = async (input, init) => {
-      const path = new URL(
-        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
-        location.href,
-      ).pathname;
-      if (path === '/api/state') {
-        probe.stateRequests++;
-        if (probe.holdState)
-          return new Promise<Response>((resolve) => {
-            probe.stateSignal = init?.signal ?? undefined;
-            probe.releaseState = async () => {
-              // Ignore the original cancelled signal, then deliver its late
-              // native read. It must never replace the expired entry result.
-              const response = await original(input, { ...init, signal: undefined });
-              resolve(response);
-              return response.status;
-            };
-          });
-      }
-      if (path === '/api/events') probe.eventRequests++;
-      if (path === '/api/events' && probe.eventMode === 'forbidden')
-        return Response.json({ ok: false }, { status: 403 });
-      if (path === '/api/events' && probe.eventMode === 'incomplete') {
-        let timer = 0;
-        return new Response(
-          new ReadableStream<Uint8Array>({
-            start(controller) {
-              controller.enqueue(new TextEncoder().encode(': unfinished'));
-              timer = window.setInterval(
-                () => controller.enqueue(new TextEncoder().encode('x')),
-                10_000,
-              );
-            },
-            cancel() {
-              clearInterval(timer);
-              // Deliberately uncooperative cleanup: the abandoned slot stays counted.
-              return new Promise<void>(() => {});
-            },
-          }),
-          { headers: { 'Content-Type': 'text/event-stream' } },
-        );
-      }
-      const response = await original(input, init);
-      if (path !== '/api/events' || !response.body || response.status !== 200) return response;
-      // Observe the same native stream, without a clone/second reader. This
-      // fixture records complete real server heartbeat comments for N17.
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let tail = '';
-      let cancelled = false;
-      return new Response(
-        new ReadableStream<Uint8Array>({
-          async pull(controller) {
-            try {
-              const item = await reader.read();
-              if (cancelled) return;
-              if (item.done) {
-                controller.close();
-                return;
-              }
-              const text = tail + decoder.decode(item.value, { stream: true });
-              probe.heartbeats += (text.match(/: heartbeat\n\n/g) ?? []).length;
-              tail = text.slice(-12);
-              controller.enqueue(item.value);
-            } catch (error) {
-              if (!cancelled) controller.error(error);
-            }
-          },
-          cancel(reason) {
-            cancelled = true;
-            return reader.cancel(reason);
-          },
-        }),
-        { status: response.status, headers: response.headers },
-      );
-    };
-  }, holdState);
-}
-
-test('resumed entry expires an ignored request before delayed timers or a late reply, then explicit retry enters the actual game', async ({
-  page,
-}, info) => {
-  const { base, close } = await rustBrowserGame();
-  try {
-    await controlledBrowser(page, true);
-    await page.goto(base + '/auth/login');
-    await expect.poll(() => page.evaluate(() => window.__networkProbe.stateRequests)).toBe(1);
-    await page.bringToFront();
-    await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible');
-    // Move only wall time: unlike fastForward, this does not execute the
-    // deadline timer. The application's visible-document resume check must
-    // expire the request before it can consume a queued native response.
-    const resumedAt = await page.evaluate(() => Date.now() + 15_001);
-    await page.clock.setSystemTime(resumedAt);
-    const expired = await page.evaluate(() => {
-      document.dispatchEvent(new Event('visibilitychange'));
-      return { wallTime: Date.now(), cancelled: window.__networkProbe.stateSignal?.aborted };
-    });
-    expect(expired.wallTime).toBeGreaterThanOrEqual(resumedAt);
-    expect(expired.cancelled, 'Resuming a visible document cancels the expired state read').toBe(
-      true,
-    );
-    await expect(
-      page.getByRole('heading', { name: 'We couldn’t connect to your world' }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Retry connection', exact: true })).toBeEnabled();
-    await page.screenshot({ path: info.outputPath('bounded-initial-entry.png') });
-    expect(await page.evaluate(() => window.__networkProbe.releaseState!())).toBe(200);
-    await expect(
-      page.getByRole('heading', { name: 'We couldn’t connect to your world' }),
-    ).toBeVisible();
-    await page.evaluate(() => {
-      window.__networkProbe.holdState = false;
-    });
-    await page.getByRole('button', { name: 'Retry connection', exact: true }).click();
-    await enterGame(page);
-    await expect(page.getByRole('button', { name: 'Character (C)', exact: true })).toBeEnabled();
-    const usage = await page.request.get(base + '/api/ai/usage', {
-      headers: await browserTabHeaders(page),
-    });
-    try {
-      expect(usage.ok()).toBe(true);
-      expect(((await usage.json()) as AiUsageView).usage).toMatchObject({
-        jevCalls: 0,
-        llmCalls: 0,
-      });
-    } finally {
-      await usage.dispose();
-    }
-  } finally {
-    try {
-      await page.close();
-    } finally {
-      await close();
-    }
-  }
-});
-
-test('quiet main streams heartbeat, partial trickles expire, and forbidden reconnect waits for deliberate recovery', async ({
-  page,
-}, info) => {
-  test.setTimeout(120_000);
-  const { base, close } = await rustBrowserGame();
-  try {
-    await controlledBrowser(page);
-    await page.goto(base);
-    await enterGame(page);
-    const headers = await browserTabHeaders(page);
-    await page.getByRole('button', { name: 'Game menu (Escape)', exact: true }).click();
-    const pause = page.getByRole('button', { name: 'Pause world', exact: true });
-    await expect(
-      pause.or(page.getByRole('button', { name: 'Resume world', exact: true })),
-    ).toBeVisible();
-    if (await pause.isVisible()) await pause.click();
-    await page.getByRole('button', { name: 'Back to the world', exact: true }).click();
-    await expect
-      .poll(async () => {
-        const reply = await page.request.get(base + '/api/state', { headers });
-        try {
-          expect(reply.ok()).toBe(true);
-          return (await reply.json()) as GameView;
-        } finally {
-          await reply.dispose();
-        }
-      })
-      .toMatchObject({ clock: { paused: true, pauseReason: 'manual' } });
-    const connections = await page.evaluate(() => window.__networkProbe.eventRequests);
-    // More than one complete liveness window, under the real server's cadence.
-    await expect
-      .poll(() => page.evaluate(() => window.__networkProbe.heartbeats), { timeout: 50_000 })
-      .toBeGreaterThanOrEqual(3);
-    expect(await page.evaluate(() => window.__networkProbe.eventRequests)).toBe(connections);
-    await page.evaluate(() => {
-      window.__networkProbe.eventMode = 'incomplete';
-      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-    });
-    await expect
-      .poll(() => page.evaluate(() => window.__networkProbe.eventRequests))
-      .toBe(connections + 1);
-    await page.clock.fastForward(30_000);
-    expect(await page.evaluate(() => window.__networkProbe.eventRequests)).toBe(connections + 1);
-    await page.evaluate(() => {
-      window.__networkProbe.eventMode = 'forbidden';
-    });
-    await page.clock.fastForward(15_001);
-    await page.clock.fastForward(6_001);
-    await expect(
-      page.getByRole('heading', { name: 'No access to this world', exact: true }),
-    ).toBeVisible();
-    const rejected = await page.evaluate(() => window.__networkProbe.eventRequests);
-    await page.clock.fastForward(60_000);
-    expect(await page.evaluate(() => window.__networkProbe.eventRequests)).toBe(rejected);
-    await page.screenshot({ path: info.outputPath('bounded-access-recovery.png') });
-    await page.evaluate(() => {
-      window.__networkProbe.eventMode = 'native';
-    });
-    await page.getByRole('button', { name: 'Check access again', exact: true }).click();
-    await enterGame(page);
-    expect(await page.evaluate(() => window.__networkProbe.eventRequests)).toBeGreaterThan(
-      rejected,
-    );
-  } finally {
-    try {
-      await page.close();
-    } finally {
-      await close();
-    }
-  }
-});
-
 test('the actual browser helper consumes a large complete game projection and releases its request slot', async ({
   page,
 }, info) => {
@@ -260,9 +28,8 @@ test('the actual browser helper consumes a large complete game projection and re
   const { base } = game;
   try {
     await blockExternalBrowserRequests(page);
-    await page.goto(base);
-    await enterGame(page);
-    const client = await page.evaluate(() => sessionStorage.getItem('open-legend:tab-id'));
+    await page.goto(base + '/auth/login');
+    const client = randomUUID();
     const native = await page.request.get(base + '/api/state', {
       headers: { 'X-OL-Client': client! },
     });
@@ -341,7 +108,8 @@ test('operations retains the original uncertain invitation and recovers a failed
   const game = await rustBrowserGame({ godMode: true });
   const { base } = game;
   try {
-    await controlledBrowser(page);
+    await blockExternalBrowserRequests(page);
+    await page.clock.install();
     await page.addInitScript(() => {
       const original = window.fetch.bind(window);
       const probe: Window['__operationsProbe'] = (window.__operationsProbe = {
@@ -394,16 +162,7 @@ test('operations retains the original uncertain invitation and recovers a failed
         },
       });
     });
-    // Establish the local fixture's normal native session. The operations UI
-    // has no character-presence owner and does not create sessions on a read.
-    await page.goto(base);
-    await enterGame(page);
-    const session = await page.request.get(base + '/api/state', {
-      headers: await browserTabHeaders(page),
-    });
-    expect(session.ok()).toBe(true);
-    await session.dispose();
-    await page.goto(base + '/?view=operations');
+    await page.goto(base + '/auth/login?returnTo=%2F%3Fview%3Doperations');
     await page.getByRole('tab', { name: 'People and invitations', exact: true }).click();
     await page.getByLabel('Who is this for?', { exact: true }).fill('Network qualification');
     await page.getByRole('combobox', { name: 'Role', exact: true }).selectOption('spectator');
@@ -518,7 +277,7 @@ function triangleGlb(): Buffer {
   return output;
 }
 
-test('optional icon failure leaves the game usable and real renderer resources survive late-owner replacement', async ({
+test('optional icon failure leaves Operations usable and renderer resources survive late-owner replacement', async ({
   page,
 }, info) => {
   const game = await rustBrowserGame({ godMode: true });
@@ -599,13 +358,10 @@ test('optional icon failure leaves the game usable and real renderer resources s
     const login = await page.request.get(base + '/auth/login');
     expect(login.ok()).toBe(true);
     await login.dispose();
-    await page.goto(base);
-    await enterGame(page);
+    await page.goto(base + '/?view=operations');
+    const refresh = page.getByRole('button', { name: 'Refresh world status', exact: true });
+    await expect(refresh).toBeEnabled();
     expect(iconFailures).toBe(1);
-    await expect(page.locator('.ol-sigil').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Game menu (Escape)', exact: true }).click();
-    await page.getByRole('button', { name: 'Time', exact: true }).click();
-    await expect(page.getByRole('radio', { name: '0.5×', exact: true })).toBeVisible();
     const evidence = await page.evaluate(
       async (contents) => {
         const path = '/__renderer-qualification/renderer-qualification.js';
@@ -646,7 +402,7 @@ test('optional icon failure leaves the game usable and real renderer resources s
       indicesReleased: true,
       registryReleased: true,
     });
-    await expect(page.getByRole('radio', { name: '0.5×', exact: true })).toBeEnabled();
+    await expect(refresh).toBeEnabled();
     await info.attach('renderer-network-retirement.json', {
       body: JSON.stringify(evidence, null, 2),
       contentType: 'application/json',

@@ -13,6 +13,9 @@ use crate::state::Point;
 use std::{mem::size_of, sync::Arc};
 
 mod aim;
+mod passage;
+mod traffic;
+pub(in crate::time) use traffic::GroundPlan;
 pub(super) use aim::AimTracks;
 
 enum Progress {
@@ -62,6 +65,7 @@ impl ExecutedMotion {
 
 pub(crate) struct MotionSliceCursor {
     actions: SliceActions,
+    ground: GroundPlan,
     passages: Option<PassageTracks>,
     witness: Option<WitnessSlice>,
     steering: PreparedSteering,
@@ -92,6 +96,7 @@ impl MotionSliceCursor {
     }
     pub(super) fn new(
         actions: SliceActions,
+        ground: GroundPlan,
         steering: PreparedSteering,
         passages: Option<PassageTracks>,
         witness: Option<WitnessSlice>,
@@ -109,6 +114,7 @@ impl MotionSliceCursor {
         }
         Ok(Self {
             actions,
+            ground,
             passages,
             witness,
             steering,
@@ -150,6 +156,9 @@ impl MotionSliceCursor {
 
     fn record(&mut self, handle: crate::state::EntityHandle, forecast: MotionForecast) -> Result<(), ExecutionError> {
         let required = self.recording(handle);
+        if !required && !self.witnessing(handle) {
+            return Ok(());
+        }
         let track = match ExecutedMotion::share(forecast, &self.budget) {
             Ok(track) => track,
             Err(error) if required => return Err(error),
@@ -171,9 +180,10 @@ impl MotionSliceCursor {
         &'a mut self,
         core: &mut CoreMutation<'_>,
         mechanics: &MechanicalForecast,
+        inputs: &mut [super::input::AdmittedWorldInput],
         answer: Option<MoveAdvanceAnswer>,
     ) -> Result<MoveAdvanceStep<'a>, ExecutionError> {
-        let progress = self.progress(core, mechanics, answer)?;
+        let progress = self.progress(core, mechanics, inputs, answer)?;
         // Source's semantic writers enqueue this work before another occurrence
         // can read the changed scene. Keep that boundary through provider yields.
         core.sync_sensory_changes()?;
@@ -195,6 +205,7 @@ impl MotionSliceCursor {
         &mut self,
         core: &mut CoreMutation<'_>,
         mechanics: &MechanicalForecast,
+        inputs: &mut [super::input::AdmittedWorldInput],
         mut answer: Option<MoveAdvanceAnswer>,
     ) -> Result<Progress, ExecutionError> {
         if self
@@ -207,8 +218,8 @@ impl MotionSliceCursor {
                 return Ok(Progress::Geometry);
             }
         }
-        // All steering prefixes commit in admitted input order before action
-        // movement. Later movers therefore see each earlier occupied placement.
+        // Apply previously admitted positions in normal semantic writer order.
+        // Physical clearance for all of them was fixed at the same opening cut.
         while let Some((handle, route)) = self.steering.routes.get_index(self.steering_next) {
             let handle = *handle;
             if self.steering_current.is_none() {
@@ -220,25 +231,32 @@ impl MotionSliceCursor {
                     if can_steer(core.state, entity)? {
                         self.binding.serial = core.journal.next_provider_serial()?;
                         let distance = route.distance * (self.seconds / self.input_seconds);
-                        let mut motion = MotionOperation::start_steering(
-                            core,
-                            &entity.id,
-                            &route.path,
-                            distance,
-                            self.binding,
-                            &self.budget,
-                        )?;
-                        if distance > 0.0 {
-                            if self.recording(handle) {
-                                motion.record_execution(self.seconds, distance)?;
-                            } else if self.witnessing(handle) {
-                                motion.try_record_execution(self.seconds, distance, MAX_POINTS);
+                        let motion = if let Some(prepared) = self.ground.take(handle) {
+                            MotionOperation::from_prepared(prepared)
+                        } else {
+                            let mut motion = MotionOperation::start_steering(
+                                core,
+                                &entity.id,
+                                &route.path,
+                                distance,
+                                self.binding,
+                                &self.budget,
+                            )?;
+                            motion.set_elapsed_rate(self.seconds, distance);
+                            if distance > 0. {
+                                if self.recording(handle) {
+                                    motion.record_execution(self.seconds, distance)?;
+                                } else if self.witnessing(handle) {
+                                    motion.try_record_execution(self.seconds, distance, MAX_POINTS);
+                                }
                             }
-                        }
+                            motion
+                        };
                         self.steering_current = Some(motion);
                     }
                 }
                 if self.steering_current.is_none() {
+                    super::input::settle_steering_wait(inputs, route, None, None, &self.budget)?;
                     self.steering_next += 1;
                     continue;
                 }
@@ -256,6 +274,26 @@ impl MotionSliceCursor {
             {
                 MotionStep::Geometry(_) => return Ok(Progress::Geometry),
                 MotionStep::Complete(_) => {
+                    let offset = self
+                        .steering_current
+                        .as_ref()
+                        .and_then(MotionOperation::body_contact_seconds);
+                    let foot = core
+                        .state
+                        .physical
+                        .entities
+                        .resolve(handle)
+                        .and_then(|e| e.supported_position());
+                    let since =
+                        offset.map(|t| core.state.physical.header.sim_time - self.seconds + t);
+                    let ordinary = foot.as_ref().zip(since);
+                    super::input::settle_steering_wait(
+                        inputs,
+                        route,
+                        self.ground.passage_wait(handle),
+                        ordinary,
+                        &self.budget,
+                    )?;
                     if let Some(track) = self
                         .steering_current
                         .as_mut()
@@ -272,6 +310,12 @@ impl MotionSliceCursor {
             let Some(handle) = self.actions.approaching.get(self.next).copied() else {
                 if answer.is_some() {
                     return Err(ExecutionError::UnfinishedOccurrence);
+                }
+                for (handle, rate) in self.actions.standing_exposure.drain(..) {
+                    if !self.ground.moving(handle) && !self.steering.routes.contains_key(&handle) {
+                        core.physical()
+                            .apply_ground_wetness(handle, rate * self.seconds)?;
+                    }
                 }
                 return Ok(Progress::Complete);
             };
@@ -323,6 +367,14 @@ impl MotionSliceCursor {
                     mover.record_movement();
                 } else if self.witnessing(handle) {
                     mover.try_record_movement(MAX_POINTS);
+                }
+                let admitted = self.ground.admits(handle, entity);
+                mover.restrict_ground(admitted);
+                if let Some(prepared) = self.ground.take(handle) {
+                    if !admitted {
+                        return Err(ExecutionError::Invariant);
+                    }
+                    mover.use_ground_motion(prepared);
                 }
                 self.current = Some(mover);
             }

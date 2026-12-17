@@ -72,54 +72,65 @@ impl KnownPlacesPreparation {
     pub(super) fn prepare(
         core: &CoreMutation<'_>,
         budget: &ByteBudget,
-        selected_actor: Option<&str>,
+        cursor: &OperationCursor,
     ) -> Result<Option<Self>, DriveError> {
-        if let Some(actor) = selected_actor {
-            if core.state.experience.known_places(actor).is_ok() {
-                return Ok(None);
+        let history = &core.state.experience;
+        let missing = |id: &&str| history.actor(id).is_some() && history.known_places(id).is_err();
+        match cursor {
+            OperationCursor::Startup(_)
+                if core
+                    .state
+                    .installed
+                    .geometry
+                    .spatial
+                    .map_navigation
+                    .is_some() =>
+            {
+                // The Lab can preview speech before the first tick. Prepare
+                // only player vocabularies here, without advancing time.
+                let players = core
+                    .state
+                    .administration
+                    .authorship
+                    .player_account_ids
+                    .keys();
+                return Self::select(core, budget, players.map(String::as_str).filter(missing));
             }
-            let Some((history, life)) = core.state.experience.actor(actor).zip(
+            OperationCursor::Advance(_) | OperationCursor::Response(_) => {}
+            OperationCursor::Command(command) if command.needs_known_places() => {}
+            OperationCursor::Command(command) => {
+                let watch = command.watch_place_actor().into_iter().filter(missing);
+                return Self::select(core, budget, watch);
+            }
+            _ => return Ok(None),
+        }
+        Self::select(
+            core,
+            budget,
+            history
+                .unprepared_place_actors()
+                .map_err(ExecutionError::from)?,
+        )
+    }
+
+    fn select<'a>(
+        core: &CoreMutation<'_>,
+        budget: &ByteBudget,
+        actors: impl Iterator<Item = &'a str> + Clone,
+    ) -> Result<Option<Self>, DriveError> {
+        let selected = || {
+            actors.clone().filter_map(|id| {
                 core.state
                     .physical
                     .entities
-                    .get(actor)
-                    .and_then(|entity| entity.physical_life()),
-            ) else {
-                return Ok(None);
-            };
-            let storage = budget
-                .reserve(size_of::<Self>() + size_of::<ExpectedActor>() + actor.len())
-                .map_err(|_| DriveError::Capacity)?;
-            return Ok(Some(Self {
-                actors: vec![ExpectedActor {
-                    id: actor.to_owned(),
-                    physical_life: life,
-                    privacy_revision: history.privacy.revision(),
-                    revision: core.state.experience.known_place_revision(actor),
-                }],
-                next: 0,
-                pending: None,
-                _storage: storage,
-            }));
-        }
-        let selected = || -> Result<_, DriveError> {
-            Ok(core
-                .state
-                .experience
-                .unprepared_place_actors()
-                .map_err(ExecutionError::from)?
-                .filter_map(move |id| {
-                    core.state
-                        .physical
-                        .entities
-                        .get(id)
-                        .and_then(|entity| entity.physical_life())
-                        .map(|life| (id, life))
-                }))
+                    .get(id)
+                    .and_then(|entity| entity.physical_life())
+                    .map(|life| (id, life))
+            })
         };
         let mut count = 0usize;
         let mut bytes = size_of::<Self>();
-        for (id, _) in selected()? {
+        for (id, _) in selected() {
             count = count.checked_add(1).ok_or(DriveError::Capacity)?;
             bytes = heap_sum([bytes, size_of::<ExpectedActor>(), id.len()])
                 .ok_or(DriveError::Capacity)?;
@@ -132,7 +143,7 @@ impl KnownPlacesPreparation {
         actors
             .try_reserve_exact(count)
             .map_err(|_| DriveError::Capacity)?;
-        for (id, life) in selected()? {
+        for (id, life) in selected() {
             let history = core
                 .state
                 .experience

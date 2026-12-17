@@ -90,16 +90,22 @@ export async function resolvePinnedInputs(
 /** Verifies the file bytes the supervised job will actually execute or load.
  * Call before copying or adapting the frozen scripts.
  */
+export async function verifyMountedInputs(
+  root: string,
+  modes: readonly ('sampled' | 'sql')[] = [],
+) {
+  return Promise.all(inputIds(modes).map((id) => verifyInput(id, join(root, id))));
+}
+
+/** Verify the mounted bytes and their binding to the profile campaign plan. */
 export async function verifyCaseInputs(
   root: string,
   hashes: Record<string, string>,
   modes: readonly ('sampled' | 'sql')[],
 ) {
-  return Promise.all(
-    inputIds(modes).map(async (id) => {
-      const entry = await verifyInput(id, join(root, id));
-      if (entry.sha256 !== hashes[id]) throw new Error(`Unexpected planned input hash for ${id}.`);
-      return entry;
-    }),
-  );
+  const inputs = await verifyMountedInputs(root, modes);
+  for (const { id, sha256 } of inputs) {
+    if (sha256 !== hashes[id]) throw new Error(`Unexpected planned input hash for ${id}.`);
+  }
+  return inputs;
 }

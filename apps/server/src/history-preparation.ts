@@ -97,52 +97,6 @@ function historyInputs(
 
 export type PreparedHistory = ReturnType<typeof prepareHistory>;
 
-/** Fold immutable admitted occurrences, retaining their original personal cuts even
- * after their resident accounts roll out. The archive does not depend on a later
- * world's awareness of an earlier event. */
-export function mergeHistoryPreparation(
-  before: PreparedHistory,
-  after: PreparedHistory,
-): PreparedHistory {
-  if (!after.changed.length && !after.removed.length)
-    return {
-      ...before,
-      world: after.world,
-      fastAppend: before.fastAppend && after.fastAppend,
-      forgotten: after.forgotten,
-    };
-  const changed = new Map(before.changed.map((event) => [event.id, event]));
-  const removed = new Set(before.removed);
-  const perspectives = new Map<string, Map<string, ReceivedEventAccount>>();
-  for (const prepared of [before, after]) {
-    for (const id of prepared.removed) {
-      changed.delete(id);
-      removed.add(id);
-      perspectives.delete(id);
-    }
-    for (const event of prepared.changed) {
-      changed.set(event.id, event);
-      removed.delete(event.id);
-      const accounts = new Map<string, ReceivedEventAccount>();
-      for (const actor of event.audience) {
-        const account = prepared.perspective(actor, event.id);
-        if (account) accounts.set(actor, account);
-      }
-      perspectives.set(event.id, accounts);
-    }
-  }
-  return {
-    previous: before.previous,
-    world: after.world,
-    fastAppend: before.fastAppend && after.fastAppend && !removed.size,
-    changed: [...changed.values()],
-    removed: [...removed],
-    previousIds: before.previousIds,
-    forgotten: after.forgotten,
-    perspective: (actor, event) => perspectives.get(event)?.get(actor),
-  };
-}
-
 /** Read input contains only selected occurrences and their exact personal
  * accounts. Its maps do not retain preparation functions, world roots or baselines. */
 export interface PreparedHistoryRead {
@@ -174,7 +128,6 @@ export function captureHistoryRead(input: PreparedHistory, actorId?: string): Pr
 export interface HistoryProjection {
   readonly worldId: string;
   readonly initial: boolean;
-  readonly restore: boolean;
   readonly policy: StoryPolicy;
   readonly policyRevision: number;
   readonly policyChanged: boolean;
@@ -191,94 +144,6 @@ export interface HistoryProjection {
   readonly forgottenChanges: ReadonlyMap<string, readonly string[]>;
   readonly awarenessChanges: ReadonlyMap<string, readonly Awareness[]>;
   readonly correctedEvents: ReadonlyMap<string, readonly string[]>;
-}
-
-/** Fold successive accepted cuts behind one SQL prefix. Occurrences keep the
- * personal accounts captured when they were admitted; eligibility follows the
- * latest supplied actor cut. Neither resident eviction nor a later empty cut
- * can erase an earlier admitted perspective.
- * docs/projects/native-simulation-core-tech-design.md#62-direct-changed-record-saving
- */
-export function mergeHistoryProjection(
-  before: HistoryProjection,
-  after: HistoryProjection,
-): HistoryProjection {
-  if (before.worldId !== after.worldId)
-    throw new Error('Cannot merge history from different worlds.');
-  if (before.initial || after.initial || before.restore || after.restore)
-    throw new Error('Initial and restored history require their own SQL prefix.');
-  const changed = new Map<string, WorldEvent>();
-  const removed = new Set<string>();
-  const newEventIds = new Set<string>();
-  const accounts = new Map<string, ReadonlyMap<string, ReceivedEventAccount>>();
-  const personalText = new Map<string, ReadonlyMap<string, string>>();
-  for (const input of [before, after]) {
-    const incomingIds = new Set<string>();
-    if (input.fastAppend && input.removed.length)
-      throw new Error('Append-only history cannot remove an original.');
-    for (const id of input.removed) {
-      changed.delete(id);
-      removed.add(id);
-      newEventIds.delete(id);
-      accounts.delete(id);
-      personalText.delete(id);
-    }
-    for (const event of input.changed) {
-      if (incomingIds.has(event.id)) throw new Error('Duplicate changed history event identity.');
-      incomingIds.add(event.id);
-      if (input.fastAppend && (!input.newEventIds.has(event.id) || changed.has(event.id)))
-        throw new Error('Append-only history cannot replace an original.');
-      changed.set(event.id, event);
-      removed.delete(event.id);
-      if (input.newEventIds.has(event.id)) newEventIds.add(event.id);
-      const captured = input.accounts.get(event.id);
-      if (captured) accounts.set(event.id, captured);
-      else accounts.delete(event.id);
-      const text = input.personalText.get(event.id);
-      if (text) personalText.set(event.id, text);
-      else personalText.delete(event.id);
-    }
-  }
-  const forgottenChanges = mergeHistoryIds(before.forgottenChanges, after.forgottenChanges);
-  const correctedEvents = mergeHistoryIds(before.correctedEvents, after.correctedEvents);
-  const awarenessChanges = new Map<string, readonly Awareness[]>();
-  for (const input of [before, after])
-    for (const [actor, entries] of input.awarenessChanges) {
-      const selected = new Map(awarenessChanges.get(actor)?.map((entry) => [entry.eventId, entry]));
-      for (const entry of entries) selected.set(entry.eventId, entry);
-      awarenessChanges.set(actor, [...selected.values()]);
-    }
-  return {
-    worldId: after.worldId,
-    initial: false,
-    restore: false,
-    policy: after.policy,
-    policyRevision: after.policyRevision,
-    policyChanged: before.policyChanged || after.policyChanged,
-    principals: after.principals,
-    fastAppend: before.fastAppend && after.fastAppend,
-    changed: [...changed.values()],
-    removed: [...removed],
-    newEventIds,
-    accounts,
-    accountCuts: new Map([...before.accountCuts, ...after.accountCuts]),
-    personalText,
-    subjects: new Map([...before.subjects, ...after.subjects]),
-    forgotten: new Map([...before.forgotten, ...after.forgotten]),
-    forgottenChanges,
-    awarenessChanges,
-    correctedEvents,
-  };
-}
-
-function mergeHistoryIds(
-  before: ReadonlyMap<string, readonly string[]>,
-  after: ReadonlyMap<string, readonly string[]>,
-): ReadonlyMap<string, readonly string[]> {
-  const merged = new Map(before);
-  for (const [actor, ids] of after)
-    merged.set(actor, [...new Set([...(merged.get(actor) ?? []), ...ids])]);
-  return merged;
 }
 
 /** A replacement changes archived personal wording only when its acquired
@@ -301,12 +166,10 @@ export function captureHistoryProjection(
   previous: WorldState | undefined,
   world: WorldState,
   input: PreparedHistory,
-  restore: boolean,
   changes?: RecordChanges,
 ): HistoryProjection {
   const appendSources =
     !!changes &&
-    !restore &&
     !changes.deletes.has('experience_state') &&
     !changes.deletes.has('mind_awareness_owners') &&
     !changes.deletes.has('mind_awareness') &&
@@ -358,8 +221,8 @@ export function captureHistoryProjection(
   for (const [actorId, ids] of appendSources
     ? []
     : Object.entries(world.experience?.forgotten ?? {})) {
-    if (!restore && ids === previous?.experience?.forgotten[actorId]) continue;
-    const prior = new Set(restore ? [] : previous?.experience?.forgotten[actorId]);
+    if (ids === previous?.experience?.forgotten[actorId]) continue;
+    const prior = new Set(previous?.experience?.forgotten[actorId]);
     forgottenChanges.set(
       actorId,
       ids.filter((id) => !prior.has(id)),
@@ -390,7 +253,6 @@ export function captureHistoryProjection(
   return {
     worldId: world.id,
     initial: !previous,
-    restore,
     policy,
     policyRevision: world.storyPolicyRevision ?? 0,
     policyChanged: !!previous && previous.storyPolicyRevision !== world.storyPolicyRevision,

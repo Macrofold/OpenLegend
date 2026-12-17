@@ -100,8 +100,8 @@ pub(crate) struct AccountRetentionRead {
     privacy: u64,
     accounts: TemporalAccounts,
     resident: Vec<AccountCandidate>,
-    /// The Source checkpoint reconstruction has complete logical lists even
-    /// while native purpose-selected bodies remain physically cold.
+    /// The installed checkpoint has complete logical lists even while
+    /// purpose-selected bodies remain physically cold.
     complete_checkpoint: bool,
     live_complete: bool,
     installed: Arc<InstalledWorld>,
@@ -208,22 +208,6 @@ impl PressuredAccounts {
             ])
             .filter_map(|(needed, class)| needed.then_some(class))
     }
-}
-impl Serialize for PressuredAccounts {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.collect_seq(self.classes())
-    }
-}
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct AccountMetadataQuery<'a> {
-    world_id: &'a str,
-    generation: &'a str,
-    accepted_cut: u64,
-    actor_id: &'a str,
-    at: f64,
-    due: bool,
-    pressured: PressuredAccounts,
 }
 impl AccountRetentionRead {
     pub(crate) fn capture(
@@ -341,39 +325,6 @@ impl AccountRetentionRead {
                 pressure(&self.accounts, policy, AccountClass::Speech, !due)?,
             ]),
         ))
-    }
-    pub(crate) fn packet(&self) -> Result<impl Serialize + '_, ExecutionError> {
-        let (due, pressured) = self.metadata_filter()?;
-        Ok(AccountMetadataQuery {
-            world_id: &self.world,
-            generation: &self.generation,
-            accepted_cut: self.accepted_cut,
-            actor_id: &self.actor,
-            at: self.at,
-            due,
-            pressured,
-        })
-    }
-    pub(crate) fn select(
-        &mut self,
-        reply: AccountMetadataReply,
-        budget: &ByteBudget,
-    ) -> Result<impl Serialize + '_, ExecutionError> {
-        if self.selection.is_some() {
-            return Err(ExecutionError::Invariant);
-        }
-        self.selection = Some(self.prepare_selection(reply, budget)?);
-        #[derive(Serialize)]
-        struct Selected<'a> {
-            selected: &'a [AccountCandidate],
-        }
-        Ok(Selected {
-            selected: &self
-                .selection
-                .as_ref()
-                .ok_or(ExecutionError::Invariant)?
-                .candidates,
-        })
     }
     // Restore must also allocate the next bound question before accepting this
     // selection, so a capacity refusal leaves the original question retryable.

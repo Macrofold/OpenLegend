@@ -70,6 +70,7 @@ pub struct RuntimeNpcRememberedMove<'a> {
     pub id: &'a str,
     pub request: &'a crate::text::JsText,
     pub walking_seconds: Option<u64>,
+    pub walking_route: bool,
 }
 
 pub struct NpcChoiceRecovery {

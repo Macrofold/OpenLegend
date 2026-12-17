@@ -117,6 +117,8 @@ impl RuntimeNpcGuardThreat {
 
 #[derive(Deserialize)]
 pub struct RuntimeNpcPersonalSpeech {
+    #[serde(default, rename = "mapReports")]
+    pub map_reports: Vec<crate::geography::MapReport>,
     pub speaker: Option<SpeechParticipant>,
     pub addressee: Option<SpeechParticipant>,
     pub addressing: Option<SpeechAddressing>,

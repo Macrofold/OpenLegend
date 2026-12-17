@@ -32,14 +32,10 @@ pub struct RestoreArchiveMatch {
     pub index: u64,
     pub category: ArchiveCategory,
 }
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 pub(crate) struct RestoreArchivesAnswer {
     binding: HistoryBinding,
     selected: Vec<RestoreArchiveMatch>,
-    #[serde(skip)]
-    _storage: Option<ByteReservation>,
-    #[serde(skip)]
+    _storage: ByteReservation,
     wire_bytes: usize,
 }
 #[derive(Serialize)]
@@ -79,24 +75,11 @@ impl RestoreArchivesAnswer {
         Ok(Self {
             binding: request.binding.clone(),
             selected,
-            _storage: Some(storage),
+            _storage: storage,
             wire_bytes,
         })
     }
 
-    pub(crate) fn decode(text: &str, budget: &ByteBudget) -> Result<Self, HistoryPreparationError> {
-        let storage =
-            crate::install::reserve_typed_parse::<Self>(text, size_of::<RestoreArchiveMatch>(), None, budget)
-                .map_err(|error| match error {
-                    crate::install::InstallError::Capacity => HistoryPreparationError::Capacity,
-                    _ => HistoryPreparationError::MalformedResponse,
-                })?;
-        let mut answer: Self =
-            serde_json::from_str(text).map_err(|_| HistoryPreparationError::MalformedResponse)?;
-        answer._storage = Some(storage);
-        answer.wire_bytes = text.len();
-        Ok(answer)
-    }
     pub(crate) fn provider_binding(&self, revision: u64) -> crate::geometry::GeometryBinding {
         self.binding.provider_binding(revision)
     }

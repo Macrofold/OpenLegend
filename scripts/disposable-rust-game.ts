@@ -49,9 +49,7 @@ export async function openDisposableRustGame({
       !['127.0.0.1', 'localhost'].includes(issuer.hostname) ||
       !oidc.clientId
     )
-      throw new Error(
-        'The Rust browser fixture requires its loopback sign-in provider and origin.',
-      );
+      throw new Error('The Rust OIDC fixture requires a loopback sign-in provider and origin.');
   }
   const provider = lab?.loopbackProvider;
   if (provider) {
@@ -68,7 +66,7 @@ export async function openDisposableRustGame({
         'Controlled inference requires its own loopback HTTPS origin and local certificate.',
       );
   }
-  const directory = await mkdtemp(join(tmpdir(), 'openlegend-browser-rust-'));
+  const directory = await mkdtemp(join(tmpdir(), 'openlegend-rust-fixture-'));
   let closeDatabase: (() => Promise<void>) | undefined;
   let closeLab: (() => Promise<void>) | undefined;
   let closeServer: (() => Promise<void>) | undefined;
@@ -180,7 +178,7 @@ export async function openDisposableRustGame({
     try {
       await close();
     } catch (retirementError) {
-      throw new AggregateError([error, retirementError], 'Rust browser fixture did not open.');
+      throw new AggregateError([error, retirementError], 'Rust fixture did not open.');
     }
     throw error;
   }

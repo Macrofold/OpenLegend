@@ -1,9 +1,12 @@
 //! A private exchange directory is addressed only by immutable checkpoint UUID.
 //! The source database retains the proof needed to reopen protected content.
-use super::{LabOperator, LabRuntime, fields::exchange::Values, library::scoped_owner, scenario};
+use super::{
+    LabError, LabOperator, LabRuntime, fields::exchange::Values, library::scoped_owner,
+    prepare::Source, scenario, start,
+};
 use crate::{
     access_http::{access_failure, refusal},
-    authority::{Capability, assert_saved_grant},
+    authority::{AccessError, Capability, assert_saved_grant},
     store::{
         Store, StoreError, StoreResult,
         checkpoint::exchange::{copy_digest, private_stage},
@@ -31,41 +34,95 @@ use uuid::Uuid;
 struct Selection {
     id: Uuid,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StartingPoint {
+    id: Uuid,
+    source: Source,
+}
+
+#[derive(Clone, Copy)]
+enum Operation {
+    Prepare(Source),
+    Export,
+    Import,
+}
+
 pub(super) fn router() -> Router<Arc<LabRuntime>> {
     Router::new()
+        .route("/scenarios/start", post(prepare))
         .route("/scenarios/export", post(export))
         .route("/scenarios/import", post(import))
+}
+async fn prepare(
+    State(lab): State<Arc<LabRuntime>>,
+    Extension(op): Extension<LabOperator>,
+    Json(input): Json<StartingPoint>,
+) -> Response {
+    execute(lab, op, input.id, Operation::Prepare(input.source)).await
 }
 async fn export(
     State(lab): State<Arc<LabRuntime>>,
     Extension(op): Extension<LabOperator>,
     Json(input): Json<Selection>,
 ) -> Response {
-    execute(lab, op, input.id, true).await
+    execute(lab, op, input.id, Operation::Export).await
 }
 async fn import(
     State(lab): State<Arc<LabRuntime>>,
     Extension(op): Extension<LabOperator>,
     Json(input): Json<Selection>,
 ) -> Response {
-    execute(lab, op, input.id, false).await
+    execute(lab, op, input.id, Operation::Import).await
 }
-async fn execute(lab: Arc<LabRuntime>, op: LabOperator, id: Uuid, export: bool) -> Response {
+async fn execute(lab: Arc<LabRuntime>, op: LabOperator, id: Uuid, action: Operation) -> Response {
     if let Err(error) = op.current(Capability::Save, || ()).and_then(|_| {
         op.authority
             .current_recall_operator(&op.scope, true, |_| ())
     }) {
         return access_failure(error);
     }
-    let write = op.clone();
     // File/SQL publication outlives the initiating browser. A retry uses the
     // immutable source ID and matches the recorded digest before publication.
-    match tokio::spawn(async move { transfer(&lab, &write, id, export).await }).await {
-        Ok(Ok(())) => op
+    let Ok(work) = lab.checkpoints.admit() else {
+        return refusal(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "deferred",
+            "The Lab is busy. Try again shortly.",
+        );
+    };
+    match tokio::spawn(async move {
+        let _work = work;
+        match action {
+            Operation::Prepare(source) => start::prepare(&lab, &op, id, source).await,
+            Operation::Export | Operation::Import => {
+                transfer(&lab, &op, id, matches!(action, Operation::Export))
+                    .await
+                    .map_err(LabError::from)
+            }
+        }
+    })
+    .await
+    {
+        // The selected file can have a different source from the running Lab.
+        Ok(Ok(selected)) => selected
             .current(Capability::Save, || {
-                Json(serde_json::json!({"ok":true,"id":id})).into_response()
+                (
+                    Extension(selected.host.clone()),
+                    Json(serde_json::json!({"ok":true,"id":id})),
+                ).into_response()
             })
             .unwrap_or_else(access_failure),
+        outcome if matches!(action, Operation::Prepare(_)) => {
+            if let Ok(Err(error)) = outcome {
+                eprintln!("Lab scenario source unavailable: {error}");
+            }
+            refusal(
+                StatusCode::CONFLICT,
+                "source-unavailable",
+                "Check the selected world, paused game, current player permissions and reviewed opening.",
+            )
+        }
         _ => refusal(
             StatusCode::CONFLICT,
             "scenario-unavailable",
@@ -73,7 +130,12 @@ async fn execute(lab: Arc<LabRuntime>, op: LabOperator, id: Uuid, export: bool) 
         ),
     }
 }
-async fn transfer(lab: &LabRuntime, op: &LabOperator, id: Uuid, export: bool) -> StoreResult<()> {
+async fn transfer(
+    lab: &LabRuntime,
+    op: &LabOperator,
+    id: Uuid,
+    export: bool,
+) -> StoreResult<LabOperator> {
     let (_lease, saves) = lab.checkpoints.hold_files().await;
     let exchange = saves
         .parent()
@@ -101,7 +163,7 @@ async fn transfer_under_lease(
     destination: &Path,
     id: Uuid,
     export: bool,
-) -> StoreResult<()> {
+) -> StoreResult<LabOperator> {
     let world_id = op.scope.scope.world_id.clone();
     let db = lab.game.store.clone();
     let root = source.join(id.to_string());
@@ -109,13 +171,10 @@ async fn transfer_under_lease(
         tokio::task::spawn_blocking(move || db.scenario_origin(&root, &world_id, &id.to_string()))
             .await
             .map_err(|_| StoreError::Cancelled)??;
-    let mut selected = op.clone();
-    selected.host = op
-        .host
+    let selected = op
         .for_source(source_proof.as_ref())
         .await
         .map_err(|_| StoreError::Cancelled)?;
-    selected.scope = Arc::new(op.scope.for_lab_source(selected.host.clone()));
     let op = &selected;
     let owner = scoped_owner(op)?;
     let epoch = lab
@@ -144,7 +203,8 @@ async fn transfer_under_lease(
     })
     .await
     .map_err(|_| StoreError::Cancelled)??;
-    if Some(verified.snapshot.namespace) != lab.game.store.scenario_namespace()
+    if verified.snapshot.origin != source_proof
+        || Some(verified.snapshot.namespace) != lab.game.store.scenario_namespace()
         || verified.snapshot.privacy != current
     {
         return Err(StoreError::Cancelled);
@@ -180,7 +240,8 @@ async fn transfer_under_lease(
     let file = stage.join("fields.json");
     let input = source.join(id.to_string()).join("fields.json");
     let rendered = data.clone();
-    let fields = tokio::task::spawn_blocking(move || -> StoreResult<String> {
+    let directory = stage.to_owned();
+    let (fields, length) = tokio::task::spawn_blocking(move || -> StoreResult<_> {
         let out = OpenOptions::new()
             .create_new(true)
             .write(true)
@@ -214,12 +275,13 @@ async fn transfer_under_lease(
             }
             fs::remove_file(&file).map_err(|_| StoreError::InvalidRecord)?;
         }
-        Ok(digest)
+        sync_directory(&directory)?;
+        Ok((digest, length))
     })
     .await
     .map_err(|_| StoreError::Cancelled)??;
     let fingerprint =
-        openlegend_simulation::encoding::json_record_digest(&(verified.identity, fields))
+        openlegend_simulation::encoding::json_record_digest(&(&verified.identity, &fields))
             .map_err(|_| StoreError::InvalidRecord)?;
     let scope = op.scope.scope.clone();
     let final_operator = op.clone();
@@ -239,11 +301,18 @@ async fn transfer_under_lease(
     })).await.map_err(|_|StoreError::Cancelled)?;
     // A pre-existing target must be byte-identical. Keep all files private
     // until the complete transfer and current authority have been checked.
-    if destination
-        .try_exists()
+    if tokio::fs::try_exists(destination)
+        .await
         .map_err(|_| StoreError::InvalidRecord)?
     {
-        verify_existing(&lab.game.store, stage, destination, &world, id, export).await?;
+        verify_existing(
+            &lab.game.store,
+            destination,
+            &world,
+            id,
+            verified.identity,
+            export.then_some((fields, length)),
+        ).await?;
     } else {
         let _barrier = lab
             .saves
@@ -260,60 +329,80 @@ async fn transfer_under_lease(
         {
             return Err(StoreError::Cancelled);
         }
-        if epoch
-            != lab
-                .authority
-                .evidence_epoch()
-                .map_err(|_| StoreError::Cancelled)?
-        {
-            return Err(StoreError::Cancelled);
-        }
-        op.current(Capability::Save, || fs::rename(stage, destination))
-            .map_err(|_| StoreError::Cancelled)?
-            .map_err(|_| StoreError::InvalidRecord)?;
-        let parent = destination
-            .parent()
-            .ok_or(StoreError::InvalidRecord)?
-            .to_owned();
-        tokio::task::spawn_blocking(move || File::open(parent)?.sync_all())
-            .await
-            .map_err(|_| StoreError::Cancelled)?
-            .map_err(|_| StoreError::InvalidRecord)?;
+        op.publish_scenario(stage.to_owned(), destination, Some(epoch))
+            .await?;
     }
-    Ok(())
+    Ok(selected)
 }
+
+fn sync_directory(path: &Path) -> StoreResult<()> {
+    File::open(path)
+        .and_then(|dir| dir.sync_all())
+        .map_err(|_| StoreError::InvalidRecord)
+}
+
+impl LabOperator {
+    pub(super) async fn for_source(&self, proof: Option<&super::Proof>) -> Result<Self, AccessError> {
+        let host = self.host.for_source(proof).await?;
+        Ok(Self {
+            scope: Arc::new(self.scope.for_lab_source(host.clone())),
+            host,
+            ..self.clone()
+        })
+    }
+
+    /// Publish a synced private stage under the caller's file lease. Recheck
+    /// source authority on the worker immediately before the atomic rename.
+    pub(super) async fn publish_scenario(
+        &self,
+        stage: PathBuf,
+        target: &Path,
+        exchange_epoch: Option<(u64, u64)>,
+    ) -> StoreResult<()> {
+        let operator = self.clone();
+        let target = target.to_owned();
+        tokio::task::spawn_blocking(move || {
+            if let Some(expected) = exchange_epoch
+                && operator.authority.evidence_epoch().ok() != Some(expected)
+            {
+                return Err(StoreError::Cancelled);
+            }
+            operator
+                .current(Capability::Save, || fs::rename(stage, &target))
+                .map_err(|_| StoreError::Cancelled)?
+                .map_err(|_| StoreError::InvalidRecord)?;
+            sync_directory(target.parent().ok_or(StoreError::InvalidRecord)?)
+        })
+        .await
+        .map_err(|_| StoreError::Cancelled)?
+    }
+}
+
+/// Reuse the digests from this private transfer. Read and verify the existing
+/// destination on the file worker, including its complete checkpoint body.
 async fn verify_existing(
     store: &Arc<Store>,
-    stage: &Path,
     destination: &Path,
     world: &str,
     id: Uuid,
-    export: bool,
+    identity: String,
+    fields: Option<(String, usize)>,
 ) -> StoreResult<()> {
     let store = store.clone();
-    let stage = stage.to_owned();
     let target = destination.to_owned();
     let world = world.to_owned();
     tokio::task::spawn_blocking(move || {
         let current = store.transfer_scenario_files(&target, None, &world, &id.to_string())?;
-        let bytes = fs::metadata(stage.join("metadata.json"))
-            .map_err(|_| StoreError::InvalidRecord)?
-            .len() as usize;
-        if current.identity != copy_digest(&stage.join("metadata.json"), None, bytes)? {
+        if current.identity != identity {
             return Err(StoreError::StaleCut);
         }
-        if export {
-            let path = stage.join("fields.json");
-            let bytes = fs::metadata(&path)
-                .map_err(|_| StoreError::InvalidRecord)?
-                .len() as usize;
-            if copy_digest(&target.join("fields.json"), None, bytes)?
-                != copy_digest(&path, None, bytes)?
-            {
-                return Err(StoreError::StaleCut);
-            }
+        if let Some((digest, length)) = fields
+            && copy_digest(&target.join("fields.json"), None, length)? != digest
+        {
+            return Err(StoreError::StaleCut);
         }
-        Ok(())
+        // A previous publication may have stopped between rename and sync.
+        sync_directory(target.parent().ok_or(StoreError::InvalidRecord)?)
     })
     .await
     .map_err(|_| StoreError::Cancelled)?

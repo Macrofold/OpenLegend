@@ -20,16 +20,7 @@ impl MoveAdvanceCursor {
     ) -> Result<Progress, ExecutionError> {
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;
-        let replans = action.replans;
-        let allowance = self.budget.reserve("working".len())?;
-        core.physical().replace_action_route(
-            &self.actor_id, id,
-            crate::state::FundedActionRoute::from_storage(
-                ActionRouteWrite {
-                    path: Vec::new(), navigation: None, stage: "working".into(), replans,
-                }, allowance, &self.budget,
-            )?,
-        )?;
+        self.start_target_work(core, action.replans)?;
         self.phase = Phase::Done;
         Ok(Progress::Complete)
     }
@@ -50,21 +41,27 @@ impl MoveAdvanceCursor {
     ) -> Result<Progress, ExecutionError> {
         let (actor, action, target) = self.meal_target(core)?;
         let gathering = action.is_gathering();
-        if gathering && !self.current_gathering_binding(core, action)? {
-            self.fail(&crate::worlds::base_gathering::copy().unavailable)?;
-            return self.drive(core, None);
-        }
-        let Some(target) = target.filter(|target| target.actively_participates() || action.is_harvesting() && crate::worlds::base_harvest::fresh(target)) else {
+        let Some(target) = target.filter(|target| {
+            action.site_matches(target)
+                && (target.actively_participates()
+                    || action.is_harvesting() && crate::worlds::base_harvest::fresh(target))
+        }) else {
             let installed = core.state.installed.clone();
-            let reason = if action.is_picking_up() || action.is_tending_fire() || action.is_harvesting() {
-                &installed.ordinary_actions.value().out_of_reach.message
-            } else {
+            let reason = if gathering {
+                &crate::worlds::base_gathering::copy().unavailable
+            } else if action.feeding.is_some() {
                 &feeding_terms().out_of_reach
+            } else {
+                &installed.ordinary_actions.value().out_of_reach.message
             };
             self.fail(reason)?;
             return self.drive(core, None);
         };
-        let reach = interaction_reach(core, gathering || action.is_tending_fire() || action.is_harvesting());
+        if gathering && !self.current_gathering_binding(core, action)? {
+            self.fail(&crate::worlds::base_gathering::copy().unavailable)?;
+            return self.drive(core, None);
+        }
+        let reach = interaction_reach(core, action);
         if let Some(ray) = crate::geometry::interaction_reach(actor, target, reach, &self.budget)? {
             let storage = self
                 .budget
@@ -84,8 +81,7 @@ impl MoveAdvanceCursor {
         core: &mut CoreMutation<'_>,
         in_reach: bool,
     ) -> Result<Progress, ExecutionError> {
-        let (actor, action, target) = self.meal_target(core)?;
-        let target = target.ok_or(ExecutionError::Invariant)?;
+        let (_, action, _) = self.meal_target(core)?;
         let gathering = action.is_gathering();
         if !in_reach && action.stage == "working" {
             let installed = core.state.installed.clone();
@@ -100,39 +96,8 @@ impl MoveAdvanceCursor {
             return self.drive(core, None);
         }
         if !in_reach {
-            if !action.path.is_empty() {
-                if self.seconds == 0.0 {
-                    self.phase = Phase::Done;
-                    return Ok(Progress::Complete);
-                }
-                let distance = core.state.installed.movement_speed_at(actor, core.state.physical.header.sim_time - self.seconds)? * self.seconds;
-                self.start_motion(core, distance, Phase::PositiveMotion)?;
-                return self.drive(core, None);
-            }
-            let rules = core.state.installed.clone();
-            if action.replans.unwrap_or(0) >= rules.movement_settings.max_replans {
-                self.fail(&rules.ordinary_actions.value().movement_changing_route)?;
-                return self.drive(core, None);
-            }
-            let (route, allowance) = feeding::approach(
-                actor,
-                target,
-                interaction_reach(core, gathering || action.is_tending_fire() || action.is_harvesting()),
-                &self.budget,
-            )?;
-            let _container = self.budget.reserve(size_of::<GeometryQueries>())?;
-            core.physical().increment_action_replans(
-                &self.actor_id,
-                self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
-            )?;
-            self.binding.serial = core.journal.next_provider_serial()?;
-            let mut query = GeometryQueries::new(self.binding);
-            query.routes = vec![route];
-            let mut allowance = allowance;
-            allowance.merge(_container)?;
-            self.queries = Some((query, allowance));
-            self.phase = Phase::Route;
-            return Ok(Progress::Geometry);
+            let reach = interaction_reach(core, action);
+            return self.continue_approach(core, Some(reach));
         }
         if gathering {
             return self.advance_gathering(core);
@@ -210,22 +175,7 @@ impl MoveAdvanceCursor {
         }
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         if action.stage == "approaching" {
-            let replans = action.replans;
-            let allowance = self.budget.reserve("working".len())?;
-            core.physical().replace_action_route(
-                &self.actor_id,
-                id,
-                crate::state::FundedActionRoute::from_storage(
-                    ActionRouteWrite {
-                        path: Vec::new(),
-                        navigation: None,
-                        stage: "working".into(),
-                        replans,
-                    },
-                    allowance,
-                    &self.budget,
-                )?,
-            )?;
+            self.start_target_work(core, action.replans)?;
             let handle = core
                 .state
                 .physical
@@ -373,11 +323,11 @@ impl MoveAdvanceCursor {
     }
 }
 
-fn interaction_reach(core: &CoreMutation<'_>, use_movement_reach: bool) -> f64 {
+fn interaction_reach(core: &CoreMutation<'_>, action: &Action) -> f64 {
     let installed = &core.state.installed;
-    if use_movement_reach {
-        installed.movement.interaction_radius()
-    } else {
+    if action.feeding.is_some() || action.is_picking_up() {
         installed.retained.item_handling_read.reach
+    } else {
+        installed.movement.interaction_radius()
     }
 }

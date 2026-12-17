@@ -44,7 +44,11 @@ The owner subsequently selected the shared visual loading delay in [UXL13](#uxl1
 
 **Reason/tradeoff:** Two identifiable endpoints support direct manipulation and keep the world-object relationship clear. More simultaneous storage windows and remote logistics are outside the first slice. Reach, obstruction, custody and permission remain native world/authority rules; no universal distance is introduced. This replaces the routine picker/review target while retaining its historical implementation evidence in IW01 and the audit.
 
-**Recovery prerequisite:** the chosen client implementation requires the native `commandRecoveryScope` and successful browser storage of the exact pending request before an inventory send. Storage failure refuses the send instead of permitting an unrecoverable uncertain move. Unresolved handling stays blocked while a read-only receipt check uses the original envelope. This is an implementation restriction supporting exact recovery, not a possession limit or authority granted by local storage. [Native recovery contract](../projects/game-interaction-redesign-tech-design.md#direct-transfer-without-weaker-authority)
+**Current recovery.** The native `commandRecoveryScope` still binds the original request. Hold it in process memory while unresolved. Only the original receipt may resolve an uncertain command. Only conflicting transfers wait. Independent actions remain available. Restart reads current state and loses unconfirmed local intentions. [Recovery contract](../projects/gameplay-io-isolation-tech-design.md#client)
+
+**Opening continuation implemented, qualification pending · Restrictiveness: Medium.** One automatic opening attempt per controller and one outstanding arrival check prevent older walks opening a different bag or triggering overlapping reads. Only a ground root with continuous authorized contact qualifies. Losing that contact can require a fresh Open after a detour. Already opened windows and direct nested access keep their existing permissions. [Ordered opening](../projects/walk-to-interact-tech-design.md#6-open-the-selected-container)
+
+**Implemented experiment, qualification open · Restrictiveness: Medium.** [IO08 experiment D](../projects/player-movement-input-tech-design.md#5-finish-walking-to-the-selected-container) checks the actor’s plan generation to reject intervening work. A goal edit advancing that generation can also require a fresh Open.
 
 ## UXL07
 

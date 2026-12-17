@@ -533,7 +533,6 @@ pub(super) fn install_entities(
     present: bool,
     installed: &PhysicalDefinitions<'_>,
     now: f64,
-    purpose: crate::install::InstallPurpose,
     budget: &ByteBudget,
 ) -> Result<EntityStore, InstallError> {
     if !present {
@@ -595,7 +594,7 @@ pub(super) fn install_entities(
         {
             return Err(InstallError::CurrentFormat);
         }
-        validate_entity(&mut entity, installed, now, purpose)?;
+        validate_entity(&mut entity, installed, now)?;
         let order = orders.shift_remove(&id).ok_or(InstallError::Identity)?;
         entries.push((order, entity));
     }

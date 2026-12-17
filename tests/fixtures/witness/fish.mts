@@ -20,9 +20,7 @@ import { launchWitnessServer, prepareWitnessRelease, witnessInputs } from './fix
 import { startTypedProvider } from './provider.js';
 import { createWitnessPlayer } from './signed-player.js';
 
-const { executable, output, language, browser, adminUrl, revision } = witnessInputs(
-  process.argv[2],
-);
+const { executable, output, language, adminUrl, revision } = witnessInputs(process.argv[2]);
 const hash = createHash('sha256');
 for await (const chunk of createReadStream(executable)) hash.update(chunk);
 const binaryDigest = hash.digest('hex');
@@ -108,7 +106,8 @@ try {
         subject: 'local-player',
         accountId: 'local-player',
         actorId: hero,
-        capabilities: ['play', 'create', 'inspect', 'save'],
+        // The fixture operator resumes the authored paused opening.
+        capabilities: ['play', 'create', 'inspect', 'manage-access', 'save'],
       });
       await new IntegrationValues(seed).put(
         'world-timeline:' + worldId,
@@ -123,7 +122,6 @@ try {
     databaseUrl: owned.url,
     world,
     language,
-    browser,
   });
 
   const config: Parameters<typeof startTypedProvider>[0]['config'] = {
@@ -240,10 +238,12 @@ try {
     assert(view, 'Expected a current signed player view.');
     return view;
   };
-  const command = async (commandId, command) => {
+  let commandSequence = 0;
+  const command = async (label, command) => {
     await state();
+    assert(view.commandStream, `Expected control for ${label}.`);
     return call('/api/command', {
-      commandId,
+      commandId: `${view.commandStream}.${++commandSequence}`,
       commandEpoch: view.commandEpoch,
       command,
     });
@@ -268,7 +268,10 @@ try {
     });
   assert((await presence()).ok);
   await state();
-  if (view.clock.paused) assert((await call('/api/control', { paused: false })).ok);
+  if (view.clock.paused) {
+    const resumed = await call('/api/control', { paused: false });
+    assert(resumed.ok, resumed.code);
+  }
   await state();
   heartbeat = setInterval(
     () =>
@@ -330,6 +333,7 @@ try {
     type: 'say',
     text: appealText,
     volume: 'shout',
+    mapProof: await playerSession.speechProof(appealText, 'shout'),
     publicAppeal: appeal.id,
   });
   assert(accepted.ok, JSON.stringify(accepted));
@@ -514,7 +518,7 @@ try {
 
   const quietContact = await contact(firstName);
   assert(quietContact);
-  const ask = await call('/api/chat', {
+  const ask = await playerSession.chat({
     requestId: 'ask-resolved-helper',
     npcId: quietContact.id,
     text: quietText,

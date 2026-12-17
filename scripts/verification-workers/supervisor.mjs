@@ -530,8 +530,6 @@ async function execute(job) {
         ),
       );
       await verifySnapshot(source, descriptor);
-      let readyPoll, readyPending;
-      let runtimeEnv = item.env;
       if (job.plan.paid) {
         const grant = await getJson(config.bucket, job.executionKey);
         const path = join(root, 'runs', job.runId, 'cases', item.id, 'execution-private.json');
@@ -544,65 +542,41 @@ async function execute(job) {
         });
         await exec('chmod', ['444', path]);
       }
-      const browserState = {};
-      try {
-        if (job.plan.mode === 'browser-session') {
-          runtimeEnv = {
+      await report(job, { kind: 'ready', phase: 'running', caseId: item.id });
+      let databases;
+      await phase(job, events, `${item.id}:fixtures`, async () => {
+        await prepareInputs(job, item, path);
+        databases = {};
+        for (const alias of item.databases ?? []) {
+          const name = `ol_vw_${job.runId.replaceAll('-', '')}_${digest([item.id, alias]).slice(0, 16)}`;
+          await exec('runuser', ['-u', 'postgres', '--', 'createdb', '--owner=olverify', name]);
+          databases[alias] = `postgres://olverify@127.0.0.1:5432/${name}`;
+        }
+        await json(join(path, 'databases.json'), databases);
+        await chmod(join(path, 'databases.json'), 0o444);
+      });
+      for (const step of item.steps) {
+        await phase(job, events, `${item.id}:${step.id}`, () =>
+          command(job, item, `step-${step.id}`, step.argv, source, results, {
             ...item.env,
-            OPENLEGEND_PROFILE_BROWSER: '1',
-            OPENLEGEND_PROFILE_READY_PATH: join(results, 'ready.json'),
-            OPENLEGEND_PROFILE_BROWSER_START_PATH: join(results, 'capture-start.json'),
-          };
-          readyPoll = setInterval(() => {
-            if (readyPending || browserState.captureComplete) return;
-            readyPending = browserReady(job, item, results, browserState)
-              .catch((e) => {
-                guardError = e;
-              })
-              .finally(() => {
-                readyPending = undefined;
-              });
-          }, 1000);
-        }
-        await report(job, { kind: 'ready', phase: 'running', caseId: item.id });
-        let databases;
-        await phase(job, events, `${item.id}:fixtures`, async () => {
-          await prepareInputs(job, item, path);
-          databases = {};
-          for (const alias of item.databases ?? []) {
-            const name = `ol_vw_${job.runId.replaceAll('-', '')}_${digest([item.id, alias]).slice(0, 16)}`;
-            await exec('runuser', ['-u', 'postgres', '--', 'createdb', '--owner=olverify', name]);
-            databases[alias] = `postgres://olverify@127.0.0.1:5432/${name}`;
-          }
-          await json(join(path, 'databases.json'), databases);
-          await chmod(join(path, 'databases.json'), 0o444);
-        });
-        for (const step of item.steps) {
-          await phase(job, events, `${item.id}:${step.id}`, () =>
-            command(job, item, `step-${step.id}`, step.argv, source, results, {
-              ...runtimeEnv,
-              ...(step.database
-                ? {
-                    PGHOST: '127.0.0.1',
-                    PGPORT: '5432',
-                    PGUSER: 'olverify',
-                    PGDATABASE: new URL(databases[step.database]).pathname.slice(1),
-                    DATABASE_URL: databases[step.database],
-                  }
-                : {}),
-            }),
-          );
-          await phase(job, events, `${item.id}:${step.id}:source-check`, () =>
-            verifySnapshot(source, descriptor),
-          );
-        }
-        for (const artifact of item.requiredArtifacts ?? []) await stat(join(results, artifact));
-        fence(await lease(), { runId: job.runId, generation: job.generation, caseId: item.id });
-        if (guardError) throw guardError;
-      } finally {
-        clearInterval(readyPoll);
-        await readyPending;
+            ...(step.database
+              ? {
+                  PGHOST: '127.0.0.1',
+                  PGPORT: '5432',
+                  PGUSER: 'olverify',
+                  PGDATABASE: new URL(databases[step.database]).pathname.slice(1),
+                  DATABASE_URL: databases[step.database],
+                }
+              : {}),
+          }),
+        );
+        await phase(job, events, `${item.id}:${step.id}:source-check`, () =>
+          verifySnapshot(source, descriptor),
+        );
       }
+      for (const artifact of item.requiredArtifacts ?? []) await stat(join(results, artifact));
+      fence(await lease(), { runId: job.runId, generation: job.generation, caseId: item.id });
+      if (guardError) throw guardError;
       await phase(job, events, `${item.id}:case-cleanup`, async () => {
         await cleanupDatabase(job.runId);
         await assertCleanDatabases();
@@ -836,63 +810,6 @@ async function finalize(job, events, outcome, failure, captured = []) {
   });
   if (clean && completed.phase === 'finished')
     await rm(directory, { recursive: true, force: true });
-}
-async function browserReady(job, item, results, state) {
-  let ready;
-  try {
-    ready = await json(join(results, 'ready.json'));
-  } catch (e) {
-    if (e.code === 'ENOENT') return;
-    throw e;
-  }
-  const marker = join(results, 'capture-start.json');
-  const current = await lease();
-  try {
-    const signal = current.captureSignal;
-    if (signal) {
-      fence(current, {
-        runId: signal.runId,
-        generation: signal.generation,
-        caseId: signal.caseId,
-      });
-      await writeFile(marker, JSON.stringify({ startedAtUnixMs: Date.now() }), {
-        flag: 'wx',
-        mode: 0o644,
-      });
-    }
-  } catch (e) {
-    if (e.code !== 'EEXIST') throw e;
-  }
-  if (current.captureSignal?.finishedAt) {
-    fence(current, { runId: job.runId, generation: job.generation, caseId: item.id });
-    try {
-      await writeFile(
-        marker + '.complete',
-        JSON.stringify({ finishedAt: current.captureSignal.finishedAt }),
-        { flag: 'wx', mode: 0o644 },
-      );
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-    }
-  }
-  let captureAck;
-  try {
-    captureAck = await json(marker + '.ack');
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw e;
-  }
-  const detail = {
-    ...ready,
-    captureAck,
-    caseId: item.id,
-    runId: job.runId,
-    generation: job.generation,
-  };
-  if (state.readyHash !== digest(detail)) {
-    await report(job, { kind: 'ready', phase: 'running', caseId: item.id, ready: detail });
-    state.readyHash = digest(detail);
-  }
-  if (current.captureSignal?.finishedAt) state.captureComplete = true;
 }
 async function watchdog(worker) {
   if (

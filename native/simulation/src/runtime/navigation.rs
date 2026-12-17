@@ -6,7 +6,7 @@ use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, RoutePl
 use crate::native_refuge::navigation::{ProposalBinding, binding};
 use crate::native_refuge::{PendingRefugeNavigation, PreparedRefugeNavigation};
 use crate::native_response::NavigationWait;
-use crate::time::{PendingActionNavigation, PreparedActionNavigation, action_navigation_wait};
+use crate::time::{PendingActionNavigation, PreparedActionNavigation};
 use std::mem::size_of;
 
 const MAXIMUM_PREPARED: usize = 64;
@@ -97,6 +97,49 @@ impl PreparedNavigationCache {
         });
     }
 
+    fn action_read(
+        &mut self,
+        state: &crate::simulation::SimulationState,
+        actor: &str,
+        pending: PendingActionNavigation,
+        next_serial: &mut u64,
+        budget: &ByteBudget,
+    ) -> Result<Option<RuntimeNavigationRead>, RuntimeError> {
+        let serial = pending.queries.binding.serial;
+        let routing = GeometryQueries::character_routing(state, actor, budget).map_err(failure)?;
+        let current = pending.page_current(state, actor, &routing, budget).map_err(failure)?;
+        let already_prepared = self.action_answers().any(|(candidate, answer)| {
+            candidate == actor && answer.matches_input(&routing, &pending.queries.navigation_reach, current)
+        });
+        if already_prepared {
+            return Ok(None);
+        }
+        self.entries.retain(|entry| {
+            entry.actor != actor || !matches!(&entry.answer, PreparedNavigation::Action(_))
+        });
+        if !current {
+            let refresh = pending.finish(None, routing, budget).map_err(failure)?;
+            self.store(actor, PreparedNavigation::Action(refresh), budget)?;
+            *next_serial = serial;
+            return Ok(None);
+        }
+        let custody = budget
+            .reserve(
+                size_of::<RuntimeNavigationRead>() + actor.len()
+                    + crate::state::EntityStore::NAVIGATION_LIFETIME_BYTES,
+            )
+            .map_err(failure)?;
+        let lifetime = state.physical.entities.navigation_lifetime(actor, budget).map_err(failure)?;
+        *next_serial = serial;
+        Ok(Some(RuntimeNavigationRead {
+            routing,
+            structures: state.physical.structures.clone(),
+            actor: actor.into(),
+            phase: NavigationPhase::Action(pending, lifetime),
+            _custody: custody,
+        }))
+    }
+
     fn store(
         &mut self,
         actor: &str,
@@ -128,7 +171,7 @@ impl PreparedNavigationCache {
     }
 }
 enum NavigationPhase {
-    Action(PendingActionNavigation),
+    Action(PendingActionNavigation, Weak<ResidentReservation>),
     Direct {
         scope: ProposalBinding,
         queries: GeometryQueries,
@@ -138,12 +181,23 @@ enum NavigationPhase {
     Done,
 }
 pub struct RuntimeNavigationRead {
+    routing: crate::geometry::RoutingScope,
     pub structures: Option<Arc<crate::assembly::scene::StructureScene>>,
     actor: String,
     phase: NavigationPhase,
     _custody: ByteReservation,
 }
 impl RuntimeNavigationRead {
+    /// Cooperative cancellation only. A live ticket still needs the full
+    /// current actor, request and geometry checks at settlement.
+    pub fn retired(&self) -> bool {
+        matches!(&self.phase, NavigationPhase::Action(_, owner) if owner.strong_count() == 0)
+    }
+
+    pub fn routing(&self) -> &crate::geometry::RoutingScope {
+        &self.routing
+    }
+
     pub fn packet(&self, budget: &ByteBudget) -> Result<RuntimeJson, RuntimeError> {
         RuntimeJson::encode(self.queries()?, budget)
     }
@@ -151,7 +205,7 @@ impl RuntimeNavigationRead {
     /// The read keeps the exact route request and current-source binding alive.
     pub fn queries(&self) -> Result<&GeometryQueries, RuntimeError> {
         match &self.phase {
-            NavigationPhase::Action(value) => Ok(&value.queries),
+            NavigationPhase::Action(value, _) => Ok(&value.queries),
             NavigationPhase::Direct { queries, .. } => Ok(queries),
             NavigationPhase::Pending(value) => Ok(value.queries()),
             NavigationPhase::Done => Err(failure("navigation preparation was consumed")),
@@ -159,108 +213,70 @@ impl RuntimeNavigationRead {
     }
 }
 impl NativeWorldSession {
-    /// Read a real deferred route without transferring the body's other
-    /// state. The accepted advance flags current ordinary action routes, and
-    /// carries prepared refuge offers. Scan actions only for a selected wait.
+    pub(super) fn navigation_binding(&self, state: &crate::simulation::SimulationState) -> Result<GeometryBinding, RuntimeError> {
+        let serial = self.next_read_serial.checked_add(1)
+            .filter(|s| *s <= crate::identity::MAX_SAFE_INTEGER)
+            .ok_or_else(|| failure("read identity exhausted"))?;
+        let key = CandidateKey {
+            id: serial,
+            base_cut: state.accepted_cut,
+            generation: self.session.operational_generation(),
+        };
+        Ok(GeometryBinding::new(key, state.geometry_revision(), serial))
+    }
+
+    /// Take the first dispatchable route in exactly the requested class.
+    /// A superseded world wait must not give an unrelated background search
+    /// the shared clock's priority. Stale pages stage a refresh instead.
     pub fn read_deferred_navigation(
         &mut self,
-        include_world: bool,
+        wait: NavigationWait,
     ) -> Result<Option<RuntimeNavigationRead>, RuntimeError> {
         self.require_active()?;
-        let (actors, _custody) = {
+        let state = &self.session.accepted().map_err(failure)?.state;
+        self.navigation.prune_actions(&state.physical, self.session.operational_generation());
+        if wait == NavigationWait::World || self.entity_routes_pending {
+            let mut binding = self.navigation_binding(state)?;
+            for id in state.physical.entities.ordered_ids() {
+                let Some(pending) = PendingActionNavigation::capture(
+                    state, id, binding, wait, &self.budget,
+                ).map_err(failure)? else { continue };
+                if let Some(read) = self.navigation.action_read(
+                    state, id, pending, &mut self.next_read_serial, &self.budget,
+                )? {
+                    return Ok(Some(read));
+                }
+                // A staged refresh also owns a serial.
+                binding = self.navigation_binding(state)?;
+            }
+        }
+        if wait == NavigationWait::World {
+            return Ok(None);
+        }
+        // A returned refuge ticket removes its own entry. Failed reads leave
+        // the remaining handles in place, so only the selected ID needs custody.
+        let count = self.pending_navigation.as_ref().map_or(0, |(pending, _)| pending.len());
+        for i in 0..count {
+            let Some((pending, _)) = &self.pending_navigation else { break };
+            let Some((handle, _)) = pending.get(i) else { break };
             let state = &self.session.accepted().map_err(failure)?.state;
-            let mut custody = self.budget.reserve(0)?;
-            let mut actors = Vec::new();
-            let mut add = |id: &str| -> Result<(), RuntimeError> {
-                let bytes = size_of::<String>()
-                    .checked_mul(4)
-                    .and_then(|bytes| bytes.checked_add(id.len()))
-                    .and_then(|bytes| bytes.checked_add(custody.bytes()))
-                    .ok_or_else(|| failure("capacity"))?;
-                custody.resize(bytes)?;
-                actors.push(id.to_owned());
-                Ok(())
-            };
-            for (selected, wait) in [
-                (include_world, NavigationWait::World),
-                (self.entity_routes_pending, NavigationWait::Entity),
-            ] {
-                if !selected {
-                    continue;
-                }
-                let revision = state.geometry_revision();
-                let now = state.physical.header.sim_time;
-                for id in state.physical.entities.ordered_ids() {
-                    let entity = state
-                        .physical
-                        .entities
-                        .get(id)
-                        .ok_or_else(|| failure("missing navigation body"))?;
-                    if action_navigation_wait(entity, now, revision, &self.budget)
-                        .map_err(failure)?
-                        == Some(wait)
-                    {
-                        add(id)?;
-                    }
-                }
-            }
-            if let Some((pending, _)) = &self.pending_navigation {
-                for (handle, _) in pending {
-                    if let Some(entity) = state.physical.entities.resolve(*handle) {
-                        add(&entity.id)?;
-                    }
-                }
-            }
-            (actors, custody)
-        };
-        for actor in actors {
-            if let Some(read) = self.read_navigation(&actor)? {
+            let Some(entity) = state.physical.entities.resolve(*handle) else { continue };
+            let _custody = self.budget.reserve(entity.id.len()).map_err(failure)?;
+            let id = entity.id.clone();
+            if let Some(read) = self.read_refuge(&id)? {
                 return Ok(Some(read));
             }
         }
         Ok(None)
     }
 
-    pub fn read_navigation(
-        &mut self,
-        actor: &str,
-    ) -> Result<Option<RuntimeNavigationRead>, RuntimeError> {
-        self.require_active()?;
+    // Actions were considered in order above. A queued refuge handle can
+    // outlive the proposal and must never pick up a replacement action.
+    fn read_refuge(&mut self, actor: &str) -> Result<Option<RuntimeNavigationRead>, RuntimeError> {
         let state = &self.session.accepted().map_err(failure)?.state;
-        let generation = self.session.operational_generation();
-        let revision = state.geometry_revision();
-        self.navigation.prune_actions(&state.physical, generation);
-        let serial = self
-            .next_read_serial
-            .checked_add(1)
-            .filter(|s| *s <= crate::identity::MAX_SAFE_INTEGER)
-            .ok_or_else(|| failure("read identity exhausted"))?;
-        let key = CandidateKey {
-            id: serial,
-            base_cut: state.accepted_cut,
-            generation,
-        };
-        let request = GeometryBinding::new(key, revision, serial);
-        if !self
-            .navigation
-            .action_answers()
-            .any(|(candidate, _)| candidate == actor)
-            && let Some(pending) =
-                PendingActionNavigation::capture(&state.physical, actor, request, &self.budget)
-                    .map_err(failure)?
-        {
-            let custody = self
-                .budget
-                .reserve(size_of::<RuntimeNavigationRead>() + actor.len())
-                .map_err(failure)?;
-            self.next_read_serial = serial;
-            return Ok(Some(RuntimeNavigationRead {
-                structures: state.physical.structures.clone(),
-                actor: actor.into(),
-                phase: NavigationPhase::Action(pending),
-                _custody: custody,
-            }));
-        }
+        let request = self.navigation_binding(state)?;
+        let generation = request.generation;
+        let serial = request.serial;
         if !crate::native_controller::proposal_current(&state.physical, &state.installed, actor)
             .map_err(failure)?
         {
@@ -280,6 +296,7 @@ impl NativeWorldSession {
         if proposal.wait != Some(crate::native_response::NavigationWait::Entity) {
             return Ok(None);
         }
+        let routing = GeometryQueries::character_routing(state, actor, &self.budget).map_err(failure)?;
         if let Some(prepared) =
             self.navigation
                 .entries
@@ -290,7 +307,7 @@ impl NativeWorldSession {
                 })
         {
             if prepared
-                .is_current(&state.physical, actor, generation, &self.budget)
+                .is_current(&state.physical, &routing, actor, generation, &self.budget)
                 .map_err(failure)?
             {
                 return Ok(None);
@@ -318,11 +335,12 @@ impl NativeWorldSession {
             }) {
                 if pending[at]
                     .1
-                    .is_current(&state.physical, actor, generation, &self.budget)
+                    .is_current(&state.physical, &routing, actor, generation, &self.budget)
                     .map_err(failure)?
                 {
                     let (_, pending) = pending.swap_remove(at);
                     return Ok(Some(RuntimeNavigationRead {
+                        routing,
                         structures: state.physical.structures.clone(),
                         actor: actor.into(),
                         phase: NavigationPhase::Pending(pending),
@@ -342,15 +360,18 @@ impl NativeWorldSession {
             )
             .map_err(failure)?;
         let mut queries = GeometryQueries::new(request);
+        queries.routing = routing.clone();
+        queries.bound_refuge(state, entity).map_err(failure)?;
         queries.routes = vec![RouteQuery::Surface {
             from: proposal.origin.clone(),
             to: candidate.point.clone(),
             body: entity.travel_body_profile().into_owned(),
         }];
         let scope =
-            binding(&state.physical, actor, key.generation, &self.budget).map_err(failure)?;
+            binding(&state.physical, routing.clone(), actor, generation, &self.budget).map_err(failure)?;
         self.next_read_serial = serial;
         Ok(Some(RuntimeNavigationRead {
+            routing,
             structures: state.physical.structures.clone(),
             actor: actor.into(),
             phase: NavigationPhase::Direct {
@@ -398,80 +419,51 @@ impl NativeWorldSession {
         answer: GeometryAnswers,
     ) -> Result<bool, RuntimeError> {
         let state = &self.session.accepted().map_err(failure)?.state;
-        if let NavigationPhase::Action(pending) = &read.phase {
-            pending.queries.validate_answers(&answer).map_err(failure)?;
-            let current = pending
-                .is_current(
-                    &state.physical,
-                    &read.actor,
-                    self.session.operational_generation(),
-                    state.geometry_revision(),
-                    &self.budget,
-                )
-                .map_err(failure)?;
-            let NavigationPhase::Action(pending) =
-                std::mem::replace(&mut read.phase, NavigationPhase::Done)
-            else {
-                unreachable!()
-            };
-            if current {
+        // A detached search may return after removal or world replacement.
+        // Retire its ticket before asking for the former traveler's map.
+        let generation = self.session.operational_generation();
+        let current = match &read.phase {
+            NavigationPhase::Action(pending, _) => pending.is_current(
+                &state.physical, &read.actor, generation, &self.budget,
+            ),
+            NavigationPhase::Direct { .. } | NavigationPhase::Pending(_) =>
+                crate::native_controller::proposal_current(
+                    &state.physical, &state.installed, &read.actor,
+                ),
+            NavigationPhase::Done => return Err(failure("navigation preparation was consumed")),
+        }.map_err(failure)?;
+        if !current || read.routing
+            != GeometryQueries::character_routing(state, &read.actor, &self.budget).map_err(failure)?
+        {
+            read.phase = NavigationPhase::Done;
+            return Ok(false);
+        }
+        match std::mem::replace(&mut read.phase, NavigationPhase::Done) {
+            NavigationPhase::Action(pending, _) => {
+                if !pending.page_current(state, &read.actor, &read.routing, &self.budget).map_err(failure)? {
+                    return Ok(false);
+                }
+                pending.queries.validate_answers(&answer).map_err(failure)?;
                 let result = answer
                     .navigation
                     .into_iter()
                     .next()
                     .ok_or_else(|| failure("missing action route answer"))?;
-                let prepared = pending.finish(result, &self.budget).map_err(failure)?;
+                let prepared = pending.finish(Some(result), read.routing.clone(), &self.budget).map_err(failure)?;
                 self.navigation.store(
                     &read.actor,
                     PreparedNavigation::Action(prepared),
                     &self.budget,
                 )?;
+                Ok(false)
             }
-            return Ok(false);
-        }
-        let current = crate::native_controller::proposal_current(
-            &state.physical,
-            &state.installed,
-            &read.actor,
-        )
-        .map_err(failure)?;
-        match &read.phase {
             NavigationPhase::Direct { scope, queries, .. } => {
+                if !scope.is_current(
+                    &state.physical, &read.routing, &read.actor, generation, &self.budget,
+                ).map_err(failure)? {
+                    return Ok(false);
+                }
                 queries.validate_answers(&answer).map_err(failure)?;
-                if !current
-                    || !scope.is_current(
-                        &state.physical,
-                        &read.actor,
-                        self.session.operational_generation(),
-                        &self.budget,
-                    )
-                    .map_err(failure)?
-                {
-                    read.phase = NavigationPhase::Done;
-                    return Ok(false);
-                }
-            }
-            NavigationPhase::Pending(value) => {
-                value.queries().validate_answers(&answer).map_err(failure)?;
-                if !current
-                    || !value
-                        .is_current(
-                            &state.physical,
-                            &read.actor,
-                            self.session.operational_generation(),
-                            &self.budget,
-                        )
-                        .map_err(failure)?
-                {
-                    read.phase = NavigationPhase::Done;
-                    return Ok(false);
-                }
-            }
-            NavigationPhase::Done => return Err(failure("navigation preparation was consumed")),
-            NavigationPhase::Action(_) => unreachable!(),
-        }
-        match std::mem::replace(&mut read.phase, NavigationPhase::Done) {
-            NavigationPhase::Direct { scope, queries, .. } => {
                 let mut routes = answer.routes;
                 if let Some(RoutePlan::Pending { request, .. }) = routes.pop() {
                     read.phase = NavigationPhase::Pending(
@@ -490,10 +482,12 @@ impl NativeWorldSession {
                 }
             }
             NavigationPhase::Pending(pending) => {
-                let prepared = pending.finish(answer, &self.budget).map_err(failure)?;
-                if !current {
+                if !pending.is_current(
+                    &state.physical, &read.routing, &read.actor, generation, &self.budget,
+                ).map_err(failure)? {
                     return Ok(false);
                 }
+                let prepared = pending.finish(answer, &self.budget).map_err(failure)?;
                 self.navigation.store(
                     &read.actor,
                     PreparedNavigation::Refuge(prepared),
@@ -501,7 +495,7 @@ impl NativeWorldSession {
                 )?;
                 Ok(false)
             }
-            NavigationPhase::Action(_) | NavigationPhase::Done => unreachable!(),
+            NavigationPhase::Done => unreachable!(),
         }
     }
 }

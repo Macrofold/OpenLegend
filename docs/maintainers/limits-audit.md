@@ -39,7 +39,7 @@ Original source-review baseline: `af1eb02`. The subsequent [implementation](../p
 
 <a id="c05"></a><a id="c23"></a><a id="c24"></a>
 
-**Delivered save candidates, no longer ranked:** C05's autosave controls/manual priority and restart-visible failure status are delivered ([SL08-A](save-and-load.md#recovery-qualifications-identified-by-the-save-limit-follow-up), [SV23](../limits/persistence.md#sv23)); C24's durable capture ordering is delivered ([SB14](../limits/persistence.md#sb14)); C23's runtime checkpoint-worker watchdog and scoped slow-output qualification are delivered ([SB16](../limits/persistence.md#sb16), SL09-C). The inventories retain their rationale, limits and historical results. None closes the different large-vector restore failure, broad hosted capacity, or the command-line backup's separate snapshot limitation.
+**Delivered save candidates, no longer ranked.** C05’s [earlier autosave controls and manual priority](save-and-load.md#recovery-qualifications-identified-by-the-save-limit-follow-up) retired with [periodic export](../limits/persistence.md#sv24). [Failure status](../limits/persistence.md#sb12) survives restart when persisted. C24 delivered [durable capture ordering](../limits/persistence.md#sb14). C23 delivered the [runtime checkpoint-worker watchdog and scoped slow-output qualification](../limits/persistence.md#sb16) under SL09-C. These results leave the large-vector restore failure, broader hosted capacity and the command-line backup’s separate snapshot limitation open.
 
 <a id="c22"></a>
 
@@ -113,7 +113,7 @@ A small correction should not need every historical body in RAM. Keep complete p
 
 Make save size/count/time/worker bounds deployment policy; split oversized owner records and qualify restore memory before choosing higher values.
 
-The 256 MiB package and 1 MiB record ceilings can block saves; increasing them alone risks full-memory restore. Loading also requires a new complete pre-load save, so a full disk or oversized current world can block a healthy older checkpoint. Qualify an explicit preserved-current-state recovery path under SL09-A ([SB13](../limits/persistence.md#sb13)). No defensible universal replacement number yet. [SV04](../limits/persistence.md#sv04), [SV05](../limits/persistence.md#sv05), [SV06](../limits/persistence.md#sv06), [SV07](../limits/persistence.md#sv07), [SV08](../limits/persistence.md#sv08), [SB06](../limits/persistence.md#sb06) · [Work](save-and-load.md)
+The 256 MiB package and 1 MiB record ceilings can block saves; increasing them alone risks full-memory restore. Loading also requires a new complete pre-load save, so a full disk or oversized current world can block a healthy older checkpoint. Qualify independent preservation, repair and protected retry under SL09-A ([SB13](../limits/persistence.md#sb13)). No defensible universal replacement number yet. [SV04](../limits/persistence.md#sv04), [SV05](../limits/persistence.md#sv05), [SV06](../limits/persistence.md#sv06), [SV07](../limits/persistence.md#sv07), [SV08](../limits/persistence.md#sv08), [SB06](../limits/persistence.md#sb06) · [Work](save-and-load.md)
 
 ### C20
 
@@ -125,11 +125,11 @@ Preserve meaningful evidence, correction provenance and uncertain paid work. Cho
 
 ### C04
 
-**P2. Conditional: fatal save-worker failure.** Checkpoints remain unavailable until restart, reducing recovery protection.
+**Resolved by host replacement.** The earlier idle worker could make checkpoint creation unavailable until server restart.
 
-Restart a failed idle save worker under a bounded recovery policy; report uncertain in-flight captures without replaying them blindly.
+Each Rust capture starts a fresh child. No idle restart mechanism is needed. Keep uncertain publication and subsequent capture in [SL11](save-and-load.md#sl11--explicit-world-recovery) qualification.
 
-Saving otherwise stays unavailable until a server restart. [SB11](../limits/persistence.md#sb11) · [Work](save-and-load.md)
+[SB11](../limits/persistence.md#sb11)
 
 ### C12
 
@@ -236,6 +236,10 @@ The 50,000-byte action value reserves headroom while selecting recall; it is not
 The SQL recall path already searches retained eligible sources beyond the latest-512 protected verbatim-speech pool. That pool governs consolidation, not all recall. Preserve complete required/current-conversation evidence and qualify whether the initial optional selection answers representative older-history questions. Add scoped query continuation only under the existing [demonstrated-omission gate](../memory-architecture.md#why-multi-turn-execution-matters); keep per-call output/model bytes, privacy and spending bounded.
 
 Player and god-inspector paging and bounded search across all eligible retained speech and memory are delivered ([MH08](../limits/memory.md#mh08), [HR06](../limits/hearing-and-speech.md#hr06--history-paging-and-growth)); C11 is removed on the same delivery. The SQL raw-history preselection issue is addressed. The residual in-memory query's default/count ceiling is not evidence that current SQL recall cannot reach older speech, or a requirement to rebuild that older helper. [LA007](../limits/memory.md#la007), [LA029](../limits/memory.md#la029), [LA014](../limits/memory.md#la014) · [Work](cognition-redesign.md)
+
+### E09
+
+**P2. Conditional on a usable standing place being missed.** The nearest sampled feet can all be disconnected. [AC04.6](action-capabilities.md#ac046--walking-into-reach) requires separate measurements of the experimental continuous sample and second search page before adopting the changes to [LA143](../limits/spatial.md#la143) or [SP01](../limits/spatial.md#sp01). Keep an incomplete search distinct from a blocked route.
 
 ### E05
 

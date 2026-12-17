@@ -36,6 +36,9 @@ fn stock_key(
         || lot.individuality != crate::state::Individuality::Homogeneous
         || !matches!(entity.placement, Some(Placement::Contained { .. }))
         || lot.assembly_claim.is_some()
+        // Any selected amount may end partway through a member. Indivisible
+        // multi-unit lots need their own row so only a whole move is offered.
+        || (lot.quantity > 1 && !crate::execution::can_split_stock(entity, definition))
         || entity
             .status_effects
             .as_ref()
@@ -240,19 +243,18 @@ impl DirectInventory<'_> {
         })
     }
 
+    // Both callers have matched stock_key, so any positive free amount
+    // can be selected even when part of the lot is held.
     fn available_group_lot(&self, entity: &Entity) -> Result<u64, RuntimeError> {
         let lot = entity
             .item
             .as_ref()
             .ok_or_else(|| failure("inventory lot unavailable"))?;
-        if !matches!(entity.placement, Some(Placement::Contained { .. }))
-            || self.lot_in_use(entity)?
-        {
+        let available = lot.quantity.saturating_sub(self.state.physical.holds.quantity(&entity.id));
+        if available == 0 || self.lot_in_use(entity, Some(available))? {
             return Ok(0);
         }
-        Ok(lot
-            .quantity
-            .saturating_sub(self.state.physical.holds.quantity(&entity.id)))
+        Ok(available)
     }
 
     pub fn group_availability(

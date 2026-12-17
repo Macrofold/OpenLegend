@@ -2,7 +2,7 @@
 
 For everyday use, see the [Cognition Lab guide](../cognition-lab-guide.md).
 
-The [feature specification](../projects/cognition-lab-feature-spec.md) owns the experience; the [technical design](../projects/cognition-lab-tech-design.md) owns contracts; the [repertoire map](../projects/cognition-lab-repertoire-review.md) connects all 28 catalogues to experiments. [CLL01–CLL09](../limits/cognition-lab.md) records installed bounds. **CL00 is complete; CL01–CL10 and CL12 are implemented; CL11 technical qualification passed, with human usability and broader behavior acceptance still in progress.** CL13 records the bounded live panel, native comparisons and their remaining quality limits. See [integrated verification](../verification/cognition-lab.md), [controller evidence](../verification/cognition-lab-control.md), [retained-storage measurements](../verification/cognition-lab-storage.md) and [native capture/restore measurements](../verification/cognition-lab-runtime.md). Provider fixtures establish mechanism and native effects, not independent character quality or enjoyment.
+The [feature specification](../projects/cognition-lab-feature-spec.md) owns the experience; the [technical design](../projects/cognition-lab-tech-design.md) owns contracts; the [repertoire map](../projects/cognition-lab-repertoire-review.md) connects all 28 catalogues to experiments. [CLL01–CLL09](../limits/cognition-lab.md) records installed bounds. The earlier implementation completed CL00, delivered CL01–CL10 and CL12 and passed CL11 technical qualification. Human usability and broader behavior acceptance remain in progress. CL13 records the bounded live panel, native comparisons and their remaining quality limits. See [integrated verification](../verification/cognition-lab.md), [controller evidence](../verification/cognition-lab-control.md), [retained-storage measurements](../verification/cognition-lab-storage.md) and [native capture/restore measurements](../verification/cognition-lab-runtime.md). Provider fixtures establish mechanism and native effects, not independent character quality or enjoyment.
 
 ## Rust port
 
@@ -66,7 +66,9 @@ Implementation delivered; [filed task record](completed/2026/cognition-lab.md#cl
 
 ## CL08 — Starting scenarios, checkpoints and retained runs
 
-Implementation delivered; [filed task record](completed/2026/cognition-lab.md#cl08--starting-scenarios-checkpoints-and-retained-runs).
+Earlier implementation delivered. See the [filed task record](completed/2026/cognition-lab.md#cl08--starting-scenarios-checkpoints-and-retained-runs).
+
+- [ ] **Rust port.** Qualify the [one-time applied origin](../projects/cognition-lab-tech-design.md#112-whole-state-save-and-restore) as a separate implementation experiment. The current Library can bind to a restored point but starting a run does not capture unsaved applied edits. [SL11.4](save-and-load.md#sl11--explicit-world-recovery) owns lost Load replies, repeated restores, replay and campaign identity checks. SL11 adds no automatic copy on Run or Resume. Compare automatic and explicit capture from identical applied state for time to first decision, storage and [NPC results](../projects/world-recovery-tech-design.md#npc-response-gate).
 
 ## CL09 — Comparisons, configurations and episode recipes
 

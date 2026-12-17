@@ -119,6 +119,7 @@ impl HeapBytes for SpeechSegment {
     }
 }
 heap_record!(PerceivedSpeech {
+    map_reports,
     perception,
     intelligibility,
     segments,

@@ -453,10 +453,7 @@ private:
             .HeaderContent()[Line(TEXT("Method details and options"))]
             .BodyContent()[SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight()[MethodDetails]
-                + SVerticalBox::Slot().AutoHeight()[SAssignNew(MoreOptions,SBox)]
-                + SVerticalBox::Slot().AutoHeight()[SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button)
-                    .TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Refresh crafting")))
-                    .OnClicked_Lambda([this]{RefreshOffer(); return FReply::Handled();})]]];
+                + SVerticalBox::Slot().AutoHeight()[SAssignNew(MoreOptions,SBox)]]];
     }
 
     void UpdateDuration()
@@ -510,13 +507,19 @@ private:
         auto Body = MakeShared<FJsonObject>();
         Body->SetStringField(TEXT("recipeId"), ActiveRecipe);
         OfferStarted = FPlatformTime::Seconds();
-        if (!Session->Send(TEXT("/api/actions"), Body, [Weak=SharedThis(this).ToWeakPtr(),Id](int32 Status, FObject Result)
+        const auto Weak = SharedThis(this).ToWeakPtr();
+        if (!Session->Read(EOpenLegendRead::Actions, Body, [Weak, Id](int32 Status, FObject Result)
         {
             const auto Self = Weak.Pin();
             if (!Self || !Self->bVisible || Self->Request != Id) return;
             const double Started = Self->OfferStarted;
             Self->OfferStarted = 0;
             Self->OfferMessage = String(Result,TEXT("message"));
+            if (Status == 401 || Status == 403)
+            {
+                Self->OfferRows.Reset();
+                Self->DisplayOptions();
+            }
             if (Status == 200 && Bool(Result,TEXT("ok")))
             {
                 const bool bFirstOptions = Self->OfferRows.IsEmpty();
@@ -542,6 +545,9 @@ private:
                 if (Self->OfferFeedback && bFirstOptions) Self->OfferFeedback->Reveal(Started);
             }
             if (!Self->Offer && Self->OfferMessage.IsEmpty()) Self->OfferMessage = TEXT("Could not read this recipe’s current action.");
+        }, [Weak, Id] {
+            const auto Self = Weak.Pin();
+            return Self && Self->bVisible && Self->Request == Id;
         }))
         {
             OfferStarted = 0;

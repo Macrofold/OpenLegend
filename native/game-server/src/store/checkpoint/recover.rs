@@ -85,7 +85,19 @@ impl Receipt {
     }
 
     pub(super) fn verify_stopped(&self, head: &DurableHead, source: &str) -> StoreResult<()> {
-        if self.operator.is_some()
+        self.verify_request(head, source, None, false)
+    }
+
+    fn verify_request(
+        &self,
+        head: &DurableHead,
+        source: &str,
+        operator: Option<&RequestScope>,
+        keep_models: bool,
+    ) -> StoreResult<()> {
+        if self.operator.as_ref().map(|op| (&op.account_id, &op.timeline))
+            != operator.map(|scope| (&scope.account_id, &scope.timeline_id))
+            || self.keep_current_models != keep_models
             || self.save_id != source
             || self.world_id != head.world_id
             || self.generation != head.generation
@@ -113,8 +125,7 @@ pub(super) struct Adoption {
 
 pub(super) enum ReplacementAuthority {
     RetainedCheckpoint,
-    DamagedBackup,
-    ReadableBackup,
+    Backup,
 }
 
 /// Run a finite native recovery calculation on the listener's normal compute
@@ -160,7 +171,7 @@ impl Store {
     /// The live listener must be fully drained. Readable predecessors get an
     /// exact recovery file. Browser loads also recheck the operator at commit.
     #[allow(clippy::too_many_arguments)]
-    pub async fn recover_checkpoint(
+    pub(crate) async fn recover_checkpoint(
         self: &Arc<Self>,
         directory: &Path,
         slot_id: &str,
@@ -174,9 +185,14 @@ impl Store {
     ) -> Result<RecoveredCheckpoint, CommitError> {
         let authorization = live.map(|(load, _)| &load.authorized);
         let operator = authorization.map(|permit| &permit.scope);
-        if Uuid::parse_str(operation_id).is_err() {
+        if operator.is_none() && !super::valid_checkpoint_id(slot_id) {
             return Err(CommitError::RolledBack(StoreError::InvalidRecord));
         }
+        // The CLI accepts UUIDs in several spellings. All must share one receipt.
+        let operation_id = &Uuid::parse_str(operation_id)
+            .map_err(|_| CommitError::RolledBack(StoreError::InvalidRecord))?
+            .to_string();
+        let keep_models = live.is_some_and(|(load, _)| load.models.is_some());
         let key = format!("integration:load-request:{operation_id}");
         let (head, prior) = self
             .read_recovery_witness(&key)
@@ -191,13 +207,8 @@ impl Store {
             None
         };
         if let Some(prior) = prior {
-            if prior.save_id != slot_id
-                || prior.world_id != expected.world_id
-                || prior.generation != expected.generation
-                || prior.revision > expected.revision
-            {
-                return Err(CommitError::RolledBack(StoreError::StaleCut));
-            }
+            prior.verify_request(&expected, slot_id, operator, keep_models)
+                .map_err(CommitError::RolledBack)?;
             return Ok(prior.report(operation_id));
         }
         // Classify and release the old records before decoding the selected
@@ -296,12 +307,8 @@ impl Store {
                 .map_err(|error| CommitError::RolledBack(error.into()))?;
             match receipt(&tx, &key).await {
                 Ok(Some(saved)) => {
-                    if saved.save_id != slot_id
-                        || saved.world_id != expected.world_id
-                        || saved.generation != expected.generation
-                        || saved.revision > expected.revision
-                    {
-                        return Err(self.rollback(tx, StoreError::StaleCut).await);
+                    if let Err(error) = saved.verify_request(&expected, slot_id, operator, keep_models) {
+                        return Err(self.rollback(tx, error).await);
                     }
                     self.commit(tx).await?;
                     return Ok(saved.report(operation_id));
@@ -407,7 +414,7 @@ impl Store {
         operation: Uuid,
         slot: &str,
         original_timeline: Option<&str>,
-        keep: Option<bool>,
+        keep: bool,
     ) -> StoreResult<LoadReceipt> {
         let key = format!("integration:load-request:{operation}");
         let (_, prior) = self.read_recovery_witness(&key).await?;
@@ -416,7 +423,7 @@ impl Store {
             Some(prior)
                 if prior.world_id == scope.world_id
                     && prior.save_id == slot
-                    && keep.is_none_or(|value| value == prior.keep_current_models)
+                    && keep == prior.keep_current_models
                     && prior.operator.as_ref().is_some_and(|operator| {
                         operator.account_id == scope.account_id
                             && original_timeline
@@ -498,8 +505,8 @@ impl Store {
             ReplacementAuthority::RetainedCheckpoint => {
                 floor.or_else(|| (slot.revision == expected.revision).then_some(&slot))
             }
-            ReplacementAuthority::DamagedBackup => floor,
-            ReplacementAuthority::ReadableBackup => None,
+            ReplacementAuthority::Backup if before_load.is_none() => floor,
+            ReplacementAuthority::Backup => None,
         };
         let mut authority = read_recovery_authority(tx, expected, floor, &self.budget).await?;
         if let Some(operator) = operator {
@@ -511,7 +518,9 @@ impl Store {
         let (privacy, privacy_custody) = if let Some(ledger) = authority.ledger.take() {
             (ledger, None)
         } else {
-            if matches!(source, ReplacementAuthority::DamagedBackup) {
+            // Only a readable target can reconstruct privacy locally. Both
+            // replacement paths capture that predecessor or refuse before staging.
+            if before_load.is_none() {
                 return Err(StoreError::InvalidRecord);
             }
             let (ledger, custody) = self

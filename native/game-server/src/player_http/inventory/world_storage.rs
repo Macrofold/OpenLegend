@@ -9,8 +9,8 @@ use openlegend_simulation::{
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RequestBody {
     container_id: String,
-    #[serde(default)]
-    approach: bool,
+    #[serde(default, deserialize_with = "openlegend_simulation::values::deserialize_present_option")]
+    after_walk: Option<crate::world_input::WalkRef>,
 }
 
 #[derive(Serialize)]
@@ -20,8 +20,7 @@ struct AccessBody<'a> {
     scope: &'a str,
     status: &'static str,
     container: Option<ContainerAccess<'a>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    stance: Option<&'a openlegend_simulation::state::SurfacePoint>,
+    can_approach: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     message: Option<&'static str>,
 }
@@ -59,21 +58,50 @@ pub(in crate::player_http) async fn access(
             Ok(value) => value,
             Err(response) => return response,
         };
-    if !crate::npc::valid_request_id(&input.container_id) {
+    if !crate::npc::valid_request_id(&input.container_id)
+        || input.after_walk.is_some_and(|walk| !walk.valid())
+    {
         return refusal(StatusCode::BAD_REQUEST, "request", UNAVAILABLE);
     }
     match state
         .game
         .world
-        .disclose_inventory_read(&state.authority, &authorized, |session, scope, _| {
+        .disclose_inventory_with(&state.authority, &authorized, || {
+            match &input.after_walk {
+                Some(id) => state.inputs.storage_walk(&authorized, id, &input.container_id),
+                None => Ok(None),
+            }
+        }, |session, scope, controlling, walk| {
             let key = scope.key().map_err(RuntimeError::application_refused)?;
+            let unavailable = || encode_access(&AccessBody {
+                ok: false, scope: &key, status: "unavailable", container: None,
+                can_approach: false, message: Some(UNAVAILABLE),
+            }, state.game.host.budget());
+            if input.after_walk.is_some() && (!controlling || walk.is_none()) {
+                return Ok(unavailable());
+            }
             let available = with_selected(
                 &state,
                 session,
                 scope,
                 &input.container_id,
-                input.approach,
                 |read, root, budget| {
+                    if let Some(walk) = &walk {
+                        let expected = &walk.selection;
+                        let facts = read.input;
+                        if read.paused || !facts.alive || walk.life != facts.physical_life
+                            || expected.root_id != root
+                            || expected.placement_revision != read.placement_revision
+                            || expected.geometry_revision != read.geometry_revision
+                        {
+                            return Ok(unavailable());
+                        }
+                        if !read.idle || !facts.can_steer || !read.ready
+                            || read.plan_generation != Some(walk.plan_generation)
+                        {
+                            return Ok(unavailable());
+                        }
+                    }
                     let access = AccessBody {
                         ok: true,
                         scope: &key,
@@ -87,25 +115,13 @@ pub(in crate::player_http) async fn access(
                             geometry_revision: read.geometry_revision,
                             revision: read.inspection.map(|page| page.revision),
                         }),
-                        stance: read.stance,
+                        can_approach: controlling && read.can_approach,
                         message: (!read.ready).then_some(MOVE_CLOSER),
                     };
                     Ok(encode_access(&access, budget))
                 },
             )?;
-            Ok(available.unwrap_or_else(|| {
-                encode_access(
-                    &AccessBody {
-                        ok: false,
-                        scope: &key,
-                        status: "unavailable",
-                        container: None,
-                        stance: None,
-                        message: Some(UNAVAILABLE),
-                    },
-                    state.game.host.budget(),
-                )
-            }))
+            Ok(available.unwrap_or_else(unavailable))
         })
         .await
     {
@@ -137,7 +153,6 @@ pub(super) fn page(
         session,
         scope,
         contact,
-        false,
         |read, root, budget| {
             if !read.ready || read.inspection.is_none() {
                 return Ok(unavailable());
@@ -172,7 +187,6 @@ fn with_selected<T>(
     session: &NativeWorldSession,
     scope: &crate::authority::RequestScope,
     contact: &str,
-    approach: bool,
     respond: impl FnOnce(RuntimeWorldStorage<'_>, &str, &ByteBudget) -> Result<T, RuntimeError>,
 ) -> Result<Option<T>, RuntimeError> {
     let scoped = state
@@ -184,7 +198,6 @@ fn with_selected<T>(
     session.with_player_world_storage(
         &scope.account_id,
         &scope.actor_id,
-        approach,
         selected,
         |current| {
             scoped

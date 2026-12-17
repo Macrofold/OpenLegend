@@ -24,13 +24,22 @@ export interface AssetWorkServer {
   port: number;
   close(): Promise<void>;
 }
-const pages = new Set(['/', '/art-study.html', '/scene-study.html', '/people-study.html']);
+const pages = new Set([
+  '/',
+  '/art-study.html',
+  '/scene-study.html',
+  '/asset-survey.html',
+  '/people-study.html',
+]);
 const allowedBoundaries = new Set(['runtime', 'art-studies', 'art-library']);
 const codeExtension = /\.(?:[cm]?[jt]sx?|css|map|wasm)$/i;
 const jsonModules = new Set([
   '/src/props/art-study/layout.json',
   '/src/props/art-study/selections.json',
   '/src/characters/mercenary-assets/mercenary-sculpted-provenance.json',
+  '/src/props/art-survey/catalog.json',
+  '/src/props/art-library/catalog.json',
+  '/src/props/art-library/comparisons.json',
 ]);
 const escapeHtml = (value: string) =>
   value.replace(
@@ -79,10 +88,21 @@ function codeRequest(pathname: string): boolean {
 export async function serveAssetWork(options: AssetWorkServerOptions): Promise<AssetWorkServer> {
   if (!Number.isSafeInteger(options.port) || options.port < 0 || options.port > 65535)
     throw new Error('Choose a loopback port from 0 through 65535.');
-  if (!pages.has(options.page))
+  const loopback = 'http://127.0.0.1';
+  const destination = URL.parse(options.page, loopback);
+  if (
+    !/^\/(?![/\\])/.test(options.page) ||
+    !destination ||
+    destination.origin !== loopback ||
+    !pages.has(destination.pathname)
+  )
     throw new Error(
-      'The operator viewer supports /art-study.html, /scene-study.html, /people-study.html or /. Historical pages require a separately registered, verified viewer.',
+      'Choose /art-study.html, /scene-study.html, /asset-survey.html or /people-study.html. Historical pages require a separately registered viewer.',
     );
+  const page =
+    (destination.pathname === '/' ? '/art-study.html' : destination.pathname) +
+    destination.search +
+    destination.hash;
   const configuration = await readAssetConfiguration(options.configPath);
   const identity = new S3AssetStorage(configuration);
   let principal: string;
@@ -185,7 +205,7 @@ export async function serveAssetWork(options: AssetWorkServerOptions): Promise<A
           );
         used = true;
         response.writeHead(303, {
-          Location: options.page,
+          Location: page,
           'Set-Cookie': `${cookieName}=${session}; HttpOnly; SameSite=Strict; Path=/`,
         });
         response.end();
@@ -200,6 +220,11 @@ export async function serveAssetWork(options: AssetWorkServerOptions): Promise<A
         );
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return reply(request, response, 405, 'The operator viewer supports GET and HEAD.');
+      if (url.pathname === '/') {
+        response.writeHead(303, { Location: '/art-study.html' });
+        response.end();
+        return;
+      }
       if (url.pathname.startsWith('/__assets/') || url.pathname.startsWith('/__asset-records/')) {
         const records = url.pathname.startsWith('/__asset-records/');
         const prefix = records ? '/__asset-records/' : '/__assets/';
@@ -294,9 +319,9 @@ export async function serveAssetWork(options: AssetWorkServerOptions): Promise<A
     });
   };
   try {
-    clients = await createClientAssets(false, {
+    clients = await createClientAssets({
       assetResolver: resolver,
-      assetWork: { indexPath },
+      indexPath,
       authorizeAsset: async (request, reference) =>
         authenticated(request) &&
         allowedReference(reference) &&
@@ -321,7 +346,7 @@ export async function serveAssetWork(options: AssetWorkServerOptions): Promise<A
       JSON.stringify({
         url,
         expiresAt: new Date(expiresAt).toISOString(),
-        page: options.page,
+        page,
         profile: configuration.profile,
         project: configuration.accountId,
       }),

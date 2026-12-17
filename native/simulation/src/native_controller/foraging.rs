@@ -123,9 +123,13 @@ pub(crate) fn review_at(
     }
     let stale_work = !matches!(forage.mode, ForagingMode::Blocked | ForagingMode::Searching)
         && forage.work.as_ref().is_some_and(|work| {
-            actor
-                .action
-                .as_ref()
+            let awaiting_route = work.route_target.is_none()
+                && matches!(
+                    (work.kind, forage.mode),
+                    (ForagingWorkKind::Hunt, ForagingMode::Stalking)
+                        | (ForagingWorkKind::Regroup, ForagingMode::Regrouping)
+                );
+            !awaiting_route && actor.action.as_ref()
                 .is_none_or(|action| work.action_id != action.id)
         });
     let mut due = if stale_work || forage.proposal.is_some() {
@@ -607,6 +611,13 @@ pub(crate) fn admitted(
         .ok_or(ExecutionError::MissingEntity)?;
     let state = animal.animal.as_ref().ok_or(ExecutionError::Invariant)?;
     let forage = state.foraging.as_ref().ok_or(ExecutionError::Invariant)?;
+    if outcome.code == crate::commands::NAVIGATION_TECHNICAL {
+        // A failed proposal cannot retire an older action still in flight.
+        if animal.actor.as_ref().is_some_and(|body| body.action.is_some()) {
+            return Ok(());
+        }
+        return core.physical().change_foraging(actor, 0, defer_route);
+    }
     if !outcome.ok {
         let seconds = selected_profile(&installed, state)?.blocked_review_seconds;
         return core
@@ -694,30 +705,57 @@ pub(crate) fn admitted(
     core.physical().refresh_territorial_place(handle)
 }
 
+/// Technical failures say nothing about a meal or a quarry. Discard only
+/// the trip, keeping the scheduled review, pursuit deadline and distance spent.
+fn defer_route(next: &mut ForagingContinuation) {
+    next.destination = None;
+    next.proposal = None;
+    if let Some(work) = next.work.as_mut()
+        && matches!(work.kind, ForagingWorkKind::Hunt | ForagingWorkKind::Regroup)
+    {
+        work.route_target = None;
+        if work.kind == ForagingWorkKind::Regroup {
+            next.mode = ForagingMode::Regrouping;
+        } else if next.mode != ForagingMode::Searching {
+            next.mode = ForagingMode::Stalking;
+        }
+    } else {
+        next.work = None;
+        next.mode = ForagingMode::Resting;
+    }
+}
+
+fn matching_work<'a>(
+    physical: &'a PhysicalState,
+    actor: &str,
+    action_id: &str,
+) -> Option<(&'a NativeResponseState, ForagingWorkKind)> {
+    let state = physical.entities.get(actor)?.animal.as_ref()?;
+    let work = state.foraging.as_ref()?.work.as_ref()?;
+    (work.action_id == action_id).then_some((state, work.kind))
+}
+
+pub(crate) fn technical_stop(
+    core: &mut crate::execution::CoreMutation<'_>,
+    actor: &str,
+    action_id: &str,
+) -> Result<(), ExecutionError> {
+    if matching_work(&core.state.physical, actor, action_id).is_some() {
+        core.physical().change_foraging(actor, 0, defer_route)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn work_failed(
     core: &mut crate::execution::CoreMutation<'_>,
     actor: &str,
     action_id: &str,
 ) -> Result<(), ExecutionError> {
-    let installed = core.state.installed.clone();
-    let Some(state) = core
-        .state
-        .physical
-        .entities
-        .get(actor)
-        .and_then(|animal| animal.animal.as_ref())
-        .filter(|animal| {
-            animal
-                .foraging
-                .as_ref()
-                .and_then(|forage| forage.work.as_ref())
-                .is_some_and(|work| work.action_id == action_id)
-        })
-    else {
+    let Some((state, _)) = matching_work(&core.state.physical, actor, action_id) else {
         return Ok(());
     };
     let review = core.state.physical.header.sim_time
-        + selected_profile(&installed, state)?.blocked_review_seconds;
+        + selected_profile(&core.state.installed, state)?.blocked_review_seconds;
     core.physical()
         .change_foraging(actor, 0, |next| block(next, review))
 }
@@ -730,14 +768,10 @@ pub(crate) fn lost_sight(
     actor: &str,
     action_id: &str,
 ) -> Result<bool, ExecutionError> {
-    let matching = core.state.physical.entities.get(actor)
-        .and_then(|entity| entity.animal.as_ref())
-        .and_then(|animal| animal.foraging.as_ref())
-        .and_then(|forage| forage.work.as_ref())
-        .is_some_and(|work| work.kind == ForagingWorkKind::Hunt && work.action_id == action_id);
-    if !matching {
+    let Some((_, ForagingWorkKind::Hunt)) = matching_work(&core.state.physical, actor, action_id)
+    else {
         return Ok(false);
-    }
+    };
     let at = core.state.physical.header.sim_time;
     core.physical().change_foraging(actor, 0, |next| {
         if let Some(work) = next.work.as_mut() {

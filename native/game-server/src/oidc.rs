@@ -88,8 +88,27 @@ impl<'a> AsyncHttpClient<'a> for SdkExchange<'_> {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum LoginDestination {
+    Home,
+    Cognition,
+    Operations,
+    WorldAgent,
+}
+
+impl LoginDestination {
+    pub(crate) fn path(self) -> &'static str {
+        match self {
+            Self::Home => "/",
+            Self::Cognition => "/cognition",
+            Self::Operations => "/?view=operations",
+            Self::WorldAgent => "/?view=world-agent",
+        }
+    }
+}
+
 struct Pending {
-    lab: bool,
+    destination: LoginDestination,
     browser: [u8; 32],
     invitation: Option<InviteHash>,
     desktop_attempt: Option<Uuid>,
@@ -101,7 +120,7 @@ struct Pending {
 }
 
 pub(crate) struct LoginCompletion {
-    pub(crate) lab: bool,
+    pub(crate) destination: LoginDestination,
     pub(crate) token: String,
     pub(crate) invitation: Option<InviteHash>,
     pub(crate) desktop_attempt: Option<Uuid>,
@@ -255,7 +274,7 @@ impl Oidc {
         self: &Arc<Self>,
         browser: &str,
         change_account: bool,
-        lab: bool,
+        destination: LoginDestination,
         invitation: Option<InviteHash>,
         desktop_attempt: Option<Uuid>,
     ) -> Result<reqwest::Url, OidcError> {
@@ -283,7 +302,7 @@ impl Oidc {
         pending.oidc.insert(
             state.secret().clone(),
             Pending {
-                lab,
+                destination,
                 browser: Sha256::digest(browser.as_bytes()).into(),
                 invitation,
                 desktop_attempt,
@@ -388,7 +407,7 @@ impl Oidc {
                 )
                 .await?;
             Ok(LoginCompletion {
-                lab: pending.lab,
+                destination: pending.destination,
                 token,
                 invitation: pending.invitation,
                 desktop_attempt: pending.desktop_attempt,

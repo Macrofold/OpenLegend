@@ -1,4 +1,3 @@
-import { preference } from './preferences';
 import { studyAppearance } from './study-assets';
 import structureColors from '@open-legend/domain/base-structure-colors';
 import { isCurrentAssetRelease } from './asset-files';
@@ -31,11 +30,10 @@ import {
   setVisibilityStencil,
 } from './visibility-stencil';
 import { StatusIndicators } from './status-indicators';
-import type { EntityView, GameView, PlayerProfile, SurfacePoint } from '@open-legend/protocol';
+import type { EntityView, GameView } from '@open-legend/protocol';
 import {
   intersectBox,
   panelRayFraction,
-  pickSurfaces,
   rayHits,
   spatialBlockers,
   surfaceContains,
@@ -45,26 +43,13 @@ import {
 } from '@open-legend/spatial';
 import {
   cameraPose,
-  cameraPreferences,
   initialCamera,
-  restoreCameraPreferences,
   updateCamera,
   CAMERA_FOV_DEGREES,
   type CameraCommand,
   type CameraState,
 } from './world-camera';
-import type {
-  SceneCallbacks,
-  SceneLoadProgress,
-  WorldRenderer,
-  SpeechCaptionOptions,
-  ShadowQuality,
-  PerceptionOptions,
-  ConstructionPlacement,
-  ConstructionPreviewTransform,
-  AttackPointerControls,
-  PhysicalAimPoint,
-} from './world-renderer';
+import type { SceneCallbacks, SceneLoadProgress, ShadowQuality } from './world-renderer';
 import {
   birdArt,
   groundMesh,
@@ -99,12 +84,6 @@ import { VegetationMotion, type VegetationContributor } from './vegetation-motio
 import { ScenePropResources, propDimensions, type ScenePropActor } from './scene-props';
 import { LibraryScenery } from './library-scenery';
 import { LibraryActors, hasLibraryActor, type LibraryActor } from './library-actors';
-import { VisionBlur, VISION_FOCUS } from './vision-blur';
-import { PerceptionOverlay } from './perception-overlay';
-import { FrameRateMeter } from './frame-rate';
-import { ScenePerformance } from './scene-performance';
-import { CharacterStatuses } from './character-status';
-import { SpeechCaptions, type CaptionPoint } from './speech-captions';
 import {
   animalArt,
   earthArt,
@@ -138,6 +117,9 @@ const MOTION_LONG_GAP_SECONDS = 0.6;
 // whole stands of trees outside the view or a fire's reach out of those passes.
 // docs/world-presentation.md#static-landscape
 const sceneryCellMetres = 8;
+
+// Keep the established selection boundary of the recorded view.
+const STUDY_INSPECTION_FOCUS_FRACTION = 0.72;
 
 interface RenderedEntity {
   attackPose?: boolean;
@@ -181,7 +163,7 @@ interface LandscapeResource {
   occlusion: SceneryCameraOcclusion[];
 }
 /** Presentation only. Entity positions, terrain and all interactions come from the public projection. */
-export class WildernessScene implements WorldRenderer {
+export class WildernessScene {
   readonly app: pc.Application;
   private camera!: pc.Entity;
   private sun!: pc.Entity;
@@ -206,12 +188,6 @@ export class WildernessScene implements WorldRenderer {
   private textures: pc.Texture[] = [];
   private materials: pc.StandardMaterial[] = [];
   private cameraSettings = initialCamera();
-  private cameraPreference?: { get(): unknown; set(value: unknown): void };
-  private stopCameraPreference?: () => void;
-  private cameraEdited = false;
-  private cameraPreferenceDirty = false;
-  private constructionPreview?: pc.Entity;
-  private constructionPreviewMaterial?: pc.StandardMaterial;
   private geometryMeshes: pc.Mesh[] = [];
   private readonly structures = new Map<string, LandscapeResource>();
   private readonly sceneryGroups = new Map<string, LandscapeResource>();
@@ -224,10 +200,6 @@ export class WildernessScene implements WorldRenderer {
     deck: pc.StandardMaterial;
     ramp: pc.StandardMaterial;
   };
-  private constructionPreviewValid?: boolean;
-  private constructionShapes?: readonly ConstructionShape[];
-  private constructionPlacement: ConstructionPlacement | null = null;
-  private placementSampleTime = 0;
   private cards = new Map<
     pc.Entity,
     {
@@ -246,8 +218,6 @@ export class WildernessScene implements WorldRenderer {
   private outline!: HoverOutline;
   private hoveredId: string | null = null;
   private hoverStarted = 0;
-  private targeting = false;
-  private commandHeld = false;
   private revealHeld = false;
   private shadowBatches!: SpriteShadowBatches;
   private reliefMeshes = new Map<pc.Texture, ReturnType<typeof createSpriteRelief>>();
@@ -263,11 +233,8 @@ export class WildernessScene implements WorldRenderer {
   private landscapeMaterials: pc.StandardMaterial[] = [];
   private selected: string | null = null;
   private marker: pc.Entity;
-  private destination: pc.Entity;
-  private markerUntil = 0;
   private elapsed = 0;
   private view: GameView | null = null;
-  private playerPreferences: PlayerProfile['preferences'] | undefined;
   private mapKey = '';
   private terrain?: GameView['map']['terrain'];
   private terrainKey = '';
@@ -275,13 +242,8 @@ export class WildernessScene implements WorldRenderer {
   private orientedYaw = NaN;
   private orientedPitch = NaN;
   private nextHoverAt = 0;
-  private lastHover?: { entity: EntityView | null; x: number; y: number; primary: boolean };
   private initialized = false;
-  private visionBlur: VisionBlur;
-  private readonly perception: PerceptionOverlay;
-  readonly statuses: CharacterStatuses;
   private statusIndicators: StatusIndicators;
-  private readonly speech: SpeechCaptions;
   private drag: {
     pointerId: number;
     x: number;
@@ -290,11 +252,7 @@ export class WildernessScene implements WorldRenderer {
     pan: boolean;
     orbit: boolean;
     moved: boolean;
-    primaryAction: boolean;
-    primaryGesture?: string;
-    attack?: 'active' | 'ignored';
   } | null = null;
-  private attackInput: AttackPointerControls | null = null;
   // Some browsers emit contextmenu on press, others after release. Pointer
   // gestures own their menu; suppress that native duplicate until the next press.
   private pointerContextHandled = false;
@@ -303,8 +261,6 @@ export class WildernessScene implements WorldRenderer {
   private suspended = false;
   private readonly pendingFrames = new Set<Promise<unknown>>();
   private redrawPending = false;
-  private readonly frameRateMeter = new FrameRateMeter();
-  private profiler?: ScenePerformance;
   private renderedFrames = 0;
   private loadingScope = '';
   private loadingGeneration = 0;
@@ -339,8 +295,6 @@ export class WildernessScene implements WorldRenderer {
     private canvas: HTMLCanvasElement,
     private callbacks: SceneCallbacks,
     private readonly options: {
-      rememberCamera?: boolean;
-      notices?: boolean;
       art?: ArtTreatment;
       /** Show the development art panel without the `?artLab` URL flag. */
       artControls?: boolean;
@@ -348,24 +302,6 @@ export class WildernessScene implements WorldRenderer {
     } = {},
   ) {
     this.externalAssetsAllowed = isCurrentAssetRelease(options.studyRelease);
-    if (options.rememberCamera !== false) {
-      const owner = preference<unknown>(
-        'open-legend:camera',
-        null,
-        (value): value is unknown => value !== undefined,
-      );
-      this.cameraPreference = owner;
-      this.cameraSettings = restoreCameraPreferences(owner.get());
-      this.stopCameraPreference = owner.subscribe(() => {
-        if (this.destroyed || this.cameraEdited) return;
-        this.cameraSettings = {
-          ...restoreCameraPreferences(owner.get()),
-          focus: this.cameraSettings.focus,
-        };
-        this.placeCamera();
-        this.callbacks.cameraChanged?.(this.cameraState());
-      });
-    }
     this.app = new pc.Application(canvas, {
       graphicsDeviceOptions: {
         alpha: false,
@@ -374,55 +310,7 @@ export class WildernessScene implements WorldRenderer {
       },
     });
     this.canvas.dataset.ready = 'false';
-    this.profiler = ScenePerformance.create(
-      canvas,
-      (x, y, constraint) => {
-        if (
-          this.destroyed ||
-          this.suspended ||
-          !this.view ||
-          this.targeting ||
-          x < 0 ||
-          y < 0 ||
-          x >= canvas.clientWidth ||
-          y >= canvas.clientHeight ||
-          this.pick(x, y)
-        )
-          return false;
-        const point = this.groundPoint(x, y);
-        return (
-          !!point &&
-          (!constraint ||
-            Math.hypot(
-              point.x - constraint.anchor.x,
-              point.y - constraint.anchor.y,
-              point.z - constraint.anchor.z,
-            ) <= constraint.radius)
-        );
-      },
-      () =>
-        Array.from(this.actors, ([id, entry]) =>
-          entry.model
-            ? { id, ...entry.model.diagnostics(), screen: this.screenPosition(id) }
-            : undefined,
-        ).filter((model) => model !== undefined),
-    );
-    if (this.profiler) {
-      this.app.on('frameupdate', this.profiler.beginFrame);
-      this.app.on('frameend', () => {
-        if (!this.profiler?.isRecording()) return;
-        this.profiler.endFrame(
-          this.view,
-          this.view ? this.actors.get(this.view.player.id)?.root.getPosition() : undefined,
-          this.app,
-        );
-      });
-    }
-    this.visionBlur = new VisionBlur(canvas);
-    this.perception = new PerceptionOverlay(this.app, canvas);
-    this.statuses = new CharacterStatuses(canvas);
     this.statusIndicators = new StatusIndicators(canvas);
-    this.speech = new SpeechCaptions(canvas);
     try {
       this.camera = new pc.Entity('Camera', this.app);
       this.landscape = new pc.Entity('Landscape', this.app);
@@ -488,13 +376,10 @@ export class WildernessScene implements WorldRenderer {
       );
       this.app.root.addChild(this.landscape);
       this.marker = this.ring('#e3ca87', 'Selection');
-      this.destination = this.ring('#cfdfb6', 'Destination');
-      this.destination.enabled = false;
       this.marker.enabled = false;
-      for (const node of [this.marker, this.destination])
-        for (const mesh of node.render!.meshInstances) this.presentation.prepareInteraction(mesh);
+      for (const mesh of this.marker.render!.meshInstances)
+        this.presentation.prepareInteraction(mesh);
       this.app.root.addChild(this.marker);
-      this.app.root.addChild(this.destination);
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(canvas);
       canvas.addEventListener('pointerdown', this.pointerDown);
@@ -833,45 +718,14 @@ export class WildernessScene implements WorldRenderer {
       draws: this.app.stats.drawCalls.total,
     };
   }
-  private resetFrameRate = (): void => this.frameRateMeter.reset();
   private recordFrame = (): void => {
-    if (this.view && document.visibilityState === 'visible') {
-      this.renderedFrames++;
-      const at = performance.now();
-      this.frameRateMeter.record(at);
-      this.profiler?.renderedFrame(at);
-    }
+    if (this.view && document.visibilityState === 'visible') this.renderedFrames++;
   };
-  sampleFrameRate(): number | null {
-    return this.destroyed || this.suspended || document.visibilityState !== 'visible'
-      ? null
-      : this.frameRateMeter.sample(performance.now());
-  }
-  setSuspended(suspended: boolean): void {
-    if (this.suspended === suspended) return;
-    if (suspended) this.blur();
-    this.suspended = suspended;
-    this.frameRateMeter.reset();
-    this.app.autoRender = !suspended;
-    // A fresh snapshot may render once behind the pause dialog; retain GPU assets.
-    this.app.renderNextFrame = true;
-  }
   setShadowQuality(quality: ShadowQuality): void {
     if (this.presentation.setShadowQuality(quality) && this.view)
       this.presentation.lighting(this.view);
   }
-  setPlayerPreferences(preferences: PlayerProfile['preferences'] | undefined): void {
-    this.playerPreferences = preferences;
-  }
-  setPerceptionOptions(options: PerceptionOptions): void {
-    this.perception.setOptions(options);
-  }
-  setTargeting(active: boolean): void {
-    this.targeting = active;
-    this.updateCursor();
-  }
   setView(view: GameView): void {
-    const profileStarted = this.profiler?.begin();
     const external = isCurrentAssetRelease(this.options.studyRelease ?? view.presentationRelease);
     if (external !== this.externalAssetsAllowed) {
       for (const entry of this.actors.values()) this.releaseEntity(entry);
@@ -889,7 +743,6 @@ export class WildernessScene implements WorldRenderer {
     const controlChanged = this.view?.access?.scope !== view.access?.scope;
     this.view = view;
     this.admitMotionTime(view);
-    this.perception.setView(view);
     if (this.terrain !== view.map.terrain) {
       this.terrain = view.map.terrain;
       this.terrainKey = JSON.stringify(view.map.terrain);
@@ -941,7 +794,6 @@ export class WildernessScene implements WorldRenderer {
       });
       this.initialized = true;
       this.placeCamera();
-      this.callbacks.cameraChanged?.(this.cameraState());
     }
     const playerAbsent =
       !!view.player.death ||
@@ -953,11 +805,9 @@ export class WildernessScene implements WorldRenderer {
     ];
     const visible = new Set(entities.map((entity) => entity.id));
     if (controlChanged) {
-      // Resume retains current public assets/camera, never an old observer's ghosts
-      // or transient events. The new snapshot alone establishes current disclosure.
-      this.resetTransientCaptions();
+      // A different recorded observer replaces the prior view's contacts.
       this.clearHover();
-      this.setModifiers(false, false);
+      this.setReveal(false);
       for (const [id, entry] of this.actors)
         if (!visible.has(id)) {
           this.releaseEntity(entry);
@@ -1089,19 +939,10 @@ export class WildernessScene implements WorldRenderer {
     }
     this.updateEntityPresentation();
     this.presentation.lighting(view);
-    if (this.options.notices !== false) this.statuses.observe(view);
     this.statusIndicators.observe(entities);
-    this.speech.observe(view);
-    this.profiler?.view(profileStarted, view, this.actors.size);
     this.collectLoading();
   }
 
-  setCaptionOptions(options: SpeechCaptionOptions): void {
-    this.speech.setOptions(options);
-  }
-  resetTransientCaptions(): void {
-    this.speech.resetBaseline();
-  }
   select(id: string | null): boolean {
     const entry = id ? this.actors.get(id) : undefined;
     // A named entry in the server-permitted list can be inspected outside the
@@ -1125,8 +966,6 @@ export class WildernessScene implements WorldRenderer {
   }
   cameraCommand(command: CameraCommand): void {
     if (!this.view) return;
-    this.cameraEdited = true;
-    this.cameraPreferenceDirty ||= command.type !== 'focus';
     this.cameraSettings = updateCamera(this.cameraSettings, command);
     if (command.type === 'follow' && this.cameraSettings.following && this.view)
       this.cameraSettings = updateCamera(this.cameraSettings, {
@@ -1134,14 +973,6 @@ export class WildernessScene implements WorldRenderer {
         point: this.view.player.position,
       });
     this.placeCamera();
-    // No storage write for every pointer sample. Commit preferences when a gesture ends.
-    if (!this.drag) this.saveCameraPreferences();
-    this.callbacks.cameraChanged?.(this.cameraState());
-  }
-  private saveCameraPreferences(): void {
-    if (!this.cameraPreferenceDirty || !this.cameraPreference) return;
-    this.cameraPreferenceDirty = false;
-    this.cameraPreference.set(cameraPreferences(this.cameraSettings));
   }
   private updateEntityPresentation(): void {
     for (const entry of this.actors.values()) {
@@ -1170,118 +1001,6 @@ export class WildernessScene implements WorldRenderer {
         ),
     );
     return { x: point.x, y: point.y };
-  }
-
-  /** Anchor to the rendered sprite's top edge, including its tilt/animation. */
-  private statusAnchor(id: string): { x: number; y: number } | null {
-    const entry = this.actors.get(id);
-    if (!entry || !this.identifiable(entry)) return null;
-    if (!entry.card || entry.model?.visible) return this.screenPosition(id);
-    const transform = entry.sprite.getWorldTransform(),
-      padding = this.cards.get(entry.sprite)!.padding;
-    const left = -0.5 + padding.left,
-      right = 0.5 - padding.right,
-      top = -0.5 + padding.top,
-      bottom = 0.5 - padding.bottom;
-    const points = [
-      new pc.Vec3(left, 0, top),
-      new pc.Vec3(right, 0, top),
-      new pc.Vec3(left, 0, bottom),
-      new pc.Vec3(right, 0, bottom),
-    ].map((corner) => this.camera.camera!.worldToScreen(transform.transformPoint(corner)));
-    return {
-      x:
-        (Math.min(...points.map((point) => point.x)) +
-          Math.max(...points.map((point) => point.x))) /
-        2,
-      y: Math.min(...points.map((point) => point.y)),
-    };
-  }
-
-  /** Hearing controls content; the camera controls where permitted evidence is shown. */
-  private updateSpeech(): void {
-    const view = this.view;
-    if (!view) return;
-    const width = this.canvas.clientWidth,
-      height = this.canvas.clientHeight;
-    const cameraPosition = this.camera.getPosition();
-    const project = (point: pc.Vec3): CaptionPoint => {
-      const screen = this.camera.camera!.worldToScreen(point);
-      return { x: screen.x, y: screen.y };
-    };
-    const inFront = (point: pc.Vec3) =>
-      point.clone().sub(cameraPosition).dot(this.camera.forward) > 0;
-    this.speech.update({
-      width,
-      height,
-      head: (id) => {
-        const entity = this.actors.get(id);
-        if (!entity?.observed || !inFront(entity.root.getPosition())) return null;
-        const p = this.statusAnchor(id);
-        if (!p || p.x < 0 || p.x > width || p.y < 0 || p.y > height) return null;
-        return { x: p.x, y: p.y - 54, source: p };
-      },
-      direction: (speech, captionWidth, captionHeight, sourceId) => {
-        const speaker = speech.speakerContact ? this.actors.get(speech.speakerContact) : undefined;
-        let dx: number,
-          dy: number,
-          approximate = false;
-        let source: { x: number; y: number } | undefined;
-        if (speaker?.observed) {
-          const point = speaker.root
-            .getPosition()
-            .clone()
-            .add(new pc.Vec3(0, 1, 0));
-          const screen = project(point);
-          if (inFront(point)) source = screen;
-          // Perspective divides by depth and flips points behind the camera;
-          // orthographic projection keeps their screen-space direction unchanged.
-          const sign = this.cameraSettings.projection === 'perspective' && !inFront(point) ? -1 : 1;
-          dx = (screen.x - width / 2) * sign;
-          dy = (screen.y - height / 2) * sign;
-        } else {
-          // An event-time bearing has no range. Until the localization contract
-          // grants one, don't pretend this is a camera-relative hidden position.
-          if (!speech.direction) return null;
-          const heardAt = speech.listenerPosition,
-            player = view.player.position;
-          if (Math.hypot(player.x - heardAt.x, player.y - heardAt.y, player.z - heardAt.z) > 0.5)
-            return null;
-          const angle = (speech.direction.sector * Math.PI) / 4;
-          const vector = new pc.Vec3(Math.cos(angle), 0, Math.sin(angle));
-          dx = vector.dot(this.camera.right);
-          dy = -vector.dot(this.camera.up);
-          approximate = true;
-        }
-        const length = Math.hypot(dx, dy);
-        if (length < 0.001) {
-          dx = 0;
-          dy = 1;
-        } else {
-          dx /= length;
-          dy /= length;
-        }
-        // A screen-space circle stays useful when the camera is detached or zoomed.
-        const radius = Math.max(
-          0,
-          Math.min(
-            280,
-            width * 0.35,
-            height * 0.35,
-            (width - captionWidth) / 2 - 16,
-            (height - captionHeight) / 2 - 16,
-          ),
-        );
-        return {
-          x: width / 2 + dx * radius,
-          y: height / 2 + dy * radius + captionHeight / 2,
-          arrow: Math.atan2(dy, dx),
-          approximate,
-          source,
-        };
-      },
-      neutral: () => ({ x: width / 2, y: height - 90 }),
-    });
   }
 
   private resize(): void {
@@ -1526,72 +1245,6 @@ export class WildernessScene implements WorldRenderer {
     }
     material.destroy();
     this.materials = this.materials.filter((entry) => entry !== material);
-  }
-  setConstructionPlacement(placement: ConstructionPlacement | null): void {
-    const entering = placement && !this.constructionPlacement;
-    if (entering) this.cancelDrag();
-    this.constructionPlacement = placement;
-    this.updateCursor();
-    if (entering) this.canvas.focus({ preventScroll: true });
-  }
-  setConstructionPreview(
-    shapes: readonly ConstructionShape[] | null,
-    valid = false,
-    transform?: ConstructionPreviewTransform,
-  ): void {
-    // Pointer motion transforms one retained mesh; it never rebuilds all the parts.
-    if (shapes && shapes === this.constructionShapes && this.constructionPreview) {
-      this.positionConstructionPreview(valid, transform);
-      return;
-    }
-    this.constructionShapes = shapes ?? undefined;
-    this.constructionPreview?.destroy();
-    this.constructionPreview = undefined;
-    if (this.constructionPreviewMaterial) {
-      this.releaseMaterial(this.constructionPreviewMaterial);
-      this.constructionPreviewMaterial = undefined;
-      this.constructionPreviewValid = undefined;
-    }
-    if (!shapes) return;
-    const root = new pc.Entity('Construction preview', this.app);
-    this.app.root.addChild(root);
-    const material = this.material(valid ? '#498967' : '#b76d54');
-    material.opacity = 0.3;
-    material.blendType = pc.BLEND_NORMAL;
-    material.depthWrite = false;
-    material.update();
-    this.constructionPreview = root;
-    this.constructionPreviewMaterial = material;
-    for (const shape of shapes) {
-      const node = this.constructionPart(
-        shape,
-        root,
-        material,
-        transform?.origin ?? { x: 0, y: 0, z: 0 },
-      );
-      node.render!.castShadows = false;
-    }
-    this.positionConstructionPreview(valid, transform);
-  }
-  private positionConstructionPreview(
-    valid: boolean,
-    transform?: ConstructionPreviewTransform,
-  ): void {
-    const root = this.constructionPreview;
-    if (!root) return;
-    root.setPosition(
-      transform?.position.x ?? 0,
-      transform?.position.y ?? 0,
-      transform?.position.z ?? 0,
-    );
-    root.setEulerAngles(0, ((transform?.rotation ?? 0) * 180) / Math.PI, 0);
-    const material = this.constructionPreviewMaterial;
-    if (material && this.constructionPreviewValid !== valid) {
-      this.constructionPreviewValid = valid;
-      material.diffuse.fromString(valid ? '#75dca0' : '#dfb76d');
-      material.emissive.copy(material.diffuse).mulScalar(0.25);
-      material.update();
-    }
   }
   private constructionPart(
     shape: ConstructionShape,
@@ -2432,19 +2085,9 @@ export class WildernessScene implements WorldRenderer {
     this.landscapeOcclusion.length = 0;
     for (const resource of this.sceneryGroups.values())
       this.landscapeOcclusion.push(...resource.occlusion);
-    if (this.profiler?.isRecording()) {
-      this.canvas.dataset.sceneryCount = String(map.spatial.scenery?.length ?? 0);
-      this.canvas.dataset.landscapeResourceCount = String(
-        this.structures.size + this.sceneryGroups.size,
-      );
-      this.canvas.dataset.landscapeResourceBuildCount = String(
-        Number(this.canvas.dataset.landscapeResourceBuildCount ?? 0) + prepared.length,
-      );
-    }
   }
 
   private buildLandscape(map: GameView['map']): void {
-    const started = this.profiler?.begin();
     for (const resource of this.structures.values()) this.releaseLandscapeResource(resource);
     for (const resource of this.sceneryGroups.values()) this.releaseLandscapeResource(resource);
     this.structures.clear();
@@ -2603,13 +2246,6 @@ export class WildernessScene implements WorldRenderer {
     }
     this.landscapeMaterials = this.materials.slice(materialStart);
     this.updateLandscapeResources(map);
-    if (started !== undefined && this.profiler?.isRecording()) {
-      this.canvas.dataset.sceneryCount = String(map.spatial.scenery?.length ?? 0);
-      this.canvas.dataset.landscapeBuildMs = String(Math.round(performance.now() - started));
-      this.canvas.dataset.landscapeBuildCount = String(
-        Number(this.canvas.dataset.landscapeBuildCount ?? 0) + 1,
-      );
-    }
   }
   private placeCamera(): void {
     const pose = cameraPose(this.cameraSettings);
@@ -2643,7 +2279,6 @@ export class WildernessScene implements WorldRenderer {
   }
   private update(dt: number): void {
     if (this.suspended) return;
-    const profileStarted = this.profiler?.begin();
     this.elapsed += Math.min(dt, 0.1);
     this.advanceMotionClock(dt);
     for (const [id, entry] of this.actors) {
@@ -2801,7 +2436,6 @@ export class WildernessScene implements WorldRenderer {
       this.marker.setLocalScale(scale, 1, scale);
       this.marker.setEulerAngles(0, this.elapsed * 8, 0);
     }
-    this.destination.enabled = this.elapsed < this.markerUntil;
     const player = this.view && this.actors.get(this.view.player.id);
     if (player && this.view) {
       const position = player.root.getPosition();
@@ -2815,7 +2449,6 @@ export class WildernessScene implements WorldRenderer {
           this.placeCamera();
         }
       }
-      this.perception.moveOrigin(position);
       // Follow the interpolated sprite, not network snapshots; docs/spatial-world.md#picking-and-controls.
       if (this.cameraSettings.following) {
         const focus = this.cameraSettings.focus;
@@ -2827,21 +2460,6 @@ export class WildernessScene implements WorldRenderer {
           this.placeCamera();
         }
       }
-      const projection = this.camera.camera!;
-      const center = projection.worldToScreen(position);
-      // Project a 3D-radius presentation mask along camera axes, not fixed world X/Z.
-      const xEdge = projection.worldToScreen(
-        position.clone().add(this.camera.right.clone().mulScalar(this.view.vision.radius)),
-      );
-      const yEdge = projection.worldToScreen(
-        position.clone().add(this.camera.up.clone().mulScalar(this.view.vision.radius)),
-      );
-      this.visionBlur.update(
-        center.x,
-        center.y,
-        Math.abs(xEdge.x - center.x),
-        Math.abs(yEdge.y - center.y),
-      );
     }
     this.vegetationBodies.length = 0;
     for (const entry of this.actors.values())
@@ -2859,7 +2477,6 @@ export class WildernessScene implements WorldRenderer {
       reducedMotion: document.documentElement.dataset.reduceMotion === 'true',
       device: this.app.graphicsDevice,
     });
-    this.statuses.update((id) => this.statusAnchor(id));
     this.statusIndicators.update((id) => {
       const entry = this.actors.get(id);
       if (!entry || !this.identifiable(entry)) return null;
@@ -2875,7 +2492,6 @@ export class WildernessScene implements WorldRenderer {
         : this.camera.camera!.worldToScreen(head);
       return { x: point.x, y: point.y };
     }, !!this.view?.clock.paused);
-    this.updateSpeech();
     this.shadowBatches.sync(this.cards.keys());
     // Reevaluate stationary pointers as actors move or the camera changes.
     if (this.hoverPoint && !this.drag && this.elapsed >= this.nextHoverAt) {
@@ -2883,20 +2499,17 @@ export class WildernessScene implements WorldRenderer {
       const rect = this.canvas.getBoundingClientRect();
       this.publishHover(
         this.hoverEntity(this.hoverPoint.x - rect.left, this.hoverPoint.y - rect.top),
-        this.hoverPoint,
       );
     }
     const hovered = this.hoveredId ? this.actors.get(this.hoveredId) : undefined;
     const hoverValid = !!hovered && this.identifiable(hovered) && !this.drag && !!this.hoverPoint;
     const age = performance.now() - this.hoverStarted;
     const fade =
-      !hoverValid || (!this.targeting && age <= WORLD_HOVER_DELAY_MS)
+      !hoverValid || age <= WORLD_HOVER_DELAY_MS
         ? 0
         : document.documentElement.dataset.reduceMotion === 'true'
           ? 1
-          : this.targeting
-            ? 1
-            : Math.min(1, (age - WORLD_HOVER_DELAY_MS) / WORLD_HOVER_FADE_MS);
+          : Math.min(1, (age - WORLD_HOVER_DELAY_MS) / WORLD_HOVER_FADE_MS);
     // Loaded props can group their render meshes below a transform-only root.
     this.outline.update(
       fade > 0 && hovered
@@ -2914,28 +2527,12 @@ export class WildernessScene implements WorldRenderer {
           wave.y + 0.012,
           wave.z,
         );
-    this.profiler?.update(profileStarted);
   }
   private revealStrength(entry: RenderedEntity): number {
     const view = this.view;
     if (!view || !entry.observed || !entry.root.enabled) return 0;
-    // The modifier broadens presentation only to this already-permitted projection.
-    // Reuse the same GPU scenery mask; never discover targets or scan target × blocker pairs.
-    if (this.revealHeld) return 0.95;
-    const prefs = this.playerPreferences;
-    if (!prefs) return 0;
-    const mode = prefs.revealMode ?? 'nearby';
-    if (mode === 'off') return 0;
-    if (entry.view.id === view.player.id) return prefs.revealStrength ?? 0.7;
-    if (mode !== 'nearby') return 0;
-    const player = this.actors.get(view.player.id);
-    if (!player) return 0;
-    const d = entry.root.getPosition().distance(player.root.getPosition()),
-      radius = prefs.revealRadius ?? 6;
-    return (
-      (prefs.revealStrength ?? 0.7) *
-      Math.max(0, Math.min(1, (radius - d) / Math.min(1.5, radius * 0.3)))
-    );
+    // Reveal can broaden presentation only within the recorded view.
+    return this.revealHeld ? 0.95 : 0;
   }
   private updateReadThrough(entry: RenderedEntity, dt: number, immediate = false): void {
     this.presentation.updateReveal(
@@ -2952,28 +2549,9 @@ export class WildernessScene implements WorldRenderer {
     );
   }
   private updateCursor(): void {
-    this.canvas.style.cursor =
-      this.drag?.moved && this.drag.pan
-        ? 'grabbing'
-        : this.targeting || this.constructionPlacement || this.attackInput
-          ? 'crosshair'
-          : this.commandHeld
-            ? 'pointer'
-            : '';
+    this.canvas.style.cursor = this.drag?.moved && this.drag.pan ? 'grabbing' : '';
   }
-  private setModifiers(command: boolean, reveal: boolean): void {
-    if (this.commandHeld !== command) {
-      this.commandHeld = command;
-      if (!command && this.drag?.primaryAction) this.cancelDrag();
-      this.updateCursor();
-      if (this.hoverPoint && !this.drag) {
-        const rect = this.canvas.getBoundingClientRect();
-        this.publishHover(
-          this.hoverEntity(this.hoverPoint.x - rect.left, this.hoverPoint.y - rect.top),
-          this.hoverPoint,
-        );
-      }
-    }
+  private setReveal(reveal: boolean): void {
     if (this.revealHeld === reveal) return;
     this.revealHeld = reveal;
     this.canvas.dataset.revealing = String(reveal);
@@ -2987,20 +2565,19 @@ export class WildernessScene implements WorldRenderer {
   }
   private modifierKey = (event: KeyboardEvent): void => {
     if (this.suspended || uiOwnsShortcut(event)) {
-      this.setModifiers(false, false);
+      this.setReveal(false);
       return;
     }
-    this.setModifiers(event.metaKey, event.altKey);
+    this.setReveal(event.altKey);
   };
   private focusChanged = (event: FocusEvent): void => {
-    if (event.target !== this.canvas) this.setModifiers(false, false);
+    if (event.target !== this.canvas) this.setReveal(false);
   };
   private leaveCanvas = (): void => {
     this.clearHover();
-    if (!this.drag) this.setModifiers(false, false);
+    if (!this.drag) this.setReveal(false);
   };
   private visibilityChanged = (): void => {
-    this.resetFrameRate();
     if (document.visibilityState !== 'visible') this.blur();
   };
   private updateModelVisibility(
@@ -3027,58 +2604,18 @@ export class WildernessScene implements WorldRenderer {
     // presentation restriction only narrows the server's permitted observation.
     return (
       entry.root.getPosition().distance(player.root.getPosition()) <
-      this.view.vision.radius * VISION_FOCUS.obscuredFraction
+      this.view.vision.radius * STUDY_INSPECTION_FOCUS_FRACTION
     );
   }
-  private publishHover(entity: EntityView | null, point: { x: number; y: number }): void {
-    const primary = this.commandHeld && !this.targeting && !this.constructionPlacement;
+  private publishHover(entity: EntityView | null): void {
     const id = entity?.id ?? null;
-    if (id !== this.hoveredId) {
-      this.hoveredId = id;
-      this.hoverStarted = performance.now();
-    }
-    this.perception.hideHint();
-    if (!entity && this.hoverPoint && !this.drag)
-      this.perception.hover(
-        point,
-        (position) => {
-          const worldPoint = new pc.Vec3(position.x, position.y, position.z);
-          const depth = worldPoint.clone().sub(this.camera.getPosition()).dot(this.camera.forward);
-          const camera = this.camera.camera!;
-          // worldToScreen retains clip-space Z; it is negative for many visible
-          // orthographic points. Test physical camera depth instead.
-          return depth >= camera.nearClip && depth <= camera.farClip
-            ? camera.worldToScreen(worldPoint)
-            : null;
-        },
-        (position) => {
-          const rect = this.canvas.getBoundingClientRect();
-          const ray = this.screenRay(point.x - rect.left, point.y - rect.top);
-          return (
-            cameraDepthFraction(
-              new pc.Vec3(position.x, position.y, position.z),
-              ray.from,
-              ray.to,
-              this.camera.forward,
-            ) <=
-            this.cameraObstruction(ray) + 1e-5
-          );
-        },
-      );
-    // Stationary hover must not rerender React at the GPU frame rate.
-    if (
-      this.lastHover?.entity === entity &&
-      this.lastHover.x === point.x &&
-      this.lastHover.y === point.y &&
-      this.lastHover.primary === primary
-    )
-      return;
-    this.lastHover = { entity, ...point, primary };
-    this.callbacks.hover(entity, point, primary);
+    if (id === this.hoveredId) return;
+    this.hoveredId = id;
+    this.hoverStarted = performance.now();
   }
   private clearHover = (): void => {
     this.hoverPoint = null;
-    this.publishHover(null, { x: 0, y: 0 });
+    this.publishHover(null);
     this.outline?.update([], 0, true);
   };
   private screenRay(
@@ -3228,87 +2765,6 @@ export class WildernessScene implements WorldRenderer {
       ? null
       : { fraction, point: new pc.Vec3().lerp(ray.from, ray.to, fraction) };
   }
-  setAttackInput(controls: AttackPointerControls | null): void {
-    if (!controls && this.drag?.attack) this.cancelDrag();
-    this.attackInput = controls;
-    this.updateCursor();
-  }
-  aimScreenPosition(id: string): { x: number; y: number } | null {
-    const entry = this.actors.get(id);
-    if (!entry || !this.identifiable(entry)) return null;
-    const bodyPoint = entry.root
-      .getPosition()
-      .clone()
-      .add(
-        new pc.Vec3(
-          0,
-          (entry.view.bodySize?.height ??
-            (entry.model?.visible ? entry.model.height : entry.height)) * 0.5,
-          0,
-        ),
-      );
-    const card = this.cards.get(entry.sprite);
-    if (entry.card && !entry.model?.visible && card) {
-      // Choose the center of the painted card, including horizontal presentation;
-      // aimAt converts that visible pixel back through the same physical picker.
-      entry.sprite
-        .getWorldTransform()
-        .transformPoint(new pc.Vec3(0, 0, (card.padding.top - card.padding.bottom) / 2), bodyPoint);
-    }
-    const depth = bodyPoint.clone().sub(this.camera.getPosition()).dot(this.camera.forward);
-    const camera = this.camera.camera!;
-    if (depth < camera.nearClip || depth > camera.farClip) return null;
-    const point = entry.model?.visible
-      ? entry.model.screenPoint(bodyPoint)
-      : camera.worldToScreen(bodyPoint);
-    return this.aimScreenPointVisible(point) ? { x: point.x, y: point.y } : null;
-  }
-  private aimScreenPointVisible(screen: { x: number; y: number }): boolean {
-    return (
-      Number.isFinite(screen.x) &&
-      Number.isFinite(screen.y) &&
-      screen.x >= 0 &&
-      screen.y >= 0 &&
-      screen.x < this.app.graphicsDevice.clientRect.width &&
-      screen.y < this.app.graphicsDevice.clientRect.height
-    );
-  }
-  aimAt(screen: { x: number; y: number }): PhysicalAimPoint | null {
-    if (!this.view || this.suspended || !this.aimScreenPointVisible(screen)) return null;
-    const ray = this.screenRay(screen.x, screen.y);
-    const entity = this.pick(screen.x, screen.y, false);
-    if (entity && this.identifiable(entity)) {
-      const hit = this.entityPointerHit(entity, ray);
-      if (hit)
-        return {
-          position: { x: hit.point.x, y: hit.point.y, z: hit.point.z },
-          targetId: entity.view.id,
-          bodyReference: entity.view.bodyReference,
-          ...(entity.view.bodyReference &&
-          (!entity.view.bodyState || entity.view.bodyState === 'incapacitated')
-            ? {
-                livingBody:
-                  entity.view.kind === 'animal' ? ('animal' as const) : ('actor' as const),
-              }
-            : {}),
-        };
-    }
-    const surface = this.groundPoint(screen.x, screen.y);
-    const shape = rayHits(this.view.map, ray.from, ray.to, 'sight')[0];
-    if (surface) {
-      const surfaceDistance = ray.from.distance(new pc.Vec3(surface.x, surface.y, surface.z));
-      if (
-        !shape ||
-        ray.from.distance(new pc.Vec3(shape.point.x, shape.point.y, shape.point.z)) >=
-          surfaceDistance - 1e-4
-      )
-        return {
-          position: { x: surface.x, y: surface.y, z: surface.z },
-          surfaceId: surface.surfaceId,
-        };
-    }
-    return shape ? { position: { ...shape.point }, shapeId: shape.id } : null;
-  }
   private pick(x: number, y: number, preferSelection = true): RenderedEntity | null {
     if (!this.view) return null;
     const ray = this.screenRay(x, y);
@@ -3370,13 +2826,6 @@ export class WildernessScene implements WorldRenderer {
     }
     return best ?? revealedCharacter ?? revealed;
   }
-  private groundPoint(x: number, y: number): SurfacePoint | null {
-    if (!this.view) return null;
-    const ray = this.screenRay(x, y);
-    const obstruction = rayHits(this.view.map, ray.from, ray.to, 'sight')[0]?.fraction ?? Infinity;
-    const hit = pickSurfaces(this.view.map, ray.from, ray.to, null)[0];
-    return hit && hit.fraction <= obstruction + 1e-4 ? hit.point : null;
-  }
   private local(event: MouseEvent): { x: number; y: number } {
     const rect = this.canvas.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -3387,10 +2836,9 @@ export class WildernessScene implements WorldRenderer {
       this.pointerContextHandled = true;
       return;
     }
-    if ((event.button !== 0 || event.ctrlKey) && this.drag?.attack) this.cancelDrag();
     if (event.button > 2 || this.drag) return;
     this.canvas.focus({ preventScroll: true });
-    this.setModifiers(event.metaKey, event.altKey);
+    this.setReveal(event.altKey);
     this.pointerContextHandled = false;
     // macOS Control-click is a context gesture even when reported as primary.
     if (event.button === 0 && event.ctrlKey) return;
@@ -3403,85 +2851,28 @@ export class WildernessScene implements WorldRenderer {
       pan: event.button !== 0,
       orbit: event.button === 2 && !event.shiftKey,
       moved: false,
-      primaryAction: event.button === 0 && event.metaKey,
     };
-    if (
-      event.button === 0 &&
-      !event.metaKey &&
-      !event.altKey &&
-      this.attackInput &&
-      !this.targeting &&
-      !this.constructionPlacement
-    ) {
-      const screen = this.local(event);
-      // Even a refused attack press owns this click, so its up cannot become an
-      // ordinary world action or release a preparation acknowledged meanwhile.
-      this.drag.attack = this.attackInput.begin(this.aimAt(screen), screen) ? 'active' : 'ignored';
-    }
-    if (this.drag.primaryAction && !this.targeting && !this.constructionPlacement) {
-      const point = this.local(event),
-        entry = this.pick(point.x, point.y);
-      if (entry && this.identifiable(entry))
-        this.drag.primaryGesture = this.callbacks.beginPrimaryAction(entry.view) ?? undefined;
-    }
     this.canvas.setPointerCapture(event.pointerId);
-    this.publishHover(null, { x: event.clientX, y: event.clientY });
+    this.publishHover(null);
   };
   private pointerMove = (event: PointerEvent): void => {
     if (this.suspended) return;
     if (document.activeElement === this.canvas || document.activeElement === document.body)
-      this.setModifiers(event.metaKey, event.altKey);
+      this.setReveal(event.altKey);
     this.hoverPoint = { x: event.clientX, y: event.clientY };
     const drag = this.drag;
-    if (this.constructionPlacement && !drag && event.timeStamp - this.placementSampleTime >= 40) {
-      this.placementSampleTime = event.timeStamp;
-      const local = this.local(event);
-      const point = this.groundPoint(local.x, local.y);
-      this.constructionPlacement.move(point);
-    }
     if (drag) {
       if (event.pointerId !== drag.pointerId) return;
-      // Chorded mouse buttons change `buttons` through pointermove; they do not
-      // start another pointerdown. End the attack while retaining this capture
-      // for the newly pressed camera button and its eventual release.
-      if (drag.attack && event.buttons & 6) {
-        if (drag.attack === 'active') this.attackInput?.cancel();
-        this.callbacks.cancelPrimaryAction();
-        delete drag.attack;
-        drag.button = event.buttons & 2 ? 2 : 1;
-        drag.pan = true;
-        drag.orbit = drag.button === 2 && !event.shiftKey;
-        drag.primaryAction = false;
-        drag.primaryGesture = undefined;
-        drag.moved = false;
-        drag.x = event.clientX;
-        drag.y = event.clientY;
-        this.pointerContextHandled = false;
-        this.publishHover(null, { x: event.clientX, y: event.clientY });
-        return;
-      }
       const heldButton = drag.button === 1 ? 4 : drag.button === 2 ? 2 : 1;
       if (!(event.buttons & heldButton)) {
         // Releasing a camera button while another stays held also arrives as a
-        // move. Only that explicit button edge can finish camera/context work;
-        // missing primary input always cancels instead of releasing an attack.
+        // move. Only that explicit button edge can finish camera/context work.
         if (drag.pan && event.button === drag.button) this.pointerUp(event);
         else this.cancelDrag();
         return;
       }
       const dx = event.clientX - drag.x,
         dy = event.clientY - drag.y;
-      if (drag.attack) {
-        if (drag.attack === 'ignored') return;
-        const screen = this.local(event);
-        if (dx || dy) {
-          const aim = this.aimAt(screen);
-          this.attackInput?.move(aim, screen, aim?.targetId === this.view?.player.id);
-        }
-        drag.x = event.clientX;
-        drag.y = event.clientY;
-        return;
-      }
       // Accumulate small movements from the press before choosing a drag. Once
       // panning, track incremental motion even if the pointer returns to its start.
       if (!drag.moved && Math.hypot(dx, dy) <= 5) return;
@@ -3495,72 +2886,24 @@ export class WildernessScene implements WorldRenderer {
       drag.x = event.clientX;
       drag.y = event.clientY;
       this.canvas.style.cursor = 'grabbing';
-      this.publishHover(null, { x: event.clientX, y: event.clientY });
+      this.publishHover(null);
     }
     // Hover is sampled by update() at 20 Hz; clicks still resolve immediately.
   };
   private pointerUp = (event: PointerEvent): void => {
     const drag = this.drag;
     if (!drag || event.pointerId !== drag.pointerId) return;
-    this.cancelDrag(true);
-    if (drag.attack) {
-      if (drag.attack === 'ignored') return;
-      const screen = this.local(event);
-      if (event.button === drag.button) {
-        // Release chooses the current scene beneath the cursor even when only
-        // the body or camera moved between down and up.
-        this.attackInput?.release(this.aimAt(screen), screen);
-      } else this.attackInput?.cancel();
-      return;
-    }
-    if (drag.moved || event.button !== drag.button) {
-      this.callbacks.cancelPrimaryAction();
-      return;
-    }
+    this.cancelDrag();
+    if (drag.moved || event.button !== drag.button) return;
     if (drag.button === 2) {
-      if (this.constructionPlacement) {
-        this.constructionPlacement.cancel();
-        return;
-      }
       this.openContextMenu(event);
       return;
     }
-    if (drag.button !== 0 || event.ctrlKey) {
-      this.callbacks.cancelPrimaryAction();
-      return;
-    }
+    if (drag.button !== 0 || event.ctrlKey) return;
     const local = this.local(event);
-    if (this.constructionPlacement) {
-      const point = this.groundPoint(local.x, local.y);
-      this.constructionPlacement.move(point);
-      if (point) this.constructionPlacement.place();
-      return;
-    }
     const entry = this.pick(local.x, local.y);
-    if (entry && !this.identifiable(entry)) {
-      this.denySelection();
-      return;
-    }
-    if (this.targeting) {
-      if (entry) this.callbacks.target(entry.view);
-      return;
-    }
-    if (drag.primaryAction) {
-      if (entry && event.metaKey && drag.primaryGesture)
-        this.callbacks.commitPrimaryAction(drag.primaryGesture, entry.view);
-      else this.callbacks.cancelPrimaryAction();
-      return;
-    }
-    if (entry) this.callbacks.select(entry.view);
-    else {
-      const position = this.groundPoint(local.x, local.y);
-      if (position) {
-        this.destination.setPosition(position.x, position.y + 0.035, position.z);
-        this.markerUntil = this.elapsed + 1.7;
-        this.callbacks.move(position);
-      }
-      this.callbacks.select(null);
-    }
+    if (entry && !this.identifiable(entry)) this.denySelection();
+    else this.callbacks.select(entry?.view ?? null);
   };
   private wheel = (event: WheelEvent): void => {
     event.preventDefault();
@@ -3577,27 +2920,7 @@ export class WildernessScene implements WorldRenderer {
     )
       return;
     const delta = Math.PI / 8;
-    if (
-      this.constructionPlacement &&
-      (event.code === 'KeyQ' ||
-        event.code === 'KeyE' ||
-        event.key === 'Escape' ||
-        event.key === 'Enter' ||
-        event.key.startsWith('Arrow'))
-    ) {
-      if (event.key === 'Escape') this.constructionPlacement.cancel();
-      else if (event.key === 'Enter') {
-        if (!event.repeat) this.constructionPlacement.place();
-      } else if (event.key.startsWith('Arrow')) {
-        const point = this.constructionPlacement.position();
-        const screen = this.camera.camera!.worldToScreen(new pc.Vec3(point.x, point.y, point.z));
-        const next = this.groundPoint(
-          screen.x + (event.key === 'ArrowLeft' ? -16 : event.key === 'ArrowRight' ? 16 : 0),
-          screen.y + (event.key === 'ArrowUp' ? -16 : event.key === 'ArrowDown' ? 16 : 0),
-        );
-        this.constructionPlacement.move(next);
-      } else this.constructionPlacement.rotate(event.code === 'KeyQ' ? -1 : 1);
-    } else if (event.shiftKey && event.key.startsWith('Arrow')) {
+    if (event.shiftKey && event.key.startsWith('Arrow')) {
       // Keyboard panning follows the same screen-space command as dragging;
       // it never moves the character or grants additional perception.
       this.cameraCommand({
@@ -3619,21 +2942,18 @@ export class WildernessScene implements WorldRenderer {
     event.preventDefault();
     event.stopPropagation();
   };
-  private cancelDrag(releasing = false): void {
+  private cancelDrag(): void {
     const drag = this.drag;
     this.drag = null;
     this.updateCursor();
     if (!drag) return;
-    if (drag.attack === 'active' && !releasing) this.attackInput?.cancel();
-    if (!releasing || drag.moved) this.callbacks.cancelPrimaryAction();
     if (drag.button === 2) this.pointerContextHandled = true;
-    this.saveCameraPreferences();
     if (this.canvas.hasPointerCapture(drag.pointerId))
       this.canvas.releasePointerCapture(drag.pointerId);
   }
   private pointerCancel = (event: PointerEvent): void => {
     if (event.pointerId === this.drag?.pointerId) {
-      this.setModifiers(false, false);
+      this.setReveal(false);
       this.clearHover();
       this.cancelDrag();
     }
@@ -3649,10 +2969,6 @@ export class WildernessScene implements WorldRenderer {
   };
   private openContextMenu(event: MouseEvent): void {
     if (!this.view) return;
-    if (this.constructionPlacement) {
-      this.constructionPlacement.cancel();
-      return;
-    }
     const local = this.local(event);
     const keyboard =
       !Number.isFinite(event.clientX) ||
@@ -3666,7 +2982,7 @@ export class WildernessScene implements WorldRenderer {
         : (this.pick(local.x, local.y)?.view ?? null);
     // Resolve the object as the player saw it at the click. Clearing held Option
     // first would make a revealed object unpickable before its menu could open.
-    this.setModifiers(false, false);
+    this.setReveal(false);
     if (entity) {
       const entry = this.actors.get(entity.id);
       if (!entry || !this.identifiable(entry)) {
@@ -3674,18 +2990,10 @@ export class WildernessScene implements WorldRenderer {
         return;
       }
     }
-    const anchor = keyboard && entity ? this.screenPosition(entity.id) : null;
-    const rect = this.canvas.getBoundingClientRect();
-    this.callbacks.select(
-      entity,
-      anchor
-        ? { x: anchor.x + rect.left, y: anchor.y + rect.top }
-        : { x: event.clientX, y: event.clientY },
-      !entity && !keyboard ? (this.groundPoint(local.x, local.y) ?? undefined) : undefined,
-    );
+    this.callbacks.select(entity);
   }
   private blur = (): void => {
-    this.setModifiers(false, false);
+    this.setReveal(false);
     this.clearHover();
     this.cancelDrag();
   };
@@ -3695,8 +3003,6 @@ export class WildernessScene implements WorldRenderer {
     this.landscapeOcclusion.length = 0;
     if (this.destroyed) return;
     this.destroyed = true;
-    this.stopCameraPreference?.();
-    this.stopCameraPreference = undefined;
     this.loadingGeneration++;
     this.loadingTasks.clear();
     this.suspended = true;
@@ -3756,20 +3062,7 @@ export class WildernessScene implements WorldRenderer {
     this.reliefMeshes.clear();
     this.textures.forEach((texture) => texture.destroy());
     this.materials.forEach((material) => material.destroy());
-    this.visionBlur.destroy();
-    this.perception.destroy();
-    this.statuses.destroy();
     this.statusIndicators.destroy();
-    this.speech.destroy();
-    this.profiler?.destroy();
-    this.setConstructionPreview(null);
     destroyModelApplication(this.app, [propParsing, mercenaryParsing, animalParsing]);
   }
-}
-
-export function createWorldRenderer(
-  canvas: HTMLCanvasElement,
-  callbacks: SceneCallbacks,
-): WorldRenderer {
-  return new WildernessScene(canvas, callbacks);
 }

@@ -1,4 +1,4 @@
-//! The same admitted view feeds ordinary HTTP and the browser's SSE stream.
+//! The same admitted view feeds ordinary HTTP and the player's SSE stream.
 //! Only the body owns a stream's previously handed-off decoded view.
 
 use super::*;
@@ -32,6 +32,7 @@ struct Views {
 
 pub(super) fn router(
     routes: PlayerRoutes,
+    players: usize,
     streams: Arc<Semaphore>,
     display: AiDisplay,
     god_mode: bool,
@@ -53,11 +54,18 @@ pub(super) fn router(
     });
     Router::new()
         .route("/api/state", get(state_view))
+        .route_layer(middleware::from_fn_with_state(
+            (Arc::new(Semaphore::new(players)), false), admit_background,
+        ))
         .route("/api/events", get(events))
-        .route("/api/profile", get(profile))
         .route("/api/profile/preferences", post(save_profile))
-        .route("/api/ai/usage", get(usage))
-        .route("/api/ai/jobs", get(job_page))
+        .merge(Router::new()
+            .route("/api/profile", get(profile))
+            .route("/api/ai/usage", get(usage))
+            .route("/api/ai/jobs", get(job_page))
+            .route_layer(middleware::from_fn_with_state(
+                (state.routes.optional_reads.clone(), false), admit_background,
+            )))
         .with_state(state)
 }
 
@@ -100,14 +108,16 @@ impl Views {
         feed: Option<&sections::Feed>,
     ) -> Result<ViewAttempt, ViewError> {
         openlegend_simulation::profile_body!(VIEW, {
-            let _admitted = self
-                .routes
-                .capacity
-                .try_acquire()
-                .map_err(|_| ViewError::Capacity)?;
             let _serial = tokio::time::timeout(REQUEST_TIMEOUT, self.lane.lock())
                 .await
                 .map_err(|_| ViewError::Capacity)?;
+            // HTTP state is already admitted. Streams wait under their
+            // connection permits and only charge the frame doing work.
+            let _frame = if fresh_state {
+                None
+            } else {
+                Some(self.routes.capacity.try_acquire().map_err(|_| ViewError::Capacity)?)
+            };
             let started_at = Instant::now();
             if *self.stop.borrow() {
                 return Err(ViewError::Changed);
@@ -236,6 +246,11 @@ impl Views {
 }
 
 async fn state_view(State(views): State<Arc<Views>>, headers: HeaderMap) -> Response {
+    // Keep the same slot through any retry and the final disclosure turn.
+    // Excess reads must not join the retry timer outside the request budget.
+    let Ok(_slot) = views.routes.capacity.try_acquire() else {
+        return busy();
+    };
     let tab = match views.tab(&headers, None) {
         Ok(tab) => tab,
         Err(error) => return access_failure(error),
@@ -498,6 +513,7 @@ async fn events(
         views.routes.game.world.clone(),
         prepare,
         revisions,
+        views.routes.inputs.clone(),
         optional_updates,
         views.stop.clone(),
         first,

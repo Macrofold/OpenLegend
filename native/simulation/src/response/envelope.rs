@@ -235,6 +235,18 @@ fn valid_payload(operation: &ResponseOperation<'_>) -> bool {
                 })
         }
         ResponseKind::Act => {
+            if get("kind").and_then(SqlCell::as_str) == Some("route") {
+                return exact(data, &["kind", "decision", "reviewAfterSeconds"], &[])
+                    && match get("decision").and_then(SqlCell::as_str) {
+                        Some("wait") => get("reviewAfterSeconds")
+                            .and_then(SqlCell::as_f64)
+                            .is_some_and(|s| s.is_finite() && s > 0.),
+                        Some("quickest" | "avoid" | "decline") => {
+                            get("reviewAfterSeconds").is_some_and(SqlCell::is_null)
+                        }
+                        _ => false,
+                    };
+            }
             exact(
                 data,
                 &[
@@ -245,7 +257,12 @@ fn valid_payload(operation: &ResponseOperation<'_>) -> bool {
                     "description",
                     "mode",
                 ],
-                &["invocation", "slots", "rememberedPlaceId"],
+                &[
+                    "invocation",
+                    "slots",
+                    "rememberedPlaceId",
+                    "routePreference",
+                ],
             ) && get("kind")
                 .is_some_and(|v| one_of(v, &["known", "expression", "proposal", "invoke"]))
                 && get("mode").is_some_and(|v| one_of(v, &["enqueue", "replace", "interrupt"]))
@@ -256,6 +273,10 @@ fn valid_payload(operation: &ResponseOperation<'_>) -> bool {
                 )
                 && nullable(get("slots"), slots)
                 && nullable(get("rememberedPlaceId"), safe_id)
+                && get("routePreference").is_none_or(|v| {
+                    one_of(v, &["compare", "avoid"])
+                        && get("rememberedPlaceId").is_some_and(safe_id)
+                })
         }
         ResponseKind::Goal => {
             exact(

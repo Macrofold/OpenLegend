@@ -3,7 +3,7 @@ use crate::{
     assembly::gate::{GateRead, GateWork, Side},
     construction_gather::{ConstructionScope, MaterialGrantFence},
     geometry::SightRay,
-    state::Entity,
+    state::{Entity, WorkCandidate, WorkContact, WorkRoute, choose_work_route},
     worlds::base_gate_use::copy,
 };
 
@@ -81,6 +81,10 @@ impl CommandCursor {
             return self.drive(core, None);
         }
         let gate = intent.read(core.state).ok_or(ExecutionError::Invariant)?;
+        if !crate::assembly::observed_gate_geometry(core.state, &envelope.actor_id, &gate, intent)? {
+            self.refuse(&copy().not_visible);
+            return self.drive(core, None);
+        }
         if core.journal.material_gather.scope()? == ConstructionScope::Restricted
             && core.journal.material_gather.gate_grant(core.state, &gate, intent, None)?.is_none()
         {
@@ -102,7 +106,7 @@ impl CommandCursor {
         let from = actor
             .supported_position()
             .ok_or(ExecutionError::InvalidPosition)?;
-        let body = actor.body_profile();
+        let body = actor.travel_body_profile();
         let mut storage = self.budget.reserve(
             4 * (size_of::<RouteQuery>()
                 + size_of::<StandingQuery>()
@@ -112,6 +116,7 @@ impl CommandCursor {
                 + body.id.len()),
         )?;
         let mut selected = GeometryQueries::new(self.binding);
+        selected.routing = self.planning_scope(core)?;
         let reach = core.state.installed.movement.interaction_radius();
         for side in intent.sides() {
             let (target, stance) = gate.stance(side, body.radius);
@@ -167,57 +172,31 @@ impl CommandCursor {
             .entities
             .get(&envelope.actor_id)
             .ok_or(ExecutionError::MissingActor)?;
-        let from = actor
-            .supported_position()
-            .ok_or(ExecutionError::InvalidPosition)?;
-        let mut result = None;
-        let mut pending = None;
-        for ((side, route), (standing, visible)) in intent.sides().zip(answer.routes).zip(
-            answer
-                .standing
-                .into_iter()
-                .zip(answer.movement_rays.into_iter().map(|hit| hit.is_none())),
-        ) {
-            let (handle, stance) = gate.stance(side, actor.body_profile().radius);
-            if !standing
-                || !visible
-                || handle_ray(
-                    actor,
-                    stance.point(),
-                    handle,
-                    core.state.installed.movement.interaction_radius(),
-                )
-                .is_none()
-            {
-                continue;
-            }
-            match route {
-                RoutePlan::Reached { path, length, .. } => {
-                    if result.as_ref().is_none_or(|(_, best, _, _)| length < *best) {
-                        result = Some((side, length, stance, path));
-                    }
-                }
-                RoutePlan::Pending { request, .. } if pending.is_none() => {
-                    pending = Some((side, stance, request));
-                }
-                _ => {}
-            }
-        }
-        let (side, stance, path, navigation) = match (result, pending) {
-            (Some((side, _, stance, path)), _) => (side, stance, path, None),
-            (None, Some((side, stance, request))) => (
-                side,
-                stance,
-                Vec::new(),
-                Some(NavigationPending {
-                    request,
-                    failure: None,
-                }),
-            ),
-            _ => {
+        let reach = core.state.installed.movement.interaction_radius();
+        let radius = actor.travel_body_profile().radius;
+        let eligible = intent.sides().zip(answer.routes)
+            .zip(answer.standing.into_iter().zip(answer.movement_rays))
+            .filter_map(|((side, route), (standing, obstruction))| {
+                let (handle, stance) = gate.stance(side, radius);
+                (standing && obstruction.is_none() && handle_ray(actor, stance.point(), handle, reach).is_some())
+                    .then_some((WorkCandidate { stance, contact: WorkContact::Gate(side) }, route))
+            });
+        let (side, stance, path, choosing) = match choose_work_route(
+            eligible, &self.budget,
+        )? {
+            WorkRoute::Reached(WorkCandidate { stance, contact: WorkContact::Gate(side) }, path) =>
+                (Some(side), Some(stance), path, None),
+            WorkRoute::Choosing { approach, request, _funding } =>
+                (None, None, Vec::new(), Some((approach, request, _funding))),
+            WorkRoute::NoRoute => {
                 self.refuse(&copy().access);
                 return self.drive(core, None);
             }
+            WorkRoute::Unavailable => {
+                self.refuse_outcome(WorkRoute::unavailable(core.state));
+                return self.drive(core, None);
+            }
+            WorkRoute::Reached(..) => return Err(ExecutionError::Invariant),
         };
         let seconds = gate
             .family
@@ -230,17 +209,13 @@ impl CommandCursor {
             size_of::<GateWork>(),
             envelope.id.len(),
             64,
-            stance.surface_id.len(),
+            stance.as_ref().map_or(0, |stance| stance.surface_id.len()),
             grant.map_or(0, |grant| grant.id.len()),
             intent.heap_bytes().ok_or(ExecutionError::Capacity)?,
             path.heap_bytes().ok_or(ExecutionError::Capacity)?,
-            navigation.heap_bytes().ok_or(ExecutionError::Capacity)?,
         ])
         .ok_or(ExecutionError::Capacity)?;
         self.action_storage = Some(self.budget.reserve(bytes)?);
-        let at_handle = from.surface_id == stance.surface_id
-            && crate::spatial::distance(from.point(), stance.point())
-                <= core.state.installed.movement_settings.arrival_tolerance;
         let work = GateWork {
             intent: intent.clone(),
             position: gate.gate.position,
@@ -250,10 +225,12 @@ impl CommandCursor {
             grant: grant.map(|grant| MaterialGrantFence { id: grant.id.clone(), revision: grant.revision }),
         };
         let mut action = Action::operate_gate(envelope.id.clone(), stance, work, seconds);
-        if !at_handle || navigation.is_some() {
-            action.stage = "approaching".into();
+        if let Some((mut approach, request, funding)) = choosing {
+            approach.grip_height = Some(actor.body_profile().interaction_height);
+            action.choose_work_approach(approach, request);
+            self.action_storage.as_mut().ok_or(ExecutionError::Invariant)?.merge(funding)?;
+        } else {
             action.path = path;
-            action.navigation = navigation;
         }
         self.action = Some(action);
         self.phase = Phase::Prepared;

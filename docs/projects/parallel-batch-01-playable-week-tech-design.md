@@ -1,8 +1,8 @@
 # Parallel batch 01 — Playable week — technical task definitions
 
-| Status      | Current progress                                                                                                                    | Last updated |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The native changes are integrated; combined browser, voluntary learning, deployed streaming and performance acceptance remain open. | 2026-10-16   |
+| Status      | Current progress                                                                                                                             | Last updated |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | The native changes are integrated. Combined player and owner, voluntary learning, deployed streaming and performance acceptance remain open. | 2026-12-10   |
 
 Implementation was authorized in chat. Historical design baseline: local `main` and refreshed `origin/main`, `6664144a`, October 2, 2026. Assigned execution inherits the planning commit recorded below. These documents alone delivered no runtime change. [Feature specification](parallel-batch-01-playable-week-feature-spec.md) owns the agreed player behavior; [PW01–PW11](../maintainers/parallel-batch-01-playable-week.md) owns assignment, dependencies and completion state.
 
@@ -364,7 +364,7 @@ Use focused existing checks and small disposable scenarios through real callers;
 | PW05       | Text visible before final result; several output batches; question after text; duplicate/reordered/gapped events; 55-second rotation/reconnect; restart mid-run and across discovery→reply Run handoff; split protected handle across fragments/replay/EOF; slow client; inaccessible session; revoked access; cancel after a tool commit; mismatched final text; unsupported harness; no second run/charge |
 | Combined   | Player invent/automatic native admission/inspect learned recipe/craft/pack/drop/return; owner exact review with live text; supplies modified by another permitted actor; restart then inspect same recipe/object/turn/receipt                                                                                                                                                                               |
 
-Browser matrix: desktop 1440×900, constrained 1024×600 and narrow 390×844; normal and enlarged text/UI scale, long content, enough rows/messages to scroll, current and contrasting installed theme, reduced motion. These are acceptance samples, not new supported-device minima. Use actual screen inspection plus interactions; a successful build is not UX qualification. Record assistive technology not actually exercised.
+Use Unreal for ordinary player rows and the retained web tools for authorized owner rows. Layout samples from the original browser matrix include desktop 1440×900, constrained 1024×600 and narrow 390×844; normal and enlarged text/UI scale, long content, enough rows/messages to scroll, current and contrasting installed theme, reduced motion. These are acceptance samples, not new supported-device minima. Use actual screen inspection plus interactions; a successful build is not UX qualification. Record assistive technology not actually exercised.
 
 Capture time to first **visible assistant text after the application server receives the first permitted text event**, separately from submit-to-first-text and full completion. Proposed local target is p95 ≤1 second for the first metric under the supported connection workload. It is an application delivery target, not a provider startup promise. Compare inventory task steps and latency with the same seeded fixture before/after; report regressions and inspected-row counts. Avoid claiming scale from a smaller fixture.
 

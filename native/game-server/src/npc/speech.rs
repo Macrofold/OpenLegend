@@ -34,6 +34,9 @@ use tokio::{sync::watch, time::Instant};
 pub(crate) struct ChatRequest {
     pub request_id: String,
     pub text: JsText,
+    pub map_proof: String,
+    #[serde(default)]
+    pub map_choices: Vec<openlegend_simulation::geography::Clarification>,
     #[serde(default, deserialize_with = "deserialize_present_option")]
     pub npc_id: Option<String>,
     #[serde(default = "normal")]
@@ -110,6 +113,8 @@ impl Speech {
             kind: &'static str,
             volume: SpeechVolume,
             text: &'a JsText,
+            map_proof: &'a str,
+            map_choices: &'a [openlegend_simulation::geography::Clarification],
             #[serde(skip_serializing_if = "Option::is_none")]
             target_id: Option<&'a str>,
             world_id: &'a str,
@@ -123,6 +128,8 @@ impl Speech {
                 kind: "chat",
                 volume: request.volume,
                 text: &request.text,
+                map_proof: &request.map_proof,
+                map_choices: &request.map_choices,
                 target_id: request.npc_id.as_deref(),
                 world_id: &fields.world_id,
                 actor_id: &fields.actor_id,
@@ -151,6 +158,7 @@ pub(super) struct Target {
 #[derive(Clone, Copy)]
 pub(super) enum SpeechRefusal {
     SelectPerson,
+    MapChanged,
     Unavailable,
     InvalidRecipient,
     Paused,
@@ -161,6 +169,10 @@ pub(super) enum SpeechRefusal {
 impl SpeechRefusal {
     pub(super) fn report(self) -> (&'static str, &'static str) {
         match self {
+            Self::MapChanged => (
+                "map-preview-changed",
+                "The directions changed. Review the areas before speaking.",
+            ),
             Self::SelectPerson => (
                 "resident-unavailable",
                 "Select a person for this conversation.",
@@ -297,6 +309,7 @@ pub(super) async fn speak(
     let _intake = saves.enter_ordinary().await;
     saves.check_admission(Instant::now())?;
     let begin = speech.clone();
+    let preview_game = game.clone();
     let check = authority.clone();
     let first_stop = stopped.clone();
     let first_target = selected.clone();
@@ -323,7 +336,14 @@ pub(super) async fn speak(
                 if !current.reply || current.actor != first_target.actor || current.role != first_target.role {
                     return Ok(ApplicationStart::Existing(Spoken::Refused(SpeechRefusal::InvalidRecipient)));
                 }
+                let draft=crate::player_http::geography::SpeechDraft {
+                    text:&begin.request.text,target:begin.request.npc_id.as_deref(),volume:Some(begin.request.volume),reply:true,precise:None,choices:&begin.request.map_choices,
+                };
+                if !draft.matches(session,scope,&references,&preview_game,Some(&begin.request.map_proof))? {
+                    return Ok(ApplicationStart::Existing(Spoken::Refused(SpeechRefusal::MapChanged)));
+                }
                 let command = RuntimePlayerCommand::DirectedSpeech {
+                    map_choices:&begin.request.map_choices,
                     text: &begin.request.text,
                     target: &current.actor,
                     role: current.role,

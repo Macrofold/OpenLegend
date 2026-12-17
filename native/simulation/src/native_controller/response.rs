@@ -237,6 +237,7 @@ impl GroundResponseCursor {
                                 core.journal.next_provider_serial()?,
                             );
                             let mut question = GeometryQueries::new(binding);
+                            question.plan_for(core.state, &self.actor, budget)?;
                             question.routes = vec![query];
                             self.question = Some((question, guard));
                         }

@@ -94,22 +94,16 @@ impl CommandCursor {
             .entities
             .get(target_id)
             .ok_or(ExecutionError::MissingEntity)?;
-        if matches!(self.command, NativeCommand::Pickup { .. } | NativeCommand::TendFire { .. } | NativeCommand::PracticeShot { .. } | NativeCommand::Ranged { .. })
-            && installed.capabilities.capability_blocked(Some(actor), "locomotion")?
-        {
-            self.refuse(&installed.ordinary_actions.value().actions_restricted);
-            return Ok(());
-        }
-        let (route, storage) = if matches!(
+        let options = self.approach_options(core);
+        let route = if matches!(
             self.command, NativeCommand::PracticeShot { .. } | NativeCommand::Ranged { .. }
         ) {
-            crate::projectile::approach_to_shot(actor, target, reach, &self.budget)?
+            let options = options.with_observation(core.state, target)?;
+            crate::projectile::approach_to_shot(actor, target, reach, options, &self.budget)?
         } else {
-            feeding::approach(actor, target, reach, &self.budget)?
+            crate::geometry::approach::interaction(actor, target, reach, options, &self.budget)?
         };
-        self._reservation.merge(storage)?;
-        self.question(core, Phase::Route)?.routes.push(route);
-        Ok(())
+        self.ask_approach(core, route)
     }
 
     pub(super) fn feeding_started(

@@ -798,8 +798,29 @@ impl EventCursor {
                     if binding != expected {
                         return Err(invalid());
                     }
+                    let event = self.event()?;
+                    let speaker = event.actor_id.as_deref().ok_or_else(invalid)?;
+                    let text = event_text(event, "text").ok_or_else(invalid)?;
+                    let direction =
+                        data_text(event, "directions").and_then(|v| serde_json::from_str(v).ok());
+                    let choices = core
+                        .journal
+                        .map_choices
+                        .take_if(|(id, _)| *id == event.id)
+                        .map(|(_, c)| c)
+                        .unwrap_or_default();
+                    let mentions = crate::geography::reports::resolve(
+                        core.state,
+                        speaker,
+                        text,
+                        &words,
+                        direction.as_ref(),
+                        &choices,
+                        budget,
+                    )?;
                     self.words = Some(
                         SpeechWords::prepare(
+                            mentions,
                             event_text(self.event()?, "text").ok_or_else(invalid)?,
                             words,
                             lowercase,

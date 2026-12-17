@@ -365,6 +365,7 @@ interface PreparedGeometry {
 /** Exact source-owned convex pieces, shared by all receivers. Source names and
  * hidden topology stay here; receivers disclose only certified local extents. */
 export interface PhysicalFeature {
+  movement: boolean;
   id: string;
   sourceId: string;
   kind: 'support' | 'solid-face';
@@ -410,7 +411,8 @@ function physicalFeatures(map: SpatialMap) {
     })) as PhysicalFeature['vertices'];
     const length = Math.hypot(surface.slopeX, 1, surface.slopeZ);
     values.push({
-      id: JSON.stringify(['support', surface.id, minX, maxX, minZ, maxZ]),
+      movement: true,
+      id: JSON.stringify(['support', surface.id, surface.levelId, minX, maxX, minZ, maxZ]),
       sourceId: surface.id,
       kind: 'support',
       vertices,
@@ -465,8 +467,10 @@ function physicalFeatures(map: SpatialMap) {
     for (const rectangle of active.values())
       addSupport(surface, rectangle.minX, rectangle.maxX, rectangle.minZ, rectangle.maxZ);
   }
-  for (let shapeIndex = 0; shapeIndex < prepared.shapes.length; shapeIndex++) {
-    const shape = prepared.shapes[shapeIndex]!;
+  const pieces = new Map<string, number>();
+  for (const shape of prepared.shapes) {
+    const piece = (pieces.get(shape.id) ?? 0) + 1;
+    pieces.set(shape.id, piece);
     // Terrain's planar support is already represented above. Slab sides and
     // solid faces are useful finite context, never a disclosed hidden volume.
     for (let ordinal = 0; ordinal < shape.planes.length; ordinal++) {
@@ -496,7 +500,8 @@ function physicalFeatures(map: SpatialMap) {
       points.sort((p, q) => Math.atan2(dot(p, v), dot(p, u)) - Math.atan2(dot(q, v), dot(q, u)));
       if (points.length === 3) points.push(points[2]!);
       values.push({
-        id: JSON.stringify(['face', shape.kind, shape.id, shapeIndex, ordinal]),
+        movement: shape.movement,
+        id: JSON.stringify(['face', shape.kind, shape.id, piece, ordinal]),
         sourceId: shape.id,
         kind: 'solid-face',
         vertices: points as PhysicalFeature['vertices'],
@@ -1507,10 +1512,10 @@ function onlySupportContact(
   to: SurfacePoint,
   body: BodyProfile,
 ): boolean {
-  if (shape.kind !== 'surface') return false;
-  // A whole slab below both foot anchors cannot intrude above the supported chord.
+  // Cell solids keep their blocker faces and have separately indexed walkable tops.
+  const s = shape.surface ?? surfaceById(map, shape.id);
+  if (!s) return false;
   if (shape.bounds.max.y <= Math.min(from.y, to.y) + SPATIAL_LIMITS.supportTolerance) return true;
-  const s = surfaceById(map, shape.id)!;
   const support = surfaceById(map, from.surfaceId)!;
   const toeAllowance = body.radius * Math.hypot(support.slopeX, support.slopeZ);
   return aboveSurfaceDuringContact(s, from, to, interval, toeAllowance);
@@ -1749,10 +1754,12 @@ function terrainSegmentWalkable(map: SpatialMap, from: WorldPoint, to: WorldPoin
     dz = to.z - from.z;
   const sx = Math.sign(dx),
     sz = Math.sign(dz);
-  const stepX = dx === 0 ? Infinity : 1 / Math.abs(dx);
-  const stepZ = dz === 0 ? Infinity : 1 / Math.abs(dz);
-  let tx = dx === 0 ? Infinity : (x + sx * 0.5 - from.x) / dx;
-  let tz = dz === 0 ? Infinity : (z + sz * 0.5 - from.z) / dz;
+  const crossing = (cell: number, step: number, start: number, delta: number) =>
+    delta === 0 ? Infinity : (cell + 0.5 * step - start) / delta;
+  let tx = crossing(x, sx, from.x, dx);
+  let tz = crossing(z, sz, from.z, dz);
+  const scale = Math.max(1, Math.abs(from.x), Math.abs(from.z), Math.abs(to.x), Math.abs(to.z));
+  const cornerTolerance = (8 * Number.EPSILON * scale) / Math.max(Math.abs(dx), Math.abs(dz));
   const allowed = (cx: number, cz: number): boolean => {
     const tile = map.tiles[cz]?.[cx];
     return tile !== undefined && map.terrain[tile]?.walkable === true;
@@ -1760,16 +1767,22 @@ function terrainSegmentWalkable(map: SpatialMap, from: WorldPoint, to: WorldPoin
   while (true) {
     if (!allowed(x, z)) return false;
     const next = Math.min(tx, tz);
+    // Independent boundary divisions can differ by roundoff at a true corner.
+    // Check both side cells, including at the endpoint, but advance the actual first axis.
+    if (
+      next <= 1 &&
+      Math.abs(tx - tz) <= cornerTolerance &&
+      (!allowed(x + sx, z) || !allowed(x, z + sz))
+    )
+      return false;
     if (next >= 1) return terrainWalkable(map, to);
-    // An exact corner cannot squeeze between two non-walkable cells.
-    if (tx === tz && (!allowed(x + sx, z) || !allowed(x, z + sz))) return false;
     if (tx === next) {
       x += sx;
-      tx += stepX;
+      tx = crossing(x, sx, from.x, dx);
     }
     if (tz === next) {
       z += sz;
-      tz += stepZ;
+      tz = crossing(z, sz, from.z, dz);
     }
   }
 }

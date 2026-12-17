@@ -27,7 +27,6 @@ export function witnessInputs(output: string | undefined) {
       process.env.OPENLEGEND_WITNESS_BINARY ??
         join(root, 'native/target/release/openlegend-game-server'),
     ),
-    browser: resolve(process.env.OPENLEGEND_WITNESS_BROWSER ?? join(root, 'dist/client')),
     revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
   };
 }
@@ -38,13 +37,11 @@ export async function prepareWitnessRelease({
   databaseUrl,
   world,
   language,
-  browser,
 }: {
   output: string;
   databaseUrl: string;
   world: WorldState;
   language: string;
-  browser: string;
 }): Promise<string> {
   const release = join(output, 'release');
   await writeRustGameServerStorage(release, databaseUrl);
@@ -53,10 +50,7 @@ export async function prepareWitnessRelease({
     spatialMap(world),
     [...entityValues(world.entities)].filter((entity) => entity.actor).map(bodyProfile),
   );
-  await Promise.all([
-    symlink(language, join(release, 'language'), 'dir'),
-    symlink(browser, join(release, 'browser'), 'dir'),
-  ]);
+  await symlink(language, join(release, 'language'), 'dir');
   return release;
 }
 

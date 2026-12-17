@@ -1,31 +1,28 @@
 //! An explicitly empty target opens a world only after an exact committed
 //! receipt. Waiting and live entry share one bound socket and database writer.
 use super::{
-    DatabaseConfig, LaunchError, ListenerSettings, PreparedGame, ai_budget_limit, build_cache,
-    serve_with_recovery, setting, shutdown_signal,
+    DatabaseConfig, LaunchError, ListenerSettings, PreparedGame, ai_budget_limit,
+    serve_with_recovery, setting, shutdown_signal, web_tools,
 };
 use crate::{
     access_http::{BrowserOrigin, guard_origin},
     boot::{CurrentServer, StartupStorage},
     creation::{ActivationReceipt, Adoption, CreationTarget, DestinationConfig, OpeningValidator},
 };
-use axum::{Router, middleware};
 use openlegend_simulation::encoding::sha256_hex;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    path::{Path, PathBuf},
+    path::Path,
     sync::Arc,
 };
 use tokio::{
     net::TcpListener,
     sync::{Mutex, oneshot, watch},
 };
-use tower_http::services::{ServeDir, ServeFile};
 
 pub(super) async fn serve(
     release: &Path,
-    browser: PathBuf,
     database: DatabaseConfig,
     listen: TcpListener,
     settings: ListenerSettings,
@@ -50,7 +47,7 @@ pub(super) async fn serve(
     let opening = release.join("opening.json");
     let opening_sha = std::env::var("OPEN_LEGEND_CREATION_OPENING_SHA256")?;
     let startup = Arc::new(
-        StartupStorage::open(release, database, 1, true)
+        StartupStorage::open_listener(release, database, true)
             .await?
             .with_witnessed_motion(super::witnessed_motion_enabled()?),
     );
@@ -95,13 +92,11 @@ pub(super) async fn serve(
         let startup = startup.clone();
         let publish = Arc::new(Mutex::new(Some(publish)));
         let release = Arc::new(release.to_owned());
-        let browser = Arc::new(browser.clone());
         let settings = settings.clone();
         Arc::new(move |receipt: ActivationReceipt| {
             let startup = startup.clone();
             let publish = publish.clone();
             let release = release.clone();
-            let browser = browser.clone();
             let settings = settings.clone();
             Box::pin(async move {
                 // Only one readiness request can try runtime adoption. A failed
@@ -129,7 +124,7 @@ pub(super) async fn serve(
                     }
                     PreparedGame::open(
                         Arc::new(game),
-                        browser.as_ref().clone(),
+                        &release,
                         &settings,
                         bound.port(),
                         super::scenario_loads(&release, &settings, &startup.store)?,
@@ -165,18 +160,13 @@ pub(super) async fn serve(
             listen,
             Some(routes),
             release,
-            browser,
             &settings,
             startup,
         )
         .await;
     }
     let waiting = guard_origin(
-        Router::new()
-            .route_service("/", ServeFile::new(browser.join("index.html")))
-            .fallback_service(ServeDir::new(&browser).append_index_html_on_directories(false))
-            .layer(middleware::from_fn(build_cache))
-            .merge(target.waiting_router(activate)),
+        web_tools(release).await.merge(target.waiting_router(activate)),
         origin,
     );
     // Retain one socket across graceful drain so a readiness transition
@@ -208,7 +198,6 @@ pub(super) async fn serve(
                 TcpListener::from_std(socket)?,
                 Some(routes),
                 release,
-                browser,
                 &settings,
                 startup,
             )

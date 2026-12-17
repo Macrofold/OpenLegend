@@ -2244,29 +2244,42 @@ test('signed Rust Lab replies, compares two independent checkpoint restores and 
     await attributes.getByRole('button', { name: 'Hold current value' }).click();
     await expect(page.getByText('Value held.', { exact: true })).toBeVisible();
     const checkpoint = crypto.randomUUID();
-    expect(
-      (
-        await lab.request('/api/saves/create', {
-          id: checkpoint,
-          label: 'Held food',
-          scenario: true,
-        })
-      ).ok(),
-    ).toBe(true);
+    const created = await lab.request('/api/saves/create', {
+      id: checkpoint,
+      label: 'Held food',
+      scenario: true,
+    });
+    expect(created.ok()).toBe(true);
+    expect(await created.json()).toMatchObject({
+      save: { id: checkpoint, kind: 'scenario', revision: expect.any(Number) },
+    });
     const variants: string[] = [];
     for (const value of [25, 60]) {
-      const before = (await lab.view()).saveTimeline;
+      const timeline = (await lab.view()).checkpoint?.timeline;
+      const requestId = crypto.randomUUID();
       expect(
         (
-          await lab.request('/api/saves/load', { id: checkpoint, requestId: crypto.randomUUID() })
+          await lab.request('/api/saves/load', {
+            id: checkpoint,
+            requestId,
+            keepCurrentModels: false,
+          })
         ).ok(),
       ).toBe(true);
       await expect
         .poll(
           async () => {
             try {
-              const v = await lab.view();
-              return v.saveTimeline && v.saveTimeline !== before;
+              const receipt = await lab.request('/api/saves/receipt', {
+                operation: 'load',
+                saveId: checkpoint,
+                requestId,
+                timeline,
+                keepCurrentModels: false,
+              });
+              return (
+                (await receipt.json()).result?.ok && (await lab.view()).saveTimeline !== timeline
+              );
             } catch {
               return false;
             }
@@ -2274,7 +2287,6 @@ test('signed Rust Lab replies, compares two independent checkpoint restores and 
           { timeout: 60_000 },
         )
         .toBe(true);
-      await page.getByRole('button', { name: 'Refresh Lab' }).click();
       const take = page.getByRole('button', { name: 'Take Lab control', exact: true });
       if (!(await lab.view()).access?.controlling) await take.click();
       await editActor();

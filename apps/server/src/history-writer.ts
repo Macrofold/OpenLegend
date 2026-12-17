@@ -183,7 +183,7 @@ export class HistoryWriter<Database extends SqlDatabase = SqlDatabase> {
     sourceChanges?: RecordChanges,
   ) {
     // A save can replace rows without passing through saveStory/revokeStories.
-    if (inputs.initial || inputs.restore) this.bannerChanged();
+    if (inputs.initial) this.bannerChanged();
     // Stored history perspectives follow explicit account attribution. Current access is checked separately at the request boundary.
     if (this.bindLocalPrincipal) {
       this.principals = inputs.principals.map((principal) => ({ ...principal }));

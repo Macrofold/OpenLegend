@@ -6,7 +6,7 @@ use crate::host::{
     CapacityError,
     retained_size::{heap_record, heap_sum},
 };
-use crate::plans::{PlanStatus, StepStatus, thought_reviews};
+use crate::plans::thought_reviews;
 use crate::reception::EventScalar;
 use crate::text::JsText;
 use std::collections::BTreeMap;
@@ -29,6 +29,8 @@ pub struct NpcScheduleFacts {
     pub next_goal_review: f64,
     pub blocked_plan: Option<ScheduleBlockedPlan>,
     pub actions_blocked: bool,
+    pub route_decision: Option<(String, Option<u64>, u64)>,
+    pub route_review_at: Option<f64>,
     pub protection_labels: Vec<String>,
     pub body_inputs: Vec<ScheduleBodyInput>,
     pub concerns: Vec<(String, JsText)>,
@@ -467,12 +469,12 @@ let own_goals = input.goals.active().take(6)
     let blocked_plan = if let Some(plan) = agency
         .plan
         .as_ref()
-        .filter(|plan| plan.status == PlanStatus::Blocked)
+        .filter(|plan| plan.has_gameplay_blockage())
     {
         let steps = plan
             .steps
             .iter()
-            .filter(|step| step.status == StepStatus::Blocked);
+            .filter(|step| step.is_gameplay_blocked());
         admit(steps.clone().try_fold(plan.id.len(), |n, step| {
             heap_sum([
                 n,
@@ -611,7 +613,22 @@ let own_goals = input.goals.active().take(6)
             .ok_or_else(capacity)?,
         input.result.schedule_bytes().ok_or_else(capacity)?,
     ]))?;
+    let action = input.actor.action.as_ref();
+    let route_decision = action.and_then(|a| {
+        Some((
+            a.id.as_str(),
+            input.actor.physical_life,
+            a.due_route_choice(input.at)?.0,
+        ))
+    });
+    if let Some((id, _, _)) = route_decision {
+        storage.resize(storage.bytes() + id.len())?;
+    }
     Ok(NpcScheduleFacts {
+        route_decision: route_decision.map(|(id, life, revision)| (id.to_owned(), life, revision)),
+        route_review_at: action
+            .and_then(|a| a.route_choice?.review_at)
+            .filter(|t| *t > input.at),
         actor_id: input.actor_id.to_owned(),
         accepted_cut: input.accepted_cut,
         at: input.at,

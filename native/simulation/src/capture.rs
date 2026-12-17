@@ -21,7 +21,7 @@ pub(crate) use definitions::write_installed_definitions;
 pub use direct_player::{
     PlayerActionFacts, PlayerCommunicationSubject, PlayerIdentityFacts, PlayerMapMarker,
     PlayerMeleeSource, PlayerObservedBody, PlayerPerception, PlayerRangedSource, PlayerSelfAttribution,
-    PlayerSelfFacts,
+    PlayerSelfFacts, PlayerWalkFacts,
 };
 mod inventory;
 pub(crate) mod maintenance;
@@ -359,6 +359,11 @@ fn capture_perception(
         &crate::worlds::InstalledEvidenceMeaning,
         actor_id,
     )?;
+    #[cfg(feature = "benchmark-visibility")]
+    let scope = scope.filter(|_| {
+        !matches!(purpose, ActorReadPurpose::PlayerView)
+            || !crate::runtime::benchmark_visibility::suppressed()
+    });
     let names = InstalledPersonalNameReader::prepare(
         &state.physical,
         &state.reception,
@@ -810,6 +815,7 @@ pub(crate) struct OwnActorProduct<'a> {
     status_effects: &'a [crate::worlds::base_observed::StatusEffectProjection],
     action_status_labels: &'a [&'a str],
     action: Option<PlayerActionFacts<'a>>,
+    exposure_label: Option<&'a str>,
     speech: bool,
     speech_blocked: bool,
     actions_blocked: bool,
@@ -827,6 +833,8 @@ pub(crate) struct OwnActorProduct<'a> {
     npc: Option<OwnNpcObservation<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     player: Option<OwnPlayerView<'a>>,
+    #[serde(skip)]
+    route_quote: Option<&'a std::sync::OnceLock<(f64, f64)>>,
     #[serde(skip)]
     movement: (&'a crate::simulation::InstalledWorld, &'a crate::state::Entity),
     #[serde(skip)]
@@ -1011,6 +1019,13 @@ pub(crate) fn with_actor_self<T>(
         attributes: attributes.rows(),
         status_effects: statuses.rows(),
         action_status_labels: &labels,
+        exposure_label: state
+            .installed
+            .geometry
+            .spatial
+            .map_navigation
+            .as_ref()
+            .and_then(|m| m.exposure_label.as_deref()),
         action: actor.action.as_ref().map(|action| PlayerActionFacts {
             id: &action.id,
             kind: &action.kind,
@@ -1021,6 +1036,8 @@ pub(crate) fn with_actor_self<T>(
             total_seconds: action.total_seconds / work_rate,
             remaining_seconds: action.remaining_seconds / work_rate,
             preparing_navigation: action.navigation.is_some(),
+            route_decision: action.due_route_choice(state.physical.header.sim_time)
+                .map(|(revision, choice)| (revision, action.route_advice(state, entity, choice))),
             waiting_for_feedback: state.physical.coaching.action_waits_for_feedback(action),
             guard_label: action.guard.as_ref().and_then(|guard| {
                 crate::contact::guard::current_profile(&state.physical, &state.installed, entity, action)
@@ -1105,6 +1122,7 @@ pub(crate) fn with_actor_self<T>(
                 .and_then(|owners| owners.get(actor_id))
                 .map(OwnNpcMapLabels),
         }),
+        route_quote: state.physical.entities.route_quote(actor_id),
         movement: (&state.installed, entity),
         goals: private.then(|| state.physical.entities.goal_reader(actor_id)).flatten(),
         visible_place_ids: private.then(|| state.reception.visible_places.as_ref()?.get(actor_id)).flatten(),

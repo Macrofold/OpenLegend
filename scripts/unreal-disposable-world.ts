@@ -39,21 +39,19 @@ import { writeRustGameServerStorage } from './rust-game-server-storage.js';
 import { writeOpeningRecords } from './rust-opening-records.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const [output, languagePath, browserPath, mode, receiptPath, controlActor, ...rest] =
-  process.argv.slice(2);
+const [output, languagePath, mode, receiptPath, controlActor, ...rest] = process.argv.slice(2);
 const combat = mode === '--combat-fit-receipt';
 const restrictedCamp = mode === '--restricted-camp';
 const main = mode === '--main' || restrictedCamp || combat;
 if (
   !output ||
   !languagePath ||
-  !browserPath ||
   rest.length ||
   (mode !== undefined && !main) ||
   (combat ? !receiptPath : receiptPath !== undefined)
 )
   throw new Error(
-    'Usage: pnpm exec tsx scripts/unreal-disposable-world.ts NEW_DIRECTORY LANGUAGE_DIRECTORY BROWSER_DIST [--main | --restricted-camp | --combat-fit-receipt PACKAGED_RECEIPT [CONTROL_ACTOR_ID]]',
+    'Usage: pnpm exec tsx scripts/unreal-disposable-world.ts NEW_DIRECTORY LANGUAGE_DIRECTORY [--main | --restricted-camp | --combat-fit-receipt PACKAGED_RECEIPT [CONTROL_ACTOR_ID]]',
   );
 const parent = await realpath(dirname(resolve(output)));
 const run = join(parent, basename(resolve(output)));
@@ -61,7 +59,6 @@ const fromCheckout = relative(await realpath(root), run);
 if (!isAbsolute(fromCheckout) && fromCheckout !== '..' && !fromCheckout.startsWith('..' + sep))
   throw new Error('Use an output directory outside the checkout.');
 const language = await realpath(languagePath);
-const browser = await realpath(browserPath);
 const release = join(run, 'release');
 const receipt = receiptPath ? await realpath(receiptPath) : undefined;
 const packagedArt = receipt
@@ -195,7 +192,6 @@ try {
     receipt ? join(dirname(receipt), 'combat-fits') : undefined,
   );
   await cp(language, join(release, 'language'), { recursive: true });
-  await cp(browser, join(release, 'browser'), { recursive: true });
   console.log(`Prepared world ${worldId} in database ${database.details.database}.`);
   console.log('Serve the release from a second terminal. Stop Rust before entering q here.');
   for await (const command of commands) {

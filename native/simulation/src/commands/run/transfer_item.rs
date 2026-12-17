@@ -45,7 +45,7 @@ impl CommandCursor {
         if matches!(self.command, NativeCommand::TransferStock {..}) {return self.transfer_stock(core,actor);}
         let result = match &self.command {
             NativeCommand::TransferItem {selection,envelope,group:Some(group)} =>
-                core.move_stock_group(actor,group,&selection.target_id,selection.target_revision,&envelope.id)?,
+                core.move_stock_group(actor, group, selection.map_ids(String::as_str), &envelope.id)?,
             NativeCommand::TransferItem {selection,envelope,group:None} =>
                 core.arrange_lot(actor,&envelope.id,selection.map_ids(String::as_str))?,
             _=>return Err(ExecutionError::Invariant),
@@ -57,6 +57,11 @@ impl CommandCursor {
                 return Ok(None);
             }
         };
+        if let NativeCommand::TransferItem { selection, .. } = &self.command
+            && let Some(id) = selection.world_storage.as_deref()
+        {
+            core.publish_storage_move(id)?;
+        }
         self.reserve(
             256 + COPY.success.storage_bytes()
                 + item.len()

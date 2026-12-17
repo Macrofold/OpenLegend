@@ -107,8 +107,8 @@ impl SaveJournal {
             changes_heap(packed.changes()).ok_or(SaveError::Capacity)?,
             workspace_bytes,
             fixed,
-            prefix_index_bound(&changes).ok_or(SaveError::Capacity)?,
-            prefix_index_bound(packed.changes()).ok_or(SaveError::Capacity)?,
+            PrefixPresence::from_changes_bound(&changes).ok_or(SaveError::Capacity)?,
+            PrefixPresence::from_changes_bound(packed.changes()).ok_or(SaveError::Capacity)?,
         ])
         .ok_or(SaveError::Capacity)?;
         let reservation = self

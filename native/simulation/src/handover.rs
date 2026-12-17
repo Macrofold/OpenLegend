@@ -1289,7 +1289,7 @@ pub(crate) fn check_transferable_lot<'a>(
         .and_then(|entity| entity.actor.as_ref())
         .and_then(|body| body.action.as_ref());
     if (action.is_some() || !state.physical.holds.is_empty())
-        && crate::execution::inventory_work_bound(state, action, entity, &mut || Ok(()))
+        && crate::execution::inventory_work_bound(state, action, entity, None, &mut || Ok(()))
             .unwrap_or(true)
     {
         return Err((

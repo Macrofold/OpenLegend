@@ -209,6 +209,7 @@ impl Director {
                     return;
                 }
             };
+            slot.admitted();
             let _ = accepted.send(Ok(SubmitResult::Job(job.clone())));
             let stopped = slot.resident.stop.subscribe();
             if let Err(error) = director
@@ -320,17 +321,21 @@ impl Director {
             )? {
                 Admission::Accepted(slot) => break slot,
                 Admission::Closed => return Ok(Err(player_refusal("cancelled"))),
-                Admission::Held(mut ended) => {
-                    if !wait_admission(start + USEFUL_LIFETIME, &mut stopped, async {
-                        let _ = ended.changed().await;
-                    })
-                    .await
+                Admission::Held(occupied) => {
+                    let same_request = occupied.same_request;
+                    if !wait_admission(start + USEFUL_LIFETIME, &mut stopped, occupied.ready()).await
                     {
                         return Ok(Err(player_refusal(if *stopped.borrow() {
                             "cancelled"
                         } else {
                             "busy"
                         })));
+                    }
+                    if same_request
+                        && let Some(prior) = self.lookup(&input.id).await?
+                    {
+                        live()?;
+                        return Ok(Err(original_submission(&input, prior)));
                     }
                 }
                 Admission::Capacity(mut freed) => {

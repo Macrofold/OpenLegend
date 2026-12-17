@@ -26,6 +26,17 @@ pub struct TemporalSupportCapsule {
     pub required: bool,
 }
 impl TemporalSupportCapsule {
+    pub(crate) fn routing_assemblies(
+        &self,
+    ) -> impl Iterator<Item = (&super::TemporalFacetReference, &crate::worlds::base_observed::ObservedAssembly)> {
+        self.receipt.facets.iter().zip(self.values.iter()).filter_map(|(field, value)| {
+            if field.clock.role != super::ReceivedRole::Direct {
+                return None;
+            }
+            Some((field, value.observed_assembly()?))
+        })
+    }
+
     pub fn logical_bytes(
         &self,
         values: &impl crate::reception::ReceivedValueLookup,
@@ -259,6 +270,10 @@ pub struct TemporalSupportCollection {
     pub(super) records: IndexMap<String, Arc<TemporalSupportRecord>>,
     pub(super) coverage: OwnerCoverage,
     backing: crate::host::ResidentReservation,
+    // Sparse derived view of the same owned rows, keyed by exact receipt ID.
+    // The row authority, including retirement and rollback, remains 'records'.
+    routing: Vec<Arc<TemporalSupportRecord>>,
+    routing_backing: crate::host::ResidentReservation,
     budget: ByteBudget,
 }
 impl TemporalSupportCollection {
@@ -298,6 +313,8 @@ impl TemporalSupportCollection {
                 parent_present: false,
             },
             backing,
+            routing: Vec::new(),
+            routing_backing: budget.reserve_backing(0).map_err(|_| error())?,
             budget: budget.clone(),
         })
     }
@@ -342,9 +359,21 @@ impl TemporalSupportCollection {
             .and_then(|n| n.checked_add(coverage.table.capacity()))
             .and_then(|n| n.checked_add(coverage.owner.capacity()))
             .ok_or(ReceivedError("Retained support map allocation overflow."))?;
+        let assembly_rows = records.values().filter(|row| row.capsule().routing_assemblies().next().is_some());
+        let count = assembly_rows.clone().count();
+        let mut routing_backing = budget.reserve_backing(routing_bytes(count)?)
+            .map_err(|_| routing_capacity())?;
+        let mut routing = Vec::new();
+        routing.try_reserve_exact(count).map_err(|_| routing_capacity())?;
+        routing.extend(assembly_rows.cloned());
+        routing.sort_unstable_by(|a, b| a.capsule().receipt.id.cmp(&b.capsule().receipt.id));
+        budget.resize_backing(&mut routing_backing, routing_bytes(routing.capacity())?)
+            .map_err(|_| routing_capacity())?;
         Ok(Self {
             records,
             coverage,
+            routing,
+            routing_backing,
             backing: budget
                 .reserve_backing(bytes)
                 .map_err(|_| ReceivedError("Retained support map exceeds native allowance."))?,
@@ -398,6 +427,60 @@ impl TemporalSupportCollection {
         }
         Ok(())
     }
+    /// Reserve before installing the canonical change. A deletion preserves
+    /// this backing for rollback under the same journal.
+    pub(super) fn reserve_routing_insert(
+        &mut self,
+        id: &str,
+        after: Option<&Arc<TemporalSupportRecord>>,
+    ) -> Result<(), ReceivedError> {
+        if self.routing.len() < self.routing.capacity()
+            || after.is_none_or(|row| row.capsule().routing_assemblies().next().is_none())
+            || self.routing_index(id).is_ok()
+        {
+            return Ok(());
+        }
+        let target = self.routing.capacity().checked_add(1)
+            .and_then(|n| n.checked_mul(2)).ok_or_else(routing_capacity)?;
+        self.budget.resize_backing(&mut self.routing_backing, routing_bytes(target)?)
+            .map_err(|_| routing_capacity())?;
+        self.routing.try_reserve_exact(target - self.routing.len()).map_err(|_| routing_capacity())?;
+        if routing_bytes(self.routing.capacity())? > self.routing_backing.bytes() {
+            return Err(routing_capacity());
+        }
+        Ok(())
+    }
+
+    fn routing_index(&self, id: &str) -> Result<usize, usize> {
+        self.routing.binary_search_by(|row| row.capsule().receipt.id.as_str().cmp(id))
+    }
+
+    pub(super) fn set_routing(
+        &mut self,
+        id: &str,
+        after: Option<&Arc<TemporalSupportRecord>>,
+    ) -> Result<(), ReceivedError> {
+        let row = after.filter(|row| row.capsule().routing_assemblies().next().is_some());
+        match (self.routing_index(id), row) {
+            (Ok(at), Some(row)) => self.routing[at] = Arc::clone(row),
+            (Ok(at), None) => {
+                self.routing.remove(at);
+            }
+            (Err(at), Some(row)) => {
+                if self.routing.len() == self.routing.capacity() {
+                    return Err(routing_capacity());
+                }
+                self.routing.insert(at, Arc::clone(row));
+            }
+            (Err(_), None) => {}
+        }
+        Ok(())
+    }
+
+    pub(crate) fn routing_records(&self) -> impl Iterator<Item = &TemporalSupportRecord> {
+        self.routing.iter().map(Arc::as_ref)
+    }
+
     pub fn records(&self) -> impl Iterator<Item = &Arc<TemporalSupportRecord>> {
         self.records.values()
     }
@@ -413,4 +496,12 @@ impl TemporalSupportCollection {
             )),
         }
     }
+}
+
+fn routing_capacity() -> ReceivedError {
+    ReceivedError("Retained assembly lookup exceeds native allowance.")
+}
+
+fn routing_bytes(count: usize) -> Result<usize, ReceivedError> {
+    count.checked_mul(size_of::<Arc<TemporalSupportRecord>>()).ok_or_else(routing_capacity)
 }

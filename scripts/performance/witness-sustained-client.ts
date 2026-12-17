@@ -6,8 +6,9 @@ import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { NetworkError } from '@open-legend/network';
-import type { ApiResult, CommandInput, GameView } from '@open-legend/protocol';
+import type { ApiResult, CommandInput, GameView, WorldInputResult } from '@open-legend/protocol';
 import type { WorldPoint } from '@open-legend/spatial';
+import { createDestinationInput, sameWalk } from '../player-movement-input.js';
 import {
   movementIntervalMs,
   movementOffsetMs,
@@ -106,6 +107,16 @@ function distance(a: WorldPoint, b: WorldPoint) {
 }
 const changed = (a: WorldPoint, b: WorldPoint) => distance(a, b) > 0.001;
 
+// The first stream update can arrive before or after the HTTP reply. Both
+// must identify the same installed action for this walk to count as observed.
+function recordWalkAction(attempt: SustainedMove, actionId: string) {
+  assert(
+    attempt.actionId === undefined || attempt.actionId === actionId,
+    'The signed walk changed action IDs between the reply and the stream.',
+  );
+  attempt.actionId = actionId;
+}
+
 function authorityFor(view: GameView, player: SustainedPlayer) {
   const access = view.access;
   const generation = view.historyEpoch?.split(':')[0];
@@ -118,6 +129,7 @@ function authorityFor(view: GameView, player: SustainedPlayer) {
 
 const clock: SustainedClockSample[] = [];
 let latestClock: SustainedClockReceipt | undefined;
+let firstPause: SustainedClockReceipt | undefined;
 let nextClockBoundary: number | undefined;
 let firstProgressSent = false;
 
@@ -145,6 +157,8 @@ function observeClock(value: GameView['clock'], at: number) {
     speed: value.speed,
     preparingNavigation: value.preparingNavigation,
   };
+  // A pause and resume can both arrive between two sampled boundaries.
+  if (phase && at >= phase.start && value.paused) firstPause ??= latestClock;
 }
 
 function completeClock(cutoff: number, window: SustainedStart) {
@@ -164,28 +178,7 @@ async function waitUntil(at: number) {
   }
 }
 
-interface PendingMovement {
-  attempt: SustainedMove;
-  awaitingReply: boolean;
-  // Only the current in-flight request can need poses from before its reply.
-  // Keep the first position change for each candidate action, never frame history.
-  positionsByAction?: Map<string, number>;
-  reachedDestination?: number;
-}
-
-function matchMovement(movement: PendingMovement) {
-  const { attempt, positionsByAction, reachedDestination } = movement;
-  if (!attempt.ok || attempt.firstStreamMovementAt !== undefined) return;
-  const byId =
-    attempt.actionId !== undefined ? positionsByAction?.get(attempt.actionId) : undefined;
-  if (byId !== undefined && (reachedDestination === undefined || byId <= reachedDestination)) {
-    attempt.firstStreamMovementAt = byId;
-    attempt.firstStreamMovementMatchedBy = 'action-id';
-  } else if (reachedDestination !== undefined) {
-    attempt.firstStreamMovementAt = reachedDestination;
-    attempt.firstStreamMovementMatchedBy = 'destination';
-  }
-}
+type AttemptResult = ApiResult & Pick<WorldInputResult, 'movementAccepted'>;
 
 async function attemptRequest<T extends SustainedAttempt>(
   player: SustainedPlayer,
@@ -195,9 +188,9 @@ async function attemptRequest<T extends SustainedAttempt>(
   attempt: T,
   end: number,
   onDispatch?: () => void,
-): Promise<ApiResult | undefined> {
+): Promise<AttemptResult | undefined> {
   try {
-    const response = await request<ApiResult>(player, path, {
+    const response = await request<AttemptResult>(player, path, {
       authority,
       body,
       onResponse(status) {
@@ -243,7 +236,14 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
   assert.equal(controlled.status, 200);
   const binding = authorityFor(controlled.result, player);
   const epoch = controlled.result.commandEpoch;
-  assert(binding.access.controlling && epoch, 'Control missing: ' + player.actorId);
+  const commandStream = controlled.result.commandStream;
+  const inputScope = controlled.result.player.inputScope;
+  assert(
+    binding.access.controlling && epoch && commandStream && inputScope,
+    'Control missing: ' + player.actorId,
+  );
+  let sequence = 0;
+  const destinationInput = createDestinationInput();
   const heartbeat = await request<ApiResult>(player, '/api/presence', {
     authority: binding,
     body: { clientId: player.clientId, visible: true, sequence: 1 },
@@ -261,8 +261,10 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
   let observeAimView: ((receivedAt: number) => void) | undefined;
   let streamObservedPositionChange = false;
   let measuredPatchFrames = 0;
+  const samples: number[][] | undefined = settings.visibilityMode ? [] : undefined;
+  const fixedPeers = settings.visibilityMode === '4' || settings.visibilityMode === '24';
   let playerSeen = false;
-  let movement: PendingMovement | undefined;
+  let movement: SustainedMove | undefined;
   let finishing = false;
   const stream = await connectPlayerStream({
     root: settings.root,
@@ -281,14 +283,39 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
       const at = receipt.receivedAtMs;
       const subject = view.player;
       if (index === 0) observeClock(view.clock, at);
+      const measured =
+        phase && at >= phase.start && at < Math.min(phase.end, stoppedAt ?? Infinity);
+      if (measured && receipt.frame === 'patch') measuredPatchFrames++;
+      if (samples && measured) {
+        // Keep only positions for the fixed 12-second window. Peers have no private action IDs.
+        const row = [
+          at,
+          view.clock.seconds,
+          subject.position.x,
+          subject.position.z,
+          view.entities.length,
+        ];
+        if (fixedPeers) {
+          assert.equal(
+            view.entities.length,
+            Number(settings.visibilityMode),
+            'Unexpected peer count',
+          );
+          const alias = 'contact-bench-';
+          for (const peer of view.entities) {
+            assert(peer.id.startsWith(alias), 'Unexpected visibility benchmark contact');
+            row.push(Number(peer.id.slice(alias.length)), peer.position.x, peer.position.z);
+          }
+        }
+        samples.push(row);
+      }
+      const previousPosition = latest.position;
       if (
-        phase &&
-        at >= phase.start &&
-        at < Math.min(phase.end, stoppedAt ?? Infinity) &&
-        receipt.frame === 'patch'
+        measured &&
+        playerSeen &&
+        !streamObservedPositionChange &&
+        changed(previousPosition, subject.position)
       )
-        measuredPatchFrames++;
-      if (playerSeen && !streamObservedPositionChange && changed(latest.position, subject.position))
         streamObservedPositionChange = true;
       playerSeen = true;
       latest = subject;
@@ -298,31 +325,45 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
         observeAimView?.(at);
       }
       if (!movement || !phase || at >= Math.min(phase.end, stoppedAt ?? Infinity)) return;
-      const { attempt } = movement;
+      const attempt = movement;
+      const scope = subject.inputScope;
       if (
-        !attempt.sent ||
+        !attempt.walk ||
         attempt.firstStreamMovementAt !== undefined ||
         at < attempt.at ||
-        !changed(attempt.before, subject.position)
+        !scope ||
+        scope.movementPending ||
+        !sameWalk(attempt.walk, scope)
       )
         return;
-      const actionId = subject.action?.id;
-      const reachedDestination =
-        !attempt.beforeActionId && distance(attempt.target, subject.position) < 0.01;
-      if (movement.awaitingReply) {
-        if (actionId && actionId !== attempt.beforeActionId) {
-          const candidates = (movement.positionsByAction ??= new Map());
-          if (!candidates.has(actionId)) candidates.set(actionId, at);
-        }
-        if (reachedDestination) movement.reachedDestination ??= at;
-      } else if (attempt.ok) {
-        const newAction =
-          actionId && actionId === attempt.actionId && actionId !== attempt.beforeActionId;
-        if (newAction || reachedDestination) {
-          attempt.firstStreamMovementAt = at;
-          attempt.firstStreamMovementMatchedBy = newAction ? 'action-id' : 'destination';
-        }
-      }
+      // The stream may lead the reply. Its private walk binding identifies the
+      // accepted action without collecting unrelated action IDs while waiting.
+      if (scope.walk) {
+        if (
+          !sameWalk(attempt.walk, scope.walk) ||
+          !scope.walk.actionId ||
+          scope.walk.actionId !== subject.action?.id ||
+          scope.walk.actionId === attempt.beforeActionId
+        )
+          return;
+        recordWalkAction(attempt, scope.walk.actionId);
+        attempt.firstStreamWalkMs ??= at - attempt.at;
+        const route = subject.walkRoute;
+        // A changed foot at takeover can still belong to the outgoing walk
+        // while the new action waits for its first confirmed route.
+        if (route?.actionId !== scope.walk.actionId || !route.legs.length) return;
+        attempt.firstStreamRouteMs ??= at - attempt.at;
+      } else if (
+        subject.action ||
+        subject.supportSurfaceId !== attempt.target.surfaceId ||
+        distance(attempt.target, subject.position) >= 0.01
+      )
+        return;
+      // The previous walk can keep moving while this one is pending. A frame
+      // that changes only the action binding does not show the new walk moving.
+      if (!changed(previousPosition, subject.position)) return;
+      attempt.firstStreamMovementAt = at;
+      attempt.firstStreamMovementMatchedBy = scope.walk ? 'action-id' : 'destination';
     },
   });
   void stream.closed.then((streamClose) => {
@@ -400,7 +441,10 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
         continue;
       }
       async function command(input: CommandInput) {
-        const attempt = { ...newAttempt(slot, scheduledAt), commandId: randomUUID() };
+        const attempt = {
+          ...newAttempt(slot, scheduledAt),
+          commandId: `${commandStream}.${++sequence}`,
+        };
         const result = await attemptRequest(
           player,
           '/api/command',
@@ -498,36 +542,42 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
               assert(target, 'Each controlled player needs an authored route.');
               const attempt: SustainedMove = {
                 ...newAttempt(slot, scheduledAt),
-                commandId: randomUUID(),
                 target,
                 before: latest.position,
               };
               commands.push(attempt);
-              const current: PendingMovement = { attempt, awaitingReply: true };
+              if (!latest.inputScope) {
+                attempt.code = 'input-scope-changed';
+                return attempt;
+              }
+              const input = destinationInput(latest.inputScope, target);
+              attempt.walk = { inputEpoch: input.inputEpoch, movementIntent: input.movementIntent };
               const response = await attemptRequest(
                 player,
-                '/api/command',
+                '/api/input',
                 binding,
-                {
-                  commandId: attempt.commandId,
-                  commandEpoch: epoch,
-                  command: { type: 'move', position: target },
-                },
+                input,
                 attempt,
                 window.end,
                 () => {
                   // A request refused before dispatch cannot end the previous
                   // action's window for observing movement.
-                  movement = current;
+                  movement = attempt;
                   attempt.before = latest.position;
                   attempt.beforeActionId = latest.action?.id;
                 },
               );
-              current.awaitingReply = false;
-              attempt.actionId = response?.actionId;
-              matchMovement(current);
-              // Any subsequent frame needs only the acknowledged action ID or destination.
-              current.positionsByAction = undefined;
+              attempt.ok &&= response?.movementAccepted === true;
+              if (!attempt.ok) {
+                if (movement === attempt) movement = undefined;
+                delete attempt.firstStreamWalkMs;
+                delete attempt.firstStreamRouteMs;
+                delete attempt.firstStreamMovementAt;
+                delete attempt.firstStreamMovementMatchedBy;
+              } else {
+                const walk = response?.inputScope?.walk;
+                if (walk && sameWalk(input, walk)) recordWalkAction(attempt, walk.actionId);
+              }
               return attempt;
             },
           ),
@@ -542,6 +592,7 @@ async function connectPlayer(player: SustainedPlayer, index: number) {
         presence,
         lateness,
         measuredPatchFrames,
+        samples,
         streamObservedPositionChange,
         stream: { ...stream.stats(), close: await stream.disconnect() },
       };
@@ -570,7 +621,7 @@ try {
   async function reachEnd() {
     await waitUntil(window.end);
     const cutoff = Math.min(stoppedAt ?? Infinity, window.end);
-    const sampled = settings.measuring ? receive('finalResourceCutTaken') : undefined;
+    const sampled = receive('observationsFinished');
     send({ offeredEnd: { offeredAtUnixMs: cutoff, observedAtUnixMs: now() } });
     await sampled;
     return cutoff;
@@ -583,7 +634,7 @@ try {
     const pockets = await Promise.all(players.map((player) => player.close()));
     if (finished)
       await new Promise<void>((resolve, reject) => {
-        const message: SustainedClientMessage = { result: { pockets, clock } };
+        const message: SustainedClientMessage = { result: { pockets, clock, firstPause } };
         ipc(message, (error) => (error ? reject(error) : resolve()));
       });
   } finally {

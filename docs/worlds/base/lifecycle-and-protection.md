@@ -12,7 +12,7 @@ Recoverable human death with half-type possession retention and corpse recovery 
 
 ## Human logout and return
 
-The application’s [explicit tab pause/Resume](../../projects/completed/tab-resume-feature-spec.md) releases control when the player leaves the tab and requests this same world departure/return path. Browser focus is not itself a world law or a login change. Sole-tab entry/refocus requests a return automatically; switching between open game tabs requires **Resume Here**. Other active players can keep world time running while this character is absent.
+Unreal reports attention and connection changes through the [control and participation contract](../../architecture.md#account-authority-and-participation). Rust uses the admitted state to request departure or return. Other active players can keep world time running while this character is absent.
 
 After logout/disconnection, stop unfinished human work and visibly fade for 300 game seconds (five real seconds at normal speed) while still fully vulnerable; then leave active world participation. Record interrupted work as cancelled through the same activity owner used during play. New animal attacks and death are possible during this window. Disconnecting preserves committed consequences and attackers cannot extend exposure. [Player Danger](player-danger.md#five-simulated-seconds-to-leave) owns exact timing and ordering. Emit a committed departure action/event through normal scoped perception so witnessing agents can notice it; do not broadcast private connection/account details or grant awareness to non-witnesses. Preserve character identity, belongings, history and return state.
 

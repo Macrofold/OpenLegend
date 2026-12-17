@@ -42,6 +42,7 @@ impl GeometryReceptionCursor {
         let state = self.state.as_mut().ok_or_else(invalid)?;
         let at = state.fragments.len();
         state.fragments.push(GeometryFragment {
+            movement: candidate.candidate.feature.movement,
             feature_id: extent.feature_id.clone(),
             u0: extent.u0,
             u1: extent.u1,
@@ -342,6 +343,15 @@ impl GeometryReceptionCursor {
             }
         }
         super::recording::record_geometry(core, &self.observer, &mut state, budget)?;
+        if !self.acquired.is_empty() {
+            crate::geography::observe(
+                core,
+                &self.observer,
+                self.previous.as_ref(),
+                &state,
+                budget,
+            )?;
+        }
         core.journal
             .current
             .replace_geometry(&mut core.state.reception, &self.observer, state)?;

@@ -75,8 +75,36 @@ export const BASE_TERRAIN: Record<string, TerrainDefinition> = {
       overviewColor: 'color-mix(in srgb, var(--accent) 22%, var(--surface))',
     },
   },
+  road: {
+    walkable: true,
+    footing: { factor: 1.15, exposed: false },
+    presentation: { style: 'earth', color: '#b29b73', overviewColor: '#b29b73' },
+  },
+  woodland: {
+    walkable: true,
+    footing: { factor: 0.75, exposed: false },
+    presentation: { style: 'ground', color: '#485d42', overviewColor: '#485d42' },
+  },
+  mud: {
+    walkable: true,
+    footing: { factor: 0.6, exposed: false },
+    presentation: { style: 'earth', color: '#775943', overviewColor: '#775943' },
+  },
+  wading: {
+    walkable: true,
+    footing: { factor: 0.5, exposed: true, wetnessPerSecond: 1 / 60 },
+    presentation: {
+      style: 'liquid',
+      color: '#83afa0',
+      overviewColor: '#83afa0',
+      patternColors: ['#70978b', '#83afa0', '#8bb7a1', '#a3bfac'],
+      bankColors: ['#c2b78b', '#6d7960'],
+      glintColors: ['#cfdaba', '#99c3b1'],
+    },
+  },
   sand: {
     walkable: true,
+    footing: { factor: 0.85, exposed: false },
     presentation: {
       style: 'earth',
       color: '#c2b78b',

@@ -750,7 +750,7 @@ export function basePreparedThreatResponses(
           method.subjects?.includes(roles.helper ?? '')
         )
           addMethod(method, [roles.helper!], true);
-        if (definition.means.includes('leave') && command?.type === 'move') {
+        if (definition.means.includes('leave') && command?.type === 'move' && command.destination) {
           const danger = roles.assailant ? visible.get(roles.assailant) : undefined;
           if (
             !danger ||

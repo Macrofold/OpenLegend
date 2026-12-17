@@ -61,6 +61,7 @@ heap_record!(OrdinaryActionRules {
     out_of_reach,
     not_active,
     not_applicable,
+    approach_departure,
     movement_departure,
     action_started_event,
     status_outcome_code,

@@ -46,8 +46,36 @@ public:
     void SetRevealPreferences(const FOpenLegendReveal& Preferences);
     void SetHeldReveal(bool bHeld);
     void SetHoveredContact(const FString& Contact);
+    // Sweep the permitted supports, solids and optional bodies along a movement leg.
+    // Foot and Support receive the legal prefix. A caller watching a blocked hold can
+    // retain the returned public body weakly and recheck when its collision bounds change.
+    // With bTimed the budget and output use metres at neutral pace.
+    // Otherwise both measure physical distance, including ramp seams.
     bool ConstrainStep(FVector& Foot, FString& Support, const FVector2D& Direction,
-        double Metres, double Diameter, double Height, double MaxSlope, bool bPreviewContacts = false) const;
+        double Metres, double Diameter, double Height, double MaxSlope, bool bPreviewContacts = false,
+        UPrimitiveComponent** OutBlockingBody = nullptr, double* OutTravelledMetres = nullptr,
+        FVector2D* OutWallNormal = nullptr, bool bTimed = false) const;
+    // Cost in neutral metres of a confirmed straight step on one support.
+    // Missing footing precludes an inference about undisclosed obstructions.
+    TOptional<double> StraightTravelCost(const FString& Support, const FVector& From, const FVector& To) const;
+    struct FSteeringStep
+    {
+        double ConsumedGameSeconds = 0.;
+        FVector2D LastDirection = FVector2D::ZeroVector;
+        UPrimitiveComponent* BlockingBody = nullptr;
+        bool bComplete = false, bSlid = false;
+    };
+    // Apply a straight supported sweep and, only at a fixed wall face, one swept
+    // tangent. Both legs pay game seconds at each permitted footing boundary.
+    FSteeringStep SteerStep(FVector& Foot, FString& Support, const FVector2D& Direction,
+        double Seconds, double Pace, double Diameter, double Height, double MaxSlope) const;
+    // Bounded correction to an already confirmed pose after a key takeover.
+    FSteeringStep SlideCorrection(FVector& Foot, FString& Support, const FVector& Destination,
+        double Metres, double Diameter, double Height, double MaxSlope) const;
+    // Consume the available 3D travel distance along one named route leg. A partial
+    // step stays on its starting support. Only reaching the waypoint selects its support.
+    bool AdvanceWalkWaypoint(FVector& Foot, FString& Support, const FVector& Target, const FString& TargetSupport,
+        double& RemainingMetres, double Diameter, double Height, double MaxSlope) const;
     FString ContactAt(const FHitResult& Hit) const;
     // Context menus may hit the player's body. Camera, movement and attack traces ignore it.
     bool HitsOwnBody(const FVector& Start, const FVector& End) const;
@@ -83,8 +111,12 @@ private:
         FString Id;
         double MinX, MaxX, MinZ, MaxZ, Y, SlopeX, SlopeZ;
         bool bTerrain;
+        double PaceFactor = 1.;
         TWeakObjectPtr<UPrimitiveComponent> Mesh;
         TArray<int32, TInlineAllocator<4>> SeamCandidates;
+        double Thickness = 0.;
+        TOptional<double> SolidBase;
+        bool ClearsTop(const FVector& From, const FVector& To, double Radius, double Height, double Tolerance) const;
         bool Contains(const FVector& Point) const;
         double HeightAt(const FVector& Point) const;
         double DistanceToEdge(const FVector& Point, const FVector2D& Direction) const;
@@ -252,6 +284,9 @@ private:
     OpenLegend::TWireStringMap<FColor> StructureColors;
     UPROPERTY()
     TMap<FColor, TObjectPtr<UMaterialInterface>> SolidPaints;
+    using FWalkingPlanes = TArray<FPlane, TInlineAllocator<6>>;
+    // Public convex movement solids in the same world-centimetre basis as the sweeps.
+    TMap<TWeakObjectPtr<UPrimitiveComponent>, FWalkingPlanes> WalkingPlanes;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Geometry;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Scenery;
     UPROPERTY()
@@ -306,7 +341,8 @@ private:
     bool bPictureAnimationPaused = false;
     TArray<FSurface> Surfaces;
     OpenLegend::TWireStringMap<int32> SupportIds;
-    TArray<uint8> WalkableTiles;
+    TArray<double> TilePace;
+    double MaxPaceFactor = 1.;
     int32 MapWidth = 0, MapHeight = 0;
     double OwnHeight = 0, OwnWidth = 0;
     OpenLegend::FObject Map;
@@ -394,11 +430,15 @@ private:
     void CaptureSight(const OpenLegend::FObject& View, const OpenLegend::FObject& Player);
     void RefreshSightGuide();
     bool IsWalkable(const FSurface& Surface, const FVector& Point) const;
+    bool CanWalkOn(const FSurface& Surface, const FVector& Foot, double MaxSlope) const;
     bool TileWalkable(int32 X, int32 Z) const;
     // Stop at the first closed tile or map edge along the public ground.
-    double TerrainTravelFraction(const FVector& From, const FVector& To) const;
+    double TerrainTravelFraction(const FVector& From, const FVector& To, double* Budget = nullptr, double* Cost = nullptr) const;
+    // Clip to permitted terrain, then sweep the same walking capsule for explicit routes and WASD.
+    bool WalkLeg(const FSurface& Surface, FVector& Foot, const FVector& Next, double Diameter, double Height,
+        bool bPreviewContacts, UPrimitiveComponent** OutBlockingBody, FVector2D* OutWallNormal) const;
     bool SweepLeg(const FSurface& Surface, FVector& Foot, const FVector& Next,
-        double Diameter, double Height, bool bPreviewContacts) const;
+        double Diameter, double Height, bool bPreviewContacts, UPrimitiveComponent** OutBlockingBody, FVector2D* OutWallNormal) const;
     UStaticMeshComponent* Box(const FVector& Center, const FVector& Size, bool bMovement, bool bSight,
         UMaterialInterface* Material, bool bPublicLayout = true);
     UPrimitiveComponent* Prism(const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight,

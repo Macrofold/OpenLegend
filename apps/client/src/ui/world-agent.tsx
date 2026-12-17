@@ -5,7 +5,7 @@ import type {
   WorldAgentSessionCursor,
 } from '@open-legend/protocol';
 import { Button, DisclosurePopover, Tag } from '../design-system/components';
-import { post } from '../api';
+import { postPrivateRead } from '../api';
 import { privateStateAccess } from '../private-state';
 import { Inventions } from './inventions';
 import { WorldInspection } from './world-inspection';
@@ -30,14 +30,13 @@ type Props = {
   saveTimeline?: string;
   inventionSeed: { id: string; text: string } | null;
   recoveryRequest?: string | null;
-  invent(text: string): void;
   visible: boolean;
   recipes: RecipeView[];
   browseRecipe(recipeId: string, opener: Element): void;
   connected: boolean;
   conditionPolicyRevision: number;
   onStatusPolicyChanged(): void;
-  workspaceControl?: { expanded: boolean; toggle(): void };
+  controlling: boolean;
 };
 
 const conversationDateFormat = new Intl.DateTimeFormat(undefined, {
@@ -102,7 +101,7 @@ function WorldAgentPanel(props: Props) {
   const [active, setActive] = useState(
     () => memory.read(selectionKey, '') || (mode === 'author' ? crypto.randomUUID() : ''),
   );
-  const [sessions, setSessions] = useState<WorldAgentSessionSummary[]>([]);
+  const [sessions, setSessions] = useState<WorldAgentSessionSummary[]>();
   const [before, setBefore] = useState<WorldAgentSessionCursor | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -143,7 +142,7 @@ function WorldAgentPanel(props: Props) {
     listing.current = true;
     setBusy(true);
     try {
-      const r = await post<{
+      const r = await postPrivateRead<{
         ok: boolean;
         message?: string;
         data: { sessions: WorldAgentSessionSummary[]; next: WorldAgentSessionCursor | null };
@@ -155,14 +154,14 @@ function WorldAgentPanel(props: Props) {
       if (!r.ok) throw new Error(r.message ?? 'Could not read conversations.');
       if (!alive.current) return;
       setSessions((previous) => {
-        const map = new Map((next ? previous : []).map((s) => [s.sessionId, s]));
+        const map = new Map((next ? (previous ?? []) : []).map((s) => [s.sessionId, s]));
         for (const session of r.data.sessions) map.set(session.sessionId, session);
         return [...map.values()];
       });
       setBefore(r.data.next);
       setError('');
-    } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : 'Could not read conversations.');
+    } catch {
+      if (alive.current) setError('Saved conversations could not be loaded.');
     } finally {
       listing.current = false;
       if (alive.current) setBusy(false);
@@ -178,7 +177,7 @@ function WorldAgentPanel(props: Props) {
     setCreationTarget(purpose === 'creation' ? { id, native } : undefined);
   }
   const activeTitle =
-    sessions.find((session) => session.sessionId === active)?.title ??
+    sessions?.find((session) => session.sessionId === active)?.title ??
     (inventionTarget === active
       ? 'New invention'
       : creationTarget?.id === active
@@ -194,7 +193,7 @@ function WorldAgentPanel(props: Props) {
         New chat
       </Button>
       <div className="ol-creator-records">
-        {sessions.map((session) => (
+        {sessions?.map((session) => (
           <Button
             key={session.sessionId}
             variant="quiet"
@@ -209,7 +208,9 @@ function WorldAgentPanel(props: Props) {
           </Button>
         ))}
       </div>
-      {!sessions.length && !busy && <p className="ol-caption">No saved conversations yet.</p>}
+      {sessions?.length === 0 && !busy && !error && (
+        <p className="ol-caption">No saved conversations yet.</p>
+      )}
       {before && (
         <Button size="sm" variant="quiet" disabled={busy} onPress={() => void list(before)}>
           Earlier conversations
@@ -238,11 +239,6 @@ function WorldAgentPanel(props: Props) {
         <Button size="sm" variant="quiet" disabled={busy} onPress={() => void list()}>
           Refresh conversations
         </Button>
-        {props.workspaceControl && (
-          <Button size="sm" variant="quiet" onPress={props.workspaceControl.toggle}>
-            {props.workspaceControl.expanded ? 'Compact workspace' : 'Expand workspace'}
-          </Button>
-        )}
       </div>
     </DisclosurePopover>
   );
@@ -251,6 +247,7 @@ function WorldAgentPanel(props: Props) {
       <div className="ol-creator-workspace ol-creator-invent">
         <Inventions
           canAuthor={!!props.enabled}
+          controlling={props.controlling}
           worldId={worldId}
           accessScope={accessScope}
           requestScope={requestScope}
@@ -361,6 +358,7 @@ function WorldAgentPanel(props: Props) {
               accessScope={accessScope}
               sessionId={active}
               connected={connected}
+              controlling={props.controlling}
               visible={visible}
               purpose={
                 creationTarget?.id === active

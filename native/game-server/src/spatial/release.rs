@@ -1,6 +1,6 @@
 //! Read the operator-selected immutable navigation release before serving a world.
 
-use super::{NavigationMesh, Recast, SpatialError, SpatialProvider};
+use super::{NavigationMesh, Recast, SpatialError, SpatialProvider, recast::BuildRecipe};
 use openlegend_simulation::{
     encoding::sha256_hex,
     geometry::GeometryMap,
@@ -54,6 +54,17 @@ struct Manifest {
     geometry_sha256: String,
     wasm_sha256: String,
     meshes: Vec<MeshFile>,
+    build: BuildFile,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BuildFile {
+    bytes: usize,
+    sha256: String,
+    vertices: usize,
+    triangles: usize,
+    recipe: BuildRecipe,
+    grid: super::recast::BuildGrid,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -145,7 +156,30 @@ impl SpatialProvider {
             })
             .collect::<Vec<_>>();
         let mut scene = Self::new(map, budget)?;
-        scene.navigation = Some(std::sync::Arc::new(Mutex::new(Recast::new(&wasm.data, &meshes, budget)?)));
+        let mut recast = Recast::new(&wasm.data, &meshes, budget)?;
+        drop(meshes);
+        drop(mesh_bytes);
+        drop(wasm);
+        let build = manifest.build;
+        let source = read(
+            directory,
+            "triangles.bin",
+            build.bytes.min(budget.limit()),
+            Some(&build.sha256),
+            budget,
+        )?;
+        if source.data.len() != build.bytes {
+            return Err(NavigationReleaseError::Format);
+        }
+        recast.install_generator(
+            source.data,
+            build.vertices,
+            build.triangles,
+            build.recipe,
+            build.grid,
+            budget,
+        )?;
+        scene.navigation = Some(std::sync::Arc::new(Mutex::new(recast)));
         Ok(scene)
     }
 }

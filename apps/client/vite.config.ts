@@ -152,13 +152,6 @@ function deliveryProjection(
     watchChange(id) {
       if (id === indexPath) selectedIndex = undefined;
     },
-    transformIndexHtml(html) {
-      // The public asset host serves the inspection tools, not a game service.
-      // Keep local navigation useful without inventing a hosted game address.
-      return studies && !localAssetDelivery
-        ? html.replace(/<a\s+data-local-game-link\b[^>]*>[\s\S]*?<\/a>/g, '')
-        : html;
-    },
     generateBundle() {
       if (studies)
         this.emitFile({
@@ -245,7 +238,7 @@ export function clientViteConfiguration(
         survey: `${root}asset-survey.html`,
         people: `${root}people-study.html`,
       }
-    : { game: `${root}index.html`, 'network-tools': `${root}src/network-tools.ts` };
+    : { tools: `${root}index.html`, 'network-tools': `${root}src/network-tools.ts` };
   return {
     root,
     base: studies ? './' : '/',

@@ -149,6 +149,7 @@ impl EventBatch {
     }
 }
 pub(crate) struct CompletedAdvance {
+    pub(crate) inputs: Vec<AdmittedWorldInput>,
     pub outcome: Outcome,
     read_only_navigation_wait: bool,
     pub navigation: Vec<(EntityHandle, PendingRefugeNavigation)>,
@@ -337,6 +338,7 @@ enum Phase {
     SenseStart,
     Predict,
     Steering,
+    Ground,
     ProjectileBoundary,
     Move,
     FlightMove,
@@ -426,6 +428,8 @@ pub(crate) struct AdvanceCursor {
     inputs: Vec<AdmittedWorldInput>,
     steering_preparation: Option<SteeringPreparation>,
     projectile_steering: Option<PreparedSteering>,
+    ground: Option<super::movement::GroundPlan>,
+    ground_endpoint: Option<(f64, Option<f64>, bool)>,
     projectile_prediction: Option<ProjectilePrediction>,
     projectile_settlement: Option<ProjectileSettle>,
     projectile_event: Option<crate::events::CompletedOccurrence>,
@@ -516,6 +520,7 @@ impl AdvanceCursor {
                     .as_ref()
                     .and_then(SteeringPreparation::question)
             })
+            .or_else(|| self.ground.as_ref().and_then(super::movement::GroundPlan::question))
             .or_else(|| self.projectile_prediction.as_ref().and_then(ProjectilePrediction::question))
             .or_else(|| self.projectile_settlement.as_ref().and_then(ProjectileSettle::question))
             .or_else(|| self.pose_return.as_ref().and_then(super::projectiles::local_pose::ReturnProbe::question))
@@ -630,6 +635,8 @@ impl AdvanceCursor {
             inputs,
             steering_preparation: None,
             projectile_steering: None,
+            ground: None,
+            ground_endpoint: None,
             projectile_prediction: None,
             projectile_settlement: None,
             projectile_event: None,

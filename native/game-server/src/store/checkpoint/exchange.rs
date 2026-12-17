@@ -10,7 +10,7 @@ use crate::{
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{BufRead, BufReader, Read, Write},
+    io::{BufRead, BufReader, BufWriter, Read, Write},
     os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
@@ -98,8 +98,7 @@ impl Store {
             .map_err(|_| StoreError::Capacity)?;
         let meta = from.join("metadata.json");
         let body = from.join("world.jsonl");
-        let metadata: Metadata = serde_json::from_reader(file(&meta, METADATA)?)
-            .map_err(|_| StoreError::InvalidRecord)?;
+        let metadata: Metadata = super::read_json_member(&meta, METADATA)?;
         if !metadata.valid(id, world, format)
             || !matches!(
                 metadata.kind,
@@ -122,19 +121,10 @@ impl Store {
         }
         let header: Header =
             serde_json::from_slice(&header).map_err(|_| StoreError::InvalidRecord)?;
+        if metadata.revision.is_none() || !header.matches(&metadata) {
+            return Err(StoreError::InvalidRecord);
+        }
         let snapshot = header.scenario.ok_or(StoreError::InvalidRecord)?;
-        if snapshot.origin != metadata.origin
-            || Some(snapshot.namespace()) != metadata.lab_namespace
-        {
-            return Err(StoreError::InvalidRecord);
-        }
-        if header.world_id != world
-            || header.revision != metadata.revision.ok_or(StoreError::InvalidRecord)?
-            || header.encoding != format.encoding
-            || header.format != format.format
-        {
-            return Err(StoreError::InvalidRecord);
-        }
         if copy_digest(
             &body,
             to.map(|p| p.join("world.jsonl")).as_deref(),
@@ -214,12 +204,12 @@ impl Store {
             )
             .map_err(|_| StoreError::Capacity)?;
         let mut metadata: Metadata =
-            serde_json::from_reader(file(&source.join("metadata.json"), METADATA)?)
-                .map_err(|_| StoreError::InvalidRecord)?;
+            super::read_json_member(&source.join("metadata.json"), METADATA)?;
         if metadata.world_id != world || !metadata.valid(&metadata.id, world, format) {
             return Err(StoreError::InvalidRecord);
         }
-        let mut read = BufReader::new(file(&source.join("world.jsonl"), format.bytes)?);
+        let input = file(&source.join("world.jsonl"), format.bytes)?;
+        let mut read = BufReader::new(input.take(metadata.bytes as u64 + 1));
         let mut first = Vec::new();
         (&mut read)
             .take(format.row_bytes as u64 + 1)
@@ -273,9 +263,10 @@ impl Store {
         metadata.created_at =
             chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         metadata.checksum = openlegend_simulation::encoding::hex_bytes(&hash.finalize());
-        let mut out = private_file(&stage.join("metadata.json"))?;
+        let mut out = BufWriter::new(private_file(&stage.join("metadata.json"))?);
         serde_json::to_writer(&mut out, &metadata).map_err(|_| StoreError::InvalidRecord)?;
-        out.sync_all().map_err(io_error)?;
+        out.flush().map_err(io_error)?;
+        out.get_ref().sync_all().map_err(io_error)?;
         File::open(stage)
             .and_then(|f| f.sync_all())
             .map_err(io_error)

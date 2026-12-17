@@ -33,7 +33,7 @@ use crate::capture::{
     PlayerSelfFacts,
 };
 pub use crate::commands::invocation::CoordinateRefusal;
-pub use crate::commands::player::RuntimePlayerCommand;
+pub use crate::commands::player::{RuntimePlayerCommand, StorageApproach};
 use crate::execution::ExecutionError;
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, RoutePlan};
 use crate::host::{CapacityError, PublicationLease};
@@ -367,6 +367,8 @@ impl<'a> RuntimeContactMenu<'a> {
 }
 
 pub struct RuntimePlayerRead {
+    #[cfg(feature = "benchmark-visibility")]
+    pub benchmark: Option<benchmark_visibility::Frame>,
     pub structures: Option<Arc<crate::assembly::scene::StructureScene>>,
     account: String,
     actor: String,
@@ -396,6 +398,7 @@ pub struct RuntimePlayerViewSource {
     pub privacy_revision: u64,
     pub memory_cut: u64,
     pub places_revision: u64,
+    pub plots_revision: u64,
     pub place_note_revision: u64,
     pub inventory_revision: u64,
     pub inventory_detail_revision: [u64; 3],
@@ -666,8 +669,10 @@ impl RuntimeFishOffer<'_> {
             };
         let _query = self.budget.reserve(bytes)?;
         let mut request = GeometryQueries::new(self.binding);
-        crate::casts::check_line(&mut request, actor, source.cast, self.budget).map_err(failure)?;
+        crate::casts::check_line(&mut request, actor, source, self.budget).map_err(failure)?;
         if moving {
+            request.planning_sight_from = Some(0);
+            request.plan_for(self.state, &actor.id, self.budget).map_err(failure)?;
             request.routes = vec![crate::casts::approach(actor, source).map_err(failure)?];
         }
         let (answer, _funding) = answer(&request)?;
@@ -847,6 +852,7 @@ impl NativeWorldSession {
                 mode: input.mode,
                 watch,
             }),
+            None,
         )
         .map(Ok)
     }
@@ -873,10 +879,10 @@ impl NativeWorldSession {
         preview: bool,
         materials: Option<std::sync::Arc<crate::construction_gather::MaterialGrants>>,
     ) -> Result<CandidateKey, RuntimeError> {
-        self.begin_bound_player_command(id, actor, command, preview, materials, None)
+        self.begin_bound_player_command(id, actor, command, preview, materials, None, None)
     }
 
-    fn begin_bound_player_command(
+    pub(super) fn begin_bound_player_command(
         &mut self,
         id: &str,
         actor: &str,
@@ -884,6 +890,7 @@ impl NativeWorldSession {
         preview: bool,
         materials: Option<std::sync::Arc<crate::construction_gather::MaterialGrants>>,
         plan: Option<crate::plans::TypedPlan>,
+        trip: Option<super::trip::TripSelection>,
     ) -> Result<CandidateKey, RuntimeError> {
         self.require_active()?;
         // Size the live input copies and both small escaped JSON records.
@@ -945,6 +952,7 @@ impl NativeWorldSession {
             .begin_command_with_plan(
                 crate::commands::CommandStart::Player(input),
                 crate::commands::CommandOptions {
+                    trip,
                     preview,
                     native_controller: false,
                     native_movement: None,
@@ -977,15 +985,30 @@ impl NativeWorldSession {
             .map_err(failure)
     }
 
-    /// A stop issued while a clicked walk is unconfirmed can cancel current
-    /// movement, without canceling different work the player has not seen.
-    pub fn player_walk_action(&self, account: &str, actor: &str) -> Result<Option<String>, RuntimeError> {
+    /// Bind a distinct command to the current body. An opening continuation
+    /// also needs the generation in case work finished between two reads.
+    pub fn player_plan_identity(&self, account: &str, actor: &str) -> Result<(Option<u64>, u64), RuntimeError> {
+        self.require_active()?;
         let accepted = self.session.accepted().map_err(failure)?;
         accepted.require_player_read(account, actor).map_err(failure)?;
-        let action = accepted.state.physical.entities.get(actor)
-            .and_then(|entity| entity.actor.as_ref())
-            .and_then(|body| body.action.as_ref());
-        Ok(action.filter(|action| action.kind == "move").map(|action| action.id.clone()))
+        let body = accepted.state.physical.entities.get(actor)
+            .and_then(|entity| entity.actor.as_ref()).ok_or_else(|| failure("Character unavailable."))?;
+        Ok((body.physical_life, body.plan_generation))
+    }
+
+    /// Read eligibility and the current action from one cut. Only its owner
+    /// can request a takeover.
+    pub fn player_input_for_takeover(
+        &self,
+        account: &str,
+        actor: &str,
+    ) -> Result<(RuntimePlayerInputState, Option<&str>), RuntimeError> {
+        self.require_active()?;
+        self.session
+            .accepted()
+            .map_err(failure)?
+            .player_input_with_action(account, actor)
+            .map_err(failure)
     }
 
     pub fn player_input(&self, input: &[u8]) -> Result<RuntimeJson, RuntimeError> {
@@ -1951,7 +1974,16 @@ impl NativeWorldSession {
             (None, None, false), |(revision, due, more)| (Some(revision), due, more),
         );
 
-        let stationary_combat = if app_view && state.installed.manifest.has_combat_fits() {
+        #[cfg(feature = "benchmark-visibility")]
+        let benchmark = if app_view {
+            benchmark_visibility::Frame::capture(simulation, actor, account, &self.budget)?
+        } else {
+            None
+        };
+        let capture_poses = app_view && state.installed.manifest.has_combat_fits();
+        #[cfg(feature = "benchmark-visibility")]
+        let capture_poses = capture_poses && benchmark.is_none();
+        let stationary_combat = if capture_poses {
             PlayerPerception::new(&read.perception)
                 .ok()
                 .and_then(|perception| {
@@ -1985,6 +2017,8 @@ impl NativeWorldSession {
         };
         Ok((
             RuntimePlayerRead {
+                #[cfg(feature = "benchmark-visibility")]
+                benchmark,
                 structures: state.physical.structures.clone(),
                 account: account.to_owned(),
                 actor: actor.to_owned(),
@@ -2072,6 +2106,10 @@ impl NativeWorldSession {
             {
                 return Ok(None);
             }
+        }
+        #[cfg(feature = "benchmark-visibility")]
+        if read.benchmark.as_ref().is_some_and(|frame| !frame.current(simulation)) {
+            return Ok(None);
         }
         if !simulation
             .player_read_still_permitted(&read.account, &read.actor, &read.read)
@@ -2412,6 +2450,7 @@ fn capture_view_source(
         // substitute for the exact source/permission check on a memory read.
         memory_cut: state.accepted_cut,
         places_revision: state.experience.known_place_revision(actor),
+        plots_revision: crate::geography::revision(state, actor),
         place_note_revision: state.reception.actor_knowledge.place_revision(actor),
         inventory_revision,
         inventory_detail_revision,

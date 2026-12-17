@@ -16,6 +16,7 @@ import {
 import { validAttackExecutionEvidence, validAimPointSubject } from './combat-execution.js';
 import { finitePoint } from '@open-legend/spatial';
 import { validTimedReleaseInput } from './execution-input.js';
+import { validApproachGoal } from './spatial-state.js';
 import { isNativeInputField } from './native-inputs.js';
 import { releaseGateWork } from './gate-operations.js';
 import { activityCommandFields, isManufactureToolField } from './native-command-contracts.js';
@@ -371,6 +372,9 @@ export function isRecordedActivityCommand(
 ): boolean {
   if (isActivityCommand(command, syntax)) return true;
   if (!command || !isSafeRecordId(command.id) || !isSafeRecordId(command.actorId)) return false;
+  // A past storage walk is inspectable, but it cannot be replayed as a plan.
+  if (command.type === 'move' && command.approach?.storage)
+    return command.destination === undefined && validApproachGoal(command.approach);
   if (command.type === 'release-shot')
     return (
       isSafeRecordId(command.aimId) &&

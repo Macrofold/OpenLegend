@@ -32,7 +32,11 @@ struct ReadRoot<'a> {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Inspection<'a> {
+    root_id: &'a str,
+    placement_revision: u64,
+    geometry_revision: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     next: Option<InspectionCommand<'a>>,
 }
@@ -206,6 +210,7 @@ impl PlayerScenePolicy {
             items.push(Item {
                 lot: item.lot,
                 individual: item.lot.individual,
+                divisible: item.divisible,
                 art: self.observed.item_art.get(item.lot.definition_id),
                 category: item.category,
                 description: item.description.unwrap_or(&blank),
@@ -280,6 +285,9 @@ impl PlayerScenePolicy {
                 breadcrumbs,
                 items,
                 inspection: Inspection {
+                    root_id: root_contact,
+                    placement_revision: read.placement_revision,
+                    geometry_revision: read.geometry_revision,
                     next: inspected.more.then_some(InspectionCommand {
                         kind: "inspect-inventory",
                         container_id: contact,

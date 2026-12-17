@@ -130,20 +130,16 @@ export async function captureAddressMap(server, directory) {
   );
 }
 
-/** Cold gameplay read after the measured process and its observer exit.
- * Keep the original authenticated session in memory because receipt recovery
- * is bound to that session. Obtain a fresh permitted scope from the reopened server.
- */
+/** Read the committed pose through the reopened server after its measured predecessor exits. */
 export async function coldContinuation({
   start,
   cookie,
   clientId,
   actorId,
   acceptedGameSecond,
-  commandEpoch,
-  lastCommand,
+  savedPosition,
 }) {
-  assert(cookie, 'The fixture has no original authenticated session for recovery.');
+  assert(cookie, 'The fixture has no authenticated session for the reopened world.');
   const child = start();
   const network = createNetworkOwner({ role: 'rust-profile-cold-caller', capacity: 1 });
   const spawnedAt = at();
@@ -187,47 +183,15 @@ export async function coldContinuation({
       Number.isFinite(view.clock?.seconds) && view.clock.seconds >= acceptedGameSecond,
       'The reopened world predates the observed accepted cut.',
     );
-    assert(lastCommand?.ok && lastCommand.actionId);
-    const receipt = await request(
-      '/api/command/receipt',
-      {
-        method: 'POST',
-        headers: {
-          Cookie: cookie,
-          Origin: base,
-          'X-OL-Client': clientId,
-          'X-OL-Scope': view.access.scope,
-          'X-OL-Generation': view.historyEpoch.split(':')[0],
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          commandId: lastCommand.commandId,
-          commandEpoch,
-          command: { type: 'move', position: lastCommand.target },
-        }),
-      },
-      { kind: 'complete-projection', owner: 'browser-api' },
-    );
-    assert.equal(receipt.status, 200, 'The reopened server rejected the walk receipt request.');
-    let recovered;
-    try {
-      recovered = JSON.parse(Buffer.from(receipt.bytes).toString());
-    } catch {
-      throw new Error('The reopened server did not return a valid walk receipt.');
-    }
-    const status = ['resolved', 'unavailable', 'expired', 'unknown'].includes(recovered?.status)
-      ? recovered.status
-      : 'invalid';
     assert(
-      status === 'resolved' &&
-        recovered.ok === true &&
-        recovered.result?.actionId === lastCommand.actionId,
-      `The reopened server could not return the exact saved walk receipt (${status}).`,
+      ['x', 'y', 'z'].every(
+        (axis) => Math.abs(view.player.position[axis] - savedPosition[axis]) < 0.01,
+      ),
+      'The reopened player did not occupy the last committed position.',
     );
     return {
       verified: true,
-      receiptRecovered: true,
-      receiptStatus: status,
+      positionRestored: true,
       spawnedAt,
       viewedAt,
       wallMs: viewedAt - spawnedAt,

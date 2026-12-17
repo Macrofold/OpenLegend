@@ -185,12 +185,21 @@ async fn choice_receipt(
     {
         return readable_result(state, authorized, reference, true).await;
     }
+    // Save alone cannot select a release. Check its dependencies only if the
+    // original choice still fits, away from the gameplay and receipt readers.
     let retryable = choice.timeline == scope.timeline_id
         && state
             .game
             .installed_assets()
             .is_some_and(|assets| assets.release() == &choice.reference)
-        && artwork_revision(state).await? == choice.expected_revision;
+        && artwork_revision(state).await? == choice.expected_revision
+        && state
+            .game
+            .store
+            .permit_presentation_release(scope.account_id.clone(), choice.reference)
+            .await
+            .map_err(storage_failure)?
+            .is_some();
     Ok(SelectionResult {
         ok: true,
         reference: None,

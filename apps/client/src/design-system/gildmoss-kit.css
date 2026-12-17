@@ -168,14 +168,7 @@
 
 /* Keep the existing viewport gutter, including room for the remaining ornate
    frames, in logical HUD coordinates. */
-.ol-root[data-theme='gildmoss'][data-narrow='true'] .ol-dock {
-  left: var(--gildmoss-kit-viewport-inset, 0px);
-  right: var(--gildmoss-kit-viewport-inset, 0px);
-}
-.ol-hud[data-theme='gildmoss'][data-narrow='true'] .ol-panel:not(.ol-survival) {
-  /* This sheet floats above the hotbar, exposing its lower corners too. */
-  border-radius: var(--panel-radius);
-}
+
 [data-theme='gildmoss'] .ol-picker {
   max-width: calc(100dvw / var(--ui-scale, 1) - 2 * var(--gildmoss-kit-viewport-inset, 0px));
   max-height: calc(100dvh / var(--ui-scale, 1) - 2 * var(--gildmoss-kit-viewport-inset, 0px));

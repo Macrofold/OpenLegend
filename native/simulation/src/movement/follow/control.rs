@@ -4,13 +4,14 @@
 use super::{FollowParameters, FollowStance, FollowState};
 use crate::execution::{ActionRouteWrite, CoreMutation, ExecutionError};
 use crate::geometry::{
-    GeometryAnswers, GeometryBinding, GeometryQueries, RoutePlan, RouteQuery, StandingQuery,
-    SupportQuery, interaction_reach,
+    ApproachOptions, GeometryAnswers, GeometryBinding, GeometryQueries, RoutePlan, RouteQuery,
+    RoutingScope, StandingQuery, SupportQuery, interaction_reach,
 };
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::reception::SightBatch;
-use crate::state::{Action, Entity, NavigationPending, Point, SurfacePoint};
+use crate::simulation::SimulationState;
+use crate::state::{Action, Entity, NavigationPending, NavigationRequest, Point, SurfacePoint};
 use crate::worlds::base_decision_offers::DecisionOfferRules;
 use std::mem::size_of;
 
@@ -83,6 +84,7 @@ pub(crate) enum FollowStep<'a> {
 }
 
 pub(crate) struct FollowCursor {
+    avoid_exposure: bool,
     source: String,
     target: String,
     parent_id: Option<String>,
@@ -93,6 +95,8 @@ pub(crate) struct FollowCursor {
     phase: Phase,
     binding: GeometryBinding,
     query: Option<(GeometryQueries, ByteReservation)>,
+    routing: Option<RoutingScope>,
+    preview: bool,
     state: Option<FollowState>,
     slot: Option<SurfacePoint>,
     reacquired: bool,
@@ -145,6 +149,7 @@ impl FollowCursor {
         )
         .map_err(ExecutionError::Sensor)?;
         Ok(Self {
+            avoid_exposure: matches!(mode, FollowMode::Active(action) if action.avoid_exposure),
             source: source.to_owned(),
             target: target.to_owned(),
             parent_id: parent.map(str::to_owned),
@@ -155,6 +160,8 @@ impl FollowCursor {
             phase: Phase::Sight(sight),
             binding,
             query: None,
+            routing: None,
+            preview: false,
             state: prior.cloned(),
             slot: None,
             reacquired: false,
@@ -162,6 +169,11 @@ impl FollowCursor {
             budget: budget.clone(),
             storage: Some(storage),
         })
+    }
+
+    pub(crate) fn for_preview(&mut self, routing: Option<RoutingScope>) {
+        self.preview = true;
+        self.routing = routing;
     }
 
     pub(crate) fn queries(&self) -> Option<&GeometryQueries> {
@@ -194,8 +206,16 @@ impl FollowCursor {
                 .checked_add(payload)
                 .ok_or(ExecutionError::Capacity)?,
         )?;
+        let mut query = GeometryQueries::new(self.binding);
+        if matches!(phase, Phase::Route | Phase::Standing | Phase::Support) {
+            query.routing = GeometryQueries::decision_routing(
+                core.state, &self.source, &self.budget, &mut self.routing,
+            )?;
+            query.planning_support = matches!(phase, Phase::Support);
+            query.avoid_exposure = self.avoid_exposure;
+        }
         self.phase = phase;
-        self.query = Some((GeometryQueries::new(self.binding), storage));
+        self.query = Some((query, storage));
         self.query
             .as_mut()
             .map(|(query, _)| query)
@@ -419,21 +439,9 @@ impl FollowCursor {
         }
         let state = self.state.as_mut().ok_or(ExecutionError::Invariant)?;
         self.reacquired = state.pursuing.take() == Some(true);
-        if let (Some(stance), Some(heading), Some((base, surface))) =
-            (state.relation, state.travel_heading, target.world_support())
+        if let Some((base, surface)) = target.world_support()
+            && let Some(point) = state.slot_point(base)?
         {
-            let (x, z) = match stance {
-                FollowStance::Behind => (-heading.sin(), -heading.cos()),
-                FollowStance::Beside => {
-                    let side = f64::from(state.side.ok_or(ExecutionError::Invariant)?);
-                    (-heading.cos() * side, heading.sin() * side)
-                }
-            };
-            let point = Point {
-                x: base.x + x * state.distance,
-                y: base.y,
-                z: base.z + z * state.distance,
-            };
             let payload = size_of::<SupportQuery>()
                 .checked_add(surface.len())
                 .ok_or(ExecutionError::Capacity)?;
@@ -551,34 +559,43 @@ impl FollowCursor {
 
 impl FollowCursor {
     fn pending<'a>(
-        &self,
+        &mut self,
+        state: &SimulationState,
         source: &Entity,
-        action: Option<&'a Action>,
+        action: &'a Action,
     ) -> Result<Option<Option<&'a str>>, ExecutionError> {
-        let Some(navigation) = action.and_then(|action| action.navigation.as_ref()) else {
+        let Some(navigation) = &action.navigation else {
             return Ok(None);
         };
-        let current = !self.reacquired
-            && crate::time::action_route_request_current(
-                source,
-                &navigation.request,
-                self.binding.geometry_revision,
-                &self.budget,
-            )?;
-        Ok(current.then(|| navigation.failure.as_deref()))
+        let request = &navigation.request;
+        if self.reacquired
+            || request.refresh
+            || !crate::time::action_route_origin_current(source, request, &self.budget)?
+        {
+            return Ok(None);
+        }
+        let routing = GeometryQueries::decision_routing(
+            state, &self.source, &self.budget, &mut self.routing,
+        )?;
+        Ok(action
+            .page_current(state, source, request, &routing, &self.budget)?
+            .then(|| navigation.failure.as_deref()))
     }
 
     fn follow_last_seen(
         &mut self,
         core: &mut CoreMutation<'_>,
     ) -> Result<Option<FollowDecision>, ExecutionError> {
-        let Some(saved) = self.state.as_ref().filter(|state| state.on_lost.is_some()) else {
+        let (source, action) = self.resources(core)?;
+        let Some(action) = action else {
+            return self.stop(FollowStop::Lost);
+        };
+        let Some(saved) = action.follow.as_ref().filter(|state| state.on_lost.is_some()) else {
             return self.stop(FollowStop::Lost);
         };
         let Some(seen) = &saved.last_seen else {
             return self.stop(FollowStop::Lost);
         };
-        let (source, action) = self.resources(core)?;
         let near = core
             .state
             .installed
@@ -588,22 +605,19 @@ impl FollowCursor {
             .offers
             .follow
             .resume_margin;
-        if crate::spatial::distance(
-            source
-                .world_position()
-                .ok_or(ExecutionError::InvalidPosition)?,
-            seen.point.point(),
-        ) <= near
-        {
+        if source.world_support().is_some_and(|(point, id)| {
+            id == seen.point.surface_id
+                && crate::spatial::distance(point, seen.point.point()) <= near
+        }) {
             return self.stop(FollowStop::LastSeenReached);
         }
-        if let Some(pending) = self.pending(source, action)? {
-            return self.pending_result(pending);
-        }
-        if saved.pursuing == Some(true)
-            && action.is_some_and(|action| !action.path.is_empty() && action.navigation.is_none())
-        {
-            return self.done(None).map(Some);
+        if saved.pursuing == Some(true) {
+            if let Some(pending) = self.pending(core.state, source, action)? {
+                return self.pending_result(pending);
+            }
+            if action.path.last() == Some(&seen.point) && action.navigation.is_none() {
+                return self.done(None).map(Some);
+            }
         }
         // This branch never reads the lost target's live position or support.
         let budget = self.budget.clone();
@@ -653,9 +667,6 @@ impl FollowCursor {
         core: &mut CoreMutation<'_>,
     ) -> Result<Option<FollowDecision>, ExecutionError> {
         let (source, action) = self.resources(core)?;
-        if let Some(pending) = self.pending(source, action)? {
-            return self.pending_result(pending);
-        }
         let target = core
             .state
             .physical
@@ -678,58 +689,85 @@ impl FollowCursor {
         let moved = state.last_observed_position.is_none_or(|old| {
             crate::spatial::distance(old, position) >= policy.target_displacement
         });
+        let due = moved && at >= state.next_repath_at;
+        let reach = state.distance;
         if !self.reacquired
-            && action.is_some_and(|action| !action.path.is_empty())
-            && !(moved && at >= state.next_repath_at)
+            && !due
+            && let Some(action) = action
         {
-            return self.done(None).map(Some);
+            if !action.path.is_empty() {
+                return self.done(None).map(Some);
+            }
+            if let Some(navigation) = &action.navigation {
+                let request = &navigation.request;
+                // A moving subject can drift within the installed cadence.
+                // Never turn an old failure into a verdict on a new foot.
+                let keep_drift = navigation.failure.is_none();
+                let matches = match (&self.slot, request.approach.as_deref()) {
+                    (Some(slot), None) => request.destinations.first().is_some_and(|p| {
+                        p == slot
+                            || (keep_drift
+                                && p.surface_id == slot.surface_id
+                                && action.follow.as_ref().is_some_and(|previous| {
+                                    previous.travel_heading == state.travel_heading
+                                }))
+                    }),
+                    (None, Some(input)) => {
+                        // Only displacement gets a grace period. Compare the
+                        // newly seen pose at the foot used for this search.
+                        let foot = input.target_position;
+                        let mut goal = foot;
+                        goal.y += crate::status::effective_body_profile(target, &self.budget)?
+                            .interaction_height;
+                        (keep_drift || foot == position)
+                            && input.target_support.as_ref().map(|p| p.surface_id.as_str())
+                                == target.world_support().map(|(_, id)| id)
+                            && input.goal == goal
+                            && input.occupied
+                                == crate::movement::observed_shape(
+                                    target, &core.state.installed.status_policy,
+                                )
+                                .map_err(|_| ExecutionError::UnsupportedFamily)?
+                                .map(|shape| shape.at(foot, target.spatial.heading))
+                    }
+                    _ => false,
+                };
+                if matches && let Some(pending) = self.pending(core.state, source, action)? {
+                    return self.pending_result(pending);
+                }
+            }
         }
 
         let budget = self.budget.clone();
-        let (from, source_support) = source
-            .world_support()
-            .ok_or(ExecutionError::InvalidPosition)?;
-        let reach = state.distance;
-        let support = target.world_support();
-        let bytes = heap_sum([
-            size_of::<RouteQuery>(),
-            source.ordinary_body_profile().id.len(),
-            source_support.len(),
-            self.slot
-                .as_ref()
-                .map(|point| point.surface_id.as_str())
-                .or(support.map(|(_, surface)| surface))
-                .map_or(0, str::len),
-        ])
-        .ok_or(ExecutionError::Capacity)?;
-        let _parts = budget.reserve(bytes)?;
-        let from = surface_point(from, source_support);
-        let body = source.travel_body_profile().into_owned();
-        let route = if let Some(slot) = self.slot.take() {
-            RouteQuery::Surface {
-                from,
+        let (route, parts) = if let Some(slot) = self.slot.take() {
+            let (from, support) = source.world_support().ok_or(ExecutionError::InvalidPosition)?;
+            let parts = budget.reserve(heap_sum([
+                size_of::<RouteQuery>(),
+                source.ordinary_body_profile().id.len(),
+                support.len(),
+                slot.surface_id.len(),
+            ]).ok_or(ExecutionError::Capacity)?)?;
+            (RouteQuery::Surface {
+                from: surface_point(from, support),
                 to: slot,
-                body,
-            }
+                body: source.travel_body_profile().into_owned(),
+            }, parts)
         } else {
-            let target_profile = crate::status::effective_body_profile(target, &budget)?;
-            let mut goal = position;
-            goal.y += target_profile.interaction_height;
-            RouteQuery::Approach {
-                from,
-                body,
-                source_interaction_height: crate::status::effective_body_profile(source, &budget)?
-                    .interaction_height,
-                target_position: position,
-                target_support: support.map(|(point, surface)| surface_point(point, surface)),
+            crate::geometry::approach::interaction(
+                source,
+                target,
                 reach,
-                goal,
-            }
+                ApproachOptions::for_walk(core.state, self.preview)
+                    .with_observation(core.state, target)?,
+                &budget,
+            )?
         };
         let state = self.state.as_mut().ok_or(ExecutionError::Invariant)?;
         state.next_repath_at = at + policy.repath_seconds;
         state.last_observed_position = Some(position);
-        self.question(core, Phase::Route, bytes)?.routes.push(route);
+        self.question(core, Phase::Route, parts.bytes())?
+            .routes
+            .push(route);
         Ok(None)
     }
 
@@ -747,10 +785,10 @@ impl FollowCursor {
                     }),
                 )
             }
+            RoutePlan::BudgetExceeded { .. } => return self.stop(FollowStop::Budget),
             _ if self.state()?.pursuing == Some(true) => {
                 return self.stop(FollowStop::LastSeenNoRoute);
             }
-            RoutePlan::BudgetExceeded { .. } => return self.stop(FollowStop::Budget),
             _ => return self.stop(FollowStop::NoRoute),
         };
         self.reserve(
@@ -768,6 +806,105 @@ impl FollowCursor {
             replans: None,
         }))
         .map(Some)
+    }
+}
+
+impl FollowState {
+    fn slot_point(&self, base: Point) -> Result<Option<Point>, ExecutionError> {
+        let (Some(stance), Some(heading)) = (self.relation, self.travel_heading) else {
+            return Ok(None);
+        };
+        let (x, z) = match stance {
+            FollowStance::Behind => (-heading.sin(), -heading.cos()),
+            FollowStance::Beside => {
+                let side = f64::from(self.side.ok_or(ExecutionError::Invariant)?);
+                (-heading.cos() * side, heading.sin() * side)
+            }
+        };
+        Ok(Some(Point {
+            x: base.x + x * self.distance,
+            y: base.y,
+            z: base.z + z * self.distance,
+        }))
+    }
+}
+
+impl Action {
+    /// Detached answers can use the last authorized observation only.
+    /// The live follow turn still checks sight, range and slot availability
+    /// before reusing a page or consuming a failure.
+    pub(crate) fn follow_navigation_current(
+        &self,
+        state: &SimulationState,
+        actor: &Entity,
+        request: &NavigationRequest,
+        _budget: &ByteBudget,
+    ) -> Result<bool, ExecutionError> {
+        let Some(follow) = &self.follow else {
+            return Ok(false);
+        };
+        if request.refresh
+            || request.wait.as_deref() != Some("entity")
+            || follow
+                .until
+                .is_some_and(|until| state.physical.header.sim_time >= until)
+            || state
+                .installed
+                .capabilities
+                .capability_blocked(Some(actor), "actions")?
+            || state
+                .installed
+                .capabilities
+                .capability_blocked(Some(actor), "locomotion")?
+        {
+            return Ok(false);
+        }
+        if follow.pursuing == Some(true) {
+            // Never consult the subject's current body while pursuing a memory.
+            return Ok(request.approach.is_none()
+                && follow.last_seen.as_ref().is_some_and(|seen| {
+                    request.destinations.as_slice() == std::slice::from_ref(&seen.point)
+                }));
+        }
+        let (Some(id), Some(origin)) = (&self.target_id, follow.last_observed_position) else {
+            return Ok(false);
+        };
+        if follow.episode.is_some()
+            && !crate::worlds::base_knowledge::subject_reference_current(
+                &state.reception,
+                &actor.id,
+                id,
+                Some(&follow.episode),
+            )
+        {
+            return Ok(false);
+        }
+        let Some(target) = state.physical.entities.get(id) else {
+            return Ok(false);
+        };
+        if target.physical_life() != self.target_life
+            || !target.actor.as_ref().is_some_and(|a| a.alive)
+        {
+            return Ok(false);
+        }
+        let support = follow
+            .last_seen
+            .as_ref()
+            .map(|seen| seen.point.surface_id.as_str());
+        if let Some(input) = &request.approach {
+            return Ok(input.target_position == origin
+                && input.reach == follow.distance
+                && !input.movement_line
+                && input
+                    .target_support
+                    .as_ref()
+                    .is_none_or(|p| Some(p.surface_id.as_str()) == support));
+        }
+        let (Some(slot), [to]) = (follow.slot_point(origin)?, request.destinations.as_slice())
+        else {
+            return Ok(false);
+        };
+        Ok(to.x == slot.x && to.z == slot.z && Some(to.surface_id.as_str()) == support)
     }
 }
 

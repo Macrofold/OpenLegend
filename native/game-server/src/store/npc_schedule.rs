@@ -27,6 +27,8 @@ pub(crate) struct ThoughtCursor {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) attempted_job_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) attempted_route: Option<(String, Option<u64>, u64)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) review_key: Option<String>,
     #[serde(skip)]
     pub(crate) reviewed_goals: HandledGoalReviews,

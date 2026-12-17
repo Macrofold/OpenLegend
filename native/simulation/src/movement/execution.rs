@@ -4,7 +4,7 @@ use super::*;
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{
     BodySweepGroup, BodySweepMode, GeometryAnswers, GeometryBinding, GeometryQueries,
-    WalkingSegment,
+    SurfaceLineQuery, WalkingSegment,
 };
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation};
@@ -23,15 +23,20 @@ struct SweepProgress {
     first: Option<f64>,
 }
 pub(crate) struct MotionOperation {
-    cursor: Option<MotionCursor>,
+    pub(super) cursor: Option<MotionCursor>,
     sweep: Option<OccupiedSweep>,
     progress: Option<SweepProgress>,
     query: Option<(GeometryQueries, ByteReservation)>,
     binding: GeometryBinding,
     budget: ByteBudget,
     complete: Option<bool>,
-    forecast: Option<MotionForecast>,
+    pub(super) stalled_on_static: bool,
+    pub(super) forecast: Option<MotionForecast>,
     _reservation: ByteReservation,
+    pub(super) deferred: bool,
+    pub(super) excluded: Option<std::sync::Arc<indexmap::IndexSet<EntityHandle>>>,
+    pub(super) contact_seconds: Option<f64>,
+    prepared_start: Option<(u64, SurfacePoint)>,
 }
 pub(crate) fn error(error: MovementError) -> ExecutionError {
     match error {
@@ -85,18 +90,25 @@ impl MotionOperation {
         binding: GeometryBinding,
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
-        Self::with_path(
-            core,
-            actor_id,
-            path,
-            None,
-            distance_budget,
-            true,
-            binding,
-            budget,
-            None,
-        )
+        Self::with_steering(core, actor_id, path, distance_budget, None, binding, budget)
     }
+
+    fn with_steering(
+        core: &CoreMutation<'_>,
+        actor_id: &str,
+        path: &[SurfacePoint],
+        distance_budget: f64,
+        seconds: Option<f64>,
+        binding: GeometryBinding,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        let mut motion = Self::with_path(
+            core, actor_id, path, None, distance_budget, true, binding, budget, seconds,
+        )?;
+        motion.cursor.as_mut().ok_or(ExecutionError::Invariant)?.enable_wall_slide();
+        Ok(motion)
+    }
+
     /// Prepare the same checked path and occupied prefix for elapsed contact
     /// prediction. The resulting track owns its reservation and has no effect.
     pub(crate) fn forecast(
@@ -166,12 +178,11 @@ impl MotionOperation {
             .entities
             .get(actor_id)
             .ok_or(ExecutionError::MissingEntity)?;
-        let distance_budget = crate::native_controller::foraging::remaining_pack_travel(
+        let pack_range = crate::native_controller::foraging::remaining_pack_travel(
             &core.state.installed,
             entity,
             action_id,
-        )?
-        .map_or(distance_budget, |limit| distance_budget.min(limit));
+        )?;
         let handle = core
             .state
             .physical
@@ -209,7 +220,7 @@ impl MotionOperation {
         .ok_or(ExecutionError::Capacity)?;
         let mut reservation = budget.reserve(bytes)?;
         let epsilon = core.state.installed.spatial.epsilon;
-        let cursor = if let Some(seconds) = forecast_seconds {
+        let mut cursor = if let Some(seconds) = forecast_seconds {
             let cursor = MotionCursor::start_forecast(
                 handle, entity, path.to_vec(), distance_budget, seconds, occupied, epsilon, budget,
             ).map_err(error)?;
@@ -220,17 +231,94 @@ impl MotionOperation {
                 handle, entity, path.to_vec(), action_id, distance_budget, occupied, epsilon,
             ).map_err(error)?
         };
+        if let Some(range) = pack_range {
+            cursor.range_left = cursor.range_left.min(range);
+        }
+        // Explicit manoeuvres have a fixed trajectory and deadline. The only
+        // standalone forecast is the proposed evasion, before it has an action.
+        cursor.fixed_rate = forecast_seconds.is_some()
+            || entity
+                .actor
+                .as_ref()
+                .and_then(|a| a.action.as_ref())
+                .is_some_and(|a| a.evasion.is_some() || a.strike_motion.is_some());
+        cursor.grid = Some(core.state.installed.geometry.travel.clone());
         Ok(Self {
             cursor: Some(cursor),
+            deferred: false,
+            excluded: None,
+            contact_seconds: None,
+            prepared_start: None,
             sweep: None,
             progress: None,
             query: None,
             binding,
             budget: budget.clone(),
             complete: None,
+            stalled_on_static: false,
             forecast: None,
             _reservation: reservation,
         })
+    }
+    /// A bound passage query already proved a fixed obstruction at this foot.
+    /// Let the action owner's usual blocked-route handling decide its next step.
+    pub(crate) fn stop_at_proved_static_obstruction(&mut self) -> Result<(), ExecutionError> {
+        self.cursor.as_mut().ok_or(ExecutionError::Invariant)?.phase = Phase::Done(false);
+        Ok(())
+    }
+
+    pub(crate) fn set_elapsed_rate(&mut self, seconds: f64, distance: f64) {
+        if let Some(cursor) = &mut self.cursor {
+            cursor.set_clock(seconds, distance);
+        }
+    }
+    pub(crate) fn body_contact_seconds(&self) -> Option<f64> {
+        self.contact_seconds
+    }
+    /// Reuse the prepared cursor and its funded path. Only the ordinary step
+    /// completion below can commit it through the physical placement writer.
+    pub(crate) fn from_prepared(mut motion: PreparedGroundMotion) -> Self {
+        motion.operation.deferred = false;
+        motion.operation.complete = None;
+        motion.operation.excluded = None;
+        motion.operation
+    }
+    pub(crate) fn prepare_ground(
+        core: &CoreMutation<'_>,
+        entity: &Entity,
+        path: &[SurfacePoint],
+        action_id: Option<&str>,
+        distance: f64,
+        seconds: f64,
+        speed: f64,
+        courtesy: bool,
+        dynamic: bool,
+        excluded: std::sync::Arc<indexmap::IndexSet<EntityHandle>>,
+        binding: GeometryBinding,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        let mut motion = Self::with_path(
+            core, &entity.id, path, action_id, distance, true, binding, budget, None,
+        )?;
+        let cursor = motion.cursor.as_mut().ok_or(ExecutionError::Invariant)?;
+        motion.prepared_start = Some((
+            entity.physical_life().ok_or(ExecutionError::Invariant)?,
+            cursor.position.clone(),
+        ));
+        cursor.courtesy_leg = courtesy;
+        if action_id.is_none() {
+            cursor.enable_wall_slide();
+        }
+        motion.deferred = true;
+        cursor.set_clock(seconds, speed * seconds);
+        if dynamic {
+            cursor.ground_trace = Some(super::traffic::GroundTrace::new(cursor, budget)?);
+        }
+        cursor
+            .record_execution(seconds, speed * seconds, None, budget)
+            .map_err(error)?;
+        motion.excluded = Some(excluded);
+        Ok(motion)
     }
     pub(crate) fn queries(&self) -> Option<&GeometryQueries> {
         self.query.as_ref().map(|(query, _)| query)
@@ -258,6 +346,24 @@ impl MotionOperation {
                     cursor
                         .answer_clear(answer.walking.pop().ok_or(ExecutionError::Invariant)?)
                         .map_err(error)?;
+                    self.progress = None;
+                }
+                MotionQuestion::SteeringWall => {
+                    cursor
+                        .answer_wall(answer.steering_walls.pop().ok_or(ExecutionError::Invariant)?)
+                        .map_err(error)?;
+                    self.progress = None;
+                }
+                MotionQuestion::SlideLine => {
+                    let path = answer.surface_lines.pop().ok_or(ExecutionError::Invariant)?
+                        .map_or_else(Vec::new, |leg| leg.path);
+                    self._reservation.resize(
+                        self._reservation
+                            .bytes()
+                            .checked_add(path.heap_bytes().ok_or(ExecutionError::Capacity)?)
+                            .ok_or(ExecutionError::Capacity)?,
+                    )?;
+                    cursor.answer_slide_line(path).map_err(error)?;
                     self.progress = None;
                 }
                 MotionQuestion::OccupiedClear | MotionQuestion::OccupiedFirstContact => {
@@ -315,9 +421,34 @@ impl MotionOperation {
             if self.progress.is_none() {
                 let cursor = self.cursor.as_mut().ok_or(ExecutionError::Invariant)?;
                 let Some((kind, from, to)) = cursor.question() else {
+                    if cursor.body_blocked && self.contact_seconds.is_none() {
+                        self.contact_seconds = Some(cursor.elapsed);
+                    }
+                    if self.deferred {
+                        self.complete = cursor.result();
+                        continue;
+                    }
+                    if let Some((life, start)) = self.prepared_start.take() {
+                        let actor = core
+                            .state
+                            .physical
+                            .entities
+                            .resolve(cursor.actor)
+                            .ok_or(ExecutionError::MissingEntity)?;
+                        if actor.physical_life() != Some(life)
+                            || actor.supported_position().as_ref() != Some(&start)
+                            || self.binding.geometry_revision != core.state.geometry_revision()
+                        {
+                            return Err(ExecutionError::Invariant);
+                        }
+                    }
                     let mut cursor = self.cursor.take().ok_or(ExecutionError::Invariant)?;
                     let read_only = cursor.is_forecast();
-                    self.forecast = cursor.take_motion_track().map_err(error)?;
+                    if let Some(recorded) = cursor.take_motion_track().map_err(error)? {
+                        self.forecast = Some(recorded);
+                    }
+                    self.stalled_on_static = cursor.result() == Some(false)
+                        && !cursor.body_blocked && !cursor.courtesy_leg && !cursor.progressed_from_wait();
                     let complete = if read_only {
                         self.forecast.as_ref().ok_or(ExecutionError::Invariant)?.complete
                     } else {
@@ -326,7 +457,7 @@ impl MotionOperation {
                     self.complete = Some(complete);
                     continue;
                 };
-                if !matches!(kind, MotionQuestion::Walk) {
+                if matches!(kind, MotionQuestion::OccupiedClear | MotionQuestion::OccupiedFirstContact) {
                     let furthest = cursor.next.point();
                     if self.sweep.as_ref().is_none_or(|sweep| {
                         sweep.from != from.point() || sweep.furthest != furthest
@@ -339,15 +470,17 @@ impl MotionOperation {
                             .resolve(cursor.actor)
                             .ok_or(ExecutionError::MissingEntity)?;
                         self.sweep = Some(
-                            OccupiedSweep::prepare(
+                            OccupiedSweep::prepare_filtered(
                                 &core.state.physical.bodies,
                                 &core.state.physical.entities,
                                 &core.state.installed.status_policy,
                                 entity,
+                                &entity.travel_body_profile(),
                                 from.point(),
                                 furthest,
                                 &self.budget,
                                 &mut core.journal.meters,
+                                |other| self.excluded.as_ref().is_some_and(|moving| moving.contains(&other)),
                             )
                             .map_err(error)?,
                         );
@@ -369,7 +502,18 @@ impl MotionOperation {
             }
             let mut query;
             let reservation;
-            if matches!(progress.kind, MotionQuestion::Walk) {
+            if matches!(progress.kind, MotionQuestion::SlideLine) {
+                reservation = self.budget.reserve(
+                    size_of::<GeometryQueries>() + size_of::<SurfaceLineQuery>() + progress.from.surface_id.len(),
+                )?;
+                query = GeometryQueries::new(self.binding);
+                query.surface_lines = vec![SurfaceLineQuery {
+                    from: progress.from.clone(),
+                    x: progress.to.x,
+                    z: progress.to.z,
+                    body: None,
+                }];
+            } else if matches!(progress.kind, MotionQuestion::Walk | MotionQuestion::SteeringWall) {
                 reservation = self.budget.reserve(
                     size_of::<GeometryQueries>()
                         + size_of::<WalkingSegment>()
@@ -378,12 +522,16 @@ impl MotionOperation {
                         + cursor.body().id.len(),
                 )?;
                 query = GeometryQueries::new(self.binding);
-                query.walking = Vec::with_capacity(1);
-                query.walking.push(WalkingSegment {
+                let leg = WalkingSegment {
                     from: progress.from.clone(),
                     to: progress.to.clone(),
                     body: cursor.body().clone(),
-                });
+                };
+                if matches!(progress.kind, MotionQuestion::SteeringWall) {
+                    query.steering_walls = vec![leg];
+                } else {
+                    query.walking = vec![leg];
+                }
             } else {
                 let sweep = self.sweep.as_ref().ok_or(ExecutionError::Invariant)?;
                 let remaining = sweep

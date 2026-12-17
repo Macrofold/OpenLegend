@@ -76,22 +76,23 @@ pub(crate) fn private_motion_seconds(
             .and_then(|actor| actor.action.as_ref());
         if forecast.private_walkers.contains(handle) {
             if let Some(action) = action.filter(|action| {
-                action.keeps_motion_sample() && !action.path.is_empty()
+                action.keeps_motion_sample() && !action.ground_deadline_path().is_empty()
             }) {
                 let speed = installed.movement_speed_at(entity, physical.header.sim_time)?;
-                bound = bound.min(
-                    forecast.travel_for(*handle).min(
-                        action
-                            .motion_sample_remaining_metres
-                            .unwrap_or(f64::INFINITY),
-                    ) / speed,
+                let metres = forecast.travel_for(*handle).min(
+                    action
+                        .motion_sample_remaining_metres
+                        .unwrap_or(f64::INFINITY),
                 );
-                let position = entity
-                    .world_position()
-                    .ok_or(ExecutionError::InvalidPosition)?;
-                bound = bound.min(
-                    epsilon.max(crate::spatial::distance(position, action.path[0].point()) / speed),
-                );
+                let seconds = ground_seconds(
+                    installed,
+                    entity,
+                    &action.ground_deadline_path()[..1],
+                    speed,
+                    metres,
+                    bound,
+                )?;
+                bound = bound.min(epsilon.max(seconds));
             }
         }
         if entity.spatial.fall_velocity.is_some() || entity.spatial.flight.is_some() {
@@ -124,4 +125,37 @@ pub(crate) fn private_motion_seconds(
         }
     }
     Ok(requested.min(epsilon.max(bound)))
+}
+
+/// Stop at the first support change, travel limit or deadline. Pricing the
+/// actual sample avoids successively smaller slices on slow ground. On a long
+/// route only inspect the distance the fastest footing could cover this cut.
+pub(super) fn ground_seconds(
+    installed: &InstalledWorld,
+    entity: &crate::state::Entity,
+    path: &[crate::state::SurfacePoint],
+    speed: f64,
+    metres: f64,
+    until: f64,
+) -> Result<f64, ExecutionError> {
+    let (mut from, surface) = entity
+        .world_support()
+        .ok_or(ExecutionError::InvalidPosition)?;
+    let grid = &installed.geometry.travel;
+    let mut left = metres.min(until * speed * grid.max_factor());
+    let mut seconds = 0.;
+    for point in path {
+        let mut to = point.point();
+        let distance = crate::spatial::distance(from, to);
+        if distance > left {
+            to = crate::spatial::interpolate(from, to, left / distance);
+        }
+        seconds += grid.segment(surface, from, to).seconds / speed;
+        if distance >= left || seconds >= until || point.surface_id != surface {
+            break;
+        }
+        left -= distance;
+        from = to;
+    }
+    Ok(seconds)
 }

@@ -1,7 +1,7 @@
 import {
   canWalkSegment,
   canStand,
-  distance3D,
+  sameFoot,
   finitePoint,
   outsideNavigationBounds,
   validOutsideNavigationBounds,
@@ -44,9 +44,7 @@ export function navigationResultProblem(
       ? request.destinations.length !== 0 ||
         !validOutsideNavigationBounds(request.outsideBounds) ||
         !outsideNavigationBounds(previous, request.outsideBounds)
-      : !request.destinations.some(
-          (point) => point.surfaceId === previous.surfaceId && distance3D(point, previous) < 1e-6,
-        )
+      : !request.destinations.some((point) => sameFoot(point, previous))
   )
     return 'navigation returned only a partial route.';
   return undefined;

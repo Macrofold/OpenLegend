@@ -32,6 +32,12 @@ struct RouteOption {
     index: usize,
 }
 
+pub(super) enum Selection {
+    Route(HuntRoute),
+    Incomplete,
+    NoRoute,
+}
+
 pub(super) struct HuntRoute {
     pub(super) destination: SurfacePoint,
     pub(super) path: GuardedRoutePlan,
@@ -73,10 +79,20 @@ impl HuntRoutes {
             + read.animal.body_profile().radius
             + quarry.body_profile().radius;
         let facing = (start.z - observed.z).atan2(start.x - observed.x);
-        Self::around(&observed, radius, facing, 0..count, count, binding, budget)
+        Self::around(
+            read,
+            &observed,
+            radius,
+            facing,
+            0..count,
+            count,
+            binding,
+            budget,
+        )
     }
 
     pub(super) fn around(
+        read: &HuntRead<'_>,
         anchor: &SurfacePoint,
         radius: f64,
         facing: f64,
@@ -92,6 +108,8 @@ impl HuntRoutes {
             .ok_or(ExecutionError::Capacity)?;
         let funding = budget.reserve(size)?;
         let mut questions = GeometryQueries::new(binding);
+        questions.plan_for(read.state, &read.animal.id, budget)?;
+        questions.planning_support = true;
         questions
             .support
             .try_reserve_exact(count)
@@ -182,6 +200,9 @@ impl HuntRoutes {
         )?;
         self.options = Vec::with_capacity(count);
         let mut questions = GeometryQueries::new(binding);
+        // Sight acquisition stays physical. Hypothetical standing and
+        // travel share the same permitted structures as support discovery.
+        questions.routing = std::mem::take(&mut self.questions.routing);
         questions.sight = Vec::with_capacity(count);
         questions.standing = Vec::with_capacity(count);
         for (index, point) in answers.support.into_iter().enumerate() {
@@ -266,6 +287,7 @@ impl HuntRoutes {
                 .ok_or(ExecutionError::Capacity)?,
         )?;
         let mut questions = GeometryQueries::new(binding);
+        questions.routing = std::mem::take(&mut self.questions.routing);
         questions.routes = self
             .options
             .iter()
@@ -291,15 +313,15 @@ impl HuntRoutes {
         retained: Option<&SurfacePoint>,
         improvement: f64,
         budget: &ByteBudget,
-    ) -> Result<Option<HuntRoute>, ExecutionError> {
+    ) -> Result<Selection, ExecutionError> {
         self.questions
             .validate_answers(&answers)
             .map_err(|_| ExecutionError::Invariant)?;
         let score = |index: usize| {
             let option = &self.options[index];
             match &answers.routes[index] {
-                RoutePlan::Reached { length, .. } => {
-                    Some((false, option.separation, *length, option.index))
+                RoutePlan::Reached { travel, .. } => {
+                    Some((false, option.separation, travel.seconds, option.index))
                 }
                 RoutePlan::Pending { .. } => {
                     Some((true, option.separation, f64::INFINITY, option.index))
@@ -313,13 +335,23 @@ impl HuntRoutes {
             .enumerate()
             .filter_map(|(index, _)| score(index).map(|score| (index, score)))
             .min_by(|(_, a), (_, b)| {
-                a.0.cmp(&b.0)
-                    .then_with(|| b.1.total_cmp(&a.1))
+                b.1.total_cmp(&a.1)
+                    .then_with(|| a.0.cmp(&b.0))
                     .then_with(|| a.2.total_cmp(&b.2))
                     .then_with(|| a.3.cmp(&b.3))
             });
         let Some((index, rank)) = chosen else {
-            return Ok(None);
+            return Ok(
+                if answers
+                    .routes
+                    .iter()
+                    .any(|plan| matches!(plan, RoutePlan::BudgetExceeded { .. }))
+                {
+                    Selection::Incomplete
+                } else {
+                    Selection::NoRoute
+                },
+            );
         };
         let index = retained
             .and_then(|retained| {
@@ -328,7 +360,7 @@ impl HuntRoutes {
                         && crate::spatial::distance(option.point.point(), retained.point()) < 1e-6
                 })?;
                 let previous = score(candidate)?;
-                (!previous.0 && (rank.0 || rank.1 < previous.1 + improvement)).then_some(candidate)
+                (!previous.0 && rank.1 < previous.1 + improvement).then_some(candidate)
             })
             .unwrap_or(index);
         let option = self
@@ -338,7 +370,7 @@ impl HuntRoutes {
             .ok_or(ExecutionError::Invariant)?;
         let funding = budget.reserve(option.point.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         let path = route_plan(answers.routes.swap_remove(index), budget)?;
-        Ok(Some(HuntRoute {
+        Ok(Selection::Route(HuntRoute {
             destination: option.point,
             path,
             _funding: funding,

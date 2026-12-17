@@ -141,8 +141,6 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                     let budget = game.host.budget();
                     let _workspace = budget.reserve(2048)?;
                     let structures = session.structure_scene()?;
-                    let spatial = game.spatial.current(structures.as_ref(), budget)
-                        .map_err(RuntimeError::application_refused)?;
                     if equipped {
                         return equipped::render(
                             session, scope, &tokens, for_menu.as_deref().expect("checked target"),
@@ -189,7 +187,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                                             RuntimeResourceOffer::Harvest(offer) => harvest::choices(&selected, &offer, controls, budget)?,
                                             RuntimeResourceOffer::Practice(offer) => practice::choices(&selected, &offer, controls, budget)?,
                                             RuntimeResourceOffer::Fish(offer) => fish::choices(&selected, &offer, controls, budget, |queries| {
-                                                spatial.compute(queries, budget).map(|answer| answer.into_parts())
+                                                game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())
                                                     .map_err(RuntimeError::application_refused)
                                             })?,
                                         };
@@ -261,7 +259,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                             &scope.actor_id,
                             Some(item),
                             |body| preparation::heat_contact(&references, body, for_menu.as_deref()),
-                            |queries| spatial.compute(queries, budget).map(|answer| answer.into_parts())
+                            |queries| game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())
                                 .map_err(RuntimeError::application_refused),
                             |menu| preparation::render(menu, controls, Some(item), budget),
                         );
@@ -271,7 +269,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                     })?;
                     if structures.is_some()
                         && let Some(menu) = gate::render(session, scope, &tokens, selected, controls, None,
-                            |queries| spatial.compute(queries, budget).map(|answer| answer.into_parts())
+                            |queries| game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())
                                 .map_err(RuntimeError::application_refused), budget)?
                     {
                         return Ok(match menu {
@@ -294,7 +292,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                                 practice::render(selected, offer, controls, budget)
                             }
                             RuntimeResourceOffer::Fish(offer) => fish::render(selected, &offer, controls, budget, |queries| {
-                                spatial.compute(queries, budget).map(|answer| answer.into_parts())
+                                game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())
                                     .map_err(RuntimeError::application_refused)
                             }),
                         },
@@ -307,7 +305,7 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                         &scope.actor_id,
                         None,
                         |body| preparation::heat_contact(&references, body, Some(selected)),
-                        |queries| spatial.compute(queries, budget).map(|answer| answer.into_parts())
+                        |queries| game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())
                             .map_err(RuntimeError::application_refused),
                         |menu| preparation::render(menu, controls, None, budget),
                     )
@@ -333,12 +331,10 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                 &scoped, Capability::Play, false, |scope, controls| -> Result<_, RuntimeError> {
                     let budget = game.host.budget();
                     let structures = session.structure_scene()?;
-                    let spatial = game.spatial.current(structures.as_ref(), budget)
-                        .map_err(RuntimeError::application_refused)?;
                     let selected = contact.as_deref().ok_or_else(||
                         RuntimeError::application_refused("Missing selected boundary."))?;
                     gate::render(session, scope, &tokens, selected, controls, Some(grants),
-                        |queries| spatial.compute(queries, budget).map(|answer| answer.into_parts())
+                        |queries| game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())
                             .map_err(RuntimeError::application_refused), budget)
                 },
             ))).await {

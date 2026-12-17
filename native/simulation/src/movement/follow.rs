@@ -196,6 +196,9 @@ impl FollowState {
     pub(crate) fn observe(&mut self, point: SurfacePoint, at: f64, heading_distance: f64) {
         if let Some(previous) = &mut self.last_seen {
             if crate::spatial::distance(previous.point.point(), point.point()) < heading_distance {
+                if previous.point.surface_id != point.surface_id {
+                    previous.point = point;
+                }
                 previous.at = at;
                 return;
             }

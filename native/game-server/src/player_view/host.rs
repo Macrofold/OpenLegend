@@ -19,7 +19,8 @@ pub(crate) struct ViewHostInput {
     pub(super) audience: Arc<AuthorizedScope>,
     access: PlayerAccess,
     checkpoint: Option<CheckpointContext>,
-    command_epoch: String,
+    pub(super) command_epoch: String,
+    pub(super) command_stream: Option<String>,
     pub(super) maintenance_revision: u64,
     maintenance: Option<Arc<crate::operator_maintenance::Window>>,
     pub(crate) paused_stop: Option<PausedStop>,
@@ -27,20 +28,14 @@ pub(crate) struct ViewHostInput {
     custody: ByteReservation,
 }
 
-pub(crate) fn checkpoint_context(
-    scope: &RequestScope,
-    key: &str,
-    can_restart: bool,
-) -> Result<CheckpointContext, ViewError> {
+/// Receipt identity survives a replacement, but never a changed audience or grant.
+pub(crate) fn recovery_identity(scope: &RequestScope) -> Result<RecoveryIdentity, ViewError> {
     let mut fields = serde_json::to_value(scope.recovery_fields()).map_err(ViewError::Encoding)?;
     let fields = fields.as_object_mut().ok_or(ViewError::Changed)?;
     fields.shift_remove("timelineId");
-    Ok(CheckpointContext {
-        scope: key.to_owned(),
+    Ok(RecoveryIdentity {
         recovery_scope: sha256_hex(json_record(fields).map_err(ViewError::Encoding)?.as_bytes()),
         timeline: scope.timeline_id.clone(),
-        can_load: true,
-        can_restart,
     })
 }
 
@@ -79,8 +74,14 @@ pub(crate) async fn capture_host(
             .map_err(ViewError::Encoding)?
             .as_bytes(),
     );
-    let checkpoint = if access.can_save {
-        Some(checkpoint_context(scope, &key, can_restart)?)
+    let can_load = audience.lab_permit().is_some();
+    let checkpoint = if access.can_save && (can_load || can_restart) {
+        Some(CheckpointContext {
+            scope: key.clone(),
+            recovery: recovery_identity(scope)?,
+            can_load,
+            can_restart: can_restart && !can_load,
+        })
     } else {
         None
     };
@@ -120,6 +121,7 @@ pub(crate) async fn capture_host(
         },
         checkpoint,
         command_epoch,
+        command_stream: None,
         maintenance_revision,
         maintenance,
         paused_stop: None,
@@ -176,6 +178,7 @@ impl ViewHostInput {
             access: self.access,
             checkpoint: self.checkpoint,
             command_epoch: self.command_epoch,
+            command_stream: self.command_stream,
             base_ratio: policy.base_ratio(),
             persistence: if save_failed {
                 PersistenceView {
@@ -198,6 +201,7 @@ impl ViewHostInput {
                 revision: history_revision,
                 epoch,
                 memory_revision,
+                plots_revision: input.plots_revision.to_string(),
                 places_revision: format!(
                     "{}:{}:{}:{}",
                     *PLACE_VIEW_EPOCH,

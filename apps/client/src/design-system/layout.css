@@ -1,14 +1,4 @@
-/* Product layout and explicit adaptations of the supplied design system. */
-:root {
-  --panel-wide: calc(var(--panel-width) * 1.5);
-  --hud-inset: var(--space-6);
-  --dock-top: 250px;
-  --dock-bottom: 108px;
-  --work-width: 84px;
-  --work-height: 5px;
-  --vision-blur: 14px;
-  --clock-width: 470px;
-}
+/* Shared layout for standalone web tools */
 html,
 body,
 #app {
@@ -25,66 +15,7 @@ body,
 [hidden] {
   display: none !important;
 }
-#world {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  touch-action: none;
-}
-.vision-blur {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  -webkit-backdrop-filter: blur(var(--vision-blur));
-  backdrop-filter: blur(var(--vision-blur));
-  mask-image: radial-gradient(
-    ellipse var(--vision-rx) var(--vision-ry) at var(--vision-x) var(--vision-y),
-    transparent var(--vision-clear),
-    black var(--vision-obscured)
-  );
-}
-.ol-hud {
-  --status-height: 180px;
-  --clock-height: 56px;
-  --status-scale: 1;
-  --left-rail-height: 280px;
-  --summary-bottom: calc(50% - var(--left-rail-height) / 2 - var(--space-3));
-  --status-bottom: calc(var(--hud-inset) + var(--status-height) * var(--status-scale));
-  --sheet-bottom: calc(var(--control-md) + 2 * var(--space-3));
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: var(--z-hud);
-}
-.ol-play-workspace {
-  display: contents;
-}
-.ol-play-workspace[hidden] {
-  display: none;
-}
-.ol-focus-pause {
-  position: fixed;
-  inset: 0;
-  z-index: calc(var(--z-sheet) + 4);
-  display: grid;
-  place-items: center;
-  padding: var(--space-6);
-  background: color-mix(in srgb, var(--scrim) 40%, transparent);
-  color: var(--ink);
-  font-size: calc(16px * var(--ui-scale));
-  line-height: 1.5;
-  text-align: center;
-  text-shadow: 0 1px 4px var(--canvas);
-}
-.ol-focus-pause .ol-focus-pause-message {
-  outline: none;
-}
-.ol-hud :where(button, input, textarea, select, a, summary),
 .ol-card,
-.ol-panel,
 .ol-picker {
   pointer-events: auto;
 }
@@ -145,26 +76,6 @@ body,
   overflow-wrap: anywhere;
   font-size: 12px;
 }
-.ol-survival {
-  position: absolute;
-  left: var(--hud-inset);
-  top: var(--hud-inset);
-  padding: var(--space-2) var(--space-3);
-  gap: var(--space-2);
-  /* Constrain this region to the independently centered rail; never move the
-     rail or open panels to accommodate a long name, error or current task. */
-  max-height: max(
-    64px,
-    calc(
-      (var(--summary-bottom) - var(--hud-inset) - var(--work-reserve, 0px)) / var(--status-scale)
-    )
-  );
-  overflow: auto;
-  z-index: 0;
-}
-.ol-hud:has(.ol-current-work) {
-  --work-reserve: calc(var(--control-height-sm) + 2 * var(--space-2) + var(--space-3) + 2px);
-}
 .ol-eyebrow {
   font-size: 12px;
 }
@@ -179,296 +90,6 @@ body,
   color: var(--c);
   --ol-icon: var(--icon-sm) !important;
 }
-.ol-player-state {
-  margin: 0 !important;
-}
-.ol-character-link.ol-btn {
-  padding: 0;
-  min-height: var(--control-height-sm);
-  height: auto;
-  justify-content: space-between;
-  inline-size: 100%;
-  gap: var(--space-2);
-  font: inherit;
-  font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1.2;
-  white-space: normal;
-  text-align: start;
-}
-.ol-survival-name {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-}
-.ol-character-link.ol-btn > span {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  inline-size: 100%;
-}
-.ol-current-work {
-  --current-work-top: calc(var(--status-bottom) + var(--space-3));
-  position: absolute;
-  left: var(--hud-inset);
-  top: var(--current-work-top);
-  width: 280px;
-  max-height: max(
-    calc(var(--control-height-sm) + 2 * var(--space-2) + 2px),
-    calc(var(--summary-bottom) - var(--current-work-top))
-  );
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-sizing: border-box;
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  pointer-events: auto;
-  z-index: 0;
-}
-.ol-current-work-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex: none;
-  min-width: 0;
-}
-.ol-current-work-head .ol-btn,
-.ol-current-work-label {
-  flex: 1;
-  min-width: 0;
-}
-.ol-current-work-head .ol-ibtn {
-  flex: none;
-  width: var(--control-height-sm);
-  height: var(--control-height-sm);
-}
-.ol-current-work-head .ol-btn > span:first-child {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-  min-width: 0;
-}
-.ol-current-work-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ol-current-work-body {
-  display: grid;
-  gap: var(--space-2);
-  min-height: 0;
-  max-height: 160px;
-  overflow: auto;
-  padding-block: var(--space-2);
-}
-.ol-save-failure {
-  color: var(--danger);
-}
-.ol-save-failure .ol-btn {
-  display: block;
-  margin-block-start: var(--space-2);
-}
-.ol-subject-picking {
-  position: absolute;
-  inset-block-start: var(--hud-inset);
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
-  inline-size: min(420px, calc(100% - 2 * var(--hud-inset)));
-  padding: var(--space-4);
-  z-index: calc(var(--z-sheet) + 1);
-}
-.ol-subject-picking > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.ol-hud[data-picking='true']
-  :is(.ol-clock-position, .ol-quick-position, .ol-launcher-rails, .ol-rail, .ol-top-tools) {
-  visibility: hidden;
-}
-.ol-hud[data-picking='true'] .ol-survival {
-  visibility: hidden;
-}
-.ol-clock-position {
-  position: absolute;
-  top: var(--hud-inset);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: var(--z-sheet);
-}
-.ol-timebar {
-  width: var(--clock-width);
-  justify-content: space-between;
-}
-.ol-timebar-when {
-  width: 148px;
-  flex: none;
-}
-.ol-timebar-when > div {
-  min-width: 0;
-}
-.ol-timebar-location {
-  color: var(--ink-muted);
-  font-size: var(--text-detail-size);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.ol-timebar-status {
-  color: var(--accent);
-  font-size: var(--text-detail-size);
-  line-height: 1.35;
-}
-.ol-time-settings {
-  margin-top: var(--space-2);
-  padding: var(--space-4);
-  width: 100%;
-}
-.ol-time-settings,
-.ol-toast {
-  animation: ol-interaction-in calc(220ms * var(--motion-scale)) var(--ease-out) both;
-}
-.ol-radio {
-  /* Anchor React Aria's hidden native input to its visible option. Focusing it
-     must scroll the option into view, not displace the surrounding panel. */
-  position: relative;
-  min-width: var(--control-md);
-  height: 28px;
-  display: grid;
-  place-items: center;
-  padding: 0 var(--space-2);
-  cursor: pointer;
-  font-size: 13px;
-  border-radius: var(--radius-xs);
-}
-.ol-radio[data-selected] {
-  color: var(--ink);
-  background: var(--surface-selected);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.ol-radio[data-focus-visible] {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.ol-top-tools {
-  position: absolute;
-  top: var(--hud-inset);
-  right: var(--hud-inset);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--surface-glass);
-}
-.ol-launcher-rails {
-  display: contents;
-}
-.ol-rail {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: var(--z-panel);
-}
-.ol-rail-left {
-  left: var(--hud-inset);
-}
-.ol-rail-right {
-  right: var(--hud-inset);
-}
-.ol-dock {
-  position: absolute;
-  top: var(--dock-top);
-  bottom: var(--dock-bottom);
-  gap: var(--space-4);
-  pointer-events: none;
-}
-.ol-dock-left {
-  left: calc(var(--hud-inset) + var(--launcher) + var(--space-4));
-}
-.ol-dock-right,
-.ol-dock-game {
-  right: calc(var(--hud-inset) + var(--launcher) + var(--space-4));
-}
-.ol-panel-slot {
-  height: 100%;
-  min-height: 0;
-}
-.ol-panel {
-  height: 100%;
-  width: var(--panel-width);
-  min-width: 0;
-  animation: ol-panel-in calc(var(--duration-base) * var(--motion-scale)) var(--ease-out) both;
-}
-.ol-dock-game {
-  top: var(--hud-inset);
-  z-index: calc(var(--z-sheet) + 1);
-}
-.ol-dock-right .ol-panel,
-.ol-dock-game .ol-panel {
-  --dir: -1;
-}
-.ol-panel[data-wide] {
-  width: var(--panel-wide);
-}
-.ol-panel[data-workspace] {
-  width: var(--workspace-width);
-}
-/* Deliberate task expansion also makes room vertically; a short window must not
- * squeeze an exact transfer or review into the space below the condition card. */
-.ol-hud:not([data-narrow='true'])
-  .ol-dock:has(.ol-panel-slot:not([hidden]) > .ol-panel[data-workspace]) {
-  top: var(--hud-inset);
-  z-index: calc(var(--z-sheet) + 1);
-}
-.ol-panel-tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.ol-panel-heading {
-  display: flex;
-  align-items: start;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.ol-panel-heading-copy {
-  min-width: 0;
-}
-.ol-panel-heading-copy > p {
-  margin: var(--space-1) 0 0;
-}
-.ol-panel[data-draggable] {
-  z-index: calc(var(--z-panel) + 1);
-}
-.ol-panel[data-draggable] > .ol-panel-head {
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.ol-panel[data-draggable] > .ol-panel-head:active {
-  cursor: grabbing;
-}
-.ol-panel-body {
-  padding: var(--content-padding);
-}
-.ol-panel-body > * + * {
-  margin-top: var(--content-gap);
-}
-.ol-panel-body > h3 {
-  font-size: var(--text-item-title-size);
-  line-height: 26px;
-  font-weight: 600;
-}
-.ol-panel-body > h3 + p {
-  font: 400 var(--text-detail-size) / var(--text-detail-leading) var(--font-ui);
-  color: var(--ink-muted);
-}
 .ol-root :where(button, input, textarea, select, [role='option'], [role='menuitem']) {
   font-family: var(--font-ui);
 }
@@ -477,14 +98,6 @@ body,
   margin-top: var(--space-1);
   font: 400 var(--text-detail-size) / var(--text-detail-leading) var(--font-ui);
   color: var(--ink-muted);
-}
-.ol-row-icon {
-  background: var(--surface-raised);
-  border-radius: var(--control-radius);
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
 }
 .ol-actions {
   display: flex;
@@ -497,10 +110,6 @@ body,
 }
 .ol-actions .ol-caption {
   max-width: 30ch;
-}
-.ol-trait {
-  cursor: help;
-  height: var(--control-sm);
 }
 .ol-prose {
   white-space: pre-wrap;
@@ -581,10 +190,6 @@ body,
   padding-left: var(--space-4);
   border-left: 2px solid var(--accent);
 }
-.ol-message-status {
-  color: var(--ink-muted);
-  font-size: 13px;
-}
 .ol-failure-wrap {
   display: flex;
   width: fit-content;
@@ -640,15 +245,6 @@ body,
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
-}
-.ol-question-card {
-  margin-top: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--accent);
-  border-radius: var(--control-radius);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 .ol-agent-tools {
   display: flex;
@@ -723,369 +319,11 @@ body,
   display: flex;
   flex-direction: column;
 }
-.ol-picker-head {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  padding: var(--space-1) var(--space-3) var(--space-2);
-}
-.ol-picker-subject-art {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  inline-size: 64px;
-  block-size: 52px;
-  overflow: hidden;
-  border-radius: var(--control-radius);
-  background: var(--surface-well);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.ol-picker-subject-art > :is(.ol-item-illustration, .ol-portrait) {
-  max-block-size: 100%;
-}
-.ol-picker-subject-art img {
-  inline-size: auto;
-  block-size: auto;
-  max-inline-size: 64px;
-  max-block-size: 52px;
-}
-.ol-picker-subject {
-  flex: 1;
-  min-inline-size: 0;
-}
-.ol-picker-head strong {
-  display: block;
-  font: 600 var(--title-sm-size) / var(--title-sm-leading) var(--font-heading);
-}
-.ol-picker-subject-state {
-  display: block;
-  color: var(--ink-muted);
-  font: var(--text-detail-size) / var(--text-detail-leading) var(--font-ui);
-  overflow-wrap: anywhere;
-}
-.ol-picker-head > .ol-ibtn {
-  flex: none;
-  align-self: start;
-}
-:is(.ol-picker, .ol-action-browser) .ol-search {
-  flex: none;
-  margin: var(--space-2) 0;
-  min-height: var(--control-md);
-  height: auto;
-}
-:is(.ol-picker, .ol-action-browser) .ol-search input {
-  padding: var(--space-1) 0;
-}
-.ol-search-invent {
-  background: transparent;
-  border: none;
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
-  cursor: pointer;
-  color: var(--accent) !important;
-}
-.ol-menu-scroll {
-  overflow: auto;
-  min-height: 0;
-  flex: 1 1 auto;
-  padding: var(--space-1);
-}
-.ol-picker-head strong,
-.ol-action-choice .ol-item > span {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-.ol-picker-head,
-.ol-picker-footer {
-  flex: none;
-}
-.ol-picker-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-:is(.ol-picker, .ol-action-browser) .ol-menu-toggle,
-.ol-action-category .ol-menu-toggle {
-  flex: none;
-  height: auto;
-  background: transparent;
-  border: 0;
-  color: var(--ink-muted);
-  font: inherit;
-  text-align: start;
-  min-height: var(--control-md);
-  cursor: pointer;
-}
-:is(.ol-picker, .ol-action-browser) .ol-search input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-}
-.ol-action-choice .ol-item {
-  padding-block: var(--space-2);
-  grid-template-columns: 22px minmax(0, 1fr);
-}
-.ol-action-choice .ol-item[aria-disabled='true'] .ol-icon-wrap {
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-.ol-action-category {
-  min-height: 0;
-  max-height: 384px;
-  overflow: auto;
-  padding: 0 var(--space-2) var(--space-2);
-}
-.ol-item-identity,
-.ol-action-choice .ol-item-reason {
-  display: block;
-  color: var(--ink-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-.ol-item {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  height: auto;
-  min-height: var(--control-md);
-}
-.ol-item:hover,
-.ol-item[data-focused] {
-  background: var(--surface-selected);
-}
-.ol-item-hint {
-  white-space: nowrap;
-}
 [data-theme='gildmoss'] .ol-picker {
   padding: var(--space-2) 0;
 }
-[data-theme='gildmoss'] .ol-picker-subject-art {
-  background: var(--surface-art-well);
-}
 [data-theme='gildmoss'] .ol-picker .ol-search {
   margin-inline: var(--space-3);
-}
-[data-theme='gildmoss'] .ol-menu-scroll {
-  padding: 0 var(--space-1);
-}
-[data-theme='gildmoss'] :is(.ol-item, .ol-pullout-option) {
-  position: relative;
-  min-height: var(--control-height);
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  gap: var(--space-2);
-  padding-inline: var(--space-2);
-}
-[data-theme='gildmoss'] .ol-pullout-option {
-  grid-template-columns: 24px minmax(0, 1fr);
-}
-[data-theme='gildmoss'] .ol-action-choice .ol-item {
-  grid-template-columns: 24px minmax(0, 1fr);
-  padding-block: var(--space-1);
-}
-[data-theme='gildmoss'] .ol-item > .ol-icon-wrap {
-  justify-self: center;
-  width: 18px;
-  height: 18px;
-}
-[data-theme='gildmoss']
-  :is(.ol-item, .ol-pullout-option):is(
-    :hover,
-    [data-focused],
-    [data-hovered],
-    [data-active='true'],
-    [aria-expanded='true']
-  ) {
-  background: var(--surface-selected);
-  box-shadow: var(--selected-glow);
-}
-[data-theme='gildmoss']
-  :is(.ol-item, .ol-pullout-option):is(
-    :hover,
-    [data-focused],
-    [data-hovered],
-    [data-active='true'],
-    [aria-expanded='true']
-  )::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--metal-gold-edge);
-  pointer-events: none;
-  -webkit-mask:
-    linear-gradient(black 0 0) content-box,
-    linear-gradient(black 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(black 0 0) content-box exclude,
-    linear-gradient(black 0 0);
-}
-[data-theme='gildmoss']
-  :is(
-    .ol-item[aria-disabled='true'],
-    .ol-item[data-unavailable='true'],
-    .ol-pullout-option[data-disabled]
-  ) {
-  color: var(--ink-faint);
-  padding-block: var(--space-2);
-}
-[data-theme='gildmoss']
-  :is(
-    .ol-item[aria-disabled='true'],
-    .ol-item[data-unavailable='true'],
-    .ol-pullout-option[data-disabled]
-  )
-  > .ol-icon-wrap {
-  opacity: 0.45;
-  filter: none;
-}
-[data-theme='gildmoss'] .ol-item[aria-disabled='true'] .ol-item-reason {
-  color: var(--danger);
-}
-[data-theme='gildmoss'] .ol-menu-sep {
-  margin: var(--space-1) var(--space-2);
-}
-@media (forced-colors: active) {
-  [data-theme='gildmoss']
-    :is(.ol-item, .ol-pullout-option):is(
-      :hover,
-      [data-focused],
-      [data-hovered],
-      [data-active='true'],
-      [aria-expanded='true']
-    ) {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
-  }
-  [data-theme='gildmoss'] :is(.ol-item, .ol-pullout-option)::before {
-    display: none;
-  }
-}
-.ol-fact {
-  display: contents;
-}
-.ol-world-controls {
-  display: contents;
-}
-.ol-quick-position {
-  position: absolute;
-  left: 50%;
-  bottom: var(--space-8);
-  transform: translateX(-50%);
-  z-index: var(--z-panel);
-}
-
-.ol-fps-counter {
-  position: absolute;
-  left: var(--space-3);
-  bottom: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: 12px/16px var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-
-.ol-camera {
-  position: absolute;
-  bottom: var(--space-6);
-  right: var(--space-6);
-  display: flex;
-  padding: var(--space-1);
-}
-.ol-toast {
-  position: absolute;
-  bottom: var(--dock-bottom);
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(560px, 80vw);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  box-shadow: var(--shadow-float);
-  z-index: var(--z-sheet);
-  pointer-events: auto;
-}
-.ol-caption-gap {
-  /* Sits above the toast position so both can show; persistent until dismissed or opened. */
-  position: absolute;
-  bottom: calc(var(--dock-bottom) + 60px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: min(560px, calc(100vw - 32px));
-  padding: var(--space-2) var(--space-3);
-  z-index: var(--z-hud);
-  pointer-events: auto;
-  animation: ol-interaction-in calc(220ms * var(--motion-scale)) var(--ease-out) both;
-}
-.ol-hud[data-narrow='true'] .ol-caption-gap {
-  /* The narrow bottom belongs to quick actions, the camera toolbar and sheets; sit between
-     the launcher rails instead. */
-  top: var(--dock-top);
-  bottom: auto;
-  left: calc(var(--hud-inset) + var(--launcher) + var(--space-3));
-  right: calc(var(--hud-inset) + var(--launcher) + var(--space-3));
-  transform: none;
-  max-width: none;
-  /* Above an open panel sheet, like the toast; it stays until opened or dismissed. */
-  z-index: calc(var(--z-sheet) + 1);
-}
-.ol-hud[data-narrow='true']:has(.ol-mobile-tabs) .ol-caption-gap {
-  /* With a sheet open, cover the sheet's header rather than the open-panel tabs. */
-  top: calc(45% + var(--space-2));
-  left: var(--hud-inset);
-  right: var(--hud-inset);
-}
-.ol-hud:is([data-tight='true'], [data-short='true']) .ol-caption-gap {
-  /* Tight layouts turn the rails into a launcher row at the dock top; sit below it. */
-  top: var(--mobile-tabs-top);
-  left: var(--hud-inset);
-  right: var(--hud-inset);
-}
-.ol-hud:is([data-tight='true'], [data-short='true']):has(.ol-mobile-tabs) .ol-caption-gap {
-  top: calc(var(--mobile-tabs-top) + var(--space-8) + 2 * var(--space-1) + var(--space-2));
-}
-.ol-connection {
-  position: absolute;
-  bottom: var(--space-2);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: var(--space-2) var(--space-4);
-}
-.ol-loading,
-.ol-scene-error {
-  position: absolute;
-  top: 40%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: var(--space-6);
-  max-width: 80vw;
-}
-.ol-world-hover {
-  position: fixed;
-  max-width: min(320px, calc(100vw - 24px));
-  pointer-events: none;
-  /* A transient pointer label: it flips near edges and must not hide behind HUD controls.
-     It ignores the pointer and is never shown together with the action menu. */
-  z-index: var(--z-menu);
-  color: var(--world-text);
-  text-shadow: var(--world-text-shadow);
-  font: 500 14px/20px var(--font-ui);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow-float);
-  animation: ol-world-hover-in var(--world-hover-fade) ease-out var(--world-hover-delay) both;
 }
 @keyframes ol-world-hover-in {
   from {
@@ -1095,49 +333,10 @@ body,
     opacity: 1;
   }
 }
-[data-reduce-motion='true'] .ol-world-hover {
-  animation-duration: 0ms;
-}
-/* The preview is bounded (docs/limits/interface.md#hv01); long names truncate, not wrap. */
-.ol-world-hover > div {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ol-world-hover-more {
-  font-size: 12px;
-  opacity: 0.85;
-}
-.ol-world-hover[data-primary] > div {
-  /* Consequences must remain readable before a captured shortcut commits. */
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.ol-world-hover-fact {
-  font-size: 12px;
-}
 /* Paged, searchable memory history (docs/limits/memory.md#mh08). */
 .ol-memory-history {
   display: grid;
   gap: var(--space-2);
-}
-.ol-known-places,
-.ol-known-place-list,
-.ol-known-place-detail {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.ol-known-place-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.ol-known-place-list li,
-.ol-known-place-detail {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-2);
-  overflow-wrap: anywhere;
 }
 .ol-memory-search {
   display: flex;
@@ -1160,15 +359,6 @@ body,
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
-}
-.ol-trace {
-  font-size: 13px;
-}
-.ol-trace + .ol-trace {
-  margin-top: var(--space-1);
-}
-.ol-trace .ol-row {
-  min-height: 64px;
 }
 .ol-trace-detail {
   display: grid;
@@ -1391,16 +581,11 @@ body,
 }
 .ol-json-pullout {
   position: fixed;
-  top: var(--dock-top);
-  right: calc(
-    var(--hud-inset) + var(--launcher) + var(--space-4) + var(--panel-wide) + var(--space-4)
-  );
-  bottom: var(--dock-bottom);
+  inset: var(--space-4) var(--space-4) var(--space-4) auto;
   z-index: calc(var(--z-sheet) + 3);
   display: flex;
   flex-direction: column;
-  width: min(640px, calc(100vw - var(--panel-wide) - var(--launcher) - 112px));
-  min-width: 320px;
+  width: min(640px, calc(100dvw - 2 * var(--space-4)));
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -1453,235 +638,6 @@ body,
   z-index: var(--z-world-label);
   font-family: var(--font-ui);
 }
-.ol-status-stack {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  transform: translate(-50%, -100%);
-  color: var(--world-text);
-  text-shadow: var(--world-text-shadow);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-}
-.ol-status-line {
-  white-space: nowrap;
-  text-align: center;
-}
-.ol-health-bar {
-  position: absolute;
-  width: 54px;
-  height: 4px;
-  transform: translate(-50%, -100%);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  background: var(--world-halo);
-}
-.ol-health-bar span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: left;
-  background: var(--health);
-}
-.ol-targeting-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 112px;
-  transform: translateX(-50%);
-  z-index: var(--z-world-label);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: calc(100% - 32px);
-  color: var(--world-text);
-  text-shadow: var(--world-text-shadow);
-}
-/* An accepted gesture, not speech or a stat change (docs/ui-design-brief.md#future-character-reactions). */
-.ol-status-line[data-kind='reaction'] {
-  font-style: italic;
-}
-.ol-status-line[data-age='1'] {
-  opacity: 0.8;
-}
-.ol-status-line[data-age='2'] {
-  opacity: 0.6;
-}
-.ol-status-progress {
-  width: var(--work-width);
-  height: var(--work-height);
-  background: var(--world-halo);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  margin: var(--space-1) auto 0;
-}
-.ol-status-progress span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: left;
-  background: var(--world-text);
-}
-[data-theme='gildmoss'] .ol-status-progress {
-  width: 112px;
-  height: var(--progress-height);
-  border-radius: 2px;
-  background: var(--progress-track);
-  box-shadow: inset 0 0 0 1px var(--progress-edge);
-}
-
-.ol-hud[data-compact='true'] .ol-clock-position {
-  left: auto;
-  right: var(--hud-inset);
-  transform: none;
-}
-.ol-hud[data-compact='true'] .ol-top-tools {
-  top: 100px;
-}
-
-.ol-hud[data-narrow='true'] {
-  --hud-inset: var(--space-3);
-  --status-scale: 0.72;
-  /* Keep the natural HUD-below position when it leaves a useful reading area.
-   * Short screens may overlay that HUD rather than collapse an active task. */
-  --sheet-tabs-space: 0px;
-  --sheet-rail-top: max(
-    calc(var(--status-bottom) + var(--space-2)),
-    calc(var(--space-3) + var(--control-sm) + var(--space-2))
-  );
-  --sheet-top: max(
-    calc(var(--space-2) + var(--sheet-tabs-space)),
-    min(
-      calc(
-        var(--sheet-rail-top) + var(--control-md) + 2 * var(--space-1) + var(--sheet-tabs-space)
-      ),
-      calc(100vh / var(--ui-scale, 1) - var(--sheet-bottom) - 320px)
-    )
-  );
-  --dock-top: max(
-    230px,
-    calc(var(--status-bottom) + var(--space-3) + var(--clock-height) + var(--space-3))
-  );
-}
-.ol-hud[data-narrow='true'] .ol-survival {
-  left: var(--hud-inset);
-  transform: scale(0.72);
-  transform-origin: top left;
-}
-.ol-hud[data-narrow='true']:has(.ol-current-work) {
-  /* The compact clock sits between condition and work. Reserve it as well so
-     the work disclosure stays above the vertically centered launchers. */
-  --work-reserve: calc(
-    var(--control-height-sm) + 2 * var(--space-2) + 2 * var(--space-3) + var(--clock-height) + 2px
-  );
-}
-.ol-hud[data-narrow='true'] .ol-clock-position {
-  top: calc(var(--status-bottom) + var(--space-3));
-  left: var(--space-3);
-  right: var(--space-3);
-}
-.ol-hud[data-narrow='true'] .ol-timebar {
-  width: 100%;
-  gap: var(--space-1);
-  padding: var(--space-2);
-}
-.ol-hud[data-narrow='true'] .ol-timebar-when {
-  width: 100px;
-  min-width: 0;
-}
-.ol-hud[data-narrow='true'] .ol-timebar-when > .ol-icon-wrap,
-.ol-hud[data-narrow='true'] .ol-timebar .ol-caption,
-.ol-hud[data-narrow='true'] .ol-timebar-sep {
-  display: none;
-}
-.ol-hud[data-narrow='true'] .ol-timebar-when > div {
-  display: flex;
-  flex-direction: column;
-}
-.ol-hud[data-narrow='true'] .ol-timebar-clock {
-  margin-left: 0;
-}
-.ol-hud[data-narrow='true'] .ol-radio {
-  min-width: var(--space-8);
-  padding: 0 var(--space-1);
-}
-.ol-hud[data-narrow='true'] .ol-top-tools {
-  top: var(--space-3);
-  right: var(--space-3);
-  flex-direction: column;
-  font-size: 12px;
-}
-.ol-hud[data-narrow='true'] .ol-top-tools .ol-btn {
-  max-width: 125px;
-  white-space: normal;
-}
-.ol-hud[data-narrow='true'] .ol-rail {
-  gap: var(--space-2);
-}
-.ol-hud[data-narrow='true'] .ol-launcher {
-  width: var(--control-md);
-  height: var(--control-md);
-}
-.ol-hud[data-narrow='true'] .ol-dock {
-  top: var(--sheet-top);
-  left: 0;
-  right: 0;
-  bottom: var(--sheet-bottom);
-  height: auto;
-  z-index: var(--z-sheet);
-}
-.ol-hud[data-narrow='true'] .ol-panel-slot {
-  width: 100%;
-}
-.ol-hud[data-narrow='true'] .ol-panel,
-.ol-hud[data-narrow='true'] .ol-panel[data-wide] {
-  width: 100%;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-.ol-hud[data-narrow='true'] .ol-panel[data-workspace] {
-  width: 100%;
-}
-/* Both workspace widths use the same narrow sheet. Keep its Close control visible. */
-.ol-hud[data-narrow='true'] .ol-panel-expand {
-  display: none;
-}
-.ol-hud[data-narrow='true'] .ol-mobile-tabs {
-  position: absolute;
-  bottom: calc(100% - var(--sheet-top));
-  width: 100%;
-  display: flex;
-  overflow: auto;
-  background: var(--surface);
-  z-index: var(--z-sheet);
-  padding: var(--space-1);
-  pointer-events: auto;
-}
-.ol-hud[data-narrow='true'] .ol-quick-position {
-  bottom: var(--space-3);
-}
-.ol-hud[data-narrow='true']:has(.ol-mobile-tabs) .ol-quick-position {
-  bottom: calc(55% + 70px);
-}
-
-.ol-hud[data-narrow='true'] .ol-camera:not([data-embedded]) {
-  bottom: var(--space-3);
-  right: var(--space-3);
-  flex-direction: column;
-}
-.ol-hud[data-narrow='true']:has(.ol-mobile-tabs) .ol-camera:not([data-embedded]) {
-  display: none;
-}
-.ol-hud[data-narrow='true'] .ol-thread {
-  max-height: 25vh;
-}
-.ol-hud[data-narrow='true'] .ol-toast {
-  bottom: var(--space-6);
-}
-.ol-hud[data-narrow='true'] .ol-tip {
-  max-width: 85vw;
-}
 
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduce-motion='false']) *,
@@ -1725,12 +681,6 @@ body,
   border-bottom: 1px solid var(--line);
   padding-bottom: var(--space-3);
 }
-.ol-agent-tabs {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
 /* Owner controls and a long question must not shrink the conversation to zero.
    The panel scrolls its controls; the bounded thread keeps its own message position. */
 .ol-agent .ol-thread-shell {
@@ -1743,69 +693,6 @@ body,
 .ol-agent .ol-composer,
 .ol-agent .ol-agent-tools {
   flex: none;
-}
-.ol-hud:is([data-tight='true'], [data-short='true']) {
-  /* The horizontal launcher strip starts at least 280px down. This independent
-     budget must not depend on the condition height it constrains. */
-  --summary-bottom: calc(280px - var(--space-3));
-  --status-scale: 0.6;
-  --dock-top: max(
-    280px,
-    calc(var(--status-bottom) + var(--space-3) + var(--clock-height) + var(--space-3))
-  );
-  --mobile-tabs-top: calc(var(--dock-top) + var(--space-8) + var(--space-2));
-}
-.ol-hud[data-tight='true'] .ol-timebar {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-}
-.ol-hud[data-tight='true'] .ol-timebar .ol-seg {
-  grid-row: 2;
-  grid-column: 1 / -1;
-  justify-content: center;
-}
-
-.ol-hud:is([data-tight='true'], [data-short='true']) .ol-survival {
-  transform: scale(0.6);
-}
-.ol-hud[data-tight='true'] .ol-top-tools .ol-btn {
-  max-width: 100px;
-}
-.ol-hud:is([data-tight='true'], [data-short='true']) .ol-rail {
-  transform: none;
-  top: var(--dock-top);
-  flex-direction: row;
-  gap: var(--space-1);
-}
-.ol-hud:is([data-tight='true'], [data-short='true']):not([data-narrow='true']) .ol-dock {
-  /* Reserve the launcher row and open-panel tabs at enlarged UI scales. A fixed
-     half-screen sheet otherwise covers the controls needed to switch panels. */
-  top: calc(var(--mobile-tabs-top) + var(--space-8) + 2 * var(--space-1));
-  height: auto;
-}
-.ol-hud:is([data-tight='true'], [data-short='true']):has(.ol-mobile-tabs) .ol-quick-position {
-  display: none;
-}
-.ol-hud[data-tight='true'] .ol-agent-tools .ol-caption {
-  display: none;
-}
-
-.ol-hud[data-tight='true'] .ol-launcher {
-  width: var(--space-8);
-  height: var(--space-8);
-}
-.ol-hud[data-tight='true'] .ol-agent .ol-empty {
-  padding: var(--space-3);
-}
-
-/* Owner-only world editing */
-.ol-god-action {
-  color: var(--accent);
-}
-.ol-pullout-tail {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 .ol-pullout-popover {
   /* Short viewports clamp the popover; the flex chain lets the list shrink and scroll
@@ -1820,54 +707,6 @@ body,
   background: var(--surface);
   box-shadow: var(--shadow-float);
   pointer-events: auto;
-}
-.ol-pullout-dialog,
-.ol-pullout-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  outline: none;
-}
-.ol-pullout-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-3) var(--space-2);
-}
-.ol-pullout-search {
-  margin: 0 var(--space-2) var(--space-2);
-}
-.ol-pullout-list {
-  display: grid;
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: 384px;
-  padding: 0 var(--space-2) var(--space-2);
-  overflow: auto;
-  outline: none;
-}
-.ol-pullout-option {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-items: center;
-  min-height: 48px;
-  padding: 0 var(--space-2);
-  border-radius: var(--control-radius);
-  outline: none;
-  cursor: pointer;
-}
-.ol-pullout-option:is([data-focused], [data-hovered]) {
-  background: var(--surface-selected);
-}
-.ol-pullout-option span:last-child {
-  display: grid;
-}
-.ol-pullout-option small,
-.ol-empty-pullout {
-  color: var(--ink-muted);
-}
-.ol-empty-pullout {
-  padding: var(--space-3);
 }
 .ol-modal-overlay {
   position: fixed;
@@ -2024,25 +863,6 @@ body,
 }
 .ol-person-trait-tag button:hover {
   background: var(--surface-selected);
-}
-.ol-trait-popover {
-  min-width: min(440px, calc(100vw - var(--space-8)));
-}
-.ol-trait-option {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--control-radius);
-  outline: none;
-  cursor: pointer;
-}
-.ol-trait-option:hover,
-.ol-trait-option[data-focused] {
-  background: var(--surface-selected);
-}
-.ol-trait-option small {
-  color: var(--ink-muted);
-  line-height: 17px;
 }
 .ol-form-error {
   margin: 0;
@@ -2205,26 +1025,6 @@ body,
   .ol-editor-state {
     flex-basis: 100%;
   }
-}
-.ol-editor-confirm {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  padding: var(--space-5);
-  background: color-mix(in srgb, var(--shadow) 60%, transparent);
-}
-.ol-editor-confirm > .ol-card {
-  width: min(520px, 100%);
-  padding: var(--space-5);
-}
-.ol-editor-confirm > .ol-card > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
 }
 .ol-editor-section-head {
   display: flex;
@@ -2406,49 +1206,11 @@ body,
   font-size: 14px;
 }
 
-.ol-save-row {
-  display: grid;
-  gap: var(--space-2, 8px);
-  padding-block: var(--space-3, 12px);
-  border-bottom: 1px solid var(--line);
-}
-.ol-save-actions {
-  display: flex;
-  gap: var(--space-2, 8px);
-}
-
-/* Camera controls change presentation, never physical surfaces or perception. */
-/* Common camera controls remain visible; orientation controls use a disclosure. */
-.ol-camera {
-  display: grid;
-  grid-template-columns: repeat(7, var(--control-md));
-  gap: var(--space-1);
-  padding: var(--space-2);
-}
-.ol-camera .ol-ibtn[aria-label='Follow player'][aria-pressed='true'] {
-  position: relative;
-}
-.ol-camera .ol-ibtn[aria-label='Follow player'][aria-pressed='true']::after {
-  content: '✓';
-  position: absolute;
-  right: 1px;
-  top: -2px;
-  font-size: 11px;
-  font-weight: bold;
-}
-
 .ol-god-inventory-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 90px auto;
   gap: var(--space-3);
   align-items: end;
-}
-
-/* Intelligence uses the shared panel shell; content scrolls independently of its height. */
-.ol-panel[data-resizable] {
-  resize: vertical;
-  min-height: 260px;
-  max-height: calc(100dvh - 32px);
 }
 .ol-trace-row {
   display: flex;
@@ -2476,13 +1238,6 @@ body,
 }
 .ol-trace-copy > strong {
   font-size: 14px;
-}
-.ol-trace-subtitle {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  min-width: 0;
-  font-size: 12px;
 }
 .ol-truncate {
   display: block;
@@ -2677,66 +1432,6 @@ body,
 .ol-diagnostic-detail-tools {
   flex-wrap: wrap;
 }
-
-/* Plain DOM speech stays crisp above the scene's visual blur. */
-.ol-speech-layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: var(--z-world-label);
-  font-family: var(--font-ui);
-}
-.ol-speech-caption {
-  position: absolute;
-  left: 0;
-  top: 0;
-  visibility: hidden;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(calc(320px * var(--caption-scale, 1)), calc(100vw - 32px));
-  padding: 7px 9px;
-  border-radius: 4px;
-  color: #fff;
-  background: rgba(12, 16, 18, 0.86);
-  font-size: calc(16px * var(--caption-scale, 1));
-  line-height: 1.4;
-  font-weight: 400;
-  font-style: normal;
-  text-transform: none;
-  overflow-wrap: anywhere;
-}
-.ol-speech-caption-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: calc(12px * var(--caption-scale, 1));
-  margin-bottom: 3px;
-}
-.ol-speech-caption-text {
-  white-space: pre-wrap;
-}
-.ol-speech-caption-text > .ol-icon-wrap {
-  margin-right: 6px;
-  vertical-align: -2px;
-}
-.ol-speech-arrow {
-  flex: 0 0 auto;
-  font-size: 16px;
-}
-.ol-progress-ring {
-  display: inline-block;
-  vertical-align: -2px;
-}
-.ol-progress-ring circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-}
-.ol-progress-ring-track {
-  opacity: 0.3;
-}
 .ol-world-events {
   display: flex;
   flex-direction: column;
@@ -2750,9 +1445,6 @@ body,
 .ol-world-events .ol-thread {
   height: 100%;
   max-height: none;
-}
-.ol-panel-body:has(> .ol-world-events) {
-  overflow: hidden;
 }
 .ol-world-event-controls {
   display: flex;
@@ -2824,15 +1516,6 @@ body,
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-/* World Agent drafts use ordinary panels; no generated markup enters a review. */
-.ol-agent-reviews {
-  max-height: 240px;
-  overflow: auto;
-}
-.ol-agent-reviews article {
-  padding: 8px 0;
 }
 .ol-agent-json {
   white-space: pre-wrap;
@@ -2927,202 +1610,9 @@ body,
   white-space: pre-wrap;
 }
 
-.ol-range-toggle {
-  position: relative;
-  display: inline-flex;
-}
-.ol-range-toggle::after {
-  content: '';
-  position: absolute;
-  bottom: 3px;
-  left: 10px;
-  right: 10px;
-  border-bottom: 2px solid currentColor;
-  pointer-events: none;
-  opacity: 0.35;
-}
-.ol-range-toggle[data-sense='hearing']::after {
-  border-bottom-style: dashed;
-}
-.ol-range-toggle:has([aria-pressed='true']) {
-  color: #6ed6b8;
-}
-.ol-range-toggle[data-sense='hearing']:has([aria-pressed='true']) {
-  color: #e8b65a;
-}
-.ol-range-toggle:has([aria-pressed='true'])::after {
-  opacity: 1;
-}
-.ol-range-toggle .ol-ibtn[aria-pressed='true'] {
-  color: inherit;
-}
-.ol-hud:not([data-narrow='true']) .ol-dock-right {
-  --dock-right-clearance: max(
-    var(--dock-bottom),
-    calc(var(--space-6) + 3 * var(--control-md) + 4 * var(--space-1) + var(--space-2))
-  );
-  bottom: var(--dock-right-clearance);
-}
-/* Keep the compact creator's ordinary message field and Send visible. Reuse the
- * camera's actual clearance, moving upward only when the default dock is too short. */
-.ol-hud:not([data-narrow='true']):not([data-gildmoss-layout])
-  .ol-dock-right:has(
-    .ol-panel-slot:not([hidden]) > :is(#agentPanel, #world-editorPanel):not([data-workspace])
-  ) {
-  top: min(
-    var(--dock-top),
-    max(var(--hud-inset), calc(100% - var(--dock-right-clearance) - 480px))
-  );
-}
-.ol-hud[data-narrow='true']:has(.ol-mobile-tabs) .ol-camera:not([data-embedded]) {
-  display: grid;
-  grid-template-columns: repeat(2, var(--control-md));
-}
-.ol-hud[data-narrow='true']:has(.ol-mobile-tabs)
-  .ol-camera:not([data-embedded])
-  > :not(.ol-range-toggle) {
-  display: none;
-}
-.ol-perception-hint {
-  position: fixed;
-  max-width: min(360px, calc(100vw - 16px));
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  font: 12px/1.4 var(--font-ui);
-  color: var(--ink);
-  background: var(--surface);
-  pointer-events: none;
-  z-index: var(--z-world-label);
-}
-@media (forced-colors: active) {
-  .ol-range-toggle:has([aria-pressed='true']) {
-    color: Highlight;
-  }
-}
-
 /* Focusing a clipped descendant must never scroll the entire game viewport. */
 #app {
   overflow: clip;
-}
-/* A narrow sheet reserves one scrolling launcher strip and the open-task tabs.
-   They share the sheet's geometry instead of sitting behind its reading area. */
-.ol-hud[data-narrow='true']:has(.ol-mobile-tabs) {
-  --sheet-tabs-space: calc(var(--control-md) + 2 * var(--space-1));
-}
-.ol-hud[data-narrow='true']:has(.ol-mobile-tabs[data-single='true']) {
-  --sheet-tabs-space: 0px;
-}
-.ol-hud[data-narrow='true'] .ol-mobile-tabs[data-single='true'] {
-  display: none;
-}
-.ol-hud[data-narrow='true']:has(.ol-mobile-tabs, .ol-world-composer:not([hidden])) .ol-top-tools {
-  flex-direction: row;
-}
-.ol-hud[data-narrow='true']:is(
-    [data-tight='true'],
-    [data-short='true'],
-    :has(.ol-mobile-tabs, .ol-world-composer:not([hidden]))
-  )
-  .ol-launcher-rails {
-  position: absolute;
-  top: var(--sheet-rail-top);
-  left: var(--hud-inset);
-  right: var(--hud-inset);
-  display: flex;
-  gap: var(--space-2);
-  min-height: var(--control-md);
-  overflow-x: auto;
-  scrollbar-width: thin;
-  pointer-events: auto;
-  z-index: var(--z-sheet);
-}
-.ol-hud:is([data-tight='true'], [data-short='true']):not(
-    :has(.ol-mobile-tabs, .ol-world-composer:not([hidden]))
-  )
-  .ol-launcher-rails {
-  top: var(--dock-top);
-}
-.ol-hud[data-narrow='true']:is(
-    [data-tight='true'],
-    [data-short='true'],
-    :has(.ol-mobile-tabs, .ol-world-composer:not([hidden]))
-  )
-  .ol-rail {
-  transform: none;
-  position: static;
-  flex: none;
-  flex-direction: row;
-  gap: var(--space-1);
-}
-.ol-hud[data-narrow='true']:is(
-    [data-tight='true'],
-    [data-short='true'],
-    :has(.ol-mobile-tabs, .ol-world-composer:not([hidden]))
-  )
-  .ol-launcher {
-  flex: none;
-  width: var(--control-md);
-  height: var(--control-md);
-}
-/* Keep the shared focus ring inside the horizontal strip's clipping edges. */
-.ol-hud[data-narrow='true']:is(
-    [data-tight='true'],
-    [data-short='true'],
-    :has(.ol-mobile-tabs, .ol-world-composer:not([hidden]))
-  )
-  .ol-launcher:focus-visible {
-  outline-offset: -2px;
-}
-@media (max-height: 600px) {
-  /* Reuse the compact condition card so time controls leave the range strip clear. */
-  .ol-hud[data-narrow='true'] {
-    --status-scale: 0.6;
-  }
-  .ol-hud[data-narrow='true'] .ol-survival {
-    transform: scale(0.6);
-  }
-}
-
-.ol-hud[data-narrow='true'] .ol-clock-position {
-  transform: none;
-}
-/* Closed narrow views share one bounded lower region. Scrolling keeps every
- * camera/shortcut control reachable when the short viewport cannot show them all. */
-.ol-world-controls[data-bounded] {
-  position: absolute;
-  inset-inline: calc(var(--hud-inset) + var(--control-md) + var(--space-2));
-  bottom: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-inline-size: 460px;
-  margin-inline: auto;
-  max-block-size: max(
-    calc(var(--control-sm) + 2 * var(--space-1)),
-    calc(100% - var(--dock-top) - var(--control-md) - 2 * var(--space-3))
-  );
-  min-block-size: 0;
-  overflow: auto;
-  scrollbar-width: thin;
-  pointer-events: auto;
-  z-index: var(--z-panel);
-}
-.ol-hud:is([data-tight='true'], [data-short='true']) .ol-world-controls[data-bounded] {
-  inset-inline: var(--hud-inset);
-}
-.ol-hud[data-picking='true'] .ol-world-controls[data-bounded] > .ol-quick-position {
-  display: none;
-}
-.ol-world-controls[data-bounded] > :is(.ol-quick-position, .ol-camera) {
-  position: static;
-  flex: none;
-  inline-size: 100%;
-  min-inline-size: 0;
-  box-sizing: border-box;
-  transform: none;
-}
-.ol-world-controls[data-bounded] .ol-camera {
-  grid-template-columns: repeat(6, minmax(var(--control-sm), 1fr));
 }
 
 /* Family inspection is a modal creator task with its own bounded reading area. */
@@ -3173,64 +1663,6 @@ body,
   flex-basis: 100%;
 }
 
-.ol-combat-controls {
-  margin-top: var(--space-2, 8px);
-}
-.ol-combat-buttons {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.ol-combat-controls p {
-  overflow-wrap: anywhere;
-}
-
-.ol-aim-status {
-  margin-top: var(--space-2);
-  width: 100%;
-  padding: var(--space-3);
-  max-height: min(240px, 40vh);
-  overflow: auto;
-}
-.ol-panel-foot .ol-combat-controls {
-  margin-top: 0;
-  max-height: 30vh;
-  overflow: auto;
-}
-
-/* Optional camera controls expand inside the existing caption/layout obstacle. */
-.ol-camera-more {
-  min-width: 0;
-  white-space: normal;
-  font-size: 12px;
-}
-.ol-camera-advanced {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(7, var(--control-md));
-  gap: var(--space-1);
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--line);
-}
-
-.ol-hud:not([data-narrow='true']):has(.ol-camera-more[aria-expanded='true']) .ol-dock-right {
-  --dock-right-clearance: max(
-    var(--dock-bottom),
-    calc(var(--space-6) + 4 * var(--control-md) + 6 * var(--space-1) + var(--space-2))
-  );
-}
-
-.ol-world-composer {
-  position: absolute;
-  bottom: var(--space-6);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(620px, calc(100% - 2 * var(--space-4)));
-  max-height: calc(100% - 2 * var(--space-4));
-  overflow: auto;
-  padding: var(--space-3);
-  z-index: var(--z-panel);
-}
 .ol-world-composer[hidden] {
   display: none;
 }
@@ -3239,19 +1671,6 @@ body,
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-}
-.ol-world-recipient {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-.ol-world-recipient > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 .ol-world-composer-input {
   display: flex;
@@ -3300,172 +1719,4 @@ body,
 .ol-world-volume .react-aria-SliderThumb[data-focus-visible] {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-}
-.ol-world-volume-labels {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.ol-menu-section-label {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-2);
-  color: var(--ink-muted);
-  font-size: 12px;
-}
-.ol-hud[data-narrow='true'] .ol-world-composer {
-  bottom: var(--space-3);
-  max-height: calc(100% - var(--sheet-top) - var(--space-3));
-}
-
-.ol-camera .ol-camera-more {
-  width: var(--control-md);
-  height: var(--control-md);
-  min-width: var(--control-md);
-  padding: 4px;
-}
-.ol-camera-settings-icon {
-  display: block;
-  position: relative;
-  width: 24px;
-  height: 24px;
-}
-.ol-camera-settings-icon > svg:first-child {
-  width: 24px;
-  height: 24px;
-}
-.ol-camera-settings-icon > .ol-icon-wrap {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  background: var(--surface);
-  border-radius: 3px;
-}
-
-/* Inspection is a movable world window; list navigation never replaces it. */
-.ol-inspectors {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: var(--z-sheet);
-}
-.ol-inspector-slot {
-  position: absolute;
-  inset-inline-start: var(--hud-inset);
-  top: calc(var(--dock-top) + var(--inspector-offset));
-  pointer-events: auto;
-  max-height: calc(100vh / var(--ui-scale, 1) - var(--dock-top) - var(--space-4));
-}
-.ol-inspector-slot > .ol-panel {
-  width: min(420px, calc(100vw / var(--ui-scale, 1) - 32px));
-  height: auto;
-  max-height: inherit;
-}
-.ol-action-browser-embedded {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: var(--space-2);
-}
-.ol-inspector-switch {
-  padding: 0 var(--space-4) var(--space-2);
-}
-.ol-action-browser-embedded .ol-menu-scroll {
-  overflow: visible;
-  padding: 0;
-}
-.ol-hud[data-narrow='true'] .ol-inspector-slot {
-  inset-inline: var(--space-2);
-  top: var(--sheet-top);
-  bottom: var(--sheet-bottom);
-  height: auto;
-  max-height: none;
-}
-.ol-hud[data-narrow='true'] .ol-inspector-slot > .ol-panel {
-  width: 100%;
-  height: 100%;
-  max-height: 100%;
-}
-
-.ol-hud:not([data-narrow='true'])
-  .ol-dock-left:has(.ol-panel-slot:not([hidden]) > :is(#buildingPanel, #eventsPanel)) {
-  top: min(var(--dock-top), max(var(--hud-inset), calc(100% - var(--dock-bottom) - 520px)));
-}
-
-/* Narrow sheets keep the same work summary below the compact condition card.
- * It never participates in rail, clock or sheet geometry. */
-.ol-hud[data-narrow='true'] .ol-current-work {
-  --current-work-top: calc(var(--status-bottom) + var(--clock-height) + 2 * var(--space-3));
-  width: min(240px, calc(100% - 2 * var(--hud-inset)));
-}
-
-/* A short screen keeps the work label and review button readable between the
- * clock and launcher strip. Only the optional explanation scrolls. */
-.ol-hud:is([data-tight='true'], [data-short='true']) .ol-current-work {
-  padding: var(--space-1) var(--space-2);
-}
-.ol-hud:is([data-tight='true'], [data-short='true']) .ol-current-work-body {
-  padding-block: 0;
-  line-height: 18px;
-}
-
-.ol-work-disclosure {
-  display: inline-flex;
-  flex: none;
-  transform: rotate(-90deg);
-}
-.ol-work-disclosure[data-collapsed='true'] {
-  transform: rotate(90deg);
-}
-
-/* First-context information is a dismissible disclosure, not a modal or task. */
-.ol-opening-information {
-  display: flex;
-  flex-direction: column;
-  width: min(28rem, calc(100vw - 2 * var(--hud-inset)));
-  max-height: 30vh;
-  overflow: visible;
-  margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-}
-/* The frame and material stay fixed while the native disclosure reads inside. */
-.ol-opening-information > details {
-  border: 0;
-  padding: 0;
-  min-height: 0;
-  overflow: auto;
-}
-.ol-opening-information summary {
-  cursor: pointer;
-}
-.ol-world-controls[data-bounded] > .ol-opening-information {
-  /* The shared lower scroller reserves launcher space and owns tall text.
-     Keep the same disclosure readable through narrow/short/enlarged layouts. */
-  flex: none;
-  width: 100%;
-  max-height: none;
-  overflow: visible;
-  box-sizing: border-box;
-  margin: 0;
-}
-.ol-hud[data-picking='true'] .ol-opening-information {
-  visibility: hidden;
-}
-
-/* Settings hosts the existing camera command owner without HUD positioning. */
-.ol-camera[data-embedded] {
-  position: static;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  width: 100%;
-  max-width: 100%;
-  gap: var(--space-1);
-  background: transparent;
-  box-shadow: none;
-}
-.ol-camera[data-embedded] .ol-camera-advanced {
-  width: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(var(--control-md), 1fr));
 }

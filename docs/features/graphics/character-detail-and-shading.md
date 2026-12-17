@@ -8,8 +8,8 @@
 
 This specification records the target player-facing graphics settings and rendering strategy for character surface deformation and skin normal maps so body fidelity scales cleanly across hardware without affecting gameplay authority.
 
-- **Current behavior:** The browser client renders on PlayCanvas 2.22.2 using shared 4-bone GPU Linear Blend Skinning (`LBS`), hidden-surface coverage masks under clothing, and base + age skin normal maps in [person-materials.ts](../../../apps/client/src/characters/person-materials.ts). Live joint-angle pose drivers and per-build (`Muscle`/`Fullness`) normal blending are not implemented in runtime gameplay.
-- **Installed player.** [Unreal 5.9.0 development](../../production-workflows/unreal/art.md) uses approved cooked characters. [UE06 and UE08](../../maintainers/unreal-engine-5-migration.md) own native appearance and release checks. The browser renderer comparison remains separate. Simulation, permissions, AI, world rules and saves remain server-side.
+- **Browser reference:** The study renderer draws characters on PlayCanvas 2.22.2 using shared 4-bone GPU Linear Blend Skinning (`LBS`), hidden-surface coverage masks under clothing, and base + age skin normal maps in [person-materials.ts](../../../apps/client/src/characters/person-materials.ts). Live joint-angle pose drivers and per-build (`Muscle`/`Fullness`) normal blending are not implemented in runtime gameplay.
+- **Installed player.** [Unreal 5.9.0 development](../../production-workflows/unreal/art.md) uses approved cooked characters. [UE06 and UE08](../../maintainers/unreal-engine-5-migration.md) own native appearance and release checks. The [browser player is retired](../../projects/browser-player-retirement-tech-design.md). Simulation, permissions, AI, world rules and saves remain server-side.
 
 ## 2. Live joint-angle pose drivers
 
@@ -39,11 +39,11 @@ Check shading and texture residency separately.
 ## 5. Open design and qualification items
 
 - Exact camera-distance cutoff distances, fade transitions and Low / Medium / High / Ultra preset definitions for pose drivers and normal-map detail.
-- Target hardware profiles, texture pool and VRAM budgets, and the separate browser renderer comparison (`RCP`).
+- Target hardware profiles, virtual texture pool and VRAM budgets.
 - Paired visual and frame-time verification of pose drivers and multi-map normal blending on a packaged player with those features enabled.
 
 ## Maintained records
 
-- **Implementation:** [MetaHuman & body controls](../../maintainers/art/metahuman-poc.md#peacock-anatomy-controls), [People pilot](../../maintainers/art/people.md), and [Renderer comparison](../../maintainers/renderer-comparison.md).
+- **Implementation:** [MetaHuman & body controls](../../maintainers/art/metahuman-poc.md#peacock-anatomy-controls), [People pilot](../../maintainers/art/people.md), and [Renderer comparison](../../maintainers/completed/2026/renderer-comparison.md).
 - **Limits and constraints:** [Adult family and garment fit budgets](../../limits/3d-pixel-art.md#adult-family-and-garment-fit) and [Renderer comparison inventory](../../limits/renderer-comparison.md). No new discretionary runtime limits are introduced here; concrete distance gates and UE5 VRAM/streaming caps remain open pending measurement.
-- **Related contracts/designs:** [People authoring contract](../../projects/people-from-parts-authoring-contract.md), [Body reference-family workflow](../../production-workflows/art-flows/body-reference-family.md#13-cost-performance-and-isolated-experiments), and [Shared world presentation and renderer comparison](../../projects/renderer-comparison-feature-spec.md).
+- **Related contracts/designs:** [People authoring contract](../../projects/people-from-parts-authoring-contract.md), [Body reference-family workflow](../../production-workflows/art-flows/body-reference-family.md#13-cost-performance-and-isolated-experiments), and [Shared world presentation and renderer comparison](../../projects/archive/2026/renderer-comparison-feature-spec.md).

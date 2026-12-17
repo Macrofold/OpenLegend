@@ -35,7 +35,7 @@ pub(crate) async fn edit(State(state): State<PlayerRoutes>, request: Request) ->
         );
     }
     let references = state.references.clone();
-    let result = execute_edit(
+    let result = apply_edit(
         &state,
         selected.clone(),
         request.world_id,
@@ -62,7 +62,7 @@ pub(crate) async fn edit(State(state): State<PlayerRoutes>, request: Request) ->
     )
     .await;
     match result {
-        Ok(Some(edit)) => {
+        Ok(edit) => {
             match state
                 .authority
                 .current(&selected, Capability::Play, true, |_, _| {
@@ -72,15 +72,10 @@ pub(crate) async fn edit(State(state): State<PlayerRoutes>, request: Request) ->
                 Err(error) => access_failure(error),
             }
         }
-        Ok(None) => refusal(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "nickname-save-unconfirmed",
-            "The save hasn’t been confirmed. Reopen the person window to check the nickname.",
-        ),
         Err(WorldError::ProjectionChanged) => refusal(
             StatusCode::CONFLICT,
             "stale-world",
-            "Your character or the selected person changed. Reopen the person window.",
+            "Your character or the selected person changed.",
         ),
         Err(error) => failed(error),
     }

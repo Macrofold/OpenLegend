@@ -11,7 +11,7 @@ use crate::{live_save::LiveSaves, oidc::Oidc};
 use axum::{
     Router,
     extract::Request,
-    http::{HeaderValue, header},
+    http::{HeaderValue, StatusCode, header},
     middleware::{self, Next},
     response::Response,
 };
@@ -92,28 +92,56 @@ pub(crate) struct PreparedGame {
     lab: Option<crate::lab::Supervisor>,
 }
 
+// This binary can serve only the isolated worker fixture. The caller checks
+// the supervisor receipts and creates the database before launching Rust.
+#[cfg(feature = "benchmark-visibility")]
+fn configure_visibility(
+    settings: &ListenerSettings,
+    database: &DatabaseConfig,
+) -> Result<(), LaunchError> {
+    use openlegend_simulation::runtime::benchmark_visibility;
+    use std::env::{var, var_os};
+    use tokio_postgres::config::Host;
+
+    let prefix = var("OPENLEGEND_FIXTURE_DATABASE_PREFIX")?;
+    let provider_keys = [
+        "MACROFOLD_API_KEY", "TYPESAFE_API_KEY", "JEV_API_KEY",
+        "OPENAI_API_KEY", "OPENAI_EMBEDDING_API_KEY",
+    ];
+    if !settings.local || settings.host != "127.0.0.1" || settings.port != 0
+        || settings.mcp.is_some() || var("AI_BUDGET_USD")? != "0"
+        || provider_keys.iter().any(|key| var_os(key).is_some())
+        || !Path::new(&var("OPENLEGEND_VERIFICATION_MANIFEST")?).is_file()
+        || prefix.is_empty() || !database.get_dbname().is_some_and(|db| db.starts_with(&prefix))
+        || !matches!(database.get_hosts(), [Host::Tcp(host)] if host == "127.0.0.1")
+        || !database.get_hostaddrs().is_empty()
+    {
+        return Err("Visibility benchmark requires the managed loopback fixture".into());
+    }
+    let mode = var("OPEN_LEGEND_DIAGNOSTIC_VISIBILITY")?;
+    let roster = serde_json::from_str(&var("OPEN_LEGEND_BENCHMARK_PLAYERS")?)?;
+    benchmark_visibility::install(&mode, roster)?;
+    eprintln!("diagnostic_visibility={mode} recurring_perception={}", mode == "normal");
+    Ok(())
+}
+
 pub async fn serve(release: &Path, database: DatabaseConfig) -> Result<(), LaunchError> {
     #[cfg(feature = "profile-campaign")]
     let _profile = crate::profile::start_from_operator();
     let settings = ListenerSettings::read()?;
+    #[cfg(feature = "benchmark-visibility")]
+    configure_visibility(&settings, &database)?;
     let listen = TcpListener::bind((settings.host.as_str(), settings.port)).await?;
     let bound = listen.local_addr()?;
-    let browser = release.join("browser");
-    if !tokio::fs::metadata(browser.join("index.html"))
-        .await?
-        .is_file()
-    {
-        return Err("The operator release has no browser build".into());
-    }
     match setting("OPEN_LEGEND_STARTUP_MODE", "ordinary")?.as_str() {
         "ordinary" => (),
         "awaiting-creation" => {
-            return creation::serve(release, browser, database, listen, settings).await;
+            return creation::serve(release, database, listen, settings).await;
         }
         _ => return Err("Unsupported OPEN_LEGEND_STARTUP_MODE".into()),
     }
     let startup = Arc::new(
-        StartupStorage::open(release, database, 1, false)
+        StartupStorage::open_listener(release, database, false)
             .await?
             .with_witnessed_motion(witnessed_motion_enabled()?),
     );
@@ -125,7 +153,7 @@ pub async fn serve(release: &Path, database: DatabaseConfig) -> Result<(), Launc
     let loads = scenario_loads(release, &settings, &startup.store)?;
     let game = PreparedGame::open(
         Arc::new(game),
-        browser.clone(),
+        release,
         &settings,
         bound.port(),
         loads,
@@ -134,7 +162,34 @@ pub async fn serve(release: &Path, database: DatabaseConfig) -> Result<(), Launc
     )
     .await?;
     println!("OpenLegend listening on {bound}");
-    serve_with_recovery(game, listen, None, release, browser, &settings, startup).await
+    serve_with_recovery(game, listen, None, release, &settings, startup).await
+}
+
+/// The browser tools are an optional part of the release. Keep static files at
+/// their named routes so deep links cannot fall through to an application.
+async fn web_tools(release: &Path) -> Router {
+    let tools = release.join("browser");
+    let entry = tools.join("index.html");
+    // The Vite entry and release validator use this marker. A stale asset
+    // directory must not bring the retired browser player back at startup.
+    let current = tokio::fs::read_to_string(&entry).await.is_ok_and(|html| {
+        html.contains("name=\"openlegend-entry\" content=\"web-tools\"")
+    });
+    let router = if current {
+        Router::new()
+            .route_service("/", ServeFile::new(&entry))
+            .route_service("/cognition", ServeFile::new(&entry))
+            .nest_service(
+                "/assets",
+                ServeDir::new(tools.join("assets")).append_index_html_on_directories(false),
+            )
+    } else {
+        let unavailable = || async { (StatusCode::SERVICE_UNAVAILABLE, "Web tools are unavailable on this host.") };
+        Router::new()
+            .route("/", axum::routing::get(unavailable))
+            .route("/cognition", axum::routing::get(unavailable))
+    };
+    router.layer(middleware::from_fn(build_cache))
 }
 
 fn witnessed_motion_enabled() -> Result<bool, LaunchError> {
@@ -166,7 +221,6 @@ async fn serve_with_recovery(
     listen: TcpListener,
     extra: Option<Router>,
     release: &Path,
-    browser: PathBuf,
     settings: &ListenerSettings,
     startup: Arc<StartupStorage>,
 ) -> Result<(), LaunchError> {
@@ -213,7 +267,7 @@ async fn serve_with_recovery(
                     .await?;
             game = PreparedGame::open(
                 Arc::new(current),
-                browser.clone(),
+                release,
                 settings,
                 port,
                 loads.clone(),
@@ -251,7 +305,7 @@ fn report_native_memory(label: &str, custody: &openlegend_simulation::host::Byte
 impl PreparedGame {
     pub(crate) async fn open(
         game: Arc<CurrentServer>,
-        browser: PathBuf,
+        release: &Path,
         settings: &ListenerSettings,
         port: u16,
         loads: Arc<LoadInbox>,
@@ -284,11 +338,12 @@ impl PreparedGame {
             usize::try_from(6 * players)?,
             custody.clone(),
         )?);
+        let request_capacity = usize::try_from(4 * players)?;
         let inputs = Arc::new(crate::world_input::WorldInputs::new(
             authority.clone(),
             custody.clone(),
             usize::try_from(6 * players)?,
-            usize::try_from(4 * players)?,
+            request_capacity,
         )?);
         let grace = setting("OPEN_LEGEND_EXIT_GRACE_SECONDS", "15")?.parse::<f64>()?;
         if !(1.0..=60.0).contains(&grace) {
@@ -327,6 +382,7 @@ impl PreparedGame {
             saves.clone(),
             world_id.clone(),
             data.join("saves"),
+            request_capacity / 2,
         ));
         let timeline = identity.timeline.clone();
         let identity = Arc::new(tokio::sync::Mutex::new(identity));
@@ -334,7 +390,6 @@ impl PreparedGame {
             GameClock::new(
                 game.clone(),
                 saves.clone(),
-                checkpoints.clone(),
                 game.view_policy().base_ratio(),
                 identity.clone(),
             )
@@ -418,7 +473,7 @@ impl PreparedGame {
             clock.clone(),
             decisions.clone(),
             world_id,
-            usize::try_from(4 * players)?,
+            request_capacity,
             Duration::from_secs_f64(grace),
             usize::try_from(3 * players)?,
             display,
@@ -451,10 +506,7 @@ impl PreparedGame {
             (crate::lab::make_routes(routes, context).await?, None)
         } else {
             let supervisor = crate::lab::Supervisor::new(
-                browser
-                    .parent()
-                    .ok_or("Missing release directory")?
-                    .to_owned(),
+                release.to_owned(),
                 data.clone(),
                 settings.clone(),
                 port,
@@ -465,12 +517,7 @@ impl PreparedGame {
                 http_stop.clone(),
                 request_owner.clone(),
             );
-            let game_routes = Router::new()
-                .route_service("/", ServeFile::new(browser.join("index.html")))
-                .route_service("/cognition", ServeFile::new(browser.join("index.html")))
-                .fallback_service(ServeDir::new(browser).append_index_html_on_directories(false))
-                .layer(middleware::from_fn(build_cache))
-                .merge(requests);
+            let game_routes = web_tools(release).await.merge(requests);
             let game_routes = match game.installed_assets() {
                 Some(assets) => game_routes.merge(crate::player_http::assets::router(
                     assets.clone(),
@@ -644,8 +691,6 @@ async fn run(
         saves.story_waker(),
         end_http.subscribe(),
     ));
-    let checkpoint_stop = end_http.subscribe();
-    let checkpoint_work = checkpoints.run(checkpoint_stop);
     let (end_clock, clock_stop) = watch::channel(false);
     let (end_saves, save_stop) = watch::channel(false);
     let (end_lexical, lexical_stop) = watch::channel(false);
@@ -713,33 +758,33 @@ async fn run(
             }
         }
     };
-    tokio::pin!(http, clock_work, save_work, checkpoint_work, loading);
+    tokio::pin!(http, clock_work, save_work, loading);
     let mut http_result = None;
     let mut clock_result = None;
     let mut save_result = None;
     let mut decision_result = None;
-    let mut checkpoints_stopped = false;
     let signal = tokio::select! {
         result = &mut http => { http_result = Some(result); Ok(None) }
         result = &mut clock_work => { clock_result = Some(result); Ok(None) }
         result = &mut save_work => { save_result = Some(result); Ok(None) }
-        _ = &mut checkpoint_work => { checkpoints_stopped = true; Ok(None) }
         result = shutdown_signal() => result.map(|_| None).map_err(Into::into),
         request = &mut loading => request,
     };
     let _ = end_http.send(true);
     let _ = end_clock.send(true);
     let _ = end_lexical.send(true);
+    let file_work = checkpoints.drain();
     let stop_decisions = async move {
         // Let the scheduler acknowledge its in-flight PostgreSQL write and
         // register the corresponding task before draining decision owners.
-        let (scheduled, maintained, narrated, indexed, operator, retired) = tokio::join!(
+        let (scheduled, maintained, narrated, indexed, operator, retired, files) = tokio::join!(
             scheduler,
             maintenance,
             narration,
             semantic,
             operator_maintenance,
             account_retention,
+            file_work,
         );
         let settled = decisions.stop().await;
         scheduled?;
@@ -748,6 +793,7 @@ async fn run(
         indexed?;
         operator?;
         retired??;
+        files?;
         settled?;
         Ok::<_, LaunchError>(())
     };
@@ -756,7 +802,6 @@ async fn run(
     while http_result.is_none()
         || clock_result.is_none()
         || decision_result.is_none()
-        || !checkpoints_stopped
     {
         tokio::select! {
             result = &mut http, if http_result.is_none() => {
@@ -770,9 +815,6 @@ async fn run(
             }
             result = &mut stop_decisions, if decision_result.is_none() => {
                 decision_result = Some(result);
-            }
-            _ = &mut checkpoint_work, if !checkpoints_stopped => {
-                checkpoints_stopped = true;
             }
         }
     }

@@ -26,7 +26,7 @@ pub(crate) struct SingleInvoke<'a> {
 /// Families with a native single-step binding. Their exact installed
 /// arguments and activity ownership are checked by the frontier.
 pub(crate) fn supports_single_invoke_command(command: &NativeCommand) -> bool {
-    matches!(command, NativeCommand::Move { .. } | NativeCommand::Monitor { .. })
+    matches!(command, NativeCommand::Move { goal: crate::commands::MoveGoal::Point(_), .. } | NativeCommand::Monitor { .. })
 }
 
 /// Only these single-argument leaves have both a command owner and a saved-frontier matcher.
@@ -40,7 +40,7 @@ pub(super) enum SingleArgument<'a> {
 impl SingleArgument<'_> {
     pub(super) fn matches(self, command: &NativeCommand) -> bool {
         match (self, command) {
-            (Self::Movement { destination }, NativeCommand::Move { destination: actual, .. }) => {
+            (Self::Movement { destination }, NativeCommand::Move { goal: crate::commands::MoveGoal::Point(actual), .. }) => {
                 actual.matches_cell(destination)
             }
             (Self::Monitor { category }, NativeCommand::Monitor { category: actual, .. }) => {

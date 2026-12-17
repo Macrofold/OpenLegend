@@ -1,9 +1,11 @@
 //! Arrange a permitted exact lot between accessible storage endpoints.
 //! Prove both ancestry paths and their net packing changes before editing.
-use super::drop::inventory_work_bound;
+use super::drop::{inventory_work_bound, inventory_work_bound_with_carrier};
 use super::packing::PackingChange;
 use super::pickup::{DirectRelocation, compatible_lots};
 use super::*;
+use crate::ground_items::inspection::WorldStorage;
+use crate::simulation::SimulationState;
 use crate::text::JsText;
 use crate::work::WorkUnit;
 
@@ -136,7 +138,101 @@ pub(crate) fn same_container_merge(
         })
 }
 
+impl OwnedMove<&str> {
+    /// After sight and reach, recheck the selected container's access chain and
+    /// current inspection scope. Withdrawals require the exact page member.
+    pub(super) fn inspected_storage<'a>(
+        self,
+        state: &'a SimulationState,
+        actor: &str,
+        budget: &ByteBudget,
+        batch: Option<&super::stock::AdmittedStock<'_>>,
+    ) -> Result<Option<WorldStorage<'a>>, ExecutionError> {
+        let Some(id) = self.world_storage else { return Ok(None) };
+        let Some(storage) = WorldStorage::selected(state, actor, id) else { return Ok(None) };
+        if self.arrangement != OwnedArrangement::Move {
+            return Ok(None);
+        }
+        // A synchronous stock batch pins the inspected page before its first
+        // mutation. Its own earlier moves legitimately change that page.
+        let selected = if let Some(batch) = batch {
+            batch.permits(id, self.item_id, self.target_id)
+        } else {
+            storage.inspection(budget)?.is_some_and(|page|
+                self.target_id == id || page.item_ids.iter().any(|known| known == self.item_id))
+        };
+        Ok(selected.then_some(storage))
+    }
+}
+
+/// Visit the accessible chain nearest first. World deposits must already
+/// hold the inspected destination from this same candidate.
+pub(super) fn move_container<'a>(
+    state: &'a SimulationState,
+    actor: &'a Entity,
+    id: &str,
+    inspected: Option<WorldStorage<'a>>,
+    mut visit: impl FnMut(EntityHandle),
+) -> Result<Option<&'a Entity>, ExecutionError> {
+    let physical = &state.physical;
+    if let Some(storage) = inspected {
+        if storage.container.id != id {
+            return Ok(None);
+        }
+        for parent in storage.ancestry() {
+            visit(physical.entities.handle(&parent.id).ok_or(ExecutionError::Invariant)?);
+        }
+        return Ok(Some(storage.container));
+    }
+    if id == actor.id {
+        visit(
+            physical
+                .entities
+                .handle(id)
+                .ok_or(ExecutionError::Invariant)?,
+        );
+        return Ok(Some(actor));
+    }
+    let Some(bag_handle) = physical.entities.handle(id) else {
+        return Ok(None);
+    };
+    visit(bag_handle);
+    let selected = crate::install::owned_item_ancestry(physical, &actor.id, id, |parent| {
+        if let Some(handle) = physical.entities.handle(&parent.id) {
+            visit(handle);
+        }
+    })?
+    .filter(|bag| crate::install::inventory_bag_access(bag, &actor.id));
+    if selected.is_some() {
+        visit(
+            physical
+                .entities
+                .handle(&actor.id)
+                .ok_or(ExecutionError::Invariant)?,
+        );
+    }
+    Ok(selected)
+}
+
 impl CoreMutation<'_> {
+    /// An inventory transfer can change the same visible ground stock as a
+    /// pickup or drop. Keep bag contents private and leave empty remains intact.
+    pub(crate) fn publish_storage_move(&mut self, id: &str) -> Result<(), ExecutionError> {
+        let root = self.state.physical.entities.get(id).ok_or(ExecutionError::Invariant)?;
+        let kind = &self.state.installed.observation_rules.value().pile_kind;
+        if crate::ground_items::is_item_pile(kind, root) {
+            if !self.state.inventory.has_children(id) {
+                return self.retire_empty_pickup_pile(id);
+            }
+        } else if !crate::ground_items::is_remains_root(root) {
+            return Ok(());
+        }
+        self.journal.physical.change(PhysicalChange::ObservationParameters {
+            entity_id: id.into(),
+            request_detail: true,
+        })
+    }
+
     /// Arrange an exact lot after any world endpoint's sight and reach reply.
     /// Shared ancestors change once with the net load. The ordinary inventory
     /// journal owns both sides and the caller's private result.
@@ -174,23 +270,9 @@ impl CoreMutation<'_> {
             return Ok(Err(Refuse::Unavailable));
         }
         let (world_source, world_destination) = if let Some(id) = request.world_storage {
-            let Some(storage) =
-                crate::ground_items::inspection::WorldStorage::selected(state, actor, id)
-            else {
+            let Some(storage) = request.inspected_storage(state, actor, &self.journal.budget, batch)? else {
                 return Ok(Err(Refuse::Unavailable));
             };
-            if request.arrangement != OwnedArrangement::Move {
-                return Ok(Err(Refuse::Unavailable));
-            }
-            // A synchronous stock batch pins the inspected page before its first
-            // mutation. Its own earlier moves legitimately change that page.
-            let selected = if let Some(batch) = batch {
-                batch.permits(id,request.item_id,request.target_id)
-            } else {
-                storage.inspection(&self.journal.budget)?.is_some_and(|page|
-                    request.target_id==id || page.item_ids.iter().any(|known|known==request.item_id))
-            };
-            if !selected {return Ok(Err(Refuse::Unavailable));}
             if request.target_id == id {
                 (None, Some(storage))
             } else {
@@ -236,41 +318,22 @@ impl CoreMutation<'_> {
             None
         };
         let destination_id = if merge_target.is_some() { source } else { request.target_id };
-        let destination = if let Some(storage) = &world_destination {
-            for parent in storage.ancestry() {
-                destination_path.push(entities.handle(&parent.id).ok_or(ExecutionError::Invariant)?);
-            }
-            storage.container
-        } else {
-            let destination = if destination_id == actor {
-                body
-            } else {
-                let Some(destination) = crate::install::owned_item_ancestry(
-                    physical,
-                    actor,
-                    destination_id,
-                    |parent| destination_path.extend(entities.handle(&parent.id)),
-                )?
-                .filter(|bag| crate::install::inventory_bag_access(bag, actor)) else {
-                    return Ok(Err(Refuse::Unavailable));
-                };
-                destination_path.insert(
-                    0,
-                    entities.handle(&destination.id).ok_or(ExecutionError::Invariant)?,
-                );
-                destination
-            };
-            destination_path.push(actor_handle);
-            destination
+        let Some(destination) = move_container(state, body, destination_id, world_destination, |handle| {
+            destination_path.push(handle)
+        })? else {
+            return Ok(Err(Refuse::Unavailable));
         };
         let action = body.actor.as_ref().and_then(|body| body.action.as_ref());
-        if action.is_some() || !physical.holds.is_empty() {
+        let carrier = world_source
+            .and_then(|storage| storage.root.actor.as_ref())
+            .and_then(|body| body.action.as_ref());
+        if action.is_some() || carrier.is_some() || !physical.holds.is_empty() {
             let mut visit = || {
                 self.journal.meters.charge(&[(WorkUnit::Candidates, 1)])?;
                 Ok(())
             };
-            if inventory_work_bound(state, action, item, &mut visit)?
-                || merge_target.map(|target| inventory_work_bound(state, action, target, &mut visit))
+            if inventory_work_bound_with_carrier(state, action, carrier, item, Some(request.quantity), &mut visit)?
+                || merge_target.map(|target| inventory_work_bound(state, action, target, None, &mut visit))
                     .transpose()?.unwrap_or(false)
             {
                 return Ok(Err(Refuse::Busy));
@@ -290,9 +353,13 @@ impl CoreMutation<'_> {
         )?;
         if lot.revision != request.expected_revision
             || placement_revision != request.placement_revision
-            || request
-                .expected_contents_revision
-                .is_some_and(|rev| item.inventory_revision.unwrap_or_default() != rev)
+            // Only an accessible carried bag can have an issued contents
+            // revision. A guessed value must never probe a private bag.
+            || request.expected_contents_revision.is_some_and(|rev| {
+                world_source.is_some()
+                    || !crate::install::inventory_bag_access(item, actor)
+                    || item.inventory_revision.unwrap_or_default() != rev
+            })
             || target_revision != request.target_revision
         {
             return Ok(Err(Refuse::Stale));

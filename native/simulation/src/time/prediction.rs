@@ -487,43 +487,29 @@ impl MechanicalForecast {
                 let rate = crate::movement::work_rate::work_rate(core.state, entity, &action.kind)?;
                 bound.limit(action.remaining_seconds / rate);
             }
-            if action.stage != "approaching" || action.path.is_empty() {
+            let path = action.ground_deadline_path();
+            if action.stage != "approaching" || path.is_empty() {
                 continue;
             }
             let speed = installed.movement_speed_at(entity, now)?;
-            if action.keeps_motion_sample()
+            let (legs, metres) = if action.keeps_motion_sample()
                 && action.navigation.is_none()
                 && !referenced.contains(&entity.id)
             {
                 private_walkers.insert(*handle);
-                let mut from = entity
-                    .world_position()
-                    .ok_or(ExecutionError::InvalidPosition)?;
-                let mut support = match &entity.placement {
-                    Some(crate::state::Placement::World {
-                        support_surface_id, ..
-                    }) => support_surface_id.as_deref(),
-                    _ => return Err(ExecutionError::InvalidPosition),
-                };
-                let mut length = 0.0;
-                for point in &action.path {
-                    length += crate::spatial::distance(from, point.point());
-                    from = point.point();
-                    if Some(point.surface_id.as_str()) != support {
-                        break;
-                    }
-                    support = Some(&point.surface_id);
-                }
-                bound.limit(epsilon.max(length / speed));
+                (path, f64::INFINITY)
             } else {
-                let start = entity
-                    .world_position()
-                    .ok_or(ExecutionError::InvalidPosition)?;
-                bound.limit(travel.get(*handle) / speed);
-                bound.limit(
-                    epsilon.max(crate::spatial::distance(start, action.path[0].point()) / speed),
-                );
-            }
+                (&path[..1], travel.get(*handle))
+            };
+            let seconds = super::motion::ground_seconds(
+                &installed,
+                entity,
+                legs,
+                speed,
+                metres,
+                bound.seconds,
+            )?;
+            bound.limit(epsilon.max(seconds));
         }
         bound.limit(crate::status::attribute_boundary(&read, &sums, epsilon)?);
         for handle in participants.statuses().iter().filter(selected) {

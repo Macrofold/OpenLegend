@@ -1,3 +1,16 @@
+import {
+  actionInReach,
+  actionReach,
+  approachPath,
+  currentNavigationProfile,
+  endpointUseful,
+  navigationBlocked,
+  prepareApproach,
+  siteCurrent,
+  targetPosition,
+  type ApproachEffects,
+} from './navigation-operations.js';
+import { validApproachGoal } from './spatial-state.js';
 import { expressionProblem, commitExpression } from './expressions.js';
 import {
   prepareNativeValueHolds,
@@ -71,11 +84,7 @@ import {
 } from './perception-timing.js';
 import { currentDetailedAttention } from './attention.js';
 import { beginNativeChangeFeed, takeNativeChanges } from './native-change-feed.js';
-import {
-  pendingNavigationEntityIds,
-  navigationMembershipChanged,
-  nativeEntityGroups,
-} from './entity-index.js';
+import { navigationMembershipChanged, nativeEntityGroups } from './entity-index.js';
 import { NativeStatusPreparation } from './native-status-preparation.js';
 import type { TemporalEvidenceState, TemporalPage } from './temporal-evidence.js';
 import { temporalPageSelectionSource } from './temporal-frames.js';
@@ -137,13 +146,10 @@ import {
   type ConstructionPermissionPreparation,
 } from './construction-permissions.js';
 import { expireSensoryAwareness } from './experience.js';
-import {
-  nativeRefugePreparationReady,
-  type NativeRefugePreparations,
-} from './native-response-navigation.js';
+import { type NativeRefugePreparations } from './native-response-navigation.js';
 import { nativeResponseProfile, type NativeLocomotion } from './native-response.js';
 import type { NativeRefugeRoute } from './native-response-refuge.js';
-import { navigationResultProblem } from './navigation-result.js';
+
 import { AnimalWorkQueue, type AnimalWorkPreparation } from './animal-work-queue.js';
 import { entityGet, entityOwn } from './entity-collection.js';
 import {
@@ -374,7 +380,6 @@ import {
   nextTerritorialReview,
   territorialRefusal,
   admitTerritorialDetour,
-  territorialDetourAvailable,
   noteTerritorialInjury,
 } from './territorial-threat.js';
 import {
@@ -452,13 +457,12 @@ import {
   strikeLocomotion,
   actionHasMotion,
   movingStrikeInReach,
-  movingStrikeStance,
 } from './strikes.js';
 import { inspectPossessions, recordInspectedItems } from './inventory-inspection.js';
 import { exposedPlaces, placeLandmarkIndex } from './places.js';
 import { reconcileConditions } from './conditions.js';
 import { gatheringYield, gatheringBindingProblem } from './gathering.js';
-import { FOLLOW_RULES, followState, updateFollowPath, followUnavailable } from './follow.js';
+import { FOLLOW_RULES, followState, updateFollowPath, followTarget } from './follow.js';
 import { FOLLOW_OUTCOMES } from './worlds/base/navigation.js';
 import { updateContactEpisodes } from './contact-acquisition.js';
 import { confirmActionRevision, activityCommandSyntax } from './agency.js';
@@ -476,9 +480,6 @@ import {
   completeGeometryBatch,
   type GeometryBatch,
   type SightRay,
-  type RoutePlan,
-  type NavigationRequest,
-  type NavigationResult,
   type SurfacePoint,
 } from '@open-legend/spatial';
 import {
@@ -582,18 +583,15 @@ import {
   visionQuery,
   sensesFor,
   contactViews,
-  directProbe,
   sightPreparationQuery,
   routineSensePolicy,
 } from './perception.js';
 import {
   distance,
   interactionAnchor,
-  findPath,
   hasLineOfSight,
   hasLineOfEffect,
   canReachEntity,
-  findApproachPath,
   sameSurfacePoint,
   isWalkable,
 } from './spatial.js';
@@ -606,7 +604,6 @@ import type {
   ItemInstance,
   MemoryRecord,
   Outcome,
-  Position,
   Transition,
   WorldEvent,
   WorldState,
@@ -745,229 +742,9 @@ export function ammoFor(
       world.itemDefinitions[item.definitionId]?.ammunition?.kind === kind,
   );
 }
-function actionReach(world: WorldState, action: Action): number {
-  if (action.type === 'fish')
-    return (
-      castDefinition(world, entityGet(world.entities, action.targetId ?? ''))?.stanceTolerance ?? 0
-    );
-  if (action.type === 'pickup' || action.type === 'feed') return world.itemHandling.reach;
-  if (action.type === 'treat-scar') return reincarnationPolicy(world)?.treatment?.reach ?? 0;
-  if (action.type === 'strike') {
-    const definition = strikeDefinition(action.definitionId, world, action.weaponItemId);
-    return (
-      (action.attackExecution
-        ? definition?.range
-        : action.strikeMotion
-          ? definition?.preparationMotion?.standOffRange
-          : definition?.preparationMotion?.startRange) ??
-      definition?.approachRange ??
-      definition?.range ??
-      0
-    );
-  }
-  if (!['hunt', 'practice-shot', 'aim', 'shoot-once'].includes(action.type))
-    return SIMULATION_RULES.interactionRadius;
-  const range =
-    world.itemDefinitions[itemFor(world, action.weaponItemId ?? '')?.definitionId ?? '']
-      ?.rangedWeapon?.range ?? 0;
-  // The selected profile owns its approach allowance. Completion rechecks actual range.
-  return rangedApproachRange(world, range);
-}
-/** These activities travel to an explicitly chosen stance rather than a target's
- * current body. Keep endpoint selection and route completion on the same rule. */
-function approachesChosenDestination(action: Action): boolean {
-  switch (action.type) {
-    case 'move':
-    case 'assemble':
-    case 'operate-gate':
-    case 'impact-boundary':
-    case 'place-hearth':
-    case 'fish':
-      return true;
-    default:
-      return false;
-  }
-}
-function targetPosition(world: WorldState, action: Action): Position | undefined {
-  if (action.ranged?.aimPoint) return action.ranged.aimPoint;
-  return approachesChosenDestination(action)
-    ? action.destination
-    : worldPosition(actionTarget(world, action));
-}
-function actionTarget(world: WorldState, action: Action): Entity | undefined {
-  return entityGet(
-    world.entities,
-    (action.ranged ? action.ranged.aimTarget?.id : (action.targetId ?? action.heatId)) ?? '',
-  );
-}
-function actionInReach(
-  world: WorldState,
-  actor: Entity,
-  action: Action,
-  origin = worldPosition(actor),
-): boolean {
-  // A route in progress ends at its last point, not wherever a slice happens to stop inside
-  // the tolerance, so arrival does not depend on how elapsed time was divided.
-  if (approachesChosenDestination(action))
-    return (
-      !!action.destination &&
-      !action.path.length &&
-      worldSupport(actor) === action.destination.surfaceId &&
-      distance(origin, action.destination) <=
-        (action.type === 'fish' ? actionReach(world, action) : MOVEMENT.arrivalTolerance)
-    );
-  if (action.ranged?.aimPoint) return true;
-  const target = actionTarget(world, action);
-  if (
-    target &&
-    action.type === 'strike' &&
-    strikeDefinition(action.definitionId, world, action.weaponItemId)?.preparationMotion
-  )
-    return movingStrikeInReach(world, actor, target, actionReach(world, action), origin);
-  if (target && action.ranged)
-    return (
-      distance(interactionAnchor(world, actor, origin), baseRangedTargetPoint(world, target)) <=
-        (action.attackExecution
-          ? world.itemDefinitions[itemFor(world, action.weaponItemId!)!.definitionId]!.rangedWeapon!
-              .range
-          : actionReach(world, action)) &&
-      (action.type !== 'practice-shot' ||
-        hasLineOfSight(
-          world,
-          interactionAnchor(world, actor, origin),
-          baseRangedTargetPoint(world, target),
-        ))
-    );
-  return !!target && canReachEntity(world, actor, target, actionReach(world, action), origin);
-}
-function approachPath(world: WorldState, actor: Entity, action: Action): RoutePlan | null {
-  if (!supportedPosition(actor)) return null;
-  const destination = targetPosition(world, action);
-  if (!destination) return null;
-  if (action.strikeMotion) {
-    const target = actionTarget(world, action),
-      definition = strikeDefinition(action.definitionId, world, action.weaponItemId),
-      stance =
-        target &&
-        definition?.preparationMotion &&
-        movingStrikeStance(world, actor, target, definition.preparationMotion.standOffRange);
-    return stance
-      ? findPath(
-          world,
-          worldPosition(actor),
-          stance,
-          worldSupport(actor)!,
-          stance.surfaceId,
-          bodyProfile(actor),
-        )
-      : null;
-  }
-  if (visionRadius(world, actor) === 0) {
-    const path = directProbe(
-      world,
-      worldPosition(actor),
-      destination,
-      worldSupport(actor)!,
-      approachesChosenDestination(action)
-        ? action.destination!.surfaceId
-        : (worldSupport(actionTarget(world, action)) ?? undefined),
-      bodyProfile(actor),
-    );
-    return path ? { status: 'reached', path, length: 0, expanded: 0 } : null;
-  }
-  return approachesChosenDestination(action)
-    ? findPath(
-        world,
-        worldPosition(actor),
-        action.destination!,
-        worldSupport(actor)!,
-        action.destination!.surfaceId,
-        bodyProfile(actor),
-      )
-    : actionTarget(world, action)
-      ? findApproachPath(
-          world,
-          actor,
-          actionTarget(world, action)!,
-          actionReach(world, action),
-          actor.actor?.controller === 'native' && !!actor.animal,
-          action.ranged ? baseRangedTargetPoint(world, actionTarget(world, action)!) : undefined,
-        )
-      : null;
-}
-interface ApproachEffects {
-  territorialDetour?: true;
-  navigationWait?: 'entity' | 'world';
-}
 interface PreparedNativeOperation {
   action: Action;
   approachEffects: ApproachEffects;
-}
-/** Prepare a disposable action without spending an episode allowance or publishing
- * navigation membership. Preview, execution and motion shadows share this route owner. */
-function prepareApproach(
-  world: WorldState,
-  actor: Entity,
-  action: Action,
-  suppliedRoute?: SurfacePoint[],
-): ApproachEffects | Outcome {
-  const ordinaryRules = selectedOrdinaryActionRules(world);
-  if (!targetPosition(world, action))
-    return outcome(false, 'missing-target', 'That target no longer exists.');
-  if (suppliedRoute) {
-    const from = supportedPosition(actor);
-    if (!from || !action.destination)
-      return outcome(false, 'unsupported', 'Native movement requires actual support.');
-    const problem = navigationResultProblem(
-      spatialMap(world),
-      {
-        from,
-        destinations: [action.destination],
-        body: bodyProfile(actor),
-        geometryRevision: spatialMap(world).spatial.revision,
-      },
-      { status: 'reached', path: suppliedRoute, length: 0 },
-      bodyProfile(actor),
-    );
-    if (problem) return outcome(false, 'invalid-native-route', problem);
-    const inReach = actionInReach(world, actor, action);
-    action.path = suppliedRoute.map((point) => ({ ...point }));
-    if (!inReach) action.stage = 'approaching';
-    delete action.navigation;
-    const native = actor.actor?.controller === 'native' && actor.animal;
-    const wait =
-      native &&
-      nativeResponseProfile(world, native.episode?.profilePin ?? native.profile)?.candidates
-        .navigationWait;
-    return inReach ? {} : { navigationWait: wait || 'world' };
-  }
-  if (actionInReach(world, actor, action)) return {};
-  const path = approachPath(world, actor, action);
-  if (!path)
-    return outcome(false, ordinaryRules.unreachable.code, ordinaryRules.unreachable.message);
-  if (path.status !== 'reached' && path.status !== 'pending')
-    return outcome(false, path.status, ordinaryRules.noRoute.message);
-  if (path.status === 'pending' && !territorialDetourAvailable(actor))
-    return outcome(
-      false,
-      'route-allowance',
-      'The animal has exhausted this pursuit route allowance.',
-    );
-  action.stage = 'approaching';
-  action.path = path.path;
-  const native = actor.actor?.controller === 'native' && actor.animal;
-  const wait =
-    native &&
-    nativeResponseProfile(world, native.episode?.profilePin ?? native.profile)?.candidates
-      .navigationWait;
-  action.navigation =
-    path.status === 'pending'
-      ? { request: { ...path.request, ...(wait ? { wait } : {}) } }
-      : undefined;
-  return {
-    ...(path.status === 'pending' ? { territorialDetour: true as const } : {}),
-    navigationWait: wait || 'world',
-  };
 }
 function commitApproachEffects(world: WorldState, actor: Entity, effects: ApproachEffects): void {
   if (effects.territorialDetour && !admitTerritorialDetour(actor))
@@ -980,203 +757,10 @@ function approach(world: WorldState, actor: Entity, action: Action): Outcome | n
   commitApproachEffects(world, actor, effects);
   return null;
 }
-/** World-blocking navigation is a technical barrier; entity waits keep only their requester
- * stationary. Stale requests do not
- * block time: the next native step reconciles them. Never include another actor's destination
- * in the public barrier indicator. docs/architecture.md#navigation-preparation
- */
 type NativeConstruction = ConstructionPermissionBatch & {
   nativeValueHolds?: NativeValueHoldContext;
   boundaryExits?: BoundaryExitPreparations;
 };
-
-function pendingNavigation(
-  world: WorldState,
-  actorIds?: readonly string[],
-  prepared?: NativeRefugePreparations,
-  construction?: Pick<NativeConstruction, 'permissions' | 'campAssets' | 'boundaryExits'>,
-  worldOnly = true,
-): boolean {
-  const candidates = pendingNavigationEntityIds(world, worldOnly);
-  if (!candidates.size) return false;
-  const actors = actorIds
-    ? actorIds.filter((id) => candidates.has(id)).map((id) => entityGet(world.entities, id)!)
-    : [...candidates]
-        .map((id) => entityGet(world.entities, id))
-        .filter((entity): entity is Entity => !!entity);
-  return actors.some((entity) => {
-    if (entity.actor?.action?.assemblyExitPending) {
-      if (!construction) return true;
-      const checked = pendingBoundaryExitPreparation(
-        world,
-        entity.id,
-        construction.permissions,
-        construction.campAssets,
-        construction.boundaryExits,
-      );
-      if (checked?.outcome.code === 'construction-exit-pending') return true;
-    }
-    if (
-      (entity?.animal?.episode?.proposal || entity?.animal?.foraging?.proposal) &&
-      (!worldOnly ||
-        (entity.animal.episode?.proposal ?? entity.animal.foraging?.proposal)?.wait !== 'entity') &&
-      !nativeRefugePreparationReady(world, entity, prepared)
-    )
-      return true;
-    const request = entity.actor?.action?.navigation;
-    if (
-      !entity.actor?.alive ||
-      !activelyParticipates(entity) ||
-      entity.actor.incapacitated ||
-      !request ||
-      (worldOnly && request.request.wait === 'entity') ||
-      request.failure
-    )
-      return false;
-    if (
-      entity.actor.action?.nativeLocomotion?.mode === 'escape' &&
-      entity.animal?.episode &&
-      entity.animal.episode.reviewAt <= world.simTime &&
-      !entity.animal.episode.proposal
-    )
-      return false;
-    // Lost follow authority must reach native cancellation without waiting for an obsolete route.
-    if (
-      entity.actor.action?.type === 'follow' &&
-      followUnavailable(world, entity, entity.actor.action)
-    )
-      return false;
-    const body = bodyProfile(entity);
-    return (
-      request.request.geometryRevision === spatialMap(world).spatial.revision &&
-      request.request.from.surfaceId === worldSupport(entity) &&
-      distance(worldPosition(entity), request.request.from) < 1e-7 &&
-      body.radius === request.request.body.radius &&
-      body.height === request.request.body.height &&
-      body.maxSlope === request.request.body.maxSlope
-    );
-  });
-}
-
-/** Pending work of either scope, used by the existing worker coordinator. */
-export function navigationPending(
-  world: WorldState,
-  actorIds?: readonly string[],
-  prepared?: NativeRefugePreparations,
-  construction?: Pick<NativeConstruction, 'permissions' | 'campAssets' | 'boundaryExits'>,
-): boolean {
-  return pendingNavigation(world, actorIds, prepared, construction, false);
-}
-/** Only requests explicitly selecting entity waits may let the clock continue. */
-export function navigationBlocked(
-  world: WorldState,
-  actorIds?: readonly string[],
-  prepared?: NativeRefugePreparations,
-  construction?: Pick<NativeConstruction, 'permissions' | 'campAssets' | 'boundaryExits'>,
-): boolean {
-  return pendingNavigation(world, actorIds, prepared, construction);
-}
-
-/** Route results are untrusted derived data. Only a matching current action may accept them;
- * preparation may finish while paused, but this transition never moves or consumes anything.
- * archive/07-technical-architecture/spatial-world-runtime.md#navigation-preparation
- */
-export function completeNavigation(
-  original: WorldState,
-  actorId: string,
-  actionId: string,
-  request: NavigationRequest,
-  result: NavigationResult,
-): Transition {
-  return completeNavigationResult(original, actorId, actionId, request, result, false);
-}
-
-export interface NavigationCompletion {
-  actorId: string;
-  actionId: string;
-  request: NavigationRequest;
-  result: NavigationResult;
-}
-
-/** Preserve each answer's checks and reconciliation in order, without repeatedly
- * finalizing earlier answers. Nothing advances between these derived completions.
- * docs/performance.md#navigation-failure-and-shutdown
- */
-export function completeNavigationBatch(
-  original: WorldState,
-  answers: readonly NavigationCompletion[],
-): WorldState {
-  if (!answers.length) return original;
-  const world = draftWorld(original, {
-    materializeNativeEntities: [...new Set(answers.map((answer) => answer.actorId))],
-  });
-  let accepted = false;
-  for (const answer of answers) {
-    const transition = completeNavigationResult(
-      world,
-      answer.actorId,
-      answer.actionId,
-      answer.request,
-      answer.result,
-      true,
-    );
-    accepted ||= transition.outcome.ok;
-  }
-  return accepted ? finishTransitionWorld(world) : original;
-}
-
-function completeNavigationResult(
-  original: WorldState,
-  actorId: string,
-  actionId: string,
-  request: NavigationRequest,
-  result: NavigationResult,
-  batched: boolean,
-): Transition {
-  const source = entityGet(readOnlyDraftView(readOnlyDraftView(original).entities), actorId),
-    action = source?.actor?.action;
-  const stale = (): Transition => ({
-    world: original,
-    events: [],
-    outcome: outcome(false, 'stale-route', 'The route request is no longer current.'),
-  });
-  if (
-    !source?.actor?.alive ||
-    !activelyParticipates(source) ||
-    source.actor.incapacitated ||
-    !action ||
-    action.id !== actionId ||
-    !action.navigation ||
-    canonicalJson(action.navigation.request) !== canonicalJson(request) ||
-    request.geometryRevision !== spatialMap(original).spatial.revision ||
-    worldSupport(source) !== request.from.surfaceId ||
-    distance(worldPosition(source), request.from) > 1e-7
-  )
-    return stale();
-  const profile = bodyProfile(source);
-  if (
-    profile.radius !== request.body.radius ||
-    profile.height !== request.body.height ||
-    profile.maxSlope !== request.body.maxSlope
-  )
-    return stale();
-  const failure = navigationResultProblem(spatialMap(original), request, result, profile);
-  const world =
-      batched && isDraft(original)
-        ? original
-        : draftWorld(original, { materializeNativeEntities: [actorId] }),
-    current = entityGet(world.entities, actorId)!.actor!.action!;
-  if (failure) current.navigation!.failure = failure;
-  else {
-    current.path = result.path.map((p) => ({ ...p }));
-    delete current.navigation;
-  }
-  return (batched ? finishInDraft : finish)(
-    world,
-    [],
-    outcome(true, failure ? 'route-blocked' : 'route-ready', failure ?? 'Route ready.'),
-  );
-}
 
 function materialRequirements(
   world: WorldState,
@@ -2280,6 +1864,8 @@ function prepareNativeOperation(
       action.targetLife = entityGet(world.entities, command.targetId)!.actor?.physicalLife ?? 0;
       action.follow = followState(world, actor, command, desiredDistance);
       const error = updateFollowPath(world, actor, action, false);
+      if (action.navigation)
+        approachEffects.navigationWait = action.navigation.request.wait ?? 'world';
       if (error)
         return reject(
           selectedOccurrenceRules(world).response.offers.availability.followUnavailableCode,
@@ -2294,6 +1880,22 @@ function prepareNativeOperation(
       break;
     }
     case 'move': {
+      if (command.approach !== undefined) {
+        if (
+          command.destination !== undefined ||
+          !validApproachGoal(command.approach) ||
+          command.approach.storage ||
+          visionRadius(world, actor) === 0
+        )
+          return reject(
+            ordinaryRules.unsupportedNavigation.code,
+            ordinaryRules.unsupportedNavigation.message,
+          );
+        action = temporary('move', 0);
+        action.stage = 'approaching';
+        action.approach = cloneValue(command.approach);
+        break;
+      }
       if (
         visionRadius(world, actor) === 0 &&
         (!validPosition(command.destination) ||
@@ -3215,6 +2817,7 @@ function executeCommandNative(
       !state ||
       !action ||
       action.type !== 'move' ||
+      action.approach ||
       !action.destination ||
       canonicalJson(pin) !== canonicalJson(binding.profile) ||
       (locomotion !== binding.locomotion &&
@@ -4515,6 +4118,7 @@ function executeCommandNative(
     component.planGeneration++;
     if (
       !action.nativeLocomotion &&
+      (!action.approach || !!action.navigation || !!action.path.length) &&
       !selectedRoutineMovement(
         world,
         actor.id,
@@ -4526,44 +4130,46 @@ function executeCommandNative(
         world,
         events,
         ordinaryRules.actionStartedEvent,
-        action.gateWork || action.boundaryImpact
-          ? subjectNarration(
-              actor,
-              action.stage === 'approaching' ? 'started moving.' : 'started working.',
-            )
-          : (action.type === 'move' ||
-                action.type === 'assemble' ||
-                action.type === 'operate-gate' ||
-                action.type === 'impact-boundary' ||
-                action.type === 'place-hearth') &&
-              action.destination
+        action.approach
+          ? subjectNarration(actor, ordinaryRules.approachDeparture)
+          : action.gateWork || action.boundaryImpact
             ? subjectNarration(
                 actor,
-                ordinaryRules.movementDeparture
-                  .replaceAll('{x}', String(action.destination.x))
-                  .replaceAll('{z}', String(action.destination.z)),
+                action.stage === 'approaching' ? 'started moving.' : 'started working.',
               )
-            : action.type === 'tend-fire'
+            : (action.type === 'move' ||
+                  action.type === 'assemble' ||
+                  action.type === 'operate-gate' ||
+                  action.type === 'impact-boundary' ||
+                  action.type === 'place-hearth') &&
+                action.destination
               ? subjectNarration(
                   actor,
-                  `${fireCareStartText(action.fireOperation!, entityGet(world.entities, action.targetId!) ?? 'fire')}.`,
+                  ordinaryRules.movementDeparture
+                    .replaceAll('{x}', String(action.destination.x))
+                    .replaceAll('{z}', String(action.destination.z)),
                 )
-              : action.type === 'feed'
-                ? subjectNarration(actor, selectedFeedingTerms(world).started)
-                : action.type === 'gather'
-                  ? subjectNarration(actor, gatheringCopy.started)
-                  : subjectNarration(
-                      actor,
-                      action.type === 'cook'
-                        ? preparationCopy.started
-                        : action.type === 'follow'
-                          ? FOLLOW_OUTCOMES.started
-                          : action.evasion
-                            ? BASE_EVASION_TEXT.started
-                            : action.type === 'craft'
-                              ? craftStartedText(world, world.recipes[action.recipeId!]!.name)
-                              : `started ${action.type === 'practice-shot' || action.type === 'coaching' ? `the activity “${nativeActivityView(world, command).name}”` : action.type}.`,
-                    ),
+              : action.type === 'tend-fire'
+                ? subjectNarration(
+                    actor,
+                    `${fireCareStartText(action.fireOperation!, entityGet(world.entities, action.targetId!) ?? 'fire')}.`,
+                  )
+                : action.type === 'feed'
+                  ? subjectNarration(actor, selectedFeedingTerms(world).started)
+                  : action.type === 'gather'
+                    ? subjectNarration(actor, gatheringCopy.started)
+                    : subjectNarration(
+                        actor,
+                        action.type === 'cook'
+                          ? preparationCopy.started
+                          : action.type === 'follow'
+                            ? FOLLOW_OUTCOMES.started
+                            : action.evasion
+                              ? BASE_EVASION_TEXT.started
+                              : action.type === 'craft'
+                                ? craftStartedText(world, world.recipes[action.recipeId!]!.name)
+                                : `started ${action.type === 'practice-shot' || action.type === 'coaching' ? `the activity “${nativeActivityView(world, command).name}”` : action.type}.`,
+                      ),
         actor,
         action.targetId,
         { actionType: action.type },
@@ -4794,7 +4400,7 @@ function completeAction(
       break;
     }
     case 'move':
-      if (!action.destination || !actionInReach(world, actor, action)) {
+      if (!actionInReach(world, actor, action)) {
         failAction(
           world,
           actor,
@@ -5318,17 +4924,7 @@ function intervalMovementTracks(
         !action.navigation &&
         !actionInReach(shadow, actor, action)
       ) {
-        const last = action.path.at(-1),
-          target = actionTarget(shadow, action);
-        const useful =
-          last &&
-          (approachesChosenDestination(action)
-            ? last.surfaceId === action.destination!.surfaceId &&
-              distance(last, action.destination!) <=
-                (action.type === 'fish' ? actionReach(shadow, action) : MOVEMENT.arrivalTolerance)
-            : action.ranged
-              ? actionInReach(shadow, actor, action, last)
-              : target && canReachEntity(shadow, actor, target, actionReach(shadow, action), last));
+        const useful = endpointUseful(shadow, actor, action);
         if (
           !useful &&
           ((action.replans ?? 0) >= MOVEMENT.maxReplans ||
@@ -5621,6 +5217,10 @@ function advanceAction(
     failAction(world, actor, events, selectedOrdinaryActionRules(world).naturalContact.unavailable);
     return;
   }
+  if (action.approachSite && !siteCurrent(world, action)) {
+    failAction(world, actor, events, selectedOrdinaryActionRules(world).movementMissingDestination);
+    return;
+  }
   if (action.type === 'feed' && action.stage === 'working') {
     const problem = nativeFeedingProblem(world, actor, action);
     if (problem) {
@@ -5667,10 +5267,10 @@ function advanceAction(
     )
       failAction(world, actor, events, FOLLOW_OUTCOMES.blocked);
     if (actor.actor!.action && action.follow?.complete) {
-      const target = entityGet(world.entities, action.targetId!);
+      const target = followTarget(world, actor, action);
       if (
         target &&
-        !followUnavailable(world, actor, action) &&
+        typeof target !== 'string' &&
         canReachEntity(world, actor, target, action.follow.distance)
       ) {
         finishPlanAction(
@@ -5689,22 +5289,14 @@ function advanceAction(
     return; // Ordinary relational following continues to hold; finite proximity ends.
   }
   if (action.stage === 'approaching') {
-    if (action.navigation?.failure) {
-      failAction(world, actor, events, action.navigation.failure);
-      return;
-    }
+    // A changed input invalidates a cached failure as well as an outstanding
+    // request. Rebuilding this search consumes no gameplay repair attempt.
+    const refresh = !!action.navigation;
     if (action.navigation) {
-      const requested = action.navigation.request;
-      const profile = bodyProfile(actor);
-      if (
-        requested.geometryRevision === spatialMap(world).spatial.revision &&
-        requested.body.radius === profile.radius &&
-        requested.body.height === profile.height &&
-        requested.body.maxSlope === profile.maxSlope &&
-        requested.from.surfaceId === worldSupport(actor) &&
-        distance(requested.from, worldPosition(actor)) < 1e-7
-      )
+      if (currentNavigationProfile(world, actor, action.navigation.request)) {
+        if (action.navigation.failure) failAction(world, actor, events, action.navigation.failure);
         return;
+      }
       delete action.navigation;
     }
     const destination = targetPosition(world, action);
@@ -5726,24 +5318,8 @@ function advanceAction(
     }
     if (seconds === 0 && !moveAlongPath(world, actor, action.path, 0)) action.path = [];
     if (!actionInReach(world, actor, action)) {
-      const last = action.path.at(-1);
-      const endpointUseful =
-        last &&
-        (approachesChosenDestination(action)
-          ? last.surfaceId === action.destination!.surfaceId &&
-            distance(last, action.destination!) <=
-              (action.type === 'fish' ? actionReach(world, action) : MOVEMENT.arrivalTolerance)
-          : action.ranged
-            ? actionInReach(world, actor, action, last)
-            : canReachEntity(
-                world,
-                actor,
-                actionTarget(world, action)!,
-                actionReach(world, action),
-                last,
-              ));
-      if (!endpointUseful) {
-        if ((action.replans ?? 0) >= MOVEMENT.maxReplans) {
+      if (!endpointUseful(world, actor, action)) {
+        if (!refresh && (action.replans ?? 0) >= MOVEMENT.maxReplans) {
           failAction(
             world,
             actor,
@@ -5752,7 +5328,7 @@ function advanceAction(
           );
           return;
         }
-        action.replans = (action.replans ?? 0) + 1;
+        if (!refresh) action.replans = (action.replans ?? 0) + 1;
         const error = approach(world, actor, action);
         if (error) {
           failAction(world, actor, events, error.message);

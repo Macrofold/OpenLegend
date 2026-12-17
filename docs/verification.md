@@ -156,6 +156,7 @@ Current 3× scene investigation: [plain-language results, before/after tables an
 - [Hearing cache review](verification/hearing-cache-review.md) and [integration with main](verification/hearing-main-integration.md).
 - [Optional perception range guides](verification/perception-overlays.md): native sight/sound comparisons, elevation/barriers, unchanged player/AI evidence, responsive persisted controls and representative display cost.
 - [Spatial world and initial scaling reviews](verification/spatial-world-and-scaling.md) and [follow-up reviews](verification/spatial-scaling-followup.md).
+- [Sharing ground paths and doorways](verification/ground-movement-conflicts.md) covers neighbour searches, collision, route playback, NPC decisions and [walking into reach](verification/ground-movement-conflicts.md#walking-into-reach).
 - [Targeted actions, private encounters and physical contact](verification/physical-actions.md).
 - [Mixed spatial review](verification/mixed-spatial-review.md) and [spatial rebase/eight-times review](verification/spatial-rebase-eightx.md).
 - [Recast integration](verification/recast-integration.md) and [finalization](verification/recast-finalization.md).

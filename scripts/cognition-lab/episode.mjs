@@ -88,25 +88,16 @@ async function roleBindings(host, view, roles) {
   return matches;
 }
 
-async function restore(host, checkpoint, requestId, deadline) {
-  await host.state();
-  try {
-    await host.request('/api/saves/load', { id: checkpoint, requestId });
-  } catch (error) {
-    if (error.code !== 'pending') throw error;
-  }
-  // The supervisor replaces the world and all contact handles. Poll only for
-  // the exact durable load receipt, never resubmit the checkpoint operation.
-  await host.waitFor(async () => {
-    try {
-      await host.state();
-      return (await host.request('/runs')).currentLoadId === requestId;
-    } catch (error) {
-      if (error.status === 503 || error.status === 409 || error.code === 'scope-changed')
-        return false;
-      throw error;
-    }
-  }, deadline);
+async function playerSpeech(host, requestId, npcId, { text, volume = 'normal' }) {
+  const preview = await host.request('/api/navigation/speech-preview', {
+    text,
+    targetId: npcId,
+    volume,
+    reply: true,
+  });
+  if (!preview.proof || preview.mentions.length)
+    throw new Error('Scripted player speech needs a preview without map disclosures.');
+  return host.request('/api/chat', { requestId, npcId, text, volume, mapProof: preview.proof });
 }
 
 export async function runEpisode(spec, { address, output, execute, initializeSource = false }) {
@@ -127,8 +118,7 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
   await write();
   let host;
   try {
-    host = await openLab(address);
-    const deadline = Date.now() + spec.limits.wallSeconds * 1000;
+    host = await openLab(address, spec.limits.wallSeconds);
     if (initializeSource) {
       // Only a freshly provisioned worker can establish this declared origin.
       // A live operator run always restores its already existing checkpoint.
@@ -141,8 +131,7 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
         scenario: true,
       });
     }
-    await restore(host, spec.checkpoint, result.loadId, deadline);
-    await host.control();
+    await host.restore(spec.checkpoint, result.loadId);
     if (spec.settings) await host.request('/decisions/settings', spec.settings);
     result.settings = (await host.request('/decisions/settings')).settings;
     let calls = 0,
@@ -155,13 +144,13 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
           autonomy: 'off',
           maxCalls: 0,
           simulatedSeconds: spec.setupSeconds,
-          wallSeconds: Math.max(0, (deadline - Date.now()) / 1000),
+          wallSeconds: host.remainingSeconds(),
         },
       });
       const warmup = await host.waitFor(async () => {
         const { run } = await host.request('/decisions');
         return run?.mode === 'advance-time' && run.reason ? run : undefined;
-      }, deadline);
+      });
       if (warmup.reason !== 'duration-complete' || warmup.calls !== 0)
         throw new Error('The native zero-call setup interval did not complete.');
       result.setupSeconds = simulated = Math.max(0, warmup.throughSim - warmup.startedAtSim);
@@ -190,12 +179,7 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
             text: stimulus.text,
             volume: stimulus.volume,
           })
-        : await host.request('/api/chat', {
-            requestId: step.requestId,
-            npcId: targetId,
-            text: stimulus.text,
-            volume: stimulus.volume ?? 'normal',
-          });
+        : await playerSpeech(host, step.requestId, targetId, stimulus);
       if (!sent.jobId) throw new Error('The native stimulus did not produce a conversation job.');
       step.jobId = sent.jobId;
       await write();
@@ -204,7 +188,7 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
         if (item && item.jobId !== step.jobId)
           throw new Error('Another job owns the held request.');
         return item;
-      }, deadline);
+      });
       if (typeof prepared.input !== 'string')
         throw new Error('The server withheld the prepared input.');
       step.prepared = {
@@ -220,12 +204,7 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
           attemptId: prepared.attemptId,
         });
       } else {
-        const remainingSeconds = (deadline - Date.now()) / 1000;
-        if (
-          remainingSeconds <= 0 ||
-          calls >= spec.limits.maxCalls ||
-          simulated >= spec.limits.simulatedSeconds
-        )
+        if (calls >= spec.limits.maxCalls || simulated >= spec.limits.simulatedSeconds)
           throw new Error('The declared episode allowance was exhausted.');
         await host.request('/decisions/control', {
           action: 'resume',
@@ -235,7 +214,7 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
             jobId: step.jobId,
             autonomy: 'off',
             ...(focalActorId && { focalActorId }),
-            wallSeconds: remainingSeconds,
+            wallSeconds: host.remainingSeconds(),
             maxCalls: spec.limits.maxCalls - calls,
             simulatedSeconds: spec.limits.simulatedSeconds - simulated,
           },
@@ -243,7 +222,7 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
         const run = await host.waitFor(async () => {
           const run = (await host.request('/decisions')).run;
           return run?.reason && run.jobId === step.jobId ? run : undefined;
-        }, deadline);
+        });
         calls += run.calls;
         simulated += Math.max(0, run.throughSim - run.startedAtSim);
         step.interval = { reason: run.reason, calls: run.calls };
@@ -264,7 +243,7 @@ export async function runEpisode(spec, { address, output, execute, initializeSou
           if (error.code === 'run-active') return false;
           throw error;
         }
-      }, deadline);
+      });
       if (retained.originId !== spec.checkpoint || retained.loadId !== result.loadId)
         throw new Error('The retained run belongs to a different checkpoint or restore.');
       step.outcome = retained;

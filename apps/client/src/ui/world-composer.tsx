@@ -5,9 +5,9 @@ import {
   forgetPendingRequest,
 } from '../pending-requests';
 import { useAutomaticReconciliation } from './use-automatic-reconciliation';
-import { AccessError, postPrivateRead } from '../api';
+import { nextLabCommandId } from '../tool-session';
+import { AccessError, postPrivateRead, post, getScoped } from '../api';
 import { JadeGlass } from '../design-system/jade-glass';
-import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   AiJobView,
@@ -15,11 +15,10 @@ import type {
   CommandReceiptResult,
   GameView,
   RequestRecoveryResult,
+  SpeechMapPreview,
   SpeechVolume,
   PlayerInteractionAvailability,
 } from '@open-legend/protocol';
-import { post, getScoped } from '../api';
-import { playerActionStatusKey } from '../action-browser';
 import { Button, Icon, IconButton, SelectField } from '../design-system/components';
 import { Portrait } from '../design-system/portrait';
 import { ConversationComposer } from './conversation';
@@ -33,6 +32,18 @@ import {
   saveDraft,
   type ComposerDraft,
 } from '../draft';
+
+/** Refresh availability when the Lab actor's body changes, without polling
+ * every clock or movement update. Native admission still decides eligibility. */
+function playerActionStatusKey(player: GameView['player']): string {
+  return JSON.stringify([
+    player.life,
+    player.alive,
+    player.participation,
+    player.canUseInventory,
+    player.statusEffects,
+  ]);
+}
 
 export type WorldIntent = {
   mode: 'speak' | 'act';
@@ -55,6 +66,7 @@ type Attempt = {
   key: string;
   intent: WorldIntent;
   directReply: boolean;
+  mapProof?: string;
   publicAppeal?: string;
   retryOf?: string;
   timeline: string;
@@ -66,13 +78,9 @@ type WorldComposerProps = {
   view: GameView;
   connected: boolean;
   intent: WorldIntent | null;
-  portalTarget?: HTMLElement;
-  negotiationPerson?: { id: string; name: string; communicationReference?: string };
   visible: boolean;
   repeat?: { runId: string; loadId: string };
   onAcceptedJob?(id: string, terminal: boolean): void;
-  preferenceNotice?: string;
-  notice?: string;
   clearRecipient(): void;
   chooseTarget?(id: string): void;
   close(): void;
@@ -82,19 +90,7 @@ type WorldComposerProps = {
 
 /** Remains mounted when hidden; private ownership, not transport, owns its drafts. */
 export function WorldComposer(props: WorldComposerProps) {
-  const negotiating = props.negotiationPerson;
-  const negotiationTarget = negotiating
-    ? (negotiating.communicationReference ??
-      props.view.entities.find((entity) => entity.id === negotiating.id)?.id)
-    : undefined;
-  // A retained trade is not a remembered communication grant. Keep its draft
-  // mounted, but withdraw a contact-only composer when that body leaves view.
-  const intent = negotiating
-    ? negotiationTarget
-      ? { mode: 'speak' as const, targetId: negotiationTarget, label: negotiating.name }
-      : null
-    : props.intent;
-  return <ScopedWorldComposer key={composerDraftScope(props.view)} {...props} intent={intent} />;
+  return <ScopedWorldComposer key={composerDraftScope(props.view)} {...props} />;
 }
 
 function ScopedWorldComposer({
@@ -103,14 +99,11 @@ function ScopedWorldComposer({
   intent,
   visible,
   repeat,
-  preferenceNotice,
-  notice,
   clearRecipient,
   chooseTarget,
   close,
   setup,
   changeAddressee,
-  portalTarget,
   onAcceptedJob,
 }: WorldComposerProps) {
   const draftMemory = privateStateAccess();
@@ -261,8 +254,32 @@ function ScopedWorldComposer({
   }, [availabilityKey]);
   // The server selects native-only speech versus the source-bound reply request.
   // Known unavailability never falls back to a second route that speaks anyway.
-  const directReply = available?.reply ?? (!!recipient && recipient.talkRequiresAi !== false);
+  const directReply =
+    intent?.mode === 'speak' &&
+    (available?.reply ?? (!!recipient && recipient.talkRequiresAi !== false));
   const spokenText = `${intent?.mode === 'speak' && mentionedItem ? `About ${mentionedItem.name}: ` : ''}${text.trim()}`;
+  // Only an explicit Send previews Lab text. Editing or leaving while the read
+  // is pending must never speak the earlier draft or disclose its result.
+  const previewKey = JSON.stringify([
+    scope,
+    key,
+    draft.revision,
+    volume,
+    directReply,
+    repeat?.loadId,
+    visible,
+    connected,
+    available?.available,
+    view.cartography?.plotsRevision,
+  ]);
+  const previewRead = useRef<AbortController | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [review, setReview] = useState<{ key: string; preview: SpeechMapPreview }>();
+  const preview = review?.key === previewKey ? review.preview : undefined;
+  useLayoutEffect(() => {
+    setReview(undefined);
+    return () => previewRead.current?.abort();
+  }, [previewKey]);
   const needsAi = available?.code === 'ai-unavailable';
   const blocked =
     repeat && (!directReply || !intent?.targetId)
@@ -286,7 +303,6 @@ function ScopedWorldComposer({
   const currentSubmission = submitted[key];
   const canRetryReply = view.access?.canRetryNpcReplies === true;
   const failedReply = canRetryReply ? failedReplies[key] : undefined;
-  const waitingForAct = !!currentSubmission;
   function finishSubmission(attempt: Attempt, job: Pick<AiJobView, 'id' | 'status' | 'message'>) {
     if (job.status === 'completed') return;
     if (attempt.directReply && job.status === 'failed')
@@ -337,20 +353,100 @@ function ScopedWorldComposer({
         return next;
       });
   }, [view.ai.jobs, submitted, scope]);
+  function speechRequest(attempt: Attempt) {
+    return {
+      commandId: attempt.id,
+      commandEpoch: attempt.commandEpoch,
+      command: {
+        type: 'say' as const,
+        mapProof: attempt.mapProof,
+        text: attempt.text,
+        volume: attempt.volume,
+        ...(attempt.publicAppeal ? { publicAppeal: attempt.publicAppeal } : {}),
+        ...(attempt.intent.targetId ? { targetId: attempt.intent.targetId } : {}),
+      },
+    };
+  }
+  function readReceipt(attempt: Attempt, signal?: AbortSignal) {
+    return postPrivateRead<RequestRecoveryResult | CommandReceiptResult>(
+      attempt.directReply
+        ? '/api/chat/receipt'
+        : attempt.intent.mode === 'act'
+          ? '/api/action-attempt/receipt'
+          : '/api/command/receipt',
+      attempt.directReply
+        ? { requestId: attempt.id, timeline: attempt.timeline }
+        : attempt.intent.mode === 'act'
+          ? {
+              requestId: attempt.id,
+              timeline: attempt.timeline,
+              text: attempt.text,
+              mode: 'enqueue',
+              expression: true,
+              ...(attempt.intent.targetId ? { targetId: attempt.intent.targetId } : {}),
+            }
+          : speechRequest(attempt),
+      signal,
+    );
+  }
   async function send(reconcile?: Attempt, recovery = false, signal?: AbortSignal) {
     if (
       pendingRequest.current?.scope === scope ||
       (!recovery && !!reconcile?.retryOf && !canRetryReply) ||
       (!recovery && !available?.available) ||
-      (!reconcile && (blocked || !text.trim() || !intent || waitingForAct || uncertain))
+      (!recovery && previewRead.current) ||
+      (!reconcile && (blocked || !text.trim() || !intent || uncertain))
     )
       return;
     let attempt = reconcile;
     if (!attempt) {
       const draft = latestDrafts.current[key];
       if (!draft || !intent) return;
+      const nativeSpeech = intent.mode === 'speak' && !directReply;
+      if (nativeSpeech && !view.commandStream) {
+        setError('Reconnect with Lab control before sending.');
+        return;
+      }
+      let mapProof = preview?.proof;
+      if (intent.mode === 'speak' && !mapProof) {
+        const controller = new AbortController();
+        previewRead.current = controller;
+        setPreviewing(true);
+        try {
+          const result = await postPrivateRead<SpeechMapPreview | { ok: false; message: string }>(
+            '/api/navigation/speech-preview',
+            { text: spokenText, targetId: intent.targetId, volume, reply: directReply },
+            controller.signal,
+          );
+          if (controller.signal.aborted || latestDrafts.current[key]?.revision !== draft.revision)
+            return;
+          if (!result.ok) {
+            setError(result.message);
+            return;
+          }
+          if (!result.proof || !Array.isArray(result.mentions)) throw new Error();
+          if (result.mentions.length) {
+            setError('');
+            setReview({ key: previewKey, preview: result });
+            return;
+          }
+          mapProof = result.proof;
+        } catch {
+          if (!controller.signal.aborted)
+            setError('Could not check which places these words would reveal. Nothing was sent.');
+          return;
+        } finally {
+          previewRead.current = null;
+          setPreviewing(false);
+        }
+      }
+      setReview(undefined);
       attempt = {
-        id: repeat?.loadId ?? crypto.randomUUID(),
+        id:
+          repeat?.loadId ??
+          (nativeSpeech && view.commandStream
+            ? nextLabCommandId(view.commandStream)
+            : crypto.randomUUID()),
         repeat,
         text: spokenText,
         draftText: draft.text,
@@ -364,6 +460,7 @@ function ScopedWorldComposer({
           item: mentionedItem ? { id: mentionedItem.itemId, name: mentionedItem.name } : undefined,
         },
         directReply,
+        mapProof,
         publicAppeal: draft.publicAppeal,
         timeline: view.saveTimeline ?? '',
         commandEpoch: view.commandEpoch,
@@ -379,35 +476,9 @@ function ScopedWorldComposer({
     setError('');
     if (!recovery) input.current?.focus();
     try {
-      const command = {
-        type: 'say' as const,
-        text: attempt.text,
-        volume: attempt.volume,
-        ...(attempt.publicAppeal ? { publicAppeal: attempt.publicAppeal } : {}),
-        ...(attempt.intent.targetId ? { targetId: attempt.intent.targetId } : {}),
-      };
       let result: ApiResult;
       if (recovery) {
-        const receipt = await postPrivateRead<RequestRecoveryResult | CommandReceiptResult>(
-          attempt.directReply
-            ? '/api/chat/receipt'
-            : attempt.intent.mode === 'act'
-              ? '/api/action-attempt/receipt'
-              : '/api/command/receipt',
-          attempt.directReply
-            ? { requestId: attempt.id, timeline: attempt.timeline }
-            : attempt.intent.mode === 'act'
-              ? {
-                  requestId: attempt.id,
-                  timeline: attempt.timeline,
-                  text: attempt.text,
-                  mode: 'enqueue',
-                  expression: true,
-                  ...(attempt.intent.targetId ? { targetId: attempt.intent.targetId } : {}),
-                }
-              : { commandId: attempt.id, commandEpoch: attempt.commandEpoch, command },
-          signal,
-        );
+        const receipt = await readReceipt(attempt, signal);
         if (pendingRequest.current !== request) return;
         if (currentScope.current !== scope) {
           setUncertain(attempt);
@@ -460,14 +531,11 @@ function ScopedWorldComposer({
                   requestId: attempt.id,
                   text: attempt.text,
                   npcId: attempt.intent.targetId,
+                  mapProof: attempt.mapProof,
                   volume: attempt.volume,
                 }
               : attempt.intent.mode === 'speak'
-                ? {
-                    commandId: attempt.id,
-                    commandEpoch: attempt.commandEpoch,
-                    command,
-                  }
+                ? speechRequest(attempt)
                 : {
                     requestId: attempt.id,
                     text: attempt.text,
@@ -481,7 +549,13 @@ function ScopedWorldComposer({
         setError('Control changed. The previous send will be confirmed automatically.');
         return;
       }
-      if (['unconfirmed', 'expired', 'idempotency-conflict'].includes(result.code)) {
+      if (typeof result?.ok !== 'boolean' || !result.code || typeof result.message !== 'string')
+        throw new Error('Missing submission result.');
+      if (
+        ['busy', 'unavailable', 'unconfirmed', 'expired', 'idempotency-conflict'].includes(
+          result.code,
+        )
+      ) {
         setUncertain(attempt);
         setError(result.message);
         return;
@@ -555,12 +629,40 @@ function ScopedWorldComposer({
     (submission) =>
       view.ai.jobs !== null && !view.ai.jobs.some((job) => job.id === submission.jobId),
   );
+  // An accepted job can disappear from the bounded view. Reading its final
+  // status must never take ownership of a later submission or block Send.
   const awaiting = uncertain ?? missingJob?.attempt;
   useAutomaticReconciliation(
     awaiting ? JSON.stringify([scope, awaiting.id]) : undefined,
     connected,
     sending,
-    (signal) => (awaiting ? send(awaiting, true, signal) : Promise.resolve()),
+    async (signal) => {
+      if (uncertain) return send(uncertain, true, signal);
+      if (!missingJob) return;
+      const { attempt, jobId } = missingJob;
+      const receipt = await readReceipt(attempt, signal);
+      if (signal.aborted || currentScope.current !== scope) return;
+      if (!receipt.ok || receipt.status !== 'resolved') {
+        if (!('status' in receipt && receipt.status === 'expired')) return;
+      } else {
+        if (receipt.scope !== view.access?.scope) return false;
+        const { jobId: confirmedId, jobStatus, message } = receipt.result;
+        if (
+          confirmedId !== jobId ||
+          !jobStatus ||
+          ['queued', 'judging', 'generating'].includes(jobStatus)
+        )
+          return;
+        finishSubmission(attempt, { id: jobId, status: jobStatus, message });
+        onAcceptedJob?.(jobId, true);
+      }
+      setSubmitted((previous) => {
+        if (previous[attempt.key] !== missingJob) return previous;
+        const next = { ...previous };
+        delete next[attempt.key];
+        return next;
+      });
+    },
   );
   const composer = (
     <section
@@ -576,7 +678,7 @@ function ScopedWorldComposer({
           event.stopPropagation();
           return;
         }
-        if (event.key === 'Escape' && !event.defaultPrevented && !portalTarget) {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
           event.preventDefault();
           event.stopPropagation();
           close();
@@ -589,11 +691,11 @@ function ScopedWorldComposer({
           <strong>
             {intent?.mode === 'speak' ? 'Speak' : intent?.label ? `Act on ${intent.label}` : 'Act'}
           </strong>
-          {!portalTarget && <IconButton icon="ui.close" label="Close text bar" onPress={close} />}
+          <IconButton icon="ui.close" label="Close text bar" onPress={close} />
         </div>
         <div className="ol-world-composer-body">
           <div className="ol-composer-target">
-            {chooseTarget && !portalTarget ? (
+            {chooseTarget ? (
               <SelectField
                 label={intent?.mode === 'speak' ? 'To' : 'Target'}
                 triggerArtwork={<Portrait art={recipient?.portrait} head size={48} />}
@@ -630,16 +732,6 @@ function ScopedWorldComposer({
               </>
             )}
           </div>
-          {notice && !(intent?.mode === 'speak' && notice === preferenceNotice) && (
-            <p role="status" className="ol-meta">
-              {notice}
-            </p>
-          )}
-          {preferenceNotice && intent?.mode === 'speak' && (
-            <p role="status" className="ol-muted">
-              {preferenceNotice}
-            </p>
-          )}
           {intent?.mode === 'speak' && (
             <div className="ol-world-volume" role="group" aria-label="Speech volume">
               {volumes.map((value) => (
@@ -705,26 +797,37 @@ function ScopedWorldComposer({
                 })
               }
               onSubmit={() => void send()}
-              inputDisabled={!!uncertain}
-              busy={sending}
+              busy={sending || previewing}
               disabled={
                 !available?.available ||
                 !!blocked ||
                 !text.trim() ||
                 sending ||
-                waitingForAct ||
+                previewing ||
                 !!uncertain
               }
               submitLabel={intent?.mode === 'speak' ? 'Say' : 'Act'}
               submitIcon={intent?.mode === 'speak' ? 'ui.speech' : 'ui.act'}
             />
           </div>
-          {(blocked || error || waitingForAct || uncertain) && (
+          {preview && (
+            <p role="status" className="ol-meta">
+              Anyone who understands these words can learn the layout of{' '}
+              {preview.mentions
+                .map(
+                  ({ start, end, key }) =>
+                    `“${spokenText.slice(start, end)}” (${key.level}, ${key.x}, ${key.z})`,
+                )
+                .join(', ')}
+              . Choose Say again to share, or edit your words.
+            </p>
+          )}
+          {(blocked || error || currentSubmission || uncertain) && (
             <p role="status" className="ol-meta">
               {uncertain
                 ? 'The previous send is being confirmed automatically.'
                 : error ||
-                  (waitingForAct
+                  (currentSubmission
                     ? currentSubmission?.attempt.directReply
                       ? `${currentSubmission.attempt.intent.label ?? 'The listener'} is considering a reply…`
                       : 'Describing your action…'
@@ -736,7 +839,9 @@ function ScopedWorldComposer({
               size="sm"
               variant="secondary"
               isPending={sending}
-              isDisabled={!available?.available || !!blocked || sending || !!uncertain}
+              isDisabled={
+                !available?.available || !!blocked || sending || previewing || !!uncertain
+              }
               onPress={() =>
                 void send({
                   ...failedReply.attempt,
@@ -771,5 +876,5 @@ function ScopedWorldComposer({
       </LoadingScope>
     </section>
   );
-  return portalTarget ? createPortal(composer, portalTarget) : composer;
+  return composer;
 }

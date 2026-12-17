@@ -614,6 +614,7 @@ fn assemble(
             ))?
         }
         _ => HeardSegments {
+            ranges: Vec::new(),
             segments: Vec::new(),
             reservation: budget.reserve(size_of::<HeardSegments>())?,
             heard_terms: false,
@@ -701,6 +702,7 @@ fn assemble(
     let speaker = speaker.map(from_personal);
     let addressee = addressee.map(from_personal);
     let mut speech = PerceivedSpeech {
+        map_reports: Vec::new(),
         perception,
         intelligibility: match detail {
             InstalledHearingDetail::Clear => Intelligibility::Clear,
@@ -770,6 +772,7 @@ fn assemble(
     } else {
         None
     };
+    let mentions = &words.mentions;
     let words = transcript(&speech.segments, word_bytes);
     let presentation = narration::speech_presentation(SpeechPresentationInput {
         speaker: speaker.as_ref(),
@@ -950,6 +953,23 @@ fn assemble(
     }
     drop(speaker);
     drop(addressee);
+    if has_memory && !mentions.items.is_empty() && !segments.ranges.is_empty() {
+        reservation.resize(reservation.bytes() + mentions.items.len() * 1024)?;
+        let reports = crate::geography::reports::receive(
+            core,
+            observer_id,
+            &event.id,
+            own,
+            mentions,
+            &segments.ranges,
+            budget,
+        )?;
+        awareness
+            .speech
+            .as_mut()
+            .ok_or(ExecutionError::Invariant)?
+            .map_reports = reports;
+    }
     let mut result = PreparedSpeechAwareness {
         awareness,
         reservation,

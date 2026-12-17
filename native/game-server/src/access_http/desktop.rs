@@ -168,7 +168,7 @@ pub(super) async fn start(
             },
             Err(error) => access_failure(error),
         },
-        IdentityMode::Oidc(oidc) => start_oidc(oidc, false, false, invitation, Some(id)).await,
+        IdentityMode::Oidc(oidc) => start_oidc(oidc, false, super::LoginDestination::Home, invitation, Some(id)).await,
     };
     if response.status() != StatusCode::SEE_OTHER {
         discard_attempt(&state, id);

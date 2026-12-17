@@ -6,6 +6,8 @@ export interface HealthProbe {
   receivedAt?: number;
   gameSeconds?: number;
   configuredSpeed?: number;
+  paused?: boolean;
+  saveFailed?: boolean;
   error?: string;
 }
 

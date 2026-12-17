@@ -236,6 +236,14 @@ impl<'de> Deserialize<'de> for ReceivedValueFragment {
 }
 
 impl ReceivedValueFragment {
+    pub(crate) fn observed_assembly(&self) -> Option<&crate::worlds::base_observed::ObservedAssembly> {
+        match self {
+            Self::Body(value) => value.body.assembly.as_ref(),
+            Self::Sensory(SensoryFacet::Body { body }) => body.assembly.as_ref(),
+            _ => None,
+        }
+    }
+
     pub fn kind(&self) -> &'static str {
         match self {
             Self::Sensory(value) => value.kind(),

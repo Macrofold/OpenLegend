@@ -73,6 +73,8 @@ pub struct RuntimeNpcSelfPrompt {
     pub action_status_labels: Vec<String>,
     pub action: Option<String>,
     pub own_action: Option<String>,
+    pub route_decision: Option<(u64, crate::state::RouteAdvice)>,
+    pub exposure_label: Option<String>,
     pub speech: bool,
     pub expressions: bool,
     pub goals: Vec<Goal>,
@@ -510,7 +512,7 @@ let goals = own.goals.ok_or(ExecutionError::Invariant)?;
         ])
     })()
     .ok_or(ExecutionError::Capacity)?;
-    let storage = budget.reserve(bytes)?;
+    let storage = budget.reserve(bytes + own.exposure_label.map_or(0, str::len))?;
     Ok(RuntimeNpcSelfPrompt {
         observer_name: Named {
             name: name.name.to_owned(),
@@ -545,6 +547,8 @@ let goals = own.goals.ok_or(ExecutionError::Invariant)?;
             .collect(),
         action: action.map(str::to_owned),
         own_action: own_action.map(str::to_owned),
+        route_decision: own.action.and_then(|a|a.route_decision),
+        exposure_label: own.exposure_label.map(str::to_owned),
         speech: own.speech,
         expressions: npc.expressions,
         goals: selected.into_iter().cloned().collect(),
@@ -559,7 +563,7 @@ let goals = own.goals.ok_or(ExecutionError::Invariant)?;
         blocked_plan_has_other_work: agency
             .plan
             .as_ref()
-            .filter(|plan| plan.status == crate::plans::PlanStatus::Blocked)
+            .filter(|plan| plan.has_gameplay_blockage())
             .map(|plan| {
                 use crate::plans::StepStatus;
                 let mut unfinished = plan.steps.iter().filter(|step| {

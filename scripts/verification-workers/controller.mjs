@@ -481,7 +481,6 @@ async function claim(event) {
   worker.instanceType = hardware.instanceType;
   worker.imageId = hardware.imageId;
   worker.campaignId = run.campaignId;
-  delete worker.captureSignal;
   worker.generation++;
   worker.runId = run.runId;
   worker.caseId = run.plan.cases[0].id;
@@ -820,22 +819,6 @@ async function operation(event, context) {
           run?.workerId ? [await read(`worker:${run.workerId}`)] : [],
         ),
       };
-    case 'signal': {
-      const { run, worker } = await runAndWorker(event);
-      if (event.caseId !== worker.caseId) throw new Error('Stale capture case.');
-      if (event.finished) {
-        if (!worker.captureSignal) throw new Error('Capture has not started.');
-        worker.captureSignal.finishedAt ??= now();
-      } else if (!worker.captureSignal)
-        worker.captureSignal = {
-          runId: run.runId,
-          caseId: worker.caseId,
-          generation: worker.generation,
-          sentAt: now(),
-        };
-      await write(worker);
-      return { sentAt: worker.captureSignal.sentAt };
-    }
     case 'report': {
       const completed = await read(`run:${id(event.runId)}`);
       if (completed?.phase === 'finished') {
@@ -870,7 +853,6 @@ async function operation(event, context) {
         if (!event.caseId) throw new Error('Readiness requires the current case.');
         fence(worker, { runId: run.runId, generation: run.generation, caseId: event.caseId });
         run.phase = event.phase;
-        run.ready = event.ready;
         await write(run);
       } else if (event.kind === 'complete') {
         const receipt = await getObject(
@@ -896,34 +878,8 @@ async function operation(event, context) {
           await transact([put(run), put(worker)]);
           return publicRun(run);
         }
-        if (
-          receipt.outcome === 'completed' &&
-          run.plan.mode === 'browser-session' &&
-          !run.browserArtifacts
-        ) {
-          run.phase = 'awaiting-client';
-          await write(run);
-          return publicRun(run);
-        }
         await finishRun(run, worker, receipt.outcome);
       }
-      return publicRun(run);
-    }
-    case 'client-complete': {
-      const { run, worker } = await runAndWorker(event);
-      if (run.plan.mode !== 'browser-session') throw new Error('Not a browser session.');
-      const key = `${prefix(run)}/browser/manifest.json`;
-      const value = await getObject(key);
-      if (
-        value.runId !== run.runId ||
-        value.generation !== run.generation ||
-        value.caseId !== worker.caseId ||
-        digest(value) !== event.manifestHash
-      )
-        throw new Error('Browser artifacts do not match the admitted capture.');
-      run.browserArtifacts = key;
-      if (run.completion?.clean) await finishRun(run, worker, run.completion.outcome);
-      else await write(run);
       return publicRun(run);
     }
     case 'collected': {

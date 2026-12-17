@@ -9,6 +9,13 @@ export function starterSpatialLayout(width: number, depth: number): SpatialLayou
     version: 1,
     revision: 1,
     disclosure: 'public',
+    mapNavigation: {
+      plotSize: 5.12,
+      quietSeconds: 600,
+      maximumSeconds: 3600,
+      exposureLabel: 'wading',
+      herePhrases: ['here', 'right here'],
+    },
     levels: [
       { id: 'ground', name: 'Clearing', focusY: 0 },
       { id: 'lookout', name: 'Lookout deck', focusY: 3 },
@@ -76,7 +83,10 @@ export function starterSpatialLayout(width: number, depth: number): SpatialLayou
   };
 }
 export function starterFlightRoutes(map: SpatialMap): Record<string, FlightRoute> {
-  const deckPerch = () => ({ ...BASE_BIRD_DECK_PERCH, position: { ...BASE_BIRD_DECK_PERCH.position } });
+  const deckPerch = () => ({
+    ...BASE_BIRD_DECK_PERCH,
+    position: { ...BASE_BIRD_DECK_PERCH.position },
+  });
   const deckRoute: FlightRoute = {
     id: BASE_BIRD_DECK_ROUTE,
     body: { ...BASE_BODY_PROFILES.bird },

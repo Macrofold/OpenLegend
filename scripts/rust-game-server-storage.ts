@@ -47,8 +47,6 @@ import { createAssetResolver } from '../apps/server/src/asset-runtime.js';
 import type { CombatFitReference } from '../packages/domain/src/world-modules.js';
 import { RESTORED_HISTORY_POSITION_TABLES } from '../apps/server/src/history-residency.js';
 import {
-  AUTOSAVE_DEFAULTS,
-  AUTOSAVE_LIMITS,
   CHECKPOINT_ENCODING,
   CHECKPOINT_LIMITS,
   SAVE_FORMAT,
@@ -185,14 +183,13 @@ async function storageSchema() {
           .filter(([, sql]) => sql !== 'TRUE'),
       ),
       captureOwnership: receivedOwnershipAuditSql('retained', '$1'),
-      schedule: { defaults: AUTOSAVE_DEFAULTS, limits: AUTOSAVE_LIMITS },
       historyPositionTables: RESTORED_HISTORY_POSITION_TABLES,
       retentionPreparation: {
         accounts: ACCOUNT_RETENTION_PREPARATION,
         support: SUPPORT_MEMBERSHIP_PREPARATION,
         rounds: SOURCE_RETENTION_CLOSURE_ROUNDS,
       },
-      archiveSelection: restoreArchiveSelectionSql('$1::text', '$2', 'complete-checkpoint'),
+      archiveSelection: restoreArchiveSelectionSql('$1::text', '$2'),
       archiveRows: restoreArchiveSelectionRows,
       supportMembership: restoreSupportMembershipSql('$1', '$2', '$3'),
       retentionMembership: restoreRetentionMembershipSql('$1', '$2', '$3', '$4'),
@@ -293,7 +290,7 @@ async function openingArtifacts(url: string, includeNavigation: boolean) {
       const marker = await database.prepare("SELECT value FROM meta WHERE key='schema'").get();
       if (marker?.value !== DATABASE_SCHEMA) throw new Error('Opening has an incompatible schema.');
       const records = new WorldRecords(database);
-      const selected = await records.load(true);
+      const selected = await records.loadActive();
       if (!selected) throw new Error('The selected opening is empty.');
       const world = selected.state.world;
       return {

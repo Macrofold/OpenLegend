@@ -382,6 +382,7 @@ fn begin(
     crate::knowledge::recipe_grants::withdraw_recipe_grants(
         core, &actor, &selection.affected, &released.sources, budget,
     )?;
+    crate::geography::withdraw(core, &actor, &selection.affected, budget)?;
     crate::reception::revoke_received_geometry_evidence(core, &actor, &selection.affected, budget)?;
     crate::reception::revoke_attention_evidence(core, &actor, &selection.affected, budget)?;
     crate::combat_encounters::withdraw(core, &actor, |id| selection.affected.contains(id))?;

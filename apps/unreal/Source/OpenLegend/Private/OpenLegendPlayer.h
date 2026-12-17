@@ -47,14 +47,13 @@ protected:
 
 private:
     enum class ECamera : uint8 { Follow, Elevated, Shoulder };
-    enum class EAxis : uint8 { Forward, Back, Left, Right };
     UPROPERTY()
     TObjectPtr<ACameraActor> ViewCamera;
     UPROPERTY()
     TObjectPtr<AOpenLegendScene> Scene;
     UPROPERTY(Transient)
     TObjectPtr<ULineBatchComponent> WalkMarker;
-    uint64 WalkMarkerGeneration = 0;
+    int64 WalkMarkerIntent = 0;
     UPROPERTY(Transient)
     TObjectPtr<ULineBatchComponent> AimGuide;
     UPROPERTY()
@@ -63,7 +62,7 @@ private:
     TObjectPtr<UInputAction> CameraCycle;
     FKey CameraCycleKey;
     TSharedPtr<SInputKeySelector> CameraBinding;
-    TSharedPtr<SWidget> Hud, QuickSlots, CheckpointsPanel, SettingsPanel;
+    TSharedPtr<SWidget> Hud, QuickSlots, SettingsPanel;
     struct FAllowanceScope
     {
         FString World, Timeline, Actor, Access;
@@ -82,7 +81,7 @@ private:
     uint64 AllowanceRequest = 0;
     double AllowanceStarted = 0.;
     void UpdateAllowanceScope(const OpenLegend::FObject& View);
-    void ReadAllowance(bool bRefresh = false);
+    void ReadAllowance();
     FText Opportunities;
     TSharedPtr<const FJsonValue> MilestoneRows;
     UPROPERTY(Transient)
@@ -93,7 +92,10 @@ private:
     TSharedPtr<SBox> ComposerPortrait;
     FString ComposerPortraitContact, LastComposerPortraitPath;
     TWeakPtr<const FJsonObject> LastComposerPortrait, LastComposerRelease;
-    TSharedPtr<SVerticalBox> AppealChoices;
+    TSharedPtr<SVerticalBox> AppealChoices, AreaChoices;
+    TArray<TSharedPtr<FJsonValue>> MapClarifications;
+    void SetAreaChoice(int32 From, int32 To, const OpenLegend::FObject& Key, bool bPointed);
+    void ShowAreaChoices(const TSharedPtr<const FJsonObject>& Preview);
     OpenLegend::FObject SpeechAvailability;
     FString PublicAppeal, AppealWords;
     TSharedPtr<SWidget> CraftingPanel;
@@ -176,7 +178,7 @@ private:
     void QueueBuildPreview(double Delay);
     TSharedPtr<FJsonObject> MakeBuildPlan() const;
     bool CanStartBuild() const;
-    void FinishBuildRequest(const OpenLegend::FObject& Original, bool bAccepted, const FString& Message);
+    void FinishBuildRequest(const OpenLegend::FObject& Original, TOptional<bool> Accepted, const FString& Message);
     TSharedPtr<SVerticalBox> Choices, ContactDetails;
     TArray<TSharedPtr<FJsonValue>, TInlineAllocator<4>> ContactDetailFields;
 
@@ -187,7 +189,10 @@ private:
         bool operator==(const FCatalogueKey&) const = default;
     };
     TOptional<FCatalogueKey> CatalogueKey, SpeechAvailabilityKey;
-    bool bCatalogueNeedsRefresh = false;
+    uint64 CatalogueGeneration = 0;
+    bool bCatalogueNeedsRefresh = false, bCatalogueReading = false;
+    TSharedPtr<FJsonObject> CatalogueContext;
+    TWeakPtr<SWidget> CatalogueWidget;
     bool bSpeechControl = false;
     OpenLegend::TWireStringMap<FString> CatalogueContacts;
     TWeakPtr<const FJsonObject> CheckedCatalogueView;
@@ -271,15 +276,14 @@ private:
     bool bLookReady = false, bShowSight = false, bShowHearing = false;
     bool bWasActive = false;
     bool bKeys[4]{};
-    bool bDirectionChanged = false;
-    uint64 WalkPressedAt = 0;
     FVector2D Direction = FVector2D::ZeroVector;
     FString Target, TargetName, TargetRevision;
     uint64 SelectionGeneration = 0, ComposerGeneration = 0;
     FString SelectedTimeline, SelectionScope;
     FString Outcome, SessionStatus;
+    uint64 NextOutcomeOrder = 0, ShownOutcomeOrder = 0;
     double OutcomeUntil = 0;
-    void ShowOutcome(FString Text);
+    void ShowOutcome(FString Text, uint64 Order = 0);
     bool HasVisibleOutcome() const;
     bool bHasPresentedWorld = false;
     bool bOpeningFrameUnavailable = false;
@@ -290,7 +294,7 @@ private:
     TWeakPtr<FJsonValue> SpeechEvents;
     TWeakPtr<FJsonValue> ReplyJobs;
     FString ReplyJobsReadState, ReplyJobsRequest;
-    FString DraftTarget, PendingJob, ReplyWords, FailedReplyId, FailedReplyMessage;
+    FString DraftTarget, PendingJob, FailedReplyId, FailedReplyMessage;
     FText RecentReplyStatus;
     FText ActiveReplyStatus, ActiveReplyNotice;
     OpenLegend::FObject ActiveReplyNext;
@@ -298,31 +302,42 @@ private:
     bool bReplyHistoryOpen = false, bActiveRepliesLoading = false;
     bool bOnLaterActiveReplyPage = false, bActiveRepliesDirty = false;
     FString ReceiptRoute, ReceiptOwner, ReceiptTimeline;
+    uint64 ReceiptOutcomeOrder = 0;
     FOpenLegendReceiptHandle ReceiptHandle;
     TSharedPtr<FJsonObject> Receipt;
-    bool bSending = false;
     double PendingNoticeAt = 0;
     bool ShowsPendingNotice() const;
     bool bCheckedReceipt = false;
     struct FReceiptRetry
     {
         double Due = 0;
-        float Delay = 1.5f;
+        double Delay = 1.5;
         bool bSuspended = false;
     };
     FReceiptRetry ReceiptRetry;
     FTimerHandle ReceiptTimer;
-    bool bReceiptReadPending = false, bReplyJobVisible = false;
+    bool bReceiptReadPending = false;
     uint64 ReceiptReadGeneration = 0;
+    struct FTrackedReply
+    {
+        FString Id, Route, Owner, Timeline;
+        TSharedPtr<FJsonObject> Receipt;
+        FReceiptRetry Retry;
+        bool bInView = false;
+    };
+    TArray<TSharedPtr<FTrackedReply>> TrackedReplies;
     struct FCommandReceipt
     {
         TSharedPtr<FJsonObject> Body;
-        FOpenLegendReceiptHandle Handle;
         FString Owner, Timeline;
-        bool bBusy = false, bSubmitting = false;
         FReceiptRetry Retry;
+        uint64 OutcomeOrder = 0;
+        bool bSubmitting = true;
+        bool bSawUnknown = false;
     };
-    FCommandReceipt StopReceipt, TradeReceipt, TradeEndingReceipt, JournalReceipt;
+    TArray<TSharedPtr<FCommandReceipt>> CommandReceipts;
+    TWeakPtr<FCommandReceipt> InventoryWrite;
+    OpenLegend::FObject PendingInventoryWrite() const;
     bool bReply = false;
     bool bMaySpeak = false;
     bool bUnaddressedSpeechDraft = false;
@@ -355,12 +370,14 @@ private:
     void EndOrbit();
     void ShortcutMenu(const FInputActionInstance&, EOpenLegendMenuPage Page);
     void BuildHud();
+    TSharedRef<SWidget> BuildRestartPanel();
+    FString RestartReviewOwner;
     bool ShowMenu(EOpenLegendMenuPage Page);
     void UpdateDeathNotice(const OpenLegend::FObject& View);
-    void BindKey(const FKey& Key, EAxis Axis);
-    void PressAxis(const FInputActionInstance& Instance, EAxis Axis, bool bDown);
+    bool WalkKeyChanged(int32 Axis, bool bDown, uint64 EventTimestamp);
     void RefreshDirection();
     void ReleaseInput();
+    void ClearHeldKeys();
     void ReleaseSteering();
     void CycleCamera();
     void SetCameraBinding(const FInputChord& Input);
@@ -384,7 +401,40 @@ private:
     };
     void ShowWalkMarker(const FSelectionHit& Hit);
     void ClearWalkMarker();
-    bool bWalkReplyPending = false;
+    bool WalkTo(const OpenLegend::FObject& Destination, bool bOpening = false);
+    bool CanStopLocomotion() const { return StorageWalking() || Steering.CanStopLocomotion(); }
+    bool StopLocomotion();
+    OpenLegend::FObject CurrentTrip() const;
+    FText TripSummary() const;
+    void CompareRoutes(TSharedPtr<FJsonObject> Destination = {});
+    void BindContextDismissal(TWeakPtr<SWidget> Restore = {});
+    enum class EStoragePhase : uint8 { Access, Offer, Walking, Inspecting, Page };
+    struct FStorageOpen
+    {
+        FString Contact, Id, Scope, Epoch, Token, Inspect, PreviousAction, PageDisclosure;
+        OpenLegend::FObject Page;
+        bool bRecheckedPage = false;
+        FOpenLegendWalkRef Walk;
+        TFunction<bool(bool)> ParentCurrent;
+        double Placement = -1., Geometry = -1.;
+        uint64 OutcomeOrder = 0;
+        EStoragePhase Phase = EStoragePhase::Access;
+        TWeakPtr<SWidget> Opener;
+    };
+    // Pointer identity fences callbacks from earlier Open attempts.
+    TSharedPtr<FStorageOpen> Storage;
+    TSharedPtr<SButton> StorageOffer;
+    void OpenStorage(const FString& Contact, const FString& Container = {}, TFunction<bool(bool)> ParentCurrent = {});
+    bool StorageCurrent(const TSharedPtr<FStorageOpen>& Attempt, EStoragePhase Phase);
+    void ReadStorageAccess();
+    TSharedRef<FJsonObject> StorageDestination() const;
+    void WalkToStorage(const FString& Choice = {});
+    void UpdateStorage(const OpenLegend::FObject& View);
+    void FinishStorageCommand(const OpenLegend::FObject& Original, bool bAccepted);
+    void ReadStoragePage();
+    void PresentStoragePage();
+    void EndStorage(const FString& Reason = {}, bool bRestoreFocus = true);
+    bool StorageWalking() const;
     TOptional<FSelectionHit> TraceSelection(const FVector2D& Screen,
         FCollisionQueryParams* Cover = nullptr) const;
     TOptional<FSelectionHit> TraceFittedSelection(const FVector2D& Screen,
@@ -427,6 +477,7 @@ private:
     static FCatalogueKey ReadCatalogueKey(const OpenLegend::FObject& View);
     bool CatalogueIsCurrent(const OpenLegend::FObject& View);
     void InvalidateOfferCatalogue();
+    void RefreshOfferCatalogue();
     bool OffersAreCurrent(uint64 Generation);
     void RefreshContactDetails(const OpenLegend::FObject& Body);
     void OpenOffers(const FString& Contact, bool bFocusSearch = false, TOptional<FText> PreviousQuery = {},
@@ -438,6 +489,7 @@ private:
         TOptional<TArray<OpenLegend::FObject>> ReadyRows = {});
     void ShowOfferMessage(const FString& Message);
     bool CanSubmitCommand() const;
+    bool CanSubmitWords() const;
     bool SubmitCommand(TSharedPtr<FJsonObject> Command, const FString& CommandId = {});
     // World, HUD, inventory and context menu entry points share one draft and receipt owner.
     TSharedRef<SWidget> BuildWorldComposer(TFunction<FVector2D()> AvailableSpace);
@@ -463,37 +515,43 @@ private:
     /** Reads current speech and reply eligibility for the selected, permitted contact. */
     void ReadSpeechAvailability();
     void Say();
+    void ScheduleSpeechPreview();
+    void ReadSpeechPreview();
+    void ClearSpeechPreview();
+    FString MapProof, MapPreviewNotice;
+    FTimerHandle MapPreviewTimer;
+    uint64 MapDraft = 0, MapReading = 0;
+    bool bSendAfterPreview = false;
     void SubmitConversation(const TCHAR* Route, TSharedPtr<FJsonObject> Request, bool bSubmitDraft);
     void RetryConversation();
     bool CanRetryConversation() const;
     void ApplyReplyJobs(const OpenLegend::FObject& View);
-    bool NeedsRequestReceipt() const;
+    void CheckReply(const TSharedPtr<FTrackedReply>& Reply);
     void ReadActiveReplies(bool bMore = false);
     bool ShowsReplyHistory() const;
-    bool FinishReply(const FString& Status, const FString& Message);
+    bool FinishReply(const TSharedPtr<FTrackedReply>& Reply, const FString& Status, const FString& Message);
+    void UpdateCurrentReply();
+    bool MayReadReply(const FTrackedReply& Reply) const;
     bool SubmitRetainedRequest(const OpenLegend::FObject& View, const TCHAR* Route, TSharedPtr<FJsonObject> Body,
         bool bSubmitDraft = false);
     /** Sends an admitted write. Its completion belongs only to the exact retained lookup. */
     bool SendRetainedRequest(const TCHAR* Route, TSharedPtr<FJsonObject> Body);
     bool ReceiptOwnerMatches(const OpenLegend::FObject& View) const;
-    FCommandReceipt& CommandReceipt(EOpenLegendReceiptGroup Group);
-    const FCommandReceipt& CommandReceipt(EOpenLegendReceiptGroup Group) const;
-    bool CanSendReceiptCommand(EOpenLegendReceiptGroup Group) const;
-    bool CanCheckReceipt(EOpenLegendReceiptGroup Group) const;
-    bool SendReceiptCommand(EOpenLegendReceiptGroup Group, TSharedPtr<FJsonObject> Command, const FString& Id);
+    bool SendCommandReceipt(TSharedPtr<FJsonObject> Command, const FString& Id);
     bool ReceiptOwnerMatches(const FCommandReceipt& Pending, const OpenLegend::FObject& View) const;
-    void RestoreCommandReceipts(const OpenLegend::FObject& View);
+    OpenLegend::FObject RetainedJournalCommand() const;
     /** Schedules one read-only reconciliation at a time, only while requests remain unresolved. */
     void ScheduleReceiptCheck();
     void ReconcileReceipts();
     void DeferReceiptCheck(FReceiptRetry& Retry);
     void SuspendReceiptChecks();
-    void CheckReceipt(EOpenLegendReceiptGroup Group);
-    void FinishReceiptCommand(EOpenLegendReceiptGroup Group, int32 Status, const OpenLegend::FObject& Result, bool bLookup);
+    void CheckCommandReceipt(TSharedPtr<FCommandReceipt> Pending);
+    void FinishCommandReceipt(const TSharedPtr<FCommandReceipt>& Pending, int32 Status,
+        const OpenLegend::FObject& Result, bool bLookup);
     OpenLegend::FObject StopChoice() const;
     bool ExpireReceipt();
-    void FinishReceipt(bool bAbandonCommand = false);
-    void FinishRequest(int32 Status, const OpenLegend::FObject& Result);
+    void FinishReceipt();
+    void FinishRequest(int32 Status, const OpenLegend::FObject& Result, bool bLookup);
     void ReconcileReceipt();
     void CancelConversation();
     void ClearSelection(bool bKeepUnaddressedDraft = false, const FString& NextContact = {});

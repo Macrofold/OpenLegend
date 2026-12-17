@@ -199,40 +199,7 @@ impl InstalledPlaces {
         settings: &SpatialSettings,
     ) -> Result<(), InstallError> {
         for place in self.definitions.values() {
-            let point = &place.point;
-            let surface = geometry
-                .spatial
-                .surfaces
-                .iter()
-                .find(|surface| surface.id == point.surface_id)
-                .ok_or(InstallError::CurrentFormat)?;
-            let height = surface.y
-                + (point.x - surface.min_x) * surface.slope_x
-                + (point.z - surface.min_z) * surface.slope_z;
-            let tile = (point.z.round() >= 0.0 && point.x.round() >= 0.0)
-                .then(|| {
-                    geometry
-                        .tiles
-                        .get(point.z.round() as usize)
-                        .and_then(|row| row.get(point.x.round() as usize))
-                })
-                .flatten();
-            if [point.x, point.y, point.z]
-                .into_iter()
-                .any(|coordinate| coordinate.abs() > settings.max_extent)
-                || point.x < surface.min_x - settings.epsilon
-                || point.x > surface.max_x + settings.epsilon
-                || point.z < surface.min_z - settings.epsilon
-                || point.z > surface.max_z + settings.epsilon
-                || (height - point.y).abs() > settings.support_tolerance
-                || (surface.terrain == Some(true)
-                    && (point.x < 0.0
-                        || point.z < 0.0
-                        || point.x > geometry.width.saturating_sub(1) as f64
-                        || point.z > geometry.height.saturating_sub(1) as f64
-                        || tile
-                            .and_then(|tile| geometry.terrain.get(tile))
-                            .is_none_or(|terrain| !terrain.walkable)))
+            if !geometry.supports_saved_foot(&place.point, settings)
                 || physical
                     .entities
                     .get(&place.landmark_id)

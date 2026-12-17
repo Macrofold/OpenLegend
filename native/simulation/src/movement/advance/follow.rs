@@ -48,6 +48,10 @@ impl MoveAdvanceCursor {
         let action_id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         match decision {
             FollowDecision::Stop(reason) => match reason {
+                FollowStop::Budget => {
+                    core.end_technical_attempt(&self.actor_id, action_id)?;
+                    self.phase = Phase::Done;
+                }
                 FollowStop::Deadline => {
                     self.reserve(
                         rules.follow_outcomes.limit.code.len()

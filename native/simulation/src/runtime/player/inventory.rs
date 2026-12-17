@@ -111,12 +111,12 @@ impl<'a> DirectInventory<'a> {
         self.state.installed.retained.item_handling_read.can_handle(&self.actor.spatial.body.id)
     }
 
-    fn lot_in_use(&self, lot: &Entity) -> Result<bool, RuntimeError> {
+    fn lot_in_use(&self, lot: &Entity, quantity: Option<u64>) -> Result<bool, RuntimeError> {
         let action = self.actor.actor.as_ref().and_then(|actor| actor.action.as_ref());
         if action.is_none() && self.state.physical.holds.is_empty() {
             return Ok(false);
         }
-        crate::execution::inventory_work_bound(self.state, action, lot, &mut || Ok(())).map_err(failure)
+        crate::execution::inventory_work_bound(self.state, action, lot, quantity, &mut || Ok(())).map_err(failure)
     }
 
     /// Select the source once from this permitted container, without reading
@@ -129,7 +129,7 @@ impl<'a> DirectInventory<'a> {
         };
         let definition = self.definition(item)?;
         let free = self.can_handle() && definition.portable
-            && crate::execution::can_split_stock(item, definition) && !self.lot_in_use(item)?;
+            && crate::execution::can_split_stock(item, definition) && !self.lot_in_use(item, None)?;
         Ok(Some(MergeInventory { item, definition, free }))
     }
 
@@ -141,7 +141,7 @@ impl<'a> DirectInventory<'a> {
         }
         let target = self.child(index)?;
         Ok(crate::execution::same_container_merge(source.item, target, source.definition)
-            && !self.lot_in_use(target)?)
+            && !self.lot_in_use(target, None)?)
     }
 
     /// Offer a split only on a displayed exact lot. The command will check
@@ -154,7 +154,7 @@ impl<'a> DirectInventory<'a> {
         }
         let parent = *self.breadcrumbs.last().ok_or_else(|| failure("inventory root unavailable"))?;
         let reason = self.action_problem.map(|problem| problem.message.as_str());
-        let in_use = reason.is_none() && self.lot_in_use(slot.entity)?;
+        let in_use = reason.is_none() && self.lot_in_use(slot.entity, Some(1))?;
         Ok(Some(SplitOffer { parent, reason, in_use }))
     }
 
@@ -288,7 +288,7 @@ impl<'a> DirectInventory<'a> {
                     self.state,
                     self.actor,
                     slot.item.id,
-                    slot.item.quantity,
+                    slot.item.available_quantity.max(1),
                     || Ok(()),
                 )
                 .map_err(failure)?
@@ -301,7 +301,7 @@ impl<'a> DirectInventory<'a> {
             None
         };
         Ok(InventoryDetail {
-            item: slot.item,
+            item: slot.item.for_inventory_page(slot.entity),
             category: slot.definition.category,
             description: slot.definition.description.as_ref(),
             property_notice: crate::property::disclosed_claim(slot.entity, &self.actor.id, true)

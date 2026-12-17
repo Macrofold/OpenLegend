@@ -23,6 +23,7 @@ use crate::narration::{Narration, NarrationPart, PersonRole};
 use crate::native_response::{NavigationWait, profile_key};
 use crate::state::{Action, Entity, NavigationPending, Placement, Point, SurfacePoint};
 use std::mem::size_of;
+mod approach;
 mod casting;
 mod preparing_food;
 mod fire;
@@ -72,6 +73,7 @@ enum Phase {
     EvadeArrival,
     ZeroMotion,
     Check,
+    ApproachReach,
     Route,
     Probe,
     PositiveMotion,
@@ -108,12 +110,16 @@ pub(crate) struct MoveAdvanceCursor {
     practice_release: Option<practice::PendingPracticeRelease>,
     completing_lesson:Option<String>,
     requested_ranged_release: Option<Box<ranged::ReleaseRequest>>,
+    refreshing: bool,
+    failed_foot: Option<Box<SurfacePoint>>,
     refresh_release_review: bool,
     ranged_point_review: Option<Box<ranged::PointWork>>,
     seconds: f64,
     work_rate: f64,
     phase: Phase,
     motion: Option<MotionOperation>,
+    prepared_ground: Option<crate::movement::PreparedGroundMotion>,
+    ground_admitted: bool,
     record_motion: Option<MotionRecording>,
     observed_track: Option<super::MotionForecast>,
     contact: Option<Box<ImpactCursor>>,
@@ -177,18 +183,20 @@ fn supported(entity: &Entity) -> Option<(Point, &str)> {
         _ => None,
     }
 }
-fn at_destination(entity: &Entity, action: &Action, tolerance: f64) -> bool {
-    let Some(destination) = &action.destination else {
-        return false;
-    };
-    supported(entity).is_some_and(|(point, surface)| {
-        surface == destination.surface_id
-            && crate::spatial::distance(point, destination.point()) <= tolerance
-    })
+impl Action {
+    pub(crate) fn at_destination(&self, entity: &Entity, tolerance: f64) -> bool {
+        let Some(destination) = &self.destination else {
+            return false;
+        };
+        supported(entity).is_some_and(|(point, surface)| {
+            surface == destination.surface_id
+                && crate::spatial::distance(point, destination.point()) <= tolerance
+        })
+    }
 }
 
 fn in_reach(entity: &Entity, action: &Action, tolerance: f64) -> bool {
-    action.path.is_empty() && at_destination(entity, action, tolerance)
+    action.path.is_empty() && action.at_destination(entity, tolerance)
 }
 impl MoveAdvanceCursor {
     pub(crate) fn action_id(&self) -> Option<&str> {
@@ -215,12 +223,16 @@ impl MoveAdvanceCursor {
             practice_release: None,
             completing_lesson:None,
             requested_ranged_release: None,
+            refreshing: false,
+            failed_foot: None,
             refresh_release_review: false,
             ranged_point_review: None,
             seconds,
             work_rate: 1.0,
             phase: Phase::Start,
             motion: None,
+            prepared_ground: None,
+            ground_admitted: true,
             record_motion: None,
             observed_track: None,
             contact: None,
@@ -329,38 +341,59 @@ impl MoveAdvanceCursor {
         self
     }
 
+    pub(crate) fn restrict_ground(&mut self, admitted: bool) {
+        self.ground_admitted = admitted;
+    }
+
+    pub(crate) fn use_ground_motion(&mut self, motion: crate::movement::PreparedGroundMotion) {
+        self.prepared_ground = Some(motion);
+    }
+
     fn start_motion(
         &mut self,
         core: &CoreMutation<'_>,
         distance: f64,
         phase: Phase,
     ) -> Result<(), ExecutionError> {
-        let (entity, action) = bound(
-            core,
-            &self.actor_id,
-            self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
-            self.physical_life,
-        )?;
-        // Source's zero-time path repair uses ordinary static geometry only;
-        // occupied-body avoidance belongs to the later actual native motion.
-        let occupied = phase == Phase::EvadeMotion
-            || (phase == Phase::ContactMotion && action.strike_motion.is_some())
-            || (phase == Phase::PositiveMotion
-                && (action.native_locomotion.is_some()
-                    || entity
-                        .actor
-                        .as_ref()
-                        .is_some_and(|actor| actor.controller == "native")
-                        && entity.animal.is_some()));
+        if self.seconds > 0.0 {
+            if !self.ground_admitted {
+                self.phase = Phase::Done;
+                return Ok(());
+            }
+            if let Some(prepared) = self.prepared_ground.take() {
+                self.motion = Some(MotionOperation::from_prepared(prepared));
+                self.phase = phase;
+                return Ok(());
+            }
+        } else if matches!(phase, Phase::ZeroMotion | Phase::PositiveMotion) {
+            let (entity, action) = bound(
+                core,
+                &self.actor_id,
+                self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
+                self.physical_life,
+            )?;
+            if entity.spatial.flight.is_none()
+                && let Some((foot, _)) = supported(entity)
+                && action.path.first().is_none_or(|point| {
+                    crate::spatial::distance(foot, point.point()) > core.state.installed.spatial.epsilon
+                })
+            {
+                // Without elapsed time the motion cursor can only consume an already reached
+                // waypoint. Skip copying the route and keep the usual arrival/target checks.
+                self.phase = if phase == Phase::ZeroMotion { Phase::Check } else { Phase::Done };
+                return Ok(());
+            }
+        }
         let mut motion = MotionOperation::start(
             core,
             &self.actor_id,
             distance,
-            occupied,
+            self.seconds > 0.0,
             self.binding,
             &self.budget,
         )?;
         if self.seconds > 0.0 && distance > 0.0 {
+            motion.set_elapsed_rate(self.seconds, distance);
             match self.record_motion {
                 Some(MotionRecording::Required) => motion.record_execution(self.seconds, distance)?,
                 Some(MotionRecording::Optional(limit)) => motion.try_record_execution(self.seconds, distance, limit),
@@ -456,6 +489,11 @@ impl MoveAdvanceCursor {
                     )?;
                     self.fail(&rules.natural_contact.unavailable)?;
                 }
+                ContactStep::Technical => {
+                    let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
+                    core.end_technical_attempt(&self.actor_id, id)?;
+                    self.phase = Phase::Done;
+                }
                 ContactStep::Invalidated => self.fail(&rules.natural_contact.unavailable)?,
                 _ => unreachable!("a terminal contact step was already selected"),
             }
@@ -520,6 +558,11 @@ impl MoveAdvanceCursor {
                     .map_err(|_| ExecutionError::Invariant)?;
                 let action_id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
                 let (_, action) = bound(core, &self.actor_id, action_id, self.physical_life)?;
+                if self.phase == Phase::ApproachReach {
+                    if answer.sight.pop() != Some(true) { return self.continue_approach(core, None); }
+                    self.phase = Phase::Arrival;
+                    return self.drive(core, None);
+                }
                 if self.phase == Phase::FeedReach {
                     return self.feed_reach_answer(core, answer.sight.pop() == Some(true));
                 }
@@ -544,7 +587,11 @@ impl MoveAdvanceCursor {
                 let route = match self.phase {
                     Phase::Route => answer.routes.pop().ok_or(ExecutionError::Invariant)?,
                     Phase::Probe => {
-                        if answer.walking.pop() != Some(true) {
+                        let leg = query.walking.first().ok_or(ExecutionError::Invariant)?;
+                        if answer.walking.pop() != Some(true)
+                            || (action.avoid_exposure || action.route_concern.is_some())
+                                && !installed.geometry.travel.dry_leg(&leg.from, &leg.to)
+                        {
                             self.fail(&rules.unreachable.message)?;
                             return self.drive(core, None);
                         }
@@ -562,9 +609,11 @@ impl MoveAdvanceCursor {
                         )?;
                         let mut path = Vec::with_capacity(1);
                         path.push(destination.physical().clone());
+                        let travel = installed.geometry.travel.path(&leg.from, &path);
                         RoutePlan::Reached {
                             path,
-                            length: 0.0,
+                            travel,
+                            length: travel.metres,
                             expanded: 0,
                         }
                     }
@@ -580,7 +629,23 @@ impl MoveAdvanceCursor {
                     return self.drive(core, None);
                 }
                 match route {
-                    RoutePlan::Reached { path, .. } => {
+                    RoutePlan::Reached { path, travel, .. } => {
+                        let (entity, action) =
+                            bound(core, &self.actor_id, action_id, self.physical_life)?;
+                        if action.needs_comparison(travel) {
+                            let pace = installed
+                                .movement_speed_at(entity, core.state.physical.header.sim_time)?;
+                            let choice = crate::state::RouteChoice::new(travel.at_pace(pace));
+                            core.request_route_choice(
+                                &self.actor_id,
+                                action_id,
+                                choice,
+                                &path,
+                                &self.budget,
+                            )?;
+                            self.phase = Phase::Done;
+                            return Ok(Progress::Complete);
+                        }
                         core.physical().replace_action_route(
                             &self.actor_id,
                             action_id,
@@ -595,18 +660,9 @@ impl MoveAdvanceCursor {
                                 &self.budget,
                             )?,
                         )?;
-                        self.start_motion(
-                            core,
-                            installed.movement_speed_at(
-                                core.state
-                                    .physical
-                                    .entities
-                                    .get(&self.actor_id)
-                                    .ok_or(ExecutionError::MissingEntity)?,
-                                core.state.physical.header.sim_time - self.seconds,
-                            )? * self.seconds,
-                            Phase::PositiveMotion,
-                        )?;
+                        // The route was decided at this boundary. Giving it the preceding interval
+                        // would move through positions already granted to other walkers.
+                        self.phase = Phase::Done;
                     }
                     RoutePlan::Pending { mut request, .. } => {
                         let (entity, _) =
@@ -669,9 +725,11 @@ impl MoveAdvanceCursor {
                         )?;
                         self.phase = Phase::Done;
                     }
-                    RoutePlan::InvalidEndpoint { .. }
-                    | RoutePlan::NoRoute { .. }
-                    | RoutePlan::BudgetExceeded { .. } => self.fail(&rules.no_route.message)?,
+                    RoutePlan::InvalidEndpoint { .. } | RoutePlan::NoRoute { .. } => self.fail(&rules.no_route.message)?,
+                    RoutePlan::BudgetExceeded { .. } => {
+                        core.end_technical_attempt(&self.actor_id, action_id)?;
+                        self.phase = Phase::Done;
+                    }
                 }
             } else if self.queries.is_some() {
                 return Err(ExecutionError::UnfinishedOccurrence);
@@ -684,6 +742,8 @@ impl MoveAdvanceCursor {
                     MotionStep::Complete(complete) => complete,
                 };
                 self.binding = motion.binding();
+                let body_contact = motion.body_contact_seconds();
+                let stalled = motion.stalled_on_static;
                 if let Some(track) = motion.take_executed_track() {
                     self.observed_track = Some(track);
                 }
@@ -702,6 +762,104 @@ impl MoveAdvanceCursor {
                     }
                     continue;
                 }
+                if self.phase == Phase::PositiveMotion {
+                    let (entity, action) =
+                        bound(core, &self.actor_id, action_id, self.physical_life)?;
+                    if let Some(wait) = action.ground_wait.as_deref()
+                        && let Some(leg) = &wait.courtesy
+                        && !matches!(leg.phase, crate::state::CourtesyPhase::Holding)
+                        && wait.leg_blocked != body_contact.is_some()
+                    {
+                        let mut changed = wait.clone();
+                        changed.leg_blocked = body_contact.is_some();
+                        let handle = core
+                            .state
+                            .physical
+                            .entities
+                            .handle(&entity.id)
+                            .ok_or(ExecutionError::MissingEntity)?;
+                        core.physical()
+                            .set_ground_wait(handle, action_id, Some(changed))?;
+                    }
+                }
+                if self.phase == Phase::PositiveMotion
+                    && let Some(offset) = body_contact
+                {
+                    let (entity, action) =
+                        bound(core, &self.actor_id, action_id, self.physical_life)?;
+                    if action.can_wait_for_body(entity) {
+                        use crate::state::{GroundConflict, GroundWait};
+                        let endpoint = action.path.first().ok_or(ExecutionError::Invariant)?;
+                        // Passage priority and courtesy phases belong to their arbiter.
+                        // A stationary retry on the same leg needs no allocation or journal entry.
+                        let existing = action.ground_wait.as_deref();
+                        let keep = existing.is_some_and(|wait| match &wait.conflict {
+                            GroundConflict::Passage {..} => true,
+                            GroundConflict::Leg {endpoint: prior} =>
+                                wait.courtesy.is_some() || prior == endpoint,
+                        });
+                        if !keep {
+                            let wait = GroundWait {
+                                since: (core.state.physical.header.sim_time - self.seconds
+                                    + offset)
+                                    .clamp(0.0, core.state.physical.header.sim_time),
+                                conflict: GroundConflict::Leg {
+                                    endpoint: endpoint.clone(),
+                                },
+                                courtesy: None,
+                                leg_blocked: false,
+                            };
+                            let handle = core
+                                .state
+                                .physical
+                                .entities
+                                .handle(&self.actor_id)
+                                .ok_or(ExecutionError::MissingEntity)?;
+                            core.physical()
+                                .set_ground_wait(handle, action_id, Some(wait))?;
+                        }
+                        self.phase = Phase::Done;
+                        continue;
+                    }
+                }
+                if !complete {
+                    let (_, action) = bound(core, &self.actor_id, action_id, self.physical_life)?;
+                    if let Some(choice) = action.route_choice {
+                        // Static contact invalidates both continuations. Use the same
+                        // repair allowance as ordinary walks, never default to crossing.
+                        if action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
+                            self.fail(&rules.movement_blocked_route)?;
+                        } else {
+                            core.physical()
+                                .increment_action_replans(&self.actor_id, action_id)?;
+                            core.request_route_choice(
+                                &self.actor_id,
+                                action_id,
+                                choice,
+                                &[],
+                                &self.budget,
+                            )?;
+                            self.phase = Phase::Done;
+                        }
+                        continue;
+                    }
+                }
+                if stalled && self.phase == Phase::PositiveMotion {
+                    let (entity, action) = bound(core, &self.actor_id, action_id, self.physical_life)?;
+                    // A first repair may find a detour to the same foot. If that
+                    // still makes no progress, try another foot for this fixed
+                    // observation only. Never infer the shape of a hidden wall.
+                    if (action.approach.is_some() || action.approach_site.is_some())
+                        && !entity.is_native_animal()
+                        && action.replans.unwrap_or(0) > 0
+                        && action.replans.unwrap_or(0) < installed.movement_settings.max_replans
+                        && let Some(foot) = action.path.last()
+                    {
+                        self._reservation.resize(self._reservation.bytes()
+                            + size_of::<SurfacePoint>() + foot.surface_id.len())?;
+                        self.failed_foot = Some(Box::new(foot.clone()));
+                    }
+                }
                 if !complete {
                     core.physical()
                         .clear_movement_path(&self.actor_id, action_id)?;
@@ -713,7 +871,7 @@ impl MoveAdvanceCursor {
                     Phase::Finish
                 } else if self.phase == Phase::ContactMotion {
                     Phase::Done
-                } else if self.phase == Phase::ZeroMotion {
+                } else if self.phase == Phase::ZeroMotion || self.failed_foot.is_some() {
                     Phase::Check
                 } else if !complete
                     && bound(core, &self.actor_id, action_id, self.physical_life)?
@@ -831,6 +989,75 @@ impl MoveAdvanceCursor {
                         } else if self.seconds > 0.0 {
                             let elapsed = self.seconds.min((evasion.ends_at - (now - self.seconds)).max(0.0));
                             self.start_motion(core, evasion.speed * elapsed, Phase::EvadeMotion)?;
+                        } else {
+                            self.phase = Phase::Done;
+                        }
+                        continue;
+                    }
+                    // Other tracks were admitted against this actual motion. Do not retest
+                    // an endpoint target's reach using a partially updated group.
+                    if self.seconds > 0.0 && self.prepared_ground.is_some() {
+                        self.start_motion(core, 0.0, Phase::PositiveMotion)?;
+                        continue;
+                    }
+                    if action.route_review_due() {
+                        // New evidence consumes no physical repair attempt.
+                        let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
+                        if let Some(mut choice) = action.route_choice {
+                            choice.selected = None;
+                            core.request_route_choice(
+                                &self.actor_id,
+                                id,
+                                choice,
+                                &[],
+                                &self.budget,
+                            )?;
+                            self.phase = Phase::Done;
+                        } else if action.review_route == Some(crate::state::RouteReview::Shortcut) {
+                            core.queue_point_route(&self.actor_id, id, None, &self.budget)?;
+                            self.phase = Phase::Done;
+                        } else if action.uses_work_stance() {
+                            return self.lost_stance(core, &rules.movement_changing_route);
+                        } else {
+                            core.physical()
+                                .review_ground_route(&self.actor_id, id, None)?;
+                            core.physical().clear_movement_path(&self.actor_id, id)?;
+                            self.refreshing = true;
+                            self.phase = Phase::Check;
+                        }
+                        continue;
+                    }
+                    // Only the common prefix is authorized. Reaching its end
+                    // cannot start work, count as arrival, or trigger a repair.
+                    if let Some(mut choice) = action.route_choice {
+                        if let Some(pending) = &action.navigation {
+                            // Detached readers intentionally skip stale origins.
+                            // Restart the pair at the new foot or travel profile.
+                            if !self.navigation_current(core, entity, action, pending)? {
+                                choice.selected = None;
+                                let id =
+                                    self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
+                                core.request_route_choice(
+                                    &self.actor_id,
+                                    id,
+                                    choice,
+                                    &[],
+                                    &self.budget,
+                                )?;
+                            }
+                            self.phase = Phase::Done;
+                        } else if self.seconds > 0.
+                            && !action.path.is_empty()
+                            && action.stage == "approaching"
+                            && !installed
+                                .capabilities
+                                .capability_blocked(Some(entity), "locomotion")?
+                        {
+                            let pace = installed.movement_speed_at(
+                                entity,
+                                core.state.physical.header.sim_time - self.seconds,
+                            )?;
+                            self.start_motion(core, pace * self.seconds, Phase::PositiveMotion)?;
                         } else {
                             self.phase = Phase::Done;
                         }
@@ -1014,29 +1241,29 @@ impl MoveAdvanceCursor {
                         return Err(ExecutionError::UnsupportedFamily);
                     }
                     if let Some(navigation) = &action.navigation {
-                        if let Some(failure) = &navigation.failure {
-                            self.fail(failure)?;
+                        if self.navigation_current(core, entity, action, navigation)? {
+                            if let Some(failure) = &navigation.failure {
+                                self.fail(failure)?;
+                            } else {
+                                self.phase = Phase::Done;
+                            }
                             continue;
                         }
-                        let profile = entity.travel_body_profile();
-                        let request = &navigation.request;
-                        if request.geometry_revision == core.state.geometry_revision()
-                            && request.body.radius == profile.radius
-                            && request.body.height == profile.height
-                            && request.body.max_slope == profile.max_slope
-                            && supported(entity).is_some_and(|(position, surface)| {
-                                request.from.surface_id == surface
-                                    && crate::spatial::distance(request.from.point(), position)
-                                        < 1e-7
-                            })
-                        {
-                            self.phase = Phase::Done;
+                        let action_id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
+                        if action.work_approach.is_some() {
+                            if core.refresh_work_approach(&self.actor_id, action_id)? {
+                                self.phase = Phase::Done;
+                            } else {
+                                self.fail(&rules.unreachable.message)?;
+                            }
                             continue;
                         }
-                        core.physical().clear_action_navigation(
-                            &self.actor_id,
-                            self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
-                        )?;
+                        if action.review_route.is_some() {
+                            core.physical().review_ground_route(&self.actor_id, action_id, None)?;
+                            core.physical().clear_movement_path(&self.actor_id, action_id)?;
+                        }
+                        self.refreshing = true;
+                        core.physical().clear_action_navigation(&self.actor_id, action_id)?;
                     }
                     let (_, action) = bound(
                         core,
@@ -1044,11 +1271,19 @@ impl MoveAdvanceCursor {
                         self.action_id.as_deref().ok_or(ExecutionError::Invariant)?,
                         self.physical_life,
                     )?;
-                    if action.feeding.is_none() && !action.is_gathering() && !action.is_harvesting() && !action.is_picking_up() && !action.is_cooking() && !action.is_tending_fire() && !action.is_projectile_action() && action.destination.is_none() {
+                    if !action.uses_target_approach_path() && action.approach.is_none() && action.destination.is_none() {
                         self.fail(&rules.movement_missing_destination)?;
                         continue;
                     }
-                    if self.seconds == 0.0 {
+                    if self.seconds == 0.0
+                        && action
+                            .ground_wait
+                            .as_ref()
+                            .is_some_and(|wait| wait.courtesy.is_some())
+                    {
+                        // The original waypoints remain untouched throughout a courtesy leg.
+                        self.phase = Phase::Done;
+                    } else if self.seconds == 0.0 {
                         self.start_motion(core, 0.0, Phase::ZeroMotion)?
                     } else {
                         self.phase = Phase::Check
@@ -1058,6 +1293,9 @@ impl MoveAdvanceCursor {
                     let action_id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
                     let (entity, action) =
                         bound(core, &self.actor_id, action_id, self.physical_life)?;
+                    if action.approach.is_some() {
+                        return self.check_approach_move(core);
+                    }
                     if action.feeding.is_some() || action.is_gathering() || action.is_harvesting() || action.is_picking_up() || action.is_tending_fire() {
                         return self.begin_feed_check(core);
                     }
@@ -1101,12 +1339,16 @@ impl MoveAdvanceCursor {
                         )?;
                         continue;
                     }
-                    if action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
+                    if action.uses_work_stance() {
+                        return self.lost_stance(core, &rules.movement_changing_route);
+                    }
+                    if !self.refreshing && action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
                         self.fail(&rules.movement_changing_route)?;
                         continue;
                     }
-                    core.physical()
-                        .increment_action_replans(&self.actor_id, action_id)?;
+                    if !self.refreshing {
+                        core.physical().increment_action_replans(&self.actor_id, action_id)?;
+                    }
                     let (entity, action) =
                         bound(core, &self.actor_id, action_id, self.physical_life)?;
                     let Some((position, surface)) = supported(entity) else {
@@ -1144,6 +1386,7 @@ impl MoveAdvanceCursor {
                     };
                     let body = entity.travel_body_profile().into_owned();
                     let to = to.physical().clone();
+                    let avoid_exposure = action.avoid_exposure;
                     self.binding.serial = core.journal.next_provider_serial()?;
                     let mut queries = GeometryQueries::new(self.binding);
                     if blind {
@@ -1151,6 +1394,8 @@ impl MoveAdvanceCursor {
                         queries.walking.push(WalkingSegment { from, to, body });
                         self.phase = Phase::Probe
                     } else {
+                        queries.plan_for(core.state, &self.actor_id, &self.budget)?;
+                        queries.avoid_exposure = avoid_exposure;
                         queries.routes = Vec::with_capacity(1);
                         queries.routes.push(RouteQuery::Surface { from, to, body });
                         self.phase = Phase::Route
@@ -1163,7 +1408,7 @@ impl MoveAdvanceCursor {
                     let (entity, action) = bound(core, &self.actor_id, action_id, self.physical_life)?;
                     let rule = installed.occurrence_rules.value().evasion.as_ref().ok_or(ExecutionError::Invariant)?;
                     // Evasion keeps its sole committed waypoint through the deadline.
-                    if !at_destination(entity, action, crate::movement::evasion::COORDINATE_EPSILON) {
+                    if !action.at_destination(entity, crate::movement::evasion::COORDINATE_EPSILON) {
                         self.fail(&rule.obstructed)?;
                         continue;
                     }
@@ -1186,11 +1431,9 @@ impl MoveAdvanceCursor {
                     if action.is_practice_shot() { return self.check_practice(core); }
                     if action.is_ranged_attack() { return self.check_ranged(core); }
                     if action.is_casting() {
-                        self.start_target_work(core, action.replans)?;
-                        self.phase = Phase::Done;
-                        continue;
+                        return self.advance_cast(core);
                     }
-                    if !in_reach(
+                    if action.approach.is_none() && !in_reach(
                         entity,
                         action,
                         installed.movement_settings.arrival_tolerance,
@@ -1371,6 +1614,7 @@ impl MoveAdvanceCursor {
                 }
                 Phase::Done => return Ok(Progress::Complete),
                 Phase::Follow
+                | Phase::ApproachReach
                 | Phase::Route
                 | Phase::Probe
                 | Phase::ZeroMotion

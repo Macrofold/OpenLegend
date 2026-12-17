@@ -22,6 +22,7 @@ impl PlayerChanges<'_> {
             || before.input_scope != after.input_scope
             || before.steering_profile != after.steering_profile
             || before.steering_progress != after.steering_progress
+            || before.walk_route != after.walk_route
             || before.can_use_inventory != after.can_use_inventory
             || before.controls != after.controls
     }
@@ -30,7 +31,7 @@ impl PlayerChanges<'_> {
         let mut output = after.body.delta(before.body).removed();
         output.extend(removed!(before,after;
             "history"=>history,"inputScope"=>input_scope,
-            "steeringProfile"=>steering_profile,"steeringProgress"=>steering_progress
+            "steeringProfile"=>steering_profile,"steeringProgress"=>steering_progress, "walkRoute"=>walk_route
         ));
         output
     }
@@ -47,7 +48,7 @@ impl Serialize for PlayerChanges<'_> {
           "itemOffers"=>item_offers,
         } optional {
           "history"=>history,"inputScope"=>input_scope,
-          "steeringProfile"=>steering_profile,"steeringProgress"=>steering_progress,
+          "steeringProfile"=>steering_profile,"steeringProgress"=>steering_progress, "walkRoute"=>walk_route,
         });
         map.end()
     }

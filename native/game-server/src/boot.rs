@@ -6,10 +6,11 @@ use crate::{
     language::LanguageProvider,
     player_http::assets::InstalledAssets,
     player_view::PlayerViewPolicy,
-    spatial::SpatialProvider,
+    spatial::{NavigationBuild, SpatialError, SpatialProvider},
     store::{CurrentOpening, StorageSchema, Store, StoreError, StoreResult},
     world::{HostedWorld, WorldHost},
 };
+use openlegend_simulation::native_response::NavigationWait;
 use openlegend_simulation::runtime::{
     NativeWorldSession, RuntimeActivation, RuntimeError, RuntimeInstallDefinitions,
     RuntimeInstallSources,
@@ -232,6 +233,19 @@ pub(crate) struct StartupStorage {
 }
 
 impl StartupStorage {
+    /// Open the listener's bounded compute pool and its exclusive world store.
+    /// NSC-L02 experiment: a detached route can occupy one worker for its
+    /// whole search. Let another service input and saves where CPU permits.
+    /// The running host retains both resources until listener shutdown.
+    pub(crate) async fn open_listener(
+        release: &Path,
+        database: Config,
+        initialize: bool,
+    ) -> Result<Self, BootError> {
+        let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(2));
+        Self::open(release, database, workers, initialize).await
+    }
+
     /// A drained listener retains the same Store writer and content release
     /// while installing a current, operator-authorized replacement cut.
     pub(crate) async fn recover_live_checkpoint(
@@ -349,7 +363,11 @@ impl StartupStorage {
                         startup.host.budget(),
                     )
                 })??;
-                Ok(crate::creation::ValidatedOpening { session, artwork })
+                Ok(crate::creation::ValidatedOpening {
+                    session,
+                    artwork,
+                    copied_game: authored_grants.is_none(),
+                })
             })
             .await
             .map_err(|error| match error {
@@ -608,6 +626,20 @@ impl CurrentServer {
         ),
         crate::world::WorldError,
     > {
+        self.answer_operation_cancellable(question, None).await
+    }
+
+    pub(crate) async fn answer_operation_cancellable(
+        &self,
+        question: openlegend_simulation::runtime::RuntimeProvider,
+        parent_cancel: Option<tokio_util::sync::CancellationToken>,
+    ) -> Result<
+        (
+            openlegend_simulation::runtime::RuntimeProvider,
+            openlegend_simulation::runtime::RuntimeProviderInput,
+        ),
+        crate::world::WorldError,
+    > {
         use crate::world::WorldError;
         use openlegend_simulation::runtime::RuntimeProviderInput;
         if question.asks_known_places()? {
@@ -654,9 +686,24 @@ impl CurrentServer {
         let language = self.language.clone();
         let cognition = self.cognition.clone();
         let budget = self.host.budget().clone();
+        let route_cancel = question.is_detached_route().then(|| {
+            parent_cancel.as_ref().map_or_else(tokio_util::sync::CancellationToken::new, |parent| parent.child_token())
+        });
+        let _cancel_on_drop = route_cancel.clone().map(tokio_util::sync::CancellationToken::drop_guard);
+        let deadline = route_cancel.as_ref().map(|_| std::time::Instant::now() + crate::player_http::REQUEST_TIMEOUT);
         self.host
             .compute(move || {
-                let result = question.with_geometry(|queries,cut| spatial.current(cut,&budget)?.compute(queries, &budget))?;
+                let result = question.with_geometry(|queries, cut| {
+                    let build = if route_cancel.is_some() {
+                        NavigationBuild::OnDemand
+                    } else {
+                        NavigationBuild::Cached
+                    };
+                    spatial.compute(cut, queries, &queries.routing, &budget, build, || {
+                        route_cancel.as_ref().is_some_and(|cancel| cancel.is_cancelled())
+                            || deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline)
+                    })
+                })?;
                 let answer = match result {
                     Some(result) => {
                         let (answer, custody) = result?.into_parts();
@@ -690,28 +737,52 @@ impl CurrentServer {
 
     /// Drive one independently captured physical route at a time through
     /// the shared compute pool. No route wait holds the world mutation turn.
+    /// Return true to revisit a world wait after delivering an answer.
     pub(crate) async fn complete_route(
         &self,
-        include_world: bool,
-    ) -> Result<(), crate::world::WorldError> {
-        let mut read = self.world.navigation(include_world).await?;
+        background: Option<tokio_util::sync::CancellationToken>,
+    ) -> Result<bool, crate::world::WorldError> {
+        // Shutdown and retirement still abandon work immediately. Priority
+        // changes only request a yield after useful background progress.
+        let cancellation = tokio_util::sync::CancellationToken::new();
+        let _cancel_on_drop = cancellation.clone().drop_guard();
+        let wait = if background.is_some() { NavigationWait::Entity } else { NavigationWait::World };
+        let mut read = self.world.navigation(wait).await?;
+        let had_ticket = read.is_some();
         while let Some(ticket) = read {
             let spatial = self.spatial.clone();
             let budget = self.host.budget().clone();
-            let (ticket, answer, funding) = self
+            let cancel = cancellation.clone();
+            let interrupt = background.clone();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+            let Some((ticket, answer, funding)) = self
                 .host
                 .compute(move || {
-                    let (answer, funding) =
-                        spatial.current(ticket.structures.as_ref(),&budget)?.compute(ticket.queries()?, &budget)?.into_parts();
-                    Ok::<_, crate::world::WorldError>((ticket, answer, funding))
+                    if ticket.retired() || cancel.is_cancelled() {
+                        return Ok(None);
+                    }
+                    let result = spatial.compute(
+                        ticket.structures.as_ref(), ticket.queries()?, ticket.routing(),
+                        &budget, interrupt.as_ref().map_or(NavigationBuild::OnDemand, NavigationBuild::Background),
+                        || ticket.retired() || cancel.is_cancelled() || std::time::Instant::now() >= deadline,
+                    );
+                    // Yielding leaves the live action pending. Never settle
+                    // a cancellation as an unavailable route for that actor.
+                    if ticket.retired() || cancel.is_cancelled()
+                        || matches!(result, Err(SpatialError::NavigationBusy))
+                    {
+                        return Ok(None);
+                    }
+                    let (answer, funding) = result?.into_parts();
+                    Ok::<_, crate::world::WorldError>(Some((ticket, answer, funding)))
                 })
-                .await??;
+                .await?? else { return Ok(false) };
             read = self
                 .world
                 .resolve_navigation(ticket, answer, funding)
                 .await?;
         }
-        Ok(())
+        Ok(wait == NavigationWait::World && had_ticket)
     }
 
     /// The caller first drains any accepted gameplay prefix. A confirmed

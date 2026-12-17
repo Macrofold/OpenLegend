@@ -59,8 +59,7 @@ pub(crate) use receipt::append_personal_receipt;
 mod impression;
 pub(crate) mod retention;
 pub(crate) use retention::{
-    AccountBodiesReply, AccountMetadataReply, AccountRetentionCursor, AccountRetentionRead,
-    CompletedAccountRetention, next_due_actor,
+    AccountRetentionCursor, AccountRetentionRead, CompletedAccountRetention, next_due_actor,
 };
 pub use retention::{AgedAccount, AgedAccounts, RetentionPreparation, render_account_summary};
 mod memory;

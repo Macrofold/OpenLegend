@@ -62,9 +62,11 @@ OIDC mechanism references: [official openid-client API](https://github.com/panva
 [Keycloak container/import guide](https://www.keycloak.org/server/containers). These do not
 qualify hosted operations, hostile-client security, live model quality or PF capacity.
 
-The accepted personal-world background-play preference remains implemented in server storage and pause aggregation. Its ordinary client checkbox is missing, and current browser tab control releases its controlling lease on blur or hiding regardless of the saved choice. The historical MP04 hidden-connected-play checks do not establish current ordinary-browser opt-out behavior. [UIUX14](ui-ux.md#uiux14) owns restoring that complete control/interaction path; the entry/resume correction below does not establish a decision to remove it.
+The saved personal-world background preference still belongs to the server. The former browser focus/return behavior below is historical. [UIUX14](ui-ux.md#uiux14) tracks the outstanding player preference and its required participation behavior.
 
 ## MP18 — Explicit tab resume
+
+Completed for the former browser player. This records historical evidence. Current entry and control follow the [Unreal desktop contract](../features/unreal-player/desktop-access.md#from-an-invitation-to-a-return-visit).
 
 - [x] Correct the [tab entry experience](../projects/completed/tab-resume-feature-spec.md) through its [technical design](../projects/completed/tab-resume-tech-design.md): sole-tab entry/reload/refocus are automatic; only switching between open tabs shows Game Paused / Open Legend is open in another tab. / Resume Here / Log Out. Preserve departure, current authority, manual pause and safe return. Logout revokes the shared game login and clears every browser tab; local explicit sign-in must recover.
 - [x] Finish focused native/static review before final browser acceptance; qualify single-tab entry/return/reload, duplicate identity, two-tab transfers, stale command rejection, logout in the blocked tab, both signed-out screens, login recovery and narrow modal layout. Broader Auth0 two-account acceptance stays in IDP01.

@@ -179,12 +179,14 @@ pub(crate) enum ActionFinish {
 
 struct CandidateFrame {
     material_gather: usize,
+    storage_arrivals: usize,
     restore_metadata: usize,
     memory: crate::host::MemoryCheckpoint,
     knowledge: crate::knowledge::KnowledgeCheckpoint,
     learned: usize,
     markers: crate::knowledge::cartography::MarkerCheckpoint,
     player_journal: usize,
+    geography: usize,
     encounters: crate::events::EncounterCheckpoint,
     appraisals: crate::appraisals::AppraisalCheckpoint,
     cognition: crate::cognition::CognitionCheckpoint,
@@ -212,16 +214,31 @@ pub(crate) struct CandidateCheckpoint {
     depth: usize,
 }
 
+/// Sparse proof for the host. Only a committed storage walk may authorize
+/// one follow-up inspection, and only before the actor starts another plan.
+#[derive(Clone)]
+pub struct StorageArrival {
+    pub actor_id: String,
+    pub physical_life: Option<u64>,
+    pub action_id: String,
+    pub plan_generation: u64,
+}
+
 /// All owner journals enter/leave one nested checkpoint together. Its release
 /// token certifies semantic closure; Ready additionally needs complete encoded
 /// output, save/host admission and the actual current authority/input checks.
 pub(crate) struct CandidateJournal {
+    pub(crate) storage_arrivals: Vec<StorageArrival>,
     pub(crate) material_gather: crate::construction_gather::ConstructionGather,
     pub(crate) restore_metadata: crate::restore::MetadataJournal,
     pub knowledge: crate::knowledge::KnowledgeJournal,
     pub learned: crate::install::LearnedJournal,
     pub markers: crate::knowledge::cartography::MarkerJournal,
     pub(crate) player_journal: crate::journal::JournalUndo,
+    pub(crate) geography: crate::geography::MapUndo,
+    // A player-selected place meaning belongs only to this pending speech.
+    // Never copy it to the shared occurrence or to a follow-up utterance.
+    pub(crate) map_choices: Option<(String, Vec<crate::geography::Clarification>)>,
     owner: Arc<()>,
     base_cut: u64,
     installed: Arc<crate::simulation::InstalledWorld>,
@@ -289,6 +306,7 @@ impl CandidateJournal {
     ) -> Result<(), crate::records::RecordEncodingError> {
         let reception = &state.reception;
         self.player_journal.encode(&reception.journal, &state.installed.schema, &state.records, output, budget)?;
+        self.geography.encode(&reception.geography, &state.installed.schema, &state.records, output, budget)?;
         self.markers.encode_changes(
             &reception.map_markers, &state.installed.schema, &state.records, output, budget,
         )?;
@@ -510,6 +528,7 @@ impl CandidateJournal {
         let root_cognition = cognition.checkpoint();
         Ok(Self {
             material_gather: Default::default(),
+            storage_arrivals: Vec::new(),
             restore_metadata: crate::restore::MetadataJournal::new(budget)?,
             owner: Arc::new(()),
             base_cut: state.accepted_cut,
@@ -532,6 +551,8 @@ impl CandidateJournal {
             learned: Default::default(),
             markers,
             player_journal: Default::default(),
+            geography: Default::default(),
+            map_choices: None,
             responses,
             acquisitions,
             recognition,
@@ -592,12 +613,14 @@ impl CandidateJournal {
         };
         self.frames.push(CandidateFrame {
             material_gather: self.material_gather.checkpoint(),
+            storage_arrivals: self.storage_arrivals.len(),
             restore_metadata: self.restore_metadata.checkpoint(),
             memory: self.memory.checkpoint()?,
             knowledge: self.knowledge.checkpoint(&state.reception.actor_knowledge),
             learned: self.learned.checkpoint(),
             markers: self.markers.checkpoint(),
             player_journal: self.player_journal.checkpoint(),
+            geography: self.geography.checkpoint(),
             encounters,
             appraisals: state.appraisals.checkpoint(),
             cognition: self.cognition.checkpoint(),
@@ -657,6 +680,7 @@ impl CandidateJournal {
             return Err(ExecutionError::InvalidCheckpoint);
         }
         let frame = self.frames.pop().ok_or(ExecutionError::InvalidCheckpoint)?;
+        self.storage_arrivals.truncate(frame.storage_arrivals);
         self.material_gather.rollback(frame.material_gather);
         self.restore_metadata
             .rollback_to(state, frame.restore_metadata)?;
@@ -678,6 +702,7 @@ impl CandidateJournal {
         self.learned.rollback_to(&mut state.learned_capabilities, frame.learned)?;
         self.markers.rollback_to(&mut state.reception.map_markers, frame.markers)?;
         self.player_journal.rollback(&mut state.reception.journal, frame.player_journal);
+        self.geography.rollback(&mut state.reception.geography, frame.geography);
         self.responses
             .rollback_to(&mut state.responses, frame.responses)?;
         self.experience
@@ -747,6 +772,7 @@ impl CandidateJournal {
         self.learned.rollback_to(&mut state.learned_capabilities, 0)?;
         self.markers.rollback_to(&mut state.reception.map_markers, self.root_markers)?;
         self.player_journal.rollback(&mut state.reception.journal, 0);
+        self.geography.rollback(&mut state.reception.geography, 0);
         self.responses
             .rollback_to(&mut state.responses, self.root_responses)?;
         self.experience
@@ -828,6 +854,22 @@ impl CoreMutation<'_> {
             .get(actor_id)
             .and_then(|e| e.actor.as_ref())
             .ok_or(ExecutionError::MissingActor)?;
+        // Only a successful finish of the original storage move can continue
+        // an Open. Publish with the enclosing candidate, never on admission.
+        if result.ok && actor.action.as_ref().is_some_and(|action|
+            action.id == action_id && action.is_storage_approach())
+        {
+            self.journal.physical.reserve(
+                size_of::<StorageArrival>() + actor_id.len() + action_id.len(),
+            )?;
+            self.journal.storage_arrivals.try_reserve_exact(1).map_err(|_| ExecutionError::Capacity)?;
+            self.journal.storage_arrivals.push(StorageArrival {
+                actor_id: actor_id.to_owned(),
+                physical_life: actor.physical_life,
+                action_id: action_id.to_owned(),
+                plan_generation: actor.plan_generation,
+            });
+        }
         for plan in [actor.agency.plan.as_ref(), actor.agency.suspended_plan()]
             .into_iter()
             .flatten()
@@ -980,6 +1022,7 @@ impl CoreMutation<'_> {
                 // notice, not direct-contents query membership. Attribute and
                 // private animal bookkeeping notices do not clear attention.
                 PhysicalChange::Membership { .. }
+                | PhysicalChange::GroundDeadline { .. }
                 | PhysicalChange::Navigation { .. }
                 | PhysicalChange::Spatial {
                     discontinuity: false,
@@ -999,6 +1042,7 @@ impl CoreMutation<'_> {
     }
     pub(crate) fn sync_sensory_changes(&mut self) -> Result<(), ExecutionError> {
         self.sync_attention_changes()?;
+        crate::plans::review_timing::refresh_trips(self, self.journal.sensory_cursor)?;
         let through = self.journal.physical.change_cursor();
         for change in self
             .journal
@@ -1201,6 +1245,9 @@ pub(crate) enum PhysicalChange {
         before: Option<Point>,
         after: Option<Point>,
     },
+    GroundDeadline {
+        entity_id: String,
+    },
     Navigation {
         entity_id: String,
     },
@@ -1314,6 +1361,8 @@ enum UndoKey {
     ActionPath(usize, u64),
     ActionRoute(usize, u64),
     ActionFollow(usize, u64),
+    GroundWait(usize, u64),
+    RouteDecision(usize, u64),
     ActionReplans(usize, u64),
     ActionNavigation(usize, u64),
     ActionRemaining(usize, u64),
@@ -1652,6 +1701,11 @@ enum Undo {
         action_id: String,
         before: Option<crate::projectile::ObservedMotion>,
     },
+    RouteDecision {
+        entity: EntityHandle,
+        action_id: String,
+        before: (bool, Option<u64>, Option<crate::state::RouteChoice>, Option<crate::state::RouteReview>),
+    },
     ActionReplans {
         entity: EntityHandle,
         action_id: String,
@@ -1661,6 +1715,14 @@ enum Undo {
         entity: EntityHandle,
         action_id: String,
         before: crate::state::FundedActionRoute,
+    },
+    GroundWait {
+        entity: EntityHandle,
+        action_id: String,
+        before: Option<(
+            Box<crate::state::GroundWait>,
+            crate::host::ResidentReservation,
+        )>,
     },
     ActionFollow {
         entity: EntityHandle,
@@ -1792,6 +1854,8 @@ impl PhysicalJournal {
         });
         Ok(value)
     }
+    /// Fund the next write and guarantee capacity for its undo entry. A nested writer
+    /// can consume that slot, so finish nested mutations before reserving the outer write.
     fn reserve(&mut self, bytes: usize) -> Result<(), ExecutionError> {
         use crate::host::retained_size::map_storage;
         let undo_capacity = if self.undo.len() == self.undo.capacity() {
@@ -2640,6 +2704,25 @@ impl PhysicalJournal {
                         .ok_or(ExecutionError::Invariant)?
                         .sensory_progress = before;
                 }
+                Undo::RouteDecision {
+                    entity,
+                    action_id,
+                    before,
+                } => {
+                    let action = state
+                        .entities
+                        .resolve_mut(entity)
+                        .and_then(|e| e.actor.as_mut())
+                        .and_then(|a| a.action.as_mut())
+                        .filter(|a| a.id == action_id)
+                        .ok_or(ExecutionError::Invariant)?;
+                    (
+                        action.avoid_exposure,
+                        action.route_revision,
+                        action.route_choice,
+                        action.review_route,
+                    ) = before;
+                }
                 Undo::ActionReplans {
                     entity,
                     action_id,
@@ -2662,6 +2745,17 @@ impl PhysicalJournal {
                     drop(action_storage::swap_route(
                         state, entity, &action_id, before,
                     )?);
+                }
+                Undo::GroundWait {
+                    entity,
+                    action_id,
+                    before,
+                } => {
+                    drop(
+                        state
+                            .entities
+                            .swap_ground_wait(entity, &action_id, before)?,
+                    );
                 }
                 Undo::ActionFollow { entity, action_id, before } => {
                     drop(state.entities.swap_action_follow(entity, &action_id, before)?);
@@ -3778,7 +3872,7 @@ impl PhysicalMutation<'_> {
         let binding_changed = actor.action.as_ref().map(|action| action.id.as_str())
             != action.as_ref().map(|action| action.id.as_str());
         if binding_changed && actor.action.as_ref()
-            .is_some_and(|action| action.is_operating_gate() || action.is_constructing() || action.is_structural_impact())
+            .is_some_and(|action| action.uses_work_stance())
         {
             self.set_structure_edit(id, false)?;
         }
@@ -4075,18 +4169,65 @@ impl PhysicalMutation<'_> {
             .ok_or(ExecutionError::MissingEntity)?;
         self.journal.reserve(entity.id.len())?;
         let id = entity.id.clone();
+        let mut cleared_wait = None;
         if let Some(action_id) = cursor.action_id.as_ref() {
             let action = entity
                 .actor
                 .as_ref()
                 .and_then(|a| a.action.as_ref())
                 .ok_or(ExecutionError::MissingActor)?;
-            if action.id != *action_id || action.path != cursor.path {
+            let courtesy = action
+                .ground_wait
+                .as_deref()
+                .and_then(|wait| wait.courtesy.as_ref());
+            let expected = if cursor.courtesy_leg {
+                action.ground_motion_path()
+            } else {
+                &action.path
+            };
+            if action.id != *action_id
+                || expected != cursor.path
+                || (cursor.courtesy_leg && courtesy.is_none())
+            {
                 return Err(ExecutionError::Invariant);
+            }
+            if !cursor.courtesy_leg
+                && cursor.progressed_from_wait()
+                && action.ground_wait.as_ref().is_some_and(|wait| {
+                    cursor.consumed_points == action.path.len()
+                        || (wait.courtesy.is_none()
+                            && matches!(wait.conflict, crate::state::GroundConflict::Leg { .. }))
+                })
+            {
+                cleared_wait = Some(action_id.clone());
             }
             // The evasion's sole point is its immutable commitment, even if
             // ordinary geometry reaches it within tolerance before the deadline.
-            if cursor.consumed_points > 0 && !action.is_evading() {
+            if cursor.courtesy_leg {
+                if cursor.consumed_points > 0 {
+                    use crate::state::CourtesyPhase;
+                    let wait = action
+                        .ground_wait
+                        .as_deref()
+                        .ok_or(ExecutionError::Invariant)?;
+                    let next = match &courtesy.ok_or(ExecutionError::Invariant)?.phase {
+                        CourtesyPhase::Outward => {
+                            let mut next = wait.clone();
+                            next.courtesy
+                                .as_mut()
+                                .ok_or(ExecutionError::Invariant)?
+                                .phase = CourtesyPhase::Holding;
+                            next.leg_blocked = false;
+                            Some(next)
+                        }
+                        // Ordinary route execution consumes its next waypoint if the return
+                        // placed the foot exactly there. A side step earns no route progress.
+                        CourtesyPhase::Returning { .. } => None,
+                        CourtesyPhase::Holding => return Err(ExecutionError::Invariant),
+                    };
+                    self.set_ground_wait(cursor.actor, action_id, next)?;
+                }
+            } else if cursor.consumed_points > 0 && !action.is_evading() {
                 let tail = cursor
                     .path
                     .get(cursor.consumed_points..)
@@ -4144,6 +4285,13 @@ impl PhysicalMutation<'_> {
                     )?;
                 }
             }
+        }
+        if let Some(action_id) = cleared_wait {
+            self.set_ground_wait(cursor.actor, &action_id, None)?;
+        }
+        let wetness = cursor.ground_wetness();
+        if wetness > 0. {
+            self.apply_ground_wetness(cursor.actor, wetness)?;
         }
         if cursor.steps > 0 {
             self.set_position(

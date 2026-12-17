@@ -10,19 +10,19 @@ use openlegend_simulation::runtime::InteractionMode;
 
 pub(super) async fn chat(State(state): State<PlayerRoutes>, request: Request) -> Response {
     let Ok(_slot) = state.capacity.try_acquire() else {
-        return busy();
+        return before_dispatch(busy());
     };
     let (parts, body) = request.into_parts();
     let access = match scope(&state.authority, &parts.headers, None).await {
         Ok(access) => Arc::new(access),
-        Err(error) => return access_failure(error),
+        Err(error) => return before_dispatch(access_failure(error)),
     };
     if let Err(error) = state
         .clock
         .maintenance()
         .allow_ordinary(&state.authority, &access)
     {
-        return failed(error);
+        return before_dispatch(failed(error));
     }
     let retry = parts.uri.path() == "/api/chat/retry";
     let status = if retry {
@@ -34,14 +34,14 @@ pub(super) async fn chat(State(state): State<PlayerRoutes>, request: Request) ->
         let (input, custody): (ChatRetryRequest, _) =
             match json(&parts.headers, body, state.game.host.budget()).await {
                 Ok(input) => input,
-                Err(response) => return response,
+                Err(response) => return before_dispatch(response),
             };
         state.decisions.retry(input, access.clone(), custody).await
     } else {
         let (input, custody): (ChatRequest, _) =
-            match json(&parts.headers, body, state.game.host.budget()).await {
+            match speech_json(&parts.headers, body, state.game.host.budget()).await {
                 Ok(input) => input,
-                Err(response) => return response,
+                Err(response) => return before_dispatch(response),
             };
         state
             .decisions

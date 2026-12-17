@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  cameraPose,
-  cameraPreferences,
-  initialCamera,
-  restoreCameraPreferences,
-  updateCamera,
-} from './world-camera';
+import { cameraPose, initialCamera, updateCamera } from './world-camera';
 
 describe('plain tactical camera controller', () => {
   it('supports orbit, pitch, pan, projection and XYZ focus without changing the input', () => {
@@ -30,17 +24,5 @@ describe('plain tactical camera controller', () => {
     expect(updateCamera(state, { type: 'zoom', delta: -1000 }).zoom).toBe(4);
     expect(updateCamera(state, { type: 'pan', dx: NaN, dy: 0, viewportHeight: 1 })).toBe(state);
     expect(updateCamera(state, { type: 'orbit', yaw: Infinity, pitch: 0 })).toBe(state);
-  });
-  it('persists visual preferences without stale entity or world focus', () => {
-    const state = updateCamera(initialCamera(), { type: 'focus', point: { x: 99, y: 9, z: 99 } });
-    const preferences = cameraPreferences(state);
-    expect(preferences).not.toHaveProperty('focus');
-    expect(
-      restoreCameraPreferences({
-        ...preferences,
-        focus: { x: 100, y: 99, z: 100 },
-      }).focus,
-    ).toEqual(initialCamera().focus);
-    expect(restoreCameraPreferences({ zoom: Infinity, pitch: NaN })).toEqual(initialCamera());
   });
 });

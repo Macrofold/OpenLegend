@@ -36,7 +36,7 @@ export function clothParticleDistance(positions: Float64Array, p: number, q: num
  * need no repeated existence checks during solving.
  * Preserves distance → tether → seam ordering. The caller
  * applies current-pose collisions after each pass, before the next one.
- * docs/projects/renderer-comparison-tech-design.md#43-animation-cloth-and-discontinuities */
+ * docs/projects/archive/2026/renderer-comparison-tech-design.md#43-animation-cloth-and-discontinuities */
 export function solveClothConstraints(
   positions: Float64Array,
   links: readonly ClothLink[],

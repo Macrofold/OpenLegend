@@ -23,7 +23,11 @@ pub enum MovementAttemptSyntax {
 }
 
 static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
+#[cfg(feature = "benchmark-visibility")]
+pub mod benchmark_visibility;
 mod account_retention;
+mod maps;
+pub use maps::{MapPlot, MapWindow};
 mod gate;
 pub use gate::RuntimeGateOffer;
 mod impact;
@@ -43,7 +47,6 @@ pub use crate::contact::review::TimedReleaseReview;
 pub use crate::contact::{StrikePermission, StrikeReviewOffer};
 pub use crate::experience::{RetentionPreparation, render_account_summary};
 pub use crate::plans::PlanMode;
-pub use account_retention::RuntimeAccountRetention;
 pub use control::RuntimeClock;
 mod direct_history;
 pub use direct_history::{
@@ -92,7 +95,7 @@ pub(crate) use npc::remembered_places::RememberedPlaces;
 mod npc_intake;
 pub use npc_intake::{
     NpcQueueInputs, NpcScheduleCause, NpcScheduleFacts, NpcSchedulePopulation, NpcScheduleSources,
-    RuntimeDiscoveryOperation, RuntimeNpcInspection, RuntimeNpcIntakeSelection, RuntimeNpcRelationNotice, RuntimeNpcTrigger,
+    RuntimeNpcIntakeOperation, RuntimeNpcInspection, RuntimeNpcIntakeSelection, RuntimeNpcRelationNotice, RuntimeNpcTrigger,
     MAX_SCHEDULE_GOAL_REVIEWS, RetainedGoalReviews, ScheduleBodyInput, ScheduleEvidence,
     ScheduleGoalReview, ScheduleReviewMarks,
 };
@@ -136,6 +139,8 @@ pub use private_history::{
     RuntimeRecentSourceRead, RuntimeRecordedEventRoles,
 };
 mod navigation;
+pub(crate) mod trip;
+pub use trip::{RuntimeTrip, TripOption};
 mod read_cut;
 pub use crate::capture::{
     NpcArchivedSourceRow, NpcPersonalSelection, NpcPersonalSourceRow, NpcReceiptSelection,
@@ -151,7 +156,7 @@ pub use crate::capture::npc_self::{RuntimeNpcSelf, RuntimeNpcSelfPrompt};
 pub use crate::capture::{NpcActivityChoice, NpcActivityFacts};
 pub use crate::projectile::{RuntimeRangedMode, RuntimeRangedTarget};
 pub use crate::simulation::session::PreparedReadProgress as RuntimeProgress;
-pub use crate::time::{AdmittedWorldInput, Direction, ReleaseInput, SteeringInput};
+pub use crate::time::{AdmittedWorldInput, Direction, ReleaseInput, SteeringInput, SteeringWait};
 pub(crate) use npc::HeldSourceProof;
 pub use npc::{
     AppraisalSelection, AppraisalSourceAlias, NpcChoiceRecovery, PersonalOrdinal,
@@ -172,7 +177,7 @@ pub use player::{
     RuntimeContactMenu, RuntimeFireChoice, RuntimeFireMenu, RuntimeFishOffer, RuntimeFishTool,
     RuntimeFoodMenu, RuntimeGatherOffer, RuntimeHearthCatalogue, RuntimeHearthShape,
     RuntimeAssemblyCatalogue, RuntimeAssemblyShape,
-    RuntimeHarvestOffer, RuntimeHeatContact, RuntimePickupLot, RuntimePickupOffer, RuntimePlayerCommand,
+    RuntimeHarvestOffer, RuntimeHeatContact, RuntimePickupLot, RuntimePickupOffer, RuntimePlayerCommand, StorageApproach,
     RuntimePlayerInputState, RuntimePlayerPublication, RuntimePlayerRead, RuntimePreparation,
     RuntimeResourceOffer, RuntimeStatusChoice, RuntimeStatusMenu, StockGroupRefusal,
     StockGroupRequest, TypedWalk, VisibleFuel, stock_group_limit_message,
@@ -878,19 +883,9 @@ impl RuntimeJson {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Installation {
-    records: crate::records::CurrentRecords,
-    originals: Vec<crate::events::OriginalOccurrenceInput>,
-    definitions: crate::install::NativeDefinitionInputs,
-    settings: crate::install::NativeSetupSettings,
-    storage: RuntimeStorageSettings,
-    layouts: Vec<crate::records::RecordLayout>,
-    cold_directories:
-        Option<indexmap::IndexMap<String, Vec<crate::received::ReceivedChargeDirectory>>>,
-    working_set: Option<crate::install::WorkingSetSelection>,
-    accepted_cut: u64,
+enum InstallPurpose {
+    Current,
+    Restore,
 }
 
 /// Build-time authored content and trusted host settings. The live database
@@ -915,8 +910,8 @@ pub struct RuntimeInstallSources {
 
 impl RuntimeInstallDefinitions {
     /// The caller admits the typed input before retrieval and retains its
-    /// custody through installation. All installed families, rows and pins
-    /// are validated by the same owner as the addon installation.
+    /// custody through installation. Startup and recovery validate the same
+    /// installed families, rows and pins.
     pub fn install_current(
         self,
         sources: RuntimeInstallSources,
@@ -929,7 +924,7 @@ impl RuntimeInstallDefinitions {
             database_schema,
             budget,
             input_custody,
-            crate::install::InstallPurpose::Current,
+            InstallPurpose::Current,
         )
     }
 
@@ -947,7 +942,7 @@ impl RuntimeInstallDefinitions {
             database_schema,
             budget,
             input_custody,
-            crate::install::InstallPurpose::Restore,
+            InstallPurpose::Restore,
         )
     }
 
@@ -957,53 +952,97 @@ impl RuntimeInstallDefinitions {
         database_schema: &str,
         budget: ByteBudget,
         input_custody: ByteReservation,
-        purpose: crate::install::InstallPurpose,
+        purpose: InstallPurpose,
     ) -> Result<NativeWorldSession, RuntimeError> {
         if !budget.owns(&input_custody) {
             return Err(failure(
                 "installation input belongs to another native budget",
             ));
         }
-        let result = NativeWorldSession::install_input(
-            Installation {
-                definitions: self.definitions,
-                settings: self.settings,
-                storage: self.storage,
-                layouts: self.layouts,
-                records: sources.records,
-                originals: sources.originals,
-                cold_directories: sources.cold_directories,
-                working_set: sources.working_set,
-                accepted_cut: sources.accepted_cut,
-            },
-            database_schema,
-            budget.for_world(),
-            purpose,
-        );
-        drop(input_custody);
-        result
-    }
-}
-
-impl Installation {
-    fn decoded_text_heap(&self) -> Option<usize> {
-        use crate::host::retained_size::{HeapBytes, heap_sum};
-        // Definitions, layouts, originals and cold directories use the input
-        // preflight's ordinary String path. These are all remaining dynamic
-        // owners. Keep their actual heaps, including exact UTF16 encodings.
-        heap_sum([
-            self.records.normalized_intents.heap_bytes()?,
-            self.records.activity_method_signatures.heap_bytes()?,
-            self.records
-                .tables
-                .values()
-                .flatten()
-                .try_fold(0usize, |bytes, row| {
-                    bytes.checked_add(row.extra.heap_bytes()?)
-                })?,
-            self.working_set.heap_bytes()?,
-            self.settings.heap_bytes()?,
-        ])
+        // Retain input_custody while the typed sources move into their funded owners.
+        let budget = budget.for_world();
+        let pending_save_budget = budget.pending_save(self.storage.pending_save_bytes);
+        let temporal_save_limits = crate::received::TemporalSaveLimits {
+            target_bytes: self.storage.temporal_save.target_bytes,
+            row_bytes: self.storage.temporal_save.row_bytes,
+            resident_bytes: self.storage.temporal_resident_bytes,
+        };
+        let history_edit_limits = self.storage.history_edit;
+        let world_work_limit = self.settings.work.world;
+        let core = crate::install::CoreInstallInput {
+            records: sources.records,
+            originals: sources.originals,
+            definitions: self.definitions,
+            settings: self.settings,
+            layouts: self.layouts,
+            cold_directories: sources.cold_directories,
+            accepted_cut: sources.accepted_cut,
+        };
+        let installed = match sources.working_set {
+            Some(selection) => {
+                crate::install::assemble_working_core(core, selection, database_schema, &budget)
+            }
+            None => crate::install::assemble_core(core, database_schema, &budget),
+        }
+        .map_err(failure)?;
+        let history_policy_revision = installed.story_policy_revision.unwrap_or(0);
+        #[derive(Deserialize)]
+        struct StoryIdentity {
+            id: String,
+        }
+        let policy = installed
+            .state
+            .installed
+            .retained
+            .story_policy
+            .as_ref()
+            .ok_or_else(|| failure("installed story policy is required by this proof"))?;
+        let history_policy_custody = budget
+            .reserve_record(policy.payload().len())
+            .map_err(failure)?;
+        let history_policy_id = serde_json::from_str::<StoryIdentity>(policy.payload())
+            .map_err(failure)?
+            .id;
+        let installed = crate::install::finish_selected_installation(installed).map_err(failure)?;
+        let generation = NEXT_GENERATION
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+                value
+                    .checked_add(1)
+                    .filter(|next| *next <= crate::identity::MAX_SAFE_INTEGER)
+            })
+            .map_err(failure)?;
+        let held_receipts = npc::HeldReceiptRegistry::new(generation, &budget).map_err(failure)?;
+        let navigation = navigation::PreparedNavigationCache::new(&budget)?;
+        Ok(NativeWorldSession {
+            session: Box::new(
+                Session::new(
+                    installed,
+                    generation,
+                    budget.clone(),
+                    pending_save_budget,
+                    temporal_save_limits,
+                )
+                .map_err(failure)?,
+            ),
+            budget,
+            world_work_limit,
+            prepared_output: None,
+            active_response: None,
+            held_receipts,
+            consolidation_watches: None,
+            history_policy_id,
+            history_policy_revision,
+            _history_policy_custody: history_policy_custody,
+            next_read_serial: 0,
+            navigation,
+            pending_navigation: None,
+            entity_routes_pending: false,
+            active: false,
+            restore_installation: matches!(purpose, InstallPurpose::Restore),
+            restoring: None,
+            temporal_save_limits,
+            history_edit_limits,
+        })
     }
 }
 
@@ -1014,6 +1053,7 @@ pub struct RuntimeProvider {
     structures: Option<Weak<crate::assembly::scene::StructureScene>>,
     _question_backing: Arc<ByteReservation>,
     _wrapper: ByteReservation,
+    detached: Option<(Arc<ProviderQuestion>, Option<Arc<crate::assembly::scene::StructureScene>>)>,
 }
 impl RuntimeProvider {
     fn prepare(
@@ -1033,6 +1073,7 @@ impl RuntimeProvider {
             structures: structures.as_ref().map(Arc::downgrade),
             _question_backing: Arc::clone(question.backing()),
             _wrapper: wrapper,
+            detached: None,
         })
     }
     fn question(&self) -> Result<Arc<ProviderQuestion>, RuntimeError> {
@@ -1040,6 +1081,66 @@ impl RuntimeProvider {
             .upgrade()
             .ok_or_else(|| failure("native provider question is no longer pending"))
     }
+    pub fn detach_route(&mut self) -> Result<bool, RuntimeError> {
+        let question = self.question()?;
+        if !question.geometry().is_some_and(|query| query.deferred_origin.is_some()) {
+            return Ok(false);
+        }
+        let structures = self.structures.as_ref().map(|cut| {
+            cut.upgrade().ok_or_else(|| failure("structure geometry is no longer pending"))
+        }).transpose()?;
+        self.detached = Some((question, structures));
+        Ok(true)
+    }
+
+    pub fn is_detached_route(&self) -> bool {
+        self.detached.is_some()
+    }
+
+    pub fn detached_route_origin(
+        &self,
+    ) -> Result<(u64, crate::geometry::DeferredRouteOrigin), RuntimeError> {
+        let question = self.question()?;
+        let query = question.geometry().ok_or_else(|| failure("The route read is no longer current."))?;
+        let origin = query.deferred_origin.clone().ok_or_else(|| failure("The route read has no owner."))?;
+        Ok((query.binding.generation, origin))
+    }
+
+    /// A detached result can be reused once the real command has passed the
+    /// live checks again and issued the same route under its fresh turn.
+    pub fn resume_route(
+        &self,
+        previous: &Self,
+        mut input: RuntimeProviderInput,
+    ) -> Result<Option<RuntimeProviderInput>, RuntimeError> {
+        let fresh = self.question()?;
+        let prior = previous.question()?;
+        let Some((fresh, prior)) = fresh.geometry().zip(prior.geometry()) else {
+            return Ok(None);
+        };
+        if previous.detached.is_none()
+            || fresh.deferred_origin.is_none()
+            || fresh.deferred_origin != prior.deferred_origin
+            || fresh.binding.generation != prior.binding.generation
+            || fresh.routing != prior.routing
+            || fresh.navigation.len() != prior.navigation.len()
+            || fresh.navigation.iter().zip(&prior.navigation).any(|(current, old)| {
+                !current.same_route(old)
+            })
+            || fresh.navigation_reach != prior.navigation_reach
+        {
+            return Ok(None);
+        }
+        let RuntimeAnswerBody::Geometry(answer) = &mut input.body else {
+            return Err(failure("The detached route provider returned another kind of result."));
+        };
+        if !fresh.is_route_only() || !prior.is_route_only() {
+            return Err(failure("A detached route cannot answer other geometry questions."));
+        }
+        answer.binding = fresh.binding;
+        Ok(Some(input))
+    }
+
     /// The pending simulator owns this immutable geometry request through the
     /// callback. A direct provider takes no bridge encoding or mutable state.
     pub fn with_geometry<T>(
@@ -1360,6 +1461,15 @@ pub struct NativeWorldSession {
     history_edit_limits: crate::experience::HistoryEditLimits,
 }
 impl NativeWorldSession {
+    pub fn detached_route_is_current(
+        &self,
+        generation: u64,
+        origin: &crate::geometry::DeferredRouteOrigin,
+    ) -> Result<bool, RuntimeError> {
+        let state = &self.session.accepted().map_err(failure)?.state;
+        Ok(self.session.operational_generation() == generation && origin.is_current(state))
+    }
+
     fn prepare_provider(
         &mut self,
         key: CandidateKey,
@@ -1377,146 +1487,6 @@ impl NativeWorldSession {
                 Err(error)
             }
         }
-    }
-    pub fn install(
-        bytes: &[u8],
-        database_schema: &str,
-        budget: ByteBudget,
-    ) -> Result<Self, RuntimeError> {
-        Self::install_purpose(
-            bytes,
-            database_schema,
-            budget,
-            crate::install::InstallPurpose::Current,
-        )
-    }
-    pub fn install_restore(
-        bytes: &[u8],
-        database_schema: &str,
-        budget: ByteBudget,
-    ) -> Result<Self, RuntimeError> {
-        Self::install_purpose(
-            bytes,
-            database_schema,
-            budget,
-            crate::install::InstallPurpose::Restore,
-        )
-    }
-    fn install_purpose(
-        bytes: &[u8],
-        database_schema: &str,
-        budget: ByteBudget,
-        purpose: crate::install::InstallPurpose,
-    ) -> Result<Self, RuntimeError> {
-        let budget = budget.for_world();
-        // Parsed rows coexist with the caller's input and consuming installers.
-        // This is transient preparation, not a canonical-world size policy.
-        let _decode = crate::install::row_input::prepare_installation(
-            bytes,
-            &budget,
-            std::mem::size_of::<Installation>(),
-        )
-        .map_err(failure)?;
-        let input: Installation = serde_json::from_slice(bytes).map_err(failure)?;
-        let retained_text = input
-            .decoded_text_heap()
-            .ok_or_else(|| failure("capacity"))?;
-        let _decode = _decode
-            .finish_installation(retained_text)
-            .map_err(failure)?;
-        Self::install_input(input, database_schema, budget, purpose)
-    }
-
-    fn install_input(
-        input: Installation,
-        database_schema: &str,
-        budget: ByteBudget,
-        purpose: crate::install::InstallPurpose,
-    ) -> Result<Self, RuntimeError> {
-        let restore_installation = matches!(&purpose, crate::install::InstallPurpose::Restore);
-        let pending_save_budget = budget.pending_save(input.storage.pending_save_bytes);
-        let temporal_save_limits = crate::received::TemporalSaveLimits {
-            target_bytes: input.storage.temporal_save.target_bytes,
-            row_bytes: input.storage.temporal_save.row_bytes,
-            resident_bytes: input.storage.temporal_resident_bytes,
-        };
-        let history_edit_limits = input.storage.history_edit;
-        let world_work_limit = input.settings.work.world;
-        let core = crate::install::CoreInstallInput {
-            purpose,
-            records: input.records,
-            originals: input.originals,
-            definitions: input.definitions,
-            settings: input.settings,
-            layouts: input.layouts,
-            cold_directories: input.cold_directories,
-            accepted_cut: input.accepted_cut,
-        };
-        let installed = match input.working_set {
-            Some(selection) => {
-                crate::install::assemble_working_core(core, selection, database_schema, &budget)
-            }
-            None => crate::install::assemble_core(core, database_schema, &budget),
-        }
-        .map_err(failure)?;
-        let history_policy_revision = installed.story_policy_revision.unwrap_or(0);
-        #[derive(Deserialize)]
-        struct StoryIdentity {
-            id: String,
-        }
-        let policy = installed
-            .state
-            .installed
-            .retained
-            .story_policy
-            .as_ref()
-            .ok_or_else(|| failure("installed story policy is required by this proof"))?;
-        let history_policy_custody = budget
-            .reserve_record(policy.payload().len())
-            .map_err(failure)?;
-        let history_policy_id = serde_json::from_str::<StoryIdentity>(policy.payload())
-            .map_err(failure)?
-            .id;
-        let installed = crate::install::finish_selected_installation(installed).map_err(failure)?;
-        let generation = NEXT_GENERATION
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
-                value
-                    .checked_add(1)
-                    .filter(|next| *next <= crate::identity::MAX_SAFE_INTEGER)
-            })
-            .map_err(failure)?;
-        let held_receipts = npc::HeldReceiptRegistry::new(generation, &budget).map_err(failure)?;
-        let navigation = navigation::PreparedNavigationCache::new(&budget)?;
-        Ok(Self {
-            session: Box::new(
-                Session::new(
-                    installed,
-                    generation,
-                    budget.clone(),
-                    pending_save_budget,
-                    temporal_save_limits,
-                )
-                .map_err(failure)?,
-            ),
-            budget,
-            world_work_limit,
-            prepared_output: None,
-            active_response: None,
-            held_receipts,
-            consolidation_watches: None,
-            history_policy_id,
-            history_policy_revision,
-            _history_policy_custody: history_policy_custody,
-            next_read_serial: 0,
-            navigation,
-            pending_navigation: None,
-            entity_routes_pending: false,
-            active: false,
-            restore_installation,
-            restoring: None,
-            temporal_save_limits,
-            history_edit_limits,
-        })
     }
     /// A single-world application keeps its existing installed world work
     /// limit. Pending and accepted allocations must each fit that same limit.
@@ -1566,12 +1536,6 @@ impl NativeWorldSession {
         })
     }
 
-    pub fn installation(&self) -> Result<RuntimeJson, RuntimeError> {
-        RuntimeJson::encode(
-            &self.session.current_installation().map_err(failure)?,
-            &self.budget,
-        )
-    }
     /// Immutable authored setup can be prepared before SQL adoption. It never
     /// supplies an actor, current clock, private account or write capability.
     pub fn definitions(&self) -> Result<RuntimeJson, RuntimeError> {
@@ -1702,6 +1666,7 @@ impl NativeWorldSession {
                 command,
                 canonical,
                 crate::commands::CommandOptions {
+                    trip: None,
                     preview: false,
                     native_controller: false,
                     native_movement: None,
@@ -1845,6 +1810,7 @@ impl NativeWorldSession {
             progress,
             restore,
             consolidation_recall,
+            storage_arrivals: self.session.prepared_storage_arrivals(key).map_err(failure)?,
             material_acquisitions: self
                 .session
                 .prepared_material_acquisitions(key)
@@ -2020,12 +1986,23 @@ pub struct RuntimePreparedProducts<'a> {
     progress: crate::simulation::session::PreparedReadProgress<'a>,
     restore: Option<crate::simulation::session::PreparedRestoreFacts<'a>>,
     consolidation_recall: Option<RuntimeRecallDecoder<'a>>,
+    storage_arrivals: &'a [crate::execution::StorageArrival],
     material_acquisitions: &'a [Arc<crate::construction_gather::ConstructionEffect>],
     state: &'a crate::simulation::SimulationState,
 }
 impl RuntimePreparedProducts<'_> {
     pub fn outcome(&self) -> &crate::commands::Outcome {
         self.operation.outcome()
+    }
+
+    /// Use the installed steering rules on the private result of ending
+    /// this route. The host can still roll back the whole interruption.
+    pub fn permits_steering(&self, actor: &str) -> Result<bool, RuntimeError> {
+        self.state.physical.entities.get(actor)
+            .map(|entity| crate::time::can_steer(self.state, entity))
+            .transpose()
+            .map(|allowed| allowed.unwrap_or(false))
+            .map_err(failure)
     }
 
     pub fn plans_change(&self) -> Option<&PlansChangeReceipt> {
@@ -2085,6 +2062,20 @@ impl RuntimePreparedProducts<'_> {
         }
     }
 
+    /// Borrow changed manual priority from the executed input slots of this
+    /// private candidate. The host can stage it on the same input proof; only
+    /// acceptance may copy it into a live direction window.
+    pub fn steering_wait_updates(&self) -> impl Iterator<Item = (usize, Option<&SteeringWait>)> {
+        let inputs = match self.operation {
+            CompletedOperation::Advance(advance) => advance.inputs.as_slice(),
+            _ => &[],
+        };
+        inputs.iter().enumerate().filter_map(|(index, row)| {
+            let key = row.steering.as_ref()?;
+            key.wait_changed.then(|| (index, key.wait.as_ref()))
+        })
+    }
+
     pub fn events(&self) -> impl Iterator<Item = &crate::events::WorldEvent> + Clone {
         self.operation.events()
     }
@@ -2097,7 +2088,12 @@ impl RuntimePreparedProducts<'_> {
         self.protected_save
     }
 
-    /// Borrow the exact lot facts while this private candidate still owns them.
+    /// Borrow only successful storage finishes from this private candidate.
+    /// The host stages these with input settlement and drops them on rollback.
+    pub fn storage_arrivals(&self) -> &[crate::execution::StorageArrival] {
+        self.storage_arrivals
+    }
+
     pub fn material_acquisitions(&self) -> &[Arc<crate::construction_gather::ConstructionEffect>] {
         self.material_acquisitions
     }

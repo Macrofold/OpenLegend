@@ -3,8 +3,6 @@ import { useCallback, useMemo, useSyncExternalStore, type SetStateAction } from 
 type Entry = {
   value: unknown;
   revision: number;
-  active: boolean;
-  accountOwned: boolean;
   listeners: Set<() => void>;
 };
 const entries = new Map<string, Entry>();
@@ -46,12 +44,8 @@ async function flush() {
     writing = false;
     return;
   }
-  const batch = [...dirty].filter(([, entry]) => entry.active);
-  for (const [key] of batch) dirty.delete(key);
-  if (!batch.length) {
-    writing = false;
-    return;
-  }
+  const batch = [...dirty];
+  dirty.clear();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction('preferences', 'readwrite');
@@ -73,28 +67,23 @@ async function flush() {
  * user change wins over a late read. Writes retain only the latest dirty value,
  * share one IndexedDB transaction, and never block input or shutdown. Only
  * existing device preferences belong here: no private drafts or request bodies.
- * The caller owns subscription cleanup; account-owned keys include that scope.
+ * The caller owns subscription cleanup.
  * docs/projects/gameplay-io-isolation-tech-design.md#player-views-and-local-snapshots */
-export function preference<T>(
-  key: string,
-  fallback: T,
-  valid: (value: unknown) => value is T,
-  accountOwned = false,
-) {
+function preference<T>(key: string, fallback: T, valid: (value: unknown) => value is T) {
   let entry = entries.get(key);
   if (!entry) {
-    entry = { value: fallback, revision: 0, active: true, accountOwned, listeners: new Set() };
+    entry = { value: fallback, revision: 0, listeners: new Set() };
     entries.set(key, entry);
     const original = entry;
     void openDatabase().then((db) => {
-      if (!db || !original.active || original.revision) return;
+      if (!db || original.revision) return;
       try {
         const request = db
           .transaction('preferences', 'readonly')
           .objectStore('preferences')
           .get(key);
         request.onsuccess = () => {
-          if (!original.active || original.revision || !valid(request.result)) return;
+          if (original.revision || !valid(request.result)) return;
           original.value = request.result;
           for (const listener of original.listeners) listener();
         };
@@ -114,7 +103,6 @@ export function preference<T>(
       };
     },
     set(next: SetStateAction<T>) {
-      if (!owned.active) return;
       const value = typeof next === 'function' ? (next as (value: T) => T)(owned.value as T) : next;
       const firstChoice = owned.revision++ === 0;
       const changed = !Object.is(owned.value, value);
@@ -127,24 +115,8 @@ export function preference<T>(
   };
 }
 
-/** Existing account namespaces stay in IndexedDB; revoke in-page handles and
- * pending writes so another account can never adopt a late read/completion. */
-export function releaseAccountPreferences(): void {
-  for (const [key, entry] of entries)
-    if (entry.accountOwned) {
-      entry.active = false;
-      entries.delete(key);
-      dirty.delete(key);
-    }
-}
-
-export function usePreference<T>(
-  key: string,
-  fallback: T,
-  valid: (value: unknown) => value is T,
-  accountOwned = false,
-) {
-  const owner = useMemo(() => preference(key, fallback, valid, accountOwned), [key]);
+export function usePreference<T>(key: string, fallback: T, valid: (value: unknown) => value is T) {
+  const owner = useMemo(() => preference(key, fallback, valid), [key]);
   const value = useSyncExternalStore(owner.subscribe, owner.get);
   const update = useCallback((next: SetStateAction<T>) => owner.set(next), [owner]);
   return [value, update] as const;

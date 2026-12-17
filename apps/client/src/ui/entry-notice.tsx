@@ -5,10 +5,14 @@ import './operations.css';
 
 /** Outcome of an invite link, reported by the sign-in callback as `?entry=`. */
 const MESSAGES: Record<string, { title: string; detail: string }> = {
+  'desktop-sign-in-unavailable': {
+    title: 'Desktop sign-in is unavailable',
+    detail: 'Start sign-in again from the desktop app.',
+  },
   'invite-accepted': {
     title: 'Invitation accepted',
     detail:
-      'The invitation was accepted for this account. Your character or World operations opens according to your current access.',
+      'The invitation was accepted for this account. Open the desktop app to play, or open World operations to see your access.',
   },
   'invite-unavailable': {
     title: 'This invitation is unavailable',

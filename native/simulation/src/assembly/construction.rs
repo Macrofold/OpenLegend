@@ -118,8 +118,7 @@ pub(crate) fn valid_saved(
         _ => return false,
     };
     root_valid && actor.physical_life() == Some(work.physical_life)
-        && [work.point.x, work.point.y, work.point.z].into_iter().all(f64::is_finite)
-        && action.destination.as_ref().is_some_and(|point| point.surface_id == destination_surface)
+        && action.valid_work_point(work.point, destination_surface)
         && rules.seconds.get(step.operation()) == Some(&action.total_seconds)
         && action.remaining_seconds >= 0. && action.remaining_seconds <= action.total_seconds
         && work.materials.iter().enumerate().all(|(index, use_)| {

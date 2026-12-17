@@ -3,10 +3,12 @@
 //! chooses the animal's bearing and how far to shorten along it.
 
 use crate::execution::{ExecutionError, PhysicalMutation};
-use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, StandingColumnsQuery};
+use crate::geometry::{
+    GeometryAnswers, GeometryBinding, GeometryQueries, RoutingScope, StandingColumnsQuery,
+};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::native_response::{RefugeCandidate, profile_key};
-use crate::simulation::{InstalledWorld, PhysicalState};
+use crate::simulation::SimulationState;
 use crate::state::{EntityHandle, SurfacePoint};
 use std::mem::size_of;
 
@@ -24,12 +26,14 @@ pub(crate) struct RefugeCandidateBatch {
 
 impl RefugeCandidateBatch {
     pub(crate) fn prepare(
-        physical: &PhysicalState,
-        installed: &InstalledWorld,
+        state: &SimulationState,
         actor_id: &str,
         binding: GeometryBinding,
         budget: &ByteBudget,
+        routing: &mut Option<RoutingScope>,
     ) -> Result<Self, ExecutionError> {
+        let physical = &state.physical;
+        let installed = &state.installed;
         let animal = physical
             .entities
             .get(actor_id)
@@ -92,6 +96,7 @@ impl RefugeCandidateBatch {
             distance = next;
         }
         let mut queries = GeometryQueries::new(binding);
+        queries.routing = GeometryQueries::decision_routing(state, actor_id, budget, routing)?;
         queries
             .standing_columns
             .try_reserve_exact(1)

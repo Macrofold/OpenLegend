@@ -19,7 +19,7 @@ pub(crate) use envelope::{ActorResponse, ResponseEnvelopeError, ResponseKind, Re
 mod bindings;
 pub use bindings::{AppraisalSelection, AppraisalSourceAlias, PersonalOrdinal, ResponseConsumer};
 pub(crate) use bindings::{
-    AppraisalCreatesAnswer, AppraisalCreatesRequest,
+    AppraisalCreatesAnswer, AppraisalCreatesRequest, ApproachSubject,
     PreparedResponseAppraisals, ResponseActionChoice, ResponseAttention, ResponseAttemptBinding,
     ResponseAttemptCandidate, ResponseBindingInput, ResponseBindings, ResponseGoalTarget, ResponseNativeGuard,
     ResponseObservation, ResponseReads, ResponseSemanticCause, ResponseSituation,

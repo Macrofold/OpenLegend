@@ -1,5 +1,6 @@
 //! Whole-lot pickup keeps both the item identity and any nested contents.
 //! Reach, visibility and the work timer are owned by the ordinary action.
+use super::drop::work_needs_lot;
 use super::*;
 use indexmap::IndexMap;
 
@@ -171,18 +172,19 @@ impl CoreMutation<'_> {
         }
         let merge = if merge_receiving_lot && held == 0 && partitionable_stock(selected, definition) {
             let bound = body.actor.as_ref().and_then(|body| body.action.as_ref());
+            let carrier = destination_owner
+                .filter(|owner| *owner != actor)
+                .and_then(|owner| entities.get(owner))
+                .and_then(|entity| entity.actor.as_ref())
+                .and_then(|body| body.action.as_ref());
             self.state
                 .inventory
                 .children(entities, destination, false)
                 .find(|target| {
                     compatible_lots(selected, target, definition)
                         && self.state.physical.holds.quantity(&target.id) == 0
-                        && bound.is_none_or(|action| {
-                            action.item_id.as_deref() != Some(&target.id)
-                                && action.food_preparation.as_ref().is_none_or(|meal| {
-                                    !meal.inputs.values().any(|item| item == &target.id)
-                                })
-                        })
+                        && !work_needs_lot(bound, &target.id)
+                        && !work_needs_lot(carrier, &target.id)
                 })
         } else {
             None

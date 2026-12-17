@@ -2,6 +2,7 @@ import * as R from 'recast-navigation';
 import { generateTiledNavMesh } from 'recast-navigation/generators';
 import {
   MOVEMENT,
+  NAVIGATION_PAGE_SIZE,
   outsideNavigationBounds,
   validOutsideNavigationBounds,
   SPATIAL_LIMITS,
@@ -9,6 +10,7 @@ import {
   canWalkSegment,
   distance3D,
   interpolate,
+  sameFoot,
   simplifySurfacePath,
   surfaceContains,
   surfaceHeight,
@@ -23,11 +25,30 @@ import {
   type WorldPoint,
 } from '@open-legend/spatial';
 import { initializeCollisionRuntime } from '@open-legend/spatial/rapier';
-import { navigationTriangles } from './geometry.js';
+import { navigationGrid, navigationTriangles } from './geometry.js';
 
 export async function initializeNavigationRuntime(): Promise<void> {
   await Promise.all([R.init(), initializeCollisionRuntime()]);
 }
+// Export the same numeric recipe that prepares opening meshes for the
+// standalone Rust server. Per-body values are derived from these inputs.
+export const navigationBuildRecipe = {
+  cs: MOVEMENT.cellSize,
+  ch: MOVEMENT.cellHeight,
+  skin: MOVEMENT.skin,
+  tileSize: 64,
+  minimumRasterClimb: 3,
+  minRegionArea: 0,
+  mergeRegionArea: 0,
+  maxEdgeLen: 120,
+  maxSimplificationError: MOVEMENT.contourError,
+  maxVertsPerPoly: 6,
+  detailSampleDist: 6,
+  detailSampleMaxError: 1,
+  chunkyTriMeshTrisPerChunk: 256,
+  buildBvTree: true,
+} as const;
+
 interface Prepared {
   mesh: R.NavMesh;
   query: R.NavMeshQuery;
@@ -67,23 +88,16 @@ export class RecastPlanner {
       return prepared;
     }
     const started = this.builds ? performance.now() : undefined;
-    const { cellSize: cs, cellHeight: ch, skin } = MOVEMENT;
+    const { cs, ch, skin, minimumRasterClimb, ...recipe } = navigationBuildRecipe;
     const generated = generateTiledNavMesh(this.triangles.positions, this.triangles.indices, {
+      ...recipe,
       cs,
       ch,
-      tileSize: 64,
       walkableRadius: Math.ceil((body.radius + skin) / cs),
       walkableHeight: Math.ceil((body.height + 2 * skin) / ch),
       walkableSlopeAngle: (Math.atan(body.maxSlope) * 180) / Math.PI,
-      // Raster stair allowance joins samples on a slope; it grants no physical step ability.
-      walkableClimb: Math.max(3, Math.ceil((body.maxSlope * cs) / ch)),
-      minRegionArea: 0,
-      mergeRegionArea: 0,
-      maxEdgeLen: 120,
-      maxSimplificationError: MOVEMENT.contourError,
-      maxVertsPerPoly: 6,
-      detailSampleDist: 6,
-      detailSampleMaxError: 1,
+      // Raster stair allowance only joins sampled slopes.
+      walkableClimb: Math.max(minimumRasterClimb, Math.ceil((body.maxSlope * cs) / ch)),
     });
     if (!generated.success) throw new Error('Recast could not prepare the admitted geometry.');
     let query: R.NavMeshQuery;
@@ -105,6 +119,19 @@ export class RecastPlanner {
       this.builds.push({ profile: key, ms: performance.now() - started, reason });
     return prepared;
   }
+  /** Export canonical public vertices and triangle indices as little-endian
+   * 32-bit words. The layout is float positions followed by uint indices. */
+  exportBuildInput() {
+    const { positions, indices } = this.triangles;
+    const bytes = Buffer.allocUnsafe(4 * (positions.length + indices.length));
+    positions.forEach((word, index) => bytes.writeFloatLE(word, index * 4));
+    indices.forEach((word, index) => bytes.writeUInt32LE(word, (positions.length + index) * 4));
+    const grid = navigationGrid(
+      this.triangles,
+      navigationBuildRecipe.cs * navigationBuildRecipe.tileSize,
+    );
+    return { bytes, vertices: positions.length / 3, triangles: indices.length / 3, grid };
+  }
   /** Build and export the exact tiled mesh for this profile into an independent
    * artifact. The planner still owns the mesh/cache through `destroy()`. */
   exportPreparedMesh(body: BodyProfile): Uint8Array {
@@ -125,7 +152,7 @@ export class RecastPlanner {
       request.geometryRevision !== this.map.spatial.revision ||
       (request.outsideBounds
         ? request.destinations.length !== 0 || !validOutsideNavigationBounds(request.outsideBounds)
-        : !request.destinations.length || request.destinations.length > 12)
+        : !request.destinations.length || request.destinations.length > NAVIGATION_PAGE_SIZE)
     )
       return { status: 'invalid-endpoint', path: [] };
     const { from, body } = request;
@@ -300,7 +327,8 @@ export class RecastPlanner {
               // As with ordinary chosen destinations, attempt at most twelve complete
               // corridors. A positive proof suffices; untried goals remain explicit
               // budget exhaustion if every tried corridor fails.
-              if (destinations.length === 12) return { destinations, overflow: true, hasExterior };
+              if (destinations.length === NAVIGATION_PAGE_SIZE)
+                return { destinations, overflow: true, hasExterior };
               destinations.push(supported);
             }
           }
@@ -346,7 +374,7 @@ function projectCorridor(
   const out: SurfacePoint[] = [];
   let current = from;
   const append = (p: SurfacePoint): boolean => {
-    if (distance3D(current, p) < 1e-7 && current.surfaceId === p.surfaceId) return true;
+    if (sameFoot(current, p)) return true;
     if (out.length >= SPATIAL_LIMITS.maxPathPoints || !canWalkSegment(map, current, p, body))
       return false;
     out.push(p);

@@ -34,7 +34,7 @@ impl MoveAdvanceCursor {
             return self.drive(core, None);
         };
         if action.stage == "approaching" {
-            if !can_pick_up(core.state, pile, item, None) {
+            if !can_pick_up(core.state, pile, item, requested) {
                 self.fail(&copy.not_applicable.message)?;
                 return self.drive(core, None);
             }

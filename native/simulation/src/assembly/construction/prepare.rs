@@ -26,7 +26,8 @@ heap_record!(MaterialUse { item_id, definition });
 pub(crate) struct BoundaryWork {
     pub plan: BoundaryPlan,
     pub physical_life: u64,
-    pub point: Point,
+    #[serde(default, deserialize_with = "crate::values::deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub point: Option<Point>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lowered_source: Option<String>,
     pub materials: Vec<MaterialUse>,
@@ -420,7 +421,7 @@ pub(crate) fn prepare<'a>(
     let mut work_points = Vec::new();
     let is_edit = edit_contact.is_some();
     if lowered_source.is_some() {
-        let clearance = person.body_profile().radius + rules.work_points.clearance;
+        let clearance = person.travel_body_profile().radius + rules.work_points.clearance;
         let point = work_site.point();
         for (x, z) in [(-clearance, 0.), (clearance, 0.), (0., -clearance), (0., clearance)] {
             let stance = SurfacePoint { x: point.x + x, z: point.z + z, ..work_site.clone() };
@@ -443,7 +444,7 @@ pub(crate) fn prepare<'a>(
     };
     let centre = Point { x: (incoming.min.x + incoming.max.x) / 2., y: site.y,
         z: (incoming.min.z + incoming.max.z) / 2. };
-    let clearance = person.body_profile().radius + rules.work_points.clearance;
+    let clearance = person.travel_body_profile().radius + rules.work_points.clearance;
     for (edge, axis, sign) in [
         (incoming.min.x, false, -1.), (incoming.max.x, false, 1.),
         (incoming.min.z, true, -1.), (incoming.max.z, true, 1.),

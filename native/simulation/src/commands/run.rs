@@ -22,6 +22,7 @@ use crate::host::{ByteBudget, ByteReservation};
 use crate::narration::{Narration, NarrationPart, PersonRole};
 use crate::state::{Action, NavigationPending, SurfacePoint};
 use crate::work::{MeterToken, WorkUnit};
+mod approach;
 mod discovery;
 mod casting;
 mod preparing_food;
@@ -69,6 +70,7 @@ pub(crate) struct NativeMovementInput {
     pub prepared: Option<crate::geometry::GuardedRoutePlan>,
 }
 pub(crate) struct CommandOptions {
+    pub trip: Option<crate::runtime::trip::TripSelection>,
     pub preview: bool,
     pub native_controller: bool,
     pub native_movement: Option<NativeMovementInput>,
@@ -108,6 +110,7 @@ enum Phase {
     Start,
     Support,
     Standing,
+    ApproachReach,
     Route,
     Follow,
     Expression,
@@ -208,6 +211,8 @@ impl PersonalTask {
     }
 }
 pub(crate) struct CommandCursor {
+    pub(crate) already_near: bool,
+    pub(crate) preview_routing: Option<crate::geometry::RoutingScope>,
     command: NativeCommand,
     canonical: Option<String>,
     view: Option<ActivityView>,
@@ -215,6 +220,7 @@ pub(crate) struct CommandCursor {
     display: Option<super::ActivityDisplayCursor>,
     prepared_emission: Option<EventEmissionIntent>,
     directions_admitted: bool,
+    map_choices:Vec<crate::geography::Clarification>,
     expression:Option<Box<crate::response::expression::ExpressionCursor>>,
     storage_inspection: Option<inspect_storage::PreparedStorage>,
     respawn: Option<Box<respawn::Search>>,
@@ -320,10 +326,18 @@ impl CommandCursor {
             CommandStart::Separate(command, canonical) => {
                 Self::new(command, canonical, options, binding, budget)
             }
-            CommandStart::Player(bound) => {
+            CommandStart::Player(mut bound) => {
+                let choices = std::mem::take(&mut bound.map_choices);
                 let (command, canonical) = bound.into_parts();
                 let mut cursor = Self::admit(command, Some(canonical), options, binding, budget)?;
                 cursor.directions_admitted = true;
+                if !choices.is_empty() {
+                    cursor._reservation.resize(
+                        cursor._reservation.bytes()
+                            + choices.heap_bytes().ok_or(ExecutionError::Capacity)?,
+                    )?;
+                    cursor.map_choices = choices;
+                }
                 Ok(cursor)
             }
         }
@@ -363,6 +377,7 @@ impl CommandCursor {
             input.into_command(),
             None,
             CommandOptions {
+                trip: None,
                 preview: false,
                 native_controller: true,
                 native_movement,
@@ -426,12 +441,14 @@ impl CommandCursor {
         let reservation = budget.reserve(bytes)?;
         Ok(Self {
             command,
+            already_near: false, preview_routing: None,
             canonical,
             view: None,
             view_reservation: None,
             display: None,
             prepared_emission: None,
             directions_admitted: false,
+            map_choices:Vec::new(),
             expression:None,
             storage_inspection: None,
             respawn: None,
@@ -838,7 +855,43 @@ impl CommandCursor {
         let action =
             self.action.as_mut().ok_or(ExecutionError::Invariant)?;
         match route {
-            RoutePlan::Reached { path, .. } => {
+            RoutePlan::Reached { path, travel, .. } => {
+                if action.needs_comparison(travel) && !self.options.preview {
+                    let actor = &self.command.envelope().actor_id;
+                    let entity = core
+                        .state
+                        .physical
+                        .entities
+                        .get(actor)
+                        .ok_or(ExecutionError::MissingActor)?;
+                    let pace = core
+                        .state
+                        .installed
+                        .movement_speed_at(entity, core.state.physical.header.sim_time)?;
+                    let (request, guard) =
+                        action.choice_request(core.state, actor, true, &self.budget)?;
+                    self.action_storage
+                        .as_mut()
+                        .ok_or(ExecutionError::Invariant)?
+                        .merge(guard)?;
+                    action.navigation = Some(request);
+                    action.path = path;
+                    action.avoid_exposure = true;
+                    action.route_revision = Some(1);
+                    action.route_choice =
+                        Some(crate::state::RouteChoice::new(travel.at_pace(pace)));
+                    action.stage = "approaching".into();
+                    self.size_action_storage()?;
+                    self.phase = Phase::Prepared;
+                    self.queries = None;
+                    return Ok(());
+                }
+                if action.approach.is_some() {
+                    let last = path.last().ok_or(ExecutionError::Invariant)?;
+                    let guard = self.action_storage.as_mut().ok_or(ExecutionError::Invariant)?;
+                    guard.resize(guard.bytes() + last.surface_id.len())?;
+                    action.destination = Some(last.clone().into());
+                }
                 action.path = path;
                 action.stage = "approaching".to_owned();
             }
@@ -882,7 +935,7 @@ impl CommandCursor {
             }
             RoutePlan::NoRoute { .. } => self.refuse(&ordinary.no_route),
             RoutePlan::BudgetExceeded { .. } => {
-                self.refuse(&ordinary.budget_exceeded)
+                self.refuse_outcome(crate::state::WorkRoute::unavailable(core.state))
             }
         }
         if !matches!(self.phase, Phase::Done) {
@@ -1202,15 +1255,18 @@ impl CommandCursor {
                                 self.reserve(point.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
                                 self.resolved = Some(point);
                                 self.phase = Phase::Standing;
-                                self.queries = None;
                             }
                             Phase::Standing => {
                                 if !answer.standing.pop().ok_or(ExecutionError::Invariant)? {
+                                    self.queries = None;
                                     self.refuse(&ordinary.blocked);
                                 } else {
                                     self.phase = Phase::Route;
                                 }
-                                self.queries = None;
+                            }
+                            Phase::ApproachReach => {
+                                self.approach_answer(core, answer.sight.pop().ok_or(ExecutionError::Invariant)?)?;
+                                if self.queries.is_some() { return Ok(Progress::Geometry); }
                             }
                             Phase::Route => {
                                 let route = answer.routes.pop().ok_or(ExecutionError::Invariant)?;
@@ -1470,6 +1526,59 @@ impl CommandCursor {
                         self.phase = Phase::Done;
                         continue;
                     }
+                    if self
+                        .options
+                        .trip
+                        .as_ref()
+                        .is_some_and(|t| t.active.is_some())
+                    {
+                        let selection =
+                            self.options.trip.take().ok_or(ExecutionError::Invariant)?;
+                        let action_id = selection.active.ok_or(ExecutionError::Invariant)?;
+                        let crate::geometry::GuardedRoutePlan(
+                            RoutePlan::Reached { path, .. },
+                            mut guard,
+                        ) = selection.plan
+                        else {
+                            return Err(ExecutionError::Invariant);
+                        };
+                        let action = core
+                            .state
+                            .physical
+                            .entities
+                            .get(&actor_id)
+                            .and_then(|e| e.actor.as_ref())
+                            .and_then(|a| a.action.as_ref())
+                            .filter(|a| a.id == action_id && a.can_compare_routes())
+                            .ok_or(ExecutionError::Invariant)?;
+                        if let Some(index) = selection.work_candidate {
+                            core.physical().select_work_approach(&actor_id, &action_id, index, &path)?;
+                        } else {
+                            guard.resize(guard.bytes() + action.stage.len())?;
+                            let update = crate::state::FundedActionRoute::from_storage(
+                                crate::execution::ActionRouteWrite {
+                                    path,
+                                    navigation: None,
+                                    stage: action.stage.clone(),
+                                    replans: action.replans,
+                                },
+                                guard,
+                                &self.budget,
+                            )?;
+                            core.physical().replace_action_route(&actor_id, &action_id, update)?;
+                        }
+                        core.physical().set_route_decision(
+                            &actor_id,
+                            &action_id,
+                            selection.avoid,
+                            None,
+                        )?;
+                        let mut result = ordinary.accepted.outcome(true);
+                        result.action_id = Some(action_id);
+                        self.outcome = Some(result);
+                        self.phase = Phase::Done;
+                        continue;
+                    }
                     if let NativeCommand::Express{verb,target,envelope}=&self.command{
                         let candidate=crate::host::CandidateKey{id:self.binding.candidate_id,base_cut:self.binding.base_cut,generation:self.binding.generation};
                         self.expression=Some(Box::new(crate::response::expression::ExpressionCursor::new(core,&envelope.actor_id,None,verb,target.as_deref(),true,self.options.preview,candidate,&self.budget)?));
@@ -1546,7 +1655,11 @@ impl CommandCursor {
                                 return Ok(Progress::Geometry);
                             }
                         }
-                        NativeCommand::Move { destination, .. } => {
+                        NativeCommand::Move { goal: MoveGoal::Approach(_), .. } => {
+                            self.begin_approach_move(core)?;
+                            if self.queries.is_some() { return Ok(Progress::Geometry); }
+                        }
+                        NativeCommand::Move { goal: MoveGoal::Point(destination), .. } => {
                             if ![destination.x, destination.y, destination.z]
                                 .iter()
                                 .all(|n| n.is_finite())
@@ -1575,9 +1688,11 @@ impl CommandCursor {
                             }
                             let point = destination.point();
                             let surface_id = destination.surface_id.clone();
-                            self.question(core, Phase::Support)?
-                                .support
-                                .push(SupportQuery {
+                            let scope = self.planning_scope(core)?;
+                            let query = self.question(core, Phase::Support)?;
+                            query.routing = scope;
+                            query.planning_support = true;
+                            query.support.push(SupportQuery {
                                     point,
                                     surface_id: Some(surface_id),
                                     relative: None,
@@ -1866,8 +1981,10 @@ impl CommandCursor {
                         .as_ref()
                         .ok_or(ExecutionError::Invariant)?
                         .clone();
-                    self.question(core, Phase::Standing)?
-                        .standing
+                    let scope = self.queries.take().ok_or(ExecutionError::Invariant)?.routing;
+                    let query = self.question(core, Phase::Standing)?;
+                    query.routing = scope;
+                    query.standing
                         .push(StandingQuery { point, body });
                     return Ok(Progress::Geometry);
                 }
@@ -1879,7 +1996,10 @@ impl CommandCursor {
                     return Ok(Progress::Geometry);
                 }
                 Phase::Route => {
-                    let NativeCommand::Move { destination, .. } = &self.command else {
+                    // The successful standing check belongs to this same
+                    // command candidate. No observation changed in between.
+                    let standing_scope = self.queries.take().map(|queries| queries.routing);
+                    let NativeCommand::Move { goal: MoveGoal::Point(destination), .. } = &self.command else {
                         return Err(ExecutionError::Invariant);
                     };
                     let actor = core
@@ -1905,7 +2025,7 @@ impl CommandCursor {
                         .and_then(|n| n.checked_add("move".len() + "approaching".len()))
                         .ok_or(ExecutionError::Capacity)?;
                     self.action_storage = Some(self.budget.reserve(base_bytes)?);
-                    let action = Action::movement(
+                    let mut action = Action::movement(
                         self.command.envelope().id.clone(),
                         destination.clone(),
                         Vec::new(),
@@ -1913,7 +2033,30 @@ impl CommandCursor {
                         None,
                         None,
                     );
+                    if let NativeCommand::Move { preference, envelope, .. } = &self.command {
+                        use crate::state::RouteConcern;
+                        action.avoid_exposure = matches!(preference, Some(RoutePreference::Avoid));
+                        action.route_concern = match preference {
+                            Some(RoutePreference::Compare) => Some(RouteConcern::Requested),
+                            None if !in_reach
+                                && envelope.human_initiated != Some(true)
+                                && self.options.native_movement.is_none()
+                                && self.options.trip.is_none()
+                                && crate::plans::review_timing::appointment(
+                                    core.state, actor, destination.physical(),
+                                ).is_some() => Some(RouteConcern::Appointment),
+                            _ => None,
+                        };
+                    }
                     self.action = Some(action);
+                    if let Some(selection) = self.options.trip.take() {
+                        self.action
+                            .as_mut()
+                            .ok_or(ExecutionError::Invariant)?
+                            .avoid_exposure = selection.avoid;
+                        self.accept_ground_route(core, selection.plan, ordinary)?;
+                        continue;
+                    }
                     if let Some(route) = self.options.native_movement.as_mut()
                         .and_then(|movement| movement.prepared.take())
                     {
@@ -1954,6 +2097,11 @@ impl CommandCursor {
                     {
                         if crate::spatial::distance(from.point(), to.point())
                             > installed.movement.direct_probe_max_distance()
+                            || self
+                                .action
+                                .as_ref()
+                                .is_some_and(|a| a.avoid_exposure || a.route_concern.is_some())
+                                && !installed.geometry.travel.dry_leg(&from, &to)
                         {
                             self.refuse(&ordinary.unreachable);
                             continue;
@@ -1962,14 +2110,24 @@ impl CommandCursor {
                             .walking
                             .push(WalkingSegment { from, to, body });
                     } else {
-                        self.question(core, Phase::Route)?
-                            .routes
+                        let scope = match standing_scope {
+                            Some(scope) => scope,
+                            None => self.planning_scope(core)?,
+                        };
+                        let avoid = self.action.as_ref().is_some_and(|a| a.avoid_exposure);
+                        let query = self.question(core, Phase::Route)?;
+                        query.avoid_exposure = avoid;
+                        query.routing = scope;
+                        query.routes
                             .push(RouteQuery::Surface { from, to, body });
                     }
                     return Ok(Progress::Geometry);
                 }
                 Phase::TypedPlan => return self.typed_walk_step(core, None),
                 Phase::Prepared => {
+                    if let (Some(action), Some(storage)) = (&mut self.action, &mut self.action_storage) {
+                        action.bind_site(core.state, storage)?;
+                    }
                     if core
                         .state
                         .physical
@@ -2002,7 +2160,7 @@ impl CommandCursor {
                         continue;
                     }
                     if self.options.preview && matches!(self.command, NativeCommand::PlaceHearth { .. }) {
-                        self.outcome = Some(crate::hearth::messages().available.outcome(true));
+                        self.outcome.get_or_insert_with(|| crate::hearth::messages().available.outcome(true));
                         self.phase = Phase::Done;
                         continue;
                     }
@@ -2416,7 +2574,7 @@ impl CommandCursor {
                     } else {
                         false
                     };
-                    if !native && !routine {
+                    if !native && !routine && !self.already_near {
                         if matches!(self.command, NativeCommand::Follow { .. }) {
                             return self.follow_started(core, &actor_id);
                         }
@@ -2472,7 +2630,11 @@ impl CommandCursor {
                             return self.natural_contact_started(core, &actor_id);
                         }
                         let message = match &self.command {
-                            NativeCommand::Move { destination, .. } => {
+                            NativeCommand::Move { goal: MoveGoal::Approach(_), .. } => {
+                                self.reserve(ordinary.approach_departure.len())?;
+                                ordinary.approach_departure.clone().into()
+                            }
+                            NativeCommand::Move { goal: MoveGoal::Point(destination), .. } => {
                                 let point = destination.point();
                                 self.reserve(ordinary.departure_heap_bound(point).ok_or(ExecutionError::Capacity)?)?;
                                 ordinary.departure(point).map_err(|_| ExecutionError::Invariant)?.into()
@@ -2976,6 +3138,10 @@ impl CommandCursor {
                             .take()
                             .ok_or(ExecutionError::Invariant)?,
                     )?;
+                    if !self.map_choices.is_empty() {
+                        core.journal.map_choices =
+                            Some((event.id.clone(), std::mem::take(&mut self.map_choices)));
+                    }
                     self.event = Some(event.id.clone());
                     self.after_event = Phase::ImmediateResult;
                     return Ok(Progress::Occurrence(event));
@@ -3111,6 +3277,7 @@ impl CommandCursor {
                     )?));
                 }
                 Phase::Support
+                | Phase::ApproachReach
                 | Phase::Probe
                 | Phase::FeedReach
                 | Phase::GiftSight

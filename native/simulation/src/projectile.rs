@@ -88,13 +88,14 @@ pub(crate) fn approach_to_shot(
     actor: &crate::state::Entity,
     target: &crate::state::Entity,
     reach: f64,
+    options: crate::geometry::ApproachOptions,
     budget: &crate::host::ByteBudget,
 ) -> Result<
     (crate::geometry::RouteQuery, crate::host::ByteReservation),
     crate::execution::ExecutionError,
 > {
     let goal = target_point(target).ok_or(crate::execution::ExecutionError::InvalidPosition)?;
-    crate::native_controller::feeding::approach_to(actor, target, reach, goal, budget)
+    crate::geometry::approach::approach_to(actor, target, reach, goal, options, budget)
 }
 
 /// A covered point can use only the exact current body already checked by

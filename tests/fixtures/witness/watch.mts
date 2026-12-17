@@ -29,7 +29,7 @@ import { baseSpatial } from '../../../packages/domain/src/worlds/base/spatial-de
 import { createActor } from '../../../packages/domain/src/worlds/base/world.js';
 
 const [outputArg] = process.argv.slice(2);
-const { executable, output: dir, language, browser, adminUrl, revision } = witnessInputs(outputArg);
+const { executable, output: dir, language, adminUrl, revision } = witnessInputs(outputArg);
 await mkdir(dir);
 await initializeCollisionRuntime();
 const id = {
@@ -183,7 +183,6 @@ async function seed() {
     databaseUrl: owned.url,
     world: prepared.world,
     language,
-    browser,
   });
   report.storageSha256 = createHash('sha256')
     .update(await readFile(join(release, 'storage.json')))
@@ -258,7 +257,7 @@ function stop() {
 async function verifyExpiry() {
   assert(mover);
   let sequence = 1;
-  const { state: moverState, post: moverPost } = mover;
+  const { state: moverState, post: moverPost, move } = mover;
   const current = await wait(moverState, Boolean, 'signed mover state');
   const control = await moverPost('/api/embodiment', {
     id: 'watch-expiry-mover-control',
@@ -320,7 +319,7 @@ async function verifyExpiry() {
     target: initialTarget.position,
   };
 
-  const moveOther = async (to: number, commandId: string) => {
+  const moveOther = async (to: number, label: string) => {
     await moverState();
     const here = await moverPost('/api/presence', {
       clientId: moverTab,
@@ -329,18 +328,13 @@ async function verifyExpiry() {
     });
     assert(here.ok, JSON.stringify(here));
     const current = await wait(moverState, Boolean, 'signed mover state');
-    const receipt = await moverPost('/api/command', {
-      commandId,
-      commandEpoch: current.commandEpoch,
-      command: { type: 'move', position: floor(to, residentAt.z) },
-    });
-    report[commandId] = {
+    const receipt = await move(floor(to, residentAt.z));
+    report[label] = {
       receipt,
       from: personPosition(current),
       controlling: current.access.controlling,
       at: current.clock.seconds,
     };
-    assert(receipt.ok, JSON.stringify(receipt));
     return wait(
       state,
       (next) => Math.abs((targetInView(next)?.position?.x ?? Infinity) - to) < 0.15,

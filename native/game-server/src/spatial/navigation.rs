@@ -18,14 +18,53 @@ use std::collections::HashSet;
 const PROJECTION: f64 = 0.2;
 
 impl SpatialProvider {
-    pub(super) fn navigation_answer(
+    /// Physical enclosure proofs have no personal route candidates.
+    pub(super) fn outside_navigation(
         &self,
-        host: &mut Recast,
         request: &NavigationRequest,
+        query: impl FnOnce() -> Result<NavigationResult, SpatialError>,
     ) -> Result<NavigationAnswer, SpatialError> {
-        let result = self.navigate(host, request)?;
+        if !request.destinations.is_empty()
+            || !request.remaining.is_empty()
+            || request.outside_bounds.is_none()
+        {
+            return Err(SpatialError::InvalidQuery);
+        }
+        Ok(self.checked_answer(request, query()?, None))
+    }
+
+    /// Keep the candidate selected by the ordered search, including coincident
+    /// stances with different reach checks. Unindexed callers infer it from
+    /// the exact supported endpoint.
+    pub(super) fn checked_answer(
+        &self,
+        request: &NavigationRequest,
+        mut result: NavigationResult,
+        selected: Option<usize>,
+    ) -> NavigationAnswer {
+        let mut candidate = None;
+        if let NavigationResult::Reached { path, .. } = &result {
+            let last = path.last().unwrap_or(&request.from);
+            let reaches_goal = if let Some(bounds) = &request.outside_bounds {
+                outside(last.point(), bounds)
+            } else {
+                candidate = match selected {
+                    Some(index) => (request.goal(index) == Some(last)).then_some(index),
+                    None => request.goals().position(|choice| choice == last),
+                };
+                candidate.is_some()
+            };
+            if !reaches_goal || !self.route_is_clear(request, path) {
+                result = if reaches_goal && path.is_empty() {
+                    invalid_endpoint()
+                } else {
+                    unsafe_route()
+                };
+                candidate = None;
+            }
+        }
         let problem = match &result {
-            NavigationResult::Reached { path, .. } => self.route_problem(request, path),
+            NavigationResult::Reached { .. } => None,
             NavigationResult::NoRoute { .. } => {
                 Some("no supported route reaches that destination.")
             }
@@ -40,33 +79,36 @@ impl SpatialProvider {
             }
         }
         .map(str::to_owned);
-        Ok(NavigationAnswer { result, problem })
+        NavigationAnswer {
+            comparison_incomplete: request.incomplete,
+            exit: None,
+            result,
+            problem,
+            candidate,
+        }
     }
-    fn navigate(
+
+    pub(super) fn navigate_outside(
         &self,
         host: &mut Recast,
         request: &NavigationRequest,
+        workspace: usize,
     ) -> Result<NavigationResult, SpatialError> {
+        host.set_workspace_limit(workspace);
         let here = &request.from;
         let body = &request.body;
-        let exterior = request.outside_bounds.as_ref();
-        if request.geometry_revision != self.revision
-            || exterior.map_or(
-                request.destinations.is_empty()
-                    || request.destinations.len() > NavigationRequest::MAX_DESTINATIONS,
-                |b| !request.destinations.is_empty() || !valid_bounds(b),
-            )
-            || !self.can_stand(here, body)
-        {
-            return Ok(NavigationResult::InvalidEndpoint {
-                path: [],
-                reason: None,
-            });
+        let bounds = request
+            .outside_bounds
+            .as_ref()
+            .ok_or(SpatialError::InvalidQuery)?;
+        if !valid_bounds(bounds) || !self.can_stand(here, body) {
+            return Ok(invalid_endpoint());
         }
-        if exterior.is_some_and(|b| outside(here.point(), b)) {
+        if outside(here.point(), bounds) {
             return Ok(NavigationResult::Reached {
                 path: vec![],
                 length: 0.0,
+                travel: Default::default(),
             });
         }
         let Some(mesh) = host.mesh(body)? else {
@@ -75,47 +117,55 @@ impl SpatialProvider {
             return Ok(unavailable());
         };
         let Some(start) = host.nearest(mesh, here.point())? else {
-            return Ok(if exterior.is_some() {
-                unsafe_route()
-            } else {
-                no_route()
-            });
+            return Ok(unsafe_route());
         };
-        let external = if let Some(bounds) = exterior {
-            match self.exits(host, mesh, start, body, bounds)? {
-                ExitSearch::Complete(exits) => Some(exits),
-                ExitSearch::Failed(result) => return Ok(result),
-            }
-        } else {
-            None
+        if !self.attaches_to_corridor(here, start, body) {
+            return Ok(unsafe_route());
+        }
+        let external = match self.exits(host, mesh, start, body, bounds)? {
+            ExitSearch::Complete(exits) => exits,
+            ExitSearch::Failed(result) => return Ok(result),
         };
-        let choices = external
-            .as_ref()
-            .map_or(request.destinations.as_slice(), |found| {
-                found.destinations.as_slice()
-            });
         let mut last = no_route();
-        for to in choices {
+        for to in &external.destinations {
             if !self.can_stand(to, body) {
                 continue;
             }
             let Some(end) = host.nearest(mesh, to.point())? else {
+                last = preserve_failure(last, unsafe_route());
                 continue;
             };
             let raw = match host.path(mesh, start, end)? {
                 Search::Found(points) => points,
                 Search::Budget => {
-                    last = budget_exceeded();
+                    last = preserve_failure(last, budget_exceeded());
                     continue;
                 }
-                Search::Missing => continue,
+                Search::Disconnected => {
+                    // Detour proves its projected polygons disconnected. A
+                    // projection onto another floor or behind an obstacle
+                    // supplies no evidence about either requested stance.
+                    if !self.attaches_to_corridor(here, start, body)
+                        || !self.attaches_to_corridor(to, end, body)
+                    {
+                        last = preserve_failure(last, unsafe_route());
+                    }
+                    continue;
+                }
+                Search::Unavailable => {
+                    last = preserve_failure(last, unavailable());
+                    continue;
+                }
             };
             let points = std::iter::once(here.point())
                 .chain(raw)
                 .chain(std::iter::once(to.point()))
                 .collect::<Vec<_>>();
-            let Some(path) = self.project_corridor(&points, here, to, body) else {
-                last = unsafe_route();
+            let path = self
+                .project_corridor(&points, here, to, body)
+                .or_else(|| self.repair_corner_clearance(&points, here, to, body));
+            let Some(path) = path else {
+                last = preserve_failure(last, unsafe_route());
                 continue;
             };
             let length = std::iter::once(here)
@@ -123,18 +173,32 @@ impl SpatialProvider {
                 .zip(path.iter())
                 .map(|(a, b)| distance(a.point(), b.point()))
                 .sum();
-            return Ok(NavigationResult::Reached { path, length });
+            return Ok(NavigationResult::Reached {
+                travel: self.travel.path(here, &path),
+                path,
+                length,
+            });
         }
-        if external.as_ref().is_some_and(|f| f.overflow) {
+        if external.overflow {
             return Ok(budget_exceeded());
         }
-        if external.as_ref().is_some_and(|f| f.exterior_polygon)
-            && matches!(last, NavigationResult::NoRoute { .. })
-        {
+        if external.exterior_polygon && matches!(last, NavigationResult::NoRoute { .. }) {
             return Ok(unsafe_route());
         }
         Ok(last)
     }
+    fn attaches_to_corridor(
+        &self,
+        foot: &SurfacePoint,
+        location: Location,
+        body: &BodyProfile,
+    ) -> bool {
+        self.scene
+            .named(&foot.surface_id)
+            .and_then(|support| project_onto_support(support, location.point))
+            .is_some_and(|projected| self.can_walk(foot, &projected, body))
+    }
+
     fn exits(
         &self,
         host: &mut Recast,
@@ -155,7 +219,9 @@ impl SpatialProvider {
         let refs = match host.around(mesh, start, radius)? {
             Search::Found(refs) => refs,
             Search::Budget => return Ok(ExitSearch::Failed(budget_exceeded())),
-            Search::Missing => return Ok(ExitSearch::Failed(unavailable())),
+            Search::Disconnected | Search::Unavailable => {
+                return Ok(ExitSearch::Failed(unavailable()));
+            }
         };
         let mut found = Exits {
             destinations: vec![],
@@ -296,28 +362,127 @@ impl SpatialProvider {
                         .then_some([entry, exit])
                 })?;
                 for p in pair {
-                    self.append(&mut path, from, p, body)?;
+                    Self::append_certified(&mut path, from, p)?;
                 }
             }
         }
-        self.append(&mut path, from, to.clone(), body)?;
-        Some(self.simplify(from, path, body))
-    }
-    fn append(
-        &self,
-        path: &mut Vec<SurfacePoint>,
-        from: &SurfacePoint,
-        p: SurfacePoint,
-        body: &BodyProfile,
-    ) -> Option<()> {
-        let last = path.last().unwrap_or(from);
-        if last.surface_id == p.surface_id && distance(last.point(), p.point()) < 1e-7 {
-            return Some(());
-        }
-        if path.len() >= MAX_PATH || !self.can_walk(last, &p, body) {
+        if !self.can_walk(path.last().unwrap_or(from), to, body) {
             return None;
         }
-        path.push(p);
+        Self::append_certified(&mut path, from, to.clone())?;
+        let mut path = self.simplify(from, path, body);
+        let last = path.last().unwrap_or(from);
+        if last != to {
+            if path.len() == MAX_PATH || !self.can_walk(last, to, body) {
+                return None;
+            }
+            path.push(to.clone());
+        }
+        Some(path)
+    }
+    /// The rasterized outline can shave a few millimetres off clearance where
+    /// two wall faces meet. Repair only a rejected run on one named support.
+    /// Preserve both endpoints and certify the replacement with full sweeps.
+    fn repair_corner_clearance(
+        &self,
+        points: &[Point],
+        from: &SurfacePoint,
+        to: &SurfacePoint,
+        body: &BodyProfile,
+    ) -> Option<Vec<SurfacePoint>> {
+        const DIAGONAL: f64 = std::f64::consts::FRAC_1_SQRT_2;
+        const DIRECTIONS: [(f64, f64); 8] = [
+            (1.0, 0.0),
+            (-1.0, 0.0),
+            (0.0, 1.0),
+            (0.0, -1.0),
+            (DIAGONAL, DIAGONAL),
+            (-DIAGONAL, DIAGONAL),
+            (-DIAGONAL, -DIAGONAL),
+            (DIAGONAL, -DIAGONAL),
+        ];
+        // At most half a horizontal raster cell. A differently connected
+        // hallway or support cannot be discovered by this repair.
+        const OFFSETS: [f64; 2] = [0.02, 0.04];
+        const MAX_REPAIRS: usize = 8;
+        if from.surface_id != to.surface_id || points.len() < 3 || points.len() > MAX_PATH {
+            return None;
+        }
+        let support = self.scene.named(&from.surface_id)?;
+        let position = |p| project_onto_support(support, p);
+        let mut path = Vec::with_capacity(points.len());
+        path.push(from.clone());
+        for &p in &points[1..points.len() - 1] {
+            let p = position(p)?;
+            if p != *path.last()? && p != *to {
+                path.push(p);
+            }
+        }
+        path.push(to.clone());
+        let mut i = 1;
+        let mut repairs = 0;
+        while i < path.len() {
+            if self.can_walk(&path[i - 1], &path[i], body) {
+                i += 1;
+                continue;
+            }
+            repairs += 1;
+            if repairs > MAX_REPAIRS {
+                return None;
+            }
+            let mut end = i;
+            while end + 1 < path.len() && !self.can_walk(&path[end], &path[end + 1], body) {
+                end += 1;
+            }
+            let move_from = (i - 1).max(1);
+            let move_to = end.min(path.len() - 2);
+            if move_from > move_to {
+                return None;
+            }
+            let shifted = |point: &SurfacePoint, (x, z): (f64, f64), offset: f64| {
+                position(Point {
+                    x: point.x + x * offset,
+                    z: point.z + z * offset,
+                    ..point.point()
+                })
+            };
+            let (direction, offset) = OFFSETS.into_iter().find_map(|offset| {
+                DIRECTIONS.into_iter().find_map(|direction| {
+                    let mut last = path[move_from - 1].clone();
+                    for point in &path[move_from..=move_to] {
+                        let next = shifted(point, direction, offset)?;
+                        if !self.can_walk(&last, &next, body) {
+                            return None;
+                        }
+                        last = next;
+                    }
+                    self.can_walk(&last, &path[move_to + 1], body)
+                        .then_some((direction, offset))
+                })
+            })?;
+            for point in &mut path[move_from..=move_to] {
+                *point = shifted(point, direction, offset)?;
+            }
+            i = move_to + 2;
+        }
+        path.remove(0);
+        // Retain the certified exact endpoint even when its last leg is tiny.
+        Some(path)
+    }
+
+    /// Append a leg already swept while selecting its support. Skip only
+    /// identical feet so the following leg starts at the same certified point.
+    fn append_certified(
+        path: &mut Vec<SurfacePoint>,
+        from: &SurfacePoint,
+        point: SurfacePoint,
+    ) -> Option<()> {
+        if path.last().unwrap_or(from) != &point {
+            if path.len() >= MAX_PATH {
+                return None;
+            }
+            path.push(point);
+        }
         Some(())
     }
     fn simplify(
@@ -350,34 +515,25 @@ impl SpatialProvider {
         }
         output
     }
-    fn route_problem(
+    pub(super) fn route_is_clear(
         &self,
         request: &NavigationRequest,
         path: &[SurfacePoint],
-    ) -> Option<&'static str> {
-        if path.len() > MAX_PATH {
-            return Some("navigation returned an invalid route.");
+    ) -> bool {
+        if path.is_empty() {
+            return self.can_stand(&request.from, &request.body);
         }
-        let mut last = &request.from;
-        if !self.can_stand(last, &request.body) {
-            return Some("the prepared route has no supported starting place.");
-        }
-        for p in path {
-            if !self.can_walk(last, p, &request.body) {
-                return Some("the prepared route became physically blocked.");
-            }
-            last = p;
-        }
-        let complete = request.outside_bounds.as_ref().map_or_else(
-            || {
-                request.destinations.iter().any(|p| {
-                    p.surface_id == last.surface_id && distance(p.point(), last.point()) < 1e-6
-                })
-            },
-            |b| outside(last.point(), b),
-        );
-        (!complete).then_some("navigation returned only a partial route.")
+        path.len() <= MAX_PATH
+            && std::iter::once(&request.from)
+                .chain(path)
+                .zip(path)
+                .all(|(from, to)| self.can_walk(from, to, &request.body))
     }
+}
+
+fn project_onto_support(support: &super::scene::StandardSupport, p: Point) -> Option<SurfacePoint> {
+    (support.contains(p) && (support.y_at(p.x, p.z) - p.y).abs() <= PROJECTION)
+        .then(|| support.point(p.x, p.z))
 }
 
 fn clip_exterior(vertices: &[Point], axis: usize, edge: f64, greater: bool) -> Vec<Point> {
@@ -405,25 +561,44 @@ enum ExitSearch {
     Complete(Exits),
     Failed(NavigationResult),
 }
-fn no_route() -> NavigationResult {
+/// An earlier incomplete candidate remains a technical result unless some
+/// candidate actually succeeds.
+pub(super) fn preserve_failure(old: NavigationResult, new: NavigationResult) -> NavigationResult {
+    let rank = |result: &NavigationResult| match result {
+        NavigationResult::Unavailable { .. } => 4,
+        NavigationResult::BudgetExceeded { .. } => 3,
+        NavigationResult::UnsafeRoute { .. } => 2,
+        NavigationResult::InvalidEndpoint { .. } => 1,
+        _ => 0,
+    };
+    if rank(&new) > rank(&old) { new } else { old }
+}
+
+pub(super) fn no_route() -> NavigationResult {
     NavigationResult::NoRoute {
         path: [],
         reason: None,
     }
 }
-fn unavailable() -> NavigationResult {
+pub(super) fn unavailable() -> NavigationResult {
     NavigationResult::Unavailable {
         path: [],
         reason: None,
     }
 }
-fn unsafe_route() -> NavigationResult {
+pub(super) fn invalid_endpoint() -> NavigationResult {
+    NavigationResult::InvalidEndpoint {
+        path: [],
+        reason: None,
+    }
+}
+pub(super) fn unsafe_route() -> NavigationResult {
     NavigationResult::UnsafeRoute {
         path: [],
         reason: None,
     }
 }
-fn budget_exceeded() -> NavigationResult {
+pub(super) fn budget_exceeded() -> NavigationResult {
     NavigationResult::BudgetExceeded {
         path: [],
         reason: None,

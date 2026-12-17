@@ -259,15 +259,19 @@ pub(crate) fn at_stance(actor: &Entity, source: &Source<'_>) -> bool {
 }
 
 /// The same held candidate asks for dry support and a clear working line at
-/// admission and at the due boundary. The caller funds these two query rows.
+/// admission, on arrival and at the due boundary. The caller funds these two query rows.
 pub(crate) fn check_line(
     queries: &mut GeometryQueries,
     actor: &Entity,
-    cast: &CastSource,
+    source: &Source<'_>,
     budget: &ByteBudget,
 ) -> Result<(), ExecutionError> {
+    let cast = source.cast;
     let body = crate::status::effective_body_profile(actor, budget)?;
-    let mut origin = cast.stance.point();
+    let point = if at_stance(actor, source) {
+        actor.supported_position().ok_or(ExecutionError::InvalidPosition)?
+    } else { cast.stance.clone() };
+    let mut origin = point.point();
     origin.y += body.interaction_height;
     // Each cast caller funds one exact row in these fresh query lists.
     queries
@@ -284,7 +288,7 @@ pub(crate) fn check_line(
     }];
     queries.standing = vec![StandingQuery {
         body: actor.body_profile().into_owned(),
-        point: cast.stance.clone(),
+        point,
     }];
     Ok(())
 }
@@ -307,7 +311,7 @@ pub(crate) fn approach(
             .supported_position()
             .ok_or(ExecutionError::InvalidPosition)?,
         to: source.cast.stance.clone(),
-        body: actor.body_profile().into_owned(),
+        body: actor.travel_body_profile().into_owned(),
     })
 }
 

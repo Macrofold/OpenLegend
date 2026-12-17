@@ -103,6 +103,7 @@ pub(crate) enum SpeechError {
 }
 
 pub(crate) struct SpeechWords {
+    pub(crate) mentions: crate::geography::reports::Mentions,
     text: Arc<JsText>,
     lowercase: JsText,
     words: Vec<SpeechWord>,
@@ -111,6 +112,7 @@ pub(crate) struct SpeechWords {
 }
 
 pub(crate) struct HeardSegments {
+    pub ranges: Vec<Range<usize>>,
     pub segments: Vec<SpeechSegment>,
     pub reservation: ByteReservation,
     pub heard_terms: bool,
@@ -121,7 +123,10 @@ impl SpeechWords {
     pub(crate) fn clear(&self, budget: &ByteBudget) -> Result<HeardSegments, SpeechError> {
         let reservation = budget
             .reserve(
-                size_of::<HeardSegments>() + size_of::<SpeechSegment>() + self.text.storage_bytes(),
+                size_of::<HeardSegments>()
+                    + size_of::<Range<usize>>()
+                    + size_of::<SpeechSegment>()
+                    + self.text.storage_bytes(),
             )
             .map_err(|_| SpeechError::Capacity)?;
         let mut segments = Vec::new();
@@ -134,11 +139,13 @@ impl SpeechWords {
         Ok(HeardSegments {
             segments,
             reservation,
+            ranges: vec![0..self.text.units_len()],
             heard_terms: true,
             heard_directions: true,
         })
     }
     pub(crate) fn prepare(
+        mentions: crate::geography::reports::Mentions,
         text: &JsText,
         words: Vec<SpeechWord>,
         lowercase: JsText,
@@ -163,6 +170,7 @@ impl SpeechWords {
             .ok_or(SpeechError::Capacity)?;
         let reservation = budget.reserve(bytes).map_err(|_| SpeechError::Capacity)?;
         Ok(Self {
+            mentions,
             text: Arc::new(text.clone()),
             lowercase,
             words,
@@ -193,7 +201,7 @@ impl SpeechWords {
         // The source allocates runs then a heard set. A dense bool vector gives
         // the same selected indices without per-word hash allocation or order.
         let bytes = count
-            .checked_mul(size_of::<(usize, usize)>() + size_of::<bool>())
+            .checked_mul(2 * size_of::<(usize, usize)>() + size_of::<bool>())
             .and_then(|bytes| {
                 bytes.checked_add(count.max(1).checked_mul(size_of::<SpeechSegment>())?)
             })
@@ -239,6 +247,7 @@ impl SpeechWords {
             }
         }
         let mut segments = Vec::new();
+        let mut ranges = Vec::with_capacity(count);
         let mut heard_terms = [false; 2];
         let mut heard_directions = false;
         segments
@@ -258,6 +267,7 @@ impl SpeechWords {
                     self.words[at - 1].end as usize
                 };
                 let start = self.words[from].start as usize;
+                ranges.push(start..end);
                 if let Some(required) = &required_terms {
                     for (term, heard) in required.iter().zip(&mut heard_terms) {
                         *heard |= start <= term.start && term.end <= end;
@@ -280,6 +290,7 @@ impl SpeechWords {
         reservation
             .resize(
                 size_of::<HeardSegments>()
+                    + ranges.capacity() * size_of::<Range<usize>>()
                     + segments.capacity() * size_of::<SpeechSegment>()
                     + segments
                         .iter()
@@ -293,6 +304,7 @@ impl SpeechWords {
         Ok(HeardSegments {
             segments,
             reservation,
+            ranges,
             heard_terms: heard_terms.into_iter().all(|heard| heard),
             heard_directions,
         })

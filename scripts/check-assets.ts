@@ -74,13 +74,19 @@ for (const path of new Set<string>(workingFiles)) {
 }
 if (process.argv.includes('--build')) {
   const directory = join(root, 'dist/client');
+  const entry = await readFile(join(directory, 'index.html'), 'utf8');
+  const scripts = [...entry.matchAll(/<script[^>]*src="(\/assets\/[^"/]+)"/g)];
+  if (scripts.length !== 1 || !entry.includes('name="openlegend-entry" content="web-tools"'))
+    failures.push('The web tools build is missing its standalone entry.');
+  for (const [, source] of scripts)
+    if (source) await open(join(directory, source), 'r').then((file) => file.close());
   const pending = [directory];
   while (pending.length) {
     const current = pending.pop()!;
     for (const entry of await readdir(current, { withFileTypes: true })) {
       const path = join(current, entry.name);
       if (entry.isDirectory()) pending.push(path);
-      else await inspectPayload(path, `player build/${relative(directory, path)}`);
+      else await inspectPayload(path, `web tools build/${relative(directory, path)}`);
     }
   }
 }

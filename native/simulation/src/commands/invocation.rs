@@ -1,26 +1,60 @@
-//! An invocation binds an issued selection to an ordinary NPC command. Fresh sight and the shared
-//! approach provider supply target stances; ordinary command admission still
+//! An invocation binds an issued selection to an ordinary NPC command. Fresh sight
+//! binds an observed location; ordinary command admission still
 //! checks the resulting intention before any work can be interrupted.
 use super::*;
 use crate::execution::{CoreMutation, ExecutionError};
-use crate::geometry::{
-    GeometryAnswers, GeometryBinding, GeometryQueries, RoutePlan, RouteQuery, SightRay,
-};
-use crate::host::retained_size::{HeapBytes, heap_sum};
+use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, SightRay};
+use crate::host::retained_size::HeapBytes;
 use crate::host::{ByteBudget, ByteReservation, CandidateKey};
 use crate::reception::SightBatch;
 use crate::records::SqlCell;
 use crate::state::{Point, SurfacePoint};
 use std::mem::size_of;
 
-/// The movement binding owner emits the same command for a provider-selected
-/// stance and for an actor's exact held historical point. No projection or
-/// fresh hidden target lookup is performed by this serialization step.
+/// Resolve only the observed body. The ordinary Move owner decides whether to
+/// walk and picks a reachable stance, including for a deferred plan step.
+pub(crate) fn movement_approach(
+    core: &CoreMutation<'_>,
+    actor: &str,
+    id: &str,
+    target: &crate::state::Entity,
+    interaction_height: f64,
+    budget: &ByteBudget,
+) -> Result<(NativeCommand, ByteReservation), ExecutionError> {
+    let position = target.world_position().ok_or(ExecutionError::InvalidPosition)?;
+    let support = target.world_support().map(|(_, surface)| surface);
+    let guard = budget.reserve(
+        size_of::<crate::state::ApproachGoal>() + support.map_or(0, str::len),
+    )?;
+    let mut goal = position;
+    goal.y += interaction_height;
+    let occupied = crate::movement::observed_occupancy(target, &core.state.installed.status_policy)
+        .map_err(|_| ExecutionError::UnsupportedFamily)?;
+    let approach = Box::new(crate::state::ApproachGoal {
+        position,
+        support_surface_id: support.map(str::to_owned),
+        goal,
+        occupied,
+        storage: false,
+    });
+    movement(actor, id, MoveGoal::Approach(approach), guard)
+}
+
 pub(crate) fn movement_destination(
     actor: &str,
     id: &str,
     point: &SurfacePoint,
     budget: &ByteBudget,
+) -> Result<(NativeCommand, ByteReservation), ExecutionError> {
+    let guard = budget.reserve(point.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+    movement(actor, id, MoveGoal::Point(point.clone().into()), guard)
+}
+
+fn movement(
+    actor: &str,
+    id: &str,
+    goal: MoveGoal,
+    mut guard: ByteReservation,
 ) -> Result<(NativeCommand, ByteReservation), ExecutionError> {
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -29,18 +63,21 @@ pub(crate) fn movement_destination(
         actor_id: &'a str,
         #[serde(rename = "type")]
         kind: &'static str,
-        destination: &'a SurfacePoint,
+        #[serde(flatten)]
+        goal: &'a MoveGoal,
     }
-    let input = Move {
-        id,
-        actor_id: actor,
-        kind: "move",
-        destination: point,
-    };
+    let input = Move { id, actor_id: actor, kind: "move", goal: &goal };
     let bytes = crate::encoding::json_record_len(&input).map_err(|_| ExecutionError::Invariant)?;
-    let guard = budget.reserve(bytes.checked_mul(12).ok_or(ExecutionError::Capacity)?)?;
-    let json = crate::encoding::json_record(&input).map_err(|_| ExecutionError::Invariant)?;
-    let command = serde_json::from_str(&json).map_err(|_| ExecutionError::Invariant)?;
+    guard.resize(bytes.checked_mul(3).and_then(|bytes| bytes.checked_add(guard.bytes()))
+        .ok_or(ExecutionError::Capacity)?)?;
+    let envelope = CommandEnvelope::offered(id, actor, None, &input, 4)
+        .map_err(|_| ExecutionError::Invariant)?;
+    let command = NativeCommand::Move {
+        envelope,
+        goal,
+        preference: None,
+    };
+    guard.resize(command.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
     Ok((command, guard))
 }
 
@@ -221,7 +258,6 @@ pub(crate) enum InvocationStep<'a> {
 enum Phase {
     Start,
     Sight,
-    Route,
     Relative,
     Done,
 }
@@ -561,9 +597,8 @@ impl InvocationCursor {
                         .as_ref()
                         .and_then(|i| i.target_entity_id.as_deref())
                         .ok_or(ExecutionError::Invariant)?;
-                    let count = sight.queries().sight.len();
                     let seen = sight
-                        .finish_sight(answer.binding, &answer.sight[..count])
+                        .finish_sight(answer.binding, &answer.sight)
                         .map_err(|_| ExecutionError::Invariant)?
                         .seen(target)
                         == Some(true);
@@ -576,76 +611,15 @@ impl InvocationCursor {
                     {
                         self.ordinary(core)?;
                     } else {
-                        let actor = core
-                            .state
-                            .physical
-                            .entities
-                            .get(&self.actor)
-                            .ok_or(ExecutionError::MissingActor)?;
-                        let target = core
-                            .state
-                            .physical
-                            .entities
-                            .get(target)
+                        let target = core.state.physical.entities.get(target)
                             .ok_or(ExecutionError::MissingEntity)?;
-                        let mut from = actor
-                            .world_position()
-                            .ok_or(ExecutionError::InvalidPosition)?;
-                        let source_interaction_height = actor.body_profile().interaction_height;
-                        from.y += source_interaction_height;
-                        let mut goal = target
-                            .world_position()
-                            .ok_or(ExecutionError::InvalidPosition)?;
-                        goal.y += target.body_profile().interaction_height;
-                        let reach = core.state.installed.movement.interaction_radius();
-                        if crate::spatial::distance(from, goal) <= reach
-                            && answer.sight.last() == Some(&true)
-                        {
-                            self.reserve(
-                                actor
-                                    .supported_position()
-                                    .as_ref()
-                                    .and_then(HeapBytes::heap_bytes)
-                                    .unwrap_or(0),
-                            )?;
-                            if let Some(point) = actor.supported_position() {
-                                self.bind(point)?;
-                            } else {
-                                self.unseen(core)?;
-                            }
-                        } else if let Some(start) = actor.supported_position() {
-                            self.reserve(
-                                heap_sum([
-                                    start.heap_bytes().ok_or(ExecutionError::Capacity)?,
-                                    actor.ordinary_body_profile().id.len(),
-                                    target
-                                        .supported_position()
-                                        .as_ref()
-                                        .map_or(Some(0), HeapBytes::heap_bytes)
-                                        .ok_or(ExecutionError::Capacity)?,
-                                    size_of::<RouteQuery>(),
-                                ])
-                                .ok_or(ExecutionError::Capacity)?,
-                            )?;
-                            let route = RouteQuery::Approach {
-                                from: start,
-                                body: actor.travel_body_profile().into_owned(),
-                                source_interaction_height,
-                                target_position: target
-                                    .world_position()
-                                    .ok_or(ExecutionError::InvalidPosition)?,
-                                target_support: target.supported_position(),
-                                reach,
-                                goal,
-                            };
-                            self.question(core)?.routes.push(route);
-                            self.phase = Phase::Route;
-                        } else {
-                            self.refuse(
-                                "target-unavailable",
-                                "Choose something currently in view that can be reached.",
-                            )?;
-                        }
+                        let profile = crate::status::effective_body_profile(target, &self.budget)?;
+                        let (command, guard) = movement_approach(
+                            core, &self.actor, &self.id, target, profile.interaction_height, &self.budget,
+                        )?;
+                        self.storage.as_mut().ok_or(ExecutionError::Invariant)?.merge(guard)?;
+                        self.result = Some(Ok(SelectedInvocation::Command(command)));
+                        self.phase = Phase::Done;
                     }
                 }
                 Phase::Relative => {
@@ -654,28 +628,6 @@ impl InvocationCursor {
                         self.bind(point)?;
                     } else {
                         self.refuse("invalid-destination","That spot is not on the ground you are standing on; choose a nearer point.")?;
-                    }
-                }
-                Phase::Route => {
-                    let point = match answer.routes.pop().ok_or(ExecutionError::Invariant)? {
-                        RoutePlan::Reached { mut path, .. } => path.pop(),
-                        RoutePlan::Pending { mut request, .. } => {
-                            if request.destinations.is_empty() {
-                                None
-                            } else {
-                                Some(request.destinations.remove(0))
-                            }
-                        }
-                        _ => None,
-                    };
-                    if let Some(point) = point {
-                        self.reserve(point.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
-                        self.bind(point)?;
-                    } else {
-                        self.refuse(
-                            "target-unavailable",
-                            "Choose something currently in view that can be reached.",
-                        )?;
                     }
                 }
                 _ => return Err(ExecutionError::InvalidCheckpoint),
@@ -716,33 +668,9 @@ impl InvocationCursor {
                         &self.budget,
                     )
                     .map_err(|_| ExecutionError::Invariant)?;
-                    let approach = if input.family == "move" {
-                        let actor = actor.ok_or(ExecutionError::MissingActor)?;
-                        let target = core
-                            .state
-                            .physical
-                            .entities
-                            .get(target)
-                            .ok_or(ExecutionError::MissingEntity)?;
-                        let mut from = actor
-                            .world_position()
-                            .ok_or(ExecutionError::InvalidPosition)?;
-                        let mut to = target
-                            .world_position()
-                            .ok_or(ExecutionError::InvalidPosition)?;
-                        from.y += actor.body_profile().interaction_height;
-                        to.y += target.body_profile().interaction_height;
-                        Some(SightRay { from, to })
-                    } else {
-                        None
-                    };
-                    self.reserve(
-                        (sight.queries().sight.len() + usize::from(approach.is_some()))
-                            * size_of::<SightRay>(),
-                    )?;
+                    self.reserve(sight.queries().sight.len() * size_of::<SightRay>())?;
                     let mut queries = GeometryQueries::new(binding);
                     queries.sight.extend(sight.queries().sight.iter().cloned());
-                    queries.sight.extend(approach);
                     self.sight = Some(sight);
                     self.queries = Some(queries);
                     self.phase = Phase::Sight;

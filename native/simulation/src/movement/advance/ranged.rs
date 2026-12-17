@@ -312,24 +312,17 @@ impl MoveAdvanceCursor {
         let (actor, action) = bound(core, &self.actor_id, id, self.physical_life)?;
         let installed = core.state.installed.clone();
         let rules = installed.ordinary_actions.value();
-        if action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
+        if !self.refreshing && action.replans.unwrap_or(0) >= installed.movement_settings.max_replans {
             return self.ranged_fail(&rules.movement_changing_route, core);
         }
         let aim = action.ranged.as_ref().ok_or(ExecutionError::Invariant)?;
         let target = aim.aim_target.as_ref().ok_or(ExecutionError::Invariant)?;
         let subject = selected_body(core.state, actor, (&target.id, target.life))
             .ok_or(ExecutionError::Invariant)?;
-        let (route, mut storage) =
-            crate::projectile::approach_to_shot(actor, subject, reach, &self.budget)?;
-        storage.merge(self.budget.reserve(size_of::<GeometryQueries>())?)?;
-        core.physical()
-            .increment_action_replans(&self.actor_id, id)?;
-        self.binding.serial = core.journal.next_provider_serial()?;
-        let mut query = GeometryQueries::new(self.binding);
-        query.routes = vec![route];
-        self.queries = Some((query, storage));
-        self.phase = Phase::Route;
-        Ok(Progress::Geometry)
+        let options = crate::geometry::ApproachOptions::for_walk(core.state, false)
+            .with_observation(core.state, subject)?;
+        let route = crate::projectile::approach_to_shot(actor, subject, reach, options, &self.budget)?;
+        self.ask_repair(core, route)
     }
 
     pub(super) fn check_ranged(

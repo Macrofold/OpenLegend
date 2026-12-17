@@ -630,6 +630,7 @@ impl Director {
                 cut,
                 source,
             }) => {
+                slot.admitted();
                 let _ = response.send(Ok(SubmitResult::Job(job.clone())));
                 let speech::SpeechSource {
                     reference,
@@ -727,14 +728,11 @@ impl Director {
                         SpeechRefusal::Cancelled,
                     )));
                 }
-                Admission::Held(mut ended) => {
+                Admission::Held(occupied) => {
                     // A resident may finish after the shared capacity window.
                     // Both deadlines still start at the original Send.
                     wait_until = resident_until;
-                    let wait = async {
-                        let _ = ended.changed().await;
-                    };
-                    if !wait_admission(wait_until, &mut cancelled, wait).await {
+                    if !wait_admission(wait_until, &mut cancelled, occupied.ready()).await {
                         break;
                     }
                     continue;
@@ -1021,10 +1019,18 @@ impl Director {
             ),
             CallFailure::At { .. } => unreachable!("decision failure has one stage"),
         };
-        self.game
-            .world
-            .when_durable(cut, Instant::now() + ADMISSION_WAIT)
-            .await?;
+        // Admission is over. The ordinary save can spend the admission
+        // window waiting for its turn before SQL or its acknowledgement.
+        // Keep the bounded decision owner through settlement, including
+        // shutdown, but never publish a result for a missing speech event.
+        tokio::select! {
+            biased;
+            saved = self.game.world.when_durable(cut, Instant::now() + USEFUL_LIFETIME) => saved?,
+            _ = async {
+                let mut changes = self.saves.subscribe();
+                while !self.saves.has_failed() && changes.changed().await.is_ok() {}
+            } => return Err(StoreError::WriterUnavailable.into()),
+        }
         let (dispatched, received) = self.game.store.conversation_transfers(&job.job.id).await?;
         let message = if job.job.kind == "action" {
             match status {

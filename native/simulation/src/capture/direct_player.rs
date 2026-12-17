@@ -10,7 +10,7 @@ use crate::{
     execution::ExecutionError,
     host::retained_size::HeapBytes,
     reception::{AttributeView, CapturedCurrentFacet, ObserverSubject, SensoryFacet},
-    state::{ActorAgency, BodyProfile, CharacterTrait, LivingBody, Named, Participation, Point},
+    state::{ActorAgency, BodyProfile, CharacterTrait, LivingBody, Named, Participation, Point, SurfacePoint},
     text::{JsText, TextRef},
     worlds::base_observed::{ObservedActionAnimation, StatusEffectProjection},
 };
@@ -51,6 +51,8 @@ pub struct PlayerActionFacts<'a> {
     pub remaining_seconds: f64,
     pub preparing_navigation: bool,
     #[serde(skip)]
+    pub(crate) route_decision: Option<(u64, crate::state::RouteAdvice)>,
+    #[serde(skip)]
     pub waiting_for_feedback: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ranged_ready: Option<bool>,
@@ -84,6 +86,22 @@ pub struct PlayerMeleeSource<'a> {
     pub label: &'a JsText,
     pub point_strike: bool,
     pub profile: Option<&'a crate::attack_execution::TimedReleaseProfile>,
+}
+
+pub struct PlayerWalkFacts<'a> {
+    pub action_id: &'a str,
+    pub speed: f64,
+    pub path: &'a [SurfacePoint],
+    pub anchored: bool,
+    pub hold: Option<&'static str>,
+    pub revision: u64,
+    pub seconds: Option<f64>,
+    pub exposure_seconds: Option<f64>,
+    pub exposure_label: Option<&'a str>,
+    pub can_compare: bool,
+    pub required: bool,
+    pub avoid: bool,
+    pub uncertain: bool,
 }
 
 pub struct PlayerSelfFacts<'a> {
@@ -147,6 +165,7 @@ pub struct PlayerSelfFacts<'a> {
     pub hearing_floor: Option<f64>,
     pub known_recipes: &'a [String],
     own: &'a OwnPlayerView<'a>,
+    route_quote: Option<&'a std::sync::OnceLock<(f64, f64)>>,
     movement: (&'a crate::simulation::InstalledWorld, &'a crate::state::Entity),
 }
 
@@ -261,17 +280,151 @@ impl<'a> PlayerSelfFacts<'a> {
         })
     }
 
+    /// Larger clearance envelope used by both steering and click-walking.
+    /// It stays the same during a duck while the actual body contracts.
+    pub fn movement_body_size(&self) -> (f64, f64) {
+        let profile = self.movement.1.travel_body_profile();
+        (profile.radius * 2.0, profile.height)
+    }
+
     /// Effective speed for the grounded steering preview. The host may read
     /// this for its current controller without exposing the underlying rules.
     pub fn steering_speed(&self) -> Option<f64> {
-        if !self.can_steer || self.support_surface_id.is_none() {
+        // Pace and permission differ. A click may be replaceable while its
+        // active action still prevents regular steering.
+        if (!self.can_steer && !self.action.is_some_and(|a| a.kind == "move"))
+            || self.support_surface_id.is_none()
+            || !self.alive
+            || self.incapacitated
+        {
             return None;
         }
+        self.current_walk_speed()
+    }
+
+    fn current_walk_speed(&self) -> Option<f64> {
         let (world, actor) = self.movement;
+        if !self.can_steer
+            && world
+                .capabilities
+                .capability_blocked(Some(actor), "locomotion")
+                .ok()?
+        {
+            return None;
+        }
         world
             .movement_speed_at(actor, self.at)
             .ok()
             .filter(|speed| speed.is_finite() && *speed > 0.0)
+    }
+
+    pub fn travel_grid(&self) -> &crate::geometry::travel::TravelGrid {
+        &self.movement.0.geometry.travel
+    }
+
+    /// Borrow the admitted ground leg, never a withheld decision or a fixed
+    /// manoeuvre. The host binds replacement separately to an exact WalkRef.
+    /// Price the fixed suffix once per remaining path. Reprice only the
+    /// changing first segment and apply the current pace to both.
+    pub fn walk_playback(&self) -> Option<PlayerWalkFacts<'_>> {
+        let action = self.movement.1.actor.as_ref()?.action.as_ref()?;
+        if !self.alive
+            || self.incapacitated
+            || self.support_surface_id.is_none()
+            || !(action.stage == "approaching" && action.has_ground_motion()
+                || action.has_contact_approach())
+            || action.evasion.is_some()
+            || action.strike_motion.is_some()
+        {
+            return None;
+        }
+        let (path, anchored) = action.walk_playback();
+        let preparing = action.route_review_due() || action.navigation.is_some();
+        let (path, hold) = if preparing {
+            (&[][..], Some("preparing"))
+        } else if action.ground_wait.is_some() {
+            (path, Some("passage"))
+        } else if action.route_choice.is_some() {
+            (path, Some("choice"))
+        } else {
+            (path, path.is_empty().then_some("preparing"))
+        };
+        let speed = self.current_walk_speed()?;
+        let grid = self.travel_grid();
+        // During comparison even the stored first candidate is withheld.
+        // Once certified, the prefix belongs to both quoted continuations.
+        let mut quote = None;
+        if !preparing && action.review_route.is_none() {
+            if let Some((head, tail)) = action.path.split_first() {
+                let quote_tail = || {
+                    let rest = grid.path(head, tail);
+                    (rest.seconds, rest.exposure_seconds)
+                };
+                let (mut seconds, mut exposure) = self
+                    .route_quote
+                    .map_or_else(quote_tail, |cache| *cache.get_or_init(quote_tail));
+                let mut from = self.position;
+                let surface = self.support_surface_id?;
+                // A sidestep suspends the route. Price the actual detour and
+                // expected return, never a shortcut across the obstruction.
+                let mut add = |to: &SurfacePoint| {
+                    let part = grid.segment(surface, from, to.point());
+                    from = to.point();
+                    seconds += part.seconds;
+                    exposure += part.exposure_seconds;
+                };
+                if let Some(leg) = action
+                    .ground_wait
+                    .as_ref()
+                    .and_then(|w| w.courtesy.as_ref())
+                {
+                    use crate::state::CourtesyPhase;
+                    if matches!(leg.phase, CourtesyPhase::Outward) {
+                        add(&leg.holding);
+                    }
+                    add(match &leg.phase {
+                        CourtesyPhase::Returning { target } => target,
+                        _ => &leg.departure,
+                    });
+                }
+                add(head);
+                quote = Some((seconds / speed, exposure / speed));
+            }
+            if let Some(decision) = action.route_choice {
+                let (seconds, exposure) = quote.unwrap_or_default();
+                quote = Some((
+                    seconds + decision.quickest.seconds,
+                    exposure + decision.quickest.exposure_seconds,
+                ));
+            }
+        }
+        Some(PlayerWalkFacts {
+            action_id: &action.id,
+            speed,
+            path,
+            anchored,
+            hold,
+            revision: action.route_revision.unwrap_or_default(),
+            seconds: quote.map(|q| q.0),
+            exposure_seconds: quote.map(|q| q.1),
+            exposure_label: self
+                .movement
+                .0
+                .geometry
+                .spatial
+                .map_navigation
+                .as_ref()
+                .and_then(|m| m.exposure_label.as_deref()),
+            can_compare: !self.actions_blocked
+                && self.vision_radius > 0.
+                && action.can_compare_routes(),
+            required: action.route_choice.is_some() && !preparing && action.review_route.is_none(),
+            avoid: action.avoid_exposure && action.route_choice.is_none(),
+            uncertain: preparing
+                || action.route_choice.is_some_and(|choice| choice.incomplete)
+                || action.ground_wait.is_some()
+                || action.follow.is_some(),
+        })
     }
 
     pub fn death(&self) -> Option<PlayerDeathFacts<'a>> {
@@ -496,6 +649,7 @@ impl OwnActorProduct<'_> {
             speech_blocked: self.speech_blocked,
             actions_blocked: self.actions_blocked,
             can_steer: player.can_steer,
+            route_quote: self.route_quote,
             movement: self.movement,
             seed: player.seed,
             module_revision: player.module_revision,

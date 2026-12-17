@@ -18,12 +18,23 @@ export type {
   AppearanceResolution,
 } from '@open-legend/domain/appearance';
 import type { CartographyView } from './cartography.js';
-export type { CartographyView } from './cartography.js';
+export type {
+  CartographyView,
+  MapClarification,
+  MapPlot,
+  MapPlotPage,
+  MapReport,
+  MapViewport,
+  PlotKey,
+  SpeechMapPreview,
+} from './cartography.js';
 export { worldClockParts, worldDayText, worldClockText } from './calendar.js';
 export type {
   RequestRecoveryResult,
   CheckpointRequest,
+  CheckpointResult,
   CheckpointContext,
+  RecoveryIdentity,
 } from './request-recovery.js';
 import type {
   ConstructionPlan,
@@ -42,6 +53,9 @@ import type {
   AttackExecutionView,
   AttackModeNotice,
   WorldInputScope,
+  KnownPlaceRef,
+  StorageSelection,
+  WalkRef,
   SteeringProfile,
   SteeringProgress,
   TimedReleaseProfile,
@@ -50,9 +64,14 @@ export * from './execution-input.js';
 import type { Named } from '@open-legend/language';
 import type { AssetRevisionReference } from '@open-legend/assets';
 /** Public wire contract. Never expose the authoritative world or another actor's memory. */
-import type { WorldPoint, SurfacePoint, SpatialLayout } from '@open-legend/spatial';
+import type {
+  WorldPoint,
+  SurfacePoint,
+  SpatialLayout as InstalledSpatialLayout,
+} from '@open-legend/spatial';
 import type { InventoryCharacteristic } from './inventory.js';
 export type {
+  InventoryAccessRequest,
   InventoryAccessView,
   InventoryCharacteristic,
   InventoryTransferSource,
@@ -61,7 +80,11 @@ export type {
   InventoryDestinationPage,
 } from './inventory.js';
 export type Position = Readonly<WorldPoint>;
-export type { SurfacePoint, SpatialLayout };
+export type { SurfacePoint };
+export type SpatialLayout = Pick<
+  InstalledSpatialLayout,
+  'version' | 'revision' | 'disclosure' | 'surfaces' | 'blockers' | 'levels' | 'scenery'
+>;
 export interface AimSpreadView {
   quickRadius: number;
   settledRadius: number;
@@ -92,10 +115,10 @@ export interface PlayerInteractionAvailability {
 /** Deliberately smaller than the domain command: the server supplies actor/authority. */
 export interface CommandInput {
   execution?: AttackExecutionControl;
-  /** Orders replaceable destinations and Stop with steering in the current movement scope. */
-  movementIntent?: Pick<WorldInputScope, 'inputEpoch' | 'movementInputToken'> & {
-    sequence: number;
-  };
+  /** Direct Open binds the exterior returned by access. After a walk the server already holds it. */
+  expectedStorage?: StorageSelection;
+  /** Inspect only after the named storage walk has arrived. */
+  afterWalk?: WalkRef;
   aimPoint?: Position;
   aimBasis?: {
     bodyReference?: string;
@@ -129,7 +152,6 @@ export interface CommandInput {
     | 'split-item'
     | 'merge-item'
     | 'unequip'
-    | 'move'
     | 'evade'
     | 'follow'
     | 'confirm-attempt'
@@ -196,6 +218,8 @@ export interface CommandInput {
   text?: string;
   volume?: SpeechVolume;
   publicAppeal?: string;
+  mapProof?: string;
+  mapChoices?: import('./cartography.js').MapClarification[];
   facing?: number;
   aimId?: string;
   autoEquip?: boolean;
@@ -251,7 +275,7 @@ export interface CommandInput {
   ammunitionId?: string;
   position?: SurfacePoint;
   /** Resolve the retained observer evidence on the server; the client supplies no location. */
-  knownPlace?: { id: string; sourceId: string; revision: string };
+  knownPlace?: KnownPlaceRef;
   /** Exact UTF-16 offsets in the trimmed utterance to which the remembered point applies. */
   directionsSpan?: { start: number; end: number };
   distance?: number;
@@ -272,7 +296,7 @@ export interface CommandInput {
   /** Exact paused frontier selected for return; grants no replacement work. */
   planId?: string;
   placementRevision?: number;
-  /** The reviewed contents of a container item, independent of its placement. */
+  /** The contents revision of an accessible carried bag. World withdrawals use the current inspection. */
   expectedContentsRevision?: number;
   targetRevision?: number;
   preparationId?: string;
@@ -394,7 +418,6 @@ export interface ActivityChoicePage {
   choices: ActivityChoice[];
   selected?: ActivityChoice;
   next?: string;
-  stance?: SurfacePoint;
   evidence: string;
   inspection?: {
     containerId: string;
@@ -689,6 +712,8 @@ export interface InventoryItemSummary extends InventoryItemBinding {
   tags: string[];
 }
 export interface InventoryItemView extends InventoryItemSummary {
+  /** Move or drop can offer a quantity. Rust rechecks the exact selected members. */
+  divisible: boolean;
   workBatch?: { label: string; selection: WorkBatchSelection };
   actions: ActionOption[];
 }
@@ -1003,11 +1028,8 @@ export interface MemoryHistoryPage {
   scanLimited: boolean;
 }
 
-export interface KnownPlaceView {
+export interface KnownPlaceView extends KnownPlaceRef {
   note?: { text: string; revision: number };
-  id: string;
-  sourceId: string;
-  revision: string;
   label: string;
   description: string;
   locationLabel: string;
@@ -1027,7 +1049,8 @@ export interface KnownPlacesPage {
 export interface KnownPlaceInspection {
   ok: true;
   place: KnownPlaceView;
-  move: ActionOption;
+  /** The offered destination is sent through /api/input. */
+  move: Omit<ActionOption, 'command'> & { command: { type: 'move'; knownPlace: KnownPlaceRef } };
   moveDescription: string;
 }
 
@@ -1130,6 +1153,7 @@ export interface PublicEvent {
   };
   speech?: PerceivedSpeech;
   speechPresentation?: SpeechPresentation;
+  mapReports?: import('./cartography.js').MapReport[];
   modality?: 'heard' | 'observed' | 'felt' | 'internal';
   source?: WorldEventSourceReference;
   id: string;
@@ -1138,6 +1162,15 @@ export interface PublicEvent {
   text: string;
   actorId?: string;
   targetId?: string;
+}
+
+export interface ChatRequest {
+  requestId: string;
+  npcId: string;
+  text: string;
+  volume: SpeechVolume;
+  mapProof: string;
+  mapChoices?: import('./cartography.js').MapClarification[];
 }
 
 export interface ChatMessage {
@@ -1238,6 +1271,8 @@ export interface GameView {
   inventionPolicy: { revision: number; playerLocked: boolean; agentLocked: boolean };
   saveTimeline?: string;
   commandEpoch?: string;
+  /** Live sequence allocator identity, issued only to the current controller. */
+  commandStream?: string;
   worldEventsRevision?: string;
   historyRevision?: string;
   historyEpoch?: string;
@@ -1325,6 +1360,24 @@ export interface GameView {
     inputScope?: WorldInputScope;
     steeringProfile?: SteeringProfile | null;
     steeringProgress?: SteeringProgress;
+    /** Controller-only travel from the confirmed foot. Each duration starts
+     * at the prior endpoint. Only an exact walk binding permits replacement. */
+    walkRoute?: {
+      actionId: string;
+      walk?: WalkRef;
+      maxSlope: number;
+      followFromAnchor?: true;
+      legs: { to: SurfacePoint; gameSeconds: number }[];
+      hold?: 'preparing' | 'passage' | 'choice';
+      revision: number;
+      seconds?: number;
+      exposureSeconds?: number;
+      exposureLabel?: string;
+      canCompare: boolean;
+      required: boolean;
+      avoid: boolean;
+      uncertain: boolean;
+    };
     attackModeNotice?: AttackModeNotice;
     /** A freshly permitted review for a release awaiting an explicit decision. */
     attackReview?: {
@@ -1391,6 +1444,8 @@ export interface GameView {
     heading: number;
     /** Current visible body extent, without private pose state or definition pins. */
     bodySize: { width: number; height: number };
+    /** Clearance used by ground movement, including while the visible body ducks. */
+    movementBodySize: { width: number; height: number };
     /** Permitted applicable values, never a raw module state dump. */
     attributes: AttributeView[];
     practice: PracticeProgressView[];
@@ -1508,6 +1563,7 @@ export interface GamePatch {
   remove?: {
     view?: Array<
       | 'commandEpoch'
+      | 'commandStream'
       | 'worldEventsRevision'
       | 'historyRevision'
       | 'historyEpoch'
@@ -1520,6 +1576,7 @@ export interface GamePatch {
   };
   scope?: string;
   commandEpoch?: string;
+  commandStream?: string;
   worldEventsRevision?: string;
   historyRevision?: string;
   historyEpoch?: string;
@@ -1528,6 +1585,7 @@ export interface GamePatch {
   revision: number;
   narrator?: GameView['narrator'];
   cartography?: GameView['cartography'];
+  presentation?: Pick<GameView['presentation'], 'locationName'>;
   clock?: Partial<GameView['clock']>;
   player?: Partial<GameView['player']>;
   entities?: {
@@ -1901,43 +1959,38 @@ export interface GameSaveSummary {
   createdAt: string;
   simTime: number;
   compatible: boolean;
-  kind?: 'manual' | 'auto' | 'recovery' | 'scenario';
+  kind?: 'manual' | 'recovery' | 'scenario';
+  revision?: number;
   /** Durable capture order; retention and paging use it instead of wall-clock time. */
   sequence?: number;
-}
-/** Operator autosave policy for this world, outside gameplay rewind. */
-export interface AutosaveSettings {
-  enabled: boolean;
-  intervalMinutes: number;
-  retain: number;
-  revision: number;
 }
 /** Latest checkpoint failure until an operator acknowledges it; survives restart. */
 export interface CheckpointFailure {
   id: string;
   at: string;
-  kind: 'auto' | 'manual' | 'recovery';
+  kind: 'manual' | 'recovery';
   message: string;
 }
-export interface AutosaveStatus {
-  /** Any checkpoint capture (automatic, manual or recovery) is running. */
+/** Delete and acknowledge echo the requested ID. Acknowledging an older
+ * notice returns any failure that still needs attention. */
+export type CheckpointUpdate =
+  | { ok: true; id: string; message: string; failure?: CheckpointFailure }
+  | { ok: false; code: string; message: string };
+export interface CheckpointStatus {
+  /** A checkpoint capture is running. */
   saving: boolean;
   /** A manual save is waiting for the capture in progress. */
   pendingManual: boolean;
-  lastCompletedAt?: string;
   failure?: CheckpointFailure;
   unavailableSaves: number;
   /** Bytes currently in the save directory, including damaged or interrupted entries. */
   storageBytes?: number;
-  settings: AutosaveSettings;
-  /** Stored settings are unreadable; automatic saves are off until settings are saved again. */
-  settingsError?: string;
 }
 export interface GameSaveCatalog {
   ok: boolean;
   message?: string;
   saves: GameSaveSummary[];
-  autosaves: AutosaveStatus;
+  status: CheckpointStatus;
   next?: Pick<GameSaveSummary, 'id' | 'createdAt' | 'sequence'>;
 }
 
@@ -2081,10 +2134,17 @@ export interface ContainerPage {
   };
   breadcrumbs: Array<Named & { id: string; revision: number }>;
   items: InventoryItemView[];
+  /** Stable comparison for grouped rows across refreshes. Only the issued token selects a group. */
+  groupRevision?: string;
   next?: string;
   /** World-container rows are only the page deliberately inspected. Further rows
    * require this native command; a read/search never records more experience. */
-  inspection?: { next?: CommandInput };
+  inspection?: {
+    rootId: string;
+    placementRevision: number;
+    geometryRevision: number;
+    next?: CommandInput;
+  };
 }
 
 /** Actor-safe state of chosen work; "understood" requests are PlayerActionAttempt cards. */
@@ -2149,7 +2209,7 @@ export const ACCESS_CAPABILITY_TEXT: Record<AccessCapability, string> = {
   spectate: 'Watch the world overview',
   create: 'Creator tools and maintenance',
   inspect: 'Inspect characters and diagnostics',
-  save: 'Save and load the world',
+  save: 'Manage world checkpoints and artwork',
   'manage-access': 'Invite people and manage access',
 };
 
@@ -2208,7 +2268,7 @@ export interface InviteView {
 }
 
 export interface OperationsView {
-  checkpoint?: import('./request-recovery.js').CheckpointContext;
+  recovery?: import('./request-recovery.js').RecoveryIdentity;
   presentationRelease?: AssetRevisionReference;
   presentationReleaseRevision?: number;
   ok: true;

@@ -5,8 +5,8 @@ use super::{ChangedRow, ChangedRows, RecordSchema};
 use super::merge::fold_row;
 use super::save::{SaveError, row_heap};
 use crate::host::{ByteReservation, retained_size::{map_storage, tree_node_bound}};
-use indexmap::IndexMap;
-use std::{collections::BTreeMap, mem::size_of, slice};
+use hashbrown::HashMap;
+use std::{collections::BTreeMap, hash::RandomState, mem::size_of, slice};
 
 /// Borrow an encoded prefix or the ordered pending owner without materializing
 /// either. A caller retains only the rows its scoped read actually consumes.
@@ -86,16 +86,20 @@ impl<'a, T> Iterator for ChangeValues<'a, T> {
 }
 impl<T> ExactSizeIterator for ChangeValues<'_, T> {}
 
+// Ordering lives in the row slots. The index provides ID lookups and reports
+// its allocated bytes even after deletions leave occupied hash buckets behind.
+type RowIndex = HashMap<String, usize, RandomState>;
+
 struct Stored<T> { value: T, bytes: usize }
 struct OrderedValues<T> {
     slots: Vec<Option<Stored<T>>>,
-    index: IndexMap<String, usize>,
+    index: RowIndex,
     body_bytes: usize,
     key_bytes: usize,
 }
 impl<T> Default for OrderedValues<T> {
     fn default() -> Self {
-        Self { slots: Vec::new(), index: IndexMap::new(), body_bytes: 0, key_bytes: 0 }
+        Self { slots: Vec::new(), index: RowIndex::default(), body_bytes: 0, key_bytes: 0 }
     }
 }
 impl<T> OrderedValues<T> {
@@ -107,7 +111,7 @@ impl<T> OrderedValues<T> {
         self.index.get(id).and_then(|&at| self.slots[at].as_ref().map(|row| &row.value))
     }
     fn remove(&mut self, id: &str) -> Option<T> {
-        let (_, key, at) = self.index.swap_remove_full(id)?;
+        let (key, at) = self.index.remove_entry(id)?;
         self.key_bytes -= key.capacity();
         let row = self.slots[at].take().expect("pending index owns its live slot");
         self.body_bytes -= row.bytes;
@@ -127,12 +131,12 @@ impl<T> OrderedValues<T> {
     }
     fn storage_bytes(&self) -> Option<usize> {
         self.slots.capacity().checked_mul(size_of::<Option<Stored<T>>>())?
-            .checked_add(map_storage::<String, usize>(self.index.capacity())?)?
+            .checked_add(self.index.allocation_size())?
             .checked_add(self.body_bytes)?.checked_add(self.key_bytes)
     }
     fn growth_bound(&self, incoming: usize) -> Option<usize> {
-        // Reserve before either allocator runs. Both buffers grow geometrically;
-        // the existing IndexMap charge includes its dense and hash-index arrays.
+        // Fund both replacement buffers before allocator work. The existing
+        // reservation still covers the current buffers until they are freed.
         let slots = self.slots.len().checked_add(incoming)?;
         let keys = self.index.len().checked_add(incoming)?;
         let slots = if slots > self.slots.capacity() {
@@ -140,7 +144,10 @@ impl<T> OrderedValues<T> {
                 .checked_mul(size_of::<Option<Stored<T>>>())?
         } else { 0 };
         let keys = if keys > self.index.capacity() {
-            map_storage::<String, usize>(keys.checked_mul(2)?.checked_add(4)?)?
+            // Hashbrown can resize to double its current buckets to clear deleted
+            // entries, including when a small request fits the physical table.
+            self.index.allocation_size().checked_mul(2)?
+                .max(map_storage::<String, usize>(keys)?)
         } else { 0 };
         slots.checked_add(keys)
     }
@@ -171,8 +178,8 @@ pub(crate) struct PendingChanges {
 /// Slot numbers are ignored after transfer; only key membership is queried.
 #[derive(Default)]
 pub(crate) struct PrefixPresence {
-    writes: BTreeMap<String, IndexMap<String, usize>>,
-    deletes: BTreeMap<String, IndexMap<String, usize>>,
+    writes: BTreeMap<String, RowIndex>,
+    deletes: BTreeMap<String, RowIndex>,
     bytes: usize,
 }
 impl PrefixPresence {
@@ -187,18 +194,38 @@ impl PrefixPresence {
     }
     pub(crate) fn bytes(&self) -> usize { self.bytes }
 
+    pub(super) fn index_node_bound() -> Option<usize> {
+        tree_node_bound::<String, RowIndex>()
+    }
+
+    /// Fund fresh indexes for the protected delta, including cloned row IDs.
+    pub(super) fn from_changes_bound(changes: &ChangedRows) -> Option<usize> {
+        fn keys_bound<'a>(table: &str, ids: impl ExactSizeIterator<Item = &'a str>) -> Option<usize> {
+            let backing = map_storage::<String, usize>(ids.len())?;
+            let fixed = PrefixPresence::index_node_bound()?.checked_add(table.len())?.checked_add(backing)?;
+            ids.map(str::len).try_fold(fixed, usize::checked_add)
+        }
+
+        let writes = changes.writes.iter().try_fold(0usize, |bytes, (table, rows)| {
+            bytes.checked_add(keys_bound(table, rows.iter().map(|row| row.id.as_str()))?)
+        })?;
+        changes.deletes.iter().try_fold(writes, |bytes, (table, ids)| {
+            bytes.checked_add(keys_bound(table, ids.iter().map(String::as_str))?)
+        })
+    }
+
     /// Protected preparation starts with an encoded private delta, so it
     /// builds the same membership owner before Ready under its admitted bound.
     pub(crate) fn from_changes(changes: &ChangedRows) -> Self {
-        fn keys<'a>(name: &str, ids: impl ExactSizeIterator<Item = &'a str>) -> (IndexMap<String, usize>, usize) {
-            let mut keys = IndexMap::with_capacity(ids.len());
+        fn keys<'a>(name: &str, ids: impl ExactSizeIterator<Item = &'a str>) -> (RowIndex, usize) {
+            let mut keys = RowIndex::with_capacity_and_hasher(ids.len(), RandomState::new());
             let mut bytes = 0usize;
             for id in ids {
                 bytes += id.len();
                 keys.insert(id.to_owned(), 0);
             }
-            bytes += tree_node_bound::<String, IndexMap<String, usize>>().expect("funded presence table")
-                + name.len() + map_storage::<String, usize>(keys.capacity()).expect("funded presence index");
+            bytes += PrefixPresence::index_node_bound().expect("funded presence table")
+                + name.len() + keys.allocation_size();
             (keys, bytes)
         }
         let mut presence = Self::default();
@@ -365,21 +392,21 @@ impl PendingChanges {
             .checked_add(self.writes.len().checked_mul(tree_node_bound::<String, Vec<ChangedRow>>()?)?)?
             .checked_add(self.deletes.len().checked_add(self.expired.len())?.checked_mul(tree_node_bound::<String, Vec<String>>()?)?)?
             .checked_add(self.writes.keys().chain(self.deletes.keys()).try_fold(0usize, |bytes, name| {
-                bytes.checked_add(tree_node_bound::<String, IndexMap<String, usize>>()?)?.checked_add(name.len())
+                bytes.checked_add(PrefixPresence::index_node_bound()?)?.checked_add(name.len())
             })?)
     }
     pub(crate) fn into_parts(self) -> (ChangedRows, PrefixPresence, usize) {
         fn values<T>(
             tables: BTreeMap<String, OrderedValues<T>>,
-            presence: &mut BTreeMap<String, IndexMap<String, usize>>,
+            presence: &mut BTreeMap<String, RowIndex>,
             bytes: &mut usize,
             encoded_bytes: &mut usize,
         ) -> BTreeMap<String, Vec<T>> {
             let mut encoded = BTreeMap::new();
             for (table, rows) in tables {
                 if rows.len() == 0 { continue; }
-                *bytes += tree_node_bound::<String, IndexMap<String, usize>>().expect("funded presence table")
-                    + table.len() + map_storage::<String, usize>(rows.index.capacity()).expect("funded presence index")
+                *bytes += PrefixPresence::index_node_bound().expect("funded presence table")
+                    + table.len() + rows.index.allocation_size()
                     + rows.key_bytes;
                 let OrderedValues { slots, index, body_bytes, .. } = rows;
                 let mut output = Vec::with_capacity(index.len());

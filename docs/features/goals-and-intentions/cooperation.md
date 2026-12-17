@@ -52,7 +52,7 @@ The examples use the bundled world's possibilities where applicable. Players and
 
 A guide may point, describe a landmark, lead at a manageable pace, wait at a fork, double back or give up. A learner may ask questions, use an ordinary follow action, take a shortcut or refuse to go farther. Agreeing to walk does not start either person's movement. If a player chooses to follow, respect what the character can perceive and the actual movement they authorized. A companion’s unobserved detour cannot steer the player through a hidden route.
 
-Someone who knows the spring can lead someone who does not. Hearing “the spring beyond the old oak” can give a useful lead. It does not reveal a precise point, current stock or safe route unless the person has that evidence. After separation, use the last known place, tracks where available, calling out, asking, waiting or independent exploration. Arrival by one person is no proof of arrival by another. Reaching a destination can be useful even if nobody announces completion.
+Someone who knows the spring can lead someone who does not. Hearing “the spring beyond the old oak” can give a useful lead. Under [map sharing](../navigation/directions.md), identifying a particular known plot also conveys its remembered travel layout to each listener who understands that reference. It does not reveal a precise point, current stock or safe route unless the person has that evidence. After separation, use the last known place, tracks where available, calling out, asking, waiting or independent exploration. Arrival by one person is no proof of arrival by another. Reaching a destination can be useful even if nobody announces completion.
 
 ### Gathering, making, teaching and building
 

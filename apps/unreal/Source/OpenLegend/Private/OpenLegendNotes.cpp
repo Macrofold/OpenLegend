@@ -225,10 +225,6 @@ public:
                     })[SNew(SMenuToggleButton).ButtonStyle(&Style.Primary).TextStyle(&Style.ControlLabel)
                         .Text_Lambda([this] { return FText::FromString(Name && Name->HasEdit() ? TEXT("Save knowledge") : TEXT("Save note")); })
                         .IsEnabled_Lambda([this] { return CanSave(); }).OnClicked(this, &SOpenLegendNotes::Save)]]
-                + SWrapBox::Slot()[SNew(SBox).MinDesiredHeight(32)[
-                    SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel)
-                        .Text(FText::FromString(TEXT("Refresh"))).IsEnabled_Lambda([this] { return !bPending; })
-                        .OnClicked_Lambda([this] { Refresh(); return FReply::Handled(); })]]
                 + SWrapBox::Slot()[
                     SNew(SBox).MinDesiredHeight(32).Visibility_Lambda([this] { return HasEdit() || bConflict ? EVisibility::Visible : EVisibility::Collapsed; })[
                         SNew(SMenuToggleButton).ButtonStyle(&Style.Quiet).TextStyle(&Style.ControlLabel)
@@ -245,9 +241,13 @@ public:
                     .Text_Lambda([this] { return FText::FromString(bPeoplePage ? TEXT("People") : TEXT("Notes")); })]
             + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[
                 SNew(STextBlock).TextStyle(&Style.Label).AutoWrapText(true).Text_Lambda([this] { return Status; })
-                    .Visibility_Lambda([this] { return Status.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
+                    .Visibility_Lambda([this] {
+                        return Status.IsEmpty() ? EVisibility::Collapsed
+                            : bAwaitingView ? EVisibility::Hidden : EVisibility::HitTestInvisible;
+                    })]
             + SVerticalBox::Slot().AutoHeight()[
                 SNew(SResponsiveGridPanel, 12).ColumnGutter(12).RowGutter(8)
+                .Visibility_Lambda([this] { return bAwaitingView ? EVisibility::Hidden : EVisibility::Visible; })
                 + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 5).VAlign(VAlign_Top)[Left]
                 + SResponsiveGridPanel::Slot(0).ColumnSpan(0, 12).ColumnSpan(560, 7).VAlign(VAlign_Top)[
                     SNew(SBorder).BorderImage(&Style.Well).Padding(10)[Right]]]];
@@ -279,14 +279,7 @@ public:
         }
         if (bWantOpen)
         {
-            Cut = Current();
-            if (Cut.Scope.IsEmpty() || Cut.Actor.IsEmpty()) return false;
-            DraftOwner = Session->GetPrivateDraftOwner();
-            bOpen = true;
-            bPeoplePage = bPeople;
-            RestoreDraft();
-            Opened();
-            Read();
+            OpenWithCut(Current(), bPeople, true);
         }
         else if (!bWantOpen && !bSaving) Close();
         return bOpen == bWantOpen;
@@ -298,6 +291,18 @@ public:
     }
 
 private:
+    void OpenWithCut(FNotesCut Next, bool bPeople, bool bOpeningTab)
+    {
+        if (Next.Scope.IsEmpty() || Next.Actor.IsEmpty()) return;
+        Cut = MoveTemp(Next);
+        DraftOwner = Session->GetPrivateDraftOwner();
+        bOpen = true;
+        bPeoplePage = bPeople;
+        RestoreDraft();
+        if (bOpeningTab) Opened();
+        Read();
+    }
+
     TSharedRef<SWidget> Glyph(const TCHAR* Icon, float Size) const
     {
         return SNew(SBox).WidthOverride(Size).HeightOverride(Size).Visibility(EVisibility::HitTestInvisible)
@@ -364,7 +369,6 @@ private:
 
     void Refresh()
     {
-        Verify();
         if (IsPersonNote()) ReadPerson(Object(Selected, TEXT("subjectId")), true);
         else Read();
     }
@@ -373,6 +377,7 @@ private:
     {
         RetainDraft();
         bOpen = bPending = bSaving = bCurrent = false;
+        bAwaitingView = false;
         ++RequestId;
         Mind.Reset();
         Selected.Reset();
@@ -438,10 +443,22 @@ private:
     void Verify()
     {
         if (!bOpen) return;
+        if (Session.IsValid() && Session->IsViewTemporarilyUnavailable())
+        {
+            // A reconnect cancels the old callbacks. Keep the selected page
+            // and draft, then reconcile their permitted contents on arrival.
+            ++RequestId;
+            bPending = bSaving = false;
+            bAwaitingView = true;
+            return;
+        }
+        const bool bResuming = bAwaitingView;
+        bAwaitingView = false;
         const auto Now = Current();
         if (!Cut.SameOwner(Now) || Cut.bControlling != Now.bControlling)
         {
             Close();
+            OpenWithCut(Now, bPeoplePage, false);
             return;
         }
         if (!bPending && Cut.Revision != Now.Revision)
@@ -458,8 +475,9 @@ private:
                 SelectionLabel.Reset();
                 bDirty = false;
             }
-            Status = FText::FromString(TEXT("Notes changed. Refresh to see the current notes."));
+            Refresh();
         }
+        else if (bResuming) Refresh();
     }
 
     bool IsPlaceNote() const
@@ -470,7 +488,7 @@ private:
     bool CanSave() const
     {
         const double Limit = NoteLimit();
-        return Mind && bCurrent && !bPending && !bConflict && CanEditNotes() && HasEdit() && Characters <= Limit;
+        return Mind && bCurrent && !bAwaitingView && !bPending && !bConflict && CanEditNotes() && HasEdit() && Characters <= Limit;
     }
 
     void Read(FString Page = {})
@@ -484,11 +502,14 @@ private:
         const auto Before = Cut;
         const uint64 Id = ++RequestId;
         ReadStarted = FPlatformTime::Seconds();
-        bPending = Owner->Send(TEXT("/api/mind"), Body,
-            [Weak = TWeakPtr<SOpenLegendNotes>(SharedThis(this)), Before, Id](int32, FObject Result)
+        const auto Weak = TWeakPtr<SOpenLegendNotes>(SharedThis(this));
+        bPending = Owner->Read(EOpenLegendRead::Mind, Body, [Weak, Before, Id](int32 Code, FObject Result)
         {
             if (const auto Self = Weak.Pin(); Self && Self->RequestId == Id)
-                Self->Finish(Before, Result, false);
+                Self->Finish(Before, Code, Result, false);
+        }, [Weak, Id] {
+            const auto Self = Weak.Pin();
+            return Self && Self->bOpen && Self->RequestId == Id;
         });
         if (!bPending) Unavailable();
     }
@@ -496,10 +517,10 @@ private:
     void Unavailable()
     {
         bCurrent = false;
-        Status = FText::FromString(TEXT("Notes are unavailable. Refresh to try again."));
+        Status = FText::FromString(TEXT("Notes are unavailable."));
     }
 
-    void Finish(const FNotesCut& Before, const FObject& Result, bool bSaved)
+    void Finish(const FNotesCut& Before, int32 Code, const FObject& Result, bool bSaved)
     {
         bPending = false;
         bSaving = false;
@@ -511,23 +532,34 @@ private:
             Close();
             return;
         }
+        if (Code == 401 || Code == 403)
+        {
+            Close();
+            return;
+        }
         const auto Reply = Object(Result, TEXT("mind"));
+        if (bSaved)
+        {
+            bool bAccepted = false;
+            const bool bConfirmed = Code > 0 && Code < 500 && Code != 409 && Result
+                && Result->TryGetBoolField(TEXT("ok"), bAccepted);
+            if (bConfirmed && !bAccepted)
+            {
+                Status = FText::FromString(String(Result, TEXT("message")));
+                Verify();
+                return;
+            }
+            // Read the exact edited subject, even outside the first notes page.
+            // The editor compares the draft to the newly permitted baseline.
+            bCurrent = false;
+            Refresh();
+            return;
+        }
         if (!Bool(Result, TEXT("ok")) || !SameWireText(String(Reply, TEXT("actorId")), Now.Actor))
         {
             Unavailable();
             const FString Reason = String(Result, TEXT("message"));
             if (!Reason.IsEmpty()) Status = FText::FromString(Reason);
-            if (bSaved && Reason.IsEmpty())
-                Status = FText::FromString(TEXT("Save result is unknown. Refresh before saving again."));
-            return;
-        }
-        if (bSaved)
-        {
-            bCurrent = false;
-            Status = FText::FromString(String(Result, TEXT("message")));
-            // Confirm the exact edited person, even if they are outside the
-            // first notes page or the stream already has a later revision.
-            Refresh();
             return;
         }
         if (Before.Revision != Now.Revision)
@@ -567,8 +599,7 @@ private:
         }
         // Let an explicit discard load the new revision. A refresh must not
         // replace a local draft or silently give it a new expected revision.
-        if (!SameSubject(Candidate, PriorSelection) || !SameWireText(Baseline, CurrentText)
-            || NumberOr(PriorSelection, TEXT("revision"), 0) != NumberOr(Candidate, TEXT("revision"), 0))
+        if (!SameSubject(Candidate, PriorSelection) || !SameWireText(Baseline, CurrentText))
         {
             LatestNote = Candidate;
             LatestName = {};
@@ -576,6 +607,7 @@ private:
             bConflict = true;
             Status = FText::FromString(TEXT("This saved note changed. Discard your edit to load the current version."));
         }
+        else Selected = Candidate;
     }
 
     void ReadPerson(const FObject& Subject, bool bRefresh = false)
@@ -603,8 +635,9 @@ private:
         Body->SetStringField(TEXT("actorId"), Cut.Actor);
         const uint64 Id = ++RequestId;
         ReadStarted = Started > 0 ? Started : FPlatformTime::Seconds();
-        bPending = Owner->Send(TEXT("/api/mind/subjects"), Body,
-            [Weak = TWeakPtr<SOpenLegendNotes>(SharedThis(this)), Now, Id, Subject, bRefresh](int32, FObject Result)
+        const auto Weak = TWeakPtr<SOpenLegendNotes>(SharedThis(this));
+        bPending = Owner->Read(EOpenLegendRead::MindSubjects, Body,
+            [Weak, Now, Id, Subject, bRefresh](int32 Code, FObject Result)
         {
             const auto Self = Weak.Pin();
             if (!Self || Id != Self->RequestId) return;
@@ -612,7 +645,7 @@ private:
             const double ReadBegan = Self->ReadStarted;
             Self->ReadStarted = 0;
             const auto Current = Self->Current();
-            if (!Now.SameOwner(Current) || Now.bControlling != Current.bControlling)
+            if (Code == 401 || Code == 403 || !Now.SameOwner(Current) || Now.bControlling != Current.bControlling)
             {
                 Self->Close();
                 return;
@@ -643,6 +676,9 @@ private:
                 return;
             }
             Self->SelectPerson(Object(Result, TEXT("selected")), Current, bRefresh);
+        }, [Weak, Id] {
+            const auto Self = Weak.Pin();
+            return Self && Self->bOpen && Self->RequestId == Id;
         });
         if (!bPending) Unavailable();
     }
@@ -841,10 +877,10 @@ private:
         }
         const uint64 Id = ++RequestId;
         bPending = Owner->Send(TEXT("/api/knowledge"), Body,
-            [Weak = TWeakPtr<SOpenLegendNotes>(SharedThis(this)), Before, Id](int32, FObject Result)
+            [Weak = TWeakPtr<SOpenLegendNotes>(SharedThis(this)), Before, Id](int32 Code, FObject Result)
         {
             if (const auto Self = Weak.Pin(); Self && Self->RequestId == Id)
-                Self->Finish(Before, Result, true);
+                Self->Finish(Before, Code, Result, true);
         });
         bSaving = bPending;
         if (!bPending) Unavailable();
@@ -867,7 +903,7 @@ private:
     int32 Characters = 0;
     uint64 RequestId = 0;
     double ReadStarted = 0;
-    bool bPeoplePage = false, bQueuedPeopleQuery = false;
+    bool bPeoplePage = false, bQueuedPeopleQuery = false, bAwaitingView = false;
     bool bOpen = false, bPending = false, bSaving = false, bCurrent = false, bDirty = false, bConflict = false;
 };
 class SOpenLegendNickname final : public SCompoundWidget
@@ -905,7 +941,7 @@ public:
                     })]
                 + SVerticalBox::Slot().AutoHeight()[
                     SAssignNew(Name, SOpenLegendNicknameField)
-                    .ReadOnly_Lambda([this] { return !Name || bPending || bNeedsRead || HasConflict(); })
+                    .ReadOnly_Lambda([this] { return !Name || !Latest.bAvailable; })
                     .OnSave(FSimpleDelegate::CreateLambda([this] { Save(); }))]
                 + SVerticalBox::Slot().AutoHeight()[
                     SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).Text_Lambda([this] { return Status; }).AutoWrapText(true)]
@@ -916,9 +952,16 @@ public:
                         .IsEnabled_Lambda([this] { return CanSave(); })
                         .OnClicked(this, &SOpenLegendNickname::Save)]
                     + SHorizontalBox::Slot().AutoWidth()[
-                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Check nickname")))
-                        .IsEnabled_Lambda([this] { return !bPending; })
-                        .OnClicked_Lambda([this] { ReadBack(); return FReply::Handled(); })]
+                        SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label)
+                        .Text(FText::FromString(TEXT("Keep my edit")))
+                        .Visibility_Lambda([this] { return HasConflict() ? EVisibility::Visible : EVisibility::Collapsed; })
+                        .IsEnabled_Lambda([this] { return !bPending && !bNeedsRead; })
+                        .OnClicked_Lambda([this]
+                        {
+                            Name->RestoreDraft(Latest, Name->DraftText());
+                            Status = FText::GetEmpty();
+                            return FReply::Handled();
+                        })]
                     + SHorizontalBox::Slot().AutoWidth()[
                         SNew(SButton).ButtonStyle(&FMenuStyle::Get().Button).TextStyle(&FMenuStyle::Get().Label).Text(FText::FromString(TEXT("Discard edit")))
                         .IsEnabled_Lambda([this] { return !bPending && !bNeedsRead && Name->HasEdit(); })
@@ -973,8 +1016,19 @@ private:
         if (Revision < LatestViewRevision) return false;
         LatestViewRevision = Revision;
         Latest = FNickname::Read(Object(Contact, TEXT("identity")), TEXT("knownName"), true);
-        if (HasConflict() && (!Name->HasEdit() || SameWireText(Name->Value(), Latest.Text)))
-            Name->SetName(Latest);
+        if (SubmittedName && SameWireText(*SubmittedName, Latest.Text))
+        {
+            if (SameWireText(Name->Value(), *SubmittedName)) Name->SetName(Latest);
+            else Name->RestoreDraft(Latest, Name->DraftText());
+            SubmittedName.Reset();
+            bNeedsRead = false;
+            Status = FText::GetEmpty();
+        }
+        else if (HasConflict())
+        {
+            if (!Name->HasEdit() || SameWireText(Name->Value(), Latest.Text)) Name->SetName(Latest);
+            else if (SameWireText(Name->CurrentBase().Text, Latest.Text)) Name->RestoreDraft(Latest, Name->DraftText());
+        }
         return true;
     }
 
@@ -1009,7 +1063,7 @@ private:
     void Close()
     {
         RetainDraft();
-        bOpen = bPending = bNeedsRead = false;
+        bOpen = bPending = bNeedsRead = bReadUnavailable = false;
         ++RequestId;
         Cut = {};
         Subject.Reset();
@@ -1018,6 +1072,7 @@ private:
         Status = FText::GetEmpty();
         Latest = {};
         LatestViewRevision = -1;
+        SubmittedName.Reset();
         Name->SetName({});
     }
 
@@ -1045,8 +1100,15 @@ private:
             Close();
             return;
         }
-        if (SetLatest(View, Person) && HasConflict() && !bPending && !bNeedsRead)
-            ReportConflict();
+        const auto Before = Latest;
+        if (!SetLatest(View, Person)) return;
+        if (bReadUnavailable && !Before.SameEditBase(Latest))
+        {
+            bNeedsRead = bReadUnavailable = false;
+            SubmittedName.Reset();
+            Status = FText::GetEmpty();
+        }
+        if (HasConflict() && !bPending && !bNeedsRead) ReportConflict();
     }
 
     bool HasConflict() const { return !Name->CurrentBase().SameEditBase(Latest); }
@@ -1054,7 +1116,8 @@ private:
 
     void ReportConflict()
     {
-        Status = FText::FromString(TEXT("The saved nickname changed. Discard your edit to load the current name."));
+        const auto Current = Latest.Text.IsEmpty() ? FText::FromString(TEXT("No nickname")) : FText::FromString(Latest.Text);
+        Status = FText::Format(NSLOCTEXT("OpenLegend", "NicknameConflict", "Current nickname: {0}"), Current);
     }
 
     void ReadBack()
@@ -1068,8 +1131,9 @@ private:
         }
         bNeedsRead = true;
         const uint64 Id = ++RequestId;
-        bPending = Owner->Read(TEXT("/api/state"),
-            [Weak = TWeakPtr<SOpenLegendNickname>(SharedThis(this)), Id](int32 Code, FObject View)
+        const auto Weak = TWeakPtr<SOpenLegendNickname>(SharedThis(this));
+        bPending = Owner->ReadGet(EOpenLegendRead::State, {},
+            [Weak, Id](int32 Code, FObject View)
         {
             const auto Self = Weak.Pin();
             if (!Self || Self->RequestId != Id) return;
@@ -1079,7 +1143,12 @@ private:
                 Self->Close();
                 return;
             }
-            if (Code != 200)
+            if (Code == 401 || Code == 403)
+            {
+                Self->Close();
+                return;
+            }
+            if (Code != 200 || !View)
             {
                 Self->ReadUnavailable();
                 return;
@@ -1093,18 +1162,21 @@ private:
             // A newer stream update can land while the read is in flight.
             Self->SetLatest(View, Person);
             Self->bNeedsRead = false;
+            Self->SubmittedName.Reset();
             if (Self->HasConflict()) Self->ReportConflict();
-            else if (Self->Name->HasEdit())
-                Self->Status = FText::FromString(TEXT("The nickname hasn’t changed. You can try saving again."));
-            else
-                Self->Status = FText::FromString(TEXT("The current nickname is shown."));
+            else Self->Status = FText::GetEmpty();
+        }, [Weak, Id] {
+            const auto Self = Weak.Pin();
+            return Self && Self->bOpen && Self->RequestId == Id;
         });
         if (!bPending) ReadUnavailable();
     }
 
     void ReadUnavailable()
     {
-        Status = FText::FromString(TEXT("The current nickname is unavailable. Check again before saving."));
+        Status = FText::FromString(TEXT("The current nickname is unavailable."));
+        // A new ordered view can supply the baseline if both reads failed.
+        bReadUnavailable = true;
     }
 
     FReply Save()
@@ -1125,7 +1197,8 @@ private:
         Body->SetStringField(TEXT("subjectId"), Subject);
         Body->SetStringField(TEXT("bodyReference"), BodyReference);
         Body->SetNumberField(TEXT("expectedRevision"), Name->CurrentBase().Revision);
-        Body->SetStringField(TEXT("nickname"), Name->Value());
+        SubmittedName = Name->Value();
+        Body->SetStringField(TEXT("nickname"), *SubmittedName);
         const uint64 Id = ++RequestId;
         bPending = Owner->Send(TEXT("/api/nickname"), Body,
             [Weak = TWeakPtr<SOpenLegendNickname>(SharedThis(this)), Id](int32 Code, FObject Result)
@@ -1138,22 +1211,23 @@ private:
                 Self->Close();
                 return;
             }
-            const auto Message = String(Result, TEXT("message"));
-            if (Bool(Result, TEXT("ok")))
+            if (Code == 401 || Code == 403)
             {
-                if (Self->Name->HasEdit()) Self->ReadBack();
-                Self->Status = FText::FromString(Message.IsEmpty() ? TEXT("Your nickname was saved.") : Message);
+                Self->Close();
+                return;
             }
-            else
+            bool bAccepted = false;
+            if ((Code == 200 && Result && Result->TryGetBoolField(TEXT("ok"), bAccepted) && bAccepted)
+                || Code == 0 || Code == 409 || Code >= 500 || !Result || !Result->HasTypedField<EJson::Boolean>(TEXT("ok")))
             {
-                // An input validation refusal permits an edit. A conflicted or
-                // interrupted write needs a fresh read before another save.
-                Self->bNeedsRead = Code != 400;
-                Self->Status = FText::FromString(Code == 0 || Message.IsEmpty()
-                    ? TEXT("Save result is unknown. Check the nickname before saving again.") : Message);
+                if (Self->SubmittedName) Self->ReadBack();
+                return;
             }
+            Self->SubmittedName.Reset();
+            Self->Status = FText::FromString(String(Result, TEXT("message")));
         });
-        Status = FText::FromString(bPending ? TEXT("Saving nickname…") : TEXT("The nickname couldn’t be sent. Try again."));
+        if (!bPending) SubmittedName.Reset();
+        Status = bPending ? FText::GetEmpty() : FText::FromString(TEXT("The nickname couldn’t be sent."));
         return FReply::Handled();
     }
 
@@ -1167,7 +1241,8 @@ private:
     TFunction<void()> Opened;
     TSharedPtr<SOpenLegendNicknameField> Name;
     FText Status;
-    bool bOpen = false, bPending = false, bNeedsRead = false;
+    bool bOpen = false, bPending = false, bNeedsRead = false, bReadUnavailable = false;
+    TOptional<FString> SubmittedName;
     FString DraftOwner;
 };
 }

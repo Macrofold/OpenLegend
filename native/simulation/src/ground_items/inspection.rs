@@ -252,18 +252,6 @@ impl<'a> WorldStorage<'a> {
         )
     }
 
-    pub(crate) fn approach(
-        &self,
-        budget: &ByteBudget,
-    ) -> Result<(crate::geometry::RouteQuery, ByteReservation), ExecutionError> {
-        crate::native_controller::feeding::approach(
-            self.actor,
-            self.root,
-            self.state.installed.retained.item_handling_read.reach,
-            budget,
-        )
-    }
-
     pub(crate) fn shared_carried(&self) -> bool {
         self.shared_carried
     }

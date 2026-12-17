@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Read};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -32,7 +32,7 @@ pub(crate) use capture::CaptureError;
 mod capture_assets;
 pub(crate) mod exchange;
 mod catalog;
-pub(crate) use catalog::CheckpointCursor;
+pub(crate) use catalog::{CheckpointCursor, CheckpointSummary};
 pub(crate) use catalog::valid_id as valid_checkpoint_id;
 mod history_read;
 mod positions;
@@ -51,7 +51,6 @@ pub(crate) use recover::LoadReceipt;
 pub use recover::RecoveredCheckpoint;
 pub(crate) use schedule::CheckpointSchedule;
 pub(crate) use schedule::CreationReceipt;
-pub(crate) use schedule::Settings as CheckpointSettings;
 
 const METADATA: usize = 16 * 1024;
 const FILE_BUFFER: usize = 64 * 1024;
@@ -71,7 +70,6 @@ pub(crate) struct CheckpointFormat {
     pub(super) history_tables: Vec<String>,
     pub(super) capture_selection: BTreeMap<String, String>,
     pub(super) capture_ownership: String,
-    schedule: schedule::SchedulePolicy,
     pub(super) history_position_tables: Vec<String>,
     pub(super) retention_preparation: Box<RawValue>,
     pub(super) history_edit: HistoryEditSql,
@@ -145,7 +143,6 @@ impl CheckpointFormat {
             || self.row_bytes > self.bytes
             || self.archive_selection.is_empty()
             || self.capture_ownership.is_empty()
-            || !self.schedule.valid()
             || !self.backup.valid()
             || self.archive_rows == 0
             || self.support_membership.is_empty()
@@ -266,7 +263,6 @@ impl Metadata {
 pub(crate) enum MetadataKind {
     Manual,
     Scenario,
-    Auto,
     Recovery,
 }
 
@@ -280,6 +276,19 @@ struct Header {
     tables: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     scenario: Option<crate::lab::scenario::Snapshot>,
+}
+
+impl Header {
+    /// Compare the body to a manifest already validated for this world and format.
+    fn matches(&self, point: &Metadata) -> bool {
+        self.scenario.as_ref().and_then(|s| s.origin.as_ref()) == point.origin.as_ref()
+            && self.scenario.as_ref().map(|s| s.namespace()) == point.lab_namespace
+            && self.world_id == point.world_id
+            && self.format == point.format
+            && self.encoding == point.encoding
+            && self.revision <= MAX_SAFE_INTEGER
+            && point.revision.is_none_or(|revision| revision == self.revision)
+    }
 }
 
 #[derive(Deserialize)]
@@ -367,10 +376,7 @@ impl AdministrativeCheckpoint {
                     .ok_or(StoreError::Capacity)?,
             )
             .map_err(|_| StoreError::Capacity)?;
-        let metadata =
-            file(&directory.join("metadata.json"), METADATA)?.take((METADATA + 1) as u64);
-        let metadata: Metadata =
-            serde_json::from_reader(metadata).map_err(|_| StoreError::InvalidRecord)?;
+        let metadata: Metadata = read_json_member(&directory.join("metadata.json"), METADATA)?;
         if !metadata.valid(id, world, contract) {
             return Err(StoreError::InvalidRecord);
         }
@@ -407,16 +413,7 @@ impl AdministrativeCheckpoint {
             .map_err(|_| StoreError::Capacity)?;
         let header: Header = serde_json::from_str(head).map_err(|_| StoreError::InvalidRecord)?;
         lines += 1;
-        if header.scenario.as_ref().and_then(|s|s.origin.as_ref()) != metadata.origin.as_ref()
-            || header.scenario.as_ref().map(|s|s.namespace()) != metadata.lab_namespace
-            || header.world_id != world
-            || header.format != contract.format
-            || header.encoding != contract.encoding
-            || header.revision > MAX_SAFE_INTEGER
-            || metadata
-                .revision
-                .is_some_and(|revision| revision != header.revision)
-        {
+        if !header.matches(&metadata) {
             return Err(StoreError::InvalidRecord);
         }
         let expected: BTreeSet<_> = schema
@@ -694,16 +691,63 @@ fn allocation_floor(payload: &str, world: &str) -> Option<u64> {
         .then_some(identity.next_id)
 }
 
-fn file(path: &Path, limit: usize) -> StoreResult<File> {
-    if !fs::symlink_metadata(path).map_err(io_error)?.is_file() {
-        return Err(StoreError::InvalidRecord);
+// A stopped restore rejects any unreadable member. A live receipt must
+// distinguish incomplete output from an I/O failure that could clear later.
+enum MemberError {
+    Damaged,
+    Io(io::Error),
+    Capacity,
+}
+
+impl From<MemberError> for StoreError {
+    fn from(error: MemberError) -> Self {
+        match error {
+            MemberError::Capacity => Self::Capacity,
+            _ => Self::InvalidRecord,
+        }
     }
-    let file = File::open(path).map_err(io_error)?;
-    let meta = file.metadata().map_err(io_error)?;
+}
+
+impl From<MemberError> for CaptureError {
+    fn from(error: MemberError) -> Self {
+        match error {
+            MemberError::Io(error) if error.kind() != io::ErrorKind::NotFound => Self::File(error),
+            MemberError::Io(_) | MemberError::Damaged => Self::Damaged,
+            MemberError::Capacity => StoreError::Capacity.into(),
+        }
+    }
+}
+
+fn file(path: &Path, limit: usize) -> Result<File, MemberError> {
+    if !fs::symlink_metadata(path).map_err(MemberError::Io)?.is_file() {
+        return Err(MemberError::Damaged);
+    }
+    let file = File::open(path).map_err(MemberError::Io)?;
+    let meta = file.metadata().map_err(MemberError::Io)?;
     if !meta.is_file() || meta.len() > limit as u64 {
-        return Err(StoreError::InvalidRecord);
+        return Err(MemberError::Damaged);
     }
     Ok(file)
+}
+
+/// Stream one bounded file on a blocking worker. Buffer serde's byte reads
+/// and reject growth past the size checked when the file was opened.
+fn read_json_member<T: serde::de::DeserializeOwned>(
+    path: &Path,
+    limit: usize,
+) -> Result<T, MemberError> {
+    let mut input = file(path, limit)?.take(limit as u64 + 1);
+    let value = serde_json::from_reader(BufReader::new(&mut input)).map_err(|error| {
+        if error.is_io() {
+            MemberError::Io(error.into())
+        } else {
+            MemberError::Damaged
+        }
+    })?;
+    if input.limit() == 0 {
+        return Err(MemberError::Damaged);
+    }
+    Ok(value)
 }
 
 fn io_error(_: std::io::Error) -> StoreError {
@@ -716,24 +760,24 @@ fn read_line<'a>(
     maximum: usize,
     hash: &mut Sha256,
     bytes: &mut usize,
-) -> StoreResult<Option<&'a str>> {
+) -> Result<Option<&'a str>, MemberError> {
     scratch.clear();
-    let wanted = maximum.checked_add(1).ok_or(StoreError::Capacity)?;
+    let wanted = maximum.checked_add(1).ok_or(MemberError::Capacity)?;
     let count = reader
         .take(wanted as u64)
         .read_until(b'\n', scratch)
-        .map_err(io_error)?;
+        .map_err(MemberError::Io)?;
     if count == 0 {
         return Ok(None);
     }
     if count > maximum || scratch.last() != Some(&b'\n') {
-        return Err(StoreError::InvalidRecord);
+        return Err(MemberError::Damaged);
     }
-    *bytes = bytes.checked_add(count).ok_or(StoreError::Capacity)?;
+    *bytes = bytes.checked_add(count).ok_or(MemberError::Capacity)?;
     hash.update(&*scratch);
     std::str::from_utf8(&scratch[..count - 1])
         .map(Some)
-        .map_err(|_| StoreError::InvalidRecord)
+        .map_err(|_| MemberError::Damaged)
 }
 
 fn grow_rows<T>(custody: &mut ByteReservation, rows: &mut Vec<T>, body: usize) -> StoreResult<()> {

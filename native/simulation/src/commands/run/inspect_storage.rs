@@ -45,11 +45,7 @@ impl CommandCursor {
                 ..
             } => Ok(&selected.root),
             NativeCommand::TransferStock {request,..} => request.endpoint(state,actor).ok().flatten().ok_or(ExecutionError::Invariant),
-            NativeCommand::TransferItem {
-                selection,
-                group: None,
-                ..
-            } => selection
+            NativeCommand::TransferItem { selection, .. } => selection
                 .world_storage
                 .as_deref()
                 .ok_or(ExecutionError::Invariant),

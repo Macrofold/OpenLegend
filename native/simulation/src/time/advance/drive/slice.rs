@@ -15,6 +15,7 @@ impl AdvanceCursor {
             return Ok(());
         }
         let installed = core.state.installed.clone();
+        crate::geography::capture_due(core, budget)?;
         let participants = self.roster.as_ref().ok_or_else(invalid)?;
         let mut sample_preparation = None;
         if let Some(changes) = self.local_changes.take() {
@@ -82,7 +83,11 @@ impl AdvanceCursor {
             &installed,
             participants,
             mechanics,
-            (self.end_at - now).min(mechanics.seconds).min(review - now).min(pose_return - now),
+            (self.end_at - now)
+                .min(mechanics.seconds)
+                .min(review - now)
+                .min(pose_return - now)
+                .min(crate::geography::deadline(core.state) - now),
         )?;
         self.input_seconds = input_boundary(core, &self.inputs, mechanics, input)?;
         let binding = self.binding(core)?;
@@ -116,19 +121,76 @@ impl AdvanceCursor {
             .take()
             .ok_or_else(invalid)?
             .finish(core, answer, budget)?;
+        let horizon = self.ground_horizon(core, &steering, budget)?;
         let roster = self.roster.as_ref().ok_or_else(invalid)?;
+        self.working = Some(SliceActions::capture(core, roster, &steering, budget)?);
+        self.ground_endpoint = Some(horizon);
+        self.projectile_steering = Some(steering);
+        self.start_ground(core, horizon.0, budget)?;
+        self.ground_slice(core, None, budget)
+    }
+    fn start_ground(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        seconds: f64,
+        budget: &ByteBudget,
+    ) -> Result<(), AdvanceError> {
+        let binding = self.binding(core)?;
+        let roster = self.roster.as_ref().ok_or_else(invalid)?;
+        let mut ground = crate::time::movement::GroundPlan::new(
+            core,
+            &self.working.as_ref().ok_or_else(invalid)?.approaching,
+            self.projectile_steering.as_ref().ok_or_else(invalid)?,
+            seconds,
+            self.input_seconds,
+            binding,
+            budget,
+        )?;
         if !core.state.physical.projectiles.flights.is_empty()
             || crate::time::projectiles::melee::has_active(core, roster)
         {
-            let binding = self.binding(core)?;
             self.projectile_prediction = Some(ProjectilePrediction::prepare(
-                core, roster, &steering, self.input_seconds, self.input_seconds, binding, budget,
+                core,
+                roster,
+                &mut ground,
+                seconds,
+                binding,
+                budget,
             )?);
-            self.projectile_steering = Some(steering);
+        }
+        self.ground = Some(ground);
+        self.phase = Phase::Ground;
+        Ok(())
+    }
+    pub(super) fn ground_slice(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        answer: Option<AdvanceAnswer>,
+        budget: &ByteBudget,
+    ) -> Result<Progress, AdvanceError> {
+        let geometry = match answer {
+            None => None,
+            Some(AdvanceAnswer::Geometry(value)) => Some(value),
+            _ => return Err(invalid().into()),
+        };
+        let steering = self.projectile_steering.as_ref().ok_or_else(invalid)?;
+        if !self
+            .ground
+            .as_mut()
+            .ok_or_else(invalid)?
+            .step(core, steering, geometry, budget)?
+        {
+            return Ok(Progress::Geometry);
+        }
+        let ground = self.ground.as_mut().ok_or_else(invalid)?;
+        if let Some(prediction) = self.projectile_prediction.as_mut() {
+            prediction.use_ground(ground, core.journal.next_provider_serial()?)?;
             self.phase = Phase::ProjectileBoundary;
             return self.projectile_boundary(core, None, budget);
         }
-        self.finish_slice(core, steering, None, budget)?;
+        let seconds = ground.seconds();
+        let steering = self.projectile_steering.take().ok_or_else(invalid)?;
+        self.finish_slice(core, steering, Some(seconds), budget)?;
         Ok(Progress::Continue)
     }
     pub(super) fn projectile_boundary(
@@ -144,12 +206,14 @@ impl AdvanceCursor {
         };
         let binding = self.binding(core)?;
         let prediction = self.projectile_prediction.as_mut().ok_or_else(invalid)?;
-        let steering = self.projectile_steering.as_ref().ok_or_else(invalid)?;
-        match prediction.step(core, steering, self.input_seconds, answer, binding, budget)? {
+        match prediction.step(core, answer, binding, budget)? {
             PredictionStep::Geometry => Ok(Progress::Geometry),
             PredictionStep::Done(seconds) if seconds == 0.0 => {
                 let prediction = self.projectile_prediction.take().ok_or_else(invalid)?;
                 self.projectile_steering = None;
+                self.ground = None;
+                self.ground_endpoint = None;
+                self.working = None;
                 if let Some(strikes) = prediction.strike_boundaries(0.0, budget)? {
                     // The same endpoint order as a positive interval. Exact
                     // overlap at time zero still settles melee before flight.
@@ -162,6 +226,17 @@ impl AdvanceCursor {
                 self.projectile_settlement = Some(prediction.into_settlement(0.0, budget)?);
                 self.projectile_before_move = true;
                 self.phase = Phase::ProjectileSettle;
+                Ok(Progress::Continue)
+            }
+            PredictionStep::Done(seconds)
+                if seconds < self.ground.as_ref().ok_or_else(invalid)?.seconds() =>
+            {
+                // A shorter interval can choose a different winner, so rebuild
+                // both movement and projectile witnesses before committing it.
+                // Release their funded scratch before allocating the new trial.
+                self.projectile_prediction = None;
+                self.ground = None;
+                self.start_ground(core, seconds, budget)?;
                 Ok(Progress::Continue)
             }
             PredictionStep::Done(seconds) => {
@@ -204,14 +279,12 @@ impl AdvanceCursor {
         Ok(Progress::Continue)
     }
 
-    fn finish_slice(
+    fn ground_horizon(
         &mut self,
         core: &mut CoreMutation<'_>,
-        steering: PreparedSteering,
-        projectile_seconds: Option<f64>,
+        steering: &PreparedSteering,
         budget: &ByteBudget,
-    ) -> Result<(), AdvanceError> {
-        let installed = core.state.installed.clone();
+    ) -> Result<(f64, Option<f64>, bool), AdvanceError> {
         let participants = self.roster.as_ref().ok_or_else(invalid)?;
         let mechanics = self.mechanics.as_ref().ok_or_else(invalid)?;
         let now = core.state.physical.header.sim_time;
@@ -229,7 +302,7 @@ impl AdvanceCursor {
         // Only a stored absolute deadline owns an exact landing. A relative
         // duration keeps Source's subtraction residue; zeroing it early changes
         // shared-boundary work and later sampling chronology.
-        let mut landing = mechanics.ends_at.is_some() && seconds >= mechanics.seconds;
+        let landing = mechanics.ends_at.is_some() && seconds >= mechanics.seconds;
         let mut endpoint = if landing && mechanics.ends_at.is_some() {
             mechanics.ends_at
         } else if seconds >= review - now {
@@ -243,20 +316,37 @@ impl AdvanceCursor {
         if let Some(at) = endpoint {
             seconds = at - now;
         }
+        Ok((seconds, endpoint, landing))
+    }
+    fn finish_slice(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        steering: PreparedSteering,
+        projectile_seconds: Option<f64>,
+        budget: &ByteBudget,
+    ) -> Result<(), AdvanceError> {
+        let installed = core.state.installed.clone();
+        let participants = self.roster.as_ref().ok_or_else(invalid)?;
+        let now = core.state.physical.header.sim_time;
+        let weather = core.state.weather_at(now);
+        let (mut seconds, mut endpoint, mut landing) =
+            self.ground_endpoint.take().ok_or_else(invalid)?;
         if let Some(limit) = projectile_seconds.filter(|limit| *limit < seconds) {
             seconds = limit;
             endpoint = None;
             landing = false;
         }
         let mut strikes = None;
-        if let Some(prediction) = self.projectile_prediction.take() {
+        if let Some(mut prediction) = self.projectile_prediction.take() {
             strikes = prediction.strike_boundaries(seconds, budget)?;
+            prediction.return_ground(self.ground.as_mut().ok_or_else(invalid)?)?;
             self.projectile_settlement =
                 Some(prediction.into_settlement(seconds, budget)?.with_ray_start(now));
         }
         if !(seconds > 0.0) || !seconds.is_finite() {
             return Err(ExecutionError::Invariant.into());
         }
+        steering.clear_unprepared_waits(&mut self.inputs, &core.state.physical.entities, now);
         let end_at = endpoint.unwrap_or(now + seconds);
         let end_incident = if end_at >= now + weather.seconds_to_edge {
             core.state.weather_at(end_at).incident
@@ -266,9 +356,7 @@ impl AdvanceCursor {
         self.material = crate::material_exposure::MaterialSlice::capture(
             core, weather.incident, end_incident, budget,
         )?;
-        let mut working = SliceActions::capture(core, participants, &steering, budget)?;
-        working.strikes = strikes;
-        self.working = Some(working);
+        self.working.as_mut().ok_or_else(invalid)?.strikes = strikes;
         // Eligibility is reconciled after any command/status work and before
         // the saved countdown receives time. No new decision receives a draw.
         for handle in participants.animals() {
@@ -291,6 +379,7 @@ impl AdvanceCursor {
         let witness = self.witness_progress.as_mut()
             .and_then(|progress| progress.begin_slice(core.state, participants.players(), budget));
         core.state.physical.header.sim_time = end_at;
+        crate::geography::capture_due(core, budget)?;
         expire_sensory_awareness(core)?;
         for handle in participants.animals() {
             let entity = core
@@ -323,9 +412,15 @@ impl AdvanceCursor {
         self.slice_events = self.event_count();
         self.slice_invalidated = false;
         self.boundary_recorded = false;
-        let passages = self.projectile_settlement.as_mut().and_then(ProjectileSettle::take_passage_tracks);
+        let passages = self
+            .projectile_settlement
+            .as_mut()
+            .and_then(ProjectileSettle::take_passage_tracks);
+        let mut ground = self.ground.take().ok_or_else(invalid)?;
+        ground.apply_passages(core)?;
         self.motion = Some(MotionSliceCursor::new(
             self.working.take().ok_or_else(invalid)?,
+            ground,
             steering,
             passages,
             witness,
@@ -352,6 +447,7 @@ impl AdvanceCursor {
             match self.motion.as_mut().ok_or_else(invalid)?.step(
                 core,
                 self.mechanics.as_ref().ok_or_else(invalid)?,
+                &mut self.inputs,
                 input,
             )? {
                 MoveAdvanceStep::Geometry(_) => return Ok(Progress::Geometry),
@@ -570,6 +666,7 @@ impl AdvanceCursor {
                     matches!(
                         change,
                         crate::execution::PhysicalChange::Body { .. }
+                            | crate::execution::PhysicalChange::GroundDeadline { .. }
                             | crate::execution::PhysicalChange::Participation { .. }
                             | crate::execution::PhysicalChange::Behavior { .. }
                             | crate::execution::PhysicalChange::Contribution { .. }
