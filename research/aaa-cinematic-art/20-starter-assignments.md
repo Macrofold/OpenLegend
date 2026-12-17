@@ -20,7 +20,7 @@ Use the [retained northwest ford and landscape](../../docs/worlds/base/first-pla
 
 ## Ground, floors and material family
 
-Use [material bench examples](12-construction-and-material-cases.md#worked-examples-same-material-on-bench-and-in-gameplay), an approved source and one already-used family, such as the existing chest’s worn oak. Put an unchanged swatch next to one candidate, at the same physical scale under neutral and reversed/warm light. Return normal/roughness/texture labels and one tiling/mip check at player distance. Changing a material file does not move a collision surface, change the selected footstep or assert new weather effects.
+Use [material bench examples](12-construction-and-material-cases.md#worked-examples-same-material-on-bench-and-in-gameplay), an approved source and one familiar material, such as the worn wood on the existing chest. Put an unchanged swatch next to one candidate at the same physical scale. Reverse the neutral light to expose baked shading; use warm light afterward to check the intended mood. Return normal/roughness/texture labels and one tiling/mip check at player distance. Changing a material file does not move a collision surface, change the selected footstep or assert new weather effects.
 
 ## Props, signs and everyday objects
 
