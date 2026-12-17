@@ -16,7 +16,7 @@ Use [UE07a's north approach to Southern resting hearth](../unreal-engine-5-9-cap
 
 ## Terrain, vegetation or water
 
-Use the [retained northwest ford and landscape](../../docs/worlds/base/first-playable-layout.md#ground-and-readable-places). See [terrain and habitat cases](11-environments-production-cases.md). Select **one**: a slope/route-edge visual study, a public decorative verge with one grouping change, or a water color or shoreline value comparison. At the ford use the current painted bank/ripple treatment as control; do not assume it is a ribbon, animated flow or a separate depth simulation. Change only brightness or one visual edge. Keep terrain, actual access and visible world state fixed. Return views along the same route in both directions. Hold the first placement test away from gameplay crops or collisions.
+Use the [retained northwest ford and landscape](../../docs/worlds/base/first-playable-layout.md#ground-and-readable-places) and choose **one**: a slope-edge value, a decorative verge grouping, a canopy silhouette **or** bark swatch, or a bank/ripple value. Use the [exact installed canopy control](11-environments-production-cases.md#close-alternatives-for-the-first-nature-proof) for trees; change shape and texture in separate trials. At the ford keep the painted treatment and change one value or edge, without introducing animated flow. Keep physical support, access and world state fixed. Return views in both directions. Leave first scatter trials away from gameplay crops and collisions.
 
 ## Ground, floors and material family
 
