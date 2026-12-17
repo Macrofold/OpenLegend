@@ -16,6 +16,8 @@ Start from the existing Southern resting hearth approach. Prove the live look on
 
 Blender is the editing workbench and Unreal is where the result is assembled and judged. Use a blank sample project only to learn an isolated tool, not to replace the Open Legend import and asset path. [Epic Interchange](https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-assets-using-interchange-in-unreal-engine) and the [Game Animation Sample](https://dev.epicgames.com/documentation/unreal-engine/game-animation-sample-project-in-unreal-engine) are useful controls.
 
+While the look comparison is open, agents can independently check a neutral material, the closed chest or a garment fit in separate workspaces. Do not have them all change the shared lighting, art index or body rig. Once the comparison is decided, review their accepted candidates together in one real scene before expanding a family.
+
 ## A small team's work split
 
 - **Mike / art direction:** choose the interpretation, review one comparison at a time, decide silhouette/appeal and unacceptable compromises. Never review from a contact sheet alone.
