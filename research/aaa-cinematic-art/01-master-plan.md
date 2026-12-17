@@ -47,3 +47,5 @@ Use four asset classes: **background/decor**, **repeated usable**, **high-impact
 **Intake flow:** brief and source comparison → neutral turntable/reference → inspect geometry/rig/textures → normalize and fit → collisions/anchors/variants/LODs → register immutable revisions through existing workflow → full-art cook → in-play comparison and signoff. Use source naming that survives reimport; never rename authoritative world IDs to match a marketplace filename. Keep editable work and study media outside Git, source and metadata in existing owners. Have a replacement path for provisional assets, separately track permission before unbundled hosting, and keep temporary evaluation out of public asset locks.
 
 See the [qualification ledger](08-coverage-and-qualification.md) for validation templates; [the AI chapter](07-ai-production.md) for candidate ordering and stop rules.
+
+For the second-pass production examples and worked comparisons, see [first production rehearsal](18-first-production-rehearsal.md).

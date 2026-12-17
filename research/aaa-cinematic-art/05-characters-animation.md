@@ -36,3 +36,5 @@ Use fit sets at extremes and intermediate slider combinations, not just a defaul
 - Creatures: use anatomy, skeleton and gait references per species. Quadruped shoulders/hips, wings, tail, head-body timing, herd spacing and locomotion require different contact tests from humans. Use specialist rigged assets for ordinary wildlife; generated creature is a candidate only if symmetry, anatomy, feet and behavior hold. Far birds/fish/insects can use decorative representations unless they are interactable authoritative entities.
 
 **First motion proof:** one worker steps uphill, reaches for a specific tool then sits or lifts it after interruption. Compare library/retarget baseline and a generated clip on the same target body and layers. Measure foot drift, hand/prop separation, pop count, collision errors, artist repair time and package playback; use a second body before generalizing.
+
+For the second-pass production examples and worked comparisons, see [people, wardrobe and motion cases](13-people-motion-production-cases.md).

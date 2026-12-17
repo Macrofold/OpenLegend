@@ -31,3 +31,5 @@
 6. Build full exteriors and traversable interiors only as needed. Use facade skyline variants for distant clutter; transition from proxy to working object before the player can use it. Avoid “free” real-time lights in every window or a unique draw and material per grid piece. Track mesh slots, instancing potential, shadow casters, HLOD bounds and memory; use a repeatable wall run before quoting scale.
 
 **First kit proof:** a two-room inn or workshop on a mild slope, built twice with the same pieces into visibly different layouts, arms-length interior camera, usable door, placed wall and revisit. Compare a clean material/light pass before buying more packages. [Pax Dei engineering](https://playpaxdei.com/en-us/news/behind-the-scenes/tech-insights-our-building-system) provides a useful peer comparison; Open Legend's [landscape and building design](../../docs/features/unreal-player/landscapes-and-building.md) owns our behavior.
+
+For the second-pass production examples and worked comparisons, see [construction, materials and props cases](12-construction-and-material-cases.md).

@@ -4,7 +4,7 @@
 
 ## What I would build first
 
-1. **Use cinematic naturalism as the baseline and test romantic realism as the likely house look.** Build believable geometry, surfaces and motion; make it feel like a legend by controlling what the eye sees first, what the light reveals and what weather and people have done to the place. Don't require visible brushwork until it survives a camera move. Avoid the false choice between stock realism and painting everything.
+1. **Live in reality; see the story as a painting.** Build believable geometry, surfaces and motion. Compare the neutral and warmer cinematic versions in play, with the warmer version preferred in concept. Keep obvious paint treatment for captured or retold moments, where it can communicate interpretation rather than literal evidence.
 2. **Build one short, playable walk before widening the map.** Reuse the Southern resting hearth comparison where practical. Begin with one camera-matched fork or ford, approach, threshold, hearth, worker and one meaningful world change. Player walks both directions, interacts, leaves and revisits. A ready-made kit and library materials should get this to first play faster than building a generator.
 3. **Use marketplace/scan/procedural sources for breadth, make only the signature pieces.** First original prop should be visibly specific to this place (e.g. a carved river toll marker or a work-worn tool), not another barrel. Make one controlled prop generation trial. Own your material grammar and asset contracts regardless of supplier.
 4. **Treat characters and motion as their own discipline.** Prototype with a proven rig, motion bank and ordinary clothed body. Finish one signature face, ordinary outfit, armor layer and interaction before promising configurable realism for dozens of characters. A high-fidelity standing character is easier than one that looks alive while talking, walking uphill and reaching for an object.
@@ -25,6 +25,20 @@
 | [07 · Generative AI and scalable production](07-ai-production.md)            | Tool evidence, what AI helps by discipline, how to compare Meshy/Tripo and when to stop, repeatability and provenance      |
 | [08 · Coverage ledger and release checks](08-coverage-and-qualification.md)  | Asset categories people forget; who owns each seam, recording template, performance/quality and production sign-off        |
 | [09 · Premade-source shortlist](09-source-shortlist.md)                      | A concrete studio and marketplace starting basket, with inspection and replacement criteria                                |
+
+## Deep production research
+
+| Chapter                                                                             | What the first pass did not establish                                                                                        |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [10 · Live reality and painted legend](10-live-and-retold.md)                       | Actual differences in the concept panels; lighting/material/grade controls; authored, witnessed and retold pictures          |
+| [11 · Environment production cases](11-environments-production-cases.md)            | Terrain, biomes, fauna-adjacent presentation, foliage, water, streaming and procedural layout evidence                       |
+| [12 · Construction and material cases](12-construction-and-material-cases.md)       | First kit assembly/attachment/collision proof, ordinary floor and scan-to-mesh, hero object and uncooked source alternatives |
+| [13 · People and motion cases](13-people-motion-production-cases.md)                | Shipped character production, modular clothes and armor, face and hair, gait/contacts, motion capture and quadrupeds         |
+| [14 · Light, weather, VFX and performance](14-light-weather-vfx-and-performance.md) | Industry scene case studies, compact old-god cue, matching packaged test, pressure and platform separations                  |
+| [15 · AI evidence and benchmarks](15-ai-evidence-and-benchmarks.md)                 | Proven deployments, tool limits and retirement dates, independent comparators and cost per accepted result                   |
+| [16 · Sound, interface and cinematics](16-sound-interface-and-cinematics.md)        | Ambient sound, foley, subtitles, map/icon art, moments captured, accessibility and production proof                          |
+| [17 · Visual reference atlas](17-visual-reference-atlas.md)                         | Source images, developer cases and historical objects with what to transfer and what not to copy                             |
+| [18 · First production rehearsal](18-first-production-rehearsal.md)                 | Specific scenes/assets, dependency gates, prior Open Legend measurements and pass/fail records                               |
 
 Read in order if starting from scratch; use individual chapters at the point of need. Existing specialist guides remain owners: [asset intake and storage](../../docs/asset-workflow.md), [Unreal art handoff](../../docs/production-workflows/unreal/art.md), [people from parts](../../docs/production-workflows/art-flows/people.md), [animation](../../docs/production-workflows/art-flows/animation.md), [AI prompt research](../../art-direction/research/ai-asset-prompting/README.md), [procedural world research](../../docs/research/procedural-generation/README.md), [Unreal 5.9 trials](../unreal-engine-5-9-capabilities-and-workflows.md). Earlier pixel and stylized studies remain historical evidence; their lessons on stable images, motion and shape are still useful.
 
