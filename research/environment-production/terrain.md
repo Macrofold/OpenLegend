@@ -1,0 +1,84 @@
+# From New Zealand elevation data to a fictional watershed
+
+**Start with one catchment, keep a coarser view of its neighbors, then move the rivers and ridges deliberately.** An elevation raster already gives the computer numerical ground heights. Converting it to a picture and asking a model to infer the ground again discards that advantage. Let an agent prepare crops, compare profiles, propose edits on a map and report failures. Use terrain tools to calculate the result.
+
+The following is an **offline authoring experiment**. Unreal Landscape is useful for inspecting a reference in a separate project. The [Open Legend art workflow](../../docs/production-workflows/unreal/art.md) and [playable landscape](../../docs/features/unreal-player/landscapes-and-building.md) govern how actual ground reaches the player. Importing a heightmap into an Unreal level does not update Rust world data. A bridge between the two needs a separate design and verification.
+
+## Which data to use
+
+| Goal | Input | Important qualification |
+| --- | --- | --- |
+| Explore an island outline and broad regional relief | [NZ 8 m DEM, 2012](https://data.linz.govt.nz/layer/51768-nz-8m-digital-elevation-model-2012/) or a reduced overview of newer data | The older grid interpolates 20 m contours. LINZ warns against terrain analysis with it. Keep it to visual planning. |
+| Extract a valley shape, river terrace or glacial basin | [National LiDAR 1 m DEM, layer 121859](https://data.linz.govt.nz/layer/121859-new-zealand-lidar-1m-dem/) | Bare ground in NZTM2000, EPSG:2193, with vertical datum NZVD2016. [Coverage](https://www.linz.govt.nz/products-services/data/types-linz-data/elevation-data/lidar-data-coverage) is incomplete. Check [survey footprints](https://data.linz.govt.nz/layer/121943-new-zealand-lidar-1m-dem-survey-index/) and acquisition dates across joins. |
+| Inspect built-up areas or canopy | A corresponding surface model (DSM), point cloud or licensed orthophoto | Use as interpretation and removal guides. A canopy-height surface used as ground creates artificial hills. Aerial imagery can contain modern structures, shadows and separate license terms. |
+| Build a gorge wall, natural arch, mine or undercut bank | Cross sections, oblique photographs and 3D meshes | A height field stores one value per horizontal position. It cannot encode a roof and playable floor at the same position. Represent both surfaces and the openings explicitly. |
+
+Use [LINZ access options](https://www.linz.govt.nz/products-services/data/types-linz-data/elevation-data/access-elevation-data) to export GeoTIFFs for the study area with extra surrounding ground. Keep a record of layer, publication date, survey, tile names and checksums. The S3 and Data Service snapshots can differ. For the national layer, preserve the credit from its record.
+
+> Sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand, for re-use under CC BY 4.0
+
+Link the source, [license](https://creativecommons.org/licenses/by/4.0/) and a description of changes such as cropping, resampling and fictional reshaping. Check the [actual licensor for regional layers](https://www.linz.govt.nz/products-services/data/licensing-and-using-data/attributing-elevation-or-aerial-imagery-data). Retain provenance through derivatives.
+
+## Worked example near Wānaka
+
+The example is centered at E 1,296,000 N 5,044,000, approximately 169.16335° E, 44.69290° S, near Mount Iron. [Local survey record](https://data.linz.govt.nz/layer/113095-otago-wanaka-lidar-1m-dem-2022-2023/). Treat this as a candidate crop. Confirm full coverage, water and actual heights before using the conversion below.
+
+### 1. Make one metric master
+
+Use a fresh working directory and a shell that expands `dem-*.tif`. Give that prefix only to matching national DEM inputs. Inspect each with `gdalinfo`. Check one elevation band, numeric metres, projection, vertical datum, no-data value or mask and coordinates. Normalize inconsistent sources first. Reprojecting XY alone will not reconcile differing height datums.
+
+```sh
+gdalbuildvrt -vrtnodata -9999 source.vrt dem-*.tif
+gdalwarp -t_srs EPSG:2193 -te 1293983 5041983 1298017 5046017 -tr 2 2 -r average -ovr NONE -ot Float32 -dstnodata -9999 source.vrt master.tif
+gdalinfo -stats master.tif
+```
+
+`-te` specifies outer pixel edges in metres, ordered west, south, east, north. The 4,034 m extent gives 2,017 samples at 2 m spacing. The first and last centers span **4,032 m**. North-west center is (1293984, 5046016), south-east (1298016, 5041984). The north-up master has a negative Y pixel step. An odd number of samples places one precisely at the selected center.
+
+Inspect the source coverage mask as well as the result. An average can use the valid part of an incomplete neighborhood. Count invalid, infinite and missing samples explicitly, since a rounded percentage can hide holes. Keep water and missing coverage separate. Prefer a complete neighboring crop for the first pass. Where repairs are necessary, retain a repair mask and review the resulting contour lines. Never encode no-data as a low water level.
+
+[GDAL virtual mosaics](https://gdal.org/en/stable/programs/gdalbuildvrt.html) · [Warp extents and resampling](https://gdal.org/en/stable/programs/gdalwarp.html) · [Inspection](https://gdal.org/en/stable/programs/gdalinfo.html)
+
+### 2. Encode the inspection copy once
+
+Keep the float master. **Only for valid heights from 0 through 2047.96875 m**, encode this 16-bit grayscale PNG. Zero elevation is a deliberate lower bound for this example. Use another common range for below-sea-level terrain or higher peaks.
+
+```sh
+gdal_translate -of PNG -ot UInt16 -scale 0 2047.96875 0 65535 -a_nodata none master.tif wanaka.png
+```
+
+The scale gives 32 integer steps per metre. In the separate Unreal project, open Landscape Mode → Manage → Import from File. Choose the PNG. Set X and Y scale to **200** cm, Z scale to **400**, 63 quads per section, 2 × 2 sections per component and 16 × 16 components. Confirm 2,017 × 2,017 vertices before importing. Set the Landscape actor’s Z location to **+102400 cm** to restore absolute elevations. Keep the horizontal origin local and store its map transform separately.
+
+- Unreal’s neutral code is 32768. One raw step in local height is 1/128. For code `q`, reconstructed height in metres is `(actorZcm + (q - 32768) × scaleZ / 128) / 100`. Check 0 → 0 m, 16000 → 500 m, 32768 → 1024 m and 65535 → 2047.96875 m.
+- For a different inclusive range `[L,H]` in metres, let `d = (H - L) / 65535`. Encode `round((h - L) / d)`. Set `scaleZ = 12800 × d` and `actorZcm = 100 × (L + 32768 × d)`. Reserve headroom for sculpting when choosing the range.
+- Mark three asymmetric control points including a known high and low. A useful local convention is X east, Y south, Z up. Check the actual import and correct a flipped Y axis once, consistently for height, paths, masks and cameras. Check the center height and a profile across the valley. Quantization precision says nothing about survey accuracy.
+
+[GDAL conversion](https://gdal.org/en/stable/programs/gdal_translate.html) · [PNG driver](https://gdal.org/en/stable/drivers/raster/png.html) · [Epic’s dimensions and heights](https://dev.epicgames.com/documentation/unreal-engine/landscape-technical-guide-in-unreal-engine) · [Import and tiled options](https://dev.epicgames.com/documentation/unreal-engine/importing-and-exporting-landscape-heightmaps-in-unreal-engine)
+
+### 3. Prove a join before adding more land
+
+As a separate import trial, split the same encoded master into four 1,009 × 1,009 tiles. Each advances 1,008 samples, so both neighbors contain the shared boundary vertex. Use the same height transform everywhere. This POSIX shell example numbers rows from the north.
+
+```sh
+for y in 0 1; do
+  for x in 0 1; do
+    gdal_translate -of PNG -srcwin "$((1008*x))" "$((1008*y))" 1009 1009 wanaka.png "wanaka_x${x}_y${y}.png"
+  done
+done
+```
+
+Compare the decoded elevation samples along each shared edge and at the center corner. Check the tiled import reconstructs the same orientation, overall dimensions and profile as the single image. Follow a stream and a road across a join in both directions. Also inspect normals, materials and vegetation, which can disagree even with exact heights.
+
+**Evidence, 16 December 2026.** With GDAL 3.10.3, two synthetic adjoining 1 m rasters spanning 100–856 m in eighth-metre increments produced a 2,017² UInt16 image. The decoded master matched the resampled test values exactly and all four pairwise tile seams matched. This exercises mosaic, resampling, encoding and splitting on representable values. No real Wānaka pixels or Unreal import were tested here.
+
+## Turn the sample into a world of its own
+
+1. **Preserve a relationship.** Extract a high ridge feeding a hanging valley, a steep outflow, a fan and an older settlement terrace. Keep the source as a comparison layer. Redraw the coast and drainage divides. Recombine at ridges, passes and broad plains where elevations and slopes can be reconciled.
+2. **Reshape before detailing.** Remove road cuts, dams, modern development and survey steps. Check the area in hillshade from opposite directions. Shortening XY distances tenfold and heights twofold makes slopes five times steeper. Shorten uneventful travel selectively, then measure grades. Leave steps, carts, doors, bridge widths and fields at credible human scale.
+3. **Resolve water beyond the crop.** Decide which basins drain to sea, which contain lakes with spillways and which are deliberately enclosed or underground. Route flow across a sufficiently large connected domain. Inspect uphill reaches and artificial pits. Establish channel beds, banks, water surfaces, shallows and flood terraces independently. LiDAR over water is insufficient evidence for depth.
+4. **Refine locally.** Use surrounding samples beyond each tile edge for filters, erosion and normals. Crop away this extra border after processing. Size it for the farthest local influence. A local border alone cannot recover a missing upstream watershed. [Houdini HeightField Erode](https://www.sidefx.com/docs/houdini/nodes/sop/heightfield_erode.html) can output sediment, debris, flow and flow direction alongside height. Use them to guide exposed rock, scree and alluvium. Check that the final river still meets its downstream neighbor.
+5. **Hand off explicit layers.** Deliver local origin and units, revision, elevation, bed and water profiles, cliffs, cavities, access corridors, biome inputs, exclusions and overrides. Recompute derived masks after changing ground. Retain a plain overhead and approach render for the next agent.
+
+> Compare the two valley revisions using their actual grids and road polylines. List displaced outlets, reversed reaches, grade changes, missing coverage and mismatched boundary samples by coordinate. Render the former and proposed crossing from the same camera. Suggest the smallest terrain edit that restores access while keeping the skyline. Leave the source master untouched.
+
+A hypothetical 400 × 300 km rectangle at one sample per square metre already contains about 120 billion samples, or **480 GB** for one uncompressed float layer. Start regional composition on a much coarser grid. For example, 4,033 vertices at 16 m spacing cover 64.512 km per side. Refine reachable ground by catchment and assemble it using the [continent workflow](continent.md). The storage illustration is independent of any proposed runtime grid or map size.
