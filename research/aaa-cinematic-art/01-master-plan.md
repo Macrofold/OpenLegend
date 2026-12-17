@@ -12,7 +12,7 @@ Start from the existing Southern resting hearth approach. Prove the live look on
 | Cohesive mood      | A neutral material bench and the same scene in two lights.                                                    | Surfaces look like their material, not a baked photograph, in daylight and warmth.        |
 | Reliable import    | One existing approved object through the [Unreal art handoff](../../docs/production-workflows/unreal/art.md). | The selected revision is visible and behaves as intended in the full-art package.         |
 | Human presence     | One already accepted body and one short action.                                                               | Contact, motion and intent read at close and normal camera without a new rig.             |
-| Enough variety     | Make a second layout from the same small palette or kit.                                                      | It feels like a different place, not just a rearranged demo set; repair work is measured. |
+| Enough variety     | Reuse the same palette in a practical, less composed second layout.                                           | It feels like a different place, not just a rearranged demo set; repair work is measured. |
 
 Blender is the editing workbench and Unreal is where the result is assembled and judged. Use a blank sample project only to learn an isolated tool, not to replace the Open Legend import and asset path. [Epic Interchange](https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-assets-using-interchange-in-unreal-engine) and the [Game Animation Sample](https://dev.epicgames.com/documentation/unreal-engine/game-animation-sample-project-in-unreal-engine) are useful controls.
 
