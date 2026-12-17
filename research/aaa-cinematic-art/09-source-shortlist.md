@@ -14,6 +14,8 @@
 
 **How to use the shortlist:** pick one family with a visible need, pair it with an existing control, and reassemble a tiny scene. Import only the minimum; verify every part/dependency needed for the fixture and keep unrelated plugin scripts out of evaluation. Normalize a single material and write a replacement note before adding new packs. Batch only after passing the second layout or equivalent. Favor coherent construction, recognizable nature and clear repair effort over headline feature counts.
 
+**Compare actual dimensions before adapting a building pack.** A seller’s 2 m grid can look compatible with [Open Legend’s camp geometry](../../docs/worlds/base/editable-shelters.md#exact-wall-and-gate-geometry), which spaces post centers 2 m apart. That agreement says nothing about the 1.70 m panel, gate sweep, return thickness or opening clearance. A 3 m-storey set can still dress a separate authored building. For an existing camp part, overlay one candidate against the approved shape; do not resize the game’s gate or load the seller’s building logic to make a pack fit.
+
 **Private preview vs. packaged play:** the [existing Unreal handoff](../../docs/production-workflows/unreal/art.md#find-a-usable-source) cooks the selected development index, whose assets are downloadable individually. A promising pack can be judged in a permitted local sample without qualifying that delivery route. If the pack allows game use but not loose-file delivery, keep it out of the current index. For the first packaged exercise use an already-cleared control rather than building a second content-delivery path.
 
 ## Build a reference library that explains the place
