@@ -28,7 +28,7 @@ A coverage map, not a shopping list or backlog. The examples are possible first 
 
 ## One-page review record per candidate
 
-Add only applicable evidence to the existing [study record](../../docs/production-workflows/art-flows/study-record.md), rather than starting a second log:
+For a small offline comparison, three lines in the existing [study record](../../docs/production-workflows/art-flows/study-record.md) are enough: **exact control and one change**, **matched evidence**, and **decision or first blocker**. Add applicable items below when selecting art for the game, not to turn every rejected draft into a qualification run:
 
 1. Player's view/use; scene/asset roles; reference ID; route and lighting; package/commit, asset revision/hash, tool model/version, hardware/profile, open and known assumptions.
 2. Counterpart and allowed use, editability and replacement target, candidate runs/repair effort, actual tool costs/processing and time. Keep claimed/imputed estimates distinct.

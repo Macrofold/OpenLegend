@@ -1,6 +1,6 @@
 # 17 · Visual reference atlas: what to look at, not what to copy
 
-[Research index](README.md). This atlas points to publisher, artist or museum sources. View the originals there; no republishing, copying commercial references into prompts, or shipping these images. When a source is footage, a museum display or a curated portfolio, visual reading remains interpretation, not a claim about undocumented production.
+[Research index](README.md). This atlas points to publisher, artist or museum sources. View the originals at the source. A reference link is not permission to redistribute the image, send it to a generator or use it in the game. When a source is footage, a museum display or a curated portfolio, visual reading remains interpretation, not a claim about undocumented production.
 
 ## Reference board: open these first
 
