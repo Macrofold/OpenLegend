@@ -6,6 +6,8 @@
 
 > Work from the Open Legend checkout and read `research/aaa-cinematic-art/20-starter-assignments.md` there so the reference links resolve. Follow the repo’s AGENTS.md, [art decisions](../../art-direction/decisions.md) and [art workflow](../../docs/production-workflows/art-flows/README.md). Start from the named control. Confirm the actual selected asset and revision rather than trusting its display name. Preserve player scale, functional geometry, identity and what this observer can see. Start with already permitted files or manual work. Return the smallest matched visual comparison, exact source/recipe and revision, what passed, and the first blocker. Mark concept, editor and packaged evidence distinctly. Use the [study record](../../docs/production-workflows/art-flows/study-record.md) rather than creating another tracking system.
 
+The Git checkout contains the asset selections and hashes, not the GLBs. For an offline check, use the [asset workspace procedure](../../docs/asset-workflow.md#edit-or-generate-art) to retrieve only the selected, permitted file into an external folder. The development index’s export is a comparison control, not necessarily an editable original.
+
 For a packaged study, follow the [Unreal art handoff](../../docs/production-workflows/unreal/art.md). If the fixture or supported editing seam is missing, return the best read-only/editor evidence and name what is missing. Don't add missing game mechanics or publication infrastructure to make a proposed study pass.
 
 ## Warmer live look
