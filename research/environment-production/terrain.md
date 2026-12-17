@@ -21,7 +21,7 @@ Link the source, [license](https://creativecommons.org/licenses/by/4.0/) and a d
 
 ## Worked example near Wānaka
 
-The example is centered at E 1,296,000 N 5,044,000, approximately 169.16335° E, 44.69290° S, near Mount Iron. [Local survey record](https://data.linz.govt.nz/layer/113095-otago-wanaka-lidar-1m-dem-2022-2023/). Treat this as a candidate crop. Confirm full coverage, water and actual heights before using the conversion below.
+The example is centered at E 1,296,000 N 5,044,000, approximately 169.16335° E, 44.69290° S, near Mount Iron. The commands use **national layer 121859**. The [local survey record](https://data.linz.govt.nz/layer/113095-otago-wanaka-lidar-1m-dem-2022-2023/) gives context only. If you choose that regional export (113095) instead, use its own attribution with Queenstown-Lakes District Council as licensor. Keep inputs from the two products distinct. Treat this as a candidate crop. Confirm full coverage, water and actual heights before using the conversion below.
 
 ### 1. Make one metric master
 
@@ -57,7 +57,7 @@ The scale gives 32 integer steps per metre. In the separate Unreal project, open
 
 ### 3. Prove a join before adding more land
 
-As a separate import trial, split the same encoded master into four 1,009 × 1,009 tiles. Each advances 1,008 samples, so both neighbors contain the shared boundary vertex. Use the same height transform everywhere. This POSIX shell example numbers rows from the north.
+For an **offline seam check**, split the same encoded master into four 1,009 × 1,009 tiles. Each advances 1,008 samples, so both neighbors contain the shared boundary vertex. Use the same height transform everywhere. This POSIX shell example numbers rows from the north.
 
 ```sh
 for y in 0 1; do
@@ -67,7 +67,11 @@ for y in 0 1; do
 done
 ```
 
-Compare the decoded elevation samples along each shared edge and at the center corner. Check the tiled import reconstructs the same orientation, overall dimensions and profile as the single image. Follow a stream and a road across a join in both directions. Also inspect normals, materials and vegetation, which can disagree even with exact heights.
+Compare the decoded elevation samples along each shared edge and at the center corner. To reassemble, discard the first column of the east tiles and the first row of the south tiles, including both on the southeast tile. The result must equal the 2,017² source sample for sample.
+
+**Use the single `wanaka.png` for this Unreal import.** [Legacy World Composition](https://dev.epicgames.com/documentation/unreal-engine/world-composition-user-guide?application_version=4.27) expects shared edges. Epic’s [UE5 tiled image example](https://issues.unrealengine.com/issue/UE-241268) multiplies tile count by file resolution. A reader that packs this way sees 2,018 samples and duplicates the join. That issue concerned a since-resolved weightmap regression, so verify the installed importer’s reported dimensions and sample positions before using a multi-file set. If it concatenates, split without overlap on a compatible extent or use a single raster with World Partition. Keep weightmaps on the identical grid. Reject a silent resize or crop. For example, compare a separate 505² crop with 25 non-overlapping 101² files in a 5 × 5 layout. Start each window at `(101 × column, 101 × row)` from index zero. A concatenating reader should report 505², or 4 × 4 components with 126 quads each.
+
+Follow a stream and a road across a join in both directions. Also inspect normals, materials and vegetation, which can disagree even with exact heights.
 
 **Evidence, 16 December 2026.** With GDAL 3.10.3, two synthetic adjoining 1 m rasters spanning 100–856 m in eighth-metre increments produced a 2,017² UInt16 image. The decoded master matched the resampled test values exactly and all four pairwise tile seams matched. This exercises mosaic, resampling, encoding and splitting on representable values. No real Wānaka pixels or Unreal import were tested here.
 
