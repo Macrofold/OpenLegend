@@ -439,19 +439,12 @@ impl NativeWorldSession {
         if named.is_some() {
             path.push(InventoryCrumb::new(parent, named));
         }
-        let action_problem = crate::consumption::action_problem(
-            &state.installed,
-            actor,
-            state.physical.header.paused,
-        )
-        .map_err(failure)?;
-        let eater = crate::consumption::Eater::current(&state.installed, &state.physical, actor)
-            .map_err(failure)?;
+        let uses = ItemUseRead::new(state, actor)?;
         Ok(consume(
             Some(DirectInventory {
                 breadcrumbs: &path,
                 container: metadata,
-                can_act: action_problem.is_none() && body.action.is_none(),
+                can_act: uses.can_act(),
                 body_ports: body
                     .body
                     .as_ref()
@@ -459,8 +452,8 @@ impl NativeWorldSession {
                 state,
                 actor,
                 children: state.inventory.direct_items(&parent.id),
-                eater,
-                action_problem,
+                eater: uses.eater,
+                action_problem: uses.blocked,
                 budget: &self.budget,
             }),
             &self.budget,

@@ -47,6 +47,16 @@ pub(crate) fn equipment_preview(
     item: &Entity,
     budget: &ByteBudget,
 ) -> Result<(JsText, ByteReservation), ExecutionError> {
+    equipment_label(state, actor, item, &COPY.auto_equip, budget)
+}
+
+pub(crate) fn equipment_label(
+    state: &SimulationState,
+    actor: &Entity,
+    item: &Entity,
+    label: &JsText,
+    budget: &ByteBudget,
+) -> Result<(JsText, ByteReservation), ExecutionError> {
     let capacity = state
         .inventory
         .attachment_count(&actor.id)
@@ -60,7 +70,7 @@ pub(crate) fn equipment_preview(
     let comma = JsText::from(", ");
     let period = JsText::from(".");
     let mut names = Vec::with_capacity(capacity);
-    names.push(&COPY.auto_equip);
+    names.push(label);
     for conflict in crate::execution::equipment_conflicts(state, &actor.id, item) {
         names.push(if names.len() == 1 {
             &COPY.put_away

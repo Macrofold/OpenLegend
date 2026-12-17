@@ -646,21 +646,19 @@ void AOpenLegendPlayer::ApplyView()
     const bool bScopeChanged = !Timeline.Equals(SelectedTimeline, ESearchCase::CaseSensitive)
         || !Scope.Equals(SelectionScope, ESearchCase::CaseSensitive);
     if (bScopeChanged || !bKeepGesture) ReleaseSteering();
-    if (!View)
+    // A live handoff can rotate control without an intervening empty view.
+    // The session retains the private owner across a temporary transport gap.
+    if (bScopeChanged && Owner && SameWireText(ComposerOwner, Owner->GetPrivateDraftOwner()))
+        SuspendSpeechDraft();
+    if (SuspendedSpeechDraft && (!Owner || !SameWireText(SuspendedSpeechDraft->Owner, Owner->GetPrivateDraftOwner())))
+        SuspendedSpeechDraft.Reset();
+    if (!View && (!Owner || !Owner->IsViewTemporarilyUnavailable()))
     {
-        if (Owner && Owner->IsViewTemporarilyUnavailable())
-        {
-            if (bScopeChanged) SuspendSpeechDraft();
-        }
-        else
-        {
-            SuspendedSpeechDraft.Reset();
-            bLookReady = false;
-            bHasPresentedWorld = false;
-            bOpeningFrameUnavailable = false;
-            // A reconnect can restore the drawer. A new session must not inherit it.
-            if (MenuPage == EOpenLegendMenuPage::Game) ShowMenu(EOpenLegendMenuPage::Closed);
-        }
+        bLookReady = false;
+        bHasPresentedWorld = false;
+        bOpeningFrameUnavailable = false;
+        // A reconnect can restore the drawer. A new session must not inherit it.
+        if (MenuPage == EOpenLegendMenuPage::Game) ShowMenu(EOpenLegendMenuPage::Closed);
     }
     if (bScopeChanged)
     {
@@ -696,6 +694,7 @@ void AOpenLegendPlayer::ApplyView()
         MapClarifications.Reset();
         bComposerOpen = false;
         ResetWorldHover();
+        if (MenuPage == EOpenLegendMenuPage::InView) ShowMenu(EOpenLegendMenuPage::Closed);
     }
     else if (View && bComposerOpen && !SameWireText(ComposerOwner, Owner->GetPrivateDraftOwner()))
     {
@@ -750,7 +749,7 @@ void AOpenLegendPlayer::ApplyView()
         for (const auto& Reply : TrackedReplies) Reply->Retry = {};
         ScheduleReceiptCheck();
     }
-    if (bScopeChanged) RestoreSpeechDraft();
+    if (SuspendedSpeechDraft) RestoreSpeechDraft();
     if (bChoosingContact && MenuPage == EOpenLegendMenuPage::InView) RefreshContactChoices(View);
     bool bKeepStaleInspection = false;
     if (CatalogueKey.IsSet() && !CatalogueIsCurrent(View))
@@ -1435,14 +1434,16 @@ void AOpenLegendPlayer::BrowseActions()
     RequestOffers(MoveTemp(Context));
 }
 
-AOpenLegendPlayer::FCatalogueKey AOpenLegendPlayer::ReadCatalogueKey(const FObject& View)
+AOpenLegendPlayer::FCatalogueKey AOpenLegendPlayer::ReadCatalogueKey(const FObject& View, const FObject& Context)
 {
     const auto Player = Object(View, TEXT("player"));
     return {
         NumberOr(Player, TEXT("life"), -1),
         NumberOr(Player, TEXT("knowledgeRevision"), -1),
         NumberOr(Player, TEXT("inventoryRevision"), -1),
-        Bool(Object(View, TEXT("clock")), TEXT("paused"))
+        Bool(Object(View, TEXT("clock")), TEXT("paused")),
+        // Only item menus need to renew equipment offers when work starts or ends.
+        Context && Context->HasField(TEXT("itemId")) && Object(Player, TEXT("action")).IsValid()
     };
 }
 
@@ -1454,7 +1455,7 @@ bool AOpenLegendPlayer::CatalogueIsCurrent(const FObject& View)
     if (View == CheckedCatalogueView.Pin()) return bCatalogueCurrentForCheckedView;
     CheckedCatalogueView = View;
     bCatalogueCurrentForCheckedView = false;
-    if (*CatalogueKey != ReadCatalogueKey(View)) return false;
+    if (*CatalogueKey != ReadCatalogueKey(View, CatalogueContext)) return false;
     const auto Rows = View->TryGetField(TEXT("entities"));
     // Only the contacts named by these offers need checking. A stream update
     // that shares the same entity rows needs no contact walk or menu request.
@@ -1568,7 +1569,7 @@ void AOpenLegendPlayer::RequestOffers(TSharedPtr<FJsonObject> Context, bool bFoc
     CatalogueContacts.Reset();
     CheckedCatalogueView.Reset();
     CatalogueEntityRows.Reset();
-    CatalogueKey = ReadCatalogueKey(RequestView);
+    CatalogueKey = ReadCatalogueKey(RequestView, CatalogueContext);
     if (!Target.IsEmpty()) CatalogueContacts.Add(Target, TargetRevision);
     // A full catalogue names its contacts only in the response. Keep the
     // request's permitted rows so a late answer cannot claim a newer revision.
@@ -2020,12 +2021,14 @@ void AOpenLegendPlayer::SuspendSpeechDraft()
     if (!Composer || !bComposerOpen || ComposerOwner.IsEmpty()) return;
     SaveComposerDraft();
     if (auto Draft = CaptureComposerDraft())
-        SuspendedSpeechDraft = FSuspendedSpeechDraft{ComposerOwner, DraftTarget, MoveTemp(Draft), ComposerMode};
+        SuspendedSpeechDraft = FSuspendedSpeechDraft{ComposerOwner, DraftTarget, MoveTemp(Draft), ComposerMode, bUnaddressedSpeechDraft};
 }
 
 void AOpenLegendPlayer::RestoreSpeechDraft()
 {
-    if (!SuspendedSpeechDraft) return;
+    // Take control leaves the menu open. Escape must dismiss that menu before
+    // the draft can receive input, even when its old recipient has expired.
+    if (!SuspendedSpeechDraft || !Steering.CanControl() || MenuPage != EOpenLegendMenuPage::Closed) return;
     const FSuspendedSpeechDraft Draft = MoveTemp(*SuspendedSpeechDraft);
     SuspendedSpeechDraft.Reset();
     if (!Composer || !Scene || !SameWireText(Draft.Owner, Session()->GetPrivateDraftOwner())) return;
@@ -2036,7 +2039,7 @@ void AOpenLegendPlayer::RestoreSpeechDraft()
     if (ShowsReplyHistory()) ReadActiveReplies();
     const auto Contact = Draft.Target.IsEmpty() ? nullptr : Scene->CurrentContact(Draft.Target);
     FString Label;
-    if (!ComposerSubject(Draft.Mode,Draft.Target,Label))
+    if (Draft.bNeedsRecipient || !ComposerSubject(Draft.Mode,Draft.Target,Label))
     {
         // A new control grant or sight lease can replace a public contact.
         // Keep the player's words without assuming who they apply to.

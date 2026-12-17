@@ -346,6 +346,7 @@ impl LiveSaves {
         {
             pending.fault = true;
             drop(pending);
+            self.world.writer_failed();
             eprintln!("Ordinary world save failed: {error}");
             self.signal_view();
             self.wake.notify_one();

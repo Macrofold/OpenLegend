@@ -335,7 +335,10 @@ impl WorldHost {
         store.assert_write_admission()?;
         let dispatch = SerialDispatch::new(&self.budget, self.pool.capacity())?;
         session.check_current_work()?;
-        let (durable, _) = watch::channel(receipt.accepted_cut);
+        let (durable, _) = watch::channel(Durability {
+            through: receipt.accepted_cut,
+            failed: false,
+        });
         session.activate(receipt)?;
         let fence = session.fence();
         let (delayed_decision_clock, _) = watch::channel(session.clock()?.paused);
@@ -367,6 +370,13 @@ impl WorldHost {
     }
 }
 
+/// A failed writer cannot promise another acknowledgement. Keep the last
+/// confirmed cut so a late subscriber can still recognize saved work.
+pub(crate) struct Durability {
+    pub(crate) through: u64,
+    failed: bool,
+}
+
 pub struct HostedWorld {
     host: Arc<WorldHost>,
     store: Arc<Store>,
@@ -377,7 +387,7 @@ pub struct HostedWorld {
     waiting: Arc<Semaphore>,
     pub(crate) operations: TaskTracker,
     closing: AtomicBool,
-    durable: watch::Sender<u64>,
+    durable: watch::Sender<Durability>,
     delayed_decision_clock: watch::Sender<bool>,
     pending_source_edits: Mutex<BTreeSet<Arc<str>>>,
     // An unresolved SQL outcome retains the actual candidate output and prefix.
@@ -889,31 +899,42 @@ impl HostedWorld {
         self.call(move |session| session.acknowledge(receipt))
             .await?;
         self.durable.send_if_modified(|previous| {
-            if through <= *previous {
+            if through <= previous.through {
                 return false;
             }
-            *previous = through;
+            previous.through = through;
             true
         });
         Ok(())
     }
 
-    pub(crate) fn durability_changes(&self) -> watch::Receiver<u64> {
+    pub(crate) fn durability_changes(&self) -> watch::Receiver<Durability> {
         self.durable.subscribe()
     }
 
+    pub(crate) fn writer_failed(&self) {
+        self.durable.send_modify(|state| state.failed = true);
+    }
+
     /// Wait for the caller's already selected accepted prefix under the
-    /// ordinary save timer. Subsequent world activity cannot extend it.
+    /// ordinary save timer. A latched fault ends waits for unsaved work
+    /// without asserting whether an uncertain SQL write committed.
     pub(crate) async fn when_durable(
         &self,
         required: u64,
         until: tokio::time::Instant,
     ) -> Result<(), WorldError> {
         let mut saved = self.durable.subscribe();
-        tokio::time::timeout_at(until, saved.wait_for(|through| *through >= required))
-            .await
-            .map_err(|_| HostError::Busy)?
-            .map_err(|_| HostError::Closed)?;
+        let progress = tokio::time::timeout_at(
+            until,
+            saved.wait_for(|state| state.through >= required || state.failed),
+        )
+        .await
+        .map_err(|_| HostError::Busy)?
+        .map_err(|_| HostError::Closed)?;
+        if progress.through < required {
+            return Err(StoreError::WriterUnavailable.into());
+        }
         Ok(())
     }
 

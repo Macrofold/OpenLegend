@@ -1,6 +1,7 @@
 //! One selected player's current Send preconditions. Target routing never
 //! supplies authority: the selected world reader proves an acquired role.
 use super::*;
+use crate::commands::SpeechTargetRole;
 use crate::worlds::InstalledPersonalNameReader;
 use serde::Serialize;
 
@@ -82,7 +83,7 @@ impl Simulation {
         account: &str,
         actor_id: &'a str,
         mode: InteractionMode,
-        target_id: Option<&'a str>,
+        recipient: Option<(&'a str, SpeechTargetRole)>,
         budget: &crate::host::ByteBudget,
         utterance_event_id: Option<&str>,
     ) -> Result<PlayerInteractionFacts<'a>, ActorReadError> {
@@ -116,7 +117,7 @@ impl Simulation {
         let mut recipient_can_respond = None;
         let mut recipient_name = None;
         let mut recipient_description = None;
-        if let Some(target_id) = target_id.filter(|_| speaking) {
+        if let Some((target_id, role)) = recipient.filter(|_| speaking) {
             let names = InstalledPersonalNameReader::prepare(
                 &self.state.physical,
                 &self.state.reception,
@@ -200,9 +201,11 @@ impl Simulation {
                     })
                     .map(|header| &header.reference);
             }
+            // The speaker can address a remembered person without recognizing
+            // a body. Keep the selected role separate from body identity.
             recipient_description = Some(
                 names
-                    .capture_observer_name(target_id, budget)
+                    .capture_intended_name(target_id, role, budget)
                     .map_err(|error| ActorReadError::Capture(error.into()))?,
             );
             recipient_name = if target_id == actor_id {
@@ -226,7 +229,7 @@ impl Simulation {
             actor_available,
             recipient_available,
             funding_actor_id: if reply {
-                target_id.expect("reply has selected target")
+                recipient.expect("reply has selected target").0
             } else {
                 actor_id
             },
@@ -236,7 +239,7 @@ impl Simulation {
             addressed_source,
             recipient_name,
             recipient_description,
-            public_appeals: if actor_available && speaking && target_id.is_none() {
+            public_appeals: if actor_available && speaking && recipient.is_none() {
                 &self.state.installed.speech_action.value().public_appeals
             } else {
                 &[]

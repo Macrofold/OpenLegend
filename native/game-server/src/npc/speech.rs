@@ -225,7 +225,7 @@ pub(super) fn draft_target_in_world(
         &scope.account_id,
         &scope.actor_id,
         InteractionMode::Speak,
-        Some(&actor),
+        Some((&actor, role)),
         None,
         |facts| -> Result<_, RuntimeError> {
             if !facts.actor_available {

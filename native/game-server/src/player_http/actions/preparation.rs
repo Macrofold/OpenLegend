@@ -2,9 +2,10 @@
 //! authorized read. Only the public heat reference crosses the wire.
 use super::*;
 use crate::player_references::PlayerReferences;
+use crate::player_scene::{ItemCommand, equipment_action};
 use openlegend_simulation::{
     capture::PlayerObservedBody,
-    runtime::{RuntimeFoodMenu, RuntimePreparation},
+    runtime::{RuntimeItemMenu, RuntimePreparation},
 };
 
 const CATEGORY: &str = "Create";
@@ -65,15 +66,16 @@ struct PreparationAction<'a> {
 
 #[derive(Serialize)]
 #[serde(untagged)]
-enum FoodAction<'a> {
+enum ItemAction<'a> {
     Cooking(PreparationAction<'a>),
+    Equipment(BodyAction<'a, ItemCommand<'a>>),
     Eating(EatAction<'a>),
     Fire(super::fire::FireAction<'a>),
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct EatAction<'a> {
+pub(super) struct BodyAction<'a, C> {
     id: String,
     label: JsText,
     category: &'static str,
@@ -83,18 +85,18 @@ pub(super) struct EatAction<'a> {
     enabled: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     reason: Option<&'a str>,
-    intent: EatIntent<'a>,
+    intent: BodyIntent<C>,
 }
 
 #[derive(Serialize)]
-struct EatIntent<'a> {
+struct BodyIntent<C> {
     kind: &'static str,
-    command: EatCommand<'a>,
+    command: C,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct EatCommand<'a> {
+pub(super) struct EatCommand<'a> {
     #[serde(rename = "type")]
     kind: &'static str,
     item_id: &'a str,
@@ -110,8 +112,8 @@ pub(super) fn action_blocker(controls: bool, paused: bool) -> Option<&'static st
     }
 }
 
-/// Fund the owned label and row before constructing an exact Eat command.
-/// The offered name and reason remain borrowed from the accepted menu cut.
+pub(super) type EatAction<'a> = BodyAction<'a, EatCommand<'a>>;
+
 pub(super) fn eat_choice<'a>(
     item_id: &'a str,
     name: &'a JsText,
@@ -119,6 +121,20 @@ pub(super) fn eat_choice<'a>(
     reason: Option<&'a str>,
     custody: &mut ByteReservation,
 ) -> Result<EatAction<'a>, CapacityError> {
+    body_choice(item_id, name, verb, reason, custody, || {
+        (format!("eat-{item_id}"), EatCommand { kind: "eat", item_id })
+    })
+}
+
+/// Fund the row, command and label before allocating the owned strings.
+fn body_choice<'a, C>(
+    item_id: &'a str,
+    name: &'a JsText,
+    verb: &'a str,
+    reason: Option<&'a str>,
+    custody: &mut ByteReservation,
+    command: impl FnOnce() -> (String, C),
+) -> Result<BodyAction<'a, C>, CapacityError> {
     custody.resize(
         custody
             .bytes()
@@ -128,8 +144,9 @@ pub(super) fn eat_choice<'a>(
     let mut label = JsText::from(verb);
     label.push_str(" ");
     label.push_text(name);
-    Ok(EatAction {
-        id: format!("eat-{item_id}"),
+    let (id, command) = command();
+    Ok(BodyAction {
+        id,
         label,
         category: "Body",
         description: verb,
@@ -137,18 +154,12 @@ pub(super) fn eat_choice<'a>(
         item_id,
         enabled: reason.is_none(),
         reason,
-        intent: EatIntent {
-            kind: "command",
-            command: EatCommand {
-                kind: "eat",
-                item_id,
-            },
-        },
+        intent: BodyIntent { kind: "command", command },
     })
 }
 
 pub(super) fn render<'a>(
-    menu: RuntimeFoodMenu<'a>,
+    menu: RuntimeItemMenu<'a>,
     controls: bool,
     selected_item: Option<&'a str>,
     budget: &ByteBudget,
@@ -213,7 +224,7 @@ pub(super) fn render<'a>(
             },
             None => Intent::Unavailable,
         };
-        actions.push(FoodAction::Cooking(PreparationAction {
+        actions.push(ItemAction::Cooking(PreparationAction {
             id: format!("cook-{}", sha256_hex(signature.as_bytes())),
             label,
             category: CATEGORY,
@@ -241,28 +252,49 @@ pub(super) fn render<'a>(
             }
         }
     }
-    let has_cooking = !actions.is_empty();
+    let cooking_count = actions.len();
     if let Some((fire, heat)) = menu.fire.as_ref().zip(menu.heat.first()) {
         for choice in &fire.choices {
-            actions.push(FoodAction::Fire(super::fire::render_choice(
+            actions.push(ItemAction::Fire(super::fire::render_choice(
                 choice, fire, &heat.target, &heat.name, blocker, &mut custody,
             )?));
         }
-        return if has_cooking {
+        return if cooking_count != 0 {
             resource_menu_categories(menu.sequence, &actions, &[CATEGORY, fire.category], budget)
         } else {
             resource_menu(menu.sequence, &actions, fire.category, budget)
         };
     }
+    if let Some(gear) = menu.equipment {
+        let item = gear.item;
+        custody.resize(custody.bytes().checked_add(item.id.len() + 16).ok_or(CapacityError)?)?;
+        let offer = equipment_action(item, controls, gear.can_act, gear.fits);
+        let mut row = body_choice(
+            item.id,
+            &item.named.name,
+            offer.label,
+            offer.reason,
+            &mut custody,
+            || (offer.id, offer.command),
+        )?;
+        if row.enabled && !item.equipped {
+            let (label, reservation) = gear.equip_label(&row.label, budget)?;
+            custody.merge(reservation)?;
+            row.label = label;
+        }
+        actions.push(ItemAction::Equipment(row));
+    }
     if let Some((item_id, (name, offer))) = selected_item.zip(menu.eating) {
-        actions.push(FoodAction::Eating(eat_choice(
+        actions.push(ItemAction::Eating(eat_choice(
             item_id,
             name,
             offer.label,
             blocker.or(offer.reason),
             &mut custody,
         )?));
-        if has_cooking {
+    }
+    if actions.len() > cooking_count {
+        if cooking_count != 0 {
             return resource_menu_categories(menu.sequence, &actions, &[CATEGORY, "Body"], budget);
         }
         return resource_menu(menu.sequence, &actions, "Body", budget);

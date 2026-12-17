@@ -39,6 +39,13 @@ bool Dispatch(FSlateApplication& Slate, const TSharedRef<SWindow>& Window, const
 {
     FString Op, Value;
     if (!Line.Split(TEXT(" "), &Op, &Value)) return false;
+    if (Op == TEXT("focus"))
+    {
+        // Exercise the game's activation listener through virtual Slate only.
+        // Never activate a native window or application.
+        if (Value != TEXT("off") && Value != TEXT("on")) return false;
+        return Slate.OnApplicationActivationChanged(Value == TEXT("on"));
+    }
     const FModifierKeysState Mods;
     if (Op == TEXT("text"))
     {

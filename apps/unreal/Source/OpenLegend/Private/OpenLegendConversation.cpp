@@ -239,6 +239,8 @@ void AOpenLegendPlayer::SettleSubmittedDraft(bool bAccepted)
     // including when the player happens to type the same words again.
     if (Owner->LoadPrivateDraft(Submitted->Key) == Submitted->Draft)
         Owner->RetainPrivateDraft(Submitted->Key, Owner->GetPrivateDraftOwner(), nullptr);
+    if (SuspendedSpeechDraft && SuspendedSpeechDraft->Draft == Submitted->Draft)
+        SuspendedSpeechDraft.Reset();
     if (Composer && CurrentComposerDraft == Submitted->Draft)
     {
         bUnaddressedSpeechDraft = false;
@@ -573,7 +575,7 @@ void AOpenLegendPlayer::RefreshAppeals()
     }
 }
 
-void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, const FString& Contact)
+void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, FString Contact)
 {
     if (!Session() || !Composer || !Steering.CanControl()) return;
     FString Label;
@@ -583,9 +585,11 @@ void AOpenLegendPlayer::BeginWorldComposer(EComposerMode Mode, const FString& Co
     const FString Reference=Mode==EComposerMode::Speak ? String(Body,TEXT("communicationReference")) : FString();
     FString Recipient=Contact, RememberedLabel;
     if (!Reference.IsEmpty() && ComposerSubject(Mode,Reference,RememberedLabel)) { Recipient=Reference; Label=RememberedLabel; }
+    // Closing the menu can restore a suspended draft and change Target. Keep
+    // the chosen contact by value and transfer any unaddressed words afterwards.
+    if (!ShowMenu(EOpenLegendMenuPage::Closed)) return;
     const auto Unaddressed = bComposerOpen && bUnaddressedSpeechDraft && Mode == ComposerMode ? CaptureComposerDraft() : nullptr;
     SaveComposerDraft();
-    if (!ShowMenu(EOpenLegendMenuPage::Closed)) return;
     // A changing contact must not let an old action catalogue clear this composer.
     // The old draft has already been saved under its original subject.
     ClearSelection();

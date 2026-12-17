@@ -185,7 +185,7 @@ private:
     struct FCatalogueKey
     {
         double Life, Knowledge, Inventory;
-        bool bPaused;
+        bool bPaused, bItemActionBusy;
         bool operator==(const FCatalogueKey&) const = default;
     };
     TOptional<FCatalogueKey> CatalogueKey, SpeechAvailabilityKey;
@@ -357,6 +357,7 @@ private:
         FString Owner, Target;
         TSharedPtr<FComposerDraft> Draft;
         EComposerMode Mode;
+        bool bNeedsRecipient;
     };
     TOptional<FSuspendedSpeechDraft> SuspendedSpeechDraft;
 
@@ -474,7 +475,7 @@ private:
     void BrowseContacts();
     void RefreshContactChoices(const OpenLegend::FObject& View);
     void BrowseActions();
-    static FCatalogueKey ReadCatalogueKey(const OpenLegend::FObject& View);
+    static FCatalogueKey ReadCatalogueKey(const OpenLegend::FObject& View, const OpenLegend::FObject& Context = nullptr);
     bool CatalogueIsCurrent(const OpenLegend::FObject& View);
     void InvalidateOfferCatalogue();
     void RefreshOfferCatalogue();
@@ -498,7 +499,7 @@ private:
     void OpenWorldComposer(bool bAct, const FString& Contact = {});
     void OpenTypedAction(const FString& Contact = {});
     void OpenComposer(const FString& Contact);
-    void BeginWorldComposer(EComposerMode Mode, const FString& Contact);
+    void BeginWorldComposer(EComposerMode Mode, FString Contact);
     void CloseWorldComposer();
     void SaveComposerDraft();
     TSharedPtr<FComposerDraft> CaptureComposerDraft();

@@ -7,6 +7,7 @@ use crate::{
     store::{ConversationJob, JobRequest},
 };
 use openlegend_simulation::{
+    commands::SpeechTargetRole,
     encoding::{json_record, sha256_hex},
     host::ByteBudget,
     narration::{NameArticle, name_phrase},
@@ -332,7 +333,7 @@ fn accepted_source(
         &scope.account_id,
         &scope.actor_id,
         InteractionMode::Speak,
-        Some(target),
+        Some((target, SpeechTargetRole::Body)),
         Some(event),
         |facts| {
             if !facts.actor_available

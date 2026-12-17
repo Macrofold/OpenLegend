@@ -73,7 +73,7 @@ def interact(channel, game, profile):
             break
         if op == "help":
             print("click|right|double|move X Y, scroll DELTA, down|up|press KEY, "
-                  "text STRING, wait SECONDS, frame [PATH], quit", flush=True)
+                  "text STRING, focus off|on, wait SECONDS, frame [PATH], quit", flush=True)
             continue
         if op == "wait":
             seconds = float(value)

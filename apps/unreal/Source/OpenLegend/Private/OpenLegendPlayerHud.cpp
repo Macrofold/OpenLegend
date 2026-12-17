@@ -195,6 +195,7 @@ bool AOpenLegendPlayer::ShowMenu(EOpenLegendMenuPage Page)
     if (SettingsPanel && (Page==EMenu::Settings || Page==EMenu::Controls))
         SetOpenLegendSettingsPage(*SettingsPanel,Page==EMenu::Controls);
     RestoreMenuFocus(PreviousPage,Page);
+    if (Page == EMenu::Closed) RestoreSpeechDraft();
     if (WorkspaceTabScroll)
         if (const auto* Tab = WorkspaceTabs.Find(RecordTabFor(Page)))
             WorkspaceTabScroll->ScrollDescendantIntoView(*Tab, false, EDescendantScrollDestination::IntoView, 8);
@@ -1083,11 +1084,9 @@ void AOpenLegendPlayer::BuildHud()
                 return HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty()
                     ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
             })[SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
-                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
-                    .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()
-                        ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-                    .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game to confirm your request…")); })]
-                + SVerticalBox::Slot().AutoHeight()[
+                // Anchor the offer above transient notices. If a notice expires
+                // under the pointer, the same click must not walk into the world.
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[
                     SNew(SHorizontalBox)
                     .Visibility_Lambda([this] { return Storage && Storage->Phase == EStoragePhase::Offer
                         ? EVisibility::Visible : EVisibility::Collapsed; })
@@ -1149,6 +1148,10 @@ void AOpenLegendPlayer::BuildHud()
                         if (MenuPage == EMenu::Journal && ReadingPanel) OpenOpenLegendPlans(*ReadingPanel, true);
                         return FReply::Handled();
                     })]
+                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
+                    .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()
+                        ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+                    .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game to confirm your request…")); })]
                 + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
                     .Text_UObject(this, &AOpenLegendPlayer::HeardSpeech)
                     .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]]]]

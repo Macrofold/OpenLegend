@@ -4,7 +4,7 @@ import { nativeText } from '../../narration.js';
 import type { WorldEvent, WorldState } from '../../types.js';
 
 export const BASE_PLAYTEST_MILESTONES = [
-  { id: BASE_PLAYTEST_AUDIENCE_MILESTONE.id, label: 'Talk with Ada' },
+  { id: BASE_PLAYTEST_AUDIENCE_MILESTONE.id, label: 'Notice someone speaking' },
   { id: 'invent', label: 'Invent a sling with live AI' },
   { id: 'craft', label: 'Craft and equip a ranged weapon' },
   { id: 'hunt', label: 'Hunt and harvest' },

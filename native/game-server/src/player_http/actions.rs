@@ -131,10 +131,8 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
         .game
         .world
         .capture(move |session| {
-            Ok(authority.current(
+            Ok(authority.current_view(
                 &scoped,
-                Capability::Play,
-                false,
                 |scope, controls| -> Result<_, RuntimeError> {
                     let mut impact = None;
                     let rendered = (|| {
@@ -254,10 +252,11 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                         .scoped(scope)
                         .map_err(RuntimeError::application_refused)?;
                     if let Some(item) = item.as_deref() {
-                        return session.with_player_food_menu(
+                        return session.with_player_item_menu(
                             &scope.account_id,
                             &scope.actor_id,
                             Some(item),
+                            for_menu.is_none(),
                             |body| preparation::heat_contact(&references, body, for_menu.as_deref()),
                             |queries| game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())
                                 .map_err(RuntimeError::application_refused),
@@ -300,10 +299,11 @@ pub(super) async fn menu(State(state): State<PlayerRoutes>, request: Request) ->
                     if offered.is_some() {
                         return Ok(offered);
                     }
-                    session.with_player_food_menu(
+                    session.with_player_item_menu(
                         &scope.account_id,
                         &scope.actor_id,
                         None,
+                        false,
                         |body| preparation::heat_contact(&references, body, Some(selected)),
                         |queries| game.spatial.compute_cached(structures.as_ref(), queries, budget).map(|answer| answer.into_parts())
                             .map_err(RuntimeError::application_refused),

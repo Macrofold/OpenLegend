@@ -175,7 +175,7 @@ pub use player::{
     CoordinateRefusal, DirectInventory, FireOperation, InteractionMode, InventoryContainer,
     InventoryCrumb, InventoryGroup, PlayerInteractionFacts, ResolvedInventoryGroup,
     RuntimeContactMenu, RuntimeFireChoice, RuntimeFireMenu, RuntimeFishOffer, RuntimeFishTool,
-    RuntimeFoodMenu, RuntimeGatherOffer, RuntimeHearthCatalogue, RuntimeHearthShape,
+    RuntimeEquipmentChoice, RuntimeItemMenu, RuntimeGatherOffer, RuntimeHearthCatalogue, RuntimeHearthShape,
     RuntimeAssemblyCatalogue, RuntimeAssemblyShape,
     RuntimeHarvestOffer, RuntimeHeatContact, RuntimePickupLot, RuntimePickupOffer, RuntimePlayerCommand, StorageApproach,
     RuntimePlayerInputState, RuntimePlayerPublication, RuntimePlayerRead, RuntimePreparation,

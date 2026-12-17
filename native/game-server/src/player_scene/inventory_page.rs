@@ -228,19 +228,60 @@ fn held_placement(
     })
 }
 
+pub(crate) fn equipment_action(
+    item: OwnedItem<'_>,
+    controlling: bool,
+    can_act: bool,
+    fits: bool,
+) -> Action<'_> {
+    let (kind, label) = if item.equipped {
+        ("unequip", COPY.unequip_label.as_str())
+    } else {
+        ("equip", COPY.equip_label.as_str())
+    };
+    let reason = if !controlling {
+        Some(COPY.control_required.as_str())
+    } else if !can_act {
+        Some(COPY.busy.as_str())
+    } else if item.quantity != 1 {
+        Some(COPY.single_lot.as_str())
+    } else if !fits {
+        Some(COPY.incompatible.as_str())
+    } else {
+        None
+    };
+    Action {
+        id: format!("{kind}-{}", item.id),
+        label,
+        enabled: reason.is_none(),
+        command: ItemCommand {
+            kind,
+            item_id: item.id,
+            target_id: None,
+            target_revision: None,
+            expected_revision: item.equipped.then_some(item.revision),
+            placement_revision: item.equipped.then_some(item.placement_revision),
+            quantity: None,
+            record_pin: None,
+            inventory_group: None,
+        },
+        reason,
+    }
+}
+
 #[derive(Serialize)]
-struct Action<'a> {
-    id: String,
-    label: &'a str,
-    command: ItemCommand<'a>,
+pub(crate) struct Action<'a> {
+    pub(crate) id: String,
+    pub(crate) label: &'a str,
+    pub(crate) command: ItemCommand<'a>,
     enabled: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    reason: Option<&'a str>,
+    pub(crate) reason: Option<&'a str>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ItemCommand<'a> {
+pub(crate) struct ItemCommand<'a> {
     #[serde(rename = "type")]
     kind: &'static str,
     item_id: &'a str,
@@ -491,41 +532,7 @@ impl PlayerScenePolicy {
             };
             let mut actions: Vec<_> = entry
                 .equipment_ports
-                .map(|_| {
-                    let (kind, label) = if item.equipped {
-                        ("unequip", COPY.unequip_label.as_str())
-                    } else {
-                        ("equip", COPY.equip_label.as_str())
-                    };
-                    let reason = if !controlling {
-                        Some(COPY.control_required.as_str())
-                    } else if !inventory.can_act {
-                        Some(COPY.busy.as_str())
-                    } else if item.quantity != 1 {
-                        Some(COPY.single_lot.as_str())
-                    } else if !entry.equipment_fits {
-                        Some(COPY.incompatible.as_str())
-                    } else {
-                        None
-                    };
-                    Action {
-                        id: format!("{kind}-{}", item.id),
-                        label,
-                        enabled: reason.is_none(),
-                        command: ItemCommand {
-                            kind,
-                            item_id: item.id,
-                            target_id: None,
-                            target_revision: None,
-                            expected_revision: item.equipped.then_some(item.revision),
-                            placement_revision: item.equipped.then_some(item.placement_revision),
-                            quantity: None,
-                            record_pin: None,
-                            inventory_group: None,
-                        },
-                        reason,
-                    }
-                })
+                .map(|_| equipment_action(*item, controlling, inventory.can_act, entry.equipment_fits))
                 .into_iter()
                 .collect();
             if let Some(eating) = &entry.eating {

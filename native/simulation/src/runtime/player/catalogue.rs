@@ -248,14 +248,17 @@ impl<'a> RuntimeActionCatalogue<'a> {
     ) -> Result<(), RuntimeError> {
         let state: &'a crate::simulation::SimulationState = &self.simulation.state;
         let actor = self.actor.id;
-        let Some(eating) = EatingRead::current(state, actor)? else {
+        let body = state.physical.entities.get(actor)
+            .ok_or_else(|| failure("inventory owner unavailable"))?;
+        let eating = ItemUseRead::new(state, body)?;
+        if eating.eater.is_none() {
             return Ok(());
         };
         state
             .inventory
             .visit_owned(
                 &state.physical,
-                eating.definitions,
+                &state.installed.retained,
                 actor,
                 actor,
                 &mut |item| {
@@ -270,35 +273,53 @@ impl<'a> RuntimeActionCatalogue<'a> {
     }
 }
 
-pub(super) struct EatingRead<'a> {
-    definitions: &'a crate::install::RetainedDefinitions,
-    eater: crate::consumption::Eater<'a>,
-    blocked: Option<&'a crate::worlds::InstalledActionMessage>,
+/// Prepare action blockers and meter eligibility once for one inventory read.
+pub(super) struct ItemUseRead<'a> {
+    state: &'a crate::simulation::SimulationState,
+    owner: &'a crate::state::Entity,
+    pub(super) eater: Option<crate::consumption::Eater<'a>>,
+    pub(super) blocked: Option<&'a crate::worlds::InstalledActionMessage>,
 }
 
-impl<'a> EatingRead<'a> {
-    pub(super) fn current(
+impl<'a> ItemUseRead<'a> {
+    pub(super) fn new(
         state: &'a crate::simulation::SimulationState,
-        actor: &str,
-    ) -> Result<Option<Self>, RuntimeError> {
-        let body = state
-            .physical
-            .entities
-            .get(actor)
-            .ok_or_else(|| failure("inventory owner unavailable"))?;
+        owner: &'a crate::state::Entity,
+    ) -> Result<Self, RuntimeError> {
         let installed = &state.installed;
-        let blocked =
-            crate::consumption::action_problem(installed, body, state.physical.header.paused)
-                .map_err(failure)?;
-        Ok(
-            crate::consumption::Eater::current(installed, &state.physical, body)
-                .map_err(failure)?
-                .map(|eater| Self {
-                    definitions: &installed.retained,
-                    eater,
-                    blocked,
-                }),
-        )
+        Ok(Self {
+            state,
+            owner,
+            blocked: crate::consumption::action_problem(installed, owner, state.physical.header.paused)
+                .map_err(failure)?,
+            eater: crate::consumption::Eater::current(installed, &state.physical, owner)
+                .map_err(failure)?,
+        })
+    }
+
+    pub(super) fn can_act(&self) -> bool {
+        self.blocked.is_none() && self.owner.actor.as_ref().is_some_and(|body| body.action.is_none())
+    }
+
+    pub(super) fn equipment(
+        &self,
+        item: crate::install::OwnedItem<'a>,
+    ) -> Result<Option<super::RuntimeEquipmentChoice<'a>>, RuntimeError> {
+        let definition = self.state.installed.retained.items.get(item.definition_id)
+            .ok_or_else(|| failure("inventory definition unavailable"))?;
+        if definition.equipment_ports().is_none() {
+            return Ok(None);
+        }
+        let entity = self.state.physical.entities.get(item.id)
+            .ok_or_else(|| failure("inventory item unavailable"))?;
+        Ok(Some(super::RuntimeEquipmentChoice {
+            item,
+            can_act: self.can_act(),
+            fits: crate::execution::equipment_fits(self.state, self.owner, entity),
+            state: self.state,
+            owner: self.owner,
+            entity,
+        }))
     }
 
     pub(super) fn offer(
@@ -308,13 +329,11 @@ impl<'a> EatingRead<'a> {
         Option<(&'a crate::text::JsText, crate::consumption::EatingOffer<'a>)>,
         crate::execution::ExecutionError,
     > {
-        let definition = self
-            .definitions
-            .items
+        let Some(eater) = &self.eater else { return Ok(None) };
+        let definition = self.state.installed.retained.items
             .get(item.definition_id)
             .ok_or(crate::execution::ExecutionError::Invariant)?;
-        Ok(self
-            .eater
+        Ok(eater
             .offer(definition, self.blocked, item.available_quantity)
             .map(|offer| (&item.named.name, offer)))
     }

@@ -1688,7 +1688,11 @@ private:
                     JournalLink.Reset();
                     ConversationSource.Reset();
                 }
-                else Next.Revision = String(Player, TEXT("journalRevision")) + TEXT("/") + String(Player, TEXT("memoryRevision"));
+                // Nearby speech is a snapshot of the selected source. The
+                // memory display hint advances every simulation step and can
+                // invalidate every reply before it arrives. Keep the privacy
+                // epoch above and recheck note links when the Journal changes.
+                else if (JournalLink) Next.Revision = String(Player, TEXT("journalRevision"));
             }
         }
         else if (Selected == EReading::Inventory || Selected == EReading::ObjectHistory)

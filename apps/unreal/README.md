@@ -76,6 +76,8 @@ quit
 
 The example assumes a centered Sign in button at the compact size. Wait for it to appear before clicking. Use `move X Y`, `right X Y`, `double X Y` and `scroll DELTA` for hover, context menus, double-clicks and wheel input. Drag with `move`, `down LeftMouseButton`, one or more moves and `up LeftMouseButton`. Hold a key with `down W` and release with `up W`. Use Unreal key names and `text words to type` for a focused field. Modifier keys are rejected. A menu control can check the action. Verifying the shortcut needs equivalent modifier support in an isolated setup. An `ok` acknowledges dispatch. Check the next frame and server outcome for the result. Wait for asynchronous UI changes as needed. `quit` or end of input exits and saves `playtest.log`. The driver removes the temporary copy and profile.
 
+Use `focus off` and `focus on` to simulate leaving and returning to the game inside Slate. For example, hold W, send `focus off`, release W, then send `focus on`. Check that walking stopped and only a new press starts it again. The Mac application stays in the background.
+
 This exercises Unreal's normal UI routing, game and local network at a 15 fps cap. It does not qualify physical devices, modifier chords, native focus, sound, display scaling, Metal presentation or performance. Keep those [release checks](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release) separate. For unsupported actions, follow the [isolated alternatives](../../.agents/rules/verification.md#background-unreal-playtests). Never switch to desktop input.
 
 ## Local Mac launcher

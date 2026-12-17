@@ -1315,7 +1315,7 @@ impl PlayerCommands {
                                         &begin_scope.scope.account_id,
                                         &begin_scope.scope.actor_id,
                                         InteractionMode::Speak,
-                                        Some(&target.id),
+                                        Some((&target.id, target.role)),
                                         None,
                                         |facts| {
                                             facts.actor_available

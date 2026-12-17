@@ -47,7 +47,7 @@ pub(crate) use gate::handle_ray as gate_handle_ray;
 mod typed_plan;
 mod manufacture;
 mod equipment;
-pub(crate) use equipment::equipment_preview;
+pub(crate) use equipment::{equipment_label, equipment_preview};
 mod transfer_item;
 mod eating;
 mod drop;

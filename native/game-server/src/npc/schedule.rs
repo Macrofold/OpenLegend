@@ -365,7 +365,7 @@ impl Director {
             }
             // A pass can be committing the next opportunity and its durable
             // job together. Stop between passes so COMMIT keeps its owner.
-            let durable_cut = *saved.borrow_and_update();
+            let durable_cut = saved.borrow_and_update().through;
             let result = self.scheduling_pass(&inbox, &mut queue, durable_cut).await;
             match result {
                 Ok(true) => {

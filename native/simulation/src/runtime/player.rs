@@ -22,7 +22,7 @@ pub use world_storage::{InspectedRecipeRecord, RuntimeWorldStorage};
 mod catalogue;
 mod coaching;
 pub use coaching::RuntimeCoachingOffer;
-use catalogue::{EatingRead, current_actor_target, follow_availability};
+use catalogue::{ItemUseRead, current_actor_target, follow_availability};
 pub use catalogue::{RuntimeActionCatalogue, RuntimeCatalogueOffer};
 mod hearth;
 mod assembly;
@@ -547,7 +547,30 @@ mod fire;
 pub use crate::fire_care::{FireOperation, VisibleFuel};
 pub use fire::{RuntimeFireChoice, RuntimeFireMenu};
 
-pub struct RuntimeFoodMenu<'a> {
+pub struct RuntimeEquipmentChoice<'a> {
+    pub item: crate::install::OwnedItem<'a>,
+    pub can_act: bool,
+    pub fits: bool,
+    state: &'a crate::simulation::SimulationState,
+    owner: &'a crate::state::Entity,
+    entity: &'a crate::state::Entity,
+}
+
+impl RuntimeEquipmentChoice<'_> {
+    /// Name the pieces this choice will put away using the current attachment index.
+    /// Retain the reservation for as long as the returned label.
+    pub fn equip_label(
+        &self,
+        label: &crate::text::JsText,
+        budget: &ByteBudget,
+    ) -> Result<(crate::text::JsText, ByteReservation), RuntimeError> {
+        crate::commands::equipment_label(self.state, self.owner, self.entity, label, budget)
+            .map_err(failure)
+    }
+}
+
+pub struct RuntimeItemMenu<'a> {
+    pub equipment: Option<RuntimeEquipmentChoice<'a>>,
     pub sequence: u64,
     pub paused: bool,
     pub heat: &'a [RuntimeHeatContact],
@@ -1072,7 +1095,10 @@ impl NativeWorldSession {
             &read.account,
             &read.actor,
             input.mode,
-            input.target_id.as_deref(),
+            input
+                .target_id
+                .as_deref()
+                .map(|id| (id, crate::commands::SpeechTargetRole::Body)),
             input.utterance_event_id.as_deref(),
             |facts| RuntimeJson::encode(&facts, &self.budget),
         )?
@@ -1682,20 +1708,22 @@ impl NativeWorldSession {
         result.transpose()
     }
 
-    /// Select the exact owned roles once and reuse them across received fires.
+    /// Resolve the selected lot through its accessible ancestors once. Equipment
+    /// uses that lot directly. Only cooking and fire care need nearby contacts.
     /// The borrower must produce any menu bytes under the same disclosure lease.
-    pub fn with_player_food_menu<T>(
+    pub fn with_player_item_menu<T>(
         &self,
         account: &str,
         actor: &str,
         item: Option<&str>,
+        include_equipment: bool,
         mut contact: impl FnMut(
             crate::capture::PlayerObservedBody<'_>,
         ) -> Result<Option<String>, RuntimeError>,
         compute: impl FnOnce(
             &GeometryQueries,
         ) -> Result<(GeometryAnswers, ByteReservation), RuntimeError>,
-        use_menu: impl FnOnce(RuntimeFoodMenu<'_>) -> Result<T, RuntimeError>,
+        use_menu: impl FnOnce(RuntimeItemMenu<'_>) -> Result<T, RuntimeError>,
     ) -> Result<Option<T>, RuntimeError> {
         self.require_active()?;
         let simulation = self.session.accepted().map_err(failure)?;
@@ -1713,14 +1741,16 @@ impl NativeWorldSession {
         } else {
             None
         };
-        let eating = if let Some(item) = selected {
-            EatingRead::current(state, actor)?
-                .map(|read| read.offer(item))
-                .transpose()
-                .map_err(failure)?
-                .flatten()
+        let (eating, equipment) = if let Some(item) = selected {
+            let owner = state.physical.entities.get(actor)
+                .ok_or_else(|| failure("inventory owner unavailable"))?;
+            let uses = ItemUseRead::new(state, owner)?;
+            (
+                uses.offer(item).map_err(failure)?,
+                if include_equipment { uses.equipment(item)? } else { None },
+            )
         } else {
-            None
+            (None, None)
         };
         let has_preparation = installed.retained.preparations.values().any(|recipe| {
             selected.is_none_or(|lot| {
@@ -1733,18 +1763,19 @@ impl NativeWorldSession {
         });
         let fire_rule = installed.fire_care.as_ref().filter(|_| item.is_none());
         if !has_preparation && fire_rule.is_none() {
-            let Some(eating) = eating else {
+            if eating.is_none() && equipment.is_none() {
                 return Ok(None);
-            };
+            }
             simulation
                 .require_player_owner(account, actor)
                 .map_err(failure)?;
-            return use_menu(RuntimeFoodMenu {
+            return use_menu(RuntimeItemMenu {
                 sequence: state.physical.header.sequence,
                 paused: state.physical.header.paused,
                 preparations: &[],
                 heat: &[],
-                eating: Some(eating),
+                eating,
+                equipment,
                 fire: None,
             })
             .map(Some);
@@ -1863,13 +1894,14 @@ impl NativeWorldSession {
                 inputs: choice.inputs.as_ref(),
             })
             .collect();
-        use_menu(RuntimeFoodMenu {
+        use_menu(RuntimeItemMenu {
             sequence: state.physical.header.sequence,
             paused: state.physical.header.paused,
             heat: &heat,
             preparations: &rows,
             fire,
             eating,
+            equipment,
         })
         .map(Some)
     }
@@ -1881,7 +1913,7 @@ impl NativeWorldSession {
         account: &str,
         actor: &str,
         mode: InteractionMode,
-        target: Option<&str>,
+        target: Option<(&str, crate::commands::SpeechTargetRole)>,
         utterance: Option<&str>,
         consume: impl FnOnce(PlayerInteractionFacts<'_>) -> T,
     ) -> Result<T, RuntimeError> {
