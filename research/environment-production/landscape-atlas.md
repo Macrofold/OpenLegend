@@ -4,7 +4,10 @@ These are original design studies for a low-fantasy continent. The links lead to
 
 **Start with one connected transect.** A rain-bearing sea faces a mountain chain. The western approach is steep, wet and easiest by boat. A saddle lets pack animals cross into a drier basin. Gravel rivers meet below the pass, then become a navigable river through cultivated land. At its mouth a tidal causeway leads to a fortified island. Travel changes from oars to pack train to cart to barge. The continent becomes legible through the journey.
 
-For a smaller scale, [woods and open land](atlas/woods-and-open-land.md) follows a lane through the trees and out onto the heath. It includes sixteen ways to vary how a person sees, meets others and navigates.
+## Field studies by terrain
+
+- [Woods and open land](atlas/woods-and-open-land.md) follows a sunken lane through a farm, into forest and out onto the heath. Try giving directions under a closed canopy.
+- [Water margins](atlas/water-margins.md) explores drowned fields, raised farmyards, moving shorelines and rivers that reverse. Try explaining a settlement at a single fixed water level.
 
 ## A first region from high ground to salt water
 
