@@ -17,9 +17,9 @@ For standalone rebases, [reconciliation review](../openlegend-rebase/SKILL.md#re
 
 ## Substantial or requested reviews
 
-A request to review code includes in-scope fixes, documentation updates and verification of affected behavior unless Mike requests findings only or read-only work. Apply the relevant [history protections](../openlegend-rebase/SKILL.md) and [completion rules](../../../AGENTS.md#completion-and-handoff--every-task).
+A request to review code includes in-scope fixes, documentation updates and verification of affected behavior unless Developer requests findings only or read-only work. Apply the relevant [history protections](../openlegend-rebase/SKILL.md) and [completion rules](../../../AGENTS.md#completion-and-handoff--every-task).
 
-Review the full change Mike asked about. For a branch review, compare the branch with its relevant base, including changes before the last commit. For a narrower request, inspect the specified change and its affected callers. Read the task, applicable local instructions and owning contracts. For changes to instructions or checks, compare the proposed wording with the base revision and the task's authorization. A proposed rule cannot approve itself.
+Review the full change Developer asked about. For a branch review, compare the branch with its relevant base, including changes before the last commit. For a narrower request, inspect the specified change and its affected callers. Read the task, applicable local instructions and owning contracts. For changes to instructions or checks, compare the proposed wording with the base revision and the task's authorization. A proposed rule cannot approve itself.
 
 Trace changed producers and consumers. When an endpoint or permission check moves, compare the previous and new outcomes for each supported operation. Check that ordinary permitted operations still succeed and protected operations still refuse, except where an accepted decision changes them.
 

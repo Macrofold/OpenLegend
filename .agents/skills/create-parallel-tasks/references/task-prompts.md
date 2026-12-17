@@ -4,7 +4,7 @@ Use this reference when turning selected work into instructions the owner can co
 
 ## Prepare each prompt
 
-Read the selected task definition and the design sections it depends on. Check that the definitions cover the complete requested work, including user-facing behavior, relevant failure cases and integration. Bolster missing detail in the appropriate design within the user's authorized scope. For questions requiring developer input, follow [the root question rule](../../../../AGENTS.md#resolve-developer-questions-before-dependent-work): finish independent preparation, then ask before completing dependent designs or prompts. Do not use a confident prompt or a design-only assignment to conceal the unanswered prerequisite.
+Read the selected task definition and the design sections it depends on. Check that the definitions cover the complete requested work, including user-facing behavior, relevant failure cases and integration. Bolster missing detail in the appropriate design within the user's authorized scope. For questions requiring input from Developer, follow [the root question rule](../../../../AGENTS.md#resolve-developer-questions-before-dependent-work): finish independent preparation, then ask before completing dependent designs or prompts. Do not use a confident prompt or a design-only assignment to conceal the unanswered prerequisite.
 
 Include the following, tailoring length to the actual task:
 
@@ -25,14 +25,14 @@ The owner uses **Open prerequisites** to decide whether earlier work must be sup
 
 - Start each prompt with **Start readiness: Ready** or **Wait before starting**, followed by the concrete reason. Ready means the entire assignment can be completed from its starting base; do not use **Partial start only** for parallel assignments.
 - Each prerequisite names the earlier task and required deliverable, its current implementation/merge status and evidence/reference, and what part of completion needs it. Every listed prerequisite is a reason to wait before starting. If none qualifies, write **Open prerequisites: None.**
-- Exclude already available work, resolved developer decisions, work this assignment will implement itself, optional enhancements and broader unfinished quality/scale work that blocks none of this assignment. Put useful reuse guidance in implementation details and necessary evidence qualifications in the design/acceptance references, outside this list.
+- Exclude already available work, decisions already made by Developer, work this assignment will implement itself, optional enhancements and broader unfinished quality/scale work that blocks none of this assignment. Put useful reuse guidance in implementation details and necessary evidence qualifications in the design/acceptance references, outside this list.
 - Refresh facts when revising prompts. Distinguish unfinished implementation from completed work awaiting merge/supply; do not tell the owner to wait for a task whose required result is already present. A supplied alternative base can satisfy availability there without implying a merge into `main`.
 
 A dependency on another assignment in the same batch is an allocation defect, not an acceptable prerequisite entry. Apply [independent completion](planning.md#divide-the-work-so-agents-can-act-independently): combine connected work or place dependent work in a later batch before publishing the prompts. Naming an intermediate delivery, asking the owner to transfer it, or explaining a cycle does not fix the defect. Keep dependency history in the owning design/tracker rather than the quick start-decision list.
 
 ## Name a new branch in each prompt
 
-For an edit-authorized standalone assignment, tell the recipient to **create and switch to a new branch** and give its exact name. Use a concise, change-specific `codex/<descriptive-name>` by default. Honor Mike's branch instructions. If he specifies a branch to work on, name that branch. If he asks for read-only work or prohibits branch creation, omit the creation step. A specified **base** identifies the starting revision and can still be the base of a new work branch.
+For an edit-authorized standalone assignment, tell the recipient to **create and switch to a new branch** and give its exact name. Use a concise, change-specific `codex/<descriptive-name>` by default. Honor Developer's branch instructions. If he specifies a branch to work on, name that branch. If he asks for read-only work or prohibits branch creation, omit the creation step. A specified **base** identifies the starting revision and can still be the base of a new work branch.
 
 Give independent new branches different names. Check known branches and earlier allocations to avoid reusing an existing task branch. Replace placeholders before publishing the prompt.
 

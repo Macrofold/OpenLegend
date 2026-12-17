@@ -11,7 +11,7 @@ Use this workflow when the user wants a recommendation about what to build next,
 
 Honor the user's audience, focus, constraints and chosen priorities. This workflow recommends work; it grants no implementation, spending or publication authority. If the user also authorizes implementation, make the selection within that scope and continue under the root workflow without asking for approval again. Root [task scope](../../../AGENTS.md#task-scope-and-authorization), [boundaries](../../../AGENTS.md#boundaries), [verification](../../rules/verification.md) and [documentation ownership](../../rules/documentation.md) continue to apply. Do not reopen an agreed implementation assignment just because another feature sounds more exciting.
 
-Apply [the developer-question rule](../../../AGENTS.md#resolve-developer-questions-before-dependent-work) before a recommendation or design depends on an unanswered developer choice. Complete independent evidence gathering and comparisons, then ask for the answers needed to finish the selection. Present options to help the developer decide; do not select an assumed answer or turn the uncertainty into a design-only task to bypass the question.
+Apply [the rule for decisions reserved for Developer](../../../AGENTS.md#resolve-developer-questions-before-dependent-work) before a recommendation or design depends on a choice Developer has yet to make. Complete independent evidence gathering and comparisons, then ask for the answers needed to finish the selection. Present options to help Developer decide; do not select an assumed answer or turn the uncertainty into a design-only task to bypass the question.
 
 ## Principles for choosing
 
@@ -45,7 +45,7 @@ For parallel batches, apply [independent completion](../create-parallel-tasks/re
 
 Check each prerequisite against the assignment's actual starting branch and commit. Verify that the required behavior is present and the evidence applies at that commit. If the prerequisite is verified there, the assignment can start while integration into `main` is pending. Record missing, partial or uncertain prerequisites as open. A branch name or completed-plan label alone is insufficient.
 
-Carry each open prerequisite into the affected copyable prompt as **Wait before starting**, not an invitation to begin and pause later. Pending implementation or merge can have a complete conditional future assignment; an unanswered developer decision still follows [the root question rule](../../../AGENTS.md#resolve-developer-questions-before-dependent-work). Do not use this permission to invent a dependent design answer, duplicate the prerequisite's implementation or grant workers merge authority.
+Carry each open prerequisite into the affected copyable prompt as **Wait before starting**, not an invitation to begin and pause later. Pending implementation or merge can have a complete conditional future assignment; a pending decision by Developer still follows [the root question rule](../../../AGENTS.md#resolve-developer-questions-before-dependent-work). Do not use this permission to invent a dependent design answer, duplicate the prerequisite's implementation or grant workers merge authority.
 
 When producing copyable implementation/task prompts, include the [specific new-branch instruction](../create-parallel-tasks/references/task-prompts.md#name-a-new-branch-in-each-prompt) in every prompt. This specifies the future worker's branch; writing a recommendation does not create it.
 

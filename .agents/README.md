@@ -13,6 +13,7 @@ Follow [root task authorization](../AGENTS.md#task-scope-and-authorization) for 
 Use these canonical owners rather than restating their workflows:
 
 - [Root](../AGENTS.md): task mode, authority, hard boundaries, completion and handoff.
+- [Swarming](rules/swarming.md) covers when to delegate, [starting counts by task](rules/swarming.md#task-map), model choice and handoffs.
 - [Implementation](rules/implementation.md): adaptive planning, execution and continuity for authorized product/code/tooling changes.
 - [Engineering context](rules/engineering-context.md): conditional contract routes for affected behavior.
 - [Performance](skills/openlegend-performance/SKILL.md): short cost/design core, then only matching technical chapters.
@@ -46,4 +47,4 @@ Expected routing: code work uses the implementation rule, engineering map and sh
 
 A physical attachment or reach feature loads the spatial behavior/design checks even if implemented in domain/server files. A new repeated material process, collection query, cache or polling loop loads performance during planning, without requiring an already measured slowdown. Prose-only references still do not activate those workflows. The root routes and applicable package reminders own these required reads; [CG05](../docs/maintainers/agent-guidance.md#cg05--read-only-routing-cases) retains observed dispatch qualification.
 
-The project `merge-branch` skill owns one reusable procedure. Its project slash entry and Mike's personal global skill/slash entries reference that body; the global entries need this checkout's canonical file to remain available. Other repositories use their own task guidance while executing the generic procedure. No copied workflow bodies, skill installers, permission changes or model settings are included. Review and pin vendor skills only when they add missing context; whole collections are not prerequisites to contributing.
+The project `merge-branch` skill owns one reusable procedure. Its project slash entry and Developer's global skill and slash entries reference that body. The global entries need this checkout's canonical file to remain available. Other repositories use their own task guidance while executing the generic procedure. No copied workflow bodies, skill installers, permission changes or model settings are included. Review and pin vendor skills only when they add missing context. Contributors can use individual skills without installing whole collections.

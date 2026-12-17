@@ -8,13 +8,13 @@ description: >-
 
 # Design from playable behavior
 
-When Mike asks for a prioritized allocation or standalone task prompts, use [create-parallel-tasks](../create-parallel-tasks/SKILL.md). For agents working together on an already authorized implementation, coordinate their work under the [implementation workflow](../../rules/implementation.md).
+When Developer asks for a prioritized allocation or standalone task prompts, use [create-parallel-tasks](../create-parallel-tasks/SKILL.md). For agents working together on an already authorized implementation, coordinate their work under the [implementation workflow](../../rules/implementation.md).
 
 Start with player/NPC scenarios: trigger, available knowledge, interaction, visible outcome and meaningful failure, or equivalent non-game examples. Consult relevant [repertoires](../../../docs/repertoires/actions.md) for context and expansion possibilities, not automatic requirements. Separate the ambitious target from feasible, incremental end-to-end stages. Follow the [root planning requirement](../../../AGENTS.md#plan-before-implementation), scaling detail to the task.
 
 For a new gameplay mechanic, compare the complete benefit and burden with the already-capable ordinary route, including the actual world clock, materials, approach, controls and conversation. Correct counters or probability arithmetic establish mechanical behavior, not whether people notice or value it; record that human-evidence gap separately. This check applies while implementing an agreed feature too, without reopening prioritization or silently retuning accepted rules.
 
-Apply [the developer-question rule](../../../AGENTS.md#resolve-developer-questions-before-dependent-work) to design as well as code: complete the independent parts, then obtain the developer's answers before developing the dependent specification. An open-decisions section records remaining questions; it does not replace asking them or authorize designing around assumed answers.
+Apply [the rule for decisions reserved for Developer](../../../AGENTS.md#resolve-developer-questions-before-dependent-work) to design as well as code: complete the independent parts, then obtain Developer's answers before developing the dependent specification. An open-decisions section records remaining questions; it does not replace asking them or authorize designing around assumed answers.
 
 ## Discoveries, rewards and earned progress
 
@@ -24,7 +24,7 @@ Name the useful option or tradeoff the reward adds and a worthwhile stopping poi
 
 ## Feature-spec or technical-design requests
 
-Honor an explicit request for only one document or for both. When Mike asks for a feature spec or technical design without restricting the deliverables, choose by what needs deciding.
+Honor an explicit request for only one document or for both. When Developer asks for a feature spec or technical design without restricting the deliverables, choose by what needs deciding.
 
 - For a new capability, or a change with distinct product and engineering decisions, create or update the cross-linked pair in `docs/projects/<project>-feature-spec.md` and `docs/projects/<project>-tech-design.md`. The feature spec explains what people or characters can do. The technical design explains how the system delivers it.
 - For a small change to an established feature, update its existing document when it covers the whole change, including the affected behavior, implementation decision and how to verify it. Reconcile affected tasks and limits in their existing records. A request for a design of that change does not by itself require a second document.
@@ -33,7 +33,7 @@ Follow [Feature documentation](../../../docs/feature-documentation.md) for requi
 
 For each costly qualification, distinguish a required pass from a required measurement or exploration. State the workload and what a failed result means; do not silently create a capacity promise. At completion use [contract promotion and project filing](../../../docs/documentation-system.md#current-contracts-and-completed-projects).
 
-Write development acceptance checks the agent can carry out. Record any [required participant feedback](../../rules/verification.md#select-checks-for-the-task) separately for the sessions Mike plans.
+Write development acceptance checks the agent can carry out. Record any [required participant feedback](../../rules/verification.md#select-checks-for-the-task) separately for the sessions Developer plans.
 
 ## Architecture and extension boundaries
 
@@ -51,7 +51,7 @@ When replacing a fixed world behavior with installed definitions, trace availabi
 
 ## Approval to implementation
 
-Use [root task authorization](../../../AGENTS.md#task-scope-and-authorization). Mike's chat approval of the discussed implementation plan is enough to start its approved scope. Interpret “looks good” or “yes” in light of what Mike was asked to approve. Honor qualifications such as “phase one only” or “do not implement yet.” A standalone “continue” resumes the current assignment. During design it continues design. After implementation is authorized it resumes unfinished implementation. A GitHub approval or document-status change supplies no new chat authorization.
+Use [root task authorization](../../../AGENTS.md#task-scope-and-authorization). Developer's chat approval of the discussed implementation plan is enough to start its approved scope. Interpret “looks good” or “yes” in light of what Developer was asked to approve. Honor qualifications such as “phase one only” or “do not implement yet.” A standalone “continue” resumes the current assignment. During design it continues design. After implementation is authorized it resumes unfinished implementation. A GitHub approval or document-status change supplies no new chat authorization.
 
 For a design-only request, deliver the document or pair selected above, feasible stages and any open choices. Reconcile affected documents, tasks and navigation under [Documentation](../../rules/documentation.md#reconcile-documentation), closing only satisfied design scope under [completion](../../rules/documentation.md#project-status-and-completion). Only after executable work is authorized, follow the [implementation workflow](../../rules/implementation.md) and [initial startup](../../../AGENTS.md#work-discipline). Reconcile actual missing/conflicting requirements and tracker coverage under [Documentation](../../rules/documentation.md#project-approval-and-current-truth), then commence implementation in the same session. Accurate plans need not be copied into several owners before coding; planning alone does not complete implementation.
 

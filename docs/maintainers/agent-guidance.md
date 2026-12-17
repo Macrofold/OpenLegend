@@ -26,6 +26,15 @@ The [implementation workflow review and its 16 decisions](../verification/agent-
 
 ## CG05 — Read-only routing cases
 
+**Swarming, December 16, 2026.** Codex CLI 0.172.0 `debug prompt-input` with GPT-6.2 Sol at high effort included the [root route](../../AGENTS.md#load-only-relevant-context) and closing marker without the guide for four read-only cases, plus client instructions in the package case. Automatic approval review blocked live CLI runs over possible disclosure of private repository text.
+
+Fresh Codex desktop 26.1212.32238 sessions used GPT-6.2 Sol at high effort with local reads only. Command traces and proposed [task divisions](../../.agents/rules/swarming.md#task-map) showed the following extra agent counts.
+
+- With the task map over `4221ad0f6`, lost-reply design chose two client readers, a new three-engine dossier chose three and a typo mentioning swarming skipped the guide. An explicit “swarm it” on a spelling explanation from `apps/client` opened it and stayed solo.
+- With the guide over `b1cb37701`, a new design with verified browser behavior chose one Unreal reader. Five findings-only PRs on a shared baseline called for two readers with two slots free. A typo mentioning swarming skipped the guide. An explicit swarm request from `apps/client` chose one serial runner and zero extra agents for ten cases sharing one Lab. The choice to revisit a rejected design stayed with Developer and used no delegates.
+
+These observations cover explicit reads and plans. Hidden desktop startup content, execution, savings and other runtimes remain unverified.
+
 **Unreal routing, December 16, 2026.** In four fresh read-only Codex CLI 0.172.0 sessions, the [native workflow](../production-workflows/unreal/README.md) was read for an unsupported shortcut, a new camera file and a Metal allocation question from `apps/unreal`. A spelling correction mentioning Unreal skipped it. The traces show explicit reads only. Startup injection and other runtimes remain unverified.
 
 **Gameplay I/O routing, December 7, 2026.** Four fresh read-only Codex CLI 0.172.0 sessions completed. Command traces show the performance core and scheduling guidance were read for an Unreal input helper, a new native publication helper and an existing request helper from `apps/client`. The spelling-only request mentioning recovery loaded neither performance document. These observations cover explicit reads in this version. Startup injection and other runtimes remain open under CG05.
