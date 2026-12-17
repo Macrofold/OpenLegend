@@ -30,7 +30,7 @@ Add rain, optional sound and background dressing when the ordinary route already
 
 ## 4. Reuse before scaling
 
-Use the same source rules on a second layout with genuinely different character or terrain. If it reads in play and costs less to finish, build out the family. Keep the [single illustrated recollection mock](10-live-and-retold.md#one-private-legend-mock) separate; an appealing journal image isn't a release requirement.
+Use the same source rules on a second layout with genuinely different character or terrain. Before extending the family, an uncoached play check can ask someone to pick a landmark, find a route and explain what drew them there. Record “wanted to go” separately from “found it.” If that fixture already supports a real change, ask what they notice when they come back. That tests [the game’s actual promise](../../docs/features/unreal-player/README.md#end-to-end-acceptance) without turning a small art comparison into full release qualification. Keep the [single illustrated recollection mock](10-live-and-retold.md#one-private-legend-mock) separate; an appealing journal image isn't a release requirement.
 
 ## Work package and triage crib sheet
 
