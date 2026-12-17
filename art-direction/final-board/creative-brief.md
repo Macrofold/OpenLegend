@@ -14,7 +14,7 @@ For the bundled world, aim for **AAA cinematic realism**, as selected on Decembe
 - **Grand Theft Auto VI** for an extraordinarily specific, lived-in world and ordinary people, objects, motion and light that agree under a moving camera. Transfer the craft, not the setting or scale.
 - **Disco Elysium** for intentional painterly value grouping and selective detail. Use the lesson for authored or captured illustrations, not the live world’s renderer. See the [matched style study](../../research/aaa-cinematic-art/02-style-study.md).
 
-Use these qualities to make an original world. The earlier paintings and pixel-art favourites still inform staging, light, acting and variety. Their rendering and exaggerated proportions are outside the target. See the [history](../art-changelog.md) and [source research](../research/3d-pixel-worlds/grounded-asset-creators.md).
+Use these qualities to make an original world. Let a place show what people have done there: a clean repair in older timber, a widened footpath to a busy door, or a new shelter against an old wall. Use details that belong to the actual place and its people before adding generic grime or ornament. The earlier paintings and pixel-art favourites still inform staging, light, acting and variety. Their rendering and exaggerated proportions are outside the target. See the [history](../art-changelog.md) and [source research](../research/3d-pixel-worlds/grounded-asset-creators.md).
 
 ## The practical brief
 
