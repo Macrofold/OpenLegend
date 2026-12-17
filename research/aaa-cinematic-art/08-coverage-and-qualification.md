@@ -23,9 +23,8 @@ A coverage map, not a shopping list or backlog. The examples are possible first 
 | Audio and cinematics                   | Space ambience, action cue, small indoor/outdoor change; later voice/score, camera transitions, story scenes                                            | [Sound and cinematics](16-sound-interface-and-cinematics.md)      | quiet world feels dead, spatial audio contradicts scene, cutscene taken as evidence of gameplay       |
 | UI, information and accessible art     | Pick/interaction cue, badge, reticle, map readability and inventory visuals; later portraits, journal, building ghost, photo mode and marketing         | [Gildmoss and world look](../../art-direction/decisions.md)       | sign unreadable, hidden gameplay info but visible debug/UI cue, mobile or color settings lose meaning |
 | Offline tools and studio collateral    | Approved source package, material swatch board, modular metrics, semantic IDs; later localization, screenshots, art book and trailer                    | [Master plan](01-master-plan.md)                                  | no editable source or exact version; placeholder becomes a dependency                                 |
-
-| AI source tools and repair | Same-brief test against a usable manual or library control; record fit, costs and hours, not “best of” renders | [AI bench](15-ai-evidence-and-benchmarks.md) | masks or generation claim authority; hidden reroll/repair cost |
-| Artwork about other moments | A single journal-style painted recollection, not the live viewport | [Retelling](10-live-and-retold.md) | art implies it is evidence or discloses a fact unseen by its audience |
+| AI source tools and repair             | Same-brief test against a usable manual or library control; record fit, costs and hours, not “best of” renders                                          | [AI bench](15-ai-evidence-and-benchmarks.md)                      | masks or generation claim authority; hidden reroll/repair cost                                        |
+| Artwork about other moments            | A single journal-style painted recollection, not the live viewport                                                                                      | [Retelling](10-live-and-retold.md)                                | art implies it is evidence or discloses a fact unseen by its audience                                 |
 
 ## One-page review record per candidate
 
@@ -43,6 +42,6 @@ Use the [rehearsal](18-first-production-rehearsal.md) for route and sequence, an
 
 ### Three prioritization decisions after the study
 
-- If the plain variant wins on believable play but feels bland, try changing light placement and artistic detail hierarchy before adopting another shader or asset tool.
-- If the hybrid wins and is comparable in reuse, author a tiny reference family (one kit, people samples and three material charts). Promote only after a second different place works with the same rules.
+- If the neutral look reads better in play but feels bland, try selective light and quieter background detail before adopting another shader or asset tool.
+- If the warmer look wins without losing important cues, test it on another place with the same three material controls before making it a shared default.
 - Keep visibly painterly treatment in retold, found or captured moments. Evaluate it against an untouched source still, not against the live look as a competing renderer. Test whether players understand that the image is an interpretation.

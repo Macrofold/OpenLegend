@@ -26,7 +26,7 @@ Start with the [current carved-lid supply chest selection](../../apps/client/src
 
 ## Buildings, interiors and construction
 
-Use the [restricted-camp replay](../../docs/projects/editable-shelters-tech-design.md#project-resync) and [disposable fixture instructions](../../apps/unreal/README.md#optional-local-mac-smoke-check). The gate is a sliding leaf drawn from Rust-published parts, not a replaceable catalogue GLB. First do a private aligned overlay/mesh study: place the candidate face on the existing leaf and show that the slide stays clear of posts, join and opening. An actual packaged control can show closed/front opening and persisted state when the existing fixture is available. **Stop at the overlay** if there is no authorized appearance override; do not build gate appearance infrastructure, load a marketplace Blueprint or change the gate motion. [Additional kit checks](12-construction-and-material-cases.md) are for later if the fit works.
+Use the [restricted-camp replay](../../docs/projects/editable-shelters-tech-design.md#project-resync) and [disposable fixture instructions](../../apps/unreal/README.md#optional-local-mac-smoke-check). The gate is a sliding leaf drawn from Rust-published parts, not a replaceable catalogue GLB. First do a private aligned overlay/mesh study: place the candidate face on the existing leaf and show that the slide stays clear of posts, join and opening. An actual packaged control can show closed and open positions and persisted state when the existing fixture is available. **Stop at the overlay** if there is no authorized appearance override; do not build gate appearance infrastructure, load a marketplace Blueprint or change the gate motion. [Additional kit checks](12-construction-and-material-cases.md) are for later if the fit works.
 
 ## Character, face, hair, wardrobe or armor
 
@@ -34,11 +34,11 @@ Use [the accepted parts procedure](../../docs/production-workflows/art-flows/peo
 
 ## Animation and animals
 
-For a human comparison, use the [current art recipe](../../apps/unreal/tools/current-art.json): `study:mara-travel-coat` and its published animation as a visual control. Confirm which gait is actually consumed before proposing a change to it. Compare one existing contact or transition, such as feet in a short walk and stop, without inventing a basket animation. For a creature choose one previously approved animal and its actual supported gait. Show both normal and close distance, visible contact, direction and start/stop. Keep the original world movement and collision.
+For a human comparison, use the [current art recipe](../../apps/unreal/tools/current-art.json): `study:mara-travel-coat` and its published animation as a visual control. Confirm which gait the game actually plays before proposing a change to it. Compare one existing contact or transition, such as feet in a short walk and stop, without inventing a basket animation. For a creature choose one previously approved animal and its actual supported gait. Show both normal and close distance, visible contact, direction and start/stop. Keep the original world movement and collision.
 
 ## Light, weather and VFX beyond the first look
 
-Use one permitted state/event or existing local effect. Compare one change, e.g. rain at a roof edge, torch spill or a short old-god visual cue. Return a moving view entering and leaving the area; keep ordinary action cues available and no events disclosed by effects. Start with the [condition and package checks](14-light-weather-vfx-and-performance.md#run-a-meaningful-package-comparison), not new GI, foliage, fluid or lighting systems.
+Use one permitted state/event or existing local effect. Compare one change, e.g. rain at a roof edge, torch spill or a short old-god visual cue. Return a moving view entering and leaving the area; keep ordinary action cues visible without effects giving away hidden sources. Start with the [condition and package checks](14-light-weather-vfx-and-performance.md#run-a-meaningful-package-comparison), not new GI, foliage, fluid or lighting systems.
 
 ## Interface, sound or authored cinematics
 
