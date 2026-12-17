@@ -36,7 +36,7 @@ Use [the accepted parts procedure](../../docs/production-workflows/art-flows/peo
 
 ## Animation and animals
 
-For a human comparison, use the [current art recipe](../../apps/unreal/tools/current-art.json): `study:mara-travel-coat` and its published animation as a visual control. Confirm which gait the game actually plays before proposing a change to it. Compare one existing contact or transition, such as feet in a short walk and stop, without inventing a basket animation. For a creature choose one previously approved animal and its actual supported gait. Show both normal and close distance, visible contact, direction and start/stop. Keep the original world movement and collision.
+For a human comparison, use the [current art recipe](../../apps/unreal/tools/current-art.json): `study:mara-travel-coat` and its published animation as a visual control. Confirm which gait the game actually plays before proposing a change to it. Compare one existing contact or transition, such as feet in a short walk and stop, without inventing a basket animation. For an animal, start with the [published woodland doe control](../../apps/unreal/tools/current-art.json) if it is still selected in the test build. An earlier [packaged replay](../../docs/maintainers/unreal-engine-5-migration.md#native-player-ui-restoration--november-26) saw one doe facing away from travel. Recheck facing before changing its walk, then capture contact and a supported start/stop at normal and close distance. Keep the original world movement and collision.
 
 ## Light, weather and VFX beyond the first look
 
