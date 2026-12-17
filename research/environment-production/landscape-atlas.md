@@ -9,6 +9,7 @@ These are original design studies for a low-fantasy continent. The links lead to
 - [Woods and open land](atlas/woods-and-open-land.md) follows a sunken lane through a farm, into forest and out onto the heath. Try giving directions under a closed canopy.
 - [Water margins](atlas/water-margins.md) explores drowned fields, raised farmyards, moving shorelines and rivers that reverse. Try explaining a settlement at a single fixed water level.
 - [Rock and ice](atlas/rock-and-ice.md) turns aerial patterns into clues visible from the ground. Try getting people and cargo through the same opening.
+- [Working landscapes](atlas/working-landscapes.md) follows the labor behind hillside houses, irrigation, markets and mountain routes. Look for a place where two people need the same space for different reasons.
 
 ## A first region from high ground to salt water
 
