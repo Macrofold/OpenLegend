@@ -20,7 +20,7 @@ Use the [retained northwest ford and landscape](../../docs/worlds/base/first-pla
 
 ## Ground, floors and material family
 
-Use [material bench examples](12-construction-and-material-cases.md#worked-examples-same-material-on-bench-and-in-gameplay), an approved source and one already-used family (e.g. worn oak). Compare one material with matched physical scale under neutral and reversed/warm light. Return normal/roughness/texture labels and one tiling/mip check at player distance. Changing a material file does not move a collision surface, change the selected footstep or assert new weather effects.
+Use [material bench examples](12-construction-and-material-cases.md#worked-examples-same-material-on-bench-and-in-gameplay), an approved source and one already-used family, such as the existing chest’s worn oak. Put an unchanged swatch next to one candidate, at the same physical scale under neutral and reversed/warm light. Return normal/roughness/texture labels and one tiling/mip check at player distance. Changing a material file does not move a collision surface, change the selected footstep or assert new weather effects.
 
 ## Props, signs and everyday objects
 
@@ -28,7 +28,7 @@ Start with the [Broken Watchpost cache](../../packages/domain/src/worlds/base/wa
 
 ## Buildings, interiors and construction
 
-Use the [restricted-camp replay](../../docs/projects/editable-shelters-tech-design.md#project-resync) and [disposable fixture instructions](../../apps/unreal/README.md#optional-local-mac-smoke-check). The gate is a sliding leaf drawn from Rust-published parts, not a replaceable catalogue GLB. First do a private aligned overlay/mesh study: align the candidate face at the actual closed and fully open positions. Inspect whether the moving leaf looks clear of posts, the joint and the opening at both ends and along its sweep. An actual packaged control can show closed and open positions and persisted state when the existing fixture is available. **Stop at the overlay** if there is no authorized appearance override; do not build gate appearance infrastructure, load a marketplace Blueprint or change the gate motion. [Additional kit checks](12-construction-and-material-cases.md) are for later if the fit works.
+Use the [restricted-camp replay](../../docs/projects/editable-shelters-tech-design.md#project-resync) and [disposable fixture instructions](../../apps/unreal/README.md#optional-local-mac-smoke-check). The gate is a sliding leaf drawn from Rust-published parts, not a replaceable catalogue GLB. First do a private aligned overlay/mesh study: align the candidate face at the actual closed and fully open positions. Inspect whether the moving leaf looks clear of posts, the joint and the opening at both ends and along its sweep. An actual packaged control can show closed and open positions and persisted state when the existing fixture is available. **Stop at the overlay** if there is no authorized appearance override; do not build gate appearance infrastructure, load a marketplace Blueprint or change the gate motion. For an **offline interior study** instead, assemble one wall return, threshold and floor in a disposable scene from permitted parts. Show both sides at one human scale. Leave snapping and inside/outside state unqualified. [Additional kit checks](12-construction-and-material-cases.md) are for later if the fit works.
 
 ## Character, face, hair, wardrobe or armor
 
