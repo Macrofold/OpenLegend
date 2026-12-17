@@ -14,7 +14,7 @@
 
 ## 1. Compare the live look on the existing route
 
-Use [Southern resting hearth and its existing camera study](../../docs/maintainers/unreal-engine-5-migration.md#ue07a--agent-visual-review). Walk past foliage to the cold ring, identify the same permitted ring or object, then look back in Follow and Elevated. Don’t require a resident, working fire or door at that fixture. Use the [controlled A/B](10-live-and-retold.md#turn-the-visual-read-into-a-controlled-experiment): warmer at equal exposure first, not a new renderer or catalog. Pass when the path, ring, near surfaces and backdrop stay readable and the player prefers the place **in motion**. This is a look test, not [whole-landscape acceptance](../../docs/features/unreal-player/landscapes-and-building.md#acceptance).
+Use [Southern resting hearth and its existing camera study](../../docs/maintainers/unreal-engine-5-migration.md#ue07a--agent-visual-review). Walk past foliage to the cold ring, identify the same permitted ring or object, then look back in Follow and Elevated. Don’t require a resident, working fire or door at that fixture. Use the [controlled A/B](10-live-and-retold.md#turn-the-visual-read-into-a-controlled-experiment): one daylight tint adjustment at equal exposure first, without a new renderer or asset catalog. Pass when the path, ring, near surfaces and backdrop stay readable and the player prefers the place **in motion**. This is a look test, not [whole-landscape acceptance](../../docs/features/unreal-player/landscapes-and-building.md#acceptance).
 
 ## 2. Finish the smallest useful source test
 
