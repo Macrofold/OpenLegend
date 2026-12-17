@@ -71,6 +71,17 @@ Compare the decoded elevation samples along each shared edge and at the center c
 
 **Evidence, 16 December 2026.** With GDAL 3.10.3, two synthetic adjoining 1 m rasters spanning 100–856 m in eighth-metre increments produced a 2,017² UInt16 image. The decoded master matched the resampled test values exactly and all four pairwise tile seams matched. This exercises mosaic, resampling, encoding and splitting on representable values. No real Wānaka pixels or Unreal import were tested here.
 
+## Use AI directly on the terrain
+
+For an actual rough-3D-to-detailed-3D experiment, [Houdini 22’s Neural Terrain Generate](https://www.sidefx.com/docs/houdini/nodes/sop/neuralterraingenerate.html) takes a height field and an optional mask. It runs a learned transformation on elevation values. This is a closer match to the job than feeding a satellite screenshot into an object generator.
+
+1. Feed the same real or hand-sculpted terrain to three branches. Keep one untouched. Try conventional erosion on another. On the third, use Neural Terrain Generate and its **Download Models** option in an approved tool environment. Check model terms and record the exact model used.
+2. For the learned branch select **Metamorphic** for strongly peaked ranges above flatter valleys, **Igneous** for rolling forms with exposed rock, or **Sedimentary** for stepped canyon shapes. These names describe visual presets. They do not classify the actual bedrock. Set the height range under Input Min and Input Max. Inspect the clip mask.
+3. Protect river outlets, established passes, the settlement bench, road landings and tile joins. Verify mask polarity on a small patch. Compare the change grid against the original heights. For a strict lock, blend only the difference into the original with zero weight inside protected ground and a gradual transition outside.
+4. Regenerate drainage and slope maps. Compare a transverse profile, the route grade and identical low-sun renders. Reject new dams, ridges across roads and repeated features. Record how long corrections take relative to the conventional branch. Keep only the useful parts.
+
+For explicit drawn ridges and branching streams, [Interactive Authoring of Terrain using Diffusion Models](https://arches-team.github.io/Interactive-Authoring-of-Terrain-using-Diffusion-Models/) demonstrates combining feature sketches with a selected terrain style. This research example is a separate technique. The Houdini node above accepts a height field and mask.
+
 ## Turn the sample into a world of its own
 
 1. **Preserve a relationship.** Extract a high ridge feeding a hanging valley, a steep outflow, a fan and an older settlement terrace. Keep the source as a comparison layer. Redraw the coast and drainage divides. Recombine at ridges, passes and broad plains where elevations and slopes can be reconciled.
