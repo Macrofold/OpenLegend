@@ -63,6 +63,19 @@ For the population, study [SideFX’s Biome Demo](https://www.sidefx.com/content
 
 > On a duplicate graph, use the public ground, path footprint, waterline, sight corridor and approved meshes supplied here. Make candidate groups for dry crest, sheltered slope and scoured bank. Show each group before scattering. Count exclusions by reason. Flag any case where a footprint crosses the path although its center is outside. Move the test path, regenerate and return the changed area with before and after views. Leave interactive objects untouched.
 
+## Try the same kit in a second valley
+
+Use the mill town’s gate, roof bays, retaining wall, sheds, road surface and two tree families again. Keep enough similarity for a traveler to recognize the culture. Change the **relationship between the river, work and homes**.
+
+| What stays or moves | A crossing town | A town above a gorge |
+| --- | --- | --- |
+| Gate and occupied yard | People pass the yard on their way to market. A house facing it makes a good shop. | The trade road passes above the houses. The same gate at the top of the stair becomes a place to meet carriers. |
+| Landing and store | A short level carry connects boats and carts. The raised granary keeps grain off the floodplain. | A narrow stair separates landing and store. A lower shed lets crews put loads down before the climb. |
+| Old approach | A redundant causeway records a change in the river. | Empty sockets below the road suggest an earlier platform. Decide what the author actually knows happened there. |
+| View back | The traveler navigates by the roof beyond a gap in the trees. | The same roof disappears below the edge. A split boulder marks the stair down. |
+
+Start with a person on foot and a visible destination. Try describing the route to another traveler. Could someone who liked the first place find a different life here? If both layouts still invite exactly the same choices, change access or use before buying a new kit. If the distinction depends entirely on a proposed freight system, test the difference in where people meet and build first.
+
 ## Scale the method without losing the world
 
 **Keep distinct records.** Offline tools produce proposals. Accepted ground, openings, supports, resources, interactable objects and changes have to agree with the [playable world](../../docs/features/unreal-player/landscapes-and-building.md). Public visual detail can follow those facts. Keep editable inputs, accepted placements and subsequent player changes separate. A regenerated region needs a comparison and conflict resolution for affected persistent objects. A seed alone cannot preserve an edited world across tool and recipe changes.
@@ -72,3 +85,5 @@ For the population, study [SideFX’s Biome Demo](https://www.sidefx.com/content
 **Test what streams.** [World Partition](https://dev.epicgames.com/documentation/unreal-engine/world-partition-in-unreal-engine) streams regions. [HLOD](https://dev.epicgames.com/documentation/unreal-engine/world-partition-hierarchical-level-of-detail-in-unreal-engine) represents distant groups with simpler proxies. [PCG generation modes](https://dev.epicgames.com/documentation/unreal-engine/using-pcg-generation-modes-in-unreal-engine) divide generation work. Evaluate them separately. Try an overlook, rapid crossing, turn-back and return after editing. Look for temporarily missing support, double scenery, a vanished path, stale roof silhouettes, shadow jumps and texture delays. Never bake private changes into shared proxies or clear public vegetation around concealed activity.
 
 **Extrapolate from observed work.** Separate one-time kit and tool cost, ordinary area cost, cost per distinct settlement or landmark, and review after edits. Estimate person-hours as `setup + Σ(area × hours per ordinary km²) + Σ(site count × extra hours per site) + integration and revision hours`. Price forests, farms and streets separately. Include rejected work. Measure a second region that reuses the kit, then a contrasting one that needs new geology or building traditions. Use those measured ranges before assigning an area or delivery date to an entire continent.
+
+**When does automation pay?** For a repeatable job divide the extra setup hours by the hours saved per accepted use, including review and repairs in both approaches. As an illustration, 24 hours to build a placement rule, 90 minutes by hand and 30 minutes with the rule break even at 24 uses. If repairs take another 45 minutes each time, break-even moves to 96 uses. If the net saving is zero, volume cannot recover setup time. Compare like quality and count only places where the same rule works. Reserve one-off effort for a place players will remember.

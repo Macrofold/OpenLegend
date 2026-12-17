@@ -19,9 +19,9 @@
 ## The shortest practical route
 
 1. **Test the journey with simple shapes.** Use two plausible sites and one visible destination. [Change the reason to stop](../../docs/research/procedural-generation/README.md#one-crossing-two-reasons-to-stay) before polishing the view. Once the route works, freeze it for the art comparisons.
-2. **Pick the experiment that addresses the expensive step.** For repeated placement edits, try Epic’s small graph with an agent before making your own. For a missing shape, compare one approved prop with a generated candidate from permitted views. For uncertain composition, compare direct kit assembly against a generated scene guide. Skip steps that do not address a problem.
+2. **Pick the experiment that addresses the expensive step.** For repeated placement edits, try Epic’s small graph and its supplied answer with an agent. This needs no new generated models. For a missing shape, compare one approved prop with a generated candidate from permitted views. For uncertain composition, compare direct kit assembly against a generated scene guide. Skip steps that do not address a problem.
 3. **Learn what a region costs.** Use GIS and Houdini for a separate valley study if those tools are available. Keep the same ground across procedural and hand-placed comparisons. Use Unreal’s procedural content generation (PCG) graphs for a controlled public patch if the existing approach needs improvement. A full Houdini setup is unnecessary for the first site.
-4. **Expand by evidence.** Repeat the recipe at another crossing, change one route, cross a region boundary and revisit the first site. Then try a second geology and building tradition. Compare time saved on reuse with time spent on cleanup and revisions.
+4. **Expand by evidence.** Repeat the recipe at another crossing, change one route, cross a region boundary and revisit the first site. Then try a second geology and building tradition. [Compare the second valley](continent.md#try-the-same-kit-in-a-second-valley) for both the cost of reuse and the new choices it gives a traveler.
 
 Do the expensive generation during authoring. The results the game needs are inspectable geometry, material maps, placements, rules and approved world facts. The player need not wait for a model to decide what lies across the next hill.
 
