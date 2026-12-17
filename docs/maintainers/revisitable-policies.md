@@ -118,6 +118,6 @@ Keep stable IDs, a canonical policy link, the reason to revisit, a concrete trig
 
 ## RP12 — Third-party art licenses
 
-[Art-direction rights](../../art-direction/decisions.md#current-visual-requirements) restrict sourced third-party game art to CC0 or CC BY. This keeps the library reusable. Generated art keeps its verified rights. Authorized private experiments retain their specific scope.
+[Art-direction rights](../../art-direction/decisions.md#current-visual-requirements) now allow higher-fit premade assets including Fab for permitted private prototypes; the December 16 decision does not authorize purchase or adjust the public asset delivery model. Generated art keeps its verified rights.
 
-**Review with Mike** when the restriction excludes a better candidate or substantially increases preparation work. Mike is open to buying assets, including from Fab. The [proposal and permissions](../../art-direction/research/3d-pixel-worlds/tool-and-license-notes.md#marketplace-and-metahuman-licensing) distinguish shipping the game, sharing sources, creator reuse and AI inputs. No exception or purchase is approved. [AD09](art-direction.md#ad09--landscape-and-asset-comparisons) owns any authorized comparison.
+**Review with Mike** when a provisional asset should be shipped or a shared-library restriction is limiting the selected look. The [source permissions notes](../../art-direction/research/3d-pixel-worlds/tool-and-license-notes.md#marketplace-and-metahuman-licensing) distinguish shipping the game, sharing sources, creator reuse and AI inputs. An asset must permit the intended route or be replaced; the current public runtime delivery serves individual files. [AD09](art-direction.md#ad09--landscape-and-asset-comparisons) owns the comparison.

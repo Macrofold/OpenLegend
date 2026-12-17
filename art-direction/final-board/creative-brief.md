@@ -6,11 +6,13 @@ Confirmed favorites, with creative interpretation kept distinct from your stated
 
 ## Shared direction
 
-For the bundled world, aim for **grounded, cinematic fantasy realism**. Make the player want to live there. Give a real place a slightly romantic quality through light, colour and composition. Keep people expressive and recognizable, with natural proportions. Judge a walk through the [playable landscape](../../docs/features/unreal-player/landscapes-and-building.md) against the [current requirements](../decisions.md#current-visual-requirements).
+For the bundled world, aim for **AAA cinematic realism**, as selected on December 16, 2026. Make the player want to live there. Give a believable place the feeling of walking into a legend through light, colour, composition and visible traces of use. Keep people expressive and recognizable, with natural proportions. Judge a walk through the [playable landscape](../../docs/features/unreal-player/landscapes-and-building.md) against the [current requirements](../decisions.md#current-visual-requirements).
 
 - **Pax Dei** for believable wilderness, weathered materials, human scale and the sense that buildings belong to their surroundings.
 - **Fable** for warmth, character, humour and the promise of magic around a bend. Keep our own anatomy and proportions.
 - **Crimson Desert** for the sweep of the land, atmospheric depth, movement and moments of spectacle.
+- **Grand Theft Auto VI** for an extraordinarily specific, lived-in world and ordinary people, objects, motion and light that agree under a moving camera. Transfer the craft, not the setting or scale.
+- **Disco Elysium** for intentional painterly value grouping and selective detail. Test the idea separately from its fixed-camera advantages; it does not set the playable treatment. See the [matched style study](../../research/aaa-cinematic-art/02-style-study.md).
 
 Use these qualities to make an original world. The earlier paintings and pixel-art favourites still inform staging, light, acting and variety. Their rendering and exaggerated proportions are outside the target. See the [history](../art-changelog.md) and [source research](../research/3d-pixel-worlds/grounded-asset-creators.md).
 

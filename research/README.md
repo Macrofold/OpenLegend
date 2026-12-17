@@ -2,6 +2,10 @@
 
 Research on server economics, engines and platforms, and persistent-world foundations. The [installed Unreal desktop player](../docs/features/unreal-player/README.md) owns the current play direction; older browser-first studies retain their original scope.
 
+## AAA cinematic world art
+
+The [Open Legend art master plan](aaa-cinematic-art/README.md) covers studio references, style comparisons, landscape, construction, characters, animation, lighting, effects, AI sourcing and the first slice. Start there for the December 16, 2026 visual target and beginner production sequence.
+
 ## Server economics
 
 [Server costs and player demand](financials/server_costs.md) is the maintained owner of subscriber/concurrency research, relevant Open Legend performance evidence, capacity assumptions and conditional hosting-cost scenarios. It distinguishes compute per subscriber-month from continuous-player cost, and ideal elastic fleets from fleets retained at peak size. Its calculations do not establish production capacity or authorize deployment.
