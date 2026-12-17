@@ -1,6 +1,6 @@
 # 16 · Sound, interface, and captured cinematics
 
-[Research index](README.md). These art production lanes often sit outside a mesh inventory. They need explicit family consistency tests. Mechanic changes, player-facing writing and accessibility choices remain in their existing owners.
+[Research index](README.md). These art production lanes often sit outside a mesh inventory. They need explicit family consistency tests. Use the [existing soundscape pilot](../../docs/maintainers/audio-production.md#aud03--produce-one-representative-soundscape) and [audio sourcing research](../../docs/research/audio/README.md) for delivery. Mechanic changes, player-facing writing and accessibility choices stay with their existing owners.
 
 ## Sound should make the same place audible
 
