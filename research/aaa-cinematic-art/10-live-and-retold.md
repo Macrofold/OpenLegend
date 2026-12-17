@@ -22,10 +22,10 @@ Use the [Southern resting hearth](18-first-production-rehearsal.md#1-compare-the
 
 1. **Neutral control** with existing materials. Use a gray reference in a separate swatch view if it helps calibration.
 2. **Light only:** place a warmer directional key or bounce with relatively cooler fill; change direction and warmth in separate runs if both matter. Keep exposure and grade fixed. Check what the real light does to cast shadows and material highlights.
-3. **Grade only:** return to the same neutral light and try a warmer output grade. This changes the displayed image but not what the light hit. Compare whether the doorway, hand and wet stone actually improve.
-4. **Detail only, if needed:** reduce far/non-focal texture or normal contrast without changing key, grade or geometry. Keep face, usable opening and material response legible. Compare selected changes together after isolation, in daylight as well as dusk.
+3. **Grade only:** return to the same neutral light and try a warmer output grade. This changes the displayed image but not what the light hit. Compare whether the ring, path edges and surfaces stay distinct.
+4. **Detail only, if needed:** reduce far/non-focal texture or normal contrast without changing key, grade or geometry. Keep foreground contact and surface response legible. If a later fixture has a face or doorway, include it in that fixture’s checks. Compare selected changes together after isolation, in daylight as well as dusk.
 
-Ask which place feels more worth approaching, whether the same doorway and person are easy to recognize, and where the moving image becomes unstable. [Light temperature](https://dev.epicgames.com/documentation/unreal-engine/light-properties-in-unreal-engine), [exposure](https://dev.epicgames.com/documentation/unreal-engine/auto-exposure-in-unreal-engine) and [filmic tone mapping](https://dev.epicgames.com/documentation/unreal-engine/color-grading-and-the-filmic-tonemapper-in-unreal-engine) are different controls. Pixel samples or fixed frames diagnose a change; they don't decide taste.
+Ask which treatment makes the approach more inviting, whether the ring and path read at the same distance, and where the moving image becomes unstable. [Light temperature](https://dev.epicgames.com/documentation/unreal-engine/light-properties-in-unreal-engine), [exposure](https://dev.epicgames.com/documentation/unreal-engine/auto-exposure-in-unreal-engine) and [filmic tone mapping](https://dev.epicgames.com/documentation/unreal-engine/color-grading-and-the-filmic-tonemapper-in-unreal-engine) are different controls. Pixel samples or fixed frames diagnose a change; they don't decide taste.
 
 ## One private legend mock
 

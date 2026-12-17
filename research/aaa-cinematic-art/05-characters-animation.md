@@ -35,6 +35,6 @@ Use fit sets at extremes and intermediate slider combinations, not just a defaul
 - Conversation needs eye focus, breathing, weight shift, simple hands and a listen/speak transition before spending on close-up lip sync. Separate authoritative lines and gestures from face solve; clip/audio interruptions must clear presentation state. [NVIDIA Audio2Face-3D](https://github.com/NVIDIA/Audio2Face-3D) can propose expression timing, not direct acting or authorize audio. Capture closed/open mouth, side, listen and interruption in close/ordinary view.
 - Creatures: use anatomy, skeleton and gait references per species. Quadruped shoulders/hips, wings, tail, head-body timing, herd spacing and locomotion require different contact tests from humans. Use specialist rigged assets for ordinary wildlife; generated creature is a candidate only if symmetry, anatomy, feet and behavior hold. Far birds/fish/insects can use decorative representations unless they are interactable authoritative entities.
 
-**First motion proof:** use the [current worker and one supported contact on the hearth route](18-first-production-rehearsal.md#3-give-one-worker-one-believable-action). Keep fit, source motion and packaged acceptance separate.
+**First motion proof:** use the [current motion control and one supported contact](18-first-production-rehearsal.md#3-give-one-worker-one-believable-action). Keep fit, source motion and packaged acceptance separate.
 
 For worked comparisons, see [people, wardrobe and motion cases](13-people-motion-production-cases.md).
