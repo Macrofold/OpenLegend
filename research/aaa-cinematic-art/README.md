@@ -5,7 +5,7 @@
 ## Start here
 
 - **Choose the live look:** [two takes on realism and one painted recollection](10-live-and-retold.md). Test the neutral and warmer versions on the same existing hearth walk; the warmer concept is the preference, not an engine preset.
-- **Make content:** [first production rehearsal](18-first-production-rehearsal.md) and [starter assignments](20-starter-assignments.md). Keep the existing world and game rules. Adapt one premade or scanned object before commissioning or generating a family.
+- **Make content:** [first production rehearsal](18-first-production-rehearsal.md) and [starter assignments](20-starter-assignments.md). Keep the existing world and game rules. If you cannot run the game, start with the offline Broken Watchpost chest comparison. Adapt one sourced object before commissioning or generating a family.
 - **Learn or browse:** [small practical labs](19-learning-labs.md), [original visual references](17-visual-reference-atlas.md), and the [coverage map](08-coverage-and-qualification.md). Pick a reference for one job, not a pile of unrelated looks.
 
 AI makes some kinds of source art faster. It does not replace believable anatomy, coherent surfaces, convincing motion or fitting to gameplay. Compare cost per accepted **in-game** result, including cleanup and failures. The target is AAA visual finish where the player looks and acts most, not AAA volume or a new renderer.
