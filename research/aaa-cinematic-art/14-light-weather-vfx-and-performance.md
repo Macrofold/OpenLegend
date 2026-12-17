@@ -27,7 +27,7 @@
 
 ### Existing Main rain reference
 
-The [native rain-end and drying check](../../docs/benchmarks/first-playable/2026/2026-10-24-earned-camp-server-cost.md#earned-camp-rain-end-drying-and-current-gate--october-22) records the same roof mat saturated at the rain edge and dry after ninety game minutes, with the camp preserved. For an art study, put the same mat and one permitted exposed surface under fixed light and compare only the wetness shading. Inspect outside, beneath the edge and from the reverse view. Match the actual observer state only when the selected package exposes it; otherwise label them offline swatches. The native check does not prove Unreal precipitation, coverage, drying visuals or platform performance.
+The [native rain-end and drying check](../../docs/benchmarks/first-playable/2026/2026-10-24-earned-camp-server-cost.md#earned-camp-rain-end-drying-and-current-gate--october-22) records the same roof mat saturated at the rain edge and dry after ninety game minutes, with the camp preserved. For an art study, put the same mat and one permitted exposed surface under fixed light; do not use screenshots from 18:00 and 19:30 to isolate wetness color from changing daylight. Inspect outside, beneath the edge and from the reverse view. Match the actual observer state only when the selected package exposes it; otherwise label them offline swatches. The native check does not prove Unreal precipitation, coverage, drying visuals or platform performance.
 
 ## Run a meaningful package comparison
 
