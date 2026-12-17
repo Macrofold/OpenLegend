@@ -38,15 +38,15 @@ For a human comparison, use the [current art recipe](../../apps/unreal/tools/cur
 
 ## Light, weather and VFX beyond the first look
 
-Use one permitted state/event or existing local effect. Compare one change, e.g. rain at a roof edge, torch spill or a short old-god visual cue. Return a moving view entering and leaving the area; keep ordinary action cues visible without effects giving away hidden sources. Start with the [condition and package checks](14-light-weather-vfx-and-performance.md#run-a-meaningful-package-comparison), not new GI, foliage, fluid or lighting systems.
+Use one supported effect. The [earlier matched hearth check](../../docs/maintainers/unreal-engine-5-migration.md#native-player-ui-restoration--november-26) near Wayside is a better firelight control than the cold Southern ring: the test captured an actual lit and extinguished hearth. If an equivalent permitted fixture is available, compare one firelight change and check the ground and character together. Otherwise return a source-only effect sketch. Do not require new weather, lighting or magic mechanics. Return a moving view entering and leaving the area; keep ordinary action cues visible without effects giving away hidden sources. Start with the [condition and package checks](14-light-weather-vfx-and-performance.md#run-a-meaningful-package-comparison), not new GI, foliage, fluid or lighting systems.
 
 ## Interface, sound or authored cinematics
 
-Use [Gildmoss and perception](16-sound-interface-and-cinematics.md). Choose one object icon, placement cue, environmental sound transition, subtitle or authored shot. Match existing content at actual screen/room scale. Show that the cue still reads with reduced motion or without relying on color or sound where applicable. A polished still or trailer isn't game evidence.
+Use [Gildmoss and perception](16-sound-interface-and-cinematics.md). Choose one object icon, placement cue, environmental sound transition, subtitle or authored shot. For an interface control, the [packaged Mac review](../../docs/maintainers/unreal-engine-5-migration.md#packaged-mac-parity-follow-up--november-27) documents **In view** opening a selected object’s inspector; confirm the current UI and compare one legibility change there. Match existing content at actual screen/room scale. Show that the cue still reads with reduced motion or without relying on color or sound where applicable. A polished still or trailer isn't game evidence.
 
 ## AI source comparison
 
-Follow the [family table](15-ai-evidence-and-benchmarks.md#practical-tooling-choice-by-artifact), one source and one viable manual/scan/library control. Lock permitted images, material and negative-space/identity constraints. Do the no-paid-call baseline first unless generation is separately authorized. Study/tool defaults aren't authority to send images or spend. A useful finished source keeps scale and intended parts in the receiving workflow and wins on repair/acceptance, not provider speed alone.
+Follow the [family table](15-ai-evidence-and-benchmarks.md#practical-tooling-choice-by-artifact), one source and one viable manual/scan/library control. For an original, unpaid offline start, use a plain jug silhouette with a real handle gap and the hand-modeled version as the control. Lock approved views and measurements before trying a generated candidate. Do the no-paid-call baseline first unless generation is separately authorized. Study/tool defaults aren't authority to send images or spend. A useful finished source keeps scale and intended parts in the receiving workflow and wins on repair/acceptance, not provider speed alone.
 
 ## Static painted recollection
 
