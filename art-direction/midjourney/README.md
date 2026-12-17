@@ -1,6 +1,6 @@
 # Midjourney prompting guide for Open Legend
 
-**Current prompt constraint:** use believable anatomy and natural head-to-body proportions; the in-game target is plain 3D models and textures, not pixel art. Reject visibly low-poly, blocky/Lego-like, cutesy, chibi and big-head/small-body designs; painted concepts follow the same [current visual requirements](../decisions.md#current-visual-requirements--october-31-2026). Stylize color, brushwork and lighting without cartoon-proportion drift.
+**Current prompt constraint:** [cinematic realism](../decisions.md#current-visual-requirements) for live play, with natural proportions and physically believable forms. Painted mood concepts can describe a scene or memory. Use neutral light and consistent views for 3D source images; keep brushwork and dramatic light out of those inputs.
 
 **Start here.** This folder (`art-direction/midjourney/`) is the team's reference for writing Midjourney prompts. It consolidates official Midjourney documentation, Midjourney's own release announcements, community guides and Open Legend's art direction into one place. It was written on **2026-09-27**, when **V8.2** was Midjourney's default model.
 
@@ -10,7 +10,7 @@
 
 ## What we use Midjourney for
 
-For now: **painted concept art** of Threewater March's people, places and props: portraits, character design sheets, story keyframes and environments. It is **not** how we make in-game art. The in-game target is plain 3D models and textures with no pixel treatment ([why it changed](../changelog/2026/2026-10-26.md#october-31-2026--plain-3d-models-replace-the-pixel-art-direction) from pixel art on October 31, 2026), so concept art should be painted illustration with natural proportions, readable gear and purposeful light that can guide 3D models. See the [current visual requirements](../decisions.md#current-visual-requirements--october-31-2026). Current art delivery and remaining qualification belong to the [art tracker](../../docs/maintainers/art-direction.md) and [3D tracker](../../docs/maintainers/3d-pixel-art.md).
+Use the tool to explore people, places and props: a mood painting for direction, a neutral design sheet for modeling, or an illustration for a retelling. It does not produce the accepted mesh, rig or material on its own. [Generative production research](../../research/aaa-cinematic-art/07-ai-production.md) separates the three jobs and links the version matrix. The [art tracker](../../docs/maintainers/art-direction.md) owns game delivery.
 
 ## How claims are labelled
 
@@ -35,7 +35,7 @@ Every file tags important claims by where they come from, so you can judge how m
 7. **Leave out filler.** "8K, masterpiece, trending on ArtStation, ultra-detailed" pulls weight away from what you actually described. (community)
 8. **Change one thing at a time.** Lock `--seed` and compare. Use permutations (`{a, b, c}`) to sweep options side by side. (docs)
 9. **Set parameters on purpose.** `--raw` with a low `--s` gives literal results (design sheets). `--s 200–400` gives painterly mood. `--chaos 10–25` makes the four grid images differ more. Keep `--exp` at 25 or below. (docs, community)
-10. **Consistency comes from references, not longer prose.** Style references, moodboards and the Edit model keep a look or a face stable. Rewriting the description doesn't. (docs)
+10. **Consistency comes from references, not longer prose.** Style references and Moodboards help with look; use model-supported object/identity controls for consistency. Check all views by eye before modeling. (docs)
 
 ## Open Legend defaults (house)
 

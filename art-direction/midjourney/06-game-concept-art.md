@@ -4,7 +4,7 @@
 
 Concept art does different jobs at different scales. Our [creative brief](../final-board/creative-brief.md) makes the same point: "Keep human scale, environment scale and close-up scale explicit when evaluating artwork. A large portrait or promotional illustration is not a runtime feasibility result." Pick the shot type for the question you're trying to answer.
 
-**Art direction updated 2026-10-31:** the in-game target is plain 3D models and textures with believable real-world proportions, replacing dimensional pixel art ([why](../changelog/2026/2026-10-26.md#october-31-2026--plain-3d-models-replace-the-pixel-art-direction)); visibly low-poly, blocky, cutesy and big-head/small-body designs are explicitly rejected. Apply the [current requirements](../decisions.md#current-visual-requirements--october-31-2026) to every concept below, including painted concepts. The September software/parameter notes are historical, not newly verified product guidance.
+**December 16 art direction:** use [cinematic realism](../decisions.md#current-visual-requirements) for the current live look. The painterly prompts below are concept studies or illustrations, not game textures. For an image-to-mesh reference, remove paper grain, decorative framing and dramatic shadows, keep scale and pose fixed, and compare the turnaround against a simple blockout. Software and parameter examples below are the dated V8.2 baseline.
 
 | Shot type | Answers | Aspect ratio | Starting parameters (house) |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ Concept art does different jobs at different scales. Our [creative brief](../fin
 | Expression sheet | How does this face move? | 3:2 | `--raw --s 75`, only **after** the design is locked |
 | Faction / cast lineup | How do these people differ at a glance? | 21:9 | `--raw --s 100` |
 
-Add `--v 8.2` to all of them. Replace the bracketed slots.
+For a rerun of the V8.2 examples, add `--v 8.2` and replace the bracketed slots. Check the current [version matrix](https://docs.midjourney.com/hc/en-us/articles/32199405667853-Version) before moving the prompts to another model.
 
 ## Character design sheet / turnaround
 
