@@ -12,14 +12,14 @@
 
 ## Prop treatment by player contact
 
-| Family | Useful source | Finish to acceptance |
-| --- | --- | --- |
-| Barrels, sacks, crates, baskets, stools, bundles | Contemporary packs/scan/edit, then normalize. | Stackable enough to look natural, support and interact where intended, no interior obviously missing if opened, no sunlight burnt into texture. |
-| Vessels, tools, signage, instruments, books, ornaments | Maker references; use manual/parametric or image→mesh for an original silhouette. | Fingers fit a handle, labels or carvings actually look carved, facing and hand anchors agree; retain editable text separately if localized. |
-| Food, crops, ingredients, hides, firewood | Scan opaque irregular forms, author states. | Fresh/prepared/spent and carried/readable presentations separated only when needed; real dimensions. Do not ask image-to-3D to invent consistent sliced or empty states. |
-| Furniture, implements and workshop stations | Kit or clean source adapted to the action, not the opposite. | Door or moving pieces pivot on actual hinges; hands/feet/seat/clamps align; keep an empty slot where the object will be worked. |
-| Glass, jewelry, chain, very thin parts | Hand or procedural curves, small controlled materials. | Check subdivisions, shading stability, overlapping transparency and LOD transitions. A generated sheet often turns rings, buckles and handles into fused blobs. |
-| Ruins/damage | Use deliberate interchangeable states; generic debris elsewhere. | Break patterns follow support and material, contact cues follow authoritative state, and shared visuals cannot reveal hidden contents or offline changes. |
+| Family                                                 | Useful source                                                                     | Finish to acceptance                                                                                                                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Barrels, sacks, crates, baskets, stools, bundles       | Contemporary packs/scan/edit, then normalize.                                     | Stackable enough to look natural, support and interact where intended, no interior obviously missing if opened, no sunlight burnt into texture.                          |
+| Vessels, tools, signage, instruments, books, ornaments | Maker references; use manual/parametric or image→mesh for an original silhouette. | Fingers fit a handle, labels or carvings actually look carved, facing and hand anchors agree; retain editable text separately if localized.                              |
+| Food, crops, ingredients, hides, firewood              | Scan opaque irregular forms, author states.                                       | Fresh/prepared/spent and carried/readable presentations separated only when needed; real dimensions. Do not ask image-to-3D to invent consistent sliced or empty states. |
+| Furniture, implements and workshop stations            | Kit or clean source adapted to the action, not the opposite.                      | Door or moving pieces pivot on actual hinges; hands/feet/seat/clamps align; keep an empty slot where the object will be worked.                                          |
+| Glass, jewelry, chain, very thin parts                 | Hand or procedural curves, small controlled materials.                            | Check subdivisions, shading stability, overlapping transparency and LOD transitions. A generated sheet often turns rings, buckles and handles into fused blobs.          |
+| Ruins/damage                                           | Use deliberate interchangeable states; generic debris elsewhere.                  | Break patterns follow support and material, contact cues follow authoritative state, and shared visuals cannot reveal hidden contents or offline changes.                |
 
 ## Buildings and player construction
 
