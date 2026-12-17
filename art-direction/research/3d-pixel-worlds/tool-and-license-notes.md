@@ -4,7 +4,7 @@ Marketplace and UE 5.9 terms checked December 16, 2026. Earlier tool studies ret
 
 ## Marketplace and MetaHuman licensing
 
-The [source policy](../../decisions.md#current-visual-requirements) requires CC0 or CC BY for sourced third-party game art. [RP12](../../../docs/maintainers/revisitable-policies.md#rp12--third-party-art-licenses) tracks possible exceptions. Check the listing and acquisition terms even for free items. Fab carries multiple licenses.
+The November source policy used CC0 or CC BY for sourced third-party game art; the [December 16 prototype decision](../../decisions.md#current-visual-requirements) relaxes that filter for permitted evaluation, not public raw-file delivery. [RP12](../../../docs/maintainers/revisitable-policies.md#rp12--third-party-art-licenses) tracks possible exceptions. Check the listing and acquisition terms even for free items. Fab carries multiple licenses.
 
 - **[CC0](https://creativecommons.org/publicdomain/zero/1.0/)** waives copyright where possible and allows commercial use, modification and redistribution without attribution. Check trademark, privacy and other rights.
 - **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** allows commercial use, modification and redistribution with credit, a license link and disclosure of changes. Preserve recipients’ rights in the art. The game code can have its own license.
@@ -12,7 +12,7 @@ The [source policy](../../decisions.md#current-visual-requirements) requires CC0
 
 **Creator use.** Standard restricts letting third parties incorporate content into their own projects, including through world or level editors that enable export. Distinguish placing a tree during play from supplying a tree kit for independently published worlds. Resolve ambiguous uses in writing with the licensor. A reference ID can avoid copying bytes but cannot grant use rights. Check [Epic’s separate platform terms](../../../docs/projects/unreal-engine-5-migration-feature-spec.md#installation-operations-and-legal-boundaries) too.
 
-**Proposal awaiting Mike’s decision.** Prefer CC0 or CC BY at comparable quality and effort. Consider exceptions per use, including browser delivery, customization and generator uploads. First compare one optional decoration with a redistributable alternative in an authorized private study. Include preparation, review, updates and replacement effort. Keep restricted files out of public libraries and creator packs. Check that the public build works without them and any substitute preserves scale, visibility and gameplay. Block exports that require missing rights.
+**Scope still open: distribution and creator reuse.** Prefer CC0 or CC BY at comparable quality and effort. Consider exceptions per use, including browser delivery, customization and generator uploads. First compare one optional decoration with a redistributable alternative in an authorized private study. Include preparation, review, updates and replacement effort. Keep restricted files out of public libraries and creator packs. Check that the public build works without them and any substitute preserves scale, visibility and gameplay. Block exports that require missing rights.
 
 ### Price thresholds
 

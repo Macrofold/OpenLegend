@@ -1,6 +1,6 @@
 # Peacock mercenary — art progress
 
-**Latest preference:** follow the [current visual requirements](../../../art-direction/decisions.md#current-visual-requirements--october-31-2026): plain 3D models and textures with believable proportions and no pixel treatment; reject visibly low-poly, blocky, cutesy and big-head/small-body art.
+**Current target:** evaluate the mercenary against [cinematic realism](../../../art-direction/decisions.md#current-visual-requirements): convincing form, cloth, surface response and motion under the live camera. Renderer and capture notes below remain evidence for their own study dates.
 
 **Direction change — October 31, 2026:** the mercenary's pixel presentation (a separate full-detail capture of the animated model fed into the shared screen grid, with held poses) belongs to the superseded pixel-art direction; rotating the camera made it shimmer heavily. Since [AD01](../art-direction.md#ad01--switch-the-runtime-presentation-to-plain-3d) he renders directly as plain 3D in the ordinary world layer, with smooth poses and smooth texture sampling; the capture renderer, held poses and block-figure renderer were deleted on October 31, 2026. Next, review his original model, textures, cape and motion as plain 3D. The pixel-specific records below (MER02–MER12) remain history and evidence.
 

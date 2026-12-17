@@ -4,7 +4,7 @@ From a wooded ridge, a player spots a sunlit crossing and roofs beyond it. They 
 
 ## From an image to a place
 
-In the bundled world, use [grounded fantasy realism](../../../art-direction/decisions.md#current-visual-requirements). Give people, trees, tools and buildings believable proportions and materials that respond to moving light. Reserve dense detail for forms a player can approach or use. A distant roof needs a recognizable outline. Close to the same house, a person should be able to find its door and judge whether they can enter. The reference paintings and illustrations guide composition. Their use for review grants no distribution or reproduction rights. [Creative brief](../../../art-direction/final-board/creative-brief.md)
+In the bundled world, use [cinematic realism in live play](../../../art-direction/decisions.md#current-visual-requirements). Give people, trees, tools and buildings believable proportions and materials that respond to moving light. Reserve dense detail for forms a player can approach or use. A distant roof needs a recognizable outline. Close to the same house, a person should be able to find its door and judge whether they can enter. The reference paintings and illustrations guide composition. Their use for review grants no distribution or reproduction rights. [Creative brief](../../../art-direction/final-board/creative-brief.md)
 
 | Reference scene | What a player should experience |
 | --- | --- |

@@ -1,6 +1,6 @@
 # How this style fits generative art
 
-**Current art direction:** the [current visual requirements](../../decisions.md#current-visual-requirements--october-31-2026) call for grounded, stylized plain 3D with believable proportions and reject visibly low-poly, blocky, cutesy and big-head/small-body styles. The directory name retains the earlier research context; Bitgem is a rejected style reference, not a recommended source family.
+**Current art direction:** [cinematic realism](../../decisions.md#current-visual-requirements) for bundled-world play; painted concepts and illustrated stories do a separate job. The [production AI chapter](../../../research/aaa-cinematic-art/07-ai-production.md) owns the present source comparison. Bitgem remains a rejected style reference.
 
 **Good fit as an assisted production process; unproven as fully automatic final art.** Generation can provide concepts, variations, draft geometry and texture candidates. The desired finish depends on consistent forms, scale, materials, garment coverage and motion in the actual game. Rendering cannot repair incompatible anatomy or construction, and the accepted direction does not rely on a pixel filter to make unrelated assets match.
 

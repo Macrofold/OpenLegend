@@ -1,6 +1,6 @@
 # Halven Rusk: Midjourney concept-art prompts
 
-**Current prompt constraint:** use believable anatomy and natural head-to-body proportions; the in-game target is plain 3D models and textures, not pixel art. Reject visibly low-poly, blocky/Lego-like, cutesy, chibi and big-head/small-body designs; painted concepts follow the same [current visual requirements](../decisions.md#current-visual-requirements--october-31-2026). Stylize color, brushwork and lighting without cartoon-proportion drift.
+**Current prompt constraint:** [cinematic realism](../decisions.md#current-visual-requirements) for live play, with natural proportions and physically believable forms. Painted mood concepts can describe a scene or memory. Use neutral light and consistent views for 3D source images; keep brushwork and dramatic light out of those inputs.
 
 [Midjourney guide](../midjourney/README.md) · Written 2026-09-27 for Midjourney V8.2. Painted concept art, not pixel art, following the [creative brief](../final-board/creative-brief.md).
 

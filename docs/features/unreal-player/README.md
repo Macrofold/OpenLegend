@@ -4,6 +4,8 @@
 
 The installed Unreal Engine 5 game is the primary way people inhabit Open Legend’s hosted worlds on Windows and Apple Silicon Mac. The hosted Rust world decides what happens, what persists and what each character can perceive. The desktop player lets a person experience their character’s perspective and act through it. This specification describes the destination. Implementation status, conversion work and evidence from earlier clients belong to the [migration project](../../projects/unreal-engine-5-migration-feature-spec.md) and [delivery tracker](../../maintainers/unreal-engine-5-migration.md).
 
+The bundled world’s [December 16 art target](../../../art-direction/decisions.md#current-visual-requirements) is cinematic realism in live play and a distinct painterly medium for illustrated accounts. [Art and agent production](art-and-agent-production.md) owns how assets work; neither art treatment changes what a player can know or do.
+
 ## Read the feature by question
 
 | Question                                                                                                                                                          | Behavior owner                                                  |

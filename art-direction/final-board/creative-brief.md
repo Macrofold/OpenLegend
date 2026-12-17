@@ -6,13 +6,15 @@ Confirmed favorites, with creative interpretation kept distinct from your stated
 
 ## Shared direction
 
-For the bundled world, aim for **grounded, cinematic fantasy realism**. Make the player want to live there. Give a real place a slightly romantic quality through light, colour and composition. Keep people expressive and recognizable, with natural proportions. Judge a walk through the [playable landscape](../../docs/features/unreal-player/landscapes-and-building.md) against the [current requirements](../decisions.md#current-visual-requirements).
+For the bundled world, aim for **AAA cinematic realism**, as selected on December 16, 2026. Make the player want to live there. In live play, give a believable place warmth and immediacy through light, composition and traces of use. Painted retellings are how the world remembers or embellishes it: a tale seen later, not a permanent treatment on the place itself. Keep people expressive and recognizable, with natural proportions. Judge a walk through the [playable landscape](../../docs/features/unreal-player/landscapes-and-building.md) against the [current requirements](../decisions.md#current-visual-requirements).
 
 - **Pax Dei** for believable wilderness, weathered materials, human scale and the sense that buildings belong to their surroundings.
 - **Fable** for warmth, character, humour and the promise of magic around a bend. Keep our own anatomy and proportions.
 - **Crimson Desert** for the sweep of the land, atmospheric depth, movement and moments of spectacle.
+- **Grand Theft Auto VI** for an extraordinarily specific, lived-in world and ordinary people, objects, motion and light that agree under a moving camera. Transfer the craft, not the setting or scale.
+- **Disco Elysium** for intentional painterly value grouping and selective detail. Use the lesson for authored or captured illustrations, not the live world’s renderer. See the [matched style study](../../research/aaa-cinematic-art/02-style-study.md).
 
-Use these qualities to make an original world. The earlier paintings and pixel-art favourites still inform staging, light, acting and variety. Their rendering and exaggerated proportions are outside the target. See the [history](../art-changelog.md) and [source research](../research/3d-pixel-worlds/grounded-asset-creators.md).
+Use these qualities to make an original world. Let a place show what people have done there: a clean repair in older timber, a widened footpath to a busy door, or a new shelter against an old wall. Use details that belong to the actual place and its people before adding generic grime or ornament. The earlier paintings and pixel-art favourites still inform staging, light, acting and variety. Their rendering and exaggerated proportions are outside the target. See the [history](../art-changelog.md) and [source research](../research/3d-pixel-worlds/grounded-asset-creators.md).
 
 ## The practical brief
 
@@ -74,7 +76,7 @@ This is a **design vignette, not a claim of implemented behavior or a mandate th
 
 The broad curve establishes the route; bark marks follow its form; leaf and moss clusters sit beside larger quiet areas of water. This is a useful example of organized detail rather than a demand for uniformly finer texture. Source: [official Steam gallery](https://store.steampowered.com/app/1244090/Sea_of_Stars_Sunset_Edition/), inspected October 18, 2026. Publicity imagery; exact captured build is unspecified. Copyright remains with its owners; reference use does not grant production reuse.
 
-**Use in art review:** Read the [illustrated study and scene criteria](../research/sea-of-stars/README.md) with the [current visual requirements](../decisions.md#current-visual-requirements--october-31-2026). Review actual gameplay scale, movement, overlap, natural foliage gaps and light response. This reference does not establish a 2D camera, a renderer technique, a performance result or approval of an unseen OpenLegend scene. The [full dossier](../../archive/02-research/game-inspiration/dossiers/sea-of-stars.md) keeps mechanics and production findings separate from accepted art preferences.
+**Use in art review:** Read the [illustrated study and scene criteria](../research/sea-of-stars/README.md) with the [current visual requirements](../decisions.md#current-visual-requirements). Review actual gameplay scale, movement, overlap, natural foliage gaps and light response. This reference does not establish a 2D camera, a renderer technique, a performance result or approval of an unseen OpenLegend scene. The [full dossier](../../archive/02-research/game-inspiration/dossiers/sea-of-stars.md) keeps mechanics and production findings separate from accepted art preferences.
 
 ### Dimensional pixel art — October 14 direction
 

@@ -6,6 +6,8 @@
 
 The [Unreal player feature](../features/unreal-player/README.md) is the source of truth for the intended product. This project document owns the change map, branch evidence, migration sequence and engineering handoff. Use the feature’s [decision register](../features/unreal-player/README.md#decisions-and-needs-design) to distinguish settled scope from choices still open.
 
+Use the [December 16 bundled-world art direction](../../art-direction/decisions.md#current-visual-requirements) for the current look and permitted prototype sourcing. A private prototype can evaluate broader premade art; shipping and redistributing individual files still require the rights for that use. This direction does not increase migration scope.
+
 ## Outcome and first playable journey
 
 A player installs Open Legend, signs into the existing world, walks from a wooded ridge to an inhabited valley, talks to someone, finds a useful place to build and returns to the consequences of their actions. The ridge still looks inviting from the ordinary gameplay camera. The person they met had their own perspective and plans before the player arrived. A second player can have a different account of the same encounter. The game remains playable when optional art or a model provider is unavailable. A creator can produce this result from a clean workstation with repeatable agent-run jobs and review it in motion without hand-assembling a level in the editor.
