@@ -23,11 +23,16 @@ Research informs decisions; it grants no implementation or spending authority. C
 Use [study_archive.py](../../scripts/study_archive.py) for local retention, including handoffs between worktrees. Stop writers first. Select the complete study, including raw inputs and outputs, rejected or failed runs, reviews, manifests and cost records. Keep separately referenced evidence accessible. Use a stable private destination on an authorized machine. Keep [art payloads](../asset-workflow.md#where-files-belong) outside every checkout.
 
 ```sh
+python3 scripts/study_archive.py --dry-run "$source_root" "$archive_root" study
 python3 scripts/study_archive.py "$source_root" "$archive_root" study
 ```
 
-Paths are relative to the source root. Use `.` for a dedicated study directory. Choose disjoint roots, with only one writer per archive. New directories and files are owner-only. Use a destination without extended access grants on macOS. Links, special files, Git metadata and the reserved top-level `.study-archive` are refused. For private non-art research in a checkout use its ignored `.data` as the root.
+The optional dry run lists selected files, their logical sizes, total bytes and possible conflicts without hashing or writing. Occupied paths may still match. Keep this listing private.
+
+Select paths relative to the source root. Use `.` only for a dedicated study directory. For private non-art research under a checkout’s ignored `.data`, name the study paths explicitly. Choose disjoint roots and one writer per archive. New directories and files are owner-only. The helper reports incompatible permissions on reuse and leaves existing permissions unchanged. Avoid extended access grants on macOS. Links, special files, Git metadata and the reserved top-level `.study-archive` are refused.
 
 The helper reuses matching bytes at the same path. For a new path it requests a copy-on-write clone on macOS or Linux and streams a copy if cloning is unavailable. It checks SHA-256 before publishing each new file. Different versions keep the first path intact. Find subsequent versions under `.study-archive/versions/` through the private receipt named in the command output. The receipt maps each original path to its retained path, size and digest. Rerunning unchanged inputs reuses the receipt and files.
 
-Before retiring a source, check coverage and open the retained evidence using that mapping. On error keep the source, fix the cause and rerun against the same destination. Never overwrite a conflict, hard-link a live file or make a fresh archive per attempt. Recipes pinning one filename use `archive_file(source, target)` and stop on conflict. Local retention does not replace worker collection, publication, backups or permission to remove originals.
+A receipt verifies only the selected paths. Before retiring a worktree or releasing originals, compare the study plan, manifests and run records against the receipt and any separately retained evidence. Open the mapped files, including conflicting versions. If anything is missing, unreadable or uncertain, keep the source and resolve the gap. Retry against the same destination.
+
+Never overwrite a conflict or hard-link a live file. Recipes pinning one filename use `archive_file(source, target)` and stop on conflict. Local retention does not replace worker collection, publication, backups or permission to remove originals.

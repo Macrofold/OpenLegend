@@ -108,9 +108,7 @@ def _private(fd, path):
         raise ValueError(f'Expected an independent owner-controlled archive file: {path}')
     _check_acl(path)
     if info.st_mode & 0o7077:
-        os.fchmod(fd, info.st_mode & 0o600)
-        if os.fstat(fd).st_mode & 0o7077:
-            raise ValueError(f'Cannot secure archive file: {path}')
+        raise ValueError(f'Archive file needs owner-only permissions (found {stat.S_IMODE(info.st_mode):04o}): {path}')
 
 
 def _read(path, *, private_digest=None):
@@ -137,11 +135,13 @@ def _archive_root(path):
     return root
 
 
-def _directory(path):
+def _directory(path, *, create=True):
     """Create missing ancestors privately. Never modify a shared parent."""
     try:
         info = path.lstat()
     except FileNotFoundError:
+        if not create:
+            return
         if not path.parent.exists():
             _directory(path.parent)
         path.mkdir(mode=0o700, exist_ok=True)
@@ -155,9 +155,9 @@ def _directory(path):
     _check_acl(path)
 
 
-def _parents(root, relative):
+def _parents(root, relative, *, create=True):
     for parent in reversed(relative.parents):
-        _directory(root / parent)
+        _directory(root / parent, create=create)
 
 
 def _existing(path, source_info, digest):
@@ -252,7 +252,27 @@ def _inventory(root, selections):
     return entries
 
 
-def archive_tree(source, destination, selections):
+def _preview(destination, entries):
+    """Inspect names and sizes only. An occupied file may still be reusable by digest."""
+    files, conflicts = {}, []
+    for path, (stamp, directory) in sorted(entries.items()):
+        if not directory:
+            files[str(path)] = stamp[2]  # st_size from the source inventory
+        try:
+            _parents(destination, path, create=False)
+            if directory:
+                _directory(destination / path, create=False)
+            else:
+                (destination / path).lstat()
+                conflicts.append(str(path))
+        except FileNotFoundError:
+            continue
+        except NotADirectoryError:
+            conflicts.append(str(path))
+    return {'dryRun': True, 'files': files, 'totalBytes': sum(files.values()), 'possibleConflicts': conflicts}
+
+
+def archive_tree(source, destination, selections, *, dry_run=False):
     """Retain selected trees and seal an immutable inventory only after verification."""
     source, destination = (Path(path).expanduser().absolute() for path in (source, destination))
     if source.is_symlink():
@@ -265,6 +285,8 @@ def archive_tree(source, destination, selections):
     entries = _inventory(source, selections)
     if not entries:
         raise ValueError('No paths selected')
+    if dry_run:
+        return _preview(destination, entries)
     peers, records, counts = {}, {}, Counter()
     for path, (_, directory) in sorted(entries.items()):
         if directory:
@@ -306,12 +328,14 @@ def archive_tree(source, destination, selections):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dry-run', action='store_true',
+                        help='list selected files, bytes and possible path conflicts without hashing or writing')
     parser.add_argument('source_root')
     parser.add_argument('archive_root')
     parser.add_argument('paths', nargs='+', help='relative files or directories, or . for the entire study')
     args = parser.parse_args()
     try:
-        print(json.dumps(archive_tree(args.source_root, args.archive_root, args.paths)))
+        print(json.dumps(archive_tree(args.source_root, args.archive_root, args.paths, dry_run=args.dry_run)))
     except (OSError, ValueError) as error:
         parser.exit(1, f'Archive incomplete: {error}\n')
 
