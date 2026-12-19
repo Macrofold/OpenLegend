@@ -9,7 +9,6 @@ import hashlib
 import importlib.util
 import json
 import math
-import shutil
 import struct
 from pathlib import Path
 import sys
@@ -21,6 +20,7 @@ from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from study_archive import archive_file
 from art_study_common import external_output, ROOT, WORKSPACE, workspace_path, export_asset, solid_material
 
 
@@ -391,6 +391,9 @@ def import_static(sources, family, subject, selector):
 def prepare_static(sources, family):
     sources = external_output(sources)
     subject, label, height, span, selector = SUBJECTS[family]
+    if subject == 'archery':
+        retained = workspace_path('art-direction/assets/source-study/yd-archery-source.blend')
+        archive_file(sources/'archery-source.blend', retained)
     export_family = {'leafy-shrub':'rooted-shrub', 'leafy-berries':'rooted-berries',
                      'arrow':'field-arrow'}.get(family, 'natural-'+family)
     group = 'source-'+export_family
@@ -501,9 +504,6 @@ def prepare_static(sources, family):
                     obj.location.x += index*max(2, span or 2)
     if subject == 'archery':
         records = [json.loads((sources/'archery-download.json').read_text())]
-        retained = workspace_path('art-direction/assets/source-study/yd-archery-source.blend')
-        retained.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(sources/'archery-source.blend', retained)
     else:
         records = [entry for entry in json.loads((sources/'download-manifest.json').read_text()) if entry['asset'] == subject]
         for record in records:

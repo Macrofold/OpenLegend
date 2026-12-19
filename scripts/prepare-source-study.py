@@ -111,7 +111,7 @@ def retain(group, assets, sources, recipe=None):
     data = {'group':group, 'sourceFile':str(source.relative_to(WORKSPACE)),
             'sourceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),
             'recipe': {'path':str(recipe.relative_to(ROOT)), 'sha256':hashlib.sha256(recipe.read_bytes()).hexdigest()},
-            'helpers': {name:hashlib.sha256((ROOT/'scripts'/name).read_bytes()).hexdigest() for name in ['asset_workspace.py','art_study_common.py','prepare-source-study.py','prepare-mercenary-variants.py']},
+            'helpers': {name:hashlib.sha256((ROOT/'scripts'/name).read_bytes()).hexdigest() for name in ['asset_workspace.py','art_study_common.py','study_archive.py','prepare-source-study.py','prepare-mercenary-variants.py']},
             'sources':sources, 'assets':assets}
     (output/'catalog.json').write_text(json.dumps(data,indent=2)+'\n')
 

@@ -7,13 +7,13 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
-import shutil
 import sys
 
 import bpy
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from study_archive import archive_file
 from art_study_common import external_output, ROOT, WORKSPACE, workspace_path, export_asset
 spec = importlib.util.spec_from_file_location('natural', ROOT/'scripts/prepare-natural-replacements.py')
 natural = importlib.util.module_from_spec(spec)
@@ -22,6 +22,9 @@ spec.loader.exec_module(natural)
 
 def prepare(sources):
     sources = external_output(sources)
+    retained = external_output(WORKSPACE/'art-direction/assets/source-study/sintel-pack-originals')
+    for file in ['original.zip', 'download.json', 'BLENDSWAP_LICENSE.txt']:
+        archive_file(sources/file, retained/file)
     group = 'source-natural-travel-pack'
     output = external_output(WORKSPACE/'apps/client/src/props/art-study'/group)
     output.mkdir(parents=True, exist_ok=True)
@@ -123,10 +126,6 @@ def prepare(sources):
     catalog['sourceSha256'] = natural.digest(editable)
     catalog_path.write_text(json.dumps(catalog, indent=2)+'\n')
     natural.finish_catalog(catalog_path)
-    retained = external_output(WORKSPACE/'art-direction/assets/source-study/sintel-pack-originals')
-    retained.mkdir(exist_ok=True)
-    for file in ['original.zip', 'download.json', 'BLENDSWAP_LICENSE.txt']:
-        shutil.copyfile(sources/file, retained/file)
 
 
 if __name__ == '__main__':

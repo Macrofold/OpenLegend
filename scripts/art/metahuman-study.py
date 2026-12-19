@@ -95,7 +95,6 @@ import hashlib
 import importlib.util
 import json
 import math
-import shutil
 import sys
 from collections import defaultdict, deque
 from pathlib import Path
@@ -103,6 +102,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from asset_workspace import external_output  # noqa: E402
+from study_archive import archive_file  # noqa: E402
 
 
 def file_record(path, *, relative_to=None):
@@ -703,10 +703,9 @@ def prepare(manifest_path, out, report):
 
 
 def copy_package_file(source, target, root):
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with source.open('rb') as read, target.open('xb') as write:
-        shutil.copyfileobj(read, write)
-    return file_record(target, relative_to=root)
+    relative = target.relative_to(root)
+    record = archive_file(source, target)
+    return {**record, 'path': str(relative)}
 
 
 def compile_study(master, descriptor_path, reference_path, out, report):
@@ -799,6 +798,8 @@ def main():
               'helpers': [file_record(Path(__file__).with_name(name)) for name in ('people.py', 'art-tool.py')],
               'limits': ['Experimental source intake, not accepted visual/rig/motion/runtime parity.',
                          'Custom normals are not retained by the existing compiler; inspect the actual compiled neutral.']}
+    if args.command == 'compile':
+        report['helpers'].append(file_record(Path(__file__).resolve().parents[1] / 'study_archive.py'))
     report_path = out / ('prepare.json' if args.command == 'prepare' else 'compile.json')
     try:
         if args.command == 'prepare':

@@ -30,6 +30,7 @@ if str(ART_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(ART_SCRIPTS_DIR))
 
 from asset_workspace import external_output  # noqa: E402
+from study_archive import archive_file  # noqa: E402
 
 FOUNDATION_MANIFEST_PATH = PACKAGE_DIR / "foundation-sources.json"
 
@@ -266,20 +267,6 @@ def _under_directory(root: Path, relative: str) -> Path:
     return target
 
 
-def _install_restored_file(source: Path, target: Path) -> None:
-    """Publish a complete file without overwriting a local edit."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".person-transfer-", dir=target.parent) as tmp:
-        staged = Path(tmp) / target.name
-        shutil.copyfile(source, staged)
-        staged.chmod(0o600)
-        try:
-            os.link(staged, target)
-        except FileExistsError:
-            if not target.is_file() or sha256_file(target) != sha256_file(staged):
-                raise FileExistsError(f"Foundation restore would overwrite a different file: {target}")
-
-
 def _restore_concept_sheet(repo: Path, index: str, root: Path, spec: dict) -> Path:
     root = external_output(root)
     target = _under_directory(root, spec["memberPath"])
@@ -290,7 +277,7 @@ def _restore_concept_sheet(repo: Path, index: str, root: Path, spec: dict) -> Pa
         staged = _pull_index_to_staging(repo, index, Path(tmp) / "download", spec["memberPath"])
         if not _matches_role_hash(staged, spec):
             raise ValueError(f"SHA-256 verification failed for the concept sheet: {spec['memberPath']}")
-        _install_restored_file(staged, target)
+        archive_file(staged, target)
     return target
 
 
@@ -387,8 +374,8 @@ def bootstrap_foundation(
                     raise ValueError(f"SHA-256 verification failed for foundation role {role_name}: {dst}")
                 for staged, target in staged_files:
                     if target != dst:
-                        _install_restored_file(staged, target)
-                _install_restored_file(staged_role, dst)
+                        archive_file(staged, target)
+                archive_file(staged_role, dst)
                 resolved[role_name] = dst.resolve()
 
     if include_grid9 and manifest.get("grid9ConceptSheets"):

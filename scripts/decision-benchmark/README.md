@@ -32,6 +32,8 @@ A native choice can select a complete structured proposal: action, source-linked
 
 Run from the repository root. Generated output must be outside the repository.
 
+Archive a stopped run with the [shared archival helper](../../docs/research/README.md#archive-study-evidence). Retain the frozen corpus, configuration, raw responses, failures, scores and spending records together. Resume only from the working directory.
+
 ```sh
 pnpm exec tsx scripts/decision-benchmark/main.ts validate
 pnpm exec tsx scripts/decision-benchmark/main.ts audit

@@ -88,6 +88,8 @@ Before costly verification, confirm only prerequisites used by that run. Reuse s
 
 **Keep a small verification record.** Record what was tested, its revision or working changes, the outcome and any material failure or limit in the existing handoff or evidence record. For measurements, include the workload, conditions and figures needed to interpret successful and failed attempts. Preserve required evidence and applicable collection and spending receipts. A generated report can embed a full trace. Retain the detailed export when required or when its detail has a specific use.
 
+For local study retention, use [Archive study evidence](../../docs/research/README.md#archive-study-evidence) after any required worker collection. Keep the verified receipt with the private evidence.
+
 Before a large run, budget for the peak overlap of source extraction, builds and result collection. Reuse qualified immutable inputs where the comparison permits. Keep disposable builds, extracted source, installs and logs in task-owned scratch. Leave database teardown to its fixture helper, linked worktree removal to Git and shared cache eviction to the cache owner. The producer can release a bulky intermediate after its last dependent step, even in an ongoing task. Follow the [task cleanup rule](../../AGENTS.md#completion-and-handoff--every-task) and [development save policy](../../AGENTS.md#development-save-policy).
 
 For large local verification batches, record the volume's free space, swap usage and sizes of the build and scratch directories before starting and after cleanup. Compare available volume space separately from the sizes of removed files when the filesystem shares blocks.

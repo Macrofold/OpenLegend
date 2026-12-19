@@ -9,7 +9,6 @@ import importlib.util
 import json
 import math
 from pathlib import Path
-import shutil
 import sys
 
 import bpy
@@ -17,6 +16,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from study_archive import archive_file
 from art_study_common import ROOT, WORKSPACE, workspace_path, external_output, export_asset, unique_skin_names
 spec = importlib.util.spec_from_file_location('natural', ROOT/'scripts/prepare-natural-replacements.py')
 natural = importlib.util.module_from_spec(spec)
@@ -113,6 +113,10 @@ def close_walk_loop(rig, source):
 
 def prepare(sources, family):
     sources = external_output(sources)
+    manifest = json.loads((sources/'manifest.json').read_text())
+    for file in ['manifest.json', *[entry['file'] for entry in manifest['files']]]:
+        destination = workspace_path(Path('art-direction/assets/source-study/wildfire-originals')/file)
+        archive_file(sources/file, destination)
     export_family = 'woodland-wolf' if family == 'wolf' else 'natural-'+family
     group = 'source-'+export_family
     output = external_output(WORKSPACE/'apps/client/src/props/art-study'/group)
@@ -205,7 +209,6 @@ def prepare(sources, family):
             bpy.context.collection.objects.link(obj)
             if obj.parent is None:
                 obj.location.x += index*3
-    manifest = json.loads((sources/'manifest.json').read_text())
     natural.source_study.retain(group, assets, [{**manifest, 'license':'CC BY-SA 3.0', 'creator':'Wildfire Games'}], recipe=__file__)
     catalog_path = output/'catalog.json'
     catalog = json.loads(catalog_path.read_text())
@@ -216,10 +219,6 @@ def prepare(sources, family):
     catalog['sourceSha256'] = natural.digest(editable)
     catalog_path.write_text(json.dumps(catalog, indent=2)+'\n')
     natural.finish_catalog(catalog_path)
-    for file in ['manifest.json', *[entry['file'] for entry in manifest['files']]]:
-        destination = workspace_path(Path('art-direction/assets/source-study/wildfire-originals')/file)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(sources/file, destination)
 
 
 if __name__ == '__main__':

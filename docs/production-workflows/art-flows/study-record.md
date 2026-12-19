@@ -69,7 +69,7 @@ Observed strengths and defects, fit with the brief and look, play-check results,
 
 ### Resume
 
-The exact candidate or revision, available files, open decision and next stage. While a batch runs: its job IDs, status and committed cost, so a new thread recovers them before submitting anything new. The exact S3 references of every uploaded file, and how to fetch them into a working folder through existing tooling. Local copies are caches, not records. A temporary path can help find unsaved work but is never the archive, and expiring signed URLs are never stored.
+The exact candidate or revision, available files, open decision and next stage. While a batch runs: its job IDs, status and committed cost, so a new thread recovers them before submitting anything new. The exact S3 references of every uploaded file, and how to fetch them into a working folder through existing tooling. Use the [shared helper](../../research/README.md#archive-study-evidence) to retain local evidence. Local copies are caches, not records. A temporary path can help find unsaved work but is never the archive, and expiring signed URLs are never stored.
 
 ## Final message from a run
 

@@ -9,7 +9,6 @@ import importlib.util
 import json
 import math
 from pathlib import Path
-import shutil
 import sys
 
 import bpy
@@ -17,6 +16,7 @@ from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from study_archive import archive_file
 from art_study_common import external_output, ROOT, WORKSPACE, workspace_path, export_asset, unique_skin_names
 spec = importlib.util.spec_from_file_location('natural', ROOT/'scripts/prepare-natural-replacements.py')
 natural = importlib.util.module_from_spec(spec)
@@ -117,6 +117,9 @@ def grounded_actions(rig, source_idle):
 def prepare(sources, species):
     sources = external_output(sources)
     source = sources/(species+'-source.blend')
+    # Retain the precise licensed input, rather than only its download link.
+    retained = external_output(WORKSPACE/'art-direction/assets/source-study'/('cdmir-'+species+'-source.blend'))
+    original = archive_file(source, retained)
     family = 'woodland-'+('doe' if species == 'deer' else 'stag')
     group = 'source-'+family
     output = external_output(WORKSPACE/'apps/client/src/props/art-study'/group)
@@ -192,7 +195,7 @@ def prepare(sources, species):
             bpy.context.collection.objects.link(obj)
             if obj.parent is None:
                 obj.location.x += index*3
-    natural.source_study.retain(group, assets, [{'url':url, 'creator':'CDmir / TinyWorlds', 'license':'CC0', 'file':source.name, 'sha256':natural.digest(source)}], recipe=__file__)
+    natural.source_study.retain(group, assets, [{'url':url, 'creator':'CDmir / TinyWorlds', 'license':'CC0', 'file':source.name, 'sha256':original['sha256']}], recipe=__file__)
     catalog_path = output/'catalog.json'
     catalog = json.loads(catalog_path.read_text())
     catalog['controls'] = controls
@@ -202,9 +205,6 @@ def prepare(sources, species):
     catalog['sourceSha256'] = natural.digest(editable)
     catalog_path.write_text(json.dumps(catalog, indent=2)+'\n')
     natural.finish_catalog(catalog_path)
-    # Retain the precise licensed input, rather than only its download link.
-    retained = external_output(WORKSPACE/'art-direction/assets/source-study'/('cdmir-'+species+'-source.blend'))
-    shutil.copyfile(source, retained)
 
 
 if __name__ == '__main__':

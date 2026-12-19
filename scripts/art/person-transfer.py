@@ -58,6 +58,7 @@ from runtime_env import (  # noqa: E402
     sha256_file,
     subprocess_env,
 )
+from study_archive import archive_file  # noqa: E402
 
 
 def _run_cmd(cmd: list[str], label: str, extra_env: dict[str, str] | None = None) -> str:
@@ -392,7 +393,7 @@ def _run_transfer_cli(argv: list[str]) -> None:
         dst_ext = args.tpose_ref.suffix.lower() or ".png"
         dst_ref = refs_dir / f"{sid}-raised-arms-ref{dst_ext}"
         if dst_ref.resolve() != args.tpose_ref.resolve():
-            shutil.copy2(args.tpose_ref, dst_ref)
+            archive_file(args.tpose_ref, dst_ref)
         resolved_tpose_ref = dst_ref.resolve()
     elif args.generate_tpose_ref and resolved_tpose_ref is None:
         if concept_sheet is None or not concept_sheet.is_file():

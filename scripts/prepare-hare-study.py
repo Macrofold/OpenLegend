@@ -8,12 +8,12 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
-import shutil
 import sys
 import bpy
 
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
+from study_archive import archive_file
 from art_study_common import external_output, ROOT, WORKSPACE, export_asset
 
 
@@ -29,7 +29,10 @@ def main():
         'russet':'Broader shoulders and outward ears with russet haunch grouping.',
         'winter':'Fuller body and shorter ears with restrained winter coat fields.',
     }
+    originals = {variant: archive_file(prepared/('hare-'+variant+'.glb'), output/('hare-'+variant+'-motion.glb'))
+                 for variant in descriptions}
     for index,(variant,description) in enumerate(descriptions.items()):
+        original=originals[variant]
         path=prepared/('hare-'+variant+'.glb')
         before=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=str(path))
         # Blender creates an unlinked unit Icosphere as the imported rig's
@@ -45,9 +48,8 @@ def main():
         asset,root=export_asset(objects,output,'hare-'+variant,'library-hare','Hare',variant,
             description+' Original source Idle/Run clips retained.',index==0,
             'Rabbit by CDmir/TinyWorlds, CC0; OpenLegend proportions and fixed coat design.')
-        motion=output/('hare-'+variant+'-motion.glb');shutil.copyfile(path,motion)
-        asset['animatedFile']=motion.name;asset['animatedSha256']=hashlib.sha256(motion.read_bytes()).hexdigest()
-        asset['preparedInputSha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+        asset['animatedFile']=original['path']
+        asset['animatedSha256']=asset['preparedInputSha256']=original['sha256']
         root.location.x=index*1.1;assets.append(asset)
     source=prepared/'cdmir-rabbit-source.blend'
     helper.retain('source-hare',assets,[{'url':'https://opengameart.org/content/rabbit-0',

@@ -12,6 +12,8 @@ Keep all asset payloads outside every Git checkout, regardless of size. This inc
 
 Preserve captures made for an art study with that study. Keep temporary gameplay diagnostics local. Never upload private playtest frames or logs as art.
 
+For local retention of study files or exact source inputs, use the [shared archival helper](research/README.md#archive-study-evidence) in the external workspace. Keep editable outputs separate. Continue to publish and verify every required revision.
+
 Git retains code, shaders, JSX, small semantic authored data and catalogs, licenses/attribution, prompts/recipes, exact asset descriptions and verified permanent links. Code that draws native presentation remains code; storing exported geometry or image/vector payloads in a source file does not make them code or metadata. There is no tiny-file or bootstrap-media exception; [AST01](limits/game-asset-storage.md#ast01--git-and-bootstrap-assets) owns the repository restriction. Each asset file description identifies its storage boundary, access domain, SHA-256, byte length and media type. Changing a file creates a new description and immutable asset revision. A display name or original filename does not identify its bytes.
 
 Private library storage holds editable originals and preservation copies. Runtime storage serves the exact files selected for the game; study storage serves inspection exports, retained comparisons, captures and explicitly published source downloads. Intake holds unaccepted uploads. Recovery has separate credentials and restoration rules. Publication does not move gameplay rules, collision or character knowledge into art metadata.

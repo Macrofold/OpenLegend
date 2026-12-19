@@ -10,6 +10,7 @@ import sys
 
 source = Path(sys.argv[1]).resolve()
 from asset_workspace import asset_workspace, workspace_path
+from study_archive import archive_file
 out = workspace_path('apps/client/src/characters/mercenary-assets')
 out.mkdir(parents=True, exist_ok=True)
 
@@ -70,15 +71,18 @@ encoded += b' ' * (-len(encoded) % 4)
 raw = struct.pack('<III', 0x46546c67, 2, 28+len(encoded)+len(binary))
 raw += struct.pack('<II', len(encoded), 0x4e4f534a) + encoded
 raw += struct.pack('<II', len(binary), 0x004e4942) + binary
+cloth = archive_file(source / 'assets/cloth-rest.json', out.parent / 'mercenary-cloth.json')
 (out / 'mercenary.glb').write_bytes(raw)
-cloth = source / 'assets/cloth-rest.json'
-(out.parent / 'mercenary-cloth.json').write_bytes(cloth.read_bytes())
 metadata = {
     'purpose': 'Trusted default-scene NPC art pilot; not a production character family',
     'source': 'Local Peacock Mercenary study, owner-selected 2026-09-28',
     'provenance': 'Meshy body/rig/walk; authored cape and runtime code; AI-assisted texture repaint. Reference design is not bundled or licensed by this derivative.',
     'clips': ['Idle', 'Walk'],
-    'sourceSha256': {n: hashlib.sha256((source / 'assets' / n).read_bytes()).hexdigest() for n in ['mercenary.glb', 'mercenary-walk.glb', 'cloth-rest.json']},
+    'sourceSha256': {
+        'mercenary.glb': hashlib.sha256((source / 'assets/mercenary.glb').read_bytes()).hexdigest(),
+        'mercenary-walk.glb': hashlib.sha256((source / 'assets/mercenary-walk.glb').read_bytes()).hexdigest(),
+        'cloth-rest.json': cloth['sha256'],
+    },
     'sha256': hashlib.sha256(raw).hexdigest(),
     'bytes': len(raw),
     'joints': len(base['skins'][0]['joints']),

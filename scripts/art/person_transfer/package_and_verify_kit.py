@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Compile 2/6/9-support body grid, assemble Blender kit, build compiled.json, verify TS/Python parity, and stage local delivery."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
@@ -20,26 +18,20 @@ from runtime_env import (  # noqa: E402
     resolve_blender_python,
     resolve_repo_root,
     resolve_workspace_root,
+    sha256_file,
     subprocess_env,
 )
+from study_archive import archive_file  # noqa: E402
 
 EVIDENCE = "metahuman-poc-private-evaluation-owner-attestation-20261107"
 
 
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
-def artifact(path: Path, media: str) -> dict:
+def artifact(digest: str, size: int, media: str) -> dict:
     return {
         "boundary": "art-library",
         "accessDomain": "curated-private",
-        "sha256": sha256_file(path),
-        "bytes": path.stat().st_size,
+        "sha256": digest,
+        "bytes": size,
         "mediaType": media,
     }
 
@@ -193,7 +185,8 @@ def main() -> None:
     prefix = f"studies/peacock-body-family/{rev}"
     compiled_logical = f"{prefix}/compiled.json"
     definition_logical = f"{prefix}/definition.json"
-    compiled_art = artifact(kit_dir / "compiled.json", "application/json")
+    compiled = kit_dir / "compiled.json"
+    compiled_art = artifact(sha256_file(compiled), compiled.stat().st_size, "application/json")
     save_json(delivery_dir / "compiled-artifact.json", compiled_art)
 
     run_logged(
@@ -215,9 +208,8 @@ def main() -> None:
 
     def stage_file(logical: str, src: Path, media: str, expected: dict | None = None) -> None:
         dst = files_root / logical
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
-        files[logical] = artifact(dst, media)
+        record = archive_file(src, dst)
+        files[logical] = artifact(record["sha256"], record["bytes"], media)
         if expected is not None and files[logical] != expected:
             raise ValueError(f"Copied texture/artifact hash mismatch: {logical}")
 

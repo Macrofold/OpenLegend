@@ -31,6 +31,18 @@ pnpm cognition:campaign aggregate --index ./study/plan/matrix-index.json --colle
 
 Use repeated `--select ID` on the plan to execute a subset while keeping every position in the summary. Changed declarations or selections need a fresh plan directory. Each run directory is exclusive. Repeating a completed invocation skips its completed positions. An interrupted position retains its original checkpoint, load, stimulus, job and retention IDs as available. Inspect those original operations in the Lab before explicitly allocating a fresh experiment directory.
 
+## Retain a study
+
+Use the [shared archival helper](../../docs/research/README.md#archive-study-evidence) on the stopped campaign, including its frozen plan, prepared requests, raw results, receipts and reviews. Keep the live resume directory separate.
+
+For an NPC decision study, retain both trees at their original paths in the primary checkout on the same authorized machine before retiring a worktree.
+
+```sh
+python3 scripts/study_archive.py "$worktree/.data" "$primary/.data" npc-behavior cognition-lab/npc-decision-study
+```
+
+Check raw exports and review pointers against the private receipt. A version stored at a conflict path needs explicit lookup. Only mark the primary study verified once its canonical paths have been checked.
+
 ## What the results show
 
 Preparation records the digest of the actual held request and cancels before dispatch. Execution enables one complete native response per stimulus with background autonomy off and one shared episode allowance for simulated time, wall time and model calls. Read `outcome.applied`, `outcome.received`, `outcome.dispatched` and the interval stop reason to distinguish effects, provider work and refusals. A completed preparation can have a cancelled native job. Raw inputs and outputs stay behind the signed stage reader. Each episode records its own restore ID. The aggregate retains missing and unselected positions.
