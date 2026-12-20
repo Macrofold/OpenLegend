@@ -805,7 +805,32 @@ export function arrangePlan(
     mode === 'enqueue' && current?.status === 'active'
       ? current.steps.map((step) => step.command)
       : [];
-  if (!validOutputReferences([...prior, ...commands])) return planOutcome(world, 'invalidOutputs');
+  const indexed = indexPlanCommands([...prior, ...commands]);
+  if (!indexed) return planOutcome(world, 'invalidOutputs');
+  const queuedStep = (command: PlannedCommand): PlanStep => {
+    const step: PlanStep = {
+      id: command.id,
+      command: cloneValue(command),
+      targetEpisodes: captureActionTargets(world, command.actorId, [command]),
+      status: 'queued',
+      ...(goalId ? { reasons: { goalIds: [goalId], independent: false } } : {}),
+    };
+    // The native queue stores a sole-product binding on the step. Keep named
+    // ports, quantities and other domain-only bindings on the command.
+    // native/simulation/src/plans/previous_item.rs
+    if (
+      'itemFromStep' in step.command &&
+      (step.command.type === 'eat' || step.command.type === 'equip') &&
+      step.command.outputPort === undefined &&
+      step.command.quantity === undefined &&
+      suppliesPlanItem(indexed.get(step.command.itemFromStep)!)
+    ) {
+      const { itemFromStep, ...template } = step.command;
+      step.itemFromStep = itemFromStep;
+      step.command = { ...template, type: step.command.type, itemId: itemFromStep };
+    }
+    return step;
+  };
   if (
     mode === 'enqueue' &&
     current &&
@@ -816,15 +841,7 @@ export function arrangePlan(
     if (current.steps.length + commands.length > AGENCY_LIMITS.steps)
       return planOutcome(world, 'frontierFull');
     invalidateActivitySelection(current);
-    current.steps.push(
-      ...commands.map((command) => ({
-        id: command.id,
-        command: cloneValue(command),
-        targetEpisodes: captureActionTargets(world, command.actorId, [command]),
-        status: 'queued' as const,
-        ...(goalId ? { reasons: { goalIds: [goalId], independent: false } } : {}),
-      })),
-    );
+    current.steps.push(...commands.map(queuedStep));
     current.revision++;
   } else {
     if (mode === 'replace') stopCurrentWork(world, commands[0]!.actorId);
@@ -838,13 +855,7 @@ export function arrangePlan(
       revision: (current?.revision ?? 0) + 1,
       status: 'active',
       intactSelection: true,
-      steps: commands.map((command) => ({
-        id: command.id,
-        command: cloneValue(command),
-        targetEpisodes: captureActionTargets(world, command.actorId, [command]),
-        status: 'queued',
-        ...(goalId ? { reasons: { goalIds: [goalId], independent: false } } : {}),
-      })),
+      steps: commands.map(queuedStep),
     };
   }
   agency.revision++;
@@ -1718,18 +1729,14 @@ export function validateAgency(world: WorldState): void {
         throw new Error('Saved pending work requires its installed action support.');
       if (
         plan &&
-        (!validOutputReferences(plan.steps.map((step) => step.command)) ||
+        (!indexPlanCommands(plan.steps.map((step) => step.command)) ||
           plan.steps.some(
             (step, at) =>
               step.itemFromStep !== undefined &&
               ['queued', 'running', 'blocked'].includes(step.status) &&
               !plan.steps
                 .slice(0, at)
-                .some(
-                  (prior) =>
-                    prior.id === step.itemFromStep &&
-                    ['cook', 'craft', 'gather'].includes(prior.command.type),
-                ),
+                .some((prior) => prior.id === step.itemFromStep && suppliesPlanItem(prior.command)),
           ))
       )
         throw new Error('Invalid saved plan output references.');
@@ -2159,10 +2166,13 @@ function isPlannedCommand(command: PlannedCommand, syntax: ActivityCommandSyntax
       : command.heatId === undefined)
   );
 }
-function validOutputReferences(commands: PlannedCommand[]): boolean {
+function suppliesPlanItem(command: PlannedCommand): boolean {
+  return ['cook', 'craft', 'gather'].includes(command.type);
+}
+function indexPlanCommands(commands: PlannedCommand[]): Map<string, PlannedCommand> | undefined {
   const prior = new Map<string, PlannedCommand>();
   for (const command of commands) {
-    if (prior.has(command.id)) return false;
+    if (prior.has(command.id)) return;
     if ('itemFromStep' in command) {
       const producer = prior.get(command.itemFromStep);
       if (
@@ -2176,11 +2186,11 @@ function validOutputReferences(commands: PlannedCommand[]): boolean {
             : nativeActionMeaning(producer.type)?.singleItemReceipt)
         )
       )
-        return false;
+        return;
     }
     prior.set(command.id, command);
   }
-  return true;
+  return prior;
 }
 function bindResultItem(command: PlannedCommand, itemId: string): Command | undefined {
   if ('itemFromStep' in command) return;
@@ -2269,7 +2279,7 @@ function validAlternativeCommands(
     }
   }
   return (
-    validOutputReferences(commands) &&
+    !!indexPlanCommands(commands) &&
     commands.every((c) => isPlannedCommand(c, syntax) && c.actorId === actorId)
   );
 }

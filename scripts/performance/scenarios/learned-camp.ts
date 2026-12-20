@@ -7,6 +7,7 @@ import {
 } from '../../../packages/domain/src/activity-learning.js';
 import type { ActivityOccurrence } from '../../../packages/domain/src/action-experience.js';
 import { arrangePlan, type PlannedCommand } from '../../../packages/domain/src/agency.js';
+import { setAttentionFocus } from '../../../packages/domain/src/attention.js';
 import { applicableConsumption } from '../../../packages/domain/src/body-policy.js';
 import { reserveEntityId } from '../../../packages/domain/src/data.js';
 import { updateWorld } from '../../../packages/domain/src/draft.js';
@@ -51,6 +52,9 @@ const freshTinderId = 'camp-fresh-tinder';
 interface CampOptions {
   mode?: 'practical' | 'control' | 'mixed';
   repetitions?: 1 | 2;
+  /** Isolate retrieval with validated acquisitions, or leave all demonstrations for idle learning. */
+  learning?: 'direct' | 'scheduled';
+  focusCamp?: boolean;
   accountId?: string;
   seed?: number;
 }
@@ -210,7 +214,6 @@ function mealCommands(
   commands.push({
     type: 'eat',
     itemFromStep: id('cook'),
-    outputPort: 'cooked_meat',
     id: id('eat'),
     actorId,
   });
@@ -232,14 +235,6 @@ function completePlan(world: WorldState, planId: string, commands: PlannedComman
       null,
     );
     assert(result.ok, JSON.stringify(result));
-    // The native queue binds its sole earlier product by step ID. Preserve
-    // that representation in both the completed plan and archived history.
-    const last = owner.agency.plan!.steps.at(-1)!;
-    if (last.command.type === 'eat' && 'itemFromStep' in last.command) {
-      const { itemFromStep, id, actorId } = last.command;
-      last.itemFromStep = itemFromStep;
-      last.command = { type: 'eat', id, actorId, itemId: itemFromStep };
-    }
   });
   for (
     let interval = 0;
@@ -266,7 +261,7 @@ function completePlan(world: WorldState, planId: string, commands: PlannedComman
   return { world: next, rows };
 }
 
-function retainDemonstration(world: WorldState, rows: ActivityOccurrence[]) {
+function prepareDemonstration(world: WorldState, rows: ActivityOccurrence[], scheduled: boolean) {
   const ids = rows.map((row) => row.id);
   const discovery = discoverActivities(world, actorId, rows);
   const candidate = discovery.candidates.find(
@@ -276,6 +271,7 @@ function retainDemonstration(world: WorldState, rows: ActivityOccurrence[]) {
       entry.occurrenceIds.every((id, index) => id === ids[index]),
   );
   assert(candidate?.method.executable, `No whole method for ${ids.join(', ')}`);
+  if (scheduled) return { world, methodId: candidate.method.id };
   let methodId: string | undefined;
   const next = updateWorld(
     world,
@@ -303,6 +299,7 @@ function say(world: WorldState, command: Extract<Command, { type: 'say' }>) {
 export async function prepareLearnedCamp(options: CampOptions = {}) {
   await initializeCollisionRuntime();
   const mode = options.mode ?? 'practical';
+  const scheduled = options.learning === 'scheduled';
   const repetitions = options.repetitions ?? 1;
   const accountId = options.accountId ?? 'local-player';
   let world = createFreshBaseWorld(
@@ -312,6 +309,9 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
   );
   person(world, playerId, 'player', 13, 11);
   person(world, actorId, 'npc', 11, 13);
+  // The five simultaneous starts need detailed attention on five objects
+  // plus the speaker. Ordinary incidental sight alone does not grant it.
+  if (options.focusCamp !== false) resident(world).actor.attentionCapacity = 13;
   scenery(world, sourceIds.reeds, 'River reeds', 11, 11.5, {
     kind: 'resource',
     resource: {
@@ -389,17 +389,17 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
           ),
         );
       }
-      const retained = retainDemonstration(world, rows);
-      world = retained.world;
+      const demonstration = prepareDemonstration(world, rows, scheduled);
+      world = demonstration.world;
       if (repeat === 1) {
-        firstMethod = retained.methodId;
-        acquisitionIds.push(retained.methodId);
-      } else assert.equal(retained.methodId, firstMethod);
+        firstMethod = demonstration.methodId;
+        if (!scheduled) acquisitionIds.push(demonstration.methodId);
+      } else assert.equal(demonstration.methodId, firstMethod);
       demonstrations.push({
         planId,
         steps,
         occurrenceIds: rows.map((row) => row.id),
-        methodId: retained.methodId,
+        methodId: demonstration.methodId,
         productId,
       });
     }
@@ -477,7 +477,18 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
     );
   }
 
-  assert.equal(new Set(acquisitionIds).size, mode === 'control' ? 1 : 5);
+  assert.equal(
+    new Set(demonstrations.map((entry) => entry.methodId)).size,
+    mode === 'control' ? 1 : 5,
+  );
+  if (!scheduled) {
+    // A retrieval run must not acquire additional subroutines while preparing the choice.
+    world = updateWorld(world, (draft) => {
+      const cursor = draft.actionExperience.learning[actorId]!;
+      cursor.position = draft.actionExperience.occurrences[actorId]!.length - 1;
+      cursor.pending = [];
+    });
+  }
   assert.equal(
     Object.keys(world.actionExperience.acquisitions[actorId] ?? {}).length,
     acquisitionIds.length,
@@ -486,7 +497,22 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
     const acquisition = world.actionExperience.acquisitions[actorId]?.[id];
     assert.equal(acquisition?.supports.filter((support) => !support.revoked).length, repetitions);
   }
-  for (const id of [...Object.values(hearthIds), ...Object.values(sourceIds)]) {
+  const targets = [...Object.values(sourceIds), ...Object.values(hearthIds)];
+  if (options.focusCamp !== false) {
+    world = updateWorld(world, (draft) => {
+      const attention = draft.perceptionEvidence![actorId]!.attention!;
+      const keys = targets.map((id) => {
+        const key = Object.keys(attention.annotations).find(
+          (key) => attention.annotations[key]!.sourceId === id,
+        );
+        assert(key, `Missing perception of ${id}`);
+        return key;
+      });
+      assert(setAttentionFocus(draft, actorId, keys));
+      assert(targets.every((id) => attention.entries.some((entry) => entry.sourceId === id)));
+    });
+  }
+  for (const id of targets) {
     const target = entityGet(world.entities, id);
     assert(target && seesEntity(world, resident(world), target), `Camp target not visible: ${id}`);
   }

@@ -310,45 +310,48 @@ impl NormalizationRead<'_> {
                         identities.insert(identity, role.clone());
                         role
                     };
-                    if command == "gather" && field == "targetId" {
-                        let Some(pin) = entry.gathered_definition.as_ref() else {
-                            return Ok(None);
-                        };
-                        if self
-                            .installed
-                            .retained
-                            .items
-                            .get(&pin.id)
-                            .is_none_or(|item| item.pin != *pin)
-                        {
-                            return Ok(None);
+                    let Some(SqlCell::Object(spec)) = roles.get_mut(&role) else {
+                        return Err(ExecutionError::Invariant);
+                    };
+                    // Include the installed target constraint in the role signature,
+                    // including when different commands use the same hearth.
+                    let constraint = match (command, field.as_str()) {
+                        ("gather", "targetId") => {
+                            let Some(pin) = entry.gathered_definition.as_ref() else {
+                                return Ok(None);
+                            };
+                            if self
+                                .installed
+                                .retained
+                                .items
+                                .get(&pin.id)
+                                .is_none_or(|item| item.pin != *pin)
+                            {
+                                return Ok(None);
+                            }
+                            Some(("gatheredDefinition", pin))
                         }
-                        let gathered = object([
+                        ("tend-fire", "targetId") => {
+                            let Some(rule) = self.installed.fire_care.as_ref() else {
+                                return Ok(None);
+                            };
+                            Some(("targetHost", &rule.value().host))
+                        }
+                        _ => None,
+                    };
+                    if let Some((key, pin)) = constraint {
+                        let value = object([
                             ("id", string(pin.id.as_str())),
                             ("version", SqlCell::Number(pin.version.into())),
                             ("digest", string(pin.digest.as_str())),
                         ]);
-                        let Some(SqlCell::Object(spec)) = roles.get_mut(&role) else {
-                            return Err(ExecutionError::Invariant);
-                        };
-                        if spec
-                            .get("gatheredDefinition")
-                            .is_some_and(|prior| prior != &gathered)
-                        {
+                        if spec.get(key).is_some_and(|prior| prior != &value) {
                             return Ok(None);
                         }
-                        spec.insert("gatheredDefinition".into(), gathered);
+                        spec.insert(key.into(), value);
                     }
-                    let fields = roles
-                        .get_mut(&role)
-                        .and_then(|v| {
-                            if let SqlCell::Object(o) = v {
-                                Some(o)
-                            } else {
-                                None
-                            }
-                        })
-                        .and_then(|r| r.get_mut("commandFields"))
+                    let fields = spec
+                        .get_mut("commandFields")
                         .and_then(|v| {
                             if let SqlCell::Array(a) = v {
                                 Some(a)

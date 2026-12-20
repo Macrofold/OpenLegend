@@ -90,13 +90,6 @@ impl<'a> Preparation<'a> {
         field_item(self.arguments, ingredient)
     }
 
-    pub fn ingredient_role(&self, ingredient: &str) -> Option<&'a str> {
-        match self.ingredient(ingredient)? {
-            ItemArgument::Role(role) => Some(role),
-            ItemArgument::Output(_) => None,
-        }
-    }
-
     pub fn matches(&self, bindings: &SqlCell, outputs: &SqlCell, command: &NativeCommand) -> bool {
         let NativeCommand::Cook {
             heat_id,
