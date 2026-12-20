@@ -71,21 +71,21 @@ The speaker/observer sees only permitted names and facts. Public witnesses do no
 
 ## Learning to prepare a meal
 
-**Proposed [practical method trials](../../projects/action-experience-tech-design.md#ae08-qualification).** The current Rust game can reuse [Cook → Eat](../../verification/river-meal.md#an-npc-cooks-and-eats-from-a-learned-method). Demonstrate each row as a separate ordinary plan. Each row adds one action **before** the preceding row. Use the actual [fire rules](survival.md#tending-the-campfire), ordinary approach, observed sources, current ingredient and equipment checks and a hungry actor with room to carry the materials.
+**Proposed [practical method experiments](../../projects/action-experience-tech-design.md#ae08-qualification).** The current Rust game can reuse [Cook → Eat](../../verification/river-meal.md#an-npc-cooks-and-eats-from-a-learned-method). Demonstrate each row in a single plan submission. Each row adds one action **before** the preceding row. Use the actual [fire rules](survival.md#tending-the-campfire), ordinary approach, observed sources, current ingredient and equipment checks and a hungry actor with room to carry the materials.
 
-| Steps | First action                    | Starting conditions                                                             |
-| ----- | ------------------------------- | ------------------------------------------------------------------------------- |
-| 2     | Cook meat, then eat the product | Lit hearth and raw meat                                                         |
-| 3     | Light the hearth                | Cold, fueled hearth, tinder, drill and raw meat                                 |
-| 4     | Add fuel                        | Cold, empty hearth and a spare branch in addition to the drill, tinder and meat |
-| 5     | Gather branches                 | As above, obtaining the fuel from fallen branches                               |
-| 6     | Gather reed fibers              | As above, obtaining tinder from reeds too                                       |
+| Steps | First action                    | Starting conditions                                              |
+| ----- | ------------------------------- | ---------------------------------------------------------------- |
+| 2     | Cook meat, then eat the product | Lit hearth and raw meat                                          |
+| 3     | Light the hearth                | Cold, fueled hearth, tinder, drill and raw meat                  |
+| 4     | Add fuel                        | Cold, empty hearth, spare branch, drill, tinder and meat         |
+| 5     | Gather branches                 | Same as four, gathering the branch instead of bringing it        |
+| 6     | Gather reed fibers              | Same as five, gathering tinder from reeds instead of bringing it |
 
-Bind each plan to one hearth. Use the [previous output](../../../native/simulation/src/plans/previous_item.rs) of Cook for Eat. Keep a rigid shaft that cannot burn, such as the Lookout spear, for the drill. In the gathering demonstrations start without other fuel or other tinder for the respective steps. Let fire care select materials normally. Check actual debits against gathering receipts, preserve the drill and consume the new meal once. Keep an older portion in a bag as a control.
-
-Also demonstrate the six actions separately. [Fire care](../../../native/simulation/src/movement/advance/fire.rs) records material use today. To connect independent actions, retain the occurrence that fueled an empty hearth until lighting and the occurrence that lit it while continuously burning. Link lighting to that fuel and cooking to that lighting. Clear the fuel reference on use or ambiguous additional fueling and the lighting reference on extinguishing or burnout. Removing the hearth ends both. Check a different actor relighting it and a restart between lighting and cooking. Never infer a link from proximity or a common goal.
+Bind one hearth throughout. Keep a rigid shaft that cannot burn, such as the Lookout spear, for the drill. With no competing supplies, check the fuel and tinder debits against the gathering receipts. Repeat with older eligible supplies. Ordinary fire care can choose a compatible lot, including older tinder. Check the actual debit and retained drill. An explicitly bound lot must still match. Eat the [actual Cook output](../../../native/simulation/src/plans/previous_item.rs) once, leaving an older portion in a bag.
 
 For one decision with all five starts available, provide both observed sources, carried supplies and separate lit, fueled cold and empty cold hearths. The fifth method starts at the reeds. Verify all five are available before measuring. Vary the preparation with [river fish](../../verification/river-meal.md). Test a missing supply, an interrupted cook and a lost fire. Keep these scenarios out of the ordinary opening and character instructions.
+
+**Separate experiment across decisions.** Demonstrate the six actions without a common plan. [Fire care](../../../native/simulation/src/movement/advance/fire.rs) records material use today. To connect independent actions, retain the occurrence that fueled an empty hearth until lighting and the occurrence that lit it while continuously burning. Link lighting to that fuel and cooking to that lighting. Clear the fuel reference on use or ambiguous additional fueling and the lighting reference on extinguishing or burnout. Removing the hearth ends both. Check extra fuel, a different actor relighting it and restart between lighting and cooking. Never infer a link from proximity or a common goal.
 
 ## Deliberate scope
 
