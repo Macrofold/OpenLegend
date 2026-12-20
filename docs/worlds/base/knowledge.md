@@ -14,6 +14,12 @@ Fresh base-world construction installs these defaults once. Ada's initial unders
 
 Immediate cognition may propose optional `note` and `name` operations. Reflection returns optional-in-purpose `knowledgeChanges` and `nameChanges` arrays, normally empty. Each edit replaces a pad under its supplied revision; creator edits use the same engine mutation through god-only inspection. Accepting a name or writing a note is not required for speaking or acting.
 
+## Learning practical activities
+
+**Design target.** Select repeatable operations in the world's existing action definitions. Keep [ordinary communication](../../technical/goals-and-intentions/social.md#1-make-cooperation-possible-through-ordinary-actions) contextual. Speech, expressive gestures, requests for help, promises and replies convey choices made on that occasion. They supply personal evidence, never a step to repeat. This applies even to a repeated password. A physical demonstration can teach the demonstrator's own eligible work independently of the accompanying explanation.
+
+For [camp work](camp-routines.md#learning-to-prepare-a-meal), select gathering, adding fuel, lighting, cooking and consuming the product with their supported bindings. Preserve existing supported finite work such as stock transfers and equipment preparation. A visit can reuse a known destination. An attack can reuse a technique. Neither can assume an earlier encounter, hostility, permission, manual timing or result. Inspecting stock cannot reuse the contents seen last time. Making an item still requires the actual recipe and rights. [Method admission](../../projects/action-experience-tech-design.md#practical-method-admission) owns how each operation proves it can be reused.
+
 ## Identity and recognition
 
 ### Supported recognition and current-channel boundary

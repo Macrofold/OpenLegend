@@ -93,6 +93,8 @@ Full affected-diff review includes new files and domain → context → response
 
 ## Automatic method selection
 
+**Evidence scope.** The speech sequences below exercised the earlier acquisition, ranking, selection, withdrawal and continuation paths. They do not establish practical method quality or contextual dialogue. Use [the practical workload](../projects/action-experience-tech-design.md#ae08-qualification) for new qualification. The recorded meal results cover only the steps exercised.
+
 December 19, 2026. [AE08 experiment](../projects/action-experience-tech-design.md#ae08-qualification) against `13d8a1af4`. Private inputs, receipts and outputs are under `native-runtime-foundations/ae08-recall-20261219-xroxHek5/` in the verification store. Synthetic worlds used actual command outcomes, scoped acquisition, signed HTTP, native admission and disposable PostgreSQL databases. Controlled answers prove what reached the model and what the game did with the scores. They cannot establish voluntary selection quality, service latency or a real token bill.
 
 ### Learning and support

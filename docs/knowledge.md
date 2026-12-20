@@ -59,6 +59,12 @@ Fictional NPC pads and observer identities are private to their owner and author
 - Implementation: [Feature tasks](maintainers/cognition-redesign.md).
 - Limits and constraints: [Memory, knowledge and consolidation inventory](limits/memory.md).
 
+## Remembering words
+
+Use the [conversation record](memory-architecture.md#conversation-speech-pool) for what the character said or actually understood. To remember a particular verse or password beyond recent dialogue, a character can deliberately keep its exact text in an ordinary knowledge edit. That note records their understanding. It cannot certify who said it, fill an unheard gap, establish that a password works or grant access.
+
+At a later decision the character may quote the wording available in permitted memory or notes through ordinary speech. A paraphrase alone cannot establish an exact quote. Retention, context selection, correction and forgetting still apply. Neither perfect recall nor faithful generation is guaranteed. [Learned activities](projects/action-experience-feature-spec.md#what-can-become-a-method) need no copy of those words.
+
 ## Learned activities
 
 A learned activity belongs to the character who retained the steps from experience. Two characters who independently learn the same activity can share a method definition within the world. Each keeps a private record of learning it. A catalogue entry, an invented recipe or a written claim in a notepad supplies no such record. The rules for evidence, correction and later use belong to [action records and learned activities](action-experience.md#learning-and-shared-definitions).
