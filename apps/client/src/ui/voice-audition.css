@@ -1,0 +1,88 @@
+.ol-voice-audition .ol-operations-form {
+  margin: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ol-voice-audition :is(p, li, bdi, strong, label, legend, a, .ol-btn-label) {
+  line-height: 1.4;
+}
+.ol-voice-audition .ol-heading {
+  margin-block: 0;
+  line-height: 1.2;
+}
+.ol-voice-audition li[aria-current] {
+  color: var(--accent);
+}
+.ol-voice-fields {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
+}
+.ol-voice-audition :is(fieldset, li) {
+  min-inline-size: 0;
+}
+.ol-voice-audition .ol-operations-form :is(ol, ul) {
+  display: grid;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-5);
+  margin: 0;
+}
+.ol-voice-audition .ol-operations-form :is(input:not([type='checkbox']), textarea, select) {
+  inline-size: 100%;
+}
+.ol-voice-audition .ol-operations-form .ol-btn {
+  white-space: normal;
+  max-inline-size: 100%;
+}
+.ol-voice-slot {
+  display: inline-block;
+  vertical-align: -0.18em;
+  inline-size: 1.25em;
+  block-size: 1.125em;
+  text-indent: 0;
+}
+.ol-voice-wave:not([hidden]) {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08em;
+  inline-size: 1.125em;
+  block-size: 1.125em;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  color: var(--ink);
+  background: var(--canvas);
+}
+.ol-voice-wave i {
+  width: 0.12em;
+  height: 0.35em;
+  border-radius: 1em;
+  background: currentColor;
+}
+.ol-voice-wave i:nth-child(2) {
+  height: 0.7em;
+  animation-delay: -0.4s;
+}
+.ol-voice-wave i:nth-child(3) {
+  height: 0.5em;
+  animation-delay: -0.2s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion='true']) .ol-voice-wave[data-route='device'] i {
+    animation-name: ol-voice-motion;
+    animation-duration: 0.55s;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+  :root:not([data-reduce-motion='true']) .ol-voice-wave[data-route='stream'] i {
+    transform: scaleY(calc(0.55 + var(--voice-power, 0) * 0.65));
+  }
+}
+@keyframes ol-voice-motion {
+  from {
+    transform: scaleY(0.5);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}

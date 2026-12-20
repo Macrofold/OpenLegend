@@ -29,11 +29,15 @@ use tokio::{
     sync::{Mutex as AsyncMutex, Notify, OwnedRwLockReadGuard, RwLock, RwLockReadGuard, RwLockWriteGuard, watch},
     time::Instant,
 };
+#[cfg(feature = "profile-campaign")]
+use crate::profile::reaction;
 
 pub const SAVE_INTERVAL: Duration = Duration::from_secs(1);
 const MAX_SAVE_AGE: Duration = Duration::from_secs(5);
 
 pub struct AcceptedSaveInput {
+    reply: Option<(String, String, String)>,
+    speech: Option<crate::player_http::voices::Source>,
     through: u64,
     history: RuntimeHistory,
     receipt: Option<Arc<AdmittedReceipt>>,
@@ -54,6 +58,37 @@ impl AcceptedSaveInput {
     }
 }
 
+#[derive(Clone, Copy)]
+struct IndexChanges {
+    population: bool,
+    methods: bool,
+}
+
+impl IndexChanges {
+    fn from_rows(changes: &openlegend_simulation::records::ChangedRows) -> Self {
+        Self {
+            // Ordinary edits update existing minds. Only creation introduces
+            // a new potential index owner within the same generation.
+            population: changes.writes.get("mind_state")
+                .is_some_and(|rows| rows.iter().any(|row| row.create)),
+            methods: ["activity_acquisitions", "world_manifest", "definition_items", "definition_recipes"]
+                .into_iter()
+                .any(|table| changes.writes.contains_key(table) || changes.deletes.contains_key(table)),
+        }
+    }
+
+    fn acknowledged(self, saves: &LiveSaves, recall: bool) {
+        if self.population {
+            saves.population_changed.store(true, Ordering::Release);
+        }
+        if recall {
+            saves.signal_recall_change();
+        } else if self.methods || self.population {
+            saves.resume_semantic_index();
+        }
+    }
+}
+
 /// History and recall belonging to a protected gameplay candidate. Use
 /// the ordinary writer and notify its workers only after the native ACK.
 pub(crate) struct ProtectedGameplaySave {
@@ -63,6 +98,7 @@ pub(crate) struct ProtectedGameplaySave {
     memory_writes: Option<Arc<PreparedMemoryWrites>>,
     recall_hard_bytes: i64,
     story_enqueued: AtomicBool,
+    index_changes: IndexChanges,
 }
 
 impl ProtectedGameplaySave {
@@ -86,6 +122,7 @@ impl ProtectedGameplaySave {
                     memory_writes,
                     recall_hard_bytes,
                     story_enqueued: AtomicBool::new(false),
+                    index_changes: IndexChanges::from_rows(product.changes()),
                 })
             })?
             .map_err(RuntimeError::application_refused)
@@ -107,9 +144,7 @@ impl ProtectedGameplaySave {
     }
 
     pub(crate) fn acknowledged(&self, saves: &LiveSaves) {
-        if self.recall.is_some() || self.memory_writes.is_some() {
-            saves.signal_recall_change();
-        }
+        self.index_changes.acknowledged(saves, self.recall.is_some() || self.memory_writes.is_some());
         if self.story_enqueued.load(Ordering::Relaxed) {
             saves.story_waker().notify_one();
         }
@@ -160,6 +195,7 @@ struct PreparedPrefix {
 }
 
 pub struct LiveSaves {
+    pub(crate) voices: Arc<crate::player_http::voices::Host>,
     world: Arc<HostedWorld>,
     store: Arc<Store>,
     language: Option<Arc<LanguageProvider>>,
@@ -169,7 +205,8 @@ pub struct LiveSaves {
     intake: Arc<RwLock<()>>,
     wake: Notify,
     lexical_wake: Arc<Notify>,
-    semantic_wake: Arc<Notify>,
+    semantic_wake: Notify,
+    population_changed: AtomicBool,
     story_wake: Arc<Notify>,
     publications: watch::Sender<u64>,
     schedule: Option<Arc<ScheduleInbox>>,
@@ -191,6 +228,7 @@ impl LiveSaves {
         let reader_custody = budget.reserve(0)?;
         let (publications, _) = watch::channel(0);
         Ok(Self {
+            voices: Arc::default(),
             world,
             store,
             language,
@@ -208,7 +246,8 @@ impl LiveSaves {
             intake: Arc::new(RwLock::new(())),
             wake: Notify::new(),
             lexical_wake: Arc::new(Notify::new()),
-            semantic_wake: Arc::new(Notify::new()),
+            semantic_wake: Notify::new(),
+            population_changed: AtomicBool::new(false),
             story_wake: Arc::new(Notify::new()),
             publications,
             schedule: None,
@@ -228,8 +267,12 @@ impl LiveSaves {
         self.lexical_wake.clone()
     }
 
-    pub(crate) fn semantic_waker(&self) -> Arc<Notify> {
-        self.semantic_wake.clone()
+    pub(crate) async fn semantic_change(&self) {
+        self.semantic_wake.notified().await;
+    }
+
+    pub(crate) fn take_population_change(&self) -> bool {
+        self.population_changed.swap(false, Ordering::AcqRel)
     }
 
     /// The two indexes recover independently from the same durable source change.
@@ -300,8 +343,7 @@ impl LiveSaves {
         ticket: &CheckpointTicket,
         until: Instant,
     ) -> Result<(), WorldError> {
-        self.request_evidence_cut(ticket.through)?;
-        self.world.when_durable(ticket.through, until).await?;
+        self.cover_evidence(ticket.through, until).await?;
         if self.has_failed() {
             return Err(StoreError::WriterUnavailable.into());
         }
@@ -366,16 +408,30 @@ impl LiveSaves {
             && pending.requested_cut.is_none_or(|current| current < cut)
         {
             pending.requested_cut = Some(cut);
+            #[cfg(feature = "profile-campaign")]
+            reaction::mark("save_demand", || [
+                ("cut", cut),
+                ("generation", pending.queue.back().map_or(0, |(_, tail)| {
+                    reaction::opaque(tail.history.generation())
+                })),
+            ]);
             self.wake.notify_one();
         }
         Ok(())
     }
 
+    /// Request the accepted prefix from the shared writer and await its
+    /// acknowledgement outside intake. A fresh decision read can be newer
+    /// than the job that started it. A passive wait then costs a save interval.
+    pub(crate) async fn cover_evidence(&self, cut: u64, until: Instant) -> Result<(), WorldError> {
+        self.request_evidence_cut(cut)?;
+        self.world.when_durable(cut, until).await
+    }
+
     /// Call once outside intake for a cut already accepted in this generation.
     /// A timeout reports uncertain durability, never a refusal of the effect.
     pub(crate) async fn settle_maintenance_cut(&self, cut: u64) -> Result<(), WorldError> {
-        self.request_evidence_cut(cut)?;
-        self.world.when_durable(cut, Instant::now() + MAX_SAVE_AGE).await
+        self.cover_evidence(cut, Instant::now() + MAX_SAVE_AGE).await
     }
 
     pub(crate) fn publication_revision(&self) -> u64 {
@@ -411,7 +467,23 @@ impl LiveSaves {
         receipt: Option<GameplayReceipt>,
         job: Option<Arc<AdmittedJob>>,
     ) -> Result<Arc<AcceptedSaveInput>, RuntimeError> {
-        self.stage_input(products, receipt, job, None)
+        self.stage_input(products, receipt, job, None, None)
+    }
+
+    /// Stage only the optional provenance. Drop it with any losing candidate.
+    pub(crate) fn stage_speech(
+        &self,
+        products: &RuntimePreparedProducts<'_>,
+        receipt: Option<GameplayReceipt>,
+        job: Option<Arc<AdmittedJob>>,
+        speaker: crate::player_http::voices::Speaker<'_>,
+    ) -> Result<Arc<AcceptedSaveInput>, RuntimeError> {
+        // A line staged while sources are changing cannot become eligible
+        // merely because the edit finishes before a listener asks for it.
+        let epoch = self.world.speech_epoch();
+        let source = self.voices.source(products, speaker, epoch)
+            .filter(|_| self.world.disclose_speech(epoch, || ()).is_some());
+        self.stage_input(products, receipt, job, None, source)
     }
 
     pub(crate) fn stage_consolidation(
@@ -425,7 +497,7 @@ impl LiveSaves {
         if products.outcome().ok && products.outcome().code != "duplicate" && consolidation.is_none() {
             return Err(RuntimeError::application_refused(StoreError::DerivedProjectionRequired));
         }
-        self.stage_input(products, None, None, consolidation)
+        self.stage_input(products, None, None, consolidation, None)
     }
 
     fn stage_input(
@@ -434,6 +506,7 @@ impl LiveSaves {
         receipt: Option<GameplayReceipt>,
         job: Option<Arc<AdmittedJob>>,
         consolidation: Option<Arc<PendingConsolidation>>,
+        speech: Option<crate::player_http::voices::Source>,
     ) -> Result<Arc<AcceptedSaveInput>, RuntimeError> {
         let receipt = receipt
             .map(|receipt| AdmittedReceipt::share_live(receipt, &self.budget))
@@ -473,7 +546,18 @@ impl LiveSaves {
                 pending.queue_custody = growing;
             }
         }
+        let reply = job.as_ref().and_then(|job| {
+            let question = job.job.player_speech_event_id.as_ref()?;
+            let actor = &job.job.authority.as_ref()?.actor_id;
+            let answer = products.events().find(|event| {
+                event.id != *question && event.actor_id.as_ref() == Some(&job.job.request.npc_id)
+                    && event.data.as_ref().is_some_and(|data| data.contains_key("utteranceId"))
+            })?;
+            Some((answer.id.clone(), actor.clone(), question.clone()))
+        });
         Ok(Arc::new(AcceptedSaveInput {
+            reply,
+            speech,
             through: products.progress().through_cut,
             history,
             receipt,
@@ -507,6 +591,19 @@ impl LiveSaves {
             readers.accepted = Some(input.clone());
         }
         pending.queue.push_back((Instant::now(), input.clone()));
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("save_cut_accepted", || [
+            ("generation", reaction::opaque(input.history.generation())),
+            ("cut", input.through),
+            ("pending", pending.queue.len() as u64),
+            ("operation", input.receipt().map_or(0, |receipt| reaction::opaque(receipt.id.as_str()))),
+        ]);
+        if let Some((id, actor, question)) = &input.reply {
+            self.voices.answer(id.clone(), actor.clone(), question.clone());
+        }
+        if let Some(source) = &input.speech {
+            self.voices.committed(source);
+        }
         self.accept_schedule(input.wake.as_ref());
         if was_empty {
             self.wake.notify_one();
@@ -621,16 +718,47 @@ impl LiveSaves {
         // The caller can lose its connection while this save owns the exact
         // cut. Until the actual SQL result, the writer keeps both products.
         let owner = self.clone();
-        tokio::spawn(async move { owner.flush_owned(scheduled).await })
+        #[cfg(feature = "profile-campaign")]
+        let trace_operation = reaction::operation_id();
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("save_writer_queued", || [
+            ("flush", trace_operation),
+            ("scheduled", scheduled as u64),
+        ]);
+        tokio::spawn(async move {
+            let result = owner.flush_owned(
+                scheduled,
+                #[cfg(feature = "profile-campaign")]
+                trace_operation,
+            ).await;
+            #[cfg(feature = "profile-campaign")]
+            reaction::mark("save_writer_exit", || [
+                ("flush", trace_operation),
+                ("outcome", match &result {
+                    Ok(true) => 1,
+                    Ok(false) => 2,
+                    Err(_) => 3,
+                }),
+            ]);
+            result
+        })
             .await
             .map_err(|_| HostError::WorkerFailed)?
     }
 
-    async fn flush_owned(self: &Arc<Self>, scheduled: bool) -> Result<bool, WorldError> {
+    async fn flush_owned(
+        self: &Arc<Self>,
+        scheduled: bool,
+        #[cfg(feature = "profile-campaign")] trace_operation: u64,
+    ) -> Result<bool, WorldError> {
         openlegend_simulation::profile_body!(
             SAVE_FLUSH,
             {
+                #[cfg(feature = "profile-campaign")]
+                reaction::mark("save_writer_wait", || [("flush", trace_operation)]);
                 let mut detached = self.detached.lock().await;
+                #[cfg(feature = "profile-campaign")]
+                reaction::mark("save_writer_enter", || [("flush", trace_operation)]);
                 if self.fault_latched() {
                     return Err(StoreError::WriterUnavailable.into());
                 }
@@ -643,13 +771,22 @@ impl LiveSaves {
                     };
                     // A protected drain can settle the prefix that started the timer or requested this wake.
                     if !ready {
+                        #[cfg(feature = "profile-campaign")]
+                        reaction::mark("save_writer_empty", || [("flush", trace_operation)]);
                         return Ok(false);
                     }
                     let owner = self.clone();
+                    #[cfg(feature = "profile-campaign")]
+                    reaction::mark("save_capture_requested", || [("flush", trace_operation)]);
                     let capture = self
                         .world
                         .capture_save_with(move |session| owner.prepare_prefix(session))
                         .await;
+                    #[cfg(feature = "profile-campaign")]
+                    reaction::mark("save_capture_return", || [
+                        ("flush", trace_operation),
+                        ("ok", capture.is_ok() as u64),
+                    ]);
                     let (native, prepared) = match capture {
                         Ok(prefix) => prefix,
                         Err(error) if capture_can_wait(&error) => return Err(error),
@@ -666,6 +803,15 @@ impl LiveSaves {
                     });
                 }
                 let flight = detached.as_mut().expect("detached save");
+                #[cfg(feature = "profile-campaign")]
+                let trace_prefix = || [
+                    ("flush", trace_operation),
+                    ("generation", reaction::opaque(flight.native.rows().generation.as_str())),
+                    ("prefix", flight.native.rows().prefix),
+                    ("cut", flight.prepared.through),
+                ];
+                #[cfg(feature = "profile-campaign")]
+                reaction::mark("save_prefix", trace_prefix);
                 if let Some(input) = &flight.prepared.recall_input {
                     let input = Arc::clone(input);
                     let native = flight.native.clone();
@@ -695,10 +841,21 @@ impl LiveSaves {
                                 &flight.prepared.memory_writes,
                                 flight.prepared.recall_hard_bytes,
                             );
+                    #[cfg(feature = "profile-campaign")]
+                    reaction::mark("save_commit_requested", trace_prefix);
                     let result = self
                         .store
                         .commit_save(&flight.native, &flight.prepared.receipts, &projection)
                         .await;
+                    #[cfg(feature = "profile-campaign")]
+                    reaction::mark("save_commit_return", || [
+                        ("flush", trace_operation),
+                        ("outcome", match &result {
+                            Ok(_) => 1,
+                            Err(CommitError::RolledBack(_)) => 2,
+                            Err(CommitError::Unknown(_)) => 3,
+                        }),
+                    ]);
                     let ack = match result {
                         Ok(ack) => Ok(ack),
                         Err(CommitError::Unknown(cause)) => {
@@ -716,6 +873,11 @@ impl LiveSaves {
                         }
                         Err(error) => Err(error),
                     };
+                    #[cfg(feature = "profile-campaign")]
+                    reaction::mark("save_commit_settled", || [
+                        ("flush", trace_operation),
+                        ("ok", ack.is_ok() as u64),
+                    ]);
                     flight.committed =
                         Some(ack.map_err(|error| self.latch_fault(WorldError::Commit(error)))?);
                     flight.story_enqueued = projection.story_enqueued();
@@ -726,8 +888,15 @@ impl LiveSaves {
                     .expect("confirmed ordinary save")
                     .clone();
                 let through = ack.through_cut;
-                match openlegend_simulation::profile_result!(ACK, self.world.acknowledge(ack)).await
-                {
+                #[cfg(feature = "profile-campaign")]
+                reaction::mark("save_ack_requested", trace_prefix);
+                let acknowledged = openlegend_simulation::profile_result!(ACK, self.world.acknowledge(ack)).await;
+                #[cfg(feature = "profile-campaign")]
+                reaction::mark("save_ack_return", || [
+                    ("flush", trace_operation),
+                    ("ok", acknowledged.is_ok() as u64),
+                ]);
+                match acknowledged {
                     Ok(()) => (),
                     // The database already committed. A refused turn leaves the ACK
                     // in this detached owner, so the next attempt never resends SQL.
@@ -750,17 +919,15 @@ impl LiveSaves {
                     pending.queue.pop_front();
                 }
                 drop(pending);
-                if flight.prepared.recall.is_some()
+                let recall_changed = flight.prepared.recall.is_some()
                     || !flight.prepared.memory_writes.is_empty()
                     || !flight.prepared.consolidations.is_empty()
                     || flight
                         .prepared
                         .histories
                         .iter()
-                        .any(|history| history.aged_accounts().is_some())
-                {
-                    self.signal_recall_change();
-                }
+                        .any(|history| history.aged_accounts().is_some());
+                IndexChanges::from_rows(&flight.native.rows().changes).acknowledged(self, recall_changed);
                 if flight.story_enqueued {
                     self.story_wake.notify_one();
                 }

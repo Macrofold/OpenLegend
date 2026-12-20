@@ -94,6 +94,7 @@ pub(crate) enum LoginDestination {
     Cognition,
     Operations,
     WorldAgent,
+    VoiceAudition,
 }
 
 impl LoginDestination {
@@ -103,6 +104,7 @@ impl LoginDestination {
             Self::Cognition => "/cognition",
             Self::Operations => "/?view=operations",
             Self::WorldAgent => "/?view=world-agent",
+            Self::VoiceAudition => "/?view=voice-audition",
         }
     }
 }

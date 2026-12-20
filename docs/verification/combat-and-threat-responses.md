@@ -4,6 +4,7 @@ The [combat tracker](../maintainers/combat-and-threat-responses.md) owns unfinis
 
 ## Relevant evidence
 
+- [Mara, repeated hits and late warnings](combat-and-threat-responses/2026/2026-12-17-repeated-hits.md) separates trigger timing, available targets, decisions and native refusals.
 - [Contact, personal evidence and choice foundations](combat-and-threat-responses/2026/2026-10-24-contact-evidence-and-choice-foundations.md).
 - [Ada choice/reaction investigation and original cost reconciliation](combat-and-threat-responses/2026/2026-10-24-ada-choice-and-reaction-investigation.md): includes failed independent-choice results and the disposition against unchanged repeats. Native checks do not replace those results.
 - [Animal movement and flight](combat-and-threat-responses/2026/2026-10-24-animal-movement-and-flight.md).

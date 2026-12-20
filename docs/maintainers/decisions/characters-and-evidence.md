@@ -70,7 +70,7 @@ Before administrative re-authoring, choose attributed correction, dependent-evid
 
 ## D67 — Action records and learned activities
 
-[Action experience](../../action-experience.md) owns installed learning and readable action context. Learning during native waits, automatic confidence promotion/decay and approximate matching remain separate policy choices, not prerequisites for the delivered initial path. Plain English rather than JSON-first model context, permitted outcomes, single mutation ownership and current-format integrity remain settled.
+[Action experience](../../action-experience.md) owns installed learning and readable action context. Learning during native waits, automatic confidence promotion/decay and merging similar structures during learning remain separate policy choices, not prerequisites for the delivered initial path. Plain English rather than JSON-first model context, permitted outcomes, single mutation ownership and current-format integrity remain settled.
 
 ## SA-D01 — Psychological fear for controlled characters
 

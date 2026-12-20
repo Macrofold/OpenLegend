@@ -46,6 +46,7 @@ enum Next {
 }
 
 pub(crate) struct PlayerStream {
+    speech: Option<crate::player_http::voices::Connection>,
     authority: Arc<Authority>,
     world: Arc<HostedWorld>,
     revisions: watch::Receiver<u64>,
@@ -73,6 +74,7 @@ impl PlayerStream {
     /// The handler has already admitted an actual first view and confirmed
     /// that this tab may open a stream. Its first frame still awaits this poll.
     pub(crate) fn new(
+        speech: Option<crate::player_http::voices::Connection>,
         authority: Arc<Authority>,
         world: Arc<HostedWorld>,
         prepare: PrepareView,
@@ -86,6 +88,7 @@ impl PlayerStream {
     ) -> Self {
         let now = Instant::now();
         Self {
+            speech,
             authority,
             world,
             revisions,
@@ -189,6 +192,7 @@ impl PlayerStream {
         self.previous = None;
         self.pending = None;
         self.presence = None;
+        self.speech = None;
     }
 
     fn defer(&mut self) {
@@ -321,12 +325,18 @@ impl Body for PlayerStream {
                                         budget,
                                     )
                                     .map_err(WorldError::Wire)?;
+                                    if let Some(stream) = &self.speech {
+                                        stream.reset();
+                                    }
                                     openlegend_simulation::profile_count!(FRAME_RESET, 1);
                                     Ok(Some(bytes))
                                 }
                                 ViewSelection::Patch(patch) => {
                                     let bytes = wire::encode(&patch, PATCH, SUFFIX, budget)
                                         .map_err(WorldError::Wire)?;
+                                    if let Some(stream) = &self.speech {
+                                        stream.published(patch.new_events());
+                                    }
                                     openlegend_simulation::profile_count!(FRAME_PATCH, 1);
                                     Ok(Some(bytes))
                                 }

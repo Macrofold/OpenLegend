@@ -39,6 +39,7 @@ mod schema;
 mod source_versions;
 mod view_cognition;
 mod view_profile;
+pub(crate) mod voices;
 mod write;
 pub(crate) use view_cognition::{AiDisplay, JobCursor};
 
@@ -220,6 +221,7 @@ impl Store {
             return Err(StoreError::WriterOwned);
         }
         Self::initialize(&mut writer.client, &schema, initialize).await?;
+        voices::recover(&mut writer.client).await?;
         // The release DDL is only used during initialization. End its storage
         // before keeping the reusable table descriptors with the live writer.
         drop(std::mem::take(&mut schema.initialization));

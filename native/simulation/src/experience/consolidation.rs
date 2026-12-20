@@ -907,7 +907,7 @@ fn prepare_summary(
     budget: &ByteBudget,
 ) -> Result<Arc<PersonalSourceRecord>, ExecutionError> {
     let _decode = budget.reserve(encoded_body_bound(&payload)?)?;
-    let projected = super::header_input::header_input(&payload)?;
+    let projected = super::header_input::header_input(&payload, None)?;
     let projected = object(&projected)?;
     let law = installed.account_law();
     let header = header(

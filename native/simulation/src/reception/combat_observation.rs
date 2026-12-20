@@ -72,6 +72,29 @@ pub(crate) fn valid_observers(observers: &AttackObservers) -> bool {
     })
 }
 
+/// Check whether this personally received preparation still describes the
+/// attack that is underway. A completed or replaced attack cannot qualify.
+pub(crate) fn active_preparation_receipt(
+    state: &crate::simulation::SimulationState,
+    observer: &ObserverLife,
+    source_id: &str,
+    target_id: &str,
+    occurrence: &str,
+) -> bool {
+    state.physical.entities.get(source_id)
+        .and_then(observed_preparation)
+        .is_some_and(|action| {
+            action.target_id.as_deref() == Some(target_id)
+                && action.target_life.is_some()
+                && state.physical.entities.get(target_id).and_then(Entity::physical_life) == action.target_life
+                && action.attack_observers.as_ref()
+                    .and_then(|receipts| receipts.get(&observer.actor_id))
+                    .is_some_and(|receipt| {
+                        receipt.life == observer.physical_life && receipt.occurrence_id == occurrence
+                    })
+        })
+}
+
 pub(crate) fn preparation_narration(source: &str, target: &str, wording: &str) -> Narration {
     Narration {
         parts: vec![

@@ -6,7 +6,7 @@ use crate::{
     decision_dispatch::{CallFailure, PreparedCall, ProviderDisclosure, decode_provider_bound},
     decision_render::provider::{self, Judgment, JudgmentState},
     store::{AttemptRequest, InferenceClass, StoreError},
-    world::{ApplicationStart, NpcDisclosure, NpcDisclosureTurn, WorldError},
+    world::{ApplicationStart, NpcDisclosure, NpcDisclosureTurn, SourceEditKind, WorldError},
 };
 use openlegend_simulation::{
     activity::LearningJudgment,
@@ -112,7 +112,7 @@ impl LearningDisclosure {
             .reserve(judgments.capacity() * size_of::<LearningJudgment>())
             .map_err(RuntimeError::from)?;
         let accepted = {
-            let _resolution = game.world.begin_source_edit(self.read.actor_id()?)?;
+            let _resolution = game.world.begin_source_edit(self.read.actor_id()?, SourceEditKind::Maintenance)?;
             let _ordinary = saves.enter_ordinary().await;
             saves.check_admission(Instant::now())?;
             game.world.execute_and_publish(
@@ -149,8 +149,7 @@ impl LearningDisclosure {
         // Only the fixed-cut waiter remains while storage catches up.
         let cut = accepted.through_cut();
         if dispatched {
-            saves.request_evidence_cut(cut)?;
-            game.world.when_durable(cut, deadline).await
+            saves.cover_evidence(cut, deadline).await
         } else {
             saves.settle_maintenance_cut(cut).await
         }
@@ -292,10 +291,7 @@ pub(super) async fn run(
                     },
                     requested_model: model.requested.clone(),
                     context_digest,
-                    macrofold_billing_mode: billing.map(|binding| match binding.mode {
-                        crate::provider_transport::macrofold::BillingMode::Managed => "managed",
-                        crate::provider_transport::macrofold::BillingMode::Byok => "byok",
-                    }),
+                    macrofold_billing_mode: billing.map(|binding| binding.mode.as_str()),
                     deadline,
                     evidence_cut,
                     preview: None,

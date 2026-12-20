@@ -14,7 +14,12 @@ import {
   jsonCaptureBytes,
   jsonTextCaptureBytes,
 } from './validation.js';
-import { captureModelPrices, estimateCostUsd, modelTokenPrices } from './usage.js';
+import {
+  captureModelPrices,
+  estimateCostUsd,
+  modelTokenPrices,
+  openAiResponsesRates,
+} from './usage.js';
 import { generationRequestAccounting } from './request-accounting.js';
 import type {
   AiClient,
@@ -72,6 +77,18 @@ function httpError(status: number): OutcomeError {
   if (status === 400 || status === 413 || status === 422)
     return new OutcomeError('invalid', 'provider_rejected_request');
   return new OutcomeError('failed', 'provider_http_error');
+}
+
+function openAiResponseStatus(response: Record<string, unknown>) {
+  const status = response['status'];
+  if (status === 'incomplete' || status === 'failed' || status === 'cancelled') return status;
+  if (
+    status === 'completed' &&
+    (response['error'] === undefined || response['error'] === null) &&
+    (response['incomplete_details'] === undefined || response['incomplete_details'] === null)
+  )
+    return status;
+  return undefined;
 }
 
 /** Server-only transport boundary. It does not schedule, retry, reserve budgets, or authorize world changes. */
@@ -132,6 +149,7 @@ export function createAiClient(config: AiClientConfig = {}): AiClient {
       completionUncertain: false,
     };
     let httpFailure: OutcomeError | undefined;
+    let responsesTerminal = false;
     let releaseSchema: (() => void) | undefined;
     let contextAllocation: { release(): void } | undefined;
     const allocations: { release(): void }[] = [];
@@ -293,6 +311,7 @@ export function createAiClient(config: AiClientConfig = {}): AiClient {
               responseWorkspace?.release();
             }
             if (record(data)) {
+              responsesTerminal = provider === 'openai' && openAiResponseStatus(data) !== undefined;
               if (typeof data.model === 'string' && /^[\w./:-]{1,128}$/.test(data.model)) {
                 receipt.model = data.model;
                 receipt.modelVersionStatus = 'reported';
@@ -302,19 +321,20 @@ export function createAiClient(config: AiClientConfig = {}): AiClient {
               const usage = decodeUsage(data);
               if (usage) {
                 receipt.usage = usage;
-                const cost = estimateCostUsd(
-                  usage,
-                  modelTokenPrices(
-                    options.modelPrices ?? [],
-                    model,
-                    data.model === undefined
-                      ? model
-                      : typeof data.model === 'string'
-                        ? data.model
-                        : '',
-                  ),
-                );
-                if (cost !== undefined) receipt.estimatedCostUsd = cost;
+                const reported = receipt.modelVersionStatus === 'reported';
+                const canPrice =
+                  provider === 'jev'
+                    ? reported || data.model === undefined
+                    : responsesTerminal && reported;
+                if (canPrice) {
+                  const prices = modelTokenPrices(options.modelPrices ?? [], model, receipt.model);
+                  const rates =
+                    provider === 'openai' && prices
+                      ? openAiResponsesRates(model, prices, usage.inputTokens)
+                      : prices;
+                  const cost = estimateCostUsd(usage, rates);
+                  if (cost !== undefined) receipt.estimatedCostUsd = cost;
+                }
               }
             }
             const decoded = prepared.decode(data);
@@ -364,7 +384,10 @@ export function createAiClient(config: AiClientConfig = {}): AiClient {
                         : 'request_preparation_failed',
                       receipt.dispatched,
                     ));
-      receipt.completionUncertain = normalized.uncertain;
+      receipt.completionUncertain =
+        provider === 'openai' && receipt.dispatched && !httpFailure
+          ? !responsesTerminal
+          : normalized.uncertain;
       finish();
       return { outcome: normalized.outcome, reason: normalized.reason, receipt };
     } finally {
@@ -444,24 +467,35 @@ export function createAiClient(config: AiClientConfig = {}): AiClient {
           return {
             body,
             decode(data: unknown): T {
+              const status = record(data) ? openAiResponseStatus(data) : undefined;
+              if (status === 'incomplete') throw new InvalidData('generation_incomplete');
+              if (status === 'failed') throw new OutcomeError('failed', 'generation_failed');
+              if (status === 'cancelled')
+                throw new OutcomeError('cancelled', 'generation_cancelled');
+              if (status !== 'completed')
+                throw new OutcomeError('uncertain', 'generation_not_completed', true);
               if (!record(data) || !Array.isArray(data.output))
                 throw new InvalidData('invalid_generation_response');
               const texts: string[] = [];
               for (const item of data.output) {
-                if (!record(item) || item.type !== 'message' || !Array.isArray(item.content))
-                  continue;
+                if (!record(item)) throw new InvalidData('invalid_generation_response');
+                if (item.type === 'reasoning') continue;
+                if (
+                  item.type !== 'message' ||
+                  (item.status !== undefined && item.status !== 'completed') ||
+                  (item.role !== undefined && item.role !== 'assistant') ||
+                  !Array.isArray(item.content)
+                )
+                  throw new InvalidData('invalid_generation_response');
                 for (const part of item.content) {
-                  if (!record(part)) continue;
+                  if (!record(part)) throw new InvalidData('invalid_generation_response');
                   if (part.type === 'refusal')
                     throw new OutcomeError('refused', 'provider_refused');
-                  if (part.type === 'output_text' && typeof part.text === 'string')
-                    texts.push(part.text);
+                  if (part.type !== 'output_text' || typeof part.text !== 'string')
+                    throw new InvalidData('invalid_generation_response');
+                  texts.push(part.text);
                 }
               }
-              if (data.status === 'incomplete') throw new InvalidData('generation_incomplete');
-              if (data.status === 'failed') throw new OutcomeError('failed', 'generation_failed');
-              if (data.status !== 'completed')
-                throw new OutcomeError('uncertain', 'generation_not_completed', true);
               if (texts.length === 0) throw new InvalidData('missing_generation_text');
               const text = texts.join('');
               const value: unknown = captureResult(

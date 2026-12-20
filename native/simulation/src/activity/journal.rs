@@ -200,11 +200,12 @@ impl ActivityJournal {
         actor: &str,
         selected: &indexmap::IndexSet<String>,
         scope: &crate::experience::ClosedPrivacyScope,
+        withdraw_method: impl FnMut(&str) -> Result<(), ActivityError>,
     ) -> Result<(), ActivityError> {
         if !scope.permits_actor(actor) {
             return Err(ActivityError::InvalidStructure);
         }
-        self.revoke_learning_supports(state, actor, selected)?;
+        self.revoke_learning_supports(state, actor, selected, withdraw_method)?;
         let Some(collection) = state.collections.get(actor) else {
             return Ok(());
         };

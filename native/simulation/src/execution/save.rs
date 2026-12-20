@@ -818,6 +818,7 @@ impl PhysicalJournal {
                 }
                 Undo::ProjectileLaunch { .. } | Undo::ProjectileProgress { .. } | Undo::ProjectilePassage { .. }
                 | Undo::ProjectileCrossings { .. } | Undo::ProjectilePracticeWatch { .. }
+                | Undo::ProjectileReleaseWatch { .. }
                 | Undo::ProjectileRetire { .. } => {
                     Some((maximum, details, flights.checked_add(1)?))
                 }
@@ -899,7 +900,7 @@ impl PhysicalJournal {
                     flights.entry(id.as_str()).or_insert(false);
                 }
                 Undo::ProjectileProgress { id, .. } | Undo::ProjectileCrossings { id, .. }
-                | Undo::ProjectilePracticeWatch { id } => {
+                | Undo::ProjectilePracticeWatch { id } | Undo::ProjectileReleaseWatch { id } => {
                     flights.entry(id.as_str()).or_insert(true);
                 }
                 Undo::ProjectilePassage { id, receiver, life, ordinal, present } => {

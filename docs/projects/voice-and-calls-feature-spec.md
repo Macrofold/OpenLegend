@@ -1,10 +1,10 @@
 # Spoken words, private calls and readable conversation
 
-| Status      | Current progress                                                                                                   | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | DG26 product proposal prepared; adoption, technical design, media delivery and gameplay qualification remain open. | 2026-10-24   |
+| Status      | Current progress                                                                                    | Last updated |
+| ----------- | --------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Private local play supports new NPC dialogue through ElevenLabs. Progressive playback remains open. | 2026-12-17   |
 
-This is DG26's product proposal for ND15, ND14's calls and a selected ND16 doorway exchange. It preserves the existing [hearing evidence](../hearing-and-speech.md), [conversation contract](../narration-and-conversations.md) and complete text play. [The optional world profile](../worlds/base/voice-and-calls.md) owns authored availability and physical meaning. No microphone, synthesis provider, media service, new starting equipment or runtime implementation is established here.
+This is DG26's product proposal for ND15, ND14's calls and a selected ND16 doorway exchange. It preserves the existing [hearing evidence](../hearing-and-speech.md), [conversation contract](../narration-and-conversations.md) and complete text play. [The optional world profile](../worlds/base/voice-and-calls.md) owns authored availability and physical meaning. The [live voice contract](../hearing-and-speech.md#live-desktop-voices) covers local synthesis and [online setup](character-voices-tech-design.md#operator-setup). The [character voice specification](../features/character-voices/README.md) owns the selected expressive playback target. The remaining stages introduce no microphone, remote service or starting equipment today.
 
 ## 1. The benefit to earn
 
@@ -18,13 +18,13 @@ A selected later doorway exchange asks a different question: can entering a room
 
 ## 2. Current truth and proposed stages
 
-Current speech commits once and instantaneously, recording what each eligible listener understood at that moment. Captions then provide reading time. A lingering caption is not an ongoing sound. At the [inspected branch baseline](https://github.com/Macrofold/OpenLegend/commit/671d52d724db5dfe39403ebe46f7c1ee24d6ec52), microphone input, synthesized speech, raw voice transport and private calls are not delivered. [HE01–HE05](../maintainers/hearing-and-speech.md) and [Architecture](../architecture.md#hearing-captions-and-perceived-events) distinguish delivered text evidence from remaining qualification.
+Current speech commits once and instantaneously, recording what each eligible listener understood at that moment. Captions then provide reading time. A lingering caption does not extend hearing. The [shared NPC speech target](npc-speech-streaming-feature-spec.md) extends a single utterance with accepted words under its original hearing decision. At the [earlier inspected branch baseline](https://github.com/Macrofold/OpenLegend/commit/671d52d724db5dfe39403ebe46f7c1ee24d6ec52), microphone input, synthesized speech, raw voice transport and private calls were absent. Unreal now provides local playback. The browser retains the [standalone creator audition](character-voices-tech-design.md#creator-preview). [HE01–HE05](../maintainers/hearing-and-speech.md) and [Architecture](../architecture.md#hearing-captions-and-perceived-events) distinguish delivered text evidence from remaining qualification.
 
 The [DG24 message-slate proposal](world-text-messages-feature-spec.md) supplies a future authored device, contact consent and asynchronous text. It too requires technical and runtime delivery. Its contact permission authorizes private text, not automatic calls or microphone access.
 
 The selected sequence is:
 
-1. Let the player request an optional reading of already permitted speech, with a narrowly scoped preference for new direct replies.
+1. Automatically voice fresh speech the player hears, including their own lines and overheard speech. Keep deliberate reading of older entries separate.
 2. Independently let the player dictate into a private editable draft and explicitly send chosen words.
 3. Have two consenting players call each other through their characters’ slates using short text turns with optional reading or dictation.
 4. Qualify a separate short timed doorway exchange with speaker-approved words, real physical boundaries and suitable mechanical pacing.
@@ -36,9 +36,9 @@ Each selected stage must complete its own failures, accessibility, authority and
 
 A player hears only a rendering of the words their controlled person is entitled to know. Another listener may receive different fragments or no words. Synthesis starts from that listener's permitted rendering; the forbidden original cannot be sent as a muffled file, hidden subtitle, preload or recoverable alternative. Whole-utterance permission cannot be inferred from room membership, intended addressee, conversation membership or visible text styling.
 
-Unknown speakers use a neutral reading voice. A stable distinctive voice can reveal a person even when their label says Someone; removing the label is insufficient [Research 10](#research-10--a-voice-can-reveal-identity). The first playback adds no familiar-voice recognition, emotional diagnosis or accent-derived character facts. A known speaker may retain their permitted label, but playback never discovers their current position or changes old unknown attribution.
+Use a neutral reading voice when this listener cannot associate the sound with its speaker. A [directly perceived speaker](../features/character-voices/casting-and-performance.md#what-this-listener-may-hear) may be unnamed. A stable distinctive voice can reveal a person even when their label says Someone; removing the label is insufficient [Research 10](#research-10--a-voice-can-reveal-identity). The first playback adds no familiar-voice recognition, emotional diagnosis or accent-derived character facts. A known speaker may retain their permitted label, but playback never discovers their current position or changes old unknown attribution.
 
-The [observer-specific perception design](perspective-perception-feature-spec.md), [technical contract](perspective-perception-tech-design.md) and [PP01–PP07](../maintainers/perspective-perception.md) supply the selected native evidence and recognition owner; its implementation remains open. Optional reading, captions, replay and synthesis consume that same permitted evidence without adding exposure, familiarity or corroboration. Familiarity concerns the character's actual acquired vocal evidence, not a synthetic reader's voice or the player's ability to identify an audio asset. A later timed phrase supplies its own event-time listener result to the same owner; missed phrases never enter a late listener's memory through a whole-turn recording or later recognition. DG26's media/timing decisions and delivery remain independently open.
+The [observer-specific perception design](perspective-perception-feature-spec.md), [technical contract](perspective-perception-tech-design.md) and [PP01–PP07](../maintainers/perspective-perception.md) supply the selected native evidence and recognition owner; its implementation remains open. Optional reading, captions, replay and synthesis consume that same permitted evidence without adding exposure, familiarity or corroboration. Familiarity concerns the character's actual acquired vocal evidence, not a synthetic reader's voice or the player's ability to identify an audio asset. A later timed phrase supplies its own event-time listener result to the same owner; missed phrases never enter a late listener's memory through a whole-turn recording or later recognition. DG26's timed and raw voice decisions and media delivery remain independently open.
 
 Partial speech remains explicitly partial. Render only actual surviving words with a consistent neutral separation for gaps, without suggesting missing wording or reproducing exact hidden durations. Unintelligible speech has no invented quotation. An optional reading of its permitted descriptive cue is interface assistance, not reconstruction of a secretly available voice. Audio controls and descriptions must make that difference understandable.
 
@@ -48,17 +48,19 @@ Three controls have distinct meanings. **Cancel draft** discards words that were
 
 ## 4. Optional playback of an actual reply
 
-**Read aloud** is available beside a permitted speech entry. It reads that complete eligible rendering under ordinary media admission. It does not open a new conversation, replay a world event or ask the NPC to repeat itself. Reading old history is an explicit separate action, labeled accordingly; it never makes an old utterance seem newly spoken.
+The proposed **Read aloud** action would be available beside a permitted speech entry. It reads that complete eligible rendering under ordinary media admission. It does not open a new conversation, replay a world event or ask the NPC to repeat itself. Reading old history is an explicit separate action, labeled accordingly; it never makes an old utterance seem newly spoken.
 
-The initial automatic option is **Read new direct replies**, off until chosen. It concerns new committed replies in the player's current focused exchange, including supported private call turns. It does not synthesize every overheard crowd, the player's own words, background history or every resident's thoughts. Changing the preference affects subsequent presentation and purchases no retrospective backlog.
+**Local playback.** Unreal reads fresh, intelligible speech in earshot, including the player’s own words and overheard exchanges. The earlier suggestion to opt into direct replies alone left most conversations silent. Voice volume starts at Normal. Choosing Off stops current and queued audio and keeps text available. Turning it on affects only subsequent lines. The device uses local synthetic voices and never speaks thoughts or unsent text.
 
-There is one active reading and at most one pending reading. A pending new reply must start within ten real seconds of its commitment; otherwise its text remains available and automatic playback is skipped. Newer arrivals may replace a pending reading without interrupting a sentence already being heard. The audio control can identify an unplayed entry without inventing a failure in the character's dialogue. These proposed bounds affect playback only.
+A single pending reading would lose nearby exchanges. The [live playback limits](../limits/hearing-and-speech.md#vo-l02--playback-queue-and-freshness) allow overlapping conversations and preserve one speaker’s order. Old or excess speech can stay text-only when the room is busy. Explicit history readings remain a proposal.
 
-A player can stop, mute, adjust volume or choose text at any moment. These controls affect their device, not fictional acoustic strength, awareness, an NPC's memory or an already made promise. A quieter playback does not turn a shout into a private whisper. Preserve current keyboard focus, the Talk/Invent arrangement, unsent drafts and older reading position.
+**Selected live experience.** The [character voice specification](../features/character-voices/README.md) covers ElevenLabs performances, automatic device fallback, always-on speech text, the playback indicator and [paid speech permissions](../features/character-voices/permission-and-costs.md).
+
+A player can stop, mute, adjust volume or choose text at any moment. These controls affect their device, not fictional acoustic strength, awareness, an NPC's memory or an already made promise. A quieter playback does not turn a shout into a private whisper. Preserve current keyboard focus, the Speak bar and separate invention workspace, unsent drafts and older reading position.
 
 The speech caption remains available through ordinary permitted history and accessible text. A player need not race the recording or hear an alert to know that words arrived. Automatic audio does not seize the camera or cancel walking. It also gives no bodily protection: normal time, needs and danger continue under the current world rules.
 
-Synthesis may finish after the player closes the exchange, loses access or changes the controlled person. Then it must not play or become accessible through an old control. Stopping after paid dispatch does not imply a free cancelled request. Costs retain their original receipt, while obsolete media remains unavailable.
+Closing the ordinary Speak bar leaves public speech eligible. If a player ends a private exchange that grants access, otherwise loses access or changes the controlled person, stop affected playback. A late result cannot play or become accessible through an old control. Stopping after paid dispatch does not imply a free cancelled request. Costs retain their original receipt, while obsolete media remains unavailable.
 
 The private NP05/NC19 preview is excluded. It may show a validated draft operation before final speech admission, but creates no heard event, caption or memory. Speaking that preview would teach the human words the game might later refuse. New optional audio therefore waits for actual commitment; existing pending NPC UI remains dots only, with no provider, queue or estimated-generation prose inserted into the character transcript.
 
@@ -86,7 +88,7 @@ The first proposed call connects two players whose characters have already excha
 
 The installed slate family must explicitly support the extension. Existing primitive inventory does not change. A person needs the actual carried valid bound slate and current operating capability; contacts, history and private authority still belong to the person. The item remains ordinary finite property, with DG24's recovery and replacement behavior.
 
-From a known contact, choose **Call**. The request names the actual permitted contact and explains that answering opens a private two-person conversation. It has no message-body preview from another channel, remote location, online indicator or hidden status. At most one outgoing request per person remains pending; at most three new requests across contacts are allowed per sender in sixty real seconds. These proposed allowances follow the stable sender across devices, tabs, restart and rewind.
+From a known contact, choose **Call**. The request names the actual permitted contact and explains that answering opens a private two-person conversation. It has no message-body preview from another channel, remote location, online indicator or hidden status. At most one outgoing request per person remains pending; at most three new requests across contacts are allowed per sender in sixty real seconds. These proposed allowances follow the stable sender across devices, sessions, restart and rewind.
 
 A request lasts thirty real seconds. The recipient may accept, decline or ignore it. Blocked, unavailable, privately declined or unpresentable requests produce the same caller-facing **No answer** at expiry. Avoid “Ringing” unless that claim is true and intended to disclose recipient delivery; the first interface says **Requesting call**. A recipient can dismiss their own offer immediately without explaining their state to the caller.
 
@@ -132,7 +134,7 @@ Hang up is always available and ends the call without erasing acquired words. Cl
 
 Manual world pause, maintenance, hidden-control disconnection, actual control/access loss, death, incapacity that removes operation, loss of the active device, person blocking, revoked contact/call permission or disabled call capability ends the call. Pause does not hold a paid line open or silently queue an utterance for resume. Existing received text remains readable as history where current authority permits it. This sacrifices seamless paused calls for a clear first lifecycle; it must be assessed against actual interruption frequency.
 
-Tell each participant their own known reason when appropriate. The other person receives a neutral **Call ended** or **Connection interrupted**, without a diagnostic about death, blocking, device theft or another tab. An explicit farewell remains an ordinary utterance. Ending is not proof of why a person left.
+Tell each participant their own known reason when appropriate. The other person receives a neutral **Call ended** or **Connection interrupted**, without a diagnostic about death, blocking, device theft or another session. An explicit farewell remains an ordinary utterance. Ending is not proof of why a person left.
 
 If a submitted turn's acknowledgement is lost, reconcile that submission before offering a new copy. A call ending cannot delete an already committed turn or resend it into a subsequent call. Unsent text remains a private draft within the current permitted scope; capture stops and never resumes automatically. Account/world changes and logout clear inaccessible drafts and media under the ordinary editor policy.
 
@@ -170,7 +172,7 @@ Sound-triggered waking is not selected merely because the door test uses sound. 
 
 Raw human voice contains more than words: recognizable identity, emotion and incidental background sound can reach someone who should only know that an unidentified person spoke. A cosmetic filter or a quiet receiver setting cannot establish the game's current evidence boundary [Research 02](#research-02--listening-comfort-is-not-transmission-privacy).
 
-A later characteristic-voice mode would require explicit world and participant consent to its human-identity disclosure, a defined eligible audience, matching accessible communication and enforceable cut-off. The player must know whether they are publishing a recording or live capture. An already granted browser microphone permission is insufficient consent for a new world or call.
+A later characteristic-voice mode would require explicit world and participant consent to its human-identity disclosure, a defined eligible audience, matching accessible communication and enforceable cut-off. The player must know whether they are publishing a recording or live capture. An already granted device microphone permission is insufficient consent for a new world or call.
 
 The concrete intermediate product is the short reviewed timed turn above. Its advantage is stable chosen words, shared text participation and actual late-listener behavior. Its disadvantage is recording/review/send friction and synthetic delivery. Compare it with typing and ordinary dictation during the actual doorway task. If it makes brief conversation slower without adding worthwhile physical choices, do not promote it as natural voice.
 
@@ -180,11 +182,11 @@ Unrestricted duplex also needs overlapping speakers, coughs, backchannels, silen
 
 ## 10. Media privacy, retention and rights
 
-Capture, transcription processing, approved words, synthesis and playback have distinct audiences. The recorder sees their private source and draft. Only approved native submissions gain their actual world audience. A transcription or synthesis provider receives only the content explicitly admitted for that purpose, under the disclosed service policy; the first design selects no provider or encryption claim.
+Capture, transcription processing, approved words, synthesis and playback have distinct audiences. The recorder sees their private source and draft. Only approved native submissions gain their actual world audience. A transcription or synthesis provider receives only the content explicitly admitted for that purpose, under the disclosed service policy. ElevenLabs is selected for live character speech only. No transcription provider or encryption claim is selected.
 
-Game-held raw microphone material is temporary: discard it when private review completes, is cancelled or abandoned, with an absolute ten-real-minute ceiling. Optional synthesized media expires within ten real minutes or the originating authorized session ending, whichever comes first. These proposed lifetimes do not bound aggregate stored bytes; qualify that complete envelope before launch. Preserve ordinary text/evidence and necessary cost receipts separately; they do not need a retained raw recording.
+Game-held raw microphone material is temporary: discard it when private review completes, is cancelled or abandoned, with an absolute ten-real-minute ceiling. Optional synthesized media expires within ten real minutes or the originating authorized session ending, whichever comes first. Qualify total storage before launch even with these short lifetimes. Preserve ordinary text/evidence and necessary cost receipts separately; they do not need a retained raw recording.
 
-These are proposed game-side policies. Provider retention, intermediate processing and deletion behavior must be documented and compatible before enabling the service. If they cannot be established, the feature stays unavailable with ordinary text intact. Do not promise that a client cannot record audio it legitimately receives, or that private calls exclude a host administrator beyond the established D48 boundary.
+The [live voice lifetime](../features/character-voices/permission-and-costs.md#end-of-use) is selected for character speech. Capture and other media lifetimes remain proposed. Provider retention, intermediate processing and deletion behavior must be documented and compatible before enabling the service. If those conditions cannot be established, withhold the external service. Keep permitted local reading and ordinary text available. Do not promise that a client cannot record audio it legitimately receives, or that private calls exclude a host administrator beyond the established D48 boundary.
 
 Use legitimately licensed synthetic voices and disclose their artificial nature. The first scope offers no cloning of a player's voice, imitation of a particular real person, reusable voiceprint, public recording export or training permission derived from playing. A user's permission to speak in one exchange is not permission to reuse their recording elsewhere.
 
@@ -192,7 +194,7 @@ Permitted synthesis can be reused only for an identical allowed rendering with c
 
 ## 11. Economics and graceful limits
 
-Human textual calls need no language model, speech synthesis, transcription or Narrator generation. Ordinary native receipt, scoped history and connection work still cost resources. Optional services consume existing explicitly authorized spending; the feature creates no per-contact, per-tab or per-device allowance and no automatic paid fallback. An exhausted media budget leaves typed conversation available rather than ending a relationship or fabricating a reply.
+Human textual calls need no language model, speech synthesis, transcription or Narrator generation. Ordinary native receipt, scoped history and connection work still cost resources. Optional services consume existing explicitly authorized spending; the feature creates no per-contact, per-session or per-device allowance and no automatic paid fallback. An exhausted media budget leaves typed conversation available rather than ending a relationship or fabricating a reply.
 
 Track full cost in units that describe the actual play:
 
@@ -214,7 +216,7 @@ There is no selected maximum active-call duration or lifetime text-history count
 
 ## 12. Acceptance through complete play
 
-The first qualification uses an actual resident exchange and two genuinely separate human participants for calls. Native, browser, assistive-technology, provider and load evidence remain distinct. Current HE05/NC12/CR12 or hosted multiplayer gaps cannot be closed by a design document or synthetic demonstration.
+The first qualification uses an actual resident exchange and two genuinely separate human participants for calls. Server, Unreal, assistive-technology, provider and load evidence remain distinct. Current HE05/NC12/CR12 or hosted multiplayer gaps cannot be closed by a design document or synthetic demonstration.
 
 Complete these journeys for each enabled capability:
 
@@ -311,8 +313,19 @@ Retrieved October 8, 2026. These ten primary sources inform the proposed choices
 
 ## 15. Maintained records
 
+- [Live character voices](../features/character-voices/README.md) and [the provider and cost comparison](../research/audio/archive/2026/2026-12-16-character-voices.md) separate the selected experience from the earlier local demonstration.
 - Implementation and acceptance: [HE07](../maintainers/hearing-and-speech.md#he07--optional-speech-media-and-selected-hearing-extensions), [NC23](../maintainers/narration-and-conversations.md#nc23--consented-private-slate-calls), with existing [MP authority](../maintainers/multiplayer.md), [PS04](../maintainers/product-scalability.md#ps04--coherent-scenes-and-limited-attention) and cognition/spending owners.
 - Limits and constraints: [VO media limits](../limits/hearing-and-speech.md#vo-l01--optional-committed-speech-playback), [CA call limits](../limits/narration.md#ca-l01--two-person-call-and-explicit-consent), [AI execution](../limits/ai-execution.md), [Multiplayer](../limits/multiplayer.md) and the relevant current memory/persistence inventories.
 - Authored choices: [Optional voice and slate calls](../worlds/base/voice-and-calls.md), consuming [DG24 slates](../worlds/base/text-messages.md).
 - Persistent contracts: [Hearing](../hearing-and-speech.md), [Conversations](../narration-and-conversations.md), [Timed UI](../timed-ui.md), [Simulation time](../simulation-time.md), [Perceived history](../perceived-world-events.md) and [private correspondence](world-text-messages-feature-spec.md).
-- Design register: [DG26](../maintainers/needs-design.md#dg26--voice-calls-and-selected-hearing-extensions); technical counterpart remains explicitly outside this product-only assignment and must be completed before runtime implementation.
+- Design register: [DG26](../maintainers/needs-design.md#dg26--voice-calls-and-selected-hearing-extensions). The [local playback contract](../hearing-and-speech.md#live-desktop-voices) covers Unreal. The [technical design](character-voices-tech-design.md) covers automatic speech and auditions. History readings, dictation, calls and timed speech still need technical design.
+
+## Project resync
+
+**December 17, 2026.** Unreal uses device speech without a configured host. The private local owner can enable ElevenLabs for new NPC dialogue, with no per-line review. The Starter trial covered scripted dialogue, followed by live playback of an unprompted remark and a newly generated reply in the Mac game. CLI onboarding (`npx -y @elevenlabs/cli@latest onboard init`) placed the server key in the primary checkout’s ignored `.env`. The owner confirmed “Improve the models for everyone” was off under Terms and privacy → Data use and chose the game demo only, skipping the installer clip. Browser sign-in, SDK installation and a key alone enable no live cast. The original audition permissions expired. The local game uses a separate, time-limited voice allocation. Follow [operator setup](character-voices-tech-design.md#operator-setup) for each authorized host. Never copy credentials into a tracked file. [HE07](../maintainers/hearing-and-speech.md#expressive-character-voices--december-16-2026) records audition feedback, incomplete billing evidence, Mac checks, outstanding Windows and listening work. Keep the original unresolved holds against their allocation until reconciled. Dictation, calls, history playback and timed speech remain separate.
+
+**Next implementation.** Follow the [integration sequence](character-voices-tech-design.md#integration-sequence) to qualify shared play with event-time casting and source permissions. [PD07](../maintainers/production-deployment.md#adult-content-and-companion-safety-release-requirements) still owns checker selection and qualification. [NST](../maintainers/npc-speech-streaming.md#dependency-order) owns durable growth before early playback. Keep the submitted question and reply in order. Check the actual projected target before lowering other sounds. A directed line can address someone else.
+
+**Listening checks.** Check that neither a direct reply nor one addressed to the room cuts across the player's question. Compare four readings of identical words to judge acting independently of loudness. Keep the playback mark distinct from reading time.
+
+**References in use.** [The scene and acceptance cases](../features/character-voices/auditions-and-acceptance.md), [hearing and delivery](../hearing-and-speech.md#live-desktop-voices), [limits](../limits/hearing-and-speech.md#vo-l07--expressive-cast-and-recovery) and [plan comparison](../research/audio/archive/2026/2026-12-16-character-voices.md) identify the necessary evidence. Verify actual API access, pricing, data use and rights before relying on the Starter plan.

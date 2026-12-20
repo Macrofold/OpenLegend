@@ -8,6 +8,7 @@ import {
   createMacrofoldDecisionClient,
   createMacrofoldGenerationClient,
   estimateCostUsd,
+  openAiResponsesCostBoundUsd,
   captureMacrofoldDeploymentTarget,
   defaultMacrofoldCatalogOutputMode,
   MacrofoldTransport,
@@ -110,20 +111,23 @@ const lanes: ExecutionLane[] = config.lanes.map((l) => {
   };
   if (l.provider !== 'macrofold') {
     if (!l.prices) throw new Error('Direct paid lanes require explicit prices.');
-    const maximum = estimateCostUsd(
-      {
-        inputTokens: l.kind === 'embed' ? EMBEDDING_LIMITS.batchBytes : 500000,
-        outputTokens: l.kind === 'embed' ? 0 : l.maxOutputTokens,
-      },
-      {
-        ...l.prices,
-        inputUsdPerMillion: Math.max(
-          l.prices.inputUsdPerMillion,
-          l.prices.cachedInputUsdPerMillion ?? 0,
-          l.prices.cacheWriteInputUsdPerMillion ?? 0,
-        ),
-      } as TokenPrices,
-    );
+    const maximum =
+      l.provider === 'openai' && l.kind === 'generate'
+        ? openAiResponsesCostBoundUsd(l.model, l.prices, 500_000, l.maxOutputTokens)
+        : estimateCostUsd(
+            {
+              inputTokens: l.kind === 'embed' ? EMBEDDING_LIMITS.batchBytes : 500_000,
+              outputTokens: l.kind === 'embed' ? 0 : l.maxOutputTokens,
+            },
+            {
+              ...l.prices,
+              inputUsdPerMillion: Math.max(
+                l.prices.inputUsdPerMillion,
+                l.prices.cachedInputUsdPerMillion ?? 0,
+                l.prices.cacheWriteInputUsdPerMillion ?? 0,
+              ),
+            } as TokenPrices,
+          );
     if (maximum === undefined || l.reserveUsd < maximum)
       throw new Error('Lane reserve does not cover its supported request bound.');
   }

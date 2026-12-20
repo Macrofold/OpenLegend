@@ -122,6 +122,7 @@ const FString* Find(FStringView Key)
 }
 
 void Initialize() { State().bFlushing = false; }
+bool IsLoaded() { return State().bLoaded; }
 FString String(const TCHAR* Key, const FString& Default)
 {
     const FString* Value = Find(Key);

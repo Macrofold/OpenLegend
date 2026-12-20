@@ -1,10 +1,16 @@
 import {
   createNetworkOwner,
+  consumeHttp,
   NetworkError,
   requestText,
   subscribeEvents,
 } from '@open-legend/network';
-import type { EventFrame, Subscription, ConsumptionContext } from '@open-legend/network';
+import type {
+  HttpConsumer,
+  EventFrame,
+  Subscription,
+  ConsumptionContext,
+} from '@open-legend/network';
 import { browserRequestPolicy, runtimeApiPath } from './network-policies';
 
 // Stable document owners count abandoned underlying work as well as visible waits.
@@ -12,8 +18,9 @@ const reads = createNetworkOwner({ role: 'browser-api-reads', capacity: 16 });
 const commands = createNetworkOwner({ role: 'browser-commands-control', capacity: 8 });
 const presence = createNetworkOwner({ role: 'browser-presence', capacity: 1 });
 const subscriptions = createNetworkOwner({ role: 'browser-subscriptions', capacity: 4 });
+const voices = createNetworkOwner({ role: 'browser-voices', capacity: 3 });
 export const assetNetwork = createNetworkOwner({ role: 'browser-asset-network', capacity: 4 });
-const owners = [reads, commands, presence, subscriptions, assetNetwork];
+const owners = [reads, commands, presence, subscriptions, assetNetwork, voices];
 /** One build-scoped read owner includes queued assets in the existing resume
  * deadline checks and diagnostics. Physical transfers retain their four slots. */
 export function createAssetReadOwner(capacity: number) {
@@ -179,5 +186,35 @@ export function browserSubscription(
         throw new Error('The reply update exceeds its delivery allowance.');
       return consume(frame, context);
     },
+  );
+}
+
+/** Keep the stream open through playback so the host can revoke scheduled audio. */
+export function streamVoice(
+  headers: Record<string, string>,
+  body: unknown,
+  signal: AbortSignal,
+  consumer: HttpConsumer<void>,
+) {
+  const path = '/api/voice/audition/play';
+  const { timeoutMs } = browserRequestPolicy('POST', path);
+  return voices.run({ signal, timeoutMs }, (operation) =>
+    consumeHttp(
+      operation,
+      {
+        url: runtimeApiPath(path),
+        init: {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          redirect: 'error',
+          headers,
+          body: JSON.stringify(body),
+        },
+        diagnostics: 'omit',
+        bodyPolicy: { kind: 'bounded', maxBytes: 20 * 1024 * 1024 },
+      },
+      consumer,
+    ),
   );
 }

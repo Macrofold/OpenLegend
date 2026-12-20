@@ -192,25 +192,19 @@ Original recommendation: **Completed removals**.
 
 ## LA042
 
-**Current — source rechecked October 15, 2026 · Restrictiveness: Medium.**
+**Removed, December 17, 2026 · Experiment.** The [ordinary NPC director](../../native/game-server/src/npc/decide.rs) uses the highest offered route. A 0.50 minimum and automatic promotion of addressed native winners could override the strongest answer. [CR02](../maintainers/cognition-redesign.md#cr02--semantic-levels-and-immediate-speech) tracks qualification.
 
-The system accepts a proposed reasoning level only when Jev assigns the winning choice a probability of at least 0.5.
+Offer only available routes. For a valid answer always take the highest finite offered score, first offered on a tie. Use the [shared decoder](../../native/game-server/src/decision_render/provider.rs) without normalization, a confidence requirement or a second comparison with the provider's choice label. Native leaves existing behavior alone, level 1 rates supplied choices and levels 2–4 use the corresponding funded generation path. Addressing favors a reply in the question but cannot overrule the winner. A valid native winner remains `route/native`, distinct from an explicit Continue action or no suitable action. Missing or invalid required values follow the existing failure policy. Never convert them into deliberate silence or dispatch an unoffered substitute.
 
-**Reason / tradeoff:** Evaluate whether this routing threshold chooses suitable reasoning effort; it is a model-decision policy rather than a storage limit.
-
-[Implementation starting point](../../apps/server/src/decision-context.ts).
-
-Original recommendation: **Review**.
+**Reason / tradeoff.** A 0.44 / 0.43 split should select the first route even when inaction gets 0.01. More ratings or generation can cost more. Keep the [sole timed goal](../technical/goals-and-intentions/cognition.md) protection against buying extra generation, independent [action suitability](#cg05), relevance, speech-only pruning, reflection, invention, spending and native checks. Measure added work and missed or unnecessary replies [separately](../projects/combat-and-threat-responses-tech-design.md#isolated-comparisons-and-exit-criteria).
 
 ## LA043
 
-**Current — source rechecked October 15, 2026 · Restrictiveness: Safe.**
+**Current — December 17, 2026 · Restrictiveness: Safe.**
 
-The system skips further action selection when Jev assigns at least 0.8 probability to the answer that no action is needed.
+On a speech-only generation route, the [director](../../native/game-server/src/npc/decide.rs) can skip optional action ratings when `possibleAction=no` wins with a score of at least 0.8. The reply may still proceed. This never skips level-1 selection or hides physical choices on mixed speech and harm.
 
-**Reason / tradeoff:** Check whether this threshold suppresses useful actions before changing it; retaining a probability threshold can avoid unnecessary model work.
-
-[Implementation starting point](../../apps/server/src/decision-context.ts).
+**Reason / tradeoff.** Avoid an unnecessary judgment for speech alone. Check for suppressed useful actions before changing the threshold.
 
 Original recommendation: **Review**.
 
@@ -504,9 +498,10 @@ Original recommendation: **Replace**.
 
 `OPEN_LEGEND_NPC_AI_CONCURRENCY` defaults to **1,000** concurrent NPC AI jobs.
 The trusted server setting applies to immediate coordination and shared provider
-execution. The HTTP owner funds both potentially overlapping transport operations
-per job. There is one live decision
-workflow per NPC. Independent ordinary and urgent decisions can coexist without
+execution. The native game and Lab share a network permit pool of that size.
+Overlapping operations each need a permit. [Admitted decisions](../ai-providers.md#admission-and-cancellation)
+can wait within their original deadlines. There is one live decision workflow
+per NPC. Independent ordinary and urgent decisions can coexist without
 separate quotas or reserved positions; urgency still affects selection order.
 The setting is not measured population capacity, funding or a provider quota.
 Director, provider and memory admission can still refuse genuine contention.
@@ -622,7 +617,7 @@ Optional method preparation keeps at most **300 recent method identities**, plus
 
 ## CG05
 
-**Current — level-1 selection and escalation, September 28 · Restrictiveness: Medium.** Level 1 rates each supplied action with an independent Noul question (`cognition-questions-v14`). The highest rating at or above **0.7** acts, or continues when it is the offered continue binding. A best rating from **0.5** to 0.7 is an uncertain selection; below 0.5 no supplied action fits; no rated action is its own reason. Each escalates to the most probable offered level-2–4 route in the same route answer (level 2 by default) when generation is enabled and its allowance can be reserved; otherwise the decision defers with that reason. Missing or invalid ratings defer without escalation; answers for unoffered handles are recorded, never executed and do not change the outcome. One selected binding may contain an explicit equip prerequisite plus strike through the existing bounded plan. Non-speech triggers rate actions in the routing request; speech triggers use a dependent second request, and an oversized combined request falls back to it before dispatch. Policy lives in `LEVEL1_POLICY` ([jev-questions.ts](../../apps/server/src/jev-questions.ts)); resolution is [level1-selection.ts](../../apps/server/src/level1-selection.ts).
+**Current — level-1 selection and escalation, September 28 · Restrictiveness: Medium.** Level 1 rates each supplied action with an independent Noul question (`cognition-questions-v14`). The highest rating at or above **0.7** acts, or continues when it is the offered continue binding. A best rating from **0.5** to 0.7 is an uncertain selection; below 0.5 no supplied action fits; no rated action is its own reason. Ordinary generation escalation uses the highest-scoring offered level 2–4 from that answer when allowed and funded. Level 2 is the usual default only when offered. Otherwise defer with the actual reason. Missing or invalid ratings defer without escalation; answers for unoffered handles are recorded, never executed and do not change the outcome. One selected binding may contain an explicit equip prerequisite plus strike through the existing bounded plan. In the earlier combined implementation, non-speech triggers rate actions in the routing request, speech triggers use a dependent second request and an oversized combined request falls back to it before dispatch. The [Rust director](../../native/game-server/src/npc/decide.rs) routes first and issues dependent ratings when needed. [Release preparation](../../scripts/rust-game-server-cognition.ts) takes its selection threshold from [LEVEL1_POLICY](../../apps/server/src/jev-questions.ts).
 
 **Reason / tradeoff:** Independent ratings replaced the proposed mutually exclusive Choice selector, whose similar alternatives diluted winning probabilities in live trials. Ratings assess current needs, intentions and interests under selected-world value guidance, including worthwhile preparation; explicit negative criteria reject unavailable prerequisites, inconsistent values and pointless repetition, and possible failure alone does not make an attempt useless. Escalation replaced the September 27 behavior of deferring whenever no action qualified, which left routine choices stalled; it trades an occasional generation charge for not trapping the actor in a shortlist. Defective answers never buy a larger model, so a malformed judgment cannot become an automatic paid repair. The thresholds are not calibrated correctness or feasibility guarantees; native admission remains mandatory. `AI_JEV_ONLY=true` disables generation, reflection, generated narration/compaction and paid embeddings, with no automatic fallback, so escalation defers there. [Provider contract](../ai-providers.md#jev-only-execution) and [AG13](../maintainers/agent-agency.md#ag13--embodied-survival-demonstration) record demonstrated spontaneous hunting and miss-aware retries with the 0.7 threshold; the 0.5 uncertainty line, escalation value and wider calibration remain unqualified. [Fixture evidence](../verification/level1-decisions.md).
 

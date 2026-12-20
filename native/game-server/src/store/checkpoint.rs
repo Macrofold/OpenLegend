@@ -564,6 +564,7 @@ impl AdministrativeCheckpoint {
         let mut custody = self.custody;
         let originals = restore_originals(
             &self.canonical["world_hot_events"],
+            &self.canonical["sim_projectiles"],
             &self.history["history_events"],
             &store.budget,
             &mut custody,
@@ -611,11 +612,12 @@ impl AdministrativeCheckpoint {
 
 fn restore_originals(
     hot: &[InstalledRow],
+    flights: &[InstalledRow],
     history: &[Box<RawValue>],
     budget: &ByteBudget,
     custody: &mut ByteReservation,
 ) -> StoreResult<Vec<OriginalOccurrenceInput>> {
-    let (_selection, ids) = super::read::hot_occurrence_ids(hot, budget)?;
+    let (_selection, ids) = super::read::opening_occurrence_ids(hot, flights, budget)?;
     if ids.is_empty() {
         return Ok(Vec::new());
     }

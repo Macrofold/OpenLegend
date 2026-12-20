@@ -281,6 +281,7 @@ export interface ReceivedEventParticipant {
   /** Index into this event's received references, never a live entity lookup. */
   referenceOrdinal: number;
   participant: Extract<EvidenceParticipant, { kind: 'exposure' }>;
+  liveDetection?: { physicalLife: number; span: number };
 }
 export interface ReceivedSpeechParticipants {
   speaker?: Extract<EvidenceParticipant, { kind: 'exposure' }>;
@@ -2816,10 +2817,25 @@ function installReceivedSample(
   touchNativeEvidence(world, 'perception', currentFacetObserver(state).actorId);
   if (previous && (contentChanged || previous.availability?.at !== compact.availability?.at))
     closeCurrentMemberHistory(world, state, subject, compact.value.kind, channel, 'change');
+  const receivedOrder =
+    receivedPhaseDeltas.get(state)?.sampleToken ?? temporalReceivedOrder(world, observer.actorId);
+  // The native sight owner skips unchanged samples. Start continuity on the
+  // actual opening detection, never retroactively at a later hit.
+  if (
+    compact.value.kind === 'detected' &&
+    compact.grant.modality === 'sight' &&
+    compact.grant.subjectPhysicalLife !== null
+  ) {
+    const continuous =
+      previous &&
+      !previous.availability &&
+      previous.grant.exposure === compact.grant.exposure &&
+      previous.grant.subjectPhysicalLife === compact.grant.subjectPhysicalLife;
+    compact.detectionSpan = (continuous && previous.detectionSpan) || receivedOrder;
+  }
   currentFacetSet(state, key, compact, {
     receivedAt: world.simTime,
-    receivedOrder:
-      receivedPhaseDeltas.get(state)?.sampleToken ?? temporalReceivedOrder(world, observer.actorId),
+    receivedOrder,
     confirmedRevision: compact.revision,
     ...(compact.value.reception?.kind === 'location'
       ? { frameRef: compact.value.reception.frameRef }
@@ -7135,7 +7151,7 @@ export function validateSensoryFacet(
             !reference ||
             typeof reference.id !== 'string' ||
             typeof reference.label !== 'string' ||
-            !['actor', 'target', 'participant'].includes(reference.role),
+            !['actor', 'target', 'participant', 'attacker'].includes(reference.role),
         ) ||
         (value.participants !== undefined &&
           (!Array.isArray(value.participants) ||
@@ -7144,10 +7160,16 @@ export function validateSensoryFacet(
               value.participants.length ||
             value.participants.some(
               (entry) =>
-                !hasRecordFields(entry, ['referenceOrdinal', 'participant']) ||
+                !hasRecordFields(entry, ['referenceOrdinal', 'participant'], ['liveDetection']) ||
                 !Number.isSafeInteger(entry.referenceOrdinal) ||
                 entry.referenceOrdinal < 0 ||
                 entry.referenceOrdinal >= value.references.length ||
+                (entry.liveDetection !== undefined &&
+                  (!hasRecordFields(entry.liveDetection, ['physicalLife', 'span']) ||
+                    !Number.isSafeInteger(entry.liveDetection.physicalLife) ||
+                    entry.liveDetection.physicalLife < 0 ||
+                    !Number.isSafeInteger(entry.liveDetection.span) ||
+                    entry.liveDetection.span < 1)) ||
                 !validReceivedExposureParticipant(entry.participant),
             )))
       )

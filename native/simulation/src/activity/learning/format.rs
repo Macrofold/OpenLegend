@@ -541,5 +541,33 @@ pub(super) fn manifest_shape(
         let value = object.get(pin).ok_or(ExecutionError::Invariant)?.clone();
         object.insert(field.to_owned(), value);
     }
+    // Appraisal definitions have no parallel pin array in the manifest.
+    // The appraisal installer has already computed their canonical pins,
+    // using the same definition meaning as Source's activityManifest.
+    if let Some(appraisals) = object.get_mut("appraisals") {
+        let SqlCell::Object(policy) = appraisals else {
+            return Err(ExecutionError::Invariant);
+        };
+        let Some(SqlCell::Array(definitions)) = policy.get_mut("definitions") else {
+            return Err(ExecutionError::Invariant);
+        };
+        for definition in definitions {
+            let id = definition
+                .get("id")
+                .and_then(SqlCell::as_str)
+                .ok_or(ExecutionError::Invariant)?;
+            let pin = &state
+                .appraisals
+                .definitions
+                .get(id)
+                .ok_or(ExecutionError::Invariant)?
+                .pin;
+            *definition = super::normalize::object([
+                ("id", super::normalize::string(pin.id.as_str())),
+                ("version", SqlCell::Number(pin.version.into())),
+                ("digest", super::normalize::string(pin.digest.as_str())),
+            ]);
+        }
+    }
     Ok((value, storage))
 }

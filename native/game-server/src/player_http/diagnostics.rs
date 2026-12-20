@@ -447,14 +447,16 @@ async fn provider_usage(
     saved: &diagnostics::Selection,
     stop: &watch::Receiver<bool>,
 ) -> Result<Option<ObservedUsage>, AccessError> {
-    let Some((run, from)) = saved
-        .attempts
-        .first()
-        .and_then(Attempt::original_macrofold_run)
-    else {
+    let Some(attempt) = saved.attempts.first() else {
         return Ok(None);
     };
-    let Some((destination, network)) = state.decisions.usage_transport() else {
+    let Some((run, from)) = attempt.original_macrofold_run() else {
+        return Ok(None);
+    };
+    let deployment = attempt.receipt.as_ref().is_some_and(|receipt| {
+        receipt.requested_model.starts_with("deployment:")
+    });
+    let Some((destination, network)) = state.decisions.usage_transport(deployment) else {
         return Ok(None);
     };
     let authorize = || async move {

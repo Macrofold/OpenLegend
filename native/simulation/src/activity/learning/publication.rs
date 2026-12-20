@@ -353,7 +353,9 @@ impl LearningPublicationCursor {
                     )?;
                     let expected: SqlCell = serde_json::from_str(candidate.signature())
                         .map_err(|_| ExecutionError::Invariant)?;
-                    if expected != normalized.shape {
+                    if expected != normalized.shape
+                        || !candidate.matches_words(&normalized.bindings)
+                    {
                         return Ok(false);
                     };
                 }
@@ -396,10 +398,13 @@ impl LearningPublicationCursor {
                         }
                     }
                 } else if matches!(request.judgments.get(at), Some(LearningJudgment::Retain)) {
-                    if !super::retention::retain(core, &context.history, candidate, budget)? {
-                        return Err(ExecutionError::Capacity);
+                    match super::retention::retain(core, &context.history, candidate, budget)? {
+                        super::retention::Retention::Stored => changed = true,
+                        super::retention::Retention::Skipped => (),
+                        super::retention::Retention::AtCapacity => {
+                            return Err(ExecutionError::Capacity);
+                        }
                     }
-                    changed = true;
                 }
             }
             let examined = next.examined.get_or_insert_with(Vec::new);

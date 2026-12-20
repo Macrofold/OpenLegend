@@ -200,6 +200,7 @@ impl ActorResponse {
         installed: &crate::simulation::InstalledWorld,
         form_values: &[crate::capture::FormValue],
         aliases: &ResponseAliases<'_>,
+        event_references: &indexmap::IndexSet<String>,
         thoughts: &IndexMap<String, crate::capture::npc_thoughts::ThoughtOffer>,
         budget: &ByteBudget,
     ) -> Result<(), ExecutionError> {
@@ -215,11 +216,12 @@ impl ActorResponse {
                 talk.shift_remove("addresseeRole");
                 let target = talk.get_mut("addresseeEntityId").ok_or_else(invalid)?;
                 if !target.is_null() {
-                    let physical = target
-                        .as_str()
-                        .is_some_and(|key| aliases.physical.contains_key(key));
+                    let role = match target.as_str() {
+                        Some(key) if event_references.contains(key) => "event-body",
+                        Some(key) if aliases.physical.contains_key(key) => "body",
+                        _ => "remembered",
+                    };
                     scalar(target, aliases.entities, storage)?;
-                    let role = if physical { "body" } else { "remembered" };
                     reserve(
                         storage,
                         "addresseeRole".len()

@@ -451,25 +451,42 @@ impl Write for PreparedPrompt {
     }
 }
 
+pub(super) enum Task {
+    Route,
+    Respond { queries: bool },
+}
+
 pub(super) fn render(
     policy: &DecisionPolicy,
     fields: &Map<String, Value>,
     actions: &[OfferedAction<'_>],
     include_actions: bool,
-    additional_instructions: usize,
+    task: Task,
     budget: &ByteBudget,
 ) -> Result<PreparedPrompt, RenderError> {
+    let field = |key| fields.get(key).unwrap_or(&Value::Null);
+    let enabled = |key| field("capabilities").get(key).and_then(Value::as_bool);
+    let delivery = if enabled("speech") == Some(false) {
+        ""
+    } else {
+        policy.text("speechPerformance")?
+    };
+    // Routing sets the context budget for the eventual writer. Reserve
+    // the instructions there without sending acting advice to the router.
+    let additional_instructions = match task {
+        Task::Route => delivery.len(),
+        Task::Respond { queries: true } => policy.query_instruction_bytes(),
+        Task::Respond { queries: false } => 0,
+    };
     let limit = policy
         .context_bytes
         .checked_sub(policy.response_instructions.len())
         .and_then(|remaining| remaining.checked_sub(additional_instructions))
         .ok_or(RenderError::ContextLimit)?;
     let mut out = PreparedPrompt::new(limit, budget)?;
-    let field = |key| fields.get(key).unwrap_or(&Value::Null);
     let required = |key: &'static str| field(key).as_str().ok_or(RenderError::Field(key));
     let exists = |key| !field(key).is_null();
     let nonempty = |key| field(key).as_array().is_some_and(|items| !items.is_empty());
-    let enabled = |key| field("capabilities").get(key).and_then(Value::as_bool);
     let expressions = enabled("expressions") == Some(true);
     let query = field("situationQueries").as_bool() == Some(true);
     let empty = if query {
@@ -568,12 +585,6 @@ pub(super) fn render(
         section!("inspectedContainer");
         out.json(field("inspectedContainer"))?;
         text!("containerCoverage");
-    }
-    for key in ["inspectedActions", "inspectedMethods"] {
-        if exists(key) {
-            section!(key);
-            out.list(field(key), none)?;
-        }
     }
     section!("recall");
     out.list(field("recall"), none)?;
@@ -683,6 +694,9 @@ pub(super) fn render(
     text!("speechExampleLabel");
     out.text(envelope)?;
     text!("speechExample");
+    if matches!(task, Task::Respond { .. }) {
+        out.text(delivery)?;
+    }
     out.response_format = format_start..out.bytes.len();
     section!("references");
     out.list(field("references"), none)?;

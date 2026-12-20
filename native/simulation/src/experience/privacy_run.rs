@@ -70,6 +70,10 @@ pub(crate) struct CompletedPrivacyEdit {
     consequences: PrivacyConsequences,
 }
 impl CompletedPrivacyEdit {
+    pub(crate) fn withdrawn_methods(&self) -> &[String] {
+        &self.consequences.withdrawn_methods
+    }
+
     pub(crate) fn actor_id(&self) -> &str {
         &self.consequences.selection.actor_id
     }
@@ -308,7 +312,7 @@ impl PrivacyEditCursor {
         }
         let consequences = self
             .consequences
-            .as_ref()
+            .as_mut()
             .ok_or(ExecutionError::Invariant)?;
         if let Err(error) = finish(core, consequences, &self.mode, budget) {
             self.abort(core)?;
@@ -440,7 +444,7 @@ fn begin(
 }
 fn finish(
     core: &mut CoreMutation<'_>,
-    consequences: &PrivacyConsequences,
+    consequences: &mut PrivacyConsequences,
     mode: &PrivacyEditMode,
     budget: &ByteBudget,
 ) -> Result<(), ExecutionError> {
@@ -453,6 +457,13 @@ fn finish(
             actor,
             affected,
             &consequences.selection.scope,
+            |method| {
+                let storage = &mut consequences.reservation;
+                storage.resize(storage.bytes() + 4 * size_of::<String>() + method.len())
+                    .map_err(|_| crate::activity::ActivityError::Capacity)?;
+                consequences.withdrawn_methods.push(method.to_owned());
+                Ok(())
+            },
         )
         .map_err(ExecutionError::Activity)?;
     core.revoke_practice_support(actor, affected, budget)?;

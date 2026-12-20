@@ -413,6 +413,9 @@ fn same_evidence(
             return Ok(true);
         }
         let before = awareness_evidence(source)?;
+        if before.recognized != after.recognized {
+            return Ok(false);
+        }
         for (left, right) in evidence_fields(&before)
             .into_iter()
             .zip(evidence_fields(after))

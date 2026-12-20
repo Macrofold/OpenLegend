@@ -63,12 +63,15 @@ export async function initializeMemorySchema(db: Pick<SqlDatabase, 'exec'>): Pro
       CREATE TABLE IF NOT EXISTS memory_index_queue (
         world_id TEXT NOT NULL,actor_id TEXT NOT NULL,source_id TEXT NOT NULL,source_revision TEXT NOT NULL,
         model TEXT NOT NULL,dimensions BIGINT NOT NULL,importance DOUBLE PRECISION NOT NULL,at DOUBLE PRECISION NOT NULL,
-        PRIMARY KEY(world_id,actor_id,source_id,model,dimensions));
-      CREATE INDEX IF NOT EXISTS memory_index_due ON memory_index_queue(world_id,actor_id,model,dimensions,importance DESC,at DESC,source_id);
+        source_family TEXT NOT NULL DEFAULT 'personal' CHECK(source_family IN ('personal','method')),
+        PRIMARY KEY(world_id,actor_id,source_id,model,dimensions,source_family));
+      CREATE INDEX IF NOT EXISTS memory_index_due ON memory_index_queue(world_id,actor_id,model,dimensions,source_family,importance DESC,at DESC,source_id);
       CREATE TABLE IF NOT EXISTS memory_index_attempts (
         world_id TEXT NOT NULL,actor_id TEXT NOT NULL,generation TEXT NOT NULL,source_id TEXT NOT NULL,
         source_revision TEXT NOT NULL,model TEXT NOT NULL,dimensions BIGINT NOT NULL,request_id TEXT NOT NULL,
-        state TEXT NOT NULL,PRIMARY KEY(world_id,actor_id,source_id,source_revision,model,dimensions));
+        state TEXT NOT NULL,
+        source_family TEXT NOT NULL DEFAULT 'personal' CHECK(source_family IN ('personal','method')),
+        PRIMARY KEY(world_id,actor_id,source_id,source_revision,model,dimensions,source_family));
       CREATE TABLE IF NOT EXISTS memory_vector_cache (
         world_id TEXT NOT NULL,actor_id TEXT NOT NULL,source_id TEXT NOT NULL,source_revision TEXT NOT NULL,
         model TEXT NOT NULL,dimensions BIGINT NOT NULL,embedding TEXT NOT NULL,
@@ -88,10 +91,11 @@ export async function initializeMemorySchema(db: Pick<SqlDatabase, 'exec'>): Pro
       CREATE TABLE IF NOT EXISTS memory_vectors (
         world_id TEXT NOT NULL,actor_id TEXT NOT NULL,generation TEXT NOT NULL,source_id TEXT NOT NULL,
         source_revision TEXT NOT NULL,model TEXT NOT NULL,dimensions BIGINT NOT NULL,embedding public.vector NOT NULL,
-        PRIMARY KEY(world_id,actor_id,source_id,model,dimensions),
+        source_family TEXT NOT NULL DEFAULT 'personal' CHECK(source_family IN ('personal','method')),
+        PRIMARY KEY(world_id,actor_id,source_id,model,dimensions,source_family),
         CHECK(public.vector_dims(embedding)=dimensions));
       ALTER TABLE memory_vectors ALTER COLUMN embedding SET STORAGE PLAIN;
-      CREATE INDEX IF NOT EXISTS memory_vector_scope ON memory_vectors(world_id,actor_id,generation,model,dimensions,source_id,source_revision);
+      CREATE INDEX IF NOT EXISTS memory_vector_scope ON memory_vectors(world_id,actor_id,generation,model,dimensions,source_family,source_id,source_revision);
     `);
   for (const table of ['mind_awareness', 'mind_memories', 'mind_summaries'])
     await db.exec(`CREATE INDEX IF NOT EXISTS ${table}_retention_candidates

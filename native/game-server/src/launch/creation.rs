@@ -57,10 +57,14 @@ pub(super) async fn serve(
     let clock_rate = startup.base_clock_rate(release)?;
     let budget_usd = ai_budget_limit(settings.local)?;
     let mut operating = operating_settings(&settings, clock_rate, budget_usd)?;
-    operating.extend(crate::npc::creation_model_settings(
-        budget_usd,
-        startup.store.schema.recall.maintenance.output_tokens,
-    )?);
+    {
+        let (policy, _custody) = startup.decision_policy(release)?;
+        operating.extend(crate::npc::creation_model_settings(
+            budget_usd,
+            startup.store.schema.recall.maintenance.output_tokens,
+            &policy,
+        )?);
+    }
     let config = configuration_fingerprint(&opening_sha, release)?;
     let validate: OpeningValidator = {
         let startup = startup.clone();

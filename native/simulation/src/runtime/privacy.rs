@@ -86,6 +86,7 @@ pub struct RuntimePrivacyEdit<'a> {
     edit: &'a crate::experience::CompletedRecallEdit,
     pub actor_id: &'a str,
     pub forgotten: &'a [String],
+    pub withdrawn_methods: &'a [String],
     pub corrections: &'a indexmap::IndexMap<String, String>,
 }
 
@@ -136,6 +137,7 @@ impl RuntimePreparedProducts<'_> {
         Some(RuntimePrivacyEdit {
             edit,
             actor_id: edit.actor_id(),
+            withdrawn_methods: edit.withdrawn_methods(),
             forgotten,
             corrections,
         })

@@ -1,4 +1,5 @@
 import { AssetRepository, ASSET_TABLES } from './asset-repository.js';
+import { ATTEMPT_SCHEMA } from './attempt-schema.js';
 import { AuthorityRepository, AUTHORITY_TABLES, initializeInviteSchema } from './authority.js';
 import { CommandReceipts } from './command-receipts.js';
 import { initializeCheckpointSchema } from './checkpoint-format.js';
@@ -12,7 +13,7 @@ import { initializeWorldAgentSchema } from './world-agent-storage-schema.js';
 import { WORLD_RECORD_TABLES } from './world-record-schema.js';
 import { WorldRecords } from './world-records.js';
 
-export const DATABASE_SCHEMA = '70';
+export const DATABASE_SCHEMA = '72';
 
 /** Detect gameplay or operational leftovers without counting their rows. An
  * external art catalog and the creation registration may predate a world. */
@@ -99,11 +100,7 @@ export async function initializeGameSchema(db: Pick<SqlDatabase, 'exec'>): Promi
         WHERE (selection #>> '{decision,higher,state}') IN ('queued','preparing','reserved','dispatched');
       CREATE INDEX IF NOT EXISTS decision_unfinished ON jobs(id)
         WHERE (selection #>> '{decision,phase}') IN ('immediate','waiting-primary','higher');
-      CREATE TABLE IF NOT EXISTS attempts (
-        id TEXT PRIMARY KEY, provider TEXT NOT NULL, status TEXT NOT NULL,
-        reserved BIGINT NOT NULL CHECK (reserved >= 0), spent BIGINT NOT NULL DEFAULT 0 CHECK (spent >= 0),
-        receipt TEXT, created_at BIGINT NOT NULL
-      );
+      ${ATTEMPT_SCHEMA}
       CREATE TABLE IF NOT EXISTS cognition_attempt_links (
         attempt_id TEXT PRIMARY KEY REFERENCES attempts(id), root_job_id TEXT NOT NULL,
         category TEXT NOT NULL, level INTEGER, stage TEXT NOT NULL,
@@ -116,12 +113,15 @@ export async function initializeGameSchema(db: Pick<SqlDatabase, 'exec'>): Promi
         ))
       );
       CREATE INDEX IF NOT EXISTS cognition_attempt_root ON cognition_attempt_links(root_job_id,attempt_id);
-      CREATE INDEX IF NOT EXISTS attempts_unsettled ON attempts(id) WHERE status IN ('reserved','uncertain');
-      CREATE INDEX IF NOT EXISTS attempts_created ON attempts(created_at,id);
-      CREATE TABLE IF NOT EXISTS attempt_scopes (attempt_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS attempt_budgets (attempt_id TEXT PRIMARY KEY, budget_id TEXT NOT NULL);
-      CREATE INDEX IF NOT EXISTS attempt_budget_scope ON attempt_budgets(budget_id, attempt_id);
-      CREATE INDEX IF NOT EXISTS attempt_actor ON attempt_scopes(actor_id,attempt_id);
+      CREATE TABLE IF NOT EXISTS voice_consents (
+        account_id TEXT PRIMARY KEY, revision BIGINT NOT NULL CHECK (revision > 0),
+        terms TEXT NOT NULL, allow_send BOOLEAN NOT NULL, allow_listen BOOLEAN NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS voice_reviews (
+        account_id TEXT NOT NULL, attempt_id TEXT NOT NULL REFERENCES speech_attempt_links(attempt_id),
+        approved BOOLEAN NOT NULL, notes TEXT NOT NULL, reviewed_at BIGINT NOT NULL,
+        PRIMARY KEY(account_id,attempt_id)
+      );
       CREATE TABLE IF NOT EXISTS intelligence_calls (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, payload TEXT NOT NULL, selection JSONB NOT NULL, summary TEXT NOT NULL, stage TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS intelligence_calls_time ON intelligence_calls(started_at DESC, id DESC);
       CREATE INDEX IF NOT EXISTS intelligence_calls_parent_time ON intelligence_calls((selection #>> '{parentId}'), started_at DESC, id DESC);

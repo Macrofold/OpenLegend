@@ -114,7 +114,7 @@ Decision/reflection preparation reuses source bodies only within its actor/gener
 
 The former 512-raw-record preselection is bypassed by repository-backed recall. PostgreSQL ranks current eligible indexed sources, returns 300 optional results, and supplements required sources; unindexed fallback uses importance and recency. Repository selection accepts 1–1,000. The legacy in-memory 512 setting still exists.
 
-**Reason / tradeoff:** Search retained eligible history before limiting returned results; keep model context bounded. This does not guarantee semantic recall of unindexed sources.
+**Reason / tradeoff:** Search retained eligible history before limiting returned results; keep model context bounded. This does not guarantee semantic recall of unindexed sources. The [AE08 experiment](action-experience.md#ael08) can rank an eligible personal method collection under actual request space pressure, even when the memory count is below 300. Its separate method index rows share the existing indexing worker and request budgets without counting as personal history rows. Adoption awaits the AE08 comparative qualification.
 
 [Implementation starting point](../../apps/server/src/recall.ts).
 

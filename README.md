@@ -50,6 +50,8 @@ Committed speech appears as plain captions with a small remaining-reading-time r
 
 Open **Journal** (J) and choose **Events** to read what your character perceived. Its **Speech** filter includes overheard speech across conversations; **Load older events** reaches durable history beyond the recent HUD feed. The god-only event editor remains separate.
 
+For [voice auditions](docs/projects/character-voices-tech-design.md#creator-preview), open `/?view=voice-audition` on a tools-enabled host with Create access. Rehearse on your device or review the price of an approved ElevenLabs take without joining the game.
+
 Hearing uses pinned acoustic/sense descriptors and persists event-time fragments. See [the hearing design](docs/hearing-and-speech.md), [current implementation](docs/architecture.md#hearing-captions-and-perceived-events), and [combined integration evidence](docs/verification/hearing-main-integration.md). Broader graphical, provider, database and scale qualification remains in HE05.
 
 ## Inspect characters in Cognition Lab

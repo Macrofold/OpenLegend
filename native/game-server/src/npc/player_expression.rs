@@ -3,7 +3,10 @@
 use super::*;
 use crate::{
     authority::now_ms,
-    decision_dispatch::{PreparedCall, ProviderDisclosure, decode_provider, macrofold_generation_text},
+    decision_dispatch::{
+        PreparedCall, ProviderDisclosure, decode_provider, macrofold_generation_text,
+        openai_generation_text,
+    },
     decision_render::provider::{self, Generation},
     store::{AttemptRequest, ConversationJob, InferenceClass, JobRequest},
     world::{ApplicationStart, NpcDisclosure, NpcDisclosureTurn},
@@ -117,6 +120,10 @@ struct ExpressionDisclosure {
 }
 
 impl ProviderDisclosure for ExpressionDisclosure {
+    fn network_wait_until(&self, deadline: Instant) -> Option<Instant> {
+        Some(deadline)
+    }
+
     fn signed_source(&self) -> Option<&crate::authority::AuthorizedScope> {
         Some(&self.scope)
     }
@@ -445,6 +452,7 @@ impl Director {
             &model.model.destination,
             &model.model.requested,
             model.model.route(&amount, deadline),
+            model.model.direct_prices.as_ref(),
             Generation {
                 schema_name: "player_expression",
                 schema: &config.schema,
@@ -453,6 +461,7 @@ impl Director {
                 effort: model.model.effort,
                 max_output_tokens: config.max_output_tokens,
                 stream: false,
+                direct_json_schema_bytes: None,
             },
             &id,
             budget,
@@ -482,10 +491,7 @@ impl Director {
                     },
                     requested_model: model.model.requested.clone(),
                     context_digest: digest,
-                    macrofold_billing_mode: billing.map(|mode| match mode {
-                        crate::provider_transport::macrofold::BillingMode::Byok => "byok",
-                        crate::provider_transport::macrofold::BillingMode::Managed => "managed",
-                    }),
+                    macrofold_billing_mode: billing.map(|mode| mode.as_str()),
                     deadline,
                     evidence_cut: cut,
                     preview: None,
@@ -501,8 +507,7 @@ impl Director {
                     let text = if billing.is_some() {
                         macrofold_generation_text(value)?
                     } else {
-                        direct = provider::direct_text(value, &decode_budget)
-                            .map_err(|_| CallFailure::Invalid)?;
+                        direct = openai_generation_text(value, &decode_budget)?;
                         direct.text.as_str()
                     };
                     decode_predicate(text, has_target, &decode_budget)

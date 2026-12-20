@@ -16,7 +16,7 @@ use crate::{
         AttemptAdmission, AttemptRequest, InferenceClass, ModelReceipt, ModelUsage, StoreError,
         reflection::{ReflectionCue, ReflectionScope},
     },
-    world::{ApplicationStart, NpcDisclosure, NpcDisclosureTurn, WorldError},
+    world::{ApplicationStart, NpcDisclosure, NpcDisclosureTurn, SourceEditKind, WorldError},
 };
 use chrono::{SecondsFormat, Utc};
 use openlegend_simulation::{
@@ -211,6 +211,7 @@ fn usage(page: UsagePage, run: &str, byok: bool) -> Option<(ModelUsage, Option<f
     let mut total = ModelUsage {
         input_tokens: 0,
         output_tokens: 0,
+        ..ModelUsage::default()
     };
     let mut charge = Some(0u64);
     let sum = |left: u64, right: u64| {
@@ -310,10 +311,7 @@ pub(super) async fn run(
         cancellation: &stopped,
         network: &network,
     };
-    let billing = match model.billing {
-        BillingMode::Managed => "managed",
-        BillingMode::Byok => "byok",
-    };
+    let billing = model.billing.as_str();
     let (models, _models): (ModelPage, _) = observe(&worktree, WorkspaceRead::Models).await?;
     if !models.data.iter().any(|candidate| {
         candidate.enabled
@@ -718,7 +716,7 @@ async fn publish(
     let stage = saves.clone();
     let publish = saves.clone();
     let accepted = {
-        let _resolution = game.world.begin_source_edit(ticket.actor_id())?;
+        let _resolution = game.world.begin_source_edit(ticket.actor_id(), SourceEditKind::Maintenance)?;
         let _ordinary = saves.enter_ordinary().await;
         saves.check_admission(Instant::now())?;
         game.world.execute_and_publish(

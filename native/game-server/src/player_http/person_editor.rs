@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     store::recall::{browse::MemoryPosition, ranking_edit::PreparedMemoryEdit},
-    world::{PlayerDisclosure, ProtectedCommit},
+    world::{PlayerDisclosure, ProtectedCommit, SourceEditKind},
 };
 use openlegend_simulation::{
     encoding::{json_record, json_tree_allocation_bound, sha256_hex},
@@ -568,7 +568,7 @@ async fn save_cut(
     grant.current_recall_operator(&scope, needs_inspect, |_| ())?;
     let _withdrawal = change
         .withdraws_source()
-        .then(|| game.world.begin_source_edit(&actor))
+        .then(|| game.world.begin_source_edit(&actor, SourceEditKind::Withdrawal))
         .transpose()?;
     let _barrier = state.saves.enter_protected().await?;
     grant.current_recall_operator(&scope, needs_inspect, |_| ())?;

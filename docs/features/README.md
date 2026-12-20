@@ -13,6 +13,7 @@ These established documents own supported behavior and explicitly labeled remain
 | NPC choices across ordinary and exceptional situations | [NPC casebook and five comparison profiles](npc-behavior/README.md)                                             |
 | Character experience, recollection and knowledge       | [Memory](../memory-architecture.md), [knowledge](../knowledge.md), [action experience](../action-experience.md) |
 | Situation-aware character decisions                    | [Context behavior](situation-aware-cognition-context.md)                                                        |
+| Character voices, on-screen speech and device fallback | [Character voices](character-voices/README.md)                                                                  |
 | Speech, hearing and narration                          | [Hearing](../hearing-and-speech.md), [narration/conversations](../narration-and-conversations.md)               |
 | World creation and reviewed invention                  | [World Agent](../world-agent-runtime.md), [invention foundation](../invention-foundation.md)                    |
 | Saving and return                                      | [Save/load](../save-and-load.md)                                                                                |

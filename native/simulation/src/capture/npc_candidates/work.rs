@@ -38,6 +38,14 @@ impl NpcWorkContext {
         self.learned_sources.iter().flatten()
     }
 
+    /// Carry the exact disclosed method proofs into a later decision read
+    /// when the caller releases the earlier work display.
+    pub(crate) fn take_learned_sources(
+        &mut self,
+    ) -> [Option<crate::activity::LearnedSequenceSource>; 2] {
+        std::mem::take(&mut self.learned_sources)
+    }
+
     pub(super) fn prepare(
         core: &CoreMutation<'_>,
         actor: &str,

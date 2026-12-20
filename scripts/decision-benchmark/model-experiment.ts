@@ -273,6 +273,9 @@ export function resolveModelExperiment(
     } else if (entry.source.kind === 'purpose') {
       if (!config) throw new Error('Missing generation configuration.');
       const selected = resolveNpcGenerationConfig(config, entry.source.purpose);
+      if ('unavailable' in selected) throw new Error(selected.unavailable);
+      if (selected.transport === 'shared')
+        throw new Error('Use the supervised job executor for this granted generation lane.');
       const prices = selected.prices;
       if (selected.transport === 'openai' && !prices)
         throw new Error('Configured direct model has no exact price entry.');
@@ -300,7 +303,10 @@ export function resolveModelExperiment(
         billingMode: selected.billingMode,
         providerConnectionId: selected.providerConnectionId,
         macrofoldDeployment: selected.macrofoldDeployment,
-        structuredOutput: selected.structuredOutput,
+        // This benchmark uses a closed schema through the SDK. The native NPC
+        // reply uses a separate sparse contract and must be verified in-game.
+        structuredOutput:
+          selected.transport === 'openai' ? 'json_schema' : selected.structuredOutput,
         ...(selected.transport === 'macrofold' ? { reservationUsd: config.macrofoldRunUsd } : {}),
       };
     } else {

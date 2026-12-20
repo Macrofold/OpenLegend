@@ -3,7 +3,6 @@ import {
   createMacrofoldDecisionClient,
   createMacrofoldGenerationClient,
   createOpenAiDecisionClient,
-  estimateCostUsd,
   type AiResult,
   type JudgeValue,
   type JsonValue,
@@ -202,7 +201,11 @@ export async function executeArm(
                 macrofoldDeployment: arm.macrofoldDeployment,
                 macrofoldOutputMode: deploymentMode(arm, deployment),
               }
-            : macrofold,
+            : {
+                ...macrofold,
+                macrofoldOutputMode:
+                  arm.structuredOutput === 'auto' ? undefined : arm.structuredOutput,
+              },
         ).generate<JsonValue>({
           ...request,
           ...(manifest.streamGeneration ? { stream: true } : {}),
@@ -211,7 +214,7 @@ export async function executeArm(
           openai: {
             apiKey: process.env['OPENAI_API_KEY'] ?? '',
             model: arm.model,
-            prices: arm.prices ?? lunaPrices,
+            prices: arm.prices ?? (arm.model === 'gpt-6-luna' ? lunaPrices : undefined),
             modelPrices: arm.modelPrices,
           },
           timeoutMs: manifest.timeoutMs,
@@ -219,25 +222,6 @@ export async function executeArm(
           maxResponseBytes: 1_000_000,
           maxOutputTokens: outputTokens,
         }).generate<JsonValue>(request);
-  if (
-    arm.transport === 'openai-response' &&
-    !arm.prices &&
-    result.receipt.usage &&
-    result.receipt.model === arm.model
-  ) {
-    const long = result.receipt.usage.inputTokens > 272_000;
-    result.receipt.estimatedCostUsd = estimateCostUsd(
-      result.receipt.usage,
-      long
-        ? {
-            inputUsdPerMillion: 0.2,
-            outputUsdPerMillion: 0.75,
-            cachedInputUsdPerMillion: 0.02,
-            cacheWriteInputUsdPerMillion: 0.25,
-          }
-        : lunaPrices,
-    );
-  }
   if (result.outcome !== 'value') return { result };
   if (task.generation)
     return { result: { ...result, value: { answers: {} } }, generation: result.value };

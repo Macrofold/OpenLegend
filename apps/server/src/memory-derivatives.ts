@@ -46,7 +46,7 @@ const definitions: Record<
   },
   pending: { keys: ['id', 'source_kind'], value: 'd.bytes', priority: 2 },
   vector: {
-    keys: ['source_id', 'model', 'dimensions'],
+    keys: ['source_id', 'model', 'dimensions', 'source_family'],
     value: 'pg_column_size(d.embedding)+octet_length(d.source_revision)+octet_length(d.generation)',
     priority: 0,
   },
@@ -56,7 +56,7 @@ const definitions: Record<
     priority: 0,
   },
   queue: {
-    keys: ['source_id', 'model', 'dimensions'],
+    keys: ['source_id', 'model', 'dimensions', 'source_family'],
     value: 'octet_length(d.source_revision)',
     priority: 1,
     at: 'd.at',
@@ -189,7 +189,7 @@ export async function trimMemoryDerivatives(
           ? ['source_kind', 'source_id', 'source_revision', 'namespace']
           : kind === 'cache'
             ? ['source_id', 'source_revision', 'model', 'dimensions']
-            : ['source_id', 'model', 'dimensions'];
+            : ['source_id', 'model', 'dimensions', 'source_family'];
     const predicate = fields
       .map(
         (field, index) => `d.${field}${field === 'dimensions' ? '::text' : ''}=q.value->>${index}`,

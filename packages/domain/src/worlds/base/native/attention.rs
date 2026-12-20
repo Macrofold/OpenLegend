@@ -70,6 +70,7 @@ impl DefinitionIdentity for AccountRules {
 pub(crate) struct AccountLaw<'a> {
     rules: &'a AccountRules,
     cognition: &'a CognitionPolicy,
+    event_disclosure: &'a crate::worlds::InstalledEventDisclosure,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MovementRecordingPhase {
@@ -200,8 +201,12 @@ impl<'a> AccountLaw<'a> {
                         .is_some_and(|recognition| recognition.attribute_id == attribute_id)
             })
     }
-    pub(crate) fn new(rules: &'a AccountRules, cognition: &'a CognitionPolicy) -> Self {
-        Self { rules, cognition }
+    pub(crate) fn new(
+        rules: &'a AccountRules,
+        cognition: &'a CognitionPolicy,
+        event_disclosure: &'a crate::worlds::InstalledEventDisclosure,
+    ) -> Self {
+        Self { rules, cognition, event_disclosure }
     }
     pub(crate) fn recording_reason(&self, input: RecordingInput<'_>) -> RecordingReason {
         if input.source == RecordingSource::Confirmation {
@@ -391,6 +396,10 @@ impl crate::experience::PersonalEvidenceMeaning for AccountLaw<'_> {
             .iter()
             .map(|source| source.id().to_owned())
             .collect()
+    }
+
+    fn combat_contact_field(&self, event_type: &str) -> Option<&str> {
+        self.event_disclosure.combat_contact_field(event_type)
     }
 }
 impl crate::received::TemporalValueMeaning for AccountLaw<'_> {

@@ -115,7 +115,9 @@ impl NativeWorldSession {
                 .map_err(|error| session_failure(error.into()))?;
         let goals = state.physical.entities.goal_reader(&facts.actor_id)
             .ok_or_else(|| failure("Character unavailable."))?;
-        facts.select_goal_reviews(state, goals, reviewed, observed_reviews, unsubmitted).map_err(failure)?;
+        facts
+            .select_goal_reviews(state, goals, reviewed, observed_reviews, unsubmitted)
+            .map_err(|error| session_failure(error.into()))?;
         Ok((RuntimeNpcTrigger { read }, facts))
     }
 
@@ -165,7 +167,7 @@ impl NativeWorldSession {
                 n.checked_add(2 * size_of::<String>() + entity.id.len())
             })
             .and_then(|n| n.checked_add(state.physical.header.id.len() + state.generation.len()))
-            .ok_or_else(|| failure("capacity"))?;
+            .ok_or(CapacityError)?;
         let custody = self.budget.reserve(size)?;
         Ok(NpcSchedulePopulation {
             world: state.physical.header.id.clone(),

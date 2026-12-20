@@ -73,7 +73,10 @@ impl DecisionPolicy {
         let mut questions = Map::new();
         let mut state = Value::Object(Map::from_iter([
             ("decisionContext".into(), Value::Object(context)),
-            ("attentionPolicy".into(), Value::String(template.policy.clone())),
+            (
+                "attentionPolicy".into(),
+                Value::String(template.policy.clone()),
+            ),
             ("candidates".into(), Value::Object(Map::new())),
         ]));
         let mut size = RequestFit::new(&state, self.judgment_characters)?;
@@ -82,7 +85,7 @@ impl DecisionPolicy {
             let candidate: Value = action.description.into();
             let mut question = template.question.clone();
             question["instructions"] = prefix.replacen("Option 1", &label, 1).into();
-            if !size.include(action.id, &label, &candidate, &question)? {
+            if !size.include(PairSize::measure(action.id, &label, &candidate, &question)?) {
                 continue;
             }
             state["candidates"]
@@ -97,7 +100,9 @@ impl DecisionPolicy {
             let addition = units(sight)?.saturating_add("coarseSight".len() + 4);
             if size.state + size.longest + addition <= size.limits[1]
                 && size.request + addition <= size.limits[0]
-                && custody.resize(custody.bytes().saturating_add(tree_bytes(sight) + 128)).is_ok()
+                && custody
+                    .resize(custody.bytes().saturating_add(tree_bytes(sight) + 128))
+                    .is_ok()
             {
                 state["coarseSight"] = sight.clone();
             }
@@ -114,16 +119,17 @@ impl DecisionPolicy {
         })
     }
 
-    /// Render one bounded relevance map over already permitted optional facts.
-    /// Unfitted facts keep their original ordinal and never enter the request.
+    /// Measure each permitted candidate once. Keep question IDs stable even
+    /// if semantic discovery changes which pairs fit the final request.
     /// The returned owner funds the independent graph through provider encoding.
     /// docs/memory-architecture.md#4-jev-attention-before-context-inclusion
     pub(crate) fn recall_attention(
         &self,
         fields: &Map<String, Value>,
-        candidates: &[Value],
+        candidates: Vec<Value>,
+        reorder: bool,
         budget: &ByteBudget,
-    ) -> Result<BoundAttention, RenderError> {
+    ) -> Result<RecallBatch, RenderError> {
         let template = &self.recall_attention;
         let prefix = template.question["instructions"]
             .as_str()
@@ -143,31 +149,46 @@ impl DecisionPolicy {
         let mut state = Value::Object(fields.clone());
         state["attentionPolicy"] = template.policy.as_str().into();
         state["candidates"] = Value::Object(Map::new());
-        let mut questions = Map::new();
-        let mut size = RequestFit::new(&state, self.judgment_characters)?;
-        for (ordinal, candidate) in candidates.iter().enumerate() {
+        let initial = RequestFit::new(&state, self.judgment_characters)?;
+        let mut fit = initial;
+        let mut overflow = false;
+        custody
+            .resize(bytes.saturating_add(candidates.len() * size_of::<Option<Pair>>()))
+            .map_err(|_| RenderError::Capacity)?;
+        let mut pairs = Vec::with_capacity(candidates.len());
+        for (ordinal, candidate) in candidates.into_iter().enumerate() {
             let id = format!("c{ordinal}");
             let mut question = template.question.clone();
             question["instructions"] = prefix.replace("@rgs:recall-candidate", &id).into();
-            if !size.include(&id, &id, candidate, &question)? {
-                continue;
+            let size = PairSize::measure(&id, &id, &candidate, &question)?;
+            // A pair that cannot fit on its own cannot benefit from a search.
+            if !fit.include(size) {
+                let mut alone = initial;
+                if !reorder || !alone.include(size) {
+                    pairs.push(None);
+                    continue;
+                }
+                overflow = true;
             }
             let bytes = custody
                 .bytes()
-                .saturating_add(tree_bytes(candidate))
+                .saturating_add(tree_bytes(&candidate))
                 .saturating_add(tree_bytes(&question))
                 .saturating_add(2 * id.len() + 256);
             custody.resize(bytes).map_err(|_| RenderError::Capacity)?;
-            state["candidates"]
-                .as_object_mut()
-                .ok_or(RenderError::Contract)?
-                .insert(id.clone(), candidate.clone());
-            questions.insert(id, question);
+            pairs.push(Some(Pair {
+                id,
+                candidate,
+                question,
+                size,
+            }));
         }
-        Ok(BoundAttention {
+        Ok(RecallBatch {
             state,
-            questions: Value::Object(questions),
-            _custody: custody,
+            pairs,
+            initial,
+            overflow,
+            custody,
         })
     }
 
@@ -203,6 +224,91 @@ fn compact_activity_forms(menu: &mut Value) {
     }
 }
 
+struct Pair {
+    id: String,
+    candidate: Value,
+    question: Value,
+    size: PairSize,
+}
+
+pub(crate) struct RecallBatch {
+    state: Value,
+    pairs: Vec<Option<Pair>>,
+    initial: RequestFit,
+    pub(crate) overflow: bool,
+    custody: ByteReservation,
+}
+
+impl RecallBatch {
+    pub(crate) fn eligible(&self, index: usize) -> bool {
+        self.pairs.get(index).is_some_and(Option::is_some)
+    }
+
+    pub(crate) fn finish(
+        mut self,
+        order: impl Iterator<Item = usize>,
+    ) -> Result<BoundAttention, RenderError> {
+        let candidates = self.state["candidates"]
+            .as_object_mut()
+            .ok_or(RenderError::Contract)?;
+        let mut questions = Map::new();
+        let mut fit = self.initial;
+        let mut released = self.pairs.capacity() * size_of::<Option<Pair>>();
+        for index in order {
+            let Some(pair) = self.pairs[index].take() else {
+                continue;
+            };
+            if fit.include(pair.size) {
+                candidates.insert(pair.id.clone(), pair.candidate);
+                questions.insert(pair.id, pair.question);
+            } else {
+                released += tree_bytes(&pair.candidate)
+                    + tree_bytes(&pair.question)
+                    + 2 * pair.id.len()
+                    + 256;
+            }
+        }
+        drop(self.pairs);
+        self.custody
+            .resize(self.custody.bytes() - released)
+            .map_err(|_| RenderError::Capacity)?;
+        Ok(BoundAttention {
+            state: self.state,
+            questions: Value::Object(questions),
+            _custody: self.custody,
+        })
+    }
+}
+
+#[derive(Clone, Copy)]
+struct PairSize {
+    candidate: usize,
+    question: usize,
+    longest: usize,
+}
+
+impl PairSize {
+    fn measure(
+        id: &str,
+        label: &str,
+        candidate: &Value,
+        question: &Value,
+    ) -> Result<Self, RenderError> {
+        Ok(Self {
+            candidate: units(&Members {
+                name: label,
+                value: candidate,
+            })? - 2,
+            question: units(&Members {
+                name: id,
+                value: question,
+            })? - 2,
+            longest: units(question)?,
+        })
+    }
+}
+
+#[derive(Clone, Copy)]
 struct RequestFit {
     state: usize,
     request: usize,
@@ -224,36 +330,22 @@ impl RequestFit {
         })
     }
 
-    fn include(
-        &mut self,
-        id: &str,
-        label: &str,
-        candidate: &Value,
-        question: &Value,
-    ) -> Result<bool, RenderError> {
+    fn include(&mut self, pair: PairSize) -> bool {
         let comma = usize::from(self.count != 0);
-        let addition = units(&Members {
-            name: label,
-            value: candidate,
-        })? - 2
-            + comma;
-        let question_addition = units(&Members {
-            name: id,
-            value: question,
-        })? - 2
-            + comma;
-        let longest = self.longest.max(units(question)?);
+        let addition = pair.candidate + comma;
+        let question_addition = pair.question + comma;
+        let longest = self.longest.max(pair.longest);
         let [whole, per_question] = self.limits;
         if self.state + addition + longest > per_question
             || self.request + addition + question_addition > whole
         {
-            return Ok(false);
+            return false;
         }
         self.state += addition;
         self.request += addition + question_addition;
         self.longest = longest;
         self.count += 1;
-        Ok(true)
+        true
     }
 }
 

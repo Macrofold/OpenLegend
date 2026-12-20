@@ -78,7 +78,6 @@ export const BASE_DECISION_OFFERS = {
 } as const;
 
 export type DecisionOfferDescription =
-  | { kind: 'activities' }
   | { kind: 'inspection' }
   | { kind: 'continuation'; actionType?: string; planPending: boolean }
   | { kind: 'follow'; target: Named | string }
@@ -104,11 +103,6 @@ export function decisionOfferDescription(
   firstActionDescription?: string;
 } {
   switch (input.kind) {
-    case 'activities':
-      return {
-        description:
-          'Inspect a page of my own past actions, results and learned activities. This does not perform them again.',
-      };
     case 'status':
       return {
         description: `${input.label}${input.targetName === undefined ? '' : ` · ${input.targetName}`}`,

@@ -13,10 +13,12 @@ use crate::{
     store::{RecallScope, StoreError},
     world::{NpcBinding, WorldError},
 };
+mod methods;
 mod semantic;
 use openlegend_simulation::{
     capture::{NpcPersonalSelection, NpcSourceSelection},
     experience::PersonalSourceRef,
+    runtime::RuntimeNpcLearnedStarts,
 };
 use std::{collections::HashSet, mem::size_of};
 
@@ -24,9 +26,13 @@ pub(in crate::npc::decide) struct Collected {
     pub(super) original: Option<RuntimeNpcRead>,
     pub(super) attention: OriginAttention,
     pub(super) sources: Option<PersonalSources>,
+    pub(super) initiating: Vec<usize>,
     pub(super) required: Vec<usize>,
     pub(super) approved: Vec<(usize, f64)>,
     optional: Vec<usize>,
+    query: semantic::DecisionQuery,
+    pub(super) learned_starts: Option<RuntimeNpcLearnedStarts>,
+    method_review: Option<methods::MethodReview>,
     pub(super) frame: ReceivedFrame,
     pub(super) through: u64,
     _selection: ByteReservation,
@@ -54,8 +60,12 @@ pub(in crate::npc::decide) async fn collect(
     let budget = game.host.budget();
     let consumer = consumer(work);
     let mut original = capture_origin(
-        game, work, consumer.as_str(), stage_capture && work.permit.is_some(),
-    ).await?;
+        game,
+        work,
+        consumer.as_str(),
+        stage_capture && work.permit.is_some(),
+    )
+    .await?;
     let frame = original.take_origin_frame().map_err(packet_failure)?;
     let origin = original.decision_origin();
     let through = origin.accepted_cut;
@@ -85,8 +95,10 @@ pub(in crate::npc::decide) async fn collect(
         result => result,
     }
     .map_err(|error| CallFailure::World(WorldError::Storage(error)))?;
+    let mut query = semantic::DecisionQuery::default();
     let mut semantic = match embedding.filter(|_| references.fills_direct_limit) {
-        Some(model) => match semantic::rank(game, dispatch, model, work, &origin).await {
+        Some(model) => match semantic::rank(game, dispatch, model, work, &origin, &mut query).await
+        {
             Err(error)
                 if matches!(error.cause().1, CallFailure::World(blocked)
                     if blocked.is_admission_refusal()
@@ -131,7 +143,10 @@ pub(in crate::npc::decide) async fn collect(
             match game
                 .world
                 .try_npc_sources_with_optional(
-                    game.clone(), original, selection.request, selection.transfer,
+                    game.clone(),
+                    original,
+                    selection.request,
+                    selection.transfer,
                 )
                 .await
                 .map_err(|error| CallFailure::World(error).at("original-sources"))?
@@ -145,13 +160,20 @@ pub(in crate::npc::decide) async fn collect(
             }
         } else {
             game.world
-                .select_npc_sources(game.clone(), original, selection.request, selection.transfer)
+                .select_npc_sources(
+                    game.clone(),
+                    original,
+                    selection.request,
+                    selection.transfer,
+                )
                 .await
                 .map_err(|error| CallFailure::World(error).at("original-sources"))?
         };
         match original.personal_sources(budget) {
             Err(error) if error.is_capacity() && has_optional => {
-                original.discard_unissued_personal_sources().map_err(packet_failure)?;
+                original
+                    .discard_unissued_personal_sources()
+                    .map_err(packet_failure)?;
                 include_optional = false;
             }
             result => {
@@ -165,6 +187,7 @@ pub(in crate::npc::decide) async fn collect(
         }
     };
     let mut required = Vec::new();
+    let mut initiating = Vec::new();
     let mut optional = Vec::new();
     if let Some(data) = &source_data {
         for &index in &data.unavailable_personal {
@@ -182,6 +205,9 @@ pub(in crate::npc::decide) async fn collect(
             }
             if source.selection < required_count {
                 required.push(row);
+                if work.source.contains(&source.reference) {
+                    initiating.push(row);
+                }
             } else {
                 optional.push(row);
             }
@@ -193,7 +219,8 @@ pub(in crate::npc::decide) async fn collect(
                 let source = &personal[row];
                 let at = source.value.at.or(source.value.to)?;
                 let id = source.reference.id.as_str();
-                let is_direct_stimulus = work.stimulus_event()
+                let is_direct_stimulus = work
+                    .stimulus_event()
                     .is_some_and(|event| source.value.event_id.as_deref() == Some(event));
                 (!is_direct_stimulus).then_some((row, at, id))
             })
@@ -217,9 +244,13 @@ pub(in crate::npc::decide) async fn collect(
         original: Some(original),
         attention,
         sources: source_data,
+        initiating,
         required,
         approved: Vec::new(),
         optional,
+        query,
+        learned_starts: None,
+        method_review: None,
         frame,
         through,
         _selection,
@@ -297,6 +328,7 @@ impl Collected {
     pub(super) fn from_refused_choice(
         original: RuntimeNpcRead,
         selection: &openlegend_simulation::runtime::RuntimeNpcBindingRequest,
+        work: &Work,
         frame: ReceivedFrame,
         budget: &ByteBudget,
     ) -> Result<Self, CallFailure> {
@@ -319,7 +351,7 @@ impl Collected {
             .map_err(packet_failure)?;
         let body_bytes = selected
             .len()
-            .checked_mul(size_of::<usize>())
+            .checked_mul(2 * size_of::<usize>())
             .ok_or_else(|| capacity(CapacityError))?;
         let attention = OriginAttention {
             _storage: attention_storage,
@@ -327,14 +359,28 @@ impl Collected {
         };
         let storage = budget.reserve(body_bytes).map_err(capacity)?;
         let required = selected.iter().map(|row| row.ordinal).collect();
+        let initiating = sources.as_ref().map_or_else(Vec::new, |sources| {
+            selected
+                .iter()
+                .filter_map(|row| {
+                    work.source
+                        .contains(&sources.personal()[row.ordinal].reference)
+                        .then_some(row.ordinal)
+                })
+                .collect()
+        });
         Ok(Self {
             through: original.accepted_cut(),
             original: Some(original),
             attention,
             sources,
+            initiating,
             required,
             approved: Vec::new(),
             optional: Vec::new(),
+            query: semantic::DecisionQuery::default(),
+            learned_starts: None,
+            method_review: None,
             frame,
             _selection: storage,
         })
@@ -346,21 +392,32 @@ impl Collected {
         &mut self,
         game: &Arc<CurrentServer>,
         work: &Work,
+        dispatch: &Arc<DecisionDispatch>,
+        embedding: Option<&EmbeddingModel>,
     ) -> Result<Option<RecallReview>, CallFailure> {
-        if self.optional.is_empty() {
+        let original = self.original.as_ref().ok_or(CallFailure::Invalid)?;
+        if original.learned_methods_incomplete() {
+            eprintln!("NPC learned method capture incomplete");
+        }
+        if self.optional.is_empty() && original.learned_methods().is_empty() {
             return Ok(None);
         }
         let budget = game.host.budget();
         let mut fresh = game
             .world
-            .capture_npc_recall(game.clone(), &work.actor, consumer(work).as_str(), true, &work.reviewing_personal_sources(true))
+            .capture_npc_recall(
+                game.clone(),
+                &work.actor,
+                consumer(work).as_str(),
+                true,
+                &work.reviewing_personal_sources(true),
+            )
             .await
             .map_err(|error| CallFailure::World(error).at("recall-current-context"))?;
         let through = self.through.max(fresh.accepted_cut());
         let mut projection_custody =
             self.projection_custody(&fresh, ProjectionPurpose::Recall, budget)?;
         let source_data = self.sources.as_ref();
-        let mut ranked = Vec::new();
         let (mut binding, context, _, _) = project(
             game,
             work,
@@ -368,35 +425,96 @@ impl Collected {
             &self.attention.ordinals,
             source_data,
             &self.required,
+            &self.initiating,
             ProjectionPurpose::Recall,
             None,
             None,
         )?;
         fresh.release_current_self();
-        let clock = super::PersonalClock { read: &fresh, day: game.view_policy().world.day_label.as_deref() };
-        let rows = source_data.ok_or(CallFailure::Invalid)?.personal();
-        for &row in &self.optional {
-            let source = rows.get(row).ok_or(CallFailure::Invalid)?;
-            let (description, _) = personal_description(source)?;
-            let experience = describe_experience(clock, source, &description)?;
-            let kind = if source.value.event_type.as_deref() == Some("speech") {
-                "conversation"
-            } else {
-                "memory"
-            };
-            ranked.push(json!({"kind":kind,"text":description,"experience":[experience]}));
-        }
-        let request = match game.cognition.recall_attention(
-            context.fields.as_object().ok_or(CallFailure::Invalid)?,
-            &ranked,
-            budget,
-        ) {
-            Ok(request) => request,
-            Err(RenderError::Capacity | RenderError::ContextLimit) => return Ok(None),
-            Err(error) => return Err(invalid(error)),
+        let clock = super::PersonalClock {
+            read: &fresh,
+            day: game.view_policy().world.day_label.as_deref(),
         };
+        // Memory IDs keep their existing ordinals. Each subsequent ID refers
+        // to a distinct acquisition, never a row of autobiographical evidence.
+        let mut review = methods::MethodReview::prepare(original, self.optional.len(), budget)?;
+        let original = self.original.as_mut().ok_or(CallFailure::Invalid)?;
+        let fields = context.fields.as_object().ok_or(CallFailure::Invalid)?;
+        let batch = loop {
+            if review.is_none() {
+                original.clear_learned_methods();
+                if self.optional.is_empty() {
+                    return Ok(None);
+                }
+            }
+            let mut ranked =
+                Vec::with_capacity(self.optional.len() + review.as_ref().map_or(0, |m| m.len()));
+            for &row in &self.optional {
+                let source = source_data
+                    .and_then(|data| data.personal().get(row))
+                    .ok_or(CallFailure::Invalid)?;
+                let (description, _) = personal_description(source)?;
+                let experience = describe_experience(clock, source, &description)?;
+                let kind = if source.value.event_type.as_deref() == Some("speech") {
+                    "conversation"
+                } else {
+                    "memory"
+                };
+                ranked.push(json!({"kind":kind,"text":description,"experience":[experience]}));
+            }
+            if let Some(methods) = &review {
+                methods.describe(&mut ranked);
+            }
+            match game
+                .cognition
+                .recall_attention(fields, ranked, review.is_some(), budget)
+            {
+                Ok(batch) => break batch,
+                // Shed the optional library before trying the original memory
+                // fit. No provider has been called by this preparation loop.
+                Err(RenderError::Capacity) if review.is_some() => {
+                    eprintln!("NPC learned method review skipped at capacity");
+                    review = None;
+                }
+                Err(RenderError::Capacity | RenderError::ContextLimit) => {
+                    original.clear_learned_methods();
+                    return Ok(None);
+                }
+                Err(error) => return Err(invalid(error)),
+            }
+        };
+        let order = if batch.overflow
+            && let Some(review) = &review
+        {
+            review
+                .order(
+                    game,
+                    dispatch,
+                    embedding,
+                    work,
+                    original,
+                    &mut self.query,
+                    &batch,
+                    source_data,
+                    &self.optional,
+                )
+                .await?
+        } else {
+            Vec::new()
+        };
+        let count = self.optional.len() + review.as_ref().map_or(0, |review| review.len());
+        let request = if order.is_empty() {
+            batch.finish(0..count)
+        } else {
+            batch.finish(order.into_iter())
+        }
+        .map_err(invalid)?;
         let questions = request.questions.as_object().ok_or(CallFailure::Invalid)?;
         if questions.is_empty() {
+            if review.is_some() {
+                eprintln!("NPC learned methods could not fit attention");
+            }
+            original.clear_learned_methods();
             return Ok(None);
         }
         let disclosed = self.required.iter().copied().chain(
@@ -412,7 +530,9 @@ impl Collected {
         let binding_request = binding
             .fund(&mut projection_custody)
             .map_err(packet_failure)?;
-        drop(ranked);
+        if let Some(methods) = review.as_mut() {
+            methods.bind(original, questions)?;
+        }
         drop(context);
         drop(projection_custody);
         let origin = work.automatic.as_ref().map(|trigger| trigger.read.clone());
@@ -432,10 +552,13 @@ impl Collected {
                 if let Some(reason) = reason.stale_reason() {
                     return Err(CallFailure::Stale(reason).at("recall-binding"));
                 }
-                self.original = Some(*original);
+                let mut original = *original;
+                original.clear_learned_methods();
+                self.original = Some(original);
                 return Ok(None);
             }
         };
+        self.method_review = review;
         Ok(Some(RecallReview {
             request: Arc::new(request),
             ticket,
@@ -446,16 +569,31 @@ impl Collected {
     pub(in crate::npc::decide) fn accept_review(
         &mut self,
         ticket: Arc<RuntimeNpcResponseTicket>,
+        game: &CurrentServer,
         score: impl Fn(usize) -> Option<f64>,
     ) -> Result<(), CallFailure> {
         let original = Arc::try_unwrap(ticket).map_err(|_| CallFailure::Invalid)?;
         self.original = Some(original.into_recall_origin().map_err(invalid)?);
+        let approved = |rating: Option<f64>| {
+            rating.filter(|value| game.cognition.recall_includes(Some(*value)))
+        };
+        if let Some(methods) = self.method_review.take() {
+            let mut unanswered = 0;
+            self.learned_starts = methods.approved(|index| {
+                let rating = score(index);
+                unanswered += usize::from(rating.is_none());
+                approved(rating)
+            })?;
+            if unanswered != 0 {
+                eprintln!("NPC learned method questions unanswered: {unanswered}");
+            }
+        }
         self.approved.extend(
             self.optional
                 .iter()
                 .copied()
                 .enumerate()
-                .filter_map(|(index, row)| score(index).map(|score| (row, score))),
+                .filter_map(|(index, row)| approved(score(index)).map(|score| (row, score))),
         );
         Ok(())
     }
@@ -555,7 +693,10 @@ impl Collected {
         } else {
             0
         };
-        let sources = self.sources.as_ref().map_or(0, |data| data.admitted_bytes());
+        let sources = self
+            .sources
+            .as_ref()
+            .map_or(0, |data| data.admitted_bytes());
         let bytes = presentation
             .checked_add(plans)
             .and_then(|bytes| bytes.checked_add(attention))

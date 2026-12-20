@@ -136,7 +136,9 @@ impl InstalledWorld {
         Ok(self.movement_speed(entity)? * factor)
     }
     pub(crate) fn account_law(&self) -> crate::worlds::InstalledAccountLaw<'_> {
-        crate::worlds::InstalledAccountLaw::new(self.account_rules.value(), &self.cognition)
+        crate::worlds::InstalledAccountLaw::new(
+            self.account_rules.value(), &self.cognition, self.event_disclosure.value(),
+        )
     }
     pub(crate) fn status_read<'a>(
         &'a self,

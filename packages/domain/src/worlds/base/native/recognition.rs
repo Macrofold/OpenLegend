@@ -98,6 +98,83 @@ pub struct VoiceFeatures {
     rhythm: u64,
 }
 
+/// Presentation cues, never a subject handle or recognition sample. Several
+/// people can sound alike. The device chooses an installed voice for the slot.
+#[derive(Clone, Copy, PartialEq, Serialize)]
+pub struct PlaybackVoice {
+    variant: u8,
+    pitch: f32,
+    rate: f32,
+}
+
+impl PlaybackVoice {
+    /// The bundled world's stable casting key. Each key describes the same
+    /// audible bands as the device reading, irrespective of name or controller.
+    pub fn role(self) -> u16 {
+        let register = ((self.pitch * 100.).round() as u16 - 90) / 5;
+        let tempo = ((self.rate * 100.).round() as u16 - 90) / 2;
+        (u16::from(self.variant) - 1) * 55 + register * 11 + tempo + 1
+    }
+
+    pub(crate) fn from_role(role: u16) -> Option<Self> {
+        let index = role.checked_sub(1).filter(|index| *index < 660)?;
+        Some(Self {
+            variant: (index / 55 + 1) as u8,
+            pitch: f32::from(90 + index % 55 / 11 * 5) / 100.,
+            rate: f32::from(90 + index % 11 * 2) / 100.,
+        })
+    }
+
+    fn from_traits(pitch: f64, resonance: f64, texture: f64, rhythm: f64) -> Self {
+        // Coarse bands avoid exporting the exact recognition features. Six
+        // pairs differ in timbre, with a lower and a higher register per pair.
+        let band =
+            |value: f64, count: u8| ((value * f64::from(count) / 1001.) as u8).min(count - 1);
+        let pair = band(resonance, 3) * 2 + band(texture, 2);
+        let pitch = band(pitch, 10);
+        Self {
+            variant: 1 + pair * 2 + pitch / 5,
+            pitch: (90 + (pitch % 5) * 5) as f32 / 100.,
+            rate: (90 + band(rhythm, 11) * 2) as f32 / 100.,
+        }
+    }
+
+    /// A person without voice features can still have a consistent local
+    /// reading. Only self or an already recognized local individual is eligible.
+    pub(crate) fn unprofiled(subject: &str) -> Self {
+        Self {
+            variant: 1 + (crate::encoding::content_hash(subject) % 12) as u8,
+            pitch: 1.,
+            rate: 1.,
+        }
+    }
+}
+
+impl RecognitionPolicy {
+    pub(crate) fn heard_voice(
+        &self,
+        sample: &crate::experience::AwarenessReceivedFeatures,
+    ) -> Option<PlaybackVoice> {
+        if sample.modality != crate::reception::FeatureModality::Hearing
+            || sample.family != self.voice_feature_family
+        {
+            return None;
+        }
+        // Only direct-path speech currently supplies exact timbre. A future
+        // transformed or obscured voice cannot reconstruct absent dimensions.
+        let exact = |key: &str| {
+            let interval = sample.features.get(key)?;
+            (interval.min == interval.max).then_some(interval.min)
+        };
+        Some(PlaybackVoice::from_traits(
+            exact("pitchRange")?,
+            exact("resonance")?,
+            exact("texture")?,
+            exact("rhythm")?,
+        ))
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecognitionInterval {
@@ -371,6 +448,15 @@ pub fn recognition_support_source_ids(
 }
 
 impl VoiceFeatures {
+    pub(crate) fn own_voice(&self) -> PlaybackVoice {
+        PlaybackVoice::from_traits(
+            self.pitch_range as f64,
+            self.resonance as f64,
+            self.texture as f64,
+            self.rhythm as f64,
+        )
+    }
+
     pub(crate) fn sampled(mut draw: impl FnMut() -> u64) -> Self {
         Self { pitch_range: draw(), resonance: draw(), texture: draw(), rhythm: draw() }
     }

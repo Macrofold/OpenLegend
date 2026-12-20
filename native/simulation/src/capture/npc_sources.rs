@@ -22,6 +22,8 @@ mod cursor;
 pub(crate) use cursor::{NpcPersonalScope, NpcSourcesAnswer, NpcSourcesCursor, NpcSourcesRequest};
 mod attribution;
 use attribution::NpcSourceAttribution;
+mod participants;
+pub(crate) use participants::{NpcEventLinks, NpcEventSourceSelection};
 mod personal;
 use personal::CapturedPersonalRecord;
 mod places;

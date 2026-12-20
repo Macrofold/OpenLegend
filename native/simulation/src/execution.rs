@@ -124,13 +124,19 @@ enum OccurrencePhase {
 struct PendingOccurrence {
     token: OccurrenceToken,
     phase: OccurrencePhase,
-    strike_interceptor: Option<StrikeInterceptor>,
+    evidence: Option<PendingOccurrenceEvidence>,
 }
 
 #[derive(Clone, Copy)]
 pub(crate) struct StrikeInterceptor {
     pub body: EntityHandle,
     pub life: u64,
+}
+
+#[derive(Clone, Copy)]
+enum PendingOccurrenceEvidence {
+    StrikeInterceptor(StrikeInterceptor),
+    ShooterWitnessedContact,
 }
 
 impl PendingOccurrence {
@@ -1077,7 +1083,22 @@ impl CoreMutation<'_> {
         intent: EventEmissionIntent,
         actual: StrikeInterceptor,
     ) -> Result<StagedOccurrence, ExecutionError> {
-        self.stage_occurrence(intent, Some(actual))
+        self.stage_occurrence(
+            intent,
+            Some(PendingOccurrenceEvidence::StrikeInterceptor(actual)),
+        )
+    }
+
+    /// The terminal sight check already granted the shooter the contact
+    /// result. Retain that proof for this occurrence's acquisition only.
+    pub(crate) fn stage_observed_projectile_contact(
+        &mut self,
+        intent: EventEmissionIntent,
+    ) -> Result<StagedOccurrence, ExecutionError> {
+        self.stage_occurrence(
+            intent,
+            Some(PendingOccurrenceEvidence::ShooterWitnessedContact),
+        )
     }
 
     /// Allocate in source order before any receiver can allocate its own source
@@ -1085,7 +1106,7 @@ impl CoreMutation<'_> {
     fn stage_occurrence(
         &mut self,
         intent: EventEmissionIntent,
-        strike_interceptor: Option<StrikeInterceptor>,
+        evidence: Option<PendingOccurrenceEvidence>,
     ) -> Result<StagedOccurrence, ExecutionError> {
         if self
             .journal
@@ -1136,7 +1157,7 @@ impl CoreMutation<'_> {
         self.journal.pending.push(PendingOccurrence {
             token: token.clone(),
             phase: OccurrencePhase::Acquiring,
-            strike_interceptor,
+            evidence,
         });
         self.journal.next_occurrence = next;
         Ok(StagedOccurrence {
@@ -1159,11 +1180,25 @@ impl CoreMutation<'_> {
     /// this proof. A nested event cannot reuse its parent's recipient.
     pub(crate) fn strike_interceptor_life(&self, event: &crate::events::WorldEvent) -> Option<u64> {
         let pending = self.journal.pending.last()?;
-        let actual = pending.strike_interceptor.filter(|_| pending.owns(event))?;
+        let PendingOccurrenceEvidence::StrikeInterceptor(actual) =
+            pending.evidence.filter(|_| pending.owns(event))?
+        else {
+            return None;
+        };
         let body = self.state.physical.entities.resolve(actual.body)?;
         (event.target_id.as_deref() == Some(body.id.as_str())
             && body.physical_life() == Some(actual.life))
         .then_some(actual.life)
+    }
+
+    pub(crate) fn shooter_witnessed_contact(&self, event: &crate::events::WorldEvent) -> bool {
+        self.journal.pending.last().is_some_and(|pending| {
+            pending.owns(event)
+                && matches!(
+                    pending.evidence,
+                    Some(PendingOccurrenceEvidence::ShooterWitnessedContact)
+                )
+        })
     }
     pub(crate) fn acquired_occurrence(
         &mut self,
@@ -1471,6 +1506,7 @@ enum Undo {
         storage: Option<crate::host::ResidentReservation>,
     },
     ProjectilePracticeWatch { id: String },
+    ProjectileReleaseWatch { id: String },
     ProjectileRetire {
         position: usize,
         id: String,
@@ -2139,6 +2175,11 @@ impl PhysicalJournal {
                     let row = state.projectiles.flights.get_mut(&id).ok_or(ExecutionError::Invariant)?;
                     row.flight.practice_watch = None;
                     row.practice_storage = None;
+                }
+                Undo::ProjectileReleaseWatch { id } => {
+                    let row = state.projectiles.flights.get_mut(&id).ok_or(ExecutionError::Invariant)?;
+                    row.flight.release_watch = None;
+                    row.release_storage = None;
                 }
                 Undo::ProjectileRetire { position, id, before } => {
                     if state.projectiles.flights.shift_insert(position, id, before).is_some() {

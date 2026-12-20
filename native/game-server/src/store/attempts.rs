@@ -5,6 +5,7 @@ use super::{
     CommitError, Store, StoreError, StoreResult,
     recall::semantic::SemanticClaim,
     reflection::{ReflectionCue, ReflectionScope},
+    sql_ordinal as sql_microusd,
 };
 use crate::{authority::now_ms, provider_transport::deployment::ModelExecutionProof};
 use openlegend_simulation::{encoding::json_record, identity::MAX_SAFE_INTEGER};
@@ -149,19 +150,17 @@ pub(crate) struct ModelReceipt {
     pub estimated_cost_usd: Option<f64>,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ModelUsage {
     pub input_tokens: u64,
     pub output_tokens: u64,
-}
-
-fn sql_microusd(value: u64) -> StoreResult<i64> {
-    if value <= MAX_SAFE_INTEGER {
-        Ok(value as i64)
-    } else {
-        Err(StoreError::InvalidRecord)
-    }
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cached_input_tokens: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_write_input_tokens: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_tokens: Option<u64>,
 }
 
 fn microusd(value: f64) -> StoreResult<i64> {
@@ -175,11 +174,15 @@ fn microusd(value: f64) -> StoreResult<i64> {
 
 // Use the funding assignment in both admission and display. The session path
 // follows the existing budget index and never depends on the system clock.
+// Only a verified speech link exempts an unscoped hosted charge. The scalar
+// key lookup avoids building a set of speech IDs from all billing periods.
 macro_rules! funded_attempts {
     () => { "FROM attempts a LEFT JOIN attempt_scopes s ON s.attempt_id=a.id \
         WHERE ($2::text IS NOT NULL AND a.id IN (SELECT attempt_id FROM attempt_budgets WHERE budget_id=$2)) \
-        OR ($2::text IS NULL AND a.created_at >= extract(epoch from date_trunc('month', now() AT TIME ZONE 'UTC'))*1000 \
-        AND (s.actor_id=$1 OR s.actor_id IS NULL))" };
+        OR ($2::text IS NULL AND a.created_at >= (extract(epoch from date_trunc('month', now() AT TIME ZONE 'UTC'))*1000)::bigint \
+        AND (s.actor_id=$1 OR s.actor_id IS NULL) \
+        AND (a.provider<>'elevenlabs' OR \
+        (SELECT 1 FROM speech_attempt_links l WHERE l.attempt_id=a.id) IS NULL))" };
 }
 pub(super) use funded_attempts;
 
@@ -302,8 +305,9 @@ impl Store {
     ) -> Result<AttemptAdmission, CommitError> {
         let amount = sql_microusd(request.amount).map_err(CommitError::RolledBack)?;
         let ceiling = sql_microusd(request.ceiling).map_err(CommitError::RolledBack)?;
-        if amount <= 0
-            || request.actor.is_empty()
+        // Zero-fee deployment requests have the same claim, deduplication
+        // and settlement requirements as paid requests. Dispatch checks the binding.
+        if request.actor.is_empty()
             || request.actor.len() > 160
             || request.id.is_empty()
             || request.id.len() > 512

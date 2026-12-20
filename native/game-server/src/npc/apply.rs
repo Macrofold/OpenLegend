@@ -7,6 +7,7 @@ use crate::{
     decision_dispatch::{CallFailure, ReplyPreview, ReplyReceipt},
     live_save::{AcceptedSaveInput, LiveSaves},
     player_events::SpeechReplyStatus,
+    player_http::voices::{Performance, Speaker},
     store::{AdmittedJob, TerminalOutcome},
     world::{ApplicationStart, DelayedDecisionClock, WorldError},
 };
@@ -35,12 +36,14 @@ pub(super) struct RefusedChoice {
     _custody: ByteReservation,
 }
 
+pub(super) type Draft = (RuntimeNpcOperations, Vec<Arc<Performance>>);
+
 pub(super) async fn apply(
     saves: &Arc<LiveSaves>,
     game: &Arc<CurrentServer>,
     job: &Arc<AdmittedJob>,
     ticket: Arc<RuntimeNpcResponseTicket>,
-    draft: RuntimeNpcOperations,
+    (draft, performances): Draft,
     permit: Option<(Arc<Authority>, Arc<AuthorizedScope>)>,
     cancellation: watch::Receiver<bool>,
     deadline: Instant,
@@ -149,7 +152,12 @@ pub(super) async fn apply(
                         budget,
                     )
                     .map_err(RuntimeError::application_refused)?;
-                let save = staged.stage_with_job(&product, None, Some(change))?;
+                let save = staged.stage_speech(
+                    &product, None, Some(change), Speaker::Npc {
+                        question: original.job.player_speech_event_id.as_deref(),
+                        performances: &performances,
+                    },
+                )?;
                 Ok(if result.ok {
                     let preview = preview.as_ref().map(|preview| {
                         let receipt = preview.prepare_receipt(&product, budget);

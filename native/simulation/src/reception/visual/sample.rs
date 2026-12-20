@@ -335,7 +335,8 @@ pub(super) fn receive_subject(
         .get(subject)
         .and_then(|c| c.visual_measurement.as_ref());
     let same_measurement = held.zip(measured).is_some_and(|(body, measurement)| {
-        measurement.lease_id == body.field.id
+        body.metadata.availability.is_none()
+            && measurement.lease_id == body.field.id
             && measurement.original == body.original_source as *const _ as usize
             && measurement.token == prepared.token
             && (!detailed || measurement.detailed)
@@ -431,7 +432,8 @@ pub(super) fn receive_subject(
             })
             .transpose()?
             .flatten();
-        let reacquired = phase.unchecked.contains(subject);
+        let reacquired = phase.unchecked.contains(subject)
+            || old.as_ref().is_some_and(|prior| prior.availability.is_some());
         if !reacquired {
             if let (Some(SensoryFacet::Body { body: a }), SensoryFacet::Body { body: b }) =
                 (&previous, &facet)
@@ -643,6 +645,7 @@ pub(super) fn receive_subject(
                         .clone(),
                     original_ordinal,
                     semantic_revision: 1,
+                    detection_span: None,
                 },
                 CurrentFacetGrant {
                     subject_id: subject.into(),
@@ -664,6 +667,12 @@ pub(super) fn receive_subject(
                 None,
             )
         };
+        if kind == "detected"
+            && life.is_some()
+            && (field.detection_span.is_none() || reacquired || availability.is_some())
+        {
+            field.detection_span = Some(sample_token(core, &mut token)?);
+        }
         // The same physical body may have just rebound its semantic source.
         // Current membership and source ordinal follow that actual acquisition.
         if matches!(kind, "body" | "public-attributes") && fresh {

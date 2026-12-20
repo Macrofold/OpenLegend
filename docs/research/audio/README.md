@@ -1,6 +1,8 @@
 # Music and sound research
 
-**Current synthesis: November 4, 2026.** Research and recommendations are complete for this sourcing investigation. No audio was acquired or qualified through listening or in-game tests, and no provider or collaborator was selected. Exact provider terms and prices should be checked again when an asset is acquired.
+**Character speech, December 16, 2026.** The [device demonstration and ElevenLabs comparison](archive/2026/2026-12-16-character-voices.md) records model choices, public plan differences, examples of spending at scale and evidence still needed for [character voices](../../features/character-voices/README.md).
+
+**Music and sound effects synthesis: November 4, 2026.** Research and recommendations are complete for this sourcing investigation. No audio was acquired or qualified through listening or in-game tests, and no provider or collaborator was selected. Exact provider terms and prices should be checked again when an asset is acquired.
 
 ## Recommendation for Open Legend
 

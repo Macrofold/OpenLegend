@@ -6,7 +6,7 @@ use crate::reception::{
     CurrentBodyReadScope, ExperienceModality, FacetRole, ObservationContribution,
     ObservationExposure, ObservationOrigin, ObserverSubject, ReferenceRole,
 };
-use crate::worlds::InstalledPersonalNameReader;
+use crate::worlds::{InstalledPersonalNameReader, InstalledPlaybackVoice};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +19,8 @@ pub struct Contact {
 #[serde(rename_all = "camelCase")]
 pub struct RoleFacts {
     pub self_contact: bool,
+    #[serde(skip)]
+    pub voice: Option<InstalledPlaybackVoice>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actor_contact: Option<Contact>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -186,13 +188,16 @@ impl<'a> RoleReader<'a> {
     pub fn capture(
         &self,
         evidence: &Evidence<'_>,
+        direct: bool,
         budget: &ByteBudget,
     ) -> Result<RoleFacts, ExperienceError> {
-        // The canonical source remains borrowed. Only these small routing
-        // fields are decoded. A retained observed expression also needs its
+        // The canonical source remains borrowed. Decode only the small routing
+        // and playback fields. A retained observed expression also needs its
         // acquired actor role if the view can still offer a live contact.
         #[derive(Deserialize)]
         struct SpeechRole {
+            #[serde(rename = "selfVoice")]
+            self_voice: Option<u16>,
             #[serde(default)]
             addressee: Option<crate::reception::SpeechParticipant>,
         }
@@ -202,6 +207,7 @@ impl<'a> RoleReader<'a> {
         let source;
         let target;
         let speech;
+        let own_role;
         let facets;
         let observation;
         let pool_values = match evidence {
@@ -318,6 +324,7 @@ impl<'a> RoleReader<'a> {
                         binding.filter(|_| actor == source_id)
                     })
                 };
+                own_role = speech.as_ref().and_then(|role| role.self_voice);
                 addressee = speech
                     .as_ref()
                     .is_some_and(|speech| speech.addressee.is_some());
@@ -379,17 +386,50 @@ impl<'a> RoleReader<'a> {
                 (source_id, binding) = self.received_actor(event, origin);
                 target_id = None;
                 source_subject = subject.as_ref();
+                own_role = None;
                 addressee = false;
             }
         }
-        self.project_bound_roles(
+        let mut facts = self.project_bound_roles(
             source_id,
             target_id,
             source_subject,
             binding,
             addressee,
             budget,
-        )
+        )?;
+        // Only the live, typed player view plays voices. History reads never
+        // acquire a new voice from a previously unidentified speaker.
+        if direct
+            && let Evidence::Awareness(value) = evidence
+            && value.speech.is_some()
+            && (value.recognized || source_id.is_some())
+        {
+            facts.voice = if source_id == Some(self.actor) {
+                own_role.and_then(InstalledPlaybackVoice::from_role)
+            } else if let Some(raw) = value.received_features {
+                // Voice is optional. A shortfall leaves text and neutral
+                // playback available without a new lookup of the emitter.
+                budget
+                    .reserve(encoded_body_bound(raw.get())?)
+                    .ok()
+                    .and_then(|_guard| {
+                        let sample = serde_json::from_str(raw.get()).ok()?;
+                        self.state
+                            .installed
+                            .recognition
+                            .value()
+                            .heard_voice(&sample)
+                    })
+            } else if value.recognized
+                && let Some(ObserverSubject::Individual { individual_id }) = source_subject
+            {
+                Some(InstalledPlaybackVoice::unprofiled(individual_id))
+            } else {
+                None
+            };
+        }
+        Ok(facts)
     }
 
     /// Historical words stay fixed. Reuse the same fresh contact and
@@ -491,6 +531,7 @@ impl<'a> RoleReader<'a> {
         };
         let result = RoleFacts {
             self_contact,
+            voice: None,
             actor_contact: actor_contact.map(contact),
             source_communication_id: communication.map(str::to_owned),
             target_communication_id: target.map(str::to_owned),

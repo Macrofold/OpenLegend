@@ -177,10 +177,7 @@ impl Simulation {
                 let heard = awareness
                     .and_then(|collection| collection.resident_record(event_id))
                     .map(|record| record.header())
-                    .filter(|header| {
-                        header.heard_addressed_speech
-                            && header.evidence_source_id.as_deref() == Some(actor_id)
-                    });
+                    .filter(|header| header.heard_direct_call(event_id, actor_id));
                 heard_utterance = Some(heard.is_some());
                 // The retry caller can use this exact resident source only
                 // while the speaker and listener retain the original evidence.

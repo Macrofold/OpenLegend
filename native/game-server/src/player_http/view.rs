@@ -508,7 +508,10 @@ async fn events(
             Box::pin(async move { views.prepare(&tab, Some(&original.scope), false, Some(&feed)).await })
         })
     };
+    let speech = controlling.then(|| super::voices::connect(&views.routes, first.scope.clone())).flatten();
+    let nonce = speech.as_ref().map(|stream| stream.nonce());
     let body = PlayerStream::new(
+        speech,
         views.routes.authority.clone(),
         views.routes.game.world.clone(),
         prepare,
@@ -520,7 +523,7 @@ async fn events(
         connection,
         presence,
     );
-    (
+    let mut response = (
         [
             (header::CONTENT_TYPE, "text/event-stream"),
             (header::CACHE_CONTROL, "no-store"),
@@ -531,7 +534,11 @@ async fn events(
         ],
         Body::new(body),
     )
-        .into_response()
+        .into_response();
+    if let Some(nonce) = nonce {
+        response.headers_mut().insert("x-ol-voice-stream", nonce);
+    }
+    response
 }
 
 fn stream_access_failure(error: AccessError) -> Response {

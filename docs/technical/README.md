@@ -11,6 +11,7 @@ Use the [architecture map](../architecture.md) to locate an implemented owner; r
 | Private evidence, memory and attention    | [Memory](../memory-architecture.md), [perception/reactions](../events-perception-and-reactions.md) |
 | Character decision preparation            | [Situation-aware context](situation-aware-cognition-context.md)                                    |
 | Provider execution and accounting         | [AI providers](../ai-providers.md), [live setup](../live-ai-setup.md)                              |
+| Character speech and audio                | [Hearing](../hearing-and-speech.md), [voices](../projects/character-voices-tech-design.md)         |
 | Performance                               | [Contract and conditional chapters](../performance.md)                                             |
 | Rendering, controls and asset delivery    | [UI/UX](../ui-ux/README.md), [asset workflow](../asset-workflow.md)                                |
 | Documentation and development guidance    | [Documentation system](../documentation-system.md), [agent guidance](../../.agents/README.md)      |

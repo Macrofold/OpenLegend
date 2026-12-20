@@ -92,6 +92,9 @@ public:
     TOptional<FCombatPick> PickFittedCombat(const FVector& Start, const FVector& Direction,
         double Range, FCollisionQueryParams& Cover) const;
     OpenLegend::FObject CurrentContact(const FString& PublicId) const;
+    // Current sight contacts only. A valid offscreen point can still supply
+    // an arrow, but a hidden or unrendered body cannot anchor overhead text.
+    bool SpeechHead(bool bSelf, const FString& ContactId, FVector& Head, bool& bRendered) const;
     bool HasBodyHealthBars() const { return OwnHealth.IsSet() || !ContactHealth.IsEmpty(); }
     // Paint only known injury or recent recovery at the bodies' rendered head positions.
     void VisitBodyHealthBars(TFunctionRef<void(const FVector&, float)> Paint) const;

@@ -14,6 +14,15 @@ pub(crate) enum BillingMode {
     Byok,
 }
 
+impl BillingMode {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Managed => "managed",
+            Self::Byok => "byok",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum RunStatus {
@@ -431,10 +440,7 @@ fn billing(
         #[serde(borrow)]
         provider_reported_cost_status: Option<&'a RawValue>,
     }
-    let admission = match binding.mode {
-        BillingMode::Managed => "managed",
-        BillingMode::Byok => "byok",
-    };
+    let admission = binding.mode.as_str();
     let report = inference
         .billing
         .and_then(|raw| serde_json::from_str::<Report<'_>>(raw.get()).ok());

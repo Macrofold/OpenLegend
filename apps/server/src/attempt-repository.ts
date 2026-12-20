@@ -9,23 +9,10 @@ import {
   type AttemptBudgetSnapshot,
   type AttemptBudget,
   attemptMicroUsd as micro,
+  attemptExposureSql,
   attemptExposure as exposureTotal,
 } from './attempt-budget.js';
 
-// Shared by ordinary game execution and the separate paid service, outside world restoration.
-export const ATTEMPT_SCHEMA = `
-      CREATE TABLE IF NOT EXISTS attempts (
-        id TEXT PRIMARY KEY, provider TEXT NOT NULL, status TEXT NOT NULL,
-        reserved BIGINT NOT NULL CHECK (reserved >= 0), spent BIGINT NOT NULL DEFAULT 0 CHECK (spent >= 0),
-        receipt TEXT, created_at BIGINT NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS attempts_unsettled ON attempts(id) WHERE status IN ('reserved','uncertain');
-      CREATE INDEX IF NOT EXISTS attempts_created ON attempts(created_at,id);
-      CREATE TABLE IF NOT EXISTS attempt_scopes (attempt_id TEXT PRIMARY KEY, actor_id TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS attempt_budgets (attempt_id TEXT PRIMARY KEY, budget_id TEXT NOT NULL);
-      CREATE INDEX IF NOT EXISTS attempt_budget_scope ON attempt_budgets(budget_id, attempt_id);
-      CREATE INDEX IF NOT EXISTS attempt_actor ON attempt_scopes(actor_id,attempt_id);
-`;
 export class AttemptRepository {
   constructor(
     private readonly db: SqlDatabase,
@@ -38,7 +25,11 @@ export class AttemptRepository {
     const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
     const row = await this.db
       .prepare(
-        "SELECT COALESCE(SUM(spent + CASE WHEN status = 'reserved' THEN reserved ELSE 0 END), 0) AS total FROM attempts a LEFT JOIN attempt_scopes s ON s.attempt_id=a.id WHERE a.created_at>=? AND (s.actor_id=? OR s.actor_id IS NULL)",
+        `SELECT COALESCE(SUM(${attemptExposureSql}), 0) AS total
+         FROM attempts a LEFT JOIN attempt_scopes s ON s.attempt_id=a.id
+         WHERE a.created_at>=? AND (s.actor_id=? OR s.actor_id IS NULL)
+         AND (a.provider<>'elevenlabs' OR
+           (SELECT 1 FROM speech_attempt_links l WHERE l.attempt_id=a.id) IS NULL)`,
       )
       .get(start, actorId);
     return exposureTotal(row?.['total'] ?? 0);
@@ -130,7 +121,8 @@ export class AttemptRepository {
           throw new Error('Invalid episode spending scope.');
         const exposure = await this.db
           .prepare(
-            "SELECT COALESCE(SUM(a.spent + CASE WHEN a.status = 'reserved' THEN a.reserved ELSE 0 END), 0) AS total FROM attempt_budgets b JOIN attempts a ON a.id=b.attempt_id WHERE b.budget_id=?",
+            `SELECT COALESCE(SUM(${attemptExposureSql}), 0) AS total
+             FROM attempt_budgets b JOIN attempts a ON a.id=b.attempt_id WHERE b.budget_id=?`,
           )
           .get(budget.id);
         if (
@@ -191,7 +183,9 @@ export class AttemptRepository {
 
   async attemptReceipt(id: string): Promise<AiReceipt | undefined> {
     await this.ready();
-    const row = await this.db.prepare('SELECT receipt FROM attempts WHERE id = ?').get(id);
+    const row = await this.db
+      .prepare("SELECT receipt FROM attempts WHERE id = ? AND provider<>'elevenlabs'")
+      .get(id);
     return row?.['receipt'] ? (JSON.parse(String(row['receipt'])) as AiReceipt) : undefined;
   }
 
@@ -201,7 +195,9 @@ export class AttemptRepository {
     receipt = normalizeReceiptCost(receipt);
     await this.db.transaction(async () => {
       const row = await this.db
-        .prepare('SELECT status,reserved,spent,receipt FROM attempts WHERE id = ?')
+        .prepare(
+          "SELECT status,reserved,spent,receipt FROM attempts WHERE id = ? AND provider<>'elevenlabs'",
+        )
         .get(id);
       if (!row) return;
       const prior = row['receipt'] ? (JSON.parse(String(row['receipt'])) as AiReceipt) : undefined;

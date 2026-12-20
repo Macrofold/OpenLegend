@@ -83,6 +83,15 @@ const SELECTION: &str = "
     SELECT id,source_kind,revision,required,(SELECT count(*)=$6 FROM optional_rows) FROM selected
     ORDER BY required DESC,importance DESC,at DESC,id,source_kind";
 
+// Readiness and ranking must agree on actor, timeline, model, source
+// revision and observation cut. A pending index cannot justify a paid query.
+const PERSONAL_VECTORS: &str = "
+    FROM memory_vectors v JOIN recall_sources r
+      ON r.world_id=v.world_id AND r.actor_id=v.actor_id AND r.id=v.source_id AND r.revision=v.source_revision
+    WHERE v.world_id=$1 AND v.actor_id=$2 AND v.generation=$3 AND v.model=$4 AND v.dimensions=$5
+      AND v.source_family='personal' AND r.eligible=1 AND r.at<=$6
+      AND (r.source_kind<>'awareness' OR r.at<$6 OR r.sequence<=$7)";
+
 impl Store {
     pub(crate) async fn semantic_query_needed(
         &self,
@@ -96,10 +105,14 @@ impl Store {
             if head.world_id != scope.world || head.generation != scope.generation {
                 return Err(StoreError::StaleCut);
             }
+            // A full direct page can still contain every source. Confirm
+            // overflow and the first usable vector in this one snapshot.
             Ok(tx.query_opt(
-                "SELECT 1 FROM recall_sources WHERE world_id=$1 AND actor_id=$2 AND eligible=1 AND at<=$3 \
-                 AND (source_kind<>'awareness' OR at<$3 OR sequence<=$4) OFFSET $5 LIMIT 1",
-                &[&scope.world,&scope.actor,&at,&identity,&OPTIONAL_LIMIT],
+                &format!("SELECT 1 {PERSONAL_VECTORS} AND EXISTS (
+                    SELECT 1 FROM recall_sources WHERE world_id=$1 AND actor_id=$2 AND eligible=1 AND at<=$6
+                      AND (source_kind<>'awareness' OR at<$6 OR sequence<=$7) OFFSET $8 LIMIT 1
+                ) LIMIT 1"),
+                &[&scope.world,&scope.actor,&scope.generation,&scope.model,&scope.dimensions,&at,&identity,&OPTIONAL_LIMIT],
             ).await?.is_some())
         })).await
     }
@@ -121,11 +134,8 @@ impl Store {
                 return Err(StoreError::StaleCut);
             }
             let (_wire, rows) = admitted_query(tx,
-                "SELECT r.id,r.source_kind,r.revision FROM memory_vectors v \
-                 JOIN recall_sources r ON r.world_id=v.world_id AND r.actor_id=v.actor_id AND r.id=v.source_id AND r.revision=v.source_revision \
-                 WHERE v.world_id=$1 AND v.actor_id=$2 AND v.generation=$3 AND v.model=$4 AND v.dimensions=$5 \
-                 AND r.eligible=1 AND r.at<=$6 AND (r.source_kind<>'awareness' OR r.at<$6 OR r.sequence<=$7) \
-                 ORDER BY v.embedding OPERATOR(public.<=>) $8::text::public.vector,r.id,r.source_kind LIMIT $9",
+                &format!("SELECT r.id,r.source_kind,r.revision {PERSONAL_VECTORS}
+                    ORDER BY v.embedding OPERATOR(public.<=>) $8::text::public.vector,r.id,r.source_kind LIMIT $9"),
                 &[&scope.world,&scope.actor,&scope.generation,&scope.model,&scope.dimensions,&at,&identity,&query.encoded,&OPTIONAL_LIMIT], &budget,
             ).await?;
             let bytes = rows.iter().try_fold(0usize, |bytes, row| {
@@ -135,6 +145,48 @@ impl Store {
             })?;
             let storage = budget.reserve(bytes).map_err(|_| StoreError::Capacity)?;
             Ok((rows.iter().map(decode_reference).collect::<Result<_, _>>()?, storage))
+        })).await
+    }
+
+    /// Intersect an already authorized personal library with this timeline's
+    /// vectors. Without a query, return at most one hit as a readiness probe.
+    /// The caller keeps the bounded keys and result ordinals funded through use.
+    pub(crate) async fn method_vector_order(
+        &self,
+        scope: Arc<SemanticScope>,
+        keys: Arc<Vec<(String, String)>>,
+        query: Option<Arc<SemanticQuery>>,
+    ) -> StoreResult<Vec<usize>> {
+        let budget = self.budget.clone();
+        self.read_operational(move |tx| Box::pin(async move {
+            let head = durable_head(tx).await?.ok_or(StoreError::StaleCut)?;
+            if head.world_id != scope.world || head.generation != scope.generation {
+                return Err(StoreError::StaleCut);
+            }
+            let (ids, revisions): (Vec<_>, Vec<_>) = keys.iter()
+                .map(|(id, revision)| (id.as_str(), revision.as_str())).unzip();
+            let matches = "SELECT k.ord - 1 AS i FROM unnest($6::text[], $7::text[]) WITH ORDINALITY k(id,rev,ord)
+                 JOIN memory_vectors v ON v.source_id=k.id AND v.source_revision=k.rev
+                 WHERE v.world_id=$1 AND v.actor_id=$2 AND v.generation=$3 AND v.model=$4 AND v.dimensions=$5 AND v.source_family='method'";
+            let mut params: Vec<&(dyn tokio_postgres::types::ToSql + Sync)> = vec![
+                &scope.world, &scope.actor, &scope.generation, &scope.model, &scope.dimensions, &ids, &revisions,
+            ];
+            let (order, count) = if let Some(query) = &query {
+                params.push(&query.encoded);
+                ("ORDER BY v.embedding OPERATOR(public.<=>) $8::text::public.vector, k.ord", keys.len())
+            } else {
+                // Do not sort or load embeddings to probe the first match.
+                ("LIMIT 1", 1)
+            };
+            // The primary key admits at most one row per supplied ordinal.
+            // Fund the fixed-size result up front instead of ranking twice
+            // just to measure the wire size of a single integer column.
+            let bytes = count.checked_mul(r#"{"i":9223372036854775807}"#.len()).ok_or(StoreError::Capacity)?;
+            let _wire = crate::store::read::reserve_transfer(&budget, count, bytes)?;
+            let rows = tx.query(&format!("{matches} {order}"), &params).await?;
+            rows.into_iter().map(|row| {
+                usize::try_from(row.try_get::<_, i64>(0)?).map_err(|_| StoreError::InvalidRecord)
+            }).collect()
         })).await
     }
 

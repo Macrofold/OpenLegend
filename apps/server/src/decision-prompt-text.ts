@@ -39,6 +39,8 @@ export const decisionPromptText = {
   unresolvedIntention: 'Unresolved intention: ',
   me: '## Me\n',
   speechUnavailable: '\nI cannot speak; talk must be null.',
+  speechPerformance:
+    '\nVoice delivery\nIn talk.text, put any audible emotion in brackets before the words it affects. Prefer one word like [curious], [anxious] or [playful]. Use the shortest phrase needed for nuance. Skip neutral or repeated tags. Set volume separately.\n',
   trigger: '## Trigger\n',
   triggerFacts: '## Trigger facts\n',
   triggerEvidence:
@@ -74,8 +76,6 @@ export const decisionPromptText = {
   inspectedContainer: '## Container I chose to inspect\n',
   containerCoverage:
     '\nOnly these exact contents are known from this page. Further pages and nested contents remain unknown. Access or movement can invalidate this inspection.',
-  inspectedActions: '## Actions I chose to inspect\n',
-  inspectedMethods: '## Activities I chose to inspect\n',
   recall:
     '## Recent memories\nThese are earlier personal experiences, not a current scene. Each source keeps its own time, place and participant; its recorded location does not establish my present location. A remembered location, activity, identity association or object state does not establish present conditions; describe it as remembered unless current received evidence supports the present claim. A remembered conditional rule does not establish its condition now.\n',
   structuredExperience: '\nComplete structured personal history:\n',

@@ -395,6 +395,14 @@ pub struct CurrentStoredField {
         skip_serializing_if = "Option::is_none"
     )]
     pub local_subject: Option<ObserverSubject>,
+    // Actor detection remains one track across detail updates and brief
+    // reacquisitions. This identifies only its uninterrupted checked span.
+    #[serde(
+        default,
+        deserialize_with = "crate::values::deserialize_present_safe_integer",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub detection_span: Option<u64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

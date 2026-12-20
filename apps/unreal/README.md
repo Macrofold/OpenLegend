@@ -4,6 +4,8 @@ The [MIT license](LICENSE) covers independently authored Open Legend client code
 
 Start with the [Unreal workflows](../../docs/production-workflows/unreal/README.md) for client changes, editor tools, art and diagnosis. The player’s camera modes share one permitted scene. The client submits intentions and automatically reconciles their outcomes. Rust retains the authoritative clock, access, movement, hearing, decisions and saves.
 
+[Character voices](../../docs/hearing-and-speech.md#live-desktop-voices) read new speech, including your own. English voices installed on Mac or Windows work without a voice API key or prerecorded dialogue. **Settings & help → Appearance & reading → Character voices** separates online listening from permission to send your dialogue to ElevenLabs. When online voices are unavailable, the device takes over. Choose **Voice volume** for Off, Quiet, Normal (default) or Loud. Use **Stop playback** or Shift + V in the world to skip current and waiting lines. Words above the speaker and Journal events stay available without sound. The server’s usual requirements for sending dialogue still apply.
+
 In developer builds or with world operator access, use the lock beside the clock to hold the displayed hour and daylight. The arrows move the preview one hour and lock it. Unlock to follow the live clock again. Gameplay and the world clock continue during the preview.
 
 ## Build the first slice
@@ -77,6 +79,8 @@ quit
 The example assumes a centered Sign in button at the compact size. Wait for it to appear before clicking. Use `move X Y`, `right X Y`, `double X Y` and `scroll DELTA` for hover, context menus, double-clicks and wheel input. Drag with `move`, `down LeftMouseButton`, one or more moves and `up LeftMouseButton`. Hold a key with `down W` and release with `up W`. Use Unreal key names and `text words to type` for a focused field. Modifier keys are rejected. A menu control can check the action. Verifying the shortcut needs equivalent modifier support in an isolated setup. An `ok` acknowledges dispatch. Check the next frame and server outcome for the result. Wait for asynchronous UI changes as needed. `quit` or end of input exits and saves `playtest.log`. The driver removes the temporary copy and profile.
 
 Use `focus off` and `focus on` to simulate leaving and returning to the game inside Slate. For example, hold W, send `focus off`, release W, then send `focus on`. Check that walking stopped and only a new press starts it again. The Mac application stays in the background.
+
+Audio is disabled by default. With the stock 5.9 Mac Development build, add `--offline-audio` to run the Unreal mixer without a hardware output device. Check the non-realtime device in `playtest.log` and inspect the wave indicator during an accepted line. This can establish sample consumption and cancellation. It cannot establish actual speaker timing, loudness or voice quality.
 
 This exercises Unreal's normal UI routing, game and local network at a 15 fps cap. It does not qualify physical devices, modifier chords, native focus, sound, display scaling, Metal presentation or performance. Keep those [release checks](../../docs/projects/unreal-engine-5-9-upgrade-tech-design.md#33-qualify-packaged-play-for-release) separate. For unsupported actions, follow the [isolated alternatives](../../.agents/rules/verification.md#background-unreal-playtests). Never switch to desktop input.
 

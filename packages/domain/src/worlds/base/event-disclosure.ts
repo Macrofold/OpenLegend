@@ -24,7 +24,7 @@ const fields: Record<string, readonly string[]> = {
   replenished: [],
   cooked: ['preparationId', 'quantity'],
   'cast-completed': ['definitionId', 'quantity'],
-  'shot-released': ['ammunitionKind', 'quantity'],
+  'shot-released': ['ammunitionKind', 'quantity', 'projectileId'],
   'projectile-contact': ['contactInjury', 'contactSourceId', 'contactSourceLife'],
   struck: ['definitionId', 'contactInjury', 'hit', 'reason'],
   'state-changed': ['definitionId', 'active'],

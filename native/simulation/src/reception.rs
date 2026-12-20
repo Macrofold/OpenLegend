@@ -297,6 +297,9 @@ pub enum SpeechAddressing {
 pub struct PerceivedSpeech {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub map_reports: Vec<crate::geography::MapReport>,
+    /// Self has no received sample. Freeze its audible form at acquisition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub self_voice: Option<u16>,
     pub perception: SpeechPerception,
     pub intelligibility: Intelligibility,
     pub segments: Vec<SpeechSegment>,
@@ -650,6 +653,21 @@ pub struct ReceivedEventParticipant {
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub reference_ordinal: u64,
     pub participant: ExposureParticipant,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub live_detection: Option<ParticipantDetection>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ParticipantDetection {
+    #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub physical_life: u64,
+    #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub span: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -658,6 +676,7 @@ pub enum ReferenceRole {
     Actor,
     Target,
     Participant,
+    Attacker,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1056,6 +1075,7 @@ impl SensoryFacet {
                                     && usize::try_from(entry.reference_ordinal)
                                         .is_ok_and(|ordinal| ordinal < references.len())
                                     && entry.participant.exposure().validate().is_ok()
+                                    && entry.live_detection.is_none_or(|detection| detection.span > 0)
                             })
                     })
             }
@@ -1460,7 +1480,10 @@ impl PerceivedSpeech {
                 label.indefinite_article.as_deref(),
             )
         };
-        if self.speaker.as_ref().is_some_and(|value| !label(value))
+        if self.self_voice.is_some_and(|role| {
+            self.perception != SpeechPerception::SelfBody
+                || crate::worlds::InstalledPlaybackVoice::from_role(role).is_none()
+        }) || self.speaker.as_ref().is_some_and(|value| !label(value))
             || self.addressee.as_ref().is_some_and(|value| !label(value))
             || (self.perception == SpeechPerception::Seen
                 && (self.addressing.is_some() || !self.segments.is_empty()))

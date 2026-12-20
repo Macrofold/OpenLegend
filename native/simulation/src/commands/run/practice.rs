@@ -37,11 +37,14 @@ impl CommandCursor {
             weapon_item_id.as_deref(),
             ammo_item_id.as_deref(),
             None,
-        )?
-        .filter(|choice| choice.reason.is_none()) else {
+        )? else {
             self.refuse(&ordinary.not_applicable);
             return Ok(false);
         };
+        if let Some(reason) = choice.reason {
+            self.discovery_result(false, &ordinary.not_applicable.code, reason)?;
+            return Ok(false);
+        }
         let (weapon, tool) = choice.weapon.ok_or(ExecutionError::Invariant)?;
         let (ammunition, ammunition_type) = choice.ammunition.ok_or(ExecutionError::Invariant)?;
         let range = tool

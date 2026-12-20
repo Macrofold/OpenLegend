@@ -7,6 +7,7 @@ mod comparison;
 mod decide;
 pub(crate) mod discovery;
 mod maintenance;
+mod performance;
 pub(crate) mod preview;
 mod retry;
 pub(crate) use retry::ChatRetryRequest;
@@ -59,6 +60,10 @@ pub(crate) struct Director {
     summary_model: Option<settings::SummaryModel>,
     expression_model: Option<settings::SummaryModel>,
     reflection_model: Option<settings::ReflectionModel>,
+    narrator_model: Option<crate::narrator::NarratorModel>,
+    unavailable_ai_purposes: std::collections::BTreeMap<&'static str, String>,
+    catalog_observer: Option<crate::provider_transport::ProviderDestination>,
+    deployment_observer: Option<crate::provider_transport::ProviderDestination>,
     dispatch: Arc<DecisionDispatch>,
     slots: Arc<Slots>,
     tasks: Mutex<Option<tokio::task::JoinSet<()>>>,
@@ -206,42 +211,41 @@ impl Director {
             )?),
             _ => None,
         };
-        let (maximum, mut models) = match &worker {
-            Some(grant) => settings::worker_models(grant, limit_usd)?,
-            None => settings::from_env(limit_usd, game_director.is_some() && limit_usd == 0.)?,
+        let settings::Configuration {
+            capacity: maximum,
+            mut models,
+            services,
+            catalog_observer,
+            deployment_observer,
+        } = match &worker {
+            Some(grant) => {
+                let (capacity, models) = settings::worker_models(grant, limit_usd)?;
+                settings::Configuration {
+                    capacity,
+                    models,
+                    services: settings::Services::default(),
+                    catalog_observer: None,
+                    deployment_observer: None,
+                }
+            }
+            None => settings::from_env(
+                limit_usd,
+                game_director.is_some(),
+                game.store.schema.recall.maintenance.output_tokens,
+                &game.cognition,
+                // Reflection can write to the shared worker workspace. An isolated
+                // Lab cannot use the game's mutable reflection harness.
+                game_director.is_none().then_some(game.cognition.reflection.default_model.as_str()),
+            )?,
         };
-        let (embedding, summary_model, expression_model) = if worker.is_some() {
-            (None, None, None)
-        } else {
-            (
-                settings::embedding_model(models.as_ref(), limit_usd)?.map(Arc::new),
-                settings::summary_model(
-                    models.as_ref(),
-                    limit_usd,
-                    game.store.schema.recall.maintenance.output_tokens,
-                )?,
-                settings::expression_model(
-                    models.as_ref(),
-                    limit_usd,
-                    player_expression::policy().max_output_tokens,
-                )?,
-            )
-        };
+        let embedding = services.embedding.map(Arc::new);
         if let Some(models) = &mut models {
             models.routes.embedding = embedding.clone();
         }
-        // Reflection writes a remote worktree outside the inference dispatcher. Never
-        // reuse the game's mutable provider workspace from an isolated Lab scene.
-        let reflection_model = match game_director {
-            None => settings::reflection_model(
-                models.as_ref(),
-                &game.cognition.reflection.default_model,
-            )?,
-            Some(_) => None,
-        };
         let budget = game.host.budget().clone();
         let dispatch = Arc::new(DecisionDispatch::new(
             game.clone(),
+            saves.clone(),
             maximum,
             capture_direct_stages && models.is_some(),
             game_director.map(|(director, namespace)| (director.dispatch.network(), namespace)),
@@ -252,32 +256,72 @@ impl Director {
             authority,
             models,
             embedding,
-            summary_model,
-            expression_model,
-            reflection_model,
+            summary_model: services.summary,
+            expression_model: services.expression,
+            reflection_model: services.reflection,
+            narrator_model: services.narrator,
+            unavailable_ai_purposes: services.unavailable,
+            catalog_observer,
+            deployment_observer,
             dispatch,
             slots: Arc::new(Slots::new(budget, maximum)),
             tasks: Mutex::new(Some(tokio::task::JoinSet::new())),
         })
     }
 
-    /// A zero-budget Lab can prepare an addressed judgment for inspection.
-    /// All real sends still require the ordinary durable reservation.
+    fn reply_levels_available(&self, models: &settings::ConfiguredModels) -> bool {
+        let settings = self.dispatch.lab.as_ref().map(|lab| lab.settings());
+        self.game.cognition.route_questions(true, true).is_ok_and(|questions| {
+            questions.generation_levels().any(|(level, _)| {
+                models.routes.response_model(level, settings.as_deref(), models.routes.ceiling_micro_usd).is_some()
+            })
+        })
+    }
+
+    pub(crate) fn voice_allowance(&self) -> Option<(u64, u64)> {
+        let models = self.models.as_ref()?;
+        if self.dispatch.lab.is_some()
+            || std::env::var("AI_JEV_ONLY").as_deref() == Ok("true")
+            || !self.reply_levels_available(models)
+        {
+            return None;
+        }
+        models.interactive_allowance()
+    }
+
     async fn interactive_funding(&self, actor: &str) -> Result<Option<bool>, StoreError> {
+        self.speech_funding(actor, true).await
+    }
+
+    async fn speech_funding(&self, actor: &str, reply: bool) -> Result<Option<bool>, StoreError> {
         let Some(models) = &self.models else {
             return Ok(None);
         };
+        // A zero-budget Lab can prepare an addressed judgment for inspection.
+        // Every real Send still requires the ordinary durable reservation.
         if self.dispatch.lab.is_some() && models.routes.ceiling_micro_usd == 0 {
             return Ok(Some(true));
         }
-        let Some((amount, ceiling)) = models.interactive_allowance() else {
+        let allowance = if reply {
+            if !self.reply_levels_available(models) {
+                return Ok(None);
+            }
+            models.interactive_allowance()
+        } else {
+            models.non_reply_allowance()
+        };
+        let Some((amount, ceiling)) = allowance else {
+            return Ok(None);
+        };
+        Ok(Some(self.game.store.model_allowance(actor, amount, ceiling).await?))
+    }
+
+    async fn expression_funding(&self, actor: &str) -> Result<Option<bool>, StoreError> {
+        let Some(model) = &self.expression_model else {
             return Ok(None);
         };
         Ok(Some(
-            self.game
-                .store
-                .model_allowance(actor, amount, ceiling)
-                .await?,
+            self.game.store.model_allowance(actor, model.model.amount_micro_usd, model.ceiling).await?,
         ))
     }
 
@@ -357,16 +401,28 @@ impl Director {
         self.dispatch.clone()
     }
 
-    pub(crate) fn narrator_model(
-        &self,
-        budget_usd: f64,
-    ) -> Result<Option<crate::narrator::NarratorModel>, Box<dyn std::error::Error + Send + Sync>>
-    {
-        settings::narrator_model(self.models.as_ref(), budget_usd)
+    pub(crate) fn narrator_model(&self) -> Option<crate::narrator::NarratorModel> {
+        self.narrator_model.clone()
     }
 
-    pub(crate) fn embedding_model(&self) -> Option<Arc<semantic_index::EmbeddingModel>> {
-        self.embedding.clone()
+    pub(crate) fn ai_capabilities(&self) -> serde_json::Value {
+        use serde_json::json;
+        let models = self.models.as_ref();
+        let judgment = models.filter(|models| models.routes.ceiling_micro_usd > 0);
+        json!({
+            "judgment": judgment.map(|models| models.routes.judgment.requested.as_str()),
+            "fastReply": judgment.and_then(|models| models.routes.responses(2).next()).map(|model| model.requested.as_str()),
+            "complexReply": judgment.and_then(|models| models.routes.responses(3).next()).map(|model| model.requested.as_str()),
+            "directedReplies": judgment.is_some_and(|models| {
+                self.reply_levels_available(models) && models.interactive_allowance().is_some()
+            }),
+            "expression": self.expression_model.as_ref().map(|model| model.model.requested.as_str()),
+            "summary": self.summary_model.as_ref().map(|model| model.model.requested.as_str()),
+            "narration": self.narrator_model.as_ref().map(|model| model.requested.as_str()),
+            "reflection": self.reflection_model.as_ref().map(|model| model.model.as_str()),
+            "embedding": self.embedding.as_ref().map(|model| model.model.as_str()),
+            "unavailable": self.unavailable_ai_purposes,
+        })
     }
 
     /// The selected context catalogue opens a draft only. It uses the actual
@@ -420,7 +476,12 @@ impl Director {
             Ok(before) => before,
             Err(refused) => return Ok(refused),
         };
-        let Some(funded) = self.interactive_funding(&before.payer).await? else {
+        use openlegend_simulation::runtime::InteractionMode;
+        let funded = match mode {
+            InteractionMode::Speak => self.speech_funding(&before.payer, before.reply).await?,
+            InteractionMode::Act => self.expression_funding(&before.payer).await?,
+        };
+        let Some(funded) = funded else {
             return Ok(InteractionAvailability::refused(
                 "ai-unavailable",
                 "Speak and Act need configured character AI and an allowance.",
@@ -433,7 +494,7 @@ impl Director {
             Ok(after) => after,
             Err(refused) => return Ok(refused),
         };
-        if before.payer != after.payer {
+        if before.payer != after.payer || before.reply != after.reply {
             return Ok(InteractionAvailability::refused(
                 "stale",
                 "The selected interaction changed. Refresh it.",
@@ -876,6 +937,9 @@ impl Director {
         actor: &str,
         cue: decide::prepare::reflection::Recommendation,
     ) -> Result<(), WorldError> {
+        if self.reflection_model.is_none() {
+            return Ok(());
+        }
         let Some(schedule) = self.saves.npc_schedule() else {
             return Ok(());
         };
@@ -901,18 +965,13 @@ impl Director {
         if window.world_id != cue.world || window.generation != cue.generation {
             return Ok(());
         }
-        let wake = self
-            .reflection_model
-            .as_ref()
-            .map(|_| schedule.reflection_wake(&actor))
-            .transpose()?;
+        let wake = schedule.reflection_wake(&actor)?;
         if self
             .game
             .store
             .queue_judged_reflection(cue.world, cue.generation, actor, cue.source)
             .await
             .map_err(WorldError::Commit)?
-            && let Some(wake) = wake
         {
             schedule.notify_maintenance(wake);
         }
@@ -997,6 +1056,16 @@ impl Director {
                 "The reply was cut short before it could be used.",
                 "output-limit",
             ),
+            CallFailure::ProviderIncomplete => (
+                SpeechReplyStatus::Failed,
+                "The reply service returned an incomplete reply.",
+                "provider-incomplete",
+            ),
+            CallFailure::ProviderFailed => (
+                SpeechReplyStatus::Failed,
+                "The reply service could not finish the reply.",
+                "provider-failed",
+            ),
             CallFailure::DecodeBusy => (
                 SpeechReplyStatus::Failed,
                 "The reply could not be processed in time.",
@@ -1025,7 +1094,7 @@ impl Director {
         // shutdown, but never publish a result for a missing speech event.
         tokio::select! {
             biased;
-            saved = self.game.world.when_durable(cut, Instant::now() + USEFUL_LIFETIME) => saved?,
+            saved = self.saves.cover_evidence(cut, Instant::now() + USEFUL_LIFETIME) => saved?,
             _ = async {
                 let mut changes = self.saves.subscribe();
                 while !self.saves.has_failed() && changes.changed().await.is_ok() {}

@@ -51,6 +51,7 @@ pub(crate) struct ResponseNativeGuard {
     pub(crate) decision_at: f64,
     pub(crate) scope: Arc<NpcHistoricalScope>,
     pub(crate) sources: Arc<Vec<PreparedNpcSources>>,
+    pub(crate) event_links: Option<Arc<crate::capture::NpcEventLinks>>,
     /// Optional recall bodies are not proofs of the emitted request. Only its
     /// actual evidence/appraisal/trigger selections participate in this guard.
     pub(crate) selected_personal: Vec<(usize, usize)>,

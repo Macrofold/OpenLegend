@@ -304,11 +304,6 @@ impl ActivityOccurrence {
             (None,None) => true,
             _ => false,
         } { return Err(ActivityError::InvalidStructure); }
-        // Inventory inspection is a valid Source historical occurrence even
-        // while its executable Native command remains outside this proof.
-        if matches!(self.command, NativeCommand::InspectActivities { .. }) {
-            return Err(ActivityError::InvalidStructure);
-        }
         if self.attack_execution.as_ref().is_some_and(|evidence| {
             !matches!(self.command.kind(), "aim" | "strike")
                 || !evidence.valid()
@@ -640,19 +635,6 @@ pub(crate) struct ActivityReference {
     pub actor_id: String,
     pub occurrence_id: String,
 }
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct LearningInspection {
-    pub event_id: String,
-    #[serde(deserialize_with = "deserialize_cursor")]
-    pub after: i64,
-    #[serde(
-        default,
-        deserialize_with = "deserialize_present_safe_integer",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub method_after: Option<u64>,
-}
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct LearningCursor {
@@ -674,12 +656,6 @@ pub(crate) struct LearningCursor {
         skip_serializing_if = "Option::is_none"
     )]
     pub position: Option<i64>,
-    #[serde(
-        default,
-        deserialize_with = "deserialize_present_option",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub inspection: Option<LearningInspection>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -869,13 +845,6 @@ impl ActivityState {
                     .iter()
                     .chain(cursor.examined.iter().flatten())
                     .any(|id| !is_safe_record_id(id))
-                || cursor
-                    .inspection
-                    .as_ref()
-                    .is_some_and(|inspection| {
-                        !is_safe_record_id(&inspection.event_id)
-                            || inspection.method_after.is_some_and(|after| after > limits.acquisitions)
-                    })
             {
                 return Err(ActivityError::InvalidStructure);
             }

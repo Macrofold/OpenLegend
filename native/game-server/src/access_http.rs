@@ -256,6 +256,7 @@ async fn login(State(state): State<AccessRoutes>, Query(query): Query<LoginQuery
         Some("/cognition") => LoginDestination::Cognition,
         Some("/?view=operations") => LoginDestination::Operations,
         Some("/?view=world-agent") => LoginDestination::WorldAgent,
+        Some("/?view=voice-audition") => LoginDestination::VoiceAudition,
         _ => LoginDestination::Home,
     };
     match &state.identity {

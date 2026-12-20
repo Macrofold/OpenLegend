@@ -134,6 +134,31 @@ impl PhysicalMutation<'_> {
         Ok(())
     }
 
+    /// Attach witnessed release support only to its exact physical flight.
+    pub(crate) fn set_projectile_release_watch(
+        &mut self,
+        id: &str,
+        watch: crate::projectile::ReleaseWatch,
+        mut custody: ByteReservation,
+    ) -> Result<(), ExecutionError> {
+        let row = self.state.projectiles.flights.get_mut(id).ok_or(ExecutionError::Invariant)?;
+        if row.flight.release_watch.is_some() {
+            return Err(ExecutionError::Invariant);
+        }
+        custody.resize(
+            watch.heap_bytes()
+                .and_then(|bytes| bytes.checked_add(size_of_val(&watch)))
+                .ok_or(ExecutionError::Capacity)?,
+        )?;
+        let storage = self.journal.budget.adopt_record(custody)?;
+        self.journal.reserve(size_of::<Undo>() + id.len())?;
+        self.journal.undo.try_reserve(1).map_err(|_| ExecutionError::Capacity)?;
+        self.journal.undo.push(Undo::ProjectileReleaseWatch { id: id.into() });
+        row.flight.release_watch = Some(Box::new(watch));
+        row.release_storage = Some(storage);
+        Ok(())
+    }
+
     pub(crate) fn set_projectile_progress(
         &mut self,
         id: &str,
@@ -220,6 +245,9 @@ impl PhysicalMutation<'_> {
             self.journal.budget.retain_record(storage)?;
         }
         if let Some(storage) = &flight.practice_storage {
+            self.journal.budget.retain_record(storage)?;
+        }
+        if let Some(storage) = &flight.release_storage {
             self.journal.budget.retain_record(storage)?;
         }
         flight

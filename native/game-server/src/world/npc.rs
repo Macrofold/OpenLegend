@@ -199,10 +199,17 @@ impl HostedWorld {
         actor: &str,
         consumer: &'static str,
         stage_capture: bool,
+        collect_methods: bool,
     ) -> Result<RuntimeNpcRead, WorldError> {
         let input = NpcReadInput::new(&self.host, actor, consumer, stage_capture)?;
         let _turn = self.enter().await?;
-        self.call(move |session| input.original(session)).await
+        self.call(move |session| {
+            let mut read = input.original(session)?;
+            if collect_methods {
+                session.capture_npc_learned_methods(&mut read)?;
+            }
+            Ok(read)
+        }).await
     }
 
     /// Read and begin the physical catalogue in one world turn. The native
@@ -212,8 +219,9 @@ impl HostedWorld {
         game: Arc<CurrentServer>,
         actor: &str,
         consumer: &'static str,
-        inspection: Option<openlegend_simulation::activity::ActivityInspectionNavigation>,
+        learned_starts: Option<openlegend_simulation::runtime::RuntimeNpcLearnedStarts>,
         guard_threat: Option<RuntimeNpcGuardThreat>,
+        event_sources: Option<(Arc<RuntimeNpcRead>, usize, Arc<Vec<usize>>)>,
         stage_capture: bool,
         reviewing: &[&str],
     ) -> Result<RuntimeNpcRead, WorldError> {
@@ -222,7 +230,16 @@ impl HostedWorld {
             .prepare_actor_read(
                 game.clone(),
                 move |session| input.current(session),
-                move |session, read| session.begin_npc_suggestions(read, inspection, guard_threat),
+                move |session, read| {
+                    session.begin_npc_suggestions(
+                        read,
+                        learned_starts,
+                        guard_threat,
+                        event_sources.as_ref().map(|(read, inventory, rows)| {
+                            (read.as_ref(), *inventory, rows.as_slice())
+                        }),
+                    )
+                },
                 NativeWorldSession::step_npc_context_with_notes,
             )
             .await?;

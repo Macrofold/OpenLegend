@@ -97,7 +97,7 @@ impl ActivityCue {
 /// Ordinary offered controls and inspections have no successful work result
 /// of their own. Keep them out of both the personal menu and admission.
 pub(crate) fn activity_result_family(family: &str) -> Option<&str> {
-    (!matches!(family, "cancel" | "inspect-activities" | "inspect-inventory" | "withdraw-attempt"))
+    (!matches!(family, "cancel" | "inspect-inventory" | "withdraw-attempt"))
         .then_some(family)
 }
 

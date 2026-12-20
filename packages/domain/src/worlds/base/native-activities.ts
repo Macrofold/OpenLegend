@@ -112,7 +112,6 @@ export const BASE_HEARTH_ACTIVITY_HOST = host('base:hearth-placement', ['place-h
 export const BASE_NATIVE_ACTIVITY_HOSTS = [
   requestHost('base:possession-requests', [
     'inspect-inventory',
-    'inspect-activities',
     'transfer-item',
     'transfer-stock',
     'equip',

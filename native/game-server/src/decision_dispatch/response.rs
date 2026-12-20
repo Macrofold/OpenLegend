@@ -5,6 +5,8 @@ use crate::provider_transport::{
     FundedReply, HttpEvidence,
     deployment::{DeploymentAttribution, DeploymentRevision},
     macrofold::{self, BillingBinding, BillingMode},
+    openai,
+    valid_reference,
 };
 use openlegend_simulation::{
     encoding::json_tree_allocation_bound,
@@ -33,6 +35,62 @@ pub(crate) fn macrofold_generation_text(value: &Value) -> Result<&str, CallFailu
         Some("length") => Err(CallFailure::ProviderOutputLimit),
         _ => Err(CallFailure::Invalid),
     }
+}
+
+/// Assemble funded text from a completed Responses envelope. Unsupported or
+/// partial content cannot contribute even a fragment to the local validator.
+pub(crate) fn openai_generation_text(
+    value: &Value,
+    budget: &ByteBudget,
+) -> Result<DirectText, CallFailure> {
+    let output = value["output"].as_array().ok_or(CallFailure::Invalid)?;
+    let mut bytes = 0usize;
+    for item in output {
+        match item["type"].as_str() {
+            Some("reasoning") => continue,
+            Some("message") => {}
+            _ => return Err(CallFailure::Invalid),
+        }
+        if item
+            .get("status")
+            .is_some_and(|status| status != "completed")
+            || item.get("role").is_some_and(|role| role != "assistant")
+        {
+            return Err(CallFailure::Invalid);
+        }
+        for part in item["content"].as_array().ok_or(CallFailure::Invalid)? {
+            let text = match part["type"].as_str() {
+                Some("refusal") => return Err(CallFailure::Refused(None)),
+                Some("output_text") => part["text"].as_str().ok_or(CallFailure::Invalid)?,
+                _ => return Err(CallFailure::Invalid),
+            };
+            bytes = bytes
+                .checked_add(text.len())
+                .filter(|bytes| *bytes <= 40_000)
+                .ok_or(CallFailure::Invalid)?;
+        }
+    }
+    if bytes == 0 {
+        return Err(CallFailure::Invalid);
+    }
+    let custody = budget
+        .reserve(bytes)
+        .map_err(|_| CallFailure::DecisionCapacity)?;
+    let mut text = String::with_capacity(bytes);
+    for item in output.iter().filter(|item| item["type"] == "message") {
+        for part in item["content"].as_array().expect("validated message content") {
+            text.push_str(part["text"].as_str().expect("validated output text"));
+        }
+    }
+    Ok(DirectText {
+        text,
+        _custody: custody,
+    })
+}
+
+pub(crate) struct DirectText {
+    pub(crate) text: String,
+    _custody: ByteReservation,
 }
 
 /// Decode the common provider envelope and retain charge evidence independently
@@ -107,6 +165,7 @@ where
                 .map(|(input_tokens, output_tokens)| ModelUsage {
                     input_tokens,
                     output_tokens,
+                    ..ModelUsage::default()
                 });
             observation.provider_request_id = receipt["providerRequestId"]
                 .as_str()
@@ -149,6 +208,9 @@ where
                 observation.usage = result.usage.map(|usage| ModelUsage {
                     input_tokens: usage.input_tokens,
                     output_tokens: usage.output_tokens,
+                    cached_input_tokens: usage.cached_input_tokens,
+                    cache_write_input_tokens: usage.cache_write_input_tokens,
+                    reasoning_tokens: usage.reasoning_output_tokens,
                 });
                 observation.charged_microusd = result.estimated_micro_usd;
                 observation.completion_uncertain = result.completion_uncertain;
@@ -187,6 +249,9 @@ where
                 }
             }
         } else {
+            if body.direct_prices.is_some() {
+                observation.proof.responses_outcome = Some(openai::Outcome::Unknown);
+            }
             let parsed = match FundedJson::read_bytes(&body.bytes, &budget) {
                 Ok(parsed) => parsed,
                 Err(error) => {
@@ -194,6 +259,10 @@ where
                     return observation;
                 }
             };
+            if let Some(binding) = body.direct_prices.as_deref() {
+                observe_openai(&mut observation, &parsed.value, binding, use_output);
+                return observation;
+            }
             observation.model = parsed.value["model"].as_str().map(str::to_owned);
             observation.provider_request_id = parsed.value["id"]
                 .as_str()
@@ -205,6 +274,7 @@ where
                 .map(|(input_tokens, output_tokens)| ModelUsage {
                     input_tokens,
                     output_tokens,
+                    ..ModelUsage::default()
                 });
             observation.completion_uncertain = false;
             capture_native_facts(&mut observation, &parsed.value, native);
@@ -214,6 +284,56 @@ where
         }
         observation
     }
+}
+
+fn observe_openai<T>(
+    observation: &mut ProviderObservation<T>,
+    value: &Value,
+    binding: &openai::DirectPrices,
+    use_output: impl FnOnce(&Value) -> Result<T, CallFailure>,
+) {
+    let model = value["model"]
+        .as_str()
+        .filter(|model| openai::model_identifier(model));
+    observation.model = model.map(str::to_owned);
+    // Prefer the HTTP request ID for provider tracing, with the response ID as fallback.
+    if observation.provider_request_id.is_none() {
+        observation.provider_request_id = value["id"]
+            .as_str()
+            .filter(|id| valid_reference(id, 256))
+            .map(str::to_owned);
+    }
+    let terminal = match value["status"].as_str() {
+        Some("completed") if value["error"].is_null() && value["incomplete_details"].is_null() => {
+            Ok(())
+        }
+        Some("incomplete") if value["incomplete_details"]["reason"] == "max_output_tokens" => {
+            Err(CallFailure::ProviderOutputLimit)
+        }
+        Some("incomplete") => Err(CallFailure::ProviderIncomplete),
+        Some("failed") => Err(CallFailure::ProviderFailed),
+        Some("cancelled") => Err(CallFailure::Cancelled),
+        _ => Err(CallFailure::CompletionUnconfirmed),
+    };
+    observation.completion_uncertain = matches!(terminal, Err(CallFailure::CompletionUnconfirmed));
+    if let Some(usage) = openai::Usage::read(&value["usage"]) {
+        if !observation.completion_uncertain {
+            observation.charged_microusd = usage.amount(binding, model);
+        }
+        observation.usage = Some(usage.tokens);
+    }
+    observation.value = terminal.and_then(|()| use_output(value));
+    observation.proof.responses_outcome = Some(match &observation.value {
+        Err(CallFailure::ProviderOutputLimit | CallFailure::ProviderIncomplete) => {
+            openai::Outcome::Incomplete
+        }
+        Err(CallFailure::ProviderFailed) => openai::Outcome::Failed,
+        Err(CallFailure::Cancelled) => openai::Outcome::Cancelled,
+        Err(CallFailure::Refused(_)) => openai::Outcome::Refused,
+        Err(CallFailure::Invalid) => openai::Outcome::Invalid,
+        Err(CallFailure::CompletionUnconfirmed) => openai::Outcome::Unknown,
+        _ => openai::Outcome::Completed,
+    });
 }
 
 fn capture_native_facts<T>(observation: &mut ProviderObservation<T>, output: &Value, native: bool) {
@@ -272,6 +392,7 @@ pub(crate) fn decode_embeddings(
         observed.usage = Some(ModelUsage {
             input_tokens,
             output_tokens: 0,
+            ..ModelUsage::default()
         });
         observed.charged_microusd = input_price
             .filter(|(priced, aliases, _)| {

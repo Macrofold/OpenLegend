@@ -35,7 +35,7 @@ pub(crate) use activity::{
 };
 pub(crate) use requested::{
     RequestedActivityAnswer, RequestedActivityCursor, RequestedActivityInput,
-    RequestedActivityStart, RequestedActivityStep,
+    RequestedActivityStart, RequestedActivityStep, learned_start_idle, prepare_learned_first_choice,
 };
 mod suspension;
 pub(crate) use suspension::{action_pause_refusal, prepare_suspension};

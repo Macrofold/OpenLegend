@@ -33,6 +33,7 @@ impl FundedEventData {
         let value: Box<str> = self.value.into();
         FundedReply {
             worker: None,
+            direct_prices: None,
             bytes: value.into_string().into_bytes(),
             _storage: self._storage,
             observed: None,

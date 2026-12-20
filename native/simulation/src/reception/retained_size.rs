@@ -120,6 +120,7 @@ impl HeapBytes for SpeechSegment {
 }
 heap_record!(PerceivedSpeech {
     map_reports,
+    self_voice,
     perception,
     intelligibility,
     segments,
@@ -262,8 +263,10 @@ impl HeapBytes for ExposureParticipant {
 heap_record!(ReceivedSpeechParticipants { speaker, addressee });
 heap_record!(ReceivedEventParticipant {
     reference_ordinal,
-    participant
+    participant,
+    live_detection
 });
+heap_record!(ParticipantDetection { physical_life, span });
 heap_record!(ReceivedReference { id, label, role });
 impl HeapBytes for EventScalar {
     fn heap_bytes(&self) -> Option<usize> {

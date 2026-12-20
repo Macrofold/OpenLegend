@@ -10,7 +10,7 @@ pub use consolidation::{
     RuntimeConsolidationReading, RuntimeConsolidationReadings,
     RuntimeConsolidationReferenceBinding, RuntimeConsolidationTicket, RuntimePreparedDream,
 };
-pub use index::RuntimeMemoryIndex;
+pub use index::{RuntimeMemoryIndex, RuntimeMethodIndex};
 pub use reflection::{
     RuntimeReflectionBinding, RuntimeReflectionEvidenceAlias, RuntimeReflectionFile,
     RuntimeReflectionFiles, RuntimeReflectionOpportunity, RuntimeReflectionTicket,

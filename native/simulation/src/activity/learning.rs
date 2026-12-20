@@ -11,11 +11,14 @@ mod format;
 mod history;
 mod invocation;
 mod meal;
+mod meaning;
+pub use meaning::{LearnedMethodCandidate, LearnedMethodCollection, LearnedMethodRef};
+pub(crate) use meaning::capture_learned_methods;
 mod library;
 pub use invocation::LearnedSequenceChoice;
 pub(crate) use invocation::{
     LEARNED_ACTIVITY_COPY, LearnedLeaf, LearnedSequence, LearnedSpeechLeaf, LearnedSequenceSource, current_learned_sequence,
-    stored_learned_sequence, visit_learned_sequence,
+    stored_learned_sequence, learned_sources_current,
 };
 pub(crate) use meal::produced as activity_product_cell;
 mod models;
@@ -38,6 +41,6 @@ pub(crate) use publication::{
 };
 pub use read::RuntimeInspectedSkill;
 pub(super) use read::visit_current;
-pub(crate) use read::{inspected_activities, learning_signatures};
+pub(crate) use read::{inspected_activities, ManifestComparison};
 
 pub(super) use models::{LearningAcquisition, LearningMethod};

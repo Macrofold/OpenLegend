@@ -219,6 +219,17 @@ export interface ProjectileFlight {
   targetLife?: number;
   practice: boolean;
   practiceWatch?: PracticeWatch;
+  releaseWatch?: {
+    eventId: string;
+    witnesses: Record<
+      string,
+      {
+        life: number;
+        observationId: string;
+        shooterDetection: { physicalLife: number; span: number };
+      }
+    >;
+  };
   requiresLethalReview: boolean;
   lethalPermission?: LethalPermission;
   attackDigest?: string;
@@ -1033,6 +1044,7 @@ function finishProjectile(
   } else if (target?.practiceTarget && target.id === flight.targetId && flight.practice) {
     result = 'hit';
   }
+  const contactReport = contactFacts && { contactInjury: true, ...contactFacts };
   if (target) {
     // Contact is at the struck body. It does not identify an unseen shooter.
     emit(
@@ -1054,10 +1066,9 @@ function finishProjectile(
         incomingX: -flight.direction.x,
         incomingY: -flight.direction.y,
         incomingZ: -flight.direction.z,
-        contactInjury: true,
         ...(contactFacts ? bodyPolicy(world)?.combat?.impactAttention : {}),
         damage,
-        ...contactFacts,
+        ...contactReport,
         semanticTrigger: true,
       },
       'external',
@@ -1148,9 +1159,7 @@ function finishProjectile(
               ? 'stopped'
               : 'missed'
             : 'unobserved',
-        ...(observedContact
-          ? { damage, ...contactFacts, contactInjury: true, targetReference: true }
-          : {}),
+        ...(observedContact ? { damage, ...contactReport, targetReference: true } : {}),
         semanticTrigger: true,
       },
       'private',
@@ -1404,6 +1413,32 @@ export function forgetProjectileBodyEncounters(
     if (flight.encounters?.[key]) delete flight.encounters[key];
 }
 
+function validProjectileReleaseWatch(watch: unknown, flight: ProjectileFlight): boolean {
+  if (!hasRecordFields(watch, ['eventId', 'witnesses']) || !isSafeRecordId(watch.eventId))
+    return false;
+  const witnesses = watch.witnesses;
+  if (!witnesses || typeof witnesses !== 'object' || Array.isArray(witnesses)) return false;
+  const entries = Object.entries(witnesses);
+  return (
+    entries.length > 0 &&
+    entries.every(
+      ([id, witness]) =>
+        id !== flight.sourceId &&
+        isSafeRecordId(id) &&
+        hasRecordFields(witness, ['life', 'observationId', 'shooterDetection']) &&
+        typeof witness.life === 'number' &&
+        Number.isSafeInteger(witness.life) &&
+        witness.life >= 0 &&
+        isSafeRecordId(witness.observationId) &&
+        hasRecordFields(witness.shooterDetection, ['physicalLife', 'span']) &&
+        witness.shooterDetection.physicalLife === flight.sourceLife &&
+        typeof witness.shooterDetection.span === 'number' &&
+        Number.isSafeInteger(witness.shooterDetection.span) &&
+        witness.shooterDetection.span > 0,
+    )
+  );
+}
+
 export function validateRanged(world: WorldState): void {
   const vector = (v: WorldPoint) =>
     !!v && ['x', 'y', 'z'].every((key) => Number.isFinite(v[key as keyof WorldPoint]));
@@ -1517,8 +1552,11 @@ export function validateRanged(world: WorldState): void {
           'execution',
           'encounters',
           'practiceWatch',
+          'releaseWatch',
         ],
       ) ||
+      (flight.releaseWatch !== undefined &&
+        !validProjectileReleaseWatch(flight.releaseWatch, flight)) ||
       (flight.practiceWatch !== undefined &&
         (!flight.targetId ||
           !hasRecordFields(flight.practiceWatch, ['release', 'attribute', 'witnesses']) ||

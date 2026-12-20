@@ -134,12 +134,13 @@ pub(crate) fn contact_result_action<'a>(
 
 enum ProjectileCue<'a> {
     Release {
+        flight: &'a crate::projectile::ProjectileFlight,
         source: &'a Entity,
         source_life: u64,
         target_life: Option<u64>,
     },
     Contact {
-        flight: &'a str,
+        flight: &'a crate::projectile::ProjectileFlight,
         point: Point,
         contact_life: f64,
     },
@@ -179,6 +180,7 @@ fn current_projectile_event<'a>(
             && text("actionId") == Some(flight.action_id.as_str())
             && source.physical_life() == Some(flight.source_life))
         .then_some(ProjectileCue::Release {
+            flight,
             source,
             source_life: flight.source_life,
             target_life: flight.target_life,
@@ -200,10 +202,29 @@ fn current_projectile_event<'a>(
             && event.target_id.is_some()
             && event.actor_id == event.target_id)
             .then_some(ProjectileCue::Contact {
-                flight: &flight.id,
+                flight,
                 point: flight.position,
                 contact_life: *contact_life,
             })
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum ProjectileReception<'a> {
+    Release(&'a crate::projectile::ProjectileFlight),
+    Contact(&'a crate::projectile::ProjectileFlight),
+}
+
+/// Give the event receiver the exact in-flight source privately. The common
+/// contact occurrence names the body that was struck.
+pub(crate) fn projectile_reception<'a>(
+    core: &'a CoreMutation<'_>,
+    event: &WorldEvent,
+) -> Option<ProjectileReception<'a>> {
+    match current_projectile_event(core, event)? {
+        ProjectileCue::Release { flight, .. } => Some(ProjectileReception::Release(flight)),
+        ProjectileCue::Contact { flight, .. } => Some(ProjectileReception::Contact(flight)),
+        ProjectileCue::Passage { .. } => None,
     }
 }
 
@@ -432,6 +453,7 @@ fn directed_evidence<'a>(
                 source,
                 source_life,
                 target_life,
+                ..
             } if observed
                 && Some(animal.id.as_str()) == received.target_id.as_deref()
                 && received.source_id.as_deref() == Some(source.id.as_str())
@@ -458,7 +480,7 @@ fn directed_evidence<'a>(
                     source: None,
                     region: Some(ContactRegion {
                         kind: RegionKind::Projectile,
-                        id: flight,
+                        id: &flight.id,
                         point,
                         incoming: incoming_bearing(received),
                     }),

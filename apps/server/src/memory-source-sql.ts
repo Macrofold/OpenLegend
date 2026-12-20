@@ -165,19 +165,19 @@ UPDATE recall_sources r SET eligible=d.next_eligible FROM desired d
 WHERE r.world_id=d.world_id AND r.actor_id=d.actor_id AND r.id=d.id AND r.source_kind=d.source_kind
 AND r.eligible<>d.next_eligible
         ), discarded_vectors AS (
-DELETE FROM memory_vectors v WHERE v.world_id=${world} AND (v.actor_id,v.source_id) IN (SELECT actor_id,id FROM affected)
+DELETE FROM memory_vectors v WHERE v.world_id=${world} AND v.source_family='personal' AND (v.actor_id,v.source_id) IN (SELECT actor_id,id FROM affected)
 AND NOT EXISTS (SELECT 1 FROM desired d WHERE d.actor_id=v.actor_id AND d.id=v.source_id AND d.revision=v.source_revision AND d.next_eligible=1)
         ), wanted AS MATERIALIZED (
-SELECT r.world_id,r.actor_id,r.id AS source_id,r.revision AS source_revision,m.model,m.dimensions,r.importance,r.at
+SELECT r.world_id,r.actor_id,r.id AS source_id,r.revision AS source_revision,m.model,m.dimensions,r.importance,r.at,'personal' AS source_family
 FROM desired r JOIN memory_index_models m ON m.world_id=r.world_id AND m.actor_id=r.actor_id
 WHERE r.next_eligible=1
-AND NOT EXISTS (SELECT 1 FROM memory_vectors v WHERE v.world_id=r.world_id AND v.actor_id=r.actor_id AND v.source_id=r.id AND v.source_revision=r.revision AND v.model=m.model AND v.dimensions=m.dimensions)
-AND NOT EXISTS (SELECT 1 FROM memory_index_attempts a WHERE a.world_id=r.world_id AND a.actor_id=r.actor_id AND a.source_id=r.id AND a.source_revision=r.revision AND a.model=m.model AND a.dimensions=m.dimensions)
+AND NOT EXISTS (SELECT 1 FROM memory_vectors v WHERE v.world_id=r.world_id AND v.actor_id=r.actor_id AND v.source_id=r.id AND v.source_revision=r.revision AND v.model=m.model AND v.dimensions=m.dimensions AND v.source_family='personal')
+AND NOT EXISTS (SELECT 1 FROM memory_index_attempts a WHERE a.world_id=r.world_id AND a.actor_id=r.actor_id AND a.source_id=r.id AND a.source_revision=r.revision AND a.model=m.model AND a.dimensions=m.dimensions AND a.source_family='personal')
         ), discarded_queue AS (
-DELETE FROM memory_index_queue q WHERE q.world_id=${world} AND (q.actor_id,q.source_id) IN (SELECT actor_id,id FROM affected)
+DELETE FROM memory_index_queue q WHERE q.world_id=${world} AND q.source_family='personal' AND (q.actor_id,q.source_id) IN (SELECT actor_id,id FROM affected)
 AND NOT EXISTS (SELECT 1 FROM wanted w WHERE w.actor_id=q.actor_id AND w.source_id=q.source_id AND w.model=q.model AND w.dimensions=q.dimensions)
         ) INSERT INTO memory_index_queue SELECT * FROM wanted
-        ON CONFLICT (world_id,actor_id,source_id,model,dimensions) DO UPDATE
+        ON CONFLICT (world_id,actor_id,source_id,model,dimensions,source_family) DO UPDATE
         SET source_revision=excluded.source_revision,importance=excluded.importance,at=excluded.at
         WHERE (memory_index_queue.source_revision,memory_index_queue.importance,memory_index_queue.at)
 IS DISTINCT FROM (excluded.source_revision,excluded.importance,excluded.at)`;
@@ -188,24 +188,24 @@ IS DISTINCT FROM (excluded.source_revision,excluded.importance,excluded.at)`;
  * without hydrating vector bodies on the host. Call inside the source write. */
 export function memoryVectorReuseSql(world: string, hardBytes: string, selection = ''): string {
   return `WITH candidates AS MATERIALIZED (
-    SELECT c.world_id,c.actor_id,h.generation,c.source_id,c.source_revision,c.model,c.dimensions,c.embedding::public.vector AS embedding
+    SELECT c.world_id,c.actor_id,h.generation,c.source_id,c.source_revision,c.model,c.dimensions,c.embedding::public.vector AS embedding,'personal'::text AS source_family
     FROM recall_sources r JOIN memory_vector_cache c ON c.world_id=r.world_id AND c.actor_id=r.actor_id AND c.source_id=r.id AND c.source_revision=r.revision
     JOIN world_head h ON h.world_id=r.world_id
     WHERE r.world_id=${world} AND r.eligible=1${selection}
-      AND NOT EXISTS (SELECT 1 FROM memory_vectors v WHERE v.world_id=c.world_id AND v.actor_id=c.actor_id AND v.source_id=c.source_id AND v.model=c.model AND v.dimensions=c.dimensions AND v.generation=h.generation AND v.source_revision=c.source_revision)
+      AND NOT EXISTS (SELECT 1 FROM memory_vectors v WHERE v.world_id=c.world_id AND v.actor_id=c.actor_id AND v.source_id=c.source_id AND v.model=c.model AND v.dimensions=c.dimensions AND v.generation=h.generation AND v.source_revision=c.source_revision AND v.source_family='personal')
   ), sized AS (
     SELECT candidate.*,SUM(${derivedChargeSql('vector', 'candidate')}) OVER(PARTITION BY world_id,actor_id ORDER BY source_id,model,dimensions ROWS UNBOUNDED PRECEDING) AS charge
     FROM candidates candidate
   ) INSERT INTO memory_vectors
-    SELECT world_id,actor_id,generation,source_id,source_revision,model,dimensions,embedding FROM sized s
+    SELECT world_id,actor_id,generation,source_id,source_revision,model,dimensions,embedding,source_family FROM sized s
     WHERE COALESCE((SELECT bytes FROM memory_derived_usage u WHERE u.world_id=s.world_id AND u.actor_id=s.actor_id),0)+s.charge<=${hardBytes}
-    ON CONFLICT(world_id,actor_id,source_id,model,dimensions) DO UPDATE SET generation=excluded.generation,source_revision=excluded.source_revision,embedding=excluded.embedding
+    ON CONFLICT(world_id,actor_id,source_id,model,dimensions,source_family) DO UPDATE SET generation=excluded.generation,source_revision=excluded.source_revision,embedding=excluded.embedding
     WHERE (memory_vectors.generation,memory_vectors.source_revision) IS DISTINCT FROM (excluded.generation,excluded.source_revision)`;
 }
 
 /** Remove only queued versions the same transaction made searchable. */
 export function memoryVectorReuseQueueSql(world: string, selection = ''): string {
-  return `DELETE FROM memory_index_queue q WHERE q.world_id=${world}${selection}
+  return `DELETE FROM memory_index_queue q WHERE q.world_id=${world} AND q.source_family='personal'${selection}
   AND EXISTS (SELECT 1 FROM memory_vectors v
-    WHERE v.world_id=q.world_id AND v.actor_id=q.actor_id AND v.source_id=q.source_id AND v.source_revision=q.source_revision AND v.model=q.model AND v.dimensions=q.dimensions)`;
+    WHERE v.world_id=q.world_id AND v.actor_id=q.actor_id AND v.source_id=q.source_id AND v.source_revision=q.source_revision AND v.model=q.model AND v.dimensions=q.dimensions AND v.source_family='personal')`;
 }

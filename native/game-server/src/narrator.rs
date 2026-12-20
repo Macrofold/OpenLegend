@@ -16,7 +16,7 @@ use tokio::{
 };
 
 mod model;
-pub(crate) use model::{NarratorMacrofold, NarratorModel};
+pub(crate) use model::NarratorModel;
 
 impl ProviderDisclosure for StoryDisclosure {
     async fn grant_for_send(

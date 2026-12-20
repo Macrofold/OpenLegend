@@ -42,6 +42,7 @@ impl std::error::Error for NetworkError {}
 pub(crate) struct NetworkOwner {
     client: reqwest::Client,
     slots: Arc<Semaphore>,
+    cleanup_slots: Arc<Semaphore>,
     budget: ByteBudget,
     allow_loopback_http: bool,
 }
@@ -61,6 +62,7 @@ impl NetworkOwner {
         Ok(Self {
             client,
             slots: Arc::new(Semaphore::new(capacity)),
+            cleanup_slots: Arc::new(Semaphore::new(4)),
             budget,
             allow_loopback_http,
         })
@@ -72,9 +74,17 @@ impl NetworkOwner {
         Self {
             client: self.client.clone(),
             slots: self.slots.clone(),
+            cleanup_slots: self.cleanup_slots.clone(),
             budget,
             allow_loopback_http: self.allow_loopback_http,
         }
+    }
+
+    #[cfg(feature = "profile-campaign")]
+    pub(crate) fn for_loopback_fixture(&self) -> Self {
+        let mut fixture = self.for_world(self.budget.clone());
+        fixture.allow_loopback_http = true;
+        fixture
     }
 
     pub(crate) fn admit(
@@ -82,12 +92,67 @@ impl NetworkOwner {
         until: Instant,
         workspace_bytes: usize,
     ) -> Result<NetworkOperation<'_>, NetworkError> {
+        self.admit_from(&self.slots, until, workspace_bytes)
+    }
+
+    /// Separate shared capacity for stopping already admitted remote work.
+    /// Never use these permits to start a new paid request.
+    pub(crate) fn admit_cleanup(
+        &self,
+        until: Instant,
+        workspace_bytes: usize,
+    ) -> Result<NetworkOperation<'_>, NetworkError> {
+        self.admit_from(&self.cleanup_slots, until, workspace_bytes)
+    }
+
+    fn admit_from(
+        &self,
+        slots: &Arc<Semaphore>,
+        until: Instant,
+        workspace_bytes: usize,
+    ) -> Result<NetworkOperation<'_>, NetworkError> {
         if until <= Instant::now() {
             return Err(NetworkError::Deadline);
         }
-        let permit = Arc::clone(&self.slots)
+        let permit = Arc::clone(slots)
             .try_acquire_owned()
             .map_err(|_| NetworkError::Busy)?;
+        self.operation(until, workspace_bytes, permit)
+    }
+
+    /// A deferred background worker observes a primary permit becoming
+    /// available and releases it immediately. Admission still rechecks the
+    /// current capacity; dropping this wait cancels it without retained work.
+    pub(crate) async fn wait_for_capacity(&self) {
+        drop(self.slots.acquire().await);
+    }
+
+    /// Only for callers already bounded by their own execution slots. The
+    /// caller cancels by dropping the wait. No buffers or I/O until admitted.
+    pub(crate) async fn admit_by(
+        &self,
+        until: Instant,
+        start_by: Instant,
+        workspace_bytes: usize,
+    ) -> Result<NetworkOperation<'_>, NetworkError> {
+        let limit = start_by.min(until);
+        let permit = tokio::time::timeout_at(limit, self.slots.clone().acquire_owned())
+            .await
+            .map_err(|_| NetworkError::Deadline)?
+            .map_err(|_| NetworkError::Busy)?;
+        // timeout_at may return a ready permit on the deadline tick.
+        if Instant::now() >= limit {
+            return Err(NetworkError::Deadline);
+        }
+        self.operation(until, workspace_bytes, permit)
+    }
+
+    fn operation(
+        &self,
+        until: Instant,
+        workspace_bytes: usize,
+        permit: OwnedSemaphorePermit,
+    ) -> Result<NetworkOperation<'_>, NetworkError> {
         let workspace = self
             .budget
             .reserve(workspace_bytes)

@@ -1,7 +1,8 @@
-import type {
-  GenerateRequest,
-  ModelTokenPrices,
-  TokenPrices,
+import {
+  openAiResponsesCostBoundUsd,
+  type GenerateRequest,
+  type ModelTokenPrices,
+  type TokenPrices,
 } from '../../packages/ai/src/index.js';
 
 export const benchmarkArms = [
@@ -113,29 +114,27 @@ export const lunaPrices: TokenPrices = {
 };
 /** Byte-level upper bound includes framing, schemas and the complete bounded output budget.
  * Text tokenizer tokens cannot exceed UTF-8 byte units; no four-characters heuristic funds work.
- * A 1.25 input premium covers Responses cache writes; long-context premiums apply conservatively.
  */
 export function reservationUsd(arm: BenchmarkArm, inputBytes: number): number {
   if (arm.reservationUsd !== undefined) return arm.reservationUsd;
   const upperInput = inputBytes + 4096;
-  const long = upperInput > 272_000;
-  const inputRate =
-    (arm.prices
-      ? Math.max(
-          arm.prices.inputUsdPerMillion,
-          arm.prices.cachedInputUsdPerMillion ?? 0,
-          arm.prices.cacheWriteInputUsdPerMillion ?? 0,
-        )
-      : arm.inputRate * (arm.transport === 'openai-response' ? 1.25 : 1)) *
-    (arm.transport.startsWith('openai') && long ? 2 : 1);
-  const outputRate = arm.outputRate * (arm.transport === 'openai-response' && long ? 1.5 : 1);
-  return (
-    Math.ceil(
-      ((upperInput * inputRate + (arm.maxOutputTokens ?? outputTokens) * outputRate + 100) /
-        1_000_000) *
-        1e6,
-    ) / 1e6
-  );
+  const upperOutput = arm.maxOutputTokens ?? outputTokens;
+  if (arm.transport === 'openai-response') {
+    const prices = arm.prices ?? (arm.model === 'gpt-6-luna' ? lunaPrices : undefined);
+    if (!prices) throw new Error(`Responses needs exact benchmark prices for ${arm.model}.`);
+    const bound = openAiResponsesCostBoundUsd(arm.model, prices, upperInput, upperOutput);
+    return Math.ceil(bound * 1e6 + 100) / 1e6;
+  }
+  const inputRate = arm.prices
+    ? Math.max(
+        arm.prices.inputUsdPerMillion,
+        arm.prices.cachedInputUsdPerMillion ?? 0,
+        arm.prices.cacheWriteInputUsdPerMillion ?? 0,
+      )
+    : arm.inputRate;
+  const multiplier = arm.transport === 'openai-decision' && upperInput > 272_000 ? 2 : 1;
+  const bound = (upperInput * inputRate * multiplier + upperOutput * arm.outputRate + 100) / 1e6;
+  return Math.ceil(bound * 1e6) / 1e6;
 }
 
 /** Chat embeds the context as JSON text inside another JSON request. Fund that
@@ -144,10 +143,10 @@ export function reservationUsd(arm: BenchmarkArm, inputBytes: number): number {
  */
 export function reservationForInputUsd(arm: BenchmarkArm, input: unknown): number {
   const serialized = JSON.stringify(input);
+  const embedsJson =
+    arm.transport === 'openai-response' || arm.transport === 'macrofold-generation';
   return reservationUsd(
     arm,
-    Buffer.byteLength(
-      arm.transport === 'macrofold-generation' ? JSON.stringify(serialized) : serialized,
-    ),
+    Buffer.byteLength(embedsJson ? JSON.stringify(serialized) : serialized),
   );
 }

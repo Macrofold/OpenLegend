@@ -451,6 +451,23 @@ export function normalizeActivity(
   return candidate;
 }
 
+function hasSupport(acquisition: ActivityAcquisition): boolean {
+  return acquisition.supports.some((support) => !support.revoked);
+}
+
+/** Each text role identifies the exact words of its original ordered step.
+ * Object and place roles keep their independent rebinding rules. */
+function matchesFixedWords(
+  roles: ActivityMethod['roles'],
+  expected: Record<string, ActivityBinding>,
+  actual: Record<string, ActivityBinding>,
+): boolean {
+  return Object.entries(roles).every(
+    ([id, role]) =>
+      role.kind !== 'text' || (typeof expected[id] === 'string' && expected[id] === actual[id]),
+  );
+}
+
 /** Bounded pairs, endpoint backward slices and explicit-purpose spans. The caller
  * supplies a scoped history page; missing support stays incomplete. */
 export function discoverActivities(
@@ -500,9 +517,11 @@ export function discoverActivities(
     if (
       !candidate ||
       (assessed.has(candidate.signature) && !acquisition) ||
+      (acquisition &&
+        hasSupport(acquisition) &&
+        !matchesFixedWords(candidate.method.roles, acquisition.bindings, candidate.bindings)) ||
       acquisition?.supports.some(
         (support) =>
-          !support.revoked &&
           canonicalJson(support.occurrenceIds) === canonicalJson(candidate.occurrenceIds),
       ) ||
       candidates.some((other) => other.signature === candidate.signature)
@@ -670,7 +689,12 @@ export function retainActivity(
     sources as ActivityOccurrence[],
     !candidate.method.executable,
   );
-  if (!verified || verified.signature !== candidate.signature) return;
+  if (
+    !verified ||
+    verified.signature !== candidate.signature ||
+    !matchesFixedWords(verified.method.roles, verified.bindings, candidate.bindings)
+  )
+    return;
   const state = world.actionExperience;
   const owned = (state.acquisitions[actorId] ??= {});
   let method = Object.values(state.methods).find(
@@ -681,42 +705,54 @@ export function retainActivity(
     let id = candidate.method.id,
       suffix = 0;
     while (state.methods[id]) id = `${candidate.method.id}-${++suffix}`;
-    method = { ...cloneValue(candidate.method), id };
+    method = { ...cloneValue(verified.method), id };
   }
   if (!owned[method.id] && Object.keys(owned).length >= ACTIVITY_LIMITS.acquisitions) return;
+  const previous = owned[method.id];
+  if (previous) {
+    const supported = hasSupport(previous);
+    if (supported && !matchesFixedWords(method.roles, previous.bindings, verified.bindings)) return;
+    const duplicate = previous.supports.find(
+      (support) => canonicalJson(support.occurrenceIds) === canonicalJson(candidate.occurrenceIds),
+    );
+    if (duplicate) return duplicate.revoked ? undefined : method.id;
+    if (previous.supports.length >= ACTIVITY_LIMITS.links) return supported ? method.id : undefined;
+  }
   const acquisition = cloneValue<ActivityAcquisition>(
-    owned[method.id] ?? {
+    previous ?? {
       id: method.id,
       methodId: method.id,
       actorId,
       at: world.simTime,
       supports: [],
       status: 'tentative',
-      bindings: cloneValue(candidate.bindings),
+      bindings: cloneValue(verified.bindings),
     },
   );
   if (
-    !acquisition.supports.some(
-      (support) => canonicalJson(support.occurrenceIds) === canonicalJson(candidate.occurrenceIds),
-    ) &&
-    acquisition.supports.length < ACTIVITY_LIMITS.links
-  )
-    acquisition.supports.push({
-      occurrenceIds: [...candidate.occurrenceIds],
-      evidenceIds: [
-        ...new Set([
-          ...sources.flatMap((entry) => [
-            ...entry!.evidenceIds,
-            ...(entry!.resultEvidence ? [resultEvidenceId(entry!.resultEvidence)!] : []),
-          ]),
-          ...(candidate.otherEvidence ?? []),
-          ...entries
-            .filter((entry) => candidate.otherEvidence?.includes(entry.id))
-            .flatMap((entry) => entry.evidenceIds),
+    previous &&
+    !hasSupport(previous) &&
+    Object.values(method.roles).some((r) => r.kind === 'text')
+  ) {
+    acquisition.bindings = cloneValue(verified.bindings);
+    acquisition.at = world.simTime;
+  }
+  acquisition.supports.push({
+    occurrenceIds: [...candidate.occurrenceIds],
+    evidenceIds: [
+      ...new Set([
+        ...sources.flatMap((entry) => [
+          ...entry!.evidenceIds,
+          ...(entry!.resultEvidence ? [resultEvidenceId(entry!.resultEvidence)!] : []),
         ]),
-      ],
-      revoked: false,
-    });
+        ...(candidate.otherEvidence ?? []),
+        ...entries
+          .filter((entry) => candidate.otherEvidence?.includes(entry.id))
+          .flatMap((entry) => entry.evidenceIds),
+      ]),
+    ],
+    revoked: false,
+  });
   if (
     new TextEncoder().encode(JSON.stringify(acquisition)).length > ACTIVITY_LIMITS.acquisitionBytes
   )
@@ -761,7 +797,7 @@ export function revokeActivityEvidence(world: WorldState, actorId: string, ids: 
 export function acquiredActivities(world: WorldState, actorId: string): ActivityMethod[] {
   const manifest = activityManifest(world);
   return Object.values(world.actionExperience.acquisitions[actorId] ?? {})
-    .filter((acquisition) => acquisition.supports.some((support) => !support.revoked))
+    .filter(hasSupport)
     .map((acquisition) => world.actionExperience.methods[acquisition.methodId]!)
     .filter(
       (method) =>

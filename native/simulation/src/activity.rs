@@ -26,38 +26,27 @@ mod residency;
 pub(crate) use learning::LearningLanguage;
 pub use learning::{LearningHistoryRequest, LearningJudgment};
 pub use learning::RuntimeInspectedSkill;
-pub(crate) use learning::inspected_activities;
+pub(crate) use learning::{inspected_activities, ManifestComparison as LearnedManifestRead};
 pub use learning::LearnedSequenceChoice;
+pub use learning::{LearnedMethodCandidate, LearnedMethodCollection, LearnedMethodRef};
+pub(crate) use learning::capture_learned_methods;
 pub(crate) use learning::{
     LEARNED_ACTIVITY_COPY, LearnedLeaf, LearnedSequence, LearnedSpeechLeaf, LearnedSequenceSource, activity_product_cell, current_learned_sequence,
-    stored_learned_sequence, visit_learned_sequence,
+    stored_learned_sequence, learned_sources_current,
 };
 pub(crate) use learning::{
     CompletedActivityLearning, LearningFormatAnswer, LearningFormatRequest, LearningHistoryAnswer,
     LearningPreparationAnswer, LearningPreparationCursor,
     LearningPreparationStep, LearningPublicationAnswer, LearningPublicationCursor,
     LearningPublicationRequest, LearningPublicationStep, PreparedActivityLearning,
-    learning_signatures,
 };
 mod inspection;
 pub(crate) use inspection::{
-    ActivityInspection, COPY as ACTIVITY_INSPECTION_COPY, INSPECTION_ROWS, acquisition_count,
+    ActivityInspection, INSPECTION_ROWS,
     ordinal as activity_ordinal, learned_speech_view,
 };
 
-pub fn inspection_event() -> &'static str {
-    ACTIVITY_INSPECTION_COPY.event
-}
-pub use inspection::{ActivityInspectionNavigation, RuntimeActivityDecisionPage, RuntimeActivityPage};
-pub(crate) use inspection::METHODS_PER_PAGE;
-
-pub fn inspection_next_label(kind: &str) -> Option<&'static str> {
-    match kind {
-        "history" => Some(ACTIVITY_INSPECTION_COPY.next_history),
-        "methods" => Some(ACTIVITY_INSPECTION_COPY.next_methods),
-        _ => None,
-    }
-}
+pub use inspection::RuntimeActivityPage;
 mod retained_size;
 pub use fields::ActivityFields;
 pub(crate) use install::install_activity;

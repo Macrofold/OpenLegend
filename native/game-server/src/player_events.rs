@@ -476,11 +476,17 @@ fn live_references(
 #[derive(PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct SpokenEvent {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    reading_parts: Vec<ReadingPart>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    play_after_event_id: Option<String>,
     #[serde(flatten)]
     speech: PerceivedSpeech,
     speaker_reference: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     speaker_contact: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    voice: Option<openlegend_simulation::worlds::InstalledPlaybackVoice>,
 }
 
 #[derive(PartialEq, Serialize)]
@@ -562,7 +568,45 @@ pub struct PublicEvent {
     #[serde(skip_serializing_if = "Option::is_none")]
     sound: Option<SoundEvent>,
 }
+#[derive(PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ReadingPart {
+    segment: usize,
+    start: usize,
+    end: usize,
+    ends_passage: bool,
+}
+
+impl ReadingPart {
+    // Whole utterances have one passage. A gap always splits two requests.
+    fn atomic(speech: &PerceivedSpeech) -> Vec<Self> {
+        let mut parts = Vec::new();
+        for (segment, run) in speech.segments.iter().enumerate() {
+            if let openlegend_simulation::reception::SpeechSegment::Heard { text } = run
+                && !text.trim_is_empty()
+            {
+                parts.push(Self { segment, start: 0, end: text.units_len(), ends_passage: false });
+            }
+        }
+        if let Some(last) = parts.last_mut() {
+            last.ends_passage = true;
+        }
+        parts
+    }
+}
+
 impl PublicEvent {
+    pub(crate) fn foreground_speech(&self) -> bool {
+        self.actor_id.is_some() || self.target_id.is_some()
+    }
+
+    pub(crate) fn reading(&self) -> Option<(&PerceivedSpeech, u16)> {
+        let spoken = self.speech.as_ref()?;
+        (!spoken.reading_parts.is_empty()).then(|| {
+            (&spoken.speech, spoken.voice.map_or(0, |voice| voice.role()))
+        })
+    }
+
     pub(crate) fn id(&self) -> &str {
         &self.id
     }
@@ -615,6 +659,24 @@ pub struct PreparedPlayerEvents {
 }
 
 impl PreparedPlayerEvents {
+    pub(crate) fn playback(&mut self, controlling: bool, reply: impl Fn(&str) -> Option<String>) {
+        for index in 0..self.journal.len() {
+            let (earlier, current) = self.journal.split_at_mut(index);
+            let row = &mut current[0];
+            let Some(spoken) = &mut row.speech else { continue };
+            if !controlling {
+                spoken.voice = None;
+                continue;
+            }
+            spoken.reading_parts = ReadingPart::atomic(&spoken.speech);
+            if let Some(question) = reply(&row.id)
+                && earlier.iter().any(|event| event.id == question && event.reading().is_some())
+            {
+                spoken.play_after_event_id = Some(question);
+            }
+        }
+    }
+
     pub fn journal(&self) -> &[PublicEvent] {
         &self.journal
     }
@@ -698,7 +760,7 @@ pub fn prepare(
                 .push(conversation_row(id, at, &evidence, &text));
         }
         if journal {
-            prepared.journal.push(project_row(
+            let row = project_row(
                 id,
                 at,
                 account.roles(),
@@ -706,7 +768,8 @@ pub fn prepare(
                 text,
                 policy,
                 issuer,
-            )?);
+            )?;
+            prepared.journal.push(row);
         }
         prepared.event_ids.push(id.to_owned());
         if prepared.journal.len() == JOURNAL_ROWS
@@ -796,6 +859,7 @@ fn project_row(
                 ReferenceRole::Actor => ("actor", actor.clone()),
                 ReferenceRole::Target => ("target", target.clone()),
                 ReferenceRole::Participant => ("participant", LiveReference::default()),
+                ReferenceRole::Attacker => ("attacker", LiveReference::default()),
             };
             Ok::<_, serde_json::Error>(PerceivedReference {
                 id: issuer.historical(id, &reference.id, role)?,
@@ -829,9 +893,15 @@ fn project_row(
             )?;
             (
                 Some(SpokenEvent {
+                    reading_parts: Vec::new(),
+                    play_after_event_id: None,
                     speech: speech::wire_speech(speech),
                     speaker_reference,
                     speaker_contact: actor.contact_reference,
+                    voice: roles.voice.filter(|_| {
+                        speech.speaker.is_some()
+                            && speech.intelligibility.has_received_words(speech.perception)
+                    }),
                 }),
                 Some(presentation),
             )

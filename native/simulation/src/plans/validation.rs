@@ -22,15 +22,6 @@ pub(crate) fn valid_choice_command(
                 && weapon_item_id.as_deref().is_none_or(is_safe_record_id)
         }
         NativeCommand::InspectInventory { .. } => true,
-        NativeCommand::InspectActivities {
-            history_after,
-            method_after,
-            ..
-        } => {
-            *history_after >= -1
-                && *history_after <= crate::identity::MAX_SAFE_INTEGER as i64
-                && *method_after <= crate::identity::MAX_SAFE_INTEGER
-        }
         _ => valid_command(command, world),
     }
 }
@@ -216,7 +207,6 @@ pub(crate) fn valid_command(
         | NativeCommand::Cancel { .. }
         | NativeCommand::WithdrawAttempt { .. }
         | NativeCommand::InspectInventory { .. }
-        | NativeCommand::InspectActivities { .. }
         | NativeCommand::LearnRecord { .. }
         | NativeCommand::DescriptiveAct { .. }
         | NativeCommand::OperateGate { .. }

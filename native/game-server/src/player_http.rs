@@ -63,6 +63,7 @@ mod save_access;
 mod trade;
 mod typed_actions;
 mod view;
+pub(crate) mod voices;
 mod world_inspection;
 
 const REQUEST_LIMIT: usize = 4096;
@@ -313,6 +314,7 @@ pub(crate) fn router(
         .merge(recovery)
         .merge(optional)
         .merge(file_changes)
+        .merge(voices::router())
         .with_state(state)
         .merge(reads)
 }

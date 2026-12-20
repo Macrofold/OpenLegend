@@ -305,11 +305,13 @@ pub(super) async fn stage(
             }
         }
     }
-    if schema_seen {
-        Ok(())
-    } else {
-        Err(StoreError::Schema)
+    if !schema_seen {
+        return Err(StoreError::Schema);
     }
+    if matches!(import, Import::Empty { .. }) {
+        crate::store::voices::after_restore(tx).await?;
+    }
+    Ok(())
 }
 
 pub(super) async fn prepare(

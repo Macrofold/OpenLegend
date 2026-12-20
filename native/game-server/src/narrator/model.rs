@@ -4,9 +4,12 @@
 use crate::{
     decision_dispatch::{
         CallFailure, DecisionDispatch, PreparedCall, decode_provider, macrofold_generation_text,
+        openai_generation_text,
     },
-    decision_render::provider::{self, Generation, MacrofoldBinding, MacrofoldRoute},
-    provider_transport::{ProviderDestination, deployment::OutputMode, macrofold::BillingMode},
+    decision_render::provider::{self, Generation, MacrofoldCatalog},
+    provider_transport::{
+        ProviderDestination, openai::DirectPrices,
+    },
     store::{AttemptRequest, ClaimedStory, InferenceClass, OptionalStorySource},
     world::narrator::StoryDisclosure,
 };
@@ -32,19 +35,15 @@ const INSTRUCTIONS: &str = "You are the player's Narrator in Open Legend. Descri
 const CONTEXT_BYTES: usize = 24_000;
 const OUTPUT_TOKENS: usize = 1800;
 
+#[derive(Clone)]
 pub(crate) struct NarratorModel {
     pub(crate) destination: ProviderDestination,
     pub(crate) requested: String,
     pub(crate) ceiling: u64,
     pub(crate) amount: u64,
-    pub(crate) macrofold: Option<NarratorMacrofold>,
+    pub(crate) macrofold: Option<MacrofoldCatalog>,
+    pub(crate) direct_prices: Option<Arc<DirectPrices>>,
     pub(crate) timeout: Duration,
-}
-
-pub(crate) struct NarratorMacrofold {
-    pub(crate) billing: BillingMode,
-    pub(crate) connection: Option<String>,
-    pub(crate) output_mode: OutputMode,
 }
 
 pub(super) struct NarrationAnswer {
@@ -370,27 +369,16 @@ impl NarratorModel {
         }
         let prompt = json_record(&context).map_err(|_| CallFailure::Invalid)?;
         let allocation = self.amount.to_string();
-        let billing = self.macrofold.as_ref().map(|route| match route.billing {
-            BillingMode::Byok => "byok",
-            BillingMode::Managed => "managed",
-        });
-        let route = self.macrofold.as_ref().map(|entry| MacrofoldRoute {
-            workspace_id: None,
-            binding: MacrofoldBinding::Catalog {
-                provider: "openai",
-                model: &self.requested,
-                billing_mode: billing.expect("configured billing"),
-                provider_connection_id: entry.connection.as_deref(),
-                output_mode: entry.output_mode,
-            },
-            max_cost_micro_usd: &allocation,
-            timeout_seconds: self.timeout.as_secs(),
+        let billing = self.macrofold.as_ref().map(|route| route.billing);
+        let route = self.macrofold.as_ref().map(|catalog| {
+            catalog.route(&self.requested, &allocation, self.timeout.as_secs())
         });
         let id = claim.attempt_id();
         let request = provider::generation_request(
             &self.destination,
             &self.requested,
             route,
+            self.direct_prices.as_ref(),
             Generation {
                 schema_name: "private_narration",
                 schema: schema(),
@@ -399,6 +387,7 @@ impl NarratorModel {
                 effort: Some("low"),
                 max_output_tokens: OUTPUT_TOKENS,
                 stream: false,
+                direct_json_schema_bytes: None,
             },
             &id,
             budget,
@@ -419,7 +408,7 @@ impl NarratorModel {
             },
             requested_model: self.requested.clone(),
             context_digest: sha256_hex(prompt.as_bytes()),
-            macrofold_billing_mode: billing,
+            macrofold_billing_mode: billing.map(|mode| mode.as_str()),
             // The recipient-bound SQL source projections were already
             // durable before this claim. Its live witness is separate.
             deadline,
@@ -431,7 +420,6 @@ impl NarratorModel {
         drop(sources);
         drop(source_ids);
         drop(_context);
-        let mode = self.macrofold.as_ref().map(|entry| entry.billing);
         let parser = budget.clone();
         let handles = custody(budget, required.capacity())?;
         dispatch
@@ -439,13 +427,12 @@ impl NarratorModel {
                 call,
                 permit,
                 stop,
-                decode_provider(mode, budget.clone(), move |body| {
+                decode_provider(billing, budget.clone(), move |body| {
                     let _handles = handles;
-                    if mode.is_some() {
+                    if billing.is_some() {
                         decode(macrofold_generation_text(body)?, &required, existing, &parser)
                     } else {
-                        let text = provider::direct_text(body, &parser)
-                            .map_err(|_| CallFailure::Invalid)?;
+                        let text = openai_generation_text(body, &parser)?;
                         decode(&text.text, &required, existing, &parser)
                     }
                 }),

@@ -436,11 +436,12 @@ impl GameClock {
                         if let Some(inputs) = inputs {
                             inputs.exclude(ClockInputReset::NewEpoch)?;
                         }
-                        if !paused {
-                            saves.resume_semantic_index();
-                        }
                     }
+                    // Publish before waking a worker that observes this clock.
                     world.publish_decision_clock(paused);
+                    if identity.is_some() && !paused {
+                        saves.resume_semantic_index();
+                    }
                     maintenance.publish(snapshot);
                     saves.signal_view();
                     Ok(())
@@ -647,9 +648,6 @@ impl GameClock {
                         if let Some(inputs) = inputs {
                             inputs.exclude(ClockInputReset::PauseChanged(next.paused))?;
                         }
-                        if !next.paused {
-                            saves.resume_semantic_index();
-                        }
                     } else if previous.speed != next.speed {
                         // The accepted change does not rescale earlier time or
                         // either held input. The new ratio starts at this cut.
@@ -664,6 +662,9 @@ impl GameClock {
                         offers.cutover = at;
                     }
                     world.publish_decision_clock(next.paused);
+                    if reset_elapsed && !next.paused {
+                        saves.resume_semantic_index();
+                    }
                     Ok(())
                 },
             )
@@ -828,7 +829,9 @@ impl GameClock {
                         let save = if product.is_read_only_navigation_wait() {
                             None
                         } else {
-                            Some(prepare.stage(&product, None)?)
+                            Some(prepare.stage_speech(
+                                &product, None, None, crate::player_http::voices::Speaker::Activity,
+                            )?)
                         };
                         Ok(Advance {
                             seconds: accepted_at - clock.at,

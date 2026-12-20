@@ -52,7 +52,6 @@ mod transfer_item;
 mod eating;
 mod drop;
 mod pickup;
-mod inspect_activities;
 mod descriptive_act;
 mod encounter_control;
 mod inspect_item;
@@ -231,6 +230,7 @@ pub(crate) struct CommandCursor {
     exposure: Option<super::exposure::CommandExposure>,
     options: CommandOptions,
     preparation_mode: Option<super::WorkTransitionMode>,
+    reused_cook_approach: Option<bool>,
     discovery_approaching: bool,
     discovery_starts_work: bool,
     chosen_contact: Option<crate::contact::review::ChosenContact>,
@@ -459,6 +459,7 @@ impl CommandCursor {
             exposure: None,
             options,
             preparation_mode: None,
+            reused_cook_approach: None,
             discovery_approaching: false,
             discovery_starts_work: false,
             chosen_contact: None,
@@ -761,17 +762,41 @@ impl CommandCursor {
         self.preparation_mode = Some(mode);
         self
     }
+    pub(super) fn prepared_approaching(&self) -> bool {
+        self.discovery_approaching
+            || self.action.as_ref().is_some_and(|action| {
+                action.stage == "approaching" && !action.is_evading()
+            })
+    }
+
+    pub(super) fn reuse_cook(
+        &mut self, prior: &NativeCommand, approaching: bool,
+    ) -> Result<(), ExecutionError> {
+        let (
+            NativeCommand::Cook { envelope, definition, heat_id, inputs },
+            NativeCommand::Cook {
+                envelope: previous, definition: recipe, heat_id: heat, inputs: ingredients,
+            },
+        ) = (&self.command, prior) else {
+            return Err(ExecutionError::Invariant);
+        };
+        if !matches!(self.phase, Phase::Start)
+            || self.preparation_mode != Some(super::WorkTransitionMode::Enqueue)
+            || envelope.actor_id != previous.actor_id
+            || definition != recipe || heat_id != heat || inputs != ingredients
+        {
+            return Err(ExecutionError::Invariant);
+        }
+        self.reused_cook_approach = Some(approaching);
+        Ok(())
+    }
+
     fn prepare_view(
         &mut self,
         view: &mut ActivityView,
         ordinary: &crate::worlds::InstalledOrdinaryActionRules,
     ) -> Result<(), ExecutionError> {
-        if self.discovery_approaching
-            || self
-                .action
-                .as_ref()
-                .is_some_and(|action| action.stage == "approaching" && !action.is_evading())
-        {
+        if self.prepared_approaching() {
             self.reserve(
                 crate::activity::approach_view_bytes(
                     view,
@@ -1886,7 +1911,13 @@ impl CommandCursor {
                         }
                         NativeCommand::Craft { .. } => self.prepare_craft(core)?,
                         NativeCommand::Cook { .. } => {
-                            if self.prepare_cook(core)? {
+                            if let Some(approaching) = self.reused_cook_approach.take() {
+                                // All physical facts match the successful Cook
+                                // preview in the same private candidate.
+                                self.discovery_approaching = approaching;
+                                self.discovery_starts_work = true;
+                                self.phase = Phase::Choice;
+                            } else if self.prepare_cook(core)? {
                                 return Ok(Progress::Geometry);
                             }
                         }
@@ -1930,11 +1961,6 @@ impl CommandCursor {
                         NativeCommand::Follow { .. } => {
                             if self.prepare_follow(core)? {
                                 return Ok(Progress::Geometry);
-                            }
-                        }
-                        NativeCommand::InspectActivities { .. } => {
-                            if let Some(event) = self.inspect_activities(core, &actor_id)? {
-                                return Ok(Progress::Occurrence(event));
                             }
                         }
                         NativeCommand::Guard { .. } => {
@@ -3427,7 +3453,6 @@ fn actor_problem(
             | NativeCommand::EncounterPreference { .. }
             | NativeCommand::WithdrawAttempt { .. }
             | NativeCommand::InspectInventory { .. }
-            | NativeCommand::InspectActivities { .. }
     ) && entity.has_memory()
         && core.state.activity.header.admitted >= core.state.activity.limits.retained_records
     {

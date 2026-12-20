@@ -41,4 +41,6 @@ void SetOpenLegendInventoryWriting(SWidget& Widget, TFunction<OpenLegend::FObjec
 void ReportOpenLegendInventoryWrite(SWidget& Widget, const OpenLegend::FObject& Command, bool bAccepted, const FString& Message);
 void ReportOpenLegendInventoryChanged(SWidget& Widget);
 void ReportOpenLegendJournalWrite(SWidget& Widget, const TSharedPtr<const FJsonObject>& Command, bool bSaved);
+bool OpenLegendShowingEvents(const SWidget& Widget);
+void OpenLegendFilterSpeech(SWidget& Widget);
 void OpenOpenLegendPlans(SWidget& Widget, bool bReviewReminder = false);

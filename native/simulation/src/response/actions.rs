@@ -48,6 +48,27 @@ pub(super) fn transition(mode: PlanMode) -> WorkTransitionMode {
         PlanMode::Interrupt => WorkTransitionMode::Interrupt,
     }
 }
+
+/// Reject an unsupported request even when the actor was idle. A mismatch
+/// alone says nothing about whether the world changed during the decision.
+pub(super) fn work_refusal(
+    stale: bool,
+    offered: WorkTransitionMode,
+    requested: PlanMode,
+) -> Option<(&'static str, &'static str)> {
+    if stale {
+        Some(("stale-plan", "The current task changed."))
+    } else if offered == WorkTransitionMode::Continue || offered == transition(requested) {
+        None
+    } else {
+        let message = match requested {
+            PlanMode::Interrupt => "This action can’t interrupt a task.",
+            PlanMode::Replace => "This action can’t replace a task.",
+            PlanMode::Enqueue => "This action can’t be queued.",
+        };
+        Some(("work-transition", message))
+    }
+}
 fn truthy(value: Option<&SqlCell>) -> bool {
     value.is_some_and(|v| !v.is_null() && v.as_text().is_none_or(|s| !s.is_empty()))
 }
@@ -88,7 +109,6 @@ fn command(
                 | "hunt"
                 | "cancel"
                 | "withdraw-attempt"
-                | "inspect-activities"
                 | "inspect-inventory"
         )
     ) && !catalogue_only {
@@ -203,6 +223,24 @@ pub(super) fn target_gate(
             budget,
         )?));
     }
+    let event_contact = |target: &str| {
+        input.native.as_ref()
+            .and_then(|native| native.event_links.as_ref().map(|links| (native, links)))
+            .map(|(native, links)| links.current(
+                core.state, &input.reads.current, &native.sources, Some(target),
+            ))
+            .transpose()
+            .map(Option::flatten)
+    };
+    if op.kind == ResponseKind::Talk
+        && data.get("addresseeRole").and_then(SqlCell::as_str) == Some("event-body")
+        && let Some(target) = direct.and_then(SqlCell::as_str)
+        && event_contact(target)? != Some(true)
+    {
+        return Ok(Some(ComponentResult::prepare(
+            false, "stale-body", "The observed body is no longer the same current observation.".into(), budget,
+        )?));
+    }
     if let Some(slots) = slots {
         let invalid_tool = ["itemId", "instrumentId"].iter().any(|&role| {
             slots
@@ -249,13 +287,16 @@ pub(super) fn target_gate(
     } else {
         &[]
     };
+    let watch_subject = (op.kind == ResponseKind::Plan)
+        .then(|| data.get("watch").and_then(|watch| watch.get("subjectId")).and_then(SqlCell::as_str))
+        .flatten();
     let choices = || steps.iter().chain(known.then_some(data)).filter_map(|step| {
         step.get("actionId").and_then(SqlCell::as_str).and_then(|id| input.actions.get(id))
     });
-    let literal = (op.kind == ResponseKind::Act && kind == Some("proposal"))
+    let proposal = (op.kind == ResponseKind::Act && kind == Some("proposal"))
         .then(|| attempts.iter().find(|attempt| attempt.operation_id.as_deref() == Some(op.local_id)))
-        .flatten()
-        .and_then(|attempt| attempt.approach.as_deref());
+        .flatten();
+    let literal = proposal.and_then(|attempt| attempt.approach.as_deref());
     let targets = || {
         choices()
             .filter_map(|choice| choice.invocation.as_ref())
@@ -384,7 +425,8 @@ pub(super) fn target_gate(
     for subject in choices().filter_map(|choice| choice.approach.as_deref()).chain(literal) {
         let id = subject.id.as_str();
         let current = scope.as_ref().map(|scope| scope.observed(id, "body")).transpose()?.flatten();
-        if current.is_none_or(|body| body.field.id != subject.lease)
+        if event_contact(id)? == Some(false)
+            || current.is_none_or(|body| body.field.id != subject.lease)
             || input.entity_leases.get(id).is_some_and(|lease| *lease != subject.lease)
             || core.state.physical.entities.get(id).is_none_or(|entity| entity.physical_life() != subject.life)
             || !target_current(core, actor, id, Some(&subject.episode))
@@ -400,7 +442,24 @@ pub(super) fn target_gate(
             )?));
         }
     }
+    // A literal description can bind a target through its native command
+    // even when the response did not supply a separate target field.
+    for target in watch_subject.into_iter().chain(
+        proposal.into_iter().flat_map(|attempt| &attempt.commands)
+            .flat_map(|command| raw_targets(command, actor)),
+    ) {
+        if event_contact(target)? == Some(false) {
+            return Ok(Some(ComponentResult::prepare(
+                false, "stale-body", "The observed body is no longer the same current observation.".into(), budget,
+            )?));
+        }
+    }
     for target in targets().chain(roles()) {
+        if event_contact(target)? == Some(false) {
+            return Ok(Some(ComponentResult::prepare(
+                false, "stale-body", "The observed body is no longer the same current observation.".into(), budget,
+            )?));
+        }
         if let Some(lease) = input.entity_leases.get(target) {
             let current = scope
                 .as_ref()
@@ -494,7 +553,6 @@ pub(super) fn selected(
             | NativeCommand::TransferItem { .. }
             | NativeCommand::Cancel { .. }
             | NativeCommand::WithdrawAttempt { .. }
-            | NativeCommand::InspectActivities { .. }
             | NativeCommand::Ranged {
                 intent: crate::commands::RangedIntent::Release { .. },
                 ..
@@ -706,9 +764,11 @@ pub(super) fn prepare(
             raw.insert("targetId".into(), target.clone());
             raw.insert(
                 "targetRole".into(),
-                data.get("addresseeRole")
-                    .cloned()
-                    .unwrap_or_else(|| "body".into()),
+                if data.get("addresseeRole").and_then(SqlCell::as_str) == Some("remembered") {
+                    "remembered".into()
+                } else {
+                    "body".into()
+                },
             );
         }
         if let Some(report) = data.get("directions").filter(|value| !value.is_null()) {
@@ -839,12 +899,12 @@ pub(super) fn prepare(
                     Err(result) => result,
                 });
             }
-            if !choice.expected_work.current(core.state, actor)
-                || (choice.transition != WorkTransitionMode::Continue
-                    && transition(mode) != choice.transition)
-                || stale()
-            {
-                return result(false, "stale-plan", "The current task changed.", budget);
+            if let Some((code, message)) = work_refusal(
+                !choice.expected_work.current(core.state, actor) || stale(),
+                choice.transition,
+                mode,
+            ) {
+                return result(false, code, message, budget);
             }
             if let Some(choice) = &choice.learned {
                 return learned_invocation(core, actor, id, choice, None, budget);

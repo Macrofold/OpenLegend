@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                             | Last updated |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The native changes are integrated. Combined player and owner, voluntary learning, deployed streaming and performance acceptance remain open. | 2026-12-10   |
+| In progress | The native changes are integrated. Combined player and owner, voluntary learning, deployed streaming and performance acceptance remain open. | 2026-12-19   |
 
 Implementation was authorized in chat. The original proposal was prepared on October 2, 2026 against local `main` / refreshed `origin/main` at `6664144a`; assigned implementation worktrees inherit planning commit `8005f7c7245cfecec128652efe3ef07926604e0a`. Branch evidence and combined acceptance remain separate in the delivery tracker. The expanded allocation is **five AI-assisted engineers × 80 hours = 400 engineer-hours** over the requested week: 312 hours of scoped delivery, including focused checks, and 88 hours of shared integration, review and qualification. This supersedes the original 200-hour allocation. Estimates assume repository familiarity; no fixed AI speed multiplier or guaranteed completion time is asserted.
 
@@ -73,7 +73,7 @@ The original kickoff instructed: before assigning PW01, inspect the then-unfinis
 ## Engineer 1 — choices and results that can be trusted
 
 1. If Ada chooses food while an AI request is waiting and that food leaves her inventory, reject that action when the answer is admitted. Say what became unavailable; do not report it as queued successfully. Preserve independent valid speech. Recheck again when execution begins because the world can change after admission.
-2. If Ada has inspected another page of learned activities, refreshing current action feasibility must not remove those activities or their continuation options. Expired or changed choices receive an explicit current explanation.
+2. When Ada considers a [relevant learned method](action-experience-feature-spec.md#learned-methods-in-ordinary-decisions), refreshing current action feasibility must preserve the valid option and available continuations, even if she learned it after the first four. Expired or changed choices receive an explicit current explanation.
 3. If a character selects a permitted pack/take option, the response path must execute the exact native transfer rather than send it to an incompatible plan path. Preserve normal access checks, receipts and independent speech.
 4. After server restart, interrupted AI work must stop appearing as indefinitely pending in Intelligence. Show the actual interrupted/stale outcome without replaying the request or releasing uncertain spending.
 5. A character remembering their own promise sees “I said…” with the original attribution. Unknown other speakers stay unknown; repairing wording must not reveal a hidden name.

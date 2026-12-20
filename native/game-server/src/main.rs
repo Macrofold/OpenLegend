@@ -10,6 +10,7 @@ use std::path::PathBuf;
 mod checkpoint_file;
 
 const USAGE: &str = "Usage: openlegend-game-server serve|check-open|initialize-storage RELEASE_DIRECTORY
+       openlegend-game-server voice-ledger RELEASE_DIRECTORY < request.json
        openlegend-game-server backup-world RELEASE_DIRECTORY NEW_BACKUP_DIRECTORY
        openlegend-game-server restore-world RELEASE_DIRECTORY BACKUP_DIRECTORY
        openlegend-game-server restore-world RELEASE_DIRECTORY BACKUP_DIRECTORY --replace OPERATION_ID
@@ -29,10 +30,16 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
         }
         return Ok(checkpoint_file::write(&release, &id, &nonce)?);
     }
-    run(mode, release, arguments)
+    let mut runtime = tokio::runtime::Builder::new_multi_thread();
+    // Unoptimized profiling keeps a second command future on the async
+    // worker stack. Match the native compute pool for diagnostic builds.
+    #[cfg(all(debug_assertions, feature = "profile-campaign"))]
+    if std::env::var_os("RUST_MIN_STACK").is_none() {
+        runtime.thread_stack_size(8 * 1024 * 1024);
+    }
+    runtime.enable_all().build()?.block_on(run(mode, release, arguments))
 }
 
-#[tokio::main]
 async fn run(
     mode: Option<OsString>,
     release: PathBuf,
@@ -49,6 +56,17 @@ async fn run(
         Some("initialize-storage") if arguments.next().is_none() => {
             let state = initialize_storage(&release, database).await?;
             write_report(&serde_json::json!({"installation": state}))
+        }
+        Some("voice-ledger") if arguments.next().is_none() => {
+            use std::io::Read;
+            // Account IDs and provider references do not belong in process lists.
+            let mut request = Vec::new();
+            io::stdin().lock().take(16_385).read_to_end(&mut request)?;
+            if request.len() > 16_384 {
+                return Err("Voice ledger request exceeds 16 KiB".into());
+            }
+            let result = openlegend_game_server::boot::voice_ledger(&release, database, &request).await?;
+            write_report(&result)
         }
         Some("check-open") if arguments.next().is_none() => {
             let server = CurrentServer::open(&release, database, 1).await?;

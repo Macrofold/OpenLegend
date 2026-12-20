@@ -61,7 +61,7 @@ enum IntakeOutput {
     Witness,
     Packets,
     Schedule,
-    Queue,
+    Queue { urgent: f64 },
     QueuePacket,
 }
 enum PreparedIntake {
@@ -85,7 +85,7 @@ pub struct NpcQueueInputs {
     pub values: Vec<String>,
     pub dependency_token: String,
     pub awareness_through: u64,
-    pub urgency: f64,
+    pub last_urgent: Option<u64>,
     pub discovery_reservation: Option<String>,
     _storage: ByteReservation,
 }
@@ -502,8 +502,9 @@ pub(crate) fn capture_queue_inputs(
     state: &SimulationState,
     request: &NpcIntakeReadRequest,
     budget: &ByteBudget,
+    urgent: f64,
 ) -> Result<NpcQueueInputs, ExecutionError> {
-    match prepare(state, request, IntakeOutput::Queue, budget)? {
+    match prepare(state, request, IntakeOutput::Queue { urgent }, budget)? {
         PreparedIntake::Queue(value) => Ok(value),
         _ => Err(ExecutionError::Invariant),
     }
@@ -548,8 +549,12 @@ fn prepare(
         speech_event: &state.installed.occurrence_rules.value().speech_event,
         speech_result: account_law.result_event_type("say"),
     });
-    let (awareness_through, urgency) =
-        intake_urgency(&state.experience, id, request.weighed_through, personal)?;
+    let threshold = match output {
+        IntakeOutput::Queue { urgent } => urgent,
+        _ => f64::INFINITY,
+    };
+    let (awareness_through, urgency, last_urgent) =
+        intake_urgency(&state.experience, id, request.weighed_through, personal, threshold)?;
     use crate::reception::AttentionReadProduct;
     let attention_output = match output {
         IntakeOutput::Packets => AttentionReadProduct::Bridge,
@@ -569,7 +574,7 @@ fn prepare(
         .as_ref()
         .and_then(|owners| owners.get(id));
     let current_count = current.map_or(0, |owner| owner.current.len());
-    let queue_only = matches!(output, IntakeOutput::Queue | IntakeOutput::QueuePacket);
+    let queue_only = matches!(output, IntakeOutput::Queue { .. } | IntakeOutput::QueuePacket);
     let reconsideration_bytes = size_of::<Reconsideration<'_>>() * if full { 2 } else { 1 };
     let bytes = count
         .checked_mul(reconsideration_bytes)
@@ -833,7 +838,7 @@ fn prepare(
             .minds
             .as_ref()
             .is_some_and(|minds| minds.contains_key(id));
-    if matches!(output, IntakeOutput::Queue) {
+    if matches!(output, IntakeOutput::Queue { .. }) {
         let world_id = &state.physical.header.id;
         let generation = &state.generation;
         let reservation = actor.agency.semantic.as_ref().and_then(|semantic| {
@@ -863,7 +868,7 @@ fn prepare(
             values: tokens,
             dependency_token: dependencies,
             awareness_through,
-            urgency,
+            last_urgent,
             discovery_reservation: reservation.map(str::to_owned),
             _storage: token_storage,
         }));

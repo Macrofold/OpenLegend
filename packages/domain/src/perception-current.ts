@@ -104,6 +104,8 @@ export type CurrentStoredField = Omit<LiveFacetSupport, EnvelopeMetadata | 'revi
   originalOrdinal: number;
   /** Actual received content generation; independent of confirmation clocks. */
   semanticRevision: number;
+  /** First sample of uninterrupted sight of this physical life. */
+  detectionSpan?: number;
 };
 /** A current group partitions held fields with identical actual receipt/check semantics.
  * Old group versions are replaced, never accumulated in this contact. */
@@ -1407,7 +1409,7 @@ export function currentFacetSupport(
   input: CurrentFacetRecord,
   proof = currentFacetProof(owner, input),
 ): LiveFacetSupport {
-  const { semanticRevision: _generation, ...field } = fieldValues(input);
+  const { semanticRevision: _generation, detectionSpan: _span, ...field } = fieldValues(input);
   return {
     ...field,
     ...currentFacetGrant(owner, input),

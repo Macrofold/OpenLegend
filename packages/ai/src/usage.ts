@@ -29,6 +29,42 @@ export function modelTokenPrices(
     : undefined;
 }
 
+/** Responses reprices the full request above these models' standard context tier. */
+export function openAiResponsesRates(
+  model: string,
+  prices: TokenPrices,
+  inputTokens: number,
+): TokenPrices {
+  if (inputTokens <= 272_000 || (model !== 'gpt-6-luna' && model !== 'gpt-6.1-terra'))
+    return prices;
+  return {
+    inputUsdPerMillion: 2 * prices.inputUsdPerMillion,
+    outputUsdPerMillion: 1.5 * prices.outputUsdPerMillion,
+    ...(prices.cachedInputUsdPerMillion === undefined
+      ? {}
+      : { cachedInputUsdPerMillion: 2 * prices.cachedInputUsdPerMillion }),
+    ...(prices.cacheWriteInputUsdPerMillion === undefined
+      ? {}
+      : { cacheWriteInputUsdPerMillion: 2 * prices.cacheWriteInputUsdPerMillion }),
+  };
+}
+
+/** Reserve using the most expensive supported input category within the request envelope. */
+export function openAiResponsesCostBoundUsd(
+  model: string,
+  prices: TokenPrices,
+  inputTokens: number,
+  outputTokens: number,
+): number {
+  const rates = openAiResponsesRates(model, prices, inputTokens);
+  const maximumInput = Math.max(
+    rates.inputUsdPerMillion,
+    rates.cachedInputUsdPerMillion ?? 0,
+    rates.cacheWriteInputUsdPerMillion ?? 0,
+  );
+  return (inputTokens * maximumInput + outputTokens * rates.outputUsdPerMillion) / 1e6;
+}
+
 /** Estimate from explicit rates. Undefined means unpriced, never free. */
 export function estimateCostUsd(
   usage: TokenUsage | undefined,

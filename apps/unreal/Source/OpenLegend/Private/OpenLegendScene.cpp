@@ -1705,6 +1705,26 @@ TOptional<AOpenLegendScene::FHealthBar> AOpenLegendScene::BodyHealth(const FObje
     return {};
 }
 
+bool AOpenLegendScene::SpeechHead(bool bSelf, const FString& ContactId, FVector& Head, bool& bRendered) const
+{
+    const FContact* Contact = !bSelf && !ContactId.IsEmpty() ? Contacts.Find(ContactId) : nullptr;
+    const auto* BodyMesh = bSelf ? OwnBody.Get() : Contact ? Contact->Mesh.Get() : nullptr;
+    if (!BodyMesh) return false;
+    Head = bSelf ? BodyMesh->GetComponentLocation() + FVector(0, 0, OwnHeight * 50)
+        : ToScene(Contact->ShownFoot) + FVector(0, 0, Contact->Height * 100);
+    // Use the renderer's existing occlusion signal. An equipped model can hide
+    // its collision proxy while the illustration or body itself remains visible.
+    const auto Recent = [Now = GetWorld()->GetTimeSeconds()](const UPrimitiveComponent* Component)
+    {
+        return Component && Component->IsVisible() && Component->GetLastRenderTimeOnScreen() > 0
+            && Now - Component->GetLastRenderTimeOnScreen() <= .2;
+    };
+    const auto& Art = bSelf ? OwnArt : Contact->Art;
+    bRendered = Recent(BodyMesh) || Recent(Art.Illustration.Get())
+        || Art.Parts.ContainsByPredicate([&](const auto& Mesh) { return Recent(Mesh.Get()); });
+    return true;
+}
+
 void AOpenLegendScene::VisitBodyHealthBars(TFunctionRef<void(const FVector&, float)> Paint) const
 {
     if (!OwnHealth && ContactHealth.IsEmpty()) return;

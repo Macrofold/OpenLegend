@@ -102,6 +102,11 @@ impl PreviewAttempt {
             return Ok(None);
         };
         let part = talk["text"].as_str().ok_or(CallFailure::Invalid)?;
+        let words = super::performance::spoken_words(part.into());
+        let part = match &words {
+            Some(text) => text.as_unicode().ok_or(CallFailure::Invalid)?,
+            None => part,
+        };
         let Ok(mut speech) = SpeechText::new(GENERATED_SPEECH_UTF16_LIMIT, budget) else {
             return Ok(None);
         };

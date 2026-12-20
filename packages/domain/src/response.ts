@@ -1228,7 +1228,6 @@ export function commitActorResponse(
         [
           'activity',
           'compose',
-          'inspect-activities',
           'teach',
           'handover',
           'transfer-item',

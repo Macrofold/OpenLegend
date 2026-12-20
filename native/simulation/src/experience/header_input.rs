@@ -2,7 +2,7 @@
 //! stays encoded: an unrelated quoted text may contain exact UTF-16 code units
 //! that serde_json::Value cannot represent and must never normalize or reject.
 
-use super::ExperienceError;
+use super::{ExperienceError, PersonalEvidenceMeaning};
 use indexmap::IndexMap;
 use serde_json::{Map, Value, value::RawValue};
 
@@ -65,6 +65,12 @@ const SPEECH: &[(&str, Field)] = &[
     ("addressing", Scalar),
     ("segments", Array(&[("kind", Scalar)])),
 ];
+const EVENT_DATA: &[(&str, Field)] = &[
+    ("personalAgreement", TruePresence),
+    ("agreement", StringPresence),
+    ("speechChoice", StringPresence),
+    ("witnessHelp", StringPresence),
+];
 const ROOT: &[(&str, Field)] = &[
     ("id", Scalar),
     ("actorId", Scalar),
@@ -79,6 +85,7 @@ const ROOT: &[(&str, Field)] = &[
     ("entityIds", Scalar),
     ("literalReferences", Scalar),
     ("eventType", Scalar),
+    ("modality", Scalar),
     ("change", Scalar),
     ("sourceId", Scalar),
     ("targetId", Scalar),
@@ -87,15 +94,6 @@ const ROOT: &[(&str, Field)] = &[
     ("activityObservation", Object(FACT)),
     ("sourceReceipt", Scalar),
     ("retentionClass", Scalar),
-    (
-        "eventData",
-        Object(&[
-            ("personalAgreement", TruePresence),
-            ("agreement", StringPresence),
-            ("speechChoice", StringPresence),
-            ("witnessHelp", StringPresence),
-        ]),
-    ),
     ("expiresAt", Scalar),
     ("speakerId", Scalar),
     ("retention", Scalar),
@@ -201,9 +199,46 @@ fn project_fields<'a>(
 pub(super) fn header_fields(
     fields: &IndexMap<String, Box<RawValue>>,
 ) -> Result<Value, ExperienceError> {
-    project_fields(|name| fields.get(name).map(Box::as_ref), ROOT)
+    project_header(|name| fields.get(name).map(Box::as_ref), None)
 }
-pub(super) fn header_input(encoded: &str) -> Result<Value, ExperienceError> {
+pub(super) fn header_input(
+    encoded: &str,
+    meaning: Option<&dyn PersonalEvidenceMeaning>,
+) -> Result<Value, ExperienceError> {
     let raw: &RawValue = serde_json::from_str(encoded).map_err(|_| invalid())?;
-    object(raw, ROOT)
+    if !raw.get().trim_start().starts_with('{') {
+        return serde_json::from_str(raw.get()).map_err(|_| invalid());
+    }
+    let fields: IndexMap<String, &RawValue> = serde_json::from_str(raw.get()).map_err(|_| invalid())?;
+    project_header(|name| fields.get(name).copied(), meaning)
+}
+
+fn project_header<'a>(
+    get: impl Fn(&str) -> Option<&'a RawValue>,
+    meaning: Option<&dyn PersonalEvidenceMeaning>,
+) -> Result<Value, ExperienceError> {
+    let Value::Object(mut body) = project_fields(&get, ROOT)? else {
+        return Err(invalid());
+    };
+    let Some(raw) = get("eventData") else { return Ok(Value::Object(body)); };
+    let projected = if raw.get().trim_start().starts_with('{') {
+        let fields: IndexMap<String, &RawValue> =
+            serde_json::from_str(raw.get()).map_err(|_| invalid())?;
+        // Use the same disclosure law as the receiver. This bool belongs only
+        // to the in-memory header, and the original account stays untouched.
+        if body.get("modality").and_then(Value::as_str) == Some("observed")
+            && body.get("targetId").and_then(Value::as_str).is_some()
+            && let Some(field) = meaning.and_then(|law| {
+                law.combat_contact_field(body.get("eventType")?.as_str()?)
+            })
+            && fields.get(field).is_some_and(|value| value.get().trim() == "true")
+        {
+            body.insert("witnessedContact".into(), Value::Bool(true));
+        }
+        project_fields(|name| fields.get(name).copied(), EVENT_DATA)?
+    } else {
+        serde_json::from_str(raw.get()).map_err(|_| invalid())?
+    };
+    body.insert("eventData".into(), projected);
+    Ok(Value::Object(body))
 }

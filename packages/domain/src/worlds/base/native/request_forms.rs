@@ -258,10 +258,6 @@ fn compile_input(
             c["destination"] = serde_json::to_value(point).ok()?;
         }
         ("base:inspect-possessions", "inspect-inventory") => {}
-        ("base:inspect-past-work", "inspect-activities") => {
-            c["after"] = (-1).into();
-            c["methodAfter"] = 0.into();
-        }
         ("base:inspect-container", "inspect-inventory") => put(&mut c, &["containerId"])?,
         ("base:inspect-item", "inspect-inventory") => {
             put(&mut c, &["itemId"])?;

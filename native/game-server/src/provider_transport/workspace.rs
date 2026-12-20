@@ -374,6 +374,7 @@ impl ProviderDestination {
             observation: Some(self.clone()),
             deployment: None,
             worker: None,
+            direct_prices: None,
         })
     }
 }

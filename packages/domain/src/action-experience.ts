@@ -327,7 +327,6 @@ export interface ActivityAcquisition {
   bindings: Record<string, ActivityBinding>;
 }
 export interface ActivityLearningCursor {
-  inspection?: { eventId: string; after: number; methodAfter?: number };
   after: string | null;
   position?: number;
   examined?: string[];
@@ -1683,6 +1682,9 @@ export function validateActionExperience(world: WorldState): void {
   if (resident > state.admitted) throw new Error('Activity storage accounting is incomplete.');
   for (const cursor of Object.values(state.learning)) {
     if (
+      Object.keys(cursor).some(
+        (key) => !['after', 'position', 'examined', 'pending', 'assessed'].includes(key),
+      ) ||
       !Array.isArray(cursor.assessed) ||
       cursor.assessed.length > ACTIVITY_LIMITS.assessed ||
       cursor.assessed.some((value) => typeof value !== 'string') ||
@@ -1692,13 +1694,6 @@ export function validateActionExperience(world: WorldState): void {
       cursor.pending.length > ACTIVITY_LIMITS.page ||
       (cursor.examined?.length ?? 0) > ACTIVITY_LIMITS.visits ||
       [...cursor.pending, ...(cursor.examined ?? [])].some((id) => !isSafeRecordId(id)) ||
-      (cursor.inspection !== undefined &&
-        (!isSafeRecordId(cursor.inspection.eventId) ||
-          !Number.isSafeInteger(cursor.inspection.after) ||
-          cursor.inspection.after < -1 ||
-          (cursor.inspection.methodAfter !== undefined &&
-            (!Number.isSafeInteger(cursor.inspection.methodAfter) ||
-              cursor.inspection.methodAfter < 0)))) ||
       (cursor.position !== undefined &&
         (!Number.isSafeInteger(cursor.position) || cursor.position < -1))
     )

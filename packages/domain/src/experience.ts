@@ -264,7 +264,11 @@ export interface Awareness {
   observations?: import('./perception-evidence.js').ObservationContribution[];
   sourceSubject?: import('./knowledge.js').ObserverSubject;
   /** Names and identities admitted at this occurrence; later knowledge cannot rewrite them. */
-  references?: Array<{ id: string; label: string; role: 'actor' | 'target' | 'participant' }>;
+  references?: Array<{
+    id: string;
+    label: string;
+    role: 'actor' | 'target' | 'participant' | 'attacker';
+  }>;
   /** Non-speech payload permitted at occurrence time; never rebuilt from raw history. */
   eventData?: NonNullable<WorldEvent['data']>;
   /** Exact observable facts learned at encounter/inspection time, not generated prose. */

@@ -274,6 +274,16 @@ impl Inspection {
         } else {
             "A personally acquired goal, capability or bodily condition changed.".into()
         };
+        #[cfg(feature = "profile-campaign")]
+        if crate::profile::reaction::enabled() {
+            use crate::profile::reaction::{mark, opaque};
+            for item in &unseen {
+                mark("source", || [
+                    ("opportunity", opaque(&opportunity)), ("id", opaque(item.id())),
+                    ("kind", item.kind as u64), ("sequence", item.sequence()),
+                ]);
+            }
+        }
         Ok(Proposal {
             route_choice: facts.route_decision.clone(),
             references: unseen

@@ -179,7 +179,6 @@ export interface CommandInput {
     | 'replenish'
     | 'status-effect'
     | 'inspect-inventory'
-    | 'inspect-activities'
     | 'cancel'
     | 'resume-work'
     | 'recover'
@@ -209,8 +208,6 @@ export interface CommandInput {
   injuryRevision?: number;
   bindings?: Record<string, string | SurfacePoint>;
   resume?: boolean;
-  historyAfter?: number;
-  methodAfter?: number;
   after?: string;
   containerId?: string;
   expectedScope?: string;
@@ -858,7 +855,26 @@ export interface RecipeView extends RecipeDetailsView {
 
 export type SpeechVolume = 'whisper' | 'normal' | 'shout';
 export type SpeechParticipant = Omit<Named, 'name'> & { nameAtTime: string };
+export interface VoicePermissions {
+  revision: string;
+  send: boolean;
+  listen: boolean;
+  available: boolean;
+  notice: string;
+}
+
+export interface SpeechReadingPart {
+  segment: number;
+  /** Half-open UTF-16 range in the listener's heard segment. */
+  start: number;
+  end: number;
+  language?: string;
+  endsPassage: boolean;
+}
+
 interface SpeechAcquisition {
+  readingParts?: SpeechReadingPart[];
+  playAfterEventId?: string;
   speaker: SpeechParticipant | null;
   /** Actually understood introduction claim, not canonical identity proof. */
   nameClaim?: string;
@@ -881,6 +897,8 @@ export type PerceivedSpeech = SpeechAcquisition &
       }
     | {
         perception: 'heard' | 'self';
+        /** Live playback hints for an associated speaker. Absence calls for a neutral reading. */
+        voice?: { variant: number; pitch: number; rate: number };
         addressing: 'ambient' | 'directed';
         intelligibility: 'none' | 'partial' | 'clear';
         segments: Array<{ kind: 'heard'; text: string } | { kind: 'unintelligible' }>;
@@ -1106,6 +1124,8 @@ export interface WorldEventSourcesView {
 }
 
 export interface PublicEvent {
+  /** Omission denotes a single complete publication at revision zero. */
+  speechPublication?: { revision: number; state: 'open' | 'interrupted' | 'complete' };
   sound?: {
     kind?: 'voice-like';
     acquisition: 'self' | 'external';
@@ -1130,7 +1150,7 @@ export interface PublicEvent {
   references?: Array<{
     id: string;
     label: string;
-    role: 'actor' | 'target' | 'participant';
+    role: 'actor' | 'target' | 'participant' | 'attacker';
     kind: 'historical';
     /** Independent current permission, never inferred from historical identity. */
     contactReference?: string;

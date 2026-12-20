@@ -85,7 +85,7 @@ pub use maintenance::{
     RuntimeConsolidationBinding, RuntimeConsolidationDream, RuntimeConsolidationGroup,
     RuntimeConsolidationReading, RuntimeConsolidationReadings,
     RuntimeConsolidationReferenceBinding, RuntimeConsolidationTicket, RuntimeDreamReview,
-    RuntimeHourlyReview, RuntimeMaintenancePublication, RuntimeMaintenanceRead, RuntimeMemoryIndex,
+    RuntimeHourlyReview, RuntimeMaintenancePublication, RuntimeMaintenanceRead, RuntimeMemoryIndex, RuntimeMethodIndex,
     RuntimePreparedDream, RuntimeReflectionBinding, RuntimeReflectionEvidenceAlias,
     RuntimeReflectionFile, RuntimeReflectionFiles, RuntimeReflectionOpportunity,
     RuntimeReflectionTicket,
@@ -164,6 +164,7 @@ pub use npc::{
     RuntimeNpcBoundaryFact, RuntimeNpcConsumer, RuntimeNpcDecisionFrame, RuntimeNpcDecisionOrigin,
     RuntimeNpcFeeling, RuntimeNpcFeelingTarget, RuntimeNpcFeelings, RuntimeNpcGuardThreat,
     RuntimeNpcHistoricalPose, RuntimeNpcHistoryWindow, RuntimeNpcIdentity, RuntimeNpcObservedBody,
+    RuntimeNpcLearnedStarts,
     RuntimeNpcOffer, RuntimeNpcOperations, RuntimeNpcPersonalSource, RuntimeNpcPersonalSources,
     RuntimeNpcCoarseSighting, RuntimeNpcPreparationStep, RuntimeNpcPresentedBody, RuntimeNpcPublication, RuntimeNpcRead,
     RuntimeNpcRememberedMove,
@@ -1030,6 +1031,7 @@ impl RuntimeInstallDefinitions {
             active_response: None,
             held_receipts,
             consolidation_watches: None,
+            method_index_watch: std::sync::OnceLock::new(),
             history_policy_id,
             history_policy_revision,
             _history_policy_custody: history_policy_custody,
@@ -1441,6 +1443,7 @@ pub struct NativeWorldSession {
     active_response: Option<npc::ActiveNpcResponse>,
     held_receipts: npc::HeldReceiptRegistry,
     consolidation_watches: Option<Arc<maintenance::witness::ConsolidationWatches>>,
+    method_index_watch: std::sync::OnceLock<std::sync::Mutex<Weak<RuntimeMethodIndex>>>,
     history_policy_id: String,
     history_policy_revision: u64,
     _history_policy_custody: ResidentReservation,
@@ -1833,15 +1836,29 @@ impl NativeWorldSession {
         {
             return Err(failure(FenceError::NotReady));
         }
-        if let Some(watches) = &self.consolidation_watches
-            && watches.active()
-            && self.session.fence().phase() == crate::host::CandidatePhase::Accepted
-        {
-            // The fence is already irrevocably accepted. Read the exact
-            // changes while the prepared owner still has them, before the
-            // save acknowledgement can discard the accepted prefix.
-            let (_, _, _, changes, ..) = self.session.prepared_products(key).map_err(failure)?;
-            watches.observe(changes);
+        if self.session.fence().phase() == crate::host::CandidatePhase::Accepted {
+            let memory = self.consolidation_watches.as_ref().filter(|watches| watches.active());
+            let method = self.method_index_watch.get().and_then(|slot| {
+                let mut watch = slot.lock().unwrap_or_else(|error| error.into_inner());
+                let read = watch.upgrade();
+                if read.is_none() {
+                    *watch = Weak::new();
+                }
+                read
+            }).filter(|read| read.can_refresh());
+            if memory.is_some() || method.is_some() {
+                // The fence is already irrevocably accepted. Read the exact
+                // changes and resulting state while the prepared owner still
+                // holds them, before the save acknowledgement can discard them.
+                let (_, _, _, changes, _, _, _, _, _, state) =
+                    self.session.prepared_products(key).map_err(failure)?;
+                if let Some(watches) = memory {
+                    watches.observe(changes);
+                }
+                if let Some(read) = method {
+                    read.observe(changes, state, &self.budget);
+                }
+            }
         }
         let accepted = self.session.finish_settlement(key).map_err(failure)?;
         self.finish_response_continuation(key, accepted.is_some());

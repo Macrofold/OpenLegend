@@ -47,7 +47,7 @@ impl WaitingSend {
                 if capacity {
                     active.waiting_capacity += 1;
                 } else {
-                    active.waiting_capacity -= 1;
+                    self.owner.release_capacity_preference(active);
                 }
                 *prior_capacity = capacity;
             }
@@ -72,7 +72,9 @@ impl WaitingSend {
             if *count == 0 {
                 active.waiting_actors.remove(&actor);
             }
-            active.waiting_capacity -= usize::from(capacity);
+            if capacity {
+                self.owner.release_capacity_preference(active);
+            }
         }
     }
 
@@ -152,8 +154,23 @@ pub(super) enum Admission {
 }
 
 impl Slots {
+    fn release_capacity_preference(&self, active: &mut Active) {
+        active.waiting_capacity -= 1;
+        if active.waiting_capacity == 0 && active.by_actor.len() < self.maximum {
+            // Several slots can open before Send claims one. Reconsider the
+            // spare slots without reporting another completed decision.
+            self.changed.send_modify(|_| {});
+        }
+    }
+
     pub(super) fn changes(&self) -> watch::Receiver<u64> {
         self.changed.subscribe()
+    }
+
+    /// Advisory only. The transport still enforces the shared network limit.
+    pub(super) fn has_spare_capacity(&self) -> Result<bool, StoreError> {
+        let active = self.active.lock().map_err(|_| StoreError::WriterUnavailable)?;
+        Ok(active.background_capacity(self.maximum) && active.waiting_capacity == 0)
     }
 
     pub(super) fn new(budget: ByteBudget, maximum: usize) -> Self {
@@ -279,7 +296,7 @@ impl Slots {
             .active
             .lock()
             .map_err(|_| StoreError::WriterUnavailable)?;
-        let has_capacity = !active.closed && active.by_actor.len() < self.maximum;
+        let has_capacity = active.background_capacity(self.maximum);
         Ok(select(&|actor, urgent| {
             has_capacity && !active.by_actor.contains_key(actor)
                 && (urgent || !active.has_waiting_send(actor))
@@ -317,6 +334,10 @@ impl Slots {
 }
 
 impl Active {
+    fn background_capacity(&self, maximum: usize) -> bool {
+        !self.closed && self.by_actor.len() < maximum
+    }
+
     fn has_waiting_send(&self, actor: &str) -> bool {
         self.waiting_capacity > 0 || self.waiting_actors.contains_key(actor)
     }
@@ -331,7 +352,19 @@ impl Drop for DecisionSlot {
             .expect("decision ordering owner poisoned");
         active.by_actor.remove(&self.resident.actor);
         active.by_request.remove(&self.resident.id);
-        self.resident.phase.send_replace(Phase::Released);
-        self.owner.changed.send_modify(|count| *count += 1);
+        #[cfg(feature = "profile-campaign")]
+        crate::profile::reaction::mark("slot_released", || [
+            ("actor", crate::profile::reaction::opaque(self.resident.actor.as_str())),
+            ("job", crate::profile::reaction::opaque(self.resident.id.as_str())),
+            ("timeline", crate::profile::reaction::opaque(self.resident.timeline.as_str())),
+        ]);
+        // Always wake capacity waiters. Only a committed job frees new room
+        // for deferred work. A failed admission must not retry itself.
+        let prior = self.resident.phase.send_replace(Phase::Released);
+        self.owner.changed.send_modify(|count| {
+            if matches!(prior, Phase::Accepted) {
+                *count += 1;
+            }
+        });
     }
 }

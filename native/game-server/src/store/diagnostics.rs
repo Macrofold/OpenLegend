@@ -3,7 +3,7 @@
 //! a past stage. All related rows come from one independently held snapshot.
 
 use super::{
-    EscalationReason, Store, StoreError, StoreResult, TerminalOutcome, durable_head,
+    EscalationReason, ModelUsage, Store, StoreError, StoreResult, TerminalOutcome, durable_head,
     read::admitted_query,
 };
 use crate::player_events::SpeechReplyStatus;
@@ -190,9 +190,11 @@ pub(crate) struct SavedReceipt {
     pub completion_uncertain: bool,
     pub http_status: Option<u16>,
     pub provider_error_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub responses_outcome: Option<crate::provider_transport::openai::Outcome>,
     pub macrofold_billing_mode: Option<String>,
     pub estimated_cost_usd: Option<f64>,
-    pub usage: Option<Usage>,
+    pub usage: Option<ModelUsage>,
 }
 
 impl Attempt {
@@ -209,13 +211,6 @@ impl Attempt {
         }
         Some((receipt.macrofold_run.as_ref()?, &receipt.started_at))
     }
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct Usage {
-    input_tokens: u64,
-    output_tokens: u64,
 }
 
 impl Store {

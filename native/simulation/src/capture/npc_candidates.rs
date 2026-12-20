@@ -15,6 +15,7 @@ use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation, CandidateKey};
 use crate::reception::SensoryFacet;
 use crate::response::ResponseWorkIdentity;
+use crate::runtime::RuntimeNpcLearnedStarts;
 use crate::simulation::AcceptedActorRead;
 use crate::state::{Point, SurfacePoint};
 use serde::Serialize;
@@ -38,7 +39,9 @@ pub use product::NpcOfferMeaning;
 mod casting;
 use casting::CastTools;
 mod cooking;
-use cooking::CookingChoices;
+use cooking::{CookingChoices, SuccessfulCooks};
+mod learned;
+use learned::PendingLearned;
 mod fire;
 use fire::FuelChoices;
 mod pickup;
@@ -69,12 +72,9 @@ struct Target {
 #[derive(Clone, Copy)]
 enum Enumerate {
     Visibility,
-    Activities,
-    ActivityHistoryNext,
-    ActivityMethodsNext,
     Inventory,
     Pickup(usize),
-    Learned,
+    Learned(usize, usize),
     Continue,
     Stop,
     GiftProposal(usize, usize, usize),
@@ -98,7 +98,9 @@ pub(crate) struct NpcCandidateCursor {
     actor: String,
     candidate: CandidateKey,
     coverage: Option<NpcOfferCoverage>,
-    inspection: Option<crate::activity::ActivityInspectionNavigation>,
+    learned_starts: Option<RuntimeNpcLearnedStarts>,
+    learned_manifest: Option<crate::activity::LearnedManifestRead>,
+    learned_meter: Option<crate::work::MeterToken>,
     selection: Option<NpcObservationSelection>,
     targets: Vec<Target>,
     stage: Enumerate,
@@ -113,6 +115,7 @@ pub(crate) struct NpcCandidateCursor {
     work_context: Option<NpcWorkContext>,
     child_copy: Option<ByteReservation>,
     pending: Option<PreparedNpcOffer>,
+    pending_learned: Option<PendingLearned>,
     offers: Vec<PreparedNpcOffer>,
     pending_trade_counters: Vec<(usize, PreparedNpcOffer)>,
     work: Option<ResponseWorkIdentity>,
@@ -127,6 +130,8 @@ pub(crate) struct NpcCandidateCursor {
     activity_done: Option<NpcActivityRead>,
     cast_tools: Option<CastTools>,
     cooking: Option<CookingChoices>,
+    successful_cooks: Option<SuccessfulCooks>,
+    learned_coverage_complete: bool,
     fuels: Option<FuelChoices>,
     gift_proposals: Option<GiftProposals>,
     guard_threat: Option<crate::runtime::RuntimeNpcGuardThreat>,
@@ -160,10 +165,6 @@ struct CommandInput<'a> {
     operation: Option<StatusOperation>,
     #[serde(skip_serializing_if = "Option::is_none")]
     destination: Option<&'a SurfacePoint>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    after: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    method_after: Option<u64>,
 }
 impl<'a> CommandInput<'a> {
     fn new(actor: &'a str, id: &'a str, kind: &'a str) -> Self {
@@ -180,8 +181,6 @@ impl<'a> CommandInput<'a> {
             expected_claim_revision: None,
             operation: None,
             destination: None,
-            after: None,
-            method_after: None,
         }
     }
 }
@@ -193,8 +192,9 @@ impl NpcCandidateCursor {
         core: &CoreMutation<'_>,
         read: &AcceptedActorRead,
         expanded: &[usize],
+        event_sources: Option<super::NpcEventSourceSelection<'_>>,
         coverage: Option<NpcOfferCoverage>,
-        inspection: Option<crate::activity::ActivityInspectionNavigation>,
+        learned_starts: Option<RuntimeNpcLearnedStarts>,
         guard_threat: Option<crate::runtime::RuntimeNpcGuardThreat>,
         candidate: CandidateKey,
         budget: &ByteBudget,
@@ -204,16 +204,10 @@ impl NpcCandidateCursor {
         {
             return Err(ExecutionError::InvalidCheckpoint);
         }
-        if inspection.as_ref().is_some_and(|page| {
-            !page.current(
-                core.state,
-                &read.perception.actor_id,
-                read.perception.evidence.cut().observer.physical_life,
-            )
-        }) {
-            return Err(ExecutionError::InvalidCheckpoint);
+        if let Some(starts) = &learned_starts {
+            starts.check_custody(budget)?;
         }
-        let selection = NpcObservationSelection::prepare(core.state, read, expanded, budget)?;
+        let selection = NpcObservationSelection::prepare(core.state, read, expanded, event_sources, budget)?;
         let offered_bodies = coverage.map_or(&[][..], |_| selection.body_ordinals());
         let bytes = offered_bodies
             .len()
@@ -312,7 +306,9 @@ impl NpcCandidateCursor {
             actor: read.perception.actor_id.clone(),
             candidate,
             coverage,
-            inspection,
+            learned_starts,
+            learned_manifest: None,
+            learned_meter: None,
             selection: Some(selection),
             targets,
             stage,
@@ -327,6 +323,7 @@ impl NpcCandidateCursor {
             work_context: Some(work_context),
             child_copy: None,
             pending: None,
+            pending_learned: None,
             offers: Vec::new(),
             pending_trade_counters: Vec::new(),
             work,
@@ -341,6 +338,8 @@ impl NpcCandidateCursor {
             activity_done: None,
             cast_tools: None,
             cooking: None,
+            successful_cooks: None,
+            learned_coverage_complete: true,
             fuels: None,
             gift_proposals: None,
             guard_threat,
@@ -406,9 +405,7 @@ impl NpcCandidateCursor {
             + usize::from(input.quantity.is_some())
             + usize::from(input.expected_claim_revision.is_some())
             + usize::from(input.operation.is_some())
-            + usize::from(input.destination.is_some())
-            + usize::from(input.after.is_some())
-            + usize::from(input.method_after.is_some());
+            + usize::from(input.destination.is_some());
         self.bind_offer(input.id, input.purpose, input, fields, 0, |envelope| {
             let target = || input.target_id.ok_or(ExecutionError::Invariant).map(str::to_owned);
             let definition = || input.definition_id.ok_or(ExecutionError::Invariant).map(str::to_owned);
@@ -417,11 +414,6 @@ impl NpcCandidateCursor {
                     envelope,
                     expected_action_id: input.expected_action_id.map(str::to_owned),
                     dismiss_review: false,
-                },
-                "inspect-activities" => NativeCommand::InspectActivities {
-                    envelope,
-                    history_after: input.after.ok_or(ExecutionError::Invariant)?,
-                    method_after: input.method_after.ok_or(ExecutionError::Invariant)?,
                 },
                 "inspect-inventory" => NativeCommand::InspectInventory {
                     envelope, selected: None, world: None,
@@ -600,6 +592,7 @@ impl NpcCandidateCursor {
         if let Some(child) = self.child.as_mut() {
             child.abort(core)?
         }
+        self.finish_learned_offers(core)?;
         self.done = true;
         Ok(())
     }
@@ -620,18 +613,30 @@ impl NpcCandidateCursor {
                         .description_request
                         .as_ref()
                         .ok_or(ExecutionError::InvalidCheckpoint)?;
-                    if request.binding != answer.binding
-                        || answer.descriptions.len() != self.offers.len()
-                    {
+                    if request.binding != answer.binding {
                         return Err(ExecutionError::InvalidCheckpoint);
                     }
-                    self.reserve(
-                        answer
-                            .descriptions
-                            .heap_bytes()
-                            .ok_or(ExecutionError::Capacity)?,
-                    )?;
-                    for (offer, description) in self.offers.iter_mut().zip(answer.descriptions) {
+                    if answer.descriptions.len() != self.offers.len() {
+                        // The pure formatter may shed precisely the optional
+                        // learned suffix, but every ordinary offer must survive.
+                        let ordinary = request.ordinary_offer_count();
+                        if answer.descriptions.len() != ordinary
+                            || self.discard_learned_offers() != Some(ordinary)
+                        {
+                            return Err(ExecutionError::InvalidCheckpoint);
+                        }
+                    }
+                    self.description_request = None;
+                    let mut descriptions = answer.descriptions;
+                    let bytes = descriptions.heap_bytes().ok_or(ExecutionError::Capacity)?;
+                    if let Err(error) = self.reserve(bytes) {
+                        let Some(first) = self.discard_learned_offers() else {
+                            return Err(error);
+                        };
+                        descriptions.truncate(first);
+                        self.reserve(descriptions.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+                    }
+                    for (offer, description) in self.offers.iter_mut().zip(descriptions) {
                         // Completed interaction terms already carry their
                         // authored wording. The formatter adds no more detail.
                         if matches!(
@@ -655,7 +660,6 @@ impl NpcCandidateCursor {
                         .as_mut()
                         .ok_or(ExecutionError::Invariant)?
                         .finish_labels(answer.activity_labels)?;
-                    self.description_request = None;
                     self.descriptions_done = true;
                 }
                 NpcCandidateAnswer::Geometry(answer) if self.sight.is_some() => {
@@ -669,6 +673,8 @@ impl NpcCandidateCursor {
                     for target in &mut self.targets {
                         target.visible = sight.seen(&target.id) == Some(true);
                     }
+                    let selection = self.selection.as_ref().ok_or(ExecutionError::Invariant)?;
+                    self.targets.retain(|target| target.visible || !selection.event_only(target.body));
                 }
                 NpcCandidateAnswer::Geometry(answer) if self.queries.is_some() => {
                     self.finish_gift_reach(core, answer)?
@@ -713,13 +719,36 @@ impl NpcCandidateCursor {
                 ));
             }
             if let Some(child) = self.child.as_mut() {
-                let completed = match child.step(core, child_answer.take())? {
-                    CommandChoiceStep::Complete(value) => Some(value),
-                    _ => None,
+                let completed = match child.step(core, child_answer.take()) {
+                    Ok(CommandChoiceStep::Complete(value)) => Some(value),
+                    Ok(_) => None,
+                    Err(error) if self.pending_learned.is_some() && learned::limited(&error) =>
+                    {
+                        self.pending_learned = None;
+                        self.child = None;
+                        self.learned_coverage_complete = false;
+                        self.finish_learned_offers(core)?;
+                        continue;
+                    }
+                    Err(error) => return Err(error),
                 };
                 if let Some(completed) = completed {
                     let already_near = completed.already_near;
+                    let approaching = completed.approaching;
                     let (outcome, guard) = completed.into_parts();
+                    if let Some(pending) = self.pending_learned.take() {
+                        self.child = None;
+                        drop(guard);
+                        match self.complete_learned(core, pending, outcome.ok, approaching) {
+                            Ok(()) => (),
+                            Err(error) if learned::limited(&error) => {
+                                self.learned_coverage_complete = false;
+                                self.finish_learned_offers(core)?;
+                            }
+                            Err(error) => return Err(error),
+                        }
+                        continue;
+                    }
                     let mut offer = self.pending.take().ok_or(ExecutionError::Invariant)?;
                     if outcome.ok && !already_near {
                         self.describe_cast(core, &mut offer)?;
@@ -727,6 +756,14 @@ impl NpcCandidateCursor {
                         self.describe_fire(core, &mut offer)?;
                         self.describe_equipped_strike(core, &mut offer)?;
                         self.describe_ranged(core, &mut offer)?;
+                        match self.record_successful_cook(core, &offer, approaching) {
+                            Ok(()) => (),
+                            Err(ExecutionError::Capacity) => {
+                                self.successful_cooks = None;
+                                self.learned_coverage_complete = false;
+                            }
+                            Err(error) => return Err(error),
+                        }
                         if let Some(proposals) = self.gift_proposals.as_mut()
                             && offer
                                 .command
@@ -806,14 +843,21 @@ impl NpcCandidateCursor {
                 )));
             }
             if self.activity_done.is_none() {
-                let activity =
-                    NpcActivityRead::prepare(core, &self.actor, &self.targets, &self.budget)?;
+                let activity = NpcActivityRead::prepare(
+                    core, &self.actor, &self.targets, &self.budget,
+                )?;
                 // The optional portion must not block the rest of a usable decision.
                 match self.offer_portion(core, &activity) {
                     Ok(()) | Err(ExecutionError::Capacity) => (),
                     Err(error) => return Err(error),
                 }
                 self.activity_done = Some(activity);
+                // Required and ordinary alternatives are prepared first.
+                // Positive acquisitions then fill their independent suggestion slots.
+                if self.learned_starts.is_some() {
+                    self.stage = Enumerate::Learned(0, 0);
+                    continue;
+                }
             }
             if !self.descriptions_done
                 && (!self.offers.is_empty()
@@ -822,11 +866,9 @@ impl NpcCandidateCursor {
                         .as_ref()
                         .is_some_and(|activity| !activity.labels.is_empty()))
             {
-                self.description_request = Some(NpcDescriptionsRequest::prepare(
+                match NpcDescriptionsRequest::prepare(
                     core,
-                    self.description_context
-                        .take()
-                        .ok_or(ExecutionError::Invariant)?,
+                    &mut self.description_context,
                     &self.targets,
                     &self.offers,
                     self.activity_done
@@ -834,7 +876,11 @@ impl NpcCandidateCursor {
                         .ok_or(ExecutionError::Invariant)?,
                     self.candidate,
                     &self.budget,
-                )?);
+                ) {
+                    Ok(request) => self.description_request = Some(request),
+                    Err(ExecutionError::Capacity) if self.discard_learned_offers().is_some() => (),
+                    Err(error) => return Err(error),
+                }
                 continue;
             }
             self.description_context = None;
@@ -852,9 +898,12 @@ impl NpcCandidateCursor {
                     .filter(|target| target.visible)
                     .map(|target| target.body),
             );
+            self.selection.as_mut().ok_or(ExecutionError::Invariant)?
+                .finish_event_sight(&visible_body_ordinals);
             return Ok(NpcCandidateStep::Complete(PreparedNpcRead::Offers(
                 PreparedNpcCandidates {
                     offers: std::mem::take(&mut self.offers),
+                    learned_coverage_complete: self.learned_coverage_complete,
                     pending_trade_counters: std::mem::take(&mut self.pending_trade_counters),
                     trade: None,
                     work_context: self.work_context.take().ok_or(ExecutionError::Invariant)?,

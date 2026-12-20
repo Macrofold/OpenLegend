@@ -86,7 +86,6 @@ pub(crate) struct PreparedGame {
     checkpoints: Arc<crate::store::checkpoint::CheckpointSchedule>,
     loads: Arc<LoadInbox>,
     journal: JournalLaunch,
-    embedding: Option<Arc<crate::npc::semantic_index::EmbeddingModel>>,
     end_http: watch::Sender<bool>,
     requests_released: watch::Receiver<()>,
     lab: Option<crate::lab::Supervisor>,
@@ -424,14 +423,14 @@ impl PreparedGame {
             decisions.load_lab_settings().await?;
             clock.set_lab_controls(Arc::downgrade(&controls));
         }
-        let embedding = decisions.embedding_model();
+        eprintln!("openlegend_ai_capabilities={}", decisions.ai_capabilities());
         let batch_ms = setting("NARRATION_BATCH_MS", "750")?.parse::<u64>()?;
         if batch_ms > 10_000 {
             return Err("NARRATION_BATCH_MS must be between 0 and 10000".into());
         }
         let journal = JournalLaunch {
             authority: authority.clone(),
-            model: decisions.narrator_model(limit_usd)?,
+            model: decisions.narrator_model(),
             world: world_id.clone(),
             batch_ms,
         };
@@ -463,6 +462,7 @@ impl PreparedGame {
             crate::player_references::ReferenceIssuer::new()
                 .map_err(|_| "Could not establish per-process player reference keys")?,
         );
+        saves.voices.configure(decisions.voice_allowance(), &authority, &game.store).await;
         let requests = crate::player_http::router(
             authority.clone(),
             identity,
@@ -581,7 +581,6 @@ impl PreparedGame {
             checkpoints,
             loads,
             journal,
-            embedding,
             end_http,
             requests_released,
             lab: supervisor,
@@ -599,7 +598,6 @@ impl PreparedGame {
             checkpoints,
             loads,
             journal,
-            embedding,
             end_http,
             mut requests_released,
             lab,
@@ -615,7 +613,6 @@ impl PreparedGame {
             checkpoints,
             loads,
             journal,
-            embedding,
             end_http,
             game.clone(),
         )
@@ -657,7 +654,6 @@ async fn run(
     checkpoints: Arc<crate::store::checkpoint::CheckpointSchedule>,
     loads: Arc<LoadInbox>,
     journal: JournalLaunch,
-    embedding: Option<Arc<crate::npc::semantic_index::EmbeddingModel>>,
     end_http: watch::Sender<bool>,
     game: Arc<CurrentServer>,
 ) -> Result<Option<LoadRequest>, LaunchError> {
@@ -673,10 +669,7 @@ async fn run(
             .run_maintenance(schedule, end_http.subscribe()),
     );
     let semantic = tokio::spawn(crate::npc::semantic_index::run(
-        game.clone(),
-        decisions.provider_dispatch(),
-        embedding,
-        saves.semantic_waker(),
+        decisions.clone(),
         end_http.subscribe(),
     ));
     let recovery_authority = journal.authority.clone();

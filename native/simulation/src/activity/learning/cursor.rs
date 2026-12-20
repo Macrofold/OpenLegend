@@ -82,13 +82,50 @@ impl PreparedActivityLearning {
             .map(|candidate| (candidate.signature(), &candidate.description))
     }
 
+    /// Reuse surviving current acquisitions for same-word reproduction. A
+    /// concurrent acquisition with a different rendition invalidates this
+    /// prepared question batch before it can be assessed.
+    pub(crate) fn known(
+        &self,
+        state: &crate::simulation::SimulationState,
+        budget: &ByteBudget,
+    ) -> Result<(Vec<bool>, ByteReservation), ExecutionError> {
+        let storage = budget.reserve(self.candidates.len() * size_of::<bool>())?;
+        let mut known = vec![false; self.candidates.len()];
+        if known.is_empty() {
+            return Ok((known, storage));
+        }
+        super::read::visit_current(state, self.actor_id(), budget, |method, acquisition| {
+            for (candidate, known) in self.candidates.iter().zip(&mut known) {
+                if candidate.signature() == method.signature() {
+                    if !candidate.matches_acquired_words(acquisition) {
+                        return Err(ExecutionError::InvalidCheckpoint);
+                    }
+                    *known = true;
+                }
+            }
+            Ok(())
+        })?;
+        Ok((known, storage))
+    }
+
     /// The dispatch claim rechecks the saved rows. A recorded result can still
-    /// age out between that claim and first send without changing privacy.
+    /// age out, or another retention can choose a different wording, before
+    /// first send without changing privacy.
     pub(crate) fn source_results_current(
         &self,
         state: &crate::simulation::SimulationState,
         budget: &ByteBudget,
     ) -> Result<bool, ExecutionError> {
+        if self.candidates.iter().any(|candidate| {
+            candidate
+                .acquisition(&state.activity, &self.history.actor)
+                .is_some_and(|a| {
+                    super::read::has_support(a) && !candidate.matches_acquired_words(a)
+                })
+        }) {
+            return Ok(false);
+        }
         for &index in self
             .candidates
             .iter()
@@ -667,12 +704,15 @@ impl LearningPreparationCursor {
                     let retained = (|| {
                         let mut blocked = false;
                         for candidate in &self.candidates {
-                            if !super::retention::retain(
-                                core,
-                                self.history()?,
-                                candidate,
-                                &self.budget,
-                            )? {
+                            if matches!(
+                                super::retention::retain(
+                                    core,
+                                    self.history()?,
+                                    candidate,
+                                    &self.budget,
+                                )?,
+                                super::retention::Retention::AtCapacity
+                            ) {
                                 blocked = true;
                             }
                         }

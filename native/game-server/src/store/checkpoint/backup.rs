@@ -42,7 +42,7 @@ impl BackupFormat {
             && !self.operations_format.is_empty()
             && self.manifest_bytes > 0
             && self.slots > 0
-            && ["meta", "game_saves"]
+            && ["meta", "game_saves", "attempts", "speech_attempt_links", "voice_consents", "voice_reviews"]
                 .into_iter()
                 .all(|name| self.tables.iter().any(|table| table == name))
             && self.tables.iter().enumerate().all(|(index, name)| {

@@ -526,8 +526,9 @@ export function decodeUsage(data: unknown): TokenUsage | undefined {
   const count = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
   if (!count(usage.input_tokens) || !count(usage.output_tokens)) return undefined;
   const result: TokenUsage = { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens };
-  const input = record(usage.input_tokens_details) ? usage.input_tokens_details : {};
-  const output = record(usage.output_tokens_details) ? usage.output_tokens_details : {};
+  // A missing breakdown is optional. A malformed one can hide a cache-write charge.
+  const { input_tokens_details: input = {}, output_tokens_details: output = {} } = usage;
+  if (!record(input) || !record(output)) return undefined;
   if (input.cached_tokens !== undefined) {
     if (!count(input.cached_tokens)) return undefined;
     result.cachedInputTokens = input.cached_tokens;

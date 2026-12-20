@@ -570,8 +570,12 @@ impl RuntimeNpcResponseTicket {
     pub(super) fn remaining_choices(
         &self,
         alias: &str,
+        was_offered: &impl Fn(&str) -> bool,
         budget: &ByteBudget,
-    ) -> Result<(Vec<String>, ByteReservation), RuntimeError> {
+    ) -> Result<
+        (Vec<String>, Option<super::RuntimeNpcLearnedStarts>, ByteReservation),
+        RuntimeError,
+    > {
         if self.phase.load(Ordering::Acquire) != SETTLED
             || self.bindings.purpose != NpcBindingPurpose::Decision
             || self.original.query_expanded
@@ -582,42 +586,59 @@ impl RuntimeNpcResponseTicket {
             .query_selection
             .as_ref()
             .ok_or_else(|| failure("NPC choice selection is unavailable"))?;
-        let identity = |row: &NpcActionOrdinal| {
+        // The binding includes choices that fit the larger preparation. The
+        // actual action-attention request can omit some entirely. A refused
+        // response may reopen only questions that were presented to the actor.
+        let disclosed = || selection.actions.iter().filter(|row| was_offered(&row.alias));
+        let offered = |row: &NpcActionOrdinal| {
             match row.source {
                 NpcCatalogueSource::Original => self.original.candidates(),
                 NpcCatalogueSource::Current => self.current.candidates(),
             }
             .and_then(|set| set.offers().get(row.ordinal))
-            .map(|offer| offer.id.as_str())
             .ok_or_else(|| failure("refused choice has no native offer"))
         };
-        let rejected = selection
-            .actions
-            .iter()
+        let rejected = disclosed()
             .find(|row| row.alias == alias)
             .ok_or_else(|| failure("refused choice did not belong to its original offer set"))
-            .and_then(identity)?;
-        let upper = selection.actions.len().saturating_sub(1);
-        let bytes = selection.actions.iter().try_fold(
+            .and_then(offered)?
+            .id.as_str();
+        let upper = disclosed().count().saturating_sub(1);
+        let bytes = disclosed().try_fold(
             upper
                 .checked_mul(size_of::<String>())
                 .ok_or(CapacityError)?,
             |bytes, row| {
-                let id = identity(row)?;
+                let id = offered(row)?.id.as_str();
                 bytes
                     .checked_add(if id == rejected { 0 } else { id.len() })
                     .ok_or_else(|| RuntimeError::from(CapacityError))
             },
         )?;
         let custody = budget.reserve(bytes)?;
+        let held_count = disclosed().try_fold(0usize, |count, row| {
+            let offer = offered(row)?;
+            let held = offer.id != rejected && offer.command.learned().is_some();
+            Ok::<_, RuntimeError>(count + usize::from(held))
+        })?;
+        let held_custody = budget.reserve(
+            held_count.checked_mul(size_of::<Arc<crate::activity::LearnedSequenceChoice>>())
+                .ok_or(CapacityError)?,
+        )?;
         let mut remaining = Vec::with_capacity(upper);
-        for row in &selection.actions {
-            let id = identity(row)?;
-            if id != rejected {
-                remaining.push(id.to_owned());
+        let mut held = Vec::with_capacity(held_count);
+        for row in disclosed() {
+            let offer = offered(row)?;
+            if offer.id != rejected {
+                remaining.push(offer.id.clone());
+                if let Some(choice) = offer.command.learned() {
+                    held.push(Arc::clone(choice));
+                }
             }
         }
-        Ok((remaining, custody))
+        let learned_starts = (!held.is_empty())
+            .then_some(super::RuntimeNpcLearnedStarts::Held(held, held_custody));
+        Ok((remaining, learned_starts, custody))
     }
 
     /// Borrow the same funded destination choices available to a continuation.
@@ -697,11 +718,12 @@ impl RuntimeNpcResponseTicket {
     /// End an optional relevance disclosure and return the still-owned initial
     /// read. This ticket cannot apply a response or reopen a situation query.
     /// The final decision uses a fresh current read and binds its own evidence.
-    pub fn into_recall_origin(self) -> Result<RuntimeNpcRead, RuntimeError> {
+    pub fn into_recall_origin(mut self) -> Result<RuntimeNpcRead, RuntimeError> {
         self.require_prepared()?;
         if self.bindings.purpose != NpcBindingPurpose::Recall {
             return Err(failure("NPC recall disclosure has another purpose"));
         }
+        self.original.retain_learned_work(&mut self.current)?;
         Ok(self.original)
     }
     pub(super) fn publication_available(&self) -> bool {
@@ -834,6 +856,7 @@ impl NativeWorldSession {
                     knowledge: &ticket.bindings.knowledge_references,
                     identities: &ticket.bindings.identity_references,
                 },
+                &ticket.bindings.event_references,
                 &ticket.bindings.thought_references,
                 &self.budget,
             )
@@ -977,6 +1000,8 @@ impl NativeWorldSession {
                 decision_at: ticket.current.decision_origin().at,
                 scope: Arc::clone(&ticket.original.historical_scope),
                 sources: Arc::clone(&ticket.original.sources),
+                event_links: ticket.current.candidates()
+                    .and_then(|candidates| candidates.selection().events()).cloned(),
                 selected_personal: maps.selected_personal.clone(),
                 goal_targets: goal_targets.iter().enumerate().map(|(index, goal)| ResponseGoalTarget {
                     id: goal.id.clone(),
@@ -1100,6 +1125,12 @@ impl NativeWorldSession {
             return Err(stale(reason));
         }
         let candidates = fresh.candidates();
+        if candidates
+            .and_then(|candidates| candidates.selection().events())
+            .is_some_and(|links| links.source_serial != first.serial)
+        {
+            return Err(stale("native-response-event-original"));
+        }
         let action_candidates = action.and_then(RuntimeNpcRead::candidates).or_else(|| {
             fresh
                 .action_catalogue

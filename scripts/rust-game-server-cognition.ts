@@ -84,7 +84,6 @@ function choiceText(world: WorldState) {
     decisionOfferDescription(input).description;
   const activity = selectedActivityChoiceFormatter(world);
   return {
-    activities: description({ kind: 'activities' }),
     inspection: description({ kind: 'inspection' }),
     continuation: [
       description({ kind: 'continuation', actionType: '@action', planPending: false }),
@@ -122,6 +121,11 @@ function choiceText(world: WorldState) {
         formatCandidateDetails('', transition, true, undefined, undefined),
       ]),
     ),
+    idleTransitions: {
+      enqueue: ' Select Enqueue.',
+      replace: ' Select Replace.',
+      interrupt: ' Select Interrupt.',
+    },
     target: [false, true].map((withHealth) =>
       formatCandidateDetails('', 'continue', false, undefined, {
         description: '@name',

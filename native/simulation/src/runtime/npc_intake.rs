@@ -70,6 +70,7 @@ impl NativeWorldSession {
         actor_id: String,
         weighed_through: Option<u64>,
         selection: RuntimeNpcIntakeSelection,
+        urgent: f64,
     ) -> Result<NpcQueueInputs, RuntimeError> {
         use crate::capture::npc_intake::{NpcIntakeReadRequest, capture_queue_inputs};
         self.require_active()?;
@@ -81,13 +82,16 @@ impl NativeWorldSession {
             selection,
             schedule_through: Some(self.session.durable_identity_through()),
         };
-        capture_queue_inputs(state, &request, &self.budget)
+        capture_queue_inputs(state, &request, &self.budget, urgent)
             .map_err(|error| session_failure(error.into()))
     }
     pub fn npc_trigger_current(&self, trigger: &RuntimeNpcTrigger) -> Result<bool, RuntimeError> {
         self.require_active()?;
         let state = &self.session.accepted().map_err(session_failure)?.state;
-        trigger.read.current(state, &self.budget).map_err(failure)
+        trigger
+            .read
+            .current(state, &self.budget)
+            .map_err(|error| session_failure(error.into()))
     }
     /// Check the exact existing free-interval reservation at the first
     /// provider poll. This only looks up one actor in the accepted state.

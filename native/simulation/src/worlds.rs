@@ -93,6 +93,7 @@ pub use base_acoustics::HearingDetail as InstalledHearingDetail;
 pub use base_event_disclosure::EventDisclosure as InstalledEventDisclosure;
 pub use base_knowledge::ObserverIdentity as InstalledObserverIdentity;
 pub use base_recognition::IndividualRecognition as InstalledIndividualRecognition;
+pub use base_recognition::PlaybackVoice as InstalledPlaybackVoice;
 pub use base_recognition::RecognitionPolicy as InstalledRecognitionPolicy;
 pub(crate) use base_recognition::RecognitionPrivacyPreparation;
 pub use base_recognition::VoiceFeatures as InstalledVoiceFeatures;

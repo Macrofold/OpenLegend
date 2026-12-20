@@ -93,7 +93,6 @@ impl CommandExposure {
             | NativeCommand::LearnRecord { .. }
             | NativeCommand::Coaching {..}
             | NativeCommand::Teach { .. }
-            | NativeCommand::InspectActivities { .. }
             | NativeCommand::EncounterPreference { .. } => return Ok(None),
             NativeCommand::InspectInventory { .. } => {
                 return Err(ExecutionError::UnsupportedFamily);

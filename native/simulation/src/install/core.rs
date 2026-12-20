@@ -12,7 +12,6 @@ use crate::received::ReceivedChargeDirectory;
 use crate::reception::{OriginalRevisionRegistry, ReceptionRoots, read_reception_rows};
 use crate::records::{CurrentRecords, RecordLayout, RecordSchema};
 use crate::simulation::{InstalledWorld, SimulationState};
-use crate::worlds::InstalledEvidenceMeaning;
 
 #[derive(Debug)]
 pub(crate) enum CoreInstallError {
@@ -518,9 +517,12 @@ fn assemble_selected_core(
             cold_directories: cold_directories.as_ref(),
             original_revisions: &mut revisions,
         },
-        &InstalledEvidenceMeaning,
+        &installed.account_law(),
     )?;
-    physical.projectiles.validate_crossing_occurrences(&personal_install.occurrences)?;
+    physical.projectiles.validate_occurrences(
+        &personal_install.occurrences,
+        installed.occurrence_rules.value().ranged.as_ref().map(|rules| rules.shot_released.as_str()),
+    )?;
     let temporal = personal_install
         .temporal
         .ok_or(CoreInstallError::MissingTemporal)?;

@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                             | Last updated |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | The native changes are integrated. Combined player and owner, voluntary learning, deployed streaming and performance acceptance remain open. | 2026-12-10   |
+| In progress | The native changes are integrated. Combined player and owner, voluntary learning, deployed streaming and performance acceptance remain open. | 2026-12-19   |
 
 Implementation was authorized in chat. Historical design baseline: local `main` and refreshed `origin/main`, `6664144a`, October 2, 2026. Assigned execution inherits the planning commit recorded below. These documents alone delivered no runtime change. [Feature specification](parallel-batch-01-playable-week-feature-spec.md) owns the agreed player behavior; [PW01–PW11](../maintainers/parallel-batch-01-playable-week.md) owns assignment, dependencies and completion state.
 
@@ -139,11 +139,11 @@ A second confirmed defect crosses PW01/PW03: `context.ts` offers `transfer-item`
 
 Route the admitted exact transfer through the existing native command owner, with current access, revisions, quantities and claims. Preserve response idempotency, per-component receipts, independent speech and recorded outcomes. Do not add a provider retry or silently bypass refusal. This immediate transfer repair does not promise new transfer steps inside every learned activity; extend an activity adapter only if the selected journey actually requires one, with its own admission contract. Verify actual director selection and outcome, not only HTTP commands.
 
-### Preserve inspectable choices through refresh
+### Preserve learned choices through refresh
 
-`decision-context.ts` prepares learned-activity pages and continuation options, but `refreshDecisionActions` reconstructs only native/planning actions. Extract the shared candidate composition for these existing consumers. Preserve source identity, inspected page/cursor and selection bindings while recomputing feasibility against the current world. Do not retain a stale command just to preserve its label, rebuild all recall or expose every learned activity at once.
+Use the [AE08 selection path](action-experience-tech-design.md#automatic-learned-method-selection) for preparation and feasibility refresh. Keep each selected method and continuation bound to its original source while rechecking current feasibility. Never retain a stale command for its label, rebuild all recall or expose every learned activity.
 
-Verify through the real director: inspect a later page, refresh, select its method or next page, and execute or receive an explicit stale explanation. Changed/deleted methods, another actor and a new save timeline must not inherit the old continuation.
+Verify through the real director that an automatically suggested later method survives refresh and executes or receives an explicit stale explanation. Changed or deleted methods, another actor and a new save timeline cannot inherit the old continuation.
 
 ### Interrupted diagnostics and self-attribution
 

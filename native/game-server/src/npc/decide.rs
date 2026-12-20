@@ -7,13 +7,13 @@ use crate::{
     boot::CurrentServer,
     decision_dispatch::{
         CallAuthority, CallFailure, DecisionDispatch, DirectStageCapture, PreparedCall,
-        decode_provider_bound, macrofold_generation_text,
+        decode_provider_bound, macrofold_generation_text, openai_generation_text,
     },
     decision_render::{BoundSchema, OfferedAction, RenderError, provider},
     live_save::LiveSaves,
     provider_transport::{
         PreparedProviderRequest, ProviderDestination,
-        deployment::{Deployment, OutputMode, OutputPolicy, Preparation},
+        deployment::{Deployment, OutputPolicy, Preparation},
         macrofold::{BillingBinding, BillingMode},
     },
     store::{AdmittedJob, AttemptRequest, InferenceClass},
@@ -41,25 +41,31 @@ pub(super) struct Models {
     pub(super) fast_deployment: Option<Model>,
     pub(super) complex_deployment: Option<Model>,
     pub(super) ceiling_micro_usd: u64,
+    pub(super) background_ceiling: u64,
     pub(super) embedding: Option<Arc<super::semantic_index::EmbeddingModel>>,
     pub(super) escalation: Option<escalation::ConfiguredEscalation>,
 }
 
 impl Models {
+    fn allowance(&self, work: &Work) -> u64 {
+        if work.permit.is_some() { self.ceiling_micro_usd } else { self.background_ceiling }
+    }
+
     pub(super) fn responses(&self, level: i32) -> impl Iterator<Item = &Model> {
-        let (deployment, catalog) = if level == 2 {
-            (&self.fast_deployment, &self.fast)
-        } else {
-            (&self.complex_deployment, &self.complex)
+        let (deployment, catalog) = match level {
+            2 => (&self.fast_deployment, &self.fast),
+            3 | 4 => (&self.complex_deployment, &self.complex),
+            _ => (&None, &None),
         };
         deployment.iter().chain(catalog.iter())
     }
 
-    fn response_model(
+    pub(super) fn response_model(
         &self,
         level: i32,
         experiment: Option<&crate::lab::decisions::settings::Settings>,
-    ) -> Option<std::borrow::Cow<'_, Model>> {
+        allowance: u64,
+    ) -> Option<&Model> {
         let selection = experiment.and_then(|s| {
             if level == 2 {
                 s.fast_model.as_deref()
@@ -67,21 +73,11 @@ impl Models {
                 s.complex_model.as_deref()
             }
         });
-        let model = self
-            .responses(level)
-            .find(|m| selection.is_none_or(|name| name == m.requested))?;
-        let Some(limit) = experiment.and_then(|s| s.output_tokens) else {
-            return Some(std::borrow::Cow::Borrowed(model));
-        };
-        let mut selected = model.clone();
-        // A deployment may have a stricter operator ceiling. Its description
-        // also checks the serving revision's capabilities during preparation.
-        selected.output_tokens = if model.deployment.is_some() {
-            limit.min(model.output_tokens)
-        } else {
-            limit
-        };
-        Some(std::borrow::Cow::Owned(selected))
+        self.responses(level)
+            .find(|model| selection.is_none_or(|name| name == model.requested))
+            // Do not offer a route that can never clear this job's ceiling.
+            // The ledger still checks actual exposure at each dispatch.
+            .filter(|model| allowance > 0 && model.amount_micro_usd <= allowance)
     }
 }
 
@@ -89,8 +85,9 @@ impl Models {
 pub(super) struct Model {
     pub(super) destination: ProviderDestination,
     pub(super) requested: String,
-    pub(super) macrofold: Option<MacrofoldCatalog>,
+    pub(super) macrofold: Option<provider::MacrofoldCatalog>,
     pub(super) deployment: Option<ConfiguredDeployment>,
+    pub(super) direct_prices: Option<Arc<crate::provider_transport::openai::DirectPrices>>,
     pub(super) amount_micro_usd: u64,
     pub(super) output_tokens: usize,
     pub(super) effort: Option<&'static str>,
@@ -102,14 +99,25 @@ pub(super) struct ConfiguredDeployment {
     pub(super) output: Option<OutputPolicy>,
 }
 
-#[derive(Clone)]
-pub(super) struct MacrofoldCatalog {
-    pub(super) billing: BillingMode,
-    pub(super) connection: Option<String>,
-    pub(super) output_mode: OutputMode,
-}
-
 impl Model {
+    fn with_response_limits(
+        &self,
+        experiment: Option<&crate::lab::decisions::settings::Settings>,
+    ) -> std::borrow::Cow<'_, Self> {
+        let Some(limit) = experiment.and_then(|settings| settings.output_tokens) else {
+            return std::borrow::Cow::Borrowed(self);
+        };
+        let mut selected = self.clone();
+        // A deployment may have a stricter operator ceiling. Its description
+        // also checks the serving revision's capabilities during preparation.
+        selected.output_tokens = if self.deployment.is_some() {
+            limit.min(self.output_tokens)
+        } else {
+            limit
+        };
+        std::borrow::Cow::Owned(selected)
+    }
+
     pub(super) fn use_deployment(
         &mut self,
         deployment: ConfiguredDeployment,
@@ -123,6 +131,7 @@ impl Model {
             .output_tokens
             .min(output_limit.unwrap_or(self.output_tokens));
         self.macrofold = None;
+        self.direct_prices = None;
         self.effort = None;
         self.deployment = Some(deployment);
     }
@@ -206,25 +215,7 @@ impl Model {
         let seconds = remaining
             .as_secs()
             .saturating_add(u64::from(remaining.subsec_nanos() > 0));
-        Some(provider::MacrofoldRoute {
-            workspace_id: None,
-            binding: provider::MacrofoldBinding::Catalog {
-                provider: "openrouter",
-                model: &self.requested,
-                billing_mode: billing_name(catalog.billing),
-                provider_connection_id: catalog.connection.as_deref(),
-                output_mode: catalog.output_mode,
-            },
-            max_cost_micro_usd: allowance,
-            timeout_seconds: seconds,
-        })
-    }
-}
-
-fn billing_name(billing: BillingMode) -> &'static str {
-    match billing {
-        BillingMode::Managed => "managed",
-        BillingMode::Byok => "byok",
+        Some(catalog.route(&self.requested, allowance, seconds))
     }
 }
 
@@ -368,7 +359,7 @@ async fn run(
             let review = tokio::select! {
                 biased;
                 _ = stopped(&mut stop) => return Err(CallFailure::Cancelled),
-                review = tokio::time::timeout_at(work.deadline(), collected.review(game, &work)) => {
+                review = tokio::time::timeout_at(work.deadline(), collected.review(game, &work, dispatch, models.embedding.as_deref())) => {
                     review.map_err(|_| CallFailure::Stale("decision-deadline"))?.map_err(|error| error.at("recall-preparation"))?
                 }
             };
@@ -397,11 +388,8 @@ async fn run(
                 // original read and freshly bind only the evidence the decision uses.
                 // The next eligibility/authority checks still refuse stale or cancelled work.
                 ensure_running(&work)?;
-                collected.accept_review(review.ticket, |index| {
-                    let score = answered
-                        .as_ref()
-                        .and_then(|value| value.predicate(&format!("c{index}")));
-                    score.filter(|score| game.cognition.recall_includes(Some(*score)))
+                collected.accept_review(review.ticket, game, |index| {
+                    answered.as_ref()?.predicate(&format!("c{index}"))
                 })?;
             }
             let mut prepared = tokio::select! {
@@ -421,19 +409,36 @@ async fn run(
                 prepared.route.omit_response_format();
             }
             ensure_running(&work)?;
-            let available = models.fast.is_some();
-            let questions = game
-                .cognition
-                .route_questions(prepared.addressed, prepared.speech_trigger, available)
-                .map_err(|_| CallFailure::Invalid)?;
             let budget = game.host.budget();
+            let route_questions = game
+                .cognition
+                .route_questions(prepared.addressed, prepared.speech_trigger)
+                .map_err(|error| generation_failure(error).at("route"))?;
+            let allowance = models.allowance(&work);
+            let mut offered_generation = [None, None, None];
+            for (slot, (level, key)) in offered_generation
+                .iter_mut()
+                .zip(route_questions.generation_levels())
+            {
+                *slot = models
+                    .response_model(level, work.settings.as_deref(), allowance)
+                    .map(|model| (level, key, model));
+            }
+            let questions = route_questions
+                .bind(
+                    |key| {
+                        offered_generation.iter().flatten().any(|(_, offered, _)| key == *offered)
+                    },
+                    budget,
+                )
+                .map_err(|error| generation_failure(error).at("route"))?;
             let source = prepared.ticket.clone();
             let decision = &models.judgment;
             let operation = ":attempt:0:route";
             let id = format!("{}{operation}", work.job.job.id);
             let input = provider::Judgment {
                 state: provider::JudgmentState::Prompt(prepared.route.as_str()),
-                questions,
+                questions: questions.as_value(),
             };
             let request = decision
                 .judgment_request(
@@ -446,10 +451,7 @@ async fn run(
                 )
                 .await
                 .map_err(|error| error.at("route"))?;
-            let policy = game.cognition.clone();
             let parse_budget = budget.clone();
-            let addressed = prepared.addressed;
-            let speech_trigger = prepared.speech_trigger;
             let route_capture = dispatch
                 .lab
                 .as_ref()
@@ -467,7 +469,7 @@ async fn run(
                     side(
                         &work,
                         decision,
-                        models.ceiling_micro_usd,
+                        allowance,
                         id,
                         request,
                         InferenceClass::Jev,
@@ -491,10 +493,7 @@ async fn run(
                         true,
                         parse_budget.clone(),
                         move |parsed| {
-                            let questions = policy
-                                .route_questions(addressed, speech_trigger, available)
-                                .map_err(|_| CallFailure::Invalid)?;
-                            provider::decode_judgment(parsed, questions, &parse_budget)
+                            provider::decode_judgment(parsed, questions.as_value(), &parse_budget)
                                 .map_err(generation_failure)
                         },
                     ),
@@ -502,22 +501,28 @@ async fn run(
                 .await
                 .map_err(|error| error.at("route"))?;
             ensure_running(&work)?;
-            if available
-                && observed.choice("reflection") == Some("yes")
+            if observed.choice("reflection") == Some("yes")
                 && let Some(source) = work.source.first()
             {
                 *reflection = prepare::reflection::Recommendation::from_decision(
                     &prepared.ticket, source, budget,
                 );
             }
-            let selected_route = observed.choice("route").filter(|choice| {
-                observed
-                    .probability("route", choice)
-                    .is_some_and(|rating| rating >= 0.5)
+            let route = observed.choice("route").ok_or(CallFailure::Invalid.at("route"))?;
+            #[cfg(feature = "profile-campaign")]
+            crate::profile::reaction::mark("route", || {
+                let level = route.strip_prefix("level")
+                    .and_then(|level| level.parse().ok())
+                    .unwrap_or(0);
+                [
+                    ("job", crate::profile::reaction::opaque(&work.job.job.id)),
+                    ("level", level),
+                ]
             });
-            // A sole timed goal may have a practical next step even when
-            // the router cannot distinguish between levels of deliberation.
-            let rating_without_escalation = selected_route.is_none()
+            // A sole timed goal can rate a practical next step without buying generation
+            // when the winning score is low. See docs/technical/goals-and-intentions/cognition.md.
+            let rating_without_escalation = route == "level1"
+                && observed.probability("route", "level1").is_some_and(|score| score < 0.5)
                 && route_remembered_walks
                 && !prepared.speech_trigger
                 && work.personal_review_only()
@@ -525,14 +530,9 @@ async fn run(
                     matches!(trigger.goal_reviews.as_slice(), [review] if !review.thought && review.key.is_none())
                 })
                 && observed.strictly_prefers("route", "level1");
-            let route = match selected_route {
-                None if rating_without_escalation => "level1",
-                None | Some("native") if available && prepared.addressed => "level2",
-                None | Some("native") => {
-                    return finish_native(game, saves, work, prepared.ticket, None).await;
-                }
-                Some(route) => route,
-            };
+            if route == "native" {
+                return finish_unchanged(game, saves, work, prepared.ticket, Unchanged::Native).await;
+            }
             let choose = route == "level1";
             // The higher route is the first reply-generation attempt for the
             // original conversation. A completed ordinary generation never
@@ -544,6 +544,8 @@ async fn run(
                     fallback.permits(escalation::Reason::SemanticEscalation)
                 })
             {
+                #[cfg(feature = "profile-campaign")]
+                trace_escalation(&work, escalation::Reason::SemanticEscalation);
                 return escalation::respond(
                     game,
                     saves,
@@ -561,7 +563,6 @@ async fn run(
                 || observed.choice("possibleAction") != Some("no")
                 || observed.probability("possibleAction", "no").unwrap_or(0.0) < 0.8;
             let mut selected = Vec::new();
-            let mut escalation = 2;
             if include_actions {
                 let fallback = configured_fallback.filter(|_| {
                     offered_fallback && choose && !rating_without_escalation
@@ -574,7 +575,7 @@ async fn run(
                     &work,
                     &prepared,
                     decision,
-                    models.ceiling_micro_usd,
+                    allowance,
                     choose,
                     rating_without_escalation,
                     configured,
@@ -626,6 +627,8 @@ async fn run(
                                 let selected =
                                     budget.reserve(picked.id.len()).map_err(response_capacity)?;
                                 let alias = (picked.id.clone(), selected);
+                                #[cfg(feature = "profile-campaign")]
+                                trace_escalation(&work, escalation::Reason::NativeRejection);
                                 return escalation::reconsider_rejected(
                                     game,
                                     saves,
@@ -633,6 +636,7 @@ async fn run(
                                     route,
                                     work,
                                     prepared,
+                                    rated_context,
                                     alias,
                                     refused,
                                     eligible,
@@ -641,10 +645,30 @@ async fn run(
                                 .await
                                 .map_err(|error| error.at("decision-escalation"));
                             }
-                            return finish_native(game, saves, work, prepared.ticket, picked).await;
+                            if let Some(choice) = picked {
+                                return apply_choice(
+                                    game,
+                                    saves,
+                                    &work,
+                                    prepared.ticket,
+                                    choice,
+                                    false,
+                                    None,
+                                )
+                                .await
+                                .map(|_| ());
+                            }
+                            return finish_unchanged(
+                                game,
+                                saves,
+                                work,
+                                prepared.ticket,
+                                Unchanged::Continue,
+                            )
+                            .await;
                         }
                         fallback.as_ref().and_then(|(route, clock)| {
-                            let reason = escalation::reason(&prepared, &rated)?;
+                            let reason = escalation::reason(&prepared, &rated, &rated_context)?;
                             route
                                 .permits(reason)
                                 .then_some((*route, clock, rated_context, reason))
@@ -668,6 +692,8 @@ async fn run(
                     Err(error) => return Err(error.at("action-attention")),
                 };
                 if let Some((route, clock, context, reason)) = reconsider {
+                    #[cfg(feature = "profile-campaign")]
+                    trace_escalation(&work, reason);
                     return escalation::run(
                         game,
                         saves,
@@ -683,31 +709,35 @@ async fn run(
                     .await
                     .map_err(|error| error.at("decision-escalation"));
                 }
-                if choose {
-                    if !available || rating_without_escalation {
-                        return finish_native(game, saves, work, prepared.ticket, None).await;
-                    }
-                    let mut best = None;
-                    for level in [2, 3, 4] {
-                        if let Some(value) = observed.probability("route", &format!("level{level}"))
-                            && best.is_none_or(|(_, rating)| value > rating)
-                        {
-                            best = Some((level, value));
+            }
+            let mut generation = offered_generation.into_iter().flatten();
+            let (level, _, model) = if choose {
+                let mut best = None;
+                if !rating_without_escalation {
+                    for offer @ (_, key, _) in generation {
+                        let score = observed.probability("route", key)
+                            .ok_or(CallFailure::Invalid.at("route"))?;
+                        if best.as_ref().is_none_or(|(prior, _)| score > *prior) {
+                            best = Some((score, offer));
                         }
                     }
-                    escalation = best.map_or(2, |(level, _)| level);
                 }
-            }
-            let level = match route {
-                "level1" => escalation,
-                "level2" => 2,
-                "level3" => 3,
-                "level4" => 4,
-                _ => return Err(CallFailure::Invalid.at("route")),
+                let Some((_, offer)) = best else {
+                    return finish_unchanged(
+                        game,
+                        saves,
+                        work,
+                        prepared.ticket,
+                        Unchanged::NoSelection,
+                    )
+                    .await;
+                };
+                offer
+            } else {
+                generation.find(|(_, key, _)| *key == route)
+                    .ok_or(CallFailure::Invalid.at("route"))?
             };
-            let model = models
-                .response_model(level, work.settings.as_deref())
-                .ok_or(CallFailure::Invalid.at("route"))?;
+            let model = model.with_response_limits(work.settings.as_deref());
             // The route already rendered required context with query support
             // and without these optional additions. Reuse its exact byte count.
             let mut offered = selected
@@ -794,7 +824,7 @@ async fn run(
                 dispatch,
                 &work,
                 &model,
-                models.ceiling_micro_usd,
+                allowance,
                 "generate",
                 level,
                 GenerationView {
@@ -899,7 +929,7 @@ async fn run(
                         dispatch,
                         &work,
                         &model,
-                        models.ceiling_micro_usd,
+                        allowance,
                         "generate-query-answer",
                         level,
                         GenerationView {
@@ -922,7 +952,7 @@ async fn run(
                 }
             };
             ensure_running(&work)?;
-            let payload = effects(value, custody, &prepared.frame)
+            let payload = effects(value, custody, &prepared.frame, &saves.voices, &work.job.job.id)
                 .map_err(|error| error.at("response-validation"))?;
             let deadline = work.deadline();
             super::apply::apply(
@@ -1036,6 +1066,10 @@ async fn generate(
         effort: model.effort,
         max_output_tokens: capabilities.map_or(model.output_tokens, |mode| mode.output_tokens),
         stream: preview.is_some(),
+        direct_json_schema_bytes: model.direct_prices.as_ref()
+            .map(|_| provider::npc_schema_bytes(schema.value()))
+            .transpose()
+            .map_err(generation_failure)?,
     };
     let request = if let Some((target, capabilities)) = model.deployment.as_ref().zip(capabilities)
     {
@@ -1054,6 +1088,7 @@ async fn generate(
             &model.destination,
             &model.requested,
             model.route(&allowance, work.deadline()),
+            model.direct_prices.as_ref(),
             generation,
             &id,
             budget,
@@ -1120,49 +1155,75 @@ async fn stopped(watch: &mut watch::Receiver<bool>) {
     while !*watch.borrow() && watch.changed().await.is_ok() {}
 }
 
-async fn finish_native(
+#[cfg(feature = "profile-campaign")]
+fn trace_escalation(work: &Work, reason: escalation::Reason) {
+    crate::profile::reaction::mark("decision-escalation", || {
+        [
+            ("job", crate::profile::reaction::opaque(&work.job.job.id)),
+            ("reason", reason as u64),
+        ]
+    });
+}
+
+enum Unchanged {
+    Native,
+    Continue,
+    NoSelection,
+}
+
+/// Preserve the reason for doing nothing without inventing a world event.
+async fn finish_unchanged(
     game: &Arc<CurrentServer>,
     saves: &Arc<LiveSaves>,
     work: Work,
     ticket: Arc<openlegend_simulation::runtime::RuntimeNpcResponseTicket>,
-    choice: Option<&prepare::NativeOffer>,
+    reason: Unchanged,
 ) -> Result<(), CallFailure> {
-    let Some(choice) = choice else {
-        // A native/no-intervention judgment has no gameplay draft. Like
-        // Source, keep the completed job and its attempt receipt without
-        // starting a world mutation or inventing a response occurrence.
-        ensure_running(&work)?;
-        let (dispatched, received) = game
-            .store
-            .conversation_transfers(&work.job.job.id)
-            .await
-            .map_err(|error| CallFailure::World(error.into()))?;
-        let terminal = work
-            .job
-            .advance(
-                crate::player_events::SpeechReplyStatus::Completed,
-                "Native behavior continues; no model response.".into(),
-                Some(crate::store::TerminalOutcome {
-                    stage: "route".into(),
-                    condition: "native".into(),
-                    dispatched,
-                    received,
-                    applied: false,
-                }),
-                game.host.budget(),
-            )
-            .map_err(|error| CallFailure::World(error.into()))?;
-        drop(ticket);
-        game.store
-            .put_conversation_job(terminal)
-            .await
-            .map_err(CallFailure::Commit)?;
-        saves.signal_view();
-        return Ok(());
+    let (stage, condition, message) = match reason {
+        Unchanged::Native => (
+            "route",
+            "native",
+            "The character chose to continue without a new response.",
+        ),
+        Unchanged::Continue => (
+            "action-attention",
+            "continued",
+            "The character chose to continue their current behavior.",
+        ),
+        Unchanged::NoSelection => (
+            "action-attention",
+            "no-selection",
+            "No action was selected.",
+        ),
     };
-    apply_choice(game, saves, &work, ticket, choice, false, None)
+    ensure_running(&work)?;
+    let (dispatched, received) = game
+        .store
+        .conversation_transfers(&work.job.job.id)
         .await
-        .map(|_| ())
+        .map_err(|error| CallFailure::World(error.into()))?;
+    let terminal = work
+        .job
+        .advance(
+            crate::player_events::SpeechReplyStatus::Completed,
+            message.into(),
+            Some(crate::store::TerminalOutcome {
+                stage: stage.into(),
+                condition: condition.into(),
+                dispatched,
+                received,
+                applied: false,
+            }),
+            game.host.budget(),
+        )
+        .map_err(|error| CallFailure::World(error.into()))?;
+    drop(ticket);
+    game.store
+        .put_conversation_job(terminal)
+        .await
+        .map_err(CallFailure::Commit)?;
+    saves.signal_view();
+    Ok(())
 }
 
 async fn apply_choice(
@@ -1191,7 +1252,7 @@ async fn apply_choice(
         game,
         &work.job,
         ticket,
-        payload,
+        (payload, Vec::new()),
         work.permit.clone(),
         work.cancellation.clone(),
         work.deadline(),
@@ -1234,7 +1295,7 @@ async fn recall_attention(
             side(
                 work,
                 decision,
-                models.ceiling_micro_usd,
+                models.allowance(work),
                 id,
                 request,
                 InferenceClass::Jev,
@@ -1429,7 +1490,7 @@ fn side(
         },
         requested_model: model.requested.clone(),
         context_digest: sha256_hex(context.as_bytes()),
-        macrofold_billing_mode: model.billing().map(|binding| billing_name(binding.mode)),
+        macrofold_billing_mode: model.billing().map(|binding| binding.mode.as_str()),
         deadline: work.deadline(),
         evidence_cut,
         preview: None,
@@ -1441,7 +1502,7 @@ fn direct_output(
     schema: &BoundSchema,
     budget: &ByteBudget,
 ) -> Result<provider::GenerationOutput, CallFailure> {
-    let text = provider::direct_text(value, budget).map_err(generation_failure)?;
+    let text = openai_generation_text(value, budget)?;
     provider::generation_output(&text.text, schema, budget).map_err(generation_failure)
 }
 
@@ -1461,19 +1522,45 @@ fn effects(
     value: SqlCell,
     mut custody: openlegend_simulation::host::ByteReservation,
     frame: &prepare::ReceivedFrame,
-) -> Result<RuntimeNpcOperations, CallFailure> {
+    voices: &crate::player_http::voices::Host,
+    job: &str,
+) -> Result<super::apply::Draft, CallFailure> {
     let SqlCell::Object(mut response) = value else {
         return Err(CallFailure::Invalid);
     };
     let Some(SqlCell::Array(operations)) = response.get_mut("operations") else {
         return Err(CallFailure::Invalid);
     };
+    let mut performances = Vec::new();
     for operation in operations {
         let SqlCell::Object(fields) = operation else {
             return Err(CallFailure::Invalid);
         };
         if fields.get("appraise").is_some_and(SqlCell::is_null) {
             fields.shift_remove("appraise");
+        }
+        // The raw field has passed schema validation. Only the words
+        // enter simulation, so all projections share one quotation.
+        if let [Some(SqlCell::Object(talk)), Some(local)] =
+            fields.get_disjoint_mut(["talk", "localId"])
+        {
+            // Do not persist a copied cue as a name claim. The listener
+            // can learn only an introduction present in the spoken words.
+            if let Some(name) = talk.get_mut("selfIntroduction")
+                && name.as_text().is_some_and(|s| super::performance::has_brackets(s.into()))
+            {
+                *name = SqlCell::Null;
+            }
+            let text = talk.get_mut("text").ok_or(CallFailure::Invalid)?;
+            let line = text.as_text().ok_or(CallFailure::Invalid)?;
+            if let Some(words) = super::performance::spoken_words(line.into()) {
+                if let (Some(local), Some(script), Some(plain)) =
+                    (local.as_str(), line.as_unicode(), words.as_unicode())
+                {
+                    performances.extend(voices.performance(job, local, script, plain));
+                }
+                *text = words.into();
+            }
         }
         let Some(SqlCell::Object(act)) = fields.get_mut("act") else {
             continue;
@@ -1526,6 +1613,7 @@ fn effects(
         // The replacement for the longer "received" tag uses its existing
         // allowance. New coordinate values own no additional text backing.
     }
-    RuntimeNpcOperations::new(SqlCell::Object(response), custody)
-        .map_err(|error| CallFailure::World(error.into()))
+    let draft = RuntimeNpcOperations::new(SqlCell::Object(response), custody)
+        .map_err(|error| CallFailure::World(error.into()))?;
+    Ok((draft, performances))
 }

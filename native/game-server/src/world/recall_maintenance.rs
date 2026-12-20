@@ -3,7 +3,7 @@
 use super::{HostedWorld, NpcDisclosure, NpcDisclosureTurn, WorldError};
 use openlegend_simulation::runtime::{
     NativeWorldSession, RuntimeActivityLearning, RuntimeConsolidationTicket, RuntimeError,
-    RuntimeMaintenancePublication, RuntimeMaintenanceRead, RuntimeMemoryIndex, RuntimeNpcConsumer,
+    RuntimeMaintenancePublication, RuntimeMaintenanceRead, RuntimeMemoryIndex, RuntimeMethodIndex, RuntimeNpcConsumer,
     RuntimeNpcRead, RuntimeReflectionTicket,
 };
 use openlegend_world_host::pool::HostError;
@@ -70,6 +70,19 @@ impl NpcDisclosureTurn<'_> {
         )
     }
 
+    pub(crate) fn disclose_method_index(
+        self,
+        read: &RuntimeMethodIndex,
+        start: impl FnOnce(),
+    ) -> Result<Result<(), NpcDisclosure>, WorldError> {
+        self.world.disclose_personal(
+            read.actor_id(),
+            ["method-index-source-changed", "method-index-lease-closed"],
+            |world| world.method_index_publication(read),
+            start,
+        )
+    }
+
     pub(crate) fn disclose_memory_query(
         self,
         read: &RuntimeNpcRead,
@@ -86,6 +99,28 @@ impl NpcDisclosureTurn<'_> {
 }
 
 impl HostedWorld {
+    /// Wait without a world turn or SQL transaction for a pending edit to
+    /// commit or roll back. This is only a wakeup, never a publication grant.
+    pub(crate) async fn wait_for_source_edit(&self, actor: &str) -> Result<(), WorldError> {
+        loop {
+            // Subscribe before checking so a finishing edit cannot be missed.
+            let finished = self.source_edit_finished.notified();
+            if !self.pending_source_edits.lock().map_err(|_| HostError::Poisoned)?.contains(actor) {
+                return Ok(());
+            }
+            finished.await;
+        }
+    }
+
+    /// The accepted native changes invalidate the batch's exact sources
+    /// independently of the session lock. SQL publication cannot wait for a
+    /// world turn or interpret ordinary concurrent movement as withdrawal.
+    pub(crate) fn method_index_current(&self, read: &RuntimeMethodIndex) -> bool {
+        !self.closing.load(Ordering::Acquire)
+            && read.sources_current()
+            && self.pending_source_edits.lock().is_ok_and(|pending| !pending.contains(read.actor_id()))
+    }
+
     /// Recheck the optional query cache while its transaction can still roll
     /// back. This only tries the native read and never waits for a world turn.
     pub(crate) fn memory_query_current(

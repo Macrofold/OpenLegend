@@ -13,6 +13,26 @@ use openlegend_simulation::{
 };
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}, sync::Arc};
+#[cfg(feature = "profile-campaign")]
+use crate::profile::reaction;
+
+#[cfg(feature = "profile-campaign")]
+struct SqlWork(u64);
+
+#[cfg(feature = "profile-campaign")]
+impl SqlWork {
+    fn entered(operation: u64) -> Self {
+        reaction::mark("npc_sql_work_entry", || [("sql", operation)]);
+        Self(operation)
+    }
+}
+
+#[cfg(feature = "profile-campaign")]
+impl Drop for SqlWork {
+    fn drop(&mut self) {
+        reaction::mark("npc_sql_work_exit", || [("sql", self.0)]);
+    }
+}
 
 #[derive(Default, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -166,8 +186,19 @@ impl Store {
     ) -> StoreResult<ThoughtRead> {
         let physical_life = sql_ordinal(physical_life.unwrap_or(0))?;
         let budget = self.budget.clone();
-        self.read_operational(move |tx| {
+        #[cfg(feature = "profile-campaign")]
+        let trace = reaction::operation_id();
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("thought_read_queued", || [
+            ("sql", trace),
+            ("generation", reaction::opaque(generation.as_str())),
+            ("actor", reaction::opaque(actor.as_str())),
+            ("life", physical_life as u64),
+        ]);
+        let result = self.read_operational(move |tx| {
             Box::pin(async move {
+                #[cfg(feature = "profile-campaign")]
+                let _sql = SqlWork::entered(trace);
                 let head = durable_head(tx).await?.ok_or(StoreError::StaleCut)?;
                 if head.world_id != world || head.generation != generation {
                     return Err(StoreError::StaleCut);
@@ -223,7 +254,10 @@ impl Store {
                 })
             })
         })
-        .await
+        .await;
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("thought_read_return", || [("sql", trace), ("ok", result.is_ok() as u64)]);
+        result
     }
 
     /// Read job ownership only for speech selected by the native trigger.
@@ -249,8 +283,20 @@ impl Store {
             ._custody
             .resize(bytes)
             .map_err(|_| StoreError::Capacity)?;
-        self.read_operational(move |tx| {
+        #[cfg(feature = "profile-campaign")]
+        let trace = reaction::operation_id();
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("thought_speech_queued", || [
+            ("sql", trace),
+            ("generation", reaction::opaque(generation.as_str())),
+            ("actor", reaction::opaque(actor.as_str())),
+            ("life", prior.physical_life as u64),
+            ("sources", event_ids.len() as u64),
+        ]);
+        let result = self.read_operational(move |tx| {
             Box::pin(async move {
+                #[cfg(feature = "profile-campaign")]
+                let _sql = SqlWork::entered(trace);
                 let head = durable_head(tx).await?.ok_or(StoreError::StaleCut)?;
                 if head.world_id != world || head.generation != generation {
                     return Err(StoreError::StaleCut);
@@ -322,7 +368,10 @@ impl Store {
                 Ok(prior)
             })
         })
-        .await
+        .await;
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("thought_speech_return", || [("sql", trace), ("ok", result.is_ok() as u64)]);
+        result
     }
 
     /// Publish the same native opportunity at most once. The previous
@@ -338,7 +387,19 @@ impl Store {
         reflection_cue: Option<PersonalSourceRef>,
     ) -> Result<(), CommitError> {
         let store = self.clone();
-        self.operational(move |tx|Box::pin(async move {
+        #[cfg(feature = "profile-campaign")]
+        let trace = reaction::operation_id();
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("thought_register_queued", || [
+            ("sql", trace),
+            ("generation", reaction::opaque(generation.as_str())),
+            ("actor", reaction::opaque(actor.as_str())),
+            ("life", prior.physical_life as u64),
+            ("job", job.as_ref().map_or(0, |job| reaction::opaque(job.job.id.as_str()))),
+        ]);
+        let result = self.operational(move |tx|Box::pin(async move {
+            #[cfg(feature = "profile-campaign")]
+            let _sql = SqlWork::entered(trace);
             let head=durable_head(tx).await?.ok_or(StoreError::StaleCut)?;
             if head.world_id!=world || head.generation!=generation {return Err(StoreError::StaleCut);}
             let key=key(&world,&actor);
@@ -372,7 +433,16 @@ impl Store {
                 super::reflection::queue_cue(tx, &world, &generation, &actor, cue).await?;
             }
             Ok(())
-        })).await?;
-        Ok(())
+        })).await;
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("thought_register_return", || [
+            ("sql", trace),
+            ("outcome", match &result {
+                Ok(_) => 1,
+                Err(CommitError::RolledBack(_)) => 2,
+                Err(CommitError::Unknown(_)) => 3,
+            }),
+        ]);
+        result
     }
 }

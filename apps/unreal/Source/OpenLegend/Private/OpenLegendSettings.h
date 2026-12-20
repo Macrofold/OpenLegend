@@ -5,6 +5,7 @@
 class SWidget;
 class UGameViewportClient;
 class UOpenLegendSession;
+namespace OpenLegendSpeech { class FVoices; }
 
 struct FOpenLegendReveal
 {
@@ -21,6 +22,7 @@ float OpenLegendViewportUiScale(const UGameViewportClient& Viewport);
 bool OpenLegendCaptionTimersPaused();
 bool OpenLegendShowFrameRate();
 float OpenLegendCaptionReadingScale();
-TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session, TSharedRef<SWidget> CameraControls,
+float OpenLegendVoiceVolume();
+TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session, OpenLegendSpeech::FVoices& Voices, TSharedRef<SWidget> CameraControls,
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal, FSimpleDelegate OpenActions);
 void SetOpenLegendSettingsPage(SWidget& Settings, bool bControls);

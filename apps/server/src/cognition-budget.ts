@@ -1,11 +1,11 @@
 import {
   JUDGMENT_MAX_CHARACTERS,
   modelTokenPrices,
+  openAiResponsesCostBoundUsd,
   usdToMicroUsd,
   microUsdToUsd,
   sumSafeIntegers,
   type AiReceipt,
-  type TokenPrices,
   type TokenUsage,
 } from '@open-legend/ai';
 import { MIND_LIMITS, RESPONSE_LIMITS } from '@open-legend/domain';
@@ -17,15 +17,17 @@ import {
   uncertainAttemptMicroUsd,
 } from './attempt-budget.js';
 
-import { DECISION_LIMITS } from './decision-state.js';
+import { DECISION_LIMITS, DECISION_MODEL } from './decision-state.js';
 import {
   configuredDeploymentModel,
-  hasNpcGenerationAccess,
+  configuredJudgmentOrigin,
+  hasHigherDecisionGenerationAccess,
+  hasJudgmentAccess,
   judgmentDeploymentTarget,
   NPC_GENERATION_PURPOSES,
-  npcGenerationModel,
   resolveHigherDecisionGenerationConfig,
-  hasDeploymentTargets,
+  resolveNpcGenerationConfig,
+  type NpcGenerationPurpose,
 } from './generation-config.js';
 
 /** Reserve from the same model catalogue used to settle supported usage. Missing prices
@@ -36,7 +38,7 @@ export function generationAllowance(
   inputTokens = 500_000,
   outputTokens = 8192,
   minimumUsd = Math.max(0.25, config.llmReserveUsd),
-  transport: 'openai' | 'macrofold' = config.macrofoldKey ? 'macrofold' : 'openai',
+  transport: 'openai' | 'macrofold' = 'openai',
 ): number {
   // This configured deployment's request fee is zero; shared hosting is not an
   // inference charge. Unknown model identities retain conservative admission.
@@ -45,24 +47,23 @@ export function generationAllowance(
   const models = model
     ? [model]
     : [config.llmModel, config.miniModel, config.complexModel, config.summaryModel];
-  const prices: TokenPrices[] = models.flatMap(
-    (selected) => modelTokenPrices(config.llmModelPrices, selected) ?? [],
-  );
   return Math.max(
     minimumUsd,
-    ...prices.map(
-      (rates) =>
-        (inputTokens *
-          Math.max(
-            rates.inputUsdPerMillion,
-            rates.cachedInputUsdPerMillion ?? 0,
-            rates.cacheWriteInputUsdPerMillion ?? 0,
-          ) +
-          outputTokens * rates.outputUsdPerMillion) /
-        1e6,
-    ),
+    ...models.map((selected) => {
+      const prices = modelTokenPrices(config.llmModelPrices, selected);
+      return prices ? openAiResponsesCostBoundUsd(selected, prices, inputTokens, outputTokens) : 0;
+    }),
   );
 }
+
+function npcGenerationAllowance(
+  config: AppConfig,
+  purpose: NpcGenerationPurpose,
+): number | undefined {
+  const selected = resolveNpcGenerationConfig(config, purpose);
+  return 'unavailable' in selected ? undefined : selected.reservationUsd;
+}
+
 /** Same conservative allowance for cheap preflight and authoritative paid admission. */
 export function decisionAllowance(
   config: AppConfig,
@@ -70,13 +71,16 @@ export function decisionAllowance(
   model?: string,
 ): number {
   if (provider === 'openai') return generationAllowance(config, model);
-  if (judgmentDeploymentTarget(config.modelTargets)) return 0;
+  const localJudgment = config.sharedExecution === undefined;
+  if (localJudgment && judgmentDeploymentTarget(config.modelTargets)) return 0;
   // Macrofold reserves its prepared input as bytes plus padding before invoking Jev.
   // The configured minimum cannot replace the supported request's price bound.
   // docs/ai-providers.md#configuration-and-interface
   return Math.max(
     config.jevReserveUsd,
-    ((500_000 + (config.macrofoldKey ? 1024 : 0)) * config.jevPrices.inputUsdPerMillion) / 1e6,
+    ((500_000 + (localJudgment && config.macrofoldKey ? 1024 : 0)) *
+      config.jevPrices.inputUsdPerMillion) /
+      1e6,
   );
 }
 /** Each request rounds separately at reservation; adding raw USD can lose headroom. */
@@ -86,26 +90,43 @@ export function sumRequestCosts(allowances: readonly number[]): number {
   if (usd === undefined) throw new Error('Decision allowance exceeds safe arithmetic.');
   return usd;
 }
-/** Reserve one interactive response plus optional native interpretation, attention and embeddings. */
+
+/** Native addressed escalation keeps its own fixed model, apart from Lab comparisons. */
+function addressedEscalationAllowance(config: AppConfig): number {
+  const policy = config.decisionEscalation;
+  if (
+    config.sharedExecution ||
+    !config.llmKey ||
+    policy.mode === 'off' ||
+    !policy.reasons.includes('semantic-escalation') ||
+    !policy.origins.includes(configuredJudgmentOrigin(config))
+  )
+    return 0;
+  const prices = modelTokenPrices(config.llmModelPrices, DECISION_MODEL);
+  if (!prices) return 0;
+  return Math.max(
+    0.25,
+    config.llmReserveUsd,
+    openAiResponsesCostBoundUsd(
+      DECISION_MODEL,
+      prices,
+      DECISION_LIMITS.inputBytes + DECISION_LIMITS.schemaBytes + 4096,
+      DECISION_LIMITS.outputTokens,
+    ),
+  );
+}
+
+/** Protect the current judgment, reply and embedding bounds for an interactive response. */
 export function interactiveAllowance(config: AppConfig): number {
+  if (!hasJudgmentAccess(config)) return 0;
+  const alternatives = NPC_GENERATION_PURPOSES.flatMap((purpose) => {
+    const reserve = npcGenerationAllowance(config, purpose);
+    return reserve === undefined ? [] : [reserve];
+  });
+  if (!alternatives.length) return 0;
   const judgment = decisionAllowance(config, 'jev');
-  // Strict typed-only operation cannot spend on generation or embeddings. Holding
-  // those allowances would starve eligible idle learning despite available funds.
-  if (config.jevOnly) return sumRequestCosts([judgment, judgment, judgment]);
-  // The eventual route is not selected yet: hold the most expensive configured model.
-  const generation = config.macrofoldKey
-    ? config.macrofoldRunUsd
-    : hasDeploymentTargets(config.modelTargets) && !config.llmKey
-      ? Math.max(
-          0,
-          ...NPC_GENERATION_PURPOSES.filter((purpose) =>
-            hasNpcGenerationAccess(config, purpose),
-          ).map((purpose) =>
-            generationAllowance(config, npcGenerationModel(config, purpose), 120_000),
-          ),
-        )
-      : generationAllowance(config, undefined, 120_000);
-  return sumRequestCosts([
+  const generation = Math.max(...alternatives, addressedEscalationAllowance(config));
+  const allowance = sumRequestCosts([
     generation,
     generation,
     judgment,
@@ -113,6 +134,10 @@ export function interactiveAllowance(config: AppConfig): number {
     judgment,
     config.embeddingReserveUsd,
   ]);
+  const ceiling = usdToMicroUsd(config.budgetUsd) ?? 0;
+  return config.sharedExecution || (usdToMicroUsd(allowance) ?? Infinity) <= ceiling
+    ? allowance
+    : 0;
 }
 
 /** Semantic levels with their own limits. Level 0 is native and spends nothing.
@@ -155,14 +180,16 @@ export function levelLimits(config: AppConfig): Record<CognitionLevel, LevelLimi
   const higherTarget = resolveHigherDecisionGenerationConfig(config, {
     maxOutputTokens: DECISION_LIMITS.outputTokens,
   });
-  const higher = generationAllowance(
-    config,
-    config.higherDecisionModel,
-    500_000,
-    DECISION_LIMITS.outputTokens,
-    Math.max(0.25, config.llmReserveUsd),
-    higherTarget.transport,
-  );
+  const higher = hasHigherDecisionGenerationAccess(config)
+    ? generationAllowance(
+        config,
+        config.higherDecisionModel,
+        500_000,
+        DECISION_LIMITS.outputTokens,
+        Math.max(0.25, config.llmReserveUsd),
+        higherTarget.transport,
+      )
+    : 0;
   // Each SQL reservation rounds upward separately. Multiplying the raw USD first
   // would refuse the final advertised request for fractional-microdollar bounds.
   const requestAllowance = (requestsPerDecision: number, reserveUsd: number) => {
@@ -187,11 +214,10 @@ export function levelLimits(config: AppConfig): Record<CognitionLevel, LevelLimi
     ...requestAllowance(
       10,
       Math.max(
-        decisionAllowance(
+        npcGenerationAllowance(
           config,
-          'openai',
-          npcGenerationModel(config, level === 2 ? 'npc_response_fast' : 'npc_response_complex'),
-        ),
+          level === 2 ? 'npc_response_fast' : 'npc_response_complex',
+        ) ?? 0,
         level === 4 ? higher : 0,
       ),
     ),

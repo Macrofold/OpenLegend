@@ -4,8 +4,7 @@
 use super::*;
 use crate::store::activity_learning::PreparedActivityRows;
 use openlegend_simulation::{
-    activity::{RuntimeActivityDecisionPage, RuntimeActivityPage},
-    narration::historical_account,
+    activity::RuntimeActivityPage,
     runtime::RuntimeActivityInspection,
     text::JsText,
 };
@@ -67,42 +66,6 @@ impl HostedWorld {
             })
             .map(|result| result.unwrap_or(PlayerDisclosure::Changed))
         })
-    }
-
-    /// Retain the actor's accepted private page across SQL without holding the
-    /// admission lane. Dispatch keeps the native read as its source witness.
-    pub(crate) async fn decision_activity_inspection(
-        self: &Arc<Self>,
-        actor: &str,
-        trigger: &str,
-    ) -> Result<Option<(RuntimeActivityDecisionPage, RuntimeActivityInspection)>, WorldError> {
-        let selected = {
-            let _turn = self.enter().await?;
-            let (actor, trigger, store) = (actor.to_owned(), trigger.to_owned(), self.store.clone());
-            self.call(move |session| {
-                Ok(session.capture_decision_activity_inspection(&actor, &trigger, |cut| {
-                    store.prepare_activity_rows(cut)
-                })?)
-            })
-            .await?
-        };
-        let Some((read, prepared)) = selected else {
-            return Ok(None);
-        };
-        let mut read = self.load_activity_inspection(read, prepared?).await?;
-        let world = self.clone();
-        let actor = actor.to_owned();
-        let _turn = self.enter().await?;
-        self.call(move |session| {
-            Ok(world.with_unedited_history(&actor, || {
-                let page = session
-                    .finish_decision_activity_inspection(&mut read, historical_account)?
-                    .ok_or(WorldError::ProjectionChanged)?;
-                Ok((page, read))
-            }))
-        })
-        .await?
-        .and_then(|pair| pair.map(Some).ok_or(WorldError::ProjectionChanged))
     }
 
     async fn load_activity_inspection(

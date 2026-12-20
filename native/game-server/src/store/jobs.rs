@@ -134,6 +134,17 @@ impl AdmittedJob {
             completed_at: status.terminal().then(crate::authority::now_ms),
             outcome,
         };
+        // Join to the persisted terminal record before using this timestamp.
+        // A draft that failed admission never completed the job.
+        #[cfg(feature = "profile-campaign")]
+        if let Some(at) = next.completed_at {
+            use crate::profile::reaction::{mark, opaque};
+            mark("job.terminal", || [
+                ("job", opaque(&next.id)),
+                ("actor", opaque(&next.request.npc_id)),
+                ("at", at as u64),
+            ]);
+        }
         let result = Self::new(next, budget);
         drop(copying);
         result

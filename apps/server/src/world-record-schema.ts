@@ -887,6 +887,9 @@ columns(
 );
 RECORD_NODES.get('activity_methods')!.uniqueIndexes = [['signature_key']];
 RECORD_NODES.get('activity_methods')!.constraints = ['CHECK (octet_length(payload)<=32768)'];
+RECORD_NODES.get('activity_acquisitions')!.indexes = [['revision', 'parent_id']];
+RECORD_NODES.get('definition_items')!.indexes = [['revision']];
+RECORD_NODES.get('definition_recipes')!.indexes = [['revision']];
 RECORD_NODES.get('activity_occurrences')!.constraints = ['CHECK (octet_length(payload)<=32768)'];
 
 /** Ownerless pooled values are debris. Temporal blocks remain canonical until

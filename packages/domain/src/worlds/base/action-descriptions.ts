@@ -19,8 +19,6 @@ export const BASE_COMMAND_DESCRIPTIONS: Record<string, string> = {
   ...BASE_CONSTRUCTION_DESCRIPTIONS,
   'activity-request':
     'Choose every required parameter and review a supported activity before starting it.',
-  'inspect-activities':
-    'Read a bounded page of my own past actions and results, without repeating them.',
   activity:
     'Attempt a personally learned sequence; each step rechecks its requirements and keeps actual completed results.',
   say: 'Speak aloud or to one known person; listeners notice only what their senses detect.',

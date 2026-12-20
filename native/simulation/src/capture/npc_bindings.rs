@@ -11,7 +11,7 @@ use crate::reception::ObserverSubject;
 use crate::records::SqlCell;
 use crate::response::{ResponseActionChoice, ResponseAttention, ResponseSituation};
 use crate::simulation::{AcceptedActorRead, SimulationState};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use serde::Deserialize;
 use std::{mem::size_of, sync::Arc};
 
@@ -221,6 +221,7 @@ pub(crate) struct NpcBindingMaps {
     pub remembered_conditions: Vec<Arc<crate::conditions::RememberedCondition>>,
     pub entity_references: IndexMap<String, String>,
     pub physical_references: IndexMap<String, String>,
+    pub event_references: IndexSet<String>,
     pub intention_references: IndexMap<String, String>,
     pub knowledge_references: IndexMap<String, ObserverSubject>,
     pub identity_references: IndexMap<String, ObserverSubject>,
@@ -689,6 +690,13 @@ impl NpcBindingMaps {
         let mut entity_ids = Vec::with_capacity(count);
         let mut entity_references = IndexMap::with_capacity(count);
         let mut physical_references = IndexMap::with_capacity(count);
+        let mut event_references = IndexSet::new();
+        let event_links = read.current_selection.and_then(NpcObservationSelection::events);
+        if let Some(links) = event_links {
+            if links.links.iter().any(|link| !selected_personal.contains(&(links.inventory, link.row))) {
+                return Err(invalid());
+            }
+        }
         let mut intention_references = IndexMap::with_capacity(count);
         let mut entity_leases = IndexMap::with_capacity(count);
         let issued = read
@@ -745,6 +753,13 @@ impl NpcBindingMaps {
                 }
                 NpcEntityOrdinal::Body { ordinal } => {
                     let body = read.body(ordinal)?;
+                    if event_links.is_some_and(|events| events.links.iter().any(|link| link.body == Some(ordinal))) {
+                        reserve(
+                            &mut storage,
+                            selected.alias.len() + map_storage::<String, ()>(1).ok_or(ExecutionError::Capacity)?,
+                        )?;
+                        event_references.insert(selected.alias.clone());
+                    }
                     // The actual captured grant authorizes this alias. A later
                     // loss is checked by the action/lease owner, and cannot
                     // erase independent speech from the held response.
@@ -1096,6 +1111,7 @@ impl NpcBindingMaps {
                 physical_references
                     .heap_bytes()
                     .ok_or(ExecutionError::Capacity)?,
+                event_references.heap_bytes().ok_or(ExecutionError::Capacity)?,
                 intention_references
                     .heap_bytes()
                     .ok_or(ExecutionError::Capacity)?,
@@ -1136,6 +1152,7 @@ impl NpcBindingMaps {
             remembered_conditions,
             entity_references,
             physical_references,
+            event_references,
             intention_references,
             identity_references,
             knowledge_references,

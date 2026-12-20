@@ -29,6 +29,15 @@ impl PreparedNpcRead {
         }
     }
 
+    pub(crate) fn take_learned_work_sources(
+        &mut self,
+    ) -> [Option<crate::activity::LearnedSequenceSource>; 2] {
+        match self {
+            Self::Recall(read) => read.work_context.take_learned_sources(),
+            Self::Offers(read) => read.take_learned_work_sources(),
+        }
+    }
+
     pub(crate) fn selection(&self) -> &NpcObservationSelection {
         match self {
             Self::Recall(read) => &read.selection,
@@ -46,10 +55,6 @@ impl PreparedNpcRead {
     rename_all_fields = "camelCase"
 )]
 pub enum NpcOfferMeaning {
-    Activities,
-    ActivityPage {
-        page: &'static str,
-    },
     Inspection,
     PublicAppeal,
     Learned {
@@ -194,6 +199,7 @@ where
 }
 
 pub(crate) struct PreparedNpcCandidates {
+    pub(crate) learned_coverage_complete: bool,
     pub(super) offers: Vec<PreparedNpcOffer>,
     // Unexposed until the shared Trade read admits the original disclosure.
     pub(super) pending_trade_counters: Vec<(usize, PreparedNpcOffer)>,
@@ -208,6 +214,31 @@ pub(crate) struct PreparedNpcCandidates {
     pub(super) _storage: ByteReservation,
 }
 impl PreparedNpcCandidates {
+    /// The caller has not issued any selection aliases yet. Release the
+    /// optional learned suffix without changing the ordinary catalogue.
+    pub(crate) fn discard_unissued_learned_offers(&mut self) -> Result<bool, ExecutionError> {
+        let Some(first) = learned_offer_boundary(&self.offers) else {
+            return Ok(false);
+        };
+        // The catalogue funded these returned descriptions in _storage;
+        // each choice's source and binding custody drops with the offer.
+        let released = self.offers[first..].iter().try_fold(0usize, |bytes, offer| {
+            bytes.checked_add(offer.description.heap_bytes()?)
+        }).ok_or(ExecutionError::Capacity)?;
+        self._storage.resize(
+            self._storage.bytes().checked_sub(released).ok_or(ExecutionError::Invariant)?
+        )?;
+        self.offers.truncate(first);
+        self.learned_coverage_complete = false;
+        Ok(true)
+    }
+
+    pub(crate) fn take_learned_work_sources(
+        &mut self,
+    ) -> [Option<crate::activity::LearnedSequenceSource>; 2] {
+        self.work_context.take_learned_sources()
+    }
+
     pub(crate) fn learned_sources(
         &self,
     ) -> impl Iterator<Item = &crate::activity::LearnedSequenceSource> {
@@ -278,6 +309,13 @@ impl PreparedNpcCandidates {
         guard.resize(json.capacity())?;
         Ok((json, guard))
     }
+}
+
+/// Learned choices are appended only after ordinary preparation. A suffix
+/// omission cannot remove any other action if that ordering ever changes.
+pub(super) fn learned_offer_boundary(offers: &[PreparedNpcOffer]) -> Option<usize> {
+    let first = offers.iter().position(|offer| offer.command.learned().is_some())?;
+    offers[first..].iter().all(|offer| offer.command.learned().is_some()).then_some(first)
 }
 pub(crate) enum NpcCandidateAnswer {
     Descriptions(NpcDescriptionsAnswer),

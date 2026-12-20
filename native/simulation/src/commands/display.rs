@@ -537,7 +537,6 @@ impl ActivityDisplayCursor {
             | NativeCommand::EncounterPreference { .. }
             | NativeCommand::WithdrawAttempt { .. }
             | NativeCommand::InspectInventory { .. }
-            | NativeCommand::InspectActivities { .. }
             | NativeCommand::LearnRecord { .. }
             | NativeCommand::Coaching {..}
             | NativeCommand::Teach { .. }

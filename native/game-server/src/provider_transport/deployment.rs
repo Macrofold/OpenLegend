@@ -379,8 +379,12 @@ impl Preparation<'_> {
             target.model_binding.deployment_id, target.workspace_id
         );
         let request = self.destination.observe(&path)?;
-        // Wire, response and bounded decoded strings share one operation escrow.
-        let operation = self.network.admit(self.deadline, DESCRIPTOR_BYTES * 8)?;
+        // The deployment's single read gate bounds this metadata work. Its
+        // caller already enforces the original deadline and cancellation.
+        // Wait before reserving the wire, response and decoding escrow.
+        let operation = self.network
+            .admit_by(self.deadline, self.deadline, DESCRIPTOR_BYTES * 8)
+            .await?;
         let response = operation
             .bytes(request, DESCRIPTOR_BYTES, TEMPORARY_TIMEOUT)
             .await?;
@@ -630,6 +634,8 @@ impl DeploymentAttribution {
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ModelExecutionProof {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) responses_outcome: Option<super::openai::Outcome>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) shared_execution: Option<super::worker::Reference>,
     #[serde(skip)]

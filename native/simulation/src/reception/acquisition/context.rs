@@ -235,6 +235,7 @@ pub(super) fn awareness_body_context(
     for (body, sound_source, _) in inputs {
         let id = body.grant.subject_id.as_str();
         let exposure = current_facet_exposure(scope.state(), body)?;
+        let live_detection = scope.participant_detection(body)?;
         if !subjects
             .iter()
             .any(|subject| subject.track == exposure.track)
@@ -248,6 +249,7 @@ pub(super) fn awareness_body_context(
                     participant: ExposureParticipant::Exposure {
                         exposure: exposure.clone(),
                     },
+                    live_detection,
                 });
             }
         }

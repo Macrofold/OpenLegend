@@ -17,13 +17,14 @@ pub(crate) mod deployment;
 mod events;
 mod follow;
 pub(crate) mod macrofold;
+pub(crate) mod openai;
 pub(crate) mod usage;
 pub(crate) mod workspace;
 pub(crate) mod worker;
 pub(crate) use events::{InferenceEvent, InferenceEvents};
 pub(crate) use follow::{ActiveRun, ObservedRun};
 
-const REQUEST_BYTES: usize = 500_000;
+pub(crate) const REQUEST_BYTES: usize = 500_000;
 const DIRECT_REPLY_BYTES: usize = 500_000;
 const MACROFOLD_REPLY_BYTES: usize = 1_000_000;
 const EMBEDDING_REPLY_BYTES: usize = 2_000_000;
@@ -76,7 +77,11 @@ impl ProviderDestination {
             (None, ProviderRoute::Macrofold | ProviderRoute::WorkerJudge | ProviderRoute::WorkerGenerate) => return Err(NetworkError::Destination),
         };
         let mut url = Url::parse(configured).map_err(|_| NetworkError::Destination)?;
-        if !permitted_destination(&url, false) || url.fragment().is_some() || api_key.is_empty() {
+        let permitted = permitted_destination(&url, false);
+        #[cfg(feature = "profile-campaign")]
+        let permitted = permitted
+            || (route == ProviderRoute::OpenAi && openai_fixture_url(configured, api_key).is_ok());
+        if !permitted || url.fragment().is_some() || api_key.is_empty() {
             return Err(NetworkError::Destination);
         }
         if route == ProviderRoute::Macrofold {
@@ -195,7 +200,7 @@ impl ProviderDestination {
             let hashed;
             let (header, identity) = match self.route {
                 ProviderRoute::Macrofold => ("idempotency-key", operation_id),
-                ProviderRoute::Embedding => {
+                ProviderRoute::Embedding | ProviderRoute::OpenAi => {
                     hashed = openlegend_simulation::encoding::sha256_hex(operation_id.as_bytes());
                     ("x-client-request-id", hashed.as_str())
                 }
@@ -214,8 +219,27 @@ impl ProviderDestination {
             observation: (self.route == ProviderRoute::Macrofold).then(|| self.clone()),
             deployment: None,
             worker: None,
+            direct_prices: None,
         })
     }
+}
+
+/// The profile-only HTTP fixture cannot receive live credentials or leave the local machine.
+#[cfg(feature = "profile-campaign")]
+pub(crate) fn openai_fixture_url(raw: &str, key: &str) -> Result<Url, NetworkError> {
+    let url = Url::parse(raw).map_err(|_| NetworkError::Destination)?;
+    if key != "openlegend-loopback-fixture"
+        || url.scheme() != "http"
+        || url.host_str() != Some("127.0.0.1")
+        || url.port().is_none()
+        || url.path() != "/v1/responses"
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || !permitted_destination(&url, true)
+    {
+        return Err(NetworkError::Destination);
+    }
+    Ok(url)
 }
 
 pub(crate) struct PreparedProviderRequest {
@@ -226,9 +250,21 @@ pub(crate) struct PreparedProviderRequest {
     observation: Option<ProviderDestination>,
     deployment: Option<std::sync::Arc<deployment::Deployment>>,
     pub(crate) worker: Option<worker::ReceiptBinding>,
+    pub(crate) direct_prices: Option<std::sync::Arc<openai::DirectPrices>>,
 }
 
 impl PreparedProviderRequest {
+    pub(crate) fn for_openai(mut self, prices: &std::sync::Arc<openai::DirectPrices>) -> Self {
+        self.direct_prices = Some(prices.clone());
+        self
+    }
+
+    #[cfg(feature = "profile-campaign")]
+    pub(crate) fn is_openai_fixture(&self) -> bool {
+        // Only the profile OpenAI destination constructor admits this scheme.
+        self.route == ProviderRoute::OpenAi && self.request.url().scheme() == "http"
+    }
+
     pub(crate) fn for_deployment(mut self, owner: &std::sync::Arc<deployment::Deployment>) -> Self {
         self.deployment = Some(owner.clone());
         self
@@ -290,7 +326,7 @@ pub(crate) fn editable_prompt(stage: &str, route: ProviderRoute) -> Option<&'sta
         ("generate", ProviderRoute::WorkerGenerate) => Some("/request/context"),
         ("route", ProviderRoute::Jev) => Some("/state"),
         ("route", ProviderRoute::Macrofold) => Some("/input/state"),
-        ("generate", ProviderRoute::OpenAi) => Some("/input"),
+        ("generate", ProviderRoute::OpenAi) => Some("/input/1/content"),
         ("generate", ProviderRoute::Macrofold) => Some("/input/messages/1/content"),
         _ => None,
     }
@@ -467,6 +503,7 @@ impl<'a> ProviderExchange<'a> {
             evidence: self.evidence,
             body: FundedReply {
                 worker: None,
+                direct_prices: None,
                 bytes: body.bytes,
                 _storage: body.storage,
                 observed: None,
@@ -497,6 +534,7 @@ pub(crate) enum ProviderReply {
 
 pub(crate) struct FundedReply {
     pub(crate) worker: Option<worker::ReceiptBinding>,
+    pub(crate) direct_prices: Option<std::sync::Arc<openai::DirectPrices>>,
     pub(crate) bytes: Vec<u8>,
     _storage: ByteReservation,
     pub(crate) observed: Option<ObservedRun>,
@@ -723,7 +761,7 @@ impl Write for BoundedBody {
     }
 }
 
-fn valid_reference(value: &str, maximum: usize) -> bool {
+pub(crate) fn valid_reference(value: &str, maximum: usize) -> bool {
     !value.is_empty()
         && value.len() <= maximum
         && value

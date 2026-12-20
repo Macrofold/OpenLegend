@@ -81,6 +81,19 @@ fn subject_narration(id: &str, rest: &str) -> EmissionText {
 }
 
 impl EventDisclosure {
+    /// A projected contact fact belongs to a configured physically felt event
+    /// family, including when someone else acquired it through sight.
+    pub fn is_combat_contact(&self, event_type: &str, data: &IndexMap<String, EventScalar>) -> bool {
+        self.combat_contact_field(event_type).is_some_and(|field| {
+            matches!(data.get(field), Some(EventScalar::Boolean(true)))
+        })
+    }
+
+    pub(crate) fn combat_contact_field(&self, event_type: &str) -> Option<&str> {
+        self.felt_events.iter().any(|event| event == event_type)
+            .then_some(self.contact_field.as_str())
+    }
+
     pub fn partial_type(&self) -> &str {
         &self.partial_type
     }

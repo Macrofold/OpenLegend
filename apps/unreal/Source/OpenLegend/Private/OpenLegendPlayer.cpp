@@ -1,6 +1,7 @@
 #include "OpenLegendPlayer.h"
 #include "Net/OpenLegendWire.h"
 #include "OpenLegendPreferences.h"
+#include "OpenLegendReading.h"
 #include "Framework/Application/IMenu.h"
 #include "OpenLegendActions.h"
 #include "OpenLegendArt.h"
@@ -161,6 +162,10 @@ void AOpenLegendPlayer::BeginPlay()
     }
     if (auto* Owner = Session())
     {
+        SpeechListener = Owner->OnSpeechView.AddWeakLambda(this, [this, Owner](const FObject& View)
+        {
+            Voices.Observe(View, Owner->GetViewReset(), bWasActive);
+        });
         ViewListener = Owner->OnViewChanged.AddUObject(this, &AOpenLegendPlayer::ApplyView);
         StatusListener = Owner->OnStatusChanged.AddWeakLambda(this, [this](const FText& Status)
         {
@@ -192,6 +197,7 @@ void AOpenLegendPlayer::BeginPlay()
 
 void AOpenLegendPlayer::EndPlay(const EEndPlayReason::Type Reason)
 {
+    Voices.Stop();
     SaveComposerDraft();
     SuspendReceiptChecks();
     OpenLegendPreferences::Loaded().Remove(PreferencesListener);
@@ -214,6 +220,7 @@ void AOpenLegendPlayer::EndPlay(const EEndPlayReason::Type Reason)
     if (auto* Owner = Session())
     {
         Owner->SetPresent(false);
+        Owner->OnSpeechView.Remove(SpeechListener);
         Owner->OnViewChanged.Remove(ViewListener);
         Owner->OnStatusChanged.Remove(StatusListener);
     }
@@ -285,6 +292,11 @@ bool AOpenLegendPlayer::InputKey(const FInputKeyEventArgs& Params)
         if (bShift && !Mods.IsControlDown() && !Mods.IsCommandDown() && !Mods.IsAltDown()
             && Steering.CanControl())
         {
+            if (Params.Key == EKeys::V && Voices.HasPlayback())
+            {
+                Voices.Stop();
+                return true;
+            }
             if (Params.Key == EKeys::S || Params.Key == EKeys::A)
             {
                 OpenWorldComposer(Params.Key == EKeys::A);
@@ -487,10 +499,11 @@ void AOpenLegendPlayer::ReleaseSteering()
 void AOpenLegendPlayer::OnApplicationActivationChanged(bool bActive)
 {
     if (bWasActive == bActive) return;
-    bWasActive = bActive;
+    if (!bActive) bWasActive = false;
     if (bActive) RefreshSystemGlassMotion();
     if (!bActive)
     {
+        Voices.Stop();
         LastWorldAimCursor.Reset();
         LastWorldAim.Reset();
         ResetWorldHover();
@@ -498,8 +511,9 @@ void AOpenLegendPlayer::OnApplicationActivationChanged(bool bActive)
         ReleaseInput();
         if (Attack) Attack->Cancel();
     }
-    // Process queued withdrawals before accepting foreground input.
+    // Drain speech received while hidden before admitting new foreground turns.
     if (auto* Owner = Session()) Owner->SetPresent(bActive);
+    bWasActive = bActive;
 }
 
 void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
@@ -507,6 +521,8 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     Super::PlayerTick(DeltaSeconds);
     auto* Owner = Session();
     if (!Owner || !ViewCamera || !Scene) return;
+    Voices.Tick(*this, *ViewCamera, *Owner, bWasActive);
+    if (Voices.HasMisses() && ReadingPanel && OpenLegendShowingEvents(*ReadingPanel)) Voices.Dismiss();
     auto& Slate = FSlateApplication::Get();
     if (Attack && AttackReviewPanel && bWasActive)
     {
@@ -709,7 +725,8 @@ void AOpenLegendPlayer::ApplyView()
     if (bScopeChanged && View && MenuPage == EOpenLegendMenuPage::Building) ReadBuildChoices();
     else UpdateBoundaryBuildView(View);
     UpdateDeathNotice(View);
-    UpdateRecentSpeech(View);
+    // Null publications and an already-connected player also need a baseline.
+    if (!View || bScopeChanged) Voices.Observe(View, Owner ? Owner->GetViewReset() : 0, bWasActive);
     if (!View)
     {
         SuspendReceiptChecks();
@@ -2584,30 +2601,6 @@ FText AOpenLegendPlayer::HudLine() const
         Top += TEXT("\nAnother session controls this character.");
     if (!Outcome.IsEmpty()) Top += TEXT("\n") + Outcome;
     return FText::FromString(Top);
-}
-
-void AOpenLegendPlayer::UpdateRecentSpeech(const FObject& View)
-{
-    const auto SharedEvents = View ? View->TryGetField(TEXT("events")) : nullptr;
-    if (SharedEvents && SpeechEvents.Pin() == SharedEvents) return;
-    SpeechEvents = SharedEvents;
-    LatestSpeech = FText::GetEmpty();
-    const auto& Events = Array(View, TEXT("events"));
-    for (int Index = Events.Num() - 1; Index >= 0; --Index)
-    {
-        const auto Event = Record(Events[Index]);
-        const auto Speech = Object(Event, TEXT("speech"));
-        const FString Perception = String(Speech, TEXT("perception"));
-        if (Perception != TEXT("heard") && Perception != TEXT("self")) continue;
-        bool bDisplay = true;
-        const auto Presentation = Object(Event, TEXT("presentation"));
-        if (Presentation && Presentation->TryGetBoolField(TEXT("displayToPlayer"), bDisplay) && !bDisplay)
-            continue;
-        const FString Line = String(Object(Event, TEXT("speechPresentation")), TEXT("personalText"));
-        if (Line.IsEmpty()) continue;
-        LatestSpeech = FText::FromString(Line);
-        return;
-    }
 }
 
 void AOpenLegendPlayer::TogglePause()

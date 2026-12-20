@@ -309,8 +309,9 @@ impl NpcActivityRead {
             core.journal.material_gather.scope(),
             Ok(crate::construction_gather::ConstructionScope::Ordinary)
         );
-        let forms = || forms.iter().filter(|form| ordinary_build
-            || !form.commands.iter().any(|command| matches!(command.as_str(), "place-hearth" | "assemble")));
+        let forms = || forms.iter().filter(|form| {
+            ordinary_build || !form.commands.iter().any(|command| matches!(command.as_str(), "place-hearth" | "assemble"))
+        });
         // Traverse only the current actor's bounded selected bodies and custody
         // page. Each emitted role keeps its own request ID and projected label.
         let possessions = std::mem::take(&mut read.possessions);

@@ -966,7 +966,6 @@ export type Command = Envelope &
         expectedRevision?: number;
         expectedScope?: string;
       }
-    | { type: 'inspect-activities'; after: number; methodAfter?: number }
     | { type: 'cancel'; expectedActionId?: string }
     | { type: 'resume-work'; planId: string; expectedRevision: number }
     | { type: 'recover' }

@@ -28,10 +28,10 @@ CURLcode AddTrustRoots(CURL*, void* Context, void*)
 
 FOpenLegendHttpCall::FOpenLegendHttpCall(FString InUrl, FString InOrigin, FString InConnection,
     FString InCookie, FString InScope, FString InBody, bool bInPost, bool bInEvents,
-    double InTimeout, int32 InBufferBytes)
+    double InTimeout, int32 InBufferBytes, bool bInVoice)
     : Url(MoveTemp(InUrl)), Origin(MoveTemp(InOrigin)), Connection(MoveTemp(InConnection)),
       Cookie(MoveTemp(InCookie)), Scope(MoveTemp(InScope)), Body(MoveTemp(InBody)),
-      bPost(bInPost), bEvents(bInEvents), Timeout(InTimeout), BufferBytes(InBufferBytes)
+      bPost(bInPost), bEvents(bInEvents), bVoice(bInVoice), Timeout(InTimeout), BufferBytes(InBufferBytes)
 {
 }
 
@@ -61,6 +61,13 @@ bool FOpenLegendHttpCall::CancelMovement()
 void FOpenLegendHttpCall::Cancel()
 {
     bCanceled = true;
+    // Unlike scoped session resets, ending one voice doesn't otherwise wake
+    // curl. Release its stream and spending interest even if the socket stalls.
+    if (bVoice)
+    {
+        FScopeLock Guard(&Lock);
+        if (ActiveVoiceMulti) curl_multi_wakeup(static_cast<CURLM*>(ActiveVoiceMulti));
+    }
 }
 
 FOpenLegendHttpCall::FDelivery FOpenLegendHttpCall::Take()
@@ -69,11 +76,12 @@ FOpenLegendHttpCall::FDelivery FOpenLegendHttpCall::Take()
     FDelivery Result;
     Result.Status = Delivery.Status;
     Result.bDone = Delivery.bDone;
-    // A successful SSE response is incremental. An HTTP refusal stays owned by
+    // Successful event and voice responses are incremental. An HTTP refusal stays owned by
     // this call through EOF so the session can read its complete reason.
-    if (Delivery.bDone || (bEvents && Delivery.Status == 200 && !Delivery.Bytes.IsEmpty()))
+    if (Delivery.bDone || ((bEvents || bVoice) && Delivery.Status == 200 && !Delivery.Bytes.IsEmpty()))
     {
         Result.Type = Delivery.Type;
+        Result.VoiceStream = MoveTemp(Delivery.VoiceStream);
         Result.Bytes = MoveTemp(Delivery.Bytes);
         Result.EventBytesReceivedAt = Delivery.EventBytesReceivedAt;
         Result.Cookie = MoveTemp(Delivery.Cookie);
@@ -83,6 +91,12 @@ FOpenLegendHttpCall::FDelivery FOpenLegendHttpCall::Take()
 
 bool FOpenLegendHttpCall::Begin(void* Multi)
 {
+    if (bVoice)
+    {
+        // End clears this under the same lock before the worker can shut down.
+        FScopeLock Guard(&Lock);
+        ActiveVoiceMulti = Multi;
+    }
     if (bCanceled)
     {
         return false;
@@ -142,7 +156,8 @@ bool FOpenLegendHttpCall::Begin(void* Multi)
         Headers = Appended;
         return true;
     };
-    if (!Header(bEvents ? TEXT("Accept: text/event-stream") : TEXT("Accept: application/json")) ||
+    if (!Header(bEvents ? TEXT("Accept: text/event-stream") :
+        bVoice ? TEXT("Accept: application/octet-stream") : TEXT("Accept: application/json")) ||
         (!Connection.IsEmpty() && !Header(TEXT("x-ol-client: ") + Connection)) ||
         (!Cookie.IsEmpty() && !Header(TEXT("Cookie: ol_session=") + Cookie)) ||
         (!Scope.IsEmpty() && !Header(TEXT("x-ol-scope: ") + Scope)) ||
@@ -173,7 +188,10 @@ void FOpenLegendHttpCall::End(void* Multi, bool bSucceeded)
     curl_slist_free_all(Headers);
     Headers = nullptr;
     FScopeLock Guard(&Lock);
-    if (!bSucceeded || bCanceled)
+    ActiveVoiceMulti = nullptr;
+    // A final revocation (or refusal status) remains meaningful even when
+    // the transfer fails before EOF. The reader treats early EOF as failure.
+    if ((!bSucceeded && !bVoice) || bCanceled)
     {
         Delivery.Status = 0;
         Delivery.Bytes.Reset();
@@ -209,7 +227,11 @@ SIZE_T FOpenLegendHttpCall::ReadHeader(char* Text, SIZE_T Size, SIZE_T Count, vo
     {
         Call.Delivery.Type = Line.TrimStartAndEnd();
     }
-    else if (!Call.bEvents && Line.RemoveFromStart(TEXT("Set-Cookie:"), ESearchCase::IgnoreCase))
+    else if (Call.bEvents && Line.RemoveFromStart(TEXT("x-ol-voice-stream:"), ESearchCase::IgnoreCase))
+    {
+        Call.Delivery.VoiceStream = Line.TrimStartAndEnd();
+    }
+    else if (!Call.bEvents && !Call.bVoice && Line.RemoveFromStart(TEXT("Set-Cookie:"), ESearchCase::IgnoreCase))
     {
         Line.TrimStartAndEndInline();
         if (Line.RemoveFromStart(TEXT("ol_session="), ESearchCase::CaseSensitive))
@@ -233,6 +255,12 @@ SIZE_T FOpenLegendHttpCall::ReadBody(char* Data, SIZE_T Size, SIZE_T Count, void
     if (Call.bCanceled || Length > static_cast<SIZE_T>(Call.BufferBytes - Call.Delivery.Bytes.Num()))
     {
         return 0;
+    }
+    if (Call.bVoice)
+    {
+        // VO-L11 limits the whole framed body as well as the unread transport queue.
+        if (Length > static_cast<SIZE_T>(20 * 1024 * 1024 - Call.VoiceBytes)) return 0;
+        Call.VoiceBytes += static_cast<int32>(Length);
     }
     Call.Delivery.Bytes.Append(reinterpret_cast<const uint8*>(Data), static_cast<int32>(Length));
     if (Call.bEvents && Length > 0)

@@ -58,7 +58,8 @@ pub use npc_sources::{
     NpcSourceRows, NpcSourceSelection,
 };
 pub(crate) use npc_sources::{
-    CapturedNpcReceipt, NpcPersonalScope, NpcSourcesAnswer, NpcSourcesCursor, NpcSourcesRequest,
+    CapturedNpcReceipt, NpcEventLinks, NpcEventSourceSelection, NpcPersonalScope, NpcSourcesAnswer,
+    NpcSourcesCursor, NpcSourcesRequest,
     PreparedKnownPlaceSources, PreparedNpcSources,
 };
 mod npc_selection;

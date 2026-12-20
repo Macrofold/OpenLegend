@@ -330,6 +330,7 @@ pub struct PersonalSourceHeader {
     pub receiver_role: Option<crate::reception::TriggerKind>,
     pub speech_choice: bool,
     pub witness_help: bool,
+    pub witnessed_contact: bool,
     pub heard_addressed_speech: bool,
     pub activity_id: Option<String>,
     pub source_receipt: Option<TemporalReceiptLocator>,
@@ -358,6 +359,17 @@ pub struct PersonalSourceHeader {
     /// action/result alias phase and independently revoked facet provenance.
     pub privacy_dependencies: Vec<String>,
     pub privacy: PersonalPrivacyHeader,
+}
+
+impl PersonalSourceHeader {
+    /// The committed utterance or its authorized retry proves who spoke.
+    /// Hearing a direct call requires no recognition. Never give the listener
+    /// the private emitter ID in place of an absent perceived source.
+    pub(crate) fn heard_direct_call(&self, event: &str, emitter: &str) -> bool {
+        self.heard_addressed_speech
+            && self.event_id.as_deref() == Some(event)
+            && self.evidence_source_id.as_deref().is_none_or(|id| id == emitter)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -441,6 +453,11 @@ fn source_references(value: &Value) -> Result<Vec<PersonalSourceRef>, Experience
 /// pure native compiler runs once for a changed source, never as a TS callback.
 pub trait PersonalEvidenceMeaning {
     fn recognition_source_ids(&self, keys: &[String]) -> Vec<String>;
+
+    /// The installed boolean field that marks acquired contact for this family.
+    fn combat_contact_field(&self, _event_type: &str) -> Option<&str> {
+        None
+    }
 }
 
 /// Personal source keys and received source addresses share retention routing;
@@ -1001,6 +1018,8 @@ fn header(
                 .get("eventData")
                 .and_then(|data| data.get("witnessHelp"))
                 .is_some(),
+        witnessed_contact: kind == PersonalSourceKind::Awareness
+            && body.get("witnessedContact").and_then(Value::as_bool) == Some(true),
         heard_addressed_speech: kind == PersonalSourceKind::Awareness
             && speech.is_some_and(|speech| {
                 speech.get("perception").and_then(Value::as_str) == Some("heard")
@@ -1056,7 +1075,7 @@ impl PersonalSourceRecord {
         meaning: &impl PersonalEvidenceMeaning,
         budget: &crate::host::ByteBudget,
     ) -> Result<Self, ExperienceError> {
-        let body = header_input::header_input(&row.payload)?;
+        let body = header_input::header_input(&row.payload, Some(meaning))?;
         let body = object(&body)?;
         if body.contains_key("literalReferences") {
             let _decode = budget

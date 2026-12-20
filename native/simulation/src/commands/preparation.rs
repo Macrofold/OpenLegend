@@ -32,6 +32,7 @@ pub(crate) enum CommandChoiceStep<'a> {
 }
 pub(crate) struct PreparedCommandChoice {
     pub(crate) already_near: bool,
+    pub(crate) approaching: bool,
     outcome: Outcome,
     _reservation: ByteReservation,
 }
@@ -45,6 +46,7 @@ impl PreparedCommandChoice {
     pub(super) fn new(outcome: Outcome, reservation: ByteReservation) -> Self {
         Self {
             already_near: false,
+            approaching: false,
             outcome,
             _reservation: reservation,
         }
@@ -100,6 +102,16 @@ impl CommandChoiceCursor {
             started: false,
             done: false,
         })
+    }
+    /// Reuse the successful ordinary Cook preview's physical result for the
+    /// exact same actor, recipe, heat and ingredients in this unchanged read.
+    /// The new choice still runs its actual transition and record admission.
+    pub(crate) fn reuse_cook(
+        &mut self,
+        prior: &NativeCommand,
+        approaching: bool,
+    ) -> Result<(), ExecutionError> {
+        self.cursor.reuse_cook(prior, approaching)
     }
     pub(crate) fn abort(&mut self, core: &mut CoreMutation<'_>) -> Result<(), ExecutionError> {
         self.cursor.abort(core)?;
@@ -158,6 +170,7 @@ impl CommandChoiceCursor {
             ),
             super::run::Progress::Choice(mut prepared) => {
                 prepared.already_near = self.cursor.already_near;
+                prepared.approaching = self.cursor.prepared_approaching();
                 self.done = true;
                 CommandChoiceStep::Complete(prepared)
             }

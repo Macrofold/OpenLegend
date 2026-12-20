@@ -7,6 +7,7 @@ use crate::host::{ByteBudget, ByteReservation, retained_size::HeapBytes};
 use crate::records::SqlCell;
 use crate::simulation::SimulationState;
 use crate::text::JsText;
+use crate::work::{WorkMeters, WorkUnit};
 use serde::Deserialize;
 use std::sync::{Arc, LazyLock};
 
@@ -35,7 +36,7 @@ impl LearnedOutcomeCopy<'_> {
 #[derive(Deserialize)]
 pub(crate) struct LearnedActivityCopy<'a> {
     pub label: &'a str,
-    tentative: &'a str,
+    pub(super) tentative: &'a str,
     #[serde(borrow)]
     pub unknown: LearnedOutcomeCopy<'a>,
     #[serde(borrow)]
@@ -61,6 +62,7 @@ pub(crate) static LEARNED_ACTIVITY_COPY: LazyLock<LearnedActivityCopy<'static>> 
 
 pub(crate) struct LearnedSequence<'a> {
     method: &'a LearningMethod,
+    acquisition: Option<&'a LearningAcquisition>,
     bindings: &'a SqlCell,
     children: &'a [SqlCell],
     meal: Option<Meal<'a>>,
@@ -127,12 +129,14 @@ impl<'a> LearnedLeaf<'a> {
 }
 
 impl<'a> LearnedSequence<'a> {
-    fn from_current(
+    pub(super) fn from_current(
         method: &'a LearningMethod,
         acquisition: &'a LearningAcquisition,
         world: &'a crate::simulation::InstalledWorld,
     ) -> Option<Self> {
-        Self::from_bindings(method, acquisition.body().get("bindings")?, world)
+        let mut sequence = Self::from_bindings(method, acquisition.body().get("bindings")?, world)?;
+        sequence.acquisition = Some(acquisition);
+        Some(sequence)
     }
 
     fn from_bindings(
@@ -166,6 +170,7 @@ impl<'a> LearnedSequence<'a> {
         };
         let view = Self {
             method,
+            acquisition: None,
             bindings,
             children,
             meal,
@@ -195,6 +200,10 @@ impl<'a> LearnedSequence<'a> {
 
     pub fn meal(&self) -> Option<&Meal<'a>> {
         self.meal.as_ref()
+    }
+
+    pub fn first_speech(&self) -> Option<LearnedSpeechLeaf<'a>> {
+        speech_leaf(self.children.first()?, self.bindings)
     }
 
     /// The plan keeps its actual current role bindings even after Cook has
@@ -227,32 +236,108 @@ impl<'a> LearnedSequence<'a> {
         LearnedLeaf::from_step(node, bindings, world)
     }
 
-    /// Hold only the acquired recipe ID and exact remembered bindings for a
-    /// native reader whose rendered text can survive a provider await.
+    fn acquisition_revision(&self) -> Result<String, ExecutionError> {
+        let acquisition = self.acquisition.ok_or(ExecutionError::Invariant)?;
+        // Stream the immutable definition and acquired meaning without copying
+        // the body. Independent supports can be added without rewriting meaning.
+        crate::encoding::json_record_digest(&(
+            self.method.body(),
+            self.bindings,
+            acquisition.body().get("at"),
+        ))
+        .map_err(|_| ExecutionError::Invariant)
+    }
+
+    fn live_supports(&self) -> Result<impl Iterator<Item = &'a SqlCell>, ExecutionError> {
+        Ok(self
+            .acquisition
+            .ok_or(ExecutionError::Invariant)?
+            .live_supports())
+    }
+
+    /// Hold the actor's exact acquisition revision for a native reader whose
+    /// permitted text can survive a provider await. Current permission and
+    /// installation are still rechecked at every later disclosure/use.
     pub(crate) fn hold_source(
         &self,
         budget: &ByteBudget,
     ) -> Result<LearnedSequenceSource, ExecutionError> {
+        let actor = self
+            .acquisition
+            .and_then(|acquisition| acquisition.body().get("actorId"))
+            .and_then(SqlCell::as_str)
+            .ok_or(ExecutionError::Invariant)?;
         let bytes = self
-            .bindings
-            .heap_bytes()
-            .and_then(|n| n.checked_add(self.id().len()))
+            .id()
+            .len()
+            .checked_add(actor.len())
+            .and_then(|n| n.checked_add(128))
             .ok_or(ExecutionError::Capacity)?;
         let storage = budget.reserve(bytes)?;
+        let support = self
+            .live_supports()?
+            .next()
+            .ok_or(ExecutionError::Invariant)?;
         Ok(LearnedSequenceSource {
             method: self.id().to_owned(),
-            bindings: self.bindings.clone_within_heap_bound(),
+            actor: actor.to_owned(),
+            revision: self.acquisition_revision()?,
+            support: crate::encoding::json_record_digest(support)
+                .map_err(|_| ExecutionError::Invariant)?,
             _storage: storage,
         })
     }
 
+    /// An individual method whose required display cannot fit is omitted.
+    /// The caller may continue with later positive candidates. Shared storage
+    /// and work exhaustion still return errors for the enclosing read.
     pub fn retain_choice(
         &self,
         state: &SimulationState,
         rebound: Option<(SqlCell, ByteReservation)>,
+        heat: Option<(&JsText, bool)>,
         budget: &ByteBudget,
-    ) -> Result<Arc<LearnedSequenceChoice>, ExecutionError> {
+    ) -> Result<Option<Arc<LearnedSequenceChoice>>, ExecutionError> {
         let source = self.hold_source(budget)?;
+        self.retain_choice_with_source(state, source, rebound, heat, budget)
+    }
+
+    /// After the held meal's exact first command passes current admission,
+    /// rebuild its display without changing its acquired support or selected
+    /// heat and ingredient IDs.
+    pub(crate) fn refresh_meal_choice(
+        &self,
+        state: &SimulationState,
+        held: &LearnedSequenceChoice,
+        heat: (&JsText, bool),
+        budget: &ByteBudget,
+    ) -> Result<Option<Arc<LearnedSequenceChoice>>, ExecutionError> {
+        let bindings = held.selected.as_ref().ok_or(ExecutionError::Invariant)?;
+        let custody = budget.reserve(bindings.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+        let source = LearnedSequenceSource {
+            _storage: budget.reserve(held.source._storage.bytes())?,
+            method: held.source.method.clone(),
+            actor: held.source.actor.clone(),
+            revision: held.source.revision.clone(),
+            support: held.source.support.clone(),
+        };
+        self.retain_choice_with_source(
+            state,
+            source,
+            Some((bindings.clone_within_heap_bound(), custody)),
+            Some(heat),
+            budget,
+        )
+    }
+
+    fn retain_choice_with_source(
+        &self,
+        state: &SimulationState,
+        source: LearnedSequenceSource,
+        rebound: Option<(SqlCell, ByteReservation)>,
+        heat: Option<(&JsText, bool)>,
+        budget: &ByteBudget,
+    ) -> Result<Option<Arc<LearnedSequenceChoice>>, ExecutionError> {
         let headers =
             std::mem::size_of::<LearnedSequenceChoice>() + 2 * std::mem::size_of::<usize>();
         let bytes = state
@@ -263,7 +348,7 @@ impl<'a> LearnedSequence<'a> {
             .and_then(|n| n.checked_add(LEARNED_ACTIVITY_COPY.tentative.len() * 4 + headers))
             .ok_or(ExecutionError::Capacity)?;
         let mut storage = budget.reserve(bytes)?;
-        let mut description = crate::activity::inspection::render_method(
+        let mut description = match crate::activity::inspection::render_method(
             self.method.body(),
             rebound
                 .as_ref()
@@ -271,8 +356,51 @@ impl<'a> LearnedSequence<'a> {
             state,
             LEARNED_ACTIVITY_COPY.label,
             budget,
-        )?;
+        ) {
+            Ok(description) => description,
+            Err(ExecutionError::Activity(crate::activity::ActivityError::Capacity)) => {
+                return Ok(None);
+            }
+            Err(error) => return Err(error),
+        };
         description.push_str(LEARNED_ACTIVITY_COPY.tentative);
+        let description_bytes = description.utf8_len();
+        if description_bytes > state.activity.display.display_bytes {
+            return Ok(None);
+        }
+        if let (Some(meal), Some((bindings, _))) = (self.meal(), rebound.as_ref()) {
+            let (details, _details_storage) = match super::meaning::describe_selected_meal(
+                state,
+                &source.actor,
+                meal,
+                bindings,
+                heat.ok_or(ExecutionError::Invariant)?,
+                budget,
+            ) {
+                Ok(details) => details,
+                // The selected meal renderer has its own work meter. A
+                // per-method contract limit does not exhaust this catalogue.
+                Err(ExecutionError::Work(crate::work::WorkError::Contract(_))) => {
+                    return Ok(None);
+                }
+                Err(error) => return Err(error),
+            };
+            if description_bytes
+                .checked_add(details.utf8_len())
+                .is_none_or(|bytes| bytes > state.activity.display.display_bytes)
+            {
+                return Ok(None);
+            }
+            storage.resize(
+                description
+                    .storage_bytes()
+                    .checked_add(details.storage_bytes())
+                    .and_then(|n| n.checked_mul(4))
+                    .and_then(|n| n.checked_add(headers))
+                    .ok_or(ExecutionError::Capacity)?,
+            )?;
+            description.push_text(&details);
+        }
         storage.resize(
             description
                 .storage_bytes()
@@ -285,35 +413,137 @@ impl<'a> LearnedSequence<'a> {
         } else {
             None
         };
-        Ok(Arc::new(LearnedSequenceChoice {
+        Ok(Some(Arc::new(LearnedSequenceChoice {
             source,
             selected,
             description,
             _storage: storage,
-        }))
+        })))
     }
 }
 
 pub(crate) struct LearnedSequenceSource {
     method: String,
-    bindings: SqlCell,
+    actor: String,
+    revision: String,
+    pub(super) support: String,
     _storage: ByteReservation,
 }
 impl LearnedSequenceSource {
+    pub fn id(&self) -> &str {
+        &self.method
+    }
+
     /// Resolve against the actor's current accepted learned row. Independent
-    /// working support can preserve identical words after another correction.
-    /// A changed binding or complete support loss cannot run a held choice.
+    /// support can warrant a fresh decision, but the particular support bound
+    /// to the held read and its exact meaning must remain current.
     pub fn current<'a>(
         &self,
         state: &'a SimulationState,
         actor: &str,
         budget: &ByteBudget,
     ) -> Result<Option<LearnedSequence<'a>>, ExecutionError> {
-        Ok(
-            current_learned_sequence(state, actor, &self.method, budget)?
-                .filter(|right| right.bindings == &self.bindings),
-        )
+        if actor != self.actor {
+            return Ok(None);
+        }
+        let Some(sequence) = current_learned_sequence(state, actor, &self.method, budget)? else {
+            return Ok(None);
+        };
+        Ok(self.matches_bound(&sequence, budget)?.then_some(sequence))
     }
+
+    /// Recheck the exact personal acquisition and role pins using the installed
+    /// manifest comparison already prepared for this actor's private read.
+    pub(crate) fn current_in_read<'a>(
+        &self,
+        state: &'a SimulationState,
+        read: &mut super::read::ManifestComparison,
+        meter: &mut WorkMeters,
+        budget: &ByteBudget,
+    ) -> Result<Option<LearnedSequence<'a>>, ExecutionError> {
+        meter.charge(&[(WorkUnit::Candidates, 1)])?;
+        if self.actor != read.actor() {
+            return Ok(None);
+        }
+        let Some((method, acquired)) =
+            super::read::supported_acquisition(state, read.actor(), self.id())?
+        else {
+            return Ok(None);
+        };
+        meter.charge(&[
+            (WorkUnit::Tests, 1),
+            (
+                WorkUnit::InputBytes,
+                method
+                    .admitted_bytes()
+                    .checked_add(acquired.admitted_bytes())
+                    .ok_or(ExecutionError::Capacity)? as u64,
+            ),
+        ])?;
+        if !read.matches(state, method, budget)? {
+            return Ok(None);
+        }
+        let Some(sequence) = LearnedSequence::from_current(method, acquired, &state.installed)
+        else {
+            return Ok(None);
+        };
+        Ok(self.matches_bound(&sequence, budget)?.then_some(sequence))
+    }
+
+    fn matches_bound(
+        &self,
+        sequence: &LearnedSequence<'_>,
+        budget: &ByteBudget,
+    ) -> Result<bool, ExecutionError> {
+        let _scratch = budget.reserve(64)?;
+        if sequence.acquisition_revision()? != self.revision {
+            return Ok(false);
+        }
+        for support in sequence.live_supports()? {
+            let revision = crate::encoding::json_record_digest(support)
+                .map_err(|_| ExecutionError::Invariant)?;
+            if revision == self.support {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+}
+
+/// Verify held sources by exact actor/acquisition lookup. One installed
+/// manifest comparison cache is shared across the batch; no library scan or
+/// physical binding validation is needed to fence a learned disclosure.
+pub(crate) fn learned_sources_current<'a>(
+    state: &SimulationState,
+    actor: &str,
+    sources: impl Iterator<Item = &'a LearnedSequenceSource>,
+    budget: &ByteBudget,
+) -> Result<bool, ExecutionError> {
+    let mut sources = sources.peekable();
+    if sources.peek().is_none() {
+        return Ok(true);
+    }
+    let group = state.installed.work_policy.policy().group;
+    let _scratch = budget.reserve(WorkMeters::heap_bound(group)?)?;
+    let mut meter = WorkMeters::new(group)?;
+    let token = meter.begin(group)?;
+    meter.charge(&[(
+        WorkUnit::InputBytes,
+        state.installed.manifest.row.payload.len() as u64,
+    )])?;
+    let mut manifest = super::read::ManifestComparison::new(state, actor, budget)?;
+    let mut current = true;
+    for source in sources {
+        if source
+            .current_in_read(state, &mut manifest, &mut meter, budget)?
+            .is_none()
+        {
+            current = false;
+            break;
+        }
+    }
+    meter.finish(token)?;
+    Ok(current)
 }
 
 #[derive(serde::Serialize)]
@@ -357,21 +587,6 @@ pub(crate) fn speech_leaf<'a>(
         key: node.get("key")?.as_text()?,
         purpose: node.get("name")?.as_text()?,
         text,
-    })
-}
-
-pub(crate) fn visit_learned_sequence<'a>(
-    state: &'a SimulationState,
-    actor: &str,
-    budget: &ByteBudget,
-    mut visit: impl FnMut(LearnedSequence<'a>) -> Result<bool, ExecutionError>,
-) -> Result<(), ExecutionError> {
-    super::read::visit_current_while(state, actor, budget, |method, acquisition| {
-        if let Some(method) = LearnedSequence::from_current(method, acquisition, &state.installed) {
-            visit(method)
-        } else {
-            Ok(true)
-        }
     })
 }
 

@@ -2,7 +2,10 @@
 //! preparation. The caller retains its native evidence and response ticket.
 //! This code neither discovers facts nor confers permission to use a handle.
 
-use openlegend_simulation::{host::ByteBudget, values::DefinitionPin};
+use openlegend_simulation::{
+    host::{ByteBudget, ByteReservation},
+    values::DefinitionPin,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -14,7 +17,7 @@ pub(crate) mod provider;
 mod scheduling;
 mod schema;
 
-pub(crate) use attention::BoundAttention;
+pub(crate) use attention::{BoundAttention, RecallBatch};
 pub(crate) use prompt::{ObservationReference, PreparedPrompt, fit_observation_references};
 pub(crate) use scheduling::SchedulingPolicy;
 pub(crate) use schema::{BoundSchema, ResponseReferences, tree_bytes};
@@ -139,22 +142,73 @@ pub(crate) struct OfferedAction<'a> {
     pub(crate) description: &'a str,
 }
 
+pub(crate) struct RouteQuestions<'a> {
+    template: &'a Value,
+    criteria: &'a Map<String, Value>,
+}
+
+pub(crate) struct BoundRouteQuestions {
+    value: Value,
+    _custody: ByteReservation,
+}
+
+impl BoundRouteQuestions {
+    pub(crate) fn as_value(&self) -> &Value {
+        &self.value
+    }
+}
+
+impl RouteQuestions<'_> {
+    pub(crate) fn generation_levels(&self) -> impl Iterator<Item = (i32, &'static str)> + '_ {
+        self.criteria.keys().filter_map(|key| match key.as_str() {
+            "level2" => Some((2, "level2")),
+            "level3" => Some((3, "level3")),
+            "level4" => Some((4, "level4")),
+            _ => None,
+        })
+    }
+
+    /// Clone and fund the installed questions with only the usable generation
+    /// criteria. Reuse this exact value for request serialization and decoding.
+    pub(crate) fn bind(
+        self,
+        offers: impl Fn(&str) -> bool,
+        budget: &ByteBudget,
+    ) -> Result<BoundRouteQuestions, RenderError> {
+        let custody = budget
+            .reserve(tree_bytes(self.template))
+            .map_err(|_| RenderError::Capacity)?;
+        let mut value = self.template.clone();
+        value
+            .pointer_mut("/route/criteria")
+            .and_then(Value::as_object_mut)
+            .expect("checked route criteria")
+            .retain(|key, _| matches!(key.as_str(), "native" | "level1") || offers(key));
+        Ok(BoundRouteQuestions {
+            value,
+            _custody: custody,
+        })
+    }
+}
+
 impl DecisionPolicy {
-    /// Borrow the authorized routing questions from the selected release.
-    /// Dynamic activity offers still come from the actor's prepared choices.
+    /// Borrow the installed routing template with its authored maximum level.
     pub(crate) fn route_questions(
         &self,
         addressed: bool,
         speech: bool,
-        generation: bool,
-    ) -> Result<&Value, RenderError> {
-        self.questions
+    ) -> Result<RouteQuestions<'_>, RenderError> {
+        let template = self
+            .questions
             .iter()
-            .find(|set| {
-                set.addressed == addressed && set.speech == speech && set.generation == generation
-            })
+            .find(|set| set.addressed == addressed && set.speech == speech && set.generation)
             .map(|set| &set.questions)
-            .ok_or(RenderError::Contract)
+            .ok_or(RenderError::Contract)?;
+        let criteria = template
+            .pointer("/route/criteria")
+            .and_then(Value::as_object)
+            .ok_or(RenderError::Contract)?;
+        Ok(RouteQuestions { template, criteria })
     }
 
     /// Borrow the same release schema used by ordinary reply validation.
@@ -176,7 +230,7 @@ impl DecisionPolicy {
         include_actions: bool,
         budget: &ByteBudget,
     ) -> Result<PreparedPrompt, RenderError> {
-        prompt::render(self, fields, actions, include_actions, 0, budget)
+        prompt::render(self, fields, actions, include_actions, prompt::Task::Route, budget)
     }
 
     /// The same fixed bytes held for query-enabled provider instructions also
@@ -193,8 +247,7 @@ impl DecisionPolicy {
         queries: bool,
         budget: &ByteBudget,
     ) -> Result<PreparedPrompt, RenderError> {
-        let additional = if queries { self.query_instruction_bytes() } else { 0 };
-        prompt::render(self, fields, actions, include_actions, additional, budget)
+        prompt::render(self, fields, actions, include_actions, prompt::Task::Respond { queries }, budget)
     }
 
     fn text(&self, fragment: &str) -> Result<&str, RenderError> {

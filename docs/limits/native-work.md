@@ -214,20 +214,15 @@ Private visual acquisition batches flush after 128 records; contact acquisition 
 
 ## NW14
 
-**Current — native-action integration source review, 2026-09-26 · Restrictiveness: Safe.**
+**Current — Rust intake reviewed December 19, 2026 · Restrictiveness: Safe.**
 
-Cognition and maintenance intake select at most 64 ready eligible actors before asynchronous schedule reads. September 28 ([perception-reaction intake](../projects/completed/perception-reaction-intake.md)):
+In the [September 28 intake](../projects/completed/perception-reaction-intake.md), cognition and maintenance selected up to 64 ready actors before asynchronous schedule reads.
 
-- Selection is by priority instead of roster order.
-- Tickets with producer urgency at least **7**, or waiting at least **10 real seconds**, come first by wait time; the rest follow by wait time.
-- Every selected actor is inspected until one is admitted, so a ticket whose inspection keeps failing cannot hide others.
-- Ineligible or incomplete spatial queries cannot occupy the thought batch.
+That director ordered work by priority and wait time and inspected candidates until one was admitted. Ineligible or incomplete spatial queries could not occupy the batch. Roster refresh compared identity tokens and reran visibility queries only for changed personal exposures, position or item definitions.
 
-Refresh still traverses the mind roster, but compares identity tokens. It reruns a spatial visibility query only for a character whose own exposure lists, position or item definitions changed. This is a database fan-out bound, not a total CPU bound.
+The [Rust scheduler](../../native/game-server/src/npc/schedule.rs) uses [the same 64-entry limit](../../apps/server/src/thought-trigger.ts) for dirty entries checked **per pass**, including nonmembers. Named wakes and roster enrollment share the limit. While both have work, reserve one position for the roster and return unused positions to named wakes. It ranks residents and inspects one winner. Producer urgency of **7** or a wait of **10 real seconds** gives top priority. Longest wait wins within each tier, then enrollment order. That limit bounds neither the ranking scan nor total CPU. A [due personal review](../technical/goals-and-intentions/cognition.md#give-the-npc-a-chance-to-choose) comes after urgent or aged work and before ordinary work. [Shared concurrency](cognition.md#la231) is separate. [CTR08](../projects/combat-and-threat-responses-tech-design.md#drain-ready-work-without-polling) tracks the scheduling experiment. A stale winner gives a ready peer one turn. Repeated contested mismatches restart its wait. Waiting for persistence preserves both urgency and age. Advancing a page resets age and consumes only the covered urgency.
 
-The standalone native server gives a due personal review captured in advance precedence over ordinary work, after urgent and aged work. The existing slot limits still apply. [Personal review scheduling](../technical/goals-and-intentions/cognition.md#give-the-npc-a-chance-to-choose)
-
-**Reason / tradeoff:** Bound simultaneous preparation without losing wakeups or starving later eligible actors. The urgency threshold matches critical condition notices. Aging keeps a stream of urgent work from starving ordinary characters. Both are ordering hints only: they add no concurrency or spending. [ActorWork](../../apps/server/src/actor-work.ts), [director](../../apps/server/src/ai-director.ts); [PF03](../maintainers/performance.md) retains broader scheduling qualification.
+**Reason / tradeoff:** Bound simultaneous preparation without losing wakeups or starving later eligible actors. The urgency threshold matches critical condition notices. Aging keeps a stream of urgent work from starving ordinary characters. Both are ordering hints only: they add no concurrency or spending. [PF03](../maintainers/performance.md) retains broader scheduling qualification.
 
 ## NW15
 

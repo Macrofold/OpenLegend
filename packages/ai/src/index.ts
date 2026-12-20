@@ -36,7 +36,12 @@ export type {
   MacrofoldDeploymentTarget,
   MacrofoldOutputMode,
 } from './macrofold-inference-target.js';
-export { captureModelPrices, estimateCostUsd, modelTokenPrices } from './usage.js';
+export {
+  captureModelPrices,
+  estimateCostUsd,
+  modelTokenPrices,
+  openAiResponsesCostBoundUsd,
+} from './usage.js';
 export {
   usdToMicroUsd,
   microUsdToUsd,

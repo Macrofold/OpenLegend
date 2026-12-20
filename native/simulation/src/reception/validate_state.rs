@@ -230,8 +230,13 @@ impl ReceptionState {
                     }
                     used.insert(grant.original.as_str());
                     for (kind, field) in &group.received.fields {
+                        let tracks_detection = kind == "detected"
+                            && grant.modality == Modality::Sight
+                            && grant.subject_physical_life.is_some();
                         if !kinds.insert(current_field_identity(kind, &grant.channel)?)
                             || field.semantic_revision < 1
+                            || field.detection_span.is_some() != tracks_detection
+                            || field.detection_span == Some(0)
                             || kind != &field.value.kind
                             || current_field_parts(field)
                                 .iter()

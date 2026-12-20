@@ -560,6 +560,11 @@ public:
         A._Session->OnViewChanged.AddSP(SharedThis(this),&SWorldNotices::Refresh);
         Refresh();
     }
+    void VisitPanels(TFunctionRef<void(const TSharedPtr<SWidget>&)> Visit) const
+    {
+        Visit(Opening);
+        Visit(Caption);
+    }
 private:
     void PlaceIntroduction(bool bTight)
     {
@@ -692,6 +697,7 @@ public:
     SLATE_BEGIN_ARGS(SEventQuickView) {}
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
         SLATE_EVENT(FSimpleDelegate, OpenEvents)
+        SLATE_EVENT(FSimpleDelegate, OnExpand)
         SLATE_ARGUMENT(TSharedPtr<SWidget>, Hotbar)
         SLATE_ARGUMENT(TFunction<FVector2D()>, WorkspaceSize)
         SLATE_ARGUMENT(TFunction<double()>, HotbarClearance)
@@ -705,6 +711,7 @@ public:
         const auto Compact=[Size]{return Size().X<1200;};
         const auto Footer=A._HotbarClearance;
         Hotbar=A._Hotbar;
+        OnExpand=A._OnExpand;
         ChildSlot.Padding(TAttribute<FMargin>::CreateLambda([this,Compact,Footer]{
             if(Compact()) return FMargin(8,0,0,Footer());
             const auto Bar=Hotbar.Pin();
@@ -732,9 +739,11 @@ public:
         A._Session->OnViewChanged.AddSP(SharedThis(this),&SEventQuickView::Refresh);
     }
 private:
+    FSimpleDelegate OnExpand;
     void Toggle()
     {
         bOpen=!bOpen;
+        if (bOpen) OnExpand.ExecuteIfBound();
         Panel->SetVisibility(bOpen?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);
         Launcher->SetVisibility(bOpen?EVisibility::Collapsed:EVisibility::Visible);
         LastRevision.Reset();++Generation;Rows->ClearChildren();if(bOpen)Refresh();
@@ -784,7 +793,11 @@ TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSim
 { return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory).WorkspaceSize(MoveTemp(WorkspaceSize))
     .HotbarClearance(MoveTemp(HotbarClearance)).ShowOpening(ShowOpening).TightIntroduction(TightIntroduction)
     .FittedConditionCorner(MoveTemp(FittedConditionCorner)); }
-TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session, FSimpleDelegate OpenEvents,
+void VisitOpenLegendNotices(const SWidget& Widget, TFunctionRef<void(const TSharedPtr<SWidget>&)> Visit)
+{
+    static_cast<const SWorldNotices&>(Widget).VisitPanels(Visit);
+}
+TSharedRef<SWidget> MakeOpenLegendEventQuickView(UOpenLegendSession& Session, FSimpleDelegate OpenEvents, FSimpleDelegate OnExpand,
     TSharedRef<SWidget> Hotbar, TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance)
-{ return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents).Hotbar(Hotbar)
+{ return SNew(SEventQuickView).Session(&Session).OpenEvents(OpenEvents).OnExpand(OnExpand).Hotbar(Hotbar)
     .WorkspaceSize(MoveTemp(WorkspaceSize)).HotbarClearance(MoveTemp(HotbarClearance)); }

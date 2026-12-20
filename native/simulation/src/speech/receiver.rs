@@ -703,6 +703,12 @@ fn assemble(
     let addressee = addressee.map(from_personal);
     let mut speech = PerceivedSpeech {
         map_reports: Vec::new(),
+        self_voice: own.then(|| {
+            observer.actor.as_ref().and_then(|body| body.voice_profile.as_ref())
+                .map(|profile| profile.own_voice())
+                .unwrap_or_else(|| crate::worlds::InstalledPlaybackVoice::unprofiled(observer_id))
+                .role()
+        }),
         perception,
         intelligibility: match detail {
             InstalledHearingDetail::Clear => Intelligibility::Clear,

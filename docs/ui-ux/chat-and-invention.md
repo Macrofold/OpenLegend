@@ -26,6 +26,8 @@ Inventory's **Talk about** prepares a removable chip containing the selected ite
 
 Speak uses a bounded growing input and horizontal speech volume. Keep submission/recovery feedback beside the input, while committed utterances belong to the world and perceived Events. Players open invention from **Game → Invent something**. Owner authoring has its own chat layout.
 
+The [character voice target](../features/character-voices/speech-display.md) keeps permitted speech text on with or without audio. Show it above the associated visible speaker's head, including self, with a small sound-wave circle to the right only during playback. Use the same permitted directional or neutral position for both when the speaker cannot be shown. Keep these words available in Events even if neither online nor device speech can play.
+
 **Accepted NST target; implementation pending:** [shared NPC speech streaming](../projects/npc-speech-streaming-feature-spec.md) applies to all public NPC dialogue. Approved, durably accepted words grow one existing world caption and Events occurrence while generation continues. Every originally entitled listener receives their own permitted evidence; the first accepted passage fixes hearing and attribution, with no per-passage movement or door rules. Preserve the compact Speak bar, scoped drafts and separate Events reader. The [technical design](../projects/npc-speech-streaming-tech-design.md) and [NST tracker](../maintainers/npc-speech-streaming.md) own delivery; this does not restore the retired player transcript or show a retractable draft.
 
 ## Make capability and correction discoverable

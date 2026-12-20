@@ -46,6 +46,8 @@ struct AwarenessEvidence<'a> {
     observations: Option<&'a serde_json::value::RawValue>,
     #[serde(borrow, skip_serializing)]
     recognition: Option<&'a serde_json::value::RawValue>,
+    #[serde(skip_serializing)]
+    recognized: bool,
     #[serde(borrow, skip_serializing)]
     received_features: Option<&'a serde_json::value::RawValue>,
     #[serde(borrow)]
@@ -561,7 +563,7 @@ pub(crate) fn capture_player_events(
     } = select_player_accounts(state, actor_id, wanted, hot, budget)?;
     let roles = RoleReader::prepare(state, actor_id)?;
     for account in selected.values_mut() {
-        account.roles = Some(roles.capture(&account.evidence, budget)?);
+        account.roles = Some(roles.capture(&account.evidence, direct, budget)?);
     }
     let encoded = if direct {
         None

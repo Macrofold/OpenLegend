@@ -1,6 +1,8 @@
 # Enable live AI locally
 
-Open Legend selects Macrofold for backend features when `MACROFOLD_API_KEY` is configured; otherwise it uses direct Jev/OpenAI adapters. Configured custom deployments can use the separate `MACROFOLD_MODEL_API_KEY` without replacing that backend credential. Native play requires neither. Conversation uses compact level-2 inference with Jev escalation. Independent workspace reflection requires Macrofold and PostgreSQL; direct keys support immediate decisions and cleanup. See [memory architecture](memory-architecture.md).
+Set `OPENAI_API_KEY` for [direct OpenAI generation](ai-providers.md#direct-openai-defaults) and a positive `AI_BUDGET_USD`. Ordinary NPC conversation also needs a judgment provider. Use direct Jev, the configured Macrofold backend or an explicit judgment deployment. A Macrofold backend key alone does not enable OpenAI replies. Native play needs no inference key. Independent workspace reflection requires Macrofold and PostgreSQL. See [memory architecture](memory-architecture.md).
+
+The game includes standard Luna and Terra prices. An explicit `OPENAI_MODEL_PRICES_JSON` replaces these entries. Include the requested models and any provider-reported aliases, including `gpt-6-luna` for default direct decision escalation. Check effective purposes before paid play. A missing key or unpriced purpose leaves other funded routes available.
 
 ## Macrofold, embeddings and PostgreSQL
 
@@ -38,7 +40,7 @@ Keep `AI_BUDGET_USD`, per-request limits and no-call controls enabled even on pr
 
 ### Catalog output format
 
-The browser tooling defaults the exact Macrofold catalog model `meta/muse-spark-1.3-contributor` to `prompted_json`, based on the [response-reliability qualification](verification/cognition-context/2026/2026-11-03-response-reliability.md). The Rust server defaults NPC replies from `openai/gpt-5-mini` to `prompted_json` and other catalog generation to `json_schema`. A configured format for a matching model takes precedence.
+The browser tooling defaults the exact Macrofold catalog model `meta/muse-spark-1.3-contributor` to `prompted_json`, based on the [response-reliability qualification](verification/cognition-context/2026/2026-11-03-response-reliability.md). The Rust game uses the same default for Contributor. A configured format for a matching model takes precedence.
 
 `catalog_structured_output` in the existing setting remains an explicit override. For example, this deliberately selects strict schema output for a Contributor diagnostic:
 
@@ -48,7 +50,7 @@ OPENLEGEND_MODEL_TARGETS_JSON={"schema_version":1,"catalog_structured_output":{"
 
 JSON-object and prompted-JSON modes supply the exact schema in system instructions, counted inside existing input/cost allowances. Every mode retains local schema validation and native action checks without automatic retries. The Rust server accepts the same explicit per-model override. A catalog-only setting needs the normal backend credential or a matching shared lane. A deployment purpose requires its workspace, and native deployments still choose the format through their serving capabilities. Shared execution advertises its granted format before preparation, which an explicit override must match. Restart the affected server after changing its configuration.
 
-The NPC reply schema allows fields such as reminder timing to be omitted. Mini’s provider-side strict format can reject that schema. The default uses the existing prompted format and the full local validator. A strict-format comparison can set `"openai/gpt-5-mini": "json_schema"` explicitly. [Signed reply and invitation evidence](verification/personal-intentions.md#the-same-invitation-to-ada-and-tavin)
+Direct NPC replies can omit fields such as reminder timing. The game requests a JSON object with the complete schema in trusted instructions and validates the result locally. Catalog format overrides affect only the named catalog model. [Earlier signed invitation evidence](verification/personal-intentions.md#the-same-invitation-to-ada-and-tavin) covers a different route.
 
 ### Discover and authorize a current service
 
@@ -104,6 +106,8 @@ AI_BUDGET_USD=10
 
 The local Rust server defaults to one $10 allowance across all characters for the current game launch. It reserves estimated cost before sending a request and keeps charges and unresolved reservations in its ledger. Closing the standalone Mac game stops its dedicated server. Reopening the game starts a new allowance. Window switches, reconnects and **Restart scenario** keep using the current allowance. A deliberate `AI_BUDGET_USD=0` run disables dispatch. Shared hosted play has a separate monthly per-agent policy. [Accounting contract](architecture.md#monthly-agent-spending)
 
+For optional ElevenLabs speech, follow [character voice setup](projects/character-voices-tech-design.md#operator-setup). Device speech needs no voice service key. The ordinary rules for initiating an interaction still apply.
+
 Keep the existing `JEV_MODEL`, `OPENAI_MODEL`, and price settings for the initial test. The checked-in defaults are `jev-1.13.0` and `gpt-5.6-luna`. A different model needs matching explicit price settings; see [AI providers](ai-providers.md).
 
 ## 4. Restart the server
@@ -116,7 +120,7 @@ pnpm dev "$reviewed_release"
 
 `pnpm dev` loads `.env`, starts Rust, and serves web tools if their current build is staged in the reviewed release. Connect to the world in Unreal. For a launch with explicitly exported settings, use the [production command](../README.md#run-the-stand-alone-rust-server). If Codex is running the game, ask it to **restart Open Legend** after saving `.env`. Keep the existing `.data` directory and PostgreSQL state when changing ports or credentials. Follow [local setup](../README.md#run-locally) to resolve a port or configuration problem.
 
-For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. The Rust provider connection requires HTTPS. If local Macrofold listens on plain HTTP, set its `APP_ORIGIN` and the game's `MACROFOLD_BASE_URL` to the same loopback HTTPS relay address. Set `SSL_CERT_FILE` for the game process to trust that relay. Returned Run links must use that same origin. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
+For the standalone Unreal game, use the Mac launcher with the existing reviewed release, database and data directory. It loads the configured provider settings and starts the local Rust process with a positive allowance by default. For new spoken NPC dialogue, use the [private local game settings](projects/character-voices-tech-design.md#operator-setup) with the ElevenLabs key and cast file in the launch checkout’s ignored `.env`. The Rust provider connection requires HTTPS. If local Macrofold listens on plain HTTP, set its `APP_ORIGIN` and the game's `MACROFOLD_BASE_URL` to the same loopback HTTPS relay address. Set `SSL_CERT_FILE` for the game process to trust that relay. Returned Run links must use that same origin. When reusing a shared HTTP service, the relay can translate the initial `run.accepted` links for that exact local Run instead. Leave unrelated URLs and generated text untouched. Check **Game → Intelligence & allowance** after opening the game. [Mac launch setup](../apps/unreal/README.md#local-mac-launcher)
 
 ## 5. Refresh and inspect configuration
 

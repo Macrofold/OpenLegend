@@ -5,25 +5,6 @@ use crate::activity::learning::{LearningAcquisition, LearningMethod};
 use std::sync::Arc;
 
 impl ActivityJournal {
-    pub(crate) fn select_activity_inspection(
-        &mut self,
-        state: &mut ActivityState,
-        actor: &str,
-        event_id: &str,
-        after: i64,
-        method_after: u64,
-    ) -> Result<(), ActivityError> {
-        self.reserve(actor.len().checked_add(event_id.len()).ok_or(ActivityError::Capacity)?)?;
-        self.learning_before(state, actor)?;
-        let before = self.prepare_learning_slot(state, actor)?;
-        state.learning.entry(actor.to_owned()).or_default().inspection = Some(LearningInspection {
-            event_id: event_id.to_owned(),
-            after,
-            method_after: Some(method_after),
-        });
-        state.settle_metadata(before, Some(actor), &[], &mut self.reservation)
-    }
-
     pub(crate) fn insert_learning_method(
         &mut self,
         state: &mut ActivityState,
@@ -182,6 +163,7 @@ impl ActivityJournal {
         state: &mut ActivityState,
         actor: &str,
         selected: &indexmap::IndexSet<String>,
+        mut withdraw: impl FnMut(&str) -> Result<(), ActivityError>,
     ) -> Result<(), ActivityError> {
         let count = state
             .library
@@ -195,28 +177,26 @@ impl ActivityJournal {
                 .get(actor)
                 .and_then(|owner| owner.get_index(ordinal))
                 .ok_or(ActivityError::InvalidStructure)?;
-            let supports = record
-                .body()
-                .get("supports")
-                .and_then(crate::records::SqlCell::as_array)
-                .ok_or(ActivityError::InvalidStructure)?;
-            if !supports.iter().any(|support| {
-                support
-                    .get("revoked")
-                    .and_then(crate::records::SqlCell::as_bool)
-                    != Some(true)
-                    && ["occurrenceIds", "evidenceIds"].iter().any(|field| {
-                        support
-                            .get(field)
-                            .and_then(crate::records::SqlCell::as_array)
-                            .is_some_and(|ids| {
-                                ids.iter()
-                                    .any(|id| id.as_str().is_some_and(|id| selected.contains(id)))
-                            })
-                    })
-            }) {
+            let affected = |support: &crate::records::SqlCell| {
+                ["occurrenceIds", "evidenceIds"].iter().any(|field| {
+                    support
+                        .get(field)
+                        .and_then(crate::records::SqlCell::as_array)
+                        .is_some_and(|ids| {
+                            ids.iter().any(|id| id.as_str().is_some_and(|id| selected.contains(id)))
+                        })
+                })
+            };
+            let mut live = record.live_supports();
+            let Some(first) = live.next() else { continue };
+            // Only this proof backs the indexed meaning (LearnedSequence::hold_source).
+            // Other independent supports may still warrant a fresh read.
+            if affected(first) {
+                withdraw(id)?;
+            } else if !live.any(affected) {
                 continue;
             }
+            drop(live);
             let mut copy = state
                 .budget
                 .reserve(
@@ -242,16 +222,7 @@ impl ActivityJournal {
                 return Err(ActivityError::InvalidStructure);
             };
             for support in supports {
-                let affected = ["occurrenceIds", "evidenceIds"].iter().any(|field| {
-                    support
-                        .get(field)
-                        .and_then(crate::records::SqlCell::as_array)
-                        .is_some_and(|ids| {
-                            ids.iter()
-                                .any(|id| id.as_str().is_some_and(|id| selected.contains(id)))
-                        })
-                });
-                if affected {
+                if affected(support) {
                     let crate::records::SqlCell::Object(fields) = support else {
                         return Err(ActivityError::UnsupportedFamily);
                     };

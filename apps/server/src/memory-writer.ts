@@ -507,7 +507,7 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
         await invalidate(
           table,
           `DELETE FROM ${table} t USING jsonb_to_recordset(?::jsonb) q(actor_id text,source_id text)
-          WHERE t.world_id=? AND t.actor_id=q.actor_id AND t.source_id=q.source_id`,
+          WHERE t.world_id=? AND t.actor_id=q.actor_id AND t.source_id=q.source_id${table === 'memory_index_queue' || table === 'memory_vectors' ? " AND t.source_family='personal'" : ''}`,
           [keys, worldId],
         );
       await invalidate(
@@ -655,7 +655,7 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
             await invalidate(
               dependent,
               `DELETE FROM ${dependent} t USING jsonb_to_recordset(?::jsonb) q(actor_id text,source_id text)
-              WHERE t.world_id=? AND t.actor_id=q.actor_id AND t.source_id=q.source_id`,
+              WHERE t.world_id=? AND t.actor_id=q.actor_id AND t.source_id=q.source_id${dependent === 'memory_vector_cache' ? '' : " AND t.source_family='personal'"}`,
               [keys, worldId],
             );
         }
@@ -970,7 +970,7 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
 
       await this.db
         .prepare(
-          `DELETE FROM memory_vectors AS v WHERE v.world_id=? AND v.actor_id=? AND NOT EXISTS
+          `DELETE FROM memory_vectors AS v WHERE v.world_id=? AND v.actor_id=? AND v.source_family='personal' AND NOT EXISTS
           (SELECT 1 FROM recall_sources r WHERE r.world_id=v.world_id AND r.actor_id=v.actor_id AND r.id=v.source_id AND r.revision=v.source_revision AND r.eligible=1)`,
         )
         .run(worldId, actorId);
@@ -1005,17 +1005,17 @@ export class MemoryWriter<Database extends SqlDatabase = SqlDatabase> {
         : [];
       await this.db
         .prepare(
-          `DELETE FROM memory_index_queue WHERE world_id=? AND actor_id=?${ids ? ` AND source_id${target}` : ''}`,
+          `DELETE FROM memory_index_queue WHERE world_id=? AND actor_id=? AND source_family='personal'${ids ? ` AND source_id${target}` : ''}`,
         )
         .run(worldId, actorId, ...args);
       await this.db
         .prepare(
           `INSERT INTO memory_index_queue
-        SELECT r.world_id,r.actor_id,r.id,r.revision,m.model,m.dimensions,r.importance,r.at
+        SELECT r.world_id,r.actor_id,r.id,r.revision,m.model,m.dimensions,r.importance,r.at,'personal'
         FROM recall_sources r JOIN memory_index_models m ON m.world_id=r.world_id AND m.actor_id=r.actor_id
         WHERE r.world_id=? AND r.actor_id=? AND r.eligible=1${ids ? ` AND r.id${target}` : ''}
-        AND NOT EXISTS (SELECT 1 FROM memory_vectors v WHERE v.world_id=r.world_id AND v.actor_id=r.actor_id AND v.source_id=r.id AND v.source_revision=r.revision AND v.model=m.model AND v.dimensions=m.dimensions)
-        AND NOT EXISTS (SELECT 1 FROM memory_index_attempts a WHERE a.world_id=r.world_id AND a.actor_id=r.actor_id AND a.source_id=r.id AND a.source_revision=r.revision AND a.model=m.model AND a.dimensions=m.dimensions)
+        AND NOT EXISTS (SELECT 1 FROM memory_vectors v WHERE v.world_id=r.world_id AND v.actor_id=r.actor_id AND v.source_id=r.id AND v.source_revision=r.revision AND v.model=m.model AND v.dimensions=m.dimensions AND v.source_family='personal')
+        AND NOT EXISTS (SELECT 1 FROM memory_index_attempts a WHERE a.world_id=r.world_id AND a.actor_id=r.actor_id AND a.source_id=r.id AND a.source_revision=r.revision AND a.model=m.model AND a.dimensions=m.dimensions AND a.source_family='personal')
         ON CONFLICT DO NOTHING`,
         )
         .run(worldId, actorId, ...args);

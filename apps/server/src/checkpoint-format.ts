@@ -10,7 +10,7 @@ export const CHECKPOINT_LIMITS = {
 };
 export const CHECKPOINT_ENCODING = 'records-jsonl-2';
 
-export const SAVE_FORMAT = 'development-2026-12-15-ground-navigation';
+export const SAVE_FORMAT = 'development-2026-12-19-automatic-methods';
 
 export async function initializeCheckpointSchema(db: Pick<SqlDatabase, 'exec'>): Promise<void> {
   // Preserve the exact SQL shared by the current release artifact.

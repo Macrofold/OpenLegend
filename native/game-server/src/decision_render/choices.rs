@@ -25,20 +25,31 @@ impl DecisionPolicy {
     ) -> Result<Option<RuntimeProviderInput>, WorldError> {
         question
             .with_choice_descriptions(|binding, request| {
-                let count = request
-                    .offers()
-                    .len()
-                    .checked_add(request.activity_labels().len())
-                    .ok_or(HostError::Capacity)?;
-                let bytes = request
-                    .admitted_bytes()
-                    .checked_mul(2)
-                    .and_then(|bytes| bytes.checked_add(4096usize.checked_mul(count)?))
-                    .and_then(|bytes| bytes.checked_add(4096))
-                    .ok_or(HostError::Capacity)?;
-                let custody = budget.reserve(bytes).map_err(HostError::from)?;
-                let descriptions = request
-                    .offers()
+                let reserve = |offers: usize, admitted: usize| {
+                    let count = offers
+                        .checked_add(request.activity_labels().len())
+                        .ok_or(HostError::Capacity)?;
+                    let bytes = admitted
+                        .checked_mul(2)
+                        .and_then(|bytes| bytes.checked_add(4096usize.checked_mul(count)?))
+                        .and_then(|bytes| bytes.checked_add(4096))
+                        .ok_or(HostError::Capacity)?;
+                    budget.reserve(bytes).map_err(HostError::from)
+                };
+                let offers = request.offers();
+                let (offers, custody) = match reserve(offers.len(), request.admitted_bytes()) {
+                    Ok(custody) => (offers, custody),
+                    Err(HostError::Capacity) => {
+                        let ordinary = request.ordinary_offer_count();
+                        if ordinary == offers.len() {
+                            return Err(HostError::Capacity.into());
+                        }
+                        let bytes = request.ordinary_admitted_bytes().ok_or(HostError::Capacity)?;
+                        (&offers[..ordinary], reserve(ordinary, bytes)?)
+                    }
+                    Err(error) => return Err(error.into()),
+                };
+                let descriptions = offers
                     .iter()
                     .map(|offer| self.offer(request, offer))
                     .collect::<Result<Vec<_>, _>>()?;
@@ -65,8 +76,28 @@ impl DecisionPolicy {
         offer: &NpcDescriptionOffer,
     ) -> Result<JsText, WorldError> {
         use NpcOfferMeaning as Meaning;
+        let words = &self.choices;
+        let work = if offer.has_command && !matches!(offer.meaning, Meaning::Stop) {
+            let mode = match offer.transition {
+                WorkTransitionMode::Continue => "continue",
+                WorkTransitionMode::Enqueue => "enqueue",
+                WorkTransitionMode::Replace => "replace",
+                WorkTransitionMode::Interrupt => "interrupt",
+            };
+            if input.has_action() {
+                text(&words["transitions"][mode])?
+            } else if offer.transition != WorkTransitionMode::Continue {
+                text(&words["idleTransitions"][mode])?
+            } else {
+                ""
+            }
+        } else {
+            ""
+        };
         if let Meaning::Learned { choice } = &offer.meaning {
-            return Ok(choice.description.clone());
+            let mut description = choice.description.clone();
+            description.push_str(work);
+            return Ok(description);
         }
         if matches!(
             offer.meaning,
@@ -74,7 +105,6 @@ impl DecisionPolicy {
         ) {
             return Ok(JsText::default());
         }
-        let words = &self.choices;
         let body = match offer.meaning {
             Meaning::Follow { body }
             | Meaning::Approach { body, .. }
@@ -94,15 +124,9 @@ impl DecisionPolicy {
         };
         let mut result = match &offer.meaning {
             Meaning::Learned { .. } => return Err(WorldError::ProviderKind),
-            Meaning::Activities => text(&words["activities"])?.to_owned(),
             Meaning::Inspection => text(&words["inspection"])?.to_owned(),
             Meaning::Stop => "Stop my current action. Any effects already released can finish.".into(),
             Meaning::PublicAppeal => return Err(WorldError::ProviderKind),
-            Meaning::ActivityPage { page } => {
-                openlegend_simulation::activity::inspection_next_label(page)
-                    .ok_or(WorldError::ProviderKind)?
-                    .to_owned()
-            }
             Meaning::Continuation {
                 action_type,
                 plan_pending,
@@ -171,15 +195,7 @@ impl DecisionPolicy {
                 ],
             ));
         }
-        if input.has_action() && offer.has_command && !matches!(offer.meaning, Meaning::Stop) {
-            let mode = match offer.transition {
-                WorkTransitionMode::Continue => "continue",
-                WorkTransitionMode::Enqueue => "enqueue",
-                WorkTransitionMode::Replace => "replace",
-                WorkTransitionMode::Interrupt => "interrupt",
-            };
-            result.push_str(text(&words["transitions"][mode])?);
-        }
+        result.push_str(work);
         if matches!(
             offer.meaning,
             Meaning::Follow { .. }

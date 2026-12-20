@@ -12,6 +12,38 @@ use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries};
 use crate::host::{ByteBudget, ByteReservation};
 use std::mem::size_of;
 
+/// Both requested learned starts and the NPC catalogue require idle work.
+pub(crate) fn learned_start_idle(actor: &crate::state::ActorState) -> bool {
+    actor.action.is_none()
+        && !actor.agency.plan.as_ref().is_some_and(|plan| plan.status == PlanStatus::Active)
+}
+
+/// Prepare the exact first learned leaf without allocating an active plan.
+/// Ordinary command admission still runs with the actual Enqueue transition.
+/// A successful Cook preview in this same candidate can prove the physical
+/// part of admission; the actual learned command's recording check still runs.
+pub(crate) fn prepare_learned_first_choice(
+    method: &crate::activity::LearnedSequence<'_>,
+    bindings: &crate::records::SqlCell,
+    actor: &str,
+    id: &str,
+    binding: GeometryBinding,
+    prior_cook: Option<(&crate::commands::NativeCommand, bool)>,
+    budget: &ByteBudget,
+) -> Result<CommandChoiceCursor, ExecutionError> {
+    let (command, _storage) = if let Some(speech) = method.first_speech() {
+        crate::commands::NativeCommand::learned_speech(id, actor, speech, budget)?
+    } else {
+        method.meal().ok_or(ExecutionError::UnsupportedFamily)?
+            .cook.bind(id, actor, bindings, budget)?
+    };
+    let mut child = CommandChoiceCursor::new(command, WorkTransitionMode::Enqueue, binding, budget)?;
+    if let Some((prior, approaching)) = prior_cook {
+        child.reuse_cook(prior, approaching)?;
+    }
+    Ok(child)
+}
+
 pub(crate) struct RequestedActivityInput {
     pub id: String,
     pub actor_id: String,
@@ -391,12 +423,7 @@ impl RequestedActivityCursor {
                         .execution
                         .as_ref()
                         .is_some_and(|activity| activity.method_id.is_some())
-                        && (actor.action.is_some()
-                            || actor
-                                .agency
-                                .plan
-                                .as_ref()
-                                .is_some_and(|plan| plan.status == PlanStatus::Active))
+                        && !learned_start_idle(actor)
                     {
                         self.outcome = Some(RequestedActivityStart::Refused(
                             crate::activity::LEARNED_ACTIVITY_COPY.busy.outcome(false),

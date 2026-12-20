@@ -82,9 +82,8 @@ impl RuntimeNpcResponseTicket {
         if self.bindings.consumer != ResponseConsumer::Chat
             || self.bindings.purpose != NpcBindingPurpose::Decision
             || self.checks_query_evidence
-            || self.original.activity_inspection.is_some()
-            || self.original.has_learned_activity_offer()
-            || self.current.has_learned_activity_offer()
+            || self.original.has_learned_activity_source()
+            || self.current.has_learned_activity_source()
             || !matches(&self.original.historical_scope)
             || !self.current.stage_notes_match(current.knowledge_revision)
             || self

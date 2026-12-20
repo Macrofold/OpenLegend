@@ -8,7 +8,7 @@ use crate::{
     boot::CurrentServer,
     decision_dispatch::{
         CallAuthority, CallFailure, DecisionDispatch, PreparedCall, ProviderDisclosure,
-        decode_provider,
+        decode_provider, openai_generation_text,
     },
     decision_render::{
         BoundAttention, OfferedAction,
@@ -16,9 +16,12 @@ use crate::{
         tree_bytes,
     },
     live_save::LiveSaves,
-    npc::settings::{Prices, default_direct_prices},
+    npc::settings::DirectCatalogue,
     player_events::SpeechReplyStatus,
-    provider_transport::{ProviderDestination, ProviderRoute},
+    provider_transport::{
+        ProviderDestination, ProviderRoute,
+        openai::DirectPrices,
+    },
     store::{
         AttemptAdmission, AttemptRequest, CommitError, InferenceClass, Store, TerminalOutcome,
     },
@@ -38,7 +41,6 @@ const MODEL: &str = "gpt-6-luna";
 const STAGE: &str = "decision-escalation";
 const OUTPUT_TOKENS: usize = 8192;
 const INPUT_BYTES: usize = 100_000;
-const SCHEMA_BYTES: usize = 65_536;
 const ESTIMATE_FRAMING_BYTES: usize = 4096;
 // The existing level 4 policy budgets ten ordinary complex-model allowances.
 // Only one higher invocation may use that monetary limit for a root decision.
@@ -64,70 +66,21 @@ struct Policy {
     reasons: Vec<Reason>,
 }
 
-#[derive(Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PriceEntry {
-    model: String,
-    prices: Prices,
-    #[serde(default)]
-    reported_aliases: Vec<String>,
-}
-
-impl Prices {
-    fn reserve(&self, input_tokens: usize, output_tokens: usize) -> Option<u64> {
-        let amount = (input_tokens as f64 * self.maximum_input_rate()
-            + output_tokens as f64 * self.output_usd_per_million)
-            .ceil();
-        (0.0..=MAX_SAFE_INTEGER as f64)
-            .contains(&amount)
-            .then_some(amount as u64)
-    }
-
-    fn amount(&self, usage: &Value) -> Option<u64> {
-        let input = usage["input_tokens"]
-            .as_u64()
-            .filter(|value| *value <= MAX_SAFE_INTEGER)?;
-        let output = usage["output_tokens"]
-            .as_u64()
-            .filter(|value| *value <= MAX_SAFE_INTEGER)?;
-        let optional = |name: &str| match usage["input_tokens_details"].get(name) {
-            Some(value) => value.as_u64(),
-            None => Some(0),
-        };
-        let cached = optional("cached_tokens")?;
-        let written = optional("cache_write_tokens")?;
-        let ordinary = input.checked_sub(cached)?.checked_sub(written)?;
-        let write_price = match self.cache_write_input_usd_per_million {
-            Some(price) => price,
-            None if written == 0 => 0.0,
-            None => return None,
-        };
-        let amount = (ordinary as f64 * self.input_usd_per_million
-            + cached as f64
-                * self
-                    .cached_input_usd_per_million
-                    .unwrap_or(self.input_usd_per_million)
-            + written as f64 * write_price
-            + output as f64 * self.output_usd_per_million)
-            .ceil();
-        (amount <= MAX_SAFE_INTEGER as f64).then_some(amount as u64)
-    }
-}
-
 pub(in crate::npc) struct DecisionFunds<'a> {
     pub(crate) minimum_micro_usd: u64,
-    pub(crate) monthly_background_micro_usd: u64,
+    pub(crate) monthly_ceiling_micro_usd: u64,
     pub(crate) complex_model: &'a str,
-    pub(crate) default_model: &'a str,
 }
 
 pub(in crate::npc) struct ConfiguredEscalation {
     mode: Mode,
     reasons: Vec<Reason>,
     destination: ProviderDestination,
-    rate: Arc<PriceEntry>,
+    rate: Arc<DirectPrices>,
     minimum_micro_usd: u64,
     monthly_ceiling_micro_usd: u64,
+    background_ceiling: u64,
+    reply_reserve: u64,
     level_ceiling_micro_usd: u64,
 }
 
@@ -138,8 +91,7 @@ impl ConfiguredEscalation {
         policy: Option<&str>,
         origin: &str,
         api_key: Option<&str>,
-        jev_only: bool,
-        catalogue: Option<&str>,
+        catalogue: &DirectCatalogue,
         endpoint: Option<&str>,
         funds: DecisionFunds<'_>,
     ) -> Result<Option<Self>, ConfigError> {
@@ -170,80 +122,15 @@ impl ConfiguredEscalation {
         }
         let Some(api_key) = api_key.filter(|_| {
             policy.mode != Mode::Off
-                && !jev_only
-                && funds.monthly_background_micro_usd > 0
+                && funds.monthly_ceiling_micro_usd > 0
                 && policy.origins.iter().any(|candidate| candidate == origin)
         }) else {
             return Ok(None);
         };
-        let catalogue = catalogue
-            .map(serde_json::from_str::<Vec<PriceEntry>>)
-            .transpose()?;
-        let prices_for = |model: &str| -> Result<_, ConfigError> {
-            let Some(catalogue) = &catalogue else {
-                return Ok(None);
-            };
-            let mut entries = catalogue.iter().filter(|entry| entry.model == model);
-            let entry = entries.next();
-            if entries.next().is_some() {
-                return Err("Decision pricing needs one exact price entry per model".into());
-            }
-            Ok(entry)
+        let Some(rate) = catalogue.prices(MODEL) else {
+            return Ok(None);
         };
-        let standard_luna = || PriceEntry {
-            model: MODEL.to_owned(),
-            prices: Prices {
-                input_usd_per_million: 0.1,
-                output_usd_per_million: 0.5,
-                cached_input_usd_per_million: Some(0.01),
-                cache_write_input_usd_per_million: Some(0.125),
-            },
-            reported_aliases: Vec::new(),
-        };
-        let base_prices = (funds.default_model == MODEL
-            || funds.default_model == funds.complex_model)
-            .then(|| default_direct_prices(funds.default_model))
-            .transpose()?;
-        let pricing = |model: &str| -> Result<_, ConfigError> {
-            let declared = prices_for(model)?;
-            if model == funds.default_model
-                && let Some(base) = &base_prices
-            {
-                if declared.is_some_and(|entry| entry.prices != *base) {
-                    return Err(
-                        "The default model catalogue prices conflict with its LLM price settings"
-                            .into(),
-                    );
-                }
-                return Ok(Some(PriceEntry {
-                    model: model.to_owned(),
-                    prices: base.clone(),
-                    reported_aliases: declared
-                        .map_or_else(Vec::new, |entry| entry.reported_aliases.clone()),
-                }));
-            }
-            Ok(declared.cloned())
-        };
-        let rate = match pricing(MODEL)? {
-            Some(rate) => rate,
-            None if catalogue.is_none() => standard_luna(),
-            None => return Ok(None),
-        };
-        let complex_rate = if funds.complex_model == MODEL {
-            None
-        } else {
-            pricing(funds.complex_model)?
-        };
-        let complex_prices = if funds.complex_model == MODEL {
-            Some(&rate.prices)
-        } else {
-            complex_rate.as_ref().map(|entry| &entry.prices)
-        };
-        for prices in std::iter::once(&rate.prices).chain(complex_prices) {
-            if !prices.valid() {
-                return Err("Invalid decision model pricing".into());
-            }
-        }
+        let complex_prices = catalogue.prices(funds.complex_model);
         let level_request = complex_prices
             .map_or(Some(0), |prices| {
                 prices.reserve(COMPLEX_ALLOWANCE_INPUT_TOKENS, OUTPUT_TOKENS)
@@ -272,15 +159,28 @@ impl ConfiguredEscalation {
                 );
             }
         }
+        let reply_reserve = rate.reserve(INPUT_BYTES + 65_536 + ESTIMATE_FRAMING_BYTES, OUTPUT_TOKENS)
+            .ok_or("The addressed decision allowance cannot be represented")?
+            .max(funds.minimum_micro_usd);
         Ok(Some(Self {
+            reply_reserve,
+            background_ceiling: funds.monthly_ceiling_micro_usd,
             mode: policy.mode,
             reasons: policy.reasons,
             destination: ProviderDestination::new(ProviderRoute::OpenAi, endpoint, api_key)?,
-            rate: Arc::new(rate),
+            rate: rate.clone(),
             minimum_micro_usd: funds.minimum_micro_usd,
-            monthly_ceiling_micro_usd: funds.monthly_background_micro_usd,
+            monthly_ceiling_micro_usd: funds.monthly_ceiling_micro_usd,
             level_ceiling_micro_usd,
         }))
+    }
+
+    pub(in crate::npc) fn reply_reserve(&self) -> u64 {
+        if self.permits(Reason::SemanticEscalation) { self.reply_reserve } else { 0 }
+    }
+
+    pub(in crate::npc) fn protect_replies(&mut self, amount: u64) {
+        self.background_ceiling = self.monthly_ceiling_micro_usd.saturating_sub(amount);
     }
 
     pub(super) fn permits(&self, reason: Reason) -> bool {
@@ -300,17 +200,26 @@ pub(super) fn has_action(prepared: &prepare::Prepared) -> bool {
 pub(super) fn reason(
     prepared: &prepare::Prepared,
     rated: &provider::JudgmentAnswer,
+    attention: &BoundAttention,
 ) -> Option<Reason> {
-    let best = prepared
-        .context
-        .offers
-        .iter()
-        .try_fold(0.0_f64, |best, offer| match rated.predicate(&offer.id) {
-            Some(value) => Some(best.max(value)),
-            // The existing question fitter can omit optional remembered walks.
-            None if offer.remembered_walk => Some(best),
-            None => None,
-        })?;
+    // Fit can omit optional choices, including learned methods and remembered
+    // walks. Only submitted questions can be answered. A choice assessment
+    // still requires an actionable alternative and its ordinary continue option.
+    let mut best = 0.0_f64;
+    let mut actionable = false;
+    for offer in &prepared.context.offers {
+        if attention.questions.get(&offer.id).is_none() {
+            if offer.no_intervention {
+                return None;
+            }
+            continue;
+        }
+        actionable |= !offer.no_intervention;
+        best = best.max(rated.predicate(&offer.id)?);
+    }
+    if !actionable {
+        return None;
+    }
     Some(if best >= 0.5 {
         Reason::SemanticEscalation
     } else {
@@ -331,6 +240,10 @@ struct Disclosure {
 }
 
 impl ProviderDisclosure for Disclosure {
+    fn network_wait_until(&self, deadline: Instant) -> Option<Instant> {
+        Some(deadline.min(self.dispatch_by))
+    }
+
     fn signed_source(&self) -> Option<&crate::authority::AuthorizedScope> {
         self.allowed.signed_source()
     }
@@ -393,6 +306,7 @@ pub(super) async fn reconsider_rejected(
     route: &ConfiguredEscalation,
     work: Work,
     prepared: prepare::Prepared,
+    rated_context: Arc<BoundAttention>,
     alias: (String, openlegend_simulation::host::ByteReservation),
     choice: RefusedChoice,
     eligible: Instant,
@@ -410,6 +324,7 @@ pub(super) async fn reconsider_rejected(
             game,
             &work,
             prepared,
+            rated_context,
             alias,
             &rejected.choice.code,
             &decision_id,
@@ -424,7 +339,7 @@ pub(super) async fn reconsider_rejected(
         biased;
         _ = super::stopped(&mut cancelled) => return Err(CallFailure::Cancelled),
         _ = clock.interruption() => return Err(CallFailure::Stale("game-paused")),
-        saved = game.world.when_durable(prepared.through, before) => {
+        saved = saves.cover_evidence(prepared.through, before) => {
             saved.map_err(CallFailure::World)?;
         }
     }
@@ -563,7 +478,6 @@ pub(super) async fn run(
     let (choice, deadline) = submit(
         game,
         dispatch,
-        route,
         &work,
         &clock,
         sent,
@@ -711,7 +625,6 @@ pub(super) async fn respond(
     let (answer, deadline) = submit(
         game,
         dispatch,
-        route,
         &work,
         &clock,
         sent,
@@ -737,7 +650,7 @@ pub(super) async fn respond(
     match (route.mode, answer) {
         (Mode::Apply, Some(answer)) => {
             let (value, custody) = answer.into_parts();
-            let payload = effects(value, custody, &prepared.frame)
+            let payload = effects(value, custody, &prepared.frame, &saves.voices, &work.job.job.id)
                 .map_err(|error| error.at("response-validation"))?;
             let deadline = work.deadline();
             super::super::apply::apply(
@@ -818,11 +731,10 @@ fn prepare_call(
     if input.clock.interrupted() {
         return Err(CallFailure::Stale("game-paused"));
     }
-    if input.instructions.len().saturating_add(input.prompt.len()) > INPUT_BYTES
-        || json_record_len(input.schema).map_err(|_| CallFailure::Invalid)? > SCHEMA_BYTES
-    {
+    if input.instructions.len().saturating_add(input.prompt.len()) > INPUT_BYTES {
         return Err(CallFailure::ContextLimit);
     }
+    let schema_bytes = provider::npc_schema_bytes(input.schema).map_err(generation_failure)?;
     let dispatch_by = work.deadline().min(input.eligible + Duration::from_secs(2));
     let deadline = work
         .deadline()
@@ -833,6 +745,7 @@ fn prepare_call(
         &route.destination,
         MODEL,
         None,
+        Some(&route.rate),
         Generation {
             schema_name: "decision_escalation",
             schema: input.schema,
@@ -841,6 +754,7 @@ fn prepare_call(
             effort: Some("low"),
             max_output_tokens: OUTPUT_TOKENS,
             stream: false,
+            direct_json_schema_bytes: (input.kind == "chat").then_some(schema_bytes),
         },
         &id,
         budget,
@@ -848,7 +762,6 @@ fn prepare_call(
     let wire_input = request.buffered_body_bytes().ok_or(CallFailure::Invalid)?;
     let estimate = route
         .rate
-        .prices
         .reserve(wire_input + ESTIMATE_FRAMING_BYTES, OUTPUT_TOKENS)
         .ok_or(CallFailure::Admission)?;
     let call = PreparedCall {
@@ -861,9 +774,15 @@ fn prepare_call(
             category: "level",
             stage: STAGE,
             level: Some(4),
-            background: true,
+            // An addressed handoff replaces the first generation already
+            // protected for this Send. Autonomous work cannot spend that margin.
+            background: input.kind != "chat",
             amount: route.minimum_micro_usd.max(estimate),
-            ceiling: route.monthly_ceiling_micro_usd,
+            ceiling: if input.kind == "chat" {
+                route.monthly_ceiling_micro_usd
+            } else {
+                route.background_ceiling
+            },
         },
         requested_model: MODEL.into(),
         context_digest: sha256_hex(input.prompt.as_bytes()),
@@ -902,7 +821,6 @@ fn prepare_call(
 async fn submit<T: Send + 'static>(
     game: &CurrentServer,
     dispatch: &Arc<DecisionDispatch>,
-    route: &ConfiguredEscalation,
     work: &Work,
     clock: &DelayedDecisionClock,
     sent: HigherCall,
@@ -915,34 +833,17 @@ async fn submit<T: Send + 'static>(
         disclosure,
         deadline,
     } = sent;
-    let rate = Arc::clone(&route.rate);
     let parser = game.host.budget().clone();
     let (stop_higher, higher_stop) = watch::channel(false);
-    let submission = dispatch.submit(call, disclosure, higher_stop, move |body, http| {
-        let mut terminal = false;
-        let mut charged = None;
-        let mut observation = decode_provider(None, parser.clone(), |value| {
-            terminal = matches!(
-                value["status"].as_str(),
-                Some("completed" | "failed" | "incomplete" | "cancelled")
-            );
-            if terminal
-                && value["model"].as_str().is_some_and(|model| {
-                    model == MODEL || rate.reported_aliases.iter().any(|alias| alias == model)
-                })
-            {
-                charged = rate.prices.amount(&value["usage"]);
-            }
-            if value["status"] != "completed" {
-                return Err(CallFailure::Invalid);
-            }
-            let text = provider::direct_text(value, &parser).map_err(generation_failure)?;
+    let submission = dispatch.submit(
+        call,
+        disclosure,
+        higher_stop,
+        decode_provider(None, parser.clone(), move |value| {
+            let text = openai_generation_text(value, &parser)?;
             decode(&text.text, &parser)
-        })(body, http);
-        observation.completion_uncertain = !terminal;
-        observation.charged_microusd = charged;
-        observation
-    });
+        }),
+    );
     tokio::pin!(submission);
     let mut cancellation = work.cancellation.clone();
     match tokio::select! {

@@ -107,6 +107,26 @@ impl RuntimeNpcRead {
             .ok_or_else(|| failure("NPC body selection is unavailable"))
     }
 
+    /// Only native role ordinals and positively sighted body ordinals leave
+    /// the read. An absent body ordinal represents the observer's own role.
+    pub fn event_participants(
+        &self, inventory: usize, row: usize,
+    ) -> impl Iterator<Item = (&'static str, Option<usize>)> + '_ {
+        self.candidates()
+            .and_then(|candidates| candidates.selection().events())
+            .filter(move |links| links.inventory == inventory)
+            .into_iter()
+            .flat_map(|links| links.links.iter())
+            .filter(move |link| link.row == row)
+            .map(|link| (link.role, link.body))
+    }
+
+    pub fn event_participant_count(&self) -> usize {
+        self.candidates()
+            .and_then(|candidates| candidates.selection().events())
+            .map_or(0, |links| links.links.len())
+    }
+
     /// Read the same native body range and first body facet used by the
     /// bridge formatter. No field or backing survives the captured read.
     pub fn presented_body(&self, ordinal: usize) -> Option<RuntimeNpcPresentedBody<'_>> {

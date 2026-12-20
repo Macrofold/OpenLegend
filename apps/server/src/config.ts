@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { accountBindingSchema } from './authority.js';
 import { readMcpConfig } from './mcp-config.js';
 import {
-  macrofoldJudgmentModel,
+  configuredJudgmentOrigin,
   numberSetting,
   readGenerationConfig,
 } from './generation-config.js';
@@ -23,9 +23,8 @@ export const DEFAULT_JEV_INPUT_USD_PER_MILLION = 0.042;
 /** Trusted operator configuration. Secrets and arbitrary endpoints never come from the browser. */
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const generation = readGenerationConfig(env);
-  const { macrofoldKey } = generation;
-  const macrofoldJevModel = env['MACROFOLD_JEV_MODEL'] ?? 'typesafe/jev-1.13';
-  const jevModel = env['JEV_MODEL'] ?? 'jev-1.13.0';
+  const macrofoldJevModel = env['MACROFOLD_JEV_MODEL'] || 'typesafe/jev-1.13';
+  const jevModel = env['JEV_MODEL'] || 'jev-1.13.0';
   const { databaseUrl, dataDirectory } = readStorageLocation(env);
   const sqlWriteGroups = z.enum(['on', 'off']).parse(env['OPEN_LEGEND_SQL_WRITE_GROUPS'] ?? 'on');
   const selectedWorldPreset = z
@@ -164,7 +163,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
     seed: numberSetting(env, 'WORLD_SEED', 1086, 1, 0x7fffffff),
     baseRatio: 60,
     exitGraceMs: numberSetting(env, 'OPEN_LEGEND_EXIT_GRACE_SECONDS', 15, 1, 60) * 1000,
-    budgetUsd: numberSetting(env, 'AI_BUDGET_USD', 50, 0, 100),
     npcAiConcurrency: z
       .number()
       .int()
@@ -177,21 +175,16 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
           Math.floor(Number.MAX_SAFE_INTEGER / 2),
         ),
       ),
-    jevOnly: env['AI_JEV_ONLY'] === 'true',
     decisionEscalation: env['DECISION_ESCALATION_JSON']
       ? decisionEscalationConfigSchema.parse(JSON.parse(env['DECISION_ESCALATION_JSON']))
       : defaultDecisionEscalation(
-          macrofoldKey ||
-            (generation.macrofoldModelKey && generation.modelTargets?.purposes.judgment)
-            ? `macrofold/${macrofoldJudgmentModel({ ...generation, macrofoldJevModel })}`
-            : `jev/${jevModel}`,
+          configuredJudgmentOrigin({ ...generation, macrofoldJevModel, jevModel }),
         ),
     narrationBatchMs: numberSetting(env, 'NARRATION_BATCH_MS', 750, 0, 10000),
     // New workshop-root default; unified session/art funding remains a separate integration.
     // docs/world-agent-runtime.md#8-shared-5-allowance-and-external-runs
     inventionWorkshopUsd: numberSetting(env, 'INVENTION_WORKSHOP_MAX_USD', 5, 0, 10),
     jevReserveUsd: numberSetting(env, 'JEV_CALL_RESERVE_USD', 0.005, 0.000001, 1),
-    llmReserveUsd: numberSetting(env, 'LLM_CALL_RESERVE_USD', 0.08, 0.000001, 10),
     aiTimeoutMs: numberSetting(env, 'AI_TIMEOUT_SECONDS', 35, 5, 120) * 1000,
     macrofoldJevModel,
     macrofoldJevConnectionId:
@@ -218,7 +211,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
       .optional()
       .parse(env['MACROFOLD_RUN_MEMORY_MIB']),
     macrofoldTimeoutSeconds: numberSetting(env, 'MACROFOLD_TIMEOUT_SECONDS', 300, 5, 300),
-    jevKey: env['TYPESAFE_API_KEY'] ?? env['JEV_API_KEY'] ?? '',
+    jevKey: env['TYPESAFE_API_KEY'] || env['JEV_API_KEY'] || '',
     jevModel,
     jevPrices: {
       inputUsdPerMillion: numberSetting(

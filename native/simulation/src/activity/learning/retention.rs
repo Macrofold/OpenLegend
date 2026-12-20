@@ -11,12 +11,18 @@ use crate::records::SqlCell;
 use indexmap::IndexSet;
 use std::{mem::size_of, sync::Arc};
 
+pub(super) enum Retention {
+    Stored,
+    Skipped,
+    AtCapacity,
+}
+
 pub(super) fn retain(
     core: &mut CoreMutation<'_>,
     history: &LearningHistory,
     candidate: &LearningCandidate,
     budget: &ByteBudget,
-) -> Result<bool, ExecutionError> {
+) -> Result<Retention, ExecutionError> {
     let actor = history.actor.as_str();
     let known = core
         .state
@@ -42,7 +48,7 @@ pub(super) fn retain(
         if core.state.activity.library.methods.len() as u64
             >= core.state.activity.limits.definitions
         {
-            return Ok(false);
+            return Ok(Retention::AtCapacity);
         }
         let base = candidate
             .method
@@ -94,8 +100,38 @@ pub(super) fn retain(
             .map_or(0, IndexMap::len) as u64
             >= core.state.activity.limits.acquisitions
     {
-        return Ok(false);
+        return Ok(Retention::AtCapacity);
     }
+    let replacing_words = if let Some(acquired) = acquired {
+        let has_support = super::read::has_support(acquired);
+        // Recheck against the current acquisition at publication, including
+        // the case where another retention took place during assessment.
+        if has_support && !candidate.matches_acquired_words(acquired) {
+            return Ok(Retention::Skipped);
+        }
+        let supports = acquired
+            .body()
+            .get("supports")
+            .and_then(SqlCell::as_array)
+            .ok_or(ExecutionError::Invariant)?;
+        // Withdrawn support is kept for its edit address and never revived.
+        if supports
+            .iter()
+            .any(|support| same_ids(support.get("occurrenceIds"), &candidate.occurrence_ids))
+        {
+            return Ok(Retention::Skipped);
+        }
+        if supports.len() as u64 >= core.state.activity.limits.links {
+            return Ok(if has_support {
+                Retention::Skipped
+            } else {
+                Retention::AtCapacity
+            });
+        }
+        !has_support && candidate.text_roles().next().is_some()
+    } else {
+        false
+    };
     let _selected = budget.reserve(
         candidate
             .occurrence_ids
@@ -113,7 +149,7 @@ pub(super) fn retain(
             || row.denied
             || (row.entry.status != ActivityStatus::Completed && row.entry.outputs.is_empty())
     }) {
-        return Ok(false);
+        return Err(ExecutionError::InvalidCheckpoint);
     }
     let evidence_count = entries
         .iter()
@@ -220,13 +256,19 @@ pub(super) fn retain(
     let SqlCell::Object(fields) = &mut body else {
         return Err(ExecutionError::Invariant);
     };
+    if replacing_words {
+        fields.insert("bindings".to_owned(), candidate.bindings.clone());
+        fields.insert(
+            "at".to_owned(),
+            SqlCell::Number(
+                serde_json::Number::from_f64(core.state.physical.header.sim_time)
+                    .ok_or(ExecutionError::Invariant)?,
+            ),
+        );
+    }
     let Some(SqlCell::Array(supports)) = fields.get_mut("supports") else {
         return Err(ExecutionError::Invariant);
     };
-    if (supports.len() as u64) < core.state.activity.limits.links
-        && !supports
-            .iter()
-            .any(|s| same_ids(s.get("occurrenceIds"), &candidate.occurrence_ids))
     {
         let mut evidence = IndexSet::with_capacity(evidence_count);
         for row in &entries {
@@ -261,7 +303,7 @@ pub(super) fn retain(
     if crate::encoding::json_record_len(&body).map_err(|_| ExecutionError::Invariant)? as u64
         > core.state.activity.limits.acquisition_bytes
     {
-        return Ok(false);
+        return Ok(Retention::AtCapacity);
     }
     let acquired = LearningAcquisition::new(
         body,
@@ -289,5 +331,5 @@ pub(super) fn retain(
         .activity
         .replace_learning_acquisition(&mut core.state.activity, actor, method.id(), acquired)
         .map_err(ExecutionError::Activity)?;
-    Ok(true)
+    Ok(Retention::Stored)
 }

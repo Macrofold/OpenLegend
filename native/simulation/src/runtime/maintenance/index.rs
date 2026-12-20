@@ -309,3 +309,273 @@ impl NativeWorldSession {
         }))
     }
 }
+
+// Method indexing shares the provider and queue with memories, but its
+// permission proof is an acquired method rather than a personal-source row.
+pub struct RuntimeMethodIndex {
+    scope: NpcHistoricalScope,
+    candidates: Vec<Arc<crate::activity::LearnedMethodCandidate>>,
+    texts: Vec<String>,
+    acquisition_rows: Vec<String>,
+    limits: [usize; 2],
+    validity: std::sync::atomic::AtomicU8,
+    _custody: ByteReservation,
+}
+
+#[repr(u8)]
+enum MethodIndexValidity {
+    Current,
+    NeedsRevalidation,
+    Closed,
+}
+
+impl RuntimeMethodIndex {
+    pub fn actor_id(&self) -> &str {
+        &self.scope.actor_id
+    }
+
+    pub fn accepted_cut(&self) -> u64 {
+        self.scope.accepted_cut
+    }
+
+    pub fn candidates(&self) -> &[Arc<crate::activity::LearnedMethodCandidate>] {
+        &self.candidates
+    }
+
+    pub fn texts(&self) -> &[String] {
+        &self.texts
+    }
+
+    pub fn sources_current(&self) -> bool {
+        self.validity.load(Ordering::Acquire) == MethodIndexValidity::Current as u8
+    }
+
+    pub(in crate::runtime) fn can_refresh(&self) -> bool {
+        self.validity.load(Ordering::Acquire) != MethodIndexValidity::Closed as u8
+    }
+
+    /// Inspect only accepted changes while this exact batch is awaiting the
+    /// provider or SQL publication. Ordinary motion and memory writes cannot
+    /// invalidate a method proof. A relevant source or definition change
+    /// rechecks the held proofs against the new accepted state.
+    pub(in crate::runtime) fn observe(
+        &self,
+        changes: &crate::records::ChangedRows,
+        state: &crate::simulation::SimulationState,
+        budget: &ByteBudget,
+    ) {
+        if !self.can_refresh() {
+            return;
+        }
+        let actor = self.actor_id();
+        let enrolled = state.physical.entities.get(actor).is_some_and(|entity| {
+            entity.has_memory()
+                && entity.actor.as_ref().is_some_and(|actor| actor.alive && actor.controller == "npc")
+        }) && state.minds.minds.as_ref().is_some_and(|minds| minds.contains_key(actor));
+        if state.physical.header.paused || self.scope.continuity_refusal(state).is_some() || !enrolled {
+            self.validity
+                .store(MethodIndexValidity::Closed as u8, Ordering::Release);
+            return;
+        }
+        if !self.sources_current() {
+            return;
+        }
+        if !self.scope.privacy_current(state) {
+            self.validity.store(
+                MethodIndexValidity::NeedsRevalidation as u8,
+                Ordering::Release,
+            );
+            return;
+        }
+        let definition_changed = ["world_manifest", "definition_items", "definition_recipes"]
+            .into_iter()
+            .any(|table| changes.writes.contains_key(table) || changes.deletes.contains_key(table));
+        let acquisition_changed = changes.writes.get("activity_acquisitions")
+            .into_iter().flatten().any(|row| self.acquisition_rows.contains(&row.id))
+            || changes.deletes.get("activity_acquisitions")
+                .into_iter().flatten().any(|id| self.acquisition_rows.contains(id));
+        // Immutable method definitions ordinarily have no replacements. A
+        // definition write may still change the meaning bound by this proof.
+        let method_changed = changes.writes.contains_key("activity_methods")
+            || changes.deletes.contains_key("activity_methods");
+        if (definition_changed || acquisition_changed || method_changed)
+            && !crate::activity::learned_sources_current(
+                state,
+                actor,
+                self.candidates.iter().map(|candidate| &candidate.source),
+                budget,
+            ).unwrap_or(false)
+        {
+            self.validity.store(
+                MethodIndexValidity::NeedsRevalidation as u8,
+                Ordering::Release,
+            );
+        }
+    }
+}
+
+impl NativeWorldSession {
+    /// Capture one current bounded personal method library. For a queue
+    /// reconciliation retain just the eligible identities/proofs; for a batch
+    /// also encode the requested meanings and fit the whole actual wire input.
+    pub fn capture_method_index(
+        &self,
+        world: &str,
+        generation: &str,
+        actor: &str,
+        selected: Option<&[crate::activity::LearnedMethodRef]>,
+        [maximum_text, maximum_request]: [usize; 2],
+    ) -> Result<Option<Arc<RuntimeMethodIndex>>, RuntimeError> {
+        let state = &self.session.accepted().map_err(failure)?.state;
+        if state.physical.header.id != world || state.generation != generation {
+            return Err(failure("method indexing scope changed"));
+        }
+        if self.clock()?.paused {
+            return Err(failure("method indexing paused"));
+        }
+        if !self.npc_schedule_enrolled(actor)? {
+            return Ok(None);
+        }
+        let scope = NpcHistoricalScope::capture_recent(state, actor, 0, &self.budget).map_err(failure)?;
+        let collection = crate::activity::capture_learned_methods(state, actor, selected, &self.budget)
+            .map_err(failure)?;
+        if collection.incomplete {
+            return Err(failure("method indexing library exceeds native read capacity"));
+        }
+        let mut custody = self.budget.reserve(
+            std::mem::size_of::<RuntimeMethodIndex>() + 2 * std::mem::size_of::<usize>()
+                + collection.candidates.len()
+                    * (std::mem::size_of::<Arc<crate::activity::LearnedMethodCandidate>>()
+                        + std::mem::size_of::<String>()),
+        )?;
+        let mut candidates = Vec::with_capacity(collection.candidates.len());
+        let mut texts = Vec::with_capacity(collection.candidates.len());
+        let mut wire = 2_usize;
+        for candidate in &collection.candidates {
+            let length = json_record_len(&candidate.description).map_err(failure)?;
+            if length > maximum_text {
+                continue;
+            }
+            if selected.is_some() {
+                let previous = custody.bytes();
+                custody.resize(previous.checked_add(length.checked_mul(2).ok_or_else(|| failure("capacity"))?)
+                    .ok_or_else(|| failure("capacity"))?)?;
+                let text = json_record(&candidate.description).map_err(failure)?;
+                let through = wire.checked_add(json_record_len(&text).map_err(failure)?)
+                    .and_then(|n| n.checked_add(usize::from(!texts.is_empty())))
+                    .ok_or_else(|| failure("capacity"))?;
+                if through > maximum_request {
+                    custody.resize(previous)?;
+                    continue;
+                }
+                wire = through;
+                custody.resize(previous.checked_add(text.capacity()).ok_or_else(|| failure("capacity"))?)?;
+                texts.push(text);
+            }
+            candidates.push(candidate.clone());
+        }
+        // Only a dispatch batch owns the watcher. Queue reconciliation is an
+        // ordinary read and cannot replace an in-flight publication proof.
+        let mut acquisition_rows = Vec::new();
+        if selected.is_some() && !candidates.is_empty() {
+            let bytes = candidates.iter().try_fold(
+                candidates.len() * std::mem::size_of::<String>(),
+                |bytes, candidate| {
+                    let path = ["world", "actionExperience", "acquisitions", actor, candidate.reference.method.as_str()];
+                    json_record_len(&path).ok()
+                        .and_then(|length| bytes.checked_add(length.checked_mul(2)?))
+                },
+            ).ok_or_else(|| failure("capacity"))?;
+            custody.resize(custody.bytes().checked_add(bytes).ok_or_else(|| failure("capacity"))?)?;
+            acquisition_rows = Vec::with_capacity(candidates.len());
+            for candidate in &candidates {
+                acquisition_rows.push(json_record(&[
+                    "world", "actionExperience", "acquisitions", actor, candidate.reference.method.as_str(),
+                ]).map_err(failure)?);
+            }
+        }
+        let read = Arc::new(RuntimeMethodIndex {
+            scope,
+            candidates,
+            texts,
+            acquisition_rows,
+            limits: [maximum_text, maximum_request],
+            validity: std::sync::atomic::AtomicU8::new(MethodIndexValidity::Current as u8),
+            _custody: custody,
+        });
+        if selected.is_some() && !read.candidates.is_empty() {
+            let slot = self.method_index_watch.get_or_init(|| std::sync::Mutex::new(Weak::new()));
+            *slot.lock().unwrap_or_else(|error| error.into_inner()) = Arc::downgrade(&read);
+        }
+        Ok(Some(read))
+    }
+
+    /// A settled embedding batch can keep its surviving exact meanings after
+    /// a privacy or source edit. An invalidated read remains invalid; capture
+    /// only the original purchased references under a fresh historical scope
+    /// and watcher. Crossing a pause or observer continuity boundary refuses
+    /// even fresh capture of this batch.
+    pub fn refresh_method_index(
+        &self,
+        read: &Arc<RuntimeMethodIndex>,
+    ) -> Result<Option<Arc<RuntimeMethodIndex>>, RuntimeError> {
+        let state = &self.session.accepted().map_err(failure)?.state;
+        if read.texts.is_empty()
+            || !read.can_refresh()
+            || self.clock()?.paused
+            || read.scope.continuity_refusal(state).is_some()
+            || !self.npc_schedule_enrolled(read.actor_id())?
+        {
+            return Ok(None);
+        }
+        if read.sources_current() && read.scope.privacy_current(state) {
+            return Ok(Some(read.clone()));
+        }
+        let bytes = read.candidates.iter().try_fold(
+            read.candidates.len() * std::mem::size_of::<crate::activity::LearnedMethodRef>(),
+            |bytes, candidate| {
+                bytes.checked_add(candidate.reference.method.len())?
+                    .checked_add(candidate.reference.revision.len())
+            },
+        ).ok_or(CapacityError)?;
+        let _selection = self.budget.reserve(bytes)?;
+        let references = read.candidates.iter()
+            .map(|candidate| candidate.reference.clone())
+            .collect::<Vec<_>>();
+        let refreshed = self.capture_method_index(
+            &read.scope.world_id,
+            &read.scope.generation,
+            read.actor_id(),
+            Some(&references),
+            read.limits,
+        )?;
+        Ok(refreshed.filter(|fresh| !fresh.candidates.is_empty()))
+    }
+
+    /// Check all disclosed meanings and their individual acquisition evidence
+    /// again against a current publication cut, including the actor's life and
+    /// privacy revision. Physical feasibility has no place in indexing.
+    pub fn method_index_publication(
+        &self,
+        read: &RuntimeMethodIndex,
+    ) -> Result<Option<RuntimeMaintenancePublication>, RuntimeError> {
+        let state = &self.session.publication_read().map_err(failure)?.state;
+        if self.clock()?.paused
+            || !read.sources_current()
+            || !read.scope.still_permitted(state)
+            || !self.npc_schedule_enrolled(read.actor_id())?
+        {
+            return Ok(None);
+        }
+        if !crate::activity::learned_sources_current(
+            state,
+            read.actor_id(),
+            read.candidates.iter().map(|candidate| &candidate.source),
+            &self.budget,
+        ).map_err(failure)? {
+            return Ok(None);
+        }
+        let storage = self.budget.reserve(std::mem::size_of::<RuntimeMaintenancePublication>())?;
+        Ok(Some(RuntimeMaintenancePublication::admit(self.session.fence(), storage)?))
+    }
+}

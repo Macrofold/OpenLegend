@@ -6,8 +6,8 @@ use crate::{
     authority::{AccessError, Capability},
     decision_dispatch::{
         CallFailure, ProviderDisclosure, decode_provider_bound, macrofold_generation_text,
+        openai_generation_text,
     },
-    decision_render::provider,
     player_http::diagnostics::comparison_source,
     store::{StoreError, diagnostics::SavedStageCapture},
     world::{NpcDisclosureTurn, WorldError},
@@ -249,12 +249,7 @@ async fn run(lab: Arc<LabRuntime>, op: LabOperator, input: Request) -> Response 
                         } else if billing.is_some() {
                             encode_text(macrofold_generation_text(v)?, &parse)?
                         } else {
-                            encode_text(
-                                &provider::direct_text(v, &parse)
-                                    .map_err(|_| CallFailure::Invalid)?
-                                    .text,
-                                &parse,
-                            )?
+                            encode_text(&openai_generation_text(v, &parse)?.text, &parse)?
                         };
                         if text.len() > OUTPUT_BYTES {
                             return Err(CallFailure::DecodeBusy);

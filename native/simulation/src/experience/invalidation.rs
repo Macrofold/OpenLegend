@@ -30,7 +30,8 @@ pub(crate) struct PrivacyConsequences {
     pub revoked_facts: IndexSet<String>,
     pub retained_direct: IndexSet<String>,
     pub removals: Vec<PersonalSourceRef>,
-    _reservation: ByteReservation,
+    pub withdrawn_methods: Vec<String>,
+    pub(super) reservation: ByteReservation,
 }
 fn invalid() -> ExecutionError {
     ExecutionError::Experience(ExperienceError::UnknownCoverage)
@@ -530,6 +531,7 @@ pub(crate) fn continue_privacy_selection(
         revoked_facts,
         retained_direct,
         removals,
-        _reservation: reservation,
+        withdrawn_methods: Vec::new(),
+        reservation,
     })
 }

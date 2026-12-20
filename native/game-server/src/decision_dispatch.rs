@@ -5,6 +5,7 @@
 use crate::{
     authority::{AccessError, Authority, AuthorizedScope, Capability},
     boot::CurrentServer,
+    live_save::LiveSaves,
     network::{NetworkError, NetworkOwner},
     provider_transport::{
         ActiveRun, FundedReply, HttpEvidence, InferenceEvent, InferenceEvents,
@@ -34,6 +35,7 @@ pub(crate) use previews::{PreviewTerminal, ReplyPreview, ReplyPreviews, ReplyRec
 mod response;
 pub(crate) use response::{
     decode_embeddings, decode_provider, decode_provider_bound, macrofold_generation_text,
+    openai_generation_text,
 };
 mod stage_capture;
 pub(crate) use stage_capture::{DirectStageCapture, StageCaptures};
@@ -84,6 +86,8 @@ pub(crate) enum CallFailure {
     ContextLimit,
     ProviderInputLimit,
     ProviderOutputLimit,
+    ProviderIncomplete,
+    ProviderFailed,
     Transport(NetworkError),
     Refused(Option<u16>),
     Deployment(&'static str),
@@ -114,6 +118,8 @@ impl fmt::Display for CallFailure {
                 f.write_str("The provider refused its inline input before invocation")
             }
             Self::ProviderOutputLimit => f.write_str("The provider stopped at its output limit"),
+            Self::ProviderIncomplete => f.write_str("The provider returned an incomplete response"),
+            Self::ProviderFailed => f.write_str("The provider reported that execution failed"),
             Self::Transport(error) => error.fmt(f),
             Self::Refused(Some(status)) => write!(f, "The provider refused the request ({status})"),
             Self::Refused(None) => f.write_str("The provider refused the request"),
@@ -184,6 +190,12 @@ impl From<NetworkError> for CallFailure {
 pub(crate) trait ProviderDisclosure: Send + Sync + 'static {
     fn allows_stream(&self) -> bool { false }
 
+    /// A live decision already holds a bounded actor slot. Other consumers
+    /// (including indexing) must not queue prepared calls behind player work.
+    fn network_wait_until(&self, _deadline: Instant) -> Option<Instant> {
+        None
+    }
+
     /// A signed disclosure locks this original grant through the native transport handoff.
     /// The Lab must use the same controller to avoid recursively locking its authority.
     fn signed_source(&self) -> Option<&AuthorizedScope> {
@@ -230,6 +242,10 @@ pub(crate) trait ProviderDisclosure: Send + Sync + 'static {
 }
 
 impl ProviderDisclosure for CallAuthority {
+    fn network_wait_until(&self, deadline: Instant) -> Option<Instant> {
+        Some(deadline)
+    }
+
     fn signed_source(&self) -> Option<&crate::authority::AuthorizedScope> {
         self.speaker.as_ref().map(|(_, scope)| scope.as_ref())
     }
@@ -289,6 +305,7 @@ impl ProviderDisclosure for CallAuthority {
 
 pub(crate) struct DecisionDispatch {
     game: Arc<CurrentServer>,
+    saves: Arc<LiveSaves>,
     network: NetworkOwner,
     previews: Arc<ReplyPreviews>,
     stage_captures: Option<StageCaptures>,
@@ -298,6 +315,7 @@ pub(crate) struct DecisionDispatch {
 impl DecisionDispatch {
     pub(crate) fn new(
         game: Arc<CurrentServer>,
+        saves: Arc<LiveSaves>,
         worker_capacity: usize,
         capture_direct_stages: bool,
         game_network: Option<(&NetworkOwner, &str)>,
@@ -317,6 +335,7 @@ impl DecisionDispatch {
         });
         Ok(Self {
             game,
+            saves,
             network,
             lab,
             previews: Arc::new(ReplyPreviews::new()),
@@ -454,21 +473,64 @@ impl DecisionDispatch {
             evidence_cut,
             mut preview,
         } = call;
+        // Only a prepared deployment can legitimately cost zero. It still
+        // claims a durable attempt before dispatch, even with no per-call fee.
+        let deployment = request.deployment();
+        if allowance.ceiling == 0 || (allowance.amount == 0 && deployment.is_none()) {
+            return Err(CallFailure::Admission);
+        }
         let stage = allowance.stage;
-        let waiting = self.game.world.when_durable(evidence_cut, deadline);
+        #[cfg(feature = "profile-campaign")]
+        use crate::profile::reaction::{mark, opaque};
+        #[cfg(feature = "profile-campaign")]
+        let trace_id = if crate::profile::reaction::enabled() {
+            let id = opaque(&allowance.id);
+            mark("provider.prepare", || [
+                ("attempt", id), ("job", opaque(&allowance.job)),
+                ("actor", opaque(&allowance.actor)), ("stage", opaque(stage)),
+                ("cut", evidence_cut),
+            ]);
+            id
+        } else { 0 };
+        let waiting = self.saves.cover_evidence(evidence_cut, deadline);
         tokio::select! {
             biased;
             _ = cancelled(&mut stopped) => return Err(CallFailure::Cancelled),
             result = waiting => result.map_err(CallFailure::World)?,
         }
         let route = request.route();
+        let direct_prices = request.direct_prices.clone();
+        match (route, direct_prices.as_deref()) {
+            (crate::provider_transport::ProviderRoute::OpenAi, Some(prices))
+                if prices.model == requested_model => {}
+            (crate::provider_transport::ProviderRoute::OpenAi, _) | (_, Some(_)) => {
+                return Err(CallFailure::Admission);
+            }
+            _ => {}
+        }
         let worker = request.worker.clone();
         let worker_cleanup = worker.clone();
         let worker_identity = worker.as_ref().map(|binding| binding.reference.clone());
-        let deployment = request.deployment();
         let requested = deployment.as_ref().map(|target| target.selection);
         let observer = request.observer();
-        let operation = self.network.admit(deadline, 32768)?;
+        #[cfg(feature = "profile-campaign")]
+        mark("provider.admit", || [("attempt", trace_id)]);
+        let network = &self.network;
+        #[cfg(feature = "profile-campaign")]
+        let fixture_network = request.is_openai_fixture().then(|| network.for_loopback_fixture());
+        #[cfg(feature = "profile-campaign")]
+        let network = fixture_network.as_ref().unwrap_or(network);
+        // An index batch or a different world can own the last network slot
+        // after this decision was admitted. Wait before claiming an attempt.
+        // The exact authority and source check still runs at first send.
+        let operation = match permit.network_wait_until(deadline) {
+            Some(start_by) => tokio::select! {
+                biased;
+                _ = cancelled(&mut stopped) => return Err(CallFailure::Cancelled),
+                operation = network.admit_by(deadline, start_by, 32768) => operation?,
+            },
+            None => network.admit(deadline, 32768)?,
+        };
         let provider = allowance.provider;
         let digest = hex_bytes(&request.digest);
         let attempt = match permit
@@ -480,6 +542,8 @@ impl DecisionDispatch {
             AttemptAdmission::Existing => return Err(CallFailure::Existing),
             AttemptAdmission::Reserved(attempt) => attempt,
         };
+        #[cfg(feature = "profile-campaign")]
+        mark("provider.reserved", || [("attempt", trace_id)]);
         let started_at = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
         let started = Instant::now();
         let mut evidence = None;
@@ -576,6 +640,8 @@ impl DecisionDispatch {
                         let mut refused = None;
                         let admitted = permit.start(turn, stop, &mut || {
                             let mut send = || {
+                                #[cfg(feature = "profile-campaign")]
+                                mark("provider.send", || [("attempt", trace_id)]);
                                 did_transmit.store(true, Ordering::Release);
                                 start();
                                 if let Some((ticket, notify)) = discovery.zip(first.take()) {
@@ -602,6 +668,8 @@ impl DecisionDispatch {
                         admitted
                     })
                     .await?;
+                #[cfg(feature = "profile-campaign")]
+                mark("provider.headers", || [("attempt", trace_id)]);
                 evidence = Some(exchange.evidence().clone());
                 Ok(exchange)
             };
@@ -752,6 +820,8 @@ impl DecisionDispatch {
                     };
                     match body {
                         Ok(body) => {
+                            #[cfg(feature = "profile-campaign")]
+                            mark("provider.body", || [("attempt", trace_id)]);
                             body_received = true;
                             // Retain any observable charge even when caller
                             // cancellation wins before the gameplay effect.
@@ -761,6 +831,7 @@ impl DecisionDispatch {
                                 .compute_before(deadline, move || {
                                     let mut body = body;
                                     body.worker = worker;
+                                    body.direct_prices = direct_prices;
                                     decode(body, &http)
                                 })
                                 .await
@@ -783,6 +854,8 @@ impl DecisionDispatch {
         } else {
             intent
         };
+        #[cfg(feature = "profile-campaign")]
+        mark("provider.decoded", || [("attempt", trace_id)]);
         let dispatched = observation.as_ref().and_then(|out| out.proof.shared_dispatched)
             .unwrap_or_else(|| transmitted.load(Ordering::Acquire)
                 && !evidence.as_ref().is_some_and(|http| http.admission_rejected(route)));
@@ -848,6 +921,8 @@ impl DecisionDispatch {
             estimated_cost_usd: charged.map(|value| value as f64 / 1_000_000.0),
             proof,
         };
+        #[cfg(feature = "profile-campaign")]
+        mark("provider.settle", || [("attempt", trace_id)]);
         let settled = self.game.store.settle_model(attempt, receipt).await;
         if transmitted.load(Ordering::Acquire)
             && uncertain
@@ -919,7 +994,7 @@ impl DecisionDispatch {
     async fn send_cancellation(&self,request:crate::provider_transport::PreparedProviderRequest) {
         let timeout=Duration::from_secs(5);
         let budget=self.game.host.budget();
-        let Ok(operation)=self.network.admit(Instant::now()+timeout,32768) else {return;};
+        let Ok(operation)=self.network.admit_cleanup(Instant::now()+timeout,32768) else {return;};
         if let Ok(exchange) =
             ProviderExchange::start::<NetworkError>(&operation, request, false, timeout, |start| {
                 start();

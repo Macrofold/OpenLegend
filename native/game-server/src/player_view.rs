@@ -378,6 +378,7 @@ pub(crate) async fn prepare_view(
     let audience = Arc::clone(&host.audience);
     let scope = &audience.scope;
     let controlling = host.controlling();
+    let voices = saves.voices.clone();
     let (read, (own, input, revision, save_failed, can_review_attack, life)) = game
         .world
         .capture_player(
@@ -514,8 +515,9 @@ pub(crate) async fn prepare_view(
                 &budget,
             )
             .map_err(ViewError::Capture)?;
-            let events = prepare_events(&read, &policy.events, &scoped, &budget)
+            let mut events = prepare_events(&read, &policy.events, &scoped, &budget)
                 .map_err(ViewError::Event)?;
+            events.playback(controlling, |id| voices.predecessor(id, &audience.scope));
             let actual = read.clock();
             let paused =
                 actual.paused || matches!(host.persistence.status, PersistenceStatus::Error);

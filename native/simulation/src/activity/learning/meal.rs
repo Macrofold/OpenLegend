@@ -257,6 +257,10 @@ impl<'a> Consumption<'a> {
         })
     }
 
+    pub fn requirement(&self) -> (&'a str, u64) {
+        (self.port, self.quantity)
+    }
+
     /// Resolve only the recorded product of this invocation's prerequisite.
     /// An older matching item in the same inventory cannot replace it.
     pub fn product<'b>(&self, outputs: &'b SqlCell) -> Option<&'b str> {

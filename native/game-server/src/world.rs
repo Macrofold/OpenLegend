@@ -355,6 +355,9 @@ impl WorldHost {
             durable,
             delayed_decision_clock,
             pending_source_edits: Mutex::new(BTreeSet::new()),
+            source_edit_finished: tokio::sync::Notify::new(),
+            speech_epoch: std::sync::atomic::AtomicU64::new(0),
+            speech_withdrawals: std::sync::RwLock::new(0),
             protected_hold: Mutex::new(None),
         });
         *writer = Arc::downgrade(&world);
@@ -390,6 +393,9 @@ pub struct HostedWorld {
     durable: watch::Sender<Durability>,
     delayed_decision_clock: watch::Sender<bool>,
     pending_source_edits: Mutex<BTreeSet<Arc<str>>>,
+    source_edit_finished: tokio::sync::Notify,
+    speech_epoch: std::sync::atomic::AtomicU64,
+    speech_withdrawals: std::sync::RwLock<usize>,
     // An unresolved SQL outcome retains the actual candidate output and prefix.
     // Normal stop cannot pretend it rejected the mutation. Recovery cold-opens
     // the published database head after the old writer exits.
@@ -497,7 +503,7 @@ pub(crate) enum NpcDisclosure {
     Refused(&'static str),
 }
 
-/// An optional higher decision ends at the first accepted pause. Each
+/// A delayed decision or background indexing round ends at the first accepted pause. Each
 /// receiver keeps its original clock version, even if the world resumes.
 #[derive(Clone)]
 pub(crate) struct DelayedDecisionClock(watch::Receiver<bool>);
@@ -519,8 +525,14 @@ pub(crate) struct NpcDisclosureTurn<'a> {
     _turn: TurnGuard<tokio::sync::MutexGuard<'a, ()>>,
 }
 
+pub(crate) enum SourceEditKind {
+    Maintenance,
+    Withdrawal,
+}
+
 pub(crate) struct SourceEdit {
     world: Arc<HostedWorld>,
+    withdrawal: bool,
     actor: Arc<str>,
     _custody: openlegend_simulation::host::ByteReservation,
 }
@@ -529,7 +541,11 @@ impl Drop for SourceEdit {
     fn drop(&mut self) {
         if let Ok(mut pending) = self.world.pending_source_edits.lock() {
             pending.remove(&self.actor);
+            if self.withdrawal && let Ok(mut active) = self.world.speech_withdrawals.write() {
+                *active -= 1;
+            }
         }
+        self.world.source_edit_finished.notify_waiters();
     }
 }
 
@@ -544,11 +560,24 @@ impl DispatchWorld<WorldHost> for HostedWorld {
 }
 
 impl HostedWorld {
+    pub(crate) fn speech_epoch(&self) -> u64 {
+        self.speech_epoch.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// A committed reading is independent of routine recall and learning.
+    /// Only withdrawals fence these short, synchronous disclosure polls.
+    /// Do not acquire the source-edit lock or await work inside the closure.
+    pub(crate) fn disclose_speech<T>(&self, epoch: u64, disclose: impl FnOnce() -> T) -> Option<T> {
+        let active = self.speech_withdrawals.try_read().ok()?;
+        (*active == 0 && epoch == self.speech_epoch()).then(disclose)
+    }
+
     /// Reserve the actor's private edit before waiting for a durable prefix.
     /// Outstanding dispatch may observe the refusal as soon as the edit starts.
     pub(crate) fn begin_source_edit(
         self: &Arc<Self>,
         actor: &str,
+        kind: SourceEditKind,
     ) -> Result<SourceEdit, WorldError> {
         let _custody = self
             .host
@@ -563,9 +592,15 @@ impl HostedWorld {
             return Err(HostError::Busy.into());
         }
         let actor: Arc<str> = Arc::from(actor);
+        let withdrawal = matches!(kind, SourceEditKind::Withdrawal);
+        if withdrawal {
+            *self.speech_withdrawals.write().map_err(|_| HostError::Poisoned)? += 1;
+            self.speech_epoch.fetch_add(1, std::sync::atomic::Ordering::Release);
+        }
         pending.insert(actor.clone());
         Ok(SourceEdit {
             world: self.clone(),
+            withdrawal,
             actor,
             _custody,
         })
@@ -818,6 +853,15 @@ impl HostedWorld {
         }
     }
 
+    /// A read-only caller can leave the bounded turn queue without making a
+    /// publication. Only the scheduler waits here after a busy refusal.
+    pub(crate) async fn schedule_turn_ready(&self) {
+        if let Ok(permit) = self.waiting.acquire().await {
+            let _turn = self.turn.lock().await;
+            drop(permit);
+        }
+    }
+
     async fn enter(&self) -> Result<TurnGuard<tokio::sync::MutexGuard<'_, ()>>, WorldError> {
         let guard = self.enter_turn(self.turn.lock()).await?;
         Ok(held_turn(
@@ -896,6 +940,12 @@ impl HostedWorld {
         receipt: RuntimeSaveAcknowledgement,
     ) -> Result<(), WorldError> {
         let through = receipt.through_cut;
+        #[cfg(feature = "profile-campaign")]
+        let trace_generation = if crate::profile::reaction::enabled() {
+            crate::profile::reaction::opaque(receipt.generation.as_str())
+        } else {
+            0
+        };
         self.call(move |session| session.acknowledge(receipt))
             .await?;
         self.durable.send_if_modified(|previous| {
@@ -903,6 +953,11 @@ impl HostedWorld {
                 return false;
             }
             previous.through = through;
+            #[cfg(feature = "profile-campaign")]
+            crate::profile::reaction::mark("save_covering_notification", || [
+                ("generation", trace_generation),
+                ("cut", through),
+            ]);
             true
         });
         Ok(())

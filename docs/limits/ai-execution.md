@@ -228,6 +228,8 @@ Original recommendation: **Review**.
 
 The local Rust game defaults to $10 total per game launch. The window can lose focus, reconnect or restart the scenario within that launch. Those actions keep the same funding ID and balance. Ending the dedicated server closes that allowance. This is a shared estimate of authorized dispatch across all residents and scopes in the local game. Hosted monthly allowances, per-request bounds, isolated Lab funding and external billing retain their own rules. A positive allowance enables configured routes. Use an explicit zero for a no-cost diagnostic. [Admission owner](../../native/game-server/src/store/attempts.rs) · [Local setup](../live-ai-setup.md)
 
+[Character voice purchases](../projects/character-voices-tech-design.md#admission-and-settlement) must fit both the applicable shared allowance and the [voice allocation](hearing-and-speech.md#vo-l09--online-speech-and-funding). The local allowance alone never enables a provider.
+
 ## LA183
 
 **Current — source inspected 2026-10-06 · Restrictiveness: Safe.**
@@ -258,7 +260,7 @@ Original recommendation: **Review**.
 
 **Current — source inspected 2026-10-06 · Restrictiveness: Safe.**
 
-The direct interactive-headroom calculation uses 120,000 input tokens and an 8,192-output-token generation allowance. The ordinary direct generation/decision allowance instead defaults to 500,000 input tokens, with 8,192 output tokens for generation. Both use the configured requested-model prices and their applicable minimums. These are conservative reservation calculations, not the actual model-context or response-size contract.
+The [direct reply reserve](../ai-providers.md#direct-openai-defaults) uses 500,000 input and 8,192 output tokens, the applicable price tier and the configured minimum. Interactive headroom covers three judgments, two generations at the largest available reply allowance each, and one embedding allowance. These are conservative reservation calculations, not the actual model-context or response-size contract.
 
 **Reason / tradeoff:** Base reserved cost on the admitted request's actual maximum sizes instead of unrelated worst-case constants where practical.
 
@@ -268,9 +270,9 @@ Original recommendation: **Review**.
 
 ## MP01 — Configured model prices
 
-**Current — integrated PW01 evidence · Restrictiveness: Safe.** Direct-provider estimates require an exact operator-configured requested model and prices. A differing reported identity requires an explicit alias belonging to that same entry. Unknown models, mismatches or reported cache writes without a write rate stay unpriced and retain the existing conservative reservation. Models and aliases have unique ownership; rates are finite/nonnegative. Identifiers use the adapter's 1–128-character model form. Default price fields remain the single default entry; an identical catalogue entry can attach aliases, while conflicting rates fail startup.
+**Current — integrated PW01 evidence · Restrictiveness: Safe.** Direct-provider estimates require exact requested-model prices from the [standard or configured catalog](../ai-providers.md#direct-openai-defaults). A differing reported identity requires an explicit alias belonging to that same entry. Unknown models, mismatches or reported cache writes without a write rate stay unpriced and retain the existing conservative reservation. Models and aliases have unique ownership; rates are finite/nonnegative. Identifiers use the adapter's 1–128-character model form. Default price fields remain the single default entry; an identical catalogue entry can attach aliases, while conflicting rates fail startup.
 
-**Reason / tradeoff:** Prevent a more expensive model from inheriting cheaper prices or being admitted below its defensible estimate. Operators must maintain price/alias configuration; this is estimated application spending, not invoice reconciliation. There is no independent catalogue/model-alias count cap in this trusted startup configuration; it is copied/frozen once and exact-model lookup grows linearly with catalogue entries. No new billing authority, automatic price download or paid retry is added. [PG01's follow-up](../verification/camp-life.md#embedding-accounting-and-readable-descriptions--october-4-2026) reuses this exact-model pricing contract for direct embeddings. The verified standard small-embedding default is $0.02 per million input tokens; explicit catalogue ownership overrides it, and other models never inherit it. Forty completed prior calls are now estimated through normal settlement; one interrupted call without usage retains $0.01 under WW11. [Configuration](../ai-providers.md#configuration-and-interface) · [PW01 evidence](../verification/level1-decisions.md#pw01-reliability-repairs--october-2-2026).
+**Reason / tradeoff:** Prevent a more expensive model from inheriting cheaper prices or being admitted below its defensible estimate. Operators must maintain price/alias configuration; this is estimated application spending, not invoice reconciliation. The trusted catalog has no independent count cap. The game indexes prices by requested model once at setup. No new billing authority, automatic price download or paid retry is added. [PG01's follow-up](../verification/camp-life.md#embedding-accounting-and-readable-descriptions--october-4-2026) reuses this exact-model pricing contract for direct embeddings. The verified standard small-embedding default is $0.02 per million input tokens; explicit catalogue ownership overrides it, and other models never inherit it. Forty completed prior calls are now estimated through normal settlement; one interrupted call without usage retains $0.01 under WW11. [Configuration](../ai-providers.md#configuration-and-interface) · [PW01 evidence](../verification/level1-decisions.md#pw01-reliability-repairs--october-2-2026).
 
 ## LA186
 

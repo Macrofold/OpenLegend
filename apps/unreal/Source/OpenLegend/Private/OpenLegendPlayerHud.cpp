@@ -780,7 +780,7 @@ void AOpenLegendPlayer::BuildHud()
             .ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Show the approximate ranges for clear words, partial speech and faint sound."))))
             .OnClicked_Lambda([this] { bShowHearing = !bShowHearing; if (Scene) Scene->SetHearingGuide(bShowHearing); return FReply::Handled(); })];
 
-    SettingsPanel = Owner ? MakeOpenLegendSettings(*Owner, CameraControls, [Weak](const FOpenLegendReveal& Preferences)
+    SettingsPanel = Owner ? MakeOpenLegendSettings(*Owner, Voices, CameraControls, [Weak](const FOpenLegendReveal& Preferences)
     {
         if (auto* Player = Weak.Get(); Player && Player->Scene) Player->Scene->SetRevealPreferences(Preferences);
     }, FSimpleDelegate::CreateWeakLambda(this, [this] { BrowseActions(); })) : SNullWidget::NullWidget;
@@ -928,8 +928,9 @@ void AOpenLegendPlayer::BuildHud()
         FSimpleDelegate::CreateWeakLambda(this, [this] { ToggleCameraAngleLock(); }),
         TAttribute<bool>::CreateLambda([Weak] { return Weak.IsValid() && Weak->bRotationLocked; }),
         Narrow, PlainWidth) : SNullWidget::NullWidget;
-    const auto Overview = Owner ? MakeOpenLegendHudOverview(CharacterHud,
-        MakeOpenLegendMapCorner(*Owner, Scene, OpenPage(EMenu::Map), InitialPlaces, Narrow, Tight), Introduction,
+    const auto MapCorner = Owner ? MakeOpenLegendMapCorner(*Owner, Scene, OpenPage(EMenu::Map), InitialPlaces, Narrow, Tight)
+        : SNullWidget::NullWidget;
+    const auto Overview = Owner ? MakeOpenLegendHudOverview(CharacterHud, MapCorner, Introduction,
         Tight, HudInsets, [HotbarClearance] { return HotbarClearance() + 60; }) : SNullWidget::NullWidget;
     const auto TaskMargins = [this, IsDockedTask, NarrowHotbar, HotbarClearance, Condition = TWeakPtr<SWidget>(CharacterHud)](FVector2D Size)
     {
@@ -969,30 +970,87 @@ void AOpenLegendPlayer::BuildHud()
         }
         return FMargin(FMath::Max(0., Size.X - 504. - 92.), 250, 92, 168);
     };
+    const auto WorldNotices = Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal), WorkspaceSize, HotbarClearance,
+        TAttribute<bool>::CreateLambda([this, NoticesVisible]{ return NoticesVisible() && !ContextPopup.IsValid(); }),
+        Introduction, [Condition = TWeakPtr<SWidget>(CharacterHud)] {
+            const auto ConditionPlate = Condition.Pin();
+            return ConditionPlate ? OpenLegendFittedCharacterHudSize(*ConditionPlate) : FVector2D::ZeroVector;
+        })
+        : SNullWidget::NullWidget;
+    const auto QuickView = Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events),
+        FSimpleDelegate::CreateWeakLambda(this, [this] { Voices.Dismiss(); }), Hotbar, WorkspaceSize, HotbarClearance)
+        : SNullWidget::NullWidget;
+    const auto ComposerPanel = BuildWorldComposer([WorkspaceSize, HotbarClearance] {
+        FVector2D Space = WorkspaceSize();
+        Space.Y -= FMath::Max(92., HotbarClearance());
+        return Space;
+    });
+    const auto SpeechControls = SNew(SVerticalBox)
+        .Visibility_Lambda([this, AtEntry] {
+            return !AtEntry() && (Voices.HasPlayback() || Voices.HasMisses() || Voices.Suspended())
+                ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
+        })
+        + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[
+            SNew(SMenuCrestButton)
+                .Visibility_Lambda([this] { return Voices.HasPlayback() || Voices.Suspended() ? EVisibility::Visible : EVisibility::Collapsed; })
+                .Text_Lambda([this] { return FText::FromString(Voices.Suspended() ? TEXT("Show speech") : TEXT("Stop playback")); })
+                .OnClicked_Lambda([this] {
+                    if (Voices.Suspended()) Voices.Suspend(false);
+                    else Voices.Stop();
+                    return FReply::Handled();
+                })]
+        + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+            .Visibility_Lambda([this] { return Voices.HasMisses() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SMenuCrestButton).Text_Lambda([this] { return Voices.MissNotice(); })
+                .ToolTip(MakeJadeToolTip(FText::FromString(TEXT("Read speech in Journal events"))))
+                .OnClicked_Lambda([this] {
+                    if (ShowMenu(EMenu::Journal) && ReadingPanel) OpenLegendFilterSpeech(*ReadingPanel);
+                    return FReply::Handled();
+                })]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Dismiss")))
+                .OnClicked_Lambda([this] { Voices.Dismiss(); return FReply::Handled(); })]];
+    const auto Occupied = [this, CharacterHud, MapCorner, QuickView, ComposerPanel, SpeechControls, AttackPanel, HotbarClearance, WorldNotices, NoticesVisible](
+        const FGeometry& Area, TArray<FSlateRect>& Blocks)
+    {
+        const auto Size = Area.GetLocalSize();
+        const auto Block = [&](const TSharedPtr<SWidget>& Panel)
+        {
+            if (!Panel || !Panel->GetVisibility().IsVisible()) return;
+            const auto& Frame = Panel->GetCachedGeometry();
+            const auto From = Area.AbsoluteToLocal(Frame.LocalToAbsolute(FVector2D::ZeroVector));
+            const auto To = Area.AbsoluteToLocal(Frame.LocalToAbsolute(Frame.GetLocalSize()));
+            if (To.X > From.X && To.Y > From.Y) Blocks.Emplace(From.X, From.Y, To.X, To.Y);
+        };
+        Blocks.Emplace(0, Size.Y - HotbarClearance(), Size.X, Size.Y);
+        Block(CharacterHud);
+        Block(MapCorner);
+        Block(SpeechControls);
+        Block(QuickView);
+        if (bComposerOpen) Block(ComposerPanel);
+        if (NoticesVisible()) VisitOpenLegendNotices(*WorldNotices, Block);
+        if (MenuPage == EMenu::Game) Blocks.Emplace(Size.X - 428, 24, Size.X, Size.Y);
+        else if (MenuPage != EMenu::Closed) Block(TaskPane);
+        if (ContextPopup.IsValid()) Block(ContextContent.Pin());
+        if (Attack && Attack->BlocksSteering()) Block(AttackReviewPanel);
+        else if (Attack && Attack->ShowsControls() && MenuPage == EMenu::Closed) Block(AttackPanel);
+        Block(ActionNotices);
+    };
     const auto Content = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
         + SOverlay::Slot()[SNew(SBox).Visibility_Lambda(InWorld)[
             Scene ? MakeOpenLegendBodyHealthHud(*this, *Scene) : SNullWidget::NullWidget]]
+        + SOverlay::Slot()[SNew(SBox).Visibility_Lambda(InWorld)[
+            Scene ? OpenLegendSpeech::MakeSpeechHud(*this, *Scene, Voices, Occupied) : SNullWidget::NullWidget]]
         + SOverlay::Slot()[SNew(SBox).Visibility_Lambda(InWorld)[Overview]]
+        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(8)[SpeechControls]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[
-            SNew(SBox).Visibility_Lambda(InWorld)[Owner ? MakeOpenLegendEventQuickView(*Owner, OpenPage(EMenu::Events), Hotbar,
-                WorkspaceSize, HotbarClearance) : SNullWidget::NullWidget]]
+            SNew(SBox).Visibility_Lambda(InWorld)[QuickView]]
         + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)[
             SNew(SBox).Visibility_Lambda([NoticesVisible] { return NoticesVisible() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
-                Owner ? MakeOpenLegendWorldNotices(*Owner, OpenPage(EMenu::Journal), WorkspaceSize, HotbarClearance,
-                    TAttribute<bool>::CreateLambda([this, NoticesVisible]{ return NoticesVisible() && !ContextPopup.IsValid(); }),
-                    Introduction, [Condition = TWeakPtr<SWidget>(CharacterHud)] {
-                        const auto ConditionPlate = Condition.Pin();
-                        return ConditionPlate ? OpenLegendFittedCharacterHudSize(*ConditionPlate) : FVector2D::ZeroVector;
-                    })
-                    : SNullWidget::NullWidget]]
+                WorldNotices]]
         + SOverlay::Slot()[BuildWorldHover()]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
             [HotbarClearance] { return FMargin(0, 0, 0, FMath::Max(92., HotbarClearance())); }))[
-            BuildWorldComposer([WorkspaceSize, HotbarClearance] {
-                FVector2D Space = WorkspaceSize();
-                Space.Y -= FMath::Max(92., HotbarClearance());
-                return Space;
-            })]
+            ComposerPanel]
         + SOverlay::Slot()[
             SNew(SBorder).HAlign(HAlign_Center).VAlign(VAlign_Center)
             .Visibility_Lambda([AtEntry] { return AtEntry() ? EVisibility::Visible : EVisibility::Collapsed; })
@@ -1077,11 +1135,11 @@ void AOpenLegendPlayer::BuildHud()
                             ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
                         .Text_Lambda([this] { return FText::FromString(String(ReturnAfterDeath, TEXT("reason"))); })]]]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(14)[
-            SNew(SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
+            SAssignNew(ActionNotices, SBorder).BorderImage(&Style.Hud).Padding(8).ForegroundColor(Style.Ink)
             .Visibility_Lambda([this, AtEntry, ReviewReminder, ShowStopChoice] {
                 if (AtEntry()) return EVisibility::Collapsed;
                 if ((Storage && Storage->Phase == EStoragePhase::Offer) || ReviewReminder() || ShowStopChoice() || CanStopLocomotion() || CurrentTrip()) return EVisibility::Visible;
-                return HasVisibleOutcome() || ShowsPendingNotice() || !LatestSpeech.IsEmpty()
+                return HasVisibleOutcome() || ShowsPendingNotice()
                     ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
             })[SNew(SBox).MaxDesiredWidth(320)[SNew(SVerticalBox)
                 // Anchor the offer above transient notices. If a notice expires
@@ -1152,9 +1210,7 @@ void AOpenLegendPlayer::BuildHud()
                     .Visibility_Lambda([this] { return !HasVisibleOutcome() && !ShowsPendingNotice()
                         ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
                     .Text_Lambda([this] { return FText::FromString(HasVisibleOutcome() ? Outcome : TEXT("Waiting for the game to confirm your request…")); })]
-                + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).TextStyle(&Style.Label).WrapTextAt(290.f)
-                    .Text_UObject(this, &AOpenLegendPlayer::HeardSpeech)
-                    .Visibility_Lambda([this] { return LatestSpeech.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]]]]
+                ]]]
         + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
             [NarrowHotbar, HotbarClearance] { return FMargin(16, 12, NarrowHotbar() ? 16 : 64, HotbarClearance()); }))[
             SNew(SBox).WidthOverride_Lambda([WorkspaceSize, NarrowHotbar] {

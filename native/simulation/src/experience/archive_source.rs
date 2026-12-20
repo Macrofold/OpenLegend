@@ -19,7 +19,7 @@ impl ArchivedPersonalSourceRecord {
         meaning: &impl PersonalEvidenceMeaning,
         budget: &ByteBudget,
     ) -> Result<Self, ExperienceError> {
-        let body = header_input::header_input(&payload)?;
+        let body = header_input::header_input(&payload, Some(meaning))?;
         let header = header(object(&body)?, kind, actor, &payload, meaning)?;
         if header.class == AccountClass::Sensory
             && header.expires_at.is_none_or(|at| !at.is_finite())

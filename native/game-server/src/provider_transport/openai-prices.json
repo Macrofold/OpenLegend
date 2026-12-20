@@ -1,0 +1,20 @@
+[
+  {
+    "model": "gpt-6-luna",
+    "prices": {
+      "inputUsdPerMillion": 0.1,
+      "outputUsdPerMillion": 0.5,
+      "cachedInputUsdPerMillion": 0.01,
+      "cacheWriteInputUsdPerMillion": 0.125
+    }
+  },
+  {
+    "model": "gpt-6.1-terra",
+    "prices": {
+      "inputUsdPerMillion": 1,
+      "outputUsdPerMillion": 5,
+      "cachedInputUsdPerMillion": 0.05,
+      "cacheWriteInputUsdPerMillion": 1.25
+    }
+  }
+]

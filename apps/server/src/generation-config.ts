@@ -1,10 +1,13 @@
+import standardPrices from '../../../native/game-server/src/provider_transport/openai-prices.json' with { type: 'json' };
 import { z } from 'zod';
 import {
   captureModelPrices,
   captureMacrofoldDeploymentTarget,
   modelTokenPrices,
+  openAiResponsesCostBoundUsd,
   selectSharedExecutionLane,
   defaultMacrofoldCatalogOutputMode,
+  usdToMicroUsd,
   type MacrofoldBillingMode,
   type ModelTokenPrices,
   type TokenPrices,
@@ -90,10 +93,6 @@ const modelTargetsConfigSchema = z
 export type ModelTargetsConfig = z.infer<typeof modelTargetsConfigSchema>;
 export type ConfiguredNpcGenerationTarget = z.infer<typeof configuredNpcTargetSchema>;
 
-export function hasDeploymentTargets(config: ModelTargetsConfig | undefined): boolean {
-  return !!config && Object.values(config.purposes).some((target) => target !== undefined);
-}
-
 /** Format policy never selects another model, transport, credential or billing account. */
 export function catalogGenerationOutputMode(
   config: Pick<GenerationConfig, 'modelTargets' | 'sharedExecution'>,
@@ -143,7 +142,8 @@ export function applyCatalogGenerationFormat<
   model ??= config.macrofoldKey ? config.macrofoldModel : undefined;
   if (!model) return request;
   const mode = catalogGenerationOutputMode(config, model);
-  if (!(config.macrofoldKey || sharedCatalogGeneration(config, model))) return request;
+  if (config.sharedExecution ? !sharedCatalogGeneration(config, model) : !config.macrofoldKey)
+    return request;
   if (mode === 'json_schema') {
     if (request.macrofoldOutputMode === undefined) return request;
     const { macrofoldOutputMode: _mode, ...plain } = request;
@@ -174,6 +174,17 @@ export function macrofoldJudgmentModel(config: {
   return target
     ? `deployment:${target.model_binding.deployment_id.toLowerCase()}`
     : config.macrofoldJevModel;
+}
+
+export function configuredJudgmentOrigin(config: {
+  modelTargets?: ModelTargetsConfig;
+  macrofoldKey: string;
+  macrofoldJevModel: string;
+  jevModel: string;
+}): string {
+  return config.macrofoldKey || config.modelTargets?.purposes.judgment
+    ? `macrofold/${macrofoldJudgmentModel(config)}`
+    : `jev/${config.jevModel}`;
 }
 
 /** Offline configuration admission; a supplied invalid setting never selects the defaults. */
@@ -232,11 +243,11 @@ export const modelPriceSchema = z
 function modelPricesSetting(
   raw: string | undefined,
   model: string,
-  prices: TokenPrices,
+  prices: TokenPrices | undefined,
 ): readonly ModelTokenPrices[] {
   modelIdentity.parse(model);
-  const catalogue: ModelTokenPrices[] = [{ model, prices }];
-  const owners = new Set([model]);
+  const catalogue: ModelTokenPrices[] = prices ? [{ model, prices }] : [];
+  const owners = new Set(prices ? [model] : []);
   const declared = new Set<string>();
   let entries: z.infer<typeof modelPriceSchema>[];
   try {
@@ -245,20 +256,21 @@ function modelPricesSetting(
     throw new Error('OPENAI_MODEL_PRICES_JSON must be an array of valid model price records.');
   }
   for (const entry of entries) {
-    if (declared.has(entry.model) || (entry.model !== model && owners.has(entry.model)))
+    const defaultPrice = entry.model === model ? prices : undefined;
+    if (declared.has(entry.model) || (!defaultPrice && owners.has(entry.model)))
       throw new Error('OPENAI_MODEL_PRICES_JSON has duplicate model or alias ownership.');
     declared.add(entry.model);
-    if (entry.model === model) {
+    if (defaultPrice) {
       const rateKeys = [
         'inputUsdPerMillion',
         'outputUsdPerMillion',
         'cachedInputUsdPerMillion',
         'cacheWriteInputUsdPerMillion',
       ] as const;
-      if (rateKeys.some((key) => prices[key] !== entry.prices[key]))
+      if (rateKeys.some((key) => defaultPrice[key] !== entry.prices[key]))
         throw new Error('The default model catalogue prices conflict with its LLM price settings.');
       // Default fields remain the sole price owner; an identical entry can declare aliases.
-      catalogue[0] = { model, prices, reportedAliases: entry.reportedAliases };
+      catalogue[0] = { model, prices: defaultPrice, reportedAliases: entry.reportedAliases };
     } else {
       owners.add(entry.model);
       catalogue.push(entry);
@@ -279,7 +291,8 @@ export function numberSetting(
   min: number,
   max: number,
 ): number {
-  const value = env[name] === undefined ? fallback : Number(env[name]);
+  const raw = env[name];
+  const value = raw ? Number(raw) : fallback;
   if (!Number.isFinite(value) || value < min || value > max) {
     throw new Error(`${name} must be a number between ${min} and ${max}.`);
   }
@@ -300,31 +313,13 @@ export function readGenerationConfig(env: NodeJS.ProcessEnv = process.env) {
     throw new Error('MACROFOLD_BILLING_MODE must be byok or managed.');
   const macrofoldBillingMode: MacrofoldBillingMode = configuredBillingMode;
   const modelTargets = readModelTargetsConfig(env['OPENLEGEND_MODEL_TARGETS_JSON']);
-  if (hasDeploymentTargets(modelTargets) && !macrofoldModelKey)
-    throw new Error(
-      'OPENLEGEND_MODEL_TARGETS_JSON requires MACROFOLD_MODEL_API_KEY or MACROFOLD_API_KEY.',
-    );
-  if (
-    env['OPENAI_MODEL'] &&
-    env['OPENAI_MODEL'] !== 'gpt-5.6-luna' &&
-    [
-      'LLM_INPUT_USD_PER_MILLION',
-      'LLM_OUTPUT_USD_PER_MILLION',
-      'LLM_CACHED_INPUT_USD_PER_MILLION',
-      'LLM_CACHE_WRITE_USD_PER_MILLION',
-    ].some((key) => env[key] === undefined)
-  ) {
-    throw new Error(
-      'A custom OPENAI_MODEL requires explicit input, output, cached-input and cache-write price settings.',
-    );
-  }
   if (
     env['JEV_MODEL'] &&
     env['JEV_MODEL'] !== 'jev-1.13.0' &&
     env['JEV_INPUT_USD_PER_MILLION'] === undefined
   )
     throw new Error('A custom JEV_MODEL requires an explicit JEV_INPUT_USD_PER_MILLION.');
-  const llmModel = env['OPENAI_MODEL'] ?? 'gpt-5.6-luna';
+  const llmModel = env['OPENAI_MODEL'] || 'gpt-5.6-luna';
   // The higher caller may select the same configured chat target independently
   // of a later Lab response-tier choice; this is one immutable selection snapshot.
   const configuredHigherDecisionTarget = modelTargets?.purposes.npc_response_complex
@@ -339,38 +334,25 @@ export function readGenerationConfig(env: NodeJS.ProcessEnv = process.env) {
         ? `deployment:${configuredHigherDecisionTarget.target.model_binding.deployment_id.toLowerCase()}`
         : DECISION_MODEL),
   );
-  const llmPrices = Object.freeze({
-    inputUsdPerMillion: numberSetting(env, 'LLM_INPUT_USD_PER_MILLION', 0.2, 0, 1000),
-    outputUsdPerMillion: numberSetting(env, 'LLM_OUTPUT_USD_PER_MILLION', 1.2, 0, 1000),
-    cachedInputUsdPerMillion: numberSetting(env, 'LLM_CACHED_INPUT_USD_PER_MILLION', 0.02, 0, 1000),
-    cacheWriteInputUsdPerMillion: numberSetting(
-      env,
-      'LLM_CACHE_WRITE_USD_PER_MILLION',
-      0.25,
-      0,
-      1000,
-    ),
-  });
-  // Standard short-context rates checked 2026-10-17; fallback admission is at most 100 KB.
-  // An explicit operator catalogue owns its entries; missing models still fail closed.
-  // https://developers.openai.com/api/docs/pricing
+  const defaultPriceFields = [
+    'LLM_INPUT_USD_PER_MILLION',
+    'LLM_OUTPUT_USD_PER_MILLION',
+    'LLM_CACHED_INPUT_USD_PER_MILLION',
+    'LLM_CACHE_WRITE_USD_PER_MILLION',
+  ] as const;
+  const llmPrices =
+    llmModel === 'gpt-5.6-luna' || defaultPriceFields.every((key) => env[key]?.trim())
+      ? Object.freeze({
+          inputUsdPerMillion: numberSetting(env, defaultPriceFields[0], 0.2, 0, 1000),
+          outputUsdPerMillion: numberSetting(env, defaultPriceFields[1], 1.2, 0, 1000),
+          cachedInputUsdPerMillion: numberSetting(env, defaultPriceFields[2], 0.02, 0, 1000),
+          cacheWriteInputUsdPerMillion: numberSetting(env, defaultPriceFields[3], 0.25, 0, 1000),
+        })
+      : undefined;
+  // An explicit operator catalogue replaces the standard prices used by the game.
   const catalogue =
     env['OPENAI_MODEL_PRICES_JSON'] ??
-    JSON.stringify(
-      llmModel === DECISION_MODEL
-        ? []
-        : [
-            {
-              model: DECISION_MODEL,
-              prices: {
-                inputUsdPerMillion: 0.1,
-                outputUsdPerMillion: 0.5,
-                cachedInputUsdPerMillion: 0.01,
-                cacheWriteInputUsdPerMillion: 0.125,
-              },
-            },
-          ],
-    );
+    JSON.stringify(standardPrices.filter(({ model }) => !llmPrices || model !== llmModel));
   const llmModelPrices = modelPricesSetting(catalogue, llmModel, llmPrices);
   // Standard embedding rate checked 2026-10-04. Explicit catalogue ownership wins;
   // custom/unknown models never inherit it. docs/ai-providers.md#configuration-and-interface
@@ -387,9 +369,14 @@ export function readGenerationConfig(env: NodeJS.ProcessEnv = process.env) {
           prices: { inputUsdPerMillion: 0.02, outputUsdPerMillion: 0 },
         },
       ]);
+  const llmReserveUsd = numberSetting(env, 'LLM_CALL_RESERVE_USD', 0.08, 0.000001, 10);
   return Object.freeze({
     // Trusted runtime composition supplies a job grant; ordinary startup has no shared access.
     sharedExecution: undefined as readonly SharedLane[] | undefined,
+    budgetUsd: numberSetting(env, 'AI_BUDGET_USD', 50, 0, 100),
+    llmReserveUsd,
+    sharedGenerationReserveUsd: env['LLM_CALL_RESERVE_USD'] ? llmReserveUsd : 0.25,
+    jevOnly: env['AI_JEV_ONLY'] === 'true',
     modelTargets,
     macrofoldKey,
     macrofoldModelKey,
@@ -400,12 +387,12 @@ export function readGenerationConfig(env: NodeJS.ProcessEnv = process.env) {
     macrofoldProviderConnectionId: env['MACROFOLD_PROVIDER_CONNECTION_ID'] ?? '',
     macrofoldModel: env['MACROFOLD_MODEL'] ?? DEFAULT_MACROFOLD_MODEL,
     macrofoldRunUsd: numberSetting(env, 'MACROFOLD_RUN_MAX_USD', 0.25, 0.000001, 10),
-    macrofoldMiniModel: env['MACROFOLD_MINI_MODEL'] ?? 'openai/gpt-5-mini',
-    macrofoldComplexModel: env['MACROFOLD_COMPLEX_MODEL'] ?? 'openai/gpt-5',
-    macrofoldSummaryModel: env['MACROFOLD_SUMMARY_MODEL'] ?? 'openai/gpt-5-nano',
-    miniModel: env['COGNITION_MINI_MODEL'] ?? 'gpt-5-mini',
-    complexModel: env['COGNITION_COMPLEX_MODEL'] ?? 'gpt-5',
-    summaryModel: env['COGNITION_SUMMARY_MODEL'] ?? 'gpt-5-nano',
+    macrofoldMiniModel: nonOpenAiCatalogModel(env['MACROFOLD_MINI_MODEL']),
+    macrofoldComplexModel: nonOpenAiCatalogModel(env['MACROFOLD_COMPLEX_MODEL']),
+    macrofoldSummaryModel: nonOpenAiCatalogModel(env['MACROFOLD_SUMMARY_MODEL']),
+    miniModel: env['COGNITION_MINI_MODEL'] || 'gpt-6-luna',
+    complexModel: env['COGNITION_COMPLEX_MODEL'] || 'gpt-6.1-terra',
+    summaryModel: env['COGNITION_SUMMARY_MODEL'] || 'gpt-6-luna',
     llmKey: env['OPENAI_API_KEY'] ?? '',
     llmModel,
     higherDecisionModel,
@@ -417,6 +404,10 @@ export function readGenerationConfig(env: NodeJS.ProcessEnv = process.env) {
 }
 
 export type GenerationConfig = ReturnType<typeof readGenerationConfig>;
+
+function nonOpenAiCatalogModel(model: string | undefined): string | undefined {
+  return model && !model.startsWith('openai/') ? model : undefined;
+}
 
 export type ResolvedNpcGenerationConfig = Readonly<
   { maxOutputTokens: number } & (
@@ -443,43 +434,115 @@ export type ResolvedNpcGenerationConfig = Readonly<
   )
 >;
 
+type NpcGenerationSelection =
+  | Readonly<
+      { reservationUsd: number } & (
+        | ResolvedNpcGenerationConfig
+        | { transport: 'shared'; model: string; maxOutputTokens: number }
+      )
+    >
+  | Readonly<{ unavailable: string }>;
+
+function generationRestriction(config: GenerationConfig): string | undefined {
+  if (config.budgetUsd === 0) return 'AI_BUDGET_USD is zero.';
+  if (config.jevOnly) return 'AI_JEV_ONLY disables generation.';
+  return undefined;
+}
+
+function generationBudgetFailure(
+  config: GenerationConfig,
+  purpose: NpcGenerationPurpose,
+  usd: number,
+) {
+  const reservation = usdToMicroUsd(usd);
+  const budget = usdToMicroUsd(config.budgetUsd);
+  if (reservation === undefined || budget === undefined || reservation > budget)
+    return { unavailable: `${purpose} needs enough AI_BUDGET_USD to cover one request.` };
+  return undefined;
+}
+
 /** Select by the actual NPC purpose. Callers supply their current output allowance when it differs
  * from the ordinary level-two/three envelope; the optional study consumes this same baseline. */
 export function resolveNpcGenerationConfig(
   config: GenerationConfig,
   purpose: NpcGenerationPurpose,
   options: { maxOutputTokens?: number; reasoningEffort?: GenerateRequest['reasoningEffort'] } = {},
-): ResolvedNpcGenerationConfig {
+): NpcGenerationSelection {
+  const restriction = generationRestriction(config);
+  if (restriction) return { unavailable: restriction };
   const fast = purpose === 'npc_response_fast';
   const allowance = options.maxOutputTokens ?? LEVEL_LIMITS[fast ? 2 : 3].outputTokens;
+
+  if (config.sharedExecution) {
+    // The worker grant assigns the first lane to fast and optionally the second to complex.
+    // A single lane serves both purposes. Local settings never fill a missing grant.
+    const lanes = config.sharedExecution.filter((lane) => lane.kind === 'generate');
+    const lane = fast ? lanes[0] : (lanes[1] ?? lanes[0]);
+    return lane
+      ? Object.freeze({
+          transport: 'shared' as const,
+          model: lane.model,
+          maxOutputTokens: allowance,
+          reservationUsd: config.sharedGenerationReserveUsd,
+        })
+      : { unavailable: 'The supervised grant has no generation lane.' };
+  }
+
   const target = npcGenerationTarget(config.modelTargets, purpose);
   if (target && config.modelTargets) {
-    return resolveDeploymentGeneration(config.modelTargets.workspace_id!, target, allowance);
+    if (!config.macrofoldModelKey)
+      return { unavailable: `${purpose} requires MACROFOLD_MODEL_API_KEY or MACROFOLD_API_KEY.` };
+    return Object.freeze({
+      ...resolveDeploymentGeneration(config.modelTargets.workspace_id!, target, allowance),
+      reservationUsd: 0,
+    });
   }
-  const transport = config.macrofoldKey ? ('macrofold' as const) : ('openai' as const);
-  const model =
-    transport === 'macrofold'
-      ? fast
-        ? config.macrofoldMiniModel
-        : config.macrofoldComplexModel
-      : fast
-        ? config.miniModel
-        : config.complexModel;
+
+  const catalog = fast ? config.macrofoldMiniModel : config.macrofoldComplexModel;
+  const model = catalog ?? (fast ? config.miniModel : config.complexModel);
+  const reasoningEffort = options.reasoningEffort ?? LEVEL_LIMITS[fast ? 2 : 3].effort;
+  if (catalog) {
+    if (!catalog.includes('/') || !modelIdentity.safeParse(catalog).success) {
+      const setting = fast ? 'MACROFOLD_MINI_MODEL' : 'MACROFOLD_COMPLEX_MODEL';
+      return { unavailable: `${setting} requires an exact namespaced Macrofold model ID.` };
+    }
+    if (!config.macrofoldKey) return { unavailable: `${purpose} requires MACROFOLD_API_KEY.` };
+    const failure = generationBudgetFailure(config, purpose, config.macrofoldRunUsd);
+    if (failure) return failure;
+    return Object.freeze({
+      transport: 'macrofold' as const,
+      model,
+      structuredOutput: catalogGenerationOutputMode(config, model),
+      maxOutputTokens: allowance,
+      reasoningEffort,
+      billingMode: config.macrofoldBillingMode,
+      providerConnectionId: config.macrofoldProviderConnectionId,
+      reservationUsd: config.macrofoldRunUsd,
+    });
+  }
+
+  if (!config.llmKey) return { unavailable: `${purpose} requires OPENAI_API_KEY.` };
+  const prices = modelTokenPrices(config.llmModelPrices, model);
+  if (!prices)
+    return {
+      unavailable: `${purpose} needs exact rates for ${model} in OPENAI_MODEL_PRICES_JSON.`,
+    };
+  // Match the native per-call reserve, which also covers the allowed Lab output override.
+  const reservationUsd = Math.max(
+    0.25,
+    config.llmReserveUsd,
+    openAiResponsesCostBoundUsd(model, prices, 500_000, Math.max(8192, allowance)),
+  );
+  const failure = generationBudgetFailure(config, purpose, reservationUsd);
+  if (failure) return failure;
   return Object.freeze({
-    transport,
+    transport: 'openai' as const,
     model,
-    structuredOutput:
-      transport === 'macrofold' || sharedCatalogGeneration(config, model)
-        ? catalogGenerationOutputMode(config, model)
-        : 'json_schema',
+    structuredOutput: 'json_object' as const,
     maxOutputTokens: allowance,
-    reasoningEffort: options.reasoningEffort ?? LEVEL_LIMITS[fast ? 2 : 3].effort,
-    ...(transport === 'macrofold'
-      ? {
-          billingMode: config.macrofoldBillingMode,
-          providerConnectionId: config.macrofoldProviderConnectionId,
-        }
-      : { prices: modelTokenPrices(config.llmModelPrices, model) }),
+    reasoningEffort,
+    prices,
+    reservationUsd,
   });
 }
 
@@ -566,31 +629,17 @@ export function resolveHigherDecisionGenerationConfig(
 }
 
 export function hasHigherDecisionGenerationAccess(config: GenerationConfig): boolean {
+  if (generationRestriction(config)) return false;
   const selected = resolveHigherDecisionGenerationConfig(config, { maxOutputTokens: 1 });
   const model = selected.macrofoldDeployment
     ? `deployment:${selected.macrofoldDeployment.modelBinding.deployment_id}`
     : selected.model;
-  if (
-    !selected.macrofoldDeployment &&
-    config.modelTargets?.catalog_structured_output[model] !== undefined
-  )
-    return hasGenerationAccess(config, model);
-  if (hasSharedModelAccess(config, 'generate', model)) return true;
+  if (config.sharedExecution) return hasSharedModelAccess(config, 'generate', model);
   return !!(selected.macrofoldDeployment
     ? config.macrofoldModelKey
     : selected.transport === 'macrofold'
       ? config.macrofoldKey
-      : config.llmKey);
-}
-
-export function npcGenerationModel(
-  config: GenerationConfig,
-  purpose: NpcGenerationPurpose,
-): string {
-  const selected = resolveNpcGenerationConfig(config, purpose);
-  return selected.macrofoldDeployment
-    ? `deployment:${selected.macrofoldDeployment.modelBinding.deployment_id}`
-    : selected.model;
+      : config.llmKey && selected.prices);
 }
 
 export function configuredDeploymentModel(
@@ -612,34 +661,17 @@ export function configuredDeploymentModel(
 export function hasJudgmentAccess(
   config: GenerationConfig & { jevKey: string; jevModel: string },
 ): boolean {
-  return (
-    hasSharedModelAccess(
-      config,
-      'judge',
-      judgmentDeploymentTarget(config.modelTargets)
-        ? `deployment:${judgmentDeploymentTarget(config.modelTargets)!.modelBinding.deployment_id}`
-        : config.jevModel,
-    ) ||
-    !!(
-      config.macrofoldKey ||
-      config.jevKey ||
-      (config.macrofoldModelKey && judgmentDeploymentTarget(config.modelTargets))
-    )
-  );
+  if (config.budgetUsd === 0) return false;
+  if (config.sharedExecution) return hasSharedModelAccess(config, 'judge');
+  if (judgmentDeploymentTarget(config.modelTargets)) return !!config.macrofoldModelKey;
+  return !!(config.macrofoldKey || config.jevKey);
 }
 
 export function hasNpcGenerationAccess(
   config: GenerationConfig,
   purpose: NpcGenerationPurpose,
 ): boolean {
-  const selected = resolveNpcGenerationConfig(config, purpose);
-  return selected.macrofoldDeployment
-    ? hasSharedModelAccess(
-        config,
-        'generate',
-        `deployment:${selected.macrofoldDeployment.modelBinding.deployment_id}`,
-      ) || !!config.macrofoldModelKey
-    : hasGenerationAccess(config, selected.model);
+  return !('unavailable' in resolveNpcGenerationConfig(config, purpose));
 }
 
 /** The grant advertises usable typed lanes without putting provider credentials on workers. */
@@ -653,12 +685,13 @@ export function hasSharedModelAccess(
   );
 }
 export function hasGenerationAccess(config: GenerationConfig, model?: string): boolean {
+  if (generationRestriction(config)) return false;
+  if (config.sharedExecution) return hasSharedModelAccess(config, 'generate', model);
+  // Omitted-model calls still represent the separately configured full harness.
   const selected = model ?? (config.macrofoldKey ? config.macrofoldModel : config.llmModel);
-  if (config.modelTargets?.catalog_structured_output[selected] !== undefined)
-    return !!config.macrofoldKey || sharedCatalogGeneration(config, selected);
-  return (
-    hasSharedModelAccess(config, 'generate', model) || !!(config.macrofoldKey || config.llmKey)
-  );
+  return selected.includes('/')
+    ? !!config.macrofoldKey
+    : !!(config.llmKey && modelTokenPrices(config.llmModelPrices, selected));
 }
 export function hasEmbeddingAccess(
   config: Pick<GenerationConfig, 'sharedExecution'> & {
@@ -666,5 +699,7 @@ export function hasEmbeddingAccess(
     embeddingModel: string;
   },
 ): boolean {
-  return hasSharedModelAccess(config, 'embed', config.embeddingModel) || !!config.embeddingKey;
+  return config.sharedExecution
+    ? hasSharedModelAccess(config, 'embed', config.embeddingModel)
+    : !!config.embeddingKey;
 }

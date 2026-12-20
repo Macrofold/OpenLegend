@@ -62,6 +62,14 @@ function validReceivedReference(
   );
 }
 
+const optionalCurrentFields = [
+  'bodyLeaseId',
+  'localSubject',
+  'motionContinuityRevision',
+  'sourcePlacementRevision',
+  'detectionSpan',
+];
+
 function validCurrentSightStamp(
   world: WorldState,
   stamp: CurrentSightStamp,
@@ -461,20 +469,20 @@ export function validatePerceptionEvidenceState(
         }
         used.add(grant.original);
         for (const [kind, field] of Object.entries(group.received.fields)) {
+          const tracksDetection =
+            kind === 'detected' && grant.modality === 'sight' && grant.subjectPhysicalLife !== null;
           if (
             kinds.has(currentFieldIdentity(kind, grant.channel)) ||
             !hasRecordFields(
               field,
               ['id', 'value', 'originalOrdinal', 'semanticRevision'],
-              [
-                'bodyLeaseId',
-                'localSubject',
-                'motionContinuityRevision',
-                'sourcePlacementRevision',
-              ],
+              optionalCurrentFields,
             ) ||
             !Number.isSafeInteger(field.semanticRevision) ||
             field.semanticRevision < 1 ||
+            (field.detectionSpan !== undefined) !== tracksDetection ||
+            (field.detectionSpan !== undefined &&
+              (!Number.isSafeInteger(field.detectionSpan) || field.detectionSpan < 1)) ||
             kind !== field.value.kind ||
             currentFieldParts(field).some((part) => !heldParts.has(JSON.stringify([kind, part])))
           )
@@ -659,10 +667,7 @@ export function validatePerceptionEvidenceState(
             // The read projection copies this already-validated group state;
             // unchecked detail is a supported current fact, including after load.
             'availability',
-            'bodyLeaseId',
-            'localSubject',
-            'motionContinuityRevision',
-            'sourcePlacementRevision',
+            ...optionalCurrentFields,
             'at',
             'from',
             'acquiredAt',

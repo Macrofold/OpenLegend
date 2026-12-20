@@ -65,7 +65,8 @@ impl Director {
         let shared = matches!(route,ProviderRoute::WorkerJudge | ProviderRoute::WorkerGenerate);
         let mut request = if shared { model.destination.worker_comparison(&mut body,&attempt_id,budget)? } else { model.destination.inference(
             &raw,
-            (route == ProviderRoute::Macrofold).then_some(attempt_id.as_str()),
+            matches!(route, ProviderRoute::Macrofold | ProviderRoute::OpenAi)
+                .then_some(attempt_id.as_str()),
             budget,
         )? };
         // The original's SQL reader already verified its receipt digest. A different
@@ -75,6 +76,9 @@ impl Director {
         }
         if let Some(target) = &model.deployment {
             request = request.for_deployment(&target.owner);
+        }
+        if let Some(prices) = &model.direct_prices {
+            request = request.for_openai(prices);
         }
         if let Some(text) = replacement {
             let path = editable_prompt(&attempt.stage, route).ok_or(CallFailure::Invalid)?;

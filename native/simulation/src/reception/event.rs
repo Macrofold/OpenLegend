@@ -9,6 +9,7 @@ use crate::narration::{
     GrammaticalPerson, NameArticle, Narration, NarrationPart, NativeText, PersonRole, name_phrase,
 };
 use crate::state::{EntityStore, Named, Placement};
+use crate::text::JsText;
 use crate::worlds::InstalledEventDisclosure;
 use indexmap::IndexMap;
 
@@ -63,9 +64,10 @@ pub(crate) fn event_visibility_targets<'a>(
     policy: &InstalledEventDisclosure,
     felt_impact: bool,
     require_target_sight: bool,
+    projectile_shooter: Option<&'a str>,
 ) -> Result<Vec<&'a str>, SensorError> {
     if owned(event, observer_id) && !require_target_sight {
-        return Ok(Vec::new());
+        return Ok(projectile_shooter.into_iter().collect());
     }
     let felt = felt_impact || policy.felt_target(event) == Some(observer_id);
     let mut targets = Vec::new();
@@ -95,7 +97,19 @@ pub(crate) fn event_visibility_targets<'a>(
             targets.push(root);
         }
     }
+    if let Some(id) = projectile_shooter.filter(|id| !targets.contains(id)) {
+        targets.push(id);
+    }
     Ok(targets)
+}
+
+/// Private attribution already qualified for this receiver at impact by
+/// `prepare_receiver_awareness`. The common event cannot grant this role.
+#[derive(Clone, Copy)]
+pub(crate) struct ProjectileAttacker<'a> {
+    pub id: &'a str,
+    pub life: u64,
+    pub clause: &'a JsText,
 }
 
 pub(crate) struct EventObservationSelection<'a> {
@@ -107,6 +121,7 @@ pub(crate) struct EventObservationSelection<'a> {
     event_type: &'a str,
     references: Vec<(&'a str, ReferenceRole)>,
     detailed: bool,
+    projectile_attacker: Option<ProjectileAttacker<'a>>,
 }
 
 #[derive(Debug)]
@@ -127,6 +142,7 @@ pub(crate) fn prepare_event_observation<'a>(
     felt_impact: bool,
     require_target_sight: bool,
     sight: Option<&SightResults>,
+    projectile_attacker: Option<ProjectileAttacker<'a>>,
 ) -> Result<EventObservationSelection<'a>, SensorError> {
     let observer_entity = entities
         .get(observer_id)
@@ -138,7 +154,7 @@ pub(crate) fn prepare_event_observation<'a>(
     if sight.is_some_and(|sight| sight.observer() != &observer) {
         return Err(SensorError::Geometry);
     }
-    let complete_references = || {
+    let complete_references = |attacker: Option<ProjectileAttacker<'a>>| {
         let mut references = Vec::new();
         if let Some(id) = event.actor_id.as_deref() {
             references.push((id, ReferenceRole::Actor));
@@ -154,6 +170,18 @@ pub(crate) fn prepare_event_observation<'a>(
                 references.push((id, ReferenceRole::Participant));
             }
         }
+        if let Some(attacker) = attacker {
+            // Keep the witnessed shooter in history without accusing them
+            // of an attack when an arrow only struck a practice mark.
+            let role = if event.data.as_ref().is_some_and(|data| {
+                policy.is_combat_contact(&event.event_type, data)
+            }) {
+                ReferenceRole::Attacker
+            } else {
+                ReferenceRole::Participant
+            };
+            references.push((attacker.id, role));
+        }
         references
     };
     if owned(event, observer_id) && !require_target_sight {
@@ -164,8 +192,9 @@ pub(crate) fn prepare_event_observation<'a>(
             source_id: event.actor_id.as_deref(),
             target_id: event.target_id.as_deref(),
             event_type: &event.event_type,
-            references: complete_references(),
+            references: complete_references(projectile_attacker),
             detailed: true,
+            projectile_attacker,
         });
     }
     let felt = felt_impact || policy.felt_target(event) == Some(observer_id);
@@ -227,7 +256,7 @@ pub(crate) fn prepare_event_observation<'a>(
         }
     }
     let (event_type, references) = if detailed {
-        (event.event_type.as_str(), complete_references())
+        (event.event_type.as_str(), complete_references(projectile_attacker))
     } else {
         (
             if felt {
@@ -251,6 +280,7 @@ pub(crate) fn prepare_event_observation<'a>(
         event_type,
         references,
         detailed,
+        projectile_attacker: projectile_attacker.filter(|_| detailed),
     })
 }
 
@@ -260,6 +290,9 @@ impl EventObservationSelection<'_> {
     }
     pub(crate) fn target_id(&self) -> Option<&str> {
         self.target_id
+    }
+    pub(crate) fn attacker_id(&self) -> Option<&str> {
+        self.projectile_attacker.map(|attacker| attacker.id)
     }
     pub(crate) fn event_type(&self) -> &str {
         self.event_type
@@ -329,6 +362,19 @@ impl EventObservationSelection<'_> {
             ])
             .ok_or(SensorError::Capacity)?;
         }
+        if let Some(attacker) = self.projectile_attacker {
+            bytes = heap_sum([
+                bytes,
+                narration.unwrap_or(0),
+                3 * size_of::<NarrationPart>(),
+                attacker.clause.storage_bytes().checked_mul(2).ok_or(SensorError::Capacity)?,
+                "contactSourceId".len(),
+                "contactSourceLife".len(),
+                attacker.id.len(),
+                map_storage::<String, EventScalar>(8).ok_or(SensorError::Capacity)?,
+            ])
+            .ok_or(SensorError::Capacity)?;
+        }
         Ok(bytes)
     }
 
@@ -362,12 +408,31 @@ impl EventObservationSelection<'_> {
                 }],
             })
         };
-        let event_data = self
+        let mut event_data = self
             .policy
             .data(self.event, &self.observer.actor_id, self.detailed);
+        if let Some(attacker) = self.projectile_attacker {
+            event_data.insert("contactSourceId".into(), EventScalar::Text(attacker.id.into()));
+            event_data.insert("contactSourceLife".into(), EventScalar::Number(attacker.life as f64));
+        }
         let text = if self.detailed {
             let text = if let Some(narration) = &self.event.narration {
-                NativeText::Literal(render(narration)?)
+                let mut rendered = render(narration)?;
+                if let Some(attacker) = self.projectile_attacker {
+                    let suffix = render(&Narration {
+                        parts: vec![
+                            NarrationPart::Literal(attacker.clause.clone()),
+                            NarrationPart::Participant {
+                                entity_id: attacker.id.to_owned(),
+                                role: PersonRole::Object,
+                                article: None,
+                            },
+                            NarrationPart::Literal(".".into()),
+                        ],
+                    })?;
+                    rendered.push_text(&suffix);
+                }
+                NativeText::Literal(rendered)
             } else {
                 match &self.event.text {
                     NativeText::Literal(value) => NativeText::Literal(value.clone()),
@@ -396,7 +461,7 @@ impl EventObservationSelection<'_> {
             .map(|(id, role)| {
                 Ok(ReceivedReference::ordinary(
                     (*id).to_owned(),
-                    label(id, *role != ReferenceRole::Participant)?,
+                    label(id, matches!(role, ReferenceRole::Actor | ReferenceRole::Target))?,
                     *role,
                 ))
             })

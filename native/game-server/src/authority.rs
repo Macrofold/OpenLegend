@@ -442,6 +442,12 @@ impl Authority {
         }
     }
 
+    /// Only the loopback host with one local sign-in can use the owner's
+    /// standing permission for new dialogue. A hosted account is separate.
+    pub(crate) fn single_player(&self) -> bool {
+        self.local && !self.lab
+    }
+
     pub(crate) fn is_lab(&self) -> bool { self.lab }
 
     pub(crate) fn for_lab(mut self, enabled: bool) -> Self {

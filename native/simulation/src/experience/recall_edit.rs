@@ -32,6 +32,9 @@ impl CompletedRecallEdit {
     pub(crate) fn outcome(&self) -> &Outcome {
         &self.outcome
     }
+    pub(crate) fn withdrawn_methods(&self) -> &[String] {
+        self.invalidated.as_ref().map_or(&[], CompletedPrivacyEdit::withdrawn_methods)
+    }
     pub(crate) fn invalidated_ids(&self) -> impl Iterator<Item = &str> {
         self.invalidated
             .iter()

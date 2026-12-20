@@ -11,6 +11,7 @@
 namespace OpenLegendPreferences
 {
     void Initialize();
+    bool IsLoaded();
     FString String(const TCHAR* Key, const FString& Default = {});
     double Number(const TCHAR* Key, double Default);
     bool Boolean(const TCHAR* Key, bool Default = false);

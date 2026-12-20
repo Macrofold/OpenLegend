@@ -72,6 +72,7 @@ const TCHAR* ObservationPath(EOpenLegendRead Observation)
     case EOpenLegendRead::InteractionAvailability: return TEXT("/api/player-interaction/availability");
     case EOpenLegendRead::AiJobs: return TEXT("/api/ai/jobs");
     case EOpenLegendRead::Profile: return TEXT("/api/profile");
+    case EOpenLegendRead::VoicePermissions: return TEXT("/api/profile/voice-permissions");
     case EOpenLegendRead::Boundaries: return TEXT("/api/construction/boundaries");
     case EOpenLegendRead::Hearths: return TEXT("/api/construction/hearths");
     case EOpenLegendRead::Assemblies: return TEXT("/api/construction/assemblies");
@@ -412,6 +413,7 @@ void UOpenLegendSession::ResetConnection()
     PresenceSequence = 0;
     AccountId.Reset();
     StreamScope.Reset();
+    CancelVoices();
     Login.Reset();
     for (const auto& RequestEntry : Requests)
     {
@@ -960,8 +962,43 @@ void UOpenLegendSession::AcquireControl(bool bReplace)
     }, ERequestKind::Command);
 }
 
+void UOpenLegendSession::CancelVoices()
+{
+    VoiceStream.Reset();
+    for (auto& Slot : VoiceCalls)
+        if (const auto Call = Slot.Pin()) Call->Cancel();
+}
+
+TSharedPtr<FOpenLegendHttpCall, ESPMode::ThreadSafe> UOpenLegendSession::PlayVoice(
+    const FString& EventId, int32 Revision, int32 Part)
+{
+    const auto* Access = View ? Child(*View, TEXT("access")) : nullptr;
+    if (!Access || !Bool(*Access, TEXT("controlling")) || !Stream || !bPresent ||
+        VoiceStream.IsEmpty() || StreamScope.IsEmpty() ||
+        !Transport || !Transport->IsReady() || !OpenLegendWire::IsSessionCookie(Cookie)) return nullptr;
+    // Curl retains the request through asynchronous cancellation, so a cancelled
+    // slot is still occupied until both the transport and player release it.
+    for (auto& Slot : VoiceCalls)
+    {
+        if (Slot.IsValid()) continue;
+        FJsonObject Claim;
+        Claim.SetStringField(TEXT("stream"), VoiceStream);
+        Claim.SetStringField(TEXT("eventId"), EventId);
+        Claim.SetNumberField(TEXT("revision"), Revision);
+        Claim.SetNumberField(TEXT("part"), Part);
+        auto Call = MakeShared<FOpenLegendHttpCall, ESPMode::ThreadSafe>(
+            Origin + TEXT("/api/voice/play"), Origin, ConnectionId, Cookie, StreamScope,
+            OpenLegendWire::WriteObject(Claim), true, false, 600., 64 * 1024, true);
+        Slot = Call;
+        Transport->Start(Call);
+        return Call;
+    }
+    return nullptr;
+}
+
 void UOpenLegendSession::CancelScopedRequests()
 {
+    CancelVoices();
     ++ScopeGeneration;
     DeferredObservations.Reset();
     for (const auto& Entry : Requests)
@@ -1105,6 +1142,9 @@ void UOpenLegendSession::Publish(TSharedPtr<const FJsonObject> Next, bool bTempo
             Restart->bNeedsBaseline = false;
         }
     }
+    // A failed initial SSE batch may already have staged speech. Discard it
+    // even if there was never a complete renderable view to withdraw.
+    if (!Next) OnSpeechView.Broadcast(nullptr);
     if (Next || View || bDiscardSuspendedView)
     {
         View = MoveTemp(Next);
@@ -1262,13 +1302,15 @@ void UOpenLegendSession::PumpEvents()
         EndEvents(0);
         return;
     }
+    if (!Received.VoiceStream.IsEmpty()) VoiceStream = MoveTemp(Received.VoiceStream);
     EStreamEvent Outcome = EStreamEvent::Accepted;
     bool bComplete = false;
     auto Next = View;
     constexpr int32 Carry = FOpenLegendWalkPlayback::MaxCarryCorners;
     TArray<FOpenLegendWalkCut, TInlineAllocator<Carry>> Earlier;
     // Rust can send its last permission notice before curl sees EOF.
-    // Apply the full ordered chain before notifying any subscribers.
+    // Stage each speech change but publish a renderable view only after the
+    // entire ordered chain is valid. Failure discards staged speech too.
     const bool bParsed = Received.Status == 200 && HasMediaType(Received.Type, TEXT("text/event-stream"))
         && EventReader->Append(MoveTemp(Received.Bytes), WorldBuffer,
             [this, &Next, &Outcome, &bComplete, &Earlier, bClosed = Received.bDone](
@@ -1295,6 +1337,11 @@ void UOpenLegendSession::PumpEvents()
                         Earlier.AddDefaulted(); // Discard carry earned before this cut.
                     }
                     else Earlier.Add({Route, MoveTemp(Foot), Ratio});
+                }
+                if (Outcome == EStreamEvent::Accepted && Before != Next && Next)
+                {
+                    if (OpenLegend::SameWireText(Event, TEXT("reset"))) ++ViewReset;
+                    OnSpeechView.Broadcast(Next);
                 }
                 return Outcome == EStreamEvent::Accepted;
             });

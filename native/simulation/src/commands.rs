@@ -396,11 +396,6 @@ pub(crate) enum NativeCommand {
         predicate: crate::text::JsText,
         target: Option<String>,
     },
-    InspectActivities {
-        envelope: CommandEnvelope,
-        history_after: i64,
-        method_after: u64,
-    },
 }
 
 macro_rules! optional {
@@ -416,7 +411,7 @@ macro_rules! optional {
         }
     }
 }
-optional!(human_initiated:bool,purpose:crate::text::JsText,chosen_purpose:PurposeBinding,destination:RecordedSurfacePoint,route_preference:RoutePreference,approach:Box<crate::state::ApproachGoal>,text:crate::text::JsText,target_id:String,target_role:SpeechTargetRole,self_introduction:crate::text::JsText,directions:crate::speech::SpokenDirections,public_appeal:String,volume:String,definition_id:String,operation:StatusOperation,facing_heading:f64,resting_place_id:String,expected_action_id:String,distance:f64,weapon_item_id:String,ammo_item_id:String,auto_equip:bool,aim_point:crate::state::Point,after:i64,method_after:u64,attempt_id:String,item_id:String,gathering_mode:crate::gathering::GatheringMode,expected_revision:u64,placement_revision:u64,quantity:u64,heat_id:String,preparation_id:String,preparation_version:u64,preparation_digest:String,inputs:indexmap::IndexMap<String,String>,recipe_id:String,tools:crate::manufacturing::ToolSelection);
+optional!(human_initiated:bool,purpose:crate::text::JsText,chosen_purpose:PurposeBinding,destination:RecordedSurfacePoint,route_preference:RoutePreference,approach:Box<crate::state::ApproachGoal>,text:crate::text::JsText,target_id:String,target_role:SpeechTargetRole,self_introduction:crate::text::JsText,directions:crate::speech::SpokenDirections,public_appeal:String,volume:String,definition_id:String,operation:StatusOperation,facing_heading:f64,resting_place_id:String,expected_action_id:String,distance:f64,weapon_item_id:String,ammo_item_id:String,auto_equip:bool,aim_point:crate::state::Point,attempt_id:String,item_id:String,gathering_mode:crate::gathering::GatheringMode,expected_revision:u64,placement_revision:u64,quantity:u64,heat_id:String,preparation_id:String,preparation_version:u64,preparation_digest:String,inputs:indexmap::IndexMap<String,String>,recipe_id:String,tools:crate::manufacturing::ToolSelection);
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -1041,9 +1036,7 @@ impl<'de> Deserialize<'de> for NativeCommand {
         let discovery_fields = input.distance.is_some()
             || input.attempt_id.is_some()
             || input.weapon_item_id.is_some()
-            || input.auto_equip.is_some()
-            || input.after.is_some()
-            || input.method_after.is_some();
+            || input.auto_equip.is_some();
         let extras_for_move = discovery_fields
             || input.text.is_some()
             || input.target_id.is_some()
@@ -1104,8 +1097,6 @@ impl<'de> Deserialize<'de> for NativeCommand {
                     && input.distance.is_none()
                     && input.weapon_item_id.is_none()
                     && input.auto_equip.is_none()
-                    && input.after.is_none()
-                    && input.method_after.is_none()
                     && input.target_id.is_none()
                     && input.definition_id.is_none() =>
             {
@@ -1259,9 +1250,7 @@ impl<'de> Deserialize<'de> for NativeCommand {
             "strike"
                 if !discovery_extras
                     && input.attempt_id.is_none()
-                    && input.distance.is_none()
-                    && input.after.is_none()
-                    && input.method_after.is_none() =>
+                    && input.distance.is_none() =>
             {
                 Ok(Self::Strike {
                     envelope,
@@ -1335,8 +1324,6 @@ impl<'de> Deserialize<'de> for NativeCommand {
                 if !discovery_extras
                     && input.attempt_id.is_none()
                     && input.distance.is_none()
-                    && input.after.is_none()
-                    && input.method_after.is_none()
                     && input.definition_id.is_none()
                     && input.auto_equip.is_none()
                     && input.weapon_item_id.as_deref().is_none_or(is_safe_record_id)
@@ -1347,25 +1334,6 @@ impl<'de> Deserialize<'de> for NativeCommand {
                     target_id: input.target_id.filter(|id| is_safe_record_id(id)).ok_or_else(|| D::Error::custom("A practice shot requires its selected target."))?,
                     weapon_item_id: input.weapon_item_id,
                     ammo_item_id: input.ammo_item_id,
-                })
-            }
-            "inspect-activities"
-                if !discovery_extras
-                    && input.attempt_id.is_none()
-                    && input.target_id.is_none()
-                    && input.definition_id.is_none()
-                    && input.distance.is_none()
-                    && input.weapon_item_id.is_none()
-                    && input.auto_equip.is_none() =>
-            {
-                Ok(Self::InspectActivities {
-                    envelope,
-                    history_after: input.after.ok_or_else(|| {
-                        D::Error::custom("Activity inspection requires its selected cursor.")
-                    })?,
-                    method_after: input.method_after.ok_or_else(|| {
-                        D::Error::custom("Activity inspection requires its selected method cursor.")
-                    })?,
                 })
             }
             _ => Err(D::Error::custom(
@@ -1447,8 +1415,7 @@ impl NativeCommand {
             | Self::PracticeShot { envelope, .. }
             | Self::LearnRecord { envelope, .. }
             | Self::Teach { envelope, .. }
-            | Self::InspectInventory { envelope, .. }
-            | Self::InspectActivities { envelope, .. } => envelope,
+            | Self::InspectInventory { envelope, .. } => envelope,
         }
     }
     pub(crate) fn source_encoding(&self) -> &str {
@@ -1500,8 +1467,7 @@ impl NativeCommand {
             | Self::PracticeShot { envelope, .. }
             | Self::LearnRecord { envelope, .. }
             | Self::Teach { envelope, .. }
-            | Self::InspectInventory { envelope, .. }
-            | Self::InspectActivities { envelope, .. } => envelope,
+            | Self::InspectInventory { envelope, .. } => envelope,
         }
     }
     pub(crate) fn kind(&self) -> &'static str {
@@ -1552,7 +1518,6 @@ impl NativeCommand {
             Self::Coaching {..} => "coaching",
             Self::Teach { .. } => "teach",
             Self::InspectInventory { .. } => "inspect-inventory",
-            Self::InspectActivities { .. } => "inspect-activities",
         }
     }
     pub(crate) fn discovery_only(&self) -> bool {

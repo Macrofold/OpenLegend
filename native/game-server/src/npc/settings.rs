@@ -1,19 +1,25 @@
 //! Trusted operator settings select provider credentials and spending routes.
 //! The authored world provides decision wording and allowed effects separately.
 
+mod generation;
+use generation::{Catalog, Generation, Purpose};
+pub(super) use generation::DirectCatalogue;
+
 use super::decide::{
-    ConfiguredDeployment, MacrofoldCatalog, Model, Models,
+    ConfiguredDeployment, Model, Models,
     escalation::{ConfiguredEscalation, DecisionFunds},
 };
-use crate::narrator::{NarratorMacrofold, NarratorModel};
+use crate::decision_render::{DecisionPolicy, provider::MacrofoldCatalog};
+use crate::narrator::NarratorModel;
 use crate::provider_transport::{
     ProviderDestination, ProviderRoute,
     deployment::{Deployment, DeploymentSelection, ModelBinding, OutputMode, OutputPolicy, present_uuid},
     macrofold::BillingMode,
+    openai::{DirectPrices, Prices},
 };
 use openlegend_simulation::values::deserialize_present_safe_integer;
 use serde::Deserialize;
-use std::{collections::BTreeMap, sync::Arc, time::Duration};
+use std::{collections::{BTreeMap, BTreeSet}, sync::Arc, time::Duration};
 use uuid::Uuid;
 
 type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -112,17 +118,16 @@ impl ModelTargets {
         Ok(Some(settings))
     }
 
-    fn models(
+    fn bind_deployments(
         &self,
-        judgment: &mut Model,
-        fast: Option<&Model>,
-        complex: Option<&Model>,
-    ) -> (Option<Model>, Option<Model>) {
+        destination: &ProviderDestination,
+        ceiling: u64,
+    ) -> (Option<Model>, Option<Model>, Option<Model>) {
         let Some(workspace_id) = self.workspace_id else {
-            return (None, None);
+            return (None, None, None);
         };
         let mut deployments = Vec::<Arc<Deployment>>::new();
-        let mut bind = |model_binding, output| {
+        let mut bind = |model_binding, output, output_limit, output_tokens| {
             let owner = match deployments
                 .iter()
                 .find(|entry| entry.selection.model_binding == model_binding)
@@ -137,20 +142,37 @@ impl ModelTargets {
                     entry
                 }
             };
-            ConfiguredDeployment { owner, output }
+            let mut model = Model {
+                destination: destination.clone(),
+                requested: String::new(),
+                direct_prices: None,
+                macrofold: None,
+                deployment: None,
+                // Request fees for operator-selected deployments are zero.
+                // The backing service owns its separate hosting budget.
+                amount_micro_usd: 0,
+                output_tokens,
+                effort: None,
+            };
+            model.use_deployment(ConfiguredDeployment { owner, output }, output_limit);
+            (model.amount_micro_usd <= ceiling).then_some(model)
         };
-        if let Some(target) = &self.purposes.judgment {
-            judgment.use_deployment(bind(target.model_binding, None), target.max_output_tokens);
-        }
-        let mut response = |model: Option<&Model>, target: Option<&GenerationTarget>| {
-            let (mut model, target) = model.cloned().zip(target)?;
-            let binding = bind(target.model_binding, Some(target.structured_output));
-            model.use_deployment(binding, target.max_output_tokens);
-            Some(model)
+        let judgment = self.purposes.judgment.as_ref().and_then(|target| {
+            bind(target.model_binding, None, target.max_output_tokens, 16_384)
+        });
+        let mut response = |target: Option<&GenerationTarget>, tokens| {
+            let target = target?;
+            bind(
+                target.model_binding,
+                Some(target.structured_output),
+                target.max_output_tokens,
+                tokens,
+            )
         };
         (
-            response(fast, self.purposes.npc_response_fast.as_ref()),
-            response(complex, self.purposes.npc_response_complex.as_ref()),
+            judgment,
+            response(self.purposes.npc_response_fast.as_ref(), 1024),
+            response(self.purposes.npc_response_complex.as_ref(), 4096),
         )
     }
 
@@ -235,30 +257,52 @@ fn catalog_output_mode(
         .unwrap_or(default)
 }
 
-impl super::Director {
-    /// Only the currently configured host credential can observe an old Run.
-    pub(crate) fn usage_transport(
-        &self,
-    ) -> Option<(&ProviderDestination, &crate::network::NetworkOwner)> {
-        let selected = &self.models.as_ref()?.routes.judgment.destination;
-        Some((selected, self.dispatch.network()))
-    }
-}
-
 pub(super) struct ConfiguredModels {
     pub(super) routes: Models,
     interactive: u64,
+    non_reply: u64,
     jev_only: bool,
+}
+
+#[derive(Default)]
+pub(super) struct Services {
+    pub(super) embedding: Option<super::semantic_index::EmbeddingModel>,
+    pub(super) summary: Option<SummaryModel>,
+    pub(super) expression: Option<SummaryModel>,
+    pub(super) narrator: Option<NarratorModel>,
+    pub(super) reflection: Option<ReflectionModel>,
+    pub(super) unavailable: BTreeMap<&'static str, String>,
     targets: Option<ModelTargets>,
 }
 
-pub(super) fn embedding_model(
-    models: Option<&ConfiguredModels>,
-    budget_usd: f64,
-) -> Result<Option<super::semantic_index::EmbeddingModel>, Error> {
-    if budget_usd == 0.0 || setting("AI_JEV_ONLY", "false")? == "true" {
-        return Ok(None);
+impl super::Director {
+    /// Only the currently configured credential for the original route can observe an old Run.
+    pub(crate) fn usage_transport(
+        &self,
+        deployment: bool,
+    ) -> Option<(&ProviderDestination, &crate::network::NetworkOwner)> {
+        let selected = if deployment {
+            &self.deployment_observer
+        } else {
+            &self.catalog_observer
+        };
+        Some((selected.as_ref()?, self.dispatch.network()))
     }
+}
+
+pub(super) struct Configuration {
+    pub(super) capacity: usize,
+    pub(super) models: Option<ConfiguredModels>,
+    pub(super) services: Services,
+    pub(super) catalog_observer: Option<ProviderDestination>,
+    pub(super) deployment_observer: Option<ProviderDestination>,
+}
+
+fn embedding_model(
+    ceiling: u64,
+    interactive: u64,
+    catalogue: &DirectCatalogue,
+) -> Result<Option<super::semantic_index::EmbeddingModel>, Error> {
     let Some(key) = optional("OPENAI_EMBEDDING_API_KEY")?.or(optional("OPENAI_API_KEY")?) else {
         return Ok(None);
     };
@@ -268,13 +312,15 @@ pub(super) fn embedding_model(
     if dimensions.fract() != 0. || model.is_empty() || model.len() > 128 {
         return Err("Invalid personal-memory embedding model configuration".into());
     }
-    let amount = micro_usd(number("EMBEDDING_CALL_RESERVE_USD", 0.01, 0.000001, 1.0)?)?;
-    let ceiling = micro_usd(budget_usd)?;
-    let (input_usd_per_million, reported_aliases) = embedding_price(&model)?;
-    let interactive = models.map_or_else(
-        || interactive_allowance(judgment_allowance(false)?, micro_usd(0.25)?),
-        |models| Ok(models.interactive),
-    )?;
+    let amount = embedding_allowance()?;
+    let rate = catalogue.prices(&model);
+    let (input_usd_per_million, reported_aliases) = rate.map_or_else(
+        || (
+            (model == "text-embedding-3-small").then_some(0.02),
+            Vec::<String>::new().into(),
+        ),
+        |rate| (Some(rate.prices.input_usd_per_million), rate.reported_aliases.clone().into()),
+    );
     Ok(Some(super::semantic_index::EmbeddingModel {
         destination: ProviderDestination::new(ProviderRoute::Embedding, endpoint.as_deref(), &key)?,
         input_usd_per_million,
@@ -297,665 +343,52 @@ fn ai_timeout() -> Result<Duration, Error> {
     )?))
 }
 
-fn embedding_price(model: &str) -> Result<(Option<f64>, std::sync::Arc<[String]>), Error> {
-    #[derive(serde::Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct CatalogueEntry {
-        model: String,
-        prices: Prices,
-        #[serde(default)]
-        reported_aliases: Vec<String>,
-    }
-    #[derive(serde::Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Prices {
-        input_usd_per_million: f64,
-    }
-    let catalogue: Vec<CatalogueEntry> = optional("OPENAI_MODEL_PRICES_JSON")?
-        .map(|raw| serde_json::from_str(&raw))
-        .transpose()?
-        .unwrap_or_default();
-    let mut entries = catalogue.into_iter().filter(|entry| entry.model == model);
-    if let Some(entry) = entries.next() {
-        if entries.next().is_some() || !(0.0..=1000.0).contains(&entry.prices.input_usd_per_million)
-        {
-            return Err(
-                "OPENAI_MODEL_PRICES_JSON must give one valid input rate for the embedding model"
-                    .into(),
-            );
-        }
-        return Ok((
-            Some(entry.prices.input_usd_per_million),
-            entry.reported_aliases.into(),
-        ));
-    }
-    // The existing default catalogue has a separate embedding entry.
-    let price = if setting("OPENAI_MODEL", "gpt-5.6-luna")? == model {
-        Some(number("LLM_INPUT_USD_PER_MILLION", 0.2, 0.0, 1000.0)?)
-    } else {
-        (model == "text-embedding-3-small").then_some(0.02)
-    };
-    Ok((price, Vec::<String>::new().into()))
-}
-
 impl ConfiguredModels {
     pub(super) fn background_ceiling(&self) -> u64 {
-        self.routes.ceiling_micro_usd.saturating_sub(self.interactive)
+        self.routes.background_ceiling
+    }
+
+    pub(super) fn non_reply_allowance(&self) -> Option<(u64, u64)> {
+        self.interactive_allowance().or_else(|| {
+            (!self.jev_only && self.non_reply > 0 && self.non_reply <= self.routes.ceiling_micro_usd)
+                .then_some((self.non_reply, self.routes.ceiling_micro_usd))
+        })
     }
 
     pub(super) fn interactive_allowance(&self) -> Option<(u64, u64)> {
-        (!self.jev_only && self.routes.fast.is_some() && self.routes.ceiling_micro_usd > 0)
+        (!self.jev_only && self.interactive > 0 && self.interactive <= self.routes.ceiling_micro_usd)
             .then_some((self.interactive, self.routes.ceiling_micro_usd))
     }
 }
 
-/// A supervisor grant selects every callable model for its isolated Lab. Do not
-/// read provider credentials or prepare auxiliary models outside the granted job.
-pub(super) fn worker_models(
-    grant: &Arc<crate::provider_transport::worker::Grant>,
-    budget: f64,
-) -> Result<(usize, Option<ConfiguredModels>), Error> {
-    let maximum = setting("OPEN_LEGEND_NPC_AI_CONCURRENCY", "1000")?.parse::<usize>()?;
-    if maximum == 0 || maximum > tokio::sync::Semaphore::MAX_PERMITS {
-        return Err("Invalid worker Lab concurrency".into());
-    }
-    let model =
-        |lane: &crate::provider_transport::worker::Lane, amount: u64| -> Result<Model, Error> {
-            Ok(Model {
-                destination: grant.destination(lane)?,
-                requested: lane.model.clone(),
-                macrofold: None,
-                deployment: None,
-                amount_micro_usd: amount,
-                output_tokens: super::LAB_GENERATION_TOKENS,
-                effort: None,
-            })
-        };
-    let mut judges = grant.lanes.iter().filter(|lane| lane.kind == "judge");
-    let judge = judges
-        .next()
-        .ok_or("The Lab worker grant requires a judgment lane")?;
-    if judges.next().is_some() {
-        return Err("Select one judgment lane per Lab episode".into());
-    }
-    let judgment_amount = judgment_allowance(false)?;
-    let generation_amount = micro_usd(number("LLM_CALL_RESERVE_USD", 0.25, 0.000001, 10.)?)?;
-    let mut generation = grant.lanes.iter().filter(|lane| lane.kind == "generate");
-    let fast = generation
-        .next()
-        .map(|l| model(l, generation_amount))
-        .transpose()?;
-    let complex = generation
-        .next()
-        .map(|l| model(l, generation_amount))
-        .transpose()?
-        .or_else(|| fast.clone());
-    if generation.next().is_some() {
-        return Err("A Lab episode selects at most fast and complex generation lanes".into());
-    }
-    let jev_only = fast.is_none();
-    Ok((
-        maximum,
-        Some(ConfiguredModels {
-            interactive: interactive_allowance(judgment_amount, generation_amount)?,
-            jev_only,
-            targets: None,
-            routes: Models {
-                judgment: model(judge, judgment_amount)?,
-                fast,
-                complex,
-                fast_deployment: None,
-                complex_deployment: None,
-                ceiling_micro_usd: micro_usd(budget)?,
-                embedding: None,
-                escalation: None,
-            },
-        }),
-    ))
-}
-pub(super) fn from_env(
-    budget_usd: f64,
-    inspect_without_budget: bool,
-) -> Result<(usize, Option<ConfiguredModels>), Error> {
-    let limit = setting("OPEN_LEGEND_NPC_AI_CONCURRENCY", "1000")?.parse::<usize>()?;
-    if limit == 0 || limit > tokio::sync::Semaphore::MAX_PERMITS {
-        return Err("OPEN_LEGEND_NPC_AI_CONCURRENCY is outside the host capacity range".into());
-    }
-    let macrofold = optional("MACROFOLD_API_KEY")?;
-    let targets = ModelTargets::from_env()?;
-    if macrofold.is_none() && targets.is_some() {
-        return Err("OPENLEGEND_MODEL_TARGETS_JSON requires the configured Macrofold adapter (MACROFOLD_API_KEY)".into());
-    }
-    let jev = optional("TYPESAFE_API_KEY")?.or(optional("JEV_API_KEY")?);
-    let language = optional("OPENAI_API_KEY")?;
-    if macrofold.is_none() && jev.is_none() && !inspect_without_budget {
-        return Ok((limit, None));
-    }
-    let ceiling_micro_usd = micro_usd(budget_usd)?;
-    let jev_only = setting("AI_JEV_ONLY", "false")? == "true";
-    let judgment_amount = judgment_allowance(macrofold.is_some())?;
-    let (mut judgment, fast, complex, generation) = if let Some(token) = macrofold {
-        let base = setting("MACROFOLD_BASE_URL", "http://localhost:3210")?;
-        let billing = match setting("MACROFOLD_BILLING_MODE", "byok")?.as_str() {
-            "byok" => BillingMode::Byok,
-            "managed" => BillingMode::Managed,
-            _ => return Err("MACROFOLD_BILLING_MODE must be byok or managed".into()),
-        };
-        let general_connection = optional("MACROFOLD_PROVIDER_CONNECTION_ID")?;
-        let wrap = |requested: String,
-                    amount_micro_usd,
-                    output_tokens,
-                    effort,
-                    connection|
-         -> Result<Model, Error> {
-            // The native NPC reply schema uses optional fields. Mini's strict
-            // provider format rejects this schema; prompted JSON retains local
-            // validation. See docs/live-ai-setup.md#catalog-output-format.
-            let default_output = if requested == "openai/gpt-5-mini" {
-                OutputMode::PromptedJson
-            } else {
-                OutputMode::JsonSchema
-            };
-            let output_mode = catalog_output_mode(targets.as_ref(), &requested, default_output);
-            Ok(Model {
-                destination: ProviderDestination::new(
-                    ProviderRoute::Macrofold,
-                    Some(&base),
-                    &token,
-                )?,
-                requested,
-                amount_micro_usd,
-                output_tokens,
-                effort,
-                deployment: None,
-                macrofold: Some(MacrofoldCatalog {
-                    billing,
-                    connection,
-                    output_mode,
-                }),
-            })
-        };
-        let generation = micro_usd(number("MACROFOLD_RUN_MAX_USD", 0.25, 0.000001, 10.0)?)?;
-        (
-            wrap(
-                setting("MACROFOLD_JEV_MODEL", "typesafe/jev-1.13")?,
-                judgment_amount,
-                16_384,
-                None,
-                optional("MACROFOLD_JEV_CONNECTION_ID")?.or(general_connection.clone()),
-            )?,
-            if jev_only {
-                None
-            } else {
-                Some(wrap(
-                    setting("MACROFOLD_MINI_MODEL", "openai/gpt-5-mini")?,
-                    generation,
-                    1024,
-                    Some("low"),
-                    general_connection.clone(),
-                )?)
-            },
-            if jev_only {
-                None
-            } else {
-                Some(wrap(
-                    setting("MACROFOLD_COMPLEX_MODEL", "openai/gpt-5")?,
-                    generation,
-                    4096,
-                    Some("low"),
-                    general_connection,
-                )?)
-            },
-            generation,
-        )
-    } else {
-        let model = setting("JEV_MODEL", "jev-1.13.0")?;
-        if model != "jev-1.13.0" && std::env::var_os("JEV_INPUT_USD_PER_MILLION").is_none() {
-            return Err("A custom JEV_MODEL requires an explicit JEV_INPUT_USD_PER_MILLION".into());
-        }
-        let judgment = Model {
-            destination: match jev {
-                Some(token) => ProviderDestination::new(ProviderRoute::Jev, None, &token)?,
-                None => ProviderDestination::inspection_only_judgment(),
-            },
-            requested: model,
-            macrofold: None,
-            deployment: None,
-            amount_micro_usd: judgment_amount,
-            output_tokens: 16_384,
-            effort: None,
-        };
-        let (fast, complex, generation) = match language.as_deref().filter(|_| !jev_only) {
-            Some(token) => direct_language(token)?,
-            None => (None, None, 0),
-        };
-        (judgment, fast, complex, generation)
-    };
-    let interactive = interactive_allowance(judgment_amount, generation)?;
-    let (fast_deployment, complex_deployment) = targets.as_ref().map_or((None, None), |targets| {
-        targets.models(&mut judgment, fast.as_ref(), complex.as_ref())
-    });
-    let provider = if judgment.macrofold.is_some() || judgment.deployment.is_some() {
-        "macrofold"
-    } else {
-        "jev"
-    };
-    let origin = format!("{provider}/{}", judgment.requested);
-    let complex_model = setting("COGNITION_COMPLEX_MODEL", "gpt-5")?;
-    let default_model = setting("OPENAI_MODEL", "gpt-5.6-luna")?;
-    let escalation = ConfiguredEscalation::configured(
-        optional("DECISION_ESCALATION_JSON")?.as_deref(),
-        &origin,
-        language.as_deref(),
-        jev_only,
-        optional("OPENAI_MODEL_PRICES_JSON")?.as_deref(),
-        optional("OPENAI_DECISION_ENDPOINT")?.as_deref(),
-        DecisionFunds {
-            minimum_micro_usd: micro_usd(
-                number("LLM_CALL_RESERVE_USD", 0.08, 0.000001, 10.0)?.max(0.25),
-            )?,
-            monthly_background_micro_usd: ceiling_micro_usd.saturating_sub(interactive),
-            complex_model: &complex_model,
-            default_model: &default_model,
-        },
-    )?;
-    Ok((
-        limit,
-        Some(ConfiguredModels {
-            routes: Models {
-                judgment,
-                fast,
-                complex,
-                fast_deployment,
-                complex_deployment,
-                ceiling_micro_usd,
-                embedding: None,
-                escalation,
-            },
-            interactive,
-            jev_only,
-            targets,
-        }),
-    ))
-}
-
-pub(super) struct SummaryModel {
-    pub model: Model,
-    pub ceiling: u64,
-    pub timeout: Duration,
-}
-
-pub(super) struct ReflectionModel {
-    pub(super) destination: ProviderDestination,
-    pub(super) model: String,
-    pub(super) worker: String,
-    pub(super) harness: String,
-    pub(super) billing: BillingMode,
-    pub(super) connection: Option<String>,
-    pub(super) memory_mib: Option<u64>,
-    pub(super) amount: u64,
-    pub(super) ceiling: u64,
-    pub(super) timeout: Duration,
-}
-
-pub(super) fn reflection_model(
-    models: Option<&ConfiguredModels>,
-    default_model: &str,
-) -> Result<Option<ReflectionModel>, Error> {
-    let Some(models) = models.filter(|models| !models.jev_only) else {
-        return Ok(None);
-    };
-    let Some(fast) = &models.routes.fast else {
-        return Ok(None);
-    };
-    let Some(catalogue) = &fast.macrofold else {
-        return Ok(None);
-    };
-    let Some(worker) = optional("MACROFOLD_WORKER_ID")? else {
-        return Ok(None);
-    };
-    let ceiling = models.background_ceiling();
-    if ceiling < fast.amount_micro_usd {
-        return Ok(None);
-    }
-    let memory_mib = optional("MACROFOLD_RUN_MEMORY_MIB")?
-        .map(|value| value.parse::<u64>())
-        .transpose()?;
-    if memory_mib.is_some_and(|size| !(128..=1_048_576).contains(&size)) {
-        return Err("MACROFOLD_RUN_MEMORY_MIB is outside the supported range".into());
-    }
-    Ok(Some(ReflectionModel {
-        destination: fast.destination.clone(),
-        model: setting("MACROFOLD_MODEL", default_model)?,
-        worker,
-        harness: setting("MACROFOLD_HARNESS", "opencode")?,
-        billing: catalogue.billing,
-        connection: catalogue.connection.clone(),
-        memory_mib,
-        amount: fast.amount_micro_usd,
-        ceiling,
-        timeout: Duration::from_secs_f64(number("MACROFOLD_TIMEOUT_SECONDS", 300., 5., 300.)?),
-    }))
-}
-
-pub(super) fn summary_model(
-    models: Option<&ConfiguredModels>,
-    budget_usd: f64,
-    output_tokens: usize,
-) -> Result<Option<SummaryModel>, Error> {
-    nano_model(models, budget_usd, output_tokens, true)
-}
-
-pub(super) fn expression_model(
-    models: Option<&ConfiguredModels>,
-    budget_usd: f64,
-    output_tokens: usize,
-) -> Result<Option<SummaryModel>, Error> {
-    let Some(models) = models.filter(|models| models.interactive_allowance().is_some()) else {
-        return Ok(None);
-    };
-    nano_model(Some(models), budget_usd, output_tokens, false)
-}
-
-fn nano_model(
-    models: Option<&ConfiguredModels>,
-    budget_usd: f64,
-    output_tokens: usize,
-    background: bool,
-) -> Result<Option<SummaryModel>, Error> {
-    if budget_usd == 0.0 || setting("AI_JEV_ONLY", "false")? == "true" {
-        return Ok(None);
-    }
-    let assigned = models.and_then(|models| models.routes.fast.as_ref());
-    let (model, interactive) = if let Some(fast) = assigned
-        && let Some(route) = &fast.macrofold
-    {
-        let models = models.expect("configured Macrofold");
-        let requested = setting("MACROFOLD_SUMMARY_MODEL", "openai/gpt-5-nano")?;
-        (
-            Model {
-                destination: fast.destination.clone(),
-                macrofold: Some(MacrofoldCatalog {
-                    billing: route.billing,
-                    connection: route.connection.clone(),
-                    output_mode: catalog_output_mode(
-                        models.targets.as_ref(),
-                        &requested,
-                        OutputMode::JsonSchema,
-                    ),
-                }),
-                requested,
-                amount_micro_usd: fast.amount_micro_usd,
-                output_tokens,
-                effort: Some("low"),
-                deployment: None,
-            },
-            models.interactive,
-        )
-    } else {
-        let Some(token) = optional("OPENAI_API_KEY")? else {
-            return Ok(None);
-        };
-        let (floor, input, output) = direct_prices()?;
-        let reserve = |input_tokens| {
-            micro_usd(
-                floor
-                    .max(0.25)
-                    .max((input_tokens * input + output_tokens as f64 * output) / 1_000_000.0),
-            )
-        };
-        (
-            Model {
-                destination: ProviderDestination::new(ProviderRoute::OpenAi, None, &token)?,
-                requested: setting("COGNITION_SUMMARY_MODEL", "gpt-5-nano")?,
-                amount_micro_usd: reserve(if background { 500_000.0 } else { 8_192.0 })?,
-                output_tokens,
-                effort: Some("low"),
-                macrofold: None,
-                deployment: None,
-            },
-            interactive_allowance(judgment_allowance(false)?, reserve(120_000.0)?)?,
-        )
-    };
-    let ceiling = micro_usd(budget_usd)?.saturating_sub(if background { interactive } else { 0 });
-    if ceiling < model.amount_micro_usd {
-        return Ok(None);
-    }
-    let timeout = ai_timeout()?;
-    Ok(Some(SummaryModel {
-        model,
-        ceiling,
-        timeout,
-    }))
-}
-
-/// Report effective creation-target model settings through the same parsed
-/// route and spending owners the live director uses. No transport starts.
-pub(crate) fn creation_model_settings(
-    budget_usd: f64,
-    summary_tokens: usize,
-) -> Result<std::collections::BTreeMap<String, serde_json::Value>, Error> {
-    use serde_json::json;
-    let (capacity, models) = from_env(budget_usd, false)?;
-    let summary = summary_model(models.as_ref(), budget_usd, summary_tokens)?;
-    let narrator = narrator_model(models.as_ref(), budget_usd)?;
-    let embedding = embedding_model(models.as_ref(), budget_usd)?;
-    let mut values = std::collections::BTreeMap::from([
-        ("npcAiCapacity".to_owned(), json!(capacity)),
-        (
-            "jevOnly".to_owned(),
-            json!(setting("AI_JEV_ONLY", "false")? == "true"),
-        ),
-        (
-            "liveAiConfigured".to_owned(),
-            json!(models.is_some() || summary.is_some() || narrator.is_some() || embedding.is_some()),
-        ),
-    ]);
-    if let Some(models) = &models {
-        if let Some(targets) = &models.targets {
-            targets.operating_settings(&mut values);
-        }
-        let model_names = [
-            (
-                "jevModel",
-                "macrofoldJevModel",
-                Some(&models.routes.judgment),
-            ),
-            (
-                "miniModel",
-                "macrofoldMiniModel",
-                models.routes.fast.as_ref(),
-            ),
-            (
-                "complexModel",
-                "macrofoldComplexModel",
-                models.routes.complex.as_ref(),
-            ),
-        ];
-        for (direct, managed, model) in model_names {
-            if let Some(model) = model {
-                let name = if model.billing().is_some() {
-                    managed
-                } else {
-                    direct
-                };
-                values.insert(name.to_owned(), json!(model.requested));
-            }
-        }
-        values.insert(
-            "interactiveReserveUsd".to_owned(),
-            json!(models.interactive as f64 / 1_000_000.0),
-        );
-    }
-    if let Some(summary) = summary {
-        let name = if summary.model.macrofold.is_some() {
-            "macrofoldSummaryModel"
-        } else {
-            "summaryModel"
-        };
-        values.insert(name.to_owned(), json!(summary.model.requested));
-        values.insert(
-            "summaryTimeoutSeconds".to_owned(),
-            json!(summary.timeout.as_secs_f64()),
-        );
-    }
-    if let Some(narrator) = narrator {
-        values.insert("journalModel".to_owned(), json!(narrator.requested));
-        values.insert(
-            "journalCallReserveUsd".to_owned(),
-            json!(narrator.amount as f64 / 1_000_000.0),
-        );
-    }
-    if let Some(embedding) = embedding {
-        values.insert("embeddingModel".to_owned(), json!(embedding.model));
-        values.insert(
-            "embeddingDimensions".to_owned(),
-            json!(embedding.dimensions),
-        );
-        values.insert(
-            "embeddingCallReserveUsd".to_owned(),
-            json!(embedding.amount as f64 / 1_000_000.0),
-        );
-    }
-    Ok(values)
-}
-
-fn judgment_allowance(macrofold: bool) -> Result<u64, Error> {
-    let price = number("JEV_INPUT_USD_PER_MILLION", 0.042, 0.0, 1000.0)?;
-    let minimum = number("JEV_CALL_RESERVE_USD", 0.005, 0.000001, 1.0)?;
-    micro_usd(minimum.max((500_000.0 + if macrofold { 1024.0 } else { 0.0 }) * price / 1_000_000.0))
+fn embedding_allowance() -> Result<u64, Error> {
+    micro_usd(number("EMBEDDING_CALL_RESERVE_USD", 0.01, 0.000001, 1.0)?)
 }
 
 fn interactive_allowance(judgment: u64, generation: u64) -> Result<u64, Error> {
-    let embedding = micro_usd(number("EMBEDDING_CALL_RESERVE_USD", 0.01, 0.000001, 1.0)?)?;
-    Ok(3 * judgment + 2 * generation + embedding)
+    Ok(3 * judgment + 2 * generation + embedding_allowance()?)
 }
 
-pub(super) fn narrator_model(
-    models: Option<&ConfiguredModels>,
-    budget_usd: f64,
-) -> Result<Option<NarratorModel>, Error> {
-    if budget_usd == 0.0 || setting("AI_JEV_ONLY", "false")? == "true" {
-        return Ok(None);
-    }
-    let ceiling = micro_usd(budget_usd)?;
-    let timeout = ai_timeout()?;
-    if let Some(fast) = models.and_then(|models| models.routes.fast.as_ref())
-        && let Some(route) = fast.macrofold.as_ref()
-    {
-        return Ok(Some(NarratorModel {
-            destination: fast.destination.clone(),
-            requested: fast.requested.clone(),
-            ceiling,
-            amount: fast.amount_micro_usd,
-            macrofold: Some(NarratorMacrofold {
-                billing: route.billing,
-                connection: route.connection.clone(),
-                output_mode: route.output_mode,
-            }),
-            timeout,
-        }));
-    }
-    let Some(token) = optional("OPENAI_API_KEY")? else {
-        return Ok(None);
-    };
-    let (floor, input, output) = direct_prices()?;
-    Ok(Some(NarratorModel {
-        destination: ProviderDestination::new(ProviderRoute::OpenAi, None, &token)?,
-        requested: setting("COGNITION_MINI_MODEL", "gpt-5-mini")?,
-        ceiling,
-        amount: micro_usd(floor.max((26_000.0 * input + 1800.0 * output) / 1_000_000.0))?,
-        macrofold: None,
-        timeout,
-    }))
+fn generation_floor(minimum: f64) -> Result<u64, Error> {
+    micro_usd(number("LLM_CALL_RESERVE_USD", 0.08, 0.000001, 10.0)?.max(minimum))
 }
 
-#[derive(Clone, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct Prices {
-    pub(super) input_usd_per_million: f64,
-    pub(super) output_usd_per_million: f64,
-    #[serde(default)]
-    pub(super) cached_input_usd_per_million: Option<f64>,
-    #[serde(default)]
-    pub(super) cache_write_input_usd_per_million: Option<f64>,
-}
-
-impl Prices {
-    fn input_rates(&self) -> impl Iterator<Item = f64> + '_ {
-        [
-            Some(self.input_usd_per_million),
-            self.cached_input_usd_per_million,
-            self.cache_write_input_usd_per_million,
-        ]
-        .into_iter()
-        .flatten()
-    }
-
-    pub(super) fn maximum_input_rate(&self) -> f64 {
-        self.input_rates().fold(0.0, f64::max)
-    }
-
-    pub(super) fn valid(&self) -> bool {
-        self.input_rates()
-            .chain([self.output_usd_per_million])
-            .all(|rate| (0.0..=1000.0).contains(&rate))
-    }
-}
-
-pub(super) fn default_direct_prices(model: &str) -> Result<Prices, Error> {
+fn configured_default_prices(model: &str) -> Result<Option<Prices>, Error> {
     let names = [
         "LLM_INPUT_USD_PER_MILLION",
         "LLM_OUTPUT_USD_PER_MILLION",
         "LLM_CACHED_INPUT_USD_PER_MILLION",
         "LLM_CACHE_WRITE_USD_PER_MILLION",
     ];
-    if model != "gpt-5.6-luna" && names.iter().any(|name| std::env::var_os(name).is_none()) {
-        return Err("A custom OPENAI_MODEL requires explicit prices".into());
+    if model != "gpt-5.6-luna" && names.iter().any(|name| std::env::var_os(name).is_none_or(|value| value.is_empty())) {
+        return Ok(None);
     }
-    Ok(Prices {
+    Ok(Some(Prices {
         input_usd_per_million: number(names[0], 0.2, 0.0, 1000.0)?,
         output_usd_per_million: number(names[1], 1.2, 0.0, 1000.0)?,
         cached_input_usd_per_million: Some(number(names[2], 0.02, 0.0, 1000.0)?),
         cache_write_input_usd_per_million: Some(number(names[3], 0.25, 0.0, 1000.0)?),
-    })
-}
-
-fn direct_prices() -> Result<(f64, f64, f64), Error> {
-    let model = setting("OPENAI_MODEL", "gpt-5.6-luna")?;
-    let floor = number("LLM_CALL_RESERVE_USD", 0.08, 0.000001, 10.0)?;
-    let prices = default_direct_prices(&model)?;
-    Ok((
-        floor,
-        prices.maximum_input_rate(),
-        prices.output_usd_per_million,
-    ))
-}
-
-fn direct_language(token: &str) -> Result<(Option<Model>, Option<Model>, u64), Error> {
-    let (floor, input, output) = direct_prices()?;
-    let floor = floor.max(0.25);
-    let reserve = |input_tokens| {
-        micro_usd(floor.max(
-            (input_tokens * input + super::LAB_GENERATION_TOKENS as f64 * output) / 1_000_000.0,
-        ))
-    };
-    let model = |requested, output_tokens| -> Result<Model, Error> {
-        Ok(Model {
-            destination: ProviderDestination::new(ProviderRoute::OpenAi, None, token)?,
-            requested,
-            macrofold: None,
-            deployment: None,
-            amount_micro_usd: reserve(500_000.0)?,
-            output_tokens,
-            effort: Some("low"),
-        })
-    };
-    Ok((
-        Some(model(setting("COGNITION_MINI_MODEL", "gpt-5-mini")?, 1024)?),
-        Some(model(setting("COGNITION_COMPLEX_MODEL", "gpt-5")?, 4096)?),
-        reserve(120_000.0)?,
-    ))
+    }))
 }
 
 fn optional(name: &str) -> Result<Option<String>, std::env::VarError> {
@@ -988,4 +421,488 @@ fn micro_usd(value: f64) -> Result<u64, Error> {
         .contains(&amount)
         .then_some(amount as u64)
         .ok_or_else(|| "Spending allowance cannot be represented".into())
+}
+
+/// A supervisor grant selects every callable model for its isolated Lab. Do not
+/// read provider credentials or prepare auxiliary models outside the granted job.
+pub(super) fn worker_models(
+    grant: &Arc<crate::provider_transport::worker::Grant>,
+    budget: f64,
+) -> Result<(usize, Option<ConfiguredModels>), Error> {
+    let maximum = setting("OPEN_LEGEND_NPC_AI_CONCURRENCY", "1000")?.parse::<usize>()?;
+    if maximum == 0 || maximum > tokio::sync::Semaphore::MAX_PERMITS {
+        return Err("Invalid worker Lab concurrency".into());
+    }
+    let model =
+        |lane: &crate::provider_transport::worker::Lane, amount: u64| -> Result<Model, Error> {
+            Ok(Model {
+                destination: grant.destination(lane)?,
+                requested: lane.model.clone(),
+                macrofold: None,
+                direct_prices: None,
+                deployment: None,
+                amount_micro_usd: amount,
+                output_tokens: super::LAB_GENERATION_TOKENS,
+                effort: None,
+            })
+        };
+    let mut judges = grant.lanes.iter().filter(|lane| lane.kind == "judge");
+    let judge = judges
+        .next()
+        .ok_or("The Lab worker grant requires a judgment lane")?;
+    if judges.next().is_some() {
+        return Err("Select one judgment lane per Lab episode".into());
+    }
+    let judgment_amount = judgment_allowance(false)?;
+    let generation_amount = micro_usd(number("LLM_CALL_RESERVE_USD", 0.25, 0.000001, 10.)?)?;
+    let mut generation = grant.lanes.iter().filter(|lane| lane.kind == "generate");
+    let fast = generation
+        .next()
+        .map(|l| model(l, generation_amount))
+        .transpose()?;
+    let complex = generation
+        .next()
+        .map(|l| model(l, generation_amount))
+        .transpose()?
+        .or_else(|| fast.clone());
+    if generation.next().is_some() {
+        return Err("A Lab episode selects at most fast and complex generation lanes".into());
+    }
+    let jev_only = fast.is_none();
+    Ok((
+        maximum,
+        Some(ConfiguredModels {
+            non_reply: 0,
+            interactive: if jev_only { 0 } else { interactive_allowance(judgment_amount, generation_amount)? },
+            jev_only,
+            routes: Models {
+                judgment: model(judge, judgment_amount)?,
+                fast,
+                complex,
+                fast_deployment: None,
+                complex_deployment: None,
+                ceiling_micro_usd: micro_usd(budget)?,
+                background_ceiling: micro_usd(budget)?,
+                embedding: None,
+                escalation: None,
+            },
+        }),
+    ))
+}
+
+pub(super) struct SummaryModel {
+    pub model: Model,
+    pub ceiling: u64,
+    pub timeout: Duration,
+}
+
+pub(super) struct ReflectionModel {
+    pub(super) destination: ProviderDestination,
+    pub(super) model: String,
+    pub(super) worker: String,
+    pub(super) harness: String,
+    pub(super) billing: BillingMode,
+    pub(super) connection: Option<String>,
+    pub(super) memory_mib: Option<u64>,
+    pub(super) amount: u64,
+    pub(super) ceiling: u64,
+    pub(super) timeout: Duration,
+}
+
+fn judgment_allowance(macrofold: bool) -> Result<u64, Error> {
+    let price = number("JEV_INPUT_USD_PER_MILLION", 0.042, 0.0, 1000.0)?;
+    let minimum = number("JEV_CALL_RESERVE_USD", 0.005, 0.000001, 1.0)?;
+    micro_usd(minimum.max((500_000.0 + if macrofold { 1024.0 } else { 0.0 }) * price / 1_000_000.0))
+}
+
+
+pub(super) fn from_env(
+    budget_usd: f64,
+    lab: bool,
+    summary_tokens: usize,
+    policy: &DecisionPolicy,
+    reflection_default: Option<&str>,
+) -> Result<Configuration, Error> {
+    let capacity = setting("OPEN_LEGEND_NPC_AI_CONCURRENCY", "1000")?.parse::<usize>()?;
+    if capacity == 0 || capacity > tokio::sync::Semaphore::MAX_PERMITS {
+        return Err("OPEN_LEGEND_NPC_AI_CONCURRENCY is outside the host capacity range".into());
+    }
+    let ceiling = micro_usd(budget_usd)?;
+    let jev_only = setting("AI_JEV_ONLY", "false")? == "true";
+    let mut config = Configuration {
+        capacity,
+        models: None,
+        services: Services::default(),
+        catalog_observer: None,
+        deployment_observer: None,
+    };
+    let missing = &mut config.services.unavailable;
+    if ceiling == 0 || jev_only {
+        let reason = if ceiling == 0 {
+            "AI_BUDGET_USD is zero."
+        } else {
+            "AI_JEV_ONLY disables generation."
+        };
+        for purpose in ["fastReply", "complexReply", "expression", "summary", "narration"] {
+            missing.insert(purpose, reason.to_owned());
+        }
+    }
+    if ceiling == 0 {
+        missing.insert("judgment", "AI_BUDGET_USD is zero.".to_owned());
+        if lab {
+            config.models = Some(ConfiguredModels {
+                routes: Models {
+                    judgment: direct_judgment(ProviderDestination::inspection_only_judgment())?,
+                    fast: None,
+                    complex: None,
+                    fast_deployment: None,
+                    complex_deployment: None,
+                    ceiling_micro_usd: 0,
+                    background_ceiling: 0,
+                    embedding: None,
+                    escalation: None,
+                },
+                interactive: 0,
+                non_reply: 0,
+                jev_only,
+            });
+        }
+        return Ok(config);
+    }
+
+    // The installed maximum applies to all immediate routing templates.
+    // An unreachable tier must not inflate the reserve for a playable reply.
+    let complex_allowed = !jev_only && policy.route_questions(true, true)?
+        .generation_levels().any(|(level, _)| level > 2);
+    let targets = ModelTargets::from_env()?;
+    let purposes = targets.as_ref().map(|targets| &targets.purposes);
+    let deploy_judgment = purposes.is_some_and(|purposes| purposes.judgment.is_some());
+    let deploy_fast = !jev_only && purposes.is_some_and(|purposes| purposes.npc_response_fast.is_some());
+    let deploy_complex = complex_allowed && purposes.is_some_and(|purposes| purposes.npc_response_complex.is_some());
+    let catalog_key = optional("MACROFOLD_API_KEY")?;
+    let macrofold_base = setting("MACROFOLD_BASE_URL", "http://localhost:3210")?;
+    let macrofold_destination = |key: &str| {
+        ProviderDestination::new(ProviderRoute::Macrofold, Some(&macrofold_base), key)
+    };
+    let deployment_destination = if deploy_judgment || deploy_fast || deploy_complex {
+        let credential = match std::env::var("MACROFOLD_MODEL_API_KEY") {
+            Ok(key) => (!key.is_empty()).then_some(key),
+            Err(std::env::VarError::NotPresent) => catalog_key.clone(),
+            Err(error) => return Err(error.into()),
+        };
+        credential.as_deref().map(macrofold_destination).transpose()?
+    } else {
+        None
+    };
+    let (deployed_judgment, mut fast_deployment, mut complex_deployment) = targets.as_ref()
+        .zip(deployment_destination.as_ref())
+        .map_or((None, None, None), |(targets, destination)| targets.bind_deployments(destination, ceiling));
+    if !deploy_fast {
+        fast_deployment = None;
+    }
+    if !deploy_complex {
+        complex_deployment = None;
+    }
+    config.deployment_observer = deployment_destination;
+
+    let catalog = catalog_key.as_deref()
+        .map(|key| Catalog::new(macrofold_destination(key)?))
+        .transpose()?;
+    config.catalog_observer = catalog.as_ref().map(|catalog| catalog.destination.clone());
+    let judgment = if deploy_judgment {
+        deployed_judgment
+    } else if let Some(catalog) = &catalog {
+        Some(catalog.model(
+            setting("MACROFOLD_JEV_MODEL", "typesafe/jev-1.13")?,
+            judgment_allowance(true)?,
+            16_384,
+            None,
+            optional("MACROFOLD_JEV_CONNECTION_ID")?.or(catalog.connection.clone()),
+            targets.as_ref(),
+        ))
+    } else {
+        optional("TYPESAFE_API_KEY")?.or(optional("JEV_API_KEY")?)
+            .map(|token| direct_judgment(ProviderDestination::new(ProviderRoute::Jev, None, &token)?))
+            .transpose()?
+    }.filter(|model| model.amount_micro_usd <= ceiling);
+    if judgment.is_none() {
+        let reason = if deploy_judgment {
+            "Set MACROFOLD_MODEL_API_KEY or MACROFOLD_API_KEY for the selected judgment deployment."
+        } else {
+            "Configure a judgment credential and enough AI budget for one judgment."
+        };
+        missing.insert("judgment", reason.to_owned());
+        if !jev_only {
+            for purpose in ["fastReply", "complexReply"] {
+                missing.insert(purpose, "NPC replies require judgment.".to_owned());
+            }
+        }
+    }
+
+    let mut fast = None;
+    let mut complex = None;
+    let mut interactive = 0;
+    let mut non_reply = 0;
+    let mut escalation = None;
+    if !jev_only {
+        let language = optional("OPENAI_API_KEY")?;
+        let raw_prices = optional("OPENAI_MODEL_PRICES_JSON")?;
+        let direct = DirectCatalogue::new(raw_prices.as_deref())?;
+        let resolver = Generation {
+            catalog: catalog.as_ref(),
+            targets: targets.as_ref(),
+            direct: language.as_deref().map(|key| (&direct, key)),
+            ceiling,
+        };
+        if let Some(model) = &judgment {
+            fast = reply_route(&resolver, Purpose::FastReply, deploy_fast, fast_deployment.is_some(), lab, missing)?;
+            if complex_allowed {
+                complex = reply_route(&resolver, Purpose::ComplexReply, deploy_complex, complex_deployment.is_some(), lab, missing)?;
+            } else {
+                missing.insert("complexReply", "The installed world offers only level 2 replies.".to_owned());
+            }
+            let largest = fast.iter().chain(&complex).chain(&fast_deployment).chain(&complex_deployment)
+                .map(|model| model.amount_micro_usd)
+                .max();
+
+            let provider = if model.billing().is_some() { "macrofold" } else { "jev" };
+            escalation = ConfiguredEscalation::configured(
+                optional("DECISION_ESCALATION_JSON")?.as_deref(),
+                &format!("{provider}/{}", model.requested),
+                language.as_deref(),
+                &direct,
+                optional("OPENAI_DECISION_ENDPOINT")?.as_deref(),
+                DecisionFunds {
+                    minimum_micro_usd: generation_floor(0.25)?,
+                    monthly_ceiling_micro_usd: ceiling,
+                    complex_model: &setting("COGNITION_COMPLEX_MODEL", "gpt-6.1-terra")?,
+                },
+            )?;
+            if let Some(amount) = largest {
+                let higher = escalation.as_ref().map_or(0, |route| route.reply_reserve());
+                interactive = interactive_allowance(model.amount_micro_usd, amount.max(higher))?;
+            } else {
+                non_reply = interactive_allowance(model.amount_micro_usd, 0)?;
+            }
+            // No protected exchange exists if its entire allowance cannot
+            // fit. Keep autonomous judgment available in small worlds.
+            if interactive > ceiling {
+                interactive = 0;
+                non_reply = interactive_allowance(model.amount_micro_usd, 0)?;
+            }
+            if let Some(route) = &mut escalation {
+                route.protect_replies(interactive);
+            }
+        }
+        let background = ceiling.saturating_sub(interactive);
+        let timeout = ai_timeout()?;
+        let autonomous = Generation { ceiling: background, ..resolver };
+        config.services.summary = autonomous.resolve(Purpose::Summary(summary_tokens), missing)?
+            .map(|model| SummaryModel { model, ceiling: background, timeout });
+        config.services.expression = resolver.resolve(
+            Purpose::Expression(super::player_expression::policy().max_output_tokens),
+            missing,
+        )?.map(|model| SummaryModel { model, ceiling, timeout });
+        config.services.narrator = (!lab).then(|| autonomous.resolve(Purpose::Narration, missing))
+            .transpose()?.flatten().map(|model| NarratorModel {
+                destination: model.destination,
+                requested: model.requested,
+                direct_prices: model.direct_prices,
+                ceiling: background,
+                amount: model.amount_micro_usd,
+                macrofold: model.macrofold,
+                timeout,
+            });
+        config.services.embedding = embedding_model(ceiling, interactive, &direct)?;
+        if let Some(default_model) = reflection_default {
+            config.services.reflection = reflection_model(catalog.as_ref(), background, default_model)?;
+        }
+    }
+    config.models = judgment.map(|judgment| ConfiguredModels {
+        interactive,
+        non_reply,
+        jev_only,
+        routes: Models {
+            judgment,
+            fast,
+            complex,
+            fast_deployment,
+            complex_deployment,
+            ceiling_micro_usd: ceiling,
+            background_ceiling: ceiling.saturating_sub(interactive),
+            embedding: None,
+            escalation,
+        },
+    });
+    config.services.targets = targets;
+    Ok(config)
+}
+
+fn reply_route(
+    resolver: &Generation<'_>,
+    purpose: Purpose,
+    deploy: bool,
+    deployment_available: bool,
+    lab: bool,
+    missing: &mut BTreeMap<&'static str, String>,
+) -> Result<Option<Model>, Error> {
+    if !deploy {
+        return resolver.resolve(purpose, missing);
+    }
+    if !deployment_available {
+        missing.insert(purpose.name(), "Set MACROFOLD_MODEL_API_KEY or MACROFOLD_API_KEY for the selected reply deployment.".to_owned());
+        return Ok(None);
+    }
+    // The Lab can explicitly compare a second enabled model. Ordinary play
+    // offers only the selected deployment for this purpose.
+    if lab {
+        return resolver.resolve(purpose, &mut BTreeMap::new());
+    }
+    Ok(None)
+}
+
+fn direct_judgment(destination: ProviderDestination) -> Result<Model, Error> {
+    let model = setting("JEV_MODEL", "jev-1.13.0")?;
+    if model != "jev-1.13.0" && optional("JEV_INPUT_USD_PER_MILLION")?.is_none() {
+        return Err("A custom JEV_MODEL requires an explicit JEV_INPUT_USD_PER_MILLION".into());
+    }
+    Ok(Model {
+        destination,
+        requested: model,
+        direct_prices: None,
+        macrofold: None,
+        deployment: None,
+        amount_micro_usd: judgment_allowance(false)?,
+        output_tokens: 16_384,
+        effort: None,
+    })
+}
+
+fn reflection_model(
+    catalog: Option<&Catalog>,
+    ceiling: u64,
+    default_model: &str,
+) -> Result<Option<ReflectionModel>, Error> {
+    let Some(catalog) = catalog else { return Ok(None) };
+    let Some(worker) = optional("MACROFOLD_WORKER_ID")? else { return Ok(None) };
+    let amount = catalog.amount()?;
+    if ceiling < amount {
+        return Ok(None);
+    }
+    let memory_mib = optional("MACROFOLD_RUN_MEMORY_MIB")?
+        .map(|value| value.parse::<u64>())
+        .transpose()?;
+    if memory_mib.is_some_and(|size| !(128..=1_048_576).contains(&size)) {
+        return Err("MACROFOLD_RUN_MEMORY_MIB is outside the supported range".into());
+    }
+    Ok(Some(ReflectionModel {
+        destination: catalog.destination.clone(),
+        model: setting("MACROFOLD_MODEL", default_model)?,
+        worker,
+        harness: setting("MACROFOLD_HARNESS", "opencode")?,
+        billing: catalog.billing,
+        connection: catalog.connection.clone(),
+        memory_mib,
+        amount,
+        ceiling,
+        timeout: Duration::from_secs_f64(number("MACROFOLD_TIMEOUT_SECONDS", 300., 5., 300.)?),
+    }))
+}
+
+/// Report effective creation-target model settings through the same parsed
+/// route and spending owners the live director uses. No transport starts.
+pub(crate) fn creation_model_settings(
+    budget_usd: f64,
+    summary_tokens: usize,
+    policy: &DecisionPolicy,
+) -> Result<std::collections::BTreeMap<String, serde_json::Value>, Error> {
+    use serde_json::json;
+    let Configuration { capacity, models, services, .. } =
+        from_env(budget_usd, false, summary_tokens, policy, None)?;
+    let Services { summary, narrator, expression, embedding, unavailable, targets, .. } = services;
+    let mut values = std::collections::BTreeMap::from([
+        ("npcAiCapacity".to_owned(), json!(capacity)),
+        (
+            "jevOnly".to_owned(),
+            json!(setting("AI_JEV_ONLY", "false")? == "true"),
+        ),
+        (
+            "liveAiConfigured".to_owned(),
+            json!(models.is_some() || summary.is_some() || narrator.is_some() || expression.is_some() || embedding.is_some()),
+        ),
+    ]);
+    // Creation profiles accept only scalar settings, including with AI off.
+    for (purpose, reason) in unavailable {
+        values.insert(format!("{purpose}Unavailable"), json!(reason));
+    }
+    if let Some(targets) = targets {
+        targets.operating_settings(&mut values);
+    }
+    if let Some(models) = &models {
+        let model_names = [
+            (
+                "jevModel",
+                "macrofoldJevModel",
+                Some(&models.routes.judgment),
+            ),
+            (
+                "miniModel",
+                "macrofoldMiniModel",
+                models.routes.responses(2).next(),
+            ),
+            (
+                "complexModel",
+                "macrofoldComplexModel",
+                models.routes.responses(3).next(),
+            ),
+        ];
+        for (direct, managed, model) in model_names {
+            if let Some(model) = model {
+                let name = if model.billing().is_some() {
+                    managed
+                } else {
+                    direct
+                };
+                values.insert(name.to_owned(), json!(model.requested));
+            }
+        }
+        values.insert(
+            "interactiveReserveUsd".to_owned(),
+            json!(models.interactive as f64 / 1_000_000.0),
+        );
+    }
+    if let Some(summary) = summary {
+        let name = if summary.model.macrofold.is_some() {
+            "macrofoldSummaryModel"
+        } else {
+            "summaryModel"
+        };
+        values.insert(name.to_owned(), json!(summary.model.requested));
+        values.insert(
+            "summaryTimeoutSeconds".to_owned(),
+            json!(summary.timeout.as_secs_f64()),
+        );
+    }
+    if let Some(expression) = expression {
+        values.insert("expressionModel".to_owned(), json!(expression.model.requested));
+    }
+    if let Some(narrator) = narrator {
+        values.insert("journalModel".to_owned(), json!(narrator.requested));
+        values.insert(
+            "journalCallReserveUsd".to_owned(),
+            json!(narrator.amount as f64 / 1_000_000.0),
+        );
+    }
+    if let Some(embedding) = embedding {
+        values.insert("embeddingModel".to_owned(), json!(embedding.model));
+        values.insert(
+            "embeddingDimensions".to_owned(),
+            json!(embedding.dimensions),
+        );
+        values.insert(
+            "embeddingCallReserveUsd".to_owned(),
+            json!(embedding.amount as f64 / 1_000_000.0),
+        );
+    }
+    Ok(values)
 }

@@ -201,7 +201,7 @@ impl CapturedHistoryInput {
                 return None;
             }
             let header = account.awareness_payload.as_ref()?.0.header();
-            (!addressed || (header.heard_addressed_speech && header.evidence_source_id.as_deref() == Some(source)))
+            (!addressed || header.heard_direct_call(event, source))
                 .then_some(&header.reference)
         })
     }

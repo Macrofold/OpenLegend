@@ -162,10 +162,9 @@ pub(crate) fn practice_choice<'a>(
                     })
             })
     };
-    let reason = if weapon.is_none() {
+    let reason = if weapon.is_none() || ammunition.is_none() {
         Some(practice.presentation.missing_tool.as_str())
-    } else if ammunition.is_none()
-        || handling.is_none()
+    } else if handling.is_none()
         || target.world_support().is_none()
         || !actor.actively_participates()
         || actor.actor.as_ref().is_none_or(|body| {

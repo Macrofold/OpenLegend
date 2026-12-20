@@ -20,7 +20,7 @@ pub(crate) use crossing::{ProjectileCrossing, ProjectileCrossings};
 pub(crate) use policy::{LocalAvoidance, RangedPolicy};
 pub(crate) use state::{
     ContactPolicy, FlightPosition, FundedProjectile, ProjectileFlight, ProjectileState,
-    PracticeWatch, PracticeWitness, SourceController,
+    PracticeWatch, PracticeWitness, ReleaseWatch, ReleaseWitness, SourceController,
 };
 
 /// Return the installed refusal for an action that requires the ordinary

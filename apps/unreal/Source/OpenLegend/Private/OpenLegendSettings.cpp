@@ -1,4 +1,5 @@
 #include "OpenLegendSettings.h"
+#include "OpenLegendVoices.h"
 #include "OpenLegendCharacterFrame.h"
 #include "OpenLegendChoice.h"
 #include "OpenLegendJson.h"
@@ -37,6 +38,7 @@ public:
     SLATE_BEGIN_ARGS(SSettings) {}
         SLATE_ARGUMENT(TSharedPtr<SWidget>, Camera)
         SLATE_ARGUMENT(UOpenLegendSession*, Session)
+        SLATE_ARGUMENT(OpenLegendSpeech::FVoices*, Voices)
         SLATE_EVENT(FSimpleDelegate, OpenActions)
         SLATE_ARGUMENT(TFunction<void(const FOpenLegendReveal&)>, ApplyReveal)
     SLATE_END_ARGS()
@@ -46,6 +48,7 @@ public:
         auto Tabs = SNew(SHorizontalBox);
         Camera = A._Camera;
         Session = A._Session;
+        Voices = A._Voices;
         ApplyReveal = A._ApplyReveal;
         OpenActions = A._OpenActions;
         static const TCHAR* Names[] = {TEXT("Appearance & reading"), TEXT("Camera & graphics"), TEXT("Controls & help")};
@@ -230,8 +233,44 @@ private:
             Add(Options(TEXT("UI scale"),{{TEXT("Auto"),0},{TEXT("90%"),.9f},{TEXT("100%"),1},{TEXT("115%"),1.15f},{TEXT("130%"),1.3f}},
                 []{return OpenLegendPreferences::Number(TEXT("Interface.Scale"), 0);},[](float V){OpenLegendPreferences::SetNumber(TEXT("Interface.Scale"), V);}));
             Add(Toggle(TEXT("Reduce motion"),[]{return IsGlassMotionReduced();},[](bool B){SetGlassMotionReduced(B);}));
-            Add(Words(TEXT("Speech captions"),true));
-            Add(Toggle(TEXT("Pause caption countdowns"),[]{return OpenLegendPreferences::Boolean(TEXT("Interface.HoldCaptions"), false);},[](bool B){OpenLegendPreferences::SetBoolean(TEXT("Interface.HoldCaptions"), B);}));
+            Add(Words(TEXT("Character voices"),true));
+            Add(SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true)
+                .Text_Lambda([this] { return Voices->ListeningState(); }));
+            Add(Options(TEXT("Voice volume"),{{TEXT("Off"),0},{TEXT("Quiet"),.35f},{TEXT("Normal"),.7f},{TEXT("Loud"),1}},
+                OpenLegendVoiceVolume,[this](float V){
+                    OpenLegendPreferences::SetNumber(TEXT("Audio.Voices"), V);
+                    if (V <= 0) Voices->Stop();
+                }));
+            Add(SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Stop playback")))
+                .IsEnabled_Lambda([this] { return Voices->HasPlayback(); })
+                .OnClicked_Lambda([this] { Voices->Stop(); return FReply::Handled(); }));
+            Add(SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true)
+                .Text_Lambda([this] { return Voices->Permissions().Notice; }));
+            for (const bool bSend : {false, true})
+            {
+                auto Option = Toggle(bSend ? TEXT("Allow ElevenLabs to voice my dialogue for listeners")
+                    : TEXT("Use ElevenLabs when I listen"), [this, bSend] {
+                        const auto& State = Voices->Permissions();
+                        return bSend ? State.bSend : State.bListen;
+                    }, [this, bSend](bool bValue) {
+                        if (Session.IsValid()) Voices->ChangePermission(*Session.Get(), bSend, bValue);
+                    });
+                Option->SetEnabled(TAttribute<bool>::CreateLambda([this, bSend] {
+                    const auto& State = Voices->Permissions();
+                    return !State.bBusy && !State.Revision.IsEmpty() && (State.bAvailable || (bSend ? State.bSend : State.bListen));
+                }));
+                Add(Option);
+            }
+            Add(SNew(SMenuCrestButton).Text(FText::FromString(TEXT("Reload online choices")))
+                .IsEnabled_Lambda([this] { return !Voices->Permissions().bBusy; })
+                .OnClicked_Lambda([this] {
+                    if (Session.IsValid()) Voices->LoadPermissions(*Session.Get(), true);
+                    return FReply::Handled();
+                }));
+            Add(Words(TEXT("Speech text"),true));
+            Add(Toggle(TEXT("Pause reading time"),[]{return OpenLegendPreferences::Boolean(TEXT("Interface.HoldCaptions"), false);},[](bool B){OpenLegendPreferences::SetBoolean(TEXT("Interface.HoldCaptions"), B);}));
+            Add(Toggle(TEXT("Temporarily hide speech and stop playback"), [this]{return Voices->Suspended();},
+                [this](bool bHide){ Voices->Suspend(bHide); }));
             Add(Options(TEXT("Reading time"),{{TEXT("1×"),1},{TEXT("1.5×"),1.5f},{TEXT("2×"),2},{TEXT("3×"),3}},
                 []{return OpenLegendPreferences::Number(TEXT("Interface.ReadingTime"), 1);},[](float V){OpenLegendPreferences::SetNumber(TEXT("Interface.ReadingTime"), V);}));
         }
@@ -284,6 +323,7 @@ private:
             Add(Shortcut(TEXT("X by default"), TEXT("Switch cameras")));
             Add(Shortcut(TEXT("Shift + S"), TEXT("Speak")));
             Add(Shortcut(TEXT("Shift + A"), TEXT("Act")));
+            Add(Shortcut(TEXT("Shift + V"), TEXT("Stop playback")));
             Add(Shortcut(TEXT("Shift + T"), TEXT("Combat mode")));
             Add(Shortcut(TEXT("Escape"), TEXT("Cancel the current choice or open Game")));
             Add(Words(TEXT("World owners and admins can pause or resume from Game.")));
@@ -291,6 +331,7 @@ private:
         }
     }
     TWeakObjectPtr<UOpenLegendSession> Session;
+    OpenLegendSpeech::FVoices* Voices = nullptr;
     FSimpleDelegate OpenActions;
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal;
     FOpenLegendReveal Reveal;
@@ -332,12 +373,13 @@ float OpenLegendViewportUiScale(const UGameViewportClient& Viewport)
     return Backing * OpenLegendHudScale(Size / Backing);
 }
 bool OpenLegendCaptionTimersPaused(){return OpenLegendPreferences::Boolean(TEXT("Interface.HoldCaptions"), false);}
+float OpenLegendVoiceVolume(){return FMath::Clamp(OpenLegendPreferences::Number(TEXT("Audio.Voices"), .7), 0., 1.);}
 float OpenLegendCaptionReadingScale(){return OpenLegendPreferences::Number(TEXT("Interface.ReadingTime"), 1);}
 bool OpenLegendShowFrameRate(){return OpenLegendPreferences::Boolean(TEXT("Interface.FrameRate"), false);}
-TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session, TSharedRef<SWidget> Controls,
+TSharedRef<SWidget> MakeOpenLegendSettings(UOpenLegendSession& Session, OpenLegendSpeech::FVoices& Voices, TSharedRef<SWidget> Controls,
     TFunction<void(const FOpenLegendReveal&)> ApplyReveal, FSimpleDelegate OpenActions)
 {
-    return SNew(SSettings).Camera(Controls).Session(&Session).ApplyReveal(MoveTemp(ApplyReveal)).OpenActions(OpenActions);
+    return SNew(SSettings).Voices(&Voices).Camera(Controls).Session(&Session).ApplyReveal(MoveTemp(ApplyReveal)).OpenActions(OpenActions);
 }
 void SetOpenLegendSettingsPage(SWidget& Settings, bool bControls)
 { static_cast<SSettings&>(Settings).ChoosePage(bControls); }

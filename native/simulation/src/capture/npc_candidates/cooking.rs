@@ -51,9 +51,69 @@ impl CookingChoices {
             _storage: storage,
         })
     }
+}
 
-    pub(super) fn inputs(&self, recipe: usize) -> Option<&IndexMap<String, String>> {
-        self.recipes.iter().find(|choice| choice.recipe == recipe).map(|choice| &choice.ingredients)
+/// Index the first successful ordinary preview by installed recipe ordinal.
+pub(super) struct SuccessfulCook {
+    pub offer: usize,
+    pub approaching: bool,
+}
+
+pub(super) struct SuccessfulCooks {
+    choices: IndexMap<usize, SuccessfulCook>,
+    _storage: ByteReservation,
+}
+
+impl SuccessfulCooks {
+    pub(super) fn get(&self, recipe: usize) -> Option<&SuccessfulCook> {
+        self.choices.get(&recipe)
+    }
+}
+
+impl NpcCandidateCursor {
+    /// Keep only the first available exact Cook result for a pinned recipe.
+    /// Offers and bindings already own their backing; this index borrows them
+    /// by ordinal while preparing learned starts in the same read.
+    pub(super) fn record_successful_cook(
+        &mut self,
+        core: &CoreMutation<'_>,
+        offer: &PreparedNpcOffer,
+        approaching: bool,
+    ) -> Result<(), ExecutionError> {
+        if !self.learned_coverage_complete
+            || !matches!(self.learned_starts.as_ref(),
+                Some(RuntimeNpcLearnedStarts::Ranked(methods, _)) if !methods.is_empty())
+        {
+            return Ok(());
+        }
+        let Some(NativeCommand::Cook { definition, .. }) = offer.command.command() else {
+            return Ok(());
+        };
+        if !core.state.physical.entities.get(&self.actor)
+            .and_then(|entity| entity.actor.as_ref()).is_some_and(crate::plans::learned_start_idle)
+        {
+            return Ok(());
+        }
+        let recipe = core.state.installed.retained.preparations
+            .get_index_of(&definition.id).ok_or(ExecutionError::Invariant)?;
+        if self.successful_cooks.is_none() {
+            self.successful_cooks = Some(SuccessfulCooks {
+                choices: IndexMap::new(),
+                _storage: self.budget.reserve(0)?,
+            });
+        }
+        let index = self.successful_cooks.as_mut().ok_or(ExecutionError::Invariant)?;
+        if !index.choices.contains_key(&recipe) {
+            let bytes = crate::host::retained_size::map_storage::<usize, SuccessfulCook>(
+                index.choices.len() + 1,
+            ).ok_or(ExecutionError::Capacity)?;
+            index._storage.resize(bytes)?;
+            index.choices.try_reserve(1).map_err(|_| ExecutionError::Capacity)?;
+            index.choices.insert(recipe, SuccessfulCook {
+                offer: self.offers.len(), approaching,
+            });
+        }
+        Ok(())
     }
 }
 

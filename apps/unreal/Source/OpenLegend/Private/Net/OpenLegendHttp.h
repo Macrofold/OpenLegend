@@ -17,6 +17,7 @@ struct FOpenLegendHttpCall
     {
         TArray<uint8> Bytes;
         FString Type;
+        FString VoiceStream;
         FString Cookie;
         int32 Status = 0;
         double EventBytesReceivedAt = 0;
@@ -25,7 +26,7 @@ struct FOpenLegendHttpCall
 
     FOpenLegendHttpCall(FString Url, FString Origin, FString Connection, FString Cookie,
                         FString Scope, FString Body, bool bPost, bool bEvents,
-                        double Timeout, int32 BufferBytes);
+                        double Timeout, int32 BufferBytes, bool bVoice = false);
     ~FOpenLegendHttpCall();
     FDelivery Take();
     void Cancel();
@@ -51,10 +52,13 @@ private:
     std::atomic_bool bMovementTaken{false};
     const bool bPost;
     const bool bEvents;
+    const bool bVoice;
+    int32 VoiceBytes = 0;
     const double Timeout;
     const int32 BufferBytes;
     FCriticalSection Lock;
     FDelivery Delivery;
+    void* ActiveVoiceMulti = nullptr;
     FThreadSafeBool bCanceled = false;
     void* Handle = nullptr;
     curl_slist* Headers = nullptr;

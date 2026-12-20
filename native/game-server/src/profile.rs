@@ -1,6 +1,7 @@
 //! The serve-process owner of optional profiling. The operator command pipe
 //! and export belong to a dedicated thread. No request can arm the recorder.
 
+pub(crate) mod reaction;
 mod record;
 
 use openlegend_simulation::profile::{self, Link, ObservationWindow, Observer, Outcome, Site};
@@ -261,7 +262,11 @@ pub(crate) fn armed() -> Option<bool> {
         .then(|| recorder.generation.load(Ordering::Acquire) != 0)
 }
 
-pub(crate) fn start_from_operator() -> Option<Operator> {
+pub(crate) fn start_from_operator() -> (Option<Operator>, Option<reaction::Export>) {
+    (start_campaign(), reaction::start_from_operator())
+}
+
+fn start_campaign() -> Option<Operator> {
     let mode = std::env::var_os("OPEN_LEGEND_PROFILE_CONTROL")?;
     if mode != "stdin" {
         notify_error("unsupported operator profiling transport");
@@ -279,20 +284,7 @@ pub(crate) fn start_from_operator() -> Option<Operator> {
 fn start() -> Result<Operator, &'static str> {
     let path = std::env::var_os("OPEN_LEGEND_PROFILE_OUTPUT")
         .ok_or("no private capture output path was supplied")?;
-    let path = Path::new(&path);
-    if !path.is_absolute() {
-        return Err("capture output path must be absolute");
-    }
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let output = options
-        .open(path)
-        .map_err(|_| "could not create a new private capture export")?;
+    let output = private_output(Path::new(&path))?;
     let recorder = RECORDER.get_or_init(Recorder::new);
     if !profile::install(recorder) {
         return Err("a profiling operator is already connected");
@@ -311,6 +303,22 @@ fn start() -> Result<Operator, &'static str> {
             "could not start the operator control thread"
         })?;
     Ok(Operator { recorder })
+}
+
+fn private_output(path: &Path) -> Result<File, &'static str> {
+    if !path.is_absolute() {
+        return Err("capture output path must be absolute");
+    }
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options
+        .open(path)
+        .map_err(|_| "could not create a new private capture export")
 }
 
 fn commands(recorder: &'static Recorder, output: File) -> Result<(), &'static str> {

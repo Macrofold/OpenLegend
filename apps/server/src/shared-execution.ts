@@ -12,7 +12,8 @@ import {
   type GenerateRequest,
   type JudgeRequest,
 } from '@open-legend/ai';
-import { AttemptRepository, ATTEMPT_SCHEMA } from './attempt-repository.js';
+import { AttemptRepository } from './attempt-repository.js';
+import { ATTEMPT_SCHEMA } from './attempt-schema.js';
 import { attemptMicroUsd, readAttemptBudget } from './attempt-budget.js';
 import { digest } from './content-digest.js';
 import type { SqlDatabase } from './sql-database.js';

@@ -17,6 +17,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tokio_postgres::Transaction;
 use tokio_postgres::types::{ToSql, Type};
+#[cfg(feature = "profile-campaign")]
+use crate::profile::reaction;
 
 // Same ordered writer byte and parameter batch limits as sql-rows.ts.
 const PARAMETER_LIMIT: usize = 10_000;
@@ -91,6 +93,18 @@ impl Store {
         self.assert_write_admission()
             .map_err(CommitError::RolledBack)?;
         let mut session = self.writer.lock().await;
+        self.operational_locked(&mut session, work).await
+    }
+
+    /// Optional purchases try the same writer without queuing behind gameplay.
+    /// Both admission paths keep the lock through rollback or fenced commit.
+    pub(super) async fn operational_locked<R>(
+        &self,
+        session: &mut Session,
+        work: impl for<'a> FnOnce(
+            &'a Transaction<'a>,
+        ) -> Pin<Box<dyn Future<Output = StoreResult<R>> + Send + 'a>>,
+    ) -> Result<R, CommitError> {
         self.assert_write_admission()
             .map_err(CommitError::RolledBack)?;
         let transaction = session
@@ -179,7 +193,17 @@ impl Store {
             .budget
             .reserve(rows.world_id.len() + rows.generation.len() + 256)
             .map_err(|_| CommitError::RolledBack(StoreError::Capacity))?;
+        #[cfg(feature = "profile-campaign")]
+        let trace_prefix = || [
+            ("generation", reaction::opaque(rows.generation.as_str())),
+            ("prefix", rows.prefix),
+            ("cut", rows.through_cut),
+        ];
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("save_sql_writer_wait", trace_prefix);
         let mut session = self.writer.lock().await;
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("save_sql_writer_enter", trace_prefix);
         self.assert_write_admission()
             .map_err(CommitError::RolledBack)?;
         let Session {
@@ -242,7 +266,11 @@ impl Store {
             receipts,
             _custody: _binding,
         });
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("save_sql_commit_send", trace_prefix);
         openlegend_simulation::profile_result!(WRITE_COMMIT, self.commit(transaction)).await?;
+        #[cfg(feature = "profile-campaign")]
+        reaction::mark("save_sql_commit_confirmed", trace_prefix);
         Ok(uncertain_save
             .take()
             .expect("fresh commit witness")

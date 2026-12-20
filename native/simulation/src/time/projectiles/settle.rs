@@ -55,7 +55,6 @@ enum Phase {
     Avoidance,
     DuckSettled,
     Sight,
-    KnownSource,
     CoachSight,
     CoachNotified,
     Injury,
@@ -78,7 +77,6 @@ struct Terminal {
     next_practice_witness: usize,
     practice_witnesses: Vec<String>,
     saw_point: bool,
-    known_source: bool,
     phase: Phase,
     avoidance: Option<Avoidance>,
     sight: Option<SightBatch>,
@@ -635,7 +633,6 @@ impl Terminal {
                 next_practice_witness: 0,
                 practice_witnesses: Vec::new(),
                 saw_point: false,
-                known_source: false,
                 phase: Phase::Avoidance,
                 avoidance: None,
                 sight: None,
@@ -781,8 +778,7 @@ impl Terminal {
                 ).map_err(crate::native_controller::sensor_error)?);
                 return Ok(Some(ProjectileSettleStep::Geometry));
             }
-            if matches!(self.phase, Phase::Sight | Phase::KnownSource) {
-                let reverse = self.phase == Phase::KnownSource;
+            if self.phase == Phase::Sight {
                 if let Some(sight) = self.sight.take() {
                     let geometry = geometry
                         .take()
@@ -790,64 +786,40 @@ impl Terminal {
                     let observed = sight
                         .finish(geometry)
                         .map_err(crate::native_controller::sensor_error)?;
-                    if reverse {
-                        self.known_source = observed.seen(&flight.source_id) == Some(true);
-                    } else {
-                        self.seen = self
-                            .body
-                            .as_deref()
-                            .is_some_and(|id| observed.seen(id) == Some(true));
-                        self.saw_selected =
-                            selected.is_some_and(|id| observed.seen(id) == Some(true));
-                        self.saw_point = observed.point_seen() == Some(true);
-                    }
+                    self.seen = self
+                        .body
+                        .as_deref()
+                        .is_some_and(|id| observed.seen(id) == Some(true));
+                    self.saw_selected =
+                        selected.is_some_and(|id| observed.seen(id) == Some(true));
+                    self.saw_point = observed.point_seen() == Some(true);
                 } else if let Some(source) = source {
                     let mut ids = [""; 2];
-                    let (observer, count, point) = if reverse {
-                        if let Some(target) =
-                            target.filter(|target| target.actor.is_some() && target.id != source.id)
-                        {
-                            ids[0] = &source.id;
-                            (Some(target), 1, None)
-                        } else {
-                            (None, 0, None)
-                        }
-                    } else {
-                        let mut count = 0;
-                        if let Some(body) = self.body.as_deref() {
-                            ids[count] = body;
-                            count += 1;
-                        }
-                        if let Some(selected) =
-                            selected.filter(|id| self.body.as_deref() != Some(*id))
-                        {
-                            ids[count] = selected;
-                            count += 1;
-                        }
-                        (Some(source), count, Some(flight.position))
-                    };
-                    if let Some(observer) = observer {
-                        binding.serial = core.journal.next_provider_serial()?;
-                        self.sight = Some(
-                            SightBatch::prepare_with_point(
-                                physical,
-                                &core.state.installed,
-                                &observer.id,
-                                &ids[..count],
-                                point,
-                                binding,
-                                budget,
-                            )
-                            .map_err(crate::native_controller::sensor_error)?,
-                        );
-                        return Ok(Some(ProjectileSettleStep::Geometry));
+                    let mut count = 0;
+                    if let Some(body) = self.body.as_deref() {
+                        ids[count] = body;
+                        count += 1;
                     }
+                    if let Some(selected) = selected.filter(|id| self.body.as_deref() != Some(*id)) {
+                        ids[count] = selected;
+                        count += 1;
+                    }
+                    binding.serial = core.journal.next_provider_serial()?;
+                    self.sight = Some(
+                        SightBatch::prepare_with_point(
+                            physical,
+                            &core.state.installed,
+                            &source.id,
+                            &ids[..count],
+                            Some(flight.position),
+                            binding,
+                            budget,
+                        )
+                        .map_err(crate::native_controller::sensor_error)?,
+                    );
+                    return Ok(Some(ProjectileSettleStep::Geometry));
                 }
-                self.phase = if reverse {
-                    Phase::CoachSight
-                } else {
-                    Phase::KnownSource
-                };
+                self.phase = Phase::CoachSight;
                 continue;
             }
             if geometry.is_some() {
@@ -1108,6 +1080,7 @@ impl Terminal {
                     .collect()
             };
             let number = EventScalar::Number;
+            let witnessed_contact = self.phase == Phase::Physical && source.is_some() && self.seen;
             let string = |value: &str| EventScalar::Text(value.into());
             let mut fields = data(&[("projectileId", string(&self.shot))]);
             let staged = match self.phase {
@@ -1124,11 +1097,13 @@ impl Terminal {
                         ("incomingX", number(-direction.x)),
                         ("incomingY", number(-direction.y)),
                         ("incomingZ", number(-direction.z)),
-                        ("contactInjury", EventScalar::Boolean(true)),
                         ("damage", number(self.loss)),
                         ("semanticTrigger", EventScalar::Boolean(true)),
                     ]));
                     if let Some(before) = self.before {
+                        // A practice mark can register a hit without a body.
+                        // A protected body still counts even at zero damage.
+                        fields.insert("contactInjury".into(), EventScalar::Boolean(true));
                         // The occurrence owner filters these exact values to the
                         // struck actor. An observed strike need not expose health.
                         fields.extend(
@@ -1161,26 +1136,9 @@ impl Terminal {
                     } else {
                         &words.contact_stopped
                     };
-                    let mut narration = subject(body, clause);
-                    if self.known_source {
-                        fields.insert("contactSourceId".into(), string(&flight.source_id));
-                        fields.insert(
-                            "contactSourceLife".into(),
-                            number(flight.source_life as f64),
-                        );
-                        narration
-                            .parts
-                            .push(NarrationPart::Literal(words.contact_source.clone()));
-                        narration.parts.push(NarrationPart::Participant {
-                            entity_id: flight.source_id.clone(),
-                            role: PersonRole::Object,
-                            article: None,
-                        });
-                        narration.parts.push(NarrationPart::Literal(".".into()));
-                    }
                     EventEmissionIntent {
                         event_type: occurrence.projectile_contact_event.clone(),
-                        text: EmissionText::Narration(narration),
+                        text: EmissionText::Narration(subject(body, clause)),
                         audience: AudienceSelection::Physical,
                         source_id: Some(body.into()),
                         target_id: Some(body.into()),
@@ -1409,7 +1367,11 @@ impl Terminal {
                 }
                 _ => return Err(ExecutionError::Invariant),
             };
-            let staged = core.stage_event(staged)?;
+            let staged = if witnessed_contact {
+                core.stage_observed_projectile_contact(staged)?
+            } else {
+                core.stage_event(staged)?
+            };
             self._storage.resize(
                 self._storage
                     .bytes()

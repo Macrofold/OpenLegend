@@ -7,7 +7,7 @@ use crate::{
     command_epoch::{RETRY_MS, RequestIdentity},
     live_save::{AcceptedSaveInput, LiveSaves},
     npc::Director,
-    player_http::{REQUEST_TIMEOUT, actions},
+    player_http::{REQUEST_TIMEOUT, actions, voices::Speaker},
     player_references::{PrimaryActionSelection, ReferenceIssuer},
     spatial::AimGeometry,
     store::{AdmittedReceipt, GameplayReceipt, KnownPlaceViewPage, PlaceViewRequest, StoreError},
@@ -979,6 +979,8 @@ impl PlayerCommands {
                 let begin_reviews = supplied_review.then(|| self.reviews.clone());
                 let stage_reviews = (can_offer_review || supplied_review).then(|| self.reviews.clone());
                 let publish_reviews = stage_reviews.clone();
+                let speaker = matches!(facts.request.command.kind, CommandKind::Say)
+                    .then(|| scope.clone());
                 let stage_scope = can_offer_review.then(|| scope.clone());
                 // A selected approval is carried forward only by this exact
                 // admitted candidate. Ordinary commands allocate no carrier.
@@ -1647,7 +1649,12 @@ impl PlayerCommands {
                                 result: RawValue::from_string(value)
                                     .map_err(RuntimeError::application_refused)?,
                             };
-                            let accepted = stage.stage(&product, Some(receipt))?;
+                            let accepted = match &speaker {
+                                Some(speaker) => stage.stage_speech(
+                                    &product, Some(receipt), None, Speaker::Player(&speaker.scope),
+                                )?,
+                                None => stage.stage(&product, Some(receipt))?,
+                            };
                             Ok(if let Some(turn) = timing {
                                 let result = attack_result::AcceptedAttack::prepare(product.outcome(), budget)?;
                                 let request = result.pending().then(|| {

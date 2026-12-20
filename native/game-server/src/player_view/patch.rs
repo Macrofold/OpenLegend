@@ -184,8 +184,15 @@ struct EntityChanges<'a> {
     order: Option<Vec<&'a str>>,
 }
 #[derive(Serialize)]
+#[serde(transparent)]
+struct EventUpsert<'a> {
+    row: &'a PublicEvent,
+    #[serde(skip)]
+    fresh: bool,
+}
+#[derive(Serialize)]
 struct EventChanges<'a> {
-    upsert: Vec<&'a PublicEvent>,
+    upsert: Vec<EventUpsert<'a>>,
     remove: Vec<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     order: Option<Vec<&'a str>>,
@@ -203,6 +210,11 @@ pub(crate) struct GamePatch<'a> {
 }
 
 impl<'a> GamePatch<'a> {
+    pub(crate) fn new_events(&self) -> impl Iterator<Item = &'a PublicEvent> + '_ {
+        self.events.iter().flat_map(|events| &events.upsert)
+            .filter_map(|entry| entry.fresh.then_some(entry.row))
+    }
+
     fn build(
         before: &'a ViewOwned,
         after: &'a ViewOwned,
@@ -391,10 +403,12 @@ fn entities<'a>(
 fn events<'a>(before: &'a [PublicEvent], after: &'a [PublicEvent]) -> Option<EventChanges<'a>> {
     let left: IndexMap<_, _> = before.iter().map(|row| (row.id(), row)).collect();
     let right: IndexMap<_, _> = after.iter().map(|row| (row.id(), row)).collect();
-    let upsert: Vec<_> = after
-        .iter()
-        .filter(|row| left.get(row.id()).copied() != Some(row))
-        .collect();
+    // Reuse the existing membership check. A new contact on an old line
+    // can change the caption but must never authorize another purchase.
+    let upsert: Vec<_> = after.iter().filter_map(|row| {
+        let prior = left.get(row.id()).copied();
+        (prior != Some(row)).then_some(EventUpsert { row, fresh: prior.is_none() })
+    }).collect();
     let remove: Vec<_> = left
         .keys()
         .copied()

@@ -38,7 +38,7 @@ enum class EOpenLegendRead
     KnownPlaces, KnownPlace, Memories, Mind, MindSubjects, Trade, TradeDisclosures,
     EventSources, Journal, BoundaryPreview, AssemblyPreview, HearthPreview,
     NavigationCompare, NavigationPlots, SpeechPreview,
-    State, Allowance, WorldEvents, History, InteractionAvailability, AiJobs, Profile,
+    State, Allowance, WorldEvents, History, InteractionAvailability, AiJobs, Profile, VoicePermissions,
     Boundaries, Hearths, Assemblies,
 };
 
@@ -56,6 +56,7 @@ private:
 };
 
 DECLARE_MULTICAST_DELEGATE(FOpenLegendViewChanged);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOpenLegendSpeechView, const TSharedPtr<const FJsonObject>&);
 DECLARE_MULTICAST_DELEGATE_OneParam(FOpenLegendStatusChanged, const FText&);
 
 /** Owns the authenticated connection independently of a level or widget. All public calls run on the game thread. */
@@ -83,6 +84,8 @@ public:
     void AcquireControl(bool bReplace);
     void SetPresent(bool bPresent);
     TSharedPtr<const FJsonObject> GetView() const { return View; }
+    // A reset can replace the event window without changing scope. Treat it as history.
+    uint64 GetViewReset() const { return ViewReset; }
     const FText& GetStatus() const { return Status; }
     // A draft can be set aside until another view confirms its private owner.
     bool IsViewTemporarilyUnavailable() const { return bViewTemporarilyUnavailable; }
@@ -109,6 +112,9 @@ public:
     // returning true when the worker may already have dispatched that lane.
     bool SendInput(ERequestKind Kind, TSharedPtr<FJsonObject> Body, double MovementUntil, double ReleaseUntil,
         FReply Completion, TFunction<bool()>& CancelMovement);
+    // Only claims a published part on the current authenticated stream. Caller owns
+    // the incremental byte drain and must cancel the response when playback ends.
+    TSharedPtr<FOpenLegendHttpCall, ESPMode::ThreadSafe> PlayVoice(const FString& EventId, int32 Revision, int32 Part);
 
     // Bound retained command outcomes and recent job observers separately from live requests.
     static constexpr int32 MaxTrackedCommands = 16;
@@ -132,6 +138,8 @@ public:
     FOpenLegendViewChanged OnViewChanged;
     // Available only during the final permitted OnViewChanged callback.
     TConstArrayView<struct FOpenLegendWalkCut> BufferedWalkCuts() const { return WalkCuts; }
+    // Stage speech in order before display coalescing. Never start output in this callback.
+    FOpenLegendSpeechView OnSpeechView;
     FOpenLegendStatusChanged OnStatusChanged;
 
 private:
@@ -154,6 +162,7 @@ private:
     bool Tick(float Delta);
     void ResetConnection();
     void CancelScopedRequests();
+    void CancelVoices();
     void ShowStatus(const FText& Text);
     bool Bootstrap();
     void RetryBootstrap();
@@ -191,8 +200,11 @@ private:
     FString StreamScope;
     FString CommandStream;
     uint64 CommandSequence = 0;
+    FString VoiceStream;
+    TWeakPtr<FOpenLegendHttpCall, ESPMode::ThreadSafe> VoiceCalls[3];
     uint64 Generation = 0;
     uint64 ScopeGeneration = 0;
+    uint64 ViewReset = 0;
     uint64 PresenceSequence = 0;
     double ReconnectAt = 0;
     double EventDeadline = 0;

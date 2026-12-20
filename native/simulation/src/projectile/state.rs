@@ -73,6 +73,24 @@ heap_record!(PracticeWatch { release, attribute, witnesses });
 
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct ReleaseWitness {
+    #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub life: u64,
+    pub observation_id: String,
+    pub shooter_detection: crate::reception::ParticipantDetection,
+}
+heap_record!(ReleaseWitness { observation_id });
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct ReleaseWatch {
+    pub event_id: String,
+    pub witnesses: IndexMap<String, ReleaseWitness>,
+}
+heap_record!(ReleaseWatch { event_id, witnesses });
+
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ProjectileFlight {
     pub id: String,
     pub action_id: String,
@@ -139,6 +157,12 @@ pub(crate) struct ProjectileFlight {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) practice_watch: Option<Box<PracticeWatch>>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) release_watch: Option<Box<ReleaseWatch>>,
 }
 
 impl ProjectileFlight {
@@ -214,6 +238,7 @@ impl ProjectileFlight {
             near_pass_observed_lives: None,
             encounters: None,
             practice_watch: None,
+            release_watch: None,
         })
     }
 
@@ -306,6 +331,19 @@ impl ProjectileFlight {
         }) {
             return Err(InstallError::CurrentFormat);
         }
+        if self.release_watch.as_ref().is_some_and(|watch| {
+            !is_safe_record_id(&watch.event_id)
+                || watch.witnesses.is_empty()
+                || watch.witnesses.iter().any(|(id, witness)| {
+                    id == &self.source_id
+                        || !is_safe_record_id(id)
+                        || !is_safe_record_id(&witness.observation_id)
+                        || witness.shooter_detection.physical_life != self.source_life
+                        || witness.shooter_detection.span == 0
+                })
+        }) {
+            return Err(InstallError::CurrentFormat);
+        }
         if self.execution.as_ref().is_some_and(|execution| {
             !execution.valid() || execution.tool() != &self.tool
                 || execution.committed_at() != self.launched_at
@@ -374,7 +412,8 @@ heap_record!(ProjectileFlight {
     tool,
     ammunition,
     execution,
-    practice_watch
+    practice_watch,
+    release_watch
 });
 
 pub(crate) struct FundedProjectile {
@@ -383,6 +422,7 @@ pub(crate) struct FundedProjectile {
     pub(crate) resident: ResidentReservation,
     pub(crate) crossing_storage: Option<ResidentReservation>,
     pub(crate) practice_storage: Option<ResidentReservation>,
+    pub(crate) release_storage: Option<ResidentReservation>,
 }
 
 impl Serialize for FundedProjectile {
@@ -399,12 +439,34 @@ pub(crate) struct ProjectileState {
 }
 
 impl ProjectileState {
-    pub(crate) fn validate_crossing_occurrences(
+    pub(crate) fn validate_occurrences(
         &self,
         history: &crate::events::OccurrenceHistory,
+        release_event_type: Option<&str>,
     ) -> Result<(), InstallError> {
         for row in self.flights.values() {
             let flight = &row.flight;
+            if let Some(watch) = &flight.release_watch {
+                let record = history
+                    .original(&watch.event_id)
+                    .map_err(|_| InstallError::CurrentFormat)?;
+                let event = record.event();
+                if Some(event.event_type.as_str()) != release_event_type
+                    || event.scope != Some(crate::events::EventScope::External)
+                    || event.at != flight.launched_at
+                    || event.actor_id.as_deref() != Some(flight.source_id.as_str())
+                    || event.target_id != flight.target_id
+                    || crate::combat_encounters::field_id(event, "projectileId") != Some(flight.id.as_str())
+                    || crate::combat_encounters::field_id(event, "actionId") != Some(flight.action_id.as_str())
+                    || event.order.is_none_or(|order| {
+                        watch.witnesses.values().any(|witness| witness.shooter_detection.span >= order)
+                    })
+                    || event.audience.iter().filter(|id| watch.witnesses.contains_key(*id)).count()
+                        != watch.witnesses.len()
+                {
+                    return Err(InstallError::CurrentFormat);
+                }
+            }
             for entry in flight.encounters.iter().flat_map(|entries| entries.values()) {
                 if let Some(pose) = &entry.pose_occurrence_id
                     && let Ok(record) = history.original(pose)
@@ -484,6 +546,7 @@ impl ProjectileState {
                 resident,
                 crossing_storage: None,
                 practice_storage: None,
+                release_storage: None,
             }),
         );
         self.present = true;
@@ -593,6 +656,7 @@ impl ProjectileState {
                     resident,
                     crossing_storage,
                     practice_storage: None,
+                    release_storage: None,
                 }),
             );
         }

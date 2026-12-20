@@ -206,6 +206,35 @@ impl<'a> CurrentBodyReadScope<'a> {
         }
     }
 
+    /// Read the detection span behind an eligible sight body. Detail updates
+    /// can change the body's original without replacing this direct track.
+    pub(crate) fn participant_detection(
+        &self,
+        body: CurrentNativeFacet<'a>,
+    ) -> Result<Option<ParticipantDetection>, ReceivedError> {
+        let detected = self.native(
+            &body.grant.subject_id,
+            "detected",
+            CurrentFacetSelector {
+                modality: Some(Modality::Sight),
+                channel: Some(&body.grant.channel),
+                exposure: Some(&body.grant.exposure),
+            },
+        )?;
+        Ok(detected.and_then(|detected| {
+            (detected.metadata.availability.is_none()
+                && detected.grant.subject_physical_life == body.grant.subject_physical_life
+                && !self.experience.actor(&self.observer.id).is_some_and(|history| {
+                    history.privacy.revoked(&detected.original_source.id)
+                        || history.privacy.revoked(&body.original_source.id)
+                }))
+                .then_some(ParticipantDetection {
+                    physical_life: detected.grant.subject_physical_life?,
+                    span: detected.field.detection_span?,
+                })
+        }))
+    }
+
     /// Resolve an assembly's outward value under the same current sight
     /// lease used for the player's observed body. The received shapes are
     /// absolute, so the caller does not need a separate live transform.

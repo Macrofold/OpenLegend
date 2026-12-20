@@ -754,8 +754,9 @@ impl Session {
         &mut self,
         read: &super::AcceptedActorRead,
         expanded: &[usize],
+        event_sources: Option<crate::capture::NpcEventSourceSelection<'_>>,
         coverage: Option<crate::capture::NpcOfferCoverage>,
-        inspection: Option<crate::activity::ActivityInspectionNavigation>,
+        learned_starts: Option<crate::runtime::RuntimeNpcLearnedStarts>,
         guard_threat: Option<crate::runtime::RuntimeNpcGuardThreat>,
     ) -> Result<CandidateKey, SessionError> {
         let (key, mut journal) = self.begin()?;
@@ -771,8 +772,9 @@ impl Session {
                 &core,
                 read,
                 expanded,
+                event_sources,
                 coverage,
-                inspection,
+                learned_starts,
                 guard_threat,
                 key,
                 &self.budget,

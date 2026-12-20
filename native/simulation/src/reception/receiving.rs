@@ -347,6 +347,7 @@ impl ReceivingCursor {
                 value: source_facet.value.clone(),
                 original_ordinal: ordinal,
                 semantic_revision: 1,
+                detection_span: None,
             },
             grant,
             original: Arc::clone(source),

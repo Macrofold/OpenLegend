@@ -5,6 +5,7 @@
 #include "OpenLegendAttack.h"
 #include "OpenLegendMenuPage.h"
 #include "OpenLegendSteering.h"
+#include "OpenLegendVoices.h"
 #include "Styling/SlateBrush.h"
 #include "TimerManager.h"
 #include "OpenLegendPlayer.generated.h"
@@ -62,7 +63,7 @@ private:
     TObjectPtr<UInputAction> CameraCycle;
     FKey CameraCycleKey;
     TSharedPtr<SInputKeySelector> CameraBinding;
-    TSharedPtr<SWidget> Hud, QuickSlots, SettingsPanel;
+    TSharedPtr<SWidget> Hud, QuickSlots, SettingsPanel, ActionNotices;
     struct FAllowanceScope
     {
         FString World, Timeline, Actor, Access;
@@ -205,7 +206,7 @@ private:
     FOpenLegendSteering::FReleaseRenewed AttackRenewed;
     bool bAttackPointerHeld = false, bAttackReviewFocused = false;
     TWeakPtr<SWidget> AttackReviewPreviousFocus;
-    FDelegateHandle ViewListener, StatusListener, ActivationListener;
+    FDelegateHandle ViewListener, SpeechListener, StatusListener, ActivationListener;
 
     ECamera ViewAngle = ECamera::Follow;
     double LookYaw = 0, LookPitch = -12, Zoom = 5.5;
@@ -287,11 +288,10 @@ private:
     bool HasVisibleOutcome() const;
     bool bHasPresentedWorld = false;
     bool bOpeningFrameUnavailable = false;
-    FText LatestSpeech;
     TWeakPtr<const FJsonObject> DeathShown;
     FText DeathMessage, DeathPossessions;
     OpenLegend::FObject ReturnAfterDeath;
-    TWeakPtr<FJsonValue> SpeechEvents;
+    OpenLegendSpeech::FVoices Voices;
     TWeakPtr<FJsonValue> ReplyJobs;
     FString ReplyJobsReadState, ReplyJobsRequest;
     FString DraftTarget, PendingJob, FailedReplyId, FailedReplyMessage;
@@ -559,7 +559,5 @@ private:
     bool WouldUseKeyboard() const;
     bool SelectionIsCurrent(uint64 Generation) const;
     FText HudLine() const;
-    FText HeardSpeech() const { return LatestSpeech; }
-    void UpdateRecentSpeech(const OpenLegend::FObject& View);
     void TogglePause();
 };

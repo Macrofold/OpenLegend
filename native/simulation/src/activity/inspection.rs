@@ -2,37 +2,11 @@
 //! acquisitions. It never retries an action or turns old bindings into offers.
 
 use super::*;
-use crate::capture::NpcHistoricalScope;
 use crate::execution::ExecutionError;
 use crate::host::{ByteBudget, ByteReservation};
 use crate::records::{InstalledRow, SqlCell};
 use crate::simulation::SimulationState;
-use std::{mem::size_of, sync::{Arc, LazyLock}};
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct InspectionCopy<'a> {
-    pub event: &'a str,
-    pub chosen: &'a str,
-    pub details: &'a str,
-    pub bad_page: &'a str,
-    pub accepted: &'a str,
-    pub next_history: &'a str,
-    pub next_methods: &'a str,
-}
-
-pub(crate) static COPY: LazyLock<InspectionCopy<'static>> = LazyLock::new(|| {
-    #[derive(Deserialize)]
-    struct Copy<'a> {
-        #[serde(borrow)]
-        inspection: InspectionCopy<'a>,
-    }
-    serde_json::from_str::<Copy>(include_str!(
-        "../../../../packages/domain/src/activity-learning-copy.json"
-    ))
-    .expect("repository-owned activity inspection wording")
-    .inspection
-});
+use std::mem::size_of;
 
 pub(crate) const INSPECTION_ROWS: usize = 16;
 const INSPECTION_BYTES: usize = 16_384;
@@ -48,10 +22,6 @@ pub struct RuntimeActivityPage<'a> {
     next: Option<i64>,
     methods: Vec<InspectionMethod>,
     method_next: Option<usize>,
-    #[serde(skip)]
-    navigation: Option<ActivityInspectionNavigation>,
-    #[serde(skip)]
-    recent_entries: u32,
     #[serde(skip)]
     _storage: ByteReservation,
 }
@@ -70,80 +40,6 @@ struct InspectionMethod {
     text: JsText,
 }
 
-/// Compact text for a resident's exact selected inspection trigger. The
-/// player endpoint uses the same rows, result receipts and method formatter.
-pub struct RuntimeActivityDecisionPage {
-    entries: Vec<InspectionEntry>,
-    methods: Vec<InspectionMethod>,
-    navigation: Option<ActivityInspectionNavigation>,
-    pub(crate) recent_entries: u32,
-    storage: ByteReservation,
-}
-
-/// The exact displayed methods, continuation cursors and original private read.
-/// The signed history response does not return these internal selection IDs.
-pub struct ActivityInspectionNavigation {
-    scope: Arc<NpcHistoricalScope>,
-    selection: LearningInspection,
-    methods: Vec<String>,
-    pub(crate) next: Option<i64>,
-    pub(crate) method_next: Option<usize>,
-    storage: ByteReservation,
-}
-
-impl ActivityInspectionNavigation {
-    pub(crate) fn current(&self, state: &SimulationState, actor: &str, life: u64) -> bool {
-        self.scope.actor_id == actor
-            && self.scope.physical_life == life
-            && self.scope.still_permitted(state)
-            && state.activity.learning.get(actor).and_then(|cursor| cursor.inspection.as_ref())
-                == Some(&self.selection)
-    }
-
-    pub(crate) fn after(&self) -> i64 {
-        self.selection.after
-    }
-
-    pub(crate) fn method_after(&self) -> u64 {
-        self.selection.method_after.unwrap_or_default()
-    }
-
-    pub(crate) fn methods(&self) -> &[String] {
-        &self.methods
-    }
-}
-
-impl RuntimeActivityDecisionPage {
-    /// Move the independently admitted selection into one decision preparation.
-    /// The caller can still render the retained page text for this decision.
-    pub fn take_navigation(&mut self) -> Option<ActivityInspectionNavigation> {
-        self.navigation.take()
-    }
-    pub fn action_texts(&self) -> impl Iterator<Item = &JsText> {
-        self.entries.iter().map(|entry| &entry.text)
-    }
-    pub fn method_texts(&self) -> impl Iterator<Item = (&JsText, &'static str)> {
-        self.methods
-            .iter()
-            .map(|method| (&method.text, method.status))
-    }
-    pub fn admitted_bytes(&self) -> usize {
-        self.storage.bytes()
-    }
-}
-
-impl RuntimeActivityPage<'_> {
-    pub(crate) fn into_decision(self) -> RuntimeActivityDecisionPage {
-        RuntimeActivityDecisionPage {
-            entries: self.entries,
-            methods: self.methods,
-            navigation: self.navigation,
-            recent_entries: self.recent_entries,
-            storage: self._storage,
-        }
-    }
-}
-
 pub(crate) struct ActivityInspection {
     entries: Vec<(i64, ActivityOccurrence)>,
     after: i64,
@@ -159,43 +55,11 @@ pub(crate) fn ordinal(state: &SimulationState, actor: &str) -> u64 {
         .map_or(0, |owner| owner.next_ordinal)
 }
 
-/// Acquisitions append and retain revoked supports in place. A new row can
-/// shift a method page; edits to existing support are fenced by actor privacy.
-pub(crate) fn acquisition_count(state: &SimulationState, actor: &str) -> usize {
-    state
-        .activity
-        .library
-        .acquisitions
-        .get(actor)
-        .map_or(0, indexmap::IndexMap::len)
-}
-
 fn projection(error: ActivityError) -> ExecutionError {
     ExecutionError::Activity(error)
 }
 
 impl ActivityInspection {
-    pub(crate) fn recent_still_eligible(
-        &self,
-        state: &SimulationState,
-        actor: &str,
-        selected: u32,
-        budget: &ByteBudget,
-    ) -> Result<bool, ExecutionError> {
-        for (index, (_, entry)) in self.entries.iter().enumerate() {
-            if (selected & (1 << index)) != 0
-                && !entry
-                    .result_evidence
-                    .as_ref()
-                    .ok_or(ExecutionError::Invariant)?
-                    .recent_eligible(state, actor, budget)?
-            {
-                return Ok(false);
-            }
-        }
-        Ok(true)
-    }
-
     pub(crate) fn prepare(
         state: &SimulationState,
         actor: &str,
@@ -287,7 +151,6 @@ impl ActivityInspection {
         state: &'a SimulationState,
         actor: &str,
         method_after: usize,
-        decision: Option<(&Arc<NpcHistoricalScope>, &LearningInspection)>,
         recent: impl Fn(&ResultEvidence) -> Result<Option<JsText>, ExecutionError>,
         budget: &ByteBudget,
     ) -> Result<RuntimeActivityPage<'a>, ExecutionError> {
@@ -302,8 +165,7 @@ impl ActivityInspection {
         let mut bytes = 0;
         let mut through = self.after;
         let mut remaining = false;
-        let mut recent_entries = 0;
-        for (index, (position, entry)) in self.entries.iter().enumerate() {
+        for (position, entry) in &self.entries {
             if denied(state, actor, entry) {
                 through = *position;
                 continue;
@@ -330,9 +192,6 @@ impl ActivityInspection {
                 remaining = true;
                 break;
             }
-            if matches!(entry.result_evidence, Some(ResultEvidence::Recent { .. })) {
-                recent_entries |= 1 << index;
-            }
             bytes += text.utf8_len();
             entries.push(InspectionEntry {
                 at: entry.at,
@@ -346,21 +205,6 @@ impl ActivityInspection {
         let mut methods = Vec::with_capacity(METHODS_PER_PAGE);
         let mut method_bytes = 0;
         let mut method_next = None;
-        let mut navigation = decision
-            .map(|(scope, selection)| {
-                let storage = budget.reserve(
-                    METHODS_PER_PAGE * size_of::<String>() + selection.event_id.len(),
-                )?;
-                Ok::<_, ExecutionError>(ActivityInspectionNavigation {
-                    scope: Arc::clone(scope),
-                    selection: selection.clone(),
-                    methods: Vec::with_capacity(METHODS_PER_PAGE),
-                    next: None,
-                    method_next: None,
-                    storage,
-                })
-            })
-            .transpose()?;
         let mut index = 0;
         learning::visit_current(state, actor, budget, |method, acquisition| {
             let at = index;
@@ -391,10 +235,6 @@ impl ActivityInspection {
             }
             method_bytes += text.utf8_len();
             grow(&mut storage, name.storage_bytes())?;
-            if let Some(navigation) = &mut navigation {
-                grow(&mut navigation.storage, method.id().len())?;
-                navigation.methods.push(method.id().to_owned());
-            }
             methods.push(InspectionMethod {
                 name: name.clone(),
                 status: if body.get("executable").and_then(SqlCell::as_bool) == Some(true) {
@@ -418,10 +258,6 @@ impl ActivityInspection {
                 .sum::<usize>();
         storage.resize(retained)?;
         let next = remaining.then_some(through);
-        if let Some(navigation) = &mut navigation {
-            navigation.next = next;
-            navigation.method_next = method_next;
-        }
         Ok(RuntimeActivityPage {
             world_id: &state.physical.header.id,
             generation: &state.generation,
@@ -439,8 +275,6 @@ impl ActivityInspection {
             next,
             methods,
             method_next,
-            navigation,
-            recent_entries,
             _storage: storage,
         })
     }

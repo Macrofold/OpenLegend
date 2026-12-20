@@ -17,10 +17,11 @@ public class OpenLegend : ModuleRules
         if (target.Platform == UnrealTargetPlatform.Mac)
         {
             PublicFrameworks.Add("Security");
+            PublicFrameworks.Add("AVFAudio");
             if (target.Type == TargetType.Game && target.Configuration == UnrealTargetConfiguration.Development)
                 PrivateDependencyModuleNames.Add("ApplicationCore");
         }
         if (target.Platform == UnrealTargetPlatform.Win64)
-            PublicSystemLibraries.Add("Advapi32.lib");
+            PublicSystemLibraries.AddRange(new[] { "Advapi32.lib", "sapi.lib", "ole32.lib" });
     }
 }

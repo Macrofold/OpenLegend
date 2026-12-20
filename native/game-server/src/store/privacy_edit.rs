@@ -23,6 +23,7 @@ pub(crate) struct PreparedPrivacyEdit {
     forgotten: Vec<String>,
     corrections: IndexMap<String, String>,
     invalidated: Vec<String>,
+    withdrawn_methods: Vec<String>,
     principal: Option<String>,
     base_cut: u64,
     rewritten_source: Option<(PersonalSourceKind, String)>,
@@ -48,6 +49,7 @@ impl PreparedPrivacyEdit {
                     .flat_map(|(id, value)| [id.as_str(), value.as_str()]),
             )
             .chain(edit.invalidated_ids())
+            .chain(edit.withdrawn_methods.iter().map(String::as_str))
             .chain(principal)
             .chain(rewritten_source.map(|(_, id)| id))
             .chain(std::iter::once(edit.actor_id))
@@ -67,6 +69,7 @@ impl PreparedPrivacyEdit {
             forgotten: edit.forgotten.to_vec(),
             corrections: edit.corrections.clone(),
             invalidated: edit.invalidated_ids().map(str::to_owned).collect(),
+            withdrawn_methods: edit.withdrawn_methods.to_vec(),
             principal: principal.map(str::to_owned),
             base_cut: history.base_cut(),
             rewritten_source: rewritten_source.map(|(kind, id)| (kind, id.to_owned())),
@@ -219,12 +222,17 @@ impl PrivacyProjection<'_> {
         let awareness = ids(AWARENESS);
         let memories = ids(MEMORY);
         let summaries = ids(SUMMARY);
+        // Withdraw the exact indexed proofs in this transaction even with
+        // embeddings disabled. Attempt receipts still prevent paid retries.
+        let method_bytes = self.edit.withdrawn_methods.iter().try_fold(0usize, |n, method| {
+            n.checked_add(128 + 12 * (rows.generation.len() + method.len()))
+        }).ok_or(StoreError::Capacity)?;
         let wire = sources
             .iter()
             .chain(awareness)
             .chain(memories)
             .chain(summaries)
-            .try_fold(4096usize, |n, id| n.checked_add(id.len())?.checked_add(64))
+            .try_fold(4096usize + method_bytes, |n, id| n.checked_add(id.len())?.checked_add(64))
             .and_then(|n| n.checked_mul(3))
             .ok_or(StoreError::Capacity)?;
         let _wire = self
@@ -232,6 +240,9 @@ impl PrivacyProjection<'_> {
             .budget
             .reserve(wire)
             .map_err(|_| StoreError::Capacity)?;
+        let methods = self.edit.withdrawn_methods.iter()
+            .map(|method| super::recall::semantic::method_source_id(&rows.generation, method))
+            .collect::<Vec<_>>();
         // A dependent source can still be independently retained. Withdraw
         // its historical grant only if the accepted edit actually forgot it.
         let forgotten: Vec<&str> = sources
@@ -270,10 +281,12 @@ impl PrivacyProjection<'_> {
                    AND (a.source_kind=d.source_kind OR (d.source_kind='awareness' AND a.source_kind='perspective'))))
              ), discarded_vectors AS (
                DELETE FROM memory_vectors r WHERE r.world_id=$1 AND r.actor_id=$2
-                 AND (r.source_id=ANY($3::text[]) OR r.source_id IN (SELECT id FROM removed))
+                 AND ((r.source_family='personal' AND (r.source_id=ANY($3::text[]) OR r.source_id IN (SELECT id FROM removed)))
+                   OR (r.source_family='method' AND r.source_id=ANY($10::text[])))
              ), discarded_index_work AS (
                DELETE FROM memory_index_queue r WHERE r.world_id=$1 AND r.actor_id=$2
-                 AND (r.source_id=ANY($3::text[]) OR r.source_id IN (SELECT id FROM removed))
+                 AND ((r.source_family='personal' AND (r.source_id=ANY($3::text[]) OR r.source_id IN (SELECT id FROM removed)))
+                   OR (r.source_family='method' AND r.source_id=ANY($10::text[])))
              ), discarded_vector_cache AS (
                DELETE FROM memory_vector_cache r WHERE r.world_id=$1 AND r.actor_id=$2
                  AND (r.source_id=ANY($3::text[]) OR r.source_id IN (SELECT id FROM removed))
@@ -282,7 +295,7 @@ impl PrivacyProjection<'_> {
              ) DELETE FROM history_perspectives r WHERE r.world_id=$1 AND r.actor_id=$2
                AND (r.event_id=ANY($8::text[]) OR r.event_id IN (SELECT id FROM removed WHERE source_kind='awareness'))",
             &[&world,&actor,&sources,&awareness,&memories,&summaries,&rows.generation,&forgotten,
-              &super::recall::semantic::query_key(world, actor)?],
+              &super::recall::semantic::query_key(world, actor)?,&methods],
         ).await?;
         if let Some(principal) = &self.edit.principal {
             self.store

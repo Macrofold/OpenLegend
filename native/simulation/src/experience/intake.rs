@@ -120,7 +120,7 @@ impl PersonalChoices<'_> {
                                 self.significant.iter().any(|event| event == kind)
                             }))
                 }
-                Some(TriggerKind::ObservedEvent) => header.witness_help,
+                Some(TriggerKind::ObservedEvent) => header.witness_help || header.witnessed_contact,
                 None => false,
             },
             PersonalSourceKind::Memory => !own_speech && header.is_activity_result(),
@@ -134,7 +134,8 @@ pub(crate) fn intake_urgency(
     actor: &str,
     weighed: Option<u64>,
     personal: Option<PersonalChoices<'_>>,
-) -> Result<(u64, f64), ExperienceError> {
+    urgent: f64,
+) -> Result<(u64, f64, Option<u64>), ExperienceError> {
     let awareness = state.optional_collection(actor, PersonalSourceKind::Awareness)?;
     let last = awareness
         .and_then(|collection| collection.records().last())
@@ -144,6 +145,7 @@ pub(crate) fn intake_urgency(
     // consume urgency, and retirement cannot move the weighed prefix backward.
     let mut through = weighed.unwrap_or(last);
     let mut urgency = 0f64;
+    let mut last_urgent = None;
     if let Some(since) = weighed.filter(|since| last > *since) {
         for record in awareness
             .into_iter()
@@ -152,12 +154,18 @@ pub(crate) fn intake_urgency(
             .take_while(|record| record.header.sequence.unwrap_or(0) > since)
         {
             if personal.is_none_or(|choices| choices.matches(&record.header)) {
-                urgency = urgency.max(record.header.urgency.unwrap_or(0.));
+                let weight = record.header.urgency.unwrap_or(0.);
+                urgency = urgency.max(weight);
+                // Reverse order. Only an unserved urgent sequence can keep
+                // foreground admission after a partial page is committed.
+                if weight >= urgent && last_urgent.is_none() {
+                    last_urgent = record.header.sequence;
+                }
             }
             through = through.max(record.header.sequence.unwrap_or(0));
         }
     }
-    Ok((through, urgency))
+    Ok((through, urgency, last_urgent))
 }
 
 pub(crate) fn unseen_intake<'a>(

@@ -143,19 +143,28 @@ impl LearningCandidate {
             storage: normalized.storage,
         }))
     }
-    pub fn already_known(&self, state: &ActivityState, actor: &str) -> bool {
-        let known = state
+    /// Resolve a structural signature in the bounded definition catalogue,
+    /// then look up only this actor's private acquisition.
+    pub fn acquisition<'a>(
+        &self,
+        state: &'a ActivityState,
+        actor: &str,
+    ) -> Option<&'a LearningAcquisition> {
+        let method = state
             .library
             .methods
             .values()
-            .find(|m| m.signature() == self.signature());
-        let acquisition = known.and_then(|m| {
-            state
-                .library
-                .acquisitions
-                .get(actor)
-                .and_then(|owner| owner.get(m.id()))
-        });
+            .find(|m| m.signature() == self.signature())?;
+        state
+            .library
+            .acquisitions
+            .get(actor)?
+            .get(method.id())
+            .map(std::sync::Arc::as_ref)
+    }
+
+    pub fn already_known(&self, state: &ActivityState, actor: &str) -> bool {
+        let acquisition = self.acquisition(state, actor);
         if state
             .learning
             .get(actor)
@@ -165,16 +174,48 @@ impl LearningCandidate {
             return true;
         }
         acquisition.is_some_and(|a| {
+            if super::read::has_support(a) && !self.matches_acquired_words(a) {
+                // One current personal wording per structure. A different
+                // rendition contributes no support and needs no assessment.
+                return true;
+            }
             a.body()
                 .get("supports")
                 .and_then(SqlCell::as_array)
                 .is_some_and(|supports| {
-                    supports.iter().any(|s| {
-                        s.get("revoked").and_then(SqlCell::as_bool) != Some(true)
-                            && same_ids(s.get("occurrenceIds"), &self.occurrence_ids)
-                    })
+                    supports
+                        .iter()
+                        .any(|s| same_ids(s.get("occurrenceIds"), &self.occurrence_ids))
                 })
         })
+    }
+    pub fn matches_acquired_words(&self, acquisition: &LearningAcquisition) -> bool {
+        let bindings = acquisition
+            .body()
+            .get("bindings")
+            .expect("validated bindings");
+        self.matches_words(bindings)
+    }
+
+    /// Speech identities are exact UTF-16 text in each ordered invocation's
+    /// normalized text role. Historical object/place bindings remain rebindable.
+    pub fn matches_words(&self, bindings: &SqlCell) -> bool {
+        self.text_roles().all(|role| {
+            self.bindings
+                .get(role)
+                .and_then(SqlCell::as_text)
+                .is_some_and(|text| bindings.get(role).and_then(SqlCell::as_text) == Some(text))
+        })
+    }
+
+    pub fn text_roles(&self) -> impl Iterator<Item = &str> {
+        self.method
+            .get("roles")
+            .and_then(SqlCell::as_object)
+            .expect("validated role map")
+            .iter()
+            .filter(|(_, role)| role.get("kind").and_then(SqlCell::as_str) == Some("text"))
+            .map(|(id, _)| id.as_str())
     }
     pub fn reserve(&mut self, bytes: usize) -> Result<(), ExecutionError> {
         self.storage

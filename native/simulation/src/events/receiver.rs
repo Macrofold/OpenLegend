@@ -10,9 +10,12 @@ use crate::experience::{
 use crate::host::retained_size::{HeapBytes, heap_sum, map_storage};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::narration::NativeText;
+use crate::native_controller::{ProjectileReception, projectile_reception};
+use crate::projectile::{ProjectileFlight, ReleaseWatch, ReleaseWitness};
 use crate::reception::{
-    EventScalar, ExperienceModality, SightResults, TriggerKind, attended_event_participants,
-    prepare_event_observation,
+    CurrentBodyReadScope, EventScalar, ExperienceModality, ObservationOrigin, ParticipantDetection,
+    ProjectileAttacker, ReferenceRole, SensoryFacet, SightResults, TriggerKind,
+    attended_event_participants, prepare_event_observation,
 };
 use crate::worlds::InstalledPersonalNameReader;
 use indexmap::{IndexMap, IndexSet};
@@ -34,6 +37,159 @@ fn truth(data: Option<&IndexMap<String, EventScalar>>, key: &str) -> bool {
         Some(EventScalar::Boolean(true))
     )
 }
+
+fn shooter_detection(
+    core: &CoreMutation<'_>,
+    observer: &str,
+    flight: &ProjectileFlight,
+) -> Result<Option<ParticipantDetection>, ExecutionError> {
+    let state = &core.state;
+    let Some(scope) = CurrentBodyReadScope::prepare(
+        &state.reception,
+        &state.physical.entities,
+        &state.installed,
+        &state.experience,
+        &crate::worlds::InstalledEvidenceMeaning,
+        observer,
+    )
+    .map_err(ExecutionError::Received)?
+    else {
+        return Ok(None);
+    };
+    let Some(body) = scope.native_body(&flight.source_id).map_err(ExecutionError::Received)?
+    else {
+        return Ok(None);
+    };
+    Ok(scope
+        .participant_detection(body)
+        .map_err(ExecutionError::Received)?
+        .filter(|detection| detection.physical_life == flight.source_life))
+}
+
+/// Release support names one observer life and one continuous shooter track
+/// on this exact flight. A known shooter or a visible impact alone grants no
+/// sight question about that shooter and no attributed contact.
+pub(super) fn contact_shooter<'a>(
+    core: &CoreMutation<'_>,
+    flight: &'a ProjectileFlight,
+    observer: &str,
+) -> Result<Option<&'a str>, ExecutionError> {
+    let Some(watch) = &flight.release_watch else {
+        return Ok(None);
+    };
+    let Some(witness) = watch.witnesses.get(observer) else {
+        return Ok(None);
+    };
+    let state = &core.state;
+    if state.physical.entities.get(observer).and_then(|body| body.physical_life())
+        != Some(witness.life)
+        || state.experience.actor(observer).is_none_or(|history| {
+            history.privacy.revoked(&watch.event_id)
+                || history.privacy.revoked(&witness.observation_id)
+        })
+        || !state.physical.entities.get(&flight.source_id).is_some_and(|body| {
+            body.physical_life() == Some(flight.source_life)
+                && body.actively_participates()
+                && body.actor.as_ref().is_some_and(|actor| actor.alive)
+        })
+        || shooter_detection(core, observer, flight)? != Some(witness.shooter_detection)
+    {
+        return Ok(None);
+    }
+    Ok(Some(&flight.source_id))
+}
+
+/// Retain positive launch-point sight only alongside the receiver's acquired
+/// release and its own shooter track. The bindings expire with the flight.
+pub(super) fn retain_projectile_release(
+    core: &mut CoreMutation<'_>,
+    event: &WorldEvent,
+    visibility: &[SightResults],
+    acquired: &[Awareness],
+    budget: &ByteBudget,
+) -> Result<(), ExecutionError> {
+    let Some(ProjectileReception::Release(flight)) = projectile_reception(core, event)
+    else {
+        return Ok(());
+    };
+    let mut custody = budget.reserve(size_of::<ReleaseWatch>() + event.id.len() + flight.id.len())?;
+    let mut witnesses = IndexMap::new();
+    // Acquired entries preserve receiver order and may omit receivers.
+    let mut visibility = visibility.iter();
+    for awareness in acquired {
+        let sight = visibility
+            .find(|sight| sight.observer().actor_id == awareness.actor_id)
+            .ok_or(ExecutionError::Invariant)?;
+        if sight.point_seen() != Some(true) {
+            continue;
+        }
+        let observer = sight.observer();
+        let Some(observation) = awareness.observation.as_ref().filter(|observation| {
+            &observation.observer == observer
+                && matches!(&observation.origin, ObservationOrigin::Occurrence { event_id, .. }
+                    if event_id == &event.id)
+        }) else {
+            continue;
+        };
+        let Some(shooter_detection) = observation.facets.iter().find_map(|facet| {
+            let SensoryFacet::Event {
+                event_type,
+                modality: ExperienceModality::Observed,
+                references,
+                participants,
+                ..
+            } = &facet.value
+            else {
+                return None;
+            };
+            if event_type != &event.event_type {
+                return None;
+            }
+            let ordinal = references.iter().position(|reference| {
+                reference.role == ReferenceRole::Actor && reference.id == flight.source_id
+            })?;
+            participants
+                .as_ref()?
+                .iter()
+                .find(|participant| usize::try_from(participant.reference_ordinal) == Ok(ordinal))?
+                .live_detection
+                .filter(|detection| detection.physical_life == flight.source_life)
+        }) else {
+            continue;
+        };
+        custody.resize(
+            heap_sum([
+                custody.bytes(),
+                observer.actor_id.len(),
+                observation.id.len(),
+                map_storage::<String, ReleaseWitness>(1).ok_or(ExecutionError::Capacity)?,
+            ])
+            .ok_or(ExecutionError::Capacity)?,
+        )?;
+        witnesses.try_reserve_exact(1).map_err(|_| ExecutionError::Capacity)?;
+        witnesses.insert(
+            observer.actor_id.clone(),
+            ReleaseWitness {
+                life: observer.physical_life,
+                observation_id: observation.id.clone(),
+                shooter_detection,
+            },
+        );
+    }
+    if !witnesses.is_empty() {
+        let id = flight.id.clone();
+        core.physical().set_projectile_release_watch(
+            &id,
+            ReleaseWatch {
+                event_id: event.id.clone(),
+                witnesses,
+            },
+            custody,
+        )?;
+    }
+    Ok(())
+}
+
 pub(super) fn prepare_receiver_awareness(
     core: &mut CoreMutation<'_>,
     event: &WorldEvent,
@@ -44,7 +200,12 @@ pub(super) fn prepare_receiver_awareness(
 ) -> Result<Option<PreparedEventAwareness>, ExecutionError> {
     let installed = std::sync::Arc::clone(&core.state.installed);
     let law = installed.account_law();
-    let own = event.actor_id.as_deref() == Some(&receiver.actor_id);
+    let projectile = projectile_reception(core, event);
+    let own_projectile_contact = core.shooter_witnessed_contact(event)
+        && matches!(projectile, Some(ProjectileReception::Contact(flight))
+            if flight.source_id == receiver.actor_id
+                && sight.is_some_and(|sight| sight.observer().physical_life == flight.source_life));
+    let own = event.actor_id.as_deref() == Some(&receiver.actor_id) || own_projectile_contact;
     let trigger = if truth(event.data.as_ref(), "acquisition") {
         TriggerKind::ObservedEvent
     } else if own {
@@ -79,7 +240,11 @@ pub(super) fn prepare_receiver_awareness(
         .as_ref()
         .map_or(0, |narration| narration.parts.len())
         .checked_add(event.data.as_ref().map_or(0, IndexMap::len))
-        .and_then(|n| n.checked_add(2))
+        .and_then(|n| {
+            let with_attacker = own_projectile_contact
+                || sight.is_some_and(|sight| sight.point_seen() == Some(true));
+            n.checked_add(2 + usize::from(with_attacker))
+        })
         .ok_or(ExecutionError::Capacity)?;
     let _preparation = budget.reserve(
         heap_sum([
@@ -98,6 +263,30 @@ pub(super) fn prepare_receiver_awareness(
         ])
         .ok_or(ExecutionError::Capacity)?,
     )?;
+    // A shooter who saw this impact knows their own role without a sight
+    // query about themselves. Everyone else needs their own release proof,
+    // continuous shooter track and fresh sight of both shooter and impact.
+    let (shooter, _shooter_storage) = if let Some(ProjectileReception::Contact(flight)) = projectile
+        && (own_projectile_contact
+            || sight.is_some_and(|sight| {
+                sight.point_seen() == Some(true) && sight.seen(&flight.source_id) == Some(true)
+            }) && contact_shooter(core, flight, &receiver.actor_id)?.is_some())
+    {
+        // The received ID must outlive this physical read. Native encounter
+        // intake can mutate receiver state before we render the observation.
+        let id = &flight.source_id;
+        let storage = budget.reserve(id.len())?;
+        (Some((id.to_owned(), flight.source_life)), Some(storage))
+    } else {
+        (None, None)
+    };
+    let projectile_attacker = shooter.as_ref()
+        .zip(installed.occurrence_rules.value().ranged.as_ref())
+        .map(|((id, life), words)| ProjectileAttacker {
+            id,
+            life: *life,
+            clause: &words.contact_source,
+        });
     let selection = prepare_event_observation(
         &core.state.physical.entities,
         event,
@@ -106,12 +295,13 @@ pub(super) fn prepare_receiver_awareness(
         receiver.native_contact,
         receiver.require_target_sight,
         sight,
+        projectile_attacker,
     )
     .map_err(|_| ExecutionError::Invariant)?;
     let target = receiver.actor_id.as_str();
     let rules = installed.occurrence_rules.value();
     if selection.target_id() == Some(target) {
-        use crate::combat_encounters::{HostileKind, field_id, receive};
+        use crate::combat_encounters::{HostileKind, receive};
         let struck = crate::native_controller::contact_result_action(core, event);
         let contact = event.event_type == rules.projectile_contact_event
             || struck.is_some()
@@ -155,9 +345,7 @@ pub(super) fn prepare_receiver_awareness(
         };
         if let Some(kind) = kind {
             let source = if event.event_type == rules.projectile_contact_event {
-                field_id(event, "contactSourceId").filter(|id| {
-                    selection.references().iter().any(|(seen, _)| seen == id)
-                })
+                selection.attacker_id()
             } else {
                 selection.source_id()
             }.filter(|id| cue || sight.and_then(|answer| answer.seen(id)) == Some(true));

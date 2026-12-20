@@ -1,7 +1,9 @@
 //! The occurrence owner preserves Source callback order across finite provider
 //! yields. Speech recognition for every listener precedes every original; real
 //! receiving and account/name placement precede outward animal consequences.
-use super::receiver::{Receiver, prepare_receiver_awareness};
+use super::receiver::{
+    Receiver, contact_shooter, prepare_receiver_awareness, retain_projectile_release,
+};
 use super::*;
 use crate::activity::EventActivity;
 use crate::execution::{CoreMutation, ExecutionError, PhysicalMutation};
@@ -13,6 +15,7 @@ use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries};
 use crate::host::retained_size::{HeapBytes, heap_sum, map_storage};
 use crate::host::{ByteBudget, ByteReservation};
 use crate::language::{CollationAnswer, CollationRequest, WordsAnswer, WordsRequest};
+use crate::native_controller::{ProjectileReception, projectile_reception};
 use crate::reception::AwarenessReceiptPlacement;
 use crate::reception::{
     EventAudience, EventAudienceBatch, EventScalar, ExperienceModality, ReceivingCursor,
@@ -148,13 +151,20 @@ impl VisibilityBatch {
             .receivers
             .try_reserve_exact(receivers.len())
             .map_err(|_| ExecutionError::Capacity)?;
+        let projectile = projectile_reception(core, event);
         for receiver in receivers {
+            let attacker = match projectile {
+                Some(ProjectileReception::Contact(flight)) => {
+                    contact_shooter(core, flight, &receiver.actor_id)?
+                }
+                _ => None,
+            };
             let count = event
                 .narration
                 .as_ref()
                 .map_or(0, |narration| narration.parts.len())
                 .checked_add(event.data.as_ref().map_or(0, IndexMap::len))
-                .and_then(|n| n.checked_add(2))
+                .and_then(|n| n.checked_add(2 + usize::from(attacker.is_some())))
                 .ok_or(ExecutionError::Capacity)?;
             result.reservation.resize(
                 result
@@ -167,6 +177,17 @@ impl VisibilityBatch {
                     )
                     .ok_or(ExecutionError::Capacity)?,
             )?;
+            let point = match projectile {
+                Some(ProjectileReception::Release(flight))
+                    if flight.source_id != receiver.actor_id =>
+                {
+                    Some(flight.position)
+                }
+                Some(ProjectileReception::Contact(flight)) if attacker.is_some() => {
+                    Some(flight.position)
+                }
+                _ => None,
+            };
             let targets = event_visibility_targets(
                 &core.state.physical.entities,
                 event,
@@ -174,12 +195,14 @@ impl VisibilityBatch {
                 core.state.installed.event_disclosure.value(),
                 receiver.native_contact,
                 receiver.require_target_sight,
+                attacker,
             )?;
-            let batch = SightBatch::prepare(
+            let batch = SightBatch::prepare_with_point(
                 &core.state.physical,
                 &core.state.installed,
                 &receiver.actor_id,
                 &targets,
+                point,
                 binding,
                 budget,
             )?;
@@ -1127,6 +1150,7 @@ impl EventCursor {
             }
             Phase::Finalize => {
                 let event = self.event()?;
+                retain_projectile_release(core, event, &self.visibility, &self.acquired, budget)?;
                 if !event.audience.is_empty()
                     || event.importance.unwrap_or(0.0)
                         >= core.state.installed.social.notable_threshold()

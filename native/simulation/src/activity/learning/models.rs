@@ -71,6 +71,10 @@ impl LearningMethod {
     pub fn body(&self) -> &SqlCell {
         &self.body
     }
+    /// Retained immutable record allocation, already measured at admission.
+    pub(super) fn admitted_bytes(&self) -> usize {
+        self.storage.bytes()
+    }
     pub fn retain(&self, budget: &ByteBudget) -> Result<(), ActivityError> {
         budget
             .retain_record(&self.storage)
@@ -121,8 +125,23 @@ pub(in crate::activity) struct LearningAcquisition {
     storage: ResidentReservation,
 }
 impl LearningAcquisition {
+    /// Stored order determines which proof backs a newly indexed meaning.
+    /// Construction validates the support list and every revocation flag.
+    pub(crate) fn live_supports(&self) -> impl Iterator<Item = &SqlCell> {
+        self.body()
+            .get("supports")
+            .and_then(SqlCell::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|support| support.get("revoked").and_then(SqlCell::as_bool) == Some(false))
+    }
+
     pub fn body(&self) -> &SqlCell {
         &self.body
+    }
+    /// Retained immutable record allocation, already measured at admission.
+    pub(super) fn admitted_bytes(&self) -> usize {
+        self.storage.bytes()
     }
     pub fn retain(&self, budget: &ByteBudget) -> Result<(), ActivityError> {
         budget

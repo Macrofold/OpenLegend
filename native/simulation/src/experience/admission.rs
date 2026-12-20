@@ -109,7 +109,7 @@ fn source_header(
     payload: &str,
     law: &impl AccountRecordingLaw,
 ) -> Result<PersonalSourceHeader, ExperienceError> {
-    let body = super::header_input::header_input(payload)?;
+    let body = super::header_input::header_input(payload, Some(law))?;
     let object = object(&body)?;
     header(
         object,

@@ -34,7 +34,7 @@ export async function openTools() {
   if (!element) throw new Error('Application root is unavailable.');
   const root = createRoot(element);
   const view = new URLSearchParams(location.search).get('view');
-  if (view === 'operations' || view === 'world-agent') {
+  if (view === 'operations' || view === 'world-agent' || view === 'voice-audition') {
     await Promise.all([
       iconCatalogReady,
       gildmossKitReady,
@@ -52,6 +52,10 @@ export async function openTools() {
     document.title = 'World Agent · Open Legend';
     const { WorldAgentConsole } = await import('./ui/world-agent-console');
     content = <WorldAgentConsole />;
+  } else if (view === 'voice-audition') {
+    document.title = 'Voice auditions · Open Legend';
+    const { VoiceAudition } = await import('./ui/voice-audition');
+    content = <VoiceAudition />;
   } else {
     content = (
       <main className="ol-root ol-operations" data-theme="gildmoss">
@@ -61,6 +65,7 @@ export async function openTools() {
           <p>Open the Open Legend desktop app to play.</p>
           <nav aria-label="Open Legend tools" className="ol-operations-links">
             <a href="/?view=operations">World operations</a>
+            <a href="/?view=voice-audition">Voice auditions</a>
             <a href="/cognition">Cognition Lab</a>
           </nav>
         </div>

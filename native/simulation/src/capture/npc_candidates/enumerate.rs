@@ -92,92 +92,6 @@ impl NpcCandidateCursor {
         Ok(())
     }
 
-    fn offer_inspection(
-        &mut self,
-        core: &mut CoreMutation<'_>,
-        preparation_id: &str,
-        after: i64,
-        method_after: u64,
-        page: Option<&'static str>,
-    ) -> Result<(), ExecutionError> {
-        let mut input = CommandInput::new(&self.actor, preparation_id, "inspect-activities");
-        input.after = Some(after);
-        input.method_after = Some(method_after);
-        let (command, guard) = self.command(&input)?;
-        let (id, meaning) = if let Some(page) = page {
-            (
-                self.id(&["inspect-activities", page])?,
-                NpcOfferMeaning::ActivityPage { page },
-            )
-        } else {
-            (self.id(&["inspect-activities"])?, NpcOfferMeaning::Activities)
-        };
-        self.start(core, id, meaning, command, guard, WorkTransitionMode::Continue)
-    }
-
-    /// Read one current personal library. Put displayed methods ahead of the
-    /// usual suggestions, keeping their page order and suppressing duplicates.
-    fn offer_learned(
-        &mut self,
-        state: &crate::simulation::SimulationState,
-        actor: &str,
-    ) -> Result<(), ExecutionError> {
-        const SUGGESTIONS: usize = 4;
-        let selected = self.inspection.as_ref().map_or(&[][..], |page| page.methods());
-        let mut inspected = [const { None }; crate::activity::METHODS_PER_PAGE];
-        let mut ordinary = [const { None }; SUGGESTIONS];
-        let mut remaining = selected.len();
-        let mut count = 0;
-        let heat = self.targets.iter().find(|target| target.visible && target.heat_lit == Some(true));
-        let cooking = &mut self.cooking;
-        crate::activity::visit_learned_sequence(state, actor, &self.budget, |method| {
-            let inspected_at = selected.iter().position(|id| id == method.id());
-            if inspected_at.is_none() && count >= SUGGESTIONS {
-                return Ok(remaining > 0);
-            }
-            let rebound = if let Some(meal) = method.meal() {
-                let Some(heat) = heat else { return Ok(true) };
-                if cooking.is_none() {
-                    *cooking = Some(cooking::CookingChoices::prepare(state, actor, &self.budget)?);
-                }
-                let recipe = state.installed.retained.preparations
-                    .get_index_of(&meal.cook.recipe.pin.id).ok_or(ExecutionError::Invariant)?;
-                let Some(inputs) = cooking.as_ref().and_then(|choices| choices.inputs(recipe)) else {
-                    return Ok(true);
-                };
-                let Some(bindings) = meal.cook.bind_roles(&heat.id, inputs, &self.budget)? else {
-                    return Ok(true);
-                };
-                Some(bindings)
-            } else {
-                None
-            };
-            if let Some(index) = inspected_at {
-                inspected[index] = Some((method, rebound));
-                remaining -= 1;
-            } else if count < SUGGESTIONS {
-                ordinary[count] = Some((method, rebound));
-            }
-            count += 1;
-            Ok(remaining > 0 || count < SUGGESTIONS)
-        })?;
-        for (method, rebound) in inspected.into_iter().chain(ordinary).flatten() {
-            let choice = method.retain_choice(state, rebound, &self.budget)?;
-            let (id, guard) = self.id(&["learned-", method.id()])?;
-            self.append(PreparedNpcOffer {
-                description: None,
-                id,
-                meaning: NpcOfferMeaning::Learned { choice: choice.clone() },
-                command: PreparedNpcInstruction::Learned(choice),
-                transition: WorkTransitionMode::Enqueue,
-                temporary: None,
-                next_at: None,
-                _storage: guard,
-            })?;
-        }
-        Ok(())
-    }
-
     pub(super) fn enumerate(
         &mut self,
         core: &mut CoreMutation<'_>,
@@ -197,7 +111,7 @@ impl NpcCandidateCursor {
         let preparation_id = &installed.actor_response_limits.choice_preparation_id;
         match self.stage {
             Enumerate::Visibility => {
-                self.stage = Enumerate::Activities;
+                self.stage = Enumerate::Inventory;
                 let _backing = self.budget.reserve(
                     self.targets
                         .len()
@@ -226,34 +140,8 @@ impl NpcCandidateCursor {
                     .map_err(sensor_error)?,
                 );
             }
-            Enumerate::Activities => {
-                self.stage = if self.inspection.is_some() {
-                    Enumerate::ActivityHistoryNext
-                } else {
-                    Enumerate::Inventory
-                };
-                if core.state.activity.learning.contains_key(&self.actor) {
-                    self.offer_inspection(core, preparation_id, -1, 0, None)?;
-                }
-            }
-            Enumerate::ActivityHistoryNext => {
-                self.stage = Enumerate::ActivityMethodsNext;
-                if let Some(page) = &self.inspection
-                    && let Some(after) = page.next
-                {
-                    self.offer_inspection(core, preparation_id, after, page.method_after(), Some("history"))?;
-                }
-            }
-            Enumerate::ActivityMethodsNext => {
-                self.stage = Enumerate::Inventory;
-                if let Some(page) = &self.inspection
-                    && let Some(after) = page.method_next
-                {
-                    self.offer_inspection(core, preparation_id, page.after(), after as u64, Some("methods"))?;
-                }
-            }
             Enumerate::Inventory => {
-                self.stage = Enumerate::Learned;
+                self.stage = Enumerate::Continue;
                 if core.state.inventory.has_children(&self.actor) {
                     return Ok(true);
                 }
@@ -269,14 +157,6 @@ impl NpcCandidateCursor {
                     guard,
                     WorkTransitionMode::Continue,
                 )?;
-            }
-            Enumerate::Learned => {
-                self.stage = Enumerate::Continue;
-                if actor.alive && !actor.incapacitated && actor.action.is_none()
-                    && !actor.agency.plan.as_ref().is_some_and(|plan| plan.status == crate::plans::PlanStatus::Active)
-                {
-                    self.offer_learned(core.state, actor_entity.id.as_str())?;
-                }
             }
             Enumerate::Continue => {
                 self.stage = Enumerate::Stop;
@@ -663,6 +543,24 @@ impl NpcCandidateCursor {
                 } else {
                     Enumerate::Done
                 };
+            }
+            Enumerate::Learned(index, count) => {
+                if !actor.alive || actor.incapacitated || core.state.physical.header.paused
+                    || !crate::plans::learned_start_idle(actor) || count == 4
+                {
+                    self.finish_learned_offers(core)?;
+                } else {
+                    self.stage = Enumerate::Learned(index + 1, count);
+                    match self.begin_learned(core, index, preparation_id) {
+                        Ok(true) => (),
+                        Ok(false) => self.finish_learned_offers(core)?,
+                        Err(error) if learned::limited(&error) => {
+                            self.learned_coverage_complete = false;
+                            self.finish_learned_offers(core)?;
+                        }
+                        Err(error) => return Err(error),
+                    }
+                }
             }
             Enumerate::Done => return Ok(false),
         }

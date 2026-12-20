@@ -21,7 +21,7 @@ from package import tool_environment
 BUNDLE_ID = "com.YourCompany.OpenLegend"
 
 
-def background_copy(app, root):
+def background_copy(app, root, offline_audio):
     """Clone the local package and sign it with macOS activation prohibited before launch."""
     metadata = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     if metadata.get("CFBundleExecutable") != "OpenLegend" or metadata.get("CFBundleIdentifier") != BUNDLE_ID:
@@ -32,6 +32,11 @@ def background_copy(app, root):
     ) as data:
         if data.find("OpenLegendPlaytest=".encode("utf-16-le")) < 0:
             raise ValueError("Rebuild the Mac Development package with playtest support.")
+        if offline_audio and any(
+            data.find((name + "\0").encode("utf-16-le")) < 0
+            for name in ("NonRealtimeAudio", "NonRealtimeAudioRenderer")
+        ):
+            raise ValueError("Offline mixing requires a UE 5.9 Mac Development build.")
     target = root / "OpenLegend.app"
     subprocess.run(["cp", "-cR", app, target], check=True)
     info = target / "Contents/Info.plist"
@@ -111,6 +116,8 @@ def main():
     parser.add_argument("--world", default="ue-preview")
     parser.add_argument("--width", type=int, default=1920)
     parser.add_argument("--height", type=int, default=1080)
+    parser.add_argument("--offline-audio", action="store_true",
+                        help="Exercise UE 5.9's software mixer without an output device.")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.world) or not 1 <= args.port <= 65535:
         parser.error("Expected a world ID and a valid local port.")
@@ -118,7 +125,7 @@ def main():
         parser.error("Specify positive pixel dimensions.")
     sandbox = Path.home() / "Library/Containers" / BUNDLE_ID / "Data/tmp"
     with tempfile.TemporaryDirectory(prefix="ol-play-") as work:
-        exe = background_copy(args.app.resolve(strict=True), Path(work))
+        exe = background_copy(args.app.resolve(strict=True), Path(work), args.offline_audio)
         sandbox.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="playtest-", dir=sandbox) as directory:
             run_game(args, exe, Path(directory))
@@ -131,7 +138,8 @@ def run_game(args, exe, profile):
         command = [
             exe, "-windowed", f"-ResX={args.width}", f"-ResY={args.height}", "-ForceRes",
             "-RenderOffScreen", "-MetalOffscreenOnly", "-UseInProcessClipboard",
-            "-nosplash", "-nosound", "-unattended", "-nocrashreports", "-nohighdpi",
+            "-NonRealtimeAudio" if args.offline_audio else "-nosound",
+            "-nosplash", "-unattended", "-nocrashreports", "-nohighdpi",
             "-ExecCmds=t.MaxFPS 15,r.ScreenPercentage 100", f"-UserDir={profile}",
             f"-abslog={profile}/game.log", f"-OpenLegendPlaytest={child.fileno()}",
             f"-OpenLegendOrigin=http://127.0.0.1:{args.port}", f"-OpenLegendWorld={args.world}",

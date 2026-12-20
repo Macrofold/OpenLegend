@@ -3,7 +3,7 @@ import { inCognitionLab } from './lab-location';
  * with the caller retaining the original request, never with the transport.
  * docs/projects/completed/bounded-network-requests-tech-design.md#821-browser-request-classification-and-uncertain-outcome-recovery
  */
-export type BrowserRequestClass = 'read' | 'preparation' | 'mutation' | 'presence';
+export type BrowserRequestClass = 'read' | 'preparation' | 'mutation' | 'presence' | 'voice';
 export interface BrowserRequestPolicy {
   method: 'GET' | 'POST';
   pathname: string;
@@ -89,6 +89,7 @@ routes(
     '/api/state',
     '/api/operations',
     '/api/session',
+    '/api/voice/audition',
     '/api/ai/usage',
     '/api/world-events',
     '/api/player-interaction/availability',
@@ -229,6 +230,17 @@ routes(
   30_000,
   'current-state',
 );
+routes('POST', ['/api/voice/audition/quote'], 'preparation', 15_000, 'observation');
+routes(
+  'POST',
+  ['/api/voice/audition/review', '/api/voice/audition/close'],
+  'mutation',
+  30_000,
+  'unconfirmed',
+);
+// VO-L09 bounds both the purchase and each revocable, finite playback response.
+routes('POST', ['/api/voice/audition/purchase'], 'mutation', 600_000, 'unconfirmed');
+routes('POST', ['/api/voice/audition/play'], 'voice', 600_000, 'unconfirmed');
 routes('POST', ['/api/invites/create'], 'mutation', 30_000, 'unconfirmed');
 routes('POST', ['/api/saves/create', '/api/saves/load'], 'mutation', 60_000, 'receipt');
 routes(

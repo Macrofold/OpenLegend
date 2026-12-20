@@ -159,20 +159,12 @@ impl NativeWorldSession {
         read: &RuntimeActivityLearning,
     ) -> Result<(Vec<bool>, ByteReservation), RuntimeError> {
         self.require_active()?;
-        let (existing, _storage) = crate::activity::learning_signatures(
-            &self.session.accepted().map_err(failure)?.state,
-            read.actor_id()?,
-            &self.budget,
-        )
-        .map_err(failure)?;
-        let offers = read.offered()?;
-        let storage = self.budget.reserve(offers.len() * size_of::<bool>())?;
-        Ok((
-            offers
-                .map(|(signature, _)| existing.contains(&signature))
-                .collect(),
-            storage,
-        ))
+        read.prepared()?
+            .known(
+                &self.session.accepted().map_err(failure)?.state,
+                &self.budget,
+            )
+            .map_err(failure)
     }
 
     pub fn begin_activity_learning_direct(

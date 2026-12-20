@@ -148,6 +148,7 @@ fn same_meaning(
         || a.exposure != b.exposure
         || a.modality != b.modality
         || a.channel != b.channel
+        || before.field.detection_span != after.field.detection_span
         || before.field.body_lease_id != after.field.body_lease_id
         || role(before.original_source, before.field.original_ordinal)?
             != role(&after.original, after.field.original_ordinal)?

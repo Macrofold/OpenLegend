@@ -5,8 +5,10 @@ use super::{BoundSchema, RenderError};
 use crate::{
     network::NetworkError,
     provider_transport::{
-        PreparedProviderRequest, ProviderDestination,
+        PreparedProviderRequest, ProviderDestination, ProviderRoute, REQUEST_BYTES,
         deployment::{Deployment, OutputMode},
+        macrofold::BillingMode,
+        openai::DirectPrices,
     },
 };
 use openlegend_simulation::{
@@ -31,6 +33,35 @@ pub(crate) enum JudgmentState<'a> {
 pub(crate) struct Judgment<'a> {
     pub state: JudgmentState<'a>,
     pub questions: &'a Value,
+}
+
+#[derive(Clone)]
+pub(crate) struct MacrofoldCatalog {
+    pub(crate) billing: BillingMode,
+    pub(crate) connection: Option<String>,
+    pub(crate) output_mode: OutputMode,
+}
+
+impl MacrofoldCatalog {
+    pub(crate) fn route<'a>(
+        &'a self,
+        model: &'a str,
+        allowance: &'a str,
+        timeout_seconds: u64,
+    ) -> MacrofoldRoute<'a> {
+        MacrofoldRoute {
+            workspace_id: None,
+            binding: MacrofoldBinding::Catalog {
+                provider: "openrouter",
+                model,
+                billing_mode: self.billing.as_str(),
+                provider_connection_id: self.connection.as_deref(),
+                output_mode: self.output_mode,
+            },
+            max_cost_micro_usd: allowance,
+            timeout_seconds,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -125,8 +156,7 @@ pub(crate) fn deployment_judgment_request(
     request_id: &str,
     budget: &ByteBudget,
 ) -> Result<PreparedProviderRequest, NetworkError> {
-    // The deployed native inference fee is zero. The caller still reserves
-    // its full configured positive judgment allowance before any POST.
+    // A no-fee deployment still uses the ordinary durable admission path.
     judgment_request(
         destination,
         "",
@@ -191,6 +221,18 @@ pub(crate) struct Generation<'a> {
     pub effort: Option<&'a str>,
     pub max_output_tokens: usize,
     pub stream: bool,
+    /// The checked schema size when direct Responses needs JSON mode for optional operations.
+    pub direct_json_schema_bytes: Option<usize>,
+}
+
+/// Count the fully bound NPC response schema against the CG08 schema limit.
+pub(crate) fn npc_schema_bytes(schema: &Value) -> Result<usize, RenderError> {
+    let bytes = openlegend_simulation::encoding::json_record_len(schema)
+        .map_err(|_| RenderError::Contract)?;
+    if bytes > 65_536 {
+        return Err(RenderError::ContextLimit);
+    }
+    Ok(bytes)
 }
 
 #[derive(Serialize)]
@@ -209,6 +251,7 @@ pub(crate) fn generation_request(
     destination: &ProviderDestination,
     model: &str,
     macrofold: Option<MacrofoldRoute<'_>>,
+    direct_prices: Option<&Arc<DirectPrices>>,
     generation: Generation<'_>,
     request_id: &str,
     budget: &ByteBudget,
@@ -242,7 +285,12 @@ pub(crate) fn generation_request(
             budget,
         );
     }
-    render_generation(
+    let prices = if destination.route() == ProviderRoute::OpenAi {
+        Some(direct_prices.filter(|prices| prices.model == model).ok_or(NetworkError::Destination)?)
+    } else {
+        None
+    };
+    let request = render_generation(
         destination,
         model,
         macrofold,
@@ -250,7 +298,11 @@ pub(crate) fn generation_request(
         generation,
         request_id,
         budget,
-    )
+    )?;
+    if let Some(prices) = prices {
+        return Ok(request.for_openai(prices));
+    }
+    Ok(request)
 }
 
 pub(crate) fn deployment_generation_request(
@@ -284,6 +336,18 @@ fn render_generation(
     request_id: &str,
     budget: &ByteBudget,
 ) -> Result<PreparedProviderRequest, NetworkError> {
+    #[derive(Serialize)]
+    struct Message<'a> {
+        role: &'static str,
+        content: &'a str,
+    }
+    // Responses checks for JSON instructions in the input messages. A
+    // top-level instructions string alone fails that check for json_object.
+    // Keep the schema in the trusted message and the game evidence separate.
+    fn messages<'a>(role: &'static str, instructions: &'a str, prompt: &'a str) -> [Message<'a>; 2] {
+        [Message { role, content: instructions }, Message { role: "user", content: prompt }]
+    }
+
     let schema = JsonSchema {
         name: generation.schema_name,
         strict: true,
@@ -297,11 +361,6 @@ fn render_generation(
                 (false, deployment_mode.ok_or(NetworkError::Transfer)?)
             }
         };
-        #[derive(Serialize)]
-        struct Message<'a> {
-            role: &'static str,
-            content: &'a str,
-        }
         #[derive(Serialize)]
         struct ResponseFormat<'a> {
             #[serde(rename = "type")]
@@ -325,32 +384,10 @@ fn render_generation(
             reasoning: Option<Reasoning<'a>>,
         }
         let guided = matches!(mode, OutputMode::JsonObject | OutputMode::PromptedJson);
-        const GUIDANCE: &str =
-            "\n\nReturn only JSON matching this schema. Do not use Markdown fences or tools.\n";
         let instructions = if guided {
-            use openlegend_simulation::encoding::{json_record_len, write_json_record};
-            let length = json_record_len(generation.schema).map_err(|_| NetworkError::Transfer)?;
-            let total = generation
-                .instructions
-                .len()
-                .saturating_add(GUIDANCE.len())
-                .saturating_add(length);
-            if total > 500_000 {
-                return Err(NetworkError::Capacity);
-            }
-            let custody = budget.reserve(total).map_err(|_| NetworkError::Capacity)?;
-            let mut message = Vec::new();
-            message
-                .try_reserve_exact(total)
-                .map_err(|_| NetworkError::Capacity)?;
-            message.extend_from_slice(generation.instructions.as_bytes());
-            message.extend_from_slice(GUIDANCE.as_bytes());
-            write_json_record(generation.schema, &mut message)
+            let bytes = openlegend_simulation::encoding::json_record_len(generation.schema)
                 .map_err(|_| NetworkError::Transfer)?;
-            Some((
-                String::from_utf8(message).map_err(|_| NetworkError::Transfer)?,
-                custody,
-            ))
+            Some(schema_instructions(&generation, bytes, budget)?)
         } else {
             None
         };
@@ -366,18 +403,11 @@ fn render_generation(
             }),
         };
         let input = Input {
-            messages: [
-                Message {
-                    role: "system",
-                    content: instructions
-                        .as_ref()
-                        .map_or(generation.instructions, |(message, _)| message.as_str()),
-                },
-                Message {
-                    role: "user",
-                    content: generation.prompt,
-                },
-            ],
+            messages: messages(
+                "system",
+                instructions.as_ref().map_or(generation.instructions, |(message, _)| message),
+                generation.prompt,
+            ),
             max_tokens: generation.max_output_tokens,
             response_format,
             provider: catalog.then_some(Provider {
@@ -396,7 +426,7 @@ fn render_generation(
             #[serde(rename = "type")]
             kind: &'static str,
             #[serde(flatten)]
-            schema: JsonSchema<'a>,
+            schema: Option<JsonSchema<'a>>,
         }
         #[derive(Serialize)]
         struct Text<'a> {
@@ -405,8 +435,7 @@ fn render_generation(
         #[derive(Serialize)]
         struct Direct<'a> {
             model: &'a str,
-            instructions: &'a str,
-            input: &'a str,
+            input: [Message<'a>; 2],
             store: bool,
             service_tier: &'static str,
             max_output_tokens: usize,
@@ -414,26 +443,58 @@ fn render_generation(
             #[serde(skip_serializing_if = "Option::is_none")]
             reasoning: Option<Reasoning<'a>>,
         }
+        if destination.route() != ProviderRoute::OpenAi {
+            return Err(NetworkError::Destination);
+        }
+        let instructions = generation.direct_json_schema_bytes
+            .map(|bytes| schema_instructions(&generation, bytes, budget))
+            .transpose()?;
+        let format = if instructions.is_some() {
+            Format { kind: "json_object", schema: None }
+        } else {
+            Format { kind: "json_schema", schema: Some(schema) }
+        };
         destination.inference(
             &Direct {
                 model,
-                instructions: generation.instructions,
-                input: generation.prompt,
+                input: messages(
+                    "developer",
+                    instructions.as_ref().map_or(generation.instructions, |(message, _)| message),
+                    generation.prompt,
+                ),
                 store: false,
                 service_tier: "default",
                 max_output_tokens: generation.max_output_tokens,
-                text: Text {
-                    format: Format {
-                        kind: "json_schema",
-                        schema,
-                    },
-                },
+                text: Text { format },
                 reasoning,
             },
-            None,
+            Some(request_id),
             budget,
         )
     }
+}
+
+/// Encode the actual bound schema once into the trusted instructions. Its
+/// bytes and the original message share the existing request byte allowance.
+fn schema_instructions(
+    generation: &Generation<'_>,
+    schema_bytes: usize,
+    budget: &ByteBudget,
+) -> Result<(String, ByteReservation), NetworkError> {
+    use openlegend_simulation::encoding::write_json_record;
+    const GUIDANCE: &str =
+        "\n\nReturn only JSON matching this schema. Do not use Markdown fences or tools.\n";
+    let total = generation.instructions.len().saturating_add(GUIDANCE.len()).saturating_add(schema_bytes);
+    if total.saturating_add(generation.prompt.len()) > REQUEST_BYTES {
+        return Err(NetworkError::Capacity);
+    }
+    let custody = budget.reserve(total).map_err(|_| NetworkError::Capacity)?;
+    let mut message = Vec::new();
+    message.try_reserve_exact(total).map_err(|_| NetworkError::Capacity)?;
+    message.extend_from_slice(generation.instructions.as_bytes());
+    message.extend_from_slice(GUIDANCE.as_bytes());
+    write_json_record(generation.schema, &mut message).map_err(|_| NetworkError::Transfer)?;
+    Ok((String::from_utf8(message).map_err(|_| NetworkError::Transfer)?, custody))
 }
 
 pub(crate) struct JudgmentAnswer {
@@ -633,44 +694,4 @@ pub(crate) fn generation_output(
     let mut value = serde_json::from_str(text).map_err(|_| RenderError::InvalidResponse)?;
     schema.validate_generation(&mut value)?;
     Ok(GenerationOutput { value, custody })
-}
-
-/// Assemble the bounded text from one direct OpenAI Responses output.
-pub(crate) fn direct_text(value: &Value, budget: &ByteBudget) -> Result<DirectText, RenderError> {
-    let parts = value["output"]
-        .as_array()
-        .ok_or(RenderError::InvalidResponse)?;
-    let pieces = || {
-        parts
-            .iter()
-            .filter(|item| item["type"] == "message")
-            .filter_map(|item| item["content"].as_array())
-            .flatten()
-    };
-    if pieces().any(|part| part["type"] == "refusal") {
-        return Err(RenderError::InvalidResponse);
-    }
-    let texts = || {
-        pieces()
-            .filter(|part| part["type"] == "output_text")
-            .filter_map(|part| part["text"].as_str())
-    };
-    let bytes = texts()
-        .try_fold(0usize, |length, text| length.checked_add(text.len()))
-        .filter(|bytes| *bytes <= 40_000)
-        .ok_or(RenderError::InvalidResponse)?;
-    let custody = budget.reserve(bytes).map_err(|_| RenderError::Capacity)?;
-    let mut joined = String::with_capacity(bytes);
-    for text in texts() {
-        joined.push_str(text);
-    }
-    Ok(DirectText {
-        text: joined,
-        _custody: custody,
-    })
-}
-
-pub(crate) struct DirectText {
-    pub(crate) text: String,
-    _custody: ByteReservation,
 }

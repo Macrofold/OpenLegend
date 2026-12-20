@@ -31,6 +31,8 @@ mod personal;
 mod perspectives;
 mod stage_history;
 pub use stage_history::RuntimeNpcStageWitness;
+mod learned;
+pub use learned::RuntimeNpcLearnedStarts;
 mod presentation;
 mod queries;
 pub(crate) mod remembered_places;
@@ -77,6 +79,7 @@ pub struct NpcChoiceRecovery {
     pub original: RuntimeNpcRead,
     pub request: RuntimeNpcBindingRequest,
     pub remaining: Vec<String>,
+    pub learned_starts: Option<RuntimeNpcLearnedStarts>,
     pub _custody: ByteReservation,
 }
 
@@ -101,7 +104,11 @@ pub struct RuntimeNpcRead {
     pub(super) host_generation: u64,
     sources: Arc<Vec<crate::capture::PreparedNpcSources>>,
     perspectives: Arc<Vec<crate::capture::NpcPerspectiveSnapshot>>,
-    activity_inspection: Option<Box<super::RuntimeActivityInspection>>,
+    learned_methods: Option<crate::activity::LearnedMethodCollection>,
+    learned_methods_incomplete: bool,
+    disclosed_methods: Option<(Vec<Arc<crate::activity::LearnedMethodCandidate>>, ByteReservation)>,
+    retained_work_sources: Vec<crate::activity::LearnedSequenceSource>,
+    retained_work_storage: ByteReservation,
     candidate_key: Option<CandidateKey>,
     query_expanded: bool,
     receipt_payload: Arc<AtomicBool>,
@@ -250,6 +257,7 @@ impl NativeWorldSession {
         ticket: RuntimeNpcResponseTicket,
         alias: &str,
         code: &str,
+        was_offered: impl Fn(&str) -> bool,
     ) -> Result<Box<NpcChoiceRecovery>, RuntimeError> {
         self.npc_response_application(&ticket, None)?.map_err(stale)?;
         let state = &self.session.accepted().map_err(failure)?.state;
@@ -268,13 +276,16 @@ impl NativeWorldSession {
         if !concrete {
             return Err(stale("native-choice-recovery-receipt"));
         }
-        let (remaining, mut custody) = ticket.remaining_choices(alias, &self.budget)?;
+        let (remaining, learned_starts, mut custody) =
+            ticket.remaining_choices(alias, &was_offered, &self.budget)?;
         custody.merge(self.budget.reserve(size_of::<NpcChoiceRecovery>())?)?;
-        let (original, _previous, request) = ticket.into_query()?;
+        let (mut original, mut previous, request) = ticket.into_query()?;
+        original.retain_learned_work(&mut previous)?;
         Ok(Box::new(NpcChoiceRecovery {
             original,
             request,
             remaining,
+            learned_starts,
             _custody: custody,
         }))
     }
@@ -461,6 +472,14 @@ impl NativeWorldSession {
         }
         let state = &self.session.accepted().map_err(failure)?.state;
         let actor_id = &ticket.current.read.perception.actor_id;
+        if disclosure
+            && let Some(events) = ticket.current.candidates()
+                .and_then(|candidates| candidates.selection().events())
+            && events.current(state, &ticket.current.read, &ticket.original.sources, None)
+                .map_err(failure)? == Some(false)
+        {
+            return Ok(Err("native-response-event-participant"));
+        }
         if let Some(own) = ticket.current.own.as_ref().and_then(RuntimeNpcSelf::prompt) {
             if !own.thought_reviews_current(state, actor_id) {
                 return Ok(Err("native-response-private-thought"));
@@ -503,11 +522,6 @@ impl NativeWorldSession {
         {
             return Ok(Err("native-response-private-note"));
         }
-        if let Some(inspection) = &ticket.original.activity_inspection
-            && !inspection.decision_current(state, actor_id, &self.budget)?
-        {
-            return Ok(Err("native-response-activity-inspection"));
-        }
         if ticket
             .original
             .sources
@@ -521,20 +535,17 @@ impl NativeWorldSession {
         }) {
             return Ok(Err("native-response-remembered-condition"));
         }
-        if disclosure {
-            for choice in ticket
-                .original
-                .learned_activity_sources()
-                .chain(ticket.current.learned_activity_sources())
-            {
-                if choice
-                    .current(state, actor_id, &self.budget)
-                    .map_err(failure)?
-                    .is_none()
-                {
-                    return Ok(Err("native-response-learned-activity"));
-                }
-            }
+        // All disclosed learned meaning, including a negative or unanswered
+        // attention question, remains an authority dependency of its response.
+        // Physical feasibility belongs to selection and execution of a chosen start.
+        if !crate::activity::learned_sources_current(
+            state,
+            actor_id,
+            ticket.original.learned_activity_sources()
+                .chain(ticket.current.learned_activity_sources()),
+            &self.budget,
+        ).map_err(failure)? {
+            return Ok(Err("native-response-learned-activity"));
         }
         if disclosure
             && !crate::handover::GiftSource::choices_current(
@@ -855,7 +866,11 @@ impl NativeWorldSession {
             host_generation: self.session.operational_generation(),
             sources: Arc::new(Vec::new()),
             perspectives: Arc::new(Vec::new()),
-            activity_inspection: None,
+            learned_methods: None,
+            learned_methods_incomplete: false,
+            disclosed_methods: None,
+            retained_work_sources: Vec::new(),
+            retained_work_storage: self.budget.reserve(0)?,
             candidate_key: None,
             query_expanded: false,
             receipt_payload: Arc::new(AtomicBool::new(true)),
@@ -874,6 +889,7 @@ impl NativeWorldSession {
         self.begin_npc_context(
             read,
             &request.expanded_body_ordinals,
+            None,
             Some(request.coverage),
             None,
             None,
@@ -884,16 +900,24 @@ impl NativeWorldSession {
     pub fn begin_npc_suggestions(
         &mut self,
         read: &mut RuntimeNpcRead,
-        inspection: Option<crate::activity::ActivityInspectionNavigation>,
+        learned_starts: Option<RuntimeNpcLearnedStarts>,
         guard_threat: Option<RuntimeNpcGuardThreat>,
+        event_sources: Option<(&RuntimeNpcRead, usize, &[usize])>,
     ) -> Result<CandidateKey, RuntimeError> {
         self.require_active()?;
         read.require_unprepared()?;
+        let event_sources = event_sources.map(|(original, inventory, rows)| crate::capture::NpcEventSourceSelection {
+            serial: original.serial,
+            inventory,
+            sources: &original.sources,
+            rows,
+        });
         self.begin_npc_context(
             read,
             &[],
+            event_sources,
             Some(NpcOfferCoverage::Suggestions),
-            inspection,
+            learned_starts,
             guard_threat,
         )
     }
@@ -906,20 +930,21 @@ impl NativeWorldSession {
     ) -> Result<CandidateKey, RuntimeError> {
         self.require_active()?;
         read.require_unprepared()?;
-        self.begin_npc_context(read, &[], None, None, None)
+        self.begin_npc_context(read, &[], None, None, None, None)
     }
 
     fn begin_npc_context(
         &mut self,
         read: &mut RuntimeNpcRead,
         expanded: &[usize],
+        event_sources: Option<crate::capture::NpcEventSourceSelection<'_>>,
         coverage: Option<NpcOfferCoverage>,
-        inspection: Option<crate::activity::ActivityInspectionNavigation>,
+        learned_starts: Option<RuntimeNpcLearnedStarts>,
         guard_threat: Option<RuntimeNpcGuardThreat>,
     ) -> Result<CandidateKey, RuntimeError> {
         let key = self
             .session
-            .begin_npc_candidates(&read.read, expanded, coverage, inspection, guard_threat)
+            .begin_npc_candidates(&read.read, expanded, event_sources, coverage, learned_starts, guard_threat)
             .map_err(failure)?;
         read.candidate_key = Some(key);
         Ok(key)
@@ -1145,12 +1170,6 @@ impl RuntimeNpcRead {
         )
     }
 
-    /// Retain the exact approved page's sources through decision dispatch,
-    /// the optional query continuation and final effects.
-    pub fn retain_activity_inspection(&mut self, read: super::RuntimeActivityInspection) {
-        self.activity_inspection = Some(Box::new(read));
-    }
-
     fn require_unprepared(&self) -> Result<(), RuntimeError> {
         if self.candidate_key.is_some() || self.preparation.is_some() {
             return Err(failure(
@@ -1163,7 +1182,7 @@ impl RuntimeNpcRead {
     /// Historical prompt capture is optional. A selected personal method's
     /// source and binding need their own historical witness before this kind
     /// of prompt can be retained.
-    pub(super) fn has_learned_activity_offer(&self) -> bool {
+    pub(super) fn has_learned_activity_source(&self) -> bool {
         self.learned_activity_sources().next().is_some()
     }
 
@@ -1179,11 +1198,15 @@ impl RuntimeNpcRead {
                 PreparedNpcRead::Recall(_) => Some(read.work_context()),
             })
             .flat_map(|work| work.learned_sources());
+        let disclosed = self.disclosed_methods.iter()
+            .flat_map(|(methods, _)| methods.iter().map(|method| &method.source));
         self.candidates()
             .into_iter()
             .chain(self.action_catalogue.as_ref().map(|held| &held.candidates))
             .flat_map(PreparedNpcCandidates::learned_sources)
             .chain(direct)
+            .chain(disclosed)
+            .chain(self.retained_work_sources.iter())
     }
 
     fn candidates(&self) -> Option<&PreparedNpcCandidates> {

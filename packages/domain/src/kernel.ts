@@ -21,7 +21,6 @@ import {
 import itemMoveCopy from './worlds/base/item-move-copy.json' with { type: 'json' };
 import equipmentCopy from './worlds/base/equipment-copy.json' with { type: 'json' };
 import recordCopy from './recipe-record-copy.json' with { type: 'json' };
-import activityLearningCopy from './activity-learning-copy.json' with { type: 'json' };
 import inspectionCopy from './inventory-inspection-copy.json' with { type: 'json' };
 import { selectedOccurrenceRules } from './world-composition.js';
 import { selectedMovementRules, selectedTimeRules } from './world-composition.js';
@@ -3373,44 +3372,6 @@ function executeCommandNative(
           : dropItems(world, actor, command.itemId, command.quantity, events);
         if (reason) return reject('cannot-drop', reason);
         result = outcome(true, 'dropped', world.itemHandling.drop.success);
-        break;
-      }
-      case 'inspect-activities': {
-        const inspection = activityLearningCopy.inspection;
-        if (
-          !Number.isSafeInteger(command.after) ||
-          command.after < -1 ||
-          (command.methodAfter !== undefined &&
-            (!Number.isSafeInteger(command.methodAfter) ||
-              command.methodAfter < 0 ||
-              command.methodAfter > ACTIVITY_LIMITS.acquisitions))
-        )
-          return reject('invalid-page', inspection.badPage);
-        const event = emit(
-          world,
-          events,
-          inspection.event,
-          subjectNarration(actor, [
-            inspection.chosen,
-            person(actor, 'possessive'),
-            inspection.details,
-          ]),
-          actor,
-          undefined,
-          { semanticTrigger: true, importance: 6 },
-          'private',
-        );
-        const cursor = (world.actionExperience.learning[actor.id] ??= {
-          after: null,
-          pending: [],
-          assessed: [],
-        });
-        cursor.inspection = {
-          eventId: event.id,
-          after: command.after,
-          methodAfter: command.methodAfter ?? 0,
-        };
-        result = outcome(true, 'history-requested', inspection.accepted);
         break;
       }
       case 'inspect-inventory': {

@@ -3,20 +3,19 @@ use crate::{
     boot::CurrentServer,
     decision_dispatch::CallFailure,
     decision_render::{
-        BoundSchema, ObservationReference, OfferedAction, PreparedPrompt, ResponseReferences,
+        BoundAttention, BoundSchema, ObservationReference, OfferedAction, PreparedPrompt, ResponseReferences,
         fit_observation_references,
     },
     world::WorldError,
 };
 use openlegend_simulation::{
-    activity::{RuntimeActivityDecisionPage, inspection_event},
     attention::AttentionRelationFamily,
     capture::{
         NpcActionOrdinal, NpcAliasOrdinal, NpcBindingPurpose as ProjectionPurpose,
         NpcCatalogueSource, NpcEntityAlias, NpcEntityOrdinal, NpcPersonalEvidence,
     },
     encoding::{json_record, json_record_len, sha256_hex},
-    experience::{LiteralReference, PersonalSourceKind, PersonalSourceRef},
+    experience::{LiteralReference, PersonalSourceKind},
     host::{ByteBudget, ByteReservation, CapacityError},
     narration::{NameArticle, name_phrase, native_text},
     reception::{
@@ -507,6 +506,7 @@ pub(super) async fn reconsider_choice(
     game: &Arc<CurrentServer>,
     work: &Work,
     previous: Prepared,
+    rated_context: Arc<BoundAttention>,
     alias: (String, ByteReservation),
     refusal: &str,
     decision_id: &str,
@@ -524,7 +524,9 @@ pub(super) async fn reconsider_choice(
         .capture(move |session| {
             let (alias, _alias_custody) = alias;
             let _refusal_custody = refusal_copy;
-            session.reopen_refused_npc_choice(ticket, &alias, &refusal)
+            session.reopen_refused_npc_choice(ticket, &alias, &refusal, |offered| {
+                rated_context.questions.get(offered).is_some()
+            })
         })
         .await
         .map_err(binding_failure)?;
@@ -532,9 +534,11 @@ pub(super) async fn reconsider_choice(
         original,
         request,
         remaining,
+        learned_starts,
         _custody,
     } = *recovered;
-    let collected = Collected::from_refused_choice(original, &request, frame, game.host.budget())?;
+    let mut collected = Collected::from_refused_choice(original, &request, work, frame, game.host.budget())?;
+    collected.learned_starts = learned_starts;
     drop(request);
     finish_prepared(
         game,
@@ -556,34 +560,6 @@ async fn finish_prepared(
 ) -> Result<Prepared, CallFailure> {
     ensure_running(work)?;
     let budget = game.host.budget();
-    let mut inspection = if let Some(trigger) = work
-        .automatic
-        .as_ref()
-        .and_then(|work| work.evidence.as_deref())
-        && collected.sources.as_ref().is_some_and(|selected| {
-            collected.required.iter().any(|&row| {
-                selected.personal().get(row).is_some_and(|source| {
-                    source.value.event_type.as_deref() == Some(inspection_event())
-                        && (source.reference.id == trigger
-                            || source.value.event_id.as_deref() == Some(trigger))
-                })
-            })
-        }) {
-        let (page, read) = game
-            .world
-            .decision_activity_inspection(&work.actor, trigger)
-            .await
-            .map_err(|error| CallFailure::World(error).at("activity-inspection"))?
-            .ok_or(CallFailure::Stale("native-response-activity-inspection"))?;
-        collected
-            .original
-            .as_mut()
-            .ok_or(CallFailure::Invalid)?
-            .retain_activity_inspection(read);
-        Some(page)
-    } else {
-        None
-    };
     let mut rows = std::mem::take(&mut collected.required);
     let mut required_count = rows.len();
     rows.extend(collected.approved.iter().map(|&(row, _)| row));
@@ -600,18 +576,26 @@ async fn finish_prepared(
             .original
             .as_ref()
             .is_some_and(RuntimeNpcRead::stage_capture_enabled);
+    let original = Arc::new(collected.original.take().ok_or(CallFailure::Invalid)?);
+    let initiating = Arc::new(std::mem::take(&mut collected.initiating));
+    let event_sources = collected.sources.as_ref().filter(|_| !initiating.is_empty())
+        .map(|sources| (Arc::clone(&original), sources.ordinal(), Arc::clone(&initiating)));
     let mut current = capture_offers(
         game,
         work,
         consumer(work).as_str(),
-        inspection
-            .as_mut()
-            .and_then(RuntimeActivityDecisionPage::take_navigation),
+        collected.learned_starts.take(),
         guard_threat,
+        event_sources,
         stage_capture,
         "current-offers",
     )
     .await?;
+    if !current.learned_offer_coverage_complete() {
+        eprintln!("NPC learned method start coverage incomplete");
+    }
+    collected.original = Some(Arc::try_unwrap(original).map_err(|_| CallFailure::Invalid)?);
+    collected.initiating = Arc::try_unwrap(initiating).map_err(|_| CallFailure::Invalid)?;
     if let Some(dependency) = guard_dependency
         && let Some(index) = (required_count..rows.len()).find(|&index| rows[index] == dependency)
         && current.offers_recent_guard()
@@ -624,29 +608,43 @@ async fn finish_prepared(
     }
     let through = collected.through.max(current.accepted_cut());
     // The projection has separate custody from the captured evidence it renders.
-    let mut projection =
-        collected.projection_custody(&current, ProjectionPurpose::Decision, budget)?;
-    if let Some(trigger) = &work.automatic && !trigger.causes.is_empty() {
-        // One relation can add two existing aliases, a clock range, and
-        // fixed prose to the prompt. Fund those values before formatting.
+    let reserve_projection = |read: &RuntimeNpcRead| {
+        let mut projection =
+            collected.projection_custody(read, ProjectionPurpose::Decision, budget)?;
+        // These exact role links are part of the required initiating evidence.
+        // They add a structured role and one existing request-local handle each.
         projection
             .resize(
-                trigger.causes.len().checked_mul(2048)
+                read.event_participant_count().checked_mul(512)
                     .and_then(|bytes| bytes.checked_add(projection.bytes()))
                     .ok_or_else(|| capacity(CapacityError))?,
             )
             .map_err(capacity)?;
-    }
-    if let Some(page) = &inspection {
-        projection
-            .resize(
-                page.admitted_bytes()
-                    .checked_mul(8)
-                    .and_then(|bytes| bytes.checked_add(projection.bytes() + 1024))
-                    .ok_or_else(|| capacity(CapacityError))?,
-            )
-            .map_err(capacity)?;
-    }
+        if let Some(trigger) = &work.automatic && !trigger.causes.is_empty() {
+            // One relation can add two existing aliases, a clock range, and
+            // fixed prose to the prompt. Fund those values before formatting.
+            projection
+                .resize(
+                    trigger.causes.len().checked_mul(2048)
+                        .and_then(|bytes| bytes.checked_add(projection.bytes()))
+                        .ok_or_else(|| capacity(CapacityError))?,
+                )
+                .map_err(capacity)?;
+        }
+        Ok::<_, CallFailure>(projection)
+    };
+    let mut projection = match reserve_projection(&current) {
+        Err(error) if matches!(error.cause().1,
+            CallFailure::World(WorldError::Simulation(inner)) if inner.is_capacity()
+        ) => {
+            if !current.discard_unissued_learned_offers().map_err(packet_failure)? {
+                return Err(error);
+            }
+            eprintln!("NPC learned method start coverage incomplete at projection capacity");
+            reserve_projection(&current)?
+        }
+        result => result?,
+    };
     let projection_bytes = projection.bytes();
     let clock = PersonalClock {
         read: &current,
@@ -675,13 +673,14 @@ async fn finish_prepared(
         |rows| {
             ensure_running(work)?;
             projection.resize(projection_bytes).map_err(capacity)?;
-            let (binding, mut context, addressed, speech_trigger) = project(
+            let (binding, context, addressed, speech_trigger) = project(
                 game,
                 work,
                 &current,
                 &collected.attention.ordinals,
                 collected.sources.as_ref(),
                 rows,
+                &collected.initiating,
                 ProjectionPurpose::Decision,
                 Some((
                     collected.original.as_ref().ok_or(CallFailure::Invalid)?,
@@ -689,9 +688,6 @@ async fn finish_prepared(
                 )),
                 reconsideration.as_ref().map(|input| input.remaining),
             )?;
-            if let Some(page) = &inspection {
-                finish_activity_fields(&mut context, page);
-            }
             if reconsideration.is_some()
                 && !context.offers.iter().any(|option| !option.no_intervention)
             {
@@ -848,16 +844,6 @@ fn fit_decision_recall<T>(
     render(&rows[..required_count + low]).map(|(projection, _)| projection)
 }
 
-fn finish_activity_fields(context: &mut Projection, page: &RuntimeActivityDecisionPage) {
-    context.fields["inspectedActions"] =
-        json!(page.action_texts().map(prompt_text).collect::<Vec<_>>());
-    context.fields["inspectedMethods"] = json!(
-        page.method_texts()
-            .map(|(text, status)| format!("{}. {status}", prompt_text(text)))
-            .collect::<Vec<_>>()
-    );
-}
-
 pub(super) fn binding_failure(error: WorldError) -> CallFailure {
     if let WorldError::Simulation(inner) = &error
         && let Some(reason) = inner.stale_reason()
@@ -886,8 +872,9 @@ async fn capture_offers(
     game: &Arc<CurrentServer>,
     work: &Work,
     consumer: &'static str,
-    inspection: Option<openlegend_simulation::activity::ActivityInspectionNavigation>,
+    learned_starts: Option<openlegend_simulation::runtime::RuntimeNpcLearnedStarts>,
     guard_threat: Option<RuntimeNpcGuardThreat>,
+    event_sources: Option<(Arc<RuntimeNpcRead>, usize, Arc<Vec<usize>>)>,
     stage_capture: bool,
     stage: &'static str,
 ) -> Result<RuntimeNpcRead, CallFailure> {
@@ -896,8 +883,9 @@ async fn capture_offers(
             game.clone(),
             &work.actor,
             consumer,
-            inspection,
+            learned_starts,
             guard_threat,
+            event_sources,
             stage_capture,
             &work.reviewing_personal_sources(true),
         )
@@ -914,7 +902,7 @@ async fn capture_origin(
     stage_capture: bool,
 ) -> Result<RuntimeNpcRead, CallFailure> {
     game.world
-        .capture_npc_read(&work.actor, consumer, stage_capture)
+        .capture_npc_read(&work.actor, consumer, stage_capture, true)
         .await
         .map_err(|error| CallFailure::World(error).at("original-read"))
 }
@@ -926,6 +914,7 @@ fn project(
     original_attention: &[usize],
     selected: Option<&PersonalSources>,
     rows: &[usize],
+    initiating: &[usize],
     purpose: ProjectionPurpose,
     mut original_read: Option<(&RuntimeNpcRead, &mut ByteReservation)>,
     remaining_offers: Option<&[String]>,
@@ -1065,14 +1054,20 @@ fn project(
     if target_event.is_some() && trigger.is_none() {
         return Err(CallFailure::Stale("decision-heard-source"));
     }
-    let addressed =
-        trigger.is_some_and(|row| row.value.trigger_kind.as_deref() == Some("addressed_speech"));
+    let initiating_sources = || {
+        initiating.iter().filter_map(|&row| selected?.personal().get(row))
+    };
+    let addressed = if work.automatic.is_some() {
+        initiating_sources().any(PersonalSource::is_addressed_speech)
+    } else {
+        trigger.is_some_and(PersonalSource::is_addressed_speech)
+    };
     let speech_trigger = decision
         && work
             .automatic
             .as_ref()
             .is_none_or(|trigger| !trigger.route_choice && trigger.causes.is_empty() && trigger.goal_reviews.is_empty())
-        && speech_only(&work.source, &source_entries);
+        && speech_only(initiating_sources(), read);
     if consumer == RuntimeNpcConsumer::Chat && !addressed {
         return Err(CallFailure::Stale("decision-heard-addressing"));
     }
@@ -1102,6 +1097,19 @@ fn project(
         let event_time = display_time(at);
         let mut fact = experience_fact(entry, &display, at, &event_time, decision_time, clock);
         let inventory = selected.ok_or(CallFailure::Invalid)?.ordinal();
+        if decision {
+            let participants: Vec<_> = read.event_participants(inventory, ordinal)
+                .map(|(role, body)| {
+                    let reference = body.map_or_else(
+                        || self_reference.clone(),
+                        |body| alias(&reference_key, "body", body),
+                    );
+                    json!({"role":role,"reference":reference})
+                }).collect();
+            if !participants.is_empty() {
+                fact["currentParticipants"] = Value::Array(participants);
+            }
+        }
         if let Some(references) = &value.literal_references {
             let literal = match entry.reference.kind {
                 PersonalSourceKind::Memory => value.summary.as_ref(),
@@ -1205,7 +1213,7 @@ fn project(
         rendered_trigger
     {
         let speech = trigger.is_speech(read);
-        let heading = if addressed {
+        let heading = if trigger.is_addressed_speech() {
             "Addressed speech (to me)"
         } else if speech {
             "Nearby speech"
@@ -1214,10 +1222,15 @@ fn project(
         } else {
             "World change"
         };
-        let experience = experience_fact(trigger, &display, at, &event_time, decision_time, clock);
+        let mut trigger_experience = experience_fact(trigger, &display, at, &event_time, decision_time, clock);
+        if let Some(participants) = experience[trigger_index.ok_or(CallFailure::Invalid)?]
+            .get("currentParticipants")
+        {
+            trigger_experience["currentParticipants"] = participants.clone();
+        }
         let mut facts = json!({
-            "observerRelationship": experience["observerRelationship"],
-            "experience": experience,
+            "observerRelationship": trigger_experience["observerRelationship"],
+            "experience": trigger_experience,
             "eventTime": event_time,
             "ageGameSeconds": clock.elapsed(at, now),
         });
@@ -1419,7 +1432,9 @@ fn project(
             "agency":work_facts,"currentSupport":self_facts.support,"publicSurfaces":[],
             "now":display_time(now),"simTime":clock.value(now),"recall":recall,"experience":experience,
             "surroundings":surroundings,"receivedSituation":{"measuredAt":clock.value(now),"bodies":scene},
-            "activityRequests":activity_requests(game,read.activity_facts().map_err(packet_failure)?,&canonical)?,
+            "activityRequests":activity_requests(
+                game, read.activity_facts().map_err(packet_failure)?, &canonical,
+            )?,
             "possessions":possessions,"notepad":null,
             "knowledge":knowledge_text,"references":descriptions,"situationQueries":true,
         });
@@ -1654,21 +1669,17 @@ fn trade_basket_menu(
 /// Only the exact causes of this decision determine the conversational
 /// shortcut. Recalled context can contain unrelated physical events.
 /// See docs/memory-architecture.md#every-semantic-decision-uses-an-event-or-intent-sentence.
-fn speech_only(causes: &[PersonalSourceRef], entries: &[(usize, &PersonalSource)]) -> bool {
+fn speech_only<'a>(
+    causes: impl Iterator<Item = &'a PersonalSource>,
+    read: &RuntimeNpcRead,
+) -> bool {
     let mut heard = false;
-    for cause in causes {
-        if cause.kind != PersonalSourceKind::Awareness {
-            return false;
-        }
-        let Some((_, row)) = entries.iter().find(|(_, row)| &row.reference == cause) else {
-            return false;
-        };
+    for row in causes {
         let value = &row.value;
-        if value.speech.is_none() {
+        if !row.is_speech(read) || value.speech.is_none() {
             return false;
         }
-        heard |= value.event_type.as_deref() == Some("speech")
-            && value.modality.as_deref() != Some("observed");
+        heard |= row.is_heard_speech();
     }
     heard
 }
@@ -2199,7 +2210,8 @@ fn activity_requests(
         permitted.push(entry);
     }
     let warnings: Vec<_> = read.warnings.iter().map(prompt_text).collect();
-    Ok(json!({"requests":game.cognition.requests,"choices":permitted,"warnings":warnings}))
+    let requests = &game.cognition.requests;
+    Ok(json!({"requests":requests,"choices":permitted,"warnings":warnings}))
 }
 
 fn feelings(read: &RuntimeNpcFeelings) -> Result<String, CallFailure> {

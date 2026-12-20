@@ -17,7 +17,7 @@ use openlegend_simulation::text::JsText;
 use serde::de::{DeserializeSeed, IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
 use std::mem::size_of;
 use std::pin::Pin;
@@ -445,7 +445,11 @@ impl Store {
             tables.insert(table.name.clone(), records);
         }
         let originals = {
-            let (_selection, ids) = hot_occurrence_ids(&tables["world_hot_events"], &self.budget)?;
+            let (_selection, ids) = opening_occurrence_ids(
+                &tables["world_hot_events"],
+                &tables["sim_projectiles"],
+                &self.budget,
+            )?;
             if ids.is_empty() {
                 Vec::new()
             } else {
@@ -645,19 +649,32 @@ impl Store {
     }
 }
 
-/// Borrow the exact currently retained original IDs from hot canonical pointers.
-/// The caller retains selection custody through its source read.
-pub(super) fn hot_occurrence_ids<'a>(
+/// Borrow hot original IDs and exact active-flight release dependencies. The
+/// caller retains selection custody through its source read.
+pub(super) fn opening_occurrence_ids<'a>(
     hot: &'a [InstalledRow],
+    flights: &'a [InstalledRow],
     budget: &ByteBudget,
 ) -> StoreResult<(ByteReservation, Vec<&'a str>)> {
     #[derive(Deserialize)]
     struct Pointer<'a> {
         id: &'a str,
     }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Flight<'a> {
+        #[serde(borrow)]
+        release_watch: Option<Release<'a>>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Release<'a> {
+        event_id: &'a str,
+    }
     let storage = budget
         .reserve(
             hot.iter()
+                .chain(flights)
                 .try_fold(0usize, |bytes, row| {
                     bytes
                         .checked_add(64)?
@@ -666,14 +683,27 @@ pub(super) fn hot_occurrence_ids<'a>(
                 .ok_or(StoreError::Capacity)?,
         )
         .map_err(|_| StoreError::Capacity)?;
-    let ids = hot
-        .iter()
-        .map(|row| {
-            serde_json::from_str::<Pointer<'_>>(&row.payload)
-                .map(|pointer| pointer.id)
-                .map_err(|_| StoreError::InvalidRecord)
-        })
-        .collect::<StoreResult<Vec<_>>>()?;
+    let mut dependencies = HashSet::new();
+    dependencies
+        .try_reserve(flights.len())
+        .map_err(|_| StoreError::Capacity)?;
+    for row in flights {
+        let flight: Flight<'_> =
+            serde_json::from_str(&row.payload).map_err(|_| StoreError::InvalidRecord)?;
+        if let Some(release) = flight.release_watch {
+            dependencies.insert(release.event_id);
+        }
+    }
+    let count = hot.len().checked_add(dependencies.len()).ok_or(StoreError::Capacity)?;
+    let mut ids = Vec::new();
+    ids.try_reserve_exact(count).map_err(|_| StoreError::Capacity)?;
+    for row in hot {
+        let pointer: Pointer<'_> =
+            serde_json::from_str(&row.payload).map_err(|_| StoreError::InvalidRecord)?;
+        dependencies.remove(pointer.id);
+        ids.push(pointer.id);
+    }
+    ids.extend(dependencies);
     Ok((storage, ids))
 }
 
@@ -788,13 +818,7 @@ pub(super) async fn admitted_query_bounded(
             .checked_sub(transfer)
             .ok_or(StoreError::Capacity)?;
     }
-    // Wire buffers and driver row descriptors can overlap. The decoder admits
-    // shape-dependent carrier storage separately before building a Rust graph.
-    let bytes = bytes
-        .checked_mul(16)
-        .and_then(|total| total.checked_add(count.checked_mul(1024)?))
-        .ok_or(StoreError::Capacity)?;
-    let allowance = budget.reserve(bytes).map_err(|_| StoreError::Capacity)?;
+    let allowance = reserve_transfer(budget, count, bytes)?;
     let rows =
         openlegend_simulation::profile_result!(BODY, transaction.query(selection, params)).await?;
     openlegend_simulation::profile_count!(BODY_ROWS, rows.len() as u64);
@@ -802,6 +826,23 @@ pub(super) async fn admitted_query_bounded(
         return Err(StoreError::StaleCut);
     }
     Ok((allowance, rows))
+}
+
+/// Reserve the wire and row descriptors before fetching a result. Use a
+/// proven bound on both row count and total row_to_json bytes, or obtain
+/// them via admitted_query. Hold this reservation until the rows are dropped.
+pub(super) fn reserve_transfer(
+    budget: &ByteBudget,
+    count: usize,
+    bytes: usize,
+) -> StoreResult<ByteReservation> {
+    // Wire buffers and driver row descriptors can overlap. The decoder admits
+    // shape-dependent carrier storage separately before building a Rust graph.
+    let bytes = bytes
+        .checked_mul(16)
+        .and_then(|total| total.checked_add(count.checked_mul(1024)?))
+        .ok_or(StoreError::Capacity)?;
+    budget.reserve(bytes).map_err(|_| StoreError::Capacity)
 }
 
 fn current_select(table: &Table, predicate: &str) -> String {

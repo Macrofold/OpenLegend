@@ -8,7 +8,7 @@ use crate::{
     boot::CurrentServer,
     decision_dispatch::{
         CallFailure, DecisionDispatch, PreparedCall, ProviderDisclosure, decode_provider,
-        macrofold_generation_text,
+        macrofold_generation_text, openai_generation_text,
     },
     decision_render::provider::{self, Generation},
     live_save::LiveSaves,
@@ -414,11 +414,13 @@ pub(super) async fn collect(
             },
             max_output_tokens: model.output_tokens,
             stream: false,
+            direct_json_schema_bytes: None,
         };
         let request = provider::generation_request(
             &model.destination,
             &model.requested,
             model.route(&amount, deadline),
+            model.direct_prices.as_ref(),
             generation,
             &id,
             budget,
@@ -443,10 +445,7 @@ pub(super) async fn collect(
                     },
                     requested_model: model.requested.clone(),
                     context_digest: digest,
-                    macrofold_billing_mode: billing.map(|mode| match mode {
-                        crate::provider_transport::macrofold::BillingMode::Byok => "byok",
-                        crate::provider_transport::macrofold::BillingMode::Managed => "managed",
-                    }),
+                    macrofold_billing_mode: billing.map(|mode| mode.as_str()),
                     deadline,
                     evidence_cut: ticket.accepted_cut(),
                     preview: None,
@@ -462,8 +461,7 @@ pub(super) async fn collect(
                             macrofold_generation_text(response)?, &decode_budget, interpreting,
                         )
                     } else {
-                        let text = provider::direct_text(response, &decode_budget)
-                            .map_err(|_| CallFailure::Invalid)?;
+                        let text = openai_generation_text(response, &decode_budget)?;
                         prompt::decode(&text.text, &decode_budget, interpreting)
                     }
                 }),

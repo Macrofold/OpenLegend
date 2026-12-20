@@ -1701,12 +1701,15 @@ impl ResponseCursor {
                                             .operation(self.index)
                                             .ok_or(ExecutionError::Invariant)?;
                                         let requested = actions::mode(op.data)?;
-                                        if input.mode != requested
-                                            || !matches!(requested, crate::plans::PlanMode::Enqueue)
-                                                && self.initial_generation
-                                                    != Some(self.bindings.input.expected_plan)
-                                        {
-                                            let outcome=self.result(false,"stale-plan","The requested work mode or the current task changed.")?;
+                                        let stale = requested != crate::plans::PlanMode::Enqueue
+                                            && self.initial_generation
+                                                != Some(self.bindings.input.expected_plan);
+                                        if let Some((code, message)) = actions::work_refusal(
+                                            stale,
+                                            actions::transition(input.mode),
+                                            requested,
+                                        ) {
+                                            let outcome = self.result(false, code, message)?;
                                             self.store(core, outcome)?;
                                         } else {
                                             self.begin_intent(

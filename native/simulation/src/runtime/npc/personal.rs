@@ -130,6 +130,16 @@ impl RuntimeNpcPersonalSource {
         self.activity_result
     }
 
+    pub fn is_addressed_speech(&self) -> bool {
+        self.reference.kind == PersonalSourceKind::Awareness
+            && self.value.trigger_kind.as_deref() == Some(TriggerKind::AddressedSpeech.as_str())
+    }
+
+    pub fn is_heard_speech(&self) -> bool {
+        self.value.speech.is_some()
+            && self.value.modality.as_deref() == Some(ExperienceModality::Heard.as_str())
+    }
+
     /// An acquired speech event can establish that someone spoke without
     /// supplying their words or identity.
     pub fn is_speech(&self, read: &RuntimeNpcRead) -> bool {

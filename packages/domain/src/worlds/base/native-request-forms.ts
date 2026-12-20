@@ -141,15 +141,6 @@ const inspectRecord = simple(
   }),
   { covers: false },
 );
-const inspectWork = simple(
-  'base:inspect-past-work',
-  'Inspect your past work',
-  'inspect-activities',
-  {},
-  {},
-  (_world, actorId, id) => ({ id, actorId, type: 'inspect-activities', after: -1 }),
-  { covers: false },
-);
 
 const transferItems: Role = {
   ids: ({ observed }) => [
@@ -1393,7 +1384,6 @@ const forms = [
   inspectOwn,
   inspectContainer,
   inspectRecord,
-  inspectWork,
   transfer,
   stock,
   equip,

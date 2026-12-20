@@ -11,7 +11,7 @@ import { BASE_WATCH_TERM_INSTRUCTIONS } from '../../../packages/domain/src/world
 import { z } from 'zod';
 import { worldPointFromModel, type ModelSpatialFrame } from './model-spatial-frame.js';
 import { movementProposalInstructions, type ProposalCapability } from './decision-prompt-text.js';
-export const COGNITION_VERSION = 'cognition-v34-compact-operations';
+export const COGNITION_VERSION = 'cognition-v37-shared-method-attention';
 
 /** Complete model instructions and context must fit before dispatch. */
 export const CONTEXT_BYTE_LIMIT = 100_000;

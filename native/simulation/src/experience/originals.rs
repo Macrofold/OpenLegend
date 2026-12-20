@@ -65,7 +65,7 @@ impl PersonalSourceRecord {
         let _decode = budget
             .reserve(encoded_body_bound(&self.payload)?)
             .map_err(|_| ExperienceError::Capacity)?;
-        let body = header_input::header_input(&self.payload)?;
+        let body = header_input::header_input(&self.payload, None)?;
         let body = object(&body)?;
         let immediate = source_references(
             body.get("sources")

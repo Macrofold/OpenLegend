@@ -8,6 +8,11 @@ export interface AttemptBudgetSnapshot {
   uncertainUsd: number;
 }
 
+// Alias a is the monetary ledger. A launch counts every linked purchase,
+// including speech. Uncertain holds are already included in spent.
+const reserved = "CASE WHEN a.status='reserved' THEN a.reserved ELSE 0 END";
+export const attemptExposureSql = `a.spent + ${reserved}`;
+
 /** Later evidence cannot move an admitted obligation to another execution or funding mode. */
 export function assertAttemptReceiptContinuity(
   prior:
@@ -93,7 +98,7 @@ export async function readAttemptBudget(
   const row = await db
     .prepare(
       `SELECT COALESCE(SUM(a.spent),0) AS spent,
-      COALESCE(SUM(CASE WHEN a.status='reserved' THEN a.reserved ELSE 0 END),0) AS reserved,
+      COALESCE(SUM(${reserved}),0) AS reserved,
       COALESCE(SUM(CASE WHEN a.status='uncertain' THEN a.spent ELSE 0 END),0) AS uncertain
       FROM attempts a JOIN attempt_budgets b ON b.attempt_id=a.id WHERE b.budget_id IN (${ids.map(() => '?').join(',')})`,
     )

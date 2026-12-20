@@ -1,8 +1,8 @@
 # Combat and threat responses: feature specification
 
-| Status      | Current progress                                                                                                                     | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Readiness and demand-driven admission are implemented; bounded experiments separate mechanics from remaining behavior/timing limits. | 2026-11-28   |
+| Status      | Current progress                                                                                        | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Mechanical response changes are experimental. Timing, play and the separate cognition work remain open. | 2026-12-19   |
 
 **Behavior alignment updated:** 2026-11-05T06:15:00Z.
 
@@ -52,6 +52,16 @@ the cadence. This does not change animal speed, avoidance, preparation or harm.
 [The timing contract](combat-and-threat-responses-tech-design.md#demand-driven-durability-and-reaction-admission) separates the observed late first judgment, the identified save gate and unmeasured contributors. It defines the existing owners, lifecycle checks and independent Lab/ordinary-clock measurements.
 
 Qualification must distinguish an opportunity delivered too late, an informed choice not to defend, a chosen action refused because circumstances changed, and a defense that physically failed. A surprise attack may reasonably land before deliberation. A reliable, readable fight must also demonstrate useful responses to advance warning under the ordinary game clock; a Lab run that holds time during inference cannot establish that alone.
+
+### Several people reacting to the same attack
+
+**Mechanical changes in [CTR08 qualification](../maintainers/combat-and-threat-responses.md#ctr08--reconsideration-and-prompt-service).** When Mara is hit in view of Ada, Tavin and a mercenary, each responds to what they personally perceived. Once able to decide, nobody waits for another character's reply or an unrelated game update when there is room to start. Someone already answering Ada keeps their own pending evidence. New blows can inform reconsideration without buying a decision for every blow. Play continues during deliberation.
+
+- If the observer perceived someone's part in the attack and has kept them in sight, keep that person available for this decision even when attention moves on. Distinguish who struck whom. This can allow a warning to the assailant, aid for the injured person or a legal response in self-defense. Feeling a blow from behind alone cannot identify a target. Losing sight breaks this link. A warning aimed through that link cannot silently switch to another person. A character can still call to someone they know by other means.
+- [Useful learned methods](action-experience-feature-spec.md#learned-methods-in-ordinary-decisions) can appear without spending a turn on past work, in danger or at peace. Keep learned skills and reactions such as evasion, staying put, moving, speaking or fighting where available. A character may choose silence or decline to intervene. When scores for **how to decide** are close, follow the highest one. Only a winning choice to leave things alone counts as that decision.
+- **Deferred cognition goal.** An independently chosen, valid physical response can begin while optional words are being composed. A shout and a failed move are different outcomes. Report the actual reason a move was refused. Neither a warning nor a second blow guarantees protection, a hit or an audible reply.
+
+The [technical design](combat-and-threat-responses-tech-design.md#ordinary-game-reaction-latency) defines when a response can start and how to distinguish a scheduling delay from a late decision or late audio.
 
 ## Stealth, warning and surprise integration
 

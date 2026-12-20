@@ -2,30 +2,12 @@
 //! private supports. Knowing a template never grants its future object roles.
 use super::*;
 use crate::execution::ExecutionError;
+use crate::host::retained_size::map_storage;
 use crate::host::{ByteBudget, ByteReservation};
 use crate::records::SqlCell;
 use crate::simulation::SimulationState;
-use std::mem::size_of;
-
-pub(crate) fn learning_signatures<'a>(
-    state: &'a SimulationState,
-    actor: &str,
-    budget: &ByteBudget,
-) -> Result<(Vec<&'a str>, ByteReservation), ExecutionError> {
-    let count = state
-        .activity
-        .library
-        .acquisitions
-        .get(actor)
-        .map_or(0, IndexMap::len);
-    let storage = budget.reserve(count * size_of::<&str>())?;
-    let mut signatures = Vec::with_capacity(count);
-    visit_current(state, actor, budget, |method, _| {
-        signatures.push(method.signature());
-        Ok(())
-    })?;
-    Ok((signatures, storage))
-}
+use crate::work::{WorkMeters, WorkUnit};
+use std::{mem::size_of, sync::Arc};
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -87,20 +69,26 @@ pub(in crate::activity) fn visit_current<'a>(
         &'a models::LearningAcquisition,
     ) -> Result<(), ExecutionError>,
 ) -> Result<(), ExecutionError> {
-    visit_current_while(state, actor, budget, |method, acquisition| {
-        visit(method, acquisition)?;
-        Ok(true)
+    visit_current_metered(state, actor, None, budget, |method, acquisition, _| {
+        visit(method, acquisition)
     })
 }
 
-pub(super) fn visit_current_while<'a>(
+/// Visit only this actor's acquired definitions under one native meter. The
+/// manifest projection and exact comparison (including mismatches) are reused
+/// throughout this synchronous read. The callback may charge further work to
+/// the same meter; nothing in the comparison cache survives the read. With a
+/// selection, resolve just those method IDs in their original library order.
+pub(super) fn visit_current_metered<'a>(
     state: &'a SimulationState,
     actor: &str,
+    selected: Option<&[super::meaning::LearnedMethodRef]>,
     budget: &ByteBudget,
     mut visit: impl FnMut(
         &'a models::LearningMethod,
         &'a models::LearningAcquisition,
-    ) -> Result<bool, ExecutionError>,
+        &mut WorkMeters,
+    ) -> Result<(), ExecutionError>,
 ) -> Result<(), ExecutionError> {
     let Some(owner) = state
         .activity
@@ -111,29 +99,66 @@ pub(super) fn visit_current_while<'a>(
     else {
         return Ok(());
     };
-    let (manifest, _manifest) = super::format::manifest_shape(state, budget)?;
-    for acquisition in owner.values() {
+    let _order = selected
+        .map(|references| budget.reserve(references.len() * size_of::<usize>()))
+        .transpose()?;
+    let ordinals = selected.map(|references| {
+        let mut ordinals = Vec::with_capacity(references.len());
+        for reference in references {
+            if let Some(ordinal) = owner.get_index_of(&reference.method) {
+                ordinals.push(ordinal);
+            }
+        }
+        ordinals.sort_unstable();
+        ordinals.dedup();
+        ordinals
+    });
+    if ordinals.as_ref().is_some_and(Vec::is_empty) {
+        return Ok(());
+    }
+    let group = state.installed.work_policy.policy().group;
+    let _scratch = budget.reserve(WorkMeters::heap_bound(group)?)?;
+    let mut meter = WorkMeters::new(group)?;
+    let token = meter.begin(group)?;
+    meter.charge(&[(
+        WorkUnit::InputBytes,
+        state.installed.manifest.row.payload.len() as u64,
+    )])?;
+    let mut manifest = ManifestComparison::new(state, actor, budget)?;
+    let mut visit_one = |acquisition: &'a models::LearningAcquisition| {
+        meter.charge(&[
+            (WorkUnit::Candidates, 1),
+            (WorkUnit::InputBytes, acquisition.admitted_bytes() as u64),
+        ])?;
         if !has_support(acquisition) {
-            continue;
+            return Ok(());
         }
         let method = method_for_acquisition(state, acquisition)?;
-        if matches_installation(state, method, &manifest, budget)? && !visit(method, acquisition)? {
-            break;
+        meter.charge(&[
+            (WorkUnit::Tests, 1),
+            (WorkUnit::InputBytes, method.admitted_bytes() as u64),
+        ])?;
+        if manifest.matches(state, method, budget)? {
+            visit(method, acquisition, &mut meter)?;
+        }
+        Ok::<_, ExecutionError>(())
+    };
+    if let Some(ordinals) = ordinals {
+        for ordinal in ordinals {
+            let (_, acquisition) = owner.get_index(ordinal).ok_or(ExecutionError::Invariant)?;
+            visit_one(acquisition.as_ref())?;
+        }
+    } else {
+        for acquisition in owner.values() {
+            visit_one(acquisition.as_ref())?;
         }
     }
+    meter.finish(token)?;
     Ok(())
 }
 
-fn has_support(acquisition: &models::LearningAcquisition) -> bool {
-    acquisition
-        .body()
-        .get("supports")
-        .and_then(SqlCell::as_array)
-        .is_some_and(|supports| {
-            supports
-                .iter()
-                .any(|support| support.get("revoked").and_then(SqlCell::as_bool) != Some(true))
-        })
+pub(super) fn has_support(acquisition: &models::LearningAcquisition) -> bool {
+    acquisition.live_supports().next().is_some()
 }
 
 fn method_for_acquisition<'a>(
@@ -160,6 +185,23 @@ pub(in crate::activity) fn current_acquisition<'a>(
     id: &str,
     budget: &ByteBudget,
 ) -> Result<Option<(&'a models::LearningMethod, &'a models::LearningAcquisition)>, ExecutionError> {
+    let Some((method, acquisition)) = supported_acquisition(state, actor, id)? else {
+        return Ok(None);
+    };
+    let (manifest, _manifest) = super::format::manifest_shape(state, budget)?;
+    Ok(
+        (matches_manifest(method, &manifest, budget)? && matches_roles(state, method, budget)?)
+            .then_some((method, acquisition)),
+    )
+}
+
+/// Borrow a specific acquisition with surviving support. Callers must still
+/// check current installation, with the shared comparison below for a batch.
+pub(super) fn supported_acquisition<'a>(
+    state: &'a SimulationState,
+    actor: &str,
+    id: &str,
+) -> Result<Option<(&'a models::LearningMethod, &'a models::LearningAcquisition)>, ExecutionError> {
     let Some(acquisition) = state
         .activity
         .library
@@ -171,13 +213,82 @@ pub(in crate::activity) fn current_acquisition<'a>(
         return Ok(None);
     };
     let method = method_for_acquisition(state, acquisition)?;
-    let (manifest, _manifest) = super::format::manifest_shape(state, budget)?;
-    Ok(matches_installation(state, method, &manifest, budget)?
-        .then_some((method, acquisition.as_ref())))
+    Ok(Some((method, acquisition.as_ref())))
 }
 
-fn matches_installation(
-    state: &SimulationState,
+/// One installed shape and transient exact-string comparison results for a
+/// single actor-scoped read, including mismatches. Owned keys allow reuse
+/// across the private candidate's slices; every lookup checks the same
+/// installed world and independently resolves current support and role pins.
+pub(crate) struct ManifestComparison {
+    installed: Arc<crate::simulation::InstalledWorld>,
+    actor: String,
+    manifest: SqlCell,
+    comparisons: IndexMap<String, bool>,
+    _manifest: ByteReservation,
+    _comparisons: ByteReservation,
+}
+
+impl ManifestComparison {
+    pub(crate) fn new(
+        state: &SimulationState,
+        actor: &str,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        let count = state
+            .activity
+            .library
+            .acquisitions
+            .get(actor)
+            .map_or(0, IndexMap::len);
+        let comparisons = budget.reserve(
+            map_storage::<String, bool>(count)
+                .and_then(|bytes| bytes.checked_add(actor.len()))
+                .ok_or(ExecutionError::Capacity)?,
+        )?;
+        let (manifest, storage) = super::format::manifest_shape(state, budget)?;
+        Ok(Self {
+            installed: Arc::clone(&state.installed),
+            actor: actor.to_owned(),
+            manifest,
+            comparisons: IndexMap::with_capacity(count),
+            _manifest: storage,
+            _comparisons: comparisons,
+        })
+    }
+
+    pub(super) fn actor(&self) -> &str {
+        &self.actor
+    }
+
+    pub(super) fn matches(
+        &mut self,
+        state: &SimulationState,
+        method: &models::LearningMethod,
+        budget: &ByteBudget,
+    ) -> Result<bool, ExecutionError> {
+        if !Arc::ptr_eq(&self.installed, &state.installed) {
+            return Err(ExecutionError::InvalidCheckpoint);
+        }
+        let matches = if let Some(&matches) = self.comparisons.get(method.manifest()) {
+            matches
+        } else {
+            let matches = matches_manifest(method, &self.manifest, budget)?;
+            self._comparisons.resize(
+                self._comparisons
+                    .bytes()
+                    .checked_add(method.manifest().len())
+                    .ok_or(ExecutionError::Capacity)?,
+            )?;
+            self.comparisons
+                .insert(method.manifest().to_owned(), matches);
+            matches
+        };
+        Ok(matches && matches_roles(state, method, budget)?)
+    }
+}
+
+fn matches_manifest(
     method: &models::LearningMethod,
     manifest: &SqlCell,
     budget: &ByteBudget,
@@ -188,9 +299,14 @@ fn matches_installation(
     )?;
     let expected: SqlCell =
         serde_json::from_str(method.manifest()).map_err(|_| ExecutionError::Invariant)?;
-    if &expected != manifest {
-        return Ok(false);
-    }
+    Ok(&expected == manifest)
+}
+
+fn matches_roles(
+    state: &SimulationState,
+    method: &models::LearningMethod,
+    budget: &ByteBudget,
+) -> Result<bool, ExecutionError> {
     let roles = method
         .body()
         .get("roles")

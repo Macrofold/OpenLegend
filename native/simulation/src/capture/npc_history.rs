@@ -268,6 +268,14 @@ impl NpcHistoricalScope {
     }
 
     pub(crate) fn refusal(&self, state: &SimulationState) -> Option<&'static str> {
+        self.continuity_refusal(state).or_else(|| {
+            (!self.privacy_current(state)).then_some("native-history-privacy-revision")
+        })
+    }
+
+    /// These boundaries cannot be crossed by refreshing a finite read's
+    /// privacy proof. Disclosure also requires the current privacy revision.
+    pub(crate) fn continuity_refusal(&self, state: &SimulationState) -> Option<&'static str> {
         if state.generation != self.generation || state.physical.header.id != self.world_id {
             return Some("native-history-timeline");
         }
@@ -284,11 +292,15 @@ impl NpcHistoricalScope {
         {
             return Some("native-history-actor-life");
         }
+        None
+    }
+
+    pub(crate) fn privacy_current(&self, state: &SimulationState) -> bool {
         let revision = state
             .experience
             .actor(&self.actor_id)
             .map_or(0, |actor| actor.privacy.revision());
-        (revision != self.privacy_revision).then_some("native-history-privacy-revision")
+        revision == self.privacy_revision
     }
 
     pub(super) fn allows_selection(&self, receipts_empty: bool) -> bool {

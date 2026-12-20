@@ -14,7 +14,7 @@ use crate::{
             },
         },
     },
-    world::{ApplicationStart, WorldError},
+    world::{ApplicationStart, SourceEditKind, WorldError},
 };
 use openlegend_simulation::{
     encoding::{json_record, json_record_len, sha256_hex},
@@ -302,7 +302,7 @@ pub(crate) async fn apply(
     let publisher = saves.clone();
     let cursor = cursor.map(ConsolidationCursorWrite::share).transpose()?;
     let finish = {
-        let _source_edit = game.world.begin_source_edit(&actor)?;
+        let _source_edit = game.world.begin_source_edit(&actor, SourceEditKind::Maintenance)?;
         let _ordinary = saves.enter_ordinary().await;
         saves.check_admission(Instant::now())?;
         game.world.execute_and_publish(

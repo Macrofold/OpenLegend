@@ -390,7 +390,10 @@ pub(super) async fn speak(
                 created_at: now, completed_at: (!heard).then_some(now), outcome: None,
             }, budget).map_err(RuntimeError::application_refused)?;
             let cut = product.progress().through_cut;
-            let save = finish_saves.stage_with_job(&product, None, Some(job.clone()))?;
+            let save = finish_saves.stage_speech(
+                &product, None, Some(job.clone()),
+                crate::player_http::voices::Speaker::Player(&stage_input.scope.scope),
+            )?;
             Ok(Spoken::Accepted { job, source, cut, save })
         },
         move |fence, key, _| {

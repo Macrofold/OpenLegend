@@ -104,6 +104,21 @@ pub async fn initialize_storage(
     Ok(store.initialized_storage().await?)
 }
 
+/// Restricted to a stopped operator installation. No game route can submit
+/// billing evidence or inspect another account through this entry point.
+pub async fn voice_ledger(
+    release: &Path,
+    database: Config,
+    request: &[u8],
+) -> Result<serde_json::Value, BootError> {
+    let operation: crate::store::voices::VoiceOperation =
+        serde_json::from_slice(request).map_err(|_| "Invalid voice ledger request")?;
+    let manifest = read_manifest(release)?;
+    let budget = ByteBudget::new(TRANSIENT_BYTES);
+    let store = open_store(release, &manifest, database, &budget, false).await?;
+    operation.run(&store).await.map_err(|_| "Voice ledger operation failed. Read its current state before retrying.".into())
+}
+
 /// Export an existing stopped database and its retained current-format slots.
 pub async fn backup_world(
     release: &Path,
@@ -233,6 +248,17 @@ pub(crate) struct StartupStorage {
 }
 
 impl StartupStorage {
+    /// Read and verify the installed routing and prompt policy. Keep the
+    /// reservation for as long as the parsed policy is retained.
+    pub(crate) fn decision_policy(
+        &self,
+        release: &Path,
+    ) -> Result<(Arc<DecisionPolicy>, openlegend_simulation::host::ByteReservation), BootError> {
+        let custody = self.host.budget().reserve(4 * 1024 * 1024)?;
+        let policy = artifact(release, "cognition.json", &self.manifest.cognition_sha256, 512 * 1024)?;
+        Ok((Arc::new(policy), custody))
+    }
+
     /// Open the listener's bounded compute pool and its exclusive world store.
     /// NSC-L02 experiment: a detached route can occupy one worker for its
     /// whole search. Let another service input and saves where CPU permits.
@@ -528,13 +554,7 @@ impl CurrentServer {
         // These are finite trusted build products. Retain their independent
         // construction charge across deserialization and cold adoption.
         let view = admitted_view(release, &manifest.view_sha256, budget)?;
-        let cognition_custody = budget.reserve(4 * 1024 * 1024)?;
-        let cognition = Arc::new(artifact(
-            release,
-            "cognition.json",
-            &manifest.cognition_sha256,
-            512 * 1024,
-        )?);
+        let (cognition, cognition_custody) = startup.decision_policy(release)?;
         let assets = navigation
             .map(|_| {
                 InstalledAssets::load(

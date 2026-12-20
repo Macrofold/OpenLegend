@@ -7,7 +7,7 @@ use crate::{
     live_save::LiveSaves,
     player_references::{RecentEditReference, ReferenceIssuer},
     store::{PreparedPrivacyEdit, StoreError},
-    world::{ProtectedCommit, WorldError},
+    world::{ProtectedCommit, SourceEditKind, WorldError},
 };
 use openlegend_simulation::{
     commands::Outcome,
@@ -170,7 +170,7 @@ pub(crate) async fn edit(
     if !current {
         return Err(AccessError::Changed.into());
     }
-    let _withdrawal = game.world.begin_source_edit(&target)?;
+    let _withdrawal = game.world.begin_source_edit(&target, SourceEditKind::Withdrawal)?;
     // Keep imported snapshots fenced during the SQL write, including rollback.
     let _lab_withdrawal = crate::lab::SourceWithdrawal::new(authority.clone())?;
     let _barrier = saves.enter_protected().await?;

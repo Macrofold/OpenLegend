@@ -1247,6 +1247,15 @@ public:
         }
     }
 
+    void ShowSpeech()
+    {
+        RecordQuery.Reset();
+        EventAt.Reset();
+        RecordSearch->SetText(FText::GetEmpty());
+        EventCategory = TEXT("speech");
+        ReloadFirst();
+    }
+
     bool Open(EReading Mode, bool InJournal)
     {
         const bool bWasJournal = bJournal;
@@ -4917,6 +4926,14 @@ public:
     TFunction<bool()> CanEndTrade;
     TFunction<bool()> CanWriteJournal;
     TFunction<FObject()> RetainedJournalCommand;
+    bool ShowingEvents() const
+    {
+        return Active && (Active == QuickEvents || (bJournal && Section == EReading::Events));
+    }
+    void FilterSpeech()
+    {
+        if (OpenJournal(EReading::Events) && Active) Active->ShowSpeech();
+    }
     void OpenPlans(bool bReviewReminder)
     {
         if (OpenJournal(EReading::Plans) && bReviewReminder && Active) Active->ReviewJournalReminder();
@@ -5135,6 +5152,16 @@ void ReportOpenLegendInventoryChanged(SWidget& Widget)
 void ReportOpenLegendJournalWrite(SWidget& Widget, const FObject& Command, bool bSaved)
 {
     static_cast<SOpenLegendReadingWorkspace&>(Widget).JournalWriteResult(Command, bSaved);
+}
+
+bool OpenLegendShowingEvents(const SWidget& Widget)
+{
+    return static_cast<const SOpenLegendReadingWorkspace&>(Widget).ShowingEvents();
+}
+
+void OpenLegendFilterSpeech(SWidget& Widget)
+{
+    static_cast<SOpenLegendReadingWorkspace&>(Widget).FilterSpeech();
 }
 
 void OpenOpenLegendPlans(SWidget& Widget, bool bReviewReminder)

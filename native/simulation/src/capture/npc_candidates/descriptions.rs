@@ -141,6 +141,7 @@ pub struct NpcDescriptionsRequest {
     activity_labels: Vec<crate::capture::NpcActivityLabel>,
     installed: Arc<crate::simulation::InstalledWorld>,
     prepared_text_bytes: usize,
+    learned_bytes: usize,
     storage: ByteReservation,
 }
 
@@ -199,6 +200,19 @@ impl NpcDescriptionsRequest {
         &self.activity_labels
     }
 
+    /// Optional learned offers form the final suffix. A local formatter may
+    /// return just the ordinary prefix when it cannot fund their descriptions.
+    pub fn ordinary_offer_count(&self) -> usize {
+        self.offers
+            .iter()
+            .rposition(|offer| !matches!(offer.meaning, NpcOfferMeaning::Learned { .. }))
+            .map_or(0, |last| last + 1)
+    }
+
+    pub fn ordinary_admitted_bytes(&self) -> Option<usize> {
+        self.admitted_bytes().checked_sub(self.learned_bytes)
+    }
+
     pub fn has_action(&self) -> bool {
         self.context.myself.has_action
     }
@@ -247,7 +261,7 @@ impl NpcDescriptionsRequest {
 
     pub(super) fn prepare(
         core: &mut CoreMutation<'_>,
-        mut context: DescriptionContext,
+        context: &mut Option<DescriptionContext>,
         targets: &[Target],
         offers: &[PreparedNpcOffer],
         activity: &NpcActivityRead,
@@ -255,16 +269,20 @@ impl NpcDescriptionsRequest {
         budget: &ByteBudget,
     ) -> Result<Arc<Self>, ExecutionError> {
         use crate::capture::NpcActivityLabel;
-        for body in &mut context.bodies {
+        for body in &mut context.as_mut().ok_or(ExecutionError::Invariant)?.bodies {
             body.visible = targets
                 .binary_search_by_key(&body.ordinal, |target| target.body)
                 .ok()
                 .is_some_and(|index| targets[index].visible);
         }
         let mut prepared_text_bytes = 0usize;
+        let mut learned_bytes = 0usize;
         let bytes = offers.iter().try_fold(
             size_of::<Self>() + 2 * size_of::<usize>(),
             |bytes, offer| {
+                let entry = size_of::<NpcDescriptionOffer>()
+                    .checked_add(offer.id.len())?
+                    .checked_add(offer.temporary.heap_bytes()?)?;
                 let meaning = match &offer.meaning {
                     NpcOfferMeaning::Continuation { action_type, .. } => {
                         action_type.heap_bytes()?
@@ -277,16 +295,14 @@ impl NpcDescriptionsRequest {
                         0
                     }
                     NpcOfferMeaning::Learned { choice } => {
-                        prepared_text_bytes = prepared_text_bytes.checked_add(choice.description.storage_bytes())?;
+                        let text = choice.description.storage_bytes();
+                        prepared_text_bytes = prepared_text_bytes.checked_add(text)?;
+                        learned_bytes = learned_bytes.checked_add(entry)?.checked_add(text)?;
                         0
                     }
                     _ => 0,
                 };
-                bytes
-                    .checked_add(size_of::<NpcDescriptionOffer>())?
-                    .checked_add(offer.id.len())?
-                    .checked_add(meaning)?
-                    .checked_add(offer.temporary.heap_bytes()?)
+                bytes.checked_add(entry)?.checked_add(meaning)
             },
         );
         let bytes = activity.labels.iter().try_fold(
@@ -311,7 +327,7 @@ impl NpcDescriptionsRequest {
         );
         Ok(Arc::new(Self {
             binding,
-            context,
+            context: context.take().ok_or(ExecutionError::Invariant)?,
             offers: offers
                 .iter()
                 .map(|offer| NpcDescriptionOffer {
@@ -326,6 +342,7 @@ impl NpcDescriptionsRequest {
             activity_labels: activity.labels.clone(),
             installed: Arc::clone(&core.state.installed),
             prepared_text_bytes,
+            learned_bytes,
             storage,
         }))
     }
