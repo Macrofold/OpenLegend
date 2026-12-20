@@ -31,12 +31,12 @@ def render_1to1_wayfarer(render_views, out_dir: Path, samples: int, w: int = 600
     render_views(
         build_id='M050-F000', pieces=p_nock, comp_morphs=comp, body_anim=anim,
         samples=samples, width=w, height=h, focus_z_range=(1.08, 1.72),
-        views=[('vf', -12.0, tmp / 'vest_front.png'), ('vb', 155.0, tmp / 'vest_back.png')],
+        views=[('vf', 0.0, tmp / 'vest_front.png'), ('vb', 180.0, tmp / 'vest_back.png')],
     )
     render_views(
         build_id='M050-F000', pieces=p_nock, comp_morphs=comp, body_anim=anim, clay_mode=True,
         samples=samples, width=w, height=h, focus_z_range=(1.08, 1.72),
-        views=[('vc', -14.0, tmp / 'vest_clay.png')],
+        views=[('vc', 0.0, tmp / 'vest_clay.png')],
     )
     render_views(
         build_id='M050-F000', pieces=p_full, comp_morphs=comp, body_anim=anim,
@@ -67,7 +67,7 @@ def render_1to1_wayfarer(render_views, out_dir: Path, samples: int, w: int = 600
     rows = [
         [
             ('1:1 g02 Quilted Vest & Lacing', tmp / 'vest_front.png'),
-            ('1:1 g02 Vest Bare Clay (0 Z-Fight)', tmp / 'vest_clay.png'),
+            ('1:1 g02 Vest Bare Clay', tmp / 'vest_clay.png'),
             ('1:1 g02 Rear Quilting & Side Buckles', tmp / 'vest_back.png'),
             ('1:1 g05 Clasp, Hood & Open Lapels', tmp / 'cloak_top.png'),
         ],
@@ -120,7 +120,7 @@ def render_1to1_archer(render_views, anims_dir: Path, out_dir: Path, samples: in
     render_views(
         build_id='M050-F000', pieces=p_base, comp_morphs=comp, body_anim=None,
         samples=samples, width=w, height=h, focus_z_range=(0.0, 0.62),
-        views=[('bt', -30.0, tmp / 'archer_boots.png')],
+        views=[('bt', -6.0, tmp / 'archer_boots.png')],
     )
     render_views(
         build_id='M050-F000', pieces=p_base, comp_morphs=comp, body_anim=None,

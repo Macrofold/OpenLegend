@@ -202,14 +202,19 @@
           "name": "Wayfarer Hooded Cloak / Mantle",
           "authoringMethod": "retopo_and_4k_to_2k_native_bake_from_highpoly_meshy_donor_usd_to_ue5_chaos_cloth_asset",
           "authoritativeHighPolyDonor3D": {
+            "workspaceRel": "ue5-wardrobe-v2/donors_v2/g05_thrown_back/model.glb",
+            "bytes": 53559076,
+            "sha256": "d7e3b25fcc2642a07a49c5ef777d9be4d93ec8cc9f368f5aa210ebc7a8b4ee9a"
+          },
+          "openFrontSetB2D": {
+            "workspaceRel": "ue5-wardrobe-v2/refs_v2/g05_thrown_back_setB.png",
+            "bytes": 5313013,
+            "sha256": "0b7082fb0d2188c05f244f216007c8a6ffa7805719c3ac383fec5d7f98b3bbf6"
+          },
+          "supersededClosedBellDonor3D": {
             "workspaceRel": "ue5-wardrobe-v2/donors_v2/g05_open_cloak/model.glb",
             "bytes": 69267152,
             "sha256": "6e0c6af62e2a6fb53d51421e9683098555b8bb43a9f5d7d1c599233d2bb5e875"
-          },
-          "openFrontSetB2D": {
-            "workspaceRel": "ue5-wardrobe-v2/refs_v2/g05_open_cloak_setB.png",
-            "bytes": 7445650,
-            "sha256": "0a58badc94e2dd6f117fd30b8631124ae93a48fbde75e4882391d0d948ea9a00"
           },
           "supersededClosedFrontDonor3D": {
             "workspaceRel": "2026-11-25-garment-authoring-proof/archive-v4/donors/g05-meshy/model.glb",

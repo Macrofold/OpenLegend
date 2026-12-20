@@ -82,21 +82,24 @@ def _split_p01_torso_plates_pre_bake(lo_obj: bpy.types.Object, bbox: np.ndarray)
     bm.edges.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
 
-    # 1) Armhole planes separating breastplate/backplate from L/R overhanging pauldrons (strictly above waist `z > mn[2]+0.44*dz`)
+    # 1) Armhole planes separating breastplate/backplate from L/R overhanging pauldrons (strictly above waist `z > mn[2]+0.44*dz`
+    #    and outboard at `0.228 * dx` with gentle `0.06` tilt so the cut NEVER slices into the curved outer breastplate
+    #    chest wall — eliminates the left-chest staircase bite in `open_armet_front.png` & `stage1_p01_torso.png`, `M4.7 #6`!)
     z_arm_lo = float(mn[2]) + 0.44 * dz
     for sgn in (1.0, -1.0):
-        px = cx + sgn * 0.205 * dx
-        sub = [f for f in bm.faces if float(f.calc_center_median().z) > z_arm_lo and (float(f.calc_center_median().x) - cx) * sgn > 0.14 * dx]
-        _bisect_and_split_plane(bm, sub, Vector((px, cy, float(ctr[2]))), Vector((sgn, 0.0, 0.18)))
+        px = cx + sgn * 0.228 * dx
+        sub = [f for f in bm.faces if float(f.calc_center_median().z) > z_arm_lo and (float(f.calc_center_median().x) - cx) * sgn > 0.18 * dx]
+        _bisect_and_split_plane(bm, sub, Vector((px, cy, float(ctr[2]))), Vector((sgn, -0.04, 0.06)))
 
-    # 2) Clean perpendicular arm-axis cuts per side: pauldron<->rerebrace, rerebrace<->couter, couter<->vambrace
+    # 2) Clean perpendicular arm-axis cuts per side: pauldron<->rerebrace (`0.36`), rerebrace<->couter (`0.60`),
+    #    and couter<->vambrace (`0.78`, strictly clean single cuts avoiding elbow strap shredding!)
     #    Measured arm axis from shoulder `(cx ± 0.22*dx, cy, mn_z + 0.72*dz)` -> wrist `(cx ± 0.48*dx, cy, mn_z + 0.30*dz)`
     for sgn in (1.0, -1.0):
         p_sh = Vector((cx + sgn * 0.22 * dx, cy, float(mn[2]) + 0.72 * dz))
         p_wr = Vector((cx + sgn * 0.48 * dx, cy, float(mn[2]) + 0.30 * dz))
         ax_a = p_wr - p_sh
         n_a = ax_a.normalized()
-        for t_cut in (0.36, 0.62, 0.78):
+        for t_cut in (0.36, 0.56, 0.76):
             p_c = p_sh + ax_a * t_cut
             sub_a = [
                 f for f in bm.faces
@@ -141,13 +144,16 @@ def _split_p01_torso_plates_pre_bake(lo_obj: bpy.types.Object, bbox: np.ndarray)
                         vis.add(nb.index)
                         st.append(nb)
         if len(cp) < 14:
-            scrap.extend(cp)
+            c_cp = sum((f2.calc_center_median() for f2 in cp), Vector()) / float(max(len(cp), 1))
+            if not (float(c_cp.y) < cy - 0.05 and abs(float(c_cp.x) - cx) < 0.23 * dx):
+                scrap.extend(cp)
     if scrap:
         bmesh.ops.delete(bm, geom=scrap, context='FACES')
         orph = [v for v in bm.verts if not v.link_faces]
         if orph:
             bmesh.ops.delete(bm, geom=orph, context='VERTS')
 
+    bmesh.ops.triangulate(bm, faces=list(bm.faces))
     bm.normal_update()
     bm.to_mesh(lo_obj.data)
     bm.free()
@@ -200,13 +206,16 @@ def _split_p01_legs_plates_pre_bake(lo_obj: bpy.types.Object, bbox: np.ndarray) 
                         vis.add(nb.index)
                         st.append(nb)
         if len(cp) < 14:
-            scrap.extend(cp)
+            c_cp = sum((f2.calc_center_median() for f2 in cp), Vector()) / float(max(len(cp), 1))
+            if not (float(c_cp.y) < cy - 0.05 and abs(float(c_cp.x) - cx) < 0.23 * dx):
+                scrap.extend(cp)
     if scrap:
         bmesh.ops.delete(bm, geom=scrap, context='FACES')
         orph = [v for v in bm.verts if not v.link_faces]
         if orph:
             bmesh.ops.delete(bm, geom=orph, context='VERTS')
 
+    bmesh.ops.triangulate(bm, faces=list(bm.faces))
     bm.normal_update()
     bm.to_mesh(lo_obj.data)
     bm.free()
@@ -339,21 +348,21 @@ def _piece_catalog(manifest: dict) -> list[dict]:
     a01 = manifest['outfits']['a01']
     p01 = manifest['outfits']['p01']
     return [
-        {'id': 'g01', 'prefix': 'g01', 'glb': wf['g01']['authoritativeHighPolyDonor3D'], 'ref2d': wf['g01']['visualTargetsSetA'][0]['workspaceRel'], 'tris': 14000, 'uv_mode': 'sleeved_torso', 'strip_cavity': True, 'rim_keep_frac': 0.008, 'split_fn': None},
+        {'id': 'g01', 'prefix': 'g01', 'glb': wf['g01']['authoritativeHighPolyDonor3D'], 'ref2d': wf['g01']['visualTargetsSetA'][0]['workspaceRel'], 'tris': 14000, 'uv_mode': 'sleeved_torso', 'strip_cavity': True, 'rim_keep_frac': 0.004, 'cage_extrusion': 0.0015, 'max_ray_distance': 0.0048, 'split_fn': None, 'max_islands': 96},
         {'id': 'g02', 'prefix': 'g02', 'glb': wf['g02']['authoritativeHighPolyDonor3D'], 'ref2d': wf['g02']['visualTargetsSetA'][0]['workspaceRel'], 'tris': 12000, 'uv_mode': 'vest', 'strip_cavity': True, 'rim_keep_frac': 0.008, 'split_fn': None},
         {'id': 'g03', 'prefix': 'g03_Twill', 'glb': wf['g03']['authoritativeHighPolyDonor3D'], 'ref2d': wf['g03']['visualTargetsSetA'][0]['workspaceRel'], 'tris': 12000, 'uv_mode': 'legs', 'strip_cavity': True, 'rim_keep_frac': 0.008, 'split_fn': None},
-        {'id': 'g04', 'prefix': 'g04_Leather', 'glb': wf['g04']['authoritativeHighPolyDonor3D'], 'ref2d': wf['g04']['visualTargetsSetA'][0]['workspaceRel'], 'tris': 6500, 'uv_mode': 'boot', 'strip_cavity': True, 'rim_keep_frac': 0.022, 'cage_extrusion': 0.0020, 'max_ray_distance': 0.0055, 'split_fn': None},
-        {'id': 'g05', 'prefix': 'g05_CloakWool', 'glb': wf['g05']['authoritativeHighPolyDonor3D'], 'ref2d': wf['g05']['openFrontSetB2D']['workspaceRel'], 'tris': 14500, 'uv_mode': 'cloak', 'strip_cavity': False, 'split_fn': None},
-        {'id': 'a01_torso', 'prefix': 'a01_Torso', 'glb': a01['authoritativeHighPolyDonors3D']['torso'], 'ref2d': a01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 15000, 'uv_mode': 'sleeved_torso', 'strip_cavity': True, 'rim_keep_frac': 0.008, 'split_fn': None},
+        {'id': 'g04', 'prefix': 'g04_Leather', 'glb': wf['g04']['authoritativeHighPolyDonor3D'], 'ref2d': wf['g04']['visualTargetsSetA'][0]['workspaceRel'], 'tris': 6500, 'uv_mode': 'boot', 'strip_cavity': True, 'rim_keep_frac': 0.022, 'cage_extrusion': 0.0016, 'max_ray_distance': 0.0048, 'split_fn': None, 'max_islands': 96},
+        {'id': 'g05', 'prefix': 'g05_CloakWool', 'glb': wf['g05']['authoritativeHighPolyDonor3D'], 'ref2d': wf['g05']['openFrontSetB2D']['workspaceRel'], 'tris': 14500, 'uv_mode': 'cloak', 'strip_cavity': False, 'split_fn': None, 'max_islands': 96},
+        {'id': 'a01_torso', 'prefix': 'a01_Torso', 'glb': a01['authoritativeHighPolyDonors3D']['torso'], 'ref2d': a01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 15000, 'uv_mode': 'sleeved_torso', 'strip_cavity': True, 'rim_keep_frac': 0.006, 'split_fn': None},
         {'id': 'a01_legs', 'prefix': 'a01_Legs', 'glb': a01['authoritativeHighPolyDonors3D']['legs'], 'ref2d': a01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 13000, 'uv_mode': 'legs', 'strip_cavity': True, 'rim_keep_frac': 0.008, 'split_fn': None},
-        {'id': 'a01_gloves', 'prefix': 'a01_Gloves', 'glb': a01['authoritativeHighPolyDonors3D']['gloves'], 'ref2d': a01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 7200, 'uv_mode': 'glove', 'strip_cavity': False, 'cage_extrusion': 0.0016, 'max_ray_distance': 0.0042, 'split_fn': None},
-        {'id': 'a01_boots', 'prefix': 'a01_Boots', 'glb': a01['authoritativeHighPolyDonors3D']['boots'], 'ref2d': a01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 6500, 'uv_mode': 'boot', 'strip_cavity': False, 'cage_extrusion': 0.0020, 'max_ray_distance': 0.0055, 'split_fn': None},
+        {'id': 'a01_gloves', 'prefix': 'a01_Gloves', 'glb': a01['authoritativeHighPolyDonors3D']['gloves'], 'ref2d': a01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 16000, 'uv_mode': 'glove', 'strip_cavity': False, 'cage_extrusion': 0.0016, 'max_ray_distance': 0.0042, 'split_fn': None},
+        {'id': 'a01_boots', 'prefix': 'a01_Boots', 'glb': a01['authoritativeHighPolyDonors3D']['boots'], 'ref2d': a01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 6500, 'uv_mode': 'boot', 'strip_cavity': False, 'cage_extrusion': 0.0016, 'max_ray_distance': 0.0048, 'split_fn': None},
         {'id': 'a01_cowl', 'prefix': 'a01_CowlCloth', 'glb': a01['authoritativeHighPolyDonors3D']['cowl'], 'ref2d': a01['cowlAndRaisedTargets2D'][0]['workspaceRel'], 'tris': 11000, 'uv_mode': 'cowl', 'strip_cavity': False, 'split_fn': None},
-        {'id': 'p01_torso', 'prefix': 'p01_Torso', 'glb': p01['authoritativeHighPolyDonors3D']['torso'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 18500, 'uv_mode': 'sleeved_torso', 'strip_cavity': True, 'rim_keep_frac': 0.008, 'cage_extrusion': 0.0022, 'max_ray_distance': 0.0065, 'split_fn': _split_p01_torso_plates_pre_bake, 'max_islands': 192},
-        {'id': 'p01_legs', 'prefix': 'p01_Legs', 'glb': p01['authoritativeHighPolyDonors3D']['legs'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 18500, 'uv_mode': 'legs', 'strip_cavity': True, 'rim_keep_frac': 0.008, 'cage_extrusion': 0.0022, 'max_ray_distance': 0.0065, 'split_fn': _split_p01_legs_plates_pre_bake, 'max_islands': 192},
-        {'id': 'p01_gauntlets', 'prefix': 'p01_Gauntlets', 'glb': p01['authoritativeHighPolyDonors3D']['gauntlets'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 9500, 'uv_mode': 'gauntlet', 'strip_cavity': False, 'cage_extrusion': 0.0016, 'max_ray_distance': 0.0042, 'split_fn': None},
-        {'id': 'p01_sabatons', 'prefix': 'p01_Sabatons', 'glb': p01['authoritativeHighPolyDonors3D']['sabatons'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 5800, 'uv_mode': 'sabaton', 'strip_cavity': True, 'rim_keep_frac': 0.024, 'cage_extrusion': 0.0020, 'max_ray_distance': 0.0055, 'split_fn': None},
-        {'id': 'p01_helm', 'prefix': 'p01_Helm', 'glb': p01['authoritativeHighPolyDonors3D']['helm'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 11500, 'uv_mode': 'helm', 'strip_cavity': True, 'rim_keep_frac': 0.022, 'cage_extrusion': 0.0020, 'max_ray_distance': 0.0055, 'split_fn': None},
+        {'id': 'p01_torso', 'prefix': 'p01_Torso', 'glb': p01['authoritativeHighPolyDonors3D']['torso'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 20000, 'uv_mode': 'sleeved_torso', 'strip_cavity': True, 'rim_keep_frac': 0.026, 'cage_extrusion': 0.0022, 'max_ray_distance': 0.0068, 'use_normal_fb_split': True, 'split_inner_outer_uv': True, 'prefer_angle_based': False, 'split_fn': _split_p01_torso_plates_pre_bake, 'max_islands': 380},
+        {'id': 'p01_legs', 'prefix': 'p01_Legs', 'glb': p01['authoritativeHighPolyDonors3D']['legs'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 19500, 'uv_mode': 'legs', 'strip_cavity': True, 'rim_keep_frac': 0.014, 'cage_extrusion': 0.0060, 'max_ray_distance': 0.0200, 'ao_floor': 0.42, 'dark_miss_ao': False, 'split_fn': _split_p01_legs_plates_pre_bake, 'max_islands': 256},
+        {'id': 'p01_gauntlets', 'prefix': 'p01_Gauntlets', 'glb': p01['authoritativeHighPolyDonors3D']['gauntlets'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 16000, 'uv_mode': 'gauntlet', 'strip_cavity': False, 'cage_extrusion': 0.0016, 'max_ray_distance': 0.0045, 'split_fn': None},
+        {'id': 'p01_sabatons', 'prefix': 'p01_Sabatons', 'glb': p01['authoritativeHighPolyDonors3D']['sabatons'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 7200, 'uv_mode': 'sabaton', 'strip_cavity': True, 'rim_keep_frac': 0.024, 'cage_extrusion': 0.0030, 'max_ray_distance': 0.0095, 'split_fn': None, 'max_islands': 96},
+        {'id': 'p01_helm', 'prefix': 'p01_Helm', 'glb': p01['authoritativeHighPolyDonors3D']['helm'], 'ref2d': p01['visualTargetsSetA'][0]['workspaceRel'], 'tris': 16500, 'uv_mode': 'helm', 'strip_cavity': True, 'rim_keep_frac': 0.022, 'cage_extrusion': 0.0014, 'max_ray_distance': 0.0034, 'ao_floor': 0.30, 'dark_miss_ao': True, 'cap_breather_holes': True, 'split_fn': None, 'max_islands': 96},
     ]
 
 
@@ -400,6 +409,12 @@ def build_stage1_piece(spec: dict, *, render_parity: bool = True, samples: int =
         pre_bake_split_fn=spec['split_fn'],
         cage_extrusion=spec.get('cage_extrusion'),
         max_ray_distance=spec.get('max_ray_distance'),
+        use_normal_fb_split=bool(spec.get('use_normal_fb_split', False)),
+        split_inner_outer_uv=spec.get('split_inner_outer_uv'),
+        prefer_angle_based=bool(spec.get('prefer_angle_based', False)),
+        ao_floor=spec.get('ao_floor', 0.58),
+        dark_miss_ao=bool(spec.get('dark_miss_ao', False)),
+        cap_breather_holes=bool(spec.get('cap_breather_holes', False)),
     )
     if not uv['passed']:
         raise RuntimeError(f'Stage-1 UV audit FAILED on {pid}: {uv}')

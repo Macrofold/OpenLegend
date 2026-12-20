@@ -376,21 +376,45 @@ def _bary_tri_w(loc: Vector, a: Vector, b: Vector, c: Vector) -> tuple[float, fl
     return (u / s, v / s, w / s) if s > 1e-9 else (1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0)
 
 
-def sync_g01_covered_weights_to_g02(host_g01, g02, jpos: dict[str, Vector]) -> tuple[int, float]:
+def sync_g01_covered_weights_to_g02(
+    host_g01,
+    g02,
+    jpos: dict[str, Vector],
+    *,
+    out_sync_weights: dict[int, float] | None = None,
+) -> tuple[int, float]:
     """Transfer 1:1 lockstep barycentric LBS weights from `g02` (`0.000` upperarm) onto every `g02`-covered `g01` vertex.
 
-    Eliminates the structural LBS mismatch where `g01` carried medial `upperarm` weights underneath `g02`'s quilted
-    chest panels and swung forward through `g02` in `150° Overhead`. Ramps `upperarm` weights back in strictly lateral
-    to `g02`'s armhole border.
+    Covers `g02`'s FULL vertical extent (`g2_zmin - 0.025 .. g2_zmax + 0.015`) and actual per-Z lateral silhouette so
+    NEITHER upper-chest flanks NOR lower waist/hip panels of `g01` can diverge from `g02` in Walk/Run/DeepSquat/150°
+    Overhead. Ramps `upperarm` weights back in strictly lateral to `g02`'s armhole border.
     """
     sp_x, sp_y = float(jpos['pelvis'].x), float(jpos['spine_03'].y)
     nk_z = float(jpos['neck_01'].z)
     ua_span = 0.5 * abs(float(jpos['upperarm_l'].x) - float(jpos['upperarm_r'].x))
+    ua_z = 0.5 * (float(jpos['upperarm_l'].z) + float(jpos['upperarm_r'].z))
 
     g02.data.calc_loop_triangles()
     g2_pts = [v.co.copy() for v in g02.data.vertices]
     g2_tris = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in g02.data.loop_triangles]
     bvh_g2 = BVHTree.FromPolygons([p[:] for p in g2_pts], g2_tris, all_triangles=True)
+    g2_zs = [float(p.z) for p in g2_pts]
+    g2_zmin = min(g2_zs) if g2_zs else 0.90
+    g2_zmax = max(g2_zs) if g2_zs else 1.78
+    # Measure `g02`'s actual lateral silhouette half-width in horizontal Z bands (`0` missed wide waist/flank hips!)
+    # Above the armpit (`z > ua_z - 0.16`), cap `x_lim` at `ua_span - 0.012` so `g01` sleeves keep a smooth 4.5 cm
+    # `spine -> upperarm` ramp across the armhole (zero `70x` armhole stretch cliff!).
+    g2_np = np.array([p[:] for p in g2_pts], dtype=np.float64)
+
+    def _g2_x_lim(z_q: float) -> float:
+        band = g2_np[np.abs(g2_np[:, 2] - z_q) < 0.045]
+        raw_x = float(np.percentile(np.abs(band[:, 0] - sp_x), 99)) if len(band) >= 12 else (ua_span + 0.005)
+        if z_q > ua_z - 0.18:
+            t_arm = min(max((z_q - (ua_z - 0.18)) / 0.08, 0.0), 1.0)
+            s_arm = t_arm * t_arm * (3.0 - 2.0 * t_arm)
+            cap_x = (ua_span + 0.028) * (1.0 - s_arm) + (ua_span - 0.012) * s_arm
+            return min(raw_x, cap_x)
+        return min(raw_x, ua_span + 0.028)
 
     g2_vgn = {vg.index: vg.name for vg in g02.vertex_groups}
     g2_w = [{g2_vgn[g.group]: float(g.weight) for g in v.groups if g.weight > 1e-5} for v in g02.data.vertices]
@@ -407,19 +431,27 @@ def sync_g01_covered_weights_to_g02(host_g01, g02, jpos: dict[str, Vector]) -> t
     arm_stems = ('upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')
     for v1 in host_g01.data.vertices:
         p = v1.co
+        pz = float(p.z)
         ax = abs(float(p.x) - sp_x)
-        if not (1.10 < float(p.z) < 1.78 and ax < ua_span + 0.012):
+        if not (g2_zmin - 0.025 < pz < g2_zmax + 0.015):
             continue
-        if ax < 0.048 and float(p.y) < sp_y - 0.02 and float(p.z) > nk_z - 0.165:
+        x_lim = _g2_x_lim(pz)
+        ramp_w = 0.048 if pz > ua_z - 0.18 else 0.026
+        if ax > x_lim + ramp_w:
+            continue
+        if ax < 0.048 and float(p.y) < sp_y - 0.02 and pz > nk_z - 0.165:
             continue
         loc, _, fi, dist = bvh_g2.find_nearest(p[:])
-        if loc is None or fi is None or dist > 0.048:
+        if loc is None or fi is None or dist > 0.060:
             continue
-        # Full 1:1 lockstep across `g02`'s full chest & leather armhole rim (`ax <= ua_span - 0.006`), smooth C1 ramp strictly lateral to rim
-        t_lat = min(max((ax - (ua_span - 0.006)) / 0.026, 0.0), 1.0)
-        w_sync = 1.0 - t_lat * t_lat * (3.0 - 2.0 * t_lat)
+        # Full 1:1 lockstep across `g02`'s chest, flanks & lower hips; smooth 4.8 cm C1 ramp across armhole!
+        t_lat = min(max((ax - (x_lim - 0.012)) / ramp_w, 0.0), 1.0)
+        t_bot = min(max(((g2_zmin + 0.005) - pz) / 0.030, 0.0), 1.0)
+        w_sync = (1.0 - t_lat * t_lat * (3.0 - 2.0 * t_lat)) * (1.0 - t_bot * t_bot * (3.0 - 2.0 * t_bot))
         if w_sync <= 1e-4:
             continue
+        if out_sync_weights is not None:
+            out_sync_weights[v1.index] = float(w_sync)
         i0, i1, i2 = g2_tris[int(fi)]
         b0, b1, b2 = _bary_tri_w(loc, g2_pts[i0], g2_pts[i1], g2_pts[i2])
         tgt_w: dict[str, float] = {}
@@ -450,7 +482,7 @@ def sync_g01_covered_weights_to_g02(host_g01, g02, jpos: dict[str, Vector]) -> t
         if w_sync >= 0.99:
             max_ua_diff = max(max_ua_diff, ua_new)
         synced += 1
-    print(f'  [g01<-g02 LBS sync] synced {synced} covered g01 verts 1:1 with g02 (max covered upperarm diff={max_ua_diff:.4f})', flush=True)
+    print(f'  [g01<-g02 LBS sync] synced {synced} covered g01 verts 1:1 with g02 (z={g2_zmin:.2f}..{g2_zmax:.2f}, max covered upperarm diff={max_ua_diff:.4f})', flush=True)
     return synced, max_ua_diff
 
 

@@ -1099,7 +1099,9 @@ def skin_sleeved_garment_armhole_separated(
                     vg_cache[bn] = vg
                 vg.add([vi], wv / tw8, 'REPLACE')
 
-    rh.fold_unposed_helper_weights(garment_obj, rig, strict_lr_x=True, mid_x=sp_x, preserve_all_rig_bones=False)
+    # Keep MetaHuman's animated corrective & twist bones (`preserve_all_rig_bones=True`) so sleeved garments (`g01`,
+    # `a01_torso`) track `Anim_OverheadReach.fbx` without `56x` `upperarm_twist_01/02` vs `spine_03` cliff spikes!
+    rh.fold_unposed_helper_weights(garment_obj, rig, strict_lr_x=True, mid_x=sp_x, preserve_all_rig_bones=True)
 
     arm_gids = {vg.index for vg in garment_obj.vertex_groups if vg.name.lower().startswith((*arm_pfxs, 'clavicle'))}
     tr_gids = {vg.index for vg in garment_obj.vertex_groups if vg.name.lower().startswith(('spine', 'pelvis', 'thigh', 'calf', 'foot'))}

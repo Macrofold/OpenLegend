@@ -73,18 +73,49 @@ def _make_garment_pbr_mat(
     normal_gl: Path | None = None,
     normal_dx: Path | None = None,
     orm: Path | None = None,
+    detail_normal_gl: Path | None = None,
+    detail_grain: Path | None = None,
+    detail_scale: float = 9.0,
+    detail_normal_strength: float = 0.34,
+    detail_grain_strength: float = 0.28,
     metallic_override: float | None = None,
     rough_scale: float = 1.0,
     normal_strength: float = 1.0,
 ) -> bpy.types.Material:
-    """Build Cycles Principled PBR shader from exported `T_*_{BaseColor,Normal,ORM}.png` maps."""
+    """Build Cycles Principled PBR shader from exported `T_*` maps + optional tiled `Set B` macro `DetailNormal`/`Grain`."""
     mat = bpy.data.materials.new(name)
     nt = mat.node_tree
     bsdf = nt.nodes.get('Principled BSDF')
+
+    # Shared scaled UV coordinate node strictly for secondary tiled real `Set B` macro detail layer (`0` base overwrite!)
+    det_uv_out = None
+    has_det_nm = bool(detail_normal_gl and detail_normal_gl.is_file() and detail_normal_strength > 1e-4)
+    has_det_gr = bool(detail_grain and detail_grain.is_file() and detail_grain_strength > 1e-4)
+    if has_det_nm or has_det_gr:
+        tc = nt.nodes.new('ShaderNodeTexCoord')
+        mp = nt.nodes.new('ShaderNodeMapping')
+        mp.inputs['Scale'].default_value = (detail_scale, detail_scale, 1.0)
+        nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
+        det_uv_out = mp.outputs['Vector']
+
     if base_color and base_color.is_file():
         t_bc = nt.nodes.new('ShaderNodeTexImage')
         t_bc.image = bpy.data.images.load(str(base_color), check_existing=True)
         t_bc.image.colorspace_settings.name = 'sRGB'
+        bc_out = t_bc.outputs['Color']
+        if has_det_gr and det_uv_out is not None:
+            t_gr = nt.nodes.new('ShaderNodeTexImage')
+            t_gr.image = bpy.data.images.load(str(detail_grain), check_existing=True)
+            t_gr.image.colorspace_settings.name = 'Non-Color'
+            nt.links.new(det_uv_out, t_gr.inputs['Vector'])
+            mix_gr = nt.nodes.new('ShaderNodeMix')
+            mix_gr.data_type = 'RGBA'
+            mix_gr.blend_type = 'OVERLAY'
+            mix_gr.clamp_result = True
+            mix_gr.inputs['Factor'].default_value = detail_grain_strength
+            nt.links.new(bc_out, mix_gr.inputs['A'])
+            nt.links.new(t_gr.outputs['Color'], mix_gr.inputs['B'])
+            bc_out = mix_gr.outputs['Result']
         if orm and orm.is_file():
             t_orm = nt.nodes.new('ShaderNodeTexImage')
             t_orm.image = bpy.data.images.load(str(orm), check_existing=True)
@@ -101,7 +132,7 @@ def _make_garment_pbr_mat(
             mix_ao.data_type = 'RGBA'
             mix_ao.blend_type = 'MULTIPLY'
             mix_ao.inputs['Factor'].default_value = 0.70
-            nt.links.new(t_bc.outputs['Color'], mix_ao.inputs['A'])
+            nt.links.new(bc_out, mix_ao.inputs['A'])
             nt.links.new(ao_ramp.outputs['Value'], mix_ao.inputs['B'])
             nt.links.new(mix_ao.outputs['Result'], bsdf.inputs['Base Color'])
             if rough_scale != 1.0:
@@ -118,7 +149,7 @@ def _make_garment_pbr_mat(
             else:
                 nt.links.new(sep.outputs['Blue'], bsdf.inputs['Metallic'])
         else:
-            nt.links.new(t_bc.outputs['Color'], bsdf.inputs['Base Color'])
+            nt.links.new(bc_out, bsdf.inputs['Base Color'])
             bsdf.inputs['Roughness'].default_value = 0.72
             if metallic_override is not None:
                 bsdf.inputs['Metallic'].default_value = metallic_override
@@ -130,17 +161,45 @@ def _make_garment_pbr_mat(
         t_nm.image.colorspace_settings.name = 'Non-Color'
         nm_node = nt.nodes.new('ShaderNodeNormalMap')
         nm_node.inputs['Strength'].default_value = normal_strength
-        if is_dx:
-            sep_n = nt.nodes.new('ShaderNodeSeparateColor')
-            inv_g = nt.nodes.new('ShaderNodeMath')
-            inv_g.operation = 'SUBTRACT'
-            inv_g.inputs[0].default_value = 1.0
+        if is_dx or (has_det_nm and det_uv_out is not None):
+            sep_b = nt.nodes.new('ShaderNodeSeparateColor')
+            nt.links.new(t_nm.outputs['Color'], sep_b.inputs['Color'])
+            r_out = sep_b.outputs['Red']
+            g_out = sep_b.outputs['Green']
+            b_out = sep_b.outputs['Blue']
+            if is_dx:
+                inv_g = nt.nodes.new('ShaderNodeMath')
+                inv_g.operation = 'SUBTRACT'
+                inv_g.inputs[0].default_value = 1.0
+                nt.links.new(g_out, inv_g.inputs[1])
+                g_out = inv_g.outputs['Value']
+            if has_det_nm and det_uv_out is not None:
+                # Tangent-space UDN detail-normal blend matching UE 5.8 `BlendAngleCorrectedNormals` (`R/G += (det-0.5)*str`)
+                t_dn = nt.nodes.new('ShaderNodeTexImage')
+                t_dn.image = bpy.data.images.load(str(detail_normal_gl), check_existing=True)
+                t_dn.image.colorspace_settings.name = 'Non-Color'
+                nt.links.new(det_uv_out, t_dn.inputs['Vector'])
+                sep_d = nt.nodes.new('ShaderNodeSeparateColor')
+                nt.links.new(t_dn.outputs['Color'], sep_d.inputs['Color'])
+                for ch_name, base_s in (('Red', r_out), ('Green', g_out)):
+                    sub_d = nt.nodes.new('ShaderNodeMath')
+                    sub_d.operation = 'SUBTRACT'
+                    sub_d.inputs[1].default_value = 0.5
+                    nt.links.new(sep_d.outputs[ch_name], sub_d.inputs[0])
+                    ma_d = nt.nodes.new('ShaderNodeMath')
+                    ma_d.operation = 'MULTIPLY_ADD'
+                    ma_d.use_clamp = True
+                    ma_d.inputs[1].default_value = detail_normal_strength
+                    nt.links.new(sub_d.outputs['Value'], ma_d.inputs[0])
+                    nt.links.new(base_s, ma_d.inputs[2])
+                    if ch_name == 'Red':
+                        r_out = ma_d.outputs['Value']
+                    else:
+                        g_out = ma_d.outputs['Value']
             cmb_n = nt.nodes.new('ShaderNodeCombineColor')
-            nt.links.new(t_nm.outputs['Color'], sep_n.inputs['Color'])
-            nt.links.new(sep_n.outputs['Red'], cmb_n.inputs['Red'])
-            nt.links.new(sep_n.outputs['Green'], inv_g.inputs[1])
-            nt.links.new(inv_g.outputs['Value'], cmb_n.inputs['Green'])
-            nt.links.new(sep_n.outputs['Blue'], cmb_n.inputs['Blue'])
+            nt.links.new(r_out, cmb_n.inputs['Red'])
+            nt.links.new(g_out, cmb_n.inputs['Green'])
+            nt.links.new(b_out, cmb_n.inputs['Blue'])
             nt.links.new(cmb_n.outputs['Color'], nm_node.inputs['Color'])
         else:
             nt.links.new(t_nm.outputs['Color'], nm_node.inputs['Color'])
@@ -165,6 +224,17 @@ def _attach_garment_fbx(
     g_meshes = [o for o in added if o.type == 'MESH']
     for gm in g_meshes:
         cb._set_build_shape_key(gm, build_id, extra_morphs, bake_into_mesh=True)
+        # Clear frozen FBX rest-pose `custom_split_normals` so Blender 5.2 Cycles computes true posed normals
+        # dynamically under large `ARMATURE` bone swings (`+35°` trailing `SK_p01_LegPlate` cuisses in `fp_run.png`
+        # stay mirror-polished steel instead of shading matte charcoal from stale rest normals!).
+        bpy.ops.object.select_all(action='DESELECT')
+        gm.select_set(True)
+        bpy.context.view_layer.objects.active = gm
+        if gm.data.has_custom_normals:
+            bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        gm.data.polygons.foreach_set('use_smooth', [True] * len(gm.data.polygons))
+        gm.data.set_sharp_from_angle(angle=math.radians(88.0))
+        gm.data.update()
         gm.parent = b_arm
         gm.matrix_parent_inverse.identity()
         # Match UE 5.8 GPUSkinVertexFactory & `SK_HumanMale_Body_LOD0` (`ue5_cycles_boards.py`) 1:1: standard Linear
@@ -197,80 +267,92 @@ def _attach_garment_fbx(
     return g_meshes
 
 
+def _slot_spec(tex: Path, prefix: str, *, detail_scale: float = 9.0, detail_normal_strength: float = 0.34, detail_grain_strength: float = 0.28) -> dict:
+    """Build one PBR slot dict pairing baked 2K donor maps with real `Set B` 4K macro `DetailNormal` & `DetailGrain`."""
+    return {
+        'base_color': tex / f'T_{prefix}_BaseColor.png',
+        'normal_gl': tex / f'T_{prefix}_Normal_GL.png',
+        'orm': tex / f'T_{prefix}_ORM.png',
+        'detail_normal_gl': tex / f'T_{prefix}_DetailNormal_GL.png',
+        'detail_grain': tex / f'T_{prefix}_DetailGrain.png',
+        'detail_scale': detail_scale,
+        'detail_normal_strength': detail_normal_strength,
+        'detail_grain_strength': detail_grain_strength,
+    }
+
+
 def _wayfarer_piece_specs(kit_dir: Path, *, include_cloak: bool = True, over_plate: bool = False) -> tuple[list[dict], dict[str, float]]:
-    """Build piece loading & unified 2K Gate 1 donor PBR material specs for Wayfarer (`g01`-`g05`)."""
+    """Build piece loading & unified 2K donor PBR + Set B macro detail material specs for Wayfarer (`g01`-`g05`)."""
     tex = kit_dir / 'textures'
     pieces = [
         {
             'fbx': kit_dir / 'SK_g01_LinenTunic.fbx',
             'morphs': {},
-            'slots': [{'base_color': tex / 'T_g01_BaseColor.png', 'normal_gl': tex / 'T_g01_Normal_GL.png', 'orm': tex / 'T_g01_ORM.png'}],
+            'slots': [_slot_spec(tex, 'g01', detail_scale=12.0, detail_normal_strength=0.36, detail_grain_strength=0.30)],
         },
         {
             'fbx': kit_dir / 'SK_g02_ScoutVest.fbx',
             'morphs': {},
-            'slots': [{'base_color': tex / 'T_g02_BaseColor.png', 'normal_gl': tex / 'T_g02_Normal_GL.png', 'orm': tex / 'T_g02_ORM.png'}],
+            'slots': [_slot_spec(tex, 'g02', detail_scale=10.0, detail_normal_strength=0.34, detail_grain_strength=0.26)],
         },
         {
             'fbx': kit_dir / 'SK_g03_Trousers.fbx',
             'morphs': {'tucked_in_boots': 1.0},
-            'slots': [{'base_color': tex / 'T_g03_Twill_BaseColor.png', 'normal_gl': tex / 'T_g03_Twill_Normal_GL.png', 'orm': tex / 'T_g03_Twill_ORM.png'}],
+            'slots': [_slot_spec(tex, 'g03_Twill', detail_scale=9.0, detail_normal_strength=0.44, detail_grain_strength=0.48)],
         },
         {
             'fbx': kit_dir / 'SK_g04_ScoutBoots.fbx',
             'morphs': {},
-            'slots': [{'base_color': tex / 'T_g04_Leather_BaseColor.png', 'normal_gl': tex / 'T_g04_Leather_Normal_GL.png', 'orm': tex / 'T_g04_Leather_ORM.png'}],
+            'slots': [_slot_spec(tex, 'g04_Leather', detail_scale=9.0, detail_normal_strength=0.32, detail_grain_strength=0.22)],
         },
     ]
     if include_cloak:
         pieces.append({
             'fbx': kit_dir / 'SK_g05_CloakRender.fbx',
             'morphs': {'over_plate': 1.0} if over_plate else {},
-            'slots': [{'base_color': tex / 'T_g05_CloakWool_BaseColor.png', 'normal_gl': tex / 'T_g05_CloakWool_Normal_GL.png', 'orm': tex / 'T_g05_CloakWool_ORM.png'}],
+            'slots': [_slot_spec(tex, 'g05_CloakWool', detail_scale=11.0, detail_normal_strength=0.40, detail_grain_strength=0.36)],
         })
     comp = {'compress_chest_corset': 1.0, 'compress_waist_belt': 0.5, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0, 'compress_under_briefs': 0.0}
     return pieces, comp
 
 
 def _archer_piece_specs(kit_dir: Path, *, include_cowl: bool = False) -> tuple[list[dict], dict[str, float]]:
-    """Build piece loading & PBR specs for Archer Leather (`a01`) + optional hooded cowl."""
+    """Build piece loading & PBR + Set B macro detail specs for Archer Leather (`a01`) + optional hooded cowl."""
     tex = kit_dir / 'textures'
     pieces = [
         {
             'fbx': kit_dir / 'SK_a01_RangerBoots.fbx',
             'morphs': {},
-            'slots': [{'base_color': tex / 'T_a01_Boots_BaseColor.png', 'normal_gl': tex / 'T_a01_Boots_Normal_GL.png', 'orm': tex / 'T_a01_Boots_ORM.png'}],
+            'slots': [_slot_spec(tex, 'a01_Boots', detail_scale=9.0, detail_normal_strength=0.34, detail_grain_strength=0.24)],
         },
         {
             'fbx': kit_dir / 'SK_a01_RangerLegs.fbx',
             'morphs': {'tucked_in_boots': 1.0},
-            'slots': [{'base_color': tex / 'T_a01_Legs_BaseColor.png', 'normal_gl': tex / 'T_a01_Legs_Normal_GL.png', 'orm': tex / 'T_a01_Legs_ORM.png'}],
+            'slots': [_slot_spec(tex, 'a01_Legs', detail_scale=10.0, detail_normal_strength=0.34, detail_grain_strength=0.26)],
         },
         {
             'fbx': kit_dir / 'SK_a01_GlovesBracers.fbx',
             'morphs': {},
-            'slots': [{'base_color': tex / 'T_a01_Gloves_BaseColor.png', 'normal_gl': tex / 'T_a01_Gloves_Normal_GL.png', 'orm': tex / 'T_a01_Gloves_ORM.png'}],
+            'slots': [_slot_spec(tex, 'a01_Gloves', detail_scale=9.0, detail_normal_strength=0.34, detail_grain_strength=0.24)],
         },
         {
             'fbx': kit_dir / 'SK_a01_Cuirass.fbx',
             'morphs': {'tucked_under_bracers': 1.0},
-            'slots': [{'base_color': tex / 'T_a01_Torso_BaseColor.png', 'normal_gl': tex / 'T_a01_Torso_Normal_GL.png', 'orm': tex / 'T_a01_Torso_ORM.png'}],
+            'slots': [_slot_spec(tex, 'a01_Torso', detail_scale=10.0, detail_normal_strength=0.34, detail_grain_strength=0.24)],
         },
     ]
     if include_cowl and (kit_dir / 'SK_a01_HoodedCowl.fbx').is_file():
         pieces.append({
             'fbx': kit_dir / 'SK_a01_HoodedCowl.fbx',
             'morphs': {},
-            'slots': [
-                {'base_color': tex / 'T_a01_CowlCloth_BaseColor.png', 'normal_gl': tex / 'T_a01_CowlCloth_Normal_GL.png', 'orm': tex / 'T_a01_CowlCloth_ORM.png'},
-            ],
+            'slots': [_slot_spec(tex, 'a01_CowlCloth', detail_scale=11.0, detail_normal_strength=0.38, detail_grain_strength=0.34)],
         })
     comp = {'compress_chest_corset': 1.0, 'compress_waist_belt': 1.0, 'compress_thigh_tuck': 1.0, 'compress_calf_boot': 1.0, 'compress_cuff_wrist': 1.0}
     return pieces, comp
 
 
 def _fullplate_piece_specs(kit_dir: Path, *, helm_mode: str = 'closed', add_wayfarer_cloak: Path | None = None) -> tuple[list[dict], dict[str, float]]:
-    """Build piece loading & PBR specs for 15th-Century Full Plate (`p01`) + closed/open armet."""
+    """Build piece loading & PBR + Set B macro detail specs for 15th-Century Full Plate (`p01`) + closed/open armet."""
     tex = kit_dir / 'textures'
     dbl_s = {'base_color': tex / 'T_p01_ArmingDoublet_BaseColor.png', 'normal_gl': tex / 'T_p01_ArmingDoublet_Normal_GL.png', 'orm': tex / 'T_p01_ArmingDoublet_ORM.png'}
     mail_s = {'base_color': tex / 'T_p01_Chainmail_BaseColor.png', 'normal_dx': tex / 'T_p01_Chainmail_Normal_DX.png', 'orm': tex / 'T_p01_Chainmail_ORM.png'}
@@ -282,15 +364,15 @@ def _fullplate_piece_specs(kit_dir: Path, *, helm_mode: str = 'closed', add_wayf
     pieces.append({
         'fbx': kit_dir / 'SK_p01_TorsoPlate.fbx',
         'morphs': {},
-        'slots': [{'base_color': tex / 'T_p01_Torso_BaseColor.png', 'normal_gl': tex / 'T_p01_Torso_Normal_GL.png', 'orm': tex / 'T_p01_Torso_ORM.png'}],
+        'slots': [_slot_spec(tex, 'p01_Torso', detail_scale=7.0, detail_normal_strength=0.10, detail_grain_strength=0.08)],
     })
     if (kit_dir / 'SK_p01_LegPlateSabatons.fbx').is_file():
         pieces.append({
             'fbx': kit_dir / 'SK_p01_LegPlateSabatons.fbx',
             'morphs': {},
             'slots': [
-                {'base_color': tex / 'T_p01_Legs_BaseColor.png', 'normal_gl': tex / 'T_p01_Legs_Normal_GL.png', 'orm': tex / 'T_p01_Legs_ORM.png'},
-                {'base_color': tex / 'T_p01_Sabatons_BaseColor.png', 'normal_gl': tex / 'T_p01_Sabatons_Normal_GL.png', 'orm': tex / 'T_p01_Sabatons_ORM.png'},
+                _slot_spec(tex, 'p01_Legs', detail_scale=7.0, detail_normal_strength=0.12, detail_grain_strength=0.09),
+                _slot_spec(tex, 'p01_Sabatons', detail_scale=7.0, detail_normal_strength=0.12, detail_grain_strength=0.09),
             ],
         })
     else:
@@ -298,22 +380,22 @@ def _fullplate_piece_specs(kit_dir: Path, *, helm_mode: str = 'closed', add_wayf
             pieces.append({
                 'fbx': kit_dir / 'SK_p01_LegPlate.fbx',
                 'morphs': {},
-                'slots': [{'base_color': tex / 'T_p01_Legs_BaseColor.png', 'normal_gl': tex / 'T_p01_Legs_Normal_GL.png', 'orm': tex / 'T_p01_Legs_ORM.png'}],
+                'slots': [_slot_spec(tex, 'p01_Legs', detail_scale=7.0, detail_normal_strength=0.12, detail_grain_strength=0.09)],
             })
         if (kit_dir / 'SK_p01_Sabatons.fbx').is_file():
             pieces.append({
                 'fbx': kit_dir / 'SK_p01_Sabatons.fbx',
                 'morphs': {},
-                'slots': [{'base_color': tex / 'T_p01_Sabatons_BaseColor.png', 'normal_gl': tex / 'T_p01_Sabatons_Normal_GL.png', 'orm': tex / 'T_p01_Sabatons_ORM.png'}],
+                'slots': [_slot_spec(tex, 'p01_Sabatons', detail_scale=7.0, detail_normal_strength=0.12, detail_grain_strength=0.09)],
             })
     pieces.append({
         'fbx': kit_dir / 'SK_p01_Gauntlets30.fbx',
         'morphs': {},
-        'slots': [{'base_color': tex / 'T_p01_Gauntlets_BaseColor.png', 'normal_gl': tex / 'T_p01_Gauntlets_Normal_GL.png', 'orm': tex / 'T_p01_Gauntlets_ORM.png'}],
+        'slots': [_slot_spec(tex, 'p01_Gauntlets', detail_scale=7.0, detail_normal_strength=0.12, detail_grain_strength=0.09)],
     })
     if helm_mode in ('closed', 'open'):
         h_fbx = kit_dir / ('SK_p01_HelmClosed.fbx' if helm_mode == 'closed' else 'SK_p01_HelmOpen.fbx')
-        h_slots = [{'base_color': tex / 'T_p01_Helm_BaseColor.png', 'normal_gl': tex / 'T_p01_Helm_Normal_GL.png', 'orm': tex / 'T_p01_Helm_ORM.png'}]
+        h_slots = [_slot_spec(tex, 'p01_Helm', detail_scale=7.0, detail_normal_strength=0.10, detail_grain_strength=0.08)]
         if (tex / 'T_p01_ArmingDoublet_BaseColor.png').is_file():
             h_slots.append(dbl_s)
         pieces.append({'fbx': h_fbx, 'morphs': {}, 'slots': h_slots})
@@ -528,11 +610,12 @@ def render_aligned_raw_donor_kit_views(
         placed = _rigidly_place_unmodified_raw_donor(hi_o, b_obj, h_obj, jpos, role=role)
         if g_clay is not None:
             for po in placed:
-                if po.data.materials:
-                    for si in range(len(po.data.materials)):
-                        po.data.materials[si] = g_clay
-                else:
-                    po.data.materials.append(g_clay)
+                po.data.materials.clear()
+                po.data.materials.append(g_clay)
+                for _poly_c in po.data.polygons:
+                    _poly_c.material_index = 0
+                for _ms_c in po.material_slots:
+                    _ms_c.material = g_clay
         all_objs.extend(placed)
 
     bpy.context.view_layer.update()

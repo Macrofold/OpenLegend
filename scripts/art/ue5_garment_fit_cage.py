@@ -201,6 +201,9 @@ def fit_garment_two_sided_cage(
     extra_ease_fn: Callable[[int, Vector], tuple[float, float]] | None = None,
     min_safety_clr_m: float = 0.0045,
     hang_skirt_straight: bool = False,
+    free_skirt_z: bool = False,
+    single_wall: bool = False,
+    sleeve_max_inward_m: float | None = None,
 ) -> dict[str, float]:
     """Two-sided low-frequency surface-cage registration preserving 100% of high-frequency donor relief.
 
@@ -237,7 +240,17 @@ def fit_garment_two_sided_cage(
     b_mw = body_obj.matrix_world
     body_obj.data.calc_loop_triangles()
     b_pts_w = np.array([(b_mw @ v.co)[:] for v in body_obj.data.vertices], dtype=np.float64)
-    b_tris = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in body_obj.data.loop_triangles]
+    b_tris_all = [[lt.vertices[0], lt.vertices[1], lt.vertices[2]] for lt in body_obj.data.loop_triangles]
+    if mode == 'sleeveless_torso':
+        # Exclude deltoid/arm triangles (`|x - sp_x| > ua_span - 0.008` above armpit) so sleeveless vests preserve
+        # authentic straight diagonal armholes cleanly inboard of the shoulders (`0` football-pad deltoid wrap, `M4.2 #5`!).
+        b_tris = [
+            t for t in b_tris_all
+            if (abs((b_pts_w[t[0], 0] + b_pts_w[t[1], 0] + b_pts_w[t[2], 0]) / 3.0 - sp_x) <= ua_span - 0.008)
+            or ((b_pts_w[t[0], 2] + b_pts_w[t[1], 2] + b_pts_w[t[2], 2]) / 3.0 < ua_z - 0.16)
+        ] or b_tris_all
+    else:
+        b_tris = b_tris_all
     bvh_b = BVHTree.FromPolygons(b_pts_w.tolist(), b_tris, all_triangles=True)
 
     # Combine body + optional skirt_target_obj (e.g. fitted `a01_legs`) for lower hip/tasset convex hull
@@ -247,8 +260,15 @@ def fit_garment_two_sided_cage(
         hull_src = np.vstack([b_pts_w, st_pts])
     else:
         hull_src = b_pts_w
+    if mode == 'sleeveless_torso':
+        # Exclude 45° A-pose arms & deltoids from sleeveless torso convex hulls (`|x - sp_x| <= ua_span - 0.012`
+        # above `ua_z - 0.16`) so sleeveless vest armholes NEVER blow out +53 mm onto the shoulders (`M4.2 #5`!).
+        hull_src = hull_src[(np.abs(hull_src[:, 0] - sp_x) <= ua_span - 0.012) | (hull_src[:, 2] < ua_z - 0.16)]
 
-    zs_hull, hulls_xy = _build_z_convex_hulls(hull_src, sp_x, max(0.0, pel_z - 0.45), nk_z + 0.05, step_m=0.020)
+    zs_hull, hulls_xy = _build_z_convex_hulls(
+        hull_src, sp_x, max(0.0, pel_z - 0.45), nk_z + 0.05, step_m=0.020,
+        max_abs_x=(ua_span - 0.010 if mode == 'sleeveless_torso' else 0.30),
+    )
     # Precompute hip-crest envelope (`z in pel_z - 0.06 .. pel_z + 0.04`) for straight-hanging linen tunic skirts
     hip_z_lo, hip_z_hi = pel_z - 0.06, pel_z + 0.04
     hip_sl = hull_src[(np.abs(hull_src[:, 0] - sp_x) < 0.30) & (hull_src[:, 2] >= hip_z_lo) & (hull_src[:, 2] <= hip_z_hi), :2]
@@ -304,23 +324,31 @@ def fit_garment_two_sided_cage(
         return out_n
 
     before_gaps: list[float] = []
-    # Exact opposing-wall `-f.normal` raycast inner-wall classifier (`0` missed oblique chest lining, `0` false outer creases!)
-    import ue5_cloth_rbf as _cr_in
-    in_mask_arr = _cr_in._classify_pure_inner_mask(obj, body_obj, pts_init)
-    pure_inner_vs = set(np.flatnonzero(in_mask_arr).tolist())
-    is_outer_mask = ~in_mask_arr
-    # Bind every pure-inner lining vertex 1:1 to its nearest outer-shell vertex so double-wall thickness stays `100%` invariant!
-    inner_to_outer: dict[int, int] = {}
-    outer_idx_arr = np.flatnonzero(is_outer_mask)
-    if pure_inner_vs and len(outer_idx_arr) > 0:
-        from mathutils.kdtree import KDTree as _KDIn
-        kd_in = _KDIn(len(outer_idx_arr))
-        for ki_o, ovi_o in enumerate(outer_idx_arr):
-            kd_in.insert(Vector(pts_init[int(ovi_o)].tolist()), ki_o)
-        kd_in.balance()
-        for ivi in pure_inner_vs:
-            _, ki_hit, _ = kd_in.find(Vector(pts_init[ivi].tolist()))
-            inner_to_outer[ivi] = int(outer_idx_arr[int(ki_hit)])
+    # Stage-1 `strip_cavity=True` single-wall meshes (`g01`, `g02`, `g03`, `a01_torso`, `a01_legs`) ALREADY stripped
+    # their inner lining: skip opposing-wall `-f.normal` raycast inner-wall classification so opposite sides of narrow
+    # sleeves/collars are NEVER misclassified as inner lining (`0` false `inner_to_outer` vertex teleportations!).
+    if single_wall:
+        in_mask_arr = np.zeros(n_v, dtype=bool)
+        pure_inner_vs: set[int] = set()
+        is_outer_mask = np.ones(n_v, dtype=bool)
+        inner_to_outer: dict[int, int] = {}
+    else:
+        import ue5_cloth_rbf as _cr_in
+        in_mask_arr = _cr_in._classify_pure_inner_mask(obj, body_obj, pts_init)
+        pure_inner_vs = set(np.flatnonzero(in_mask_arr).tolist())
+        is_outer_mask = ~in_mask_arr
+        # Bind every pure-inner lining vertex 1:1 to its nearest outer-shell vertex so double-wall thickness stays `100%` invariant!
+        inner_to_outer = {}
+        outer_idx_arr = np.flatnonzero(is_outer_mask)
+        if pure_inner_vs and len(outer_idx_arr) > 0:
+            from mathutils.kdtree import KDTree as _KDIn
+            kd_in = _KDIn(len(outer_idx_arr))
+            for ki_o, ovi_o in enumerate(outer_idx_arr):
+                kd_in.insert(Vector(pts_init[int(ovi_o)].tolist()), ki_o)
+            kd_in.balance()
+            for ivi in pure_inner_vs:
+                _, ki_hit, _ = kd_in.find(Vector(pts_init[ivi].tolist()))
+                inner_to_outer[ivi] = int(outer_idx_arr[int(ki_hit)])
     w_data_last = np.zeros(n_v, dtype=np.float64)
 
     for it_out in range(max(1, int(outer_iters))):
@@ -390,7 +418,7 @@ def fit_garment_two_sided_cage(
                 is_arm = False
                 sd = 'l' if px >= sp_x else 'r'
                 ua, la, ha, au, af, lu2, lf2 = arm_axes[sd]
-                if ax > ua_span - 0.005 and pz > pel_z + 0.01:
+                if mode != 'sleeveless_torso' and ax > ua_span - 0.005 and pz > pel_z + 0.01:
                     tu = float((p - ua).dot(au) / lu2)
                     tf = float((p - la).dot(af) / lf2)
                     c_u = ua + au * min(max(tu, 0.0), 1.0)
@@ -435,6 +463,11 @@ def fit_garment_two_sided_cage(
                     if r_hull < 0.045:
                         continue
                     if pz < pel_z + 0.025:
+                        if free_skirt_z and pz < pel_z - 0.015:
+                            # Carry stiff molded double-walled leather hip tassets (`a01_torso`) rigidly down from the
+                            # fitted waist belt via the screened Laplacian (`wt = 0.0`) -> ZERO inward hip crushing and
+                            # ZERO double-wall inner-through-outer shark-teeth along the pentagonal bottom hem!
+                            continue
                         if hang_skirt_straight and len(hip_hull) >= 3:
                             r_hip = _ray_convex_poly_radius(sp_x, sp_y, float(rd.x), float(rd.y), hip_hull)
                             r_body = max(r_hull, r_hip)
@@ -458,7 +491,12 @@ def fit_garment_two_sided_cage(
             gap = rn - r_body
             if it_out == 0:
                 before_gaps.append(gap)
-            delta_r = float(np.clip((r_body + ease) - rn, -max_inward_m, max_outward_m))
+            in_cap = (
+                sleeve_max_inward_m
+                if (mode != 'legs' and is_arm and sleeve_max_inward_m is not None)
+                else max_inward_m
+            )
+            delta_r = float(np.clip((r_body + ease) - rn, -in_cap, max_outward_m))
             w_data[vi] = wt
             d_raw[vi] = np.array([rd.x * delta_r, rd.y * delta_r, rd.z * delta_r], dtype=np.float64)
 
@@ -511,12 +549,15 @@ def fit_garment_two_sided_cage(
                 bvh_g_out = BVHTree.FromPolygons(pts_cur.tolist(), out_tris_sf, all_triangles=True)
                 # Restrict body sample to garment Z bbox so legs don't waste time on head/feet
                 g_z0, g_z1 = float(pts_cur[:, 2].min()) + 0.015, min(float(pts_cur[:, 2].max()) - 0.010, nk_z + 0.025)
-                b_cand = np.flatnonzero((b_pts_w[:, 2] >= g_z0) & (b_pts_w[:, 2] <= g_z1))
+                b_cand_mask = (b_pts_w[:, 2] >= g_z0) & (b_pts_w[:, 2] <= g_z1)
+                if mode == 'sleeveless_torso':
+                    b_cand_mask &= (np.abs(b_pts_w[:, 0] - sp_x) <= ua_span - 0.012) | (b_pts_w[:, 2] < ua_z - 0.16)
+                b_cand = np.flatnonzero(b_cand_mask)
                 for bi in b_cand:
                     pb = Vector(b_pts_w[bi].tolist())
                     nb = Vector(b_nrms_w[bi].tolist())
-                    # Skip open V-neck / throat front keyhole on sleeved torso
-                    if mode == 'sleeved_torso' and abs(float(pb.x) - sp_x) < 0.055 and float(pb.y) < sp_y - 0.02 and float(pb.z) > nk_z - 0.175:
+                    # Skip open V-neck / throat front keyhole on torso & sleeveless vest
+                    if mode in ('sleeved_torso', 'sleeveless_torso') and abs(float(pb.x) - sp_x) < 0.055 and float(pb.y) < sp_y - 0.02 and float(pb.z) > nk_z - 0.175:
                         continue
                     loc_g, nrm_g, fi_g, dist_g = bvh_g_out.find_nearest(pb[:])
                     if loc_g is None or fi_g is None or dist_g > 0.028:
@@ -542,17 +583,22 @@ def fit_garment_two_sided_cage(
                                     n_poke += 1
             if n_poke == 0:
                 break
-            u_sf = _solve_screened_laplacian_cg(n_v, e0_arr, e1_arr, ew_arr, w_sf, w_sf[:, None] * d_sf, lam=1.8, max_iters=140)
+            u_sf = _solve_screened_laplacian_cg(n_v, e0_arr, e1_arr, ew_arr, w_sf, w_sf[:, None] * d_sf, lam=2.4, max_iters=160)
             pts_nxt = pts_cur + u_sf
-            # Keep every vertex at least `max(u_sf, d_sf)` along push direction so smoothing never pulls a poked chord back inside!
+            # Smooth residual lift (`lam = 0.65`) where smoothing damped below `d_sf` — ZERO harsh single-vertex spikes!
+            w_res = np.zeros(n_v, dtype=np.float64)
+            d_res = np.zeros((n_v, 3), dtype=np.float64)
             for vi in range(n_v):
                 if w_sf[vi] > 0.5:
                     dn = float(np.linalg.norm(d_sf[vi]))
                     if dn > 1e-6:
                         udir = d_sf[vi] / dn
                         proj = float(np.dot(u_sf[vi], udir))
-                        if proj < dn:
-                            pts_nxt[vi] += udir * (dn - proj)
+                        if proj < dn - 0.0005:
+                            w_res[vi] = 1.0
+                            d_res[vi] = udir * min(dn - proj, 0.012)
+            if np.any(w_res > 0.5):
+                pts_nxt = pts_nxt + _solve_screened_laplacian_cg(n_v, e0_arr, e1_arr, ew_arr, w_res, w_res[:, None] * d_res, lam=0.65, max_iters=120)
             for ivi, ovi in inner_to_outer.items():
                 pts_nxt[ivi] = pts_cur[ivi] + (pts_nxt[ovi] - pts_cur[ovi])
             for vi in range(n_v):
