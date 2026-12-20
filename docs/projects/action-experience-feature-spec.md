@@ -1,8 +1,8 @@
 # Action records and learned activities — feature specification
 
-| Status      | Current progress                                                                                             | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Practical method eligibility and replacement trials are designed and await implementation and qualification. | 2026-12-20   |
+| Status      | Current progress                                                                                    | Last updated |
+| ----------- | --------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Practical learning is implemented experimentally and awaits gameplay and performance qualification. | 2026-12-20   |
 
 The September 28 evidence covers initial delivery. [AE03](../maintainers/action-experience.md#ae03--compact-english-and-remaining-work-views) and [AE08](../maintainers/action-experience.md#ae08--relevant-method-retrieval-choice-context-and-inspection) track the remaining work. [Project](action-experience.md) records baseline and authorization; [current behavior](../action-experience.md) owns the shipped contract. The cases below remain acceptance requirements, not promises of unsupported new physical families.
 
@@ -61,7 +61,7 @@ Movement offers and nested movement steps state where to go or how close to get,
 
 ## What can become a method
 
-**Designed, pending implementation.** [Current play](../action-experience.md#learning-and-shared-definitions) can turn a sequence of spoken lines into a method. Protecting the original words still lets a conversation become a script. Learn how to accomplish work. Remember what happened and decide what to say now.
+[Learned methods](../action-experience.md#learning-and-shared-definitions) teach how to accomplish work. Characters remember conversations and decide what to say now. Repetition alone never turns a conversation into a script.
 
 - Gathering branches, fueling and lighting a hearth, cooking meat and eating the result can form one method. On another day, with a fire already lit, the character may choose just a learned Cook → Eat. They still need the materials and can change their mind.
 - If the cook needed help, they might ask someone else today, wait, fetch supplies themselves or give up. The [ordinary decision](../technical/goals-and-intentions/social.md#1-make-cooperation-possible-through-ordinary-actions) draws on their personality, intentions, relationship, recent exchange and memories. Asking cannot supply a missing item. A refusal, silence and a real handover have different consequences. Keep any independently learned preparation usable when its requirements are met.

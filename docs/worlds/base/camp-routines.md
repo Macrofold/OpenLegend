@@ -71,7 +71,7 @@ The speaker/observer sees only permitted names and facts. Public witnesses do no
 
 ## Learning to prepare a meal
 
-**Proposed [practical method experiments](../../projects/action-experience-tech-design.md#ae08-qualification).** The current Rust game can reuse [Cook → Eat](../../verification/river-meal.md#an-npc-cooks-and-eats-from-a-learned-method). Demonstrate each row in a single plan submission. Each row adds one action **before** the preceding row. Use the actual [fire rules](survival.md#tending-the-campfire), ordinary approach, observed sources, current ingredient and equipment checks and a hungry actor with room to carry the materials.
+**[Practical method experiments](../../projects/action-experience-tech-design.md#ae08-qualification).** Use the established control [Cook → Eat](../../verification/river-meal.md#an-npc-cooks-and-eats-from-a-learned-method). Demonstrate each row in a single plan submission. Each row adds one action **before** the preceding row. Use the actual [fire rules](survival.md#tending-the-campfire), ordinary approach, observed sources, current ingredient and equipment checks and a hungry actor with room to carry the materials.
 
 | Steps | First action                    | Starting conditions                                              |
 | ----- | ------------------------------- | ---------------------------------------------------------------- |
@@ -85,7 +85,7 @@ Bind one hearth throughout. Keep a rigid shaft that cannot burn, such as the Loo
 
 For one decision with all five starts available, provide both observed sources, carried supplies and separate lit, fueled cold and empty cold hearths. The fifth method starts at the reeds. Verify all five are available before measuring. Vary the preparation with [river fish](../../verification/river-meal.md). Test a missing supply, an interrupted cook and a lost fire. Keep these scenarios out of the ordinary opening and character instructions.
 
-**Separate experiment across decisions.** Demonstrate the six actions without a common plan. [Fire care](../../../native/simulation/src/movement/advance/fire.rs) records material use today. To connect independent actions, retain the occurrence that fueled an empty hearth until lighting and the occurrence that lit it while continuously burning. Link lighting to that fuel and cooking to that lighting. Clear the fuel reference on use or ambiguous additional fueling and the lighting reference on extinguishing or burnout. Removing the hearth ends both. Check extra fuel, a different actor relighting it and restart between lighting and cooking. Never infer a link from proximity or a common goal.
+**Separate experiment across decisions.** Demonstrate the six actions without a common plan. [Fire care](../../../native/simulation/src/movement/advance/fire.rs) records actual use. To connect independent actions, retain the occurrence that fueled an empty hearth until lighting and the occurrence that lit it while continuously burning. Link lighting to that fuel and cooking to that lighting. Clear the fuel reference on use or ambiguous additional fueling and the lighting reference on extinguishing or burnout. Removing the hearth ends both. Check extra fuel, a different actor relighting it and restart between lighting and cooking. Never infer a link from proximity or a common goal.
 
 ## Deliberate scope
 

@@ -97,6 +97,20 @@ Full affected-diff review includes new files and domain → context → response
 
 December 19, 2026. [AE08 experiment](../projects/action-experience-tech-design.md#ae08-qualification) against `13d8a1af4`. Private inputs, receipts and outputs are under `native-runtime-foundations/ae08-recall-20261219-xroxHek5/` in the verification store. Synthetic worlds used actual command outcomes, scoped acquisition, signed HTTP, native admission and disposable PostgreSQL databases. Controlled answers prove what reached the model and what the game did with the scores. They cannot establish voluntary selection quality, service latency or a real token bill.
 
+### Practical methods
+
+December 20, 2026, local development build `718cf0fb6`. The [camp workload](../../scripts/performance/scenarios/learned-camp.ts) runs ordinary plans. Direct retention isolates retrieval from further assessment of those plans. With `learning: 'scheduled'` the server instead starts with no acquisitions. For simultaneous starts the fixture focuses the resident on two sources and three hearths. With incidental attention alone (`focusCamp: false`) the gathering sources were outside the decision in the observed run.
+
+Two repetitions per plan yielded one Cook → Eat control or five practical methods, each with independent support. Repeated and directed speech produced no method. A remark between cooking and eating left only the linked pair. The listener remembered a separate remark from the player.
+
+The domain admitted an intact patrol. Different destinations could not reinforce it. Talking between stops or appending the second stop kept the route out of learning, even when only the two visits were submitted. The domain refused reordered, shortened and withdrawn evidence. Withdrawing one of two supports kept the method available. Withdrawing both removed it. All five methods replayed with fresh supplies. Each consumed the actual cooked output and left the older portion in the bag. With one copy of each definition pin per manifest the records measured 28,353 to 31,086 UTF-8 bytes against the unchanged 32,768-byte allowance.
+
+On the rebuilt Rust server with PostgreSQL and controlled local replies, a signed request to gather and cook put five methods and 78 other entries in one attention request. The highest-rated six-step method led the four learned offers and appeared once. The resident completed all six steps on one hearth, ate the exact Cook output and kept the older portion. Repeating the request and restarting returned the same job, six receipts and unchanged food inventory with no additional attempts.
+
+With controlled retention from an empty library the first batch covered four methods. Three scheduled batches produced all five exact domain signatures plus Gather reeds → Light and Gather branches → Fuel. No method contained speech. The six-step choice and restart passed from that library too. In a separate run withdrawing its only support while the choice was held made the reply stale. No step ran, food stayed untouched and the method remained unavailable after restart. The signature includes the installed fire host. Omitting it had split the same work into two methods.
+
+[AE10](../maintainers/action-experience.md#ae10--integrated-behavior-cost-and-performance-evidence) owns the remaining [isolated comparisons](../projects/action-experience-tech-design.md#required-isolated-experiments), including voluntary learning, contextual speech, privacy, full libraries and server load. Historical speech measurements below apply only to their original workloads.
+
 ### Learning and support
 
 The standard AWS worker compared the original domain learner with `2375076a1` on identical completed speech. Four alternating pairs of 32 iterations per workload and version followed warmup. Values in ms per iteration are p50 / p95 across the four block means. Campaign `e04f1eb1-33c2-4942-bbaa-094e52904dbb` excluded world setup, used no providers and spent $0 on inference.
