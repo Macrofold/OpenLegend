@@ -97,7 +97,10 @@ impl MoveAdvanceCursor {
             core.record_owned_debit_sources(&self.actor_id, id, &debit)?;
             core.use_owned_lots(&self.actor_id, "fire-care", debit)?;
         }
-        core.physical().set_heat(handle, after)?;
+        if operation == FireOperation::Light {
+            core.link_heat_requirement(&self.actor_id, id, &target, FireOperation::Fuel)?;
+        }
+        core.complete_fire_condition(handle, &self.actor_id, id, operation, after)?;
         let event = fire_care::stage_event(
             core,
             &self.actor_id,

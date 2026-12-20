@@ -1,9 +1,9 @@
 //! A candidate is a structural idea plus the actor's private bindings. Only the
 //! completed native preparation can produce this retained batch member.
+use super::discovery::LearningSeed;
 use super::normalize::{NormalizedActivity, object, string};
 use super::*;
 use crate::execution::ExecutionError;
-use crate::host::retained_size::HeapBytes;
 use crate::host::{ByteBudget, ByteReservation};
 use crate::records::SqlCell;
 use crate::text::JsText;
@@ -25,6 +25,7 @@ pub(super) struct LearningCandidate {
     pub matches: Vec<LearningMatch>,
     pub matching_deferred: bool,
     pub indices: Vec<usize>,
+    pub seed: LearningSeed,
     pub incomplete: bool,
     pub storage: ByteReservation,
 }
@@ -61,6 +62,7 @@ impl LearningCandidate {
         signature: String,
         canonical_storage: ByteReservation,
         indices: Vec<usize>,
+        seed: LearningSeed,
         incomplete: bool,
         state: &ActivityState,
         budget: &ByteBudget,
@@ -139,32 +141,16 @@ impl LearningCandidate {
             matches: Vec::new(),
             matching_deferred: false,
             indices,
+            seed,
             incomplete,
             storage: normalized.storage,
         }))
     }
-    /// Resolve a structural signature in the bounded definition catalogue,
-    /// then look up only this actor's private acquisition.
-    pub fn acquisition<'a>(
-        &self,
-        state: &'a ActivityState,
-        actor: &str,
-    ) -> Option<&'a LearningAcquisition> {
-        let method = state
-            .library
-            .methods
-            .values()
-            .find(|m| m.signature() == self.signature())?;
-        state
-            .library
-            .acquisitions
-            .get(actor)?
-            .get(method.id())
-            .map(std::sync::Arc::as_ref)
-    }
-
     pub fn already_known(&self, state: &ActivityState, actor: &str) -> bool {
-        let acquisition = self.acquisition(state, actor);
+        let acquisition = state
+            .library
+            .personal_match(actor, self.signature())
+            .map(|(_, owned)| owned);
         if state
             .learning
             .get(actor)
@@ -174,48 +160,11 @@ impl LearningCandidate {
             return true;
         }
         acquisition.is_some_and(|a| {
-            if super::read::has_support(a) && !self.matches_acquired_words(a) {
-                // One current personal wording per structure. A different
-                // rendition contributes no support and needs no assessment.
-                return true;
-            }
-            a.body()
-                .get("supports")
-                .and_then(SqlCell::as_array)
-                .is_some_and(|supports| {
-                    supports
-                        .iter()
-                        .any(|s| same_ids(s.get("occurrenceIds"), &self.occurrence_ids))
-                })
+            matches!(
+                super::retention::existing_support(a, &self.occurrence_ids, &state.limits),
+                Some(super::retention::Retention::Skipped)
+            )
         })
-    }
-    pub fn matches_acquired_words(&self, acquisition: &LearningAcquisition) -> bool {
-        let bindings = acquisition
-            .body()
-            .get("bindings")
-            .expect("validated bindings");
-        self.matches_words(bindings)
-    }
-
-    /// Speech identities are exact UTF-16 text in each ordered invocation's
-    /// normalized text role. Historical object/place bindings remain rebindable.
-    pub fn matches_words(&self, bindings: &SqlCell) -> bool {
-        self.text_roles().all(|role| {
-            self.bindings
-                .get(role)
-                .and_then(SqlCell::as_text)
-                .is_some_and(|text| bindings.get(role).and_then(SqlCell::as_text) == Some(text))
-        })
-    }
-
-    pub fn text_roles(&self) -> impl Iterator<Item = &str> {
-        self.method
-            .get("roles")
-            .and_then(SqlCell::as_object)
-            .expect("validated role map")
-            .iter()
-            .filter(|(_, role)| role.get("kind").and_then(SqlCell::as_str) == Some("text"))
-            .map(|(id, _)| id.as_str())
     }
     pub fn reserve(&mut self, bytes: usize) -> Result<(), ExecutionError> {
         self.storage

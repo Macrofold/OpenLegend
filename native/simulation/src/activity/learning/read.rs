@@ -288,6 +288,57 @@ impl ManifestComparison {
     }
 }
 
+/// On restore, check the saved declaration even for a dormant method. A
+/// changed install may leave history, but cannot make a new operation valid.
+pub(crate) fn validate_installed_methods(
+    state: &SimulationState,
+    budget: &ByteBudget,
+) -> Result<(), crate::install::InstallError> {
+    use crate::install::InstallError;
+    let methods = &state.activity.library.methods;
+    if methods.is_empty() {
+        return Ok(());
+    }
+    let (current, _storage) =
+        super::format::manifest_shape(state, budget).map_err(|_| InstallError::CurrentFormat)?;
+    for method in methods.values() {
+        let raw = method.manifest();
+        let _decode = budget
+            .reserve(
+                crate::experience::encoded_body_bound(raw).map_err(|_| InstallError::Capacity)?,
+            )
+            .map_err(|_| InstallError::Capacity)?;
+        let saved: SqlCell = serde_json::from_str(raw).map_err(|_| InstallError::CurrentFormat)?;
+        let selected = saved
+            .get("reusableCommands")
+            .and_then(SqlCell::as_array)
+            .ok_or(InstallError::CurrentFormat)?;
+        let children = method
+            .body()
+            .get("root")
+            .and_then(|root| root.get("children"))
+            .and_then(SqlCell::as_array)
+            .ok_or(InstallError::CurrentFormat)?;
+        if children.iter().any(|node| {
+            node.get("command")
+                .and_then(SqlCell::as_str)
+                .is_none_or(|command| !selected.iter().any(|item| item.as_str() == Some(command)))
+        }) || (saved == current
+            && super::practical::preparations_current(
+                children,
+                &state.installed.retained.preparations,
+            )
+            && !super::practical::validate_practical_shape(
+                method.body(),
+                Some(&state.installed.retained.preparations),
+            ))
+        {
+            return Err(InstallError::CurrentFormat);
+        }
+    }
+    Ok(())
+}
+
 fn matches_manifest(
     method: &models::LearningMethod,
     manifest: &SqlCell,

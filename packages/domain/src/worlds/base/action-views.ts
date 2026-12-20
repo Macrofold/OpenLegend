@@ -27,6 +27,7 @@ import { strikeDefinition, describeAttack } from '../../strikes.js';
 import { BASE_ACTION_DEFAULTS } from './action-defaults.js';
 import { rangedPolicy, rangedApproachRange, shotPreparationSeconds } from '../../ranged-policy.js';
 import { fireCareFacts, fireFuelDescription } from './fire.js';
+import { BASE_FIRE_CARE } from './fire-rules.js';
 import { attributeDefinition } from '../../world-modules.js';
 import { reincarnationPolicy } from '../../reincarnation.js';
 import {
@@ -535,9 +536,7 @@ function activityView(
   if (command.type === 'tend-fire') {
     view.name =
       command.purpose ??
-      { light: 'Light a fire', fuel: 'Add fuel to a fire', extinguish: 'Put out a fire' }[
-        command.operation
-      ];
+      BASE_FIRE_CARE[command.operation].words.label + activityDisplay.sharedFireTarget;
     view.facts.push(...fireCareFacts(command.operation));
     if (perceived && target.heat)
       view.facts.push({
@@ -638,7 +637,13 @@ function activityView(
 
 /** Shared method names admit authored public purposes only. Personal prose stays
  * in the actor's own occurrence, never the world-wide structural catalogue. */
-export function sharedNativeActivityName(world: WorldState, command: Command): string {
+export function sharedNativeActivityName(
+  world: WorldState,
+  command: Command,
+  materialId?: string,
+): string {
+  if (command.type === 'gather')
+    return (materialId && world.itemDefinitions[materialId]?.gatherLabel) || gatheringCopy.name;
   if (
     command.type === 'move' ||
     command.type === 'say' ||
@@ -655,7 +660,7 @@ export function sharedNativeActivityName(world: WorldState, command: Command): s
     return sharedOrdinaryActivityName({
       command: {
         type: command.type,
-        purpose: command.purpose,
+        purpose: undefined,
         ...(command.type === 'status-effect' ? { operation: command.operation } : {}),
       },
       ...(command.type === 'cook'
@@ -674,7 +679,7 @@ export function sharedNativeActivityName(world: WorldState, command: Command): s
   }
   return nativeActivityView(world, {
     ...command,
-    purpose: command.purpose === 'Hunt once' ? 'Hunt once' : undefined,
+    purpose: undefined,
   }).name;
 }
 

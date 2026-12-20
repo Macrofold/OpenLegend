@@ -53,7 +53,7 @@ pub(super) fn choices<'a>(
         Ok(())
     })
     .map_err(failure)?;
-    let heat = fire.heat.ok_or_else(|| failure("missing current heat"))?;
+    let heat = fire.heat.as_ref().ok_or_else(|| failure("missing current heat"))?;
     let maximum = 1 + fuels.len().max(1);
     let mut storage = budget.reserve(maximum * std::mem::size_of::<RuntimeFireChoice<'_>>())?;
     let mut choices = Vec::with_capacity(maximum);

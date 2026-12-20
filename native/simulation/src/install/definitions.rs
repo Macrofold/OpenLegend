@@ -77,6 +77,7 @@ struct Manifest {
     #[serde(default)]
     combat_fits: Vec<combat_fits::CombatFitReference>,
     activity_hosts: Vec<DefinitionPin>,
+    reusable_commands: Vec<String>,
     recipe_families: Vec<DefinitionPin>,
 }
 
@@ -92,6 +93,7 @@ pub(crate) struct AuthoredManifest {
     pub ranged_policy_pin: Option<DefinitionPin>,
     combat_fits: combat_fits::CombatFits,
     pub activity_hosts: Vec<DefinitionPin>,
+    pub reusable_commands: Vec<String>,
     pub recipe_families: Vec<DefinitionPin>,
     _storage: ResidentReservation,
 }
@@ -495,6 +497,7 @@ pub(crate) fn install_physical_meanings(
             .ranged_policy_pin
             .heap_bytes()
             .ok_or(InstallError::Capacity)?,
+        manifest.reusable_commands.heap_bytes().ok_or(InstallError::Capacity)?,
         manifest
             .activity_hosts
             .heap_bytes()
@@ -536,6 +539,7 @@ pub(crate) fn install_physical_meanings(
             ranged_policy_pin: manifest.ranged_policy_pin,
             combat_fits,
             activity_hosts: manifest.activity_hosts,
+            reusable_commands: manifest.reusable_commands,
             recipe_families: manifest.recipe_families,
         },
         attributes,

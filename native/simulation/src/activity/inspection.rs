@@ -4,7 +4,7 @@
 use super::*;
 use crate::execution::ExecutionError;
 use crate::host::{ByteBudget, ByteReservation};
-use crate::records::{InstalledRow, SqlCell};
+use crate::records::InstalledRow;
 use crate::simulation::SimulationState;
 use std::mem::size_of;
 
@@ -207,28 +207,32 @@ impl ActivityInspection {
         let mut method_next = None;
         let mut index = 0;
         learning::visit_current(state, actor, budget, |method, acquisition| {
+            if method_next.is_some() {
+                return Ok(());
+            }
+            let Some(sequence) =
+                learning::LearnedSequence::from_current(method, acquisition, &state.installed)
+            else {
+                return Ok(());
+            };
             let at = index;
             index += 1;
-            if at < method_after || method_next.is_some() {
+            if at < method_after {
                 return Ok(());
             }
             if methods.len() == METHODS_PER_PAGE {
                 method_next = Some(at);
                 return Ok(());
             }
-            let body = method.body();
-            let name = field_text(body, "name")?;
-            let bindings = acquisition
-                .body()
-                .get("bindings")
-                .ok_or(ExecutionError::Invariant)?;
-            let text = render_method(
-                body,
-                bindings,
+            let name = sequence.name();
+            let text = learning::render_method(
+                &sequence,
                 state,
                 super::LEARNED_ACTIVITY_COPY.label,
                 budget,
-            )?;
+            )?
+            .filter(|text| text.utf8_len() <= INSPECTION_BYTES)
+            .unwrap_or_else(|| "The full method is too long to display.".into());
             if method_bytes + text.utf8_len() > INSPECTION_BYTES {
                 method_next = Some(at);
                 return Ok(());
@@ -237,11 +241,7 @@ impl ActivityInspection {
             grow(&mut storage, name.storage_bytes())?;
             methods.push(InspectionMethod {
                 name: name.clone(),
-                status: if body.get("executable").and_then(SqlCell::as_bool) == Some(true) {
-                    "Tentative, learned from my own attempts; current bindings may need revision"
-                } else {
-                    "Incomplete idea; cannot execute"
-                },
+                status: "Tentative, learned from my own attempts; future supplies and conditions may change",
                 text,
             });
             Ok(())
@@ -320,7 +320,14 @@ fn render_entry(
         .filter(|name| **name != entry.view.name);
     let wrapped = parent.map(|name| ActivityView {
         name: name.clone(),
-        facts: vec![fact("recorded part", "This is one performed part of the chosen activity, not a claim that all of it finished".into())],
+        facts: vec![ActivityFact {
+            name: "recorded part".into(),
+            value: ActivityDetail::Scalar(ActivityScalar::String(
+                "This is one performed part of the chosen activity, not a claim that all of it finished".into(),
+            )),
+            critical: true,
+            sentence: None,
+        }],
         actor: None, target: None, tool: None, children: Some(vec![entry.view.clone()]), result: None,
     });
     project_activity(
@@ -332,185 +339,6 @@ fn render_entry(
     )
     .map(|value| value.text)
     .map_err(projection)
-}
-
-fn field_text<'a>(owner: &'a SqlCell, name: &str) -> Result<&'a JsText, ExecutionError> {
-    owner
-        .get(name)
-        .and_then(SqlCell::as_text)
-        .ok_or(ExecutionError::Invariant)
-}
-
-fn field<'a>(owner: &'a SqlCell, name: &str) -> Result<&'a str, ExecutionError> {
-    owner
-        .get(name)
-        .and_then(SqlCell::as_str)
-        .ok_or(ExecutionError::Invariant)
-}
-
-fn fact(name: &str, value: JsText) -> ActivityFact {
-    ActivityFact {
-        name: name.into(),
-        value: ActivityDetail::Scalar(ActivityScalar::String(value)),
-        critical: true,
-        sentence: None,
-    }
-}
-
-fn item_name(
-    state: &SimulationState,
-    id: &str,
-    fallback: &'static str,
-    budget: &ByteBudget,
-) -> Result<JsText, ExecutionError> {
-    let Some(raw) = state.installed.retained.item_definitions.get(id) else {
-        return Ok(fallback.into());
-    };
-    let _storage = budget.reserve(
-        crate::experience::encoded_body_bound(raw).map_err(|_| ExecutionError::Capacity)?,
-    )?;
-    let definition: SqlCell = serde_json::from_str(raw).map_err(|_| ExecutionError::Invariant)?;
-    Ok(field_text(&definition, "name")?.clone())
-}
-
-/// The installed learned format admits a sequence of named native steps.
-/// Display past output and future dependencies without granting live roles.
-pub(in crate::activity) fn render_method(
-    body: &SqlCell,
-    bindings: &SqlCell,
-    state: &SimulationState,
-    title: &str,
-    budget: &ByteBudget,
-) -> Result<JsText, ExecutionError> {
-    use crate::host::retained_size::HeapBytes;
-    let _workspace = budget.reserve(
-        body.heap_bytes()
-            .and_then(|n| n.checked_add(bindings.heap_bytes()?))
-            .and_then(|n| n.checked_mul(12))
-            .and_then(|n| n.checked_add(4096))
-            .ok_or(ExecutionError::Capacity)?,
-    )?;
-    let steps = body
-        .get("root")
-        .and_then(|root| root.get("children"))
-        .and_then(SqlCell::as_array)
-        .ok_or(ExecutionError::Invariant)?;
-    let mut children = Vec::with_capacity(steps.len());
-    let mut products = IndexMap::new();
-    for step in steps {
-        let args = step
-            .get("args")
-            .and_then(SqlCell::as_object)
-            .ok_or(ExecutionError::Invariant)?;
-        let mut view = method_step(state, step, args.get("text"), bindings)?;
-        let facts = &mut view.facts;
-        for arg in args.values() {
-            if let Some(output) = arg.get("output").and_then(SqlCell::as_str) {
-                let port = field(arg, "port")?;
-                let id = products
-                    .get(&(output, port))
-                    .copied()
-                    .ok_or(ExecutionError::Invariant)?;
-                let count = arg
-                    .get("quantity")
-                    .and_then(SqlCell::as_u64)
-                    .ok_or(ExecutionError::Invariant)?;
-                let mut value = JsText::from(format!("Requires {count} "));
-                value.push_text(&item_name(state, id, "of an earlier result", budget)?);
-                value.push_str(" actually produced by earlier work; it is not owned yet");
-                facts.push(fact("later requirement", value));
-            }
-        }
-        let step_key = field(step, "key")?;
-        for output in step
-            .get("outputs")
-            .and_then(SqlCell::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let id = field(output, "definitionId")?;
-            products.insert((step_key, field(output, "port")?), id);
-            let count = output
-                .get("quantity")
-                .and_then(SqlCell::as_u64)
-                .ok_or(ExecutionError::Invariant)?;
-            let mut value = JsText::from(format!("My earlier attempt produced {count} "));
-            value.push_text(&item_name(state, id, "items", budget)?);
-            value.push_str("; this attempt may fail or produce less");
-            facts.push(fact("previous result", value));
-        }
-        children.push(view);
-    }
-    let root = ActivityView {
-        name: field_text(body, "name")?.clone(),
-        facts: Vec::new(),
-        actor: None,
-        target: None,
-        tool: None,
-        children: Some(children),
-        result: None,
-    };
-    let limits = &state.activity.display;
-    project_activity(
-        &root,
-        Some(title),
-        limits,
-        limits.display_bytes,
-        limits.depth,
-    )
-    .map(|value| value.text)
-    .map_err(projection)
-}
-
-fn method_step(
-    state: &SimulationState,
-    step: &SqlCell,
-    text: Option<&SqlCell>,
-    bindings: &SqlCell,
-) -> Result<ActivityView, ExecutionError> {
-    let name = field_text(step, "name")?.clone();
-    if field(step, "command")? == "say" {
-        let role = text
-            .and_then(|arg| arg.get("role"))
-            .and_then(SqlCell::as_str)
-            .ok_or(ExecutionError::Invariant)?;
-        let words = bindings
-            .get(role)
-            .and_then(SqlCell::as_text)
-            .ok_or(ExecutionError::Invariant)?;
-        return learned_speech_view(state, &name, words);
-    }
-    Ok(ActivityView {
-        name,
-        facts: Vec::new(),
-        actor: None,
-        target: None,
-        tool: None,
-        children: None,
-        result: None,
-    })
-}
-
-/// Use the installed ordinary speech description for a learned leaf. The
-/// caller owns current source permissions and has already funded its size.
-pub(crate) fn learned_speech_view(
-    state: &SimulationState,
-    name: &JsText,
-    words: &JsText,
-) -> Result<ActivityView, ExecutionError> {
-    use crate::worlds::activity_display::{OrdinaryAction, format};
-    let profile = &state.installed.content.profile;
-    let mut view = format(
-        (&profile.id, profile.version),
-        OrdinaryAction::Say(words.clone()),
-        None,
-        None,
-        None,
-        None,
-    )
-    .ok_or(ExecutionError::UnsupportedFamily)?;
-    view.name = name.clone();
-    Ok(view)
 }
 
 fn grow(owner: &mut ByteReservation, bytes: usize) -> Result<(), ExecutionError> {

@@ -448,13 +448,9 @@ impl PlanReadyCursor {
                         self.phase = Phase::Complete;
                         continue;
                     }
-                    let missing_output = if let Some(execution) =
-                        plan.activity.as_ref().filter(|_| queued.is_none())
-                    {
-                        execution.pending_output_missing(&core.state.installed)?
-                    } else {
-                        false
-                    };
+                    let missing_output = core.state.activity.learned_output_missing(
+                        &self.actor, plan, queued.is_some(),
+                    );
                     let selected = plan
                         .activity
                         .as_ref()
@@ -499,6 +495,7 @@ impl PlanReadyCursor {
                                     .checked_add(1)
                                     .ok_or(ExecutionError::Invariant)?;
                                 physical.advance_agency_revision(&self.actor)?;
+                                super::selection::record_closed_selection(core, &self.actor)?;
                                 self.phase = Phase::Complete;
                                 continue;
                             }
@@ -558,6 +555,7 @@ impl PlanReadyCursor {
                             .reason = Some(reason);
                         plan.result_evidence = evidence;
                         plan.status = PlanStatus::Blocked;
+                        plan.intact_selection = false;
                         plan.revision = plan
                             .revision
                             .checked_add(1)

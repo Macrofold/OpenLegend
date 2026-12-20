@@ -364,6 +364,7 @@ export function completeFireCare(
   const heat = fire!.heat!;
   if (operation === 'extinguish') {
     heat.lit = false;
+    delete heat.establishedBy;
     emit(
       world,
       events,
@@ -413,6 +414,7 @@ export function completeFireCare(
       `${namePhrase(definition, 'definite', { capitalize: true })} is no longer available.`,
     );
   if (operation === 'fuel') {
+    if (!heat.lit) delete heat.establishedBy;
     heat.fuelSeconds += BASE_FIRE_CARE.fuel.secondsPerUnit;
     emit(
       world,
@@ -437,6 +439,9 @@ export function completeFireCare(
     };
   }
   heat.lit = true;
+  // This offline producer has no native establishing occurrence. Do not
+  // carry a prior source across the ignition boundary.
+  delete heat.establishedBy;
   emit(
     world,
     events,

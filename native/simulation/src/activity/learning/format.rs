@@ -40,26 +40,16 @@ struct OwnedName {
     #[serde(skip_serializing_if = "Option::is_none")]
     preparation_name: Option<JsText>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    effect: Option<OwnedEffect>,
+    gathering_name: Option<JsText>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fire_label: Option<String>,
 }
-
 #[derive(Serialize)]
 struct OwnedNameCommand {
     #[serde(rename = "type")]
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     purpose: Option<JsText>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    operation: Option<&'static str>,
-}
-
-#[derive(Serialize)]
-struct OwnedEffect {
-    label: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    activate: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    deactivate: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -135,11 +125,8 @@ impl LearningFormatRequest {
                     bytes
                         .checked_add(name.command.purpose.map_or(0, JsText::storage_bytes))?
                         .checked_add(name.preparation_name.map_or(0, JsText::storage_bytes))?
-                        .checked_add(name.effect.as_ref().map_or(0, |words| {
-                            words.label.len()
-                                + words.activate.map_or(0, str::len)
-                                + words.deactivate.map_or(0, str::len)
-                        }))
+                        .checked_add(name.gathering_name.map_or(0, JsText::storage_bytes))?
+                        .checked_add(name.fire_label.map_or(0, str::len))
                 },
             )
             .ok_or(ExecutionError::Capacity)?;
@@ -152,14 +139,10 @@ impl LearningFormatRequest {
                             command: OwnedNameCommand {
                                 kind: name.command.kind,
                                 purpose: name.command.purpose.cloned(),
-                                operation: name.command.operation,
                             },
                             preparation_name: name.preparation_name.cloned(),
-                            effect: name.effect.map(|effect| OwnedEffect {
-                                label: effect.label.to_owned(),
-                                activate: effect.activate.map(str::to_owned),
-                                deactivate: effect.deactivate.map(str::to_owned),
-                            }),
+                            gathering_name: name.gathering_name.cloned(),
+                            fire_label: name.fire_label.map(str::to_owned),
                         })
                     })
                     .collect(),
@@ -281,18 +264,25 @@ impl LearningFormatRequest {
                     entry
                         .as_ref()
                         .map(|name| {
+                            if name.command.kind == "gather" {
+                                return crate::worlds::activity_display::shared_gather_name(
+                                    profile,
+                                    name.gathering_name.as_ref(),
+                                )
+                                .ok_or(ExecutionError::UnsupportedFamily);
+                            }
+                            if let Some(label) = name.fire_label.as_deref() {
+                                return crate::worlds::activity_display::shared_fire_name(
+                                    profile, label,
+                                )
+                                .ok_or(ExecutionError::UnsupportedFamily);
+                            }
                             crate::worlds::activity_display::shared_name(
                                 profile,
                                 name.command.kind,
                                 name.command.purpose.as_ref(),
-                                name.command.operation,
-                                name.effect.as_ref().map(|words| {
-                                    (
-                                        words.label.as_str(),
-                                        words.activate.as_deref(),
-                                        words.deactivate.as_deref(),
-                                    )
-                                }),
+                                None,
+                                None,
                                 name.preparation_name.as_ref(),
                             )
                             .ok_or(ExecutionError::UnsupportedFamily)
@@ -411,7 +401,9 @@ pub(super) struct NameRead<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     preparation_name: Option<&'a JsText>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    effect: Option<Effect<'a>>,
+    gathering_name: Option<&'a JsText>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fire_label: Option<&'a str>,
 }
 #[derive(Serialize)]
 struct NameCommand<'a> {
@@ -419,29 +411,17 @@ struct NameCommand<'a> {
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     purpose: Option<&'a JsText>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    operation: Option<&'static str>,
-}
-#[derive(Serialize)]
-struct Effect<'a> {
-    label: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    activate: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    deactivate: Option<&'a str>,
 }
 pub(super) fn name_read<'a>(
     entry: &'a ActivityOccurrence,
     state: &'a crate::simulation::SimulationState,
 ) -> Option<NameRead<'a>> {
-    use crate::commands::{NativeCommand, StatusOperation};
+    use crate::commands::NativeCommand;
     if !matches!(
         entry.command,
-        NativeCommand::Move { .. }
-            | NativeCommand::Say { .. }
-            | NativeCommand::StatusEffect { .. }
-            | NativeCommand::Follow { .. }
-            | NativeCommand::Strike { .. }
+        NativeCommand::Strike { .. }
+            | NativeCommand::Gather { .. }
+            | NativeCommand::TendFire { .. }
             | NativeCommand::Cook { .. }
             | NativeCommand::Eat { .. }
     ) {
@@ -459,41 +439,56 @@ pub(super) fn name_read<'a>(
     } else {
         None
     };
-    let (operation, effect) = if let NativeCommand::StatusEffect {
-        definition_id,
-        operation,
-        ..
-    } = &entry.command
-    {
-        (
-            Some(if *operation == StatusOperation::Activate {
-                "activate"
-            } else {
-                "deactivate"
-            }),
+    let gathering_name = if matches!(entry.command, NativeCommand::Gather { .. }) {
+        let [output] = entry.outputs.as_slice() else {
+            return None;
+        };
+        let pin = entry.gathered_definition.as_ref()?;
+        if pin.id != output.definition_id {
+            return None;
+        }
+        state
+            .installed
+            .retained
+            .items
+            .get(&pin.id)
+            .filter(|material| &material.pin == pin)?
+            .gather_label
+            .as_ref()
+    } else {
+        None
+    };
+    let fire_label = match &entry.command {
+        NativeCommand::TendFire {
+            operation:
+                operation @ (crate::fire_care::FireOperation::Light
+                | crate::fire_care::FireOperation::Fuel),
+            ..
+        } => Some(
             state
                 .installed
-                .status_policy
-                .definitions
-                .iter()
-                .find(|d| d.id == *definition_id)
-                .map(|d| Effect {
-                    label: &d.label,
-                    activate: d.actions.as_ref().map(|a| a.activate.as_str()),
-                    deactivate: d.actions.as_ref().map(|a| a.deactivate.as_str()),
-                }),
-        )
-    } else {
-        (None, None)
+                .fire_care
+                .as_ref()?
+                .value()
+                .words(*operation)
+                .label
+                .as_str(),
+        ),
+        NativeCommand::TendFire { .. } => return None,
+        _ => None,
     };
     Some(NameRead {
         command: NameCommand {
             kind: entry.command.kind(),
-            purpose: entry.command.envelope().purpose.as_ref(),
-            operation,
+            // Shared practical definitions contain installed action names.
+            // Private purpose remains available in the assessment evidence.
+            purpose: matches!(entry.command, NativeCommand::Strike { .. })
+                .then(|| entry.command.envelope().purpose.as_ref())
+                .flatten(),
         },
         preparation_name,
-        effect,
+        gathering_name,
+        fire_label,
     })
 }
 #[derive(Serialize)]
@@ -517,9 +512,10 @@ pub(super) fn manifest_shape(
     state: &crate::simulation::SimulationState,
     budget: &ByteBudget,
 ) -> Result<(SqlCell, ByteReservation), ExecutionError> {
-    // One immutable installed manifest is projected once per batch. Replacing
-    // complete definitions by their verified pins is the existing Source key.
-    let raw = &state.installed.manifest.row.payload;
+    let installed = &state.installed;
+    let appraisal_state = &state.appraisals;
+    // Replacing complete definitions by their verified pins is the Source key.
+    let raw = &installed.manifest.row.payload;
     let storage = budget.reserve(
         crate::experience::encoded_body_bound(raw)
             .map_err(|_| ExecutionError::Capacity)?
@@ -538,7 +534,8 @@ pub(super) fn manifest_shape(
         ("acoustics", "acousticsPin"),
         ("rangedPolicy", "rangedPolicyPin"),
     ] {
-        let value = object.get(pin).ok_or(ExecutionError::Invariant)?.clone();
+        // Move the pin once, matching the domain activityManifest key.
+        let value = object.shift_remove(pin).ok_or(ExecutionError::Invariant)?;
         object.insert(field.to_owned(), value);
     }
     // Appraisal definitions have no parallel pin array in the manifest.
@@ -556,8 +553,7 @@ pub(super) fn manifest_shape(
                 .get("id")
                 .and_then(SqlCell::as_str)
                 .ok_or(ExecutionError::Invariant)?;
-            let pin = &state
-                .appraisals
+            let pin = &appraisal_state
                 .definitions
                 .get(id)
                 .ok_or(ExecutionError::Invariant)?

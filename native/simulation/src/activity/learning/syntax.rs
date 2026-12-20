@@ -8,7 +8,6 @@ use std::mem::size_of;
 pub(super) enum BindingKind {
     Object,
     Place,
-    Text,
 }
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -25,6 +24,9 @@ pub(super) struct CommandFields {
     #[serde(default)]
     pub optional: Vec<String>,
     pub bindings: IndexMap<String, BindingField>,
+    pub literals: Vec<String>,
+    #[serde(skip)]
+    enabled: bool,
 }
 /// The flattened activity field for one installed Cook ingredient role.
 pub(super) fn cook_input_role(field: &str) -> Option<&str> {
@@ -51,8 +53,6 @@ impl CommandFields {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct LearningLanguage {
     commands: IndexMap<String, CommandFields>,
-    #[serde(deserialize_with = "crate::values::deserialize_safe_integer")]
-    text_characters: u64,
     preparation: LearningPreparationLimits,
     failure_codes: Vec<String>,
 }
@@ -66,10 +66,16 @@ pub(super) struct LearningPreparationLimits {
 }
 pub(crate) struct InstalledLearningLanguage {
     pub(super) commands: IndexMap<String, CommandFields>,
-    pub(super) text_characters: u64,
     pub(super) preparation: LearningPreparationLimits,
     pub(super) failure_codes: Vec<String>,
     _storage: ResidentReservation,
+}
+impl InstalledLearningLanguage {
+    pub(crate) fn permits_replay(&self, command: &str) -> bool {
+        self.commands
+            .get(command)
+            .is_some_and(|fields| fields.enabled)
+    }
 }
 impl HeapBytes for BindingField {
     fn heap_bytes(&self) -> Option<usize> {
@@ -82,6 +88,7 @@ impl HeapBytes for CommandFields {
             self.required.heap_bytes()?,
             self.optional.heap_bytes()?,
             self.bindings.heap_bytes()?,
+            self.literals.heap_bytes()?,
         ])
     }
 }
@@ -94,7 +101,8 @@ impl HeapBytes for LearningLanguage {
 }
 impl LearningLanguage {
     pub(crate) fn install(
-        self,
+        mut self,
+        selected: &[String],
         budget: &ByteBudget,
     ) -> Result<InstalledLearningLanguage, crate::install::InstallError> {
         let bytes = self
@@ -106,6 +114,18 @@ impl LearningLanguage {
         let storage = budget
             .reserve_record(bytes)
             .map_err(|_| crate::install::InstallError::Capacity)?;
+        // Requested composition, world selection and actual host support
+        // are separate. Compile their intersection once for bounded reads.
+        for (i, command) in selected.iter().enumerate() {
+            let fields = self
+                .commands
+                .get_mut(command)
+                .ok_or(crate::install::InstallError::CurrentFormat)?;
+            if selected[..i].contains(command) {
+                return Err(crate::install::InstallError::CurrentFormat);
+            }
+            fields.enabled = matches!(command.as_str(), "gather" | "tend-fire" | "cook" | "eat");
+        }
         for (command, fields) in &self.commands {
             if !is_safe_record_id(command)
                 || fields
@@ -122,7 +142,6 @@ impl LearningLanguage {
         }
         Ok(InstalledLearningLanguage {
             commands: self.commands,
-            text_characters: self.text_characters,
             preparation: self.preparation,
             failure_codes: self.failure_codes,
             _storage: storage,

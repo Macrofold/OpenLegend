@@ -493,13 +493,8 @@ fn menu_gathering<'a>(
     let crate::reception::SensoryFacet::Body { body: observed } = &body.body_facet()?.value else {
         return None;
     };
-    if observed.kind != "resource" {
-        return None;
-    }
-    let (definition, quantity) = observed.subtype.as_ref().zip(observed.quantity)?;
-    let source = crate::gathering::source(state, body.source_id)
-        .filter(|source| &source.stock.definition_id == definition)?;
-    Some((source, quantity as u64))
+    crate::gathering::observed_source(state, body.source_id, observed)
+
 }
 
 fn gather_menu_offer<'a>(

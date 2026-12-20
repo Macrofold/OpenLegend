@@ -2,7 +2,6 @@
 //! This constructs transport, not a second physical or permission executor.
 use super::ActivityExecution;
 use super::frontier::SingleArgument;
-use crate::activity::LearnedLeaf;
 use crate::commands::{NativeCommand, PurposeBinding};
 use crate::execution::ExecutionError;
 use crate::host::{ByteBudget, ByteReservation};
@@ -41,15 +40,7 @@ pub(crate) fn bind_pending_invoke(
         let leaf = execution
             .pending_learned(world)?
             .ok_or(ExecutionError::UnsupportedFamily)?;
-        return match leaf {
-            LearnedLeaf::Speech(speech) => NativeCommand::learned_speech(id, actor, speech, budget),
-            LearnedLeaf::Prepare(step) => step.bind(id, actor, &execution.bindings, budget),
-            LearnedLeaf::Consume(step) => NativeCommand::learned_consumption(
-                id, actor, step.purpose,
-                step.product(&execution.outputs).ok_or(ExecutionError::InvalidCheckpoint)?,
-                budget,
-            ),
-        };
+        return leaf.bind(id, actor, &execution.bindings, &execution.outputs, budget);
     }
     let invocation = execution.single_invoke()?;
     let argument = invocation.argument(world)?;

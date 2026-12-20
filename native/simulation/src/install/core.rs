@@ -488,7 +488,7 @@ fn assemble_selected_core(
     let display_bytes =
         usize::try_from(activity_display_bytes).map_err(|_| InstallError::CurrentFormat)?;
     let display = Arc::new(activity.display(display_bytes)?);
-    let activity_learning = Arc::new(activity_learning.install(budget)?);
+    let activity_learning = Arc::new(activity_learning.install(&installed.manifest.reusable_commands, budget)?);
     let received = install_received_values(
         &mut import,
         personal.received_values,
@@ -661,6 +661,7 @@ fn assemble_selected_core(
         learned_capabilities,
         appraisals,
     };
+    crate::activity::validate_installed_methods(&state, budget)?;
     CoachingState::validate_evidence(&state)?;
     crate::plans::validate_installation(&state, budget)?;
     crate::gathering::validate_saved_work(&state, budget)?;

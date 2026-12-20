@@ -22,6 +22,22 @@ pub(in crate::activity) struct LibraryBefore {
     strings: usize,
 }
 impl LearningLibrary {
+    /// Discovery can inspect only this actor's bounded acquisitions. In
+    /// particular a missing match must not scan another actor's definitions.
+    pub(super) fn personal_match(
+        &self,
+        actor: &str,
+        signature: &str,
+    ) -> Option<(&LearningMethod, &LearningAcquisition)> {
+        self.acquisitions
+            .get(actor)?
+            .iter()
+            .find_map(|(id, acquisition)| {
+                let method = self.methods.get(id)?;
+                (method.signature() == signature).then_some((method.as_ref(), acquisition.as_ref()))
+            })
+    }
+
     fn backing(&self, actor: Option<&str>) -> Option<usize> {
         heap_sum([
             map_storage::<String, Arc<LearningMethod>>(self.methods.capacity())?,
@@ -316,10 +332,8 @@ pub(in crate::activity) fn install_library(
                 .and_then(SqlCell::as_str)
                 .and_then(|id| methods.get(id))
                 .ok_or(InstallError::CurrentFormat)?;
-            let record = LearningAcquisition::new(
-                body, &row.slot, method, language, limits, _decode, budget,
-            )
-            .map_err(|_| InstallError::CurrentFormat)?;
+            let record = LearningAcquisition::new(body, &row.slot, method, limits, _decode, budget)
+                .map_err(|_| InstallError::CurrentFormat)?;
             metadata
                 .resize(
                     metadata

@@ -110,6 +110,7 @@ pub(crate) fn validate_installed_activity(
     plan: &ActorPlan,
     actor: &str,
     state: &crate::simulation::SimulationState,
+    budget: &ByteBudget,
 ) -> Result<(), ExecutionError> {
     require_supported_activity(plan)?;
     let Some(execution) = &plan.activity else {
@@ -120,7 +121,7 @@ pub(crate) fn validate_installed_activity(
         return execution.validate_selected(plan,actor);
     }
     if execution.method_id.is_some() {
-        return validate_saved_learned_plan(state, plan, execution, actor);
+        return validate_saved_learned_plan(state, plan, execution, actor, budget);
     }
     let invocation = execution.single_invoke()?;
     let argument = invocation.argument(&state.installed)?;
@@ -185,7 +186,7 @@ impl ActivityExecution {
              && !(self.lost_all_reasons() && self.pending.is_empty()) &&
              (nodes.len()-used!=self.pending.len() || self.pending.iter().rev().zip(&nodes[used..]).any(|(frame,node)| &frame.node!=node || frame.iteration!=0 || frame.started_at.is_some()))) {return Err(unsupported());}
         for step in plan.steps.iter().filter(|s|s.activity_key.is_some()){
-            let serial=command_serial(plan,&step.command).filter(|s|*s>0 && *s<=self.serial).ok_or_else(unsupported)?;
+            let serial=Self::step_serial(&plan.id, &step.command.envelope().id).filter(|s|*s>0 && *s<=self.serial).ok_or_else(unsupported)?;
             let node=&nodes[serial as usize-1];
             if step.command.envelope().actor_id!=actor || step.activity_key.as_ref()!=node.get("key").and_then(SqlCell::as_text)
                 || !crate::worlds::base_request_forms::work::matches(self,node,&step.command){return Err(unsupported());}
@@ -231,14 +232,6 @@ impl ActivityExecution {
             .transpose()
     }
 
-    pub(crate) fn pending_output_missing(
-        &self, world: &crate::simulation::InstalledWorld,
-    ) -> Result<bool, ExecutionError> {
-        if self.method_id.is_none() { return Ok(false); }
-        Ok(matches!(self.pending_learned(world)?,
-            Some(crate::activity::LearnedLeaf::Consume(step)) if step.product(&self.outputs).is_none()))
-    }
-
     pub(crate) fn learned_source_current(
         &self,
         state: &crate::simulation::SimulationState,
@@ -248,10 +241,22 @@ impl ActivityExecution {
         let Some(method) = self.method_id.as_deref() else {
             return Ok(true);
         };
-        Ok(
-            crate::activity::current_learned_sequence(state, actor, method, budget)?
-                .is_some_and(|current| current.permits_bindings(&self.bindings)),
-        )
+        let Some(current) = crate::activity::current_learned_sequence(state, actor, method, budget)? else {
+            return Ok(false);
+        };
+        if !current.permits_bindings(&self.bindings) {
+            return Ok(false);
+        }
+        // When a bound command is already queued, validate that selected leaf
+        // again before work starts. A spent prior ingredient is immaterial.
+        let position = state.physical.entities.get(actor).and_then(|entity| entity.actor.as_ref())
+            .and_then(|actor| actor.agency.plan.as_ref())
+            .filter(|plan| plan.activity.as_ref().is_some_and(|execution| std::ptr::eq(execution, self)))
+            .and_then(|plan| plan.steps.iter().find(|step| step.status == StepStatus::Queued))
+            .and_then(|step| step.activity_key.as_ref())
+            .and_then(|key| current.children().iter().position(|node| node.get("key").and_then(SqlCell::as_text) == Some(key)))
+            .unwrap_or(self.serial as usize);
+        Ok(current.children().get(position).is_none_or(|node| current.leaf_pins_current(node, &self.bindings, state)))
     }
 
     pub(crate) fn required_pending_key(&self) -> Result<&JsText, ExecutionError> {
@@ -278,7 +283,7 @@ impl ActivityExecution {
         world: &crate::simulation::InstalledWorld,
     ) -> Result<bool, ExecutionError> {
         if self.selected_sequence(){
-            return Ok(command_serial(plan,command)==Some(serial) && command.envelope().actor_id==actor &&
+            return Ok(Self::step_serial(&plan.id, &command.envelope().id)==Some(serial) && command.envelope().actor_id==actor &&
                 self.pending.last().is_some_and(|frame|crate::worlds::base_request_forms::work::matches(self,&frame.node,command)));
         }
         if self.method_id.is_some() {
@@ -305,7 +310,7 @@ impl ActivityExecution {
         leaf: &crate::activity::LearnedLeaf<'_>,
     ) -> bool {
         command.envelope().actor_id == actor
-            && command_serial(plan, command) == Some(serial)
+            && Self::step_serial(&plan.id, &command.envelope().id) == Some(serial)
             && leaf.matches(&self.bindings, &self.outputs, command)
     }
 
@@ -395,6 +400,14 @@ impl ActivityExecution {
             .checked_add(1)
             .filter(|n| *n <= crate::identity::MAX_SAFE_INTEGER)
             .ok_or(ExecutionError::Invariant)?;
+        Self::step_id(plan_id, serial, budget)
+    }
+
+    fn step_id(
+        plan_id: &str,
+        serial: u64,
+        budget: &ByteBudget,
+    ) -> Result<(String, ByteReservation), ExecutionError> {
         let bytes = plan_id
             .len()
             .checked_add(6 + 20)
@@ -405,6 +418,15 @@ impl ActivityExecution {
         id.push_str(":step:");
         write!(id, "{serial}").map_err(|_| ExecutionError::Invariant)?;
         Ok((id, storage))
+    }
+
+    /// Resolve an exact, original invocation identity for this plan.
+    pub(crate) fn step_serial(plan_id: &str, command_id: &str) -> Option<u64> {
+        let suffix = command_id.strip_prefix(plan_id)?.strip_prefix(":step:")?;
+        if suffix.starts_with('0') || !suffix.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        suffix.parse().ok()
     }
 }
 
@@ -419,7 +441,7 @@ fn command_matches(
     let envelope = command.envelope();
     argument.matches(command)
         && invocation.family == command.kind()
-        && command_serial(plan, command) == Some(serial)
+        && ActivityExecution::step_serial(&plan.id, &envelope.id) == Some(serial)
         && envelope.actor_id == actor
         && envelope.purpose.as_ref() == Some(invocation.name)
         && envelope.chosen_purpose
@@ -432,18 +454,6 @@ fn command_matches(
         && envelope.human_initiated == invocation.execution.human_initiated
 }
 
-fn command_serial(plan: &ActorPlan, command: &NativeCommand) -> Option<u64> {
-    let suffix = command
-        .envelope()
-        .id
-        .strip_prefix(&plan.id)?
-        .strip_prefix(":step:")?;
-    if suffix.starts_with('0') || !suffix.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
-    suffix.parse().ok()
-}
-
 /// Reconnect saved leaf IDs to the original immutable definition after the
 /// library exists. A revoked owner can still reopen; the live ready path stops
 /// any unfinished work, while already performed steps retain their receipts.
@@ -452,6 +462,7 @@ fn validate_saved_learned_plan(
     plan: &ActorPlan,
     execution: &ActivityExecution,
     actor: &str,
+    budget: &ByteBudget,
 ) -> Result<(), ExecutionError> {
     let method = crate::activity::stored_learned_sequence(
         state,
@@ -485,43 +496,82 @@ fn validate_saved_learned_plan(
             };
             step.activity_key.as_ref() != Some(leaf.key())
                 || !execution.matches_learned(plan, actor, &step.command, (position + 1) as u64, &leaf)
-                || (matches!(leaf, crate::activity::LearnedLeaf::Prepare(_))
+                || (leaf.produces_items()
                     && step.status == StepStatus::Completed
                     && execution.outputs.get_text(leaf.key()).and_then(SqlCell::as_array)
                         .is_none_or(|products| products.is_empty()))
         })
-        || execution.outputs.as_object().is_none_or(|outputs| {
-            outputs.iter().any(|(key, value)| {
-                let Some(position) = children[..serial].iter().position(|node|
-                    node.get("key").and_then(SqlCell::as_str) == Some(key.as_str())
-                ) else { return true };
-                let Some(outputs) = value.as_array() else { return true };
-                if outputs.is_empty() {
-                    return false;
-                }
-                // An Eat step is admitted only from the exact preceding Cook
-                // outcome. Merely owning a matching item cannot validate it.
-                let history = state.physical.entities.get(actor)
-                    .and_then(|actor| actor.actor.as_ref())
-                    .map(|actor| actor.agency.history.as_slice()).unwrap_or_default();
-                let step = plan.steps.iter().chain(history).find(|step|
-                    command_serial(plan, &step.command) == Some((position + 1) as u64)
-                        && matches!(step.command, NativeCommand::Cook { .. })
-                );
-                !step.and_then(|step| step.outcome.as_ref())
-                    .filter(|outcome| outcome.ok)
-                    .and_then(|outcome| outcome.outputs.as_ref())
-                    .is_some_and(|actual| actual.len() == outputs.len() && actual.iter().zip(outputs).all(|(actual, saved)|
-                        saved.object_len() == Some(4)
-                            && saved.get("port").and_then(SqlCell::as_str) == Some(actual.port.as_str())
-                            && saved.get("itemId").and_then(SqlCell::as_str) == Some(actual.item_id.as_str())
-                            && saved.get("definitionId").and_then(SqlCell::as_str) == Some(actual.definition_id.as_str())
-                            && saved.get("quantity").and_then(SqlCell::as_u64) == Some(actual.quantity)
-                    ))
-            })
-        })
     {
         return Err(unsupported());
+    }
+    let history = state
+        .physical
+        .entities
+        .get(actor)
+        .and_then(|actor| actor.actor.as_ref())
+        .map(|actor| actor.agency.history.as_slice())
+        .unwrap_or_default();
+    for (key, value) in execution.outputs.as_object().ok_or_else(unsupported)? {
+        let position = children[..serial]
+            .iter()
+            .position(|node| node.get("key").and_then(SqlCell::as_str) == Some(key.as_str()))
+            .ok_or_else(unsupported)?;
+        let outputs = value.as_array().ok_or_else(unsupported)?;
+        if outputs.is_empty() {
+            continue;
+        }
+        let leaf = method
+            .leaf(&children[position], &execution.bindings, &state.installed)
+            .filter(crate::activity::LearnedLeaf::produces_items)
+            .ok_or_else(unsupported)?;
+        let invocation_serial = (position + 1) as u64;
+        let matches = |command: &NativeCommand| {
+            execution.matches_learned(plan, actor, command, invocation_serial, &leaf)
+        };
+        let step = if position < archived {
+            history.iter().find(|step| matches(&step.command))
+        } else {
+            retained().nth(position - archived)
+        };
+        let receipt = if let Some(step) = step {
+            step.outcome
+                .as_ref()
+                .filter(|_| step.status == StepStatus::Completed)
+        } else if position < archived {
+            // The bounded agency history can evict an earlier completed
+            // producer while its result still feeds this plan. Reopen reads
+            // the canonical occurrence by its exact invocation identity.
+            let (id, _storage) = ActivityExecution::step_id(&plan.id, invocation_serial, budget)?;
+            state
+                .activity
+                .occurrence_by_id(actor, &id)
+                .map_err(ExecutionError::Activity)?
+                .filter(|entry| {
+                    entry.parent_id.as_deref() == Some(plan.id.as_str())
+                        && entry.method_id == execution.method_id
+                        && entry.status == crate::activity::ActivityStatus::Completed
+                        && matches(&entry.command)
+                })
+                .and_then(|entry| entry.outcome.as_ref())
+        } else {
+            None
+        };
+        let actual = receipt
+            .filter(|outcome| outcome.ok)
+            .and_then(|outcome| outcome.outputs.as_ref())
+            .ok_or_else(unsupported)?;
+        if actual.len() != outputs.len()
+            || !actual.iter().zip(outputs).all(|(actual, saved)| {
+                saved.object_len() == Some(4)
+                    && saved.get("port").and_then(SqlCell::as_str) == Some(actual.port.as_str())
+                    && saved.get("itemId").and_then(SqlCell::as_str) == Some(actual.item_id.as_str())
+                    && saved.get("definitionId").and_then(SqlCell::as_str)
+                        == Some(actual.definition_id.as_str())
+                    && saved.get("quantity").and_then(SqlCell::as_u64) == Some(actual.quantity)
+            })
+        {
+            return Err(unsupported());
+        }
     }
     Ok(())
 }
@@ -777,7 +827,7 @@ fn record_sequence_result(
         .ok_or_else(unsupported)?;
     let produced = result.outputs.as_deref().unwrap_or_default();
     let selected=current.activity.as_ref().is_some_and(ActivityExecution::selected_sequence);
-    let learned_output = result.ok && matches!(step.command, NativeCommand::Cook { .. });
+    let learned_output = result.ok && matches!(step.command, NativeCommand::Cook { .. } | NativeCommand::Gather { .. });
     if step.status != StepStatus::Running || (!selected && (!step.command.is_learned_leaf() || !produced.is_empty() && !learned_output)) {
         return Err(unsupported());
     }

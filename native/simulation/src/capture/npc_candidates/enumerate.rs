@@ -546,7 +546,7 @@ impl NpcCandidateCursor {
             }
             Enumerate::Learned(index, count) => {
                 if !actor.alive || actor.incapacitated || core.state.physical.header.paused
-                    || !crate::plans::learned_start_idle(actor) || count == 4
+                    || !crate::plans::learned_start_idle(actor) || count == learned::LEARNED_START_LIMIT
                 {
                     self.finish_learned_offers(core)?;
                 } else {

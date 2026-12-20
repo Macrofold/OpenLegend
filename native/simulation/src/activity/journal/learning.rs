@@ -238,7 +238,6 @@ impl ActivityJournal {
                 body,
                 actor,
                 method,
-                &state.language,
                 &state.limits,
                 copy.split_off(copy.bytes().saturating_sub(id.capacity()))
                     .map_err(|_| ActivityError::Capacity)?,

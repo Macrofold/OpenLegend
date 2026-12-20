@@ -47,6 +47,8 @@ import {
 import {
   endActivity,
   occurrenceFor,
+  selectedActivityReceipt,
+  closeActivitySelection,
   renderActivity,
   validateActivityNode,
 } from './action-experience.js';
@@ -329,6 +331,12 @@ export interface ActorPlan {
   revision: number;
   status: 'active' | 'blocked' | 'completed' | 'cancelled';
   steps: PlanStep[];
+  /** Only an intact, single selection can supply a learned span. */
+  intactSelection?: true;
+}
+
+export function invalidateActivitySelection(plan: ActorPlan): void {
+  delete plan.intactSelection;
 }
 export interface ActorAgency {
   semantic?: import('./semantic-opportunities.js').SemanticContinuation;
@@ -681,11 +689,13 @@ function dropGoalReason(world: WorldState, plan: ActorPlan, goalId: string): voi
     ) {
       step.status = 'cancelled';
       step.outcome ??= planOutcome(world, 'cancelledStep');
+      invalidateActivitySelection(plan);
     }
   }
   if (plan.activity?.reasons)
     plan.activity.reasons.goalIds = plan.activity.reasons.goalIds.filter((id) => id !== goalId);
   if (retireReasonlessInvocation(plan)) {
+    invalidateActivitySelection(plan);
     plan.status = 'cancelled';
     plan.revision++;
     return;
@@ -717,6 +727,7 @@ function retireReasonlessInvocation(plan: ActorPlan): boolean {
     execution.pending = [];
     return true;
   }
+  invalidateActivitySelection(plan);
   delete plan.activity;
   return plan.steps.every((step) => step.status === 'completed' || step.status === 'cancelled');
 }
@@ -804,6 +815,7 @@ export function arrangePlan(
     if (current.status === 'blocked') return planOutcome(world, 'planBlocked');
     if (current.steps.length + commands.length > AGENCY_LIMITS.steps)
       return planOutcome(world, 'frontierFull');
+    invalidateActivitySelection(current);
     current.steps.push(
       ...commands.map((command) => ({
         id: command.id,
@@ -825,6 +837,7 @@ export function arrangePlan(
       id,
       revision: (current?.revision ?? 0) + 1,
       status: 'active',
+      intactSelection: true,
       steps: commands.map((command) => ({
         id: command.id,
         command: cloneValue(command),
@@ -932,6 +945,7 @@ export function stopOwnedOffense(
         step.resultEvidence = endActivity(world, actorId, step.actionId, stopped);
       step.status = 'cancelled';
       step.outcome = { ...stopped };
+      invalidateActivitySelection(plan);
     }
     if (
       !plan.steps.some((step) => ['queued', 'running', 'blocked'].includes(step.status)) &&
@@ -1042,6 +1056,7 @@ export function suspendCurrentWork(world: WorldState, actorId: string): Outcome 
     actor.action = null;
   }
   if (step && restartId) {
+    invalidateActivitySelection(plan);
     actor.agency.history.push({
       ...cloneValue(step),
       status: 'cancelled',
@@ -1317,6 +1332,7 @@ export function cancelPlan(
 ): void {
   const plan = actor.agency.plan;
   if (!plan || plan.status === 'completed' || plan.status === 'cancelled') return;
+  invalidateActivitySelection(plan);
   for (const step of plan.steps)
     if (step.status === 'queued' || step.status === 'running') {
       if (actor.action && step.actionId === actor.action.id) {
@@ -1415,6 +1431,10 @@ export function finishPlanAction(
     plan!.activity.outputs[step.activityKey] = cloneValue(result.outputs ?? []);
   if (!result.ok && plan!.activity) plan!.activity.reason = result.message;
   step.status = result.ok ? 'completed' : 'blocked';
+  if (plan!.intactSelection) {
+    if (!result.ok || !selectedActivityReceipt(world, actorId, plan!.id, step.id))
+      invalidateActivitySelection(plan!);
+  }
   if (!result.ok && plan!.activity?.control) {
     summarizeStoppedActivity(
       world,
@@ -1433,6 +1453,8 @@ export function finishPlanAction(
           plan!.steps.every((entry) => entry.status === 'completed' || entry.status === 'cancelled')
         ? 'completed'
         : 'active';
+  if (plan!.status === 'completed') closeActivitySelection(world, actorId, plan!);
+  else if (plan!.status !== 'active') invalidateActivitySelection(plan!);
   plan!.revision++;
   actor.agency.revision++;
   // Exact action results already belong to personal memories. The plan retains references,
@@ -1666,6 +1688,10 @@ export function validateAgency(world: WorldState): void {
           plan.revision < 1 ||
           !['active', 'blocked', 'completed', 'cancelled'].includes(plan.status) ||
           !Array.isArray(plan.steps) ||
+          (plan.intactSelection !== undefined && plan.intactSelection !== true) ||
+          (plan.intactSelection &&
+            (plan.status !== 'active' ||
+              plan.steps.some((step) => ['blocked', 'cancelled'].includes(step.status)))) ||
           (!plan.activity && plan.steps.length < 1) ||
           (plan.activity?.reasons !== undefined && !validReasons(plan.activity.reasons, true)) ||
           plan.steps.length > AGENCY_LIMITS.steps)

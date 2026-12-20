@@ -396,6 +396,7 @@ pub(crate) fn validate_installation(
         }
         if agency.suspended_plan().is_some_and(|p| {
             p.status != PlanStatus::Active
+                || p.intact_selection
                 || p.steps.iter().any(|s| s.status == StepStatus::Running)
         }) {
             return Err(InstallError::CurrentFormat);
@@ -415,10 +416,22 @@ pub(crate) fn validate_installation(
                     budget,
                 )?;
             }
-            super::activity::validate_installed_activity(plan, id, state)
-                .map_err(|_| InstallError::UnsupportedFamily("chosen activity graph"))?;
+            super::activity::validate_installed_activity(plan, id, state, budget)
+                .map_err(|error| match error {
+                    crate::execution::ExecutionError::Capacity => InstallError::Capacity,
+                    _ => InstallError::UnsupportedFamily("chosen activity graph"),
+                })?;
             if !is_safe_record_id(&plan.id)
                 || plan.revision == 0
+                || plan.intact_selection && (
+                    plan.status != PlanStatus::Active
+                    || plan.steps.iter().any(|step| matches!(step.status, StepStatus::Blocked | StepStatus::Cancelled))
+                    || plan.activity.as_ref().is_some_and(|activity| {
+                        activity.reason.is_some()
+                        || activity.cancelled_keys.as_ref().is_some_and(|keys| !keys.is_empty())
+                        || plan.steps.iter().any(|step| step.activity_key.is_none())
+                    })
+                )
                 || !valid_evidence(plan.result_evidence.as_ref(), id)
                 || (plan.steps.is_empty() && plan.activity.is_none())
                 || plan.steps.len() as u64 > limits.steps

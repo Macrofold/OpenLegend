@@ -404,7 +404,7 @@ async fn run(
             } else {
                 false
             };
-            prepared.append_route_coarse_sight()?;
+            prepared.append_route_context()?;
             if prepared.addressed && prepared.speech_trigger {
                 prepared.route.omit_response_format();
             }
@@ -804,7 +804,7 @@ async fn run(
                     &offered,
                     include_actions,
                     None,
-                    prepared.ticket.remembered_move_choices(),
+                    prepared.ticket.decision_read(),
                     None,
                 )
                 .map_err(|error| error.at("generation-preparation"))?;
@@ -909,7 +909,7 @@ async fn run(
                                 &offered,
                                 include_actions,
                                 Some(&answers),
-                                current.remembered_move_choices(),
+                                &current,
                                 None,
                             )
                             .map_err(|error| error.at("situation-query-preparation"))?;

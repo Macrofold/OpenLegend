@@ -66,11 +66,12 @@ pub(super) struct Prepared {
 }
 
 impl Prepared {
-    pub(super) fn append_route_coarse_sight(&mut self) -> Result<(), CallFailure> {
+    pub(super) fn append_route_context(&mut self) -> Result<(), CallFailure> {
         if let Some(sight) = self.context.coarse_sight_rows()? {
             self.route.append_coarse_sight(sight, None).map_err(super::generation_failure)?;
         }
-        Ok(())
+        self.route.append_blocked_methods(self.ticket.decision_read(), None)
+            .map_err(super::generation_failure)
     }
 
     /// Take one optional native snapshot for generation. A read-only follow-up
@@ -298,13 +299,13 @@ impl Projection {
         Some((label, advice.as_ref()?))
     }
 
-    pub(super) fn render_response<'a>(
+    pub(super) fn render_response(
         &self,
         game: &CurrentServer,
         offered: &[OfferedAction<'_>],
         include_actions: bool,
         expansion: Option<&super::query::Answers<'_>>,
-        remembered: impl ExactSizeIterator<Item = RuntimeNpcRememberedMove<'a>>,
+        read: &RuntimeNpcRead,
         sight_prompt_limit: Option<usize>,
     ) -> Result<(PreparedPrompt, BoundSchema), CallFailure> {
         let budget = game.host.budget();
@@ -374,6 +375,7 @@ impl Projection {
                 .append_received_evidence(answers)
                 .map_err(super::generation_failure)?;
         }
+        let remembered = read.remembered_move_choices();
         let place_count = remembered.len();
         let _place_rows = if place_count == 0 {
             None
@@ -477,6 +479,8 @@ impl Projection {
         if let Some(sight) = self.coarse_sight_rows()? {
             prompt.append_coarse_sight(sight, sight_prompt_limit).map_err(super::generation_failure)?;
         }
+        prompt.append_blocked_methods(read, sight_prompt_limit)
+            .map_err(super::generation_failure)?;
         Ok((prompt, schema))
     }
 }
@@ -758,7 +762,7 @@ async fn finish_prepared(
         )
         .await
         .map_err(binding_failure)?;
-    let sight_read = ticket.coarse_sight_read();
+    let sight_read = ticket.decision_read();
     let sight_clock = PersonalClock {
         read: sight_read,
         day: game.view_policy().world.day_label.as_deref(),

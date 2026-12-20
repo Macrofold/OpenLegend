@@ -587,7 +587,7 @@ pub(super) async fn respond(
         &offered,
         actions,
         None,
-        prepared.ticket.remembered_move_choices(),
+        prepared.ticket.decision_read(),
         Some(INPUT_BYTES.saturating_sub(instructions_bytes)),
     )?;
     drop(offered);

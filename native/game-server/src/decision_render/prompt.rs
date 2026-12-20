@@ -180,6 +180,52 @@ impl PreparedPrompt {
         write_json_record(evidence, &mut *self).map_err(|_| self.failure())
     }
 
+    // Reserve whole optional observations only after the decisions, primary
+    // evidence and all executable choices fit. Capacity leaves them out.
+    fn reserve_optional(&mut self, bytes: usize, prompt_limit: Option<usize>) -> bool {
+        let limit = self.limit.min(prompt_limit.unwrap_or(self.limit));
+        if bytes > limit.saturating_sub(self.bytes.len()) {
+            return false;
+        }
+        let end = self.bytes.len() + bytes;
+        if end > self.bytes.capacity() {
+            let previous = self.custody.bytes();
+            if self.custody.resize(end).is_err() {
+                return false;
+            }
+            if self.bytes.try_reserve_exact(bytes).is_err() {
+                let _ = self.custody.resize(previous);
+                return false;
+            }
+        }
+        true
+    }
+
+    pub(crate) fn append_blocked_methods(
+        &mut self,
+        read: &openlegend_simulation::runtime::RuntimeNpcRead,
+        prompt_limit: Option<usize>,
+    ) -> Result<(), RenderError> {
+        const GUIDE: &str = "Remembered work without an available start. ";
+        const REASON: &str = " Reason for this attempt: ";
+        for (description, reason) in read.blocked_methods() {
+            let length = json_record_len(description).map_err(|_| RenderError::Contract)?;
+            let explanation = reason.map(json_record_len).transpose()
+                .map_err(|_| RenderError::Contract)?.map_or(0, |bytes| REASON.len() + bytes);
+            if !self.reserve_optional(SECTION_BREAK.len() + GUIDE.len() + length + explanation, prompt_limit) {
+                continue;
+            }
+            self.section()?;
+            self.text(GUIDE)?;
+            write_json_record(description, &mut *self).map_err(|_| self.failure())?;
+            if let Some(reason) = reason {
+                self.text(REASON)?;
+                write_json_record(reason, &mut *self).map_err(|_| self.failure())?;
+            }
+        }
+        Ok(())
+    }
+
     /// Add a small optional visual sample only after the ordinary prompt fits.
     /// Reserve the entire addition before writing any of it.
     pub(crate) fn append_coarse_sight(
@@ -190,20 +236,8 @@ impl PreparedPrompt {
         const TITLE: &str = "## Coarse sight\nSample of broad sightings.\n";
         let bytes = json_record_len(rows).map_err(|_| RenderError::Contract)?
             .saturating_add(TITLE.len() + SECTION_BREAK.len());
-        let limit = self.limit.min(prompt_limit.unwrap_or(self.limit));
-        if bytes > limit.saturating_sub(self.bytes.len()) {
+        if !self.reserve_optional(bytes, prompt_limit) {
             return Ok(());
-        }
-        let end = self.bytes.len() + bytes;
-        if end > self.bytes.capacity() {
-            let previous = self.custody.bytes();
-            if self.custody.resize(end).is_err() {
-                return Ok(());
-            }
-            if self.bytes.try_reserve_exact(bytes).is_err() {
-                let _ = self.custody.resize(previous);
-                return Ok(());
-            }
         }
         self.section()?;
         self.text(TITLE)?;

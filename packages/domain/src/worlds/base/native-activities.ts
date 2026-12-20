@@ -6,6 +6,31 @@ import { BASE_COMMAND_DESCRIPTIONS } from './action-descriptions.js';
 import { BASE_FAMILY_FACTS } from './actions.js';
 import { baseNativeRequestSupport } from './native-request-forms.js';
 
+// The same authored selection applies to all hosts. Each executor admits
+// only the forms it can actually rebind and run.
+export const BASE_REUSABLE_COMMANDS = [
+  'pickup',
+  'drop',
+  'move',
+  'evade',
+  'follow',
+  'gather',
+  'harvest',
+  'craft',
+  'replenish',
+  'equip',
+  'guard',
+  'eat',
+  'inspect-inventory',
+  'strike',
+  'hunt',
+  'shoot-once',
+  'cook',
+  'fish',
+  'tend-fire',
+  'transfer-stock',
+] as const satisfies readonly Command['type'][];
+
 function host(
   id: string,
   commands: readonly Command['type'][],

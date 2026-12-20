@@ -47,6 +47,7 @@ pub(crate) mod previous_item;
 
 mod ready;
 mod run;
+mod selection;
 pub(crate) use run::{
     CompletedPlanRun, PlanCommandRequest, PlanRunAnswer, PlanRunCursor, PlanRunStep,
 };
@@ -202,6 +203,10 @@ pub(crate) struct ActorPlan {
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub revision: u64,
     pub status: PlanStatus,
+    /// Set only when a fresh composition is selected; any queue amendment
+    /// or unsuccessful child permanently invalidates selected-span evidence.
+    #[serde(default, skip_serializing_if = "selection::not_intact")]
+    pub intact_selection: bool,
     pub steps: Vec<PlanStep>,
 }
 
@@ -266,6 +271,7 @@ impl ActorPlan {
     /// executable-family admission belongs to the plan and command owners.
     pub(crate) fn clone_for_undo(&self) -> Self {
         Self {
+            intact_selection: self.intact_selection,
             result_evidence: self.result_evidence.clone(),
             activity: self
                 .activity

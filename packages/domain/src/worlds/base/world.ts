@@ -18,7 +18,7 @@ import { baseAnimalResponse } from './animal-response-profile.js';
 import { BASE_BIRD_DECK_PERCH, BASE_BIRD_DECK_ROUTE } from './flight-profile.js';
 import { entityGet, entitySet, entityValues } from '../../entity-collection.js';
 import { emptyEntities } from '../../entity-collection.js';
-import { BASE_NATIVE_ACTIVITY_HOSTS } from './native-activities.js';
+import { BASE_NATIVE_ACTIVITY_HOSTS, BASE_REUSABLE_COMMANDS } from './native-activities.js';
 import { baseSpatial } from './spatial-definitions.js';
 import { BASE_TERRAIN } from './spatial-definitions.js';
 import { BASE_CANOPY, CANOPY_ATTRIBUTES, BASE_CANOPY_SCENE } from './canopies.js';
@@ -346,6 +346,8 @@ export function createFreshBaseWorld(
         }),
       ),
       BASE_EXPRESSIONS,
+      [],
+      BASE_REUSABLE_COMMANDS,
     ),
     cognitionPolicy: baseCognitionPolicy(),
     storyPolicy: defaultStoryPolicy(),

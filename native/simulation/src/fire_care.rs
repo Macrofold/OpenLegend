@@ -153,17 +153,11 @@ impl FireCare {
         }
     }
 
-    pub(crate) fn heat_after(&self, prior: Heat, operation: FireOperation) -> Heat {
+    pub(crate) fn heat_after(&self, prior: &Heat, operation: FireOperation) -> (f64, bool) {
         match operation {
-            FireOperation::Light => Heat { lit: true, ..prior },
-            FireOperation::Fuel => Heat {
-                fuel_seconds: prior.fuel_seconds + self.fuel.seconds_per_unit,
-                ..prior
-            },
-            FireOperation::Extinguish => Heat {
-                lit: false,
-                ..prior
-            },
+            FireOperation::Light => (prior.fuel_seconds, true),
+            FireOperation::Fuel => (prior.fuel_seconds + self.fuel.seconds_per_unit, prior.lit),
+            FireOperation::Extinguish => (prior.fuel_seconds, false),
         }
     }
 
@@ -171,7 +165,7 @@ impl FireCare {
         item.can_consume_as_plain_material() && item.properties.iter().any(|tag| tag == self.materials.fuel.as_str())
     }
 
-    pub(crate) fn can_add_fuel(&self, heat: Heat) -> bool {
+    pub(crate) fn can_add_fuel(&self, heat: &Heat) -> bool {
         heat.fuel_seconds + self.fuel.seconds_per_unit <= self.fuel.maximum_fuel_seconds
     }
 
@@ -181,7 +175,7 @@ impl FireCare {
     pub(crate) fn capacity_hours(&self) -> f64 {
         self.fuel.maximum_fuel_seconds / self.seconds_per_hour
     }
-    pub(crate) fn visible_fuel(&self, heat: Heat) -> VisibleFuel {
+    pub(crate) fn visible_fuel(&self, heat: &Heat) -> VisibleFuel {
         if heat.fuel_seconds <= 0.0 {
             VisibleFuel::Empty
         } else if heat.fuel_seconds < self.low_fuel_seconds {
@@ -197,12 +191,12 @@ impl FireCare {
         &'a self,
         state: &'a SimulationState,
         actor: &str,
-        fire: &Entity,
+        fire: &'a Entity,
         operation: FireOperation,
         owned: MaterialsRead<'a>,
         item: Option<OwnedItem<'a>>,
     ) -> Result<Selection<'a>, &'a InstalledActionMessage> {
-        let heat = fire.heat.ok_or(&self.refusals.missing_fire)?;
+        let heat = fire.heat.as_ref().ok_or(&self.refusals.missing_fire)?;
         match operation {
             FireOperation::Light => {
                 if heat.lit {
@@ -263,7 +257,7 @@ impl FireCare {
 
 #[derive(Clone, Copy)]
 pub(crate) struct Selection<'a> {
-    pub heat: Heat,
+    pub heat: &'a Heat,
     pub spent: Option<OwnedItem<'a>>,
 }
 
@@ -413,7 +407,7 @@ crate::install::definition_layout!(FireCare; arrays []; maps []);
 pub(crate) fn select<'a>(
     state: &'a SimulationState,
     actor: &str,
-    fire: &Entity,
+    fire: &'a Entity,
     operation: FireOperation,
     item: Option<&str>,
 ) -> Result<Result<Selection<'a>, &'a InstalledActionMessage>, ExecutionError> {
@@ -426,7 +420,7 @@ pub(crate) fn select<'a>(
     let (owned, exact) = match (operation, item) {
         (FireOperation::Light, _)
             if fire
-                .heat
+                .heat.as_ref()
                 .is_some_and(|heat| heat.lit || heat.fuel_seconds == 0.0) =>
         {
             (MaterialsRead::default(), None)

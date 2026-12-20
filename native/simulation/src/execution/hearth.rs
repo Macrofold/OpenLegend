@@ -89,6 +89,7 @@ impl CoreMutation<'_> {
                 motion_continuity_revision: None,
             }),
             heat: Some(Heat {
+                established_by: None,
                 lit: false,
                 fuel_seconds: 0.0,
             }),

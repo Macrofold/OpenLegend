@@ -536,8 +536,8 @@ fn response_failure(error: ResponseEnvelopeError) -> RuntimeError {
 }
 
 impl RuntimeNpcResponseTicket {
-    /// The same funded current sight used to prepare this reply and its actions.
-    pub fn coarse_sight_read(&self) -> &RuntimeNpcRead {
+    /// The same funded current context used to prepare this reply and its actions.
+    pub fn decision_read(&self) -> &RuntimeNpcRead {
         &self.current
     }
 

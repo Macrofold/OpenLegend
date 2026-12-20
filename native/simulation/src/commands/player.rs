@@ -889,44 +889,22 @@ fn bind_directed_speech(
 impl NativeCommand {
     pub(crate) fn is_learned_leaf(&self) -> bool {
         let envelope = self.envelope();
-        self.learned_speech_fields().is_some()
-            || (matches!(self, Self::Cook { .. } | Self::Eat { .. })
-                && envelope.purpose.is_some()
-                && envelope.chosen_purpose.is_none()
-                && envelope.human_initiated.is_none())
+        matches!(self, Self::Cook { .. } | Self::Eat { .. } | Self::Gather { .. }
+            | Self::TendFire { operation: crate::fire_care::FireOperation::Fuel | crate::fire_care::FireOperation::Light, .. })
+            && envelope.purpose.is_some()
+            && envelope.chosen_purpose.is_none()
+            && envelope.human_initiated.is_none()
     }
 
-    /// The selected learned frontier uses ordinary, untargeted speech. These
-    /// are its two rendered fields after the concrete command has been bound.
-    /// Live work, saved plans and historical rows share this same shape.
-    pub(crate) fn learned_speech_fields(&self) -> Option<(&JsText, &JsText)> {
-        match self {
-            Self::Say {
-                envelope,
-                text,
-                target_id: None,
-                target_role: None,
-                volume: None,
-                self_introduction: None,
-                directions: None,
-                public_appeal: None,
-            } if envelope.chosen_purpose.is_none()
-                && envelope.human_initiated.is_none() =>
-            {
-                Some((envelope.purpose.as_ref()?, text))
-            }
-            _ => None,
-        }
-    }
-
-    /// Bind the exact ordered activity leaf used by saved plan receipts. The
-    /// plan owns eligibility and progress. This does not send speech, read its
-    /// source or perform a second command decode. The caller retains funding
-    /// for the new command until its eventual owner takes it.
-    pub(crate) fn learned_speech(
+    /// Bind the exact selected gathering source and mode through the ordinary
+    /// command representation. The existing Gather owner checks yield/work.
+    pub(crate) fn learned_gather(
         id: &str,
         actor: &str,
-        leaf: crate::activity::LearnedSpeechLeaf<'_>,
+        purpose: &JsText,
+        target: &str,
+        mode: GatheringMode,
+        item: Option<&str>,
         budget: &crate::host::ByteBudget,
     ) -> Result<(Self, crate::host::ByteReservation), crate::execution::ExecutionError> {
         use crate::execution::ExecutionError;
@@ -937,15 +915,51 @@ impl NativeCommand {
         struct Bound<'a> {
             #[serde(flatten)]
             command: LearnedHeader<'a>,
-            text: &'a JsText,
+            target_id: &'a str,
+            gathering_mode: GatheringMode,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            item_id: Option<&'a str>,
         }
-        let input = Bound {
-            command: LearnedHeader { id, actor_id: actor, kind: "say", purpose: leaf.purpose },
-            text: leaf.text,
-        };
-        let retained = leaf.text.heap_bytes().ok_or(ExecutionError::Capacity)?;
-        let (envelope, mut storage) = learned_envelope(&input.command, &input, 5, retained, budget)?;
-        let command = bound_speech(envelope, leaf.text, None, None, None, None);
+        let input = Bound { command: LearnedHeader { id, actor_id: actor, kind: "gather", purpose },
+            target_id: target, gathering_mode: mode, item_id: item };
+        let retained = target.len().checked_add(item.map_or(0, str::len)).ok_or(ExecutionError::Capacity)?;
+        let (envelope, mut storage) = learned_envelope(&input.command, &input, 6 + usize::from(item.is_some()), retained, budget)?;
+        let tool = ToolChoice::new(Some(mode), item.map(str::to_owned)).ok_or(ExecutionError::UnsupportedFamily)?;
+        let command = Self::Gather { envelope, target_id: target.to_owned(), tool };
+        storage.resize(command.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+        Ok((command, storage))
+    }
+
+    /// An optional explicit fuel lot remains exact; otherwise ordinary fire
+    /// care chooses its compatible supplies, including the ignition materials.
+    pub(crate) fn learned_fire(
+        id: &str,
+        actor: &str,
+        purpose: &JsText,
+        target: &str,
+        operation: crate::fire_care::FireOperation,
+        item: Option<&str>,
+        budget: &crate::host::ByteBudget,
+    ) -> Result<(Self, crate::host::ByteReservation), crate::execution::ExecutionError> {
+        use crate::execution::ExecutionError;
+        use crate::host::retained_size::HeapBytes;
+
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Bound<'a> {
+            #[serde(flatten)]
+            command: LearnedHeader<'a>,
+            target_id: &'a str,
+            operation: crate::fire_care::FireOperation,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            item_id: Option<&'a str>,
+        }
+        if !operation.admits_item(item) { return Err(ExecutionError::UnsupportedFamily); }
+        let input = Bound { command: LearnedHeader { id, actor_id: actor, kind: "tend-fire", purpose },
+            target_id: target, operation, item_id: item };
+        let retained = target.len().checked_add(item.map_or(0, str::len)).ok_or(ExecutionError::Capacity)?;
+        let (envelope, mut storage) = learned_envelope(&input.command, &input, 6 + usize::from(item.is_some()), retained, budget)?;
+        let command = Self::TendFire { envelope, target_id: target.to_owned(), operation, item_id: item.map(str::to_owned) };
         storage.resize(command.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         Ok((command, storage))
     }

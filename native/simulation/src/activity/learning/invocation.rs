@@ -1,7 +1,8 @@
 //! Select executable shapes from the verified learned library. The common
 //! plan owner dispatches ordinary primitives and stores their own outcomes.
-use super::meal::{Consumption, Meal, Preparation};
+use super::meal::{Consumption, Preparation};
 use super::models::{LearningAcquisition, LearningMethod};
+use super::practical::{Fire, Gathering, ItemArgument, preparations_current};
 use crate::execution::ExecutionError;
 use crate::host::{ByteBudget, ByteReservation, retained_size::HeapBytes};
 use crate::records::SqlCell;
@@ -65,17 +66,12 @@ pub(crate) struct LearnedSequence<'a> {
     acquisition: Option<&'a LearningAcquisition>,
     bindings: &'a SqlCell,
     children: &'a [SqlCell],
-    meal: Option<Meal<'a>>,
-}
-
-pub(crate) struct LearnedSpeechLeaf<'a> {
-    pub key: &'a JsText,
-    pub purpose: &'a JsText,
-    pub text: &'a JsText,
+    roles: &'a indexmap::IndexMap<String, SqlCell>,
 }
 
 pub(crate) enum LearnedLeaf<'a> {
-    Speech(LearnedSpeechLeaf<'a>),
+    Gather(Gathering<'a>),
+    Fire(Fire<'a>),
     Prepare(Preparation<'a>),
     Consume(Consumption<'a>),
 }
@@ -83,11 +79,12 @@ pub(crate) enum LearnedLeaf<'a> {
 impl<'a> LearnedLeaf<'a> {
     pub fn from_step(
         node: &'a SqlCell,
-        bindings: &'a SqlCell,
+        _bindings: &SqlCell,
         world: &'a crate::simulation::InstalledWorld,
     ) -> Option<Self> {
         match node.get("command")?.as_str()? {
-            "say" => Some(Self::Speech(speech_leaf(node, bindings)?)),
+            "gather" => Some(Self::Gather(Gathering::new(node)?)),
+            "tend-fire" => Some(Self::Fire(Fire::new(node)?)),
             "cook" => Some(Self::Prepare(Preparation::new(node, world)?)),
             "eat" => Some(Self::Consume(Consumption::new(node)?)),
             _ => None,
@@ -96,7 +93,8 @@ impl<'a> LearnedLeaf<'a> {
 
     pub fn key(&self) -> &'a JsText {
         match self {
-            Self::Speech(step) => step.key,
+            Self::Gather(step) => step.key,
+            Self::Fire(step) => step.key,
             Self::Prepare(step) => step.key,
             Self::Consume(step) => step.key,
         }
@@ -104,7 +102,8 @@ impl<'a> LearnedLeaf<'a> {
 
     pub fn purpose(&self) -> &'a JsText {
         match self {
-            Self::Speech(step) => step.purpose,
+            Self::Gather(step) => step.purpose,
+            Self::Fire(step) => step.purpose,
             Self::Prepare(step) => step.purpose,
             Self::Consume(step) => step.purpose,
         }
@@ -119,17 +118,43 @@ impl<'a> LearnedLeaf<'a> {
         command.is_learned_leaf()
             && command.envelope().purpose.as_ref() == Some(self.purpose())
             && match self {
-                Self::Speech(step) => {
-                    command.learned_speech_fields() == Some((step.purpose, step.text))
-                }
-                Self::Prepare(step) => step.matches(bindings, command),
+                Self::Gather(step) => step.matches(bindings, command),
+                Self::Fire(step) => step.matches(bindings, outputs, command),
+                Self::Prepare(step) => step.matches(bindings, outputs, command),
                 Self::Consume(step) => step.matches(outputs, command),
             }
+    }
+
+    pub fn bind(
+        &self,
+        id: &str,
+        actor: &str,
+        bindings: &SqlCell,
+        outputs: &SqlCell,
+        budget: &ByteBudget,
+    ) -> Result<(crate::commands::NativeCommand, ByteReservation), ExecutionError> {
+        match self {
+            Self::Gather(step) => step.bind(id, actor, bindings, budget),
+            Self::Fire(step) => step.bind(id, actor, bindings, outputs, budget),
+            Self::Prepare(step) => step.bind(id, actor, bindings, outputs, budget),
+            Self::Consume(step) => crate::commands::NativeCommand::learned_consumption(
+                id,
+                actor,
+                step.purpose,
+                step.product(outputs)
+                    .ok_or(ExecutionError::InvalidCheckpoint)?,
+                budget,
+            ),
+        }
+    }
+
+    pub fn produces_items(&self) -> bool {
+        matches!(self, Self::Gather(_) | Self::Prepare(_))
     }
 }
 
 impl<'a> LearnedSequence<'a> {
-    pub(super) fn from_current(
+    pub(in crate::activity) fn from_current(
         method: &'a LearningMethod,
         acquisition: &'a LearningAcquisition,
         world: &'a crate::simulation::InstalledWorld,
@@ -154,26 +179,17 @@ impl<'a> LearnedSequence<'a> {
         if bindings.object_len()? != roles.len() {
             return None;
         }
-        let speech = roles.values().all(|role| {
-            role.get("kind").and_then(SqlCell::as_str) == Some("text")
-                && role
-                    .get("commandFields")
-                    .and_then(SqlCell::as_array)
-                    .is_some_and(|fields| fields.len() == 1 && fields[0].as_str() == Some("text"))
-        }) && children
-            .iter()
-            .all(|step| speech_leaf(step, bindings).is_some());
-        let meal = if speech {
-            None
-        } else {
-            Some(Meal::from_steps(children, world)?)
-        };
+        // Immutable shape and demonstrated quantities were checked when
+        // published or restored. Hot reads need only current definition pins.
+        if !preparations_current(children, &world.retained.preparations) {
+            return None;
+        }
         let view = Self {
             method,
             acquisition: None,
             bindings,
             children,
-            meal,
+            roles,
         };
         view.permits_bindings(bindings).then_some(view)
     }
@@ -198,25 +214,22 @@ impl<'a> LearnedSequence<'a> {
         self.children
     }
 
-    pub fn meal(&self) -> Option<&Meal<'a>> {
-        self.meal.as_ref()
+    pub fn roles(&self) -> &'a indexmap::IndexMap<String, SqlCell> {
+        self.roles
     }
 
-    pub fn first_speech(&self) -> Option<LearnedSpeechLeaf<'a>> {
-        speech_leaf(self.children.first()?, self.bindings)
+    pub fn first<'b>(
+        &'b self,
+        world: &'b crate::simulation::InstalledWorld,
+    ) -> Option<LearnedLeaf<'b>> {
+        self.leaf(self.children.first()?, self.bindings, world)
     }
 
-    /// The plan keeps its actual current role bindings even after Cook has
+    /// The plan keeps its actual current role bindings even after a step has
     /// consumed the ingredients. The acquisition independently owns support.
     pub fn permits_bindings(&self, bindings: &SqlCell) -> bool {
-        if self.meal.is_none() {
-            return bindings == self.bindings;
-        }
-        let Some(roles) = self.bindings.as_object() else {
-            return false;
-        };
-        bindings.object_len() == Some(roles.len())
-            && roles.keys().all(|key| {
+        bindings.object_len() == Some(self.roles.len())
+            && self.roles.keys().all(|key| {
                 bindings
                     .get(key)
                     .and_then(SqlCell::as_str)
@@ -224,16 +237,91 @@ impl<'a> LearnedSequence<'a> {
             })
     }
 
-    /// Resolve the exact remembered words of this already admitted method leaf.
-    /// The plan must check that the requested leaf is part of the method's
-    /// outstanding work before using that borrowed text to prepare a command.
+    /// Resolve a typed leaf of this already admitted method.
     pub fn leaf<'b>(
         &'b self,
         node: &'b SqlCell,
-        bindings: &'b SqlCell,
+        bindings: &SqlCell,
         world: &'b crate::simulation::InstalledWorld,
     ) -> Option<LearnedLeaf<'b>> {
         LearnedLeaf::from_step(node, bindings, world)
+    }
+
+    /// The selected roles keep their original IDs. At the due leaf only,
+    /// compare its source material and exact item pins against the selected
+    /// objects. Missing objects are left for ordinary admission's refusal.
+    pub(crate) fn leaf_pins_current(
+        &self,
+        node: &SqlCell,
+        bindings: &SqlCell,
+        state: &SimulationState,
+    ) -> bool {
+        let Some(leaf) = self.leaf(node, bindings, &state.installed) else {
+            return false;
+        };
+        let pin_matches = |role: &str| {
+            let Some(spec) = self.roles.get(role) else {
+                return false;
+            };
+            let Some(id) = super::practical::selected(bindings, role) else {
+                return false;
+            };
+            let Some(entity) = state.physical.entities.get(id) else {
+                return true;
+            };
+            if let Some(definition) = spec.get("definitionId").and_then(SqlCell::as_str) {
+                let Some(item) = entity.item.as_ref() else {
+                    return false;
+                };
+                if item.definition_pin.id != definition
+                    || spec.get("definitionVersion").and_then(SqlCell::as_u64)
+                        != Some(item.definition_pin.version)
+                    || spec.get("definitionDigest").and_then(SqlCell::as_str)
+                        != Some(item.definition_pin.digest.as_str())
+                {
+                    return false;
+                }
+            }
+            if let Some(material) = spec.get("gatheredDefinition") {
+                let Some(resource) = entity.resource.as_ref() else {
+                    return false;
+                };
+                let Some(definition) = state.installed.retained.items.get(&resource.definition_id)
+                else {
+                    return false;
+                };
+                if material.get("id").and_then(SqlCell::as_str) != Some(definition.pin.id.as_str())
+                    || material.get("version").and_then(SqlCell::as_u64)
+                        != Some(definition.pin.version)
+                    || material.get("digest").and_then(SqlCell::as_str)
+                        != Some(definition.pin.digest.as_str())
+                {
+                    return false;
+                }
+            }
+            spec.get("entityKind")
+                .and_then(SqlCell::as_str)
+                .is_none_or(|kind| entity.kind == kind)
+        };
+        let item_matches = |item| match item {
+            ItemArgument::Role(role) => pin_matches(role),
+            ItemArgument::Output(_) => true,
+        };
+        match leaf {
+            LearnedLeaf::Gather(step) => {
+                pin_matches(step.source_role) && step.tool_role.is_none_or(pin_matches)
+            }
+            LearnedLeaf::Fire(step) => {
+                pin_matches(step.heat_role) && step.item.is_none_or(item_matches)
+            }
+            LearnedLeaf::Prepare(step) => {
+                pin_matches(step.heat_role)
+                    && step.recipe.definition.inputs.iter().all(|ingredient| {
+                        step.ingredient(&ingredient.role).is_some_and(item_matches)
+                    })
+            }
+            LearnedLeaf::Consume(_) => true,
+        }
     }
 
     fn acquisition_revision(&self) -> Result<String, ExecutionError> {
@@ -294,38 +382,43 @@ impl<'a> LearnedSequence<'a> {
     pub fn retain_choice(
         &self,
         state: &SimulationState,
+        candidate: &super::meaning::LearnedMethodCandidate,
         rebound: Option<(SqlCell, ByteReservation)>,
-        heat: Option<(&JsText, bool)>,
+        heat: Option<&JsText>,
+        approaching: bool,
         budget: &ByteBudget,
     ) -> Result<Option<Arc<LearnedSequenceChoice>>, ExecutionError> {
-        let source = self.hold_source(budget)?;
-        self.retain_choice_with_source(state, source, rebound, heat, budget)
+        self.retain_choice_with_source(
+            state,
+            candidate.source.copy_with_custody(budget)?,
+            (&candidate.description, candidate.description.units_len()),
+            rebound,
+            heat,
+            approaching,
+            budget,
+        )
     }
 
-    /// After the held meal's exact first command passes current admission,
+    /// After the held practical method's exact first command passes current admission,
     /// rebuild its display without changing its acquired support or selected
-    /// heat and ingredient IDs.
-    pub(crate) fn refresh_meal_choice(
+    /// role IDs.
+    pub(crate) fn refresh_choice(
         &self,
         state: &SimulationState,
         held: &LearnedSequenceChoice,
-        heat: (&JsText, bool),
+        heat: Option<&JsText>,
+        approaching: bool,
         budget: &ByteBudget,
     ) -> Result<Option<Arc<LearnedSequenceChoice>>, ExecutionError> {
         let bindings = held.selected.as_ref().ok_or(ExecutionError::Invariant)?;
         let custody = budget.reserve(bindings.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
-        let source = LearnedSequenceSource {
-            _storage: budget.reserve(held.source._storage.bytes())?,
-            method: held.source.method.clone(),
-            actor: held.source.actor.clone(),
-            revision: held.source.revision.clone(),
-            support: held.source.support.clone(),
-        };
         self.retain_choice_with_source(
             state,
-            source,
+            held.source.copy_with_custody(budget)?,
+            (&held.description, held.base_description_units),
             Some((bindings.clone_within_heap_bound(), custody)),
-            Some(heat),
+            heat,
+            approaching,
             budget,
         )
     }
@@ -334,51 +427,41 @@ impl<'a> LearnedSequence<'a> {
         &self,
         state: &SimulationState,
         source: LearnedSequenceSource,
+        base: (&JsText, usize),
         rebound: Option<(SqlCell, ByteReservation)>,
-        heat: Option<(&JsText, bool)>,
+        heat: Option<&JsText>,
+        approaching: bool,
         budget: &ByteBudget,
     ) -> Result<Option<Arc<LearnedSequenceChoice>>, ExecutionError> {
         let headers =
             std::mem::size_of::<LearnedSequenceChoice>() + 2 * std::mem::size_of::<usize>();
-        let bytes = state
-            .activity
-            .display
-            .display_bytes
+        let bytes = base
+            .1
             .checked_mul(16)
-            .and_then(|n| n.checked_add(LEARNED_ACTIVITY_COPY.tentative.len() * 4 + headers))
+            .and_then(|n| n.checked_add(headers))
             .ok_or(ExecutionError::Capacity)?;
         let mut storage = budget.reserve(bytes)?;
-        let mut description = match crate::activity::inspection::render_method(
-            self.method.body(),
-            rebound
-                .as_ref()
-                .map_or(self.bindings, |(bindings, _)| bindings),
-            state,
-            LEARNED_ACTIVITY_COPY.label,
-            budget,
-        ) {
-            Ok(description) => description,
-            Err(ExecutionError::Activity(crate::activity::ActivityError::Capacity)) => {
-                return Ok(None);
-            }
-            Err(error) => return Err(error),
+        let mut description = if base.1 == base.0.units_len() {
+            base.0.clone()
+        } else {
+            JsText::from_units(base.0.units().take(base.1).collect())
         };
-        description.push_str(LEARNED_ACTIVITY_COPY.tentative);
         let description_bytes = description.utf8_len();
         if description_bytes > state.activity.display.display_bytes {
             return Ok(None);
         }
-        if let (Some(meal), Some((bindings, _))) = (self.meal(), rebound.as_ref()) {
-            let (details, _details_storage) = match super::meaning::describe_selected_meal(
+        if let Some((bindings, _)) = rebound.as_ref() {
+            let (details, _details_storage) = match super::meaning::describe_selected_sequence(
                 state,
                 &source.actor,
-                meal,
+                self,
                 bindings,
-                heat.ok_or(ExecutionError::Invariant)?,
+                heat,
+                approaching,
                 budget,
             ) {
                 Ok(details) => details,
-                // The selected meal renderer has its own work meter. A
+                // The selected sequence renderer has its own work meter. A
                 // per-method contract limit does not exhaust this catalogue.
                 Err(ExecutionError::Work(crate::work::WorkError::Contract(_))) => {
                     return Ok(None);
@@ -417,6 +500,7 @@ impl<'a> LearnedSequence<'a> {
             source,
             selected,
             description,
+            base_description_units: base.1,
             _storage: storage,
         })))
     }
@@ -430,6 +514,16 @@ pub(crate) struct LearnedSequenceSource {
     _storage: ByteReservation,
 }
 impl LearnedSequenceSource {
+    fn copy_with_custody(&self, budget: &ByteBudget) -> Result<Self, ExecutionError> {
+        Ok(Self {
+            _storage: budget.reserve(self._storage.bytes())?,
+            method: self.method.clone(),
+            actor: self.actor.clone(),
+            revision: self.revision.clone(),
+            support: self.support.clone(),
+        })
+    }
+
     pub fn id(&self) -> &str {
         &self.method
     }
@@ -554,40 +648,9 @@ pub struct LearnedSequenceChoice {
     pub(crate) selected: Option<SqlCell>,
     pub description: JsText,
     #[serde(skip)]
+    base_description_units: usize,
+    #[serde(skip)]
     _storage: ByteReservation,
-}
-
-pub(crate) fn speech_leaf<'a>(
-    node: &'a SqlCell,
-    bindings: &'a SqlCell,
-) -> Option<LearnedSpeechLeaf<'a>> {
-    if node.get("kind")?.as_str()? != "invoke"
-        || node.get("command")?.as_str()? != "say"
-        || node.get("requirements").is_some_and(|requirements| {
-            requirements
-                .as_array()
-                .is_none_or(|value| !value.is_empty())
-        })
-        || node
-            .get("outputs")
-            .is_some_and(|outputs| outputs.as_array().is_none_or(|value| !value.is_empty()))
-    {
-        return None;
-    }
-    let args = node.get("args")?.as_object()?;
-    if args.len() != 1 {
-        return None;
-    }
-    let role = args.get("text")?;
-    if role.object_len()? != 1 {
-        return None;
-    }
-    let text = bindings.get_text(role.get("role")?.as_text()?)?.as_text()?;
-    Some(LearnedSpeechLeaf {
-        key: node.get("key")?.as_text()?,
-        purpose: node.get("name")?.as_text()?,
-        text,
-    })
 }
 
 pub(crate) fn current_learned_sequence<'a>(

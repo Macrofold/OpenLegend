@@ -230,7 +230,7 @@ pub(crate) struct CommandCursor {
     exposure: Option<super::exposure::CommandExposure>,
     options: CommandOptions,
     preparation_mode: Option<super::WorkTransitionMode>,
-    reused_cook_approach: Option<bool>,
+    reused_learned_approach: Option<bool>,
     discovery_approaching: bool,
     discovery_starts_work: bool,
     chosen_contact: Option<crate::contact::review::ChosenContact>,
@@ -459,7 +459,7 @@ impl CommandCursor {
             exposure: None,
             options,
             preparation_mode: None,
-            reused_cook_approach: None,
+            reused_learned_approach: None,
             discovery_approaching: false,
             discovery_starts_work: false,
             chosen_contact: None,
@@ -769,25 +769,29 @@ impl CommandCursor {
             })
     }
 
-    pub(super) fn reuse_cook(
+    pub(super) fn reuse_learned_first(
         &mut self, prior: &NativeCommand, approaching: bool,
     ) -> Result<(), ExecutionError> {
-        let (
-            NativeCommand::Cook { envelope, definition, heat_id, inputs },
-            NativeCommand::Cook {
-                envelope: previous, definition: recipe, heat_id: heat, inputs: ingredients,
-            },
-        ) = (&self.command, prior) else {
-            return Err(ExecutionError::Invariant);
+        let same_arguments = match (&self.command, prior) {
+            (NativeCommand::Cook { definition, heat_id, inputs, .. },
+                NativeCommand::Cook { definition: recipe, heat_id: heat, inputs: ingredients, .. }) =>
+                definition == recipe && heat_id == heat && inputs == ingredients,
+            (NativeCommand::Gather { target_id, tool, .. },
+                NativeCommand::Gather { target_id: target, tool: previous, .. }) =>
+                target_id == target && tool == previous,
+            (NativeCommand::TendFire { target_id, operation, item_id, .. },
+                NativeCommand::TendFire { target_id: target, operation: previous, item_id: item, .. }) =>
+                target_id == target && operation == previous && item_id == item,
+            _ => false,
         };
         if !matches!(self.phase, Phase::Start)
             || self.preparation_mode != Some(super::WorkTransitionMode::Enqueue)
-            || envelope.actor_id != previous.actor_id
-            || definition != recipe || heat_id != heat || inputs != ingredients
+            || self.command.envelope().actor_id != prior.envelope().actor_id
+            || !same_arguments
         {
             return Err(ExecutionError::Invariant);
         }
-        self.reused_cook_approach = Some(approaching);
+        self.reused_learned_approach = Some(approaching);
         Ok(())
     }
 
@@ -1868,7 +1872,11 @@ impl CommandCursor {
                         }
                         NativeCommand::Harvest{..}=>{if self.prepare_harvest(core)?{return Ok(Progress::Geometry);}}
                         NativeCommand::Gather { .. } => {
-                            if self.prepare_gathering(core)? {
+                            if let Some(approaching) = self.reused_learned_approach.take() {
+                                self.discovery_approaching = approaching;
+                                self.discovery_starts_work = true;
+                                self.phase = Phase::Choice;
+                            } else if self.prepare_gathering(core)? {
                                 return Ok(Progress::Geometry);
                             }
                         }
@@ -1907,12 +1915,16 @@ impl CommandCursor {
                         }
                         NativeCommand::TreatInjury { .. } => self.prepare_injury_treatment(core)?,
                         NativeCommand::TendFire { .. } => {
-                            if self.prepare_fire(core)? { return Ok(Progress::Geometry); }
+                            if let Some(approaching) = self.reused_learned_approach.take() {
+                                self.discovery_approaching = approaching;
+                                self.discovery_starts_work = true;
+                                self.phase = Phase::Choice;
+                            } else if self.prepare_fire(core)? { return Ok(Progress::Geometry); }
                         }
                         NativeCommand::Craft { .. } => self.prepare_craft(core)?,
                         NativeCommand::Cook { .. } => {
-                            if let Some(approaching) = self.reused_cook_approach.take() {
-                                // All physical facts match the successful Cook
+                            if let Some(approaching) = self.reused_learned_approach.take() {
+                                // All physical facts match the successful ordinary
                                 // preview in the same private candidate.
                                 self.discovery_approaching = approaching;
                                 self.discovery_starts_work = true;

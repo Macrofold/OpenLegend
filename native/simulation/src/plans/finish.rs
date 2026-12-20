@@ -30,6 +30,21 @@ pub(crate) fn finish_plan_action(
     let technical = result.code == crate::commands::NAVIGATION_TECHNICAL;
     let activity_step = plan.steps[index].activity_key.is_some();
     let activity = plan.activity.is_some();
+    // A realized selection child must have its own just-completed occurrence.
+    // The current child is resident; older children remain represented by the
+    // plan's original IDs and can be hydrated during discovery.
+    let intact_child = plan.intact_selection && result.ok && core
+        .state
+        .activity
+        .collections
+        .get(actor)
+        .and_then(|owner| owner.records.get(&plan.steps[index].id))
+        .is_some_and(|record| {
+            let entry = &record.occurrence;
+            entry.parent_id.as_deref() == Some(plan.id.as_str())
+                && entry.status == crate::activity::ActivityStatus::Completed
+                && entry.outcome.as_ref().is_some_and(|outcome| outcome.ok)
+        });
     super::activity::require_supported_activity(plan)?;
     if technical {
         // Keep the typed step outcome for recovery without writing an action
@@ -106,6 +121,7 @@ pub(crate) fn finish_plan_action(
             .as_mut()
             .ok_or(ExecutionError::Invariant)?;
         let ok = result.ok;
+        plan.intact_selection = intact_child;
         let step = plan.steps.get_mut(index).ok_or(ExecutionError::Invariant)?;
         let retired_step = step.reasons.as_ref().is_some_and(|reasons| !reasons.has_basis());
         step.result_evidence = evidence.clone();
@@ -151,6 +167,7 @@ pub(crate) fn finish_plan_action(
             .filter(|n| *n <= crate::identity::MAX_SAFE_INTEGER)
             .ok_or(ExecutionError::Invariant)?;
     }
+    super::selection::record_closed_selection(core, actor)?;
     if !technical {
         core.physical().set_result_evidence(actor, evidence)?;
     }

@@ -1,5 +1,5 @@
 //! The method and its private acquisition retain their exact current JSON
-//! objects. Ordered role/binding maps and acquired speech remain source data.
+//! objects. Ordered private role bindings remain separate from shared method data.
 use super::*;
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{ByteBudget, ByteReservation, ResidentReservation, SharedMemoryPin};
@@ -157,7 +157,6 @@ impl LearningAcquisition {
         body: SqlCell,
         actor: &str,
         method: &LearningMethod,
-        language: &InstalledLearningLanguage,
         limits: &ActivityLimits,
         mut funding: ByteReservation,
         budget: &ByteBudget,
@@ -221,13 +220,6 @@ impl LearningAcquisition {
                         .into_iter()
                         .any(|key| value.get(key).and_then(SqlCell::as_f64).is_none())
                     {
-                        return Err(invalid());
-                    }
-                }
-                "text" => {
-                    if value.as_text().is_none_or(|text| {
-                        text.trim_is_empty() || text.units_len() as u64 > language.text_characters
-                    }) {
                         return Err(invalid());
                     }
                 }
@@ -296,7 +288,7 @@ pub(super) fn validate_method(
         return Err(ActivityError::UnsupportedFamily);
     }
     let children = array(root, "children")?;
-    if children.is_empty()
+    if children.len() < 2
         || children.len() as u64 >= limits.nodes
         || limits.depth < 1
         || children.len() as u64 + 1 > limits.expanded_work
@@ -312,19 +304,19 @@ pub(super) fn validate_method(
     }
     let _scratch = budget
         .reserve(
-            crate::host::retained_size::map_storage::<&str, Vec<&str>>(children.len())
+            crate::host::retained_size::map_storage::<&str, Vec<(&str, u64)>>(children.len())
                 .and_then(|n| {
                     n.checked_add(
                         children
                             .len()
                             .checked_mul(limits.outputs as usize)?
-                            .checked_mul(size_of::<&str>())?,
+                            .checked_mul(size_of::<(&str, u64)>())?,
                     )
                 })
                 .ok_or(ActivityError::Capacity)?,
         )
         .map_err(|_| ActivityError::Capacity)?;
-    let mut prior: IndexMap<&str, Vec<&str>> = IndexMap::with_capacity(children.len());
+    let mut prior: IndexMap<&str, Vec<(&str, u64)>> = IndexMap::with_capacity(children.len());
     for child in children {
         fields(
             child,
@@ -374,7 +366,6 @@ pub(super) fn validate_method(
                     "self" => binding.self_allowed,
                     "object" => binding.kind == super::syntax::BindingKind::Object,
                     "place" => binding.kind == super::syntax::BindingKind::Place,
-                    "text" => binding.kind == super::syntax::BindingKind::Text,
                     _ => false,
                 } {
                     return Err(invalid());
@@ -386,13 +377,31 @@ pub(super) fn validate_method(
                 if !shape
                     .binding(command, field)
                     .is_some_and(|binding| binding.output)
-                    || !prior.get(output).is_some_and(|ports| ports.contains(&port))
                 {
                     return Err(invalid());
                 }
+                // Every supported native output argument spends its input.
+                // Reserve only demonstrated units, once across the whole method.
+                let mut matches = prior
+                    .get_mut(output)
+                    .ok_or_else(invalid)?
+                    .iter_mut()
+                    .filter(|(name, _)| *name == port);
+                let (_, remaining) = matches.next().ok_or_else(invalid)?;
+                if matches.next().is_some() {
+                    return Err(invalid());
+                }
+                *remaining = remaining
+                    .checked_sub(
+                        arg.get("quantity")
+                            .and_then(SqlCell::as_u64)
+                            .ok_or_else(invalid)?,
+                    )
+                    .ok_or_else(invalid)?;
             } else {
                 fields(arg, &["literal"])?;
-                if shape.binding(command, field).is_some()
+                if !shape.literals.contains(field)
+                    || shape.binding(command, field).is_some()
                     || arg.get("literal").is_none_or(|value| {
                         !matches!(
                             value,
@@ -418,7 +427,13 @@ pub(super) fn validate_method(
                 id(output, "port")?;
                 id(output, "definitionId")?;
                 positive(output, "quantity")?;
-                ports.push(text(output, "port")?)
+                ports.push((
+                    text(output, "port")?,
+                    output
+                        .get("quantity")
+                        .and_then(SqlCell::as_u64)
+                        .ok_or_else(invalid)?,
+                ))
             }
         }
         prior.insert(text(child, "key")?, ports);
@@ -464,14 +479,13 @@ pub(super) fn validate_method(
                 "self" => binding.self_allowed,
                 "object" => binding.kind == super::syntax::BindingKind::Object,
                 "place" => binding.kind == super::syntax::BindingKind::Place,
-                "text" => binding.kind == super::syntax::BindingKind::Text,
                 _ => false,
             } {
                 return Err(invalid());
             }
         }
 
-        if !["object", "place", "text", "self"].contains(&kind) {
+        if !["object", "place", "self"].contains(&kind) {
             return Err(invalid());
         }
         if kind == "self"
@@ -506,6 +520,9 @@ pub(super) fn validate_method(
                 pin(value)?;
             }
         }
+    }
+    if !super::practical::validate_practical_shape(body, None) {
+        return Err(invalid());
     }
     if crate::encoding::json_record_len(body).map_err(|_| invalid())? as u64 > limits.record_bytes {
         return Err(ActivityError::Capacity);

@@ -32,6 +32,9 @@ import {
   nativeBindingKind,
   nativeOutputBinding,
   activityRoleKinds,
+  reusableActivityCommand,
+  trustedReusableActivityCommand,
+  reusableActivityLiteral,
   validActivityBinding,
   exactFields,
 } from './native-command-contracts.js';
@@ -48,12 +51,13 @@ import {
   activitySpendCeiling,
   trustedActivityHost,
 } from './activity-hosts.js';
-import { validateChosenActivityControl } from './activity-execution.js';
+import { bindActivityCommand, validateChosenActivityControl } from './activity-execution.js';
+import { preparationDefinition } from './food-preparation.js';
 import { hasRecordFields } from './records.js';
 import { isDefinitionPin, sameDefinitionPin } from './state-owners.js';
 import { STOCK_TRANSFER_LIMITS } from './stock-transfer.js';
 import { cloneValue } from './draft.js';
-import { activityManifest } from './world-modules.js';
+import { activityManifest, definitionPin } from './world-modules.js';
 
 /** Admission bounds, not promises about how much an actor remembers. Historical
  * records can live in the repository after leaving the resident working set.
@@ -143,6 +147,10 @@ export interface ActivityOccurrence {
   actionId: string;
   parentId?: string;
   parentName?: string;
+  /** The finished intact plan's ordered realized children, on its last receipt. */
+  selectedSpan?: string[];
+  /** Exact meaning of the material actually produced by completed gathering. */
+  gatheredDefinition?: import('./world-modules.js').DefinitionPin;
   methodId?: string;
   at: number;
   endedAt?: number;
@@ -304,7 +312,7 @@ export interface ActivityMethod {
     string,
     {
       commandFields: string[];
-      kind: 'object' | 'place' | 'text' | 'self';
+      kind: 'object' | 'place' | 'self';
       definitionId?: string;
       definitionVersion?: number;
       definitionDigest?: string;
@@ -592,6 +600,17 @@ export function activityResultFacts(
       ]
     : [];
 }
+
+/** Actual material debits establish their own causal links at commit. A retained
+ * item can instead use the exact custody provenance at admission. */
+export function activityConsumesOutput(command: Command, field: string): boolean {
+  return (
+    (command.type === 'cook' && isNativeInputField(field)) ||
+    (command.type === 'eat' && field === 'itemId') ||
+    (command.type === 'tend-fire' && field === 'itemId') ||
+    field === 'ammoItemId'
+  );
+}
 /** Prepare the exact retained record without installing it or changing owned history.
  * Previews must keep size/display admission even when they skip disposable effects.
  * docs/action-capabilities.md#action-availability-and-temporary-execution */
@@ -677,6 +696,37 @@ export function prepareActivity(
     connections: [],
     evidenceIds: [],
   };
+  // A concrete supplied item can be the output of earlier work even if this
+  // action moves or equips it without consuming it. Reuse the lot owner's
+  // exact provenance; mixtures and other actors' work are external inputs.
+  for (const [field, value] of Object.entries(activityCommandFields(command))) {
+    if (
+      !nativeOutputBinding(field) ||
+      activityConsumesOutput(command, field) ||
+      typeof value !== 'string'
+    )
+      continue;
+    const sources = state.items[value];
+    const source = sources?.length === 1 ? sources[0] : undefined;
+    const item = entityGet(world.entities, value)?.item;
+    if (
+      source &&
+      item &&
+      !source.ambiguous &&
+      source.actorId === command.actorId &&
+      source.occurrenceId !== record.id &&
+      source.quantity >= item.quantity &&
+      !record.connections.some(
+        (link) => link.from === source.occurrenceId && link.port === source.port,
+      ) &&
+      record.connections.length < ACTIVITY_LIMITS.links
+    )
+      record.connections.push({
+        from: source.occurrenceId,
+        relation: 'support',
+        port: source.port,
+      });
+  }
   const plan = entityGet(world.entities, command.actorId)?.actor?.agency.plan;
   if (
     parentId &&
@@ -716,6 +766,63 @@ export function beginActivity(
   state.active[actionId] = { actorId: command.actorId, occurrenceId: record.id };
   state.learning[command.actorId] ??= { after: null, pending: [], assessed: [] };
   return record;
+}
+
+/** Find the exact recent child receipt within the learner's bounded history read. */
+export function selectedActivityReceipt(
+  world: WorldState,
+  actorId: string,
+  planId: string,
+  stepId: string,
+): ActivityOccurrence | undefined {
+  const entries = world.actionExperience.occurrences[actorId] ?? [];
+  for (
+    let index = entries.length - 1;
+    index >= Math.max(0, entries.length - ACTIVITY_LIMITS.visits);
+    index--
+  ) {
+    const entry = entries[index]!;
+    if (
+      entry.id === stepId &&
+      entry.parentId === planId &&
+      entry.status === 'completed' &&
+      entry.outcome?.ok
+    )
+      return entry;
+  }
+}
+
+/** Pin an intact selection to its actual terminal occurrence. Missing or oversized
+ * receipt coverage is ineligible for optional learning; the plan still completes. */
+export function closeActivitySelection(
+  world: WorldState,
+  actorId: string,
+  plan: import('./agency.js').ActorPlan,
+): void {
+  if (!plan.intactSelection) return;
+  delete plan.intactSelection;
+  if (
+    plan.status !== 'completed' ||
+    plan.steps.some((step) => step.status !== 'completed') ||
+    (plan.activity &&
+      (plan.activity.control ||
+        plan.activity.cancelledKeys?.length ||
+        plan.activity.pending.length ||
+        plan.activity.serial >= ACTIVITY_LIMITS.nodes))
+  )
+    return;
+  const ids = plan.activity
+    ? Array.from({ length: plan.activity.serial }, (_, index) => `${plan.id}:step:${index + 1}`)
+    : plan.steps.map((step) => step.id);
+  if (ids.length < 2 || ids.length >= ACTIVITY_LIMITS.nodes) return;
+  const terminal = selectedActivityReceipt(world, actorId, plan.id, ids.at(-1)!);
+  if (!terminal) return;
+  if (activityRecordProblem({ ...terminal, selectedSpan: ids })) return;
+  terminal.selectedSpan = ids;
+  const cursor = world.actionExperience.learning[actorId]!;
+  if (cursor.examined) cursor.examined = cursor.examined.filter((id) => id !== terminal.id);
+  if (!cursor.pending.includes(terminal.id)) cursor.pending.push(terminal.id);
+  if (cursor.pending.length > ACTIVITY_LIMITS.page) cursor.pending.shift();
 }
 export function bindActivityAction(
   world: WorldState,
@@ -1015,6 +1122,10 @@ function applyActivityResult(world: WorldState, entry: ActivityOccurrence, resul
   entry.endedAt = world.simTime;
   entry.outcome = result;
   entry.outputs = result.outputs ?? entry.outputs;
+  if (result.ok && entry.command.type === 'gather' && entry.outputs.length === 1) {
+    const material = world.itemDefinitions[entry.outputs[0]!.definitionId];
+    if (material) entry.gatheredDefinition = definitionPin(material);
+  }
   entry.view.result = result.message;
   const last = entry.view.children?.at(-1);
   if (last && !last.result) last.result = result.message;
@@ -1413,6 +1524,212 @@ function validateStockResolution(entry: ActivityOccurrence): void {
     throw new Error('Stock-transfer resolution disagrees with its actual outputs.');
 }
 
+/** Learned methods contain only the realized, reusable native leaves. Requested
+ * compositions retain their separate syntax (including speech and control). Every
+ * saved method must satisfy the trusted grammar even after an installation change. */
+export function validateLearnedActivityMethod(
+  world: WorldState,
+  method: ActivityMethod,
+  requireInstalled: boolean,
+  requireCurrentDefinitions = requireInstalled,
+): void {
+  exactFields(method, ['executable', 'id', 'signature', 'manifest', 'name', 'root', 'roles']);
+  validateActivityNode(method.root);
+  if (
+    !isSafeRecordId(method.id) ||
+    method.executable !== true ||
+    method.root.kind !== 'sequence' ||
+    method.root.children.length < 2 ||
+    method.root.requirements !== undefined ||
+    method.name !== method.root.name ||
+    typeof method.manifest !== 'string' ||
+    method.signature !==
+      canonicalJson({
+        root: method.root,
+        roles: method.roles,
+        manifest: method.manifest,
+        executable: true,
+      }) ||
+    new TextEncoder().encode(JSON.stringify(method)).length > ACTIVITY_LIMITS.recordBytes
+  )
+    throw new Error('Invalid learned activity definition.');
+  if (
+    !method.roles ||
+    typeof method.roles !== 'object' ||
+    Array.isArray(method.roles) ||
+    Object.keys(method.roles).length > ACTIVITY_LIMITS.nodes
+  )
+    throw new Error('Invalid activity roles.');
+  for (const [role, rule] of Object.entries(method.roles)) {
+    exactFields(rule, [
+      'commandFields',
+      'kind',
+      'definitionId',
+      'definitionVersion',
+      'definitionDigest',
+      'entityKind',
+      'maximumHealth',
+      'gatheredDefinition',
+      'targetHost',
+    ]);
+    if (
+      !isSafeRecordId(role) ||
+      !['object', 'place', 'self'].includes(rule.kind) ||
+      !Array.isArray(rule.commandFields) ||
+      !rule.commandFields.length ||
+      rule.commandFields.length > 8 ||
+      new Set(rule.commandFields).size !== rule.commandFields.length ||
+      rule.commandFields.some((field) => nativeBindingKind(field) === undefined) ||
+      (rule.kind === 'place' &&
+        rule.commandFields.some((field) => nativeBindingKind(field) !== 'place')) ||
+      (rule.kind === 'self' && rule.commandFields.some((field) => !activitySelfBinding(field))) ||
+      (rule.kind !== 'object' &&
+        (rule.definitionId !== undefined ||
+          rule.definitionVersion !== undefined ||
+          rule.definitionDigest !== undefined ||
+          rule.entityKind !== undefined ||
+          rule.maximumHealth !== undefined ||
+          rule.gatheredDefinition !== undefined ||
+          rule.targetHost !== undefined)) ||
+      (rule.kind === 'object' &&
+        (rule.commandFields.some((field) => nativeBindingKind(field) !== 'object') ||
+          (rule.definitionId === undefined
+            ? !isSafeRecordId(rule.entityKind)
+            : rule.entityKind !== undefined))) ||
+      (rule.definitionId === undefined) !== (rule.definitionVersion === undefined) ||
+      (rule.definitionId === undefined) !== (rule.definitionDigest === undefined) ||
+      (rule.definitionId !== undefined &&
+        (!isSafeRecordId(rule.definitionId) ||
+          !Number.isSafeInteger(rule.definitionVersion) ||
+          rule.definitionVersion! < 1 ||
+          typeof rule.definitionDigest !== 'string')) ||
+      (rule.maximumHealth !== undefined &&
+        (!Number.isFinite(rule.maximumHealth) || rule.maximumHealth < 0)) ||
+      [rule.gatheredDefinition, rule.targetHost].some(
+        (pin) =>
+          pin !== undefined &&
+          (rule.kind !== 'object' ||
+            Object.keys(pin).sort().join(',') !== 'digest,id,version' ||
+            !isSafeRecordId(pin.id) ||
+            !Number.isSafeInteger(pin.version) ||
+            pin.version < 1 ||
+            typeof pin.digest !== 'string' ||
+            !pin.digest),
+      )
+    )
+      throw new Error('Invalid activity role constraint.');
+  }
+
+  const fields = new Map<string, Set<string>>();
+  const usedPlaces = new Set<string>();
+  const outputs: Record<string, ActivityOutput[]> = {};
+  const bindings: Record<string, ActivityBinding> = Object.fromEntries(
+    Object.entries(method.roles).map(([key, role]) => [
+      key,
+      role.kind === 'place'
+        ? { x: 0, y: 0, z: 0, surfaceId: 'surface' }
+        : role.kind === 'self'
+          ? 'actor'
+          : key,
+    ]),
+  );
+  const syntax = activityCommandSyntax(world);
+  for (const node of method.root.children) {
+    if (
+      node.kind !== 'invoke' ||
+      node.requirements !== undefined ||
+      !trustedReusableActivityCommand(node.command) ||
+      (requireInstalled && !reusableActivityCommand(world, node.command))
+    )
+      throw new Error('Unsupported learned activity leaf.');
+    for (const [field, arg] of Object.entries(node.args)) {
+      if ('role' in arg) {
+        const rule = method.roles[arg.role];
+        if (
+          !rule ||
+          !rule.commandFields.includes(field) ||
+          (rule.kind === 'place' && usedPlaces.has(arg.role))
+        )
+          throw new Error('Unbound learned activity role.');
+        if (rule.kind === 'place') usedPlaces.add(arg.role);
+        const used = fields.get(arg.role) ?? new Set<string>();
+        used.add(field);
+        fields.set(arg.role, used);
+      } else if ('literal' in arg) {
+        if (!reusableActivityLiteral(node.command, field))
+          throw new Error('Non-reusable learned activity argument.');
+      } else {
+        const matches = outputs[arg.output]?.filter((output) => output.port === arg.port) ?? [];
+        if (matches.length !== 1 || matches[0]!.quantity < arg.quantity)
+          throw new Error('Missing or ambiguous learned output.');
+      }
+    }
+    const command = bindActivityCommand(node, { bindings, outputs }, 'actor', node.key, syntax);
+    if (!command || (command.type === 'tend-fire' && command.onlyWhenLow === true))
+      throw new Error('Invalid learned activity command.');
+    for (const [field, arg] of Object.entries(node.args)) {
+      if ('output' in arg && activityConsumesOutput(command, field)) {
+        const receipt = outputs[arg.output]!.find((output) => output.port === arg.port)!;
+        receipt.quantity -= arg.quantity;
+        if (receipt.quantity < 0) throw new Error('Learned activity spends the same output twice.');
+      }
+    }
+    if (command.type === 'cook') {
+      const preparation = preparationDefinition(world, command);
+      if (!preparation && requireCurrentDefinitions)
+        throw new Error('Missing current learned food preparation.');
+      if (
+        preparation &&
+        (Object.keys(command.inputs).length !== preparation.inputs.length ||
+          preparation.inputs.some((input) => {
+            const argument = node.args[`input:${input.role}`];
+            if (!argument) return true;
+            if ('output' in argument) {
+              const prior = outputs[argument.output]?.find(
+                (output) => output.port === argument.port,
+              );
+              return (
+                prior?.definitionId !== input.definitionId || argument.quantity !== input.quantity
+              );
+            }
+            return (
+              !('role' in argument) ||
+              method.roles[argument.role]?.definitionId !== input.definitionId
+            );
+          }) ||
+          canonicalJson(node.outputs) !==
+            canonicalJson(
+              preparation.outputs.map((output) => ({
+                ...output,
+                port: output.definitionId,
+              })),
+            ))
+      )
+        throw new Error('Invalid learned food preparation bindings.');
+    }
+    if (command.type === 'gather') {
+      const target = node.args.targetId;
+      if (
+        !target ||
+        !('role' in target) ||
+        !method.roles[target.role]?.gatheredDefinition ||
+        node.outputs?.some(
+          (output) => output.definitionId !== method.roles[target.role]!.gatheredDefinition!.id,
+        ) ||
+        !node.outputs?.length
+      )
+        throw new Error('Missing demonstrated gathering material.');
+    }
+    outputs[node.key] = (node.outputs ?? []).map((output, index) => ({
+      ...output,
+      itemId: `${node.key}:output:${index}`,
+    }));
+  }
+  for (const [role, rule] of Object.entries(method.roles))
+    if (fields.get(role)?.size !== rule.commandFields.length)
+      throw new Error('Unused learned activity binding.');
+}
+
 export function validateActionExperience(world: WorldState): void {
   const state = world.actionExperience;
   if (
@@ -1438,101 +1755,10 @@ export function validateActionExperience(world: WorldState): void {
   const manifest = activityManifest(world);
   const signatures = new Set<string>();
   for (const [id, method] of Object.entries(state.methods)) {
-    exactFields(method, ['executable', 'id', 'signature', 'manifest', 'name', 'root', 'roles']);
-    validateActivityNode(method.root);
-    if (method.executable && method.manifest === manifest)
-      validateInstalledActivityConditions(world, method.root);
-    if (
-      id !== method.id ||
-      !isSafeRecordId(id) ||
-      typeof method.executable !== 'boolean' ||
-      method.name !== method.root.name ||
-      typeof method.manifest !== 'string' ||
-      method.signature !==
-        canonicalJson({
-          root: method.root,
-          roles: method.roles,
-          manifest: method.manifest,
-          executable: method.executable,
-        }) ||
-      signatures.has(method.signature) ||
-      new TextEncoder().encode(JSON.stringify(method)).length > ACTIVITY_LIMITS.recordBytes
-    )
+    validateLearnedActivityMethod(world, method, method.manifest === manifest, false);
+    if (id !== method.id || signatures.has(method.signature))
       throw new Error('Invalid or duplicate activity definition.');
     signatures.add(method.signature);
-    if (!method.roles || Object.keys(method.roles).length > ACTIVITY_LIMITS.nodes)
-      throw new Error('Invalid activity roles.');
-    for (const [role, rule] of Object.entries(method.roles)) {
-      exactFields(rule, [
-        'commandFields',
-        'kind',
-        'definitionId',
-        'definitionVersion',
-        'definitionDigest',
-        'entityKind',
-        'maximumHealth',
-        'gatheredDefinition',
-        'targetHost',
-      ]);
-      if (
-        !isSafeRecordId(role) ||
-        !['object', 'place', 'text', 'self'].includes(rule.kind) ||
-        !Array.isArray(rule.commandFields) ||
-        !rule.commandFields.length ||
-        rule.commandFields.length > 8 ||
-        rule.commandFields.some((field) => nativeBindingKind(field) === undefined) ||
-        (rule.kind === 'place' &&
-          rule.commandFields.some((field) => nativeBindingKind(field) !== 'place')) ||
-        (rule.kind === 'text' &&
-          rule.commandFields.some((field) => nativeBindingKind(field) !== 'text')) ||
-        (rule.kind === 'self' &&
-          (rule.commandFields.some((field) => !activitySelfBinding(field)) ||
-            rule.definitionId !== undefined ||
-            rule.entityKind !== undefined ||
-            rule.maximumHealth !== undefined ||
-            rule.gatheredDefinition !== undefined ||
-            rule.targetHost !== undefined)) ||
-        (rule.kind === 'object' &&
-          rule.commandFields.some((field) => nativeBindingKind(field) !== 'object')) ||
-        (rule.definitionId !== undefined &&
-          (!isSafeRecordId(rule.definitionId) ||
-            !Number.isSafeInteger(rule.definitionVersion) ||
-            rule.definitionVersion! < 1 ||
-            typeof rule.definitionDigest !== 'string')) ||
-        (rule.maximumHealth !== undefined &&
-          (!Number.isFinite(rule.maximumHealth) || rule.maximumHealth < 0)) ||
-        [rule.gatheredDefinition, rule.targetHost].some(
-          (pin) =>
-            pin !== undefined &&
-            (rule.kind !== 'object' ||
-              Object.keys(pin).sort().join(',') !== 'digest,id,version' ||
-              !isSafeRecordId(pin.id) ||
-              !Number.isSafeInteger(pin.version) ||
-              pin.version < 1 ||
-              typeof pin.digest !== 'string' ||
-              !pin.digest),
-        )
-      )
-        throw new Error('Invalid activity role constraint.');
-    }
-    const walk = (node: ActivityNode): void => {
-      if (node.kind === 'invoke') {
-        for (const [field, arg] of Object.entries(node.args))
-          if ('role' in arg && !method.roles[arg.role]?.commandFields.includes(field))
-            throw new Error('Unbound activity role.');
-      } else if (node.kind === 'sequence') node.children.forEach(walk);
-      else {
-        const p = node.kind === 'branch' ? node.when : node.until;
-        if ('role' in p && method.roles[p.role]?.kind !== 'object')
-          throw new Error('Unbound activity condition.');
-        if (node.kind === 'branch') {
-          walk(node.yes);
-          if (node.no) walk(node.no);
-        }
-        if (node.kind === 'repeat') walk(node.body);
-      }
-    };
-    walk(method.root);
   }
   let resident = 0;
   const all = new Map(
@@ -1567,6 +1793,41 @@ export function validateActionExperience(world: WorldState): void {
           (typeof entry.parentName !== 'string' ||
             !entry.parentName.trim() ||
             entry.parentName.length > ACTIVITY_LIMITS.text)) ||
+        (entry.selectedSpan !== undefined &&
+          (!entry.parentId ||
+            entry.status !== 'completed' ||
+            !entry.outcome?.ok ||
+            !Array.isArray(entry.selectedSpan) ||
+            entry.selectedSpan.length < 2 ||
+            entry.selectedSpan.length >= ACTIVITY_LIMITS.nodes ||
+            entry.selectedSpan.at(-1) !== entry.id ||
+            new Set(entry.selectedSpan).size !== entry.selectedSpan.length ||
+            entry.selectedSpan.some((id, index) => {
+              const child = all.get(id);
+              return (
+                !isSafeRecordId(id) ||
+                (child !== undefined &&
+                  (child.parentId !== entry.parentId ||
+                    child.actorId !== actorId ||
+                    child.status !== 'completed' ||
+                    !child.outcome?.ok ||
+                    (index > 0 &&
+                      order.has(entry.selectedSpan![index - 1]!) &&
+                      order.get(id)! <= order.get(entry.selectedSpan![index - 1]!)!)))
+              );
+            }))) ||
+        (entry.gatheredDefinition !== undefined &&
+          (entry.command.type !== 'gather' ||
+            entry.status !== 'completed' ||
+            !isDefinitionPin(entry.gatheredDefinition) ||
+            entry.outputs.length !== 1 ||
+            entry.outputs[0]!.definitionId !== entry.gatheredDefinition.id)) ||
+        (entry.command.type === 'gather' &&
+          entry.status === 'completed' &&
+          (!entry.outcome?.ok ||
+            entry.outputs.length !== 1 ||
+            entry.gatheredDefinition === undefined ||
+            canonicalJson(entry.outcome.outputs) !== canonicalJson(entry.outputs))) ||
         (entry.methodId !== undefined && !state.methods[entry.methodId]) ||
         entry.command.id !== entry.id ||
         entry.command.actorId !== actorId ||
@@ -1742,26 +2003,52 @@ export function validateActionExperience(world: WorldState): void {
   for (const [actorId, acquisitions] of Object.entries(state.acquisitions)) {
     if (Object.keys(acquisitions).length > ACTIVITY_LIMITS.acquisitions)
       throw new Error('Too many personal activity acquisitions.');
-    for (const acquisition of Object.values(acquisitions)) {
+    for (const [id, acquisition] of Object.entries(acquisitions)) {
+      exactFields(acquisition, [
+        'id',
+        'methodId',
+        'actorId',
+        'at',
+        'supports',
+        'status',
+        'bindings',
+      ]);
       if (
         new TextEncoder().encode(JSON.stringify(acquisition)).length >
           ACTIVITY_LIMITS.acquisitionBytes ||
         acquisition.actorId !== actorId ||
+        id !== acquisition.id ||
+        id !== acquisition.methodId ||
+        !Number.isFinite(acquisition.at) ||
+        acquisition.at < 0 ||
+        acquisition.at > world.simTime ||
         !state.methods[acquisition.methodId] ||
+        !Array.isArray(acquisition.supports) ||
         !acquisition.supports.length ||
         acquisition.status !== 'tentative' ||
         acquisition.supports.length > ACTIVITY_LIMITS.links ||
         acquisition.supports.some(
           (support) =>
-            !support.occurrenceIds.length ||
-            support.occurrenceIds.length > ACTIVITY_LIMITS.nodes ||
+            !hasRecordFields(support, ['occurrenceIds', 'evidenceIds', 'revoked']) ||
+            !Array.isArray(support.occurrenceIds) ||
+            !Array.isArray(support.evidenceIds) ||
+            support.occurrenceIds.length < 2 ||
+            support.occurrenceIds.length >= ACTIVITY_LIMITS.nodes ||
+            new Set(support.occurrenceIds).size !== support.occurrenceIds.length ||
+            support.occurrenceIds.some((id) => {
+              const source = all.get(id);
+              return (
+                source !== undefined &&
+                (source.actorId !== actorId || (!support.revoked && source.revoked))
+              );
+            }) ||
             support.evidenceIds.length > ACTIVITY_LIMITS.nodes * ACTIVITY_LIMITS.links ||
             [...support.occurrenceIds, ...support.evidenceIds].some((id) => !isSafeRecordId(id)) ||
             typeof support.revoked !== 'boolean',
         )
       )
         throw new Error('Invalid personal activity acquisition.');
-      validateActivityBindings(state.methods[acquisition.methodId]!, acquisition.bindings);
+      validateActivityBindings(state.methods[acquisition.methodId]!, acquisition.bindings, actorId);
     }
   }
   for (const execution of entityValues(world.entities).flatMap((entity) =>
@@ -1881,13 +2168,14 @@ function validateExecution(
       execution.pending.length > ACTIVITY_LIMITS.nodes
     )
       throw new Error('Invalid saved activity execution.');
-    if (method) validateActivityBindings(method, execution.bindings);
+    if (method) validateActivityBindings(method, execution.bindings, actorId);
     // Finished work records what happened; resumable work still needs every current
     // installation. Exact trusted observation and receipt meaning remains validated.
     const requireInstalled =
       plan.status !== 'completed' && plan.status !== 'cancelled' && execution.terminal !== true;
     if (method && requireInstalled && method.manifest !== manifest)
       throw new Error('Saved resumable activity requires its current exact world definitions.');
+    if (method && requireInstalled) validateLearnedActivityMethod(world, method, true);
     validateInstalledActivityConditions(world, root, execution.bindings, requireInstalled);
     const control = execution.control;
     if (control !== undefined) {
@@ -2077,11 +2365,18 @@ function validateExecution(
 export function validateActivityBindings(
   method: ActivityMethod,
   bindings: Record<string, ActivityBinding>,
+  actorId?: string,
 ): void {
   if (!bindings || Object.keys(bindings).length !== Object.keys(method.roles).length)
     throw new Error('Invalid activity bindings.');
   for (const [role, rule] of Object.entries(method.roles)) {
     const value = bindings[role];
-    if (!validActivityBinding(rule.kind, value)) throw new Error('Invalid activity binding.');
+    if (
+      !validActivityBinding(rule.kind, value) ||
+      (rule.kind === 'self' && actorId !== undefined && value !== actorId)
+    )
+      throw new Error('Invalid activity binding.');
+    if (rule.kind === 'place' && typeof value === 'object')
+      exactFields(value, ['x', 'y', 'z', 'surfaceId']);
   }
 }

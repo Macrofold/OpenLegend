@@ -748,12 +748,17 @@ fn validate_entity(
             return Err(InstallError::CurrentFormat);
         }
     }
-    if let Some(heat) = entity.heat {
+    if let Some(heat) = &entity.heat {
         let rules = installed
             .fire_out
             .ok_or(InstallError::UnsupportedFamily("ambient fire"))?;
         if !heat.fuel_seconds.is_finite()
             || heat.fuel_seconds < 0.0
+            || heat.established_by.as_ref().is_some_and(|source| {
+                heat.fuel_seconds <= 0.0
+                    || !crate::values::is_safe_record_id(&source.actor_id)
+                    || !crate::values::is_safe_record_id(&source.occurrence_id)
+            })
             || !crate::values::is_safe_record_id(&rules.event_type)
             || rules.message.trim_is_empty()
         {

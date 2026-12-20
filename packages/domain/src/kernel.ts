@@ -5890,6 +5890,7 @@ function* integrateEndpoint(
     // the endpoint gained no burn, and one put out at the endpoint burned throughout.
     if (entity?.heat && (work !== undefined || entity.heat.lit)) {
       entity.heat.fuelSeconds = Math.max(0, entity.heat.fuelSeconds - rateSeconds);
+      if (entity.heat.fuelSeconds === 0) delete entity.heat.establishedBy;
       if (entity.heat.fuelSeconds === 0 && entity.heat.lit) {
         entity.heat.lit = false;
         const burnOut = selectedOccurrenceRules(world).fireOut;

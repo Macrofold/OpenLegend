@@ -136,7 +136,15 @@ import {
 import { trustedRecipeImplementations } from './world-composition.js';
 import { validateRangedPolicy, validateRangedActions, type RangedPolicy } from './ranged-policy.js';
 import { validateInstalledRecipes, type RecipeFamilyDescriptor } from './invention-families.js';
-import type { ActorComponent, Entity, ItemDefinition, WorldState, WorldEvent } from './types.js';
+import { trustedReusableActivityCommand } from './native-command-contracts.js';
+import type {
+  ActorComponent,
+  Command,
+  Entity,
+  ItemDefinition,
+  WorldState,
+  WorldEvent,
+} from './types.js';
 import {
   currentAttributeState,
   materializeNativeAttribute,
@@ -299,6 +307,7 @@ export interface WorldModuleManifest {
   rangedPolicyPin: DefinitionPin | null;
   combatFits?: CombatFitReference[];
   activityHosts: DefinitionPin[];
+  reusableCommands: Command['type'][];
   recipeFamilies: DefinitionPin[];
 }
 export interface AttributeView {
@@ -385,7 +394,17 @@ export function activityManifest(world: WorldState): string {
   // Publication revision does not change a method's meaning. Actual definitions
   // and executable host pins remain exact.
   // docs/action-experience.md#learning-and-shared-definitions
-  const { revision: _revision, ...manifest } = world.moduleManifest;
+  // The parallel pin fields duplicate these resolved definitions. Each method
+  // stores this key both directly and inside its exact structural signature.
+  const {
+    revision: _revision,
+    pins: _pins,
+    sensePins: _sensePins,
+    bodyPolicyPin: _bodyPin,
+    acousticsPin: _acousticsPin,
+    rangedPolicyPin: _rangedPin,
+    ...manifest
+  } = world.moduleManifest;
   return canonicalJson({
     ...manifest,
     definitions: manifest.definitions.map(definitionPin),
@@ -409,6 +428,7 @@ export function createModuleManifest(
   experimentGuides: readonly WorldExperimentGuide[] = [],
   expressions: readonly ExpressionDefinition[] = [],
   combatFits: readonly CombatFitReference[] = [],
+  reusableCommands: readonly Command['type'][] = [],
 ): WorldModuleManifest {
   const manifest: WorldModuleManifest = {
     expressions: structuredClone([...expressions]),
@@ -426,6 +446,7 @@ export function createModuleManifest(
     acoustics: structuredClone(DEFAULT_ACOUSTICS),
     acousticsPin: definitionPin(DEFAULT_ACOUSTICS),
     recipeFamilies: recipeFamilies.map((pin) => ({ ...pin })),
+    reusableCommands: [...reusableCommands],
     activityHosts: activityHosts.map((pin) => ({ ...pin })),
     rangedPolicy: rangedPolicy && structuredClone(rangedPolicy),
     rangedPolicyPin: rangedPolicy && definitionPin(rangedPolicy),
@@ -581,6 +602,7 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
     'acoustics',
     'acousticsPin',
     'activityHosts',
+    'reusableCommands',
     'recipeFamilies',
     'rangedPolicy',
     'rangedPolicyPin',
@@ -651,6 +673,15 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
   }
   validateAppraisalPolicy(manifest.appraisals);
   validateActivityHostPins(manifest.activityHosts);
+  const commands = manifest.reusableCommands;
+  if (
+    !Array.isArray(commands) ||
+    new Set(commands).size !== commands.length ||
+    !commands.every(
+      (command) => typeof command === 'string' && trustedReusableActivityCommand(command),
+    )
+  )
+    throw new Error('Invalid selection of reusable operations.');
   validateRangedPolicy(manifest.rangedPolicy);
   if (
     manifest.rangedPolicy === null
@@ -1894,6 +1925,19 @@ export function validateWorldModules(world: WorldState): void {
   for (const e of entityValues(world.entities)) {
     validateSensoryProgress(world, e);
     validateGatheringBinding(world, e);
+    if (
+      e.heat &&
+      (!hasRecordFields(e.heat, ['fuelSeconds', 'lit'], ['establishedBy']) ||
+        !Number.isFinite(e.heat.fuelSeconds) ||
+        e.heat.fuelSeconds < 0 ||
+        typeof e.heat.lit !== 'boolean' ||
+        (Object.hasOwn(e.heat, 'establishedBy') &&
+          (e.heat.fuelSeconds <= 0 ||
+            !hasRecordFields(e.heat.establishedBy, ['actorId', 'occurrenceId']) ||
+            !isSafeRecordId(e.heat.establishedBy.actorId) ||
+            !isSafeRecordId(e.heat.establishedBy.occurrenceId))))
+    )
+      throw new Error('Invalid saved heat condition.');
     if (e.actor)
       validateNourishmentState(world.moduleManifest.bodyPolicy?.nourishmentProfiles, e.actor);
     if (

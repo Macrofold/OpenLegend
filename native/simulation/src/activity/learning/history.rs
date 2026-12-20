@@ -98,7 +98,12 @@ impl LearningRow {
 }
 pub(super) struct LearningHistory {
     pub rows: Vec<LearningRow>,
+    indices: IndexMap<String, usize>,
+    missing_sources: indexmap::IndexSet<String>,
     pub through: i64,
+    after: i64,
+    pending_seeds: Vec<String>,
+    pub(super) missing_pending: Vec<String>,
     pub actor: String,
     pub world: String,
     pub generation: String,
@@ -109,7 +114,25 @@ pub(super) struct LearningHistory {
 }
 impl LearningHistory {
     pub fn entry(&self, id: &str) -> Option<&LearningRow> {
-        self.rows.iter().find(|row| row.entry.id == id)
+        self.index(id).and_then(|at| self.rows.get(at))
+    }
+    pub fn index(&self, id: &str) -> Option<usize> {
+        self.indices.get(id).copied()
+    }
+    pub fn source_deferred(&self, id: &str) -> bool {
+        !self.indices.contains_key(id) && !self.missing_sources.contains(id)
+    }
+    pub fn is_seed(&self, at: usize) -> bool {
+        let row = &self.rows[at];
+        let position = row.row.position as i64;
+        position <= self.through
+            && (position > self.after || self.pending_seeds.contains(&row.entry.id))
+    }
+    pub fn consumes_pending(&self, id: &str) -> bool {
+        self.missing_pending.iter().any(|missing| missing == id)
+            || self
+                .entry(id)
+                .is_some_and(|row| row.row.position as i64 <= self.through)
     }
 }
 pub(super) struct LearningHistoryCursor {
@@ -122,6 +145,7 @@ pub(super) struct LearningHistoryCursor {
     primary: bool,
     selection_only: bool,
     selected: Option<Vec<String>>,
+    missing: indexmap::IndexSet<String>,
     candidate: CandidateKey,
     _storage: ByteReservation,
 }
@@ -157,20 +181,34 @@ impl LearningHistoryCursor {
             })
             .and_then(|n| n.checked_add(256))
             .ok_or(ExecutionError::Capacity)?;
-        let storage = budget.reserve(bytes)?;
+        let cursor = state.activity.learning.get(actor);
+        let pending = cursor.map_or(&[][..], |c| c.pending.as_slice());
+        let storage = budget.reserve(
+            bytes
+                .checked_add(
+                    pending
+                        .iter()
+                        .map(|id| size_of::<String>() + id.len())
+                        .sum::<usize>()
+                        .checked_mul(3)
+                        .ok_or(ExecutionError::Capacity)?,
+                )
+                .ok_or(ExecutionError::Capacity)?,
+        )?;
         let owner = state.activity.collections.get(actor);
         let next = owner.map_or(0, |owner| owner.next_ordinal);
         let parent =
             crate::encoding::json_record(&["world", "actionExperience", "occurrences", actor])
                 .map_err(|_| ExecutionError::Invariant)?;
+        let after = cursor.and_then(|c| c.position).unwrap_or(-1);
         let history = LearningHistory {
             rows: Vec::with_capacity(n),
-            through: state
-                .activity
-                .learning
-                .get(actor)
-                .and_then(|c| c.position)
-                .unwrap_or(-1),
+            indices: IndexMap::new(),
+            missing_sources: indexmap::IndexSet::new(),
+            through: after,
+            after,
+            pending_seeds: pending.to_vec(),
+            missing_pending: Vec::new(),
             actor: actor.to_owned(),
             world: state.physical.header.id.clone(),
             generation: state.generation.clone(),
@@ -189,6 +227,7 @@ impl LearningHistoryCursor {
             primary: true,
             selection_only: false,
             selected: None,
+            missing: indexmap::IndexSet::new(),
             candidate,
             _storage: storage,
         })
@@ -229,7 +268,17 @@ impl LearningHistoryCursor {
                 let count = ids.len();
                 (Some(ids), -1, count, limits.bytes)
             } else {
-                (None, history.through, limits.page, limits.bytes)
+                // Reserve part of the existing byte envelope for exact
+                // predecessor and selected-span hydration.
+                let minimum = usize::try_from(core.state.activity.limits.record_bytes)
+                    .map_err(|_| ExecutionError::Capacity)?
+                    .min(limits.bytes);
+                (
+                    None,
+                    history.through,
+                    limits.page,
+                    (limits.bytes / 2).max(minimum),
+                )
             }
         } else {
             if self.selection_only {
@@ -252,9 +301,21 @@ impl LearningHistoryCursor {
                         history
                             .rows
                             .iter()
-                            .flat_map(|r| &r.entry.connections)
-                            .map(|c| c.from.len())
-                            .sum::<usize>(),
+                            .map(|r| {
+                                r.entry
+                                    .connections
+                                    .iter()
+                                    .map(|c| c.from.len())
+                                    .sum::<usize>()
+                                    + r.entry
+                                        .selected_span
+                                        .iter()
+                                        .flatten()
+                                        .map(String::len)
+                                        .sum::<usize>()
+                            })
+                            .sum::<usize>()
+                            + history.pending_seeds.iter().map(String::len).sum::<usize>(),
                     )
                 })
                 .ok_or(ExecutionError::Capacity)?;
@@ -264,10 +325,50 @@ impl LearningHistoryCursor {
                     .checked_add(bytes)
                     .ok_or(ExecutionError::Capacity)?,
             )?;
+            // Bound the exact read so an absent ID is distinguishable from a
+            // byte-truncated reply whenever a full worst-case record can fit.
+            let record_bound = usize::try_from(core.state.activity.limits.record_bytes)
+                .map_err(|_| ExecutionError::Capacity)?
+                + 128;
+            let capacity = capacity.min((remaining / record_bound).max(1));
             let mut ids = Vec::with_capacity(capacity);
-            for connection in history.rows.iter().flat_map(|row| &row.entry.connections) {
-                if !self.seen.contains_key(&connection.from) && !ids.contains(&connection.from) {
-                    ids.push(connection.from.clone());
+            let examined = core
+                .state
+                .activity
+                .learning
+                .get(&history.actor)
+                .and_then(|cursor| cursor.examined.as_ref());
+            fn sources(row: &LearningRow) -> impl Iterator<Item = &String> {
+                let connections = row
+                    .entry
+                    .connections
+                    .iter()
+                    .filter(|c| c.relation != ConnectionKind::Purpose)
+                    .map(|c| &c.from);
+                row.entry.selected_span.iter().flatten().chain(connections)
+            }
+            // The unexamined endpoints get first use of the remaining read
+            // budget. Older pending terminal rows can have received a span
+            // proof after the chronological cursor passed them.
+            let priority = history.rows.iter().rev().filter(|row| {
+                examined.is_none_or(|ids| !ids.contains(&row.entry.id))
+                    && (row.entry.selected_span.is_some()
+                        || row.entry.connections.iter().any(|c| {
+                            matches!(c.relation, ConnectionKind::Material | ConnectionKind::State)
+                        }))
+            });
+            let pending = if (history.through + 1) as u64 >= self.next {
+                history.pending_seeds.as_slice()
+            } else {
+                &[]
+            };
+            let sources = pending
+                .iter()
+                .chain(priority.flat_map(sources))
+                .chain(history.rows.iter().rev().flat_map(sources));
+            for id in sources {
+                if !self.seen.contains_key(id) && !self.missing.contains(id) && !ids.contains(id) {
+                    ids.push(id.clone());
                     if ids.len() == capacity {
                         break;
                     }
@@ -393,8 +494,32 @@ impl LearningHistoryCursor {
                 .map_or(history.through, |row| row.row.position as i64);
         } else {
             self.pass += 1;
-            if added.is_empty() {
-                self.pass = state.activity.language.preparation.link_passes;
+            let record_bound = usize::try_from(state.activity.limits.record_bytes)
+                .map_err(|_| ExecutionError::Capacity)?
+                + 128;
+            if let Some(ids) = &request.ids {
+                if request.maximum_bytes / record_bound >= ids.len() {
+                    self._storage.resize(
+                        self._storage
+                            .bytes()
+                            .checked_add(
+                                map_storage::<String, ()>(ids.len())
+                                    .ok_or(ExecutionError::Capacity)?
+                                    + ids.iter().map(String::len).sum::<usize>(),
+                            )
+                            .ok_or(ExecutionError::Capacity)?,
+                    )?;
+                    for id in ids {
+                        if !added.iter().any(|row| &row.entry.id == id) {
+                            self.missing.insert(id.clone());
+                            if history.pending_seeds.contains(id) {
+                                history.missing_pending.push(id.clone());
+                            }
+                        }
+                    }
+                } else if added.is_empty() {
+                    self.pass = state.activity.language.preparation.link_passes;
+                }
             }
             struct Combined<'a>(&'a [LearningRow], &'a [LearningRow]);
             impl Serialize for Combined<'_> {
@@ -429,6 +554,14 @@ impl LearningHistoryCursor {
         }
         let mut history = self.history.take().ok_or(ExecutionError::Invariant)?;
         history.rows.sort_by_key(|row| row.row.position);
+        for (at, row) in history.rows.iter().enumerate() {
+            *self
+                .seen
+                .get_mut(&row.entry.id)
+                .ok_or(ExecutionError::Invariant)? = at;
+        }
+        history.indices = self.seen;
+        history.missing_sources = self.missing;
         history.storage.merge(self._storage)?;
         Ok(history)
     }

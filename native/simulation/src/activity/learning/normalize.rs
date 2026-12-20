@@ -64,12 +64,11 @@ impl NormalizedActivity {
 }
 pub(super) struct NormalizationRead<'a> {
     pub history: &'a LearningHistory,
+    pub installed: &'a crate::simulation::InstalledWorld,
     pub language: &'a InstalledLearningLanguage,
     pub preparations: &'a IndexMap<String, crate::food_preparation::InstalledPreparation>,
     pub limits: &'a ActivityLimits,
     pub names: &'a [Option<JsText>],
-    /// Exact Source canonicalJson(point), prepared and compared as one batch.
-    pub places: &'a [Option<String>],
     pub manifest: &'a str,
 }
 impl NormalizationRead<'_> {
@@ -80,7 +79,8 @@ impl NormalizationRead<'_> {
         budget: &ByteBudget,
     ) -> Result<Option<NormalizedActivity>, ExecutionError> {
         let limits = self.limits;
-        if selected.len() < 2
+        if incomplete
+            || selected.len() < 2
             || selected.len() as u64 + 1 > limits.nodes
             || limits.depth < 1
             || selected.len() as u64 + 1 > limits.expanded_work
@@ -90,16 +90,14 @@ impl NormalizationRead<'_> {
         for &at in selected {
             let row = &self.history.rows[at];
             let entry = &row.entry;
-            if matches!(entry.command, crate::commands::NativeCommand::Strike { .. }) {
-                return Err(ExecutionError::UnsupportedFamily);
-            }
             if row.denied
                 || entry.actor_id != self.history.actor
                 || entry.revoked == Some(true)
                 || !row.result_eligible
                 || entry.no_learning_control == Some(true)
-                || (entry.status != ActivityStatus::Completed && entry.outputs.is_empty())
-                || !self.language.commands.contains_key(entry.command.kind())
+                || entry.status != ActivityStatus::Completed
+                || entry.incomplete == Some(true)
+                || !self.language.permits_replay(entry.command.kind())
                 || self
                     .names
                     .get(at)
@@ -150,7 +148,7 @@ impl NormalizationRead<'_> {
         let mut roles: IndexMap<String, SqlCell> = IndexMap::new();
         let mut bindings = IndexMap::new();
         let mut identities: IndexMap<String, String> = IndexMap::new();
-        let mut outputs: IndexMap<String, (String, String)> = IndexMap::new();
+        let mut outputs = IndexMap::<&str, (usize, &str, &str)>::new();
         let mut children = Vec::with_capacity(selected.len());
         let mut occurrence_ids = Vec::with_capacity(selected.len());
         for (index, &at) in selected.iter().enumerate() {
@@ -215,18 +213,26 @@ impl NormalizationRead<'_> {
             let syntax = &self.language.commands[command];
             let mut args = IndexMap::new();
             for (field, value) in &fields {
-                if ["id", "actorId", "type", "purpose", "chosenPurpose"].contains(&field.as_str()) {
+                if [
+                    "id",
+                    "actorId",
+                    "type",
+                    "purpose",
+                    "chosenPurpose",
+                    "humanInitiated",
+                ]
+                .contains(&field.as_str())
+                {
                     continue;
-                }
-                if entry.command.kind() == "follow" && field == "until" {
-                    return Ok(None);
                 }
                 let binding = syntax.binding(command, field);
                 if let (Some(value), Some(rule)) = (
                     value.as_str(),
                     binding.filter(|b| b.kind == super::syntax::BindingKind::Object),
                 ) {
-                    if let Some((step, port)) = outputs.get(value).filter(|_| rule.output) {
+                    if let Some(&(producer, source, port)) =
+                        outputs.get(value).filter(|_| rule.output)
+                    {
                         let quantity = match (
                             cook_quantities.as_ref(),
                             super::syntax::cook_input_role(field),
@@ -236,11 +242,23 @@ impl NormalizationRead<'_> {
                             }
                             _ => 1,
                         };
+                        // Matching lot IDs alone cannot distinguish a real debit
+                        // from older stock merged into the same stack.
+                        if !entry.connections.iter().any(|link| {
+                            link.from == source
+                                && link.relation == ConnectionKind::Material
+                                && link.port.as_deref() == Some(port)
+                                && link
+                                    .quantity
+                                    .is_some_and(|actual| actual >= quantity as f64)
+                        }) {
+                            return Ok(None);
+                        }
                         args.insert(
                             field.clone(),
                             object([
-                                ("output", string(step.as_str())),
-                                ("port", string(port.as_str())),
+                                ("output", string(format!("step{producer}"))),
+                                ("port", string(port)),
                                 ("quantity", SqlCell::Number(quantity.into())),
                             ]),
                         );
@@ -259,9 +277,6 @@ impl NormalizationRead<'_> {
                         let found = entry.objects.get(value);
                         if !myself && found.is_none() {
                             return Ok(None);
-                        }
-                        if ["sourceId", "destinationId"].contains(&field.as_str()) {
-                            return Err(ExecutionError::UnsupportedFamily);
                         }
                         let mut spec = IndexMap::new();
                         spec.insert("commandFields".to_owned(), SqlCell::Array(Vec::new()));
@@ -295,6 +310,35 @@ impl NormalizationRead<'_> {
                         identities.insert(identity, role.clone());
                         role
                     };
+                    if command == "gather" && field == "targetId" {
+                        let Some(pin) = entry.gathered_definition.as_ref() else {
+                            return Ok(None);
+                        };
+                        if self
+                            .installed
+                            .retained
+                            .items
+                            .get(&pin.id)
+                            .is_none_or(|item| item.pin != *pin)
+                        {
+                            return Ok(None);
+                        }
+                        let gathered = object([
+                            ("id", string(pin.id.as_str())),
+                            ("version", SqlCell::Number(pin.version.into())),
+                            ("digest", string(pin.digest.as_str())),
+                        ]);
+                        let Some(SqlCell::Object(spec)) = roles.get_mut(&role) else {
+                            return Err(ExecutionError::Invariant);
+                        };
+                        if spec
+                            .get("gatheredDefinition")
+                            .is_some_and(|prior| prior != &gathered)
+                        {
+                            return Ok(None);
+                        }
+                        spec.insert("gatheredDefinition".into(), gathered);
+                    }
                     let fields = roles
                         .get_mut(&role)
                         .and_then(|v| {
@@ -317,49 +361,13 @@ impl NormalizationRead<'_> {
                         fields.push(string(field.as_str()));
                     }
                     args.insert(field.clone(), object([("role", string(role.as_str()))]));
-                } else if entry.command.kind() == "say"
-                    && field == "text"
-                    && value.as_text().is_some()
+                } else if syntax.literals.contains(field)
+                    && matches!(
+                        value,
+                        SqlCell::Text(_) | SqlCell::Number(_) | SqlCell::Bool(_)
+                    )
                 {
-                    let role = format!("words{}", index + 1);
-                    roles.insert(
-                        role.clone(),
-                        object([
-                            ("commandFields", strings([field.as_str()])),
-                            ("kind", string("text")),
-                        ]),
-                    );
-                    bindings.insert(role.clone(), value.clone());
-                    args.insert(field.clone(), object([("role", string(role.as_str()))]));
-                } else if matches!(
-                    value,
-                    SqlCell::Text(_) | SqlCell::Number(_) | SqlCell::Bool(_)
-                ) {
                     args.insert(field.clone(), object([("literal", value.clone())]));
-                } else if field == "destination"
-                    && binding.is_some_and(|b| b.kind == super::syntax::BindingKind::Place)
-                {
-                    let Some(place) = self.places.get(at).and_then(Option::as_ref) else {
-                        return Ok(None);
-                    };
-                    let role = format!("place{}", identities.len() + 1);
-                    identities.insert(place.clone(), role.clone());
-                    roles.insert(
-                        role.clone(),
-                        object([
-                            ("commandFields", strings([field.as_str()])),
-                            ("kind", string("place")),
-                        ]),
-                    );
-                    let mut point = IndexMap::new();
-                    for key in ["x", "y", "z", "surfaceId"] {
-                        let Some(v) = value.get(key) else {
-                            return Ok(None);
-                        };
-                        point.insert(key.to_owned(), v.clone());
-                    }
-                    bindings.insert(role.clone(), SqlCell::Object(point));
-                    args.insert(field.clone(), object([("role", string(role.as_str()))]));
                 } else {
                     return Ok(None);
                 }
@@ -390,7 +398,7 @@ impl NormalizationRead<'_> {
                             SqlCell::Number(serde_json::Number::from(output.quantity)),
                         ),
                     ]));
-                    outputs.insert(output.item_id.clone(), (key.clone(), output.port.clone()));
+                    outputs.insert(&output.item_id, (index + 1, &entry.id, &output.port));
                 }
                 child.insert("outputs".to_owned(), SqlCell::Array(held));
             }
@@ -423,17 +431,13 @@ impl NormalizationRead<'_> {
             ),
             ("roles", SqlCell::Object(roles)),
             ("manifest", string(self.manifest)),
-            (
-                "executable",
-                SqlCell::Bool(
-                    !incomplete
-                        && selected.iter().all(|&at| {
-                            self.history.rows[at].entry.status == ActivityStatus::Completed
-                                && self.history.rows[at].entry.incomplete != Some(true)
-                        }),
-                ),
-            ),
+            ("executable", SqlCell::Bool(true)),
         ]);
+        // Only complete forms supported by the same parser used for replay
+        // may consume an assessment slot or reinforce an acquisition.
+        if !super::practical::validate_practical_shape(&shape, Some(self.preparations)) {
+            return Ok(None);
+        }
         let bindings = SqlCell::Object(bindings);
         storage.resize(
             shape

@@ -7,7 +7,9 @@ import {
   commandEntityFields,
   nativeOutputBinding,
   activitySelfBinding,
-  ACTIVITY_BINDING_TEXT_CHARACTERS,
+  validActivityBinding,
+  reusableActivityCommand,
+  reusableActivityLiteral,
 } from './native-command-contracts.js';
 import { preparationDefinition } from './food-preparation.js';
 import { canonicalJson, contentLabel } from './events.js';
@@ -15,7 +17,8 @@ import { cloneValue } from './draft.js';
 import { isActivityCommand, activityCommandSyntax } from './agency.js';
 import {
   ACTIVITY_LIMITS,
-  validateActivityNode,
+  validateLearnedActivityMethod,
+  activityConsumesOutput,
   renderActivity,
   type ActivityMethod,
   type ActivityAcquisition,
@@ -39,7 +42,12 @@ import { sharedNativeActivityName } from './world-composition.js';
 import { finitePoint } from '@open-legend/spatial';
 import type { WorldState } from './types.js';
 
+export type ActivityLearningSeed =
+  | { kind: 'selected'; terminalId: string }
+  | { kind: 'dependency'; endpointId: string; from?: string };
+
 export interface ActivityCandidate {
+  seed: ActivityLearningSeed;
   signature: string;
   method: ActivityMethod;
   occurrenceIds: string[];
@@ -102,15 +110,12 @@ export function activityRoleCompatible(
 ): boolean {
   if (requirement.kind === 'self')
     return value === actorId && !!entityGet(world.entities, actorId)?.actor;
-  if (requirement.kind === 'text')
-    return (
-      typeof value === 'string' &&
-      !!value.trim() &&
-      value.length <= ACTIVITY_BINDING_TEXT_CHARACTERS
-    );
   if (requirement.kind === 'place')
     return (
-      !!value && typeof value === 'object' && finitePoint(value) && isSafeRecordId(value.surfaceId)
+      validActivityBinding('place', value) &&
+      typeof value === 'object' &&
+      Object.keys(value).length === 4 &&
+      Object.keys(value).every((key) => ['x', 'y', 'z', 'surfaceId'].includes(key))
     );
   const entity = typeof value === 'string' ? entityGet(world.entities, value) : undefined;
   const actor = entityGet(world.entities, actorId);
@@ -245,13 +250,15 @@ function resolvedLearningOccurrence(entry: ActivityOccurrence): ActivityOccurren
 }
 /** Generalize only actual native object bindings. Definitions and demonstrated
  * quantities remain fixed; prose and adjacency never prove equivalence. */
-export function normalizeActivity(
+function normalizeProvenActivity(
   world: WorldState,
   actorId: string,
   entries: ActivityOccurrence[],
-  incomplete = false,
+  seed: ActivityLearningSeed,
+  manifest: string,
+  describe = true,
 ): ActivityCandidate | undefined {
-  if (entries.length < 2 || entries.length > ACTIVITY_LIMITS.nodes) return;
+  if (entries.length < 2 || entries.length >= ACTIVITY_LIMITS.nodes) return;
   entries = entries.map(resolvedLearningOccurrence);
   if (
     entries.some(
@@ -261,9 +268,12 @@ export function normalizeActivity(
         (entry.resultEvidence !== undefined &&
           !recentResultEligible(world, actorId, entry.resultEvidence)) ||
         entry.noLearningControl ||
+        !reusableActivityCommand(world, entry.command.type) ||
         !supportedStockOccurrence(entry) ||
         (entry.command.type === 'tend-fire' && entry.command.onlyWhenLow === true) ||
-        (entry.status !== 'completed' && !entry.outputs.length) ||
+        entry.status !== 'completed' ||
+        !entry.outcome?.ok ||
+        entry.incomplete ||
         // Preserve historical records, but do not infer current ingredient quantities
         // for a reusable method from a preparation whose meaning has since changed.
         (entry.command.type === 'cook' && !preparationDefinition(world, entry.command)) ||
@@ -274,19 +284,20 @@ export function normalizeActivity(
   const roles: ActivityMethod['roles'] = {};
   const bindings: Record<string, ActivityBinding> = {};
   const identities = new Map<string, string>();
-  const outputs = new Map<string, { step: string; port: string; quantity: number }>();
+  const outputs = new Map<
+    string,
+    { step: string; occurrenceId: string; port: string; quantity: number; ambiguous: boolean }
+  >();
   const children: ActivityNode[] = [];
   for (const [index, entry] of entries.entries()) {
     const args: Extract<ActivityNode, { kind: 'invoke' }>['args'] = {};
     const entityFields = new Set(commandEntityFields(entry.command));
     for (const [field, value] of Object.entries(activityCommandFields(entry.command))) {
       if (
-        ['id', 'actorId', 'type', 'purpose', 'chosenPurpose'].includes(field) ||
+        ['id', 'actorId', 'type', 'purpose', 'chosenPurpose', 'humanInitiated'].includes(field) ||
         value === undefined
       )
         continue;
-      // An absolute deadline belongs to one occasion, not a reusable method.
-      if (entry.command.type === 'follow' && field === 'until') return;
       if (typeof value === 'string' && entityFields.has(field)) {
         const produced = outputs.get(value);
         if (produced && nativeOutputBinding(field)) {
@@ -300,11 +311,30 @@ export function normalizeActivity(
                     (tool) => `tool:${tool.role}` === field,
                   )?.quantity ?? 1)
                 : 1;
-          args[field] = { output: produced.step, port: produced.port, quantity: required };
+          const quantity =
+            'quantity' in entry.command && field === 'itemId'
+              ? (entry.command.quantity ?? required)
+              : required;
+          const consumed = activityConsumesOutput(entry.command, field);
+          if (
+            produced.ambiguous ||
+            produced.quantity < quantity ||
+            !entry.connections.some(
+              (link) =>
+                link.from === produced.occurrenceId &&
+                link.port === produced.port &&
+                (consumed
+                  ? link.relation === 'material' && (link.quantity ?? 0) >= quantity
+                  : link.relation === 'support' ||
+                    (link.relation === 'material' && (link.quantity ?? 0) >= quantity)),
+            )
+          )
+            return;
+          args[field] = { output: produced.step, port: produced.port, quantity };
           continue;
         }
         const self = activitySelfBinding(field) && value === actorId;
-        const identity = self ? `self:${value}` : value;
+        const identity = canonicalJson([self, value]);
         let role = identities.get(identity);
         if (!role) {
           role = `object${identities.size + 1}`;
@@ -332,17 +362,16 @@ export function normalizeActivity(
                 ? { entityKind: object?.kind }
                 : {}),
           };
-          const entryHealth = entry.view.facts.find(
-            (fact) => fact.name === 'health before the attempt' || fact.name === 'health',
+          const entryHealth = entry.effects?.find(
+            (effect) => effect.subjectId === value && effect.property === 'health',
           );
           if (
             field === 'targetId' &&
             entryHealth &&
-            typeof entryHealth.value === 'string' &&
+            typeof entryHealth.before === 'number' &&
             ['strike', 'hunt'].includes(entry.command.type)
           ) {
-            const health = Number(entryHealth.value.split('/')[0]);
-            if (Number.isFinite(health)) roles[role]!.maximumHealth = health;
+            roles[role]!.maximumHealth = entryHealth.before;
           }
           bindings[role] = value;
         }
@@ -351,8 +380,13 @@ export function normalizeActivity(
           const materials = new Set(entry.outputs.map((output) => output.definitionId));
           if (materials.size !== 1) return;
           const definition = world.itemDefinitions[entry.outputs[0]!.definitionId];
-          if (!definition) return;
-          const pin = definitionPin(definition);
+          const pin = entry.gatheredDefinition;
+          if (
+            !definition ||
+            !pin ||
+            canonicalJson(pin) !== canonicalJson(definitionPin(definition))
+          )
+            return;
           if (
             roles[role]!.gatheredDefinition &&
             canonicalJson(roles[role]!.gatheredDefinition) !== canonicalJson(pin)
@@ -371,15 +405,11 @@ export function normalizeActivity(
           roles[role]!.targetHost = pin;
         }
         args[field] = { role };
-      } else if (entry.command.type === 'say' && field === 'text' && typeof value === 'string') {
-        // Personal words remain in personal acquisition bindings, never in the
-        // shared definition. Reproducing a shape does not reveal another speaker.
-        const role = `words${index + 1}`;
-        roles[role] = { commandFields: [field], kind: 'text' };
-        bindings[role] = value;
-        args[field] = { role };
-      } else if (['string', 'number', 'boolean'].includes(typeof value)) {
-        args[field] = { literal: value as string | number | boolean };
+      } else if (
+        reusableActivityLiteral(entry.command.type, field) &&
+        (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
+      ) {
+        args[field] = { literal: value };
       } else if (
         field === 'destination' &&
         value &&
@@ -388,15 +418,14 @@ export function normalizeActivity(
         'surfaceId' in value &&
         typeof value.surfaceId === 'string'
       ) {
-        const role = `place${identities.size + 1}`;
-        identities.set(canonicalJson(value), role);
+        const role = `place${index + 1}`;
         roles[role] = { commandFields: [field], kind: 'place' };
         bindings[role] = { x: value.x, y: value.y, z: value.z, surfaceId: value.surfaceId };
         args[field] = { role };
       } else return;
     }
     const key = `step${index + 1}`;
-    const safeName = sharedNativeActivityName(world, entry.command);
+    const safeName = sharedNativeActivityName(world, entry.command, entry.outputs[0]?.definitionId);
     children.push({
       kind: 'invoke',
       key,
@@ -407,29 +436,23 @@ export function normalizeActivity(
         ? { outputs: entry.outputs.map(({ itemId: _itemId, ...output }) => output) }
         : {}),
     });
-    for (const output of entry.outputs) outputs.set(output.itemId, { step: key, ...output });
+    for (const output of entry.outputs)
+      outputs.set(output.itemId, {
+        step: key,
+        occurrenceId: entry.id,
+        ...output,
+        ambiguous: entry.outputs.filter((other) => other.port === output.port).length !== 1,
+      });
   }
   const name = children
     .map((node) => node.name)
     .join(', then ')
     .slice(0, ACTIVITY_LIMITS.text);
   const root: ActivityNode = { kind: 'sequence', name, children };
-  try {
-    validateActivityNode(root);
-  } catch {
-    return;
-  }
-  const manifest = activityManifest(world);
-  const executable =
-    !incomplete && entries.every((entry) => entry.status === 'completed' && !entry.incomplete);
+  const executable = true;
   const signature = canonicalJson({ root, roles, manifest, executable });
-  let description: string;
-  try {
-    description = activityLearningDescription(name, entries, incomplete);
-  } catch {
-    return;
-  } // Optional derived work cannot pause physical simulation on overflow.
-  const candidate = {
+  const candidate: ActivityCandidate = {
+    seed,
     signature,
     method: {
       executable,
@@ -442,12 +465,15 @@ export function normalizeActivity(
     },
     occurrenceIds: entries.map((entry) => entry.id),
     bindings,
-    description,
+    description: '',
   };
-  if (
-    new TextEncoder().encode(JSON.stringify(candidate.method)).length > ACTIVITY_LIMITS.recordBytes
-  )
+  try {
+    validateLearnedActivityMethod(world, candidate.method, true);
+    if (describe) candidate.description = activityLearningDescription(name, entries, false);
+  } catch {
+    // Optional derived work cannot pause physical simulation on overflow.
     return;
+  }
   return candidate;
 }
 
@@ -455,20 +481,209 @@ function hasSupport(acquisition: ActivityAcquisition): boolean {
   return acquisition.supports.some((support) => !support.revoked);
 }
 
-/** Each text role identifies the exact words of its original ordered step.
- * Object and place roles keep their independent rebinding rules. */
-function matchesFixedWords(
+/** Personal destinations are evidence for their exact surface and coordinates,
+ * in their original order. Fresh object bindings may vary across attempts. */
+export function matchesFixedActivityBindings(
   roles: ActivityMethod['roles'],
   expected: Record<string, ActivityBinding>,
   actual: Record<string, ActivityBinding>,
 ): boolean {
-  return Object.entries(roles).every(
-    ([id, role]) =>
-      role.kind !== 'text' || (typeof expected[id] === 'string' && expected[id] === actual[id]),
-  );
+  return Object.entries(roles).every(([id, role]) => {
+    if (role.kind !== 'place') return true;
+    const left = expected[id],
+      right = actual[id];
+    return (
+      !!left &&
+      typeof left === 'object' &&
+      !!right &&
+      typeof right === 'object' &&
+      left.surfaceId === right.surfaceId &&
+      left.x === right.x &&
+      left.y === right.y &&
+      left.z === right.z
+    );
+  });
 }
 
-/** Bounded pairs, endpoint backward slices and explicit-purpose spans. The caller
+interface LearningHistory {
+  entries: ActivityOccurrence[];
+  byId: Map<string, ActivityOccurrence>;
+  order: Map<string, number>;
+  failures: Map<string, ActivityOccurrence[]>;
+}
+
+function learningHistory(
+  actorId: string,
+  supplied: readonly ActivityOccurrence[],
+): LearningHistory {
+  const entries = supplied
+    .slice(-ACTIVITY_LIMITS.visits)
+    .filter((entry) => entry.actorId === actorId);
+  const failures = new Map<string, ActivityOccurrence[]>();
+  for (const entry of entries) {
+    if (
+      entry.revoked ||
+      entry.noLearningControl ||
+      !('targetId' in entry.command) ||
+      !entry.command.targetId ||
+      !(
+        entry.outcome?.ok === false ||
+        (!!entry.outcome?.code && ACTIVITY_LEARNING_FAILURE_CODES.includes(entry.outcome.code))
+      )
+    )
+      continue;
+    const related = failures.get(entry.command.targetId) ?? [];
+    related.push(entry);
+    failures.set(entry.command.targetId, related);
+  }
+  return {
+    entries,
+    byId: new Map(entries.map((entry) => [entry.id, entry])),
+    order: new Map(entries.map((entry, index) => [entry.id, index])),
+    failures,
+  };
+}
+
+/** Resolve only recorded edges or the exact terminal selection proof. Missing,
+ * revoked and oversized dependencies cannot produce a partial reusable trace. */
+function provenActivity(
+  history: LearningHistory,
+  seed: ActivityLearningSeed,
+  budget: { visited: number; incomplete: boolean },
+): ActivityOccurrence[] | undefined {
+  if (seed.kind !== 'selected' && seed.kind !== 'dependency') return;
+  const endpoint = history.byId.get(seed.kind === 'selected' ? seed.terminalId : seed.endpointId);
+  if (!endpoint || endpoint.revoked) return;
+  if (seed.kind === 'selected') {
+    const ids = endpoint.selectedSpan;
+    if (
+      !ids ||
+      ids.length < 2 ||
+      ids.length >= ACTIVITY_LIMITS.nodes ||
+      ids.at(-1) !== endpoint.id ||
+      new Set(ids).size !== ids.length ||
+      !endpoint.parentId
+    )
+      return;
+    if (budget.visited + ids.length > ACTIVITY_LIMITS.visits) {
+      budget.incomplete = true;
+      return;
+    }
+    budget.visited += ids.length;
+    const entries: ActivityOccurrence[] = [];
+    let before = -1;
+    for (const id of ids) {
+      const entry = history.byId.get(id);
+      const index = history.order.get(id);
+      if (!entry || index === undefined) {
+        budget.incomplete = true;
+        return;
+      }
+      if (index <= before || entry.parentId !== endpoint.parentId) return;
+      before = index;
+      entries.push(entry);
+    }
+    return entries;
+  }
+  if (
+    seed.from !== undefined &&
+    !endpoint.connections.some(
+      (link) => link.from === seed.from && ['material', 'state', 'support'].includes(link.relation),
+    )
+  )
+    return;
+  const selected = new Set<string>();
+  const pending = seed.from === undefined ? [endpoint.id] : [seed.from, endpoint.id];
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (selected.has(id)) continue;
+    if (budget.visited >= ACTIVITY_LIMITS.visits || selected.size >= ACTIVITY_LIMITS.nodes - 1) {
+      budget.incomplete = true;
+      return;
+    }
+    budget.visited++;
+    const entry = history.byId.get(id);
+    if (!entry) {
+      budget.incomplete = true;
+      return;
+    }
+    selected.add(id);
+    // A direct pair includes its required support. Only a complete
+    // dependency slice follows earlier material and state suppliers.
+    for (const connection of entry.connections)
+      if (
+        connection.relation === 'support' ||
+        (seed.from === undefined && connection.relation !== 'purpose')
+      )
+        pending.push(connection.from);
+  }
+  if (selected.size < 2) return;
+  const trace = [...selected]
+    .sort((left, right) => history.order.get(left)! - history.order.get(right)!)
+    .map((id) => history.byId.get(id)!);
+  if (trace.at(-1)?.id !== endpoint.id) return;
+  return trace;
+}
+
+function sameTrace(entries: readonly ActivityOccurrence[], ids: readonly string[]): boolean {
+  return entries.length === ids.length && entries.every((entry, index) => entry.id === ids[index]);
+}
+
+function learningSeeds(entry: ActivityOccurrence): ActivityLearningSeed[] {
+  return [
+    ...(entry.selectedSpan ? [{ kind: 'selected' as const, terminalId: entry.id }] : []),
+    ...entry.connections
+      .filter((link) => link.relation !== 'purpose')
+      .map((link) => ({
+        kind: 'dependency' as const,
+        endpointId: entry.id,
+        from: link.from,
+      })),
+    ...(entry.connections.length ? [{ kind: 'dependency' as const, endpointId: entry.id }] : []),
+  ];
+}
+
+/** Direct callers may supply their ordered trace, but only the actor's actual
+ * recorded selection or dependency evidence can authorize it. */
+export function normalizeActivity(
+  world: WorldState,
+  actorId: string,
+  entries: ActivityOccurrence[],
+  incomplete = false,
+): ActivityCandidate | undefined {
+  if (incomplete || entries.length < 2 || entries.length >= ACTIVITY_LIMITS.nodes) return;
+  const history = learningHistory(actorId, world.actionExperience.occurrences[actorId] ?? []);
+  const ids = entries.map((entry) => entry.id);
+  const endpoint = history.byId.get(ids.at(-1)!);
+  if (!endpoint) return;
+  const budget = { visited: 0, incomplete: false };
+  const manifest = activityManifest(world);
+  for (const seed of learningSeeds(endpoint)) {
+    const trace = provenActivity(history, seed, budget);
+    if (trace && sameTrace(trace, ids))
+      return normalizeProvenActivity(world, actorId, trace, seed, manifest);
+  }
+}
+/** Other permitted unsuccessful attempts are assessment context, never
+ * executable steps or arbitrary caller-supplied support dependencies. */
+function relatedLearningFailures(
+  world: WorldState,
+  history: LearningHistory,
+  trace: readonly ActivityOccurrence[],
+): ActivityOccurrence[] {
+  const ids = new Set(trace.map((entry) => entry.id));
+  const targets = new Set(
+    trace.flatMap((entry) =>
+      'targetId' in entry.command && entry.command.targetId ? [entry.command.targetId] : [],
+    ),
+  );
+  return [...targets]
+    .flatMap((target) => history.failures.get(target) ?? [])
+    .filter((entry) => !ids.has(entry.id) && reusableActivityCommand(world, entry.command.type))
+    .sort((left, right) => history.order.get(left.id)! - history.order.get(right.id)!)
+    .slice(-8);
+}
+/** Bounded pairs, endpoint backward slices and intact selected spans. The caller
  * supplies a scoped history page; missing support stays incomplete. */
 export function discoverActivities(
   world: WorldState,
@@ -482,69 +697,44 @@ export function discoverActivities(
   more: boolean;
   matchWork: number;
 } {
-  const entries = supplied.slice(-ACTIVITY_LIMITS.visits);
-  const byId = new Map(
-    entries
-      .filter((entry) => entry.actorId === actorId && !entry.revoked)
-      .map((entry) => [entry.id, entry]),
-  );
+  const history = learningHistory(actorId, supplied);
+  const { entries, byId } = history;
+  const manifest = activityManifest(world);
   const assessed = new Set(world.actionExperience.learning[actorId]?.assessed ?? []);
   const owned = world.actionExperience.acquisitions[actorId] ?? {};
+  const definitions = new Map(
+    Object.keys(owned).map((id) => {
+      const method = world.actionExperience.methods[id]!;
+      return [method.signature, method] as const;
+    }),
+  );
   const candidates: ActivityCandidate[] = [];
   const priorExamined = new Set(world.actionExperience.learning[actorId]?.examined ?? []);
   const examined: string[] = [];
   let more = false;
-  let visited = 0,
-    incomplete = supplied.length > entries.length;
-  const incompleteSlices = new WeakSet<Set<string>>();
-  const emit = (ids: Set<string>): void => {
-    if (candidates.length >= ACTIVITY_LIMITS.candidates) {
-      incomplete = true;
-      return;
-    }
-    const candidate = normalizeActivity(
-      world,
-      actorId,
-      entries.filter((entry) => ids.has(entry.id)),
-      incompleteSlices.has(ids),
-    );
-    const known =
-      candidate &&
-      Object.values(world.actionExperience.methods).find(
-        (method) => method.signature === candidate.signature,
-      );
+  const budget = { visited: 0, incomplete: supplied.length > ACTIVITY_LIMITS.visits };
+  const emit = (trace: ActivityOccurrence[], seed: ActivityLearningSeed): void => {
+    const candidate = normalizeProvenActivity(world, actorId, trace, seed, manifest);
+    const known = candidate && definitions.get(candidate.signature);
     const acquisition = known && owned[known.id];
     if (
       !candidate ||
       (assessed.has(candidate.signature) && !acquisition) ||
       (acquisition &&
         hasSupport(acquisition) &&
-        !matchesFixedWords(candidate.method.roles, acquisition.bindings, candidate.bindings)) ||
-      acquisition?.supports.some(
-        (support) =>
-          canonicalJson(support.occurrenceIds) === canonicalJson(candidate.occurrenceIds),
-      ) ||
+        !matchesFixedActivityBindings(
+          candidate.method.roles,
+          acquisition.bindings,
+          candidate.bindings,
+        )) ||
+      (acquisition &&
+        acquisition.supports.length >= ACTIVITY_LIMITS.links &&
+        hasSupport(acquisition)) ||
+      acquisition?.supports.some((support) => sameTrace(trace, support.occurrenceIds)) ||
       candidates.some((other) => other.signature === candidate.signature)
     )
       return;
-    const targets = new Set(
-      entries
-        .filter((entry) => ids.has(entry.id))
-        .flatMap((entry) => ('targetId' in entry.command ? [entry.command.targetId] : [])),
-    );
-    const failures = entries
-      .filter(
-        (entry) =>
-          !entry.revoked &&
-          entry.actorId === actorId &&
-          !ids.has(entry.id) &&
-          (entry.outcome?.ok === false ||
-            (!!entry.outcome?.code &&
-              ACTIVITY_LEARNING_FAILURE_CODES.includes(entry.outcome.code))) &&
-          'targetId' in entry.command &&
-          targets.has(entry.command.targetId),
-      )
-      .slice(-8);
+    const failures = relatedLearningFailures(world, history, trace);
     if (failures.length) {
       candidate.otherEvidence = failures.map((entry) => entry.id);
       candidate.description += activityLearningFailureDescription(
@@ -553,89 +743,35 @@ export function discoverActivities(
     }
     candidates.push(candidate);
   };
-  const closure = (seed: string[], material: boolean): Set<string> => {
-    const selected = new Set<string>(),
-      pending = [...seed];
-    while (
-      pending.length &&
-      visited < ACTIVITY_LIMITS.visits &&
-      selected.size < ACTIVITY_LIMITS.nodes
+  // Terminal selections are separate evidence from independent dependencies.
+  // Evaluate the complete selection before its smaller linked fragments.
+  for (const endpoint of [...entries].reverse()) {
+    if (endpoint.status !== 'completed' || endpoint.revoked || priorExamined.has(endpoint.id))
+      continue;
+    const seeds = learningSeeds(endpoint);
+    if (!seeds.length) continue;
+    if (
+      candidates.length >= ACTIVITY_LIMITS.candidates ||
+      budget.visited >= ACTIVITY_LIMITS.visits
     ) {
-      const id = pending.pop()!;
-      if (selected.has(id)) continue;
-      visited++;
-      const entry = byId.get(id);
-      if (!entry) {
-        incomplete = true;
-        incompleteSlices.add(selected);
-        continue;
-      }
-      selected.add(id);
-      for (const connection of entry.connections)
-        if (material || connection.relation === 'support' || connection.relation === 'state')
-          pending.push(connection.from);
-    }
-    if (pending.length) {
-      incomplete = true;
-      incompleteSlices.add(selected);
-    }
-    return selected;
-  };
-  const endpoints = [...entries]
-    .reverse()
-    .filter(
-      (entry) =>
-        entry.status === 'completed' &&
-        entry.connections.length &&
-        !entry.revoked &&
-        !priorExamined.has(entry.id),
-    );
-  for (const endpoint of endpoints) {
-    if (candidates.length || visited >= ACTIVITY_LIMITS.visits / 2) {
       more = true;
       break;
     }
-    examined.push(endpoint.id);
-    const component = closure([endpoint.id], true);
-    const edges = entries
-      .filter((entry) => component.has(entry.id))
-      .flatMap((entry) =>
-        entry.connections
-          .filter((link) => link.relation === 'material' || link.relation === 'state')
-          .map((connection) => ({ entry, connection })),
-      )
-      .sort(
-        (a, b) =>
-          Number(a.connection.relation !== 'material') -
-          Number(b.connection.relation !== 'material'),
-      );
-    for (const { entry, connection } of edges) {
-      if (!byId.has(connection.from)) {
-        incomplete = true;
-        continue;
+    for (const seed of seeds) {
+      const trace = provenActivity(history, seed, budget);
+      if (trace) emit(trace, seed);
+      if (
+        candidates.length >= ACTIVITY_LIMITS.candidates ||
+        budget.visited >= ACTIVITY_LIMITS.visits
+      ) {
+        more = true;
+        break;
       }
-      emit(closure([connection.from, entry.id], false));
-      if (candidates.length >= ACTIVITY_LIMITS.candidates - 1) break;
     }
-    emit(component);
-  }
-  if (candidates.length < ACTIVITY_LIMITS.candidates) {
-    const purposes = new Map<string, Set<string>>();
-    for (const entry of entries)
-      if (entry.parentId && entry.status === 'completed' && !entry.revoked) {
-        const span = purposes.get(entry.parentId) ?? new Set<string>();
-        span.add(entry.id);
-        purposes.set(entry.parentId, span);
-      }
-    for (const span of purposes.values()) {
-      emit(span);
-      if (candidates.length >= ACTIVITY_LIMITS.candidates) break;
-    }
+    if (!more) examined.push(endpoint.id);
+    else break;
   }
   let matchWork = 0;
-  const definitions = new Map(
-    Object.values(world.actionExperience.methods).map((method) => [method.signature, method]),
-  );
   const lengths = [
     ...new Set(
       [...definitions.values()]
@@ -657,13 +793,31 @@ export function discoverActivities(
           break;
         }
         matchWork += length;
-        const span = normalizeActivity(world, actorId, trace.slice(start, start + length));
+        const segment = trace.slice(start, start + length);
+        const span = normalizeProvenActivity(
+          world,
+          actorId,
+          segment,
+          candidate.seed,
+          manifest,
+          false,
+        );
         const definition = span && definitions.get(span.signature);
-        if (definition)
-          candidate.matches.push({ methodId: definition.id, occurrenceIds: span!.occurrenceIds });
+        if (
+          span &&
+          definition &&
+          owned[definition.id] &&
+          hasSupport(owned[definition.id]!) &&
+          matchesFixedActivityBindings(
+            span.method.roles,
+            owned[definition.id]!.bindings,
+            span.bindings,
+          )
+        )
+          candidate.matches.push({ methodId: definition.id, occurrenceIds: span.occurrenceIds });
       }
   }
-  return { candidates, visited, incomplete, examined, more, matchWork };
+  return { candidates, ...budget, examined, more, matchWork };
 }
 
 /** Existing saved-world transaction publishes the immutable definition and private
@@ -673,28 +827,31 @@ export function retainActivity(
   actorId: string,
   candidate: ActivityCandidate,
 ): string | undefined {
-  validateActivityNode(candidate.method.root);
-  if (candidate.method.manifest !== activityManifest(world)) return;
-  const entries = world.actionExperience.occurrences[actorId] ?? [];
-  const sources = candidate.occurrenceIds.map((id) => entries.find((entry) => entry.id === id));
-  if (
-    sources.some(
-      (entry) => !entry || entry.revoked || (entry.status !== 'completed' && !entry.outputs.length),
-    )
-  )
-    return;
-  const verified = normalizeActivity(
+  const manifest = activityManifest(world);
+  if (!candidate.seed || candidate.method.manifest !== manifest) return;
+  const history = learningHistory(actorId, world.actionExperience.occurrences[actorId] ?? []);
+  const sources = provenActivity(history, candidate.seed, { visited: 0, incomplete: false });
+  if (!sources || !sameTrace(sources, candidate.occurrenceIds)) return;
+  const verified = normalizeProvenActivity(
     world,
     actorId,
-    sources as ActivityOccurrence[],
-    !candidate.method.executable,
+    sources,
+    candidate.seed,
+    manifest,
+    false,
   );
   if (
     !verified ||
     verified.signature !== candidate.signature ||
-    !matchesFixedWords(verified.method.roles, verified.bindings, candidate.bindings)
+    canonicalJson(verified.method) !== canonicalJson(candidate.method) ||
+    canonicalJson(verified.bindings) !== canonicalJson(candidate.bindings)
   )
     return;
+  const otherEvidence = candidate.otherEvidence ?? [];
+  const failures = relatedLearningFailures(world, history, sources).filter((entry) =>
+    otherEvidence.includes(entry.id),
+  );
+  if (failures.length !== otherEvidence.length) return;
   const state = world.actionExperience;
   const owned = (state.acquisitions[actorId] ??= {});
   let method = Object.values(state.methods).find(
@@ -711,7 +868,11 @@ export function retainActivity(
   const previous = owned[method.id];
   if (previous) {
     const supported = hasSupport(previous);
-    if (supported && !matchesFixedWords(method.roles, previous.bindings, verified.bindings)) return;
+    if (
+      supported &&
+      !matchesFixedActivityBindings(method.roles, previous.bindings, verified.bindings)
+    )
+      return;
     const duplicate = previous.supports.find(
       (support) => canonicalJson(support.occurrenceIds) === canonicalJson(candidate.occurrenceIds),
     );
@@ -732,23 +893,20 @@ export function retainActivity(
   if (
     previous &&
     !hasSupport(previous) &&
-    Object.values(method.roles).some((r) => r.kind === 'text')
+    Object.values(method.roles).some((r) => r.kind === 'place')
   ) {
     acquisition.bindings = cloneValue(verified.bindings);
     acquisition.at = world.simTime;
   }
   acquisition.supports.push({
-    occurrenceIds: [...candidate.occurrenceIds],
+    occurrenceIds: [...verified.occurrenceIds],
     evidenceIds: [
       ...new Set([
         ...sources.flatMap((entry) => [
-          ...entry!.evidenceIds,
-          ...(entry!.resultEvidence ? [resultEvidenceId(entry!.resultEvidence)!] : []),
+          ...entry.evidenceIds,
+          ...(entry.resultEvidence ? [resultEvidenceId(entry.resultEvidence)!] : []),
         ]),
-        ...(candidate.otherEvidence ?? []),
-        ...entries
-          .filter((entry) => candidate.otherEvidence?.includes(entry.id))
-          .flatMap((entry) => entry.evidenceIds),
+        ...failures.flatMap((entry) => [entry.id, ...entry.evidenceIds]),
       ]),
     ],
     revoked: false,
@@ -784,7 +942,11 @@ export function retainedActivityEvidence(
 export function revokeActivityEvidence(world: WorldState, actorId: string, ids: string[]): void {
   const selected = new Set(ids);
   for (const entry of world.actionExperience.occurrences[actorId] ?? [])
-    if (selected.has(entry.id) || entry.evidenceIds.some((id) => selected.has(id)))
+    if (
+      selected.has(entry.id) ||
+      entry.evidenceIds.some((id) => selected.has(id)) ||
+      (entry.resultEvidence && selected.has(resultEvidenceId(entry.resultEvidence)!))
+    )
       entry.revoked = true;
   for (const acquisition of Object.values(world.actionExperience.acquisitions[actorId] ?? {}))
     for (const support of acquisition.supports)
@@ -803,6 +965,30 @@ export function acquiredActivities(world: WorldState, actorId: string): Activity
       (method) =>
         method &&
         method.manifest === manifest &&
+        method.root.kind === 'sequence' &&
+        method.root.children.every((node) => {
+          if (node.kind !== 'invoke' || !reusableActivityCommand(world, node.command)) return false;
+          if (node.command !== 'cook') return true;
+          const id = node.args.preparationId,
+            version = node.args.preparationVersion,
+            digest = node.args.preparationDigest;
+          return (
+            !!id &&
+            'literal' in id &&
+            typeof id.literal === 'string' &&
+            !!version &&
+            'literal' in version &&
+            typeof version.literal === 'number' &&
+            !!digest &&
+            'literal' in digest &&
+            typeof digest.literal === 'string' &&
+            !!preparationDefinition(world, {
+              preparationId: id.literal,
+              preparationVersion: version.literal,
+              preparationDigest: digest.literal,
+            })
+          );
+        }) &&
         Object.values(method.roles).every((role) => {
           if (role.targetHost && !installedActivityHost(world, role.targetHost)) return false;
           return [

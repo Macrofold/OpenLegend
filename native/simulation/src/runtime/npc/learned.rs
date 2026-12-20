@@ -59,7 +59,7 @@ impl NativeWorldSession {
         }
         match crate::activity::capture_learned_methods(state, actor_id, None, &self.budget) {
             Ok(collection) => {
-                read.learned_methods_incomplete = collection.incomplete;
+                read.learned_methods_incomplete = collection.incomplete || collection.display_omitted > 0;
                 read.learned_methods = Some(collection);
             }
             Err(ExecutionError::Capacity) => read.learned_methods_incomplete = true,

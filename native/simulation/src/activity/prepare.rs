@@ -65,6 +65,7 @@ pub(super) fn start_record(
         }
         NativeCommand::TransferStock {request,..} => [Some(&request.source),Some(&request.destination)],
         NativeCommand::Harvest {target_id,..} => [Some(target_id),None],
+        NativeCommand::TendFire {target_id,item_id,..} => [Some(target_id),item_id.as_deref()],
         NativeCommand::Fish { target_id, item_id, .. } => [Some(target_id), Some(item_id)],
         NativeCommand::Pickup { target_id, item_id, .. } => [Some(target_id), item_id.as_deref()],
         NativeCommand::Eat { item_id, .. } | NativeCommand::Equipment { item_id, .. } => [Some(item_id), None],
@@ -143,6 +144,8 @@ pub(super) fn start_record(
         }
     }
     let entry = ActivityOccurrence {
+        gathered_definition: None,
+        selected_span: None,
         monitor_sighting: None,
         attack_execution: None,
         release: None,

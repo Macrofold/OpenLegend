@@ -285,6 +285,7 @@ impl PlanEditCursor {
                 .try_reserve_exact(steps.len())
                 .map_err(|_| ExecutionError::Capacity)?;
             plan.steps.extend(steps);
+            plan.intact_selection = false;
             plan.revision = plan
                 .revision
                 .checked_add(1)
@@ -298,6 +299,7 @@ impl PlanEditCursor {
                 .filter(|n| *n <= crate::identity::MAX_SAFE_INTEGER)
                 .ok_or(ExecutionError::Invariant)?;
             *core.physical().plan_mut(actor)? = Some(ActorPlan {
+                intact_selection: true,
                 result_evidence: None,
                 activity: None,
                 id: self.input.id.clone(),

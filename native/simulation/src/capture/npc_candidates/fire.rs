@@ -97,7 +97,7 @@ impl NpcCandidateCursor {
         let Some(heat) = (target.visible && target.heat_lit.is_some())
             .then(|| fire_care::target(&core.state.physical, &target.id))
             .flatten()
-            .and_then(|entity| entity.heat)
+            .and_then(|entity| entity.heat.as_ref())
         else {
             return Ok(());
         };

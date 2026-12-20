@@ -776,9 +776,9 @@ export function craftStartedText(world: Pick<WorldState, 'profile'>, recipeName:
   return baseCraftStartedText(recipeName);
 }
 
-export function sharedNativeActivityName(world: WorldState, command: Command) {
+export function sharedNativeActivityName(world: WorldState, command: Command, materialId?: string) {
   selectedCreationProfileForWorld(world);
-  return baseActivityName(world, command);
+  return baseActivityName(world, command, materialId);
 }
 
 export function selectedEventDisclosure(world: WorldState) {

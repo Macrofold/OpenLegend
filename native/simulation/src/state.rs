@@ -1976,11 +1976,15 @@ pub struct Remains {
     pub harvested: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Heat {
     pub fuel_seconds: f64,
     pub lit: bool,
+    // The one establishing occurrence for the current uninterrupted condition:
+    // fuel added to an empty hearth, or ignition of a currently burning hearth.
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub(crate) established_by: Option<Box<crate::activity::ActivityReference>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -33,7 +33,7 @@ impl HeatCursor {
                 .physical
                 .entities
                 .resolve(*handle)
-                .and_then(|entity| entity.heat)
+                .and_then(|entity| entity.heat.as_ref())
                 .is_some_and(|heat| heat.lit)
         }));
         if burning.is_empty() {

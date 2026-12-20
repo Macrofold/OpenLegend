@@ -41,7 +41,11 @@ use casting::CastTools;
 mod cooking;
 use cooking::{CookingChoices, SuccessfulCooks};
 mod learned;
-use learned::PendingLearned;
+use learned::{PendingLearned, FirstPreview};
+pub(crate) use learned::PreparedLearnedContext;
+mod learned_bindings;
+use learned_bindings::LearnedStock;
+
 mod fire;
 use fire::FuelChoices;
 mod pickup;
@@ -66,6 +70,7 @@ struct Target {
     interaction_height: f64,
     alive: bool,
     heat_lit: Option<bool>,
+    gatherable: bool,
     pickups: Vec<PickupChoice>,
     visible: bool,
 }
@@ -116,6 +121,12 @@ pub(crate) struct NpcCandidateCursor {
     child_copy: Option<ByteReservation>,
     pending: Option<PreparedNpcOffer>,
     pending_learned: Option<PendingLearned>,
+    first_previews: Vec<FirstPreview>,
+    learned_stock: Option<LearnedStock>,
+    learned_retry_from: usize,
+    learned_refusal: Option<(Outcome, ByteReservation)>,
+    blocked_learned: Vec<PreparedLearnedContext>,
+    successful_fire: Vec<(usize, bool)>,
     offers: Vec<PreparedNpcOffer>,
     pending_trade_counters: Vec<(usize, PreparedNpcOffer)>,
     work: Option<ResponseWorkIdentity>,
@@ -280,6 +291,9 @@ impl NpcCandidateCursor {
                 interaction_height: profile.interaction_height,
                 alive: target.actor.as_ref().is_some_and(|actor| actor.alive),
                 heat_lit: body.heat_lit,
+                gatherable: matches!(learned_starts.as_ref(), Some(RuntimeNpcLearnedStarts::Ranked(methods, _)) if !methods.is_empty())
+                    && crate::gathering::observed_source(core.state, &binding.source_id, body)
+                        .is_some_and(|(_, quantity)| quantity > 0),
                 pickups,
                 visible: false,
             });
@@ -324,6 +338,12 @@ impl NpcCandidateCursor {
             child_copy: None,
             pending: None,
             pending_learned: None,
+            first_previews: Vec::new(),
+            learned_stock: None,
+            learned_retry_from: 0,
+            learned_refusal: None,
+            blocked_learned: Vec::new(),
+            successful_fire: Vec::new(),
             offers: Vec::new(),
             pending_trade_counters: Vec::new(),
             work,
@@ -630,11 +650,12 @@ impl NpcCandidateCursor {
                     let mut descriptions = answer.descriptions;
                     let bytes = descriptions.heap_bytes().ok_or(ExecutionError::Capacity)?;
                     if let Err(error) = self.reserve(bytes) {
-                        let Some(first) = self.discard_learned_offers() else {
-                            return Err(error);
-                        };
-                        descriptions.truncate(first);
-                        self.reserve(descriptions.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+                        self.blocked_learned = Vec::new();
+                        if self.reserve(bytes).is_err() {
+                            let Some(first) = self.discard_learned_offers() else { return Err(error); };
+                            descriptions.truncate(first);
+                            self.reserve(descriptions.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
+                        }
                     }
                     for (offer, description) in self.offers.iter_mut().zip(descriptions) {
                         // Completed interaction terms already carry their
@@ -724,6 +745,7 @@ impl NpcCandidateCursor {
                     Ok(_) => None,
                     Err(error) if self.pending_learned.is_some() && learned::limited(&error) =>
                     {
+                        child.abort(core)?;
                         self.pending_learned = None;
                         self.child = None;
                         self.learned_coverage_complete = false;
@@ -738,8 +760,7 @@ impl NpcCandidateCursor {
                     let (outcome, guard) = completed.into_parts();
                     if let Some(pending) = self.pending_learned.take() {
                         self.child = None;
-                        drop(guard);
-                        match self.complete_learned(core, pending, outcome.ok, approaching) {
+                        match self.complete_learned(core, pending, outcome, guard, approaching) {
                             Ok(()) => (),
                             Err(error) if learned::limited(&error) => {
                                 self.learned_coverage_complete = false;
@@ -771,6 +792,21 @@ impl NpcCandidateCursor {
                                 .is_some_and(|choice| !choice.offered_lots().is_empty())
                         {
                             proposals.completed += 1;
+                        }
+                        if matches!(offer.meaning, NpcOfferMeaning::FireCare { .. })
+                            && matches!(self.learned_starts.as_ref(), Some(RuntimeNpcLearnedStarts::Ranked(methods, _)) if !methods.is_empty())
+                        {
+                            if self.successful_fire.len() == self.successful_fire.capacity() {
+                                let extra = self.successful_fire.capacity().max(1);
+                                if self.reserve(extra.checked_mul(size_of::<(usize, bool)>()).ok_or(ExecutionError::Capacity)?).is_err()
+                                    || self.successful_fire.try_reserve_exact(extra).is_err()
+                                {
+                                    self.learned_coverage_complete = false;
+                                }
+                            }
+                            if self.successful_fire.len() < self.successful_fire.capacity() {
+                                self.successful_fire.push((self.offers.len(), approaching));
+                            }
                         }
                         self.append(offer)?;
                     } else if matches!(
@@ -810,8 +846,8 @@ impl NpcCandidateCursor {
                     if self.preview_routing.is_none()
                         && (!query.routes.is_empty() || query.planning_support)
                         && matches!(query.routing, RoutingScope::Character(_))
-                        && self.pending.as_ref().and_then(|offer| offer.command.command())
-                            .is_some_and(|c| c.envelope().actor_id == self.actor)
+                        && (self.pending_learned.is_some() || self.pending.as_ref().and_then(|offer| offer.command.command())
+                            .is_some_and(|c| c.envelope().actor_id == self.actor))
                     {
                         self.preview_routing = Some(query.routing.clone());
                     }
@@ -878,6 +914,9 @@ impl NpcCandidateCursor {
                     &self.budget,
                 ) {
                     Ok(request) => self.description_request = Some(request),
+                    Err(ExecutionError::Capacity) if !self.blocked_learned.is_empty() => {
+                        self.blocked_learned = Vec::new();
+                    }
                     Err(ExecutionError::Capacity) if self.discard_learned_offers().is_some() => (),
                     Err(error) => return Err(error),
                 }
@@ -904,6 +943,7 @@ impl NpcCandidateCursor {
                 PreparedNpcCandidates {
                     offers: std::mem::take(&mut self.offers),
                     learned_coverage_complete: self.learned_coverage_complete,
+                    blocked_learned: std::mem::take(&mut self.blocked_learned),
                     pending_trade_counters: std::mem::take(&mut self.pending_trade_counters),
                     trade: None,
                     work_context: self.work_context.take().ok_or(ExecutionError::Invariant)?,

@@ -1,5 +1,5 @@
-//! The Source endpoint/causal-span order is resumable across canonical-text
-//! questions. Rejected spans still count their actual closure work.
+//! Discovery and publication prove the same finite repertoire of groupings
+//! against one bounded, actor-scoped history read.
 use super::history::LearningHistory;
 use super::*;
 use crate::execution::ExecutionError;
@@ -7,51 +7,52 @@ use crate::host::retained_size::map_storage;
 use crate::host::{ByteBudget, ByteReservation};
 use std::mem::size_of;
 
+#[derive(Clone, Copy)]
+pub(super) enum LearningSeed {
+    Pair { producer: usize, consumer: usize },
+    Endpoint(usize),
+    SelectedSpan(usize),
+}
+
 pub(super) struct LearningSlice {
     pub indices: Vec<usize>,
     pub incomplete: bool,
+    pub deferred: bool,
+    pub seed: LearningSeed,
 }
-struct Endpoint {
-    component: LearningSlice,
-    edges: Vec<(usize, usize)>,
-    next: usize,
+
+fn permitted(row: &super::history::LearningRow, actor: &str) -> bool {
+    row.entry.actor_id == actor && !row.denied && row.entry.revoked != Some(true)
 }
-pub(super) struct CandidateSlices {
+
+fn causal(relation: ConnectionKind) -> bool {
+    matches!(relation, ConnectionKind::Material | ConnectionKind::State)
+}
+
+/// The index is prepared once per scoped read, including publication of a
+/// complete batch. Proof work consumes the existing discovery visit allowance.
+pub(super) struct GroupingRead {
     by_id: IndexMap<String, usize>,
-    endpoints: Vec<usize>,
-    endpoint: usize,
-    active: Option<Endpoint>,
-    purposes: Vec<Vec<usize>>,
-    purpose: usize,
-    pub examined: Vec<String>,
-    pub visited: usize,
-    pub incomplete: bool,
-    pub more: bool,
-    maximum_visits: usize,
     maximum_nodes: usize,
-    maximum_candidates: usize,
-    done_endpoints: bool,
-    pub storage: ByteReservation,
+    maximum_visits: usize,
+    pub visited: usize,
+    _storage: ByteReservation,
 }
-impl CandidateSlices {
+impl GroupingRead {
     pub fn new(
         history: &LearningHistory,
         state: &ActivityState,
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
-        let visits = usize::try_from(state.limits.visits).map_err(|_| ExecutionError::Capacity)?;
-        let start = history.rows.len().saturating_sub(visits);
-        let n = history.rows.len() - start;
-        let text = history.rows[start..]
-            .iter()
-            .map(|r| r.entry.id.len() + r.entry.parent_id.as_ref().map_or(0, String::len))
-            .sum::<usize>();
-        let links = history.rows[start..]
+        let n = history.rows.len();
+        let links = history
+            .rows
             .iter()
             .map(|r| r.entry.connections.len())
             .sum::<usize>();
+        let ids = history.rows.iter().map(|r| r.entry.id.len()).sum::<usize>();
         let bytes = map_storage::<String, usize>(n)
-            .and_then(|b| b.checked_add(text.checked_mul(4)?))
+            .and_then(|b| b.checked_add(ids))
             .and_then(|b| {
                 b.checked_add(
                     (n.checked_mul(12)?.checked_add(links.checked_mul(4)?)?)
@@ -61,164 +62,357 @@ impl CandidateSlices {
             .and_then(|b| b.checked_add(size_of::<Self>()))
             .ok_or(ExecutionError::Capacity)?;
         let storage = budget.reserve(bytes)?;
-        let mut by_id = IndexMap::with_capacity(n);
-        let mut endpoints = Vec::new();
-        let mut purposes: IndexMap<&str, Vec<usize>> = IndexMap::new();
-        let prior = state
-            .learning
-            .get(&history.actor)
-            .and_then(|c| c.examined.as_ref());
-        for (at, row) in history.rows.iter().enumerate().skip(start) {
-            let e = &row.entry;
-            if e.actor_id == history.actor && !row.denied && e.revoked != Some(true) {
-                by_id.insert(e.id.clone(), at);
-            }
-            if e.status == ActivityStatus::Completed && e.revoked != Some(true) && !row.denied {
-                if !e.connections.is_empty() && prior.is_none_or(|p| !p.contains(&e.id)) {
-                    endpoints.push(at);
-                }
-                if let Some(parent) = &e.parent_id {
-                    purposes.entry(parent).or_default().push(at);
-                }
-            }
-        }
-        endpoints.reverse();
         Ok(Self {
-            by_id,
-            endpoints,
-            endpoint: 0,
-            active: None,
-            purposes: purposes.into_values().collect(),
-            purpose: 0,
-            examined: Vec::new(),
-            visited: 0,
-            incomplete: start != 0,
-            more: false,
-            maximum_visits: visits,
+            by_id: history
+                .rows
+                .iter()
+                .enumerate()
+                .filter(|(_, row)| permitted(row, &history.actor))
+                .map(|(at, row)| (row.entry.id.clone(), at))
+                .collect(),
             maximum_nodes: usize::try_from(state.limits.nodes)
                 .map_err(|_| ExecutionError::Capacity)?,
-            maximum_candidates: usize::try_from(state.limits.candidates)
+            maximum_visits: usize::try_from(state.limits.visits)
                 .map_err(|_| ExecutionError::Capacity)?,
-            done_endpoints: false,
-            storage,
+            visited: 0,
+            _storage: storage,
         })
     }
+
+    pub fn index(&self, id: &str) -> Option<usize> {
+        self.by_id.get(id).copied()
+    }
+
+    pub fn remap(&self, original: &LearningHistory, seed: LearningSeed) -> Option<LearningSeed> {
+        let index = |at: usize| self.index(&original.rows.get(at)?.entry.id);
+        Some(match seed {
+            LearningSeed::Pair { producer, consumer } => LearningSeed::Pair {
+                producer: index(producer)?,
+                consumer: index(consumer)?,
+            },
+            LearningSeed::Endpoint(at) => LearningSeed::Endpoint(index(at)?),
+            LearningSeed::SelectedSpan(at) => LearningSeed::SelectedSpan(index(at)?),
+        })
+    }
+
     fn closure<'a>(
         &mut self,
         history: &'a LearningHistory,
         seeds: impl IntoIterator<Item = &'a str>,
-        material: bool,
-    ) -> LearningSlice {
+        whole_slice: bool,
+    ) -> (Vec<usize>, bool, bool) {
         let mut pending: Vec<&str> = seeds.into_iter().collect();
         let mut selected = Vec::new();
         let mut incomplete = false;
-        while !pending.is_empty()
-            && self.visited < self.maximum_visits
-            && selected.len() < self.maximum_nodes
-        {
-            let id = pending.pop().expect("nonempty pending");
-            if self.by_id.get(id).is_some_and(|at| selected.contains(at)) {
+        let mut deferred = false;
+        while let Some(id) = pending.pop() {
+            if self.index(id).is_some_and(|at| selected.contains(&at)) {
                 continue;
             }
-            self.visited += 1;
-            let Some(&at) = self.by_id.get(id) else {
-                self.incomplete = true;
+            if self.visited >= self.maximum_visits || selected.len() >= self.maximum_nodes {
                 incomplete = true;
+                break;
+            }
+            self.visited += 1;
+            let Some(at) = self.index(id) else {
+                incomplete = true;
+                deferred |= history.source_deferred(id);
                 continue;
             };
             selected.push(at);
             for connection in &history.rows[at].entry.connections {
-                if material
-                    || matches!(
-                        connection.relation,
-                        ConnectionKind::Support | ConnectionKind::State
-                    )
+                // A direct pair takes its earlier material and state as entry
+                // requirements. Only a full dependency slice follows that ancestry.
+                if connection.relation == ConnectionKind::Support
+                    || (whole_slice && causal(connection.relation))
                 {
-                    pending.push(&connection.from);
+                    // A causal edge must refer to an actual earlier occurrence.
+                    if self.index(&connection.from).is_some_and(|from| from >= at) {
+                        incomplete = true;
+                    } else {
+                        pending.push(&connection.from);
+                    }
                 }
             }
         }
-        if !pending.is_empty() {
-            self.incomplete = true;
-            incomplete = true;
-        }
         selected.sort_unstable();
-        LearningSlice {
-            indices: selected,
+        (selected, incomplete, deferred)
+    }
+
+    pub fn prove(
+        &mut self,
+        history: &LearningHistory,
+        seed: LearningSeed,
+    ) -> Option<LearningSlice> {
+        let (indices, incomplete, deferred) = match seed {
+            LearningSeed::Pair { producer, consumer } => {
+                let from = &history.rows.get(producer)?.entry.id;
+                let entry = &history.rows.get(consumer)?.entry;
+                if producer >= consumer
+                    || !entry
+                        .connections
+                        .iter()
+                        .any(|c| causal(c.relation) && &c.from == from)
+                {
+                    return None;
+                }
+                self.closure(history, [from.as_str(), entry.id.as_str()], false)
+            }
+            LearningSeed::Endpoint(at) => {
+                let entry = &history.rows.get(at)?.entry;
+                if !entry.connections.iter().any(|c| causal(c.relation)) {
+                    return None;
+                }
+                self.closure(history, [entry.id.as_str()], true)
+            }
+            LearningSeed::SelectedSpan(at) => {
+                let terminal = &history.rows.get(at)?.entry;
+                let ids = terminal.selected_span.as_ref()?;
+                let parent = terminal.parent_id.as_ref()?;
+                if ids.len() > self.maximum_nodes || ids.last()? != &terminal.id {
+                    return None;
+                }
+                let mut ordered = Vec::with_capacity(ids.len());
+                for id in ids {
+                    if self.visited >= self.maximum_visits {
+                        return Some(LearningSlice {
+                            indices: ordered,
+                            incomplete: true,
+                            deferred: false,
+                            seed,
+                        });
+                    }
+                    self.visited += 1;
+                    let Some(index) = self.index(id) else {
+                        return Some(LearningSlice {
+                            indices: ordered,
+                            incomplete: true,
+                            deferred: history.source_deferred(id),
+                            seed,
+                        });
+                    };
+                    let row = &history.rows[index];
+                    if ordered.last().is_some_and(|prior| *prior >= index)
+                        || row.entry.parent_id.as_ref() != Some(parent)
+                        || row.entry.status != ActivityStatus::Completed
+                    {
+                        return None;
+                    }
+                    ordered.push(index);
+                }
+                (ordered, false, false)
+            }
+        };
+        Some(LearningSlice {
+            indices,
             incomplete,
+            deferred,
+            seed,
+        })
+    }
+}
+
+struct ActiveEndpoint {
+    at: usize,
+    full_budget: bool,
+    pairs: Vec<LearningSeed>,
+    next: usize,
+    component: Option<LearningSlice>,
+    selected: bool,
+    deferred: bool,
+}
+
+pub(super) struct CandidateSlices {
+    grouping: GroupingRead,
+    endpoints: Vec<usize>,
+    endpoint: usize,
+    active: Option<ActiveEndpoint>,
+    pub examined: Vec<String>,
+    deferred: Vec<usize>,
+    pub incomplete: bool,
+    pub more: bool,
+    maximum_candidates: usize,
+    pub storage: ByteReservation,
+}
+impl CandidateSlices {
+    pub fn new(
+        history: &LearningHistory,
+        state: &ActivityState,
+        budget: &ByteBudget,
+    ) -> Result<Self, ExecutionError> {
+        let grouping = GroupingRead::new(history, state, budget)?;
+        let bytes = size_of::<Self>()
+            + history
+                .rows
+                .iter()
+                .map(|r| r.entry.id.len() + size_of::<String>() + size_of::<usize>())
+                .sum::<usize>()
+            + history
+                .rows
+                .iter()
+                .map(|r| r.entry.connections.len())
+                .sum::<usize>()
+                * size_of::<LearningSeed>();
+        let storage = budget.reserve(bytes)?;
+        let prior = state
+            .learning
+            .get(&history.actor)
+            .and_then(|c| c.examined.as_ref());
+        let endpoints = history
+            .rows
+            .iter()
+            .enumerate()
+            .rev()
+            .filter_map(|(at, row)| {
+                let entry = &row.entry;
+                (history.is_seed(at)
+                    && permitted(row, &history.actor)
+                    && entry.status == ActivityStatus::Completed
+                    && (entry.connections.iter().any(|c| causal(c.relation))
+                        || entry.selected_span.is_some())
+                    && prior.is_none_or(|p| !p.contains(&entry.id)))
+                .then_some(at)
+            })
+            .collect();
+        Ok(Self {
+            grouping,
+            endpoints,
+            endpoint: 0,
+            active: None,
+            examined: Vec::new(),
+            deferred: Vec::new(),
+            incomplete: false,
+            more: false,
+            maximum_candidates: usize::try_from(state.limits.candidates)
+                .map_err(|_| ExecutionError::Capacity)?,
+            storage,
+        })
+    }
+
+    pub fn visited(&self) -> usize {
+        self.grouping.visited
+    }
+
+    fn discard_unresolved_if_stalled(&mut self, history: &LearningHistory) {
+        if self.examined.is_empty() && !self.deferred.is_empty() {
+            // The first unresolved endpoint already had read priority. Let
+            // the next endpoint use the envelope when nothing else advanced.
+            let unresolved = self.deferred.remove(0);
+            self.examined
+                .push(history.rows[unresolved].entry.id.clone());
         }
     }
+
+    fn stop_at_visit_limit(&mut self, history: &LearningHistory, active: &ActiveEndpoint) {
+        self.incomplete = true;
+        if active.full_budget {
+            // This endpoint could not finish even with the whole allowance.
+            self.examined.push(history.rows[active.at].entry.id.clone());
+        } else {
+            self.discard_unresolved_if_stalled(history);
+        }
+        self.more = !active.full_budget
+            || self.endpoint < self.endpoints.len()
+            || !self.deferred.is_empty();
+    }
+
     pub fn next(&mut self, history: &LearningHistory, candidates: usize) -> Option<LearningSlice> {
         loop {
             if let Some(mut active) = self.active.take() {
-                if candidates < self.maximum_candidates.saturating_sub(1) {
-                    while let Some(&(at, link)) = active.edges.get(active.next) {
-                        active.next += 1;
-                        let from = history.rows[at].entry.connections[link].from.as_str();
-                        if !self.by_id.contains_key(from) {
-                            self.incomplete = true;
-                            continue;
-                        }
-                        let ids = self.closure(
-                            history,
-                            [from, history.rows[at].entry.id.as_str()],
-                            false,
-                        );
-                        self.active = Some(active);
-                        return Some(ids);
+                if active.next >= active.pairs.len()
+                    && active.component.is_none()
+                    && !active.selected
+                {
+                    if active.deferred {
+                        self.deferred.push(active.at);
+                    } else {
+                        self.examined.push(history.rows[active.at].entry.id.clone());
                     }
-                }
-                if candidates >= self.maximum_candidates {
-                    self.incomplete = true;
-                } else {
-                    return Some(active.component);
-                }
-            }
-            if !self.done_endpoints {
-                if let Some(&at) = self.endpoints.get(self.endpoint) {
-                    if candidates > 0 || self.visited >= self.maximum_visits / 2 {
-                        self.more = true;
-                        self.done_endpoints = true;
-                        continue;
-                    }
-                    self.endpoint += 1;
-                    self.examined.push(history.rows[at].entry.id.clone());
-                    let component =
-                        self.closure(history, [history.rows[at].entry.id.as_str()], true);
-                    let mut edges = Vec::new();
-                    for &member in &component.indices {
-                        for (link, c) in history.rows[member].entry.connections.iter().enumerate() {
-                            if matches!(
-                                c.relation,
-                                ConnectionKind::Material | ConnectionKind::State
-                            ) {
-                                edges.push((member, link));
-                            }
-                        }
-                    }
-                    edges.sort_by_key(|&(at, link)| {
-                        history.rows[at].entry.connections[link].relation
-                            != ConnectionKind::Material
-                    });
-                    self.active = Some(Endpoint {
-                        component,
-                        edges,
-                        next: 0,
-                    });
                     continue;
                 }
-                self.done_endpoints = true;
+                if candidates >= self.maximum_candidates {
+                    self.more = true;
+                    return None;
+                }
+                if self.grouping.visited >= self.grouping.maximum_visits {
+                    self.stop_at_visit_limit(history, &active);
+                    return None;
+                }
+                let slice = if active.selected {
+                    // An intact chosen plan must reach assessment even when
+                    // its individual edges would fill the candidate allowance.
+                    active.selected = false;
+                    self.grouping
+                        .prove(history, LearningSeed::SelectedSpan(active.at))
+                } else if let Some(&seed) = active.pairs.get(active.next) {
+                    active.next += 1;
+                    self.grouping.prove(history, seed)
+                } else {
+                    active.component.take()
+                };
+                if let Some(slice) = &slice {
+                    active.deferred |= slice.deferred;
+                    if slice.incomplete && self.grouping.visited >= self.grouping.maximum_visits {
+                        self.stop_at_visit_limit(history, &active);
+                        return None;
+                    }
+                }
+                self.active = Some(active);
+                if let Some(slice) = slice {
+                    self.incomplete |= slice.incomplete;
+                    if !slice.incomplete {
+                        return Some(slice);
+                    }
+                }
+                continue;
             }
-            if candidates < self.maximum_candidates {
-                if let Some(indices) = self.purposes.get(self.purpose) {
-                    self.purpose += 1;
-                    return Some(LearningSlice {
-                        indices: indices.clone(),
-                        incomplete: false,
-                    });
+            let Some(&at) = self.endpoints.get(self.endpoint) else {
+                self.discard_unresolved_if_stalled(history);
+                self.more = !self.deferred.is_empty();
+                return None;
+            };
+            if candidates >= self.maximum_candidates {
+                self.more = true;
+                return None;
+            }
+            if self.grouping.visited >= self.grouping.maximum_visits / 2 {
+                self.discard_unresolved_if_stalled(history);
+                self.more = true;
+                return None;
+            }
+            self.endpoint += 1;
+            // Compute the dependency slice first; its real edges seed direct
+            // pairs. A selected span is independent of either dependency proof.
+            let full_budget = self.grouping.visited == 0;
+            let component = self.grouping.prove(history, LearningSeed::Endpoint(at));
+            let mut pairs = Vec::new();
+            if let Some(component) = &component {
+                for &consumer in &component.indices {
+                    for connection in &history.rows[consumer].entry.connections {
+                        if !causal(connection.relation) {
+                            continue;
+                        }
+                        if let Some(producer) = self.grouping.index(&connection.from) {
+                            pairs.push((
+                                connection.relation != ConnectionKind::Material,
+                                LearningSeed::Pair { producer, consumer },
+                            ));
+                        } else {
+                            self.incomplete = true;
+                        }
+                    }
                 }
             }
-            return None;
+            pairs.sort_by_key(|(state, _)| *state);
+            self.active = Some(ActiveEndpoint {
+                at,
+                full_budget,
+                pairs: pairs.into_iter().map(|(_, seed)| seed).collect(),
+                next: 0,
+                component,
+                selected: history.rows[at].entry.selected_span.is_some(),
+                deferred: false,
+            });
         }
     }
 }

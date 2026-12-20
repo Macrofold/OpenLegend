@@ -200,6 +200,7 @@ where
 
 pub(crate) struct PreparedNpcCandidates {
     pub(crate) learned_coverage_complete: bool,
+    pub(crate) blocked_learned: Vec<super::PreparedLearnedContext>,
     pub(super) offers: Vec<PreparedNpcOffer>,
     // Unexposed until the shared Trade read admits the original disclosure.
     pub(super) pending_trade_counters: Vec<(usize, PreparedNpcOffer)>,

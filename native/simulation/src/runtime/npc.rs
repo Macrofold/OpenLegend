@@ -1267,6 +1267,16 @@ impl RuntimeNpcRead {
         self.read.accepted_cut
     }
 
+    /// Borrow only the personal description and any disclosed refusal.
+    /// Requirements are not a prediction or an executable selection.
+    pub fn blocked_methods(
+        &self,
+    ) -> impl Iterator<Item = (&crate::text::JsText, Option<&crate::text::JsText>)> {
+        self.candidates().into_iter()
+            .flat_map(|read| &read.blocked_learned)
+            .map(|row| (&row.candidate.description, row.reason.as_ref()))
+    }
+
     /// Describe executable choices in their native ordinal order. The
     /// read still owns the commands and the actual bindings.
     pub fn decision_offers(

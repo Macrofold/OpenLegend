@@ -17,6 +17,7 @@ pub use crate::worlds::base_gathering::catalogue_facts as gathering_facts;
 #[serde(rename_all = "camelCase")]
 struct DisplayWords<'a> {
     stable_learned_purpose: &'a str,
+    shared_fire_target: &'a str,
     chosen_purpose: &'a str,
     #[serde(borrow)]
     r#move: MoveWords<'a>,
@@ -360,6 +361,17 @@ pub(crate) fn shared_name(
             .cloned()
             .unwrap_or_else(|| fallback.into()),
     )
+}
+
+/// Shared practical names contain only the installed material or operation,
+/// with no encountered entity's name or the actor's private purpose.
+pub(crate) fn shared_gather_name(profile: (&str, u64), material_label: Option<&JsText>) -> Option<JsText> {
+    selected_words(profile)?;
+    Some(material_label.cloned().unwrap_or_else(|| super::base_gathering::copy().name.as_str().into()))
+}
+
+pub(crate) fn shared_fire_name(profile: (&str, u64), operation_label: &str) -> Option<JsText> {
+    Some(format!("{operation_label}{}", selected_words(profile)?.shared_fire_target).into())
 }
 
 impl StrikeRead {

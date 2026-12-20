@@ -103,15 +103,15 @@ impl CommandChoiceCursor {
             done: false,
         })
     }
-    /// Reuse the successful ordinary Cook preview's physical result for the
-    /// exact same actor, recipe, heat and ingredients in this unchanged read.
+    /// Reuse a successful ordinary or learned first-step physical preview for
+    /// the exact same actor and arguments in this unchanged read.
     /// The new choice still runs its actual transition and record admission.
-    pub(crate) fn reuse_cook(
+    pub(crate) fn reuse_learned_first(
         &mut self,
         prior: &NativeCommand,
         approaching: bool,
     ) -> Result<(), ExecutionError> {
-        self.cursor.reuse_cook(prior, approaching)
+        self.cursor.reuse_learned_first(prior, approaching)
     }
     pub(crate) fn abort(&mut self, core: &mut CoreMutation<'_>) -> Result<(), ExecutionError> {
         self.cursor.abort(core)?;

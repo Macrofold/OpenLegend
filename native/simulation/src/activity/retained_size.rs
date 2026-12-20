@@ -284,6 +284,8 @@ impl HeapBytes for NativeCommand {
 impl ActivityOccurrence {
     pub(super) fn live_heap_bytes(&self) -> Option<usize> {
         heap_sum([
+            self.gathered_definition.heap_bytes()?,
+            self.selected_span.heap_bytes()?,
             self.monitor_sighting.heap_bytes()?,
             self.stock_resolution.heap_bytes()?,
             self.attack_execution.heap_bytes()?,

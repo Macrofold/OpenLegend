@@ -9,9 +9,10 @@ import type {
   ActivityArgument,
   ActivityOutput,
 } from './action-experience.js';
+import { nativeCommandSupported } from './activity-hosts.js';
 import { STOCK_TRANSFER_LIMITS } from './stock-transfer.js';
 import { isSafeRecordId } from './records.js';
-import type { Command } from './types.js';
+import type { Command, WorldState } from './types.js';
 
 /** Family parameters exclude the trusted command envelope. Keep unknown family
  * fields so each owning strict validator still refuses unsupported parameters. */
@@ -260,35 +261,98 @@ export function activityInvocationFields(
   }
   return invocationFields[command];
 }
+// A requested action may use arbitrary prose or one-time authority. Only
+// these forms have reusable roles. Newly added scalar arguments fail closed.
+const practicalLiterals: Partial<Record<Command['type'], readonly string[]>> = {
+  pickup: ['quantity'],
+  drop: ['quantity'],
+  move: [],
+  evade: [],
+  follow: ['distance', 'relation', 'onLost'],
+  gather: ['gatheringMode'],
+  harvest: [],
+  craft: ['recipeId', 'finish'],
+  replenish: ['attributeId'],
+  equip: [],
+  guard: ['autoEquip'],
+  eat: [
+    'definitionId',
+    'definitionVersion',
+    'definitionDigest',
+    'bodyPolicyId',
+    'bodyPolicyVersion',
+    'bodyPolicyDigest',
+  ],
+  'inspect-inventory': [],
+  strike: ['definitionId', 'autoEquip'],
+  hunt: ['autoEquip'],
+  'shoot-once': ['autoEquip'],
+  cook: ['preparationId', 'preparationVersion', 'preparationDigest'],
+  fish: [],
+  'tend-fire': [
+    'operation',
+    'definitionId',
+    'definitionVersion',
+    'definitionDigest',
+    'minimumHeld',
+    'onlyWhenLow',
+  ],
+  'transfer-stock': [
+    'definitionId',
+    'definitionVersion',
+    'definitionDigest',
+    'quantity',
+    'minimumHeld',
+  ],
+};
+
+export function trustedReusableActivityCommand(command: Command['type']): boolean {
+  return Object.hasOwn(practicalLiterals, command);
+}
+
+export function reusableActivityLiteral(command: Command['type'], field: string): boolean {
+  return trustedReusableActivityCommand(command) && practicalLiterals[command]!.includes(field);
+}
+
+export function reusableActivityCommand(world: WorldState, command: Command['type']): boolean {
+  return (
+    trustedReusableActivityCommand(command) &&
+    world.moduleManifest.reusableCommands.includes(command) &&
+    nativeCommandSupported(world, command)
+  );
+}
+
 /** The native learner consumes this same finite syntax table. It neither adds
  * executors nor turns a template role into a current physical permission. */
 export function activityLearningLanguage() {
   return {
-    textCharacters: ACTIVITY_BINDING_TEXT_CHARACTERS,
     commands: Object.fromEntries(
-      Object.entries(invocationFields).map(([command, fields]) => [
-        command,
-        {
-          ...fields,
-          bindings: Object.fromEntries(
-            [...fields.required, ...(fields.optional ?? [])].flatMap((field) => {
-              const kind = nativeBindingKind(field);
-              return kind
-                ? [
-                    [
-                      field,
-                      {
-                        kind,
-                        output: nativeOutputBinding(field),
-                        self: activitySelfBinding(field),
-                      },
-                    ],
-                  ]
-                : [];
-            }),
-          ),
-        },
-      ]),
+      Object.entries(invocationFields)
+        .filter(([command]) => trustedReusableActivityCommand(command as Command['type']))
+        .map(([command, fields]) => [
+          command,
+          {
+            ...fields,
+            literals: practicalLiterals[command as Command['type']],
+            bindings: Object.fromEntries(
+              [...fields.required, ...(fields.optional ?? [])].flatMap((field) => {
+                const kind = nativeBindingKind(field);
+                return kind
+                  ? [
+                      [
+                        field,
+                        {
+                          kind,
+                          output: nativeOutputBinding(field),
+                          self: activitySelfBinding(field),
+                        },
+                      ],
+                    ]
+                  : [];
+              }),
+            ),
+          },
+        ]),
     ),
   };
 }

@@ -171,6 +171,7 @@ impl MoveAdvanceCursor {
         {
             return Err(ExecutionError::Invariant);
         }
+        core.link_heat_requirement(&self.actor_id, id, &heat, crate::fire_care::FireOperation::Light)?;
         let mut outputs = Vec::with_capacity(terms.outputs.len());
         for output in &terms.outputs {
             let item_id = core.produce_carried_item(

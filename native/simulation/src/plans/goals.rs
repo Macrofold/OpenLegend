@@ -406,6 +406,7 @@ fn drop_plan_reasons(
     removed: &impl Fn(&str) -> bool,
     cancelled: &crate::worlds::InstalledActionMessage,
 ) {
+    plan.intact_selection = false;
     for step in &mut plan.steps {
         let retired = super::goal_impact::retires_step(step, removed);
         if let Some(reasons) = &mut step.reasons {
@@ -468,6 +469,7 @@ pub(crate) fn retire_reasonless_invocation(plan: &mut ActorPlan) -> bool {
     // history. Only its unissued suffix ends. Separately appended work keeps
     // its own reasons and dispatches through the ordinary queue.
     execution.pending.clear();
+    plan.intact_selection = false;
     plan.steps
         .iter()
         .all(|step| matches!(step.status, StepStatus::Completed | StepStatus::Cancelled))

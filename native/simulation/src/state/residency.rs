@@ -50,6 +50,7 @@ pub(super) struct EntityMetadata {
     participation: usize,
     operational: usize,
     practice: usize,
+    heat: usize,
     storage: ResidentReservation,
     budget: ByteBudget,
 }
@@ -60,6 +61,7 @@ impl EntityMetadata {
         let participation = participation_bytes(entity)?;
         let operational = operational_bytes(entity)?;
         let practice = practice_bytes(entity)?;
+        let heat = heat_bytes(entity)?;
         Ok(Self {
             values: status::ValueStorage::new(entity, budget)?,
             authored: {
@@ -87,12 +89,14 @@ impl EntityMetadata {
             participation,
             operational,
             practice,
+            heat,
             storage: budget.reserve_backing(
                 semantic
                     .checked_add(agency)
                     .and_then(|n| n.checked_add(participation))
                     .and_then(|n| n.checked_add(operational))
                     .and_then(|n| n.checked_add(practice))
+                    .and_then(|n| n.checked_add(heat))
                     .ok_or(ExecutionError::Capacity)?,
             )?,
             budget: budget.clone(),
@@ -164,6 +168,11 @@ fn practice_bytes(entity: &Entity) -> Result<usize, ExecutionError> {
         .actor
         .as_ref()
         .map_or(Some(0), |actor| actor.practice.heap_bytes())
+        .ok_or(ExecutionError::Capacity)
+}
+
+fn heat_bytes(entity: &Entity) -> Result<usize, ExecutionError> {
+    entity.heat.as_ref().map_or(Some(0), |heat| heat.established_by.heap_bytes())
         .ok_or(ExecutionError::Capacity)
 }
 
@@ -358,6 +367,24 @@ impl EntityStore {
             &metadata.budget,
             &mut metadata.storage,
             &mut metadata.operational,
+            after,
+            from,
+            restoring,
+        )
+    }
+
+    /// One heat-condition reference changes independently of ambient fuel time.
+    pub(crate) fn settle_heat_memory(
+        &mut self,
+        handle: EntityHandle,
+        from: &mut ByteReservation,
+        restoring: bool,
+    ) -> Result<(), ExecutionError> {
+        let (after, metadata) = self.component_memory(handle, heat_bytes)?;
+        settle_component(
+            &metadata.budget,
+            &mut metadata.storage,
+            &mut metadata.heat,
             after,
             from,
             restoring,

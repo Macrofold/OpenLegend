@@ -4,10 +4,10 @@ use super::cursor::{
     LearningPreparationAnswer, LearningPreparationCursor, LearningPreparationStep,
     LearningReadContext, PreparedActivityLearning,
 };
+use super::discovery::GroupingRead;
 use super::format::{LearningFormatAnswer, LearningFormatRequest};
 use super::history::{LearningHistoryAnswer, LearningHistoryCursor, LearningHistoryRequest};
 use super::normalize::{NormalizationRead, current_preparation_for_learning};
-use super::*;
 use crate::commands::Outcome;
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::host::retained_size::{HeapBytes, map_storage};
@@ -266,6 +266,11 @@ impl LearningPublicationCursor {
                 if row.entry.actor_id != actor
                     || row.entry.revoked == Some(true)
                     || row.denied
+                    || !core
+                        .state
+                        .activity
+                        .language
+                        .permits_replay(row.entry.command.kind())
                     || !current_preparation_for_learning(
                         &core.state.installed.retained.preparations,
                         &row.entry.command,
@@ -307,58 +312,64 @@ impl LearningPublicationCursor {
                     } else {
                         c.position == Some(batch.history.through)
                             && c.examined.as_ref().is_none_or(Vec::is_empty)
-                            && c.pending.iter().all(|id| batch.history.entry(id).is_none())
+                            && c.pending
+                                .iter()
+                                .all(|id| !batch.history.consumes_pending(id))
                     }
             })
         {
             return Ok(true);
         }
-        // Declared supported transitions keep complete command meanings immutable;
-        // the Source-normalized shape is nevertheless rebuilt from these actual
-        // current SQL rows, current result eligibility and current installed words.
-        if !request.dispatched {
-            let read = NormalizationRead {
-                history: &context.history,
-                language: &core.state.activity.language,
-                preparations: &core.state.installed.retained.preparations,
-                limits: &core.state.activity.limits,
-                names: &context.names.texts,
-                places: &context.places,
-                manifest: &context.manifest,
+        // Reprove each offered grouping from the same current, bounded source
+        // read. Neither a matching signature nor an already-known acquisition
+        // can substitute for the actual ordered span or dependency links.
+        let mut grouping = GroupingRead::new(&context.history, &core.state.activity, budget)?;
+        let read = NormalizationRead {
+            history: &context.history,
+            language: &core.state.activity.language,
+            preparations: &core.state.installed.retained.preparations,
+            installed: &core.state.installed,
+            limits: &core.state.activity.limits,
+            names: &context.names.texts,
+            manifest: &context.manifest,
+        };
+        for (at, candidate) in batch.candidates.iter().enumerate() {
+            if !request.dispatched
+                && !matches!(request.judgments.get(at), Some(LearningJudgment::Retain))
+            {
+                continue;
+            }
+            let Some(seed) = grouping.remap(&batch.history, candidate.seed) else {
+                return Ok(false);
             };
-            for (at, candidate) in batch.candidates.iter().enumerate() {
-                if matches!(request.judgments.get(at), Some(LearningJudgment::Retain)) {
-                    let _slots =
-                        budget.reserve(candidate.occurrence_ids.len() * size_of::<usize>())?;
-                    let indices = candidate
-                        .occurrence_ids
-                        .iter()
-                        .map(|id| {
-                            context
-                                .history
-                                .rows
-                                .iter()
-                                .position(|r| r.entry.id == *id)
-                                .ok_or(ExecutionError::InvalidCheckpoint)
-                        })
-                        .collect::<Result<Vec<_>, _>>()?;
-                    let Some(normalized) =
-                        read.normalize(&indices, !candidate.executable(), budget)?
-                    else {
-                        return Ok(false);
-                    };
-                    let _compare = budget.reserve(
-                        crate::experience::encoded_body_bound(candidate.signature())
-                            .map_err(|_| ExecutionError::Capacity)?,
-                    )?;
-                    let expected: SqlCell = serde_json::from_str(candidate.signature())
-                        .map_err(|_| ExecutionError::Invariant)?;
-                    if expected != normalized.shape
-                        || !candidate.matches_words(&normalized.bindings)
-                    {
-                        return Ok(false);
-                    };
-                }
+            let Some(slice) = grouping.prove(&context.history, seed) else {
+                return Ok(false);
+            };
+            if slice.incomplete
+                || slice.indices.len() != candidate.occurrence_ids.len()
+                || slice
+                    .indices
+                    .iter()
+                    .zip(&candidate.occurrence_ids)
+                    .any(|(&index, id)| &context.history.rows[index].entry.id != id)
+            {
+                return Ok(false);
+            }
+            let Some(normalized) = read.normalize(&slice.indices, false, budget)? else {
+                return Ok(false);
+            };
+            let _compare = budget.reserve(
+                crate::experience::encoded_body_bound(candidate.signature())
+                    .map_err(|_| ExecutionError::Capacity)?,
+            )?;
+            let expected: SqlCell = serde_json::from_str(candidate.signature())
+                .map_err(|_| ExecutionError::Invariant)?;
+            if expected != normalized.shape
+                || candidate.bindings != normalized.bindings
+                || candidate.occurrence_ids != normalized.occurrence_ids
+                || !candidate.executable()
+            {
+                return Ok(false);
             }
         }
         let _cursor = budget.reserve(
@@ -416,7 +427,8 @@ impl LearningPublicationCursor {
             if !batch.more {
                 next.position = Some(batch.history.through);
                 *examined = Vec::new();
-                next.pending.retain(|id| batch.history.entry(id).is_none());
+                next.pending
+                    .retain(|id| !batch.history.consumes_pending(id));
             }
             changed |= core.state.activity.learning.get(actor) != Some(&next);
             core.journal

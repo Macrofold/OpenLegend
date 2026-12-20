@@ -420,7 +420,7 @@ pub(crate) fn current<'a>(
 
 pub(crate) fn heat<'a>(state: &'a SimulationState, id: &str) -> Option<&'a Entity> {
     state.physical.entities.get(id).filter(|entity| {
-        entity.world_position().is_some() && entity.heat.is_some_and(|heat| heat.lit)
+        entity.world_position().is_some() && entity.heat.as_ref().is_some_and(|heat| heat.lit)
     })
 }
 

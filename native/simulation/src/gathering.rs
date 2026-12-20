@@ -83,6 +83,22 @@ pub(crate) fn source<'a>(state: &'a SimulationState, target: &str) -> Option<Sou
     })
 }
 
+/// Resolve a source only if the current portable material matches the
+/// permitted body observation. Both ordinary menus and learned preparation
+/// use this before any prospective command admission.
+pub(crate) fn observed_source<'a>(
+    state: &'a SimulationState,
+    id: &str,
+    observed: &crate::reception::ObservedBody,
+) -> Option<(Source<'a>, u64)> {
+    if observed.kind != "resource" {
+        return None;
+    }
+    let (definition, quantity) = observed.subtype.as_ref().zip(observed.quantity)?;
+    let source = source(state, id).filter(|source| &source.stock.definition_id == definition)?;
+    Some((source, quantity as u64))
+}
+
 pub(crate) fn exact_tool<'a>(
     state: &'a SimulationState,
     actor: &str,

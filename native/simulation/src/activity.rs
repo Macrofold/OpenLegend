@@ -26,12 +26,12 @@ mod residency;
 pub(crate) use learning::LearningLanguage;
 pub use learning::{LearningHistoryRequest, LearningJudgment};
 pub use learning::RuntimeInspectedSkill;
-pub(crate) use learning::{inspected_activities, ManifestComparison as LearnedManifestRead};
+pub(crate) use learning::{inspected_activities, validate_installed_methods, ManifestComparison as LearnedManifestRead};
 pub use learning::LearnedSequenceChoice;
 pub use learning::{LearnedMethodCandidate, LearnedMethodCollection, LearnedMethodRef};
 pub(crate) use learning::capture_learned_methods;
 pub(crate) use learning::{
-    LEARNED_ACTIVITY_COPY, LearnedLeaf, LearnedSequence, LearnedSpeechLeaf, LearnedSequenceSource, activity_product_cell, current_learned_sequence,
+    LEARNED_ACTIVITY_COPY, LearnedLeaf, LearnedSequence, ItemArgument, LearnedSequenceSource, activity_product_cell, current_learned_sequence,
     stored_learned_sequence, learned_sources_current,
 };
 pub(crate) use learning::{
@@ -43,7 +43,7 @@ pub(crate) use learning::{
 mod inspection;
 pub(crate) use inspection::{
     ActivityInspection, INSPECTION_ROWS,
-    ordinal as activity_ordinal, learned_speech_view,
+    ordinal as activity_ordinal,
 };
 
 pub use inspection::RuntimeActivityPage;

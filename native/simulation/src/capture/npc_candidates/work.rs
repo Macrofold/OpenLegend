@@ -172,21 +172,13 @@ impl NpcWorkContext {
                     .views
                     .try_reserve_exact(count)
                     .map_err(|_| ExecutionError::Capacity)?;
-                let mut detail = |name: &JsText, words: Option<&JsText>| -> Result<(), ExecutionError> {
-                    let bytes = words
-                        .map_or(0, JsText::storage_bytes)
-                        .checked_add(name.storage_bytes())
-                        .and_then(|n| n.checked_mul(8))
-                        .and_then(|n| n.checked_add(4096))
-                        .ok_or(ExecutionError::Capacity)?;
+                let mut detail = |name: &JsText| -> Result<(), ExecutionError> {
+                    let bytes = name.storage_bytes().checked_mul(8)
+                        .and_then(|n| n.checked_add(4096)).ok_or(ExecutionError::Capacity)?;
                     let mut owned = budget.reserve(bytes)?;
-                    let view = if let Some(words) = words {
-                        crate::activity::learned_speech_view(core.state, name, words)?
-                    } else {
-                        crate::activity::ActivityView {
-                            name: name.clone(), facts: Vec::new(), actor: None, target: None,
-                            tool: None, children: None, result: None,
-                        }
+                    let view = crate::activity::ActivityView {
+                        name: name.clone(), facts: Vec::new(), actor: None, target: None,
+                        tool: None, children: None, result: None,
                     };
                     owned.resize(view.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
                     storage.merge(owned)?;
@@ -199,16 +191,12 @@ impl NpcWorkContext {
                         return Err(ExecutionError::Invariant);
                     }
                     let name = command.envelope().purpose.as_ref().ok_or(ExecutionError::Invariant)?;
-                    detail(name, command.learned_speech_fields().map(|(_, words)| words))?;
+                    detail(name)?;
                 }
                 for frame in execution.pending.iter().rev() {
                     let leaf = method.leaf(&frame.node, &execution.bindings, &core.state.installed)
                         .ok_or(ExecutionError::Invariant)?;
-                    let words = match &leaf {
-                        crate::activity::LearnedLeaf::Speech(step) => Some(step.text),
-                        _ => None,
-                    };
-                    detail(leaf.purpose(), words)?;
+                    detail(leaf.purpose())?;
                 }
                 Ok((
                     Some(facts),

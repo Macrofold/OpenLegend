@@ -12,7 +12,7 @@ use crate::{
     host::{ByteBudget, ByteReservation},
     install::{inventory_ancestor_limit, inventory_parent},
     simulation::SimulationState,
-    state::{Entity, EntitySpatial, Heat, Placement, Remains, Resource},
+    state::{Entity, EntitySpatial, Placement, Remains, Resource},
     status::read_attribute,
     text::JsText,
     values::AttributeValue,
@@ -34,7 +34,7 @@ pub struct RuntimeLiveEntity<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resource: Option<&'a Resource>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub heat: Option<&'a Heat>,
+    pub heat: Option<RuntimeLiveHeat>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub remains: Option<&'a Remains>,
     pub attribute_ids: Vec<&'a str>,
@@ -44,6 +44,13 @@ pub struct RuntimeLiveEntity<'a> {
     pub equipment: Vec<&'a str>,
     #[serde(skip)]
     _workspace: ByteReservation,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeLiveHeat {
+    fuel_seconds: f64,
+    lit: bool,
 }
 
 pub enum RuntimeLiveSupport<'a> {
@@ -224,7 +231,10 @@ impl<'a> RuntimeLiveSelection<'a> {
             placement: entity.placement.as_ref(),
             spatial: &entity.spatial,
             resource: entity.resource.as_ref(),
-            heat: entity.heat.as_ref(),
+            heat: entity.heat.as_ref().map(|heat| RuntimeLiveHeat {
+                fuel_seconds: heat.fuel_seconds,
+                lit: heat.lit,
+            }),
             remains: entity.remains.as_ref(),
             attribute_ids: attributes,
             sense_ids: self.senses(),

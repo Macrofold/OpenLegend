@@ -8,7 +8,6 @@ import {
   activityEntityReferences,
   commandEntityFields,
 } from './native-command-contracts.js';
-import { validateInstalledActivityConditions } from './action-experience.js';
 import { isEquipped } from './equipment.js';
 import { nativeOperationAvailable, prepareNativeChoice } from './kernel.js';
 import type { Command, Position, WorldState } from './types.js';
@@ -25,6 +24,7 @@ import {
   resolvePlanCommand,
   permitsPlanReasons,
   activityCommandSyntax,
+  invalidateActivitySelection,
   type ActivityCommandSyntax,
 } from './agency.js';
 import {
@@ -33,10 +33,16 @@ import {
   type ActionTargetEpisodes,
 } from './action-targets.js';
 import { subjectReferenceCurrent } from './worlds/base/knowledge.js';
-import { acquiredActivities, activityRoleCompatible } from './activity-learning.js';
+import {
+  acquiredActivities,
+  activityRoleCompatible,
+  matchesFixedActivityBindings,
+} from './activity-learning.js';
 import {
   validateActivityNode,
+  validateInstalledActivityConditions,
   validateActivityQuantity,
+  closeActivitySelection,
   ACTIVITY_LIMITS,
   type ActivityNode,
   type ActivityOutput,
@@ -229,6 +235,7 @@ export function cancelActivityCommands(
     } else if (node.kind === 'repeat') pending.push(node.body);
   }
   if (!cancelled.size) return;
+  invalidateActivitySelection(plan);
   execution.cancelledKeys = [...cancelled].sort();
   execution.pending = execution.pending.filter((frame) =>
     remainingActivityWork(frame.node, cancelled),
@@ -849,6 +856,7 @@ export function activityFrontier(
     ? { name: execution.request.name }
     : acquiredActivities(world, actorId).find((method) => method.id === execution.methodId);
   const block = (reason: string) => {
+    invalidateActivitySelection(plan);
     execution.reason = reason;
     plan.status = 'blocked';
     plan.revision++;
@@ -864,6 +872,18 @@ export function activityFrontier(
     block(activityLearningCopy.invocation.withdrawn.message);
     return;
   }
+  if (execution.methodId) {
+    const learned = world.actionExperience.methods[execution.methodId];
+    const acquisition = world.actionExperience.acquisitions[actorId]?.[execution.methodId];
+    if (
+      !learned ||
+      !acquisition ||
+      !matchesFixedActivityBindings(learned.roles, acquisition.bindings, execution.bindings)
+    ) {
+      block(activityLearningCopy.invocation.withdrawn.message);
+      return;
+    }
+  }
   const cancelled = execution.cancelledKeys && new Set(execution.cancelledKeys);
   for (let work = 0; work < ACTIVITY_LIMITS.nodes; work++) {
     if (execution.processed >= ACTIVITY_LIMITS.expandedWork) {
@@ -873,6 +893,7 @@ export function activityFrontier(
     const frame = execution.pending.pop();
     if (!frame) {
       plan.status = 'completed';
+      closeActivitySelection(world, actorId, plan);
       plan.revision++;
       entityGet(world.entities, actorId)!.actor!.agency.revision++;
       recordPlanResult(
@@ -932,6 +953,7 @@ export function activityFrontier(
         break;
       }
       case 'wait': {
+        invalidateActivitySelection(plan);
         const answer = predicate(world, actorId, execution, node.until);
         if (answer === true) break;
         // A clock wait's timer is anchored so its deadline is the requested time itself,
@@ -970,7 +992,7 @@ export function activityFrontier(
             return;
           }
         }
-        const id = `${plan.id}:step:${++execution.serial}`;
+        const id = `${plan.id}:step:${execution.serial + 1}`;
         const command = bindActivityCommand(
           node,
           execution,
@@ -978,7 +1000,35 @@ export function activityFrontier(
           id,
           activityCommandSyntax(world),
         );
-        if (!command) {
+        // A past receipt alone cannot authorize spending replenished or
+        // mixed stock. Inspect only the bound lot and its producing step.
+        const root = execution.methodId && world.actionExperience.methods[execution.methodId]?.root;
+        if (
+          !command ||
+          (root &&
+            root.kind === 'sequence' &&
+            Object.values(node.args).some((argument) => {
+              if (!('output' in argument)) return false;
+              const product = execution.outputs[argument.output]?.find(
+                (item) => item.port === argument.port,
+              );
+              const sources = product && world.actionExperience.items[product.itemId];
+              const source = sources?.[0];
+              const index = root.children.findIndex(
+                (step) => step.kind === 'invoke' && step.key === argument.output,
+              );
+              return (
+                !source ||
+                sources?.length !== 1 ||
+                source.ambiguous ||
+                source.actorId !== actorId ||
+                source.port !== argument.port ||
+                source.quantity < argument.quantity ||
+                index < 0 ||
+                source.occurrenceId !== `${plan.id}:step:${index + 1}`
+              );
+            }))
+        ) {
           execution.pending.push(frame);
           block('A required actual output or compatible binding is unavailable.');
           return;
@@ -988,7 +1038,11 @@ export function activityFrontier(
           block('A selected person is no longer the person originally observed for this activity.');
           return;
         }
-        if (command.type === 'equip' && isEquipped(world, actorId, command.itemId)) continue;
+        if (command.type === 'equip' && isEquipped(world, actorId, command.itemId)) {
+          invalidateActivitySelection(plan);
+          continue;
+        }
+        execution.serial++;
         const step: PlanStep = {
           id,
           command,
@@ -1036,6 +1090,11 @@ export function startLearnedActivity(
       activityLearningCopy.invocation.unknown.message,
     );
   if (
+    !matchesFixedActivityBindings(
+      method.roles,
+      world.actionExperience.acquisitions[actorId]![methodId]!.bindings,
+      bindings,
+    ) ||
     Object.keys(bindings).length !== Object.keys(method.roles).length ||
     Object.entries(method.roles).some(
       ([role, requirement]) => !activityRoleCompatible(world, actorId, requirement, bindings[role]),
@@ -1062,6 +1121,7 @@ export function startLearnedActivity(
         'This activity stopped after a failed native step; choose a new attempt explicitly.',
       );
     plan.activity.bindings = cloneValue(bindings);
+    invalidateActivitySelection(plan);
     plan.activity.targetEpisodes = captureActivityTargets(world, actorId, method.root, bindings);
     plan.status = 'active';
     plan.revision++;
@@ -1078,6 +1138,7 @@ export function startLearnedActivity(
     // Revisions keep increasing across paused work so stale plan edits never match.
     revision: Math.max(actor.agency.plan?.revision ?? 0, actor.agency.suspended?.revision ?? 0) + 1,
     status: 'active',
+    intactSelection: true,
     steps: [],
     activity: {
       ...(humanInitiated ? { humanInitiated } : {}),
@@ -1278,7 +1339,14 @@ export function firstRemainingActivityCommand(
     if (
       !execution.request &&
       !acquiredActivities(world, actorId).some(
-        (method) => method.id === execution.methodId && method.executable,
+        (method) =>
+          method.id === execution.methodId &&
+          method.executable &&
+          matchesFixedActivityBindings(
+            method.roles,
+            world.actionExperience.acquisitions[actorId]![method.id]!.bindings,
+            execution.bindings,
+          ),
       )
     )
       return outcome(
@@ -1521,6 +1589,7 @@ export function startRequestedActivity(
         'The current steps pass items between them; ask again when they finish.',
       );
     // Runs after the already queued steps; nothing is previewed against today's state.
+    invalidateActivitySelection(current);
     current.activity = execution;
     current.revision++;
     actor.agency.revision++;
@@ -1547,6 +1616,7 @@ export function startRequestedActivity(
     id,
     revision: Math.max(current?.revision ?? 0, actor.agency.suspended?.revision ?? 0) + 1,
     status: 'active',
+    ...(!command.control && !command.selectionQuantity ? { intactSelection: true as const } : {}),
     steps: [],
     activity: execution,
   };

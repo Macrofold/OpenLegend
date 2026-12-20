@@ -29,17 +29,15 @@ pub(crate) fn prepare_learned_first_choice(
     id: &str,
     binding: GeometryBinding,
     prior_cook: Option<(&crate::commands::NativeCommand, bool)>,
+    world: &crate::simulation::InstalledWorld,
     budget: &ByteBudget,
 ) -> Result<CommandChoiceCursor, ExecutionError> {
-    let (command, _storage) = if let Some(speech) = method.first_speech() {
-        crate::commands::NativeCommand::learned_speech(id, actor, speech, budget)?
-    } else {
-        method.meal().ok_or(ExecutionError::UnsupportedFamily)?
-            .cook.bind(id, actor, bindings, budget)?
-    };
+    let outputs = crate::records::SqlCell::Object(indexmap::IndexMap::new());
+    let (command, _storage) = method.first(world).ok_or(ExecutionError::UnsupportedFamily)?
+        .bind(id, actor, bindings, &outputs, budget)?;
     let mut child = CommandChoiceCursor::new(command, WorkTransitionMode::Enqueue, binding, budget)?;
     if let Some((prior, approaching)) = prior_cook {
-        child.reuse_cook(prior, approaching)?;
+        child.reuse_learned_first(prior, approaching)?;
     }
     Ok(child)
 }
@@ -271,6 +269,7 @@ impl RequestedActivityCursor {
                 .as_mut()
                 .ok_or(ExecutionError::Invariant)?;
             current.activity = Some(value);
+            current.intact_selection = false;
             current.revision = current
                 .revision
                 .checked_add(1)
@@ -323,6 +322,7 @@ impl RequestedActivityCursor {
         let execution = self.execution.take().ok_or(ExecutionError::Invariant)?;
         let id = std::mem::take(&mut self.id);
         *core.physical().plan_mut(&self.actor)? = Some(ActorPlan {
+            intact_selection: true,
             result_evidence: None,
             activity: Some(execution),
             id,

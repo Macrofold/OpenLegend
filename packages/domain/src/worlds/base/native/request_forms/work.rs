@@ -542,7 +542,7 @@ fn other(
         let Some(person) = state.physical.entities.get(actor) else {
             return Ok(None);
         };
-        if !fire.heat.is_some_and(|heat| heat.lit)
+        if !fire.heat.as_ref().is_some_and(|heat| heat.lit)
             || crate::geometry::interaction_reach(
                 person,
                 fire,
@@ -881,7 +881,7 @@ pub(crate) fn gate(
         {
             return Ok(Gate::Refused);
         }
-        let Some(heat) = fire.heat.filter(|heat| heat.lit) else {
+        let Some(heat) = fire.heat.as_ref().filter(|heat| heat.lit) else {
             return Ok(Gate::Refused);
         };
         let Some(rule) = &state.installed.fire_care else {

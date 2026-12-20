@@ -2815,6 +2815,7 @@ impl PhysicalJournal {
                         .resolve_mut(entity)
                         .ok_or(ExecutionError::Invariant)?
                         .heat = Some(before);
+                    state.entities.settle_heat_memory(entity, &mut self.reservation, true)?;
                 }
                 Undo::Territorial { entity, before } => {
                     state

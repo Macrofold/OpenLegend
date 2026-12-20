@@ -17,6 +17,31 @@ pub(super) enum Retention {
     AtCapacity,
 }
 
+/// Discovery and publication use the same reinforcement limit. A still-known
+/// method with a full support list cannot take a proposal slot on each pass.
+pub(super) fn existing_support(
+    acquired: &LearningAcquisition,
+    occurrence_ids: &[String],
+    limits: &ActivityLimits,
+) -> Option<Retention> {
+    let supports = acquired
+        .body()
+        .get("supports")
+        .and_then(SqlCell::as_array)
+        .expect("validated acquisition supports");
+    let full = supports.len() as u64 >= limits.links;
+    // Withdrawn support is kept for its edit address and never revived.
+    if (full && super::read::has_support(acquired))
+        || supports
+            .iter()
+            .any(|support| same_ids(support.get("occurrenceIds"), occurrence_ids))
+    {
+        Some(Retention::Skipped)
+    } else {
+        full.then_some(Retention::AtCapacity)
+    }
+}
+
 pub(super) fn retain(
     core: &mut CoreMutation<'_>,
     history: &LearningHistory,
@@ -102,36 +127,15 @@ pub(super) fn retain(
     {
         return Ok(Retention::AtCapacity);
     }
-    let replacing_words = if let Some(acquired) = acquired {
-        let has_support = super::read::has_support(acquired);
-        // Recheck against the current acquisition at publication, including
-        // the case where another retention took place during assessment.
-        if has_support && !candidate.matches_acquired_words(acquired) {
-            return Ok(Retention::Skipped);
-        }
-        let supports = acquired
-            .body()
-            .get("supports")
-            .and_then(SqlCell::as_array)
-            .ok_or(ExecutionError::Invariant)?;
-        // Withdrawn support is kept for its edit address and never revived.
-        if supports
-            .iter()
-            .any(|support| same_ids(support.get("occurrenceIds"), &candidate.occurrence_ids))
-        {
-            return Ok(Retention::Skipped);
-        }
-        if supports.len() as u64 >= core.state.activity.limits.links {
-            return Ok(if has_support {
-                Retention::Skipped
-            } else {
-                Retention::AtCapacity
-            });
-        }
-        !has_support && candidate.text_roles().next().is_some()
-    } else {
-        false
-    };
+    if let Some(result) = acquired.and_then(|acquired| {
+        existing_support(
+            acquired,
+            &candidate.occurrence_ids,
+            &core.state.activity.limits,
+        )
+    }) {
+        return Ok(result);
+    }
     let _selected = budget.reserve(
         candidate
             .occurrence_ids
@@ -256,16 +260,6 @@ pub(super) fn retain(
     let SqlCell::Object(fields) = &mut body else {
         return Err(ExecutionError::Invariant);
     };
-    if replacing_words {
-        fields.insert("bindings".to_owned(), candidate.bindings.clone());
-        fields.insert(
-            "at".to_owned(),
-            SqlCell::Number(
-                serde_json::Number::from_f64(core.state.physical.header.sim_time)
-                    .ok_or(ExecutionError::Invariant)?,
-            ),
-        );
-    }
     let Some(SqlCell::Array(supports)) = fields.get_mut("supports") else {
         return Err(ExecutionError::Invariant);
     };
@@ -309,7 +303,6 @@ pub(super) fn retain(
         body,
         actor,
         &method,
-        &core.state.activity.language,
         &core.state.activity.limits,
         funding,
         budget,

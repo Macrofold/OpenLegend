@@ -332,6 +332,7 @@ pub(super) fn end_without_match(
     step.outcome = Some(result);
     step.result_evidence = evidence;
     plan.status = PlanStatus::Blocked;
+    plan.intact_selection = false;
     plan.revision = plan
         .revision
         .checked_add(1)

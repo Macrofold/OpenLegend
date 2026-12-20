@@ -278,6 +278,18 @@ pub(crate) struct ActivityOccurrence {
         skip_serializing_if = "Option::is_none"
     )]
     pub no_learning_control: Option<bool>,
+    /// Exact material definition used by a successful gathering result. This
+    /// survives later changes to the installed source or material definition.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub gathered_definition: Option<crate::values::DefinitionPin>,
+    /// Exact ordered children of a completed intact selection, stored only on
+    /// its terminal occurrence. Earlier children may reside in cold storage.
+    #[serde(default, deserialize_with = "deserialize_present_option", skip_serializing_if = "Option::is_none")]
+    pub selected_span: Option<Vec<String>>,
 }
 impl ActivityOccurrence {
     pub(crate) fn validate(
@@ -286,6 +298,29 @@ impl ActivityOccurrence {
         limits: &ActivityLimits,
         display: &ActivityDisplayLimits,
     ) -> Result<(), ActivityError> {
+        let completed_gather = matches!(self.command, NativeCommand::Gather { .. })
+            && self.status == ActivityStatus::Completed;
+        match (&self.gathered_definition, completed_gather) {
+            (Some(pin), true) if pin.is_valid()
+                && self.outputs.len() == 1
+                && self.outputs[0].definition_id == pin.id
+                && self.outcome.as_ref().is_some_and(|outcome| {
+                    outcome.ok && outcome.outputs.as_deref() == Some(self.outputs.as_slice())
+                }) => {}
+            (None, false) => {}
+            _ => return Err(ActivityError::InvalidStructure),
+        }
+        if self.selected_span.as_ref().is_some_and(|ids| {
+            self.parent_id.is_none() || self.status != ActivityStatus::Completed
+                || self.outcome.as_ref().is_none_or(|outcome| !outcome.ok)
+                || ids.len() < 2 || ids.len() as u64 >= limits.nodes
+                || ids.last() != Some(&self.id)
+                || ids.iter().enumerate().any(|(index, id)| {
+                    !is_safe_record_id(id) || ids[..index].contains(id)
+                })
+        }) {
+            return Err(ActivityError::InvalidStructure);
+        }
         if self.monitor_sighting.as_ref().is_some_and(|sighting| {
             !matches!(self.command, NativeCommand::Monitor { .. })
                 || self.status != ActivityStatus::Completed

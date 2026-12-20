@@ -189,6 +189,10 @@ export function createTouchDemo(
     manifest.recipeFamilies,
     manifest.activityHosts,
     manifest.rangedPolicy,
+    [],
+    [],
+    [],
+    manifest.reusableCommands,
   );
   const resident = entityGet(world.entities, defaultResidentEntityId(world))!;
   resident.actor!.senses = [COARSE_TOUCH.id];

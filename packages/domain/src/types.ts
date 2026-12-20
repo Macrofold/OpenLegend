@@ -428,6 +428,8 @@ export interface RemainsComponent {
 export interface HeatComponent {
   fuelSeconds: number;
   lit: boolean;
+  /** Private occurrence that established the current fuel or burning condition. */
+  establishedBy?: { actorId: string; occurrenceId: string };
 }
 export interface Entity extends Named {
   sensoryProgress?: import('./perception-timing.js').SensoryProgress;

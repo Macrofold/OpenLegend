@@ -18,7 +18,6 @@ use crate::language::{CanonicalJsonAnswer, CanonicalJsonRequest};
 use crate::records::SqlCell;
 use crate::text::JsText;
 use indexmap::IndexSet;
-use serde_json::value::RawValue;
 use std::{mem::size_of, sync::Arc};
 
 pub(crate) enum LearningPreparationAnswer {
@@ -49,7 +48,6 @@ pub(crate) struct LearningReadContext {
     pub(super) history: LearningHistory,
     pub(super) names: LearningTexts,
     pub(super) manifest: String,
-    pub(super) places: Vec<Option<String>>,
     pub(super) storage: ByteReservation,
 }
 pub(crate) struct PreparedActivityLearning {
@@ -57,7 +55,6 @@ pub(crate) struct PreparedActivityLearning {
     pub(super) candidates: Vec<LearningCandidate>,
     pub(super) manifest: String,
     pub(super) names: LearningTexts,
-    pub(super) places: Vec<Option<String>>,
     pub(super) visited: usize,
     pub(super) incomplete: bool,
     pub(super) examined: Vec<String>,
@@ -82,9 +79,8 @@ impl PreparedActivityLearning {
             .map(|candidate| (candidate.signature(), &candidate.description))
     }
 
-    /// Reuse surviving current acquisitions for same-word reproduction. A
-    /// concurrent acquisition with a different rendition invalidates this
-    /// prepared question batch before it can be assessed.
+    /// Rust admits only fresh object roles and explicit prior outputs.
+    /// The signature fixes every constant and the dependency structure.
     pub(crate) fn known(
         &self,
         state: &crate::simulation::SimulationState,
@@ -95,12 +91,9 @@ impl PreparedActivityLearning {
         if known.is_empty() {
             return Ok((known, storage));
         }
-        super::read::visit_current(state, self.actor_id(), budget, |method, acquisition| {
+        super::read::visit_current(state, self.actor_id(), budget, |method, _| {
             for (candidate, known) in self.candidates.iter().zip(&mut known) {
                 if candidate.signature() == method.signature() {
-                    if !candidate.matches_acquired_words(acquisition) {
-                        return Err(ExecutionError::InvalidCheckpoint);
-                    }
                     *known = true;
                 }
             }
@@ -109,23 +102,12 @@ impl PreparedActivityLearning {
         Ok((known, storage))
     }
 
-    /// The dispatch claim rechecks the saved rows. A recorded result can still
-    /// age out, or another retention can choose a different wording, before
-    /// first send without changing privacy.
+    /// A result can age out before first send without a privacy edit.
     pub(crate) fn source_results_current(
         &self,
         state: &crate::simulation::SimulationState,
         budget: &ByteBudget,
     ) -> Result<bool, ExecutionError> {
-        if self.candidates.iter().any(|candidate| {
-            candidate
-                .acquisition(&state.activity, &self.history.actor)
-                .is_some_and(|a| {
-                    super::read::has_support(a) && !candidate.matches_acquired_words(a)
-                })
-        }) {
-            return Ok(false);
-        }
         for &index in self
             .candidates
             .iter()
@@ -136,10 +118,15 @@ impl PreparedActivityLearning {
                 .rows
                 .get(index)
                 .ok_or(ExecutionError::Invariant)?;
-            if !current_preparation_for_learning(
-                &state.installed.retained.preparations,
-                &row.entry.command,
-            ) {
+            if !state
+                .activity
+                .language
+                .permits_replay(row.entry.command.kind())
+                || !current_preparation_for_learning(
+                    &state.installed.retained.preparations,
+                    &row.entry.command,
+                )
+            {
                 return Ok(false);
             }
             if let Some(evidence) = &row.entry.result_evidence
@@ -179,7 +166,6 @@ pub(crate) struct LearningPreparationCursor {
     canonical: Option<CanonicalJsonRequest>,
     names: Option<LearningTexts>,
     manifest: String,
-    places: Vec<Option<String>>,
     slices: Option<CandidateSlices>,
     pending_slice: Option<LearningSlice>,
     normalized: Option<NormalizedActivity>,
@@ -219,7 +205,6 @@ impl LearningPreparationCursor {
             canonical: None,
             names: None,
             manifest: String::new(),
-            places: Vec::new(),
             slices: None,
             pending_slice: None,
             normalized: None,
@@ -267,9 +252,9 @@ impl LearningPreparationCursor {
             history: self.history()?,
             language: &state.activity.language,
             preparations: &state.installed.retained.preparations,
+            installed: &state.installed,
             limits: &state.activity.limits,
             names: &self.names.as_ref().ok_or(ExecutionError::Invariant)?.texts,
-            places: &self.places,
             manifest: &self.manifest,
         }
         .normalize(indices, incomplete, &self.budget)
@@ -333,40 +318,11 @@ impl LearningPreparationCursor {
                         .into_parts();
                     match self.phase {
                         Phase::Keys => {
-                            let _decode = self.budget.reserve(
-                                body.len()
-                                    .checked_add(
-                                        self.history()?
-                                            .rows
-                                            .len()
-                                            .checked_add(1)
-                                            .and_then(|n| n.checked_mul(size_of::<&RawValue>()))
-                                            .ok_or(ExecutionError::Capacity)?,
-                                    )
-                                    .ok_or(ExecutionError::Capacity)?,
-                            )?;
-                            let values: Vec<&RawValue> = serde_json::from_str(&body)
-                                .map_err(|_| ExecutionError::Invariant)?;
-                            if values.len() != self.history()?.rows.len() + 1 {
-                                return Err(ExecutionError::Invariant);
-                            }
-                            self.reserve(
-                                body.len()
-                                    .checked_add(values.len() * size_of::<Option<String>>())
-                                    .ok_or(ExecutionError::Capacity)?,
-                            )?;
-                            self.manifest = values[0].get().to_owned();
-                            self.places = values[1..]
-                                .iter()
-                                .map(|v| {
-                                    if v.get() == "null" {
-                                        None
-                                    } else {
-                                        Some(v.get().to_owned())
-                                    }
-                                })
-                                .collect();
-                            drop(storage);
+                            self.manifest = body;
+                            self.storage
+                                .as_mut()
+                                .ok_or(ExecutionError::Invariant)?
+                                .merge(storage)?;
                             if self.context_only {
                                 self.phase = Phase::Context;
                             } else {
@@ -388,6 +344,7 @@ impl LearningPreparationCursor {
                                 body,
                                 storage,
                                 slice.indices,
+                                slice.seed,
                                 slice.incomplete,
                                 &core.state.activity,
                                 &self.budget,
@@ -408,13 +365,9 @@ impl LearningPreparationCursor {
                         Phase::MatchSignature => {
                             let normalized =
                                 self.normalized.take().ok_or(ExecutionError::Invariant)?;
-                            if let Some(method) = core
-                                .state
-                                .activity
-                                .library
-                                .methods
-                                .values()
-                                .find(|m| m.signature() == body)
+                            if let Some((method, _)) = core.state.activity.library
+                                .personal_match(&self.history()?.actor, &body)
+                                .filter(|(_, acquired)| super::read::has_support(acquired))
                             {
                                 let candidate = self
                                     .candidates
@@ -492,7 +445,25 @@ impl LearningPreparationCursor {
                         let entries = history
                             .rows
                             .iter()
-                            .map(|r| super::format::name_read(&r.entry, core.state))
+                            .map(|r| {
+                                if r.denied
+                                    || r.entry.actor_id != history.actor
+                                    || r.entry.revoked == Some(true)
+                                    || !r.result_eligible
+                                    || r.entry.no_learning_control == Some(true)
+                                    || r.entry.status != ActivityStatus::Completed
+                                    || r.entry.incomplete == Some(true)
+                                    || !core
+                                        .state
+                                        .activity
+                                        .language
+                                        .permits_replay(r.entry.command.kind())
+                                {
+                                    None
+                                } else {
+                                    super::format::name_read(&r.entry, core.state)
+                                }
+                            })
                             .collect();
                         self.format = Some(LearningFormatRequest::names(
                             binding,
@@ -508,34 +479,10 @@ impl LearningPreparationCursor {
                 Phase::Keys => {
                     let (manifest, _manifest) =
                         super::format::manifest_shape(core.state, &self.budget)?;
-                    let history = self.history()?;
-                    let bytes = history.rows.iter().try_fold(
-                        history
-                            .rows
-                            .len()
-                            .checked_add(1)
-                            .and_then(|n| n.checked_mul(size_of::<SqlCell>()))
-                            .ok_or(ExecutionError::Capacity)?,
-                        |n, r| {
-                            crate::experience::encoded_body_bound(r.entry.command.source_encoding())
-                                .ok()
-                                .and_then(|b| n.checked_add(b.checked_mul(2)?))
-                                .ok_or(ExecutionError::Capacity)
-                        },
-                    )?;
-                    let _projection = self.budget.reserve(bytes)?;
-                    let mut values = Vec::with_capacity(history.rows.len() + 1);
-                    values.push(manifest);
-                    for row in &history.rows {
-                        let value: SqlCell =
-                            serde_json::from_str(row.entry.command.source_encoding())
-                                .map_err(|_| ExecutionError::Invariant)?;
-                        values.push(value.get("destination").cloned().unwrap_or(SqlCell::Null));
-                    }
                     let binding = self.binding(core)?;
                     self.canonical = Some(CanonicalJsonRequest::prepare(
                         binding,
-                        &values,
+                        &manifest,
                         &self.budget,
                     )?);
                     return Ok(LearningPreparationStep::Canonical(
@@ -611,13 +558,7 @@ impl LearningPreparationCursor {
                     )?;
                     let indices = ids
                         .iter()
-                        .map(|id| {
-                            self.history()?
-                                .rows
-                                .iter()
-                                .position(|r| r.entry.id == *id)
-                                .ok_or(ExecutionError::Invariant)
-                        })
+                        .map(|id| self.history()?.index(id).ok_or(ExecutionError::Invariant))
                         .collect::<Result<Vec<_>, _>>()?;
                     let Some(normalized) = self.normalized(core.state, &indices, false)? else {
                         self.match_start += 1;
@@ -695,7 +636,6 @@ impl LearningPreparationCursor {
                         history: self.history.take().ok_or(ExecutionError::Invariant)?,
                         names: self.names.take().ok_or(ExecutionError::Invariant)?,
                         manifest: std::mem::take(&mut self.manifest),
-                        places: std::mem::take(&mut self.places),
                         storage: self.storage.take().ok_or(ExecutionError::Invariant)?,
                     }));
                 }
@@ -752,6 +692,7 @@ impl LearningPreparationCursor {
                             > core.state.activity.limits.assessment_bytes;
                     drop(assessed);
                     let mut storage = self.storage.take().ok_or(ExecutionError::Invariant)?;
+                    let visited = slices.visited();
                     storage.merge(slices.storage)?;
                     storage.resize(
                         storage
@@ -767,8 +708,7 @@ impl LearningPreparationCursor {
                             candidates: std::mem::take(&mut self.candidates),
                             manifest: std::mem::take(&mut self.manifest),
                             names: self.names.take().ok_or(ExecutionError::Invariant)?,
-                            places: std::mem::take(&mut self.places),
-                            visited: slices.visited,
+                            visited,
                             incomplete: slices.incomplete,
                             examined: slices.examined,
                             more: slices.more,
@@ -789,10 +729,8 @@ impl LearningPreparationCursor {
         fn target(command: &crate::commands::NativeCommand) -> Option<&str> {
             use crate::commands::NativeCommand::*;
             match command {
-                Say { target_id, .. } => target_id.as_deref(),
-                StatusEffect { target_id, .. }
-                | Follow { target_id, .. }
-                | Strike { target_id, .. } => Some(target_id),
+                Gather { target_id, .. } | TendFire { target_id, .. } => Some(target_id),
+                Cook { heat_id, .. } => Some(heat_id),
                 _ => None,
             }
         }
@@ -809,6 +747,10 @@ impl LearningPreparationCursor {
                 || row.entry.revoked == Some(true)
                 || candidate.indices.contains(&at)
                 || row.entry.actor_id != history.actor
+                || !state
+                    .activity
+                    .language
+                    .permits_replay(row.entry.command.kind())
             {
                 continue;
             }
@@ -844,8 +786,18 @@ impl LearningPreparationCursor {
         &mut self,
         state: &crate::simulation::SimulationState,
     ) -> Result<(), ExecutionError> {
-        self.reserve(state.activity.library.methods.len() * size_of::<usize>())?;
-        for method in state.activity.library.methods.values() {
+        let actor = self.history()?.actor.as_str();
+        let Some(owner) = state.activity.library.acquisitions.get(actor) else {
+            return Ok(());
+        };
+        self.reserve(owner.len() * size_of::<usize>())?;
+        for (id, acquisition) in owner {
+            if !super::read::has_support(acquisition) {
+                continue;
+            }
+            let Some(method) = state.activity.library.methods.get(id) else {
+                return Err(ExecutionError::Invariant);
+            };
             if let Some(children) = method
                 .body()
                 .get("root")

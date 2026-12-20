@@ -4,6 +4,7 @@
 use super::*;
 mod event;
 mod hydration;
+mod hearth_evidence;
 mod learning;
 mod learning_save;
 mod production;
@@ -48,6 +49,8 @@ impl PendingActivityResult {
 // These are the bounded fields changed by action lifecycle operations. Identity,
 // command, object bindings and the rest of actor/history are never copied.
 struct MutableRecord {
+    gathered_definition: Option<crate::values::DefinitionPin>,
+    selected_span: Option<Vec<String>>,
     monitor_sighting: Option<Box<crate::plans::visual_monitor::MonitorSighting>>,
     action_id: String,
     status: ActivityStatus,
@@ -66,6 +69,8 @@ struct MutableRecord {
 impl MutableRecord {
     fn heap_bound(entry: &ActivityOccurrence) -> Option<usize> {
         heap_sum([
+            entry.gathered_definition.heap_bytes()?,
+            entry.selected_span.heap_bytes()?,
             entry.monitor_sighting.heap_bytes()?,
             entry.action_id.heap_bytes()?,
             entry.view.heap_bytes()?,
@@ -80,6 +85,8 @@ impl MutableRecord {
     }
     fn capture(entry: &ActivityOccurrence) -> Self {
         Self {
+            gathered_definition: entry.gathered_definition.clone(),
+            selected_span: entry.selected_span.clone(),
             monitor_sighting: entry.monitor_sighting.clone(),
             action_id: entry.action_id.clone(),
             status: entry.status,
@@ -97,6 +104,8 @@ impl MutableRecord {
         }
     }
     fn restore(self, entry: &mut ActivityOccurrence) {
+        entry.gathered_definition = self.gathered_definition;
+        entry.selected_span = self.selected_span;
         entry.monitor_sighting = self.monitor_sighting;
         entry.action_id = self.action_id;
         entry.status = self.status;
@@ -1246,6 +1255,19 @@ impl ActivityJournal {
         let id = entry.id.clone();
         let technical = result.code == crate::commands::NAVIGATION_TECHNICAL;
         let outputs = result.outputs.as_deref().unwrap_or_default();
+        let gathered_definition = if result.ok && matches!(entry.command, NativeCommand::Gather { .. }) {
+            let [output] = outputs else {
+                return Err(ActivityError::InvalidStructure);
+            };
+            let pin = &item_definitions
+                .get(&output.definition_id)
+                .ok_or(ActivityError::InvalidStructure)?
+                .pin;
+            self.reserve(pin.heap_bytes().ok_or(ActivityError::Capacity)?)?;
+            Some(pin.clone())
+        } else {
+            None
+        };
         let produced = self.produced_fact(outputs, item_definitions, &state.limits)?;
         self.record_item_sources(state, actor, &id, outputs)?;
         let metadata = super::residency::MetadataBefore::capture(state, Some(actor), &[action_id])?;
@@ -1296,6 +1318,7 @@ impl ActivityJournal {
         if let Some(outputs) = &result.outputs {
             entry.outputs = outputs.clone();
         }
+        entry.gathered_definition = gathered_definition;
         entry.outcome = Some(result);
         entry.validate(actor, &state.limits, &state.display)?;
         state.active.shift_remove(action_id);
@@ -1387,5 +1410,97 @@ impl ActivityJournal {
         self.settle_record(state, &actor, &id)?;
         self.pending.remove(&(actor, id));
         Ok(evidence)
+    }
+
+    /// Persist the plan owner's explicit closure and wake discovery through
+    /// the existing cursor. There is no action-history scan here: the last
+    /// completed child is resident, and discovery hydrates earlier IDs later.
+    pub(crate) fn record_selected_span(
+        &mut self,
+        state: &mut ActivityState,
+        actor: &str,
+        plan: &str,
+        ids: Vec<String>,
+        mut storage: ByteReservation,
+    ) -> Result<(), ActivityError> {
+        let Some(id) = ids.last() else {
+            return Ok(());
+        };
+        let Some(record) = state
+            .collections
+            .get(actor)
+            .and_then(|owner| owner.records.get(id))
+        else {
+            return Ok(());
+        };
+        let entry = &record.occurrence;
+        if entry.parent_id.as_deref() != Some(plan)
+            || entry.status != ActivityStatus::Completed
+            || entry.outcome.as_ref().is_none_or(|outcome| !outcome.ok)
+            || entry.selected_span.is_some()
+            || self.is_pending(actor, id)
+        {
+            return Ok(());
+        }
+        let encoded = crate::encoding::json_record_len(entry)
+            .ok()
+            .and_then(|bytes| bytes.checked_add(crate::encoding::json_record_len(&ids).ok()?))
+            .and_then(|bytes| bytes.checked_add(",\"selectedSpan\":".len()))
+            .ok_or(ActivityError::Capacity)?;
+        if encoded as u64 > state.limits.record_bytes {
+            // Optional proof cannot displace the actual bounded result record.
+            return Ok(());
+        }
+        let cursor = state
+            .learning
+            .get(actor)
+            .ok_or(ActivityError::InvalidStructure)?;
+        let wake = !cursor.pending.contains(id);
+        let examined = cursor
+            .examined
+            .as_ref()
+            .is_some_and(|ids| ids.contains(id));
+        let pending_capacity = cursor.pending.capacity();
+        storage
+            .resize(ids.heap_bytes().ok_or(ActivityError::Capacity)?)
+            .map_err(|_| ActivityError::Capacity)?;
+        self.reservation
+            .merge(storage)
+            .map_err(|_| ActivityError::Capacity)?;
+        self.reserve(id.len())?;
+        let id = id.clone();
+        self.record_before(state, actor, &id)?;
+        if wake || examined {
+            self.reserve(
+                id.len()
+                    .checked_add((pending_capacity + 1) * 2 * size_of::<String>())
+                    .ok_or(ActivityError::Capacity)?,
+            )?;
+            let metadata = super::residency::MetadataBefore::capture(state, Some(actor), &[])?;
+            self.learning_before(state, actor)?;
+            let cursor = state
+                .learning
+                .get_mut(actor)
+                .ok_or(ActivityError::InvalidStructure)?;
+            if let Some(examined) = &mut cursor.examined {
+                examined.retain(|existing| existing != &id);
+            }
+            if wake {
+                cursor.pending.push(id.clone());
+                if cursor.pending.len() as u64 > state.limits.page {
+                    cursor.pending.remove(0);
+                }
+            }
+            state.settle_metadata(metadata, Some(actor), &[], &mut self.reservation)?;
+        }
+        let entry = &mut state
+            .collections
+            .get_mut(actor)
+            .and_then(|owner| owner.records.get_mut(&id))
+            .ok_or(ActivityError::InvalidStructure)?
+            .occurrence;
+        entry.selected_span = Some(ids);
+        entry.validate(actor, &state.limits, &state.display)?;
+        self.settle_record(state, actor, &id)
     }
 }

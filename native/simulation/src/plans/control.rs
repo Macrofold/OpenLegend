@@ -460,11 +460,12 @@ impl PlanControlCursor {
                 Phase::CancelReport => {
                     {
                         let mut physical = core.physical();
-                        physical
+                        let plan = physical
                             .plan_mut(&self.actor)?
                             .as_mut()
-                            .ok_or(ExecutionError::Invariant)?
-                            .status = PlanStatus::Cancelled;
+                            .ok_or(ExecutionError::Invariant)?;
+                        plan.status = PlanStatus::Cancelled;
+                        plan.intact_selection = false;
                     }
                     if !matches!(self.kind, PlanControlKind::Cancel { summarize: false }) {
                         self.report(core, false)?;
@@ -668,6 +669,7 @@ impl PlanControlCursor {
                         .plan_mut(&self.actor)?
                         .as_mut()
                         .ok_or(ExecutionError::Invariant)?;
+                    plan.intact_selection = false;
                     plan.revision = plan
                         .revision
                         .checked_add(1)
