@@ -14,7 +14,7 @@ use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::GeometryBinding;
 use crate::host::retained_size::{HeapBytes, map_storage};
 use crate::host::{ByteBudget, ByteReservation, CandidateKey};
-use crate::language::{CanonicalJsonAnswer, CanonicalJsonRequest};
+use crate::language::{CanonicalJsonAnswer, CanonicalJsonRequest, PreparedCanonicalJson};
 use crate::records::SqlCell;
 use crate::text::JsText;
 use indexmap::IndexSet;
@@ -32,6 +32,10 @@ pub(crate) enum LearningPreparationStep<'a> {
     Complete(Arc<PreparedActivityLearning>),
     Context(LearningReadContext),
 }
+enum Purpose {
+    Discover,
+    Publish { verify_candidates: bool },
+}
 enum Phase {
     History,
     Names,
@@ -47,14 +51,12 @@ enum Phase {
 pub(crate) struct LearningReadContext {
     pub(super) history: LearningHistory,
     pub(super) names: LearningTexts,
-    pub(super) manifest: String,
+    pub(super) manifest: Option<PreparedCanonicalJson>,
     pub(super) storage: ByteReservation,
 }
 pub(crate) struct PreparedActivityLearning {
     pub(super) history: LearningHistory,
     pub(super) candidates: Vec<LearningCandidate>,
-    pub(super) manifest: String,
-    pub(super) names: LearningTexts,
     pub(super) visited: usize,
     pub(super) incomplete: bool,
     pub(super) examined: Vec<String>,
@@ -159,13 +161,13 @@ impl Serialize for PreparedActivityLearning {
 }
 pub(crate) struct LearningPreparationCursor {
     phase: Phase,
-    context_only: bool,
+    purpose: Purpose,
     history_cursor: Option<LearningHistoryCursor>,
     history: Option<LearningHistory>,
     format: Option<Arc<LearningFormatRequest>>,
     canonical: Option<CanonicalJsonRequest>,
     names: Option<LearningTexts>,
-    manifest: String,
+    manifest: Option<PreparedCanonicalJson>,
     slices: Option<CandidateSlices>,
     pending_slice: Option<LearningSlice>,
     normalized: Option<NormalizedActivity>,
@@ -198,13 +200,13 @@ impl LearningPreparationCursor {
         )?;
         Ok(Self {
             phase: Phase::History,
-            context_only: false,
+            purpose: Purpose::Discover,
             history_cursor: Some(LearningHistoryCursor::new(core, actor, key, budget)?),
             history: None,
             format: None,
             canonical: None,
             names: None,
-            manifest: String::new(),
+            manifest: None,
             slices: None,
             pending_slice: None,
             normalized: None,
@@ -222,13 +224,14 @@ impl LearningPreparationCursor {
     pub(super) fn from_history(
         core: &mut CoreMutation<'_>,
         history: LearningHistory,
+        verify_candidates: bool,
         key: CandidateKey,
         budget: &ByteBudget,
     ) -> Result<Self, ExecutionError> {
         let mut value = Self::new(core, &history.actor, key, budget)?;
         value.history_cursor = None;
         value.history = Some(history);
-        value.context_only = true;
+        value.purpose = Purpose::Publish { verify_candidates };
         value.phase = Phase::Names;
         Ok(value)
     }
@@ -242,12 +245,25 @@ impl LearningPreparationCursor {
     fn history(&self) -> Result<&LearningHistory, ExecutionError> {
         self.history.as_ref().ok_or(ExecutionError::Invariant)
     }
+    fn begin_grouping(&mut self, state: &ActivityState) -> Result<(), ExecutionError> {
+        self.phase = match self.purpose {
+            Purpose::Publish { .. } => Phase::Context,
+            Purpose::Discover => {
+                self.slices = Some(CandidateSlices::new(self.history()?, state, &self.budget)?);
+                Phase::Discover
+            }
+        };
+        Ok(())
+    }
     fn normalized(
         &self,
         state: &crate::simulation::SimulationState,
         indices: &[usize],
         incomplete: bool,
     ) -> Result<Option<NormalizedActivity>, ExecutionError> {
+        let Some(manifest) = &self.manifest else {
+            return Ok(None);
+        };
         NormalizationRead {
             history: self.history()?,
             language: &state.activity.language,
@@ -255,7 +271,7 @@ impl LearningPreparationCursor {
             installed: &state.installed,
             limits: &state.activity.limits,
             names: &self.names.as_ref().ok_or(ExecutionError::Invariant)?.texts,
-            manifest: &self.manifest,
+            manifest: &manifest.body,
         }
         .normalize(indices, incomplete, &self.budget)
     }
@@ -289,8 +305,19 @@ impl LearningPreparationCursor {
                         .ok_or(ExecutionError::Invariant)?
                         .finish(answer)?;
                     if matches!(self.phase, Phase::Names) {
+                        let needs_signature = match self.purpose {
+                            Purpose::Discover => {
+                                super::discovery::may_need_signature(self.history()?, &output)
+                            }
+                            Purpose::Publish { verify_candidates } => verify_candidates,
+                        };
                         self.names = Some(output);
-                        self.phase = Phase::Keys;
+                        if needs_signature {
+                            // Project the definitions before allocating the grouping index.
+                            self.phase = Phase::Keys;
+                        } else {
+                            self.begin_grouping(&core.state.activity)?;
+                        }
                     } else {
                         for (candidate, text) in self.candidates.iter_mut().zip(output.texts) {
                             candidate.description = text.ok_or(ExecutionError::Invariant)?;
@@ -310,31 +337,18 @@ impl LearningPreparationCursor {
                         .as_mut()
                         .ok_or(ExecutionError::Invariant)?
                         .validate(&answer)?;
-                    let (body, storage) = self
+                    let prepared = self
                         .canonical
                         .take()
                         .ok_or(ExecutionError::Invariant)?
-                        .finish(answer)?
-                        .into_parts();
+                        .finish(answer)?;
                     match self.phase {
                         Phase::Keys => {
-                            self.manifest = body;
-                            self.storage
-                                .as_mut()
-                                .ok_or(ExecutionError::Invariant)?
-                                .merge(storage)?;
-                            if self.context_only {
-                                self.phase = Phase::Context;
-                            } else {
-                                self.slices = Some(CandidateSlices::new(
-                                    self.history()?,
-                                    &core.state.activity,
-                                    &self.budget,
-                                )?);
-                                self.phase = Phase::Discover;
-                            }
+                            self.manifest = Some(prepared);
+                            self.begin_grouping(&core.state.activity)?;
                         }
                         Phase::Signature => {
+                            let (body, storage) = prepared.into_parts();
                             let normalized =
                                 self.normalized.take().ok_or(ExecutionError::Invariant)?;
                             let slice =
@@ -363,9 +377,13 @@ impl LearningPreparationCursor {
                             self.phase = Phase::Discover;
                         }
                         Phase::MatchSignature => {
+                            let (body, _storage) = prepared.into_parts();
                             let normalized =
                                 self.normalized.take().ok_or(ExecutionError::Invariant)?;
-                            if let Some((method, _)) = core.state.activity.library
+                            if let Some((method, _)) = core
+                                .state
+                                .activity
+                                .library
                                 .personal_match(&self.history()?.actor, &body)
                                 .filter(|(_, acquired)| super::read::has_support(acquired))
                             {
@@ -477,7 +495,8 @@ impl LearningPreparationCursor {
                     ));
                 }
                 Phase::Keys => {
-                    crate::runtime::AE_MANIFEST_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    crate::runtime::AE_MANIFEST_COUNT
+                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let (manifest, _manifest) =
                         super::format::manifest_shape(core.state, &self.budget)?;
                     let binding = self.binding(core)?;
@@ -636,7 +655,7 @@ impl LearningPreparationCursor {
                     return Ok(LearningPreparationStep::Context(LearningReadContext {
                         history: self.history.take().ok_or(ExecutionError::Invariant)?,
                         names: self.names.take().ok_or(ExecutionError::Invariant)?,
-                        manifest: std::mem::take(&mut self.manifest),
+                        manifest: self.manifest.take(),
                         storage: self.storage.take().ok_or(ExecutionError::Invariant)?,
                     }));
                 }
@@ -707,8 +726,6 @@ impl LearningPreparationCursor {
                         PreparedActivityLearning {
                             history,
                             candidates: std::mem::take(&mut self.candidates),
-                            manifest: std::mem::take(&mut self.manifest),
-                            names: self.names.take().ok_or(ExecutionError::Invariant)?,
                             visited,
                             incomplete: slices.incomplete,
                             examined: slices.examined,

@@ -32,6 +32,11 @@ pub(crate) struct LearningPublicationRequest {
     #[serde(skip)]
     pub protected: bool,
 }
+impl LearningPublicationRequest {
+    fn requires_proof(&self, index: usize) -> bool {
+        self.dispatched || matches!(self.judgments.get(index), Some(LearningJudgment::Retain))
+    }
+}
 pub(crate) enum LearningPublicationAnswer {
     History(LearningHistoryAnswer),
     Format(LearningFormatAnswer),
@@ -182,6 +187,7 @@ impl LearningPublicationCursor {
             self.context = Some(LearningPreparationCursor::from_history(
                 core,
                 history,
+                (0..self.batch.candidates.len()).any(|at| self.request.requires_proof(at)),
                 self.key,
                 &self.budget,
             )?);
@@ -324,21 +330,23 @@ impl LearningPublicationCursor {
         // read. Neither a matching signature nor an already-known acquisition
         // can substitute for the actual ordered span or dependency links.
         let mut grouping = GroupingRead::new(&context.history, &core.state.activity, budget)?;
-        let read = NormalizationRead {
-            history: &context.history,
-            language: &core.state.activity.language,
-            preparations: &core.state.installed.retained.preparations,
-            installed: &core.state.installed,
-            limits: &core.state.activity.limits,
-            names: &context.names.texts,
-            manifest: &context.manifest,
-        };
         for (at, candidate) in batch.candidates.iter().enumerate() {
-            if !request.dispatched
-                && !matches!(request.judgments.get(at), Some(LearningJudgment::Retain))
-            {
+            if !request.requires_proof(at) {
                 continue;
             }
+            let read = NormalizationRead {
+                history: &context.history,
+                language: &core.state.activity.language,
+                preparations: &core.state.installed.retained.preparations,
+                installed: &core.state.installed,
+                limits: &core.state.activity.limits,
+                names: &context.names.texts,
+                manifest: &context
+                    .manifest
+                    .as_ref()
+                    .ok_or(ExecutionError::Invariant)?
+                    .body,
+            };
             let Some(seed) = grouping.remap(&batch.history, candidate.seed) else {
                 return Ok(false);
             };

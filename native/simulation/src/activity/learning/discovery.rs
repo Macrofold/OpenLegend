@@ -29,6 +29,32 @@ fn causal(relation: ConnectionKind) -> bool {
     matches!(relation, ConnectionKind::Material | ConnectionKind::State)
 }
 
+fn has_grouping(entry: &ActivityOccurrence) -> bool {
+    entry.connections.iter().any(|c| causal(c.relation)) || entry.selected_span.is_some()
+}
+
+/// Every replayable slice needs two named actions and a named consumer
+/// (material/state link) or terminal (intact selection). Check all rows:
+/// even an excluded endpoint can lead to a valid earlier pair. This is
+/// only a work gate. Discovery still owns grouping, visits and progress.
+pub(super) fn may_need_signature(
+    history: &LearningHistory,
+    names: &super::format::LearningTexts,
+) -> bool {
+    let mut named = 0;
+    let mut linked = false;
+    for (row, name) in history.rows.iter().zip(&names.texts) {
+        if name.is_some() {
+            named += 1;
+            linked |= has_grouping(&row.entry);
+            if named >= 2 && linked {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// The index is prepared once per scoped read, including publication of a
 /// complete batch. Proof work consumes the existing discovery visit allowance.
 pub(super) struct GroupingRead {
@@ -268,8 +294,7 @@ impl CandidateSlices {
                 (history.is_seed(at)
                     && permitted(row, &history.actor)
                     && entry.status == ActivityStatus::Completed
-                    && (entry.connections.iter().any(|c| causal(c.relation))
-                        || entry.selected_span.is_some())
+                    && has_grouping(entry)
                     && prior.is_none_or(|p| !p.contains(&entry.id)))
                 .then_some(at)
             })
