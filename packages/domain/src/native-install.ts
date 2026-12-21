@@ -1,9 +1,5 @@
 import { INVOCATION_LIMITS, RESOLUTION_LIMITS } from './action-capabilities.js';
 import { activityLearningLanguage } from './native-command-contracts.js';
-import {
-  ACTIVITY_LEARNING_PREPARATION,
-  ACTIVITY_LEARNING_FAILURE_CODES,
-} from './activity-learning.js';
 import { MOVEMENT, SPATIAL_LIMITS } from '@open-legend/spatial';
 import { ACTIVITY_DISPLAY_BYTES, ACTIVITY_LIMITS } from './action-experience.js';
 import { MAX_CHANGE_SCOPES } from './dependencies.js';
@@ -66,9 +62,8 @@ export function validateNativeDefinitions(
   }
 }
 
-/** Native execution installs the same operational limits as the source runtime.
- * Keep their semantic owners above; this is a detached installation descriptor,
- * not another set of gameplay defaults.
+/** Installed operational settings reuse the limits from their owning modules.
+ * The native learner's history preparation bounds belong to this descriptor.
  */
 export const nativeSetupSettings = immutableDataSnapshot({
   work: WORK_LIMITS,
@@ -79,8 +74,13 @@ export const nativeSetupSettings = immutableDataSnapshot({
   activity: ACTIVITY_LIMITS,
   activityLearning: {
     ...activityLearningLanguage(),
-    preparation: ACTIVITY_LEARNING_PREPARATION,
-    failureCodes: ACTIVITY_LEARNING_FAILURE_CODES,
+    preparation: {
+      page: 128,
+      rows: 512,
+      bytes: 4 * 1024 * 1024,
+      linkPasses: 12,
+    },
+    failureCodes: ['miss'],
   },
   activityDisplayBytes: ACTIVITY_DISPLAY_BYTES,
   nativeResponse: NATIVE_RESPONSE_LIMITS,

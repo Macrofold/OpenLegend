@@ -1,5 +1,5 @@
-import { entityGet, entityValues } from './entity-collection.js';
-import { initializeAppraisalWork, ownsAppraisalWork } from './appraisals.js';
+import { entityGet } from './entity-collection.js';
+import { ownsAppraisalWork } from './appraisals.js';
 import { ownsCoachingWork } from './coaching.js';
 import { canonicalJson, contentLabel } from './events.js';
 import { isDraft, original } from 'immer';
@@ -223,21 +223,6 @@ export function chargeStatusWork(
   chargeInvocation(world, state.episode, { tests: cost.tests, effects: cost.effects });
 }
 
-/** Startup/restore initializes only absent allocations for existing native episodes.
- * Existing interval progress is retained, so reload cannot refill a live root. */
-export function initializeNativeWork(world: WorldState): void {
-  initializeAppraisalWork(world);
-  const definitions = new Map(
-    world.statusEffectPolicy.definitions.map((definition) => [definition.id, definition]),
-  );
-  for (const entity of entityValues(world.entities))
-    for (const [id, state] of Object.entries(entity.statusEffects ?? {})) {
-      if (!state.active) continue;
-      const definition = definitions.get(state.contribution?.definitionId ?? id);
-      if (!definition) throw new Error('Saved work has no installed definition.');
-      admitStatusWork(world, entity, definition, state.episode);
-    }
-}
 export function validateNativeWork(world: WorldState): void {
   const definitions = new Map(
     world.statusEffectPolicy.definitions.map((definition) => [definition.id, definition]),

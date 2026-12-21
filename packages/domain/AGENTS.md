@@ -1,6 +1,6 @@
 # Domain
 
-This subtree owns authoritative simulation. Keep I/O and orchestration outside it; preserve saved RNG, simulation-time semantics, phase order and serializable state.
+This subtree owns authored world definitions and offline opening preparation. Rust in `native/simulation` owns live transitions and activity learning. Keep I/O and orchestration outside it; preserve saved RNG, simulation-time semantics, phase order and serializable state.
 
 Use the existing [kernel](src/kernel.ts), [draft boundary](src/draft.ts) and semantic mutation owners. Immer drafts must not escape the domain boundary. Preserve unchanged identity where caches/persistence depend on it; derived indexes are rebuildable, not a second authority. Do not deep-copy entire worlds for a local change.
 

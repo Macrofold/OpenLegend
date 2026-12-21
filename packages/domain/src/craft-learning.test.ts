@@ -7,8 +7,8 @@ import { entityGet, entityValues } from './entity-collection.js';
 import { createItemLot, custodian, itemContainerCapacity } from './objects.js';
 import { freezeWorld } from './draft.js';
 import { PLAYER_ID } from './data.js';
-import { normalizeActivity, retainActivity } from './activity-learning.js';
-import { ACTIVITY_LIMITS, occurrenceFor } from './action-experience.js';
+import { canonicalJson } from './events.js';
+import { ACTIVITY_LIMITS, occurrenceFor, type ActivityMethod } from './action-experience.js';
 import { activityManifest, validateWorldModules } from './world-modules.js';
 import type { Command, WorldState } from './types.js';
 
@@ -73,61 +73,123 @@ function makeAndSetDown(world: WorldState, recipeId: string, id: string) {
     (entry) => entry.command.id === `${id}-drop`,
   )!;
   expect(dropped.status).toBe('completed');
-  return { world, itemId, entries: [occurrenceFor(world, PLAYER_ID, action.id)!, dropped] };
+  const crafted = occurrenceFor(world, PLAYER_ID, action.id)!;
+  expect(dropped.connections).toContainEqual({
+    from: crafted.id,
+    relation: 'support',
+    port: crafted.outputs[0]!.port,
+  });
+  return { world, itemId, crafted, dropped };
 }
 
-describe('ordinary learned manufacture', () => {
-  it('retains a craft/output method and replays through current ordinary manufacture', () => {
+describe('ordinary manufacture and produced items', () => {
+  it('executes a saved craft and drop method with the newly produced pouch', () => {
     const f = fixture();
     const ordinary = makeAndSetDown(f.world, f.recipeId, 'ordinary');
-    const canonical = JSON.stringify(ordinary.entries);
-    const candidate = normalizeActivity(ordinary.world, PLAYER_ID, ordinary.entries)!;
-    expect(candidate).toBeDefined();
-    expect(JSON.stringify(candidate.method.root)).toContain('"output"');
-    expect(JSON.stringify(ordinary.entries)).toBe(canonical);
-    expect(new TextEncoder().encode(JSON.stringify(candidate.method)).length).toBeLessThanOrEqual(
+    const sources = [ordinary.crafted, ordinary.dropped];
+    const canonical = structuredClone(sources);
+    const recipe = ordinary.world.recipes[f.recipeId]!;
+    const [output] = recipe.outputs;
+    expect(ordinary.crafted.outputs).toEqual([
+      {
+        port: output!.port,
+        definitionId: output!.definition.id,
+        quantity: 1,
+        itemId: ordinary.itemId,
+      },
+    ]);
+    const name = 'Make a pouch and set it down';
+    const manifest = activityManifest(ordinary.world);
+    const meaning: Pick<ActivityMethod, 'executable' | 'manifest' | 'roles' | 'root'> = {
+      manifest,
+      executable: true,
+      roles: {},
+      root: {
+        kind: 'sequence',
+        name,
+        children: [
+          {
+            kind: 'invoke',
+            key: 'make',
+            name: recipe.name,
+            command: 'craft',
+            args: { recipeId: { literal: recipe.id } },
+            outputs: [{ port: output!.port, definitionId: output!.definition.id, quantity: 1 }],
+          },
+          {
+            kind: 'invoke',
+            key: 'set-down',
+            name: 'Set the pouch down',
+            command: 'drop',
+            args: {
+              itemId: { output: 'make', port: output!.port, quantity: 1 },
+              quantity: { literal: 1 },
+            },
+          },
+        ],
+      },
+    };
+    const method: ActivityMethod = {
+      ...meaning,
+      id: 'fixture-craft-and-drop',
+      name,
+      signature: canonicalJson(meaning),
+    };
+    expect(new TextEncoder().encode(JSON.stringify(method)).length).toBeLessThanOrEqual(
       ACTIVITY_LIMITS.recordBytes,
     );
-    const changedMeaning = structuredClone(ordinary.world);
-    // A definition edit still invalidates learned work without a version bump.
-    changedMeaning.moduleManifest.appraisals!.definitions[0]!.label += ' changed';
-    expect(activityManifest(changedMeaning)).not.toBe(candidate.method.manifest);
-    expect(retainActivity(changedMeaning, PLAYER_ID, candidate)).toBeUndefined();
     let world = structuredClone(ordinary.world);
-    const methodId = retainActivity(world, PLAYER_ID, candidate)!;
-    expect(methodId).toBeTruthy();
+    // Supply the retained method explicitly. This fixture exercises execution and admission.
+    world.actionExperience.methods[method.id] = method;
+    world.actionExperience.acquisitions[PLAYER_ID] = {
+      [method.id]: {
+        id: method.id,
+        methodId: method.id,
+        actorId: PLAYER_ID,
+        at: world.simTime,
+        supports: [
+          {
+            occurrenceIds: sources.map((source) => source.id),
+            evidenceIds: sources.flatMap((source) => source.evidenceIds),
+            revoked: false,
+          },
+        ],
+        status: 'tentative',
+        bindings: {},
+      },
+    };
     world = freezeWorld(world);
     expect(itemContainerCapacity(world, entityGet(world.entities, ordinary.itemId)!)).toBe(8);
+    expect(entityGet(world.entities, custodian(world, ordinary.itemId))!.kind).toBe('item-pile');
     validateWorldModules(world);
+    const replay = {
+      type: 'activity',
+      actorId: PLAYER_ID,
+      id: 'ordinary-replay',
+      methodId: method.id,
+      bindings: {},
+    } satisfies Command;
+    const changedMeaning = structuredClone(world);
+    // A definition edit invalidates the method without a version bump.
+    changedMeaning.moduleManifest.appraisals!.definitions[0]!.label += ' changed';
+    expect(activityManifest(changedMeaning)).not.toBe(method.manifest);
+    expect(executeCommand(freezeWorld(changedMeaning), replay).outcome.code).toBe('unknown-method');
     const withoutManufacture = structuredClone(world);
     withoutManufacture.moduleManifest.activityHosts =
       withoutManufacture.moduleManifest.activityHosts.filter(
         (pin) => pin.id !== 'base:manufacturing',
       );
-    const stale = executeCommand(freezeWorld(withoutManufacture), {
-      type: 'activity',
-      actorId: PLAYER_ID,
-      id: 'unsupported-replay',
-      methodId,
-      bindings: candidate.bindings,
-    });
-    expect(stale.outcome.ok).toBe(false);
-    world = perform(world, {
-      type: 'activity',
-      id: 'ordinary-replay',
-      methodId,
-      bindings: candidate.bindings,
-    } as Command);
-    world = advance(world, world.recipes[f.recipeId]!.workSeconds + 2);
-    const definitionId = world.recipes[f.recipeId]!.outputs[0]!.definition.id;
+    expect(executeCommand(freezeWorld(withoutManufacture), replay).outcome.ok).toBe(false);
+    world = perform(world, replay);
+    world = advance(world, recipe.workSeconds + 2);
     const outputs = entityValues(world.entities).filter(
-      (body) => body.item?.definitionPin.id === definitionId && !body.retirement,
+      (body) => body.item?.definitionPin.id === output!.definition.id && !body.retirement,
     );
     expect(outputs).toHaveLength(2);
     const fresh = outputs.find((body) => body.id !== ordinary.itemId)!;
     expect(fresh).toBeDefined();
     expect(itemContainerCapacity(world, fresh)).toBe(8);
-    expect(custodian(world, fresh.id)).not.toBe(PLAYER_ID);
+    expect(entityGet(world.entities, custodian(world, fresh.id))!.kind).toBe('item-pile');
     expect(
       world.actionExperience.occurrences[PLAYER_ID]!.some(
         (entry) =>
@@ -136,6 +198,9 @@ describe('ordinary learned manufacture', () => {
           entry.command.itemId === fresh.id,
       ),
     ).toBe(true);
+    expect(sources.map((source) => occurrenceFor(world, PLAYER_ID, source.actionId))).toEqual(
+      canonical,
+    );
     validateWorldModules(world);
   });
 });

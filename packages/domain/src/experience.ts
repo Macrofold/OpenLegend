@@ -17,7 +17,7 @@ import { recognitionSupportSources } from './worlds/base/recognition.js';
 import { entityGet, entityHas, entityValues } from './entity-collection.js';
 import { revokePracticeSupport } from './practical-competence.js';
 import { revokeCombatEvidence } from './combat-encounters.js';
-import { retainedActivityEvidence, revokeActivityEvidence } from './activity-learning.js';
+import { retainedActivityEvidence, revokeActivityEvidence } from './action-experience.js';
 import { revokeInventoryInspection } from './inventory-inspection.js';
 import {
   invalidateAppraisals,

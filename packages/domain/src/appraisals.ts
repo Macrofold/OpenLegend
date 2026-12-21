@@ -1118,11 +1118,6 @@ export function invalidateAppraisals(world: WorldState, actorId: string): void {
   changed(world, actorId);
 }
 
-export function initializeAppraisalWork(world: WorldState): void {
-  for (const entries of Object.values(world.appraisals ?? {}))
-    for (const record of Object.values(entries))
-      if (record.state === 'active') reserveRecord(world, record);
-}
 export function ownsAppraisalWork(
   world: WorldState,
   id: string,

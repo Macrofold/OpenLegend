@@ -6,10 +6,10 @@ import {
 } from './world-composition.js';
 import { appendTemporalReceipt } from './temporal-evidence.js';
 import activityResultCopy from './activity-result-copy.json' with { type: 'json' };
-import activityLearningCopy from './activity-learning-copy.json' with { type: 'json' };
 import { hasMemory } from './living.js';
 import {
   accountResultEvidence,
+  resultEvidenceId,
   validResultEvidence,
   type ResultEvidence,
 } from './result-evidence.js';
@@ -558,7 +558,6 @@ export function renderActivity(
 ): string {
   return projectActivity(view, header).text;
 }
-export const ACTIVITY_SYNTAX = activityLearningCopy.syntax;
 
 export function occurrenceFor(
   world: WorldState,
@@ -566,6 +565,44 @@ export function occurrenceFor(
   actionId: string,
 ): ActivityOccurrence | undefined {
   return world.actionExperience.occurrences[actorId]?.find((entry) => entry.actionId === actionId);
+}
+
+/** An independently retained method keeps its causal edit address, not personal
+ * replay of expired raw results. Cold edit preparation supplies linked occurrences. */
+export function retainedActivityEvidence(
+  world: WorldState,
+  actorId: string,
+  sourceId: string,
+): boolean {
+  const occurrenceId =
+    world.actionExperience.occurrences[actorId]?.find(
+      (entry) => resultEvidenceId(entry.resultEvidence) === sourceId,
+    )?.id ?? sourceId;
+  return Object.values(world.actionExperience.acquisitions[actorId] ?? {}).some((acquisition) =>
+    acquisition.supports.some(
+      (support) =>
+        !support.revoked &&
+        (support.occurrenceIds.includes(occurrenceId) || support.evidenceIds.includes(sourceId)),
+    ),
+  );
+}
+
+export function revokeActivityEvidence(world: WorldState, actorId: string, ids: string[]): void {
+  const selected = new Set(ids);
+  for (const entry of world.actionExperience.occurrences[actorId] ?? [])
+    if (
+      selected.has(entry.id) ||
+      entry.evidenceIds.some((id) => selected.has(id)) ||
+      (entry.resultEvidence && selected.has(resultEvidenceId(entry.resultEvidence)!))
+    )
+      entry.revoked = true;
+  for (const acquisition of Object.values(world.actionExperience.acquisitions[actorId] ?? {}))
+    for (const support of acquisition.supports)
+      if (
+        support.occurrenceIds.some((id) => selected.has(id)) ||
+        support.evidenceIds.some((id) => selected.has(id))
+      )
+        support.revoked = true;
 }
 
 /** Project committed results, retaining event-time wording and observed changes;

@@ -7,6 +7,8 @@ import {
   activityRoleKinds,
   activityEntityReferences,
   commandEntityFields,
+  reusableActivityCommand,
+  validActivityBinding,
 } from './native-command-contracts.js';
 import { isEquipped } from './equipment.js';
 import { nativeOperationAvailable, prepareNativeChoice } from './kernel.js';
@@ -34,17 +36,14 @@ import {
 } from './action-targets.js';
 import { subjectReferenceCurrent } from './worlds/base/knowledge.js';
 import {
-  acquiredActivities,
-  activityRoleCompatible,
-  matchesFixedActivityBindings,
-} from './activity-learning.js';
-import {
   validateActivityNode,
   validateInstalledActivityConditions,
   validateActivityQuantity,
   closeActivitySelection,
   ACTIVITY_LIMITS,
   type ActivityNode,
+  type ActivityAcquisition,
+  type ActivityMethod,
   type ActivityOutput,
   type ActivityPredicate,
   type ActivityBinding,
@@ -54,7 +53,7 @@ import { hasRecordFields, isSafeRecordId } from './records.js';
 import { validResponsePurpose } from './action-capabilities.js';
 import { accessiblePossession, possessionItems } from './object-access.js';
 import { seesEntity } from './perception.js';
-import { outcome } from './events.js';
+import { canonicalJson, outcome } from './events.js';
 import {
   installedActivityHost,
   activityHostForCommand,
@@ -66,11 +65,12 @@ import {
 import { canAccessContainer } from './object-access.js';
 import { canReachEntity } from './spatial.js';
 import { capabilityBlocked } from './status-capabilities.js';
-import { definitionPin, type DefinitionPin } from './world-modules.js';
+import { activityManifest, definitionPin, type DefinitionPin } from './world-modules.js';
 import { recipeMechanicalPin } from './invention-families.js';
 import { itemFor } from './objects.js';
 import { isDefinitionPin, sameDefinitionPin } from './state-owners.js';
-import { currentInventoryInspection } from './inventory-inspection.js';
+import { currentInventoryInspection, inspectedContainer } from './inventory-inspection.js';
+import { preparationDefinition } from './food-preparation.js';
 
 function activityRequirementProblem(
   world: WorldState,
@@ -1069,6 +1069,155 @@ export function activityFrontier(
   }
   // Bounded traversal resumes next slice; it is not a false completed result.
   return;
+}
+
+/** Validate the actor's current binding before starting a learned method.
+ * Seeing a basket does not disclose its contents or authorize fresh stock selection.
+ * docs/projects/parallel-batch-01-playable-week/camp-activities.md#actual-outputs-and-learning */
+function activityRoleCompatible(
+  world: WorldState,
+  actorId: string,
+  requirement: ActivityMethod['roles'][string],
+  value: ActivityBinding | undefined,
+): boolean {
+  if (requirement.kind === 'self')
+    return value === actorId && !!entityGet(world.entities, actorId)?.actor;
+  if (requirement.kind === 'place')
+    return (
+      validActivityBinding('place', value) &&
+      typeof value === 'object' &&
+      Object.keys(value).length === 4 &&
+      Object.keys(value).every((key) => ['x', 'y', 'z', 'surfaceId'].includes(key))
+    );
+  const entity = typeof value === 'string' ? entityGet(world.entities, value) : undefined;
+  const actor = entityGet(world.entities, actorId);
+  if (!entity || entity.retirement || !actor?.actor) return false;
+  const carried = accessiblePossession(world, actorId, entity.id);
+  const stockContainer = requirement.commandFields.some((field) =>
+    ['sourceId', 'destinationId'].includes(field),
+  );
+  const inspected = stockContainer ? inspectedContainer(world, actorId) : undefined;
+  if (
+    entity.id !== actorId &&
+    !carried &&
+    inspected?.id !== entity.id &&
+    !seesEntity(world, actor, entity)
+  )
+    return false;
+  if (
+    (requirement.definitionId &&
+      (entity.item?.definitionPin.id !== requirement.definitionId ||
+        entity.item.definitionPin.version !== requirement.definitionVersion ||
+        entity.item.definitionPin.digest !== requirement.definitionDigest)) ||
+    (requirement.entityKind && entity.kind !== requirement.entityKind) ||
+    (requirement.maximumHealth !== undefined &&
+      (entity.actor?.health ?? Infinity) > requirement.maximumHealth)
+  )
+    return false;
+  if (stockContainer) {
+    if (!(entity.container || entity.kind === 'item-pile')) return false;
+    if (!carried && inspected?.id !== entity.id) return false;
+  }
+  const material = requirement.gatheredDefinition;
+  if (material) {
+    const definition = world.itemDefinitions[material.id];
+    if (
+      !definition ||
+      entity.resource?.definitionId !== material.id ||
+      canonicalJson(definitionPin(definition)) !== canonicalJson(material)
+    )
+      return false;
+  }
+  if (
+    requirement.targetHost &&
+    !installedActivityHost(world, requirement.targetHost)?.acceptsTarget?.(world, entity.id)
+  )
+    return false;
+  return true;
+}
+
+function hasSupport(acquisition: ActivityAcquisition): boolean {
+  return acquisition.supports.some((support) => !support.revoked);
+}
+
+/** Personal destinations are evidence for their exact surface and coordinates,
+ * in their original order. Fresh object bindings may vary across attempts. */
+function matchesFixedActivityBindings(
+  roles: ActivityMethod['roles'],
+  expected: Record<string, ActivityBinding>,
+  actual: Record<string, ActivityBinding>,
+): boolean {
+  return Object.entries(roles).every(([id, role]) => {
+    if (role.kind !== 'place') return true;
+    const left = expected[id],
+      right = actual[id];
+    return (
+      !!left &&
+      typeof left === 'object' &&
+      !!right &&
+      typeof right === 'object' &&
+      left.surfaceId === right.surfaceId &&
+      left.x === right.x &&
+      left.y === right.y &&
+      left.z === right.z
+    );
+  });
+}
+
+function acquiredActivities(world: WorldState, actorId: string): ActivityMethod[] {
+  const manifest = activityManifest(world);
+  return Object.values(world.actionExperience.acquisitions[actorId] ?? {})
+    .filter(hasSupport)
+    .map((acquisition) => world.actionExperience.methods[acquisition.methodId]!)
+    .filter(
+      (method) =>
+        method &&
+        method.manifest === manifest &&
+        method.root.kind === 'sequence' &&
+        method.root.children.every((node) => {
+          if (node.kind !== 'invoke' || !reusableActivityCommand(world, node.command)) return false;
+          if (node.command !== 'cook') return true;
+          const id = node.args.preparationId,
+            version = node.args.preparationVersion,
+            digest = node.args.preparationDigest;
+          return (
+            !!id &&
+            'literal' in id &&
+            typeof id.literal === 'string' &&
+            !!version &&
+            'literal' in version &&
+            typeof version.literal === 'number' &&
+            !!digest &&
+            'literal' in digest &&
+            typeof digest.literal === 'string' &&
+            !!preparationDefinition(world, {
+              preparationId: id.literal,
+              preparationVersion: version.literal,
+              preparationDigest: digest.literal,
+            })
+          );
+        }) &&
+        Object.values(method.roles).every((role) => {
+          if (role.targetHost && !installedActivityHost(world, role.targetHost)) return false;
+          return [
+            ...(role.definitionId
+              ? [
+                  {
+                    id: role.definitionId,
+                    version: role.definitionVersion,
+                    digest: role.definitionDigest,
+                  },
+                ]
+              : []),
+            ...(role.gatheredDefinition ? [role.gatheredDefinition] : []),
+          ].every((required) => {
+            const definition = world.itemDefinitions[required.id];
+            return (
+              !!definition && canonicalJson(definitionPin(definition)) === canonicalJson(required)
+            );
+          });
+        }),
+    );
 }
 
 export function startLearnedActivity(

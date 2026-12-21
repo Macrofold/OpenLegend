@@ -40,7 +40,6 @@ import {
 import { randomUUID, createHash } from 'node:crypto';
 import {
   EXPERIENCE_LIMITS,
-  ACTIVITY_LEARNING_PREPARATION,
   RESPONSE_LIMITS,
   orderedRecordEntries,
   orderedRecordGet,
@@ -1897,93 +1896,6 @@ export class WorldRecords {
       .prepare(`DELETE FROM world_hot_events WHERE world_id=? AND id NOT IN (${selector})`)
       .run(worldId, JSON.stringify(eventIds));
   }
-  /** Explicit dependency materialization for maintenance/edit/save, never a tick read. */
-  async activityPage(
-    worldId: string,
-    actorId: string,
-    after = -1,
-    ids?: string[],
-    limit: number = ACTIVITY_LEARNING_PREPARATION.page,
-    maxBytes: number = ACTIVITY_LEARNING_PREPARATION.bytes,
-  ) {
-    const rows = await this.activityRows(worldId, actorId, after, ids, limit, maxBytes);
-    return rows.map((row) => ({
-      position: Number(row['position']),
-      entry: JSON.parse(String(row['payload'])) as import('@open-legend/domain').ActivityOccurrence,
-    }));
-  }
-
-  /** Original canonical columns, shared with native dependency hydration. The
-   * caller retains its fixed SQL/pending cut; this read creates no row identity. */
-  async activityRows(
-    worldId: string,
-    actorId: string,
-    after = -1,
-    ids?: readonly string[],
-    limit: number = ACTIVITY_LEARNING_PREPARATION.page,
-    maxBytes: number = ACTIVITY_LEARNING_PREPARATION.bytes,
-  ) {
-    const limits = ACTIVITY_LEARNING_PREPARATION;
-    if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > limits.bytes)
-      throw new Error('Invalid activity hydration allowance.');
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > limits.page)
-      throw new Error('Invalid activity page size.');
-    if (!Number.isSafeInteger(after) || after < -1 || (ids && ids.length > limits.rows))
-      throw new Error('Invalid activity history scope.');
-    if (ids && !ids.length) return [];
-    // Count bytes inside PostgreSQL before transferring or decoding row bodies.
-    // A contiguous prefix preserves a usable position cursor under byte pressure.
-    const columns = [
-      'id',
-      'parent_id',
-      'slot',
-      'position',
-      'payload',
-      ...Object.keys(RECORD_NODES.get('activity_occurrences')!.columns!),
-    ].join(',');
-    return this.db
-      .prepare(
-        `WITH page AS (
-      SELECT ${columns} FROM activity_occurrences WHERE world_id=? AND actor_id=?${ids ? ` AND source_id IN (${ids.map(() => '?').join(',')})` : ' AND position>?'} ORDER BY position LIMIT ${ids ? limits.rows : limit}
-    ), bounded AS (SELECT ${columns},SUM(octet_length(payload)) OVER (ORDER BY position) AS bytes FROM page)
-    SELECT ${columns} FROM bounded WHERE bytes<=? ORDER BY position`,
-      )
-      .all(worldId, actorId, ...(ids ?? [after]), maxBytes);
-  }
-
-  withActivityPage(
-    state: SavedWorld,
-    actorId: string,
-    rows: { position: number; entry: import('@open-legend/domain').ActivityOccurrence }[],
-  ): SavedWorld {
-    const old = state.world.actionExperience.occurrences[actorId] ?? [];
-    const placement = historyPositions.get(old);
-    const loaded = new Map(rows.map((row) => [row.entry.id, row]));
-    const entries = [
-      ...old.filter((entry) => !loaded.has(entry.id)),
-      ...rows.map((row) => row.entry),
-    ];
-    const positions = new Map(
-      old.map((entry, index) => [entry.id, placement?.positions.get(entry.id) ?? index]),
-    );
-    for (const row of rows) positions.set(row.entry.id, row.position);
-    entries.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
-    historyPositions.set(entries, {
-      positions,
-      next: Math.max(placement?.next ?? old.length, ...rows.map((row) => row.position + 1)),
-    });
-    return {
-      ...state,
-      world: {
-        ...state.world,
-        actionExperience: {
-          ...state.world.actionExperience,
-          occurrences: { ...state.world.actionExperience.occurrences, [actorId]: entries },
-        },
-      },
-    };
-  }
-
   async withHistory(
     state: SavedWorld,
     actorIds?: string[],

@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import '../../../packages/domain/src/index.js';
 import { initializeCollisionRuntime } from '../../../packages/spatial/src/rapier.js';
-import {
-  discoverActivities,
-  retainActivity,
-} from '../../../packages/domain/src/activity-learning.js';
-import type { ActivityOccurrence } from '../../../packages/domain/src/action-experience.js';
+import type {
+  ActivityAcquisition,
+  ActivityMethod,
+} from '../../../packages/domain/src/action-experience.js';
 import { arrangePlan, type PlannedCommand } from '../../../packages/domain/src/agency.js';
 import { setAttentionFocus } from '../../../packages/domain/src/attention.js';
 import { applicableConsumption } from '../../../packages/domain/src/body-policy.js';
@@ -50,10 +49,8 @@ const freshFuelId = 'camp-fresh-fuel';
 const freshTinderId = 'camp-fresh-tinder';
 
 interface CampOptions {
-  mode?: 'practical' | 'control' | 'mixed';
+  mode?: 'practical' | 'control' | 'mixed' | 'speech' | 'interleaved';
   repetitions?: 1 | 2;
-  /** Isolate retrieval with validated acquisitions, or leave all demonstrations for idle learning. */
-  learning?: 'direct' | 'scheduled';
   focusCamp?: boolean;
   accountId?: string;
   seed?: number;
@@ -63,7 +60,6 @@ interface Demonstration {
   planId: string;
   steps: number;
   occurrenceIds: string[];
-  methodId: string;
   productId: string;
 }
 
@@ -261,45 +257,17 @@ function completePlan(world: WorldState, planId: string, commands: PlannedComman
   return { world: next, rows };
 }
 
-function prepareDemonstration(world: WorldState, rows: ActivityOccurrence[], scheduled: boolean) {
-  const ids = rows.map((row) => row.id);
-  const discovery = discoverActivities(world, actorId, rows);
-  const candidate = discovery.candidates.find(
-    (entry) =>
-      entry.seed.kind === 'selected' &&
-      entry.occurrenceIds.length === ids.length &&
-      entry.occurrenceIds.every((id, index) => id === ids[index]),
-  );
-  assert(candidate?.method.executable, `No whole method for ${ids.join(', ')}`);
-  if (scheduled) return { world, methodId: candidate.method.id };
-  let methodId: string | undefined;
-  const next = updateWorld(
-    world,
-    (draft) => {
-      methodId = retainActivity(draft, actorId, candidate);
-      assert(methodId);
-    },
-    { retainNativeValues: true },
-  );
-  assert(methodId);
-  return { world: next, methodId };
-}
-
 function say(world: WorldState, command: Extract<Command, { type: 'say' }>) {
   const result = executeCommand(world, command);
   assert(result.outcome.ok, JSON.stringify(result.outcome));
   return result.world;
 }
 
-/** Prepare a small isolated camp and its genuine learned acquisitions, outside
- * any measurement window. The workload uses ordinary domain plan admission,
- * time advancement, occurrence discovery and validated retention, with fixture
- * replenishment between demonstrations. It makes no model or database calls.
- * The caller supplies the saved-world/signed Rust gameplay harness. */
+/** Prepare only the source history. Start the signed Rust server on this
+ * snapshot and wait for idle learning to drain before measuring retrieval. */
 export async function prepareLearnedCamp(options: CampOptions = {}) {
   await initializeCollisionRuntime();
   const mode = options.mode ?? 'practical';
-  const scheduled = options.learning === 'scheduled';
   const repetitions = options.repetitions ?? 1;
   const accountId = options.accountId ?? 'local-player';
   let world = createFreshBaseWorld(
@@ -347,9 +315,9 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
   world.paused = false;
 
   const demonstrations: Demonstration[] = [];
-  const acquisitionIds: string[] = [];
-  for (const steps of mode === 'control' ? [2] : [2, 3, 4, 5, 6]) {
-    let firstMethod: string | undefined;
+  const lengths =
+    mode === 'control' ? [2] : mode === 'practical' || mode === 'mixed' ? [2, 3, 4, 5, 6] : [];
+  for (const steps of lengths) {
     for (let repeat = 1; repeat <= repetitions; repeat++) {
       const planId = `camp-plan-${steps}-${repeat}`;
       let rawId: string | undefined;
@@ -389,24 +357,17 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
           ),
         );
       }
-      const demonstration = prepareDemonstration(world, rows, scheduled);
-      world = demonstration.world;
-      if (repeat === 1) {
-        firstMethod = demonstration.methodId;
-        if (!scheduled) acquisitionIds.push(demonstration.methodId);
-      } else assert.equal(demonstration.methodId, firstMethod);
       demonstrations.push({
         planId,
         steps,
         occurrenceIds: rows.map((row) => row.id),
-        methodId: demonstration.methodId,
         productId,
       });
     }
   }
 
   const speechOccurrenceIds: string[] = [];
-  if (mode === 'mixed') {
+  if (mode === 'mixed' || mode === 'speech') {
     world = updateWorld(world, relocateForSetup);
     const planId = 'camp-ordinary-speech';
     const lines = [
@@ -426,9 +387,9 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
       })),
     );
     world = spoken.world;
-    assert.equal(discoverActivities(world, actorId, spoken.rows).candidates.length, 0);
     speechOccurrenceIds.push(...spoken.rows.map((row) => row.id));
-
+  }
+  if (mode === 'mixed' || mode === 'interleaved') {
     const mixedPlan = 'camp-mixed-meal';
     let mixedRawId: string | undefined;
     world = updateWorld(world, (draft) => {
@@ -441,12 +402,22 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
       mealCommands(world, mixedPlan, 2, mixedRawId, true),
     );
     world = completed.world;
-    const discovered = discoverActivities(world, actorId, completed.rows);
-    assert.equal(discovered.candidates.length, 1);
-    const [pair] = discovered.candidates;
-    assert(pair?.seed.kind === 'dependency');
-    assert.deepEqual(pair.occurrenceIds, [`${mixedPlan}-cook`, `${mixedPlan}-eat`]);
-    speechOccurrenceIds.push(`${mixedPlan}-talk`);
+    const [cook, talk, eat] = completed.rows;
+    const productId = cook?.outputs.find((output) => output.definitionId === 'cooked_meat')?.itemId;
+    assert(
+      cook &&
+        productId &&
+        talk?.command.type === 'say' &&
+        eat?.command.type === 'eat' &&
+        eat.command.itemId === productId,
+    );
+    speechOccurrenceIds.push(talk.id);
+    demonstrations.push({
+      planId: mixedPlan,
+      steps: 2,
+      occurrenceIds: [cook.id, eat.id],
+      productId,
+    });
   }
 
   world = updateWorld(world, (draft) => {
@@ -477,26 +448,8 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
     );
   }
 
-  assert.equal(
-    new Set(demonstrations.map((entry) => entry.methodId)).size,
-    mode === 'control' ? 1 : 5,
-  );
-  if (!scheduled) {
-    // A retrieval run must not acquire additional subroutines while preparing the choice.
-    world = updateWorld(world, (draft) => {
-      const cursor = draft.actionExperience.learning[actorId]!;
-      cursor.position = draft.actionExperience.occurrences[actorId]!.length - 1;
-      cursor.pending = [];
-    });
-  }
-  assert.equal(
-    Object.keys(world.actionExperience.acquisitions[actorId] ?? {}).length,
-    acquisitionIds.length,
-  );
-  for (const id of acquisitionIds) {
-    const acquisition = world.actionExperience.acquisitions[actorId]?.[id];
-    assert.equal(acquisition?.supports.filter((support) => !support.revoked).length, repetitions);
-  }
+  assert.equal(Object.keys(world.actionExperience.acquisitions[actorId] ?? {}).length, 0);
+  assert(world.actionExperience.learning[actorId]?.pending.length);
   const targets = [...Object.values(sourceIds), ...Object.values(hearthIds)];
   if (options.focusCamp !== false) {
     world = updateWorld(world, (draft) => {
@@ -521,7 +474,6 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
     world,
     actorId,
     playerId,
-    acquisitionIds,
     demonstrations,
     hearthIds,
     sourceIds,
@@ -532,4 +484,43 @@ export async function prepareLearnedCamp(options: CampOptions = {}) {
     freshTinderId,
     speechOccurrenceIds,
   };
+}
+
+/** Check saved Rust acquisitions against the completed actions. Identical
+ * demonstrations can share one offer within a discovery batch. */
+export function verifyCampLearning(
+  camp: Awaited<ReturnType<typeof prepareLearnedCamp>>,
+  methods: ActivityMethod[],
+  acquisitions: ActivityAcquisition[],
+) {
+  const byLength = new Map<number, string>();
+  assert.equal(new Set(methods.map((method) => method.signature)).size, methods.length);
+  assert.equal(acquisitions.length, methods.length);
+  for (const acquisition of acquisitions) {
+    const method = methods.find((method) => method.id === acquisition.methodId);
+    assert(method?.executable && method.root.kind === 'sequence');
+    assert.equal(acquisition.actorId, camp.actorId);
+    assert(acquisition.supports.length > 0);
+    for (const support of acquisition.supports) {
+      assert(
+        !support.revoked &&
+          support.occurrenceIds.every((id) => !camp.speechOccurrenceIds.includes(id)),
+      );
+      const demo = camp.demonstrations.find(
+        ({ occurrenceIds }) =>
+          occurrenceIds.length === support.occurrenceIds.length &&
+          occurrenceIds.every((id, i) => id === support.occurrenceIds[i]),
+      );
+      assert(demo, 'Support must be an intact meal or the linked pair across speech');
+      assert.equal(method.root.children.length, demo.steps);
+      assert.equal(byLength.get(demo.steps) ?? method.id, method.id);
+      byLength.set(demo.steps, method.id);
+    }
+  }
+  assert.deepEqual(
+    new Set(byLength.keys()),
+    new Set(camp.demonstrations.map((demo) => demo.steps)),
+  );
+  assert.equal(methods.length, byLength.size);
+  return byLength;
 }

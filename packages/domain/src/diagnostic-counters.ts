@@ -1,4 +1,3 @@
-import type { WorldState } from './types.js';
 import type { NativeDeadlineReason } from './temporal-boundaries.js';
 
 export type NativeMechanicsDiscard =
@@ -120,14 +119,6 @@ export const DOMAIN_COUNTERS = [
   'nativePublications',
   'nativePreparationCheckpoints',
   'nativeContinuationsReused',
-  'nativeReceivedPreparationCalls',
-  'nativeReceivedPreparationUnchanged',
-  'nativeReceivedPreparationMutable',
-  'nativeReceivedPreparationMissing',
-  'nativeReceivedPreparationRootsChanged',
-  'nativeReceivedPreparationIntervalChanged',
-  'nativeReceivedPreparationSourceRejected',
-  'nativeReceivedPreparationPreserved',
   'nativeMovementDraftReuses',
   'nativeMovementIsolated',
   'itemOffersChecked',
@@ -280,8 +271,7 @@ export const DOMAIN_COUNTERS = [
 export type DomainCounter =
   | (typeof DOMAIN_COUNTERS)[number]
   | `nativeDeadline:${NativeDeadlineReason}`
-  | `nativeMechanicsDiscard:${NativeMechanicsDiscard}`
-  | `nativeReceivedPreparationRoot:${keyof WorldState}`;
+  | `nativeMechanicsDiscard:${NativeMechanicsDiscard}`;
 export type DomainCounters = Partial<Record<DomainCounter, number>>;
 
 let sink: DomainCounters | undefined;

@@ -81,7 +81,6 @@ export {
   type DomainCounters,
 } from './diagnostic-counters.js';
 export * from './action-experience.js';
-export * from './activity-learning.js';
 export * from './activity-execution.js';
 export {
   BASE_FOOD_ACTION_WORDING,
@@ -152,7 +151,6 @@ export {
   type PreparedNativeChoice,
   advanceWorld,
   projectWorldHistory,
-  preserveReceivedValuePreparation,
   observeActor,
   initializePerception,
   queryMemories,
@@ -336,7 +334,7 @@ export {
 } from './entity-index.js';
 export * from './work-budget.js';
 export * from './queries.js';
-export { initializeNativeWork, installedWorkAllocation } from './native-work.js';
+export { installedWorkAllocation } from './native-work.js';
 
 export * from './appraisals.js';
 export { markPartialAppraisals, completeAppraisalHistory } from './appraisal-residency.js';
@@ -595,8 +593,6 @@ export {
   objectIndexEntriesAfter,
   type ObjectIndexNode,
 } from './object-index.js';
-
-export { nativeThinkingTimeChanges } from './thinking-inputs.js';
 
 export { boundActionItemIds } from './action-item-references.js';
 

@@ -6056,64 +6056,6 @@ function retainsReceivedValueHistory(
   }
   return true;
 }
-/** A completed received-value bookkeeping edit preserves physical preparation.
- * This is narrower than a history projection: every other world root, including
- * personal evidence and capture owners, must retain its exact identity. A raw
- * builder, edited interval or replaced value always takes ordinary preparation.
- * docs/save-and-load.md#continuation-and-identity */
-export function preserveReceivedValuePreparation(
-  before: WorldState,
-  after: WorldState,
-): WorldState {
-  countDomainWork('nativeReceivedPreparationCalls');
-  if (before === after) {
-    countDomainWork('nativeReceivedPreparationUnchanged');
-    return after;
-  }
-  if (!Object.isFrozen(before) || !Object.isFrozen(after)) {
-    countDomainWork('nativeReceivedPreparationMutable');
-    return after;
-  }
-  const continuation = nativeContinuations.get(before);
-  if (!continuation) {
-    countDomainWork('nativeReceivedPreparationMissing');
-    return after;
-  }
-  let changed = false;
-  for (const key of new Set([...Object.keys(before), ...Object.keys(after)]))
-    if (
-      key !== 'receivedValues' &&
-      key !== 'nativeInterval' &&
-      Reflect.get(before, key) !== Reflect.get(after, key)
-    ) {
-      changed = true;
-      if (!domainCountersEnabled()) break;
-      countDomainWork(`nativeReceivedPreparationRoot:${key as keyof WorldState}`);
-    }
-  if (changed) {
-    countDomainWork('nativeReceivedPreparationRootsChanged');
-    return after;
-  }
-  const previousInterval = before.nativeInterval,
-    nextInterval = after.nativeInterval;
-  if (
-    previousInterval !== nextInterval &&
-    (!previousInterval || !nextInterval || !sameResidencyFields(previousInterval, nextInterval, []))
-  ) {
-    countDomainWork('nativeReceivedPreparationIntervalChanged');
-    return after;
-  }
-  if (
-    !after.receivedValues ||
-    !retainsReceivedValueHistory(before, after.receivedValues, after.experience?.temporal)
-  ) {
-    countDomainWork('nativeReceivedPreparationSourceRejected');
-    return after;
-  }
-  nativeContinuations.set(after, continuation);
-  countDomainWork('nativeReceivedPreparationPreserved');
-  return after;
-}
 /** Relocate already committed history without settling unrelated physical calculations.
  * Record edits use ordinary mutation/materialization; only proven ordered removal
  * preserves prediction. Other experience/action fields never pass through this API.
