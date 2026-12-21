@@ -255,7 +255,7 @@ function normalizeProvenActivity(
   actorId: string,
   entries: ActivityOccurrence[],
   seed: ActivityLearningSeed,
-  manifest: string,
+  preparedManifest?: string,
   describe = true,
 ): ActivityCandidate | undefined {
   if (entries.length < 2 || entries.length >= ACTIVITY_LIMITS.nodes) return;
@@ -450,6 +450,7 @@ function normalizeProvenActivity(
     .slice(0, ACTIVITY_LIMITS.text);
   const root: ActivityNode = { kind: 'sequence', name, children };
   const executable = true;
+  const manifest = preparedManifest ?? activityManifest(world);
   const signature = canonicalJson({ root, roles, manifest, executable });
   const candidate: ActivityCandidate = {
     seed,
@@ -657,11 +658,9 @@ export function normalizeActivity(
   const endpoint = history.byId.get(ids.at(-1)!);
   if (!endpoint) return;
   const budget = { visited: 0, incomplete: false };
-  const manifest = activityManifest(world);
   for (const seed of learningSeeds(endpoint)) {
     const trace = provenActivity(history, seed, budget);
-    if (trace && sameTrace(trace, ids))
-      return normalizeProvenActivity(world, actorId, trace, seed, manifest);
+    if (trace && sameTrace(trace, ids)) return normalizeProvenActivity(world, actorId, trace, seed);
   }
 }
 /** Other permitted unsuccessful attempts are assessment context, never
@@ -699,7 +698,8 @@ export function discoverActivities(
 } {
   const history = learningHistory(actorId, supplied);
   const { entries, byId } = history;
-  const manifest = activityManifest(world);
+  // Serialize installed definitions once per page, only if a trace reaches signing.
+  let manifest: string | undefined;
   const assessed = new Set(world.actionExperience.learning[actorId]?.assessed ?? []);
   const owned = world.actionExperience.acquisitions[actorId] ?? {};
   const definitions = new Map(
@@ -715,10 +715,11 @@ export function discoverActivities(
   const budget = { visited: 0, incomplete: supplied.length > ACTIVITY_LIMITS.visits };
   const emit = (trace: ActivityOccurrence[], seed: ActivityLearningSeed): void => {
     const candidate = normalizeProvenActivity(world, actorId, trace, seed, manifest);
-    const known = candidate && definitions.get(candidate.signature);
+    if (!candidate) return;
+    manifest = candidate.method.manifest;
+    const known = definitions.get(candidate.signature);
     const acquisition = known && owned[known.id];
     if (
-      !candidate ||
       (assessed.has(candidate.signature) && !acquisition) ||
       (acquisition &&
         hasSupport(acquisition) &&
