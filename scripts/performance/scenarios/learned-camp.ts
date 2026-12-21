@@ -4,6 +4,7 @@ import { initializeCollisionRuntime } from '../../../packages/spatial/src/rapier
 import type {
   ActivityAcquisition,
   ActivityMethod,
+  ActivityNode,
 } from '../../../packages/domain/src/action-experience.js';
 import { arrangePlan, type PlannedCommand } from '../../../packages/domain/src/agency.js';
 import { setAttentionFocus } from '../../../packages/domain/src/attention.js';
@@ -494,11 +495,18 @@ export function verifyCampLearning(
   acquisitions: ActivityAcquisition[],
 ) {
   const byLength = new Map<number, string>();
+  const sources = new Map(
+    camp.world.actionExperience.occurrences[camp.actorId]!.map((row) => [row.id, row]),
+  );
+  const subroutines = new Set<string>();
+  const acrossSpeech = camp.demonstrations.find((demo) => demo.planId === 'camp-mixed-meal');
+  let linkedAcrossSpeech = false;
   assert.equal(new Set(methods.map((method) => method.signature)).size, methods.length);
   assert.equal(acquisitions.length, methods.length);
   for (const acquisition of acquisitions) {
     const method = methods.find((method) => method.id === acquisition.methodId);
     assert(method?.executable && method.root.kind === 'sequence');
+    const steps: ActivityNode[] = method.root.children;
     assert.equal(acquisition.actorId, camp.actorId);
     assert(acquisition.supports.length > 0);
     for (const support of acquisition.supports) {
@@ -506,21 +514,55 @@ export function verifyCampLearning(
         !support.revoked &&
           support.occurrenceIds.every((id) => !camp.speechOccurrenceIds.includes(id)),
       );
-      const demo = camp.demonstrations.find(
-        ({ occurrenceIds }) =>
-          occurrenceIds.length === support.occurrenceIds.length &&
-          occurrenceIds.every((id, i) => id === support.occurrenceIds[i]),
-      );
-      assert(demo, 'Support must be an intact meal or the linked pair across speech');
-      assert.equal(method.root.children.length, demo.steps);
-      assert.equal(byLength.get(demo.steps) ?? method.id, method.id);
-      byLength.set(demo.steps, method.id);
+      const rows = support.occurrenceIds.map((id) => sources.get(id)!);
+      assert.equal(steps.length, rows.length);
+      for (const [i, step] of steps.entries()) {
+        const command = rows[i]!.command;
+        assert(step.kind === 'invoke' && step.command === command.type);
+        if (command.type === 'tend-fire')
+          assert.deepEqual(step.args.operation, { literal: command.operation });
+        if (command.type === 'eat') {
+          const cook = steps[i - 1];
+          const output = rows[i - 1]?.outputs.find((item) => item.itemId === command.itemId);
+          assert(cook?.kind === 'invoke' && cook.command === 'cook' && output);
+          assert.deepEqual(step.args.itemId, { output: cook.key, port: output.port, quantity: 1 });
+        }
+      }
+      const [from, to] = rows;
+      if (rows.length === 2) {
+        // Independent pairs also reinforce a known method inside longer plans.
+        assert(
+          from &&
+            to &&
+            to.connections.some((link) => link.from === from.id && link.relation === 'material'),
+        );
+        if (from.command.type === 'gather' && to.command.type === 'tend-fire') {
+          subroutines.add(to.command.operation);
+          continue;
+        }
+        assert(from.command.type === 'cook' && to.command.type === 'eat');
+        if (acrossSpeech?.occurrenceIds[0] === from.id && acrossSpeech.occurrenceIds[1] === to.id)
+          linkedAcrossSpeech = true;
+      } else {
+        assert(
+          camp.demonstrations.some(
+            ({ occurrenceIds }) =>
+              occurrenceIds.length === rows.length &&
+              occurrenceIds.every((id, i) => id === rows[i]!.id),
+          ),
+          'Expected a complete selected meal',
+        );
+      }
+      assert.equal(byLength.get(rows.length) ?? method.id, method.id);
+      byLength.set(rows.length, method.id);
     }
   }
+  if (acrossSpeech) assert(linkedAcrossSpeech, 'Lost the Cook → Eat dependency across speech');
   assert.deepEqual(
     new Set(byLength.keys()),
     new Set(camp.demonstrations.map((demo) => demo.steps)),
   );
-  assert.equal(methods.length, byLength.size);
+  assert.deepEqual(subroutines, byLength.has(6) ? new Set(['fuel', 'light']) : new Set());
+  assert.equal(methods.length, byLength.size + subroutines.size);
   return byLength;
 }

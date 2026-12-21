@@ -42,7 +42,6 @@ import {
   closeActivitySelection,
   ACTIVITY_LIMITS,
   type ActivityNode,
-  type ActivityAcquisition,
   type ActivityMethod,
   type ActivityOutput,
   type ActivityPredicate,
@@ -854,7 +853,7 @@ export function activityFrontier(
   if (plan.status !== 'active') return;
   const method = execution.request
     ? { name: execution.request.name }
-    : acquiredActivities(world, actorId).find((method) => method.id === execution.methodId);
+    : acquiredActivity(world, actorId, execution.methodId);
   const block = (reason: string) => {
     invalidateActivitySelection(plan);
     execution.reason = reason;
@@ -1136,10 +1135,6 @@ function activityRoleCompatible(
   return true;
 }
 
-function hasSupport(acquisition: ActivityAcquisition): boolean {
-  return acquisition.supports.some((support) => !support.revoked);
-}
-
 /** Personal destinations are evidence for their exact surface and coordinates,
  * in their original order. Fresh object bindings may vary across attempts. */
 function matchesFixedActivityBindings(
@@ -1164,60 +1159,66 @@ function matchesFixedActivityBindings(
   });
 }
 
-function acquiredActivities(world: WorldState, actorId: string): ActivityMethod[] {
-  const manifest = activityManifest(world);
-  return Object.values(world.actionExperience.acquisitions[actorId] ?? {})
-    .filter(hasSupport)
-    .map((acquisition) => world.actionExperience.methods[acquisition.methodId]!)
-    .filter(
-      (method) =>
-        method &&
-        method.manifest === manifest &&
-        method.root.kind === 'sequence' &&
-        method.root.children.every((node) => {
-          if (node.kind !== 'invoke' || !reusableActivityCommand(world, node.command)) return false;
-          if (node.command !== 'cook') return true;
-          const id = node.args.preparationId,
-            version = node.args.preparationVersion,
-            digest = node.args.preparationDigest;
-          return (
-            !!id &&
-            'literal' in id &&
-            typeof id.literal === 'string' &&
-            !!version &&
-            'literal' in version &&
-            typeof version.literal === 'number' &&
-            !!digest &&
-            'literal' in digest &&
-            typeof digest.literal === 'string' &&
-            !!preparationDefinition(world, {
-              preparationId: id.literal,
-              preparationVersion: version.literal,
-              preparationDigest: digest.literal,
-            })
-          );
-        }) &&
-        Object.values(method.roles).every((role) => {
-          if (role.targetHost && !installedActivityHost(world, role.targetHost)) return false;
-          return [
-            ...(role.definitionId
-              ? [
-                  {
-                    id: role.definitionId,
-                    version: role.definitionVersion,
-                    digest: role.definitionDigest,
-                  },
-                ]
-              : []),
-            ...(role.gatheredDefinition ? [role.gatheredDefinition] : []),
-          ].every((required) => {
-            const definition = world.itemDefinitions[required.id];
-            return (
-              !!definition && canonicalJson(definitionPin(definition)) === canonicalJson(required)
-            );
-          });
-        }),
-    );
+/** Offline execution always knows the selected ID. Check its personal
+ * support before computing the current definition manifest. */
+function acquiredActivity(
+  world: WorldState,
+  actorId: string,
+  methodId: string | undefined,
+): ActivityMethod | undefined {
+  if (methodId === undefined) return;
+  const acquisition = world.actionExperience.acquisitions[actorId]?.[methodId];
+  if (
+    acquisition?.methodId !== methodId ||
+    !acquisition.supports.some((support) => !support.revoked)
+  )
+    return;
+  const method = world.actionExperience.methods[methodId];
+  if (method?.id !== methodId || method.manifest !== activityManifest(world)) return;
+  return method.root.kind === 'sequence' &&
+    method.root.children.every((node) => {
+      if (node.kind !== 'invoke' || !reusableActivityCommand(world, node.command)) return false;
+      if (node.command !== 'cook') return true;
+      const id = node.args.preparationId,
+        version = node.args.preparationVersion,
+        digest = node.args.preparationDigest;
+      return (
+        !!id &&
+        'literal' in id &&
+        typeof id.literal === 'string' &&
+        !!version &&
+        'literal' in version &&
+        typeof version.literal === 'number' &&
+        !!digest &&
+        'literal' in digest &&
+        typeof digest.literal === 'string' &&
+        !!preparationDefinition(world, {
+          preparationId: id.literal,
+          preparationVersion: version.literal,
+          preparationDigest: digest.literal,
+        })
+      );
+    }) &&
+    Object.values(method.roles).every((role) => {
+      if (role.targetHost && !installedActivityHost(world, role.targetHost)) return false;
+      return [
+        ...(role.definitionId
+          ? [
+              {
+                id: role.definitionId,
+                version: role.definitionVersion,
+                digest: role.definitionDigest,
+              },
+            ]
+          : []),
+        ...(role.gatheredDefinition ? [role.gatheredDefinition] : []),
+      ].every((required) => {
+        const definition = world.itemDefinitions[required.id];
+        return !!definition && canonicalJson(definitionPin(definition)) === canonicalJson(required);
+      });
+    })
+    ? method
+    : undefined;
 }
 
 export function startLearnedActivity(
@@ -1231,7 +1232,7 @@ export function startLearnedActivity(
   humanInitiated?: true,
 ) {
   const actor = entityGet(world.entities, actorId)?.actor;
-  const method = acquiredActivities(world, actorId).find((method) => method.id === methodId);
+  const method = acquiredActivity(world, actorId, methodId);
   if (!actor || !method || !method.executable)
     return outcome(
       false,
@@ -1485,24 +1486,22 @@ export function firstRemainingActivityCommand(
       const stop = continuingControlStop(world, actorId, execution, execution.control);
       if (stop) return outcome(false, 'activity-limit', stop.reason);
     }
-    if (
-      !execution.request &&
-      !acquiredActivities(world, actorId).some(
-        (method) =>
-          method.id === execution.methodId &&
-          method.executable &&
-          matchesFixedActivityBindings(
-            method.roles,
-            world.actionExperience.acquisitions[actorId]![method.id]!.bindings,
-            execution.bindings,
-          ),
+    if (!execution.request) {
+      const method = acquiredActivity(world, actorId, execution.methodId);
+      if (
+        !method?.executable ||
+        !matchesFixedActivityBindings(
+          method.roles,
+          world.actionExperience.acquisitions[actorId]![method.id]!.bindings,
+          execution.bindings,
+        )
       )
-    )
-      return outcome(
-        false,
-        'unknown-method',
-        'The paused method no longer has permitted supporting knowledge.',
-      );
+        return outcome(
+          false,
+          'unknown-method',
+          'The paused method no longer has permitted supporting knowledge.',
+        );
+    }
   }
   const queued = plan.steps.find((step) => step.status === 'queued');
   const first = queued

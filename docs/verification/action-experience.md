@@ -99,7 +99,7 @@ December 19, 2026. [AE08 experiment](../projects/action-experience-tech-design.m
 
 ### Practical methods
 
-December 20, 2026, local development build `718cf0fb6`. The [camp workload](../../scripts/performance/scenarios/learned-camp.ts) runs ordinary plans. Direct retention skips reassessing the demonstrations. New work remains eligible for learning. With `learning: 'scheduled'` the server instead starts with no acquisitions. For simultaneous starts the fixture focuses the resident on two sources and three hearths. With incidental attention alone (`focusCamp: false`) the gathering sources were outside the decision in the observed run.
+December 20, 2026, local development build `718cf0fb6`. The historical camp workload used ordinary plans. Direct TypeScript retention skipped reassessing demonstrations while leaving new work eligible. The scheduled variant started the Rust server with no acquisitions. The [current fixture](../../scripts/performance/scenarios/learned-camp.ts) always uses the latter path. For simultaneous starts the fixture focuses the resident on two sources and three hearths. With incidental attention alone (`focusCamp: false`) the gathering sources were outside the decision in the observed run.
 
 Two repetitions per plan yielded one Cook → Eat control or five practical methods, each with independent support. Repeated and directed speech produced no method. A remark between cooking and eating left only the linked pair. The listener remembered a separate remark from the player.
 

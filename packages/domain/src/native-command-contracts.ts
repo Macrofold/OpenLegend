@@ -87,8 +87,7 @@ const invocationFields: Partial<
   drop: { required: ['itemId', 'quantity'] },
   move: { required: ['destination'] },
   evade: { required: ['destination'] },
-  // Requested activities may end a follow at an absolute deadline; learning refuses to
-  // generalize one (activity-learning.ts), since a past deadline is not reusable.
+  // An absolute deadline belongs to one requested follow and cannot be reused.
   follow: {
     required: ['targetId'],
     optional: ['distance', 'relation', 'onLost', 'until', 'complete'],
