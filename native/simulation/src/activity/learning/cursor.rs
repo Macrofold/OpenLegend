@@ -477,6 +477,7 @@ impl LearningPreparationCursor {
                     ));
                 }
                 Phase::Keys => {
+                    crate::runtime::AE_MANIFEST_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let (manifest, _manifest) =
                         super::format::manifest_shape(core.state, &self.budget)?;
                     let binding = self.binding(core)?;
