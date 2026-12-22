@@ -495,6 +495,8 @@ impl LearningPreparationCursor {
                     ));
                 }
                 Phase::Keys => {
+                    crate::runtime::AE_MANIFEST_COUNT
+                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let (manifest, _manifest) =
                         super::format::manifest_shape(core.state, &self.budget)?;
                     let binding = self.binding(core)?;
@@ -517,6 +519,12 @@ impl LearningPreparationCursor {
                         self.phase = Phase::Matches;
                         continue;
                     };
+                    // A selection, pair and dependency closure can prove the same
+                    // ordered actions. Keep the first proof and all discovery visits,
+                    // but build its signature only once within this history read.
+                    if self.candidates.iter().any(|c| c.indices == slice.indices) {
+                        continue;
+                    }
                     let Some(normalized) =
                         self.normalized(core.state, &slice.indices, slice.incomplete)?
                     else {

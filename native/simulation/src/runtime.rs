@@ -15,6 +15,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 
+pub static AE_MANIFEST_COUNT: AtomicU64 = AtomicU64::new(0);
+
 /// Finite lexical facts only. Native admission resolves the accepted pose and route.
 pub enum MovementAttemptSyntax {
     Offset { x: f64, z: f64 },
