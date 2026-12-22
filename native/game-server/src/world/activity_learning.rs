@@ -11,7 +11,6 @@ impl HostedWorld {
         game: Arc<CurrentServer>,
         actor: String,
     ) -> Result<RuntimeActivityLearning, WorldError> {
-        let start = std::time::Instant::now();
         let actor_storage = self
             .host
             .budget()
@@ -20,7 +19,6 @@ impl HostedWorld {
         self.prepare_actor_read(
             game,
             move |session| {
-                openlegend_simulation::runtime::ae_add(1,start.elapsed().as_nanos() as u64);
                 let _actor = actor_storage;
                 session.prepare_activity_learning_direct(&actor)
             },
@@ -29,10 +27,7 @@ impl HostedWorld {
                     .ok_or_else(|| RuntimeError::application_refused(StoreError::StaleCut))
             },
             |session, read, _, answer| {
-                let now = std::time::Instant::now();
-                let step = session.step_activity_learning(read, answer)?;
-                openlegend_simulation::runtime::ae_add(2, now.elapsed().as_nanos() as u64);
-                Ok(match step {
+                Ok(match session.step_activity_learning(read, answer)? {
                     RuntimeActivityLearningStep::Continue => RuntimeNpcPreparationStep::Continue,
                     RuntimeActivityLearningStep::Provider(question) => {
                         RuntimeNpcPreparationStep::Provider(question)

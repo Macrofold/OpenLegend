@@ -168,33 +168,6 @@ pub(super) async fn run(
         .capture(move |world| world.read_maintenance_direct(target))
         .await
         .map_err(CallFailure::World)?;
-    if std::env::var("OL_LEARNING_PROBE").as_deref() == Ok(actor.as_str()) {
-        use openlegend_simulation::runtime::AE;
-        use std::sync::atomic::Ordering::Relaxed;
-        let mut samples=Vec::new();
-        let mut primary=None;
-        let orders=[[1,2,4,3],[2,3,1,4],[3,4,2,1],[4,1,3,2]];
-        for rep in 0..17 {
-          for mode in orders[rep%4] {
-            for item in &AE {item.store(0,Relaxed);}
-            AE[0].store(mode,Relaxed);
-            let start=std::time::Instant::now();
-            let sample=game.world.capture_activity_learning(game.clone(),actor.clone()).await.map_err(CallFailure::World)?;
-            let elapsed=start.elapsed().as_nanos() as u64;
-            let stats=AE.each_ref().map(|item|item.load(Relaxed));
-            let packet=sample.packet(game.host.budget()).map_err(|e|CallFailure::World(WorldError::Simulation(e)))?;
-            let value:Value=serde_json::from_slice(packet.bytes()).unwrap();
-            let exact=*primary.get_or_insert_with(||value.clone())==value;
-            drop(packet);
-            let release=std::time::Instant::now();
-            drop(sample);
-            let release_ns=release.elapsed().as_nanos() as u64;
-            samples.push(json!([rep,stats,elapsed,release_ns,exact,value["visited"],value["candidates"].as_array().unwrap().len()]));
-          }
-        }
-        AE[0].store(0,Relaxed);
-        eprintln!("AE_CAPTURE {}",json!(samples));
-    }
     let read = game
         .world
         .capture_activity_learning(game.clone(), actor.clone())

@@ -15,10 +15,6 @@ use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 
-pub static AE: [AtomicU64; 9] = [const { AtomicU64::new(0) }; 9];
-pub fn ae_get(i:usize)->u64 { AE[i].load(Ordering::Relaxed) }
-pub fn ae_add(i:usize,n:u64) { AE[i].fetch_add(n,Ordering::Relaxed); }
-
 /// Finite lexical facts only. Native admission resolves the accepted pose and route.
 pub enum MovementAttemptSyntax {
     Offset { x: f64, z: f64 },
