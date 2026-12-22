@@ -174,7 +174,11 @@ Summing one mean capture per scheduled pass gave 96.66 → 92.66 → 87.60 ms. R
 
 The final release without instrumentation (`bfab21644`, campaign `814bfb26-6bbb-460f-a5f3-78f9ac3897b6`) passed the six-step replay, retry and cold restart. Decline and uncertain each saved one assessment and no method.
 
-The verification store at `native-runtime-foundations/ae10-exact-proofs-rj3o0qRB/` holds drivers, measurements and receipts. The controller settled $0.823862 for diagnosis and final checks. [AE10](../maintainers/action-experience.md#ae10--integrated-behavior-cost-and-performance-evidence) tracks collection of the extended run after AWS sign-in expired, plus reconciliation of both comparison costs. Paid inference was $0.
+**Camp through the last idle pass.** Campaign `d3591744-a36c-4fc9-bae1-021fa89cb6c4` reused the same three binaries on the same worker for three more rounds. All nine runs cleared the six records about 89–90 s after eating. The fifth pass offered no candidates and advanced the cursor from 25 to 31 without another assessment. All runs reopened with no pending work, eight methods and 14 supporting sequences tied to the correct actions.
+
+In original → eligibility → reuse order, server CPU was 6.28% → 6.31% → 6.29% of one core, PostgreSQL CPU was 1.11% → 1.11% → 1.10% and game speed was 99.99% → 99.99% → 99.98% over about 244 s per run, including repeated reads. All five passes prepared the manifest at capture. Summing one mean capture per pass gave 81.66 → 80.97 → 78.64 ms. Including nine publications gave 176.68 → 163.70 → 159.92 ms on average, with more variation between rounds. The 3.7% capture saving applies to the complete camp routine alone.
+
+The verification store at `native-runtime-foundations/ae10-exact-proofs-rj3o0qRB/` holds drivers, measurements and receipts. The controller estimated $1.853933 across these four campaigns and $4.722269 including the earlier practical checks. Both workers stopped, all reservations settled and paid inference was $0.
 
 ### Learning and support
 
