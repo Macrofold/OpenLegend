@@ -141,9 +141,40 @@ The verification store at `native-runtime-foundations/ae10-native-learning-ku3Zh
 
 Campaign `75c27d58-21bb-4fb8-984a-49769af297ce` covered both histories. The order-balanced repeat `6f2599d8-4e86-4338-8f3a-eab46ba24eff` reused the same binaries. Across 28 runs, each history matched on visit and candidate counts, saved cursor, definitions, bindings and support, excluding acquisition time. Each run reopened its own saved result.
 
-Speech dropped from two learning manifest requests to zero per scheduled pass. Meals retained one each at capture, dispatch and retention. Speech preparation was faster in all three pairs. Meal medians rose in nine of eleven pairs. The overall effect depends on the frequency of eligible histories and remains open under [AE10](../maintainers/action-experience.md#ae10--integrated-behavior-cost-and-performance-evidence).
+Speech dropped from two learning manifest requests to zero per scheduled pass. Meals retained one each at capture, dispatch and retention. Speech preparation was faster in all three pairs. Meal medians rose in nine of eleven pairs. See the [matched follow-up](#duplicate-proofs-in-idle-learning) for the gameplay mix.
 
 The controller estimated **$0.806067** for the two campaigns, **$2.868336** including the earlier practical checks. Paid inference was $0. Both reservations settled and the worker stopped. The verification store above holds the analysis, measurements and receipts.
+
+### Duplicate proofs in idle learning
+
+**Diagnosis.** On one m7i.xlarge, `f5af94aba` rotated four paths inside each scheduled read. Campaign `0dd4628e-c79c-4b99-8183-ce01d42a2d83` compared holding temporary text, releasing it during capture, checking eligibility and skipping a signature already built for those exact actions. All 512 measured packets matched within their respective batches, including speech, interrupted cooking and the three mixed batches.
+
+Across three Cook → Eat runs (48 warm samples per path, median / mean / p95), the eligibility check took 133 / 167 / 389 ns. The wait to enter the world took 0.04 / 0.72 / 3.82 ms with the check enabled. Moving text release and enabling the check did not reproduce the earlier slowdown. The earlier timings included waits and cannot attribute the difference to a specific cause.
+
+The chosen plan, direct material link and dependency closure each proved the same two actions. [Discovery](../../native/simulation/src/activity/learning/cursor.rs) still counted six visits. Preparing one signature instead of three reduced time inside simulation steps from 3.18 / 3.18 / 3.40 to 2.22 / 2.24 / 2.36 ms. This redundant work existed in both earlier versions.
+
+**Release comparison.** Campaign `3be91261-c593-4478-a9cd-3ffc7da3e310` rotated the original, eligibility check and exact reuse builds on one m7i.xlarge for three rounds. Each ran a player and one resident in fresh PostgreSQL worlds with controlled replies. In the full camp run without repeated reads, the resident learned seven methods, responded to the player, gathered fuel and tinder, lit a fire, cooked and ate the fresh result. From resume to completion at normal speed (about 154 s), CPU is percent of one core and speed is achieved versus intended game time. Times below are median / mean / p95.
+
+| Build                   | Server CPU | PostgreSQL CPU | Game speed | Request to consumption, s (3 runs) |
+| ----------------------- | ---------: | -------------: | ---------: | ---------------------------------: |
+| Original `388c9424d`    |      5.47% |          1.22% |     99.98% |              31.19 / 31.20 / 31.24 |
+| Eligibility `8db5367b1` |      5.54% |          1.24% |     99.99% |              31.27 / 31.24 / 31.28 |
+| Reuse `b61a9bc56`       |      5.56% |          1.25% |     99.98% |              31.18 / 31.18 / 31.18 |
+
+Separate runs used the [same warm capture procedure](#rust-activity-learning) at 8× for short histories and normal speed at camp. The camp window included three learning passes and the first idle pass after eating. Six of seven passes in this scenario mix needed the manifest. No population frequency was measured.
+
+| Capture, ms (samples per build) |              Original |           Eligibility |                 Reuse |
+| ------------------------------- | --------------------: | --------------------: | --------------------: |
+| Speech (96)                     |   4.14 / 5.39 / 13.35 |    1.86 / 2.43 / 4.76 |    1.95 / 2.84 / 5.86 |
+| Cook → Eat (96)                 |   7.50 / 8.72 / 15.83 |   7.56 / 8.55 / 15.91 |   5.86 / 7.17 / 15.69 |
+| Cook → Talk → Eat (96)          |   7.13 / 7.97 / 14.32 |   6.73 / 7.74 / 14.38 |   6.07 / 6.83 / 12.41 |
+| Camp (384)                      | 18.12 / 18.65 / 25.90 | 18.27 / 18.49 / 25.54 | 16.72 / 17.69 / 26.39 |
+
+Summing one mean capture per scheduled pass gave 96.66 → 92.66 → 87.60 ms. Reuse took the least time in all three rounds. Adding the 13 measured publications gave 194.21 → 193.06 → 188.59 ms on average, with overlapping ranges. Capture improved. Whole-game CPU and meal completion showed no clear benefit. All 45 scenarios passed. All 18 camp runs matched on judgments, cursor, methods, bindings, inventory and support after checking fresh evidence against its own actions. The first follow-up learned an eighth method and left six pending records at 75 s.
+
+The final release without instrumentation (`bfab21644`, campaign `814bfb26-6bbb-460f-a5f3-78f9ac3897b6`) passed the six-step replay, retry and cold restart. Decline and uncertain each saved one assessment and no method.
+
+The verification store at `native-runtime-foundations/ae10-exact-proofs-rj3o0qRB/` holds drivers, measurements and receipts. The controller settled $0.823862 for diagnosis and final checks. [AE10](../maintainers/action-experience.md#ae10--integrated-behavior-cost-and-performance-evidence) tracks collection of the extended run after AWS sign-in expired, plus reconciliation of both comparison costs. Paid inference was $0.
 
 ### Learning and support
 
