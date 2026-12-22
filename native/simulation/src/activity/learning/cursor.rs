@@ -55,6 +55,7 @@ pub(crate) struct LearningReadContext {
     pub(super) storage: ByteReservation,
 }
 pub(crate) struct PreparedActivityLearning {
+    _held: Option<(LearningTexts,PreparedCanonicalJson)>,
     pub(super) history: LearningHistory,
     pub(super) candidates: Vec<LearningCandidate>,
     pub(super) visited: usize,
@@ -307,7 +308,11 @@ impl LearningPreparationCursor {
                     if matches!(self.phase, Phase::Names) {
                         let needs_signature = match self.purpose {
                             Purpose::Discover => {
-                                super::discovery::may_need_signature(self.history()?, &output)
+                                let version=crate::runtime::ae_get(0);
+                                let now=std::time::Instant::now();
+                                let eligible=matches!(version,1|2)||super::discovery::may_need_signature(self.history()?, &output);
+                                crate::runtime::ae_add(3,now.elapsed().as_nanos() as u64);
+                                eligible
                             }
                             Purpose::Publish { verify_candidates } => verify_candidates,
                         };
@@ -495,6 +500,7 @@ impl LearningPreparationCursor {
                     ));
                 }
                 Phase::Keys => {
+                    crate::runtime::ae_add(4,1);
                     let (manifest, _manifest) =
                         super::format::manifest_shape(core.state, &self.budget)?;
                     let binding = self.binding(core)?;
@@ -517,6 +523,10 @@ impl LearningPreparationCursor {
                         self.phase = Phase::Matches;
                         continue;
                     };
+                    if self.candidates.iter().any(|prior| prior.indices == slice.indices) {
+                        crate::runtime::ae_add(5,1);
+                        if crate::runtime::ae_get(0)==4 { continue; }
+                    }
                     let Some(normalized) =
                         self.normalized(core.state, &slice.indices, slice.incomplete)?
                     else {
@@ -529,10 +539,12 @@ impl LearningPreparationCursor {
                         &self.budget,
                     )?);
                     self.normalized = Some(normalized);
+                    crate::runtime::ae_add(6,1);
                     self.pending_slice = Some(slice);
                     self.phase = Phase::Signature;
                 }
                 Phase::Signature | Phase::MatchSignature => {
+                    crate::runtime::ae_add(7,1);
                     return Ok(LearningPreparationStep::Canonical(
                         self.canonical.as_ref().ok_or(ExecutionError::Invariant)?,
                     ));
@@ -722,6 +734,7 @@ impl LearningPreparationCursor {
                     )?;
                     return Ok(LearningPreparationStep::Complete(Arc::new(
                         PreparedActivityLearning {
+                            _held: if crate::runtime::ae_get(0)==1 {self.names.take().zip(self.manifest.take())}else{None},
                             history,
                             candidates: std::mem::take(&mut self.candidates),
                             visited,
