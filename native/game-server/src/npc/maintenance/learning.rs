@@ -111,9 +111,6 @@ impl LearningDisclosure {
             .budget()
             .reserve(judgments.capacity() * size_of::<LearningJudgment>())
             .map_err(RuntimeError::from)?;
-        let probe = std::env::var("OL_LEARNING_PROBE").ok();
-        let prior = openlegend_simulation::runtime::AE_MANIFEST_COUNT.load(std::sync::atomic::Ordering::Relaxed);
-        let start = std::time::Instant::now();
         let accepted = {
             let _resolution = game.world.begin_source_edit(self.read.actor_id()?, SourceEditKind::Maintenance)?;
             let _ordinary = saves.enter_ordinary().await;
@@ -148,10 +145,6 @@ impl LearningDisclosure {
                 move |accepted| publish.accept(accepted),
             ).await?.ok_or(StoreError::StaleCut)?
         };
-        if probe.as_deref() == Some(self.read.actor_id()?) {
-            let delta = openlegend_simulation::runtime::AE_MANIFEST_COUNT.load(std::sync::atomic::Ordering::Relaxed) - prior;
-            eprintln!("AE_PUBLISH {}", json!([start.elapsed().as_nanos() as u64, delta, dispatched]));
-        }
         // The maintenance task keeps its existing owner through settlement.
         // Only the fixed-cut waiter remains while storage catches up.
         let cut = accepted.through_cut();
@@ -175,23 +168,6 @@ pub(super) async fn run(
         .capture(move |world| world.read_maintenance_direct(target))
         .await
         .map_err(CallFailure::World)?;
-    // Temporary paired experiment. Only the scheduled owner publishes.
-    if std::env::var("OL_LEARNING_PROBE").as_deref() == Ok(actor.as_str()) {
-        let mut samples = Vec::new();
-        let count = || openlegend_simulation::runtime::AE_MANIFEST_COUNT.load(std::sync::atomic::Ordering::Relaxed);
-        for _ in 0..35 {
-            let prior = count();
-            let start = std::time::Instant::now();
-            let sample = game.world.capture_activity_learning(game.clone(), actor.clone())
-                .await.map_err(CallFailure::World)?;
-            let elapsed = start.elapsed().as_nanos() as u64;
-            let packet = sample.packet(game.host.budget()).map_err(|e| CallFailure::World(WorldError::Simulation(e)))?;
-            let value: Value = serde_json::from_slice(packet.bytes()).unwrap();
-            samples.push(json!([elapsed, count()-prior, value["visited"], value["candidates"].as_array().unwrap().len(),
-                openlegend_simulation::encoding::content_label(std::str::from_utf8(packet.bytes()).unwrap())]));
-        }
-        eprintln!("AE_CAPTURE {}", json!(samples));
-    }
     let read = game
         .world
         .capture_activity_learning(game.clone(), actor.clone())
