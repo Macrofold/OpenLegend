@@ -125,9 +125,25 @@ The controller estimated **$2.062269** across five campaigns including failed ch
 
 **Signed gameplay, December 21, 2026.** The [camp fixture](../../scripts/performance/scenarios/learned-camp.ts) prepares completed actions without acquisitions. Load the snapshot in disposable PostgreSQL, run the ordinary Rust server, resume the world and wait for both the resident’s pending work and the final judgment to settle. Verify the saved definitions and personal supports with `verifyCampLearning` before measuring selection. For retrieval alone, reopen that settled world. Allow one minute between batches.
 
-On `91b2a2c44` with controlled replies, the speech-only selection advanced through three records without an assessment. In the interrupted meal only Cook → Eat survived. Decline and uncertain each persisted one assessment and no method. All four outcomes survived restart. The mixed history produced four, six and then seven acquisitions in three batches, including five meals and both gathering subroutines. The resident used the six-step meal, ate the fresh result and left the older portion untouched. The same request and a cold reopen preserved the original receipt, six steps, inventory and library without another attempt. Controlled replies establish mechanics only.
+On `91b2a2c44` with controlled replies, the speech-only selection advanced through three records without an assessment. In the interrupted meal only Cook → Eat survived. Decline and uncertain each persisted one assessment and no method. All four outcomes survived restart.
+
+The mixed history required four, two and one judgments in successive batches. Ten valid sequences supported seven methods, including five meals and both gathering subroutines. The resident used the six-step meal, ate the fresh result and left the older portion untouched. Retrying the same request and reopening the world preserved the original receipt, six steps, inventory and library without another attempt. Controlled replies establish mechanics only.
 
 The verification store at `native-runtime-foundations/ae10-native-learning-ku3ZhJDn/` includes the invocation in `local-qualification.txt`, signed drivers, successful outcomes and two rejected checks. One stopped before the next batch and one incorrectly required every support to be a whole plan. A linked pair inside a longer meal can reinforce the same method.
+
+**Signature preparation experiment.** The same m7i.xlarge ran interleaved release builds `388c9424d` and `8db5367b1` on fresh PostgreSQL worlds with one resident and one player. Only Rust learning differed. Each run timed 32 calls to the server’s `capture_activity_learning` after three warmups. This includes waiting for the world, but excludes packet checks, assessment and publication. Only the scheduled call published. CPU is the whole server as a percentage of one core. Speed is achieved versus intended game time at 8×. Both cover the short resume-to-saved-result window, including polling and controlled replies. Window lengths differ.
+
+| History and pairs     | CPU before → after | Speed before → after | Capture ms before, median / mean / p95 | Capture ms after, median / mean / p95 |
+| --------------------- | -----------------: | -------------------: | -------------------------------------: | ------------------------------------: |
+| Three spoken steps, 3 |      49.8% → 36.6% |        86.6% → 85.2% |                    4.43 / 5.93 / 15.59 |                    2.09 / 3.03 / 6.65 |
+| Cook → Eat, 3         |      23.4% → 23.6% |        99.1% → 98.3% |                    7.11 / 7.87 / 13.01 |                   7.58 / 8.08 / 11.59 |
+| Cook → Eat, 8 more    |      27.0% → 31.6% |        97.7% → 97.2% |                    7.50 / 8.17 / 12.60 |                   7.86 / 8.63 / 14.81 |
+
+Campaign `75c27d58-21bb-4fb8-984a-49769af297ce` covered both histories. The order-balanced repeat `6f2599d8-4e86-4338-8f3a-eab46ba24eff` reused the same binaries. Across 28 runs, each history matched on visit and candidate counts, saved cursor, definitions, bindings and support, excluding acquisition time. Each run reopened its own saved result.
+
+Speech dropped from two learning manifest requests to zero per scheduled pass. Meals retained one each at capture, dispatch and retention. Speech preparation was faster in all three pairs. Meal medians rose in nine of eleven pairs. The overall effect depends on the frequency of eligible histories and remains open under [AE10](../maintainers/action-experience.md#ae10--integrated-behavior-cost-and-performance-evidence).
+
+The controller estimated **$0.806067** for the two campaigns, **$2.868336** including the earlier practical checks. Paid inference was $0. Both reservations settled and the worker stopped. The verification store above holds the analysis, measurements and receipts.
 
 ### Learning and support
 
