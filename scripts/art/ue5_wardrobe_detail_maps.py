@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import shutil
 import sys
 from time import perf_counter
 
@@ -70,6 +71,7 @@ def _make_seamless_tile_from_macro(
     normal_strength: float = 2.4,
     grain_gain: float = 1.65,
     hp_radius: int = 22,
+    isotropic: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Crop a pure-material window from a real `4K` `Set B` macro swatch -> seamless `(Normal_GL, Normal_DX, Grain, mean_lin_rgb)`.
 
@@ -107,6 +109,10 @@ def _make_seamless_tile_from_macro(
     # Luminance heightfield + periodic high-pass (removes low-frequency illumination while keeping 100% real weave/grain!)
     lum = 0.2126 * tile[:, :, 0] + 0.7152 * tile[:, :, 1] + 0.0722 * tile[:, :, 2]
     hp = lum - _box_blur_periodic(lum, hp_radius)
+    if isotropic:
+        # Symmetrize high-pass heightfield with its 90-deg transpose so brushed steel micro-grain has exact
+        # equal X/Y variance (`std_X == std_Y`, 0 rectangular specular step across 90-deg rotated xatlas UV charts!)
+        hp = 0.5 * (hp + hp.T)
     # Normalize high-pass variance gently so real macro grain has consistent studio amplitude
     std_hp = max(float(np.std(hp)), 1e-4)
     hp_norm = hp / max(std_hp * 4.2, 0.14)
@@ -183,6 +189,7 @@ def _calibrate_piece_maps(
     dst_tex_dir.mkdir(parents=True, exist_ok=True)
     n_gl, n_dx, grain_u8, _ = _make_seamless_tile_from_macro(
         macro_path, crop_norm, tile_size=512, normal_strength=normal_strength, grain_gain=grain_gain,
+        isotropic=pid.startswith('p01_'),
     )
     Image.fromarray(n_gl).save(dst_tex_dir / f'T_{prefix}_DetailNormal_GL.png')
     Image.fromarray(n_dx).save(dst_tex_dir / f'T_{prefix}_DetailNormal_DX.png')
@@ -190,6 +197,13 @@ def _calibrate_piece_maps(
 
     bc_src = src_tex_dir / f'T_{prefix}_BaseColor.png'
     orm_src = src_tex_dir / f'T_{prefix}_ORM.png'
+    for nm_suf in ('Normal_GL', 'Normal_DX'):
+        nm_src = src_tex_dir / f'T_{prefix}_{nm_suf}.png'
+        nm_dst = dst_tex_dir / f'T_{prefix}_{nm_suf}.png'
+        if nm_src.is_file() and nm_src.resolve() != nm_dst.resolve():
+            if nm_dst.exists():
+                nm_dst.chmod(0o666)
+            shutil.copyfile(nm_src, nm_dst)
     if not bc_src.is_file() or not orm_src.is_file():
         return {'pid': pid, 'graded': False}
 
@@ -217,18 +231,20 @@ def _calibrate_piece_maps(
         out_orm[:, :, 1] = np.clip(orm[:, :, 1] * 0.45 + 0.50, 0.82, 0.96) * cloth_m + orm[:, :, 1] * (1.0 - cloth_m)
 
     elif pid == 'g02':
-        # Separate baked `g02` leather trim/laces (`R - G > 0.042` pinkish-tan in Meshy) from quilted olive wool cloth!
-        # Match `g02-setB-macro.png` & `kit-setA-front.png`: deep olive-brown quilted wool + rich dark walnut leather trim!
+        # Separate baked `g02` leather trim/laces (`R - G > 0.044` pinkish-tan in Meshy) from quilted olive wool cloth!
+        # Match `g02-setB-macro.png` & `kit-setA-front.png`: deep olive-brown quilted wool + matte walnut leather trim!
         rg_diff = bc_srgb[:, :, 0] - bc_srgb[:, :, 1]
-        is_leather = np.clip((rg_diff - 0.036) / 0.045, 0.0, 1.0) * non_met
+        is_leather = np.clip((rg_diff - 0.044) / 0.040, 0.0, 1.0) * non_met
         is_cloth = (1.0 - is_leather) * non_met
         cloth_lin = _grade_linear_preserve_detail(lin, gain_rgb=(0.44, 0.47, 0.34), contrast=1.24, sat=1.22, pivot=0.14)
         leath_lin = _grade_linear_preserve_detail(lin, gain_rgb=(0.42, 0.31, 0.23), contrast=1.18, sat=1.32, pivot=0.12)
-        out_lin = lin * is_met[:, :, None] + cloth_lin * is_cloth[:, :, None] + leath_lin * is_leather[:, :, None]
+        # Grade `g02` metallic eyelet/buckle texels to rich antique bronze instead of raw pale Meshy white (`vest_front.png`, Critic 1 #3!)
+        met_lin = _grade_linear_preserve_detail(lin, gain_rgb=(0.44, 0.34, 0.22), contrast=1.14, sat=0.95, pivot=0.16)
+        out_lin = met_lin * is_met[:, :, None] + cloth_lin * is_cloth[:, :, None] + leath_lin * is_leather[:, :, None]
         out_orm[:, :, 1] = (
-            orm[:, :, 1] * is_met
+            np.clip(0.36 + 0.16 * orm[:, :, 1], 0.34, 0.54) * is_met
             + np.clip(0.84 + 0.10 * orm[:, :, 1], 0.82, 0.96) * is_cloth
-            + np.clip(0.46 + 0.22 * orm[:, :, 1], 0.44, 0.68) * is_leather
+            + np.clip(0.54 + 0.20 * orm[:, :, 1], 0.52, 0.74) * is_leather
         )
 
     elif pid == 'g03':
@@ -241,29 +257,7 @@ def _calibrate_piece_maps(
         # Rich dark espresso full-grain oiled scout-boot leather matching `g04-setB-macro.png` & `kit-setA-front.png`!
         g_lin = _grade_linear_preserve_detail(lin, gain_rgb=(0.64, 0.56, 0.48), contrast=1.14, sat=1.16, pivot=0.07)
         out_lin = lin * is_met[:, :, None] + g_lin * non_met[:, :, None]
-        out_orm[:, :, 1] = np.clip(0.42 + 0.24 * orm[:, :, 1], 0.40, 0.64) * non_met + orm[:, :, 1] * is_met
-        # Heal Stage-1 ray-bake tangent-normal tilt spikes (`B < 0.88`) across the front instep/ankle-strap seam
-        # (`Critic 1 #2`!) using the actual Stage-1 Normal_GL filename while preserving crisp leather grain & welt stitching!
-        nm_g4_src = src_tex_dir / f'T_{prefix}_Normal_GL.png'
-        if not nm_g4_src.is_file():
-            nm_g4_src = next(src_tex_dir.glob('*Normal_GL.png'), nm_g4_src)
-        if nm_g4_src.is_file():
-            nm = np.asarray(Image.open(nm_g4_src).convert('RGB'), dtype=np.float32) / 255.0
-            nx = nm[:, :, 0] * 2.0 - 1.0
-            ny = nm[:, :, 1] * 2.0 - 1.0
-            nz = nm[:, :, 2] * 2.0 - 1.0
-            spike_w = np.clip((0.88 - nm[:, :, 2]) / 0.16, 0.0, 1.0) * non_met
-            if float(spike_w.max()) > 1e-4:
-                keep = 1.0 - spike_w
-                nx = nx * keep
-                ny = ny * keep
-                nz = nz * keep + spike_w
-                inv_l = 1.0 / np.maximum(np.sqrt(nx * nx + ny * ny + nz * nz), 1e-6)
-                nx *= inv_l; ny *= inv_l; nz *= inv_l
-                gl_out = np.stack((nx * 0.5 + 0.5, ny * 0.5 + 0.5, nz * 0.5 + 0.5), axis=-1)
-                dx_out = np.stack((nx * 0.5 + 0.5, (-ny) * 0.5 + 0.5, nz * 0.5 + 0.5), axis=-1)
-                Image.fromarray(np.clip(gl_out * 255.0, 0, 255).astype(np.uint8)).save(dst_tex_dir / f'T_{prefix}_Normal_GL.png')
-                Image.fromarray(np.clip(dx_out * 255.0, 0, 255).astype(np.uint8)).save(dst_tex_dir / f'T_{prefix}_Normal_DX.png')
+        out_orm[:, :, 1] = np.clip(0.46 + 0.24 * orm[:, :, 1], 0.44, 0.68) * non_met + orm[:, :, 1] * is_met
 
     elif pid == 'g05':
         # Deep dark forest-moss heavy matte boiled wool matching `g05-setB-macro.png` & `kit-setA-front.png`,
@@ -281,43 +275,48 @@ def _calibrate_piece_maps(
             fl_w = np.stack((np.maximum(wool_lin[:, :, 0], 0.014), np.maximum(wool_lin[:, :, 1], 0.022), np.maximum(wool_lin[:, :, 2], 0.015)), axis=-1)
             wool_lin = wool_lin * (1.0 - crev_m[:, :, None]) + fl_w * crev_m[:, :, None]
         clasp_lin = _grade_linear_preserve_detail(lin, gain_rgb=(0.36, 0.30, 0.22), contrast=1.08, sat=0.72, pivot=0.16)
+        # Heal warm-brown bronze-clasp UV bleed onto adjacent dark non-metallic cloak wool (`cloak_top.png`, Critic 1 #4)
+        # strictly where `is_wool > 0.65` and red exceeds blue (`R - B > 0.015` in sRGB) without touching the bronze clasp!
+        warm_bleed = is_wool * np.clip(((bc_srgb[:, :, 0] - bc_srgb[:, :, 2]) - 0.014) / 0.036, 0.0, 1.0) * np.clip(((bc_srgb[:, :, 0] - bc_srgb[:, :, 1]) + 0.018) / 0.032, 0.0, 1.0)
+        if float(warm_bleed.max()) > 1e-4:
+            g_ch = wool_lin[:, :, 1]
+            clean_wool = np.stack((g_ch * 0.74, g_ch, g_ch * 0.78), axis=-1)
+            wool_lin = wool_lin * (1.0 - warm_bleed[:, :, None] * 0.88) + clean_wool * (warm_bleed[:, :, None] * 0.88)
         out_lin = clasp_lin * is_clasp[:, :, None] + wool_lin * is_wool[:, :, None]
-        out_orm[:, :, 0] = np.maximum(orm[:, :, 0], 0.52) * is_wool + orm[:, :, 0] * is_clasp
+        out_orm[:, :, 0] = np.maximum(orm[:, :, 0], 0.56) * is_wool + orm[:, :, 0] * is_clasp
         out_orm[:, :, 1] = np.clip(0.88 + 0.08 * orm[:, :, 1], 0.88, 0.96) * is_wool + np.clip(0.42 + 0.14 * orm[:, :, 1], 0.40, 0.56) * is_clasp
         out_orm[:, :, 2] = orm[:, :, 2] * is_wool + np.maximum(orm[:, :, 2], 0.82) * is_clasp
 
     elif pid in ('a01_torso', 'a01_legs', 'a01_gloves', 'a01_boots'):
         # Enrich ranger dark walnut leather & deep forest-olive gambeson matching `a01-setA-front.png` & `a01_macro.png`
         g_lin = _grade_linear_preserve_detail(lin, gain_rgb=(0.78, 0.74, 0.68), contrast=1.12, sat=1.16, pivot=0.09)
+        if pid == 'a01_gloves':
+            # Tone non-metallic donor wrist-skin/pale-edge bleed texels (`diag_r44_6spots.py`: 54 distal bracer wrist-rim
+            # verts sampled `RGB (232, 213, 198)`, linear lum `0.66` vs dark walnut leather `0.03`, creating the pale
+            # 10-o'clock wrist sliver in `gloves_fist.png`!) smoothly to dark walnut leather while keeping brass `is_met` 100%!
+            gl_lum = 0.2126 * g_lin[:, :, 0] + 0.7152 * g_lin[:, :, 1] + 0.0722 * g_lin[:, :, 2]
+            pale_w = non_met * np.clip((gl_lum - 0.14) / 0.12, 0.0, 1.0)
+            if float(pale_w.max()) > 1e-4:
+                walnut = np.stack((
+                    np.full_like(gl_lum, 0.055),
+                    np.full_like(gl_lum, 0.026),
+                    np.full_like(gl_lum, 0.019),
+                ), axis=-1)
+                g_lin = g_lin * (1.0 - 0.92 * pale_w[:, :, None]) + walnut * (0.92 * pale_w[:, :, None])
         out_lin = lin * is_met[:, :, None] + g_lin * non_met[:, :, None]
-        if pid == 'a01_boots':
-            # Heal severe Stage-1 ray-bake tangent-normal spikes (`28.6%` of pixels had `B < 0.88`, down to `0.659`,
-            # creating embossed/corrugated noise along BOTH inner folded boot cuff slits in `archer_boots.png`, `Critic 2 #5`!)
-            nm_ab_src = src_tex_dir / f'T_{prefix}_Normal_GL.png'
-            if not nm_ab_src.is_file():
-                nm_ab_src = next(src_tex_dir.glob('*Normal_GL.png'), nm_ab_src)
-            if nm_ab_src.is_file():
-                nm = np.asarray(Image.open(nm_ab_src).convert('RGB'), dtype=np.float32) / 255.0
-                nx = nm[:, :, 0] * 2.0 - 1.0
-                ny = nm[:, :, 1] * 2.0 - 1.0
-                nz = nm[:, :, 2] * 2.0 - 1.0
-                spike_w = np.clip((0.92 - nm[:, :, 2]) / 0.14, 0.0, 1.0) * non_met
-                if float(spike_w.max()) > 1e-4:
-                    keep = 1.0 - 0.85 * spike_w
-                    nx = nx * keep
-                    ny = ny * keep
-                    nz = nz * keep + (0.85 * spike_w)
-                    inv_l = 1.0 / np.maximum(np.sqrt(nx * nx + ny * ny + nz * nz), 1e-6)
-                    nx *= inv_l; ny *= inv_l; nz *= inv_l
-                    gl_out = np.stack((nx * 0.5 + 0.5, ny * 0.5 + 0.5, nz * 0.5 + 0.5), axis=-1)
-                    dx_out = np.stack((nx * 0.5 + 0.5, (-ny) * 0.5 + 0.5, nz * 0.5 + 0.5), axis=-1)
-                    Image.fromarray(np.clip(gl_out * 255.0, 0, 255).astype(np.uint8)).save(dst_tex_dir / f'T_{prefix}_Normal_GL.png')
-                    Image.fromarray(np.clip(dx_out * 255.0, 0, 255).astype(np.uint8)).save(dst_tex_dir / f'T_{prefix}_Normal_DX.png')
 
     elif pid == 'a01_cowl':
-        # Deep forest-olive ranger wool hood matching `a01_cowl_setA.png` & `g05-setB-macro.png`
+        # Deep forest-olive ranger wool hood matching `a01_cowl_setA.png` & `g05-setB-macro.png`.
+        # Lift pitch-black baked interior hood/capelet shadow texels (`lum < 0.025` or `AO < 0.35`) smoothly to
+        # physically authentic dark matte olive wool (`0` emission, eliminates `RGB 0,0,0` hood/underside cavities!).
         g_lin = _grade_linear_preserve_detail(lin, gain_rgb=(0.68, 0.76, 0.64), contrast=1.14, sat=1.20, pivot=0.07)
+        c_lum = 0.2126 * g_lin[:, :, 0] + 0.7152 * g_lin[:, :, 1] + 0.0722 * g_lin[:, :, 2]
+        c_dk = non_met * np.clip((0.032 - c_lum) / 0.024, 0.0, 1.0)
+        if float(c_dk.max()) > 1e-4:
+            fl_c = np.stack((np.maximum(g_lin[:, :, 0], 0.024), np.maximum(g_lin[:, :, 1], 0.032), np.maximum(g_lin[:, :, 2], 0.020)), axis=-1)
+            g_lin = g_lin * (1.0 - c_dk[:, :, None]) + fl_c * c_dk[:, :, None]
         out_lin = lin * is_met[:, :, None] + g_lin * non_met[:, :, None]
+        out_orm[:, :, 0] = np.maximum(orm[:, :, 0], 0.58) * non_met + orm[:, :, 0] * is_met
         out_orm[:, :, 1] = np.clip(0.86 + 0.10 * orm[:, :, 1], 0.84, 0.96) * non_met + orm[:, :, 1] * is_met
 
     elif pid in ('p01_torso', 'p01_legs', 'p01_sabatons', 'p01_gauntlets', 'p01_helm'):
@@ -334,41 +333,61 @@ def _calibrate_piece_maps(
         st_lin = _grade_linear_preserve_detail(lin, gain_rgb=st_gain, contrast=1.04, sat=0.92, pivot=0.24)
         lt_lin = _grade_linear_preserve_detail(lin, gain_rgb=(0.76, 0.70, 0.64), contrast=1.12, sat=1.12, pivot=0.06)
         out_lin = st_lin * is_met[:, :, None] + lt_lin * non_met[:, :, None]
-        rgh_lo, rgh_hi = (0.30, 0.44) if pid == 'p01_helm' else (0.28, 0.44)
-        out_orm[:, :, 1] = np.clip(rgh_lo + 0.16 * orm[:, :, 1], rgh_lo, rgh_hi) * is_met + orm[:, :, 1] * non_met
+        # Preserve the 3D donor's real baked satin-to-crevice roughness contrast (`0.68 * orm_G`) rather than
+        # crushing steel into uniform glossy chrome!
+        met_rgh = np.clip(0.18 + 0.68 * orm[:, :, 1], 0.26, 0.68)
+        if pid == 'p01_torso':
+            # Lift Stage-1 `#000000` / near-black underside tasset/fauld/collar interior texels (`239` polys had
+            # `lum_p50 = 0.064` sRGB -> `0.005` linear!) to authentic matte dark oiled-leather / blued-charcoal liner
+            # (`linear >= 0.042`, `AO >= 0.60`, `Roughness >= 0.74`, `0` emission -> eliminates pitch-black tasset/fauld
+            # underside voids in `fp_walk`, `fp_run`, `fp_squat`, Critic 3 B2, Critic 5 #8-#10!).
+            lum_st_t = 0.2126 * out_lin[:, :, 0] + 0.7152 * out_lin[:, :, 1] + 0.0722 * out_lin[:, :, 2]
+            dark_cav = np.clip((0.036 - lum_st_t) / 0.028, 0.0, 1.0)
+            if float(dark_cav.max()) > 1e-4:
+                fl_t = np.stack((np.maximum(out_lin[:, :, 0], 0.042), np.maximum(out_lin[:, :, 1], 0.038), np.maximum(out_lin[:, :, 2], 0.036)), axis=-1)
+                out_lin = out_lin * (1.0 - dark_cav[:, :, None]) + fl_t * dark_cav[:, :, None]
+                met_rgh = met_rgh * (1.0 - dark_cav) + np.maximum(orm[:, :, 1], 0.76) * dark_cav
+                out_orm[:, :, 0] = np.maximum(out_orm[:, :, 0], 0.60 * dark_cav + out_orm[:, :, 0] * (1.0 - dark_cav))
+                out_orm[:, :, 2] = out_orm[:, :, 2] * (1.0 - 0.75 * dark_cav)
+        elif pid == 'p01_helm':
+            # Live MCP proved `2,356 / 8,784` (`27%`) of `SK_p01_HelmOpen` interior liner faces sampled Stage-1 baked
+            # `AO = 0.020` & `BaseColor = 0.021` (`#050505` pitch black!) beside the face in `open_armet_front.png`!
+            # Lift dark interior helmet liner texels (`lum < 0.04` or `AO < 0.35`) to physically authentic matte dark
+            # charcoal-brown padded leather (`linear >= 0.048`, `AO >= 0.62`, `Roughness >= 0.78`, `Metallic <= 0.15`, `0` emission!).
+            lum_h = 0.2126 * out_lin[:, :, 0] + 0.7152 * out_lin[:, :, 1] + 0.0722 * out_lin[:, :, 2]
+            dk_h = np.maximum(np.clip((0.038 - lum_h) / 0.030, 0.0, 1.0), np.clip((0.36 - orm[:, :, 0]) / 0.28, 0.0, 1.0))
+            if float(dk_h.max()) > 1e-4:
+                fl_h = np.stack((np.maximum(out_lin[:, :, 0], 0.052), np.maximum(out_lin[:, :, 1], 0.044), np.maximum(out_lin[:, :, 2], 0.040)), axis=-1)
+                out_lin = out_lin * (1.0 - dk_h[:, :, None]) + fl_h * dk_h[:, :, None]
+                met_rgh = met_rgh * (1.0 - dk_h) + np.maximum(orm[:, :, 1], 0.80) * dk_h
+                out_orm[:, :, 0] = np.maximum(out_orm[:, :, 0], 0.64 * dk_h + out_orm[:, :, 0] * (1.0 - dk_h))
+                out_orm[:, :, 2] = out_orm[:, :, 2] * (1.0 - 0.82 * dk_h)
+        elif pid == 'p01_gauntlets':
+            # Lift very dark inner-cuff & palm-seam crevice texels (`lum < 0.028`) to dark matte leather (`0` emission!)
+            lum_g = 0.2126 * out_lin[:, :, 0] + 0.7152 * out_lin[:, :, 1] + 0.0722 * out_lin[:, :, 2]
+            dk_g = np.clip((0.028 - lum_g) / 0.022, 0.0, 1.0)
+            if float(dk_g.max()) > 1e-4:
+                fl_g = np.stack((np.maximum(out_lin[:, :, 0], 0.036), np.maximum(out_lin[:, :, 1], 0.028), np.maximum(out_lin[:, :, 2], 0.024)), axis=-1)
+                out_lin = out_lin * (1.0 - dk_g[:, :, None]) + fl_g * dk_g[:, :, None]
+                out_orm[:, :, 0] = np.maximum(out_orm[:, :, 0], 0.62 * dk_g + out_orm[:, :, 0] * (1.0 - dk_g))
+        out_orm[:, :, 1] = met_rgh * is_met + orm[:, :, 1] * non_met
         if pid == 'p01_helm':
-            out_orm[:, :, 2] = np.minimum(orm[:, :, 2], 0.88) * is_met + orm[:, :, 2] * non_met
+            out_orm[:, :, 2] = np.minimum(out_orm[:, :, 2], 0.88) * is_met + out_orm[:, :, 2] * non_met
         elif pid == 'p01_legs':
             out_orm[:, :, 2] = np.minimum(orm[:, :, 2], 0.84) * is_met + orm[:, :, 2] * non_met
+            # Lift pitch-black Stage-1 underside poleyn/inner-lining shadow texels (`lum < 0.032`) to authentic dark
+            # matte oiled-leather/steel (`linear >= 0.038`, `AO >= 0.58`, `0` emission -> kills black under-poleyn slit!).
+            lum_lg_d = 0.2126 * out_lin[:, :, 0] + 0.7152 * out_lin[:, :, 1] + 0.0722 * out_lin[:, :, 2]
+            dk_lg = np.clip((0.032 - lum_lg_d) / 0.026, 0.0, 1.0)
+            if float(dk_lg.max()) > 1e-4:
+                fl_lg = np.stack((np.maximum(out_lin[:, :, 0], 0.038), np.maximum(out_lin[:, :, 1], 0.035), np.maximum(out_lin[:, :, 2], 0.034)), axis=-1)
+                out_lin = out_lin * (1.0 - dk_lg[:, :, None]) + fl_lg * dk_lg[:, :, None]
+                out_orm[:, :, 0] = np.maximum(out_orm[:, :, 0], 0.58 * dk_lg + out_orm[:, :, 0] * (1.0 - dk_lg))
             # Lift Stage-1 inner-wall-bleed AO cracks (`ao = 0.09..0.25`) strictly on bright metallic steel plates
             # (`met > 0.55`, `luma > 0.10`) so rear cuisse closure seams stay crisp reflective steel (`0` black cutouts!).
             lum_st = 0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2]
             steel_m = np.clip((met - 0.55) / 0.20, 0.0, 1.0) * np.clip((lum_st - 0.10) / 0.08, 0.0, 1.0)
             out_orm[:, :, 0] = np.maximum(orm[:, :, 0], 0.62 * steel_m + orm[:, :, 0] * (1.0 - steel_m))
-        if pid in ('p01_torso', 'p01_legs'):
-            # Heal extreme Stage-1 ray-bake tangent-normal spikes (`B < 0.85` -> `> 45°` sideways tilt, e.g. `G=0.043,
-            # B=0.694` at the left breastplate armhole rim!) strictly on metallic steel while leaving 100% of crisp
-            # Gothic flutes, rivets, and beveled plate edges (`B >= 0.88`) completely untouched!
-            nm_gl_src = src_tex_dir / f'T_{prefix}_Normal_GL.png'
-            if nm_gl_src.is_file():
-                nm = np.asarray(Image.open(nm_gl_src).convert('RGB'), dtype=np.float32) / 255.0
-                nx = nm[:, :, 0] * 2.0 - 1.0
-                ny = nm[:, :, 1] * 2.0 - 1.0
-                nz = nm[:, :, 2] * 2.0 - 1.0
-                spike_w = np.clip(((0.91 if pid == 'p01_torso' else 0.86) - nm[:, :, 2]) / 0.18, 0.0, 1.0) * is_met
-                if float(spike_w.max()) > 1e-4:
-                    keep = 1.0 - spike_w
-                    nx = nx * keep
-                    ny = ny * keep
-                    nz = nz * keep + spike_w
-                    inv_l = 1.0 / np.maximum(np.sqrt(nx * nx + ny * ny + nz * nz), 1e-6)
-                    nx *= inv_l
-                    ny *= inv_l
-                    nz *= inv_l
-                    gl_out = np.stack((nx * 0.5 + 0.5, ny * 0.5 + 0.5, nz * 0.5 + 0.5), axis=-1)
-                    dx_out = np.stack((nx * 0.5 + 0.5, (-ny) * 0.5 + 0.5, nz * 0.5 + 0.5), axis=-1)
-                    Image.fromarray(np.clip(gl_out * 255.0, 0, 255).astype(np.uint8)).save(dst_tex_dir / f'T_{prefix}_Normal_GL.png')
-                    Image.fromarray(np.clip(dx_out * 255.0, 0, 255).astype(np.uint8)).save(dst_tex_dir / f'T_{prefix}_Normal_DX.png')
 
     out_srgb = _linear_to_srgb(out_lin)
     Image.fromarray(np.clip(out_srgb * 255.0, 0, 255).astype(np.uint8)).save(dst_tex_dir / f'T_{prefix}_BaseColor.png')
@@ -441,6 +460,40 @@ def apply_kit_palette_and_macro_details(
                 normal_strength=n_str, grain_gain=g_gain,
             )
         )
+    if kit == 'fullplate':
+        # Extract real riveted gunmetal chainmail PBR maps from the right half (`x in 60%..98%`) of SHA-256-verified
+        # `4K` `Set B` `p01_macro.png` for `SK_p01_ArmingDoubletMail` (`0` procedural synthesis, `0` Stage-2 writes!).
+        im_m = Image.open(m_p01).convert('RGB')
+        mw_i, mh_i = im_m.size
+        crop_m = im_m.crop((int(round(0.60 * mw_i)), int(round(0.04 * mh_i)), int(round(0.98 * mw_i)), int(round(0.96 * mh_i))))
+        ts, pad_m = 1024, 144
+        ext = np.asarray(crop_m.resize((ts + 2 * pad_m, ts + 2 * pad_m), Image.Resampling.LANCZOS), dtype=np.float32) / 255.0
+        t_ramp = np.linspace(0.0, 1.0, pad_m, dtype=np.float32)
+        w_ramp = 0.5 - 0.5 * np.cos(np.pi * t_ramp)
+        ch = ext[:, pad_m : pad_m + ts, :].copy()
+        ch[:, :pad_m, :] = ch[:, :pad_m, :] * w_ramp[None, :, None] + ext[:, pad_m + ts :, :] * (1.0 - w_ramp[None, :, None])
+        ch[:, -pad_m:, :] = ch[:, -pad_m:, :] * (1.0 - w_ramp[None, :, None]) + ext[:, :pad_m, :] * w_ramp[None, :, None]
+        tile = ch[pad_m : pad_m + ts, :, :].copy()
+        tile[:pad_m, :] = tile[:pad_m, :] * w_ramp[:, None, None] + ch[pad_m + ts :, :] * (1.0 - w_ramp[:, None, None])
+        tile[-pad_m:, :] = tile[-pad_m:, :] * (1.0 - w_ramp[:, None, None]) + ch[:pad_m, :] * w_ramp[:, None, None]
+        lin_m = _srgb_to_linear(tile)
+        lum_m = 0.2126 * lin_m[:, :, 0] + 0.7152 * lin_m[:, :, 1] + 0.0722 * lin_m[:, :, 2]
+        ring_m = np.clip((lum_m - 0.012) / 0.085, 0.0, 1.0)
+        bc_srgb_m = _linear_to_srgb(np.clip(lin_m * 0.68 + 0.008, 0.006, 0.38))
+        Image.fromarray(np.clip(bc_srgb_m * 255.0, 0, 255).astype(np.uint8)).save(dst_tex / 'T_p01_ArmingDoublet_BaseColor.png')
+        hp_m = np.pad(np.sqrt(np.clip(lum_m, 0.0, 1.0)), 1, mode='wrap')
+        gx_m = (hp_m[:-2, 2:] + 2.0 * hp_m[1:-1, 2:] + hp_m[2:, 2:]) - (hp_m[:-2, :-2] + 2.0 * hp_m[1:-1, :-2] + hp_m[2:, :-2])
+        gy_m = (hp_m[2:, :-2] + 2.0 * hp_m[2:, 1:-1] + hp_m[2:, 2:]) - (hp_m[:-2, :-2] + 2.0 * hp_m[:-2, 1:-1] + hp_m[:-2, 2:])
+        nx_m, ny_m, nz_m = -gx_m * 3.0, gy_m * 3.0, np.ones_like(gx_m)
+        nl_m = np.sqrt(nx_m * nx_m + ny_m * ny_m + nz_m * nz_m)
+        nm_gl_m = np.stack([0.5 + 0.5 * (nx_m / nl_m), 0.5 + 0.5 * (ny_m / nl_m), 0.5 + 0.5 * (nz_m / nl_m)], axis=-1)
+        nm_dx_m = nm_gl_m.copy()
+        nm_dx_m[:, :, 1] = 1.0 - nm_gl_m[:, :, 1]
+        Image.fromarray(np.clip(nm_gl_m * 255.0, 0, 255).astype(np.uint8)).save(dst_tex / 'T_p01_ArmingDoublet_Normal_GL.png')
+        Image.fromarray(np.clip(nm_dx_m * 255.0, 0, 255).astype(np.uint8)).save(dst_tex / 'T_p01_ArmingDoublet_Normal_DX.png')
+        orm_m = np.stack([np.clip(0.32 + 0.68 * ring_m, 0.28, 1.0), np.clip(0.72 - 0.36 * ring_m, 0.34, 0.78), np.clip(0.24 + 0.62 * ring_m, 0.20, 0.88)], axis=-1)
+        Image.fromarray(np.clip(orm_m * 255.0, 0, 255).astype(np.uint8)).save(dst_tex / 'T_p01_ArmingDoublet_ORM.png')
+        out.append({'pid': 'p01_doublet', 'prefix': 'p01_ArmingDoublet', 'graded': True, 'macro': m_p01.name})
     print(f'=== Set-A grade + Set-B 4K macro DetailNormal/Grain complete for {kit} ({len(out)} pcs) in {perf_counter() - t0:.1f}s ===', flush=True)
     return out
 

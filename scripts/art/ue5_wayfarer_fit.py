@@ -433,20 +433,26 @@ def sync_g01_covered_weights_to_g02(
         p = v1.co
         pz = float(p.z)
         ax = abs(float(p.x) - sp_x)
-        if not (g2_zmin - 0.025 < pz < g2_zmax + 0.015):
+        # Extend below `g2_zmin` strictly on the outer lateral hip panels (`ax >= 0.075`) so running strides (`wf_run.png`)
+        # move in lockstep without kinking the central inter-knee lap apron (`ax < 0.075`) in `DeepSquat` (`wf_squat.png`)!
+        t_ax_ext = min(max((ax - 0.075) / 0.035, 0.0), 1.0)
+        s_ax_ext = t_ax_ext * t_ax_ext * (3.0 - 2.0 * t_ax_ext)
+        z_bot_lim = (g2_zmin - 0.020) * (1.0 - s_ax_ext) + (g2_zmin - 0.110) * s_ax_ext
+        z_bot_full = (g2_zmin + 0.008) * (1.0 - s_ax_ext) + (g2_zmin - 0.065) * s_ax_ext
+        if not (z_bot_lim < pz < g2_zmax + 0.015):
             continue
-        x_lim = _g2_x_lim(pz)
-        ramp_w = 0.048 if pz > ua_z - 0.18 else 0.026
+        pz_q = max(pz, g2_zmin + 0.008)
+        x_lim = _g2_x_lim(pz_q)
+        ramp_w = 0.048 if pz_q > ua_z - 0.18 else 0.026
         if ax > x_lim + ramp_w:
             continue
         if ax < 0.048 and float(p.y) < sp_y - 0.02 and pz > nk_z - 0.165:
             continue
-        loc, _, fi, dist = bvh_g2.find_nearest(p[:])
+        loc, _, fi, dist = bvh_g2.find_nearest((float(p.x), float(p.y), pz_q))
         if loc is None or fi is None or dist > 0.060:
             continue
-        # Full 1:1 lockstep across `g02`'s chest, flanks & lower hips; smooth 4.8 cm C1 ramp across armhole!
         t_lat = min(max((ax - (x_lim - 0.012)) / ramp_w, 0.0), 1.0)
-        t_bot = min(max(((g2_zmin + 0.005) - pz) / 0.030, 0.0), 1.0)
+        t_bot = min(max((z_bot_full - pz) / max(z_bot_full - z_bot_lim, 0.025), 0.0), 1.0)
         w_sync = (1.0 - t_lat * t_lat * (3.0 - 2.0 * t_lat)) * (1.0 - t_bot * t_bot * (3.0 - 2.0 * t_bot))
         if w_sync <= 1e-4:
             continue

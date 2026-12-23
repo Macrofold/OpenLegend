@@ -15,17 +15,29 @@ detail, or bypass repository hygiene:
     or hand-deletion shortcuts (`no-quarantined-call`).
   - Synthesizing fake procedural noise textures via RNG (`np.random.default_rng`,
     `random.uniform`, etc.) (`no-rng-texture-synthesis`).
+  - Writing or overwriting `.png`/`.jpg`/`.tga`/`.exr` texture maps inside Stage-2
+    fitting/rigging modules (`no-stage2-texture-write`): Stage 1 owns `4K -> 2K` donor
+    ray-baking and `ue5_wardrobe_detail_maps.py` owns idempotent `Set A` linear grading +
+    `Set B` macro detail maps; Stage-2 mesh fitters copy Stage-1 maps read-only.
+  - Overwriting baked `Normal_GL` / `Normal_DX` tangent-space donor normal maps inside
+    post-Stage-1 detail/calibration scripts (`no-baked-normal-overwrite`).
+  - Patching holes with flat untextured polygons (`bmesh.ops.triangle_fill`,
+    `holes_fill`, `grid_fill`, `contextual_create`) (`no-hole-fill-patchwork`).
+  - Selective per-face `.normal_flip()` patchwork on normal-mapped donor meshes, which
+    inverts MikkTSpace bitangent handedness and shatters metallic/cloth shading
+    (`no-per-face-normal-flip`; whole-shell chirality mirror uses `bmesh.ops.reverse_faces`).
 
 Design invariants & why arbitrary proxy bans are intentionally omitted:
   - Do NOT enforce arbitrary script line-count caps (e.g. `800` lines): line-count caps
     incentivize splitting procedural math across dozens of convoluted helper files rather
     than transferring shapes and textures cleanly from 3D donors.
   - Do NOT ban variable names or standard 3D trigonometry (`np.cos`, `upperarm = 0.0`)
-    via brittle regexes: clearing unwanted `upperarm` weight bleed off a ribcage/cuirass
+    globally via brittle regexes: clearing unwanted `upperarm` weight bleed off a ribcage/cuirass
     panel (`0.000` torso arm-bleed) and rotating 3D bone/camera frames are legitimate
     operations, whereas genuine procedural geometry/texture invention is blocked by
-    quarantining legacy procedural builders, donor-backed Stage-1/Stage-2 separation, and
-    cold `1:1` visual inspection against `Set A` and the aligned unmodified Raw 3D Donor.
+    quarantining legacy procedural builders, enforcing read-only Stage-1 -> Stage-2 texture
+    boundaries, blocking hole-fill/normal-flip mesh patchwork, and cold `1:1` visual
+    inspection against `Set A` and the aligned unmodified Raw 3D Donor.
 
 Usage:
   python3 scripts/art/check-garment-scripts.py scripts/art/ue5_donor_transfer.py [more.py ...]
@@ -77,6 +89,8 @@ QUARANTINED_CALLS = frozenset({
     '_build_articulated_gothic_finger_lames',
     '_build_chainmail_skirt_pair',
     '_build_closed_inner_leather_glove',
+    '_set_bmesh_swatch_uv',
+    '_set_poly_swatch_uv',
     'add_g02_placket_modesty_tongue',
     'add_rigid_brass_buckle',
     'bake_clean_quad_2k_maps',
@@ -84,8 +98,50 @@ QUARANTINED_CALLS = frozenset({
     'build_crisp_archer_bracer_buckles',
     'build_crisp_archer_brass_buckles',
     'build_rigid_gauntlets_30bone',
+    'calibrate_a01_setA_png',
+    'calibrate_p01_steel_maps',
+    'make_exact_preskinned_body_liner',
     'pack_rectified_treemap_uvs',
     'rebuild_forged_steel_arm_cannons',
+    'repack_uv_islands_and_remap_maps',
+})
+
+# Stage-1 pre-bake geometry preparation and invisible collision-proxy modules run BEFORE
+# UV unwrapping and ray-baking (or on non-rendered Mutable clip proxies).
+STAGE1_PREBAKE_OWNERS = frozenset({
+    'ue5_stage1_donor_cache.py',
+    'ue5_donor_transfer.py',
+    'ue5_single_wall.py',
+    'garment_body.py',
+})
+
+# Scripts permitted to write rendered PNG boards, Stage-1 ray-baked textures, Set-A/Set-B
+# detail maps, or non-wardrobe character/CLI sheets. All Stage-2 mesh fitting, segmentation,
+# rigging, and morph-transfer modules must treat textures as read-only!
+IMAGE_WRITE_OWNERS = frozenset({
+    'armor_fit_qa.py',
+    'armor_prep.py',
+    'art-tool.py',
+    'garment-tool.py',
+    'garment_bake.py',
+    'people.py',
+    'ue5_stage1_donor_cache.py',
+    'ue5_donor_transfer.py',
+    'ue5_donor_upgrade.py',
+    'ue5_armor_maps.py',
+    'ue5_armor_helpers.py',
+    'ue5_wardrobe_detail_maps.py',
+    'ue5_wardrobe_boards.py',
+    'ue5_wardrobe_gate2.py',
+    'ue5_wardrobe_gate2_1to1.py',
+    'ue5_cycles_boards.py',
+})
+
+HOLE_FILL_OPS = frozenset({
+    'triangle_fill',
+    'holes_fill',
+    'grid_fill',
+    'contextual_create',
 })
 
 
@@ -130,8 +186,19 @@ def inspect_file(path: Path, max_lines: int = 0) -> list[dict]:
             })
         return findings
 
+    is_person_transfer = 'person_transfer' in path.parts
+    is_image_write_owner = (
+        is_person_transfer
+        or path.name in IMAGE_WRITE_OWNERS
+        or 'board' in path.name.lower()
+        or 'render' in path.name.lower()
+    )
+    is_stage1_prebake = path.name in STAGE1_PREBAKE_OWNERS
+    is_detail_map_owner = path.name == 'ue5_wardrobe_detail_maps.py'
+
     # AST checks: forbid exec/eval, Smart UV Project, DIFFUSE baking, missing use_tspace=True,
-    # imports/calls into quarantined procedural legacy code, and RNG noise texture synthesis.
+    # imports/calls into quarantined procedural legacy code, RNG noise texture synthesis,
+    # Stage-2 texture overwrites, baked Normal_GL/DX flattening, hole-fill patchwork, and per-face normal_flip.
     try:
         tree = ast.parse(text, filename=str(path))
         for node in ast.walk(tree):
@@ -198,6 +265,30 @@ def inspect_file(path: Path, max_lines: int = 0) -> list[dict]:
                     'rule': 'no-rng-texture-synthesis',
                     'detail': 'default_rng() procedural noise synthesis is forbidden; bake real textures from 4K 3D donors / Set B macros.',
                 })
+            elif (
+                isinstance(node.func, ast.Name)
+                and fn_name == 'save_rgba_png'
+                and not is_image_write_owner
+                and not _has_allow_comment(line_txt, 'no-stage2-texture-write')
+            ):
+                findings.append({
+                    'file': str(path),
+                    'line': lineno,
+                    'rule': 'no-stage2-texture-write',
+                    'detail': f'save_rgba_png() inside Stage-2 fitting/rigging script {path.name!r} is forbidden; copy Stage-1 baked maps read-only.',
+                })
+            elif (
+                isinstance(node.func, ast.Name)
+                and fn_name == 'orient_outward_from_body'
+                and path.name not in ('ue5_armor_helpers.py', 'garment_body.py')
+                and not _has_allow_comment(line_txt, 'no-per-face-normal-flip')
+            ):
+                findings.append({
+                    'file': str(path),
+                    'line': lineno,
+                    'rule': 'no-per-face-normal-flip',
+                    'detail': 'orient_outward_from_body() flips per-face normals on normal-mapped donor meshes; preserve Stage-1 outward winding.',
+                })
             elif isinstance(node.func, ast.Attribute):
                 attr = node.func.attr
                 if (
@@ -222,6 +313,47 @@ def inspect_file(path: Path, max_lines: int = 0) -> list[dict]:
                         'file': str(path), 'line': lineno, 'rule': 'no-smart-uv-project',
                         'detail': 'uv.smart_project() creates UV confetti; unwrap contiguous tailoring/hard-surface charts.',
                     })
+                elif (
+                    attr in ('normal_flip', 'orient_outward_from_body')
+                    and path.name not in ('ue5_armor_helpers.py', 'garment_body.py')
+                    and not _has_allow_comment(line_txt, 'no-per-face-normal-flip')
+                ):
+                    findings.append({
+                        'file': str(path),
+                        'line': lineno,
+                        'rule': 'no-per-face-normal-flip',
+                        'detail': f'Per-face .{attr}() breaks MikkTSpace tangent-space normal maps; preserve Stage-1 outward winding (use bmesh.ops.reverse_faces only for whole-shell mirror reflection).',
+                    })
+                elif (
+                    attr in HOLE_FILL_OPS
+                    and not is_stage1_prebake
+                    and isinstance(node.func.value, ast.Attribute)
+                    and node.func.value.attr == 'ops'
+                    and not _has_allow_comment(line_txt, 'no-hole-fill-patchwork')
+                ):
+                    findings.append({
+                        'file': str(path),
+                        'line': lineno,
+                        'rule': 'no-hole-fill-patchwork',
+                        'detail': f'bmesh.ops.{attr}() spans flat untextured polygons across donor meshes; preserve intact Stage-1 donor geometry instead of deleting and patching holes.',
+                    })
+                elif attr in ('save', 'save_render', 'imwrite', 'save_rgba_png') and not is_image_write_owner:
+                    if not _has_allow_comment(line_txt, 'no-stage2-texture-write'):
+                        findings.append({
+                            'file': str(path),
+                            'line': lineno,
+                            'rule': 'no-stage2-texture-write',
+                            'detail': f'Image .{attr}() inside Stage-2 fitting/rigging script {path.name!r} is forbidden; copy Stage-1 baked maps read-only and keep Set-A/Set-B grading in ue5_wardrobe_detail_maps.py.',
+                        })
+                elif attr in ('save', 'save_rgba_png') and is_detail_map_owner and not _has_allow_comment(line_txt, 'no-baked-normal-overwrite'):
+                    src_arg = ast.unparse(node.args) if node.args else ''
+                    if ('_Normal_GL' in src_arg or '_Normal_DX' in src_arg) and 'DetailNormal' not in src_arg and 'ArmingDoublet' not in src_arg:
+                        findings.append({
+                            'file': str(path),
+                            'line': lineno,
+                            'rule': 'no-baked-normal-overwrite',
+                            'detail': f'Overwriting Stage-1 ray-baked donor normal map ({src_arg}) is forbidden; leave T_*_Normal_GL/DX.png untouched and output secondary micro-grain to T_*_DetailNormal_GL/DX.png.',
+                        })
                 elif attr == 'bake' and not _has_allow_comment(line_txt, 'no-diffuse-bake'):
                     for kw in node.keywords:
                         if kw.arg == 'type' and isinstance(kw.value, ast.Constant) and kw.value.value == 'DIFFUSE':

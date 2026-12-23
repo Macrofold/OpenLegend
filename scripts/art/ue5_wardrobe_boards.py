@@ -204,6 +204,40 @@ def _make_garment_pbr_mat(
         else:
             nt.links.new(t_nm.outputs['Color'], nm_node.inputs['Color'])
         nt.links.new(nm_node.outputs['Normal'], bsdf.inputs['Normal'])
+    # Physically accurate `0`-emission Two-Sided interior parity (matching UE 5.8 `M_Wardrobe_Master`, `0` self-glow!):
+    # - Cloth & leather (`g01..g05`, `a01`): drive `Backfacing` from the EXACT SAME `4K` `BaseColor` texture scaled
+    #   by `0.78` (`0` flat untextured RGB camo blotches!) so grazed hems & cuffs preserve warm shaded `4K` weave.
+    # - Steel armor (`p01`): drive `Backfacing` with a `0`-emission matte dark oiled-charcoal/leather `Principled BSDF`
+    #   (`linear RGB = (0.045, 0.042, 0.040), Metallic = 0.12, Roughness = 0.80`).
+    bc_nm_l = (base_color.name.lower() if base_color else '')
+    out_n = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+    if out_n is not None and any(k in bc_nm_l for k in ('p01_', 'g01_', 'g02_', 'g03_', 'g04_', 'g05_', 'a01_')):
+        geom_n = nt.nodes.new('ShaderNodeNewGeometry')
+        bsdf_bk = nt.nodes.new('ShaderNodeBsdfPrincipled')
+        if 'p01_' in bc_nm_l:
+            # R58: Match front-facing oiled-iron inner-liner swatch (`sRGB 118,120,126 ~ linear 0.184`, `0` emission!)
+            # so backfacing inner pauldron/armhole walls render as consistent matte oiled-iron lining instead of `#000000`.
+            bsdf_bk.inputs['Base Color'].default_value = (0.180, 0.180, 0.190, 1.0)
+            bsdf_bk.inputs['Metallic'].default_value = 0.12
+            bsdf_bk.inputs['Roughness'].default_value = 0.78
+        else:
+            if 'bc_out' in locals():
+                dim_bk = nt.nodes.new('ShaderNodeMix')
+                dim_bk.data_type = 'RGBA'
+                dim_bk.blend_type = 'MULTIPLY'
+                dim_bk.inputs['Factor'].default_value = 1.0
+                dim_bk.inputs['B'].default_value = (0.78, 0.78, 0.78, 1.0)
+                nt.links.new(bc_out, dim_bk.inputs['A'])
+                nt.links.new(dim_bk.outputs['Result'], bsdf_bk.inputs['Base Color'])
+            else:
+                bsdf_bk.inputs['Base Color'].default_value = (0.08, 0.08, 0.075, 1.0)
+            bsdf_bk.inputs['Metallic'].default_value = 0.0
+            bsdf_bk.inputs['Roughness'].default_value = 0.88
+        mix_sh = nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(geom_n.outputs['Backfacing'], mix_sh.inputs['Fac'])
+        nt.links.new(bsdf.outputs['BSDF'], mix_sh.inputs[1])
+        nt.links.new(bsdf_bk.outputs['BSDF'], mix_sh.inputs[2])
+        nt.links.new(mix_sh.outputs['Shader'], out_n.inputs['Surface'])
     return mat
 
 
@@ -230,10 +264,35 @@ def _attach_garment_fbx(
         bpy.ops.object.select_all(action='DESELECT')
         gm.select_set(True)
         bpy.context.view_layer.objects.active = gm
+        orig_sm = [bool(p.use_smooth) for p in gm.data.polygons]
         if gm.data.has_custom_normals:
             bpy.ops.mesh.customdata_custom_splitnormals_clear()
-        gm.data.polygons.foreach_set('use_smooth', [True] * len(gm.data.polygons))
-        gm.data.set_sharp_from_angle(angle=math.radians(88.0))
+        if 'tunic' in fbx_path.name.lower() and any(not s for s in orig_sm):
+            gm.data.polygons.foreach_set('use_smooth', orig_sm)
+        else:
+            gm.data.polygons.foreach_set('use_smooth', [True] * len(gm.data.polygons))
+        # R61/R62: Use `52 deg` auto-sharp split on `g01` linen tunic AND explicitly mark any opposing-normal fold
+        # edge (`dot(n0, n1) < 0.25`) sharp so rolled wrist cuffs & mitered side-vent hems NEVER produce
+        # `dot(corner_normal, face_normal) = -1.0` Cycles `#000000` shadow-terminator black holes (`vest_front`, `g01_sleeves`!).
+        sharp_deg = 52.0 if 'g01_linentunic' in fbx_path.name.lower() else 88.0
+        gm.data.set_sharp_from_angle(angle=math.radians(sharp_deg))
+        if 'g01_linentunic' in fbx_path.name.lower():
+            _e_polys: dict[tuple[int, int], list[int]] = {}
+            for _pi_g1, _p_g1 in enumerate(gm.data.polygons):
+                _vs_g1 = _p_g1.vertices
+                for _k_g1 in range(len(_vs_g1)):
+                    _a1, _b1 = int(_vs_g1[_k_g1]), int(_vs_g1[(_k_g1 + 1) % len(_vs_g1)])
+                    _ek1 = (_a1, _b1) if _a1 < _b1 else (_b1, _a1)
+                    _e_polys.setdefault(_ek1, []).append(_pi_g1)
+            for _e_g1 in gm.data.edges:
+                _a1, _b1 = int(_e_g1.vertices[0]), int(_e_g1.vertices[1])
+                _fps1 = _e_polys.get((_a1, _b1) if _a1 < _b1 else (_b1, _a1), ())
+                if len(_fps1) == 2 and float(gm.data.polygons[_fps1[0]].normal.dot(gm.data.polygons[_fps1[1]].normal)) < 0.25:
+                    _e_g1.use_edge_sharp = True
+            for _p_g1 in gm.data.polygons:
+                _c_g1 = gm.matrix_world @ _p_g1.center
+                if abs(float(_c_g1.x)) > 0.455 and 1.04 < float(_c_g1.z) < 1.25 and _p_g1.area < 8e-5:
+                    _p_g1.use_smooth = False
         gm.data.update()
         gm.parent = b_arm
         gm.matrix_parent_inverse.identity()
@@ -364,7 +423,7 @@ def _fullplate_piece_specs(kit_dir: Path, *, helm_mode: str = 'closed', add_wayf
     pieces.append({
         'fbx': kit_dir / 'SK_p01_TorsoPlate.fbx',
         'morphs': {},
-        'slots': [_slot_spec(tex, 'p01_Torso', detail_scale=7.0, detail_normal_strength=0.10, detail_grain_strength=0.08)],
+        'slots': [_slot_spec(tex, 'p01_Torso', detail_scale=7.0, detail_normal_strength=0.06, detail_grain_strength=0.06)],
     })
     if (kit_dir / 'SK_p01_LegPlateSabatons.fbx').is_file():
         pieces.append({

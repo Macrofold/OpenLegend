@@ -418,6 +418,7 @@ def fit_garment_two_sided_cage(
                 is_arm = False
                 sd = 'l' if px >= sp_x else 'r'
                 ua, la, ha, au, af, lu2, lf2 = arm_axes[sd]
+                tf = 0.0
                 if mode != 'sleeveless_torso' and ax > ua_span - 0.005 and pz > pel_z + 0.01:
                     tu = float((p - ua).dot(au) / lu2)
                     tf = float((p - la).dot(af) / lf2)
@@ -432,6 +433,10 @@ def fit_garment_two_sided_cage(
                 if is_arm and u_seg < 0.08 and pz > ua_z + 0.005 and ax < ua_span + 0.045:
                     is_arm = False
                 if is_arm:
+                    # Never clamp `c_a` to `hand` (`tf > 0.94`) and raycast axially onto bare hands/fingers, which
+                    # previously yanked `SK_g01_LinenTunic`'s 2.5 cm wrist cuff band 10 cm down over the knuckles!
+                    if tf > 0.94:
+                        continue
                     rv = p - c_a
                     rn = float(rv.length)
                     if rn < 0.016 or rn > 0.175:
@@ -552,6 +557,17 @@ def fit_garment_two_sided_cage(
                 b_cand_mask = (b_pts_w[:, 2] >= g_z0) & (b_pts_w[:, 2] <= g_z1)
                 if mode == 'sleeveless_torso':
                     b_cand_mask &= (np.abs(b_pts_w[:, 0] - sp_x) <= ua_span - 0.012) | (b_pts_w[:, 2] < ua_z - 0.16)
+                elif mode == 'sleeved_torso':
+                    # Exclude bare wrist/hand/finger body vertices (`tf > 0.90` past `lowerarm -> hand`) so bare hands
+                    # beyond the open wrist cuff rim NEVER drag the 2.5 cm cuff band down over the knuckles!
+                    for _sd_h in ('l', 'r'):
+                        _ua_h, _la_h, _ha_h, _au_h, _af_h, _lu2_h, _lf2_h = arm_axes[_sd_h]
+                        _sgn_h = 1.0 if _sd_h == 'l' else -1.0
+                        _la_np = np.array(_la_h[:], dtype=np.float64)
+                        _af_np = np.array(_af_h[:], dtype=np.float64)
+                        _tf_b = ((b_pts_w - _la_np[None, :]) @ _af_np) / _lf2_h
+                        _on_side = ((b_pts_w[:, 0] - sp_x) * _sgn_h > ua_span + 0.04)
+                        b_cand_mask &= ~(_on_side & (_tf_b > 0.90))
                 b_cand = np.flatnonzero(b_cand_mask)
                 for bi in b_cand:
                     pb = Vector(b_pts_w[bi].tolist())

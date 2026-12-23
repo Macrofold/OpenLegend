@@ -139,7 +139,7 @@ def render_1to1_archer(render_views, anims_dir: Path, out_dir: Path, samples: in
             ('1:1 a01 Cuirass, Baldric & Tassets', tmp / 'cuirass_pbr.png'),
             ('1:1 a01 Cuirass & Tassets Clay', tmp / 'cuirass_clay.png'),
             ('1:1 a01 Hooded Cowl Front 3/4', tmp / 'cowl_front.png'),
-            ('1:1 a01 Hooded Cowl Left Profile', tmp / 'cowl_left.png'),
+            ('1:1 a01 Hooded Cowl Right Profile', tmp / 'cowl_left.png'),
         ],
         [
             ('1:1 a01 150deg Overhead Cuirass', tmp / 'overhead_cuirass.png'),
