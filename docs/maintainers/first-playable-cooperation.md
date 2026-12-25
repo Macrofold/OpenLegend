@@ -169,6 +169,8 @@ The earlier [storage and performance checks](../projects/first-playable-cooperat
 - [ ] Retain confusion, repetitive begging, excessive administration, impossible timing, wasted supplies, model stalls and meaningless friendship claims as failures to fix. Apply existing shared spending/release requirements; fixtures cannot qualify natural language, independent behavior or safety.
 - [ ] Follow the [handoff requirements](#dependency-order-and-handoff-contract). Reconcile CP/CE/FPV evidence and project tables; no “Completed” project status until actual agreed implementation and required verification pass.
 
+**Open question for Developer; it does not gate delivery.** Should one of the four have a sharply different temperament? All four [installed descriptions](../../packages/domain/src/worlds/base/config/first-playable/people.yaml) present someone practical who values plain speaking or an honest account, so similar voices are likely. Players of [Fields of Mistria](../../archive/02-research/game-inspiration/dossiers/fields-of-mistria.md#r06--people-ai-social-and-multiplayer-systems) found a uniformly pleasant cast hard to believe despite excellent dialogue. Compare the cast through the [scene-mix review](../repertoires/selection-and-scale.md#review-the-selected-scene-mix) before changing anyone.
+
 **Exit:** the connected first-playable contains people and shared activity players can understand and value. A native green check or entertaining quotation alone cannot close this work.
 
 ## Maintained records

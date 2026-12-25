@@ -13,6 +13,8 @@
 
 **Checks.** Each written review was reread against its fetched page before its summary was kept. Changed links, heading anchors and source identifiers were checked, and pinned Prettier 3.6.2 passes every changed file.
 
+**Application review, December 25, 2026.** Each lesson was compared with the current character, cooperation, gameplay-priority, playtest and research owners. Refusal, disagreement, local reputation, changing requests and the rule against universal sales multipliers were already covered. Two observations went into the [playtest plan](../../../docs/projects/first-playable-playtest-plan.md#step-4--observe-distinct-player-journeys) and one open cast question into [CP10](../../../docs/maintainers/first-playable-cooperation.md#cp10--whole-episodes-and-player-value). No new design need, specification, principle or acceptance gate was warranted. The review also repaired three older broken section links in the library index. The [topic guides](synthesis/progress.md) stop at G187; G188–G195 await their normal refresh after merge.
+
 **Limits.** No firsthand play, video analysis or private financial evidence. Player text comes from Steam community pages sorted by helpfulness and date, so it shows themes and not how common they are. Several outlets refused access; anything known only from a search result is marked in the source registers. The late Fields of Mistria story depends on such summaries. One unofficial Fields of Mistria guide site contradicted the studio's own notes and was rejected.
 
 **Art boundary.** Mike's art-direction record rates the look of Fields of Mistria a pass. The dossier states that and makes no visual recommendation.

@@ -208,7 +208,7 @@ Owlcat was founded in 2016 by people who had worked together at Nival and on the
 
 **The supplied calculator, audited.** It multiplies public reviews by one fixed number, 49, for every game, then multiplies copies by today's full price. Three problems follow.
 
-1. The multiplier is not calibrated. For [Fields of Mistria](fields-of-mistria.md) the same method gives 1.87 million copies, while its studio reported one million four months earlier.
+1. The multiplier is fixed, but the real ratio moves. For [Fields of Mistria](fields-of-mistria.md) 49 matched the reported million at its 1.0 release, then probably overstated sales once existing owners reviewed the finished game.
 2. For Rogue Trader it gives 1.77 million on Steam alone. Owlcat's figure of just over two million covers every platform, so the calculator's number would leave only about a tenth of sales for PlayStation, Xbox, GOG and Switch combined, plus any Steam sales since June. Not impossible, but unsupported.
 3. Gross is overstated by design, because it charges everyone $49.99 even though the game has been discounted heavily. A separate 20% deduction for discounts is applied later and is too small for a game that sells at 75% off.
 
@@ -284,6 +284,8 @@ The captured sample holds 109 different reviews: the most helpful and the newest
 ## R13 — Transferable inspiration and limits for Open Legend
 
 These are research suggestions. They change no accepted design.
+
+Most confirm designs that already exist, linked below. The new one, what a player still wants once wealth refuses nothing, was added to the [first-playable playtest plan](../../../../docs/projects/first-playable-playtest-plan.md#step-4--observe-distinct-player-journeys).
 
 1. **Let someone recall specific deeds.** The machine mind is persuasive because it names what the player did and forms a view. Open Legend's people already keep their own memories, so the comparable opportunity is an inhabitant whose outlook visibly grew from witnessing particular acts. See [experience-shaped characters](../../../../docs/projects/experience-shaped-characters-feature-spec.md#1-a-change-the-player-can-recognize). Do not copy the hidden checklist that decides whether the scene appears.
 2. **Give every belief its own price.** The final expansion's dispute came from one belief looking correct. When values conflict, each answer should cost something its supporters recognize. See [the companion who changes sides](../../../../docs/repertoires/combinations.md#the-companion-who-changes-sides).
