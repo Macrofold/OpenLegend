@@ -11,6 +11,8 @@
  * - Rows are produced for each species and size, so a number is written once.
  * docs/projects/destructible-environment-tech-design.md#world-rules
  */
+import type { NameForm } from '@open-legend/language';
+
 const DAY = 86_400;
 const HOUR = 3600;
 
@@ -18,7 +20,7 @@ export interface SceneryProduct {
   /** The item people gather from this supply. */
   item: string;
   name: string;
-  nameForm: 'singular' | 'plural';
+  nameForm: NameForm;
   appearance: string;
   quantity: number;
   workSeconds: number;
@@ -284,7 +286,7 @@ function treeKinds(species: Species): [string, SceneryKind][] {
               {
                 item: 'straight_pole',
                 name: `Felled ${species.name}`,
-                nameForm: 'singular',
+                nameForm: 'count',
                 appearance: 'felled-trunk',
                 quantity: poles,
                 workSeconds: 60,

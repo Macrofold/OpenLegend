@@ -208,6 +208,10 @@ impl SceneryRules {
                             && work.tools.iter().all(|(id, speed)| item(id) && positive(*speed))
                             && work.products.iter().all(|product| {
                                 item(&product.item)
+                                    // A supply keeps this name, and a world with a bad one never loads again.
+                                    && crate::narration::valid_name_parts(
+                                        &product.name.as_str().into(), Some(&product.name_form), None,
+                                    )
                                     && product.quantity > 0
                                     && positive(product.work_seconds)
                                     && product.keep_seconds.is_none_or(positive)
