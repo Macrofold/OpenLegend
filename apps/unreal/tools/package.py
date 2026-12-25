@@ -467,8 +467,10 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     for module in ("mercenary-cloth", "cloth-solver"):
         source = f"apps/client/src/characters/{module}.ts"
         (work / f"{module}.ts").write_bytes(read_source(source))
+    # Clips that people work with. The world's `work` data says which part of each one it plays.
+    work_clips = {movement["clip"] for movement in outdoors["work"]["movements"].values()}
     parts = work / "mercenary-source.json"
-    parts.write_text(json.dumps({"body": models["mercenary-model"], **{
+    parts.write_text(json.dumps({"body": models["mercenary-model"], "clips": ["Idle", "Run", *sorted(work_clips)], **{
         key: str(workspace / source) for key, source in mercenary.items()
     }}), encoding="utf-8")
     assembled = work / "Peacock.glb"
@@ -495,8 +497,6 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         for gait in cycles.get(source, []):
             if gait["clip"] != "Run":
                 extras.setdefault(key, []).append(gait["clip"])
-    # Clips that people work with. The world's `work` data says which part of each one it plays.
-    work_clips = {movement["clip"] for movement in outdoors["work"]["movements"].values()}
     for key in recipe["workers"]:
         extras.setdefault(key, []).extend(sorted(work_clips))
     combat_fits = {}
