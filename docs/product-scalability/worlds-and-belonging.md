@@ -37,7 +37,7 @@ Permissions must apply consistently to coarse actions, detailed actions, narrati
 
 The owner should be able to understand who can do what and why an action was denied. Changes of ownership, invitation revocation, a visitor already inside, and a queued construction order require explicit lifecycle behavior. Exact policies belong to the account/access and world-rule owners; do not infer them from an ownership label alone.
 
-Protecting ownership does not imply universal invulnerability. Public-world siege or damage rules must be agreed separately. A protected private domain can exclude such campaigns entirely, while an opt-in frontier settlement may accept meaningful risks. The distinction must be visible before irreversible investment.
+Protecting ownership does not imply universal invulnerability. Public-world siege or damage rules must be agreed separately. The [construction design](../features/construction/world-settings.md) lists the protection settings a world can choose from. A protected private domain can exclude such campaigns entirely, while an opt-in frontier settlement may accept meaningful risks. The distinction must be visible before irreversible investment.
 
 The [hosted worlds and rule profiles idea](../game-ideas/hosted-worlds-and-rule-profiles.md) explores an integrated rental/membership journey and different official or private world promises. It keeps PvP, construction, hostile structure damage, theft and absence separate; a possible equal PvP/PvE world mix remains an option, not a selected allocation or change to the bundled world. [Enshrouded hosting research](../../archive/02-research/game-inspiration/dossiers/enshrouded/04-hosting-and-world-governance.md) supplies a concrete precedent and its limits.
 
@@ -59,7 +59,7 @@ Prefer consent-based settlement, invitations, trade, nearby shared activities, a
 
 A quiet homeland should retain its identity and player investments under the declared retention policy. Autonomous activity may become cheaper or less frequent; players must know the relevant background rules. Retained history and continued funded intelligence are different promises. Do not assume a deserted world may be deleted, merged, reset, or made unsafe merely because its occupancy is inconvenient.
 
-Any future archival, abandonment, subscription expiry, or public-land reclamation policy needs explicit notice, ownership rules, recovery/export behavior, and its own approval. This suite does not authorize those destructive policies. Avoid creating unbounded free autonomous obligations while postponing that product decision indefinitely.
+Any future archival, abandonment, subscription expiry, or public-land reclamation policy needs explicit notice, ownership rules, recovery/export behavior, and its own approval. One such rule, for homes whose owners never return, is [proposed for the bundled world](../features/construction/homes-and-settlements.md#a-home-whose-owner-never-returns) and undecided ([CON-Q02](../features/construction/README.md#open-questions)). This suite does not authorize those destructive policies. Avoid creating unbounded free autonomous obligations while postponing that product decision indefinitely.
 
 ## 6. Unique inhabitants and distributed significance
 

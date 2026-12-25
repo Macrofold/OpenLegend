@@ -264,6 +264,82 @@ The [packet provenance map](../references/packet-provenance.md) remains the read
 
 **Review record:** the five review bodies, source register, requirement coverage and relative owner links were checked. Several Carl guide routes and older EA product URLs failed; their unseen bodies are not cited. Current store descriptions were used for expansion boundaries instead. No automated or gameplay tests were run; global P01–P05 remain separate integration gates.
 
+## Construction study — December 24, 2026
+
+This section looks only at how the series lets a player shape a building. Statements about the games come from the linked pages. Statements about Open Legend are research judgment, not approved features. The games were not played for this study, and one player's complaint is reported as a case, not as a measure of how common it is.
+
+### From an idea to a finished house
+
+A worked example in The Sims 4, assembled from a pre-release demonstration and later guides: [S36][S37][S38]
+
+1. The player drags out a rectangle and gets an enclosed room. Further rooms are drawn or dropped beside it.
+2. Pulling a wall resizes a room. Clicking a room and dragging moves the whole room. TheGamer's guide says rooms can be rescaled without destroying walls or the furniture inside. Two neighboring rooms become one by selecting the shared wall and choosing to merge. [S38]
+3. Doors and windows are dropped onto walls. In the 2014 demonstration one click spaced windows evenly along a wall, and anything on a wall could be raised or lowered. [S36]
+4. The foundation comes after the rooms. The demonstrators built four rooms, then moved one height slider and the rest of the house rose with it. [S36]
+5. Stairs are dragged wider or narrower. Since September 5, 2019 a handle also bends them into an L or a U. [S39]
+6. The roof is laid on last, one piece at a time, and stretched by handles to cover the plan. [S37]
+
+The order matters. A player can begin with the plan of the rooms and postpone foundation height, stairs and roof, because the earlier work follows the later change.
+
+### Rules worth knowing
+
+| Rule | Detail | Version or date |
+| --- | --- | --- |
+| Wall heights | Three heights for each floor. Some doors and windows are offered only at certain heights. | Shown August 2014; described again March 2020 [S36][S38] |
+| Automatic roof | The Sims 3 adds a roof to any enclosed room until the player turns the feature off. | The Sims 3 [S45] |
+| Floors | The Sims 3 allows five levels above ground and four basements. Foundations use up part of the five. | With the basement tool from World Adventures [S45] |
+| Different foundation heights | Separate, fully enclosed buildings on a lot can stand at different heights. Before the update that came with Get Famous they had to match. | Described March 2019 [S37] |
+| Bending stairs | One handle: 90 degrees, then 180. | September 5, 2019 [S39] |
+| Raised floors inside a level | Any room's floor can be raised or lowered. One step of difference is walkable. More needs stairs or a ladder. Raised floors cannot join two full levels. | November 10, 2020 [S42] |
+| Half walls | Twelve heights added to the earlier seven. | November 10, 2020 [S42] |
+| One side only | Roof overhangs move together unless Shift is held. Alt gives a finer roof slope. Flared stairs, added February 3, 2026, use the same Shift rule. | 2019 and 2026 [S37][S43] |
+| Partial railings | A railing can cover one side, and stop partway. | February 3, 2026 [S43] |
+
+### What works, and why
+
+**The room is the thing being edited.** Moving, resizing, raising and merging all act on the room the player has in mind rather than on its separate walls. That is why a guide can suggest starting from a plain rectangle and adding rooms until the outline looks right. [S38]
+
+**One handle has a normal use and a precise use.** The ordinary drag keeps both sides equal. Holding a key changes one side. The player learns one control and needs the second only for an unusual shape. The Sims 4 used this for roofs, then used it again years later for stairs. [S37][S43]
+
+**Stairs that fit the room released the floor plan.** Kotaku's writer described earlier staircases as forcing either a cramped corridor or a large open space, and said layouts felt less formulaic once stairs could bend. This is one author's reaction to one update. [S40]
+
+### What frustrates
+
+**Roofs are the weak point in every version examined, in two opposite ways.** In The Sims 3 the roof was automatic and got in the way: a guide author reports losing a lot of time because stairs to the next floor were refused, while the roof causing the refusal could not be seen from the floor being viewed. The answer was to delete the roof, switch the feature off and roof the house at the end. [S45] A player tutorial on the same game describes automatic roofs as a help when hurrying and an embarrassment when sharing a house, followed by a nineteen-step manual method. [S46] The Sims 4 offers pieces to place by hand, and Kotaku's builder describes pieces that never quite fit together. [S37] The 2014 demonstration did mention an automatic roof tool for The Sims 4. This study could not confirm what shipped, and searches surfaced players still asking for one on forums that could not be opened. [S36]
+
+**The refusal is written for the programmer.** Closing a wall around improvised stairs produced a message about conflicting block clusters. The writer's fix was to draw the last wall elsewhere and drag it into place, after which the game no longer treated the space as a room, so filling it with one paint color failed. [S37]
+
+**Connected parts break each other's edges.** Patch notes list raised floors with stairs cutting away a piece of wall (fixed July 2023), whole roof sections disappearing when viewing upper floors (July 2026), and roof trim clipped by a nearby raised floor or half wall (September 2026). [S44] These are defects the developer fixed, and they show where the joins are difficult even in a mature tool.
+
+**Escaping the rules has a cost.** Builders use a cheat to place objects off the grid or overlapping. In October 2026 the developer reported that lots made with heavy use of it could load endlessly, and made the walking-route calculation more tolerant. [S49]
+
+### A useful comparison: Paralives
+
+Paralives, a 2026 early-access life game, removes the grid restriction. Walls take any length, height and thickness. Windows, doors, arches and columns stretch. Stairs stretch in width and height, and a tool can fence the opening they leave in the floor above. Even so, its own screen warns that the roof tool is unfinished and may not match the floor plan, and curved walls cannot yet hold doors or windows. [S47][S48] A team that made nearly every other part flexible still shipped with roofs unresolved.
+
+### For Open Legend (research judgment)
+
+**Take**
+- Edit the room, not the wall: draw, pull, move, duplicate, merge and split.
+- Let foundation height and roof come late, with the rest following.
+- Use one handle with a one-side-only key for walls, roof overhangs, stairs and porches.
+- Offer several floor heights inside one level. It is the most economical answer to a slope or a sunken workshop.
+- Fence a stair opening automatically, as an outline part the player can delete.
+
+**Change**
+- Treat the matching roof as a proposal. Show it as part of the free outline, name its shape, and let the player choose another, reverse the ridge, or have none. Once a player edits a roof section by hand, later wall changes must ask before replacing it.
+- Never hide the cause of a refusal. If a roof above blocks a stair, show the roof.
+- Say what a wall change will do to doors, windows and furniture before it happens. Sources here agree that furniture survives a resize, but do not settle what happens to a window on a wall that becomes too short.
+
+**Avoid**
+- A roof that returns after the player removed it.
+- A room that stops counting as a room because of how it was drawn.
+- Fine placement that exists only as a cheat.
+
+**Gaps.** The evidence covers The Sims 4 best and The Sims 3 in part. No useful source about building in The Sims 2 was read. How many steps can be undone was not established.
+
+**Where the comparison stops.** The Sims pauses for building, charges money at once and lets nobody else interfere. In Open Legend the changed outline may already be half built, with another person carrying a beam toward it. The Sims offers no evidence about that case.
+
 ## Annotated sources
 
 Accessed September 26, 2026 unless explicitly preserved from the September 25 owners. Guides may contain mixed-age content, speculative commentary or promoted mods; only the identified substantive sections support this pass. Developer/store descriptions establish supported scope, not independently measured quality.
@@ -302,6 +378,17 @@ Accessed September 26, 2026 unless explicitly preserved from the September 25 ow
 - **S33 — Preserved original Sims chapter.** Canonical route to Alice and Kev, field-guide sources and original annotations. [S33]
 - **S34 — Steam Sims 3 helpful-all-time mixed listing.** Both positive and negative bodies inspected; negative-only route failed. [S34]
 - **S35 — Steam Legacy Collection helpful-week listing.** Positive bodies inspected; usable negative bodies unavailable through attempted routes. [S35]
+- **S36 — Gameranx report of the build-mode livestream.** August 27, 2014, before release. Demonstrated room styles, wall heights, foundation slider, automatic windows, stairs and roof tools. A demonstration is not proof of what shipped. [S36]
+- **S37 — Kotaku, five building tips.** Published March 2019. One builder's account of roof overhang keys, foundation heights, the block-cluster refusal and off-grid placement. [S37]
+- **S38 — TheGamer, building tips.** Published March 8, 2020. Community guide to moving, scaling and merging rooms, floor heights and split levels. [S38]
+- **S39–S40 — September 5, 2019 stairs update.** Patch notes reproduced by Sims Community, and Kotaku's same-day reaction. [S39][S40]
+- **S41–S42 — 2020 raised-floor update.** Sims Community preview of October 30 and reproduced patch notes of November 10. [S41][S42]
+- **S43 — PC Gamer on flared stairs.** February 3, 2026. [S43]
+- **S44 — Selected official Steam patch notes, 2023–2026.** Linked entry is September 22, 2026; the July 20, 2023 and July 21, 2026 notes are in the same official feed. [S44]
+- **S45 — Carl's Sims 3 guide, multiple floors and basements.** Undated community guide; used for automatic roofs, hidden refusals and floor limits. [S45]
+- **S46 — Mod The Sims, a manual-roof tutorial.** Player tutorial for The Sims 3; its introduction and step list were read, not its attached images. [S46]
+- **S47–S48 — Paralives build tools.** Sims Community guide of May 20, 2026 and PC Gamer article of May 30, 2026. Comparison only; early-access state. [S47][S48]
+- **S49 — Official Steam update, October 27, 2026.** Loading fault associated with heavy use of the move-objects cheat. [S49]
 
 [S1]: https://www.ea.com/games/the-sims/the-sims-4/news/update-9-22-2026
 [S2]: https://gamestudies.org/0101/frasca/
@@ -338,3 +425,17 @@ Accessed September 26, 2026 unless explicitly preserved from the September 25 ow
 [S33]: ../games/the-sims.md
 [S34]: https://steamcommunity.com/app/47890/reviews/?browsefilter=toprated
 [S35]: https://steamcommunity.com/app/3314060/reviews/
+[S36]: https://gameranx.com/updates/id/23829/article/the-sims-4-livestream-details-build-mode-styled-rooms-and-more
+[S37]: https://kotaku.com/5-tips-you-might-not-know-for-building-in-the-sims-4-1833409109
+[S38]: https://www.thegamer.com/sims-4-level-up-building-skills-tips/
+[S39]: https://simscommunity.info/2019/09/05/the-sims-4-new-update-patch-notes-september-5th-2019/
+[S40]: https://kotaku.com/customizable-stairs-in-the-sims-4-blow-interior-design-1837911023
+[S41]: https://simscommunity.info/2020/10/30/whats-coming-in-the-sims-4s-november-update/
+[S42]: https://simscommunity.info/2020/11/10/the-sims-4-pc-console-new-update-november-10th-2020/
+[S43]: https://www.pcgamer.com/games/the-sims/as-a-sims-4-build-mode-freak-todays-free-update-is-way-more-important-than-the-new-expansion
+[S44]: https://store.steampowered.com/news/app/1222670/view/1844115010504991
+[S45]: https://www.carls-sims-3-guide.com/buildedit/houses/multilevel/
+[S46]: https://modthesims.info/article.php?t=366070
+[S47]: https://simscommunity.info/2026/05/20/paralives-build-mode-guide-players/
+[S48]: https://pcgamer.com/games/life-sim/paralives-is-home-to-the-kind-of-architectural-creative-freedom-i-havent-felt-from-a-life-sim-since-the-sims-2
+[S49]: https://store.steampowered.com/news/app/1222670/view/1847286114049797

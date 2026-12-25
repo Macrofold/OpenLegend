@@ -39,6 +39,8 @@ Other worlds choose their own geography and sky. For example, in an authored und
 
 ## Building changes the place
 
+The [construction specification](../construction/README.md) owns how buildings are planned, built, changed, damaged and lived in. This section owns what the installed player has to show while that happens, for the [light camp](../../projects/editable-shelters-feature-spec.md) today and for construction as each stage arrives.
+
 1. **Choose and inspect.** A player acting under the selected world's construction rules picks an available arrangement, actual inputs, an orientation and a supporting site. Show usable dimensions and position against the ground at the chosen level. In a world where water cannot support construction, a river surface must refuse the foundation. Selecting the bridge deck cannot choose a site below it. Offer a non-drag route. A moving or edited preview remains a draft.
 2. **Check this choice.** Distinguish unchecked, awaiting a check, blocked, checked for these inputs and temporarily unavailable. A changed footprint, resource, permission or support calls for a fresh check. Where disclosure allows, help the player correct the issue. Preserve useful draft choices when a request is refused. A hidden occupant can prevent placement without being named, outlined or located by a special diagnostic.
 3. **Start and observe the work.** Confirmation requests the world's work. Report its actual admission and committed phases. A preview, a completed foundation and a finished roof read differently. A player can see where a permitted part ended up, which materials were actually used and what work remains. If two players compete for the same site or materials, each receives their own actual result. Reopening the screen or recovering the result after a disconnect never builds or charges twice.
@@ -56,5 +58,5 @@ The newest committed edit takes precedence over automatic dressing across loads,
 
 - [Feature index and open decisions](README.md) · [Asset families and release](art-and-agent-production.md)
 - [Migration tasks](../../maintainers/unreal-engine-5-migration.md) · [Migration design handoff](../../projects/unreal-engine-5-migration-feature-spec.md)
-- [Presentation qualification limits](../../limits/interface.md#unreal-client-qualification) · [Spatial limits](../../limits/spatial.md) · [Building limits](../../limits/item-and-building-workflows.md)
+- [Presentation qualification limits](../../limits/interface.md#unreal-client-qualification) · [Spatial limits](../../limits/spatial.md) · [Building limits](../../limits/item-and-building-workflows.md) · [Construction limits](../../limits/construction.md)
 - [Bundled world's starting landscape](../../worlds/base/landscape.md) · [Environment, water and material research](../../../research/unity-unreal-runtime/13-environment-water-and-material-interaction.md)

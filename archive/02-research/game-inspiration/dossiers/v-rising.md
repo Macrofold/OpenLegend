@@ -795,6 +795,66 @@ This is unusually relevant to Open Legend: extensibility is valuable, but **not 
 - PvP raid rules in relationship-centric worlds without explicit consent/governance;
 - Stunlock's protected vampire characters, Vardoran, art, boss designs or narrative.
 
+## Construction study — December 24, 2026
+
+Scope: how a castle goes from idea to finished, how castles are attacked and moved, and what that suggests for Open Legend's construction system. Web pages were read on December 24–25, 2026. Nothing was played or timed. Server owners can change most values below.
+
+### From idea to finished
+
+1. **Choose a plot.** The map shows fixed castle plots and which are taken. Since the 2023 Secrets of Gloomrot update, placing one Castle Heart claims the plot. Before that, players drew their own borders piece by piece.
+2. **Build freely inside it.** Most castle pieces no longer need a floor under them first.
+3. **Close a room.** Once walls enclose a floored space, the game adds the roof by itself.
+4. **Go up.** Stairs lead to as many as 4 floors, or 6 on private servers.
+5. **Change your mind at no material cost.** The default refund for taking a piece apart rose from 75% to 100% in the same update.
+
+Source for all five steps: [Gloomrot patch notes, reproduced by a hosting company](https://www.bisecthosting.com/blog/v-rising-secrets-of-gloomrot-patch-notes).
+
+**Worked example: a first stone room, then a better location.** The player places a Castle Heart on a free plot, lays a four-by-four floor and closes its edge with walls and one door. By our own count that is 16 floor pieces and 16 edge pieces, if each outer floor edge takes one. The roof appears for free. Later they prefer another area. They unlock a Castle Relocation Heart, clear trees and rocks on the new plot, pay 100 Blood Essence and move the castle whole. The price does not rise with repeated moves. [Relocation guide, May 2024](https://www.bisecthosting.com/blog/v-rising-move-castle-locations-relocation) We did not find whether a move has a waiting time or is blocked during an attack.
+
+### Rules that matter
+
+| Rule | Value and date | Source |
+| --- | --- | --- |
+| When castles can be damaged | 20:00–22:00 server time on official standard player-versus-player servers. The daily window was cut from four hours to two in 2023 | [Raid guide, for 1.1](https://www.switchbladegaming.com/survival-games/v-rising/pvp-guide/) · [Gloomrot notes](https://www.bisecthosting.com/blog/v-rising-secrets-of-gloomrot-patch-notes) |
+| Protection because the owner is offline | None built in. The game checks the clock only | [Server guide, October 2026](https://help.freakhosting.com/games/v-rising/offline-raiding-settings) |
+| Heavy attack | A siege golem needs 150 seconds to activate in an open spot and lasts at most 5 minutes. Its use alerts enemies and shows its position | [Golem guide](https://www.g-portal.com/wiki/en/v-rising-siege-golem/) · [Raid guide](https://www.switchbladegaming.com/survival-games/v-rising/pvp-guide/) |
+| Warning to the owner | A "castle under attack" alert lasts 1 minute per hit. A breach lasts 8 minutes | [Raid guide](https://www.switchbladegaming.com/survival-games/v-rising/pvp-guide/) |
+| Reaching the heart | One key turns defences off for 10 minutes or destroys the castle. Three keys take it over | same |
+| Rest after a raid | A server setting can protect a castle for up to 7 days afterwards | same |
+| Pillars | Since 1.1 (April 2025), destroying a pillar also destroys any entrance joined to it. Castle entrances have half their old health | [1.1 patch notes](https://blog.stunlock.com/v-rising-1-1-patch-notes/) |
+
+### What works, and why
+
+- **One claim gives one clear area.** Listed reasons for the change included giving players enough room, stopping people from deliberately blocking others' movement, avoiding several builders in one place, and showing claimed land on the map.
+- **Automatic roofs remove a dull job** without taking away the design.
+- **A full refund makes redesign safe.**
+- **The heavy attack exposes the attacker.** Defenders know it is coming, know where it is and know it will end.
+- **"Defences off" lets raiders in without wrecking the building.** For 10 minutes walls, doors and windows let attackers walk through, and chests open at once. The patch notes say this was meant to discourage castles made of many wasted wall layers.
+- **Repair after a raid is free.** The owner holds a key, but only once the heart has recovered. [Repair guide](https://www.ginx.tv/en/repair-castle)
+- **Server owners choose the stakes.** Settings decide whether hearts can be destroyed only when abandoned, destroyed by players, or seized. [Raid settings](https://help.freakhosting.com/games/v-rising/configuring-pvp-protection-and-raid-times)
+
+### What frustrates
+
+- **One clock cannot suit everyone.** Each server has a single time zone. Someone who works evenings or lives far away is unprotected every night at the same hour.
+- **An alert helps only a player who is in the game.** We found no built-in message to an offline owner.
+- **Raid rules attract tricks.** Gloomrot stopped attackers from picking up dropped siege items while under a concealment spell, to block possible exploits.
+- **Fixed plots limit freedom.** They decide where homes can be and how large they are. A village that grows along a road would not fit this model.
+- **Offline protection is left to community add-ons.** One such add-on, CrimsonRaidGuard, needs the owner to be away for a set time, does not start once a raid is under way, and by default ends 48 hours after the owner's last connection. [Add-on page](https://thunderstore.io/c/v-rising/p/skytech6/CrimsonRaidGuard/) It had 86 downloads when read, so it shows a careful design, not a proven one.
+
+### What Open Legend should take, change or avoid
+
+*Research judgment, not an approved feature.*
+
+- **Take** the separation between entering, damaging, erasing and owning. In the bundled world, breaking in should open one hole. Taking a house down should be a different, far longer job. Taking ownership by force should not exist.
+- **Take** full refunds for the owner's own changes, and cheap or free repair from parts that survived.
+- **Take** the exposed, time-limited heavy attack.
+- **Take** moving a home whole as a way out of a bad neighbourhood. Block it during an attack, and check that the new place does not trap anyone else.
+- **Change** plots into a modest reserved area around a finished home, shown on the map and while planning. This keeps V Rising's clarity while letting players build where they like.
+- **Change** the single raid clock. If a world wants quiet hours, let each household choose its own block within limits, and make changes take effect only after a delay so that they cannot be used to dodge an attack.
+- **Change** automatic roofs into a suggestion in the plan. Open Legend's roofs are real parts that must be carried and fitted.
+- **Avoid** a single object whose loss ends the whole home.
+- **Avoid** letting one broken post remove a door and wall without showing that link first.
+
 ## R14 — sources, preservation, route and requirement map
 
 ### Prior-owner / preservation check
@@ -888,6 +948,22 @@ https://blog.stunlock.com/v-rising-1-1-patch-notes/
 
 **S24 — Stunlock, Dev Update #14: Songs of Vardoran.** Primary music-production interview with composer Aleksandria Migova; regional/mood storytelling goals.  
 https://blog.stunlock.com/dev-update-14-songs-of-vardoran/
+
+**S25 — BisectHosting, Secrets of Gloomrot patch notes and castle relocation guide (May 21, 2024).** Reproduced 2023 building and raid changes, with the listed reasons for whole-plot claims, plus the relocation steps and cost. Secondary copy of first-party notes. Read December 24, 2026 for the construction study.  
+https://www.bisecthosting.com/blog/v-rising-secrets-of-gloomrot-patch-notes  
+https://www.bisecthosting.com/blog/v-rising-move-castle-locations-relocation
+
+**S26 — Switchblade Gaming player-versus-player guide and G-Portal siege golem guide.** Raid hours, alerts, breach times, heart keys and golem timing for 1.1. Secondary guides, not tested here.  
+https://www.switchbladegaming.com/survival-games/v-rising/pvp-guide/  
+https://www.g-portal.com/wiki/en/v-rising-siege-golem/
+
+**S27 — FreakHosting, offline raiding and raid-time settings.** States that the game has no owner-offline protection and lists the server options. The pages say they were checked on October 30, 2026.  
+https://help.freakhosting.com/games/v-rising/offline-raiding-settings  
+https://help.freakhosting.com/games/v-rising/configuring-pvp-protection-and-raid-times
+
+**S28 — GINX TV repair guide and CrimsonRaidGuard add-on page.** Free repair after a raid, and one community design for offline protection. The add-on had 86 downloads when read.  
+https://www.ginx.tv/en/repair-castle  
+https://thunderstore.io/c/v-rising/p/skytech6/CrimsonRaidGuard/
 
 ### Suggested reading route
 

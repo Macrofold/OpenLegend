@@ -4,6 +4,8 @@
 
 ## Start here
 
+- **[Building, homes and settlements across games](synthesis/building-homes-and-settlements.md):** what makes building satisfying and what ruins it, compared across 23 dossiers and [twenty games without one](research-construction-games-without-dossiers.md), with 25 lessons and a record of which ones the [construction design](../../../docs/features/construction/README.md) used, changed or rejected. The [December 24 scoped record](research-progress-construction-2026-12-24.md) owns coverage, corrections and evidence limits.
+
 - **[Slotbound — G193](dossiers/slotbound.md):** army building, player agency, AI-assisted production, demo discovery and launch evidence; [scoped research and limits](research-progress-slotbound-2026-12-02.md).
 
 - **[Pax Dei — G192](dossiers/pax-dei.md):** persistent construction and social purpose, player praise and criticism, shard/zone/overflow technology, commercial evidence, marketing and [Open Legend applications](dossiers/pax-dei/05-openlegend-lessons.md); [scoped evidence and coverage](research-progress-pax-dei-2026-11-14.md).

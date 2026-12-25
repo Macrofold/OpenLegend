@@ -929,6 +929,55 @@ Shacknews' main criticism is that the player can ignore either half.
 
 **Open Legend relevance:** authored-reality systems become more coherent when progress in one domain creates opportunities/needs in another.
 
+## Construction study — December 24, 2026
+
+This section asks what the physical labour of building feels like, how the helper Kelvin takes part, and what a construction system can learn from both. Pages were read on December 24–25, 2026. No game was run. Trip counts are my arithmetic from published costs.
+
+### From idea to finished: a small cabin
+
+There are two routes. A **prefab** is chosen from the guide book, placed as a see-through ghost, and filled with material. A **freeform** building has no ghost: each log is placed, cut and stacked by hand. [Guide Book](https://sonsoftheforest.wiki.gg/wiki/Guide_Book)
+
+Worked example, the prefab Small Log Cabin:
+
+1. The player places the ghost and fells trees nearby.
+2. The wiki lists 75 logs. An older guide lists 42 logs, 35 planks and assorted cut lengths, which I convert to about 65 whole logs at two planks per log. The difference is probably a version or counting change. [Prefab costs](https://sonsoftheforest.wiki.gg/wiki/Prefab_Buildings) · [Guide costs](https://www.gamepressure.com/sons-of-the-forest/shelters/z2108f3)
+3. At two logs a trip that is about 33 to 38 trips. The two-log limit for the player comes from search summaries only. For Kelvin it is confirmed.
+4. A Basic Log Sled costs 33 sticks and holds 8 logs, cutting this to about 9 or 10 loads. The Advanced sled holds 12 logs or 18 stones, about 6 or 7 loads. [Log Sled](https://sonsoftheforest.wiki.gg/wiki/Log_Sled)
+5. The game trims logs to fit the ghost, so the player does not cut each one. Kelvin can be told to finish the structure.
+
+The freeform order is posts, connecting beams, floor, stairs, walls, openings cut out of finished walls, then roof. A guide advises stairs before walls so the remaining space is visible, and says tall sloped roofs may need temporary scaffolding. [Freeform guide](https://www.gamerguides.com/sons-of-the-forest/guide/crafting/building/how-to-build-freeform-structures-in-sons-of-the-forest)
+
+### Rules that matter
+
+- **Taking apart:** a freeform piece can be dismantled unless another piece depends on it. Prefabs cannot be taken apart this way. [Custom Buildings](https://sonsoftheforest.wiki.gg/wiki/Custom_Buildings)
+- **Sizes:** the wiki gives six horizontal logs for a wall, 28 stones for a stone wall and 20 for a stone floor. A guide calls seven logs the best wall height. An earlier search summary said 35 stones and a 30-stone sled, which does not match the wiki. [Shelter elements](https://www.gamepressure.com/sons-of-the-forest/shelter-elements/z21092f)
+- **Struts:** once struts are in, middle posts can be removed.
+- **Sled loading:** pushing the sled into a pile does not load it. Items go on by hand or are thrown in.
+- **Kelvin's history** (wiki, by patch number): two logs at a time from Patch 04; Finish Structure from Patch 05; he refuses visibly when no trees are near from Patch 08; he finishes everything he can before ending the order from Patch 12. [Kelvin](https://sonsoftheforest.wiki.gg/wiki/Kelvin)
+- **Drawn walls:** the January 15, 2025 update lets a player sketch a defensive wall path. The patch text I read does not mention Kelvin finishing one, so that part of the earlier sections still rests on their own sources. [Patch notes copy](https://patched.gg/games/sons-of-the-forest/rafts-defensive-wall-blueprints-fixes-improvements-and-more)
+
+### What works and why
+
+- Cutting an opening out of a finished wall is easy to understand because the material behaves like timber.
+- The sled changes the job from walking to planning a load. It arrives after a small investment, so the first few trips by hand teach why it matters.
+- Kelvin takes the repeated part and leaves the design to the player. The Shacknews reviewer, who scored the game 6/10, still counted building as its best part and Kelvin as a strength. [Review](https://www.shacknews.com/article/139048/sons-of-the-forest-review-score)
+
+### What frustrates
+
+- The same review calls tree cutting one of the more tedious parts even with Kelvin's help, and says some supports could not be removed, leaving poles in open rooms.
+- It also found little reason to use the base after building it.
+- Kelvin's fixed bugs form a useful list of helper failures: cutting a tree that held up a tree house, standing with one log in hand, and filling a holder that was already full.
+
+### Open Legend: take, change, avoid
+
+_Research judgment, not an approved feature._
+
+- **Take:** trimming parts to fit automatically; a sled or cart early; a helper order that means "finish what you can here"; a refusal the player can see.
+- **Change:** when a part cannot be removed, highlight what rests on it and offer a temporary prop. Refusing alone leaves the player stuck with a pole in the room.
+- **Change:** let players draw freeform buildings as outlines. Here the plan-first route is mostly for prefabs, and the freeform route asks the player to hold the plan in mind.
+- **Avoid:** 30 or more hand trips for a first cabin. Aim for loads, not single logs.
+- **Avoid:** letting a helper harvest anything that supports a building.
+
 ## R14 — sources, preservation, reading route and requirement map
 
 ### Preservation result
@@ -968,6 +1017,14 @@ The seven-file source packet predates G138, so the separate global P01 packet re
 ### Current player evidence
 
 - **Steam — [current](https://steamcommunity.com/app/1326470/reviews/), [positive](https://steamcommunity.com/app/1326470/positivereviews/), [negative](https://steamcommunity.com/app/1326470/negativereviews/), accessed September 27, 2026.** Direct self-selected player testimony and dynamic rankings.
+
+### Construction study sources — December 24, 2026
+
+- **Sons of the Forest Wiki — [Prefab Buildings](https://sonsoftheforest.wiki.gg/wiki/Prefab_Buildings), [Custom Buildings](https://sonsoftheforest.wiki.gg/wiki/Custom_Buildings), [Log Sled](https://sonsoftheforest.wiki.gg/wiki/Log_Sled), [Kelvin](https://sonsoftheforest.wiki.gg/wiki/Kelvin), read December 24–25, 2026.** Community-maintained costs and patch history. Custom Buildings is marked a stub and gives no support distances.
+- **Gamepressure — [shelters](https://www.gamepressure.com/sons-of-the-forest/shelters/z2108f3) and [shelter elements](https://www.gamepressure.com/sons-of-the-forest/shelter-elements/z21092f), undated.** Older cost list and strut behaviour; differs from the wiki.
+- **Gamer Guides — [freeform structures](https://www.gamerguides.com/sons-of-the-forest/guide/crafting/building/how-to-build-freeform-structures-in-sons-of-the-forest), undated.** Building order and removal rule.
+- **patched.gg — [January 15, 2025 patch copy](https://patched.gg/games/sons-of-the-forest/rafts-defensive-wall-blueprints-fixes-improvements-and-more).** Reproduced patch text, not an independent source.
+- **Not opened:** Sportskeeda and Steam threads on the player's two-log limit. That number is from search summaries.
 
 ### Recommended reading route
 

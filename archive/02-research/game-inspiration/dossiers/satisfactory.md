@@ -152,6 +152,79 @@ The older negative placement account in the original chapter is therefore preser
 
 **Do not mistake reduced hostility for a missing game.** Satisfactory's ordinary factory is not built around continual enemy sieges, yet infrastructure and self-chosen goals still create problems. Adding hunger, raids or social simulation would change its promise, not merely fill empty checklist categories. Equally, its comparatively sparse social world would not satisfy every other game's goals.
 
+## Construction study — December 24, 2026
+
+This section adds detail about the placement tool, saved designs and shared building to §§2, 4 and 12. Statements about the game come from the linked pages. Statements about Open Legend are research judgment, not approved features. The game was not played for this study.
+
+### From an idea to a finished structure
+
+A worked example, a small raised workshop: [S16][S42][S44]
+
+1. The player chooses a foundation from the menu, a numbered shortcut, a search box or by pointing at an existing one and copying it. Copying also brings the recipe and settings.
+2. A see-through preview follows the aim, up to 100 meters away. The first foundation must touch the ground.
+3. With the line-placement mode the player drags out a row of up to ten foundations and confirms once.
+4. Walls attach to the foundation edges. A key cycles through similar parts, such as a plain wall and one with a door.
+5. When a preview is close but not right, the player locks it in the air and moves it by 1 meter, or half a meter with a key held. Since version 1.1 it can also be moved up and down and has no distance limit. [S45]
+6. Confirming spends materials and the part exists. Removing it later returns everything.
+7. If the workshop will be needed again, the player builds it inside a special frame and saves it as one item.
+
+There is no separate planning stage: the preview becomes the finished part when materials are paid. Open Legend's fixed approach splits those two moments.
+
+### Rules worth knowing
+
+| Rule | Detail | Version or date |
+| --- | --- | --- |
+| Three answers, not two | Blue is allowed. Yellow warns of an overlap but allows it. Red refuses. Players can recolor all three. | Current wiki, read December 2026 [S42][S43] |
+| What may overlap | Structural and decorative parts, poles, belts and pipes may overlap. Working machines may not. Some large machines block only their solid portions, so a walkway can pass through the gap. | Current wiki [S43] |
+| Turning | 45 or 90 degrees on foundations, 10 degrees with a key. | Current wiki [S42] |
+| Line placement | Up to ten along one direction, including upward. Works for structural parts, not machines or saved designs. | Since Update 0.5 [S42] |
+| Removing | Hold for one second. Up to 50 parts selected together, with a filter by type. All materials returned; overflow goes into a crate. | Current wiki [S42] |
+| Replacing in place | A better version of a part, or a different wall, can be placed onto the old one. | Current wiki [S42] |
+| Saved-design frame | Usable space 32, 40 or 48 meters each way. The machine's own footprint is 8 meters larger, which explains different figures quoted elsewhere. | Three tiers, current wiki [S16] |
+| Saved-design connections | An optional mode joins belts, pipes and rails to neighboring ones and shows the joins before confirming. | Version 1.1, experimental April 1, 2025 [S45] |
+
+### What works, and why
+
+**The warning color separates ugly from impossible.** Earlier, almost every part refused to overlap. The change let a player accept a small clash knowingly. [S43]
+
+**Locking the preview separates aiming from adjusting.** In a view from the character's eyes, aiming at an exact distant spot is hard. Once locked, small key presses do the precise work and the player can walk around to inspect it. The developers described vertical movement as a major request ever since the first version of this feature. [S45]
+
+**Copying from the world is faster than any menu.** Pointing at something already built gives its type and settings together. In removal mode the game shows which part would be copied, which helps in a crowded place. [S42]
+
+**Free correction makes trying cheap.** Full refunds and a multi-select tool mean a poor layout costs time, not materials. In a player discussion about another game, one participant called this the best building system they had used. That is a single opinion. [S46]
+
+### What frustrates
+
+**Slopes have no good answer.** The wiki's advice for ground poking through a floor is to build higher. Foundations do not adapt, and supports can be removed because nothing needs holding up. [S44]
+
+**Saved designs are the hardest part to make dependable.** The recorded fixes include designs sinking between foundations, a center point not quite aligned, designs that became invisible after reconnecting, a deletion that did not reach other players, and designs listed for a visitor although the server did not have them. [S16] Automatic connection added its own: joins confirmed although not valid (June 9, 2025), and belts made that way that stopped working after saving and loading (June 18, 2025). [S47]
+
+**A small change to snapping is treated as a fault.** Version 1.2 unintentionally altered how previews snapped, and version 1.2.4.0 on August 11, 2026 returned them to the 1.1 behavior. A separate 1.2 patch added a choice to remember whether snapping was on after the build menu closes. [S4][S48]
+
+### A correction to this dossier
+
+§8 and §13 record that computer and console players could not play together, which was the developer's stated position when read in September. On **November 4, 2026** the developer announced play between Steam, Epic, PlayStation 5 and Xbox Series players. Dedicated servers remain on PC and are not available for that mixed play. [S49]
+
+### For Open Legend (research judgment)
+
+**Take**
+- Three preview states with different shapes or symbols as well as colors: fits, fits with a warning, does not fit and why.
+- Lock the preview, then nudge it in small steps, with height included.
+- Copy a part from the world, including its material and style.
+- Replace a part in place, keeping its position and neighbors.
+- Remove many with a filter, showing the materials that will be recovered.
+- Remember the player's snapping choice.
+
+**Change**
+- Line placement should follow the room: extend this wall by three bays, or continue these posts to the corner. Ten identical blocks in a row is a factory habit.
+- A full refund suits the free outline. A part that has been cut and nailed should come back as a used part, perhaps with some loss.
+- Saved designs should store intentions, such as room sizes and openings, as well as parts, so they can refit to a slope or a different timber.
+
+**Avoid**
+- Saved designs that depend on the exact center of a frame.
+- Accepting a join in the preview that the server later rejects.
+- Letting floors float without explanation in a world presented as realistic.
+
 ## 13. Coverage, preservation and source limits
 
 ### September 26 requirements-and-corrections audit
@@ -193,6 +266,10 @@ Accessed September 26, 2026. Official wiki pages are community-maintained docume
 - **S38:** Primary August 5, 2026 group report. Product commentary is attributed to management; consolidated financials are not title financials.
 - **S39–S40:** Actual English helpful-ranked positive and negative Steam surfaces, with historical dates and later edits distinguished.
 - **S41:** Coffee Stain's current Satisfactory Support/FAQ, retrieved September 26, 2026. Primary platform and multiplayer boundary: PlayStation/Xbox console cross-play, no PC/console cross-play, and no console dedicated-server joining.
+- **S42–S45 (Construction study):** Wiki pages for the Build Gun, build clearance, foundations and Patch 1.1.0.0, retrieved December 24, 2026. The patch page reproduces developer text; the others are community documentation. [S42][S43][S44][S45]
+- **S46:** A September 2024 Steam discussion about No Man's Sky in which one participant compares the two games. Used as one opinion. [S46]
+- **S47–S48:** Official Steam notes of June 18, 2025 (version 1.1.1.1) and August 11, 2026 (version 1.2.4.0). The June 9, 2025 note is in the same official feed. [S47][S48]
+- **S49:** Official Steam announcement of November 4, 2026. Supersedes S41 on play between PC and consoles. [S49]
 - **R1–R5:** Five independently credited full written reviews; publication dates/languages specified above.
 - **P1–P2:** Existing repository owners, preserved rather than replaced.
 
@@ -244,3 +321,11 @@ Accessed September 26, 2026. Official wiki pages are community-maintained docume
 [R5]: https://gameliner.nl/reviews/satisfactory-review-was-zeker-wel-satisfactory/5132-1-1-181
 [P1]: ../games/factorio-and-satisfactory.md
 [P2]: ../mechanics/factorio-satisfactory-flows-blueprints-and-place.md
+[S42]: https://satisfactory.wiki.gg/wiki/Build_Gun
+[S43]: https://satisfactory.wiki.gg/wiki/Build_clearance
+[S44]: https://satisfactory.wiki.gg/wiki/Foundations
+[S45]: https://satisfactory.wiki.gg/wiki/Patch_1.1.0.0
+[S46]: https://steamcommunity.com/app/275850/discussions/0/6679490359789583641
+[S47]: https://store.steampowered.com/news/app/526870/view/1802893906700621
+[S48]: https://store.steampowered.com/news/app/526870/view/1840310314354359
+[S49]: https://store.steampowered.com/news/app/526870/view/1848557880479256

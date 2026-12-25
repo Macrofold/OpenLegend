@@ -1215,6 +1215,76 @@ A fresh audit against the explicit mechanics inventory found the dossier complet
 
 **Preservation check:** the earlier overview's core finding is retained: Minecraft gets enormous ownership from constrained reusable primitives. The granular mechanics study remains the canonical source for comparator/crafter/sculk/timing/archaeology/trim examples, and this dossier links rather than replaces it.
 
+## Construction study — December 24, 2026
+
+Scope: how a build goes from idea to finished, and what that suggests for Open Legend's construction system. Rules are for unmodified Java Edition unless stated, from the community wiki and mod or plugin pages read on December 24, 2026. No play session was run. Mods and server plugins are labelled, because the need they fill is the most useful evidence here.
+
+### From idea to finished
+
+1. **Decide, usually outside the game.** Unmodified survival play has no plan stage. The idea lives in the player's head, a video, or a test copy in Creative mode.
+2. **Gather and carry.** Every block is an item in the inventory, so a large build is mostly a gathering and hauling job.
+3. **Place one block at a time.** The block goes on the face being looked at. Reach is 4.5 blocks in Java survival and 5.2 in Bedrock. [MC18](#mc18)
+4. **Get up to the work.** Players stack throwaway blocks under themselves or use scaffolding, described below.
+5. **Correct it.** Breaking a block with a suitable tool usually returns it. There are exceptions, such as bookshelves, which need a particular enchantment to come back whole. [MC19](#mc19)
+
+**Worked example: a first cabin.** A 7 by 7 block cabin with walls three high and a flat roof needs 70 wall blocks (24 around, three high, less a two-block doorway) and 49 roof blocks. That is **119 blocks and a door**, just under two full inventory stacks, for a 5 by 5 interior. This is arithmetic, not a timed build. No part depends on another: the roof can go up before the walls and nothing falls. The same freedom that makes this easy also means a wall can be knocked out with no consequence for the roof.
+
+### Rules that matter
+
+| Rule | Value | Source |
+| --- | --- | --- |
+| Unit | One cube, with stairs, slabs and other fixed shapes | §9 above |
+| Support | None for most blocks; sand, gravel and scaffolding fall | [MC20](#mc20), §11 above |
+| Scaffolding | Crafted six at a time from bamboo and string; reaches 6 blocks sideways from its support | [MC20](#mc20) |
+| Built-in structure copying | 48 by 48 by 48 blocks in Java, 64 by 384 by 64 in Bedrock; a creator tool, not a survival one | [MC21](#mc21) |
+| Built-in protection | Only a square around the world's starting point on dedicated servers, 33 by 33 when introduced, now adjustable | [MC22](#mc22) |
+
+**Scaffolding is the best small tool in this set.** Using it on an existing column adds a section to the top, so the player can raise it from the ground. Jumping climbs it and sneaking descends. Breaking the bottom section brings the entire column down for collection. Setting up and clearing away are both nearly free. Since version 1.21.6 a player can also stand on a happy ghast, a large flying animal that holds still while someone is on top, which serves as a movable work platform. [MC20](#mc20) [MC23](#mc23)
+
+### What building is for
+
+Safety at night, storage, farms and machines, and, for many players, the build itself. For villagers, a home is simply a **bed they can reach**. The original wish was for villages to grow as players improved them. Judging what counts as a house proved too expensive to compute, so the first version counted doors with an inside and an outside, and later versions count beds. Villagers can use ladders only by accident and never plan a route over one. [MC24](#mc24) [MC25](#mc25)
+
+### What the plan tools reveal
+
+Litematica, a mod with about 29.9 million downloads on one site when read (downloads are not people), shows a saved design as see-through blocks in the world. It can display one layer at a time and check the finished work against the plan. Its author leaves automatic placement to other mods. One add-on shows where the remaining needs are: a running materials list that shrinks as blocks are placed, coloured by how much the player holds; highlighting of every chest that contains something needed; separate colours for missing, wrong, wrongly turned and extra blocks; swapping one material for another across the whole design; and a shared sheet where team members mark who is collecting what. [MC26](#mc26) [MC27](#mc27)
+
+The pattern is clear. People do not mainly ask for the building to be done for them. They ask what is still missing, where it is, which layer is next, and what they got wrong.
+
+There is a principled counterargument. A secondary account of an internal design book by Minecraft's lead designer says the base game should keep to one block at a time, without copying or templates, partly so that players can watch and learn from each other. I read a summary, not the book. [MC28](#mc28)
+
+### What works, and why
+
+- **One rule covers everything.** Break, carry and place apply to a wall, a farm and a machine.
+- **Repair and alteration are the same act as building.** There is no separate damaged state for a wall.
+- **Shared builds become the reason to return.** Two long-standing members of the Hermitcraft server, three months into a season, talk mostly about looking forward to other people's builds and shared games. Its ninth season ran on its own fresh world from March 2022, so these builds last for a season rather than forever. [MC29](#mc29)
+
+### What frustrates
+
+- Gathering and hauling for large builds, already recorded in §27, and visible in what the plan tools automate.
+- **Destruction by strangers.** The wiki's guide says that without server plugins, backups and bans are about the only remedies. Its advice to ordinary players is to build far from the starting area, avoid roads, hide valuables and make the house look poor. That is the opposite of a living town. [MC30](#mc30)
+
+### How shared servers actually protect builds
+
+Two old plugins show two different answers.
+
+- **Prevent it.** GriefPrevention has existed since 2011. A new player's first chest creates a protected area automatically. Anyone who seems to be building something good outside their area is warned and shown the boundary. Inside it, strangers cannot break, open, flood or blow up anything. Areas owned by inactive players can expire. [MC31](#mc31)
+- **Record it and undo it.** CoreProtect has existed since 2012. It logs who placed, broke, took or set fire to what, follows indirect causes such as water, falling sand and blocks that broke when their support was removed, and can preview and reverse one person's changes. [MC32](#mc32)
+
+Neither offers a middle ground where a break-in is possible but costly. Open Legend's chosen approach is therefore not proven by this game. The indirect routes matter too: the built-in protection can be bypassed with pistons, explosives and creatures. [MC22](#mc22)
+
+### What Open Legend should take, change or avoid
+
+Research judgment, not an approved feature.
+
+- **Take** scaffolding that is raised from the ground, climbed directly, and cleared by removing its base.
+- **Take** the four plan answers: what is missing, where it is stored, what comes next, and what is wrong.
+- **Take** a cause record that follows indirect harm. If someone removes a post and the roof falls, the evidence should name the person who removed the post.
+- **Change** the home test for NPCs. Start with a reachable bed and a named list of extra needs, not a judgement about what a house looks like.
+- **Change** automatic protection into automatic notice: the first outline or chest at a site should establish whose it is, without the player learning a claim system first.
+- **Avoid** making concealment the best defence. If breaking in is too cheap, players will build away from towns and roads.
+- **Avoid** copying floating blocks. They make building easy, but they remove the reason for posts and beams.
+
 ## Sources
 
 <a id="mc01"></a>**MC01 — [Minecraft Java Edition 26.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3).** Mojang Java Team, 2026-09-15. Current Wilderness Bound release reference.
@@ -1250,3 +1320,35 @@ A fresh audit against the explicit mechanics inventory found the dossier complet
 <a id="mc16"></a>**MC16 — [Java system requirements update](https://www.minecraft.net/en-us/article/minecraft-java-edition-system-requirements).** Mojang, 2026-07-21. Current evidence that Java remains actively evolving technically and edition-specific; not used as a gameplay-quality source.
 
 <a id="mc17"></a>**MC17 — [Bedrock 26.50 Wilderness Bound](https://feedback.minecraft.net/hc/en-us/articles/48826825649933-Minecraft-Bedrock-Edition-26-50-Changelog-Wilderness-Bound), [Bedrock 26.52 hotfix](https://feedback.minecraft.net/hc/en-us/articles/49175370527501-Minecraft-Bedrock-Edition-26-52-Hotfix-Changelog), [Java 26.4 Snapshot 1](https://feedback.minecraft.net/hc/en-us/articles/49076034811533-Minecraft-Java-Edition-26-4-Snapshot-1), and [version-numbering explanation](https://www.minecraft.net/en-us/article/minecraft-new-version-numbering-system), checked September 27, 2026.** Primary Mojang/Minecraft support material distinguishing current Bedrock maintenance from Java stable and snapshot lines; snapshot features are not promoted to stable scope.
+
+**Construction study sources, accessed December 24, 2026.** Community wiki pages are rules references, not our own test.
+
+<a id="mc18"></a>**MC18 — [Interaction range](https://minecraft.wiki/w/Reach).** Minecraft Wiki. Default reach by edition and input.
+
+<a id="mc19"></a>**MC19 — [Breaking](https://minecraft.wiki/w/Breaking).** Minecraft Wiki. Tool requirements and blocks that do not return themselves.
+
+<a id="mc20"></a>**MC20 — [Scaffolding](https://minecraft.wiki/w/Scaffolding).** Minecraft Wiki. Placement, climbing, sideways limit and collapse from the base.
+
+<a id="mc21"></a>**MC21 — [Structure Block](https://minecraft.wiki/w/Structure_Block).** Minecraft Wiki. Size limits by edition.
+
+<a id="mc22"></a>**MC22 — [Spawn protection](https://minecraft.wiki/w/Spawn_protection).** Minecraft Wiki. Area, setting and indirect bypasses.
+
+<a id="mc23"></a>**MC23 — [Happy Ghast](https://minecraft.wiki/w/Happy_Ghast).** Minecraft Wiki. Holds still under a standing player; added in Java 1.21.6.
+
+<a id="mc24"></a>**MC24 — [Village](https://minecraft.wiki/w/Village).** Minecraft Wiki. Bed rule, and the reported account of why houses were not evaluated directly. The wiki cites the lead designer; the original statement was not read.
+
+<a id="mc25"></a>**MC25 — [Villager](https://minecraft.wiki/w/Villager).** Minecraft Wiki. Beds, doors, ladders and routes.
+
+<a id="mc26"></a>**MC26 — [Litematica](https://modrinth.com/mod/litematica).** Mod page. Author's description, controls and download count.
+
+<a id="mc27"></a>**MC27 — [Material HUD](https://modrinth.com/mod/material-hud).** Mod page for a Litematica add-on. Author's feature description; popularity not assessed.
+
+<a id="mc28"></a>**MC28 — [Minecraft game design overview](https://gamedesignskills.com/game-design/minecraft/).** Secondary summary of an internal design book attributed to Jens Bergensten that fans circulate. The book was not read.
+
+<a id="mc29"></a>**MC29 — [Hermitcraft Hermits Speak About the New Season](https://www.superjumpmagazine.com/hermitcraft-hermits-speak-about-the-new-season/).** SuperJump interview with iJevin and Welsknight, early 2026. Experienced content creators on a private server, not typical players. The ninth season's separate world comes from [Sportskeeda's season 9 page](https://www.sportskeeda.com/minecraft/hermitcraft-season-9-server-details-members-mods). A world reset at every season was seen only in a search summary.
+
+<a id="mc30"></a>**MC30 — [Tutorial: Griefing prevention](https://minecraft.wiki/w/Tutorial:Griefing_prevention).** Minecraft Wiki. Community advice for players and administrators.
+
+<a id="mc31"></a>**MC31 — GriefPrevention [features](https://legacy.griefprevention.com/features/) and [questions](https://legacy.griefprevention.com/faq/).** Plugin authors' documentation for version 16.
+
+<a id="mc32"></a>**MC32 — [CoreProtect](https://modrinth.com/plugin/coreprotect).** Plugin authors' feature description.

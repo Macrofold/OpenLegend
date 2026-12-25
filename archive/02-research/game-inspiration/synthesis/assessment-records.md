@@ -14,7 +14,7 @@
 
 [Topic map](README.md) · [Game coverage](coverage.csv) · [World coverage](world-coverage.csv) · [Record requirements](progress.md) · [Structural source/goal review](source-and-goal-map.md).
 
-The October 14, 2026 intelligence/simulation pass contributes 30 scoped NPC assessments below. The October 17 combat-response pass adds four scoped COMBAT assessments. The October 18 Sea of Stars records contribute to COMBAT, PRESENT and EXPLORE; the October 25 Elden Ring records contribute to COMBAT and EXPLORE. The November 7 Chrono Trigger / Expedition 33 comparison adds four focused STORY/PACING assessments. Other source/topic cells remain unassessed, awaiting sources or historical coverage as recorded in their matrices. Earlier essays are not discarded or automatically credited. Reading sources for the framework's structural review remains distinct from substantive incorporation.
+The October 14, 2026 intelligence/simulation pass contributes 30 scoped NPC assessments below. The October 17 combat-response pass adds four scoped COMBAT assessments. The October 18 Sea of Stars records contribute to COMBAT, PRESENT and EXPLORE; the October 25 Elden Ring records contribute to COMBAT and EXPLORE. The November 7 Chrono Trigger / Expedition 33 comparison adds four focused STORY/PACING assessments. The December 24–25 construction study adds 22 scoped BUILD assessments. Other source/topic cells remain unassessed, awaiting sources or historical coverage as recorded in their matrices. Earlier essays are not discarded or automatically credited. Reading sources for the framework's structural review remains distinct from substantive incorporation.
 
 ## Record structure for authorized work
 
@@ -292,3 +292,205 @@ This is a scoped four-source comparison of creature escape, tactical pursuit, ta
 **Contribution:** optional challenge needs a legible purpose, supporting [PACING-L001](pacing-difficulty-and-replay-variety.md#pacing-l001). Preparation and recovery costs qualify [L002](pacing-difficulty-and-replay-variety.md#pacing-l002). Separating recognition, response, execution and sustained effort deepens [L003](pacing-difficulty-and-replay-variety.md#pacing-l003). Stopping, resuming, intending replay and completing another run remain distinct under [L004](pacing-difficulty-and-replay-variety.md#pacing-l004).
 
 **Counterevidence and confidence:** high hours can coexist with dissatisfaction; comfort cannot be inferred from persistence. A challenge can be worthwhile for one player and a reasonable endpoint for another. The guide proposes an observed outing/return comparison rather than prescribing one ideal session length or difficulty. Independent review checked source-specific claims, date boundaries, lowercase lesson anchors and retained ownership.
+
+## Construction focused incorporation — December 25, 2026
+
+**Scope:** how people plan, build, change, lose and share buildings. Twenty-two games in the matrix gain a scoped BUILD record here. The [progress record](../research-progress-construction-2026-12-24.md) owns the method, dates, corrections and refused sites.
+
+**What I means in these records.** Each game was assessed for construction only, and that evidence is in the [BUILD guide](building-homes-and-settlements.md). **None of these games is fully assessed for BUILD.** Decoration, home life, hospitality, gatherings, memorials and towns were read only where they touch construction. The guide stays In progress. This follows the earlier focused passes, which used I for a declared scope and named what was left out.
+
+**Shared provenance.** Source sections are headed "Construction study — December 24, 2026" in each dossier. They were written on December 24 and 25, 2026, on top of commit `0449f1963` on branch `claude/modest-raman-3e3135`, and were not yet committed when assessed. The blob names below identify the exact file contents read. A later commit or a formatting pass may give a file a different name without changing its evidence.
+
+**Shared evidence type and limits.** Developer notes, wikis, guides, reviews and player threads on public pages. Nobody played these games for this study. Player posts are cases and not measures. Trip and part totals are the researchers' arithmetic. Every record also relies on the shared limits in the [guide](building-homes-and-settlements.md#open-questions-and-missing-evidence).
+
+**Review.** Assessed by Claude on December 25, 2026. All 23 dossier sections were read before the lessons were written, and the guide's specific claims were then looked up again in them. Nobody outside this pass has reviewed it.
+
+### BUILD--7-days-to-die
+
+**Source:** [7 Days to Die, construction study](../dossiers/7-days-to-die.md#construction-study--december-24-2026), blob `7ff9f573a5b7ef7fb1c22f10e5a0e9378d0d3264`. **Lessons:** [L005](building-homes-and-settlements.md#build-l005), [L013](building-homes-and-settlements.md#build-l013).
+
+**Contribution:** Separates a blocked position from one that won't hold, and shows strain on the outline before anything is built. The preview can still accept something that falls once someone walks on it, which is why the lesson asks that a preview's answer stand.
+
+**Limits:** Repair after attacks divides players: one was glad to need less of it, and another argued that failing bases are part of the fun. Costs and minutes for a first house were not found.
+
+### BUILD--ark-survival-ascended
+
+**Source:** [ARK: Survival Ascended, construction study](../dossiers/ark-survival-ascended.md#construction-study--december-24-2026), blob `dab185f3d8d79358f1801a32aa76b3023c68e8db`. **Lessons:** [L017](building-homes-and-settlements.md#build-l017), [L019](building-homes-and-settlements.md#build-l019), [L020](building-homes-and-settlements.md#build-l020).
+
+**Contribution:** Its offline protection shows both abuses that the lesson guards against: logging off in mid-attack, and vaults on accounts that never log in. A guide for raiders treats the time until a defender arrives as the real budget, which is the best evidence that noise can work when people are on call.
+
+**Limits:** Guides and settings pages, partly inherited from the older game. The section questions an earlier claim in the same dossier about picking structures up.
+
+### BUILD--conan-exiles
+
+**Source:** [Conan Exiles, construction study](../dossiers/conan-exiles.md#construction-study--december-24-2026), blob `7b42b41317f3268c9a5e29474c19e989fe5fdd83`. **Lessons:** [L013](building-homes-and-settlements.md#build-l013), [L017](building-homes-and-settlements.md#build-l017), [L019](building-homes-and-settlements.md#build-l019), [L021](building-homes-and-settlements.md#build-l021), [L022](building-homes-and-settlements.md#build-l022).
+
+**Contribution:** Every piece claims land, and the publisher's own conduct rules list the harm that follows. Offline protection was announced and withdrawn within days. Two player reports compare the same kind of guards with the owner online and offline.
+
+**Limits:** The guard figures come from single players. Current raid hours were not confirmed. The naming debate has no published totals.
+
+### BUILD--dwarf-fortress
+
+**Source:** [Dwarf Fortress, construction study](../dossiers/dwarf-fortress.md#construction-study--december-24-2026), blob `203a1d8cdfd8ebf41ba8fe8f0e3d437ae7d4b513`. **Lessons:** [L010](building-homes-and-settlements.md#build-l010).
+
+**Contribution:** Building the newest order first can leave corners out of reach, and a worker can wall himself in. The report of that fault dates from 2014 and was still open when read.
+
+**Limits:** Several wiki pages refused access, so the walling-in evidence rests on the bug tracker. Dwarves are managed from above, unlike a player doing the work.
+
+### BUILD--enshrouded
+
+**Source:** [Enshrouded, construction study](../dossiers/enshrouded/01-building-and-creation.md#construction-study--december-24-2026), blob `fb0d43455f95fb44f85a6e14545921f8b8548eb0`. **Lessons:** [L013](building-homes-and-settlements.md#build-l013), [L014](building-homes-and-settlements.md#build-l014), [L015](building-homes-and-settlements.md#build-l015).
+
+**Contribution:** A counterexample on support: ordinary buildings need none, and people build freely. Shelter faults appear on the resident, the altar and the recipe, but not at the hole. Patches fixed residents who blocked doors or missed their beds.
+
+**Limits:** Player reports of sleepers on the floor came before a later patch that may have fixed some of them. Piece totals are arithmetic.
+
+### BUILD--fallout-4
+
+**Source:** [Fallout 4, construction study](../dossiers/fallout-4.md#construction-study--december-24-2026), blob `b66ac2782206a738cf013e3e4dc86bdf1e0dbfe2`. **Lessons:** [L004](building-homes-and-settlements.md#build-l004), [L012](building-homes-and-settlements.md#build-l012).
+
+**Contribution:** Alignment could be turned off only by a trick that players found by accident. Tall foundation blocks hide a slope, and fences don't follow one.
+
+**Limits:** Reports from 2015 to 2023. Mods answer some of the complaints. Building is instant and says nothing about labor.
+
+### BUILD--fortnite
+
+**Source:** [Fortnite, construction study](../dossiers/fortnite.md#construction-study--december-24-2026), blob `96ccb4cf9cdcee9e66b1b8d265c660c0f9b1fa8d`. **Lessons:** [L004](building-homes-and-settlements.md#build-l004).
+
+**Contribution:** Editing a wall by removing the part where the door goes is a clear gesture, and a refusal costs nothing. A fixed grid removes the need for fine alignment and pays for it in variety.
+
+**Limits:** The readable guides are from 2018 and 2020. Its building is made for speed under fire, which is close to the opposite of a home. LEGO Fortnite Odyssey is recorded on the page for games without dossiers.
+
+### BUILD--grounded
+
+**Source:** [Grounded, construction study](../dossiers/grounded.md#construction-study--december-24-2026), blob `0f4af37cf4a2a3acf7964c8afddc7ca9a6760c85`. **Lessons:** [L013](building-homes-and-settlements.md#build-l013).
+
+**Contribution:** Bulky parts are carried by hand, which the guide's labor table records. Structural strength is a setting that a player describes as off by default.
+
+**Limits:** The weakest evidence of the group: the wiki didn't open, and the carrying limits come from search summaries.
+
+### BUILD--minecraft
+
+**Source:** [Minecraft, construction study](../dossiers/minecraft.md#construction-study--december-24-2026), blob `c56b6242f4a66509973e77bbd89db69e89f93202`. **Lessons:** [L006](building-homes-and-settlements.md#build-l006), [L007](building-homes-and-settlements.md#build-l007), [L010](building-homes-and-settlements.md#build-l010), [L013](building-homes-and-settlements.md#build-l013), [L014](building-homes-and-settlements.md#build-l014), [L016](building-homes-and-settlements.md#build-l016), [L021](building-homes-and-settlements.md#build-l021), [L023](building-homes-and-settlements.md#build-l023).
+
+**Contribution:** Two old server add-ons show the choice between preventing harm and recording and undoing it, with nothing in between. Popular outline mods show the demand for a shared plan. Judging what a house is proved too expensive, so a village home is a bed that can be reached.
+
+**Limits:** Mods and server add-ons are not the base game, and downloads are not people. The argument against templates is a secondhand account of a design book.
+
+### BUILD--no-mans-sky
+
+**Source:** [No Man's Sky, construction study](../dossiers/no-mans-sky.md#construction-study--december-24-2026), blob `569b49ef3ae5b686864c52a670bcca8cd7e06265`. **Lessons:** [L001](building-homes-and-settlements.md#build-l001), [L004](building-homes-and-settlements.md#build-l004), [L005](building-homes-and-settlements.md#build-l005).
+
+**Contribution:** Walls choose their own version from their position, which is help that finishes a decision already made. An unexplained refusal leaves players guessing. Attachment was reworked at least four times.
+
+**Limits:** One player likes refusals as puzzles. Part limits come from player reports of 2023.
+
+### BUILD--once-human
+
+**Source:** [Once Human, construction study](../dossiers/once-human.md#construction-study--december-24-2026), blob `91c7545f1255e2efdf4b2c445b196fb74b615426`. **Lessons:** [L013](building-homes-and-settlements.md#build-l013), [L024](building-homes-and-settlements.md#build-l024).
+
+**Contribution:** Stores an unused base whole after seven days and tries to return it to the same place. It replaced a support rule that people found hard to understand.
+
+**Limits:** Seven days is harsh for a lasting home, and its worlds are seasonal or parallel in ways a single shared world is not. A storage failure of October 2024 shows the risk of the method.
+
+### BUILD--palworld
+
+**Source:** [Palworld, construction study](../dossiers/palworld.md#construction-study--december-24-2026), blob `b7c39131749acaefae068bbb5c422f41378b9689`. **Lessons:** [L010](building-homes-and-settlements.md#build-l010), [L015](building-homes-and-settlements.md#build-l015).
+
+**Contribution:** Helpers join a site without an order. Goods move into sealed chests, which keeps work going and hides the fault. Large creatures don't fit ordinary rooms.
+
+**Limits:** The player who raised the room problem also had a faulty mod, though others saw it without one. No first-house costs were found.
+
+### BUILD--rimworld
+
+**Source:** [RimWorld, construction study](../dossiers/rimworld.md#construction-study--december-24-2026), blob `94cdccd9b1639bf4675f5d3b700d830f5c7864e3`. **Lessons:** [L002](building-homes-and-settlements.md#build-l002), [L010](building-homes-and-settlements.md#build-l010), [L014](building-homes-and-settlements.md#build-l014).
+
+**Contribution:** Finishes started parts before new ones. Uses three separate tests for what counts as outdoors, which supports judging benefits one at a time.
+
+**Limits:** No display was found that explains the three tests. Sealed-in builders are described in a 2017 thread and in search summaries. Builder speed figures conflict.
+
+### BUILD--rust
+
+**Source:** [Rust, construction study](../dossiers/rust.md#construction-study--december-24-2026), blob `da1c69eff358ad071c2a6a94dd0920746d0f4516`. **Lessons:** [L005](building-homes-and-settlements.md#build-l005), [L016](building-homes-and-settlements.md#build-l016), [L017](building-homes-and-settlements.md#build-l017), [L018](building-homes-and-settlements.md#build-l018), [L019](building-homes-and-settlements.md#build-l019), [L020](building-homes-and-settlements.md#build-l020).
+
+**Contribution:** The fullest record of attacks on sleeping owners. Tools are slow and noisy, and offline raids are still called cheaper and safer. Winning the Tool Cupboard wins the house. A separate mode adds wrecks, kept contents and set raid hours.
+
+**Limits:** Times are from July 2023. Votes on one post are self-selected. Raiding is the center of this game, so its players chose it.
+
+### BUILD--satisfactory
+
+**Source:** [Satisfactory, construction study](../dossiers/satisfactory.md#construction-study--december-24-2026), blob `16414ed47b86beece24777b973e84ed1cce33a92`. **Lessons:** [L004](building-homes-and-settlements.md#build-l004), [L005](building-homes-and-settlements.md#build-l005), [L025](building-homes-and-settlements.md#build-l025).
+
+**Contribution:** Three preview answers, a preview that can be locked and nudged, and full returns. Saved designs needed repeated repairs.
+
+**Limits:** Factory parts are placed at once by one builder and carry no labor. The section corrects an older statement about play across systems.
+
+### BUILD--sons-of-the-forest
+
+**Source:** [Sons of the Forest, construction study](../dossiers/sons-of-the-forest.md#construction-study--december-24-2026), blob `dc3edab675d3495847f07d3c69b5df1be94f1d2d`. **Lessons:** [L011](building-homes-and-settlements.md#build-l011).
+
+**Contribution:** The helper takes the repeated part and leaves the design to the player. A reviewer who scored the game 6 out of 10 still counted building as its best part. Its trip counts are in the guide's labor tables.
+
+**Limits:** The same reviewer found tree cutting tedious and saw little reason to use the base afterward. Log counts differ between sources.
+
+### BUILD--terraria
+
+**Source:** [Terraria, construction study](../dossiers/terraria.md#construction-study--december-24-2026), blob `ba3f72b1a2eaf792bd47f5aee5608e8ddf8910b0`. **Lessons:** [L006](building-homes-and-settlements.md#build-l006), [L014](building-homes-and-settlements.md#build-l014), [L016](building-homes-and-settlements.md#build-l016).
+
+**Contribution:** Names the fault in a room, and since January 2026 shows the space it is judging. A bonus tied to crowding split players over how to build.
+
+**Limits:** That minimum rooms invite identical boxes is a reading of the rule and was not measured. The game is seen from the side.
+
+### BUILD--the-forest
+
+**Source:** [The Forest, construction study](../dossiers/the-forest.md#construction-study--december-24-2026), blob `1b7743c98e26252c4f9e3bde7a0da3c27a98a97e`. **Lessons:** [L009](building-homes-and-settlements.md#build-l009).
+
+**Contribution:** One menu holds a 13-log cabin and an 82-log one. A cheap sled cuts 41 trips to 7, which is the clearest case for counting loads.
+
+**Limits:** Costs come from a hosting company's calculator. Trips are arithmetic. Ready-made outlines leave little to design.
+
+### BUILD--the-sims
+
+**Source:** [The Sims, construction study](../dossiers/the-sims.md#construction-study--december-24-2026), blob `168c13a95745bdbfb04127d4c130eae8fe4add74`. **Lessons:** [L002](building-homes-and-settlements.md#build-l002), [L005](building-homes-and-settlements.md#build-l005).
+
+**Contribution:** The model for editing a room and not its pieces. Roofs are weak in both directions: automatic ones got in the way, and hand-built ones are hard to fit.
+
+**Limits:** No labor, damage or strangers. The Sims 4 is covered best, The Sims 3 in part and The Sims 2 not at all.
+
+### BUILD--ultima-online
+
+**Source:** [Ultima Online, construction study](../dossiers/ultima-online.md#construction-study--december-24-2026), blob `487d894ec43b500db28fe2252d9db642c9a2700c`. **Lessons:** [L016](building-homes-and-settlements.md#build-l016), [L024](building-homes-and-settlements.md#build-l024).
+
+**Contribution:** Editing charges only the difference. Co-owners can succeed a lost owner. The race to click first was replaced by a raffle in February 2026.
+
+**Limits:** Land has been short for decades there and houses are tied to paid accounts. An activity quota exists only in a separate mode.
+
+### BUILD--v-rising
+
+**Source:** [V Rising, construction study](../dossiers/v-rising.md#construction-study--december-24-2026), blob `2585c331e96af444ebfbcb1f14a1e4ef480e9717`. **Lessons:** [L002](building-homes-and-settlements.md#build-l002), [L016](building-homes-and-settlements.md#build-l016), [L017](building-homes-and-settlements.md#build-l017), [L020](building-homes-and-settlements.md#build-l020), [L022](building-homes-and-settlements.md#build-l022).
+
+**Contribution:** Automatic roofs work where a roof is a formality. Separates entering, destroying and seizing a castle. Its heaviest attack is slow and shows itself. Whole plots were partly a cure for blocking.
+
+**Limits:** Raids fall in a fixed evening window, and no built-in protection for an offline owner was found. Fixed plots limit where homes can be.
+
+### BUILD--valheim
+
+**Source:** [Valheim, construction study](../dossiers/valheim.md#construction-study--december-24-2026), blob `8ff5cdf34a13e5ec876488cec1c35c5362806640`. **Lessons:** [L002](building-homes-and-settlements.md#build-l002), [L006](building-homes-and-settlements.md#build-l006), [L007](building-homes-and-settlements.md#build-l007), [L012](building-homes-and-settlements.md#build-l012), [L013](building-homes-and-settlements.md#build-l013), [L016](building-homes-and-settlements.md#build-l016).
+
+**Contribution:** The strongest single case for full returns, for support people can see, and for a rule that disagrees with real bracing. A popular mod turns a destroyed piece back into a plan.
+
+**Limits:** The effect of refunds rests on one expert. The outline features belong to a mod. Sources disagree on how far ground can be raised.
+
+### Pax Dei: construction evidence outside the matrix
+
+G192 Pax Dei has no row in [game coverage](coverage.csv), because the older matrix stops before it. This note keeps its evidence and grants no cell. When its row is added, this can become `BUILD--pax-dei`.
+
+**Source:** [Pax Dei, construction study](../dossiers/pax-dei/01-gameplay-and-world.md#construction-study--december-24-2026), blob `1015f502566cb6fe59773026f7ae9690692cf4d3`. **Lessons:** [L013](building-homes-and-settlements.md#build-l013), [L020](building-homes-and-settlements.md#build-l020), [L022](building-homes-and-settlements.md#build-l022), [L024](building-homes-and-settlements.md#build-l024).
+
+**Contribution:** The closest case to a shared world that starts with no removal of unused homes. It named a ghost-town problem within a year and moved to paid time, then to earned upkeep. It also accepted parts that could fall later, and in December 2026 separated the right to build from the right to destroy.
+
+**Limits:** Paid time doesn't prove that upkeep is the only answer. Two official posts disagree about frozen plots. The newest permission rules were days old when read.
+
+### Games without a dossier
+
+Twenty more games inform the guide through [Construction in games without a dossier](../research-construction-games-without-dossiers.md). They are scoped notes and not dossiers, so no cell changes. Vintage Story (G160), Eco (G161) and Manor Lords (G162) stay W, because their full research still waits for Mike's authorization. EVE Online has a row for an earlier essay on player-made content. One fact about its structures supports [L018](building-homes-and-settlements.md#build-l018), which is too little to change its cell.

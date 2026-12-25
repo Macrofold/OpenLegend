@@ -55,7 +55,7 @@ This complete set belongs to the separately selected dry-material fire stage. Th
 - [ ] Reconcile damaged connections and changed geometry through the construction/spatial owner. Preserve DG13's lightweight non-injurious, non-obstructing cover failure where applicable; do not infer heavy collapse, a fire-safe return position or arbitrary structural integrity.
 - [ ] Qualify editing, detachment, pickup and material replacement during or after fire with real state and permission. Decorative trees, preview parts and unsupported contents do not become fuel through appearance or naming.
 
-**Exit:** a changed section makes a visible, usable difference and leaves an honest recovery route. A whole-building flag cannot erase the required local twig/wall distinction or the actual surviving parts.
+**Exit:** a changed section makes a visible, usable difference and leaves an honest recovery route. A whole-building flag cannot erase the required local twig/wall distinction or the actual surviving parts. The [construction design](../features/construction/damage-and-protection.md#fire) states what fire should mean for buildings and leaves its numbers to this owner ([CON-N01](../features/construction/README.md#needs-design)).
 
 ## HM05 — People, perception, protection and return
 

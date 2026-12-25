@@ -186,6 +186,66 @@ Suggested study order: inspect one ordinary workshop recipe; follow the same mat
 
 Access limits: some Carl guide subpages exposed only navigation or timed out, so only the substantive bodies listed below are used. Several legacy Bethesda links redirected to a generic page; the listed readable routes were used instead. Steam's store age gate did not substitute for the accessible Community reviews. No current cross-platform benchmark, mod-compatibility test or source-code audit was performed. Earlier packet and game owners remain untouched.
 
+## Construction study — December 24, 2026
+
+This section looks at the settlement building tool itself, which §3 covers only in outline. Statements about the game come from the linked pages. Statements about Open Legend are research judgment, not approved features. The game was not played for this study, and player complaints are cases, not measures.
+
+### From an idea to a finished settlement building
+
+A worked example, a shack on uneven ground: [F29](#f29) [F30](#f30)
+
+1. At a workshop, the player looks at debris, cars and trees and scraps them for wood and steel. This clears the site and supplies it together. If a scrapped container held anything, its contents move to workshop storage.
+2. The guide's advice is to begin with shack foundations, tall blocks that hide the unevenness and give a flat start.
+3. Walls and floors are chosen from a menu, float in front of the character, and attach to nearby parts. If the workshop has the materials, the part appears at once. Nobody carries or fits anything.
+4. Roof pieces go on top in the same way.
+5. To move the building, the player holds the select button on one part and the whole joined structure lifts together.
+
+### Rules worth knowing
+
+| Rule | Detail | Version or date |
+| --- | --- | --- |
+| Where | 37 fixed sites | Current community wiki [F30](#f30) |
+| Cost | Materials from the workshop, spent immediately; no building time | Guide updated September 2022 [F29](#f29) |
+| Group move | A longer hold on one part takes everything joined to it | Current community wiki [F30](#f30) |
+| Turning attachment off | No labelled switch in the original game. Players found that looking straight down at the ground while placing stops attachment, or changed a settings file. | Player reports, November 2015 to April 2016 [F31](#f31) |
+| Limit | Each settlement has a cap on what can be built. A 2017 article describes players raising it by scrapping dropped weapons, or with a mod. | February 2017 [F33](#f33) |
+
+### What works, and why
+
+**Clearing and supplying are one act.** Scrapping a wreck gives both room and steel, so preparation feels like progress. The guide presents it as the first step at any site. [F29](#f29)
+
+**Moving a joined structure is one gesture.** The player does not need to select parts, because the joints already say what belongs together. [F30](#f30)
+
+**A foundation that hides the slope.** A deep block is a crude answer to uneven ground, but the player understands it immediately. [F29](#f29)
+
+### What frustrates
+
+**Attachment that cannot be refused.** In a thread that ran from launch into spring 2016, a player trying to start a right-angled wall reports that it kept lining up with the existing wall. Another could hold the wall in the correct place, but releasing the button pulled it back. Several found that looking at the ground solved it. A control so basic had to be discovered by accident and passed along. [F31](#f31)
+
+**Rigid parts on a slope.** In September 2023 a player described fence sections that would not follow a slight incline and ended up half buried. One answer was a mod adding other axes of rotation. Another was to stagger the sections, using separate posts between them. [F32](#f32) A mod list from February 2017 names the same uneven fence problem as the reason to use a different fence mod. [F33](#f33)
+
+**Refusals the player considers arbitrary.** The same mod list includes one that removes the refused zones altogether, allowing parts in water, air and other objects. Its author calls that possibly excessive, but useful. [F33](#f33)
+
+**Existing buildings resist.** Some ruins cannot be scrapped or changed. The guide's advice is to build around them. [F29](#f29) A mod that removes everything is on the 2017 list for this reason. [F33](#f33)
+
+### For Open Legend (research judgment)
+
+**Take**
+- Clear the site as the first useful step: salvage gives materials and room together.
+- Lift a joined structure as one while it is still an outline.
+- Post-and-step fencing on slopes. The players' own workaround is how many real fences are built: level sections stepping down between posts.
+
+**Change**
+- Offer two slope behaviors for fences and low walls, stepping or following the ground, with a preview of each.
+- A finished building should not lift as one. It should be taken apart, or moved by a deliberate, slow piece of work that others can see.
+- Existing ruins should be made of the same kinds of parts as player buildings, so they can be repaired, extended or salvaged. Where one must be protected, say who protects it and why.
+
+**Avoid**
+- Any helpful behavior without a visible, named switch.
+- A deep block as the only answer to a slope. It leaves a tall blank wall on the downhill side. Posts of different lengths, a step in the floor and a limited amount of digging give the player a choice.
+
+**Where the comparison stops.** Building here is instant and one player owns every decision. The evidence covers the placement tool, not shared construction work.
+
 ## Sources
 
 All accessed September 26, 2026. Written bodies or identified relevant sections were read. Original criticism is firsthand evaluative evidence; Carl's guides are community rules references, not proprietary implementation documentation.
@@ -245,3 +305,13 @@ All accessed September 26, 2026. Written bodies or identified relevant sections 
 <a id="f27"></a>**F27.** [Fallout 4: Anniversary Edition Now Available on Nintendo Switch 2](https://fallout.bethesda.net/en-US/news/fallout-4-anniversary-edition-nintendo-switch-2-launch). Bethesda, February 24, 2026. Primary platform/package source; used for the Switch 2 release and the explicit boundary that its 150+ bundled Creations are built in and it has **no Creations menu**.
 
 <a id="f28"></a>**F28.** [Fallout 4 Creation Storage Expansion Update — May 27](https://fallout.bethesda.net/en-US/news/fallout-4-creation-storage-expansion-update-may-27th) and [Fallout 4 Update — August 18](https://fallout.bethesda.net/en-US/news/fallout-4-update-august-18th). Bethesda, 2026. Primary current extension-platform sources audited September 27, 2026; used for storage/migration limits, BA2 archive-limit expansion and Creation Kit/platform asset-support changes, not as evidence of new base-game mechanics.
+
+<a id="f29"></a>**F29.** [Construction and layout guide](https://www.gamerguides.com/fallout-4/guide/workshop-settlements/managing-settlements/construction-and-layout). Gamer Guides, published February 2018, updated September 2022. Community guide; accessed December 24, 2026 for site clearing, foundations and immediate construction.
+
+<a id="f30"></a>**F30.** [Fallout 4 settlements](https://fallout.wiki/wiki/Fallout_4_settlements). Independent Fallout Wiki, accessed December 24, 2026. Community reference for site count, moving joined structures and contents of scrapped containers.
+
+<a id="f31"></a>**F31.** [Steam discussion about disabling attachment](https://steamcommunity.com/app/377160/discussions/0/496880503079146452). Players, November 2015 to April 2016. Individual cases and workarounds for the version of that time.
+
+<a id="f32"></a>**F32.** [Steam discussion about fences on a slope](https://steamcommunity.com/app/377160/discussions/0/3880470997349813315). Players, September 2023. One complaint and several replies; deliberately comic in tone.
+
+<a id="f33"></a>**F33.** [The top 10 Fallout 4 settlement mods](https://www.avclub.com/the-top-10-fallout-4-settlement-mods). Holly Green, February 16, 2017. One experienced builder's list; used for what the mods were wanted for, not for current compatibility.

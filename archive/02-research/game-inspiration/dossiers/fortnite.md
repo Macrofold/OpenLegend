@@ -343,6 +343,67 @@ Start with the official current mode descriptions and the historical constructio
 
 **Evidence limits:** no personal gameplay, full-video viewing, source-code audit, private cost/retention/attribution dataset or representative review survey. Some community mechanics were accessible through indexed text only. Current primary documentation supersedes incompatible old guides where indicated; conflicting transfer-policy answers remain unresolved. A documented experimental tool is not asserted universally production-ready merely because its tutorial is public.
 
+## Construction study — December 24, 2026
+
+This section looks at the placement and editing controls behind §3. LEGO Fortnite Odyssey's building rules were studied separately and are only cross-referenced here. Statements about the game come from the linked pages. Statements about Open Legend are research judgment, not approved features. The game was not played for this study. The readable guides are from 2018 and 2020. Current official help pages could not be opened, so present-day values are not claimed.
+
+### From an idea to a finished structure
+
+A worked example, turning a plain wall into a doorway: [FN50](#fn50) [FN52](#fn52)
+
+1. The player picks the wall, sees a blue outline in the next free position of a fixed grid, and places it. The wall is usable at once and gains strength while it finishes.
+2. Standing close, the player opens the wall for editing. It turns into a three-by-three set of tiles.
+3. Removing the center tile and the one below it makes a door. Removing only the center makes a window. Removing the upper two rows leaves a low wall for cover.
+4. If the pattern has no matching shape, the tiles turn red and the edit cannot be confirmed.
+5. Confirming swaps the shape. Leaving without confirming restores the wall.
+
+The same method shapes floors and roofs. Stairs differ: the player drags a path across the tiles, and the path becomes a straight, L-shaped or U-shaped flight. [FN50](#fn50)
+
+### Rules worth knowing
+
+| Rule | Detail | Version or date |
+| --- | --- | --- |
+| Pieces | Wall, floor, stair and roof on one grid | Guides of 2018 and 2020 [FN50](#fn50) [FN51](#fn51) |
+| Time and strength | Wood 5 seconds and 200 health; stone 12 seconds and 300; metal 20 seconds and 400 | Reported February 14, 2020. Historical, not current values. [FN51](#fn51) |
+| Edit before placing | The outline can be edited first, and the edited shape is then repeated for the next pieces | March 2018 [FN50](#fn50) |
+| Reset choice | A setting returns to the plain shape after each piece | February 2020 [FN51](#fn51) |
+| Ready-made structures | In the creation tools a whole building can be placed at once, then any part moved or removed | Official guide, read December 2026 [FN53](#fn53) |
+
+### What works, and why
+
+**Editing means removing part of something visible.** The player does not look for "wall with door" in a menu. They open the wall and take out the pieces where the door should be. Position is part of the gesture, so a door on the left is made by removing tiles on the left. [FN50](#fn50)
+
+**Drawing the path of the stair decides its shape.** A path with one turn gives an L, and two turns give a U. [FN50](#fn50)
+
+**A refusal arrives during the edit.** Red tiles appear before confirming, and nothing is lost by backing out. PC Gamer's 2018 advice even uses an unconfirmed edit as a way to look through one's own wall. [FN50](#fn50) [FN52](#fn52)
+
+**A ready-made building remains parts.** The creation tools let an author place a whole structure and still remove one piece. This is a close match for a drawn house that is really posts and panels. [FN53](#fn53)
+
+### What frustrates
+
+**Speed becomes the skill.** PC Gamer's 2018 guide calls building the most frustrating ability for a new player to master, and its author nearly stopped because of it. [FN52](#fn52) The later Zero Build variants described in §4 remove the demand altogether.
+
+**A remembered edit surprises.** An edit made before placing carries over to the next piece until the player resets it. The setting that resets automatically is presented as a tip, which suggests the default caught people out. [FN50](#fn50) [FN51](#fn51)
+
+**The grid allows no exceptions in ordinary play.** Every part has one size and one place. That is what makes building fast, and it is also why the result rarely looks like a particular house. The second half of that sentence is an interpretation.
+
+### For Open Legend (research judgment)
+
+**Take**
+- Open a wall and mark the opening directly on it. Show the resulting posts, header and panels before accepting.
+- Draw a stair as a path from bottom to top.
+- Let the player edit the outline before building anything, and leave without changing it.
+- Allow ready-made buildings that remain fully separate parts.
+
+**Change**
+- Replace fixed tiles with positions along the wall, limited by post spacing. A door can move along its bay, and the tool adds a post if the bay becomes too wide.
+- Editing a wall that already exists should create work: these two panels come off, this post and header go in. The new shape should not appear at once.
+- If the tool repeats the last shape, show it on the pointer before placing.
+
+**Avoid**
+- Walls that appear instantly as cover. This would undermine the fixed decisions that parts are carried and fitted, and that damage is slow, loud and leaves evidence.
+- Any design in which quick key presses decide who builds the better house.
+
 ## 19. Annotated sources
 
 <a id="fn01"></a>**FN01 — [Fortnite on PlayStation](https://www.playstation.com/en-us/games/fortnite/).** Primary current product description, inspected September 25, 2026. Dynamic prices/counts are not a synchronized census.
@@ -442,3 +503,11 @@ Start with the official current mode descriptions and the historical constructio
 <a id="fn48"></a>**FN48 — [Visualize Sound Effects help](https://www.epicgames.com/help/fortnite-battle-royale-c-202300000001636/gameplay-c-202300000001721/wie-kann-ich-in-fortnite-soundeffekte-visualisieren-a202300000009892?lang=da).** Retrieved official localized instructions; radial visualization of supported sounds. No inferred exact hearing radius or complete stealth rule.
 
 <a id="fn49"></a>**FN49 — [GameSpot's Vader release account](https://www.gamespot.com/articles/fortnite-now-lets-you-speak-to-darth-vader-with-the-ai-generated-voice-of-james-earl-jones/1100-6531599/), Jason Fanelli, May 16, 2025.** Original reporting and linked response/hotfix. Its broad phrase about saying anything is not adopted as an unrestricted capability claim.
+
+<a id="fn50"></a>**FN50 — [How to edit structures](https://ios.gadgethacks.com/how-to/edit-structures-fortnite-battle-royale-0183582/), Gadget Hacks, March 20, 2018.** Step-by-step description of tile editing, refusal color, stair paths and editing before placing. Historical mobile version.
+
+<a id="fn51"></a>**FN51 — [Fortnite building guide](https://www.gamesradar.com/fortnite-building-guide/), GamesRadar, February 14, 2020.** Used for the reset setting and dated time and health values, which are not asserted as current.
+
+<a id="fn52"></a>**FN52 — [Fortnite building tips](https://pcgamer.com/fortnite-building-tips), PC Gamer, May 4, 2018.** One writer's learning experience and use of unconfirmed edits.
+
+<a id="fn53"></a>**FN53 — [Using prefabs and galleries](https://dev.epicgames.com/documentation/en-us/fortnite/using-prefabs-and-galleries-in-fortnite-creative), Epic Games developer documentation.** Primary; read December 24, 2026 for ready-made structures whose individual parts can still be moved or removed.

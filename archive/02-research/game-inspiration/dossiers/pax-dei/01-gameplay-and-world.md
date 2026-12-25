@@ -127,3 +127,65 @@ The design implication is that ordinary work needs a satisfying sensory identity
 Native creation here means buildings, shared spaces, economic arrangements, and player-organized activities. It should not be equated with authoring new executable game rules. Chapter 02 records the official add-on position and the unresolved private-server evidence; no supported scripting or server-mod platform is assumed.
 
 This chapter uses primary descriptions of released systems and identifies historical versions where relevant. It does not claim exhaustive testing of recipes, balance, dungeon encounters, loot ownership, or social outcomes. The constructed examples are hypotheses about combinations of documented mechanics. Reception research must supply the separate evidence for whether people find those combinations enjoyable and worth continuing.
+
+## Construction study — December 24, 2026
+
+This section asks how a building gets from idea to finished structure in Pax Dei, who may change it, and what happens to it when its owner leaves. It adds evidence up to **17 December 2026 (release R50)**, later than this chapter's stated cut-off. Developer announcements were read through the public Steam news feed. No play session was run. Player threads are individual cases, not measures of how common a problem is.
+
+### From idea to finished building
+
+1. **Claim land.** A personal building needs a plot, and since the 1.0 release a plot is paid for one month at a time with a token. A preview shows the plot's outline before it is claimed. [Plot tokens, 23 July 2025](https://store.steampowered.com/news/app/1995520/view/1806064758576059) A player without land can still build on a friend's or clan member's plot if given permission. [Plot clarifications, 16 May 2025](https://store.steampowered.com/news/app/1995520/view/1799817379502712)
+2. **Enter building mode.** Since R50 this is one key. The Construction Hammer no longer has to be crafted or carried, the camera can go to first person, and the piece list can be filtered to what the player can afford. [R50 patch notes, 17 December 2026](https://store.steampowered.com/news/app/1995520/view/1852363463729003)
+3. **Place fixed-size pieces one at a time.** A held piece snaps to its neighbours, and one key cycles through its snap points. [17 July 2024](https://store.steampowered.com/news/app/1995520/view/5969041959960757194)
+4. **Read the support colour.** Green means strong support, red means none, with yellow and orange between. [13 June 2025](https://store.steampowered.com/news/app/1995520/view/1802354289595340)
+5. **The server decides.** It checks permission, saves the piece, shows it to everyone nearby and checks that the structure still holds. [Building technology, 27 September 2024](https://store.steampowered.com/news/app/1995520/view/6339469370185467618)
+
+**Worked example, constructed from those rules.** Two friends want a gatehouse over a road. One claims a plot beside the road. The preview marks the road in yellow and refuses to put the plot's centre on it. They raise a tower on each side and join them with a floor. Any piece above the road must leave **3.2 m** of clearance so riders can pass, and walls cannot stand on a stone bridge deck. The owner gives the friend the right to build but not to destroy. The friend can still remove a piece they have just placed.
+
+The material described here appears one piece at a time as it is paid for. I found no official description of a free, see-through plan that other people then supply and build.
+
+### Rules that matter
+
+| Subject | Rule | Date |
+|---|---|---|
+| Cost | Plain walls and walls with windows cost the same; a triangular wall costs about half, rounded up; every piece needs two material types | [13 February 2025](https://store.steampowered.com/news/app/1995520/view/1791580425965839) |
+| Removed step | Wooden pegs were dropped from recipes as an extra step that added little | same |
+| Taking apart | Destroying a piece returns materials; the exact share was not established | [R50](https://store.steampowered.com/news/app/1995520/view/1852363463729003) |
+| Rights | Build and Destroy are separate; the owner can always do everything | [R50 permissions](https://store.steampowered.com/news/app/1995520/view/1852363463728068) |
+| New clan members | The lowest rank could not destroy shared pieces older than **36 hours**; R50 converted existing shared plots so that this rank builds but does not destroy | [R47 notes, 6 July 2026](https://store.steampowered.com/news/app/1995520/view/1836506165575736) and R50 permissions |
+| Leaving a clan | Everything shared with the clan becomes private, including chests holding other members' goods | R50 permissions |
+| Roads | Plots may cover roads, with 3.2 m clearance and no plot centre on the road; water up to 2.5 m deep is buildable | R50 |
+| Scale | The busiest home valley held about **400,000 pieces**, and about 10,000 were added per week in one valley | [27 September 2024](https://store.steampowered.com/news/app/1995520/view/6339469370185467618) |
+
+### Abandoned homes: four approaches in two years
+
+- **No removal.** About eleven days into Early Access in 2024, one player estimated that most plots in a region were already deserted and that friends could not settle together. A developer reply quoted in the thread wanted both a painless return and no permanently dead plots. [Player thread](https://steamcommunity.com/app/1995520/discussions/0/4414172471678689471) In July 2024 another player described a departed neighbour's base blocking a valley. They spent two of their own plots on a staircase around it. The same thread says clans kept departing members' plots by leaving them set to clan access, which defeated the limit per account. [Player thread](https://steamcommunity.com/app/1995520/discussions/0/7048779603515735315)
+- **Removal of small leftovers.** From March 2025 staff cleared plots weekly. All five conditions had to hold: owner away for 28 days, fewer than 20 building pieces, fewer than 7 chests, fewer than 7 crafting stations, and no market stall. [13 March 2025](https://store.steampowered.com/news/app/1995520/view/1794102528077753) By design this spared every sizeable empty building. Two weeks later the studio still described a world filling with inactive players' homes as an unsolved problem. [28 March 2025](https://store.steampowered.com/news/app/1995520/view/1795283637852240)
+- **Paid time, then a freeze, then storage.** An expired plot first freezes. It is then released, and its contents go into the owner's recovery queue. Only the owner is warned, but the frozen state is visible to everyone. [16 May 2025](https://store.steampowered.com/news/app/1995520/view/1799817379502712) Releasing a plot by choice is harsher: goods are not saved, and the building decays. [23 July 2025](https://store.steampowered.com/news/app/1995520/view/1806064758576059) The two announcements disagree on whether pieces can be destroyed during the freeze: May says people with access can, July says nobody can.
+- **Earned upkeep for a first plot.** From November 2025 an in-game currency could also keep one plot for a month. The studio's stated reason was to clear unused plots and leave room for newcomers. [Plot changes](https://playpaxdei.com/news/game-updates/plot-management-changes) Since R48, recovered goods can be collected in any zone of the same world, with Lyonesse excepted. [R48, 16 September 2026](https://store.steampowered.com/news/app/1995520/view/1844115010488976)
+
+Ownership transfer between players was announced as planned in 2025. Whether it has shipped was not established.
+
+### What works and why
+
+- **Costs follow size, not style.** When a window costs the same as a plain wall, players choose by appearance.
+- **Separate Build and Destroy rights let strangers help.** A limited undo covers honest mistakes without exposing months of work.
+- **Clearance rules turn roads into a design feature.** R50 opened roads in the heartland provinces to plots, so a bridge or gatehouse is possible and riders can still pass.
+- **Neighbouring plots can form one village.** The studio planned Verse 3 to raise player density, with more buildable areas in each province and slightly less wild land. [28 March 2025](https://store.steampowered.com/news/app/1995520/view/1795283637852240)
+
+### What frustrates
+
+- **Support that fails later.** In June 2025 pieces could be placed without a support check and would probably be destroyed at an unpredictable time, while the colour display could also be wrong. The studio promised refunds. [13 June 2025](https://store.steampowered.com/news/app/1995520/view/1802354289595340) In April 2026 building collapse was still a named debugging priority. [24 April 2026](https://store.steampowered.com/news/app/1995520/view/1830797770235831)
+- **One lapsed member leaves a hole in a village.** A third-party guide advises putting shared walls and halls on the plots of the most reliable members. When a plot is released, joined neighbours also lose the extra space between them. [Guide to plot renewal](https://guildorder.com/games/pax_dei/wiki/the-plot-renewal-obligation)
+- **Leaving is easy to get wrong.** The careful route (let the plot expire) saves goods, while the active route (release it) exposes them.
+
+### What Open Legend should take, change or avoid
+
+These points are research judgment, not approved features.
+
+- **Take:** separate Build and Destroy rights with a short undo; equal cost for equal size; clearance over roads; a preview that explains a refusal.
+- **Change:** store the whole building for an absent owner, not only its contents and materials. Warn everyone who shares or adjoins the building, not only the owner. Make leaving on purpose at least as safe as lapsing.
+- **Avoid:** a support rule that accepts a piece now and drops it later; a removal rule that only catches small sheds; limits per person that a departed member's land can bypass.
+- **Main lesson for a world with no upkeep:** Pax Dei began close to that position, named the resulting ghost-town problem within a year, and moved to paid time. That does not prove upkeep is the only answer. It does show that no upkeep needs a separate rule for releasing unused land.
+
+**Frameforge Mode is not a Pax Dei feature.** The phrase appears in none of the 148 Pax Dei announcements in the feed (18 April 2023 to 21 December 2026). It matches "The Frameforge Update" for a different game, **Orebound**, dated 1 May 2025. [Orebound announcement](https://store.steampowered.com/news/app/2467810/view/1798454487607215)

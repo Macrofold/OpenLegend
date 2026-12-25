@@ -70,6 +70,8 @@ Every invention dialog has a padded heading/body/footer and spaced wrapping butt
 
 ## Building in the scene
 
+**Planned successor.** This section describes building as it works with the light camp. The [construction specification](../features/construction/README.md) replaces it in stages. The main difference: drawing a plan then costs nothing and starts no work, and building it is a separate choice. Until a stage is delivered, the rules below stay in force.
+
 Build opens a drawer of illustrated available construction choices. Each tile names the result, shows its shape, and exposes material requirements/shortfalls before commitment. The images are original/rendered from the supported shape; reference-game art is not shipped. Installed world definitions decide available forms and materials. Do not invent a Lean-to if the installed world only supports its actual sloped-cover arrangement; name the supported result clearly.
 
 Selecting a tile enters placement mode: a translucent shape preview follows the pointed supported surface. Rotate left/right via visible buttons and keyboard; Escape/Cancel exits without spending or walking. Primary click chooses that exact position and commits through current native construction admission after a fresh check. While checking, retain the preview and lock duplicate placement. An invalid result stays visible with its reason and can be repositioned. Camera pan/orbit remains available and never places on drag release. A visible Place control provides a non-pointer commitment route to the same selected preview.

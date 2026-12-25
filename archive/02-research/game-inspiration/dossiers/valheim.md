@@ -221,6 +221,70 @@ These are research interpretations, not adopted Open Legend requirements.
 
 **Do not copy the endurance requirement blindly.** Long routes, loss and preparation work for some schedules and groups but exclude others. Preserve recoverability and informed settings. A research lesson is to identify the intended tradeoff, not universalize one game's default penalties.
 
+## Construction study — December 24, 2026
+
+Scope: how a build goes from idea to finished, and what that suggests for Open Legend's construction system. Rules come from the community wiki as read on December 24, 2026 (its building page was last edited October 31, 2026, after 1.0). No play session was run. Player threads are individual cases, not a measure of how common a problem is. Section 5 above stays valid; this section adds the numbers and the step-by-step flow it leaves out.
+
+### From idea to finished
+
+1. **Claim a working area.** Placing a workbench (10 wood) allows building within 20 m of it, growing to 36 m with upgrades. Stone, metal and late materials each need their own station nearby. [C-BUILD; C-BENCH]
+2. **Choose a piece.** The hammer opens a menu of categories. A see-through preview of the piece follows the view. The wheel rotates it, Q and E choose which of its attachment points is used, and holding Shift turns attachment off. Shift plus middle click copies the type of an existing piece. [C-BUILD; C-SNAP; C-GUIDE]
+3. **Place it.** Material leaves the inventory and the piece exists at once. There is no planning stage in the unmodified game: a preview is one piece, held by one player, and cannot be left behind for someone else.
+4. **Read its support.** Looking at a piece tints it from blue (as strong as it can be) through green to red (at its limit). A piece added beyond red breaks off and drops its material. [C-BUILD]
+5. **Correct it.** Middle click removes a piece and returns its full cost. Repair is free of material but uses stamina and needs the matching station in range. [C-COHH; C-BUILD]
+
+**Worked example: a 4 by 6 m hut.** Six 2 by 2 m floors (12 wood), nine wall panels and a door on the 20 m outline (22 wood), six 26-degree thatch sections (12 wood) and four triangular gable fillers (8 wood) come to **26 pieces and 54 wood**, plus 10 for the workbench. This is arithmetic from listed sizes and costs, not a tested build, and it leaves out posts, ridge caps and a smoke opening. The hut is quick to assemble. The time goes into levelling the ground first, lining up the roof corners, and leaving a gap that lets smoke out without letting rain in. [C-WOOD; C-THATCH; C-TIPS]
+
+### Rules that matter
+
+| Rule | Value | Source and date |
+| --- | --- | --- |
+| Piece sizes | Mostly 1 m and 2 m; roof slopes of 26 and 45 degrees, with 67 added in 1.0 | [C-WOOD; C-NOTES], September 2026 |
+| Tallest straight stack | Wood or stone about 16 m, core wood 24 m, iron-reinforced wood 50 m | [C-BUILD] |
+| Support | Distance from the ground through connected pieces, not weight; one post can carry any number of pieces | [C-STAB] |
+| Collapse timing | Rechecked every 0.5 s, at most 50 pieces per pass, so a large fall spreads in waves | [C-STAB] |
+| Wet wood | Uncovered wood wears to 50% and stops; stone does not wear | [C-BUILD] |
+| Ground | Raising costs 2 stone per action and needs a workbench; total height change is capped | [C-HOE] |
+| Raids | Possible when a player is within 40 m of three base structures | [C-RAIDS] |
+| Ward | 32 m radius; stops others opening doors and chests or adding pieces, but does not stop them breaking pieces or the ward itself | [C-WARD] |
+
+The hoe page gives the height cap as roughly 15 to 20 units without a firm definition, and players in the threads give other figures. Treat the exact limit as unconfirmed.
+
+### What building is for
+
+Shelter, a working roof for stations, comfort (a longer Rested bonus), storage, safe ground where creatures do not appear, and defence in raids. Nobody lives there except the players. A 1.0 review credits these needs with leading players to a home rather than a box. The achievements also reward a house, a village, 500 pieces and height, so expression is a stated goal as well. [C-BUILD; C-BASE; C-SHACK]
+
+### What works, and why
+
+- **Full refunds make experiment cheap.** One builder with nearly 140 hours in the game said he tore down and retried parts of his fortress more than 50 times, and credited the refund for it. [C-COHH]
+- **Temporary scaffolding costs nothing in the end.** The same builder keeps a stack of 50 wood for it and recommends it strongly, because standing beside the work makes lining up pieces easier. There is no scaffold piece; players use ordinary floors and posts. [C-COHH]
+- **The colour tint explains failure before it happens.** Players who understand it call the system straightforward. [C-ST1]
+- **Building from the inside out.** Laying out benches, beds and walking space first, then drawing walls around them, avoids rooms that are too small. [C-COHH]
+
+### What frustrates
+
+- **The support rule does not match intuition.** The same expert spent about an hour trying real-world bracing before learning that only the chain of pieces to the ground counts. In another thread a player with 100 hours could not see why extra pillars failed to save one roof section. [C-COHH; C-ST1]
+- **Roof corners.** One player spent over an hour on a corner sitting a hair too low. The fix was to place a one-metre beam as a temporary attachment point and then delete it. [C-ST4]
+- **Levelling ground.** Threads describe a cycle of flatten, dig, raise and flatten again, and one player asks for a tool that levels to a chosen height and takes or returns the stone. Players also report that large flattened areas cause stutter. Release 1.0 lists reduced network traffic for terrain changes, which suggests a real engineering cost. [C-ST2; C-ST3; C-NOTES]
+- **Wet wood reads as a chore.** One player described half an hour repairing a dock; the reply was that outdoor wood need not be repaired, because it stops at 50%. The visible damage misled even though the rule is mild. [C-ST1]
+
+### Groups, and what the mods reveal
+
+There are no permissions per building. A community guide says conventions fill the gap, names dismantling or moving another member's work without asking as the usual source of friction, and treats terrain changes as more consequential than adding pieces. Release 1.0 added an optional display of who built each piece. The ward also shows a misuse case: on one server a hostile ward, buried beside a player's base, locked the real owner out, and the administrator had no simple remedy. [C-CONV; C-NOTES; C-WARDCASE]
+
+PlanBuild (about 707,000 downloads on one site when read; downloads are not people) supplies what the base game lacks. Plans can be placed before materials exist, and **anyone** can add materials later. Real pieces attach to planned ones, so plans double as rulers. A plan that would not be supported looks fainter and cannot be finished until it is. A central totem accepts materials for every nearby plan. Any protected piece that is destroyed, rather than removed on purpose, **turns back into a plan in the same place**. It also adds copying, mirroring and levelling to a chosen height. [C-PLAN]
+
+### What Open Legend should take, change or avoid
+
+Research judgment, not an approved feature.
+
+- **Take** the full refund for deliberate removal, the blue-to-red support tint, free repair of light wear, and an author record on every part.
+- **Take from PlanBuild** the shared outline that anyone can supply, the fainter look for parts that cannot stand yet, one drop-off point for materials, and above all the outline left behind when a part is broken. That last one makes damage recoverable without making buildings indestructible.
+- **Change** support so it follows what people expect: a post under a sagging roof should help. Show the answer while drawing, when it is free to fix, not after the part is fitted.
+- **Change** levelling into one drawn action with a target height and a visible count of soil to remove or bring.
+- **Avoid** making players invent attachment points. Drawing a whole roof at once should solve its own corners.
+- **Avoid** visible decay that has no consequence, and a protection object that a stranger can plant against the owner.
+
 ## 12. Evidence, preservation and navigation
 
 ### September 26 requirements-and-corrections audit
@@ -286,6 +350,19 @@ All accessed September 26, 2026. References to community pages describe the retr
 - **S1–S2 — Steam user review bodies.** English helpful-all-time and negative-only surfaces; dates and methodological limits are in section 10.
 - **M-* — Community mechanics references.** Named pages below cover established rules, items and interactions. Indexed text was read where direct retrieval failed. These are community documentation, not developer code or a complete 1.0 database.
 
+**Construction study sources, accessed December 24, 2026.** Full page text was read unless noted.
+
+- **C-BUILD, C-STAB, C-BENCH, C-HOE, C-WARD, C-RAIDS, C-BASE, C-WOOD, C-THATCH — Valheim Wiki (community, weirdgloop host).** Building, stability, workbench, hoe, ward, raids, player base, wood pieces and thatch roofs. The stability page says its formulas come from the game's own code; not independently checked.
+- **C-SNAP — Ken Allsop, PCGamesN, February 10, 2023.** Developer Jonathan Smårs's demonstration of choosing attachment points, before release.
+- **C-GUIDE — AllThingsHow, September 9, 2026.** Current controls for attachment points in 1.0.
+- **C-NOTES — Beebom reproduction of the 1.0 patch notes, September 2026.** Secondary copy of the developer list: builder's name display, hammer menu overhaul, 67-degree pieces, terrain network traffic.
+- **C-COHH — Steven Messner, PC Gamer, March 4, 2021.** Interview with streamer Ben "CohhCarnage" Cassell about his base after nearly 140 hours of play. One expert's account from early access.
+- **C-TIPS — PCGamesN building tips.** Smoke, roof and levelling advice.
+- **C-SHACK — Shacknews 1.0 review, September 29, 2026.** Read earlier in this construction research, not re-read for this section.
+- **C-ST1 to C-ST4, C-WARDCASE — Steam discussion threads.** Individual player accounts from several versions.
+- **C-CONV — Guild Order wiki, May 21, 2026.** Advice for shared bases from a guild-hosting service; not a study.
+- **C-PLAN — PlanBuild 0.20.0 mod page.** Mod authors' own feature description.
+
 [V1]: https://www.valheimgame.com/news/valheim-1-0-has-arrived-/
 [V2]: https://www.valheimgame.com/support/valheim-1-0-faq/
 [V3]: https://www.valheimgame.com/faq/
@@ -339,3 +416,25 @@ All accessed September 26, 2026. References to community pages describe the retr
 [M-DVERGR]: https://valheim.fandom.com/wiki/Dvergr_rogue
 [M-BARREL]: https://valheim.fandom.com/wiki/Dvergr_barrel
 [M-MAGE]: https://valheim.fandom.com/wiki/Dvergr_mage
+[C-BUILD]: https://valheim.weirdgloop.org/wiki/Building
+[C-STAB]: https://valheim.weirdgloop.org/wiki/Building_stability
+[C-BENCH]: https://valheim.weirdgloop.org/wiki/Workbench
+[C-HOE]: https://valheim.weirdgloop.org/wiki/Hoe
+[C-WARD]: https://valheim.weirdgloop.org/wiki/Ward
+[C-RAIDS]: https://valheim.weirdgloop.org/wiki/Raids
+[C-BASE]: https://valheim.weirdgloop.org/wiki/Player_base
+[C-WOOD]: https://valheim.weirdgloop.org/wiki/Wood_Structures
+[C-THATCH]: https://valheim.weirdgloop.org/wiki/Thatch_Roofs
+[C-SNAP]: https://www.pcgamesn.com/valheim/building-snapping-update
+[C-GUIDE]: https://allthings.how/valheim-1-0-13-time-saving-tricks-for-base-defense-and-hauling-ore/
+[C-NOTES]: https://beebom.com/valheim-1-0-patch-notes/
+[C-COHH]: https://www.pcgamer.com/au/Valheim-base-building-tips-cohhcarnage/
+[C-TIPS]: https://www.pcgamesn.com/valheim/building-tips-guide
+[C-SHACK]: https://www.shacknews.com/article/150866/valheim-10-review-worth-the-wait
+[C-ST1]: https://steamcommunity.com/app/892970/discussions/0/3806156528940569855
+[C-ST2]: https://steamcommunity.com/app/892970/discussions/0/3094509155615729135
+[C-ST3]: https://steamcommunity.com/app/892970/discussions/0/3710433479220033237
+[C-ST4]: https://steamcommunity.com/app/892970/discussions/0/4353373056338523262
+[C-WARDCASE]: https://steamcommunity.com/app/892970/discussions/0/4939856028586916812
+[C-CONV]: https://guildorder.com/games/valheim/wiki/shared-building-conventions
+[C-PLAN]: https://thunderstore.io/c/valheim/p/MathiasDecrock/PlanBuild/

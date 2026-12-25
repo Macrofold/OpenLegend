@@ -405,7 +405,7 @@ Actual Main canopy/hearth browser previews now refresh when physical geometry ch
 
 ## Later stage blockers and remaining scope
 
-The [technical blocker table](../projects/editable-shelters-tech-design.md#101-consequential-unresolved-owner-decisions) owns the exact unresolved choices. D31/D32 and ND07/ND08 retain the wider direction. Do not implement dependent scope from an assumed answer:
+The [technical blocker table](../projects/editable-shelters-tech-design.md#101-consequential-unresolved-owner-decisions) owns the exact unresolved choices. D31/D32 and ND07/ND08 retain the wider direction. The later [construction design](../features/construction/README.md), tracked by [CON01–CON09](construction.md), now settles heavy and tall buildings, digging, several builders on one building, locks, and damage to every kind of part, except for the open questions it lists. It authorizes no work here and leaves the camp's remaining qualification in place. Do not implement dependent scope from an assumed answer:
 
 - BW/INV must select a wet-tinder challenge and its boundary/alternatives/recovery before changing current lighting; general heat/ignition/spread requires a separate selected law/model.
 - SH07–SH12 now own the selected natural-material walls, sliding entrance, occupied-space checks, light damage and recovery. Acoustic privacy, heavy structures and general enclosed-building behavior remain unselected; no wall/door design blocker remains for this camp.

@@ -46,6 +46,8 @@ Build connected, testable activities rather than exhaustively completing isolate
 | Add reasons for another session                 | Further destinations, encounters, useful gear, inventions, relationships and creative activities                                   | Expanding every category without additional payoff                                                     |
 | Explore richer or different worlds deliberately | A selected longer social, political, magical or automation experience                                                              | Treating alternate-world systems as hidden prerequisites for ordinary play                             |
 
+The [construction specification](../features/construction/README.md) now describes houses, bridges and castles in five stages. Writing it down changes no priority here: the first home, wall and entrance stay core, and the rest stays an expansion. When it is built is [CON-Q06](../features/construction/README.md#open-questions).
+
 The first playable social encounters use a small cast. [Sustained crowd performance](../maintainers/product-scalability.md#sustained-crowd-performance) is later work for activities that bring many independently acting characters together.
 
 Required behavior must work through actual world state, permissions and actions. Authored content and native behavior are valid implementations; effect-free narration or forced demonstration outcomes are not evidence of invention or independent choice. Correctness, privacy, cancellation, accounting and current-format persistence protect the selected scope without justifying unrelated bureaucracy.

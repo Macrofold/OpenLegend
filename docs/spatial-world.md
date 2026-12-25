@@ -100,7 +100,7 @@ Walkability depends on the actor's body and locomotion capabilities. A small cre
 
 The first useful environment includes a lower path, an elevated deck with a ramp, a passage underneath, an opaque barrier, and a landing/perching surface. This is enough to exercise genuine height and overlapping levels without requiring a complete building construction system.
 
-Geometry changes preserve physical consequences. Removing support cannot leave an actor floating. Supported changes either lead to a bounded native fall/landing outcome or are rejected when the relevant recovery behavior is not available. Destruction, structural engineering, and falling debris are not implicitly implemented by permitting a platform to exist.
+Geometry changes preserve physical consequences. Removing support cannot leave an actor floating. Supported changes either lead to a bounded native fall/landing outcome or are rejected when the relevant recovery behavior is not available. Destruction, structural engineering, and falling debris are not implicitly implemented by permitting a platform to exist. The [construction specification](features/construction/support-and-collapse.md) defines when parts of a building fall. What happens to people on a floor that breaks more than 1.5 m up is still open there ([CON-N19](features/construction/README.md#needs-design)).
 
 ## Movement
 

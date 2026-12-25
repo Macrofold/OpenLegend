@@ -1144,6 +1144,81 @@ A fresh audit against the explicit mechanics inventory found the production-shar
 
 **Preservation check:** the focused ecology case remains intact and linked. This dossier does not convert Garriott's anecdote into “simulation doesn't work”; it identifies the narrower failure of ecological assumptions under real harvesting incentives. Historical Trammel/Felucca opinions are attributed rather than resolved as one objective community verdict.
 
+## Construction study — December 24, 2026
+
+This section covers how an Ultima Online house is built, controlled, lost and replaced. Its main value is time: almost three decades of attempts to deal with abandoned houses on limited land. Current rules come from the official wiki as read in December 2026. Older publish notes are historical. No play session was run.
+
+### From idea to finished house
+
+1. Buy a house placement tool from an architect NPC (627 gold) and choose a ready-made house or an empty custom plot.
+2. Aim it at the ground. A see-through image shows where the house would stand, and a refusal comes with a reason. The site must be flat, clear of large obstacles, and have required empty space around it. [UO18](#uo18)
+3. For a custom plot, open edit mode from the house sign. The owner lays out floors, walls, doors, stairs and roofs. Other players see only the plot or the last finished design, and the work in progress is saved between sessions.
+4. Unsupported tiles turn orange, and the design cannot be finished while any remain.
+5. Commit. The game charges or refunds the **difference** between the old design and the new one, and the house appears complete. [UO43](#uo43)
+
+**Worked example, constructed from those rules.** A tailor places a 7 by 10 plot and can afford only a ground floor. She commits it and opens a shop. A month later she reopens the design and adds a second floor. She pays only the difference. Furniture in the way goes into a "moving crate", a container that only she can open, that does not decay and that ignores normal weight limits. If she cancels, most of it returns to its place. The house itself needs no carrying, labour or helpers.
+
+### Rules that matter
+
+| Subject | Rule | Version or date |
+|---|---|---|
+| Size | Custom houses run from 7×7 to 18×18 tiles, two or three storeys | [UO18](#uo18), current |
+| Number | One house on the ordinary shards per account, plus one on a special-rules shard | [UO18](#uo18), current |
+| Pace | After placing or receiving a house, one week before placing or receiving another | [UO18](#uo18), current |
+| Access | Owner, co-owner, friend, guild and public levels; each door and container can have its own setting | [UO44](#uo44), current |
+| Handover | The owner can trade the house to another player from the house sign | [UO44](#uo44), current |
+| Absence | A paid account keeps its house however little it plays. After payment stops there is a **90-day** grace period, then decay | [UO18](#uo18), current |
+| Final stage | The house turns private and falls 5 days after being condemned, at 5, 10 or 15 hours into its last stage | [UO46](#uo46), February 2015 |
+| Freed site | Raffle sign-up for 24 to 48 hours; the winner has 3 days, and the right cannot be passed on | [UO21](#uo21), February 2026 |
+
+### What was tried with abandoned houses
+
+- **Pay-to-hold, with activity ignored (December 2002).** One house per account became the rule for new houses. That main house refreshed automatically while the account was paid. Extra older houses had to be visited about every eleven days by an owner, co-owner or friend. Grace after a lapsed payment was then ten days; the current page gives ninety. [UO45](#uo45)
+- **Succession (same publish).** When a house lost its owner, a co-owner without another house could claim it at the sign, first come first served. Friends qualified only if there were no co-owners. [UO45](#uo45)
+- **Falling in public.** Contents dropped to the ground, so a collapse became an event that people camped for. From 2015 the time of collapse was less predictable and some goods were diverted elsewhere. A house with rented vendors got a second cycle plus nine days so that renters could collect their goods. [UO46](#uo46)
+- **Raffle (February 2026).** A draw replaced the race to click first. Extra tickets cost more each time. If nobody wins or uses the right, normal placement returns after 24 hours. [UO21](#uo21)
+- **Activity quota (New Legacy).** This separate mode keeps a house if the player completes 14 job tasks in 28 days. Settlements grow from 7 linked houses to 75. If the guild house falls, progress on the linked houses resets until it is replaced. [UO47](#uo47)
+- **Handing over the standing house (UO Outlands, a separate player-run server).** An abandoned house has an even chance of staying up and being given away by a seven-day lottery with its contents deleted. [UO48](#uo48)
+
+### What works and why
+
+- **Design in private, then commit.** Players can experiment without exposing an unfinished house or paying for mistakes.
+- **Editing charges only the difference.** Improving a home never means losing it first.
+- **The moving crate separates belongings from walls.** Changing the building does not scatter what is inside.
+- **Named successors keep a shared house alive.** The people who already use it have the first claim.
+- **Renters are treated as people with their own rights.** The extra cycle recognises that a house can hold goods that are not the owner's.
+
+### What frustrates
+
+- **Permanent ownership filled the map.** The dossier already records this for 2001 ([UO20](#uo20)). A 2021 article, whose author could not find a free plot in the 1990s, found players still discussing the shortage in 2018. It argues that any fixed, exclusive and valuable land will be hoarded if holding it is free. That article advocates a land tax, so read it as an argument. [UO49](#uo49)
+- **A paid account is not an active neighbour.** The present rule keeps a village full of houses whose owners may never appear.
+- **Test placement can cost a home.** Placing a second house condemns the first, and the official page warns that players have done this by accident. [UO18](#uo18)
+
+### What Open Legend should take, change or avoid
+
+These points are research judgment, not approved features.
+
+- **Take:** the private draft with a clear finish step; charging only for the difference; a safe store for displaced belongings; an ordered list of successors; a delay and a draw for contested land.
+- **Change:** Open Legend's plan becomes real through carrying and fitting, so "commit" should create the see-through outline, not the building. A finished part should also stay usable while a later part is only planned.
+- **Avoid:** a public countdown that rewards camping; dropping contents on the ground; one click that puts an existing home at risk; an activity quota, which is upkeep paid in time.
+- **Main lesson for a world with no upkeep:** Ultima Online never relied on goodwill alone. Every version studied here used a paid account, a visit, a quota or a count of one house per person. The count is the only one of these that fits a world with neither upkeep nor decay.
+
+### Sources added by this study
+
+<a id="uo43"></a>**UO43 — [Building a Custom House](https://uo.com/wiki/ultima-online-wiki/gameplay/houses-placing-a-house/house-owning-2-building-a-custom-house/).** Official/current. Edit mode, support colours, commit, cost difference and moving crate.
+
+<a id="uo44"></a>**UO44 — [Managing Your Home](https://uo.com/wiki/ultima-online-wiki/gameplay/houses-placing-a-house/house-ownership-4-managing-your-home/).** Official/current. Access levels, storage, handover and demolition.
+
+<a id="uo45"></a>**UO45 — [Publish 16 notes](https://uo.com/?p=11280), 2 December 2002, and [Publish 18.2](https://uo.com/wiki/ultima-online-wiki/technical/previous-publishes/2003-2/publish-18-2), 18 June 2003.** Official/historical. House limits, refresh rules, co-owner claims and the return of decay.
+
+<a id="uo46"></a>**UO46 — [IDOC](https://uoguide.com/IDOC).** Player-maintained wiki describing Publish 89, February 2015. Secondary evidence.
+
+<a id="uo47"></a>**UO47 — [New Legacy Houses](https://uo.com/wiki/ultima-online-wiki/new-legacy-an-overview/new-legacy-houses/).** Official/current. Job tasks, guild houses and settlements. The same page appears in UO36.
+
+<a id="uo48"></a>**UO48 — [House Decay Lottery](https://wiki.uooutlands.com/House_Decay_Lottery).** Wiki of UO Outlands, an unofficial server. It is not evidence of official Ultima Online rules.
+
+<a id="uo49"></a>**UO49 — [Digital real estate and the digital housing crisis](https://www.gamedeveloper.com/business/digital-real-estate-and-the-digital-housing-crisis).** Game Developer, 26 August 2021. Opinion and interviews.
+
 ## Sources
 
 <a id="uo01"></a>**UO01 — [Celebrating 29 years / Ultima Online home](https://uo.com/).** UO Team, 2026-09-24 snapshot. Primary current-service/anniversary evidence.

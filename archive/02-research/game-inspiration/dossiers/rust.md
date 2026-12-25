@@ -531,6 +531,73 @@ Facepunch labels progression experiments and describes goals/tradeoffs publicly,
 
 **Limit:** live experimentation is easier in a wipe-based service than in a world where a rule change can invalidate permanent authored history.
 
+## Construction study — December 24, 2026
+
+Scope: how a build goes from idea to finished, how buildings are attacked, and what that suggests for Open Legend's construction system. Web pages were read on December 24–25, 2026. Nothing was played or timed in this pass. Rust changes monthly, so each number carries its date.
+
+### From idea to finished
+
+1. **Carry two cheap tools.** A Building Plan (20 wood) places pieces. A Hammer (100 wood) upgrades, repairs, rotates and removes them. [Building guide, 2026](https://xgamingserver.com/blog/rust-base-building-guide/)
+2. **Lay the shape in twig.** Every piece starts as twig, a very weak temporary grade that snaps to its neighbours.
+3. **Upgrade each piece in place** to wood, stone, sheet metal or armoured. A wall cannot be placed directly at a stronger grade.
+4. **Claim the building.** A Tool Cupboard (1,000 wood) gives its authorized players the right to build nearby and holds the upkeep materials.
+5. **Correct mistakes early.** Rotating or removing a piece is allowed only for a short time after placing it. The exact length was not confirmed.
+
+**Worked example: a two-square stone starter room.** By our own count it needs 2 foundations, 5 walls, 1 doorway and 2 ceilings. That is 10 placements in twig and 10 upgrades to stone, then a door, a lock and a Tool Cupboard. The player can walk around the whole shape while it is still cheap. They must also turn all five walls so that the weak side faces inward.
+
+### Rules that matter
+
+| Rule | Value and date | Source |
+| --- | --- | --- |
+| Support | The Hammer shows a stability percentage. A piece at 0% collapses at once, including when its support is destroyed | [Building guide, 2026](https://xgamingserver.com/blog/rust-base-building-guide/) |
+| Weak side of a stone wall | About 7 pickaxes and 10 min 31 s, or 2 min 10 s with a jackhammer | [Raid cost page, July 2023](https://theglobalgaming.com/rust/raid-cost-rust) |
+| Strong side of a stone wall | About 1 damage per 8 pickaxe hits, so players use explosives instead (2 timed charges) | [Rustafied, undated](https://www.rustafied.com/raiding-in-rust/) · [same cost page](https://theglobalgaming.com/rust/raid-cost-rust) |
+| Placement refused | The game states the reason, since December 2017 | [Devblog 189](https://rust.facepunch.com/news/devblog-189) |
+| Raid hours, Softcore mode only | 6–9 PM server time by default, adjustable by the server owner. Outside them, blocks and doors near a Tool Cupboard cannot be raided | [Common Ground, July 2026](https://rust.facepunch.com/news/common-ground) |
+| Delay before that protection works | The Tool Cupboard must be at least 1 hour old, to prevent misuse | same |
+| After a raid, Softcore only | Destroyed storage and workbenches leave a repairable wreck. Half the contents drop and half stay for the owner. A destroyed Tool Cupboard keeps its owners' building rights for 48 hours | [Soft Refresh, April 2025](https://rust.facepunch.com/blog/soft-refresh) |
+
+### Does "slow and loud" protect a sleeping owner?
+
+**On this evidence, no.** A 2026 raiding guide calls tools slow and noisy but notes that they cost only farmed materials. It calls offline raids cheaper and safer because nobody shoots back or repairs, and the raider can take their time. [Raiding guide](https://xgamingserver.com/blog/rust-raiding-guide/) Another guide adds that raiders pick the owner's offline hours on purpose. [Defence guide, June 2026](https://guildorder.com/games/rust/guides/base-defense-and-offline-raid) Noise matters only when somebody hears it.
+
+Group size also defeats slowness. Rustafied says five people with pickaxes make quick work of a base. Spears are described there as cheap and fairly quiet, so not every slow method is loud.
+
+The owner is not told by default. A phone alert exists only if the player has built a powered sensor circuit, paired it with the companion app and allowed notifications. [Alarm guide](https://physgun.com/blog/game-hosting/rust/how-to-set-up-a-raid-alarm-in-rust/)
+
+### What works, and why
+
+- **Cheap shape first, strong material second.** Players see the real size before paying for it. This supports Open Legend's free planning stage.
+- **Upgrading in place** keeps the layout while the home improves.
+- **Showing support as a number, and saying why a placement failed,** turns hidden rules into something players can learn.
+- **Softcore wrecks** change the morning after a raid from "start again" to "repair". Reader votes on that post were 357 for and 167 against. That is a self-selected count, not a measure of all players. The idea still needed care: in May 2026 Facepunch fixed an exploit that let players override the owners' rights on a destroyed Tool Cupboard. [Update notes](https://rust.facepunch.com/news/upgrade-hard-raid-harder)
+
+### What frustrates
+
+- **One hit can drop a floor.** Raiders destroy foundations so that everything above falls.
+- **Wall direction is easy to get wrong.** One guide we found states the weak side backwards.
+- **Winning the Tool Cupboard wins the house.** Raiders can then build inside and seal themselves in.
+- **Building is a weapon.** A list of common griefing covers taking over a base and ransoming the door code, ringing a base with hostile Tool Cupboards so it cannot expand, sealing the doors after a raid, and destroying the only stairs. [Griefing list](https://scalacube.com/blog/rust/what-is-griefing-in-rust) It shows that these happen, not how often.
+- **Outsiders can place twig floors and ladders on another player's base,** according to an old, undated page of the developer's wiki. [Tool Cupboard](https://wiki.facepunch.com/rust/the_tool_cupboard)
+
+### Why Rust charges upkeep
+
+Facepunch gave two reasons in December 2017. Abandoned bases never decayed and slowed the servers, and enormous, almost unraidable buildings were free forever once built. [Devblog 189](https://rust.facepunch.com/news/devblog-189) Open Legend has chosen no upkeep and no decay, so it needs other answers to both problems.
+
+### What Open Legend should take, change or avoid
+
+*Research judgment, not an approved feature.*
+
+- **Take** the free or cheap outline, in-place upgrades, visible support and plain refusal messages.
+- **Take** repairable wrecks and building rights that survive a raid. These fit "materials survive" closely.
+- **Change** the protection. Slow and loud needs somebody to respond: residents who wake, neighbours who come, and a message to the owner. It also needs a limit on how much of an unattended home can be taken apart in one real day.
+- **Change** how time is counted. Set the limit per home, not per attacker, so five people do not finish five times sooner.
+- **Avoid** letting a raider gain building rights, change locks or seal a doorway.
+- **Avoid** hidden weak sides. If a wall is weaker from one side, show it while planning.
+- **Avoid** collapse as a cheap multiplier. Load-bearing parts should take much longer to break and should visibly sag first.
+
+**A community counterexample.** One paid server plugin limits how many offline raids each team may make per day or per server cycle. It also tracks teammates and handles a defender who logs off mid-raid. [Offline Raid Limiter](https://codefling.com/plugins/offline-raid-limiter) It shows demand for a limit on attackers, but such limits must follow the group, because one person can simply change teams.
+
 ## R14 — sources, routes, preservation and requirement map
 
 ### Preservation result
@@ -560,6 +627,9 @@ The source packet predates G131's addition. [Packet provenance](../references/pa
 - **Facepunch — [Breach and Clear](https://rust.facepunch.com/news/breach-and-clear), September 3, 2026.** Primary latest monthly update boundary located for this pass.
 - **Facepunch — [2026 roadmap](https://rust.facepunch.com/roadmap), updated August 27, 2026.** Primary planning document. Explicitly non-binding; future bullets are not current mechanics.
 - **Double Eleven — [Rust Console Edition](https://rust.double11.com/) and [Community Servers](https://rust.double11.com/community-servers), accessed September 27, 2026.** Primary evidence for separate console release/version/roadmap/server boundaries.
+- **Facepunch — [Soft Refresh](https://rust.facepunch.com/blog/soft-refresh), April 3, 2025.** Primary Softcore rules for repairable wrecks, kept contents and 48-hour building rights. Read for the construction study.
+- **Facepunch — [Devblog 189](https://rust.facepunch.com/news/devblog-189), December 2017.** Primary Building 3.0 reasons for upkeep, one Tool Cupboard per building and stated placement failures.
+- **Facepunch wiki — [Tool Cupboard, decay and building privilege](https://wiki.facepunch.com/rust/the_tool_cupboard), undated, accessed December 24, 2026.** Building-right rules. Parts look older than the 2026 updates, so check before relying on numbers.
 
 ### Independent criticism and player evidence
 
@@ -569,6 +639,11 @@ The source packet predates G131's addition. [Packet provenance](../references/pa
 - **Multiplayer.it — [La recensione di Rust](https://multiplayer.it/recensioni/194937-rust-la-recensione-di-rust.html), February 11, 2018.** Full Italian review read; findings paraphrased rather than machine-translated at length.
 - **Game Informer — [Rust Review: More Rough Than Diamond](https://gameinformer.com/games/rust/b/pc/archive/2018/02/13/more-rough-than-diamond.aspx), February 13, 2018.** Full launch review read.
 - **Steam Community — [positive helpful](https://steamcommunity.com/app/252490/positivereviews/), [monthly helpful mixed](https://steamcommunity.com/app/252490/reviews/?browsefilter=trendmonth&l=english&p=1), [English mixed](https://steamcommunity.com/app/252490/reviews/?l=english), and [negative-only](https://steamcommunity.com/app/252490/negativereviews/) surfaces, accessed September 27, 2026.** Direct player testimony. Dynamic ranking, displayed current playtime, humor and self-selection prevent prevalence claims.
+- **Rustafied — [Raiding in Rust](https://www.rustafied.com/raiding-in-rust/), undated, and [Common Ground update](https://www.rustafied.com/updates/2026/7/2/common-ground-update), July 2, 2026.** Wall sides, tool raiding and an independent reading of the Softcore raid hours.
+- **XGamingServer — [base building guide](https://xgamingserver.com/blog/rust-base-building-guide/) and [raiding guide](https://xgamingserver.com/blog/rust-raiding-guide/), 2026.** Hosting-company guides. They warn that their numbers change with patches.
+- **Guild Order — [base defence and offline raids](https://guildorder.com/games/rust/guides/base-defense-and-offline-raid), updated June 7, 2026.** Secondary guide on why raiders choose offline hours.
+- **The Global Gaming — [raid cost tables](https://theglobalgaming.com/rust/raid-cost-rust), page dated July 31, 2023.** Tool times for each wall grade. Not rechecked against the current game.
+- **ScalaCube — [griefing in Rust](https://scalacube.com/blog/rust/what-is-griefing-in-rust), Physgun — [raid alarm guide](https://physgun.com/blog/game-hosting/rust/how-to-set-up-a-raid-alarm-in-rust/), and Codefling — [Offline Raid Limiter](https://codefling.com/plugins/offline-raid-limiter), accessed December 24, 2026.** Types of harm, how alerts work and a community fix. None measures how common anything is.
 
 ### Recommended reading/viewing route
 

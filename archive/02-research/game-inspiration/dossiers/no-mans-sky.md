@@ -1273,6 +1273,72 @@ A fresh audit against the explicit mechanics inventory found the dossier complet
 
 **Preservation check:** the earlier chapter's lesson remains intact but is qualified by ten more years of delivery. The 2016 criticism of visual variation without enough meaningful activity is preserved, and current negative player testimony shows that critique has not vanished. The recovery is documented through specific shipped systems and review change rather than a vague “developers fixed everything” claim.
 
+## Construction study — December 24, 2026
+
+This section adds detail about the placement tools behind §12. Statements about the game come from the linked pages. Statements about Open Legend are research judgment, not approved features. The game was not played for this study. Player threads are individual cases and span several versions, so an old complaint may since have been fixed.
+
+### From an idea to a finished base
+
+A worked example, a two-floor timber house, assembled from the official description of the current tools and player workarounds: [NMS24](#nms24) [NMS58](#nms58)
+
+1. The player opens a grid showing every part, picks a floor and places it. Later floors attach to its edges.
+2. Walls, windows and arches choose their own version from their position. The same wall becomes a foundation piece at the bottom, a middle piece above it, or a top piece under the roof.
+3. Stairs go in next. Several players describe this as the hard step, because the stair attaches to the wrong edge or faces the wrong way.
+4. The usual workaround is to place a temporary floor panel where the top of the stair should be, attach the stair to it, then delete the panel. Some players leave the panel in.
+5. If that fails, the player switches to free placement, which ignores all attachment and permits overlap, or detaches the camera and looks from above.
+6. A mistake no longer means starting again. Edit mode picks up a placed part and moves, recolors, scales or duplicates it.
+
+### Rules worth knowing
+
+| Rule | Detail | Version or date |
+| --- | --- | --- |
+| Detached camera | A camera separate from the character for complex placement, plus building while hovering | Beyond, August 2019 [NMS21](#nms21) |
+| Clearer preview | Better contrast on the preview; suggested attachment positions shown faded | Synthesis, November 2019 [NMS22](#nms22) |
+| Edit in place | Select, move, duplicate, recolor and scale existing parts | Frontiers, September 2021 [NMS24](#nms24) |
+| Free placement | All attachment off; overlap and mid-air allowed | Frontiers, September 2021 [NMS24](#nms24) |
+| Position-aware parts | Foundation, middle and top versions chosen automatically | Frontiers, September 2021 [NMS24](#nms24) |
+| Attachment below the feet | Floors and roofs attach more reliably when placed lower than the character stands | Beacon, June 2025 [NMS56](#nms56) |
+| Saved draft | The ship workshop stores one unfinished design to return to. This applies to ships, not planet bases. | Voyagers, August 2025 [NMS37](#nms37) |
+| Digging | Flatten and restore modes. Soil edits inside a base are protected, up to a limit. | Synthesis, November 2019 [NMS22](#nms22) |
+
+### What works, and why
+
+**Choosing the right version of a wall is invisible help.** The player decides where a wall goes. The game decides which trim it needs. Nothing the player cares about has been taken away. [NMS24](#nms24)
+
+**There is always a way out.** Base building dates from 2016, the detached camera from 2019 and free placement from 2021. [NMS19](#nms19) [NMS21](#nms21) [NMS24](#nms24) In the threads, players who solved a problem mostly did so with one of these two tools, not by finding the correct angle. [NMS58](#nms58) [NMS59](#nms59)
+
+**Restoring ground is a tool of its own.** The digging device can put soil back as it was. That lets a player repair a bad cut without filling by hand. [NMS22](#nms22)
+
+### What frustrates
+
+**The attachment points are neither visible nor predictable.** In a September 2024 thread, one player reports a square floor offering only two of its four sides until unrelated parts are removed. Others place temporary walls because floors attach to walls more readily than to floors. One reports that decals block attachment without appearing to. [NMS59](#nms59) In a 2021 thread, one builder estimates placing about three quarters of their stairs by hand. [NMS58](#nms58)
+
+**Attachment was reworked at least four times and complaints continued between them.** Official notes describe improvements twice in 2019, with Beacon in June 2025, and again for ship parts in October 2025. [NMS21](#nms21) [NMS22](#nms22) [NMS56](#nms56) [NMS57](#nms57) This does not show that the work failed. It suggests that attachment rules need continuing care as new part shapes arrive.
+
+**"Invalid position" gives no reason.** In a July 2021 thread a player asks why a spot is refused. The replies guess. One says the part was simply not made for that place, another values such refusals as puzzles, and another recommends a mod that removes nearly all of them. [NMS60](#nms60)
+
+**An enclosed-looking room may still be outdoors.** In the same thread, weather reaches parts of a finished building. Other players advise that tall roofs or triangular parts cause it, and one advises keeping rooms to two wall heights. The game itself does not say which gap is responsible. [NMS60](#nms60)
+
+**Limits arrive without warning.** A 2018 update had to add a display of how much soil a base could still change, because edits beyond the cap were not saved. [NMS61](#nms61) A January 2023 thread shows a player learning of the limit on parts only by reaching it. Other players there give a figure of 3,000 parts for sharing a base with others and 16,000 for a whole save. These are player reports from that date, not confirmed current limits. [NMS62](#nms62)
+
+### For Open Legend (research judgment)
+
+**Take**
+- Position-aware trim: sill, middle and top plate chosen from where the wall sits.
+- Pick up and move a placed outline, and duplicate it.
+- A free-placement switch that works for a single part and announces that it is on.
+- Restore ground as an ordinary soil tool.
+
+**Change**
+- Show every attachment position when the player asks, and say why one is unavailable, for example "the stair needs a floor edge here."
+- Stairs should attach to two floors, not to a point. The player marks the bottom and the top, and the tool offers straight, L or U shapes that fit.
+- When a room is not weather-tight, highlight the gap. The same highlight serves warmth, rain and an NPC judging whether a house is fit to sleep in.
+- Free placement should turn off attachment, not physical truth. A post in mid-air can exist in the outline, marked as unsupported, but cannot be built.
+
+**Avoid**
+- Scaling single parts freely. It conflicts with the fixed decision that parts stretch only within a set range and then gain another post.
+- Limits on parts or soil that first appear as a refusal.
+
 ## Sources
 
 <a id="nms16"></a>**NMS16 — [No Man's Sky on Steam](https://store.steampowered.com/app/275850/No_Mans_Sky/).** Hello Games / Valve. Current product/reception page, accessed 2026-09-26. Used for current broad product scope and review snapshot.
@@ -1388,3 +1454,17 @@ A fresh audit against the explicit mechanics inventory found the dossier complet
 <a id="n15"></a>**N15 — [Companions](https://www.nomanssky.com/companions-update/), 2021.** Primary care/assistance/egg relationships. Original six-companion capacity is not asserted as a current maximum; fictional neuro-translation is not evidence of a language model.
 
 <a id="nms55"></a>**NMS55 — [Hello Games latest news](https://www.nomanssky.com/news/?page=1), [Cosmos 7.04](https://www.nomanssky.com/2026/09/cosmos-7-04/) and [Expedition Twenty-Three](https://www.nomanssky.com/2026/09/expedition-twenty-three-our-journey-continues/), checked September 27, 2026.** Primary current maintenance/event boundary: Cosmos maintenance through 7.04 on September 21 and the six-week anniversary Expedition launched September 16. Platform rollout caveats in individual patch posts remain relevant.
+
+<a id="nms56"></a>**NMS56 — [Beacon update page](https://www.nomanssky.com/beacon-update/).** Hello Games, June 2025. Primary; full patch list read December 24, 2026 for attachment changes to floors, roofs and parts placed below the character. NMS36 is the announcement of the same update.
+
+<a id="nms57"></a>**NMS57 — [Breach announcement](https://store.steampowered.com/news/app/275850/view/1814309641410480).** Hello Games on Steam, October 22, 2025. Primary; used only for improved attachment and collision of ship parts.
+
+<a id="nms58"></a>**NMS58 — [Steam discussion about attaching stairs](https://steamcommunity.com/app/275850/discussions/0/2961670087545434215).** Players, September–October 2021. Individual accounts and workarounds just after Frontiers; not a measure of frequency.
+
+<a id="nms59"></a>**NMS59 — [Steam discussion about missing attachment points](https://steamcommunity.com/app/275850/discussions/0/6679490359789583641).** Players, September 2024, before the June 2025 changes.
+
+<a id="nms60"></a>**NMS60 — [Steam discussion about refused positions and weather indoors](https://steamcommunity.com/app/275850/discussions/0/3062995463267033230).** Players, July 2021. The stated causes are player theories, not confirmed rules.
+
+<a id="nms61"></a>**NMS61 — [Development Update 1.60](https://store.steampowered.com/news/app/275850/view/2450411965552059937).** Hello Games on Steam, September 20, 2018. Primary; adds a display of the soil-edit cap for bases.
+
+<a id="nms62"></a>**NMS62 — [Steam discussion about the construction limit](https://steamcommunity.com/app/275850/discussions/0/3758850762509215421).** Players, January 2023. Exact current limits were not established from this source.

@@ -848,6 +848,69 @@ Cosmetic Bazaar content still affects trust because it is surfaced through scarc
 
 **Lesson:** commerce UX is part of the player’s world relationship even when items are not required for progression.
 
+## Construction study — December 24, 2026
+
+Scope: how a build goes from idea to finished, how buildings are attacked or used against other players, and what that suggests for Open Legend's construction system. Web pages were read on December 24–25, 2026. Nothing was played. Forum posts are cases, not proof of how common a problem is.
+
+### From idea to finished
+
+1. **Learn and craft pieces.** Foundations, walls, ceilings, stairs and doors are crafted, then placed. The May 2026 Enhanced edition can also build and repair straight from nearby storage. [Enhanced patch notes](https://forums.funcom.com/t/conan-exiles-enhanced-patch-notes/296991)
+2. **Place foundations.** They claim the land around them and carry full support. A wider base claims more land.
+3. **Snap walls, pillars and ceilings on.** Each piece further from a foundation has less support. A piece that reaches zero falls. [Building guide](https://xgamingserver.com/blog/?p=21135)
+4. **Upgrade in place** to a stronger material when it becomes available.
+
+**Worked example: a two-by-two sandstone hut.** By our own count it needs 4 foundations, 7 walls, 1 doorframe, 1 door and 4 ceilings. The player sets the foundations, closes the walls, then roofs it. The land around it is claimed from the first foundation, before there is a house. Current material costs were not confirmed.
+
+### Rules that matter
+
+| Rule | Value and date | Source |
+| --- | --- | --- |
+| Weapon strength against walls | At launch, weapons had to be at least one tier above the wall. The strongest walls fell only to explosives or a summoned god | [Developer blog, January 2017](https://www.conanexiles.com/?p=1101) |
+| Summoned god | About 60 seconds of control. A tall pillar of light marks the summoner, and killing them ends it | same · [raiding guide](https://xgamingserver.com/blog/conan-exiles-pvp-raiding-guide/) |
+| Raid hours | Official player-versus-player servers allow building damage only in set daily hours. The current hours were not confirmed | [raiding guide](https://xgamingserver.com/blog/conan-exiles-pvp-raiding-guide/) |
+| Damage only while owners are online | A private-server option called Dynamic Building Damage. Its period defaults to 1,800 seconds | [Settings guide](https://wabbanode.com/help/conan-exiles/how-to-configure-building-damage-settings-on-your-conan-exiles-server) |
+| Harassment by building | Official rules forbid blocking content, claim abuse and walling in another base. First offence is a 7-day suspension. Lost property is not returned | [Conduct rules, June 2023](https://forums.funcom.com/t/official-servers-terms-of-conduct-guidelines-and-procedures/112678) |
+
+### Offline protection: announced, then withdrawn
+
+In September 2020 Funcom announced owner-online-only building damage for its official servers, then dropped it within days. It cited ways around the player-versus-player rules and too little testing. Its lead designer wrote that "there is no good single solution that caters for all players". [Funcom thread, September 9–15, 2020](https://forums.funcom.com/t/balancing-and-pvp-changes-coming-with-the-release-of-the-isle-of-siptah-feedback-thread/135881)
+
+Private servers kept the option and found a hole. Protection was lost after every automatic restart, so raiders rushed bases at restart time. Funcom acknowledged the report in October 2020. [Bug report](https://forums.funcom.com/t/bug-with-the-dynamic-building-damage/145275) We did not confirm when it was fixed.
+
+**Guards did not solve it either.** One player reported that, with the owner online, 8 unarmoured guards held off four raiders for 30 to 40 minutes. With the owner offline, two raiders killed 10 of 12 heavily armoured guards and emptied the base in about 40 minutes. [Player report, September 2020](https://forums.funcom.com/t/what-happened-to-dynamic-building-damage-on-official/137127) Another described guards standing idle while the owner was away. [Player report, September 2021](https://forums.funcom.com/t/one-player-defeats-50-thralls-in-offline-raid-really/177920) This is the closest evidence we found for NPC defenders. It warns that having NPCs present is not enough. They must notice and respond properly when no player is nearby.
+
+### Who did it? The event log
+
+This is the best evidence found on "leaves evidence".
+
+- In March 2019 Funcom asked whether the log should name the player who destroyed or stole something. The thread ran to 248 replies and the two sides disagreed strongly. One side wanted attackers to face consequences. The other said automatic names removed the detective work and the chance for solo players to strike back. [Event log poll](https://forums.funcom.com/t/event-log-player-names-yay-or-nay/55791) The page we read shows no vote totals.
+- The argument was still running in May 2026. In that thread one long-time player said raiders used to pick names that looked like the game's own decay message, or just a full stop, to hide in the log. [2026 thread](https://forums.funcom.com/t/not-showing-who-raided-you-making-me-quit/298866)
+- Logs can also fail to explain. In June 2023 an owner's log recorded a destroyed travel stone with only a full stop as the culprit. [Incomplete logs](https://forums.funcom.com/t/incomplete-logs/230645) In 2022 and 2023, owners of vanished buildings saw only that stability was lost. [2022 case, modded private server](https://forums.funcom.com/t/whole-builds-gone-at-random-stability-bug-community/186398) · [2023 case, official server](https://forums.funcom.com/t/my-base-has-half-collapsed-pve-c/221509)
+
+### When every piece claims land
+
+- Funcom's March 2022 rules describe webs of foundations that stop others building, stop resources returning and make it hard to walk. Bridges and roads are discouraged even when built for everyone, because they claim land too. [Land claim abuse](https://forums.funcom.com/t/land-claim-abuse-on-official-servers/190158)
+- Honest builders could not tell whether taverns, arenas or public map rooms were allowed. [Player debate, March 2022](https://forums.funcom.com/t/discuss-rules-about-walls-and-villages/190726) When moderators must judge intent, community building suffers too.
+- In October 2020 two players reported that someone who had failed to raid them walled in their base with spikes. The advice they received was to claim a wide ring of land themselves, which spreads the problem. [Player report](https://forums.funcom.com/t/walled-around-our-base/)
+
+### What works, and why
+
+- **The strongest attack is the most visible.** The summoned god gives defenders a short, clear chance to respond.
+- **Written conduct rules** name the harms precisely. They are a ready list of what software should prevent.
+- **Upgrading in place** protects the player's layout.
+
+### What Open Legend should take, change or avoid
+
+*Research judgment, not an approved feature.*
+
+- **Take** the visible, interruptible heavy attack. Bringing down a load-bearing post should be obvious from a distance.
+- **Change** who claims land. Only a finished home that somebody lives in should reserve space. Roads, bridges, fences and loose foundations should reserve none.
+- **Change** NPC defence from guards who fight to residents and neighbours who hear, wake, call others, remember and report. Test this with the owner offline and no player nearby, which is where Conan's guards were reported to fail.
+- **Change** evidence into something found in the world: a witness, tool marks, a dropped item. Always show the owner the cause, time and parts affected. Name the person only if someone recognised them. This sits between the two sides of the 2019 argument.
+- **Avoid** letting a chosen name pass for a system message. Record the true character behind each act for moderators, even when the owner sees only "unknown person".
+- **Avoid** any protection that resets when the server restarts.
+- **Avoid** telling an owner only that something "lost stability". Name the part that failed and what removed its support.
+
 ## R14 — sources, preservation, reading route and requirement map
 
 ### Preservation result
@@ -871,6 +934,11 @@ The seven-file packet predates G136. This dossier establishes the full per-game 
 - **Funcom — [Isle of Siptah](https://www.conanexiles.com/siptah-en/).** Expansion identity/history.
 - **Funcom — [Isle of Siptah producer letter](https://www.conanexiles.com/blog/isle-of-siptah-producer-letter/) and [Update 2.3](https://www.conanexiles.com/blog/update-2-3-isle-of-siptah-improvements-and-npc-camps/).** Primary evidence for Vault/Maelstrom/Surge design and the deliberate decoupling of their original mandatory chain.
 - **Funcom technical wiki — [Journey System](https://www.conanexiles.com/wp-content/wiki/3437659279.html), plus maintained Conan Exiles Wiki [The Exiles Journey](https://conanexiles.fandom.com/wiki/The_Exiles_Journey), [Map-Room](https://conanexiles.fandom.com/wiki/Map-Room), [Obelisk](https://conanexiles.fandom.com/wiki/Obelisk), [Elder Vault](https://conanexiles.fandom.com/wiki/Elder_Vault).** Operational objective/travel/Siptah mechanics added in the follow-up audit; community pages support rules, not developer intent.
+- **Funcom — [developer blog #10](https://www.conanexiles.com/?p=1101), January 20, 2017.** Primary launch-era siege, weapon-tier and land-claim explanation. Historical, not current values.
+- **Funcom Forums — [official server conduct rules](https://forums.funcom.com/t/official-servers-terms-of-conduct-guidelines-and-procedures/112678), June 21, 2023, and [land claim abuse](https://forums.funcom.com/t/land-claim-abuse-on-official-servers/190158), March 14, 2022.** Primary lists of forbidden building behaviour and penalties.
+- **Funcom Forums — [Isle of Siptah player-versus-player changes](https://forums.funcom.com/t/balancing-and-pvp-changes-coming-with-the-release-of-the-isle-of-siptah-feedback-thread/135881), September 9–15, 2020.** Primary announcement and withdrawal of owner-online-only building damage on official servers.
+- **Funcom Forums — [event log names poll](https://forums.funcom.com/t/event-log-player-names-yay-or-nay/55791), March 2, 2019.** Primary question from Funcom staff plus player debate. No vote totals visible in the page read.
+- **Funcom Forums — [Enhanced patch notes](https://forums.funcom.com/t/conan-exiles-enhanced-patch-notes/296991), May 5, 2026.** Primary source for building and repairing from nearby storage.
 
 ### Production/commercial sources
 
@@ -891,6 +959,8 @@ The seven-file packet predates G136. This dossier establishes the full per-game 
 ### Current player evidence
 
 - **Steam Community — [current reviews/community](https://steamcommunity.com/app/440900), [review surface](https://steamcommunity.com/app/440900/reviews/), accessed September 27, 2026.** Current Enhanced/mod/Bazaar/performance testimony; dynamic/self-selected.
+- **Funcom Forums player cases, read December 24–25, 2026.** [Reaction to the withdrawn protection](https://forums.funcom.com/t/what-happened-to-dynamic-building-damage-on-official/137127) (September 2020), [restart hole](https://forums.funcom.com/t/bug-with-the-dynamic-building-damage/145275) (October 2020), [walled-in base](https://forums.funcom.com/t/walled-around-our-base/) (October 2020), [idle guards](https://forums.funcom.com/t/one-player-defeats-50-thralls-in-offline-raid-really/177920) (September 2021), [builds lost to stability](https://forums.funcom.com/t/whole-builds-gone-at-random-stability-bug-community/186398) (January 2022), [walls and villages](https://forums.funcom.com/t/discuss-rules-about-walls-and-villages/190726) (March 2022), [half a base gone](https://forums.funcom.com/t/my-base-has-half-collapsed-pve-c/221509) (March 2023), [incomplete logs](https://forums.funcom.com/t/incomplete-logs/230645) (June 2023) and [attackers not named](https://forums.funcom.com/t/not-showing-who-raided-you-making-me-quit/298866) (May 2026, last page only). Single accounts, not prevalence.
+- **XGamingServer — [raiding guide](https://xgamingserver.com/blog/conan-exiles-pvp-raiding-guide/) and [building and decay guide](https://xgamingserver.com/blog/?p=21135); Wabbanode — [building damage settings](https://wabbanode.com/help/conan-exiles/how-to-configure-building-damage-settings-on-your-conan-exiles-server), accessed December 24, 2026.** Hosting-company guides for current rules and server options.
 
 ### Recommended reading route
 

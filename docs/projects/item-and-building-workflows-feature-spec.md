@@ -125,7 +125,7 @@ Before Build, **Back**, **Cancel preview** and changing a field affect only the 
 
 Review what remains installed, the spare inputs, work, actual reclaimed-output destinations and any temporary loss of cover. A **keep covered** constraint is respected or explicitly refused, never silently weakened. Full reclaim destinations, occupied work space or changed access refuse new effects according to the native phase rules; earlier completed work remains factual. Material condition and identity follow the real parts through removal, reuse and reinstallation.
 
-This slice stays within qualified flat one/two-bay and single-bay lean-to behavior. New walls, doors, heavy supports, deterioration or destructive raids require their own ND07/world-design scope. Existing SH lifecycle and geometry qualification remains independently tracked.
+This slice stays within qualified flat one/two-bay and single-bay lean-to behavior. New walls, doors, heavy supports, deterioration or destructive raids require their own ND07/world-design scope. The [construction design](../features/construction/README.md) now describes the first three and replaces this slice's placement and correction flow wherever both apply. Existing SH lifecycle and geometry qualification remains independently tracked.
 
 ## 7. Continuity across the whole task
 

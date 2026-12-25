@@ -2,6 +2,8 @@
 
 **Flat canopy/two-bay delivered October 6; corrected contact and the single-bay sloping cloak delivered October 7, 2026. The natural-material camp extension, reviewed reachable entrance and open-basket exposure are implemented; combined performance and real-player qualification remain open.** This document owns the initial materials, arrangements, work and moisture tuning for the [editable-shelter product specification](../../projects/editable-shelters-feature-spec.md). Its [technical counterpart](../../projects/editable-shelters-tech-design.md) completes PX05's design and source mapping; [SH01–SH06](../../maintainers/editable-shelters.md) retain runtime delivery beneath INV-6.4 and the existing object, spatial, state and base-world owners. [AV04 evidence](../../verification/editable-shelters.md) records actual construction, cloak attachment, finite rain/drying and unchanged sleep/fire/health rules. Runtime content is authored once in `packages/domain/src/worlds/base/canopies.ts` and `canopy-scene.ts`.
 
+**Planned successor.** [Construction](../../features/construction/README.md) will replace this light camp family with buildings drawn at any size and made of separate parts. The fixed sizes, one-builder rule, damage values and other limits here describe the camp only. They stay in force until [CON04](../../maintainers/construction.md#con04--stage-1-live-in-it-and-change-it) replaces them. [What changes for the camp](construction.md#what-replaces-the-light-camps-values)
+
 The selected world's presentation adapter makes flexible canopy covers 64% opaque
 and boundary panels fully opaque. The renderer consumes those settings; opacity
 changes neither physical coverage nor what characters can perceive. This display

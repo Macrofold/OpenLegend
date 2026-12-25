@@ -779,6 +779,57 @@ Open Legend research/design should distinguish:
 - shallow AI hidden behind spectacular art;
 - NetEase/Starry's protected anomalies, characters, scenarios or visual designs.
 
+## Construction study — December 24, 2026
+
+This section looks at Once Human as a test of one idea: **a home that can be lifted off the land and put back**. It adds official announcements up to **16 December 2026**, read through the public Steam news feed and the game's own site. No play session was run. Forum posts are individual cases.
+
+### From idea to finished base
+
+1. Place a Territory Terminal, which marks out the area where that player may build.
+2. Place building pieces, facilities and furniture inside it. A saved layout can be placed as one blueprint.
+3. Support limits height. In the raiding mode, foundation support rose from 3 to 7 in March 2026, which allows seven floors. The older rule that pillars passed on support was removed because it was hard to understand and allowed unlimited height. [Version 2.3.4, 11 March 2026](https://store.steampowered.com/news/app/2139460/view/1826992588589591)
+4. Share it. Permissions let teammates and close friends use or change the base.
+5. Move it. The whole territory can be packed up and placed elsewhere.
+
+**Worked example, constructed from those rules.** Three friends share a base by a river, and its owner stops playing. If nobody uses it for seven days, the system takes the base off the map. If the two friends keep using it, it stays, even though the owner is away. If it was packed up, the owner's next login puts it back on the same spot when that spot is free. If someone else is there, the system tries the same coordinates in another parallel world on the server.
+
+### Rules that matter
+
+| Subject | Rule | Date |
+|---|---|---|
+| Absence | A territory is reclaimed automatically after **7 days** without the owner logging in, unless teammates are using it | [21 January 2026](https://store.steampowered.com/news/app/2139460/view/1822556746156315) |
+| Return | Put back at the old location if vacant, otherwise at the same coordinates in another parallel world where possible | same |
+| Changed terrain | Territories in the affected area are packed up in advance; owners place them again themselves | [10 June 2026](https://store.steampowered.com/news/app/2139460/view/1835236783557091), repeated 2 and 16 December 2026 |
+| Server merges | Original coordinates and neighbours are kept where possible; if not, the base is packed up and the owner gets mail and compensation | [14 September 2026](https://store.steampowered.com/news/app/2139460/view/1843481262703389) |
+| Other people's things | On a merge, facilities that others placed in a territory are refunded to them | same |
+| No-build areas | Public thermal towers on the merged server | same |
+| Long absence | In the March 2025 move to permanent servers, characters inactive for more than 30 days were not carried over | [4 March 2025](https://www.oncehuman.game/news/update/20250304/40780_1215949.html) |
+
+### What works and why
+
+- **Losing the site does not mean losing the building.** This is the clearest current example found of freeing land without destroying work.
+- **Use by friends counts.** The rule looks at whether the place is alive, not only at one person's login. The January 2026 notice presents this as a way to protect players' effort.
+- **The return is automatic.** Player reports from before that change describe having to place the base again from storage. [Player thread](https://steamcommunity.com/app/2139460/discussions/0/4514380548229066302)
+- **Neighbours are treated as something to preserve.** The merge notice says that locations and relationships between neighbours matter to long-term players.
+
+### What frustrates
+
+- **Seven days is short.** An ordinary holiday can remove a home. The rule suits a game with parallel worlds and short scenarios better than a single lasting town.
+- **Storage can fail at the wrong moment.** In October 2024 a returning player could neither place the base nor reach its items for two days, because their world was being merged. [Player thread](https://steamcommunity.com/app/2139460/discussions/0/4701286722076147607)
+- **Map changes can trap a home.** On 9 April 2026 a boundary change wrongly put some territories inside blocked areas. The studio restored the boundary, but some terrain could not be restored and those bases had to move. It apologised and offered compensation. [Official notice](https://www.oncehuman.game/news/update/20260409/40780_1295305.html)
+- **Blocking still needs staff.** Three penalty notices in October and November 2026 list roughly 59 forced demolitions with a warning, covering placement and design violations. The figure is a count of lines in the notices, so treat it as approximate. [30 October](https://www.oncehuman.game/news/update/20261030/40780_1318155.html) · [12 November](https://www.oncehuman.game/news/update/20261112/40780_1319467.html) · [20 November](https://www.oncehuman.game/news/update/20261120/40780_1320192.html)
+- **Many parallel worlds relieve crowding but thin out neighbourhoods.** In an August 2024 article, one commenter says each server has some 20 to 30 worlds, so people live in one and play in another. [mein-mmo](https://mein-mmo.de/en/once-human-players-complain-about-the-servers-and-call-for-inactive-users-to-be-deleted,1159200)
+
+### What Open Legend should take, change or avoid
+
+These points are research judgment, not approved features.
+
+- **Take:** pack up the whole building with nothing lost; let use by friends keep a place alive; return it to the old site when possible; return other people's belongings to them; pack up before a terrain change, not after.
+- **Change:** use a far longer absence. Act only when somebody wants the site or the building blocks a route. Open Legend has one shared landscape, so "same coordinates in another world" is not available. The game must offer the returning owner a comparable site and help with rebuilding.
+- **Change:** a building made of separately placed parts, standing on reshaped ground, may not fit elsewhere. A packed building needs a rule for parts that no longer fit and for the soil left behind.
+- **Avoid:** treating packing up as harmless in the fiction. If NPCs live there, or the building is part of a town, its sudden disappearance has consequences that this game does not have to answer.
+- **Main lesson for a world with no upkeep:** reversible storage lets a world free its land without a fee or decay. The evidence supports that it can work technically. It does not show how players would feel about it in a single persistent town.
+
 ## R14 — sources, preservation, routes and requirement map
 
 ### Prior-owner / preservation check

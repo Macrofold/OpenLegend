@@ -4,7 +4,7 @@
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
 | In progress | The DG20 proposal now separates optional bowl making from later fire, moisture and resident-permission work; adoption and delivery remain open under HM01–HM06. | 2026-10-16   |
 
-This develops DG20 and the remaining selected heat/fire portion of ND08 beneath INV-6. It proposes behavior; it does not enable a new service, alter current fire law, complete construction, or claim runtime qualification. The [base-world profile](../worlds/base/heat-and-materials.md) owns the selected materials, quantities, geometry, durations and balance. [HM01–HM06](../maintainers/heat-and-materials.md) owns delivery and [HM limits](../limits/heat-and-materials.md) records the restrictions.
+This develops DG20 and the remaining selected heat/fire portion of ND08 beneath INV-6. It proposes behavior; it does not enable a new service, alter current fire law, complete construction, or claim runtime qualification. The [base-world profile](../worlds/base/heat-and-materials.md) owns the selected materials, quantities, geometry, durations and balance. [HM01–HM06](../maintainers/heat-and-materials.md) owns delivery and [HM limits](../limits/heat-and-materials.md) records the restrictions. The [construction specification](../features/construction/README.md#needs-design) asks this design for warmth, smoke and fire in buildings (CON-N01) and sets [six requirements for fire](../features/construction/damage-and-protection.md#fire).
 
 ## 1. The experience we want
 

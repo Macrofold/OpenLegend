@@ -692,6 +692,56 @@ A fresh audit against the explicit mechanics inventory found the dossier complet
 | **R13 — transferable inspiration/limits** | §24 |
 | **R14 — sources/preservation/navigation** | §§25–28 and prior-owner links |
 
+## Construction study — December 24, 2026
+
+This section covers how colonists turn a plan into a building, how the game decides what a room is, and where both go wrong. Pages were read on December 24–25, 2026. No game was run.
+
+### From idea to finished: one small bedroom
+
+The player draws a 7 by 7 square of walls with one door, leaving 5 by 5 inside.
+
+1. The drawing becomes a set of blueprints. Nothing is spent.
+2. A colonist whose work settings allow construction brings material. The game's work list treats an untouched site (a blueprint) and a started one (a frame) as separate jobs. [RW52](#rw52)
+3. Each wall needs 5 units of material and 135 ticks of work, or 2.25 seconds at normal speed. The 23 walls need 115 units and about 52 seconds of fitting. [RW48](#rw48)
+4. A builder with no skill works at about 30% speed by the skill table, so the same walls take nearly three minutes. At skill 8 the table reaches 100%. The same page's prose gives different figures (50% plus 15% per level), so treat the exact rate as uncertain. [RW49](#rw49)
+5. When the last wall closes the space, the game marks the roof for building by itself. One roof action covers up to nine tiles and costs no material. [RW50](#rw50)
+6. The space becomes a bedroom because it contains a bed. [RW51](#rw51)
+
+### Rules that matter
+
+- **Finish before starting.** Within construction work, the wiki lists completing a frame above delivering to a frame, and delivering to a frame above delivering to a new blueprint. Repairing damage comes lower. [RW52](#rw52)
+- **Botched work.** The chance of success starts at 75% and reaches 100% at skill 8. A failure wastes some material and all the work. [RW49](#rw49)
+- **Distance is ignored.** All work at one priority is done before the next, even across the whole map. [RW52](#rw52)
+- **What encloses a room:** walls, doors open or closed, vents, natural rock and coolers. Corners may be missing. [RW51](#rw51)
+- **"Outdoors" has three meanings.** Temperature treats a room as outside once 25% is unroofed. Work speed switches above 25% or above 100 open tiles. Mood and most other systems wait until 300 open tiles, or a room open to the map edge and half unroofed. [RW51](#rw51)
+- **Size:** very large or oddly shaped spaces stop counting as rooms. An empty 50 by 50 square is the largest that is safe. [RW51](#rw51)
+- **Roof reach:** about 6 tiles from a wall or column, so a space up to 12 tiles wide needs nothing in the middle. [RW50](#rw50)
+- **Wrong room:** since 1.6.4518 some production benches work more slowly outside the right kind of room. [RW51](#rw51)
+
+### What works and why
+
+- Fitting a wall takes about two seconds of work. I infer that hauling is usually the larger share, so storage near the site should pay off in every build.
+- Room type follows from the furniture. The player never fills in a form.
+- Roofing happens by itself once a space is closed, which removes a chore with no interesting choice in it.
+- Three thresholds let a half-open hall be cold but still feel indoors. I found no display that shows the three answers separately, so the difference may be hard to discover.
+
+### What frustrates
+
+- **Builders seal themselves in.** Search summaries of forum threads describe it in early versions, and players in a 2017 thread that I could read believed it still happened sometimes. A search summary describes the mod Smarter Construction, which refuses to close off unbuilt blueprints and lets a direct order override the rule. PC Gamer lists it among mods it calls almost essential. [RW53](#rw53) [RW54](#rw54)
+- **Traffic stops work.** In the same 2017 thread, someone walking through a half-built door made the builder leave. Progress was kept, but a busy doorway took several attempts. [RW53](#rw53)
+- **Collapse has no countdown.** The roof page records damage when support goes and no advance warning.
+
+### Open Legend: take, change, avoid
+
+_Research judgment, not an approved feature._
+
+- **Take:** finish started parts first; room type from contents; automatic completion of dull steps.
+- **Take:** separate answers for "keeps rain off", "holds warmth" and "feels private". One yes or no cannot describe a porch.
+- **Change:** show each answer separately when a player inspects a space.
+- **Change:** check before fitting a part that every person and every unfinished part can still be reached. Let a player override this knowingly.
+- **Avoid:** botched parts that waste material. With only a few minutes of play and real carrying, losing a delivered beam to chance would feel unfair.
+- **Avoid:** strict priority with no thought for distance. A person who crosses the map for one plank does not look sensible.
+
 ## 27. Source register
 
 <a id="rw01"></a>
@@ -834,6 +884,27 @@ A fresh audit against the explicit mechanics inventory found the dossier complet
 
 <a id="rw47"></a>
 **RW47 — [50,000 copies sold!](https://ludeon.com/blog/2014/11/50000-copies-sold/), Ludeon, November 28, 2014.** Primary historical sales milestone.
+
+<a id="rw48"></a>
+**RW48 — [Wall](https://rimworldwiki.com/wiki/Wall), RimWorld Wiki.** Read December 24, 2026. Material, work and roof support per wall. Material multipliers were not applied in the worked example.
+
+<a id="rw49"></a>
+**RW49 — [Skills, construction entry](https://rimworldwiki.com/wiki/Construction), RimWorld Wiki.** Read December 24, 2026. Speed and success by level; its prose and its table disagree on speed.
+
+<a id="rw50"></a>
+**RW50 — [Constructed roof](https://rimworldwiki.com/wiki/Constructed_roof), RimWorld Wiki.** Read December 25, 2026. Automatic roof areas, nine-tile actions and support reach.
+
+<a id="rw51"></a>
+**RW51 — [Rooms](https://rimworldwiki.com/wiki/Room), RimWorld Wiki.** Read December 24, 2026. Enclosure, three indoor/outdoor tests, size limit, roles and the 1.6.4518 change. The page is marked as an incomplete stub.
+
+<a id="rw52"></a>
+**RW52 — [Work](https://rimworldwiki.com/wiki/Work), RimWorld Wiki.** Read December 24, 2026. Order of tasks within construction and strict priority. A search summary of a player post ranks roof building last, against this page, so the place of roofing is uncertain.
+
+<a id="rw53"></a>
+**RW53 — [Steam discussion on interrupted construction](https://steamcommunity.com/app/294100/discussions/0/3183345176718073532/), November 20–21, 2017.** Player testimony from the 0.18 era. The older Ludeon forum threads on builders walling themselves in returned HTTP 403 and are known only from search summaries.
+
+<a id="rw54"></a>
+**RW54 — [The best RimWorld mods](https://www.pcgamer.com/uk/the-best-rimworld-mods), PC Gamer, first published July 22, 2016 and since updated.** Names Smarter Construction among near-essential fixes. The mod's own page could not be opened (HTTP 429), so its behaviour is from a search summary.
 
 ## 28. Preservation and completion check
 

@@ -1,0 +1,114 @@
+# Construction limits
+
+**Designed December 25, 2026. Every entry is Proposed: none is installed.** The [construction specification](../features/construction/README.md) owns the behavior and [Base-world construction](../worlds/base/construction.md) owns the bundled world's numbers. This page says what each limit protects, what it costs people, and what would justify changing it. The [light camp](editable-shelters.md) limits stay in force until the matching [stage](../features/construction/README.md#scope-and-stages) is delivered. Delivery is tracked in [CON01–CON09](../maintainers/construction.md).
+
+"Bundled" means a value another world can change. "Every world" means it can't be turned off. All bundled numbers are starting values chosen for consistency with one another. None has been tried in play.
+
+## CON-L01 — How far a part can stretch
+
+**Proposed, bundled · Restrictiveness: Medium.** Wall bays run from 0.6 to 2.0 m and aim for 1.5 m. Walls are 1.0 to 3.5 m high for each story. Solid wall sections are 0.6 to 2.0 m long and up to 1.2 m high. Doorways are at least 0.9 by 2.1 m, and gateways at most 3.0 m wide. **Why:** a panel stretched without limit looks wrong and makes one part do the work of several. **At the edge:** the plan adds another post or section. A wall under 0.6 m is refused as too short. **Costs:** no single pane or plank wider than 2 m. **Revisit** after [CON-N13](../features/construction/README.md#needs-design) shows how each kind of part looks across its range.
+
+## CON-L02 — How far materials reach and how high they carry
+
+**Proposed, bundled · Restrictiveness: Medium.** Light poles reach 2.5 m, timber 5 m, a stone arch 6 m. Timber and log carry two more stories and a roof, stone five, cob one. [Full table](../worlds/base/construction.md#support). **Why:** a post has to matter, and materials have to differ. **At the edge:** the plan says the span won't hold and offers a row of posts, a wall, a narrower room or an arch. It never adds a post in the room by itself. **Costs:** halls wider than 5 m need posts or stone. **Revisit** if people are often refused rooms they'd expect to stand.
+
+## CON-L03 — What the support rule leaves out
+
+**Proposed, every world · Restrictiveness: Medium.** Exact weights, wind, shaking, nails and slow weakening are not considered. **Why:** people can't predict them, and a house would fail for reasons nobody can see. **Costs:** some buildings stand that wouldn't in life. **Revisit** only for a feature that needs one of them, such as storms.
+
+## CON-L04 — One person for each part
+
+**Proposed, every world · Restrictiveness: Liberal.** One person works on a part and the joints it touches. Others work on other parts of the same building at the same time. Two people may lift one heavy piece from stage 3. This replaces the light camp's one person for each building. **Why:** two people can't fit the same plank. **At the edge:** the second person is told who has it and offered the next ready part.
+
+## CON-L05 — Working distance and materials nearby
+
+**Proposed, bundled · Restrictiveness: Safe.** Materials within 20 m of the building site count as site stock. A part whose lowest fixing point is within 3.5 m above a standing place needs only a builder's ladder. Higher needs scaffolding. **Why:** materials shouldn't jump across the map, and a tower should look like work. **At the edge:** the plan says how many loads must be brought, or adds scaffolding that comes back whole. **Costs:** hauling. **Revisit** first if building feels like a chore. Loads and the sled wait for [CON-N03](../features/construction/README.md#needs-design); there is no carrying limit today.
+
+## CON-L06 — Waiting for people and things in the way
+
+**Proposed, bundled time, every-world rule · Restrictiveness: Safe.** A step waits up to 10 seconds for someone or something to move, then stops and says why. Nobody is ever pushed, crushed or sealed in. **Why:** building must never move a person against their will.
+
+## CON-L07 — A way out
+
+**Proposed, every world · Restrictiveness: Safe.** A part that would leave a space with no way out is refused, whether or not anyone is inside. A deliberate **Seal it off** exists for a space the builder has looked over. It never closes in a person, an animal or anything the builder hasn't seen. **Why:** nobody may be trapped for good. **Costs:** closing a vault or a tomb takes one more choice. The refusal never says whether someone is there.
+
+## CON-L08 — How much ground can be changed
+
+**Proposed, bundled values · Restrictiveness: Safe.** Site work reaches 10 m from the thing it belongs to and 3 m up or down from the natural ground. A cellar is one story, 2.4 m deep. An edge over 1 m needs a slope or a retaining wall. **Why:** it keeps hillsides, roads and neighbors intact and keeps ordinary gathering the way to get stone. **At the edge:** the plan refuses the part that goes too far and keeps the rest. **Costs:** no tunnels, mines, deep moats or underground halls. **Revisit** with a design for underground places.
+
+## CON-L09 — Ground under standing parts
+
+**Proposed, every world; the 1 m distance is bundled · Restrictiveness: Safe.** Nobody, caretaker or not, can dig away the ground a standing part rests on. **Why:** the wall stands on it. There is no rule yet for a building that is dug out from below. **At the edge:** take the part down first, or give it a deeper footing.
+
+## CON-L10 — Fastest way through a wall
+
+**Proposed, bundled · Restrictiveness: Medium.** One person with the right tool needs at least 45 seconds for any solid part except a shutter (30 seconds). Stone takes 5 minutes, and stone piers 8. At most two people work on one part and take two thirds of the time. **Why:** someone who hears it needs time to arrive. **Costs:** a rescuer is as slow as a thief, except that a person with no way out at all gets through the weakest part around them within 60 seconds. **Revisit** with measured response times once [CON-N18](../features/construction/README.md#needs-design) makes breaking audible.
+
+## CON-L11 — What is left after breaking, and what repair costs
+
+**Proposed, bundled · Restrictiveness: Liberal.** Three quarters of a broken or fallen part's materials remain. Repair costs an eighth of a new part when Damaged and a quarter when Nearly broken. Careful taking down returns everything. **Why:** most materials should survive, yet care should be worth more than force. Repair must never cost more than smashing the part and fitting a new one, or people would smash. This replaces the light camp's return of about a third.
+
+## CON-L12 — Fitting new parts near someone else's building
+
+**Proposed, bundled; awaiting [CON-Q04](../features/construction/README.md#open-questions) · Restrictiveness: Medium.** People who aren't allowed to build there can't fit new parts onto a building someone looks after, or fit parts or pile soil within 1 m of it. Anyone may prop, repair, put out a fire or clear rubble. **Why:** building against someone's door is the cheapest way to harm them. **Costs:** it has no physical cause and tells a stranger that somebody looks after the place.
+
+## CON-L13 — Places kept clear
+
+**Proposed, bundled; awaiting CON-Q04 · Restrictiveness: Safe.** The last way through a main road (3 m wide, 3.5 m high), shared door, spring, shared fire, grave, arrival place or marked resource spot can't be closed. Each lived-in building keeps a way out 1.5 m wide. The only bridge on a main road, or the only one to someone else's home, can't be taken down carefully until another way stands. Gates anyone can open are fine when they leave that height clear. **Why:** everyone needs these. **Costs:** a town can't wall off its main road without a gate anyone can open.
+
+## CON-L14 — Who can take parts down carefully
+
+**Proposed, bundled; awaiting CON-Q04 · Restrictiveness: Medium.** Only caretakers and people they allow take parts down at building pace and get everything back. Anyone else has to force them. An unkept building can be taken down by anyone. **Why:** otherwise a thief could dismantle a home silently and lose nothing.
+
+## CON-L15 — Protection settings
+
+**Proposed, bundled values · Restrictiveness: Too liberal for a lone home, by choice.** The bundled world is **Open**. Any part can be broken at any time. **Safe while away** would start 10 minutes after the last person who [counts](../features/construction/damage-and-protection.md#protection-settings) goes away, and never during a break-in. **One way in** would allow one opening for each building in any 24 real hours. **Why:** the project owner chose real causes. **Revisit:** [CON-Q01](../features/construction/README.md#open-questions).
+
+## CON-L16 — Harm from falling parts
+
+**Proposed, every-world default until decided · Restrictiveness: Very safe.** Falling parts injure and trap nobody. Upper floors, balconies, scaffolding and bridges wait for a rule about falling with them. A floor up to 1.5 m above the ground doesn't: whoever is on it comes down unhurt. **Revisit:** [CON-Q03 and CON-N19](../features/construction/README.md#open-questions).
+
+## CON-L17 — Changing one's mind
+
+**Proposed, bundled values · Restrictiveness: Liberal.** At least the last 100 plan changes can be undone. A part someone fitted can be taken back by them within 10 minutes. A building remembers its last three whole states. **Why:** experimenting should be safe, and history shouldn't grow forever. **At the edge:** the oldest entry goes. Finished work is never undone by a button.
+
+## CON-L18 — Planning at a distance
+
+**Proposed, bundled · Restrictiveness: Safe.** The planning view reaches 30 m from the building site and shows only what the character already knows. A plan nobody has opened for 90 real days moves to its owner's saved designs. **Why:** the view must not become a way to spy, and forgotten outlines shouldn't fill the world.
+
+## CON-L19 — Unkept leftovers
+
+**Proposed, bundled · Restrictiveness: Safe.** Fewer than 10 parts that cover and enclose nothing, untouched for 14 real days, become unkept. Anyone may use or clear them. **Why:** loose posts are the usual way to hold land and clutter it. **Costs:** a decorative ring of nine posts needs someone to return now and then, or a tenth part.
+
+## CON-L20 — Upkeep and decay
+
+**No limit (deliberate), bundled · Restrictiveness: Liberal.** Buildings don't wear out because time passes or people are away, and there is no fee. **Why:** the project owner's decision. **What still controls growth:** what a place can hold (below) and, if chosen, the rule in [CON-Q02](../features/construction/README.md#open-questions). Until then, homes of people who never return stay forever.
+
+## CON-L21 — Buildings each person may have
+
+**No limit (deliberate), every world unless it chooses one · Restrictiveness: Liberal.** **Why:** a count per person punishes builders and is easily dodged with a second account. **What still controls growth:** what a place can hold.
+
+## Bounds not chosen yet
+
+These all grow with play and have no number. Building without choosing them would be an unchecked growth problem, so each is **Too liberal until measured**. [CON-N08](../features/construction/README.md#needs-design) and the technical design must set them from measurements before the stage named. Whatever they turn out to be, people are told while planning, one person can't use up everyone's room, and nothing already built is removed to make room.
+
+| What grows                                               | Set before |
+| -------------------------------------------------------- | ---------- |
+| Parts in one building                                    | Stage 1    |
+| Parts within view and within one area                    | Stage 1    |
+| Plans one person keeps, and parts in one plan            | Stage 1    |
+| Checks running while someone drags a large plan          | Stage 1    |
+| Parts that can give way in one collapse                  | Stage 1    |
+| Changed ground and loose soil heaps in one area          | Stage 2    |
+| People working at one site, and plans one person can see | Stage 3    |
+| People with rights on one building                       | Stage 3    |
+| Records of who built, changed or damaged what            | Stage 3    |
+| Saved designs one person keeps                           | Stage 4    |
+
+**Sizes still missing.** Beams, roof frames, roof sections, floor sections, stairs and props have a reach but no smallest or largest size. [CON-N13](../features/construction/README.md#needs-design) must set them before stage 1, or stage 4 for floors and stairs.
+
+## Maintained records
+
+- [Specification](../features/construction/README.md) · [Bundled values](../worlds/base/construction.md) · [Delivery tracker](../maintainers/construction.md) · [Tradeoffs](../features/construction/tradeoffs.md)
+- Related inventories: [light camp](editable-shelters.md), [item and building workflows](item-and-building-workflows.md), [spatial](spatial.md), [hearing](hearing-and-speech.md)
+- [How limits are recorded](README.md#entry-structure)

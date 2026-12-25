@@ -6,6 +6,8 @@ A limit is a chosen restriction on capacity, access to supported features, selec
 
 The selected first-playable design has linked inventories for [shared integration](first-playable-world.md), [survival/making](first-playable-survival.md), [camp construction](editable-shelters.md), [cooperation](first-playable-cooperation.md) and [roaming](first-playable-roaming.md). Their authored numbers are selected starting values, with runtime/player qualification still open.
 
+The proposed [construction design](../features/construction/README.md) has [CON-L01–CON-L21](construction.md) for sizes, reach, working distance, site work, breaking times, neighbors, protection and unkept parts. It also lists what still needs a measured maximum before each stage. None is installed. The [light camp](editable-shelters.md) inventory stays in force until the matching stage is delivered.
+
 The selected [ND38 combat design](../projects/action-execution-and-skill-expression-feature-spec.md) has [ASE-L01–ASE-L10](action-execution-and-skill-expression.md) for animated timing, native weapon recovery, actual local posture, input lifetime and faster world clocks. Its withdrawn restrictions retain their stable IDs. Practical balance, device response and independent combat enjoyment remain tracked by [ASE](../maintainers/action-execution-and-skill-expression.md).
 
 The selected standalone [Cognition Lab](../projects/cognition-lab-feature-spec.md) has installed [CLL01–CLL09](cognition-lab.md) for runtime isolation, compact navigation, paging, explicit run bounds and retained capture. Shared provider, cognition, native action and save constraints keep their existing owners; the [qualification record](../verification/cognition-lab.md) bounds measured claims.

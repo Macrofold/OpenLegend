@@ -745,6 +745,78 @@ UE5.5, maps, paid packs, cross-platform certification and server fixes all draw 
 
 **Lesson:** platform ambition should price long-term maintenance, not only implementation.
 
+## Construction study — December 24, 2026
+
+Scope: how a build goes from idea to finished, how buildings are attacked, how players are trapped, and what that suggests for Open Legend's construction system. Web pages were read on December 24–25, 2026. Nothing was played. Much public building information describes the older game, ARK: Survival Evolved, so each point says which game it covers.
+
+### From idea to finished
+
+1. **Craft each piece as an item,** then carry it to the site.
+2. **Place a foundation,** then snap on walls, ceilings, pillars and doors. The player can turn a piece and cycle through its snap points before placing it. [Building page, Evolved](https://ark.wiki.gg/wiki/Building)
+3. **Correct mistakes.** A quick pickup returns a piece whole for 30 seconds by default. Servers can remove that limit. [Server settings](https://ark.wiki.gg/wiki/Server_configuration)
+4. **Replace weaker pieces** with stronger ones in the same place.
+
+**Worked example: a two-by-two wooden hut.** The wiki lists 80 wood, 20 thatch and 15 fiber for a [foundation](https://ark.wiki.gg/wiki/Wooden_Foundation), 40, 10 and 7 for a [wall](https://ark.wiki.gg/wiki/Wooden_Wall), and 60, 15 and 10 for a [ceiling](https://ark.wiki.gg/wiki/Wooden_Ceiling). By our own count, 4 foundations, 7 walls and 4 ceilings need **840 wood, 210 thatch and 149 fiber**, plus a doorframe and door. All of it is gathered and crafted before the first piece is placed. The pages do not say whether these costs differ in Ascended.
+
+**A correction to check in this dossier.** Section R02 above says placed structures can generally be picked up without Evolved's short time limit. The public settings page lists a 30-second default, and Ascended patch 33.11 fixed a problem with structures outside "their pick-up timer". The rule therefore seems to depend on the server's settings. The earlier text is left unchanged.
+
+### Rules that matter
+
+| Rule | Value | Source |
+| --- | --- | --- |
+| Support | Pieces fall when enough support is destroyed (Evolved) | [Building page](https://ark.wiki.gg/wiki/Building) |
+| Offline protection setting | Off by default. When every tribe member is logged off, their characters, creatures and structures cannot be harmed. On for official player-versus-environment servers, with a 10-second delay | [Server settings](https://ark.wiki.gg/wiki/Server_configuration) |
+| Official player-versus-player servers in Ascended | A 2026 guide says to expect no offline protection, unlike a special mode in Evolved | [Raid guide](https://guildorder.com/games/ark/guides/pvp-raid-offense-planning) |
+| Building in a fresh breach | Nobody can build for 30 seconds close to a structure an enemy just destroyed (Evolved 187.0) | [Structure changes](https://ark.wiki.gg/wiki/Structures) |
+| Building near enemies | Existing pieces can always be replaced, even within an enemy's range (Evolved 206.2) | same |
+| Building through walls | Not allowed through another team's structures (Evolved 180.0). The same patch stopped explosions from damaging structures through walls | same |
+| Repair | Repair cost was halved to favour repairing over replacing, and the cost is shown first (Evolved 188.1) | same |
+| Building count | The placement view shows the current count against the limit (Ascended 38.18) | same |
+
+### Offline protection and how it was abused
+
+A 2026 server guide recommends a 900-second delay before protection starts. Otherwise a tribe under attack can simply log off to become safe. It also describes a second problem. A player builds a box on a second account that never logs in, puts a door code on it, and uses it as a vault nobody can break. Some server owners prefer add-ons that keep the base breakable but make its turrets hit three times harder while the owners are away. [Offline protection guide, August 2026](https://supercraft.host/wiki/ark/ark_pvp_offline_protection/)
+
+The lesson is that total immunity becomes storage. Anything that cannot be broken will be used to hide things.
+
+### When noise does work
+
+The 2026 raid guide is useful because it is written for attackers. It tells them to visit twice, on different days, at the hour they plan to strike, to learn whether anyone is home. It warns that the first destroyed structure writes a line in the tribe log, and that organised tribes have people on call who are woken by phone. It treats the time until a defender arrives as the attacker's real budget. [Raid guide](https://guildorder.com/games/ark/guides/pvp-raid-offense-planning)
+
+So loud, slow attacks can fail, but only against groups that organise a night watch in real life. Small groups do not have one. The same guide says offline raids win more often.
+
+### Trapping people
+
+- A player could be shut inside metal walls that they could not damage. Patch 172.3 of Survival Evolved made punching such walls hurt the player, so that they could at least die and come back. [Structure changes](https://ark.wiki.gg/wiki/Structures)
+- An unconscious player can be [handcuffed](https://ark.wiki.gg/wiki/Handcuffs) and put in a [cage](https://ark.wiki.gg/wiki/Wooden_Cage). Since patch 231.7 a captive can no longer escape by dying against the cage.
+- In 2015 Kotaku described a player held for about ten hours. A logged-off character stays in the world as an unconscious body that others can rob, kill, feed or drag. Readers were divided, although the captors later said that everyone became friends. [Kotaku](https://kotaku.com/steam-players-take-justice-into-their-own-hands-virtua-1715215648)
+
+### What works, and why
+
+- **Small rules close specific tricks.** The 30-second build ban, the right to replace your own pieces and the ban on building through walls each fix one abuse.
+- **Cheaper repair than replacement** gives people a reason to restore a home.
+- **Showing the building count while placing** avoids a surprise refusal.
+- **A quick, full pickup** makes placement mistakes harmless.
+
+### What frustrates
+
+- **Removed trees and rocks near structures do not return,** so a building also empties the land around it (Evolved).
+- **Safety needs a big group.** Night cover is a staffing problem that solo players cannot solve.
+- **Published damage numbers conflict.** Some tables still describe the older game, so this section gives no explosive counts.
+
+### What Open Legend should take, change or avoid
+
+*Research judgment, not an approved feature.*
+
+- **Take** the short build ban at a fresh breach, for outsiders only. Owners and invited helpers should be able to patch a hole.
+- **Take** the owner's right to replace and repair in place whatever hostile parts stand nearby.
+- **Take** shown repair costs, a shown part count and a short full-refund undo.
+- **Change** the night watch into something every household gets from the world: residents, neighbours and animals that notice. A solo player should not need friends on call.
+- **Change** offline safety, where a world wants it, so that it covers a lived-in home and not any sealed box. Start it after a delay, never during an attack, and do not let outsiders use its storage.
+- **Avoid** total immunity in the bundled world. Limit the loss instead.
+- **Avoid** any way to move, lock up or bury a character whose player is away.
+- **Avoid** leaving a trapped player with no way out except dying.
+
 ## R14 — annotated sources, preservation, reading route and requirement map
 
 ### Preservation result
@@ -770,6 +842,8 @@ The original seven-file packet predates G134. This pass does **not** claim the s
 - **Studio Wildcard — [Community Crunch 443](https://survivetheark.com/index.php?/forums/topic/769859-community-crunch-443-club-ark-update-community-creature-submission/), February 1, 2025.** Primary Club ARK Wasteland War/Mad Mark/reward update.
 - **ARK Official Community Wiki — [Club ARK](https://ark.wiki.gg/wiki/Club_ARK), [Club ARK Missions](https://ark.wiki.gg/wiki/Club_ARK/Missions), and [CrossARK Transfers](https://ark.wiki.gg/wiki/CrossARK_Transfers), accessed September 27, 2026.** Current operational minigame/transfer details and edition-specific restrictions.
 - **Steam — [ARK: Survival Ascended](https://store.steampowered.com/app/2399830/ARK_Survival_Ascended/), accessed September 27, 2026.** Current Early Access/platform/DLC surface.
+- **ARK Official Community Wiki — [server configuration](https://ark.wiki.gg/wiki/Server_configuration), [structures and patch history](https://ark.wiki.gg/wiki/Structures) and [building](https://ark.wiki.gg/wiki/Building), accessed December 24, 2026.** Offline protection, pickup time and patch-by-patch building rules. The pages mix Survival Evolved and Ascended.
+- **ARK Official Community Wiki — [Wooden Foundation](https://ark.wiki.gg/wiki/Wooden_Foundation), [Wooden Wall](https://ark.wiki.gg/wiki/Wooden_Wall), [Wooden Ceiling](https://ark.wiki.gg/wiki/Wooden_Ceiling), [Handcuffs](https://ark.wiki.gg/wiki/Handcuffs) and [Wooden Cage](https://ark.wiki.gg/wiki/Wooden_Cage), accessed December 24–25, 2026.** Costs for the worked example and captivity rules.
 
 ### Production/history sources
 
@@ -789,6 +863,8 @@ The original seven-file packet predates G134. This pass does **not** claim the s
 ### Current player evidence
 
 - **Steam Community — [current](https://steamcommunity.com/app/2399830/reviews/), [English](https://steamcommunity.com/app/2399830/reviews/?l=english), [all-time helpful](https://steamcommunity.com/app/2399830/reviews/?browsefilter=toprated&l=english), accessed September 27, 2026.** Direct player testimony; dynamic and self-selected. Monetization/cheating/performance claims remain attributed to reviewers unless independently verified.
+- **Guild Order — [raid planning](https://guildorder.com/games/ark/guides/pvp-raid-offense-planning), 2026, and Supercraft — [offline protection](https://supercraft.host/wiki/ark/ark_pvp_offline_protection/), updated August 28, 2026.** Secondary guides on how raiders choose their hour and how offline protection is abused. Not measured evidence.
+- **Kotaku — [player held captive in ARK](https://kotaku.com/steam-players-take-justice-into-their-own-hands-virtua-1715215648), 2015.** One reported case from Survival Evolved.
 
 ### Recommended reading route
 

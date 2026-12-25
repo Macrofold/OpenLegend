@@ -1054,6 +1054,45 @@ Current 1.0 feedback that human NPCs remain thin is a warning for Open Legend: s
 
 **Viewing boundary:** the preserved CurtisCompletes video remains a recommended viewing route only; this pass did not claim to watch its footage or transcript.
 
+## Construction study — December 24, 2026
+
+This section covers how creatures help to build and how they use what is built. Pages were read on December 24–25, 2026. No game was run. Material costs and build times for a first house could not be established.
+
+### From idea to finished: a hut inside the base circle
+
+1. The player places a Palbox, which sets the edge of the base. The wiki gives a radius of about nine foundation tiles, roughly 35 m. [PAL-AE](#pal-ae)
+2. The player chooses a piece and places it. It becomes a site that needs work.
+3. The player works on it, and Pals with the Handiwork ability join in. Higher ability finishes sooner. Decorations and some sets appear at once with no work. [PAL-AD](#pal-ad)
+4. The base Pals then use the beds and stations if they can reach them.
+
+### Rules that matter
+
+- Pieces outside the base boundary slowly decay. Pieces inside are protected from decay. [PAL-AD](#pal-ad) [PAL-AE](#pal-ae)
+- Losing the Palbox destroys the base, and its structures can then decay if that setting is on. [PAL-AE](#pal-ae)
+- A guide updated September 26, 2026 (version 1.0.2.101103) says space, not materials, is the real limit on a base, and reports Pals getting stuck in plantations stacked more than four levels high. [PAL-AF](#pal-af)
+- The same guide says goods jump into a chest sealed behind walls when a Pal cannot walk to it.
+
+### What works and why
+
+- Help arrives without an order. A creature with the right ability sees a site and walks over, which makes the base feel cooperative.
+- Skipping work for decorations keeps effort on the parts that matter.
+- Delivering goods anyway when a path fails stops one bad wall from halting the whole base.
+
+### What frustrates
+
+- Large Pals do not fit ordinary rooms. In a January 2025 thread players advised double-width stairs, high ceilings and space around stations. The first poster's main fault was a mod, but others reported the problem without one. [PAL-AG](#pal-ag)
+- The building does not tell the player it is too small for the creature meant to use it.
+
+### Open Legend: take, change, avoid
+
+_Research judgment, not an approved feature._
+
+- **Take:** helpers who notice a site and join, and no labour for small decorations.
+- **Change:** helpers should have a reason, and may say no. Palworld's creatures have needs but do not weigh whether they want to build.
+- **Change:** test doors, stairs and furniture gaps against the people expected to use them, and warn in the outline before anything is carried.
+- **Avoid:** goods passing through walls as the normal answer to a blocked path. In a world where walls matter to theft and privacy, the person should stop and say what is in the way.
+- **Avoid:** decay outside a boundary. The owner has already ruled out decay from being away.
+
 ## Sources
 
 <a id="pal-a"></a>**PAL-A — [Palworld 1.0 is OUT NOW!](https://www.pocketpair.jp/en/game-news/%E3%80%8A%E5%B9%BB%E5%85%BD%E5%B8%95%E9%B2%81%E3%80%8B1-0%E6%AD%A3%E5%BC%8F%E7%89%88%E7%8E%B0%E5%B7%B2%E4%B8%8A%E7%BA%BF%EF%BC%81/).** Pocketpair, 2026-07-10. Primary official-release date.
@@ -1113,3 +1152,11 @@ Current 1.0 feedback that human NPCs remain thin is a warning for Open Legend: s
 <a id="pal-ab"></a>**PAL-AB — PalDB, [Mission text and objectives](https://paldb.cc/en/Mission), accessed September 26, 2026.** Fan-hosted game-text/objective record; selected main-mission sequence and Zoe-related entries read. Names, objective lists and next-mission links establish the bounded examples. Unresolved template placeholders, unused-looking entries and uninspected cinematics are not reconstructed into additional plot claims.
 
 <a id="pal-ac"></a>**PAL-AC — Palworld Wiki, [Tower/faction leader reference](https://palworld.wiki.gg/wiki/Faction_Leader_Bosses), accessed September 26, 2026.** Indexed encounter table/history inspected; direct page retrieval failed. Used narrowly for named faction/Pal pairs and regions, not its complete mechanics, exact coordinates or a claimed firsthand boss test.
+
+<a id="pal-ad"></a>**PAL-AD — Palworld Wiki, [Structure](https://palworld.wiki.gg/wiki/Structure), read December 25, 2026.** Handiwork help, instant decorations and decay outside the boundary. Only the first part of a very long page was read, and its Construction section is marked incomplete.
+
+<a id="pal-ae"></a>**PAL-AE — Palworld Wiki, [Bases](https://palworld.wiki.gg/wiki/Bases), read December 25, 2026.** Base radius, protection inside the boundary and loss of the Palbox. Its level table is behind the 1.0 change it describes.
+
+<a id="pal-af"></a>**PAL-AF — [Palworld 1.0 base building guide](https://allthings.how/palworld-1-0-base-building-guide-stacking-tricks-and-best-pal-tips/), All Things How, updated September 26, 2026.** Space limits, stacked plantations and goods reaching sealed chests. One author's guide, not checked in game.
+
+<a id="pal-ag"></a>**PAL-AG — [Steam discussion on unreachable workstations](https://steamcommunity.com/app/1623730/discussions/0/598515896185561282), January 15–18, 2025.** Player testimony before 1.0. The original poster's main cause was a mod.

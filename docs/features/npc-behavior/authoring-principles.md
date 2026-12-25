@@ -18,7 +18,7 @@ The same approach works at a larger scale. In the example of a settlement that d
 
 ## Respect how the game is meant to feel to play
 
-Picture the player performing the action. Which part do they want to spend time on? When building, the pleasure is in shaping a place. A part should go into place the instant the player places it. They can see how a wall frames the doorway and try the next piece. Designing a timer or requiring a building crew would interrupt that feedback. When a companion is deciding whether to leave town, a player might gladly linger to hear what they want. Give the player's time to the part of the experience that earns it.
+Picture the player performing the action. Which part do they want to spend time on? When building, the pleasure is in shaping a place. The outline of a wall should answer the instant the player draws it, so they can see how it frames the doorway and try the next idea. Then [fitting each part](../construction/building-work.md) is a few seconds of visible work that a friend can join. Long timers or a required building crew would spoil that. Keep the outline instant, the work brief and help optional. When a companion is deciding whether to leave town, a player might gladly linger to hear what they want. Give the player's time to the part of the experience that earns it.
 
 ## Make realism earn its place
 

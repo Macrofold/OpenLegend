@@ -172,6 +172,69 @@ R01: §1; R02–R03: §§2–6; R04: §§1, 3–6, 10; R05: §7; R06: §§5, 8; 
 
 Both earlier repository owners were read completely and remain **unchanged**. Their flooded cabin, mobility, Terraspark, novice combination, pylon disagreement, Shimmer, edited Steam accounts and collaboration passages remain in their original locations with annotations. This pass explicitly qualifies the old pylon rule rather than silently deleting it. The [2024 retrospective](https://www.youtube.com/watch?v=MUtkCXPHggI) remains an **unwatched viewing route**; no scene timestamps or new firsthand gameplay are claimed. This relevant-owner preservation check is not the separate seven-file packet-wide P01 audit.
 
+## Construction study — December 24, 2026
+
+Scope: how a build goes from idea to finished, and what that suggests for Open Legend's construction system. The world is seen from the side, so shapes and controls do not carry over directly. The housing rules and the feedback around them do. Rules are for current Desktop, Console and Mobile versions, from the community wiki read on December 24, 2026. No play session was run, and player threads are individual cases.
+
+### From idea to finished
+
+1. **Choose a spot and gather.** Wood and stone come from nearby trees and digging. There is no built-in plan stage.
+2. **Place blocks for the frame and separate background walls behind them.** The background walls matter: a room without them does not count.
+3. **Let the cursor help.** Smart Cursor picks the nearest sensible target for whatever is in hand, such as the next block or platform, or the next wall section within sight. That lets a player fill a room without careful aiming. [C1]
+4. **Add furniture, then ask the game.** The housing menu has a question-mark tool. Clicking inside a room reports whether it is suitable and, if not, what is wrong. [C2]
+5. **Upgrade in place.** Block Swap replaces a block, wall, chest or dresser in one step. The old piece drops for collection, and a swapped chest keeps its contents. [C3]
+
+**Worked example: a room for the Merchant.** A 10 by 6 tile outline is exactly 60 tiles, the minimum size. It needs 25 frame blocks, a three-tile door and 32 background walls. Add a torch, a workbench (counts as a table) and a chair. Query it. If one item is absent, the message names it. Once the room is valid and the Merchant's own arrival conditions are met, he moves in, and if he is killed he returns while a valid empty home exists. The block counts are arithmetic from the published rule, not a tested build. [C2] [C4]
+
+### Rules that matter
+
+| Rule | Value | Source |
+| --- | --- | --- |
+| Room size | At least 60 and fewer than 750 tiles including the frame; no side over 100 | [C2] |
+| Contents | One light, one table, one chair, one entrance | [C2] |
+| Walls | Player-placed background walls; gaps up to 4 by 4 tiles are accepted | [C2] |
+| Residents | One townsperson per room; a town pet may share | [C2] [C4] |
+| Damage | If the room stops being valid, the resident leaves and wanders until a home is available | [C2] |
+| Comfort with neighbours | Up to three others within 25 tiles carries no penalty; each one beyond that raises prices by 5% | [C4] |
+| Price range | 75% to 150% of normal when buying, by happiness | [C4] |
+| Support | Ordinary blocks stay up without any; sand and similar blocks fall | [C3], §2 above |
+| Explosives | Destroy most placed blocks within 10 tiles | [C5] |
+
+**1.4.5 (January 27, 2026) mostly improved the explanation, not the rule.** The query now shows visually which space it is judging. It says when a room has nowhere to stand. Homeless townspeople explain how to build a suitable home, and evicted ones wait a minute before looking for another. Building tools that use materials show how much is left. [V2]
+
+### What building is for
+
+Rooms bring services, and residents nearby reduce enemy numbers, so a town is useful as well as decorative. Arenas for boss fights, farms and storage are the other practical reasons. A bed sets where the player returns after death. [C4] [C6]
+
+### What works, and why
+
+- **A named reason beats a silent failure.** A room that fails can say "This room is missing a wall" or list the missing furniture. [C2]
+- **The rule is small and generous about looks.** Any material, any shape, and dozens of items count as each kind of furniture. The game judges function, not beauty.
+- **Swapping in place** makes a rough first shelter worth building, because nothing has to be torn down to improve it.
+- **Reach is an upgrade.** Accessories add placement speed, a few tiles of reach, a step stool and automatic painting. Ropes and platforms act as scaffolding: a rope can be extended downward from the top, and platforms can be climbed through. [C7] [C8]
+
+### What frustrates
+
+- **Minimum rooms become the best answer.** The rule asks for 60 tiles and four items, so rows of identical boxes satisfy it. This is my reading of the rule; I did not find a measure of how often players do it.
+- **The attempt to fix that split players.** Since 1.4, crowding and unsuitable places raise prices. In two Steam threads, one from May 2020 when the rule was new, some players say it gave them a reason to build themed homes. Others say it punishes a single large base and leads everyone to the same pairings of residents. One notes that keeping rooms separate inside one building does not help, because distance is what counts. [C9] [C10]
+- **Homes can fail for reasons outside the walls.** Spreading corruption near a room can make it unsuitable, so a finished home can stop working without anyone touching it. [C2]
+
+### Groups and protection
+
+Unmodified Terraria gives other players no barrier to altering blocks that I could find. Server add-ons fill that gap: one lets players own individual chests, doors, switches and beds and share them with named people, and another lets players mark a house area that others cannot alter. Both need the TShock server software. Ownership per object and ownership per area are therefore separate needs, and people built both. [C11] [C12]
+
+### What Open Legend should take, change or avoid
+
+Research judgment, not an approved feature.
+
+- **Take** the question tool. Let a player point at any room and hear, in plain words, what an NPC would need to live there and which wall, door or roof section is at fault. Show the space being judged.
+- **Take** swap in place that keeps contents, so replacing a wall panel does not empty the shelf fixed to it.
+- **Take** an NPC who can explain an unsuitable home in person, which suits a world where NPCs already talk.
+- **Change** the home test from a minimum that is passed once to needs that differ by person. Terraria's price rule shows that a penalty feels like punishment for a building style. Reward what suits a resident before penalising what does not.
+- **Change** what happens on damage. An NPC whose wall is broken should stay, complain, help repair or shelter with a neighbour, rather than silently lose the home.
+- **Avoid** judging crowding by distance alone. A large house with private rooms is a reasonable home for many people.
+- **Avoid** background walls as a hidden requirement. Anything needed for a room should be visible as a part.
+
 ## Sources and access boundaries
 
 Accessed September 26, 2026. Official-wiki content is community-maintained rules documentation, not our runtime test. Several substantive bodies were returned through indexed search after direct-page failures. Native mechanics are not sourced from invented footage. Source aliases are local to this dossier.
@@ -186,6 +249,16 @@ Accessed September 26, 2026. Official-wiki content is community-maintained rules
 - **R1–R5:** Five full independent written reviews, with authors, platforms and publication dates above.
 - **S1–S2:** Actual Steam bodies from different helpful-ranking windows. Qualitative selection, not a representative survey.
 - **P1–P2:** Prior repository owners, preserving their original dates, access limits and examples.
+
+**Construction study sources, accessed December 24, 2026.** Community wiki pages are rules references, not our own test. V2 was re-read for its building and housing changes.
+
+- **C1–C3:** Cursor modes, House and Block Swap pages. The cursor page notes that its 1.4.5 platform behaviour is not yet documented.
+- **C4:** NPCs page, including moving in, happiness distances and price factors.
+- **C5:** Explosives, the placed block.
+- **C6:** Player guide to bases; the wiki marks it as likely outdated since 1.4, so it supports only general purposes.
+- **C7–C8:** Architect Gizmo Pack and Rope pages.
+- **C9–C10:** Two Steam threads about the happiness rule. Individual opinions, mostly from soon after 1.4.
+- **C11–C12:** Protector and HouseRegions add-ons for TShock, authors' own descriptions. The Protector repository was archived in November 2023, so it shows a past need, not a current recommendation.
 
 [V1]: https://steamcommunity.com/app/105600/announcements/?l=koreana
 [V2]: https://terraria.wiki.gg/wiki/1.4.5.0
@@ -225,3 +298,15 @@ Accessed September 26, 2026. Official-wiki content is community-maintained rules
 [S2]: https://steamcommunity.com/app/105600/negativereviews/
 [P1]: ../games/terraria.md
 [P2]: ../mechanics/terraria-equipment-composition-settlements-and-discovery.md
+[C1]: https://terraria.wiki.gg/wiki/Smart_Cursor
+[C2]: https://terraria.wiki.gg/wiki/House
+[C3]: https://terraria.wiki.gg/wiki/Block_Swap
+[C4]: https://terraria.wiki.gg/wiki/NPCs
+[C5]: https://terraria.wiki.gg/wiki/Explosives
+[C6]: https://terraria.wiki.gg/wiki/Guide:Bases
+[C7]: https://terraria.wiki.gg/wiki/Architect_Gizmo_Pack
+[C8]: https://terraria.wiki.gg/wiki/Rope
+[C9]: https://steamcommunity.com/app/105600/discussions/0/2247805152840761345
+[C10]: https://steamcommunity.com/app/105600/discussions/0/3168820451531560091
+[C11]: https://github.com/Adventure-Terraria-Server-Project/Protector-Plugin
+[C12]: https://github.com/CoderCow/HouseRegions-Plugin

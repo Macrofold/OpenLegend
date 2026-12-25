@@ -201,7 +201,7 @@ The accepted [creator-edit policy](projects/creator-edit-propagation-feature-spe
 
 ### Native behavior and sleep
 
-Retain applicable sleep/life/sense gates for conscious acquisition. An asleep listener does not receive full speech simply because a level crossed a threshold. Loud-sound waking remains a future native policy.
+Retain applicable sleep/life/sense gates for conscious acquisition. An asleep listener does not receive full speech simply because a level crossed a threshold. Loud-sound waking remains a future native policy. [Construction](features/construction/README.md#needs-design) needs it: CON-N18 asks for breaking sounds that carry and wake people nearby.
 
 The current ordinary native animal constructor disables cognition, autobiographical memory, inner-world writing and speech; current speech audience/evidence selection also requires memory capability. Its existing attack escape therefore does not establish a sound-reaction implementation. [SPK07–SPK08](maintainers/speech-and-social-perception.md) removes memory-based acoustic eligibility and connects permitted sound to the selected native response owner while leaving cognitive capabilities disabled; this is not delivered runtime behavior.
 

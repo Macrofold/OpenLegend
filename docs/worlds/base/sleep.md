@@ -30,7 +30,7 @@ The authored templates are **“{subject.subject:definite} fell asleep.”** and
 
 ## Interaction and pending replies
 
-**Wake Up** ends one's own effect. The same action may target another perceived entity within physical reach; approaching remains separate. The default permits waking others but not forcing them to sleep. Ordinary speech does not automatically wake a recipient. Sleep interrupts current work; speech restriction cancels pending replies and rejects late speech at admission. An already-committed response remains legitimate. See the [generic capability and narration contract](../../status-effects.md#capabilities-and-presentation).
+**Wake Up** ends one's own effect. The same action may target another perceived entity within physical reach; approaching remains separate. The default permits waking others but not forcing them to sleep. Ordinary speech does not automatically wake a recipient, and today no sound does. Waking people when someone breaks into their building is designed for later ([CON-N18](../../features/construction/README.md#needs-design)). Sleep interrupts current work; speech restriction cancels pending replies and rejects late speech at admission. An already-committed response remains legitimate. See the [generic capability and narration contract](../../status-effects.md#capabilities-and-presentation).
 
 ## Persistence and presentation
 

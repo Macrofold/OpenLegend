@@ -508,6 +508,45 @@ Feature boards, test branches and cadence changes made feedback visible. The les
 - progression gates that rely on unclear next objectives;
 - client-host networking assumptions for worlds needing persistent autonomous simulation.
 
+## Construction study — December 24, 2026
+
+This section covers hauling bulky parts and the choice to make structural rules optional. Pages were read on December 24–25, 2026. No game was run. Evidence here is thinner than for the other games: the wiki pages did not open.
+
+### From idea to finished: one grass floor
+
+1. The player places an outline.
+2. Grass is cut and chopped into planks. Planks are carried on the shoulder, not in the bag.
+3. A search summary gives four grass planks for a floor and a normal load of five planks or stems. If both are right, one trip builds one floor with a plank over.
+4. A three-piece ant armour set raises the load to eight, or two floors a trip. [S24]
+5. A mutation named Hauling Hero raises the limit for planks and stems but not for small stones. [S25]
+
+A small room could therefore take a dozen or more trips early on. I could not confirm the cost of walls and roofs, so there is no total.
+
+### Rules that matter
+
+- **Structural strength is a setting.** In a February 2024 thread a player explained that with it off, which they described as the default, a part only needs a connection to a foundation, the ground or another connected part. With it on, each wall has a strength limit, and losing one low part can bring down the building. [S26]
+- Better wall materials have more strength when the setting is on.
+
+### What works and why
+
+- Hauling is a visible role. One person can dress for it, which supports the co-op case already recorded in this dossier.
+- Growth in carrying power is earned by playing. The player feels it as fewer trips.
+- Making strength optional lets relaxed groups build freely.
+
+### What frustrates
+
+- A player tested the hauling mutation on small stones and saw no difference, then learned from others that it covers only planks and stems. The game had not made the scope clear. [S25]
+- Because strength is off for many players, they learn nothing about support until they change the setting.
+
+### Open Legend: take, change, avoid
+
+_Research judgment, not an approved feature._
+
+- **Take:** carrying as a role a person can equip for, with loads that others can see.
+- **Take:** growth in load size through tools and gear.
+- **Change:** one world cannot hold two support rules, since players share buildings. Use one gentle rule for everyone.
+- **Avoid:** loads barely larger than one part. If a load is about one floor, every part costs a walk and building becomes walking.
+
 ## R14 — sources, preservation, routes and requirement map
 
 ### Prior-owner / preservation check
@@ -599,6 +638,17 @@ https://store.steampowered.com/app/2161390/Grounded_Official_Soundtrack/
 https://steamcommunity.com/app/962130/reviews/?browsefilter=toprated&snr=1_5_100010_  
 https://steamcommunity.com/app/962130/negativereviews/?browsefilter=toprated&snr=1_5_100010_  
 https://steamcommunity.com/app/962130/reviews/?l=english
+
+**S24 — Diamond Lobby, how to carry more building materials, undated, read December 25, 2026.** Load of eight with the full ant armour set.  
+https://diamondlobby.com/grounded/how-to-carry-more-building-materials-in-grounded/
+
+**S25 — Steam Community, Hauling Hero thread, February 1–5, 2025.** Players establish that the mutation covers planks and stems only.  
+https://steamcommunity.com/app/962130/discussions/0/600769324985096231
+
+**S26 — Steam Community, support and material thread, February 24–25, 2024.** Player explanation of building integrity on and off. No numbers given; not checked against the game.  
+https://steamcommunity.com/app/962130/discussions/0/4339851480061619387
+
+The normal load of five and the four-plank floor in the construction study are from search summaries, not pages that were read.
 
 ### Suggested reading route
 

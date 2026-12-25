@@ -282,6 +282,47 @@ The [packet provenance map](../references/packet-provenance.md) remains a readin
 
 **Review limits:** requirement coverage, source-reference definitions and relative navigation were manually checked while composing this pass. No game, benchmark or automated test was run. Wiki version headers can coexist with stale paragraphs; formulas, copied bug lists and humor sections were not treated as current authoritative rules. The final commit should be inspected with the ledger update; any correction remains research-only.
 
+## Construction study — December 24, 2026
+
+This section covers the order in which workers build, how they trap themselves, and what makes a cave-in. Pages were read on December 24–25, 2026. No game was run. Several wiki pages, including Wall, refused further requests, so the walling-in evidence comes from the bug tracker.
+
+### From idea to finished: a wall with a corner
+
+1. The player marks a line of wall tiles and picks a material, such as raw stone, wood or cut blocks.
+2. A dwarf with wall-building work enabled fetches one item and builds one tile, standing beside it.
+3. If several orders are the same distance away, the newest is built first. A new order can also hold up one already under way.
+4. If the player marked the straight walls and the corner together, the straight parts can close off the corner, leaving a tile nobody can reach. The wiki advises marking the straight wall first and the corners last, so the corners are built first. [D39]
+
+The player must know the order rule to get a corner. I found nothing to show that the game explains it at that moment.
+
+### Rules that matter
+
+- An unfinished construction counts as a building and can be knocked over. A finished one becomes part of the terrain and resists that. [D39]
+- Taking a construction apart needs the mining skill, whatever it is made of. [D39]
+- Anything cut off from all support falls. Diagonal contact and bridges do not count as support. The wiki calls the system a placeholder and jokes that one pillar of soap could hold up a fortress. [D40]
+- A cave-in kills creatures directly beneath, destroys most items and knocks out anyone caught in the dust. A setting turns cave-ins off. [D40]
+- Since v50.01 rooms are no longer grown outward from a piece of furniture. The player draws an activity zone, with or without furniture. [D41]
+
+### What works and why
+
+- A plan is only a request, so work, materials and access all stay visible as real things in the world.
+- Zones let a player say what a space is for without waiting for the game to guess.
+
+### What frustrates
+
+- **Building from the wrong side.** A bug first reported on July 31, 2014 describes a dwarf who collects material from beyond a planned wall, builds from that side and shuts himself out or in. It could be reproduced every time, was confirmed again in 2017, and was still marked open when read. [D42]
+- **A fix can cause a new fault.** The reporter suspects it came from an earlier fix that stopped dwarves standing on the tile they were building. [D42]
+
+### Open Legend: take, change, avoid
+
+_Research judgment, not an approved feature._
+
+- **Take:** an unfinished part being weaker than a finished one.
+- **Take:** letting a person name what a space is for, alongside working it out from the contents.
+- **Change:** choose where to stand before fetching material. The rule should be: stand on the side you can leave from.
+- **Change:** build the hardest tile to reach first, worked out by the game and not by the order of drawing.
+- **Avoid:** sudden, deadly collapse from one removed piece. It suits a game about disasters and conflicts with the owner's slow, loud damage.
+
 ## Annotated evidence register
 
 Accessed September 26, 2026 unless explicitly identified as preserved earlier research. Wiki pages are community documentation, not independent code audits; current labels do not remove their migration warnings. Original reviews support the reviewer's reported experience, not population prevalence.
@@ -324,6 +365,10 @@ Accessed September 26, 2026 unless explicitly identified as preserved earlier re
 - **D36 — Steam Community helpful-all-time negative listing.** Historical negative accounts; current fixes cross-checked separately. [D36]
 - **D37 — Preserved granular study, September 25, 2026.** Local provenance owner for earlier commentary and the HowlingBird discussion; not another independent source. [D37]
 - **D38 — DF Wiki, World generation.** Parameters, generated history and scale tradeoffs; not a physical geology audit. [D38]
+- **D39 — DF Wiki, Construction (v53.17), read December 24, 2026.** Order of building, unreachable corners, unfinished versus finished constructions. [D39]
+- **D40 — DF Wiki, Cave-in (v53.17), read December 24, 2026.** Support rules and effects; the page calls the system a placeholder. [D40]
+- **D41 — DF Wiki, Room (obsolete page), read December 24, 2026.** Rooms replaced by drawn zones from v50.01. [D41]
+- **D42 — Dwarf Fortress bug tracker, issue 7760, reported July 31, 2014, updated December 6, 2017, read December 25, 2026.** Walls built from the wrong side; open when read. It was not tested in the current version. [D42]
 
 [D1]: https://www.bay12games.com/dwarves/
 [D2]: https://store.steampowered.com/app/975370/Dwarf_Fortress/
@@ -363,3 +408,7 @@ Accessed September 26, 2026 unless explicitly identified as preserved earlier re
 [D36]: https://steamcommunity.com/app/975370/negativereviews/?browsefilter=toprated
 [D37]: ../mechanics/dwarf-fortress-artifacts-work-and-remembered-life.md
 [D38]: https://dwarffortresswiki.org/index.php/World_generation
+[D39]: https://dwarffortresswiki.org/index.php/Construction
+[D40]: https://dwarffortresswiki.org/index.php/Cave-in
+[D41]: https://dwarffortresswiki.org/index.php/Room
+[D42]: https://dwarffortressbugtracker.com/view.php?id=7760

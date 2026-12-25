@@ -786,6 +786,47 @@ Burning bodies for bone armor makes the player's survival increasingly morally g
 **Lesson:** resource systems can express theme.  
 **Limit:** transgressive material should be world-specific, not abstracted as neutral "corpse resource" design.
 
+## Construction study — December 24, 2026
+
+This section covers the labour of building in the first game. Pages were read on December 24–25, 2026. No game was run. Trip and tree counts are my arithmetic.
+
+### From idea to finished: the Log Cabin
+
+1. The player opens the survival guide, picks the Log Cabin and places its ghost. A hosting company's calculator lists 82 logs, with more needed on a slope for the foundation. [Building calculator](https://zap-hosting.com/en/tools/the-forest/building-calculator)
+2. A large tree gives two to five logs and takes 16 hits whichever axe is used. Eighty-two logs therefore means about 17 to 41 trees and 270 to 660 axe hits. [Crafting resources](https://www.gamepressure.com/forest/crafting-resources/ze651b)
+3. A person carries two logs, so the cabin takes 41 trips by hand.
+4. A Log Sled costs 21 sticks and carries 12 logs, so the same cabin takes seven loads.
+5. Each log is added to the ghost until it is complete.
+
+The same calculator lists a Small Cabin at 13 logs: seven hand trips and three to seven trees. One menu therefore holds a first-evening shelter and a much larger project.
+
+### Rules that matter
+
+- A basic wall, a wall with a door, a wall with a window and simple stairs all cost five logs. Choosing a window has no price.
+- A defensive wall costs eight logs per 10 m, and a rock wall 20 rocks per 10 m. Cost follows the length drawn.
+- Custom floors and walls are priced by the outline drawn.
+
+### What works and why
+
+- The sled gives six times the carrying power for 21 sticks. It is cheap enough to make on the first day, so hauling by hand is a lesson and not the permanent state.
+- Pricing by drawn length lets the player see the cost of an idea before starting it.
+
+### What frustrates
+
+- Existing sections already record repeated hauling as a complaint.
+- A search summary of the community wiki says a cabin sometimes ended one log short and could not be finished. I could not open the page, so treat this as unconfirmed.
+- Search summaries of Steam threads for the sequel say players miss this game's method of marking corners and then filling. That is a set of individual cases, not a measure of how common the view is.
+
+### Open Legend: take, change, avoid
+
+_Research judgment, not an approved feature._
+
+- **Take:** draw the outline, see the total, then fill it. This is the closest match to the owner's chosen "free plan, then brisk real work".
+- **Take:** equal prices for a plain wall, a window wall and a door wall.
+- **Change:** show trips as well as materials. "82 logs" means little; "about seven sled loads" is something a person can plan around.
+- **Avoid:** a first real house that needs 41 hand trips.
+- **Avoid:** an unfinished building that can lose track of what it still needs. The remaining list should be worked out from the parts actually missing.
+
 ## R14 — sources, preservation, navigation and requirement map
 
 ### Preservation result
@@ -826,6 +867,12 @@ The original seven-file packet predates G137 and its separate packet-wide P01 re
 ### Current player evidence
 
 - **Steam — [store](https://store.steampowered.com/app/242760/) and [reviews](https://steamcommunity.com/app/242760/reviews/), accessed September 27, 2026.** Current sentiment and direct testimony; dynamic/self-selected.
+
+### Construction study sources — December 24, 2026
+
+- **ZAP-Hosting — [The Forest building calculator](https://zap-hosting.com/en/tools/the-forest/building-calculator), undated, read December 25, 2026.** Third-party cost list. Not checked in game.
+- **Gamepressure — [crafting resources](https://www.gamepressure.com/forest/crafting-resources/ze651b), undated, read December 25, 2026.** Carry limit, sled capacity, logs per tree and hits per tree.
+- **Not opened:** the community wiki's Log Cabin page (HTTP 402) and an age-gated Steam thread on hauling. Claims from them are marked as search summaries.
 
 ### Recommended reading route
 

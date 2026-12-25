@@ -828,6 +828,47 @@ Overhauls let communities retain older progression styles or replace major syste
 
 **Limit:** if official design depends on mods to satisfy foundational player types, discoverability and support become fragmented.
 
+## Construction study — December 24, 2026
+
+This section covers how clearly the game foretells collapse and what repair asks of a player. Pages were read on December 24–25, 2026. No game was run. It adds numbers to the earlier structural sections and does not contradict them. Costs and minutes for a first house could not be established.
+
+### From idea to finished: a platform on a wall
+
+1. The player stands a column of blocks on the ground. Any block with an unbroken supported stack beneath it always counts as stable, however much it carries.
+2. The player adds wood blocks outward from the side of one of those blocks. The wiki's example gives a wood side face a limit of 40 and shows eight blocks reaching it, so each weighs 5.
+3. As the run nears its limit the preview turns from normal to yellow, then red. The ninth block would fall, and may take others with it.
+4. In concrete the limit is 120 and twelve blocks reach it, so a stronger material allows a longer reach.
+
+[Structural Integrity](https://7daystodie.wiki.gg/wiki/Structural_Integrity)
+
+### Rules that matter
+
+- **Two separate signals.** The fill colour of the preview shows strain. The outline shows whether something is in the way, such as a dropped item or the player's own body. Pink means the space is clear but the piece would not hold.
+- **When it is checked:** on placing, removing or destroying a block.
+- **Collapse is immediate.** There is no creak, lean or delay on the page.
+- **An odd case:** the game can accept a run that is over its limit, and the blocks then fall when someone walks on them.
+
+### What works and why
+
+- The warning comes before the material is spent, at the place where the player is already looking.
+- "Column to the ground" is a rule that can be seen in the building. No number is needed to follow it.
+
+### What frustrates
+
+- Repair after each attack is a recurring theme. In an April 2026 forum thread one player said it had been good not to need much repair after every attack, and complained that low-upkeep bases had been weakened. Another player argued that failing bases are part of the fun. [Forum thread](https://community.7daystodie.com/posts/635236/)
+- A building that passes the preview and then falls under a person breaks trust in the preview.
+
+### Open Legend: take, change, avoid
+
+_Research judgment, not an approved feature._
+
+- **Take:** separate messages for "something is in the way" and "this would not hold".
+- **Take:** a support rule a person can see: a clear path down to the ground.
+- **Change:** a sudden fall suits a game about attack waves. The owner has chosen slow, loud damage, so lost support should lead to sagging, noise and time to prop it up.
+- **Change:** say which part is the weak one, and by how much, when a plan is refused.
+- **Avoid:** a preview and a live rule that can disagree.
+- **Avoid:** routine repair as the price of keeping a house.
+
 ## R14 — sources, preservation, research route and requirement map
 
 ### Preservation result
@@ -864,6 +905,11 @@ The original packet predates G135. This dossier therefore becomes the per-game r
 ### Current player evidence
 
 - **Steam Community — [English reviews](https://steamcommunity.com/app/251570/reviews/?l=english), [community front page](https://steamcommunity.com/app/251570?l=english), accessed September 27, 2026.** Direct self-selected testimony. Current legal/publisher allegations are not adopted as facts; the samples are used for system/experience perceptions only.
+
+### Construction study sources — December 24, 2026
+
+- **Official 7 Days to Die Wiki — [Structural Integrity](https://7daystodie.wiki.gg/wiki/Structural_Integrity), last edited September 7, 2026, read December 25, 2026.** Limits, preview colours and checks. The page names no game version. The weight per block is worked out from its examples.
+- **7 Days to Die forum — [base-defence feedback thread](https://community.7daystodie.com/posts/635236/), April 22 – May 1, 2026.** A few players' opinions, before version 3.0.
 
 ### Recommended reading route
 

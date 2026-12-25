@@ -217,6 +217,7 @@ Acoustic precision and response values may be retuned after mechanical and uncoa
 - Mechanism and verification: [Technical design](../../projects/acoustic-stealth-tech-design.md).
 - Implementation: [ACS00–ACS08](../../maintainers/acoustic-stealth.md).
 - Numeric/behavioral limits and evidence: [Acoustic inventory](../../limits/acoustic-stealth.md).
+- Louder sounds for breaking buildings: [CON-N18](../../features/construction/README.md#needs-design), not designed here.
 - Separate owners: [hearing/speech](../../hearing-and-speech.md), [animal response](animal-sound-responses.md), [A's familiarity/Perception rule][a-policy], [shared contracts](../../projects/stealth-awareness-tech-design.md).
 
 [a-policy]: perception-recognition.md

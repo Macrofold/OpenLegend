@@ -30,6 +30,7 @@ These conclusions synthesize the evidence linked in the chapters. They are resea
 | --- | --- |
 | [00 — Population and verdict](pax-dei/00-population-and-verdict.md) | Are the player-count concerns correct? What do the two launches and later decline establish? What does “commercial success” require us to know? |
 | [01 — Gameplay and world](pax-dei/01-gameplay-and-world.md) | What do players actually do? How do crafting, equipment, Grace, trade, building, travel, PvP and social life connect? Includes five constructed interactions and deeper lore. |
+| [01 — Construction study, December 24, 2026](pax-dei/01-gameplay-and-world.md#construction-study--december-24-2026) | How do land, plans, permissions, support and abandoned homes work? This section is newer than the rest of the dossier and uses updates through December 2026. |
 | [02 — Technology and persistence](pax-dei/02-technology.md) | How do shards, zones, overflow instances, Repli, server authority and rendering fit together? What persists, what does not, and where did the compromises affect play? |
 | [03 — Business and marketing](pax-dei/03-business-marketing.md) | Who built it, on what scale, with what financing? What is known about costs and revenue? How did creator promotion, audience work, pricing and trials operate? |
 | [04 — Reception](pax-dei/04-reception.md) | What do substantive critics and selected players praise or dislike, in which versions and playstyles? Which explanations are plausible without being proven causes? |

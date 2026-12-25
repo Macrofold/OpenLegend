@@ -26,7 +26,7 @@ The project consumes shared [interface](interface.md), [object](objects.md), [ac
 
 ## IWB-L04 — Existing qualified construction arrangements
 
-**Proposed; Very safe for construction breadth.** Refinement is limited to currently qualified family arrangements and native operations, initially flat one/two-bay and the single-bay lean-to. Alignment honors that family's actual anchors/headings. This excludes new walls, doors, arbitrary rotations, grade upgrades, structural-failure models and free demolition. The restriction avoids claiming missing physics from a visual preview; a new arrangement needs its own SH/ND07 geometry and interaction qualification. No universal grid or new upkeep/raid rule is selected. IWB05 owns this interface scope; shared SH restrictions remain in their existing inventory.
+**Proposed; Very safe for construction breadth.** Refinement is limited to currently qualified family arrangements and native operations, initially flat one/two-bay and the single-bay lean-to. Alignment honors that family's actual anchors/headings. This excludes new walls, doors, arbitrary rotations, grade upgrades, structural-failure models and free demolition. The restriction avoids claiming missing physics from a visual preview; a new arrangement needs its own SH/ND07 geometry and interaction qualification. The later [construction limits](construction.md) apply to buildings beyond that family. No universal grid or new upkeep/raid rule is selected. IWB05 owns this interface scope; shared SH restrictions remain in their existing inventory.
 
 <a id="iwb-l05"></a>
 

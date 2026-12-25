@@ -289,6 +289,54 @@ These are research hypotheses, not newly accepted implementation contracts.
 
 The larger Open Legend world is an opportunity, not evidence that more players automatically improve Enshrouded's formula. Larger groups also increase conflicting schedules, resource competition, land claims, permissions, moderation and simulation costs. The creative promise becomes stronger when other people can use and remember what someone built; it becomes weaker when they merely obstruct or erase it.
 
+## Construction study — December 24, 2026
+
+This section covers the labour of a first house, how the game decides that a bed is sheltered, and how residents use what players build. Pages were read on December 24–25, 2026. No game was run.
+
+### From idea to finished: a sheltered bed
+
+A survivor needs a bed under cover before their recipes open up, and raising the Flame Altar to level 3 needs two such beds. [Shelter guide, updated October 25, 2026](https://allthings.how/enshrouded-how-to-build-a-shelter-for-sheltered-beds/)
+
+1. The player builds inside the altar's area. At level 1 that is a cube 40 m on each side. [Base building tips, updated October 17, 2026](https://allthings.how/enshrouded-1-0-base-building-tips-that-save-materials-and-time/)
+2. Each 2 m wall or ceiling piece uses 16 rough wood blocks. A hut 4 m by 4 m and one piece high would use about 190 blocks before cutting a doorway. That total is my arithmetic and assumes the pieces are 2 m squares.
+3. Pieces appear at once. There is no fitting time and no carrying to the wall.
+4. The player places a bed and assigns it with the Summoning Staff.
+5. If there is a gap, the survivor's talk panel shows a red roof icon and says the bed is missing shelter. The altar line and any blocked recipe also turn red.
+6. The guide's method is to stand by the bed, look up for sky, and aim a ceiling piece at the hole.
+
+The same tips describe a starter house three foundations wide and five long. Published minutes for either build were not found.
+
+### Rules that matter
+
+- **A sheltered bed** needs a full roof, walls around it, a place inside the altar's area and an assigned survivor.
+- **Resting** needs a roof overhead and warmth from a fire or the altar. Items in the same comfort group do not add together.
+- **Materials** can be drawn from any Magic Chest in the base when crafting.
+- **Digging:** a foundation pushed into soil removes the soil it covers, which players use as a quick way to dig.
+- **Detection has needed repairs.** Patch 0.8.1.1 (May 22, 2025) made beds detect shelter more reliably, after survivors complained of an uncovered bed that was plainly covered. [Patch 8](https://enshrouded.com/es-ES/news/changelog-for-patch-8-v0811)
+- **Residents and doors:** patch 0.7.4.1 (November 21, 2024) stopped villagers from physically blocking doors and narrow stairs, helped them reach a bed from its foot, and spread out bedtimes. [Patch 5](https://enshrouded.com/en-US/news/changelog-for-patch-5-v0741)
+
+### What works and why
+
+- The failure is shown in several places: on the person, on the altar and in the recipe. The player learns that something is wrong wherever they happen to look.
+- The person asks for the thing. A resident who lacks a roof is a better reason to build than a checklist.
+- Free, instant placement makes redesign cheap, which supports the detailed building described earlier in this file.
+
+### What frustrates
+
+- The message says that shelter is missing, not where. The player still has to search for the hole.
+- Two months after patch 0.7.4.1, players in a January–February 2025 thread still reported villagers asleep on the floor beside their beds, pets stuck behind furniture and a farmer asking for shelter inside a sheltered house. No developer answered in that thread. Patch 0.8.1.1 came later and may have fixed some of this. [Player thread](https://steamcommunity.com/app/1203620/discussions/0/600769077072399938)
+- Patch 0.8.1.1 also lists a known fault: residents may struggle with stairs made from props such as tables. Creative building and predictable walking pull against each other.
+
+### Open Legend: take, change, avoid
+
+_Research judgment, not an approved feature._
+
+- **Take:** a person who tells you what their home lacks, and shows it where the work is refused.
+- **Change:** point at the gap. Light up the open edge or missing roof part, since the check already knows where it escaped.
+- **Change:** tie shelter to the bed or activity, as this game did, and keep it separate from whether the whole building is one closed room.
+- **Change:** keep the cheap planning but add the owner's real fitting work. Enshrouded shows how fast redesign can be while a plan costs nothing. It offers no evidence about fitting labour.
+- **Avoid:** residents who cannot use a house that looks right. Test the route to each bed when the outline is drawn, and let people squeeze past each other in doorways.
+
 ## Evidence limits
 
 - Most wiki pages denied direct retrieval with HTTP 403. The observations above use the search engine's substantive indexed text and identify the community-maintained reference as such. No blocked page was represented as fully read.
