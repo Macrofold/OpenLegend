@@ -223,7 +223,25 @@ impl NpcCandidateCursor {
         if let Some(starts) = &learned_starts {
             starts.check_custody(budget)?;
         }
-        let selection = NpcObservationSelection::prepare(core.state, read, expanded, event_sources, budget)?;
+        let receiver = core
+            .state
+            .physical
+            .entities
+            .get(&read.perception.actor_id)
+            .ok_or(ExecutionError::MissingActor)?;
+        let weather = match coverage {
+            Some(_) => core.state.npc_weather(receiver, budget)?,
+            None => None,
+        };
+        let (relief, shelters) = match &weather {
+            Some(weather) if weather.wants_shelter() => {
+                let (bodies, spots) = shelter::relief_in_sight(core.state, read, receiver, weather, budget)?;
+                (bodies, Some(spots))
+            }
+            _ => (Vec::new(), None),
+        };
+        let expanded = [expanded, relief.as_slice()].concat();
+        let selection = NpcObservationSelection::prepare(core.state, read, &expanded, event_sources, budget)?;
         let offered_bodies = coverage.map_or(&[][..], |_| selection.body_ordinals());
         let bytes = offered_bodies
             .len()
@@ -233,12 +251,6 @@ impl NpcCandidateCursor {
         let mut storage = budget.reserve(bytes)?;
         let mut targets = Vec::with_capacity(offered_bodies.len());
         let cut = read.perception.evidence.cut();
-        let receiver = core
-            .state
-            .physical
-            .entities
-            .get(&read.perception.actor_id)
-            .ok_or(ExecutionError::MissingActor)?;
         let actor = receiver
             .actor
             .as_ref()
@@ -314,10 +326,6 @@ impl NpcCandidateCursor {
         let guard_threat = guard_threat.filter(|threat| {
             threat.for_receiver(core.state, &receiver.id, receiver.physical_life())
         });
-        let weather = match coverage {
-            Some(_) => core.state.npc_weather(receiver, budget)?,
-            None => None,
-        };
         let stage = if !actor.alive || actor.incapacitated || core.state.physical.header.paused {
             Enumerate::Done
         } else if coverage.is_none() {
@@ -376,7 +384,7 @@ impl NpcCandidateCursor {
             melee_choices: None,
             ranged_choices: None,
             weather,
-            shelters: None,
+            shelters,
         })
     }
     fn reserve(&mut self, bytes: usize) -> Result<(), ExecutionError> {

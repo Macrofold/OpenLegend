@@ -176,6 +176,14 @@ pub(crate) fn observed_body<'a>(
     if body.actor {
         return None;
     }
+    seen_body(read, body)
+}
+
+/// The same facet for anyone or anything in sight, people and animals included.
+pub(crate) fn seen_body<'a>(
+    read: &'a CapturedActorPerception,
+    body: &CapturedBodyBinding,
+) -> Option<&'a ObservedBody> {
     let end = body.first.checked_add(body.count)?;
     read.evidence
         .cut()

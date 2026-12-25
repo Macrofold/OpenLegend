@@ -44,4 +44,4 @@
 
 ## WL11
 
-**A decision considers the two nearest roofs with a free covered spot, and tries at most three standing spots under each.** Current · Liberal. Each spot costs one walk preview, so the pair bounds that work at six. Two roofs leave a choice without crowding out other actions. It excludes a third, farther roof when neither of the two can be walked to. The NPC can look again on its next decision. Engine constants in [shelter.rs](../../native/simulation/src/capture/npc_candidates/shelter.rs).
+**A decision considers the two nearest roofs in sight with a free covered spot, at most three such spots under each, and the nearest lit fire once the NPC is cold.** Current · Liberal. They join what the NPC is already watching. Each spot costs one walk preview, so the pair bounds that work at six. Two roofs and a fire leave a choice without crowding out other actions. It excludes a third, farther roof when the NPC cannot walk to any free spot under the first two. The NPC can look again on its next decision. Engine constants in [shelter.rs](../../native/simulation/src/capture/npc_candidates/shelter.rs).
