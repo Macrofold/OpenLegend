@@ -547,6 +547,13 @@ impl EntityStore {
         Some(&self.action_storage(self.handle(id)?).ok()?.route.quote)
     }
 
+    /// Walking became slower or quicker somewhere. A derived value, so nothing to undo.
+    pub(crate) fn forget_route_quotes(&mut self) {
+        for storage in self.slots.iter_mut().filter_map(|slot| slot.action_storage.as_mut()) {
+            storage.route.quote.take();
+        }
+    }
+
     pub(crate) const NAVIGATION_LIFETIME_BYTES: usize =
         size_of::<ResidentReservation>() + 2 * size_of::<usize>();
 

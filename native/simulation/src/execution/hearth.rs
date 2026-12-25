@@ -156,6 +156,7 @@ impl CoreMutation<'_> {
         ).map_err(problem)?;
         self.journal.physical.reserve(size_of::<Undo>())?;
         let before = physical.structures.replace(next);
+        physical.entities.forget_route_quotes();
         self.journal.physical.undo.push(Undo::StructureScene(before));
         Ok(())
     }

@@ -8,7 +8,7 @@ import { parse } from 'yaml';
 import { format, resolveConfig } from 'prettier';
 import { initializeCollisionRuntime } from '../packages/spatial/src/rapier.js';
 import { adultMetabolism } from '../packages/domain/src/worlds/base/nourishment.js';
-import { expandMetalwork } from '../packages/domain/src/worlds/base/metalwork.js';
+import { everyMetal, expandMetalwork } from '../packages/domain/src/worlds/base/metalwork.js';
 // Prepare current social policy before domain compilation can import the default
 // opening. The prepared first-playable bundle below uses this same in-memory value.
 const peopleSource: unknown = parse(
@@ -47,6 +47,8 @@ const firstPlayableSource = async (file: string): Promise<unknown> =>
 // The trees and rocks read what a metal tool can do as they load, so this comes before every
 // import that reaches them.
 const metalwork = expandMetalwork(await firstPlayableSource('metalwork.yaml'));
+const withEveryMetal = async (file: string) =>
+  everyMetal(await firstPlayableSource(file), metalwork.byShape);
 const metalGearDestination = new URL(
   '../packages/domain/src/worlds/base/config/metal-gear.generated.json',
   import.meta.url,
@@ -105,54 +107,26 @@ const manufactureDestination = new URL(
   '../packages/domain/src/worlds/base/config/first-playable.generated.json',
   import.meta.url,
 );
-const goods = await firstPlayableSource('workshop-goods.yaml');
+const goods = await withEveryMetal('workshop-goods.yaml');
 if (
   !hasRecordFields(goods, ['items', 'methods']) ||
   !Array.isArray(goods.items) ||
   !Array.isArray(goods.methods)
 )
   throw new Error('Invalid authored workshop goods.');
-const materialData = joinAuthoredRows(await firstPlayableSource('resources.yaml'), 'items', [
+const materialData = joinAuthoredRows(await withEveryMetal('resources.yaml'), 'items', [
   ...goods.items,
   ...metalwork.items,
 ]);
-const activities = await firstPlayableSource('activities.yaml');
+const activities = await withEveryMetal('activities.yaml');
 if (!activities || typeof activities !== 'object' || !('catalogue' in activities))
   throw new Error('Missing authored method catalogue.');
-const opening = compileBaseOpeningGeometry(
-  parse(
-    await readFile(
-      new URL(
-        '../packages/domain/src/worlds/base/config/first-playable/opening.yaml',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  ),
-);
+const opening = compileBaseOpeningGeometry(await withEveryMetal('opening.yaml'));
 const { structuralItems, ...construction } = compileBaseConstructionConfiguration(
-  parse(
-    await readFile(
-      new URL(
-        '../packages/domain/src/worlds/base/config/first-playable/construction.yaml',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  ),
+  await withEveryMetal('construction.yaml'),
 );
 const materialItems = compileBaseMaterialConfiguration(materialData, construction.coverProfiles);
-const ecology = compileBaseEcologyConfiguration(
-  parse(
-    await readFile(
-      new URL(
-        '../packages/domain/src/worlds/base/config/first-playable/ecology.yaml',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  ),
-);
+const ecology = compileBaseEcologyConfiguration(await withEveryMetal('ecology.yaml'));
 const manufactureDefinitions = {
   ecology,
   opening,
@@ -161,7 +135,7 @@ const manufactureDefinitions = {
     catalogue: joinAuthoredRows(activities.catalogue, 'rules', metalwork.rules),
   }),
   ...compileBaseManufactureConfiguration(
-    joinAuthoredRows(await firstPlayableSource('recipes.yaml'), 'methods', [
+    joinAuthoredRows(await withEveryMetal('recipes.yaml'), 'methods', [
       ...goods.methods,
       ...metalwork.methods,
     ]),

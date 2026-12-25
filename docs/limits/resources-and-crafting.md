@@ -54,6 +54,6 @@
 
 ## RCR-L09 — NPCs aren't offered metalwork yet
 
-**Proposed · Restrictiveness: Very safe.** NPCs can use, wear, trade and be given what players make. They aren't offered the new methods when they decide what to do.
+**Proposed · Restrictiveness: Very safe.** NPCs can use, wear, trade and be given what players make. They aren't offered the new methods, the workshop pieces or low walls when they decide what to do.
 
 **Reason / tradeoff:** Over a hundred extra choices would make each NPC decision slower and more expensive. [RCR-D2](../features/resources-and-crafting/open-questions.md#design-tasks) designs a short, fitting list. Until then a smith NPC can't exist, which is a real loss.

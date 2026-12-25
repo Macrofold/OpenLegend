@@ -13,7 +13,7 @@ export const BASE_COMMAND_DESCRIPTIONS: Record<string, string> = {
   'operate-gate':
     'Use an actual gate handle or its inside bar. Movement keeps the original endpoint during preparation and rechecks the leaf and hanging cords before committing.',
   'place-hearth':
-    'Build a fire ring or a workshop piece on the ground. Its materials are used when the work is finished.',
+    'Build a fire ring, a workshop piece or a low wall on the ground. Its materials are used when the work is finished.',
   ...BASE_DEATH_COMMAND_DESCRIPTIONS,
   ...BASE_PRACTICE_COMMAND_DESCRIPTIONS,
   ...BASE_CONSTRUCTION_DESCRIPTIONS,

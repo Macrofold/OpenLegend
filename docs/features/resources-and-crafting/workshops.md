@@ -6,13 +6,13 @@ Some work needs a place. A **workshop piece** is a thing people build in the wor
 
 ## The workshops
 
-| Piece            | Built from             | What people do there                                                     |
-| ---------------- | ---------------------- | ------------------------------------------------------------------------ |
-| **Workbench**    | Wood                   | Planks, bows' fittings, chests, packs, leather armor, shields and arrows |
-| **Kiln**         | Clay and stone         | Charcoal, bricks and clay jars                                           |
-| **Tanning rack** | Wood and cord          | Leather                                                                  |
-| **Furnace**      | Bricks, clay and stone | Every bar, everything made of bronze, jewelry, and melting things down   |
-| **Anvil**        | Iron bars and wood     | Everything made of iron, steel, skysteel or orichalcum                   |
+| Piece            | Built from             | What people do there                                                   |
+| ---------------- | ---------------------- | ---------------------------------------------------------------------- |
+| **Workbench**    | Wood                   | Planks, chests, packs and leather armor                                |
+| **Kiln**         | Clay and stone         | Charcoal, bricks and clay jars                                         |
+| **Tanning rack** | Wood and cord          | Leather                                                                |
+| **Furnace**      | Bricks, clay and stone | Every bar, everything made of bronze, jewelry, and melting things down |
+| **Anvil**        | Iron bars and wood     | Everything made of iron, steel, skysteel or orichalcum                 |
 
 The order is deliberate. Bare hands build the first three. The kiln makes the bricks for the furnace. The furnace makes the iron for the anvil.
 

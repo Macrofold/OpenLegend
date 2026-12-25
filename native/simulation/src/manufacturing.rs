@@ -667,13 +667,13 @@ pub(crate) fn missing_station(
     crate::hearth::missing_station(&state.installed.retained, kind)
 }
 
-/// "Need 2 Iron bar." One wording for a refused and a stopped craft.
+/// "You need 2 × iron bar." One wording for an offered, a refused and a stopped craft.
 pub(crate) fn missing_material(
     definitions: &crate::install::RetainedDefinitions,
     need: &Yield,
 ) -> JsText {
-    let mut text: JsText = format!("Need {} ", need.quantity).into();
-    text.push_text(&definitions.items[&need.definition_id].named.name);
+    let mut text: JsText = format!("You need {} × ", need.quantity).into();
+    text.push_text(&definitions.items[&need.definition_id].named.name.first_case(false));
     text.push_str(".");
     text
 }

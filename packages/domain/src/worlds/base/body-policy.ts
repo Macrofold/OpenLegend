@@ -67,6 +67,7 @@ export const BASE_BODY_POLICY: BodyPolicy = {
     },
     humanIssuedTargets: ['player', 'npc', 'native'],
     projectileContact: 'injure-vulnerable-body',
+    armor: { leastThrough: 0.25, bluntStopped: 0.5 },
     regionalInjuries: BASE_REGIONAL_INJURIES,
     regionalCare: BASE_REGIONAL_CARE,
     encounters: {

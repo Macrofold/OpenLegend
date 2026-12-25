@@ -12,7 +12,7 @@ Each of these four families accepts two through six distinct material roles, one
 
 The four families on this page still accept only available native materials and reject invented outputs, materials with nutrition, and raw meat. Positive manufactured-material admission is already implemented for the separate [woven-container binding role](camp-containers.md#first-family-rules), but it does not make manufactured cord eligible for these weapon/tool roles. Each consuming role must explicitly accept a trusted material interface; a name, inherited property or copied certificate is not sufficient. This is a bundled-world restriction, not a universal ban on using an invention as material.
 
-The proposer selects an integer crafting duration from 48 through 480 game seconds. Ordinary work expenditure applies. Materials are spent when crafting starts; interruption does not refund them. Completion produces one item. Admission records the technique and teaches its inventor, without crafting an item or teaching every character.
+The proposer selects an integer crafting duration from 48 through 480 game seconds. Ordinary work expenditure applies. Materials are spent when the work is finished, so an interruption costs nothing. Completion produces one item. Admission records the technique and teaches its inventor, without crafting an item or teaching every character.
 
 ## Supported families
 

@@ -81,6 +81,33 @@ export interface MetalworkRows {
   methods: unknown[];
   rules: CraftCataloguePolicy['rules'];
   gear: MetalGear[];
+  /** Each shape's items, in the order of the metals. */
+  byShape: Map<string, string[]>;
+}
+/** Spells out `metal:axe` in an authored list as the axe of every metal that makes one, or a row
+ * whose `definition` is `metal:axe` as one row for each. A new metal then joins every job that
+ * its tools can do. */
+export function everyMetal(value: unknown, byShape: MetalworkRows['byShape']): unknown {
+  const items = (name: unknown) => {
+    if (typeof name !== 'string' || !name.startsWith('metal:')) return null;
+    const found = byShape.get(name.slice('metal:'.length));
+    if (!found) throw new Error(`No metal makes this shape: ${name}.`);
+    return found;
+  };
+  if (Array.isArray(value))
+    return value.flatMap((entry: unknown): unknown[] => {
+      const row = entry as { definition?: unknown } | null;
+      return (
+        items(entry) ??
+        items(row?.definition)?.map((definition) => ({ ...row, definition })) ?? [
+          everyMetal(entry, byShape),
+        ]
+      );
+    });
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [key, everyMetal(entry, byShape)]),
+  );
 }
 
 const METAL_FIELDS = [
@@ -199,7 +226,15 @@ function item(metal: Metal, shape: Shape, id: string) {
 /** Pure: the same table always gives the same rows, metal by metal within each shape. */
 export function expandMetalwork(value: unknown): MetalworkRows {
   const { working, melting, metals, shapes } = checked(value);
-  const rows: MetalworkRows = { items: [], methods: [], rules: [], gear: [] };
+  const byShape: MetalworkRows['byShape'] = new Map(
+    shapes.map((shape) => [
+      shape.id,
+      metals
+        .filter((metal) => metal.makes.includes(shape.id))
+        .map((metal) => `${metal.id}_${shape.id}`),
+    ]),
+  );
+  const rows: MetalworkRows = { items: [], methods: [], rules: [], gear: [], byShape };
   const method = (id: string, category: string, row: object) => {
     rows.methods.push({
       id,
@@ -234,7 +269,7 @@ export function expandMetalwork(value: unknown): MetalworkRows {
           ...shape.inputs,
           ...how.inputs,
         ],
-        retainedTools: how.tools,
+        retainedTools: everyMetal(how.tools, byShape),
         outputs: [{ port: slug(shape.id), item: id, quantity: shape.makes ?? 1 }],
         station: how.station,
         variant: {

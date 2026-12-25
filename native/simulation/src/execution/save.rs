@@ -425,7 +425,8 @@ fn write_created_entity(
         observe(output, "sim_attributes", &parent, false, 0, budget)?;
         return observe_entity_children(entity, &parent, output, budget);
     }
-    if crate::ground_items::is_item_pile(pile_kind, entity) {
+    // A placed workshop piece has no heat. Which piece it is saves with the entity.
+    if entity.hearth.is_some() || crate::ground_items::is_item_pile(pile_kind, entity) {
         observe(output, "sim_attributes", &parent, false, 0, budget)?;
         return observe_entity_children(entity, &parent, output, budget);
     }

@@ -10,14 +10,14 @@ Mike chose this on December 25, 2026, so that stone has a use as soon as people 
 
 ## What a wall does
 
-| For …                          | Effect                                                                                               |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| **People and animals on foot** | They can climb over it anywhere. Crossing it is much slower than walking.                            |
-| **Birds**                      | They fly over it.                                                                                    |
-| **Sight**                      | A standing person sees over it. It hides someone lying down and most of someone crouching.           |
-| **Arrows and thrown stones**   | Whatever hits the wall stops there and does it no harm. Whatever passes above it carries on.         |
-| **Blows**                      | A wall doesn't stop a blow. Two people can fight across one, because a spear or an axe reaches over. |
-| **Rain and cold**              | No effect. It isn't a shelter.                                                                       |
+| For …                          | Effect                                                                                                                                                                                                                |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **People and animals on foot** | They can climb over it anywhere. Crossing it is much slower than walking.                                                                                                                                             |
+| **Birds**                      | They fly over it.                                                                                                                                                                                                     |
+| **Sight**                      | A standing person sees over it. It hides someone lying down and most of someone crouching.                                                                                                                            |
+| **Arrows and thrown stones**   | Whatever hits the wall stops there and does it no harm. Whatever passes above it carries on.                                                                                                                          |
+| **Blows**                      | Two people who stand can fight across one, because a spear or an axe reaches over. Nobody can hit or help someone low behind it, such as a hare or a person on the ground, until they step onto the wall or round it. |
+| **Rain and cold**              | No effect. It isn't a shelter.                                                                                                                                                                                        |
 
 **It is weaker than a fence on purpose.** A [camp fence](../../worlds/base/editable-shelters.md#first-playable-natural-camp-profile) keeps people and wolves out and blocks sight. It costs poles and fiber. A low wall costs only stone and time.
 
@@ -35,8 +35,8 @@ Mike chose this on December 25, 2026, so that stone has a use as soon as people 
 ## Building one
 
 1. **Mark the line.** The player chooses the wall in the **Build** menu, clicks where it starts and then where it ends. The preview shows every section between them. A line that isn't straight takes a stepped corner.
-2. **Check the cost.** The preview says how many sections there are, how much stone they need, how much the character carries and how long the work takes. A place that already has a section is left out.
-3. **Lay it.** The character lays one section after another, by hand, and walks along the line by themselves.
+2. **Check the cost.** The preview says how many sections there are, how much stone they need, how much the character carries and how long the work takes. A place that already has a section is left out. A place where a wall can't stand is crossed out, and the rest can still be built. The work starts only when the player confirms.
+3. **Lay it.** The character starts at the nearer end and lays one section after another, by hand, walking along the line by themselves. If something is in the way when a section's turn comes, such as a person or a trunk, they leave that section out and go on. At the end they say how many sections stand.
 
 **Leave gaps by drawing two lines.** One missing section is wide enough for a person.
 
@@ -44,7 +44,9 @@ Mike chose this on December 25, 2026, so that stone has a use as soon as people 
 
 **The stone** comes from what the builder carries. A bigger stone has to be broken into loose stones first, and those have to be picked up.
 
-**If the stone runs out**, the character stops and says how much is missing. Finished sections stay.
+**If the stone runs out**, the character stops and says how much is missing. Finished sections stay. A line may be started with too little stone.
+
+**Any other work ends the line.** The character finishes no more sections after the player sends them to do something else. The rest of the line isn't kept.
 
 **If the work stops partway through a section**, that section isn't built and its stones aren't used. Marking the line again leaves out what already stands, so the work goes on from there.
 

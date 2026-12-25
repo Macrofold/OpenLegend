@@ -41,11 +41,11 @@ Sizes come from height. The trunk thickness belongs to that size.
 | Size          | Height       | Trunk thickness | On the main map | On South Ridge |
 | ------------- | ------------ | --------------- | --------------: | -------------: |
 | Seedling      | Under 1 m    | A finger        |               0 |              0 |
-| Sapling       | 1–3 m        | 3–6 cm          |               1 |             65 |
-| Young tree    | 3–6 m        | 8–14 cm         |             115 |            297 |
-| Grown tree    | 6–12 m       | 15–35 cm        |             116 |            417 |
-| Old tree      | 12 m or more | 35–60 cm        |               0 |            192 |
-| **Reachable** |              |                 |         **232** |        **971** |
+| Sapling       | 1–3 m        | 3–6 cm          |               1 |             62 |
+| Young tree    | 3–6 m        | 8–14 cm         |             114 |            294 |
+| Grown tree    | 6–12 m       | 15–35 cm        |             116 |            416 |
+| Old tree      | 12 m or more | 35–60 cm        |               0 |            191 |
+| **Reachable** |              |                 |         **231** |        **963** |
 
 The counts are the trees inside the walkable land when each map is created from its default settings, measured December 25, 2026. About 300 more on the main map and 138 on South Ridge stand beyond the edge and remain scenery.
 
@@ -125,7 +125,7 @@ New trees are 0.6 m tall as seedlings, 2 m as saplings, 4.5 m as young trees and
 
 These times are far shorter than real ones. A hazel takes about seven years to grow back for cutting, or about 1,020 real hours on this clock. The order is kept: a stump beats a seedling, and poles come long before timber.
 
-**What this means for a whole map.** One person working without a break could fell all 232 trees on the main map in about an hour, plus walking. South Ridge would take over seven hours. If the main map's trees were cut and regrown without end, they would give roughly 50 wood each game day. One campfire kept burning uses [24](survival.md#tending-the-campfire). So growth alone supports about two fires that never go out. That is enough, because fires are only needed for cooking. One wood burns for a game hour, which cooks 40 portions. A group that puts its fire out afterwards needs one or two wood a day. Look at this again if fires ever give warmth, or anything else people need all day.
+**What this means for a whole map.** One person working without a break could fell all 231 trees on the main map in about an hour, plus walking. South Ridge would take over seven hours. If the main map's trees were cut and regrown without end, they would give roughly 50 wood each game day. One campfire kept burning uses [24](survival.md#tending-the-campfire). So growth alone supports about two fires that never go out. That is enough, because fires are only needed for cooking. One wood burns for a game hour, which cooks 40 portions. A group that puts its fire out afterwards needs one or two wood a day. Look at this again if fires ever give warmth, or anything else people need all day.
 
 ## Berries and reeds
 
@@ -159,9 +159,9 @@ Eight cooked fish are 240 food, enough for 2.4 people. With the berries, that ma
 | Kind          | Height on the map      | On the main map | On South Ridge | Tool and work, game seconds        | Gives                          |
 | ------------- | ---------------------- | --------------: | -------------: | ---------------------------------- | ------------------------------ |
 | Pebble        | Under 0.2 m            |              35 |            714 | None                               | Nothing. Ground cover.         |
-| Field stone   | 0.2–0.3 m              |             108 |            249 | Stone hammer 120, maul 100         | 4 stone                        |
-| Heavy stone   | 0.3–0.5 m              |             157 |            345 | Stone hammer 600, maul 300         | 10 stone                       |
-| Boulder       | 0.5–1 m                |              30 |            212 | Stone hammer 3,600, maul 1,200     | 30 stone                       |
+| Field stone   | 0.2–0.3 m              |             106 |            245 | Stone hammer 120, maul 100         | 4 stone                        |
+| Heavy stone   | 0.3–0.5 m              |             152 |            331 | Stone hammer 600, maul 300         | 10 stone                       |
+| Boulder       | 0.5–1 m                |              27 |            199 | Stone hammer 3,600, maul 1,200     | 30 stone                       |
 | Outcrop block | 1 m by 1 m, 0.5 m high |      95 squares |    234 squares | Maul 3,600. Too hard for a hammer. | 40 stone and 2 loads of rubble |
 
 - An outcrop is counted here in squares of 1 m by 1 m on the map. Each square is a stack of blocks, so rock 2 m high is four blocks.
@@ -170,7 +170,7 @@ Eight cooked fish are 240 food, enough for 2.4 people. With the berries, that ma
 - A flint seam block gives **4 flint and 20 stone**. Start with seams in about one outcrop in five, showing at the face. The 48 loose flint pieces stay.
 - `stone` and `knappable_flint` are the same materials people pick up today.
 
-Working all the loose rock on the main map would give about 2,900 stone, against 218 in today's gathering places. Hearths take four. [Low walls](#low-stone-walls) are the main use until stone buildings arrive. Stone is limited by labor and distance long before it runs out.
+Working all the loose rock on the main map would give about 2,750 stone, against 218 in today's gathering places. Hearths take four. [Low walls](#low-stone-walls) are the main use until stone buildings arrive. Stone is limited by labor and distance long before it runs out.
 
 ## Low stone walls
 
@@ -218,7 +218,7 @@ Compared on paper on December 25, 2026, for the main map. [Supply and use](../..
 | Wood   | 1 or 2 a day for a group to cook. 24 for a fire that never goes out.                  | 238 loose. About 50 a day from trees that are cut and regrow.                                          | Plenty for cooking                                                                                                                       |
 | Poles  | 30 for a camp                                                                         | 96 loose, then trees                                                                                   | Three camps from loose poles. Trees supply the rest.                                                                                     |
 | Fiber  | 94 for a camp. 32 for one person's tools and bags.                                    | 408, then up to 28 a day                                                                               | Sets the pace of building                                                                                                                |
-| Stone  | 4 for a hearth, 1 to keep as a hammer, sling stones, and 6 for each metre of low wall | 218 loose, about 2,900 in rocks                                                                        | Enough for about 520 m of low wall if all of it is used. A hearth, a hammer and a 15 m wall for each of seven people take about a fifth. |
+| Stone  | 4 for a hearth, 1 to keep as a hammer, sling stones, and 6 for each metre of low wall | 218 loose, about 2,750 in rocks                                                                        | Enough for about 490 m of low wall if all of it is used. A hearth, a hammer and a 15 m wall for each of seven people take about a fifth. |
 | Flint  | 1 for a cutting stone and 2 for an axe                                                | 48 loose, and more in seams                                                                            | Enough for 16 people. After that, people make stone axes.                                                                                |
 
 **One gathering time for each material.** Every loose pile and patch uses the shorter time that the named places have: stone 24 game seconds, berries 30, raw fiber 36 and wood 42. At the 480 to 840 of an earlier experiment, picking up one branch would take about six times as long as making one piece of firewood from a tree.

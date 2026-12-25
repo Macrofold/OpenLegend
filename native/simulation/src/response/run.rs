@@ -992,7 +992,8 @@ impl ResponseCursor {
         }
         let rules = core.state.installed.ordinary_actions.value();
         self.reconsiderable_refusal =
-            matches!(outcome.code.as_str(), "out-of-reach" | "missing-material")
+            matches!(outcome.code.as_str(),
+                "out-of-reach" | "missing-material" | "missing-station" | "full-material")
                 || [
                     &rules.out_of_reach,
                     &rules.no_route,

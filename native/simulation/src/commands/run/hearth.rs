@@ -190,7 +190,7 @@ impl CommandCursor {
                         &copy.message,
                         &[
                             ("need", need.quantity.to_string().as_str().into()),
-                            ("material", name.into()),
+                            ("material", (&name.first_case(false)).into()),
                             ("have", found.to_string().as_str().into()),
                         ],
                     );

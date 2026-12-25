@@ -1077,10 +1077,10 @@ const placeFire: Form = {
       fields: {
         definitionId: choiceField(
           'What to build',
-          Object.values(world.hearthDefinitions ?? {}).map((definition) => ({
-            value: definition.id,
-            label: definition.actionLabel,
-          })),
+          // RCR-L09: residents don't build workshops or walls yet.
+          Object.values(world.hearthDefinitions ?? {})
+            .filter(({ station, wall }) => !station && !wall)
+            .map(({ id, actionLabel }) => ({ value: id, label: actionLabel })),
         ),
         site: choiceField(
           'Personally visible site',

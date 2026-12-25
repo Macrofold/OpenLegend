@@ -1623,9 +1623,11 @@ export function validateWorldPresentation(
 /** Worn protection for body regions that a blow can land on in this world.
  * docs/features/resources-and-crafting/armor.md */
 function validArmor(world: WorldState, { armor, equipment }: ItemDefinition): boolean {
-  const regions = world.moduleManifest.bodyPolicy?.combat?.regionalInjuries ?? {};
+  const combat = world.moduleManifest.bodyPolicy?.combat;
+  const regions = combat?.regionalInjuries ?? {};
   return (
     !!equipment &&
+    !!combat?.armor &&
     hasRecordFields(armor, ['covers', 'stops', 'share']) &&
     Array.isArray(armor.covers) &&
     armor.covers.length > 0 &&

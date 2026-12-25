@@ -1826,7 +1826,7 @@
         "id": "base:make-skysteel-axe",
         "version": 1,
         "name": "Make a skysteel axe",
-        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "workSeconds": 240,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
@@ -2027,7 +2027,7 @@
         "id": "base:make-skysteel-pick",
         "version": 1,
         "name": "Make a skysteel pick",
-        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "workSeconds": 240,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
@@ -2228,7 +2228,7 @@
         "id": "base:make-skysteel-hammer",
         "version": 1,
         "name": "Make a skysteel hammer",
-        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "workSeconds": 240,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
@@ -2378,7 +2378,7 @@
         "id": "base:make-skysteel-knife",
         "version": 1,
         "name": "Make a skysteel knife",
-        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "workSeconds": 180,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 1 },
@@ -2598,7 +2598,7 @@
         "id": "base:make-skysteel-sword",
         "version": 1,
         "name": "Make a skysteel sword",
-        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "workSeconds": 300,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 3 },
@@ -2852,7 +2852,7 @@
         "id": "base:make-skysteel-spear",
         "version": 1,
         "name": "Make a skysteel spear",
-        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "workSeconds": 240,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
@@ -3106,7 +3106,7 @@
         "id": "base:make-skysteel-mace",
         "version": 1,
         "name": "Make a skysteel mace",
-        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "workSeconds": 300,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 3 },
@@ -3307,7 +3307,7 @@
         "id": "base:make-skysteel-battle-axe",
         "version": 1,
         "name": "Make a skysteel battle-axe",
-        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "workSeconds": 360,
         "inputs": [
           { "role": "bars", "definitionId": "skysteel_bar", "quantity": 4 },
@@ -4960,7 +4960,7 @@
         "id": "skysteel_axe",
         "version": 1,
         "name": "Skysteel axe",
-        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "portable": true,
         "packingLoad": 3,
         "properties": ["rigid", "point"],
@@ -5048,7 +5048,7 @@
         "id": "skysteel_pick",
         "version": 1,
         "name": "Skysteel pick",
-        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "portable": true,
         "packingLoad": 3,
         "properties": ["rigid", "point"],
@@ -5136,7 +5136,7 @@
         "id": "skysteel_hammer",
         "version": 1,
         "name": "Skysteel hammer",
-        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "portable": true,
         "packingLoad": 3,
         "properties": ["rigid"],
@@ -5224,7 +5224,7 @@
         "id": "skysteel_knife",
         "version": 1,
         "name": "Skysteel knife",
-        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "portable": true,
         "packingLoad": 1,
         "properties": ["rigid", "point"],
@@ -5334,7 +5334,7 @@
         "id": "skysteel_sword",
         "version": 1,
         "name": "Skysteel sword",
-        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "portable": true,
         "packingLoad": 3,
         "properties": ["rigid", "point"],
@@ -5444,7 +5444,7 @@
         "id": "skysteel_spear",
         "version": 1,
         "name": "Skysteel spear",
-        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "portable": true,
         "packingLoad": 4,
         "properties": ["rigid", "point"],
@@ -5554,7 +5554,7 @@
         "id": "skysteel_mace",
         "version": 1,
         "name": "Skysteel mace",
-        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "portable": true,
         "packingLoad": 4,
         "properties": ["rigid"],
@@ -5642,7 +5642,7 @@
         "id": "skysteel_battle_axe",
         "version": 1,
         "name": "Skysteel battle-axe",
-        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and no other metal is as hard.",
         "portable": true,
         "packingLoad": 6,
         "properties": ["rigid", "point"],
@@ -6963,7 +6963,132 @@
             "reach": 1.5,
             "recoverySeconds": 0
           },
-          { "definition": "spear", "impact": 1, "seconds": 180, "reach": 1.8, "recoverySeconds": 0 }
+          {
+            "definition": "bronze_pick",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "iron_pick",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "steel_pick",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "skysteel_pick",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "bronze_mace",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "iron_mace",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "steel_mace",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "skysteel_mace",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "bronze_battle_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "iron_battle_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "steel_battle_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "skysteel_battle_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "spear",
+            "impact": 1,
+            "seconds": 180,
+            "reach": 1.8,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "bronze_spear",
+            "impact": 1,
+            "seconds": 180,
+            "reach": 1.8,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "iron_spear",
+            "impact": 1,
+            "seconds": 180,
+            "reach": 1.8,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "steel_spear",
+            "impact": 1,
+            "seconds": 180,
+            "reach": 1.8,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "skysteel_spear",
+            "impact": 1,
+            "seconds": 180,
+            "reach": 1.8,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "orichalcum_spear",
+            "impact": 1,
+            "seconds": 180,
+            "reach": 1.8,
+            "recoverySeconds": 0
+          }
         ]
       },
       "salvage": {

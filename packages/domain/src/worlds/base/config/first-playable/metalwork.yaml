@@ -14,7 +14,7 @@ working:
     tools:
       - role: hammer
         quantity: 1
-        allowedItems: [stone, bronze_hammer, iron_hammer, steel_hammer, skysteel_hammer]
+        allowedItems: [stone, metal:hammer]
 
 # Gives back half of the bars, rounded down. What would give back none can't be melted.
 melting:
@@ -77,7 +77,7 @@ metals:
     makes: *common
   - id: skysteel
     name: Skysteel
-    description: Skysteel is blue-black with pale ripples, and nothing takes a keener edge.
+    description: Skysteel is blue-black with pale ripples, and no other metal is as hard.
     bar: skysteel_bar
     working: forging
     toolSpeed: 3.5

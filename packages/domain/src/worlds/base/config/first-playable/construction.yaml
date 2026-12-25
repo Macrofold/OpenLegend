@@ -312,15 +312,8 @@ boundary:
       - stone_tool
       - flint_axe
       - stone_axe
-      - bronze_axe
-      - iron_axe
-      - steel_axe
-      - skysteel_axe
-      - bronze_knife
-      - iron_knife
-      - steel_knife
-      - skysteel_knife
-      - orichalcum_knife
+      - metal:axe
+      - metal:knife
     materials:
       post: timber
       panel: timber
@@ -439,15 +432,8 @@ boundary:
         - stone_tool
         - flint_axe
         - stone_axe
-        - bronze_axe
-        - iron_axe
-        - steel_axe
-        - skysteel_axe
-        - bronze_knife
-        - iron_knife
-        - steel_knife
-        - skysteel_knife
-        - orichalcum_knife
+        - metal:axe
+        - metal:knife
     damage:
       implementation: held-tool-impact
       label: Strike a boundary part
@@ -474,19 +460,17 @@ boundary:
           seconds: 180
           reach: 1.5
           recoverySeconds: 0
-        - { definition: bronze_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
-        - { definition: iron_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
-        - { definition: steel_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
-        - { definition: skysteel_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
-        - { definition: bronze_hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
-        - { definition: iron_hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
-        - { definition: steel_hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
-        - { definition: skysteel_hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: metal:axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: metal:hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: metal:pick, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: metal:mace, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: metal:battle_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
         - definition: spear
           impact: 1
           seconds: 180
           reach: 1.8
           recoverySeconds: 0
+        - { definition: metal:spear, impact: 1, seconds: 180, reach: 1.8, recoverySeconds: 0 }
     salvage:
       footprint:
         width: 0.5

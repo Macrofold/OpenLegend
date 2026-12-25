@@ -16,14 +16,16 @@ impl MoveAdvanceCursor {
             .target_id
             .as_deref()
             .ok_or(ExecutionError::Invariant)?;
-        let target = core.state.physical.entities.get(target).filter(|_| visible);
-        if let Some((piece, _)) = target.and_then(|target| take_down::piece(core.state, target)) {
-            let problem = target.and_then(|target| {
-                take_down::problem(core.state, &self.actor_id, target, piece)
-            });
+        let target = core.state.physical.entities.get(target);
+        let placed = target.and_then(|target| Some((target, take_down::piece(core.state, target)?.0)));
+        if target.is_none() || placed.is_some() && !visible {
+            return self.advance_take_down(core, Some(take_down::lost()));
+        }
+        if let Some((target, piece)) = placed {
+            let problem = take_down::problem(core.state, &self.actor_id, target, piece);
             return self.advance_take_down(core, problem);
         }
-        let target = target.filter(|target| harvest::fresh(target));
+        let target = target.filter(|target| visible && harvest::fresh(target));
         let Some(remains) = target.and_then(|target| target.remains.as_ref()) else {
             self.fail(harvest::FAILED)?;
             return self.drive(core, None);
@@ -163,6 +165,7 @@ impl MoveAdvanceCursor {
         let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;
         let piece = action.target_id.clone().ok_or(ExecutionError::Invariant)?;
         core.remove_taken_down_piece(&piece)?;
+        self.binding.geometry_revision = core.state.geometry_revision();
         self.phase = Phase::Finish;
         Ok(())
     }

@@ -11,10 +11,9 @@ pub struct RuntimeManufactureOffer<'a> {
     pub sequence: u64,
     pub paused: bool,
     pub can_act: bool,
-    pub missing: Option<(u64, &'a JsText)>,
-    pub missing_tool: bool,
-    /// The piece this work needs and the person isn't standing at.
-    pub missing_station: Option<JsText>,
+    /// What this person lacks for it, as a whole sentence: the piece to work at, a tool,
+    /// materials, or room to use a container that is still full.
+    pub problem: Option<JsText>,
     tool: Option<&'a manufacturing::ToolBinding>,
     installed: &'a crate::simulation::InstalledWorld,
     method: &'a manufacturing::InstalledMethod,
@@ -283,19 +282,16 @@ impl<'a> ManufactureOffers<'a> {
         let stock =
             manufacturing::materials(state, self.actor, method, ToolRequest::Offer, self.budget)
                 .map_err(manufacture_refusal)?;
-        let (missing, missing_tool, tool) = match &stock {
-            MaterialChoice::Available(stock) => (None, false, stock.tool.as_ref()),
-            MaterialChoice::Missing(row) | MaterialChoice::Full(row) => (
-                Some((
-                    row.quantity,
-                    &state.installed.retained.items[&row.definition_id]
-                        .named
-                        .name,
-                )),
-                false,
-                None,
-            ),
-            MaterialChoice::MissingTool => (None, true, None),
+        let definitions = &state.installed.retained;
+        let (tool, problem) = match &stock {
+            MaterialChoice::Available(stock) => (stock.tool.as_ref(), None),
+            MaterialChoice::Full(row) => (None, Some(manufacturing::full_material(definitions, row))),
+            MaterialChoice::Missing(row) => {
+                (None, Some(manufacturing::missing_material(definitions, row)))
+            }
+            MaterialChoice::MissingTool => {
+                (None, Some("You need an available tool for this recipe.".into()))
+            }
         };
         use_offer(RuntimeManufactureOffer {
             name: &method.name,
@@ -303,11 +299,10 @@ impl<'a> ManufactureOffers<'a> {
             sequence: state.physical.header.sequence,
             paused: state.physical.header.paused,
             can_act: self.can_act,
-            missing,
-            missing_tool,
-            missing_station: method.station.as_deref()
+            problem: method.station.as_deref()
                 .filter(|kind| !self.stations.contains(kind))
-                .and_then(|kind| crate::hearth::missing_station(&state.installed.retained, kind)),
+                .and_then(|kind| crate::hearth::missing_station(definitions, kind))
+                .or(problem),
             tool,
             installed: &state.installed,
             method,

@@ -20,7 +20,7 @@ The first version of the shared rules needs only what trees use. Rock and buildi
 **Mike's choice.** The alternative was a few marked trees among scenery.
 
 - **It keeps a simple promise.** Players never test a tree to see whether it counts.
-- **Trunks that block walking cost a lot.** The larger current map has 971 reachable trees. Today's limit for solid obstacles on a map is 400. Cutting, falling and regrowth don't depend on solid trunks, so those come first, and [solid trunks are measured on their own](../../projects/destructible-environment-tech-design.md#experiments).
+- **Trunks that block walking cost a lot.** The larger current map has 963 reachable trees. Today's limit for solid obstacles on a map is 400. Cutting, falling and regrowth don't depend on solid trunks, so those come first, and [solid trunks are measured on their own](../../projects/destructible-environment-tech-design.md#experiments).
 - **It makes the woods matter.** Cover, routes and views change when trees go.
 
 **If the cost proves too high,** thin the woods or make fewer, larger trees before making some of them fake.

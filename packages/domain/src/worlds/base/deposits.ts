@@ -163,6 +163,10 @@ export function crowdsDeposit(item: SceneryInstance, deposits: readonly SceneryI
   );
 }
 
+/** The seed in `opening.yaml`, whose map the spots were picked on. Another seed moves trees and slopes, so a spot that
+ * no longer fits is left out there. */
+const AUTHORED_SEED = 73;
+
 export function placeDeposits(
   deposits: Deposits,
   map: {
@@ -204,9 +208,10 @@ export function placeDeposits(
       const crowding = [...workable, ...placed].find((item) => crowdsDeposit(item, [deposit]));
       if (rise > STEEPEST * 2 * reach) bad.push(`${at} is too steep`);
       else if (crowding) bad.push(`${at} is too close to ${crowding.id}`);
-      placed.push(deposit);
+      else placed.push(deposit);
     }
   }
-  if (bad.length) throw new Error(`These deposits need better spots: ${bad.join('; ')}.`);
+  if (bad.length && map.seed === AUTHORED_SEED)
+    throw new Error(`These deposits need better spots: ${bad.join('; ')}.`);
   return placed;
 }

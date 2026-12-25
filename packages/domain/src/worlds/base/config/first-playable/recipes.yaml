@@ -24,7 +24,7 @@ methods:
     retainedTools:
       - role: hammer
         quantity: 1
-        allowedItems: &hammers [stone, bronze_hammer, iron_hammer, steel_hammer, skysteel_hammer]
+        allowedItems: &hammers [stone, metal:hammer]
     outputs:
       - { port: cutter, item: stone_tool, quantity: 1 }
     learning: authored-elementary
@@ -41,21 +41,7 @@ methods:
       - role: cutting-tool
         quantity: 1
         allowedItems:
-          &cutting-tools [
-            stone_tool,
-            knife,
-            flint_axe,
-            stone_axe,
-            bronze_axe,
-            iron_axe,
-            steel_axe,
-            skysteel_axe,
-            bronze_knife,
-            iron_knife,
-            steel_knife,
-            skysteel_knife,
-            orichalcum_knife,
-          ]
+          &cutting-tools [stone_tool, knife, flint_axe, stone_axe, metal:axe, metal:knife]
     outputs:
       - { port: club, item: wooden_club, quantity: 1 }
     learning: authored-elementary

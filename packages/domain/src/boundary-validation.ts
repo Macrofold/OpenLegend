@@ -32,7 +32,7 @@ import {
 import { tracksMaterialOrigins, validateMaterialInventoryRule } from './material-inventory.js';
 
 /** Each kind is one more look through a person's belongings when they plan this work. */
-const BOUNDARY_TOOL_KINDS = 16;
+const BOUNDARY_TOOL_KINDS = 32;
 export function boundaryMaterialDefinitionValid(
   definition: ItemDefinition,
   family: GroundedPanelFamily,

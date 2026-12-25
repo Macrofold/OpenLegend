@@ -80,7 +80,7 @@ Taking down is the same act as harvesting: walk to a thing, work on it, receive 
 
 ### Materials are spent at the end
 
-Today a craft spends its materials when it starts, and stopping loses them. That would make one interruption cost six steel bars.
+Stopping a craft costs nothing. If the materials were spent at the start, one interruption could cost six steel bars.
 
 - `prepare_craft` still checks that everything is there, and still holds the kept tool.
 - `advance_craft` selects the materials again when the work ends, records where they came from, spends them and produces the result in one step.

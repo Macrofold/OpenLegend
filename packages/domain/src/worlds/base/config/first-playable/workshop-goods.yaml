@@ -403,15 +403,8 @@ methods:
           - knife
           - flint_axe
           - stone_axe
-          - bronze_axe
-          - iron_axe
-          - steel_axe
-          - skysteel_axe
-          - bronze_knife
-          - iron_knife
-          - steel_knife
-          - skysteel_knife
-          - orichalcum_knife
+          - metal:axe
+          - metal:knife
     outputs:
       - { port: planks, item: plank, quantity: 2 }
     learning: authored-player

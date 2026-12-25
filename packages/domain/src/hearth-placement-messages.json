@@ -40,7 +40,7 @@
   },
   "missingMaterial": {
     "code": "missing-material",
-    "message": "You need {need} {material} and have {have}."
+    "message": "You need {need} × {material} and have {have}."
   },
   "permission": {
     "code": "construction-permission",
@@ -70,7 +70,7 @@
   },
   "tooMuchWall": {
     "code": "too-much-wall",
-    "message": "This world can't hold any more walls. Take apart one that nobody needs first."
+    "message": "This world can't hold any more walls. Take down one that nobody needs first."
   },
   "takeDown": {
     "label": "Take down",
@@ -80,6 +80,7 @@
     "started": "began taking down {piece}.",
     "completed": "took down {piece}.",
     "notBuilder": "Someone else built this.",
-    "inUse": "Someone is working here. Wait until they finish."
+    "inUse": "Someone is working here. Wait until they finish.",
+    "lost": "It is gone, or you can no longer see it."
   }
 }

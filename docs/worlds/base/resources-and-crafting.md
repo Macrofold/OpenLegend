@@ -23,7 +23,7 @@ Work is in game seconds with the softest tool that bites. [Faster tools](#tools)
 
 **Where they lie on the main map.** Copper stands at the Stone Bank, in reach of the camp. Iron lies along the middle of the valley and near the outer supplies. Tin is past them, at the far end. Silver and gold lie apart in the south and the north-east. The two fallen stars and the mountain copper are in the outer country where wolves and bears roam.
 
-**Is it enough?** All the iron makes 96 bars. A full set of tools, one weapon, armor and a shield takes 25, and an anvil 5. That equips three or four people. Forty-eight copper and 16 tin make 64 bars of bronze, so tin sets the limit. The two stars make 8 bars of skysteel, enough for a sword, an axe and a pick. Nine mountain copper make 8 bars of orichalcum, enough for a breastplate and a knife.
+**Is it enough?** All the iron makes 96 bars. A full set of tools, one weapon, armor and a shield takes 25, and an anvil 5. That equips three or four people. Forty-eight copper and 16 tin make 64 bars of bronze, so copper and tin run out together. The two stars make 8 bars of skysteel, enough for a sword, an axe and a pick. Nine mountain copper make 8 bars of orichalcum, enough for a breastplate and a knife.
 
 ## Clay
 

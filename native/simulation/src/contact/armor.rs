@@ -5,12 +5,18 @@
 use crate::host::retained_size::heap_record;
 use crate::simulation::SimulationState;
 use crate::text::JsText;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-/// The least part of a blow that reaches the body, so nobody is untouchable.
-const LEAST_THROUGH: f64 = 0.25;
-/// A blunt blow carries through a plate that would turn an edge.
-const BLUNT_STOPPED: f64 = 0.5;
+/// How this world's armor treats every blow.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct ArmorRules {
+    /// The least part of a blow that reaches the body, so nobody is untouchable.
+    least_through: f64,
+    /// Part of its usual protection that armor keeps against a blunt blow.
+    blunt_stopped: f64,
+}
+heap_record!(ArmorRules {});
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -50,6 +56,12 @@ pub(crate) fn after_armor(
     blunt: bool,
     harm: f64,
 ) -> Softened {
+    let unprotected = Softened { harm, stopped: 0.0, note: None };
+    let Some(rules) = state.installed.body_policy.as_ref()
+        .and_then(|policy| policy.value().combat.as_ref()?.armor.as_ref())
+    else {
+        return unprotected;
+    };
     let items = &state.installed.retained.items;
     let mut stops = 0.0;
     let mut piece = None;
@@ -70,9 +82,9 @@ pub(crate) fn after_armor(
         }
     }
     if blunt {
-        stops *= BLUNT_STOPPED;
+        stops *= rules.blunt_stopped;
     }
-    let left = (harm - stops).max(harm * LEAST_THROUGH).min(harm);
+    let left = (harm - stops).max(harm * rules.least_through).min(harm);
     let stopped = harm - left;
     let note = (stopped > 0.0).then(|| {
         let shown = |amount: f64| (amount * 10.0).round() / 10.0;

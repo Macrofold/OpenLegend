@@ -20,6 +20,7 @@ pub(crate) struct Copy {
     completed: String,
     not_builder: String,
     in_use: String,
+    lost: String,
 }
 
 /// What the choice says to this person.
@@ -41,6 +42,11 @@ pub(crate) fn piece<'a>(state: &'a SimulationState, target: &Entity) -> Option<(
     Some((definition, definition.take_down_seconds?))
 }
 
+/// Someone else took it, or the worker can't see it any more.
+pub(crate) fn lost() -> &'static str {
+    &messages().take_down.lost
+}
+
 /// Why this person can't take it down now, or nothing.
 pub(crate) fn problem(
     state: &SimulationState,
@@ -60,7 +66,7 @@ pub(crate) fn problem(
     let physical = &state.physical;
     physical.bodies.any_body(at, reach, |handle| {
         physical.entities.resolve(handle).is_some_and(|person| {
-            person.world_position().is_some_and(|feet| {
+            person.id != actor && person.world_position().is_some_and(|feet| {
                 (feet.x - at.x).hypot(feet.z - at.z) <= reach
                     && (feet.y - at.y).abs() <= STATION_LEVEL_METRES
             }) && person.actor.as_ref()

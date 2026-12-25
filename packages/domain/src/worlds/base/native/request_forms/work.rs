@@ -201,6 +201,10 @@ fn batches(
         else {
             return Ok(None);
         };
+        let here = state.physical.entities.get(actor).ok_or(ExecutionError::MissingActor)?;
+        if crate::manufacturing::missing_station(state, here, method).is_some() {
+            return Ok(None);
+        }
         let crate::manufacturing::MaterialChoice::Available(stock) =
             crate::manufacturing::materials(
                 state,
