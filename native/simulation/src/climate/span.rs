@@ -3,6 +3,7 @@
 //! again only when the next stretch begins.
 use super::{Air, Climate, FlashPlace, SECONDS_PER_HOUR, ground::Ground, ground::STEP_SECONDS};
 use crate::geometry::GeometryMap;
+use crate::state::Point;
 use serde::{Serialize, Serializer};
 use std::sync::{Arc, PoisonError};
 
@@ -93,6 +94,8 @@ enum LightningView {
 struct Scorch {
     id: u64,
     at: f64,
+    /// When it has faded away.
+    until: f64,
     x: f64,
     y: f64,
     z: f64,
@@ -105,6 +108,23 @@ pub struct WeatherSpan {
     /// Flashes of this stretch and any strike already giving its warning.
     lightning: Vec<LightningView>,
     scorches: Vec<Scorch>,
+}
+
+impl WeatherSpan {
+    /// The foot of each target whose warning is running.
+    pub(crate) fn about_to_strike(&self, now: f64) -> impl Iterator<Item = Point> + '_ {
+        self.lightning.iter().filter_map(move |flash| match *flash {
+            LightningView::Strike {
+                at,
+                warns_at,
+                x,
+                y,
+                z,
+                ..
+            } if (warns_at..at).contains(&now) => Some(Point { x, y, z }),
+            _ => None,
+        })
+    }
 }
 
 impl Climate {
@@ -141,16 +161,14 @@ impl Climate {
                 },
             })
             .collect();
+        let lasts = self.lightning.scorch_hours * SECONDS_PER_HOUR;
         let scorches = self
-            .strikes(
-                end - self.lightning.scorch_hours * SECONDS_PER_HOUR,
-                end,
-                map,
-            )
+            .strikes(end - lasts, end, map)
             .filter_map(|flash| match flash.place {
                 FlashPlace::Strike { position, .. } => Some(Scorch {
                     id: flash.period,
                     at: flash.at,
+                    until: flash.at + lasts,
                     x: position.x,
                     y: position.y,
                     z: position.z,

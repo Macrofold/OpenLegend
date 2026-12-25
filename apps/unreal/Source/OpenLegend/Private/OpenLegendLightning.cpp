@@ -345,7 +345,7 @@ void UOpenLegendLightning::ShowTree(const FOpenLegendWeatherFrame& Frame, const 
         ShowEmbers(Crackle, &Fall);
         // It breathes slowly. A flicker would be a flash of its own.
         const float Breath = .85f + .15f * float(FMath::Sin(Frame.Motion * 5.));
-        Brightness = (.12f + 1.1f * Share * Share) * Breath;
+        Brightness = (.4f + 3.6f * Share * Share) * Breath;
         Radius = 460.f;
         Lamp = Beside(Next->Foot, FMath::Min(320.f, Height * (.12f + .4f * Share)));
     }
@@ -383,7 +383,7 @@ void UOpenLegendLightning::ShowTree(const FOpenLegendWeatherFrame& Frame, const 
     TreeLight->SetIntensity(Brightness);
 }
 
-UDecalComponent* UOpenLegendLightning::NewScar(const FVector& Place, const FRotator& Into, const FVector& HalfSize)
+UDecalComponent* UOpenLegendLightning::NewScar(const FVector& Place, const FRotator& Into, const FVector& HalfSize, bool bBark)
 {
     auto* Paint = LoadOpenLegendWeatherAsset<UMaterialInterface>(TEXT("Scorch"));
     if (!Paint) return nullptr;
@@ -392,7 +392,9 @@ UDecalComponent* UOpenLegendLightning::NewScar(const FVector& Place, const FRota
     Scar->SetAbsolute(true, true, true);
     Scar->DecalSize = HalfSize;
     Scar->SetFadeScreenSize(.0005f);
-    Scar->SetDecalMaterial(UMaterialInstanceDynamic::Create(Paint, Scar));
+    auto* Mark = UMaterialInstanceDynamic::Create(Paint, Scar);
+    Mark->SetScalarParameterValue(TEXT("Bark"), bBark ? 1.f : 0.f);
+    Scar->SetDecalMaterial(Mark);
     Scar->SetWorldLocationAndRotation(Place, Into);
     Scar->RegisterComponent();
     return Scar;
@@ -421,16 +423,18 @@ void UOpenLegendLightning::ShowScars(const FOpenLegendWeatherFrame& Frame, const
         if (!Scar)
         {
             FRandomStream Chance(int32(GetTypeHash(Scorch->Id)));
-            const double Size = Chance.FRandRange(82.f, 118.f);
+            // Wide enough to pass the roots, which cover more than half a metre.
+            const double Size = Chance.FRandRange(130.f, 175.f);
             // A decal faces along its own X axis.
             FVector Out = (-Frame.Gaze.Vector()).GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
             Out = Out.RotateAngleAxis(Chance.FRandRange(-50.f, 50.f), FVector::UpVector);
             Scar = &Scars.Add(Scorch->Id);
-            Scar->Ground = NewScar(Scorch->Foot, FRotator(-90., Chance.FRandRange(0.f, 360.f), 0.), FVector(55., Size, Size * .86));
-            // A long burn down the near half of the trunk.
-            Scar->Trunk = NewScar(Scorch->Foot + Out * 27. + FVector(0., 0., 165.), (-Out).Rotation(), FVector(29., 15., 190.));
+            Scar->Ground = NewScar(Scorch->Foot, FRotator(-90., Chance.FRandRange(0.f, 360.f), 0.), FVector(55., Size, Size * .86), false);
+            // Down the near half of the trunk. Black on dark wet bark cannot be seen, bare wood can.
+            Scar->Trunk = NewScar(Scorch->Foot + Out * 38. + FVector(0., 0., 190.), (-Out).Rotation(), FVector(44., 21., 200.), true);
         }
-        const float Strength = EaseIn(0.f, 36.f, float(Frame.GameSeconds - Scorch->At));
+        const float Strength = EaseIn(0.f, 36.f, float(Frame.GameSeconds - Scorch->At))
+            * EaseIn(0.f, .5f, float((Scorch->Until - Frame.GameSeconds) / FMath::Max(1., Scorch->Until - Scorch->At)));
         for (const auto& Part : {Scar->Ground, Scar->Trunk})
             if (auto* Paint = Part.IsValid() ? Cast<UMaterialInstanceDynamic>(Part->GetDecalMaterial()) : nullptr)
                 Paint->SetScalarParameterValue(TEXT("Strength"), Strength);
@@ -447,14 +451,16 @@ void UOpenLegendLightning::ShowScars(const FOpenLegendWeatherFrame& Frame, const
         Fall.Kind = FOpenLegendFall::Smoke;
         Fall.Center = Burnt[I]->Foot;
         Fall.Share = 1.f;
-        Fall.Box = FVector(34., 34., 240.);
+        // From the trunk to well over the crown. The usual camera cannot see the foot of a tree.
+        Fall.Box = FVector(40., 40., 420.);
         Fall.Clock = FMath::Fmod(Frame.Motion, 6000.);
         Fall.Speed = FVector(Frame.WindToward * (40. + 70. * FMath::Min(Frame.Air.WindMetres, 12.f)),
-            430. / (1. + .10 * Frame.Air.WindMetres));
-        Fall.Width = 210.f;
-        Fall.Opacity = .24f * EaseIn(0.f, 60.f, float(Age)) * (1.f - EaseIn(1500.f, float(SmokeGameSeconds), float(Age)))
+            950. / (1. + .10 * Frame.Air.WindMetres));
+        Fall.Width = 330.f;
+        Fall.Opacity = .42f * EaseIn(0.f, 60.f, float(Age)) * (1.f - EaseIn(1500.f, float(SmokeGameSeconds), float(Age)))
             * (1.f - .4f * Frame.Air.Rain);
-        Fall.Tint = FLinearColor(.30f, .29f, .28f, 0.f);
+        // Mostly steam, so it is paler than the wood behind it.
+        Fall.Tint = FLinearColor(.70f, .69f, .67f, 0.f);
         ShowEmbers(Smoke + I, &Fall);
     }
 }

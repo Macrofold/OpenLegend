@@ -70,19 +70,21 @@ void UOpenLegendSnowTrail::Stepped(const FVector& Foot, float RadiusCentimetres,
         return;
     }
     const double Stride = FMath::Clamp(1.5 * RadiusCentimetres, 9., 46.);
-    if (Nearest < Stride * Stride) return;
-
     const FVector2D Along = (At - Walker->Foot).GetSafeNormal();
     const FVector2D Across(-Along.Y, Along.X);
-    Walker->Foot = At;
-    Walker->bLeft = !Walker->bLeft;
     // Thin snow shows a print. Deep snow is also ploughed aside by the legs.
     const float Depth = FMath::Min(1.f, .45f + Snow / 12.f);
-    const float Ploughed = .42f * FMath::SmoothStep(9.f, 28.f, Snow);
-    if (Ploughed > 0.f)
-        Press(At - Along * (.5 * Stride), Along, float(Stride), RadiusCentimetres * .85f, Ploughed);
-    Press(At + Across * (RadiusCentimetres * (Walker->bLeft ? .38 : -.38)), Along,
-        FMath::Clamp(.56f * RadiusCentimetres, 4.5f, 24.f), FMath::Clamp(.30f * RadiusCentimetres, 3.5f, 14.f), Depth);
+    const float Ploughed = .5f * FMath::SmoothStep(6.f, 24.f, Snow);
+    // One slow frame can carry a walker over several strides, and each leaves its step.
+    for (double Way = FMath::Sqrt(Nearest); Way >= Stride; Way -= Stride)
+    {
+        Walker->Foot += Along * Stride;
+        Walker->bLeft = !Walker->bLeft;
+        if (Ploughed > 0.f)
+            Press(Walker->Foot - Along * (.5 * Stride), Along, float(Stride), RadiusCentimetres * .85f, Ploughed);
+        Press(Walker->Foot + Across * (RadiusCentimetres * (Walker->bLeft ? .38 : -.38)), Along,
+            FMath::Clamp(.60f * RadiusCentimetres, 4.5f, 24.f), FMath::Clamp(.30f * RadiusCentimetres, 3.5f, 14.f), Depth);
+    }
 }
 
 void UOpenLegendSnowTrail::Press(const FVector2D& At, const FVector2D& Along, float HalfLong, float HalfWide, float Depth)
@@ -107,7 +109,8 @@ void UOpenLegendSnowTrail::Press(const FVector2D& At, const FVector2D& Along, fl
         const float Long = float(Off.Dot(Along)) / HalfLong;
         const float Wide = float(Off.X * Along.Y - Off.Y * Along.X) / HalfWide;
         const float Range = FMath::Sqrt(Long * Long + Wide * Wide);
-        const float Hollow = Depth * (1.f - FMath::SmoothStep(.55f, 1.1f, Range));
+        // Rounded all the way down. A flat floor with steep walls is lit as a dark ring.
+        const float Hollow = Depth * (1.f - FMath::SmoothStep(0.f, 1.2f, Range));
         const float Rim = .75f * Depth * FMath::SmoothStep(.8f, 1.15f, Range)
             * (1.f - FMath::SmoothStep(1.15f, RimReach, Range));
         uint8* Mark = &Marks[(Y * TrailSide + X) * 2];

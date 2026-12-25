@@ -498,6 +498,7 @@ public:
         SLATE_EVENT(FSimpleDelegate, OpenStory)
         SLATE_ARGUMENT(TFunction<FVector2D()>, WorkspaceSize)
         SLATE_ARGUMENT(TFunction<double()>, HotbarClearance)
+        SLATE_ATTRIBUTE(bool, ShowCaption)
         SLATE_ATTRIBUTE(bool, ShowOpening)
         SLATE_ARGUMENT(TSharedPtr<SBox>, TightIntroduction)
         SLATE_ARGUMENT(TFunction<FVector2D()>, FittedConditionCorner)
@@ -528,7 +529,13 @@ public:
                         const double Left = (Size().X - Width()) * .5;
                         if (Corner.X > Left) Top = FMath::Max(Top, Corner.Y + 12.);
                     }
-                    return FMargin(0, Top, 0, 0); }))[
+                    return FMargin(0, Top, 0, 0); }))[SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,12)[
+                    SAssignNew(Warning,SBox).Visibility(EVisibility::Collapsed)
+                    .WidthOverride_Lambda([Width]{return FOptionalSize(Width());})[
+                    SNew(SJadePane).Filigree(true).Padding(FMargin(24,14))[SAssignNew(WarningLine,STextBlock)
+                        .Font(S.Narration(15.f)).Justification(ETextJustify::Center).AutoWrapText(true).ColorAndOpacity(S.Ink)]]]
+                +SVerticalBox::Slot().AutoHeight()[
                 SAssignNew(FloatingIntroduction,SBox).WidthOverride_Lambda([Width]{return FOptionalSize(Width());})[
                 SAssignNew(Opening,SBox)
                     .Visibility_Lambda([this]{
@@ -557,7 +564,7 @@ public:
                         +SVerticalBox::Slot().AutoHeight()[SAssignNew(IntroArea,SBox)
                             .MaxDesiredHeight_Lambda([Size]{return FOptionalSize(FMath::Max(32.,Size().Y*.3-64.));})[
                             SNew(SScrollBox)+SScrollBox::Slot().Padding(0,8,0,0)[
-                                SAssignNew(Intro,STextBlock).Font(S.Body(10.5f)).LineHeightPercentage(1.2f).AutoWrapText(true)]]]]]]]
+                                SAssignNew(Intro,STextBlock).Font(S.Body(10.5f)).LineHeightPercentage(1.2f).AutoWrapText(true)]]]]]]]]
             +SOverlay::Slot().HAlign(HAlign_Right)
                 .VAlign(VAlign_Top)
                 .Padding(TAttribute<FMargin>::CreateLambda([this,Size,Compact,Bar]{
@@ -568,6 +575,8 @@ public:
                     }
                     return FMargin(0,24,(Size().X-FMath::Min(640.,Size().X*.4))*.5,0);
                 }))[
+                SNew(SBox).Visibility_Lambda([Show=A._ShowCaption]{
+                    return Show.Get() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;})[
                 SAssignNew(Caption,SBox).WidthOverride_Lambda([Size,Compact]{
                     return FOptionalSize(FMath::Min(640.,Compact()?FMath::Max(1.,Size().X-84.):Size().X*.4));})[
                     SNew(SJadePane).Filigree(true).Padding_Lambda([Compact]{return Compact()?FMargin(12,8):FMargin(24,16);})[SNew(SVerticalBox)
@@ -578,7 +587,7 @@ public:
                                 .Text(FText::FromString(TEXT("Read your story"))).OnClicked_Lambda([this,Open=A._OpenStory]{
                                     Hide();Open.ExecuteIfBound();return FReply::Handled();})]
                             +SHorizontalBox::Slot().AutoWidth()[IconButton(TEXT("ui-close"),TEXT("Dismiss narrator"),
-                                FSimpleDelegate::CreateSP(SharedThis(this),&SWorldNotices::Hide))]]]]]
+                                FSimpleDelegate::CreateSP(SharedThis(this),&SWorldNotices::Hide))]]]]]]
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[SAssignNew(Performance,STextBlock)
                 .TextStyle(&S.Label).Visibility_Lambda([]{return OpenLegendShowFrameRate()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
                 .Text_Lambda([]{return FText::FromString(FString::Printf(TEXT("%.0f FPS"),1. / FMath::Max(0.001, FApp::GetDeltaTime())));})]];
@@ -618,9 +627,24 @@ private:
     void DismissIntroduction(){OpeningState.Origin.Reset();bDismissed=true;}
     void Disclosure(){IntroArea->SetVisibility(bExpanded?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);}
     void Hide(){Remaining=0;Caption->SetVisibility(EVisibility::Collapsed);}
+    // It stays until the danger has passed or the player has left its reach, so nothing times it.
+    void RefreshWarning(const FObject& View)
+    {
+        const auto Words=String(Object(Object(View,TEXT("clock")),TEXT("weather")),TEXT("warning"));
+        if (SameWireText(Words,LastWarning)) return;
+        LastWarning=Words;
+        Warning->SetVisibility(Words.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
+        if (Words.IsEmpty()) return;
+        WarningLine->SetText(FText::FromString(Words));
+#if WITH_ACCESSIBILITY
+        const auto Handler=FSlateApplication::Get().GetAccessibleMessageHandler();
+        if (Handler->IsActive()) Handler->MakeAccessibleAnnouncement(Words);
+#endif
+    }
     void Refresh()
     {
         const auto View=Session.IsValid()?Session->GetView():nullptr;
+        RefreshWarning(View);
         const auto Access=Object(View,TEXT("access"));
         const FString Scope=String(Access,TEXT("scope"));
         const auto Narrator=Object(View,TEXT("narrator"));
@@ -697,13 +721,13 @@ private:
         Hide();Timer.Reset();return EActiveTimerReturnType::Stop;
     }
     TWeakObjectPtr<UOpenLegendSession> Session;
-    TSharedPtr<SBox> Opening,FloatingIntroduction,IntroArea,Caption;
+    TSharedPtr<SBox> Opening,FloatingIntroduction,IntroArea,Caption,Warning;
     TWeakPtr<SBox> TightIntroduction;
     TFunction<bool()> IsTight;
-    TSharedPtr<STextBlock> Intro,Line,Performance;
+    TSharedPtr<STextBlock> Intro,Line,Performance,WarningLine;
     TSharedPtr<FJsonValue> IntroductionSource;
     TWeakPtr<FActiveTimerHandle> Timer;
-    FString LastId,LastScope;
+    FString LastId,LastScope,LastWarning;
     struct FOpeningState
     {
         FString World, Timeline, Actor;
@@ -814,10 +838,10 @@ TSharedRef<SWidget> MakeOpenLegendHudOverview(TSharedRef<SWidget> Character, TSh
     TFunction<double()> FooterClearance)
 { return SNew(SHudOverview, Character, Map, Introduction, Tight, Insets).FooterClearance(MoveTemp(FooterClearance)); }
 TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSimpleDelegate OpenStory,
-    TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance, TAttribute<bool> ShowOpening,
-    TSharedRef<SBox> TightIntroduction, TFunction<FVector2D()> FittedConditionCorner)
+    TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance, TAttribute<bool> ShowCaption,
+    TAttribute<bool> ShowOpening, TSharedRef<SBox> TightIntroduction, TFunction<FVector2D()> FittedConditionCorner)
 { return SNew(SWorldNotices).Session(&Session).OpenStory(OpenStory).WorkspaceSize(MoveTemp(WorkspaceSize))
-    .HotbarClearance(MoveTemp(HotbarClearance)).ShowOpening(ShowOpening).TightIntroduction(TightIntroduction)
+    .HotbarClearance(MoveTemp(HotbarClearance)).ShowCaption(ShowCaption).ShowOpening(ShowOpening).TightIntroduction(TightIntroduction)
     .FittedConditionCorner(MoveTemp(FittedConditionCorner)); }
 void VisitOpenLegendNotices(const SWidget& Widget, TFunctionRef<void(const TSharedPtr<SWidget>&)> Visit)
 {

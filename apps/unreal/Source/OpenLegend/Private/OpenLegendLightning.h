@@ -73,7 +73,7 @@ private:
     void ShowBolts(const FOpenLegendWeatherFrame& Frame, float Real);
     void ShowTree(const FOpenLegendWeatherFrame& Frame, const TArray<FOpenLegendFlash>& Flashes);
     void ShowScars(const FOpenLegendWeatherFrame& Frame, const TArray<FOpenLegendScorch>& Scorches);
-    UDecalComponent* NewScar(const FVector& Place, const FRotator& Into, const FVector& HalfSize);
+    UDecalComponent* NewScar(const FVector& Place, const FRotator& Into, const FVector& HalfSize, bool bBark);
     void ShowEmbers(int32 Section, const FOpenLegendFall* Fall);
 
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bolts;

@@ -163,7 +163,7 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame, float 
     const float Dripping = FMath::Max(Air.Rain, .4f * EaseIn(.45f, .95f, Air.GroundWet)) * EaseIn(-.5f, 1.5f, Air.Celsius);
     // Only a strong wind over dry, cold snow lifts it off the ground.
     const float Lifted = Frame.bCalm ? 0.f
-        : EaseIn(.35f, .9f, Cover) * EaseIn(7.f, 13.f, Air.WindMetres) * (1.f - EaseIn(-1.f, 1.f, Air.Celsius));
+        : EaseIn(.35f, .9f, Cover) * EaseIn(5.f, 10.f, Air.WindMetres) * (1.f - EaseIn(-1.f, 1.f, Air.Celsius));
     const bool bAny = Air.Rain > .002f || Air.Snow > .002f || Dripping > .01f || Lifted > .01f;
     if (!bAny)
     {
@@ -250,13 +250,15 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame, float 
         Snow.Share = FMath::Pow(Air.Snow, .75f) * Detail * FMath::Lerp(.35f, 1.f, Close);
         Snow.Fallen = SnowFallen;
         Snow.Speed = SnowSpeed;
-        Snow.Exposure = .018f;
-        // Still air grows big loose flakes. Wind breaks them up.
-        Snow.Width = FMath::Lerp(3.2f, 2.7f, FMath::Min(1.f, Air.WindMetres / 11.f)) * FMath::Lerp(1.f, .62f, Sleet);
+        // Still air grows big loose flakes. Wind breaks them up and draws them out. From the usual
+        // camera, white on white, only length and sweeping bands tell a blizzard from calm snowfall.
+        const float Driven = FMath::Min(1.f, Air.WindMetres / 11.f);
+        Snow.Exposure = FMath::Lerp(.018f, .040f, Driven * Driven);
+        Snow.Width = FMath::Lerp(3.2f, 2.7f, Driven) * FMath::Lerp(1.f, .62f, Sleet);
         Snow.Opacity = FMath::Min(1.f, FMath::Lerp(.84f, .58f, Sleet) * Firmer);
         Snow.Flutter = 9.f * Swirl * (1.f - .7f * Sleet);
         Snow.Eddies = Swirl * (1.f - .8f * Sleet) * (12.f + 4.5f * FMath::Min(Air.WindMetres, 14.f) * (.35f + .65f * Air.Gust));
-        Snow.Banding = Banding;
+        Snow.Banding = FMath::Lerp(Banding, .85f * Swirl, Driven * Driven);
         Snow.Tint = FMath::Lerp(FLinearColor(.92f, .95f, 1.f), FLinearColor(.72f, .78f, .84f), Sleet);
         Snow.Tint.A = SnowGlow;
         ShowLayer(SnowNear, Snow);
@@ -315,7 +317,7 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame, float 
         Drift.Fallen = SnowFallen;
         Drift.Width = 70.f;
         Drift.Length = 290.f;
-        Drift.Opacity = .20f * Lifted;
+        Drift.Opacity = .34f * Lifted;
         Drift.Banding = .8f * Gusts;
         Drift.Tint = FLinearColor(.86f, .90f, .96f, 0.f);
         ShowLayer(GroundSnow, Drift);

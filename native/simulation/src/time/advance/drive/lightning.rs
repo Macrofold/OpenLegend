@@ -13,16 +13,14 @@
 //! measurement for each body in reach. A slice without one costs a single deadline read.
 use super::*;
 use crate::body::{BodyAnswer, BodyStep, HealthChangeCursor};
-use crate::climate::{Climate, FlashPlace, StrikeRules};
-use crate::conditions::can_notice_internal_change;
+use crate::climate::{Climate, FlashPlace};
 use crate::events::{
     AudienceSelection, CompletedOccurrence, EmissionText, EventEmissionIntent, EventScope,
 };
 use crate::execution::{PendingStatusEnd, StatusEnd};
 use crate::reception::{SenseDefinition, point_sight_ray, sight_share};
-use crate::simulation::SimulationState;
-use crate::state::{Entity, Point};
-use crate::work::WorkMeters;
+use crate::state::Point;
+use crate::weather::metres_from_strike;
 
 const STRUCK: &str = "lightning-struck";
 const WARNING: &str = "lightning-warning";
@@ -429,13 +427,6 @@ impl Lightning {
         })
     }
 
-    /// Level metres from the foot, for a body on or near its ground.
-    fn metres_to(&self, body: &Entity, reach: f64) -> Option<f64> {
-        let place = body.world_position()?;
-        let metres = (place.x - self.foot.x).hypot(place.z - self.foot.z);
-        (metres < reach && (place.y - self.foot.y).abs() <= reach).then_some(metres)
-    }
-
     /// Tell one person that they stand where lightning is about to strike. It is their own
     /// feeling, so nobody else learns of it and it gives an NPC a reason to choose to move.
     fn warn(
@@ -449,23 +440,10 @@ impl Lightning {
         let Some(person) = core.state.physical.entities.resolve(handle) else {
             return Ok(None);
         };
-        let Some(place) = person.world_position() else {
-            return Ok(None);
-        };
-        // Someone asleep or unconscious cannot act on it, and an animal cannot be told.
-        // Someone the roof protects is safest where they are.
-        if !person.actively_participates()
-            || !person.has_memory()
-            || self.metres_to(person, strike.reach_metres).is_none()
-            || !can_notice_internal_change(&core.state.installed, person)?
-            || safe_under_roof(
-                core.state,
-                strike,
-                person,
-                place,
-                budget,
-                &mut core.journal.meters,
-            )?
+        let meters = Some(&mut core.journal.meters);
+        if !core
+            .state
+            .feels_strike(climate, person, self.foot, budget, meters)?
         {
             return Ok(None);
         }
@@ -511,7 +489,7 @@ impl Lightning {
         };
         let (Some(actor), Some(metres), Some(place)) = (
             entity.actor.as_ref().filter(|actor| actor.alive),
-            self.metres_to(entity, strike.reach_metres),
+            metres_from_strike(entity, self.foot, strike.reach_metres),
             entity.world_position(),
         ) else {
             return Ok(None);
@@ -526,26 +504,10 @@ impl Lightning {
         if loss < 1.0 {
             return Ok(None);
         }
-        let safe = safe_under_roof(
-            core.state,
-            strike,
-            entity,
-            place,
-            budget,
-            &mut core.journal.meters,
-        )?;
+        let meters = Some(&mut core.journal.meters);
+        let safe = core
+            .state
+            .safe_from_strike(climate, entity, place, budget, meters)?;
         Ok((!safe).then(|| (entity.id.clone(), loss)))
     }
-}
-
-fn safe_under_roof(
-    state: &SimulationState,
-    strike: &StrikeRules,
-    body: &Entity,
-    place: Point,
-    budget: &ByteBudget,
-    meters: &mut WorkMeters,
-) -> Result<bool, ExecutionError> {
-    let radius = body.ordinary_body_profile().radius;
-    Ok(state.roof_over(place, radius, budget, Some(meters))? >= strike.safe_under_roof)
 }

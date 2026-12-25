@@ -58,7 +58,7 @@ One climate covers the whole world. What reaches a particular spot differs becau
 While storm conditions last, flashes come at irregular intervals. More storm means more flashes. Most are **distant**: they light clouds and rumble from beyond the playable land and touch nothing. A few are **strikes** that hit a real point in the world.
 
 - A strike picks from places that stand out: tall trees and high ground. Taller means likelier. A tree on a ridge is the likeliest of all. Open low ground is never chosen while anything stands out.
-- A strike announces itself. For several real seconds the target crackles, sparks and glows faintly before the bolt. Anyone nearby has time to notice and move away. [What the player sees](seeing-and-hearing.md#lightning-and-thunder)
+- A strike announces itself. For several real seconds the target crackles, sparks and glows faintly before the bolt. Anyone nearby has time to notice and move away. A player in danger is also told in words on the screen until it has passed or they have moved away. [What the player sees](seeing-and-hearing.md#lightning-and-thunder)
 - A strike happens once. It leaves a scorch mark at the target that fades over days.
 - [What a strike does to people](living-with-weather.md#lightning-strikes).
 

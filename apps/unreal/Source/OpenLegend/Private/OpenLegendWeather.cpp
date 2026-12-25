@@ -204,7 +204,8 @@ bool UOpenLegendWeather::ReadReport(const FObject& NewReport)
         auto& Scorch = NewScorches.AddDefaulted_GetRef();
         double Id;
         FVector Foot;
-        if (!Number(Source, TEXT("id"), Id) || !Number(Source, TEXT("at"), Scorch.At) || !Point(Source, Foot)) return false;
+        if (!Number(Source, TEXT("id"), Id) || !Number(Source, TEXT("at"), Scorch.At)
+            || !Number(Source, TEXT("until"), Scorch.Until) || !Point(Source, Foot)) return false;
         Scorch.Id = int64(Id);
         Scorch.Foot = ToScene(Foot);
     }
@@ -474,6 +475,6 @@ void UOpenLegendWeather::PreviewFlash(bool bStrike)
     if (GetWorld()->LineTraceSingleByChannel(Ground, Flash.Foot + FVector(0., 0., 200.),
         Flash.Foot - FVector(0., 0., 1500.), ECC_Camera, FCollisionQueryParams(NAME_None, HitsTriangles)))
         Flash.Foot = Ground.ImpactPoint;
-    Scorches.Add({Flash.Id, Flash.At, Flash.Foot});
+    Scorches.Add({Flash.Id, Flash.At, Flash.At + 3. * 86400., Flash.Foot});
 }
 #endif

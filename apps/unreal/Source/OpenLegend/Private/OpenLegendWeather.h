@@ -66,6 +66,7 @@ struct FOpenLegendScorch
 {
     int64 Id = 0;
     double At = 0.;
+    double Until = 0.; // Faded away by then.
     FVector Foot = FVector::ZeroVector;
 };
 

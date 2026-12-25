@@ -18,8 +18,8 @@ TSharedRef<SWidget> MakeOpenLegendHudOverview(TSharedRef<SWidget> Character, TSh
     TSharedRef<SBox> Introduction, TAttribute<bool> Tight, TAttribute<FMargin> Insets,
     TFunction<double()> FooterClearance);
 TSharedRef<SWidget> MakeOpenLegendWorldNotices(UOpenLegendSession& Session, FSimpleDelegate OpenStory,
-    TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance, TAttribute<bool> ShowOpening,
-    TSharedRef<SBox> TightIntroduction, TFunction<FVector2D()> FittedConditionCorner);
+    TFunction<FVector2D()> WorkspaceSize, TFunction<double()> HotbarClearance, TAttribute<bool> ShowCaption,
+    TAttribute<bool> ShowOpening, TSharedRef<SBox> TightIntroduction, TFunction<FVector2D()> FittedConditionCorner);
 void VisitOpenLegendNotices(const SWidget& Widget, TFunctionRef<void(const TSharedPtr<SWidget>&)> Visit);
 TSharedRef<SWidget> MakeOpenLegendQuickSlots(UOpenLegendSession& Session, TFunction<void(const FString&, const FString&)> OpenItemActions);
 bool ActivateOpenLegendQuickSlot(SWidget& Widget, int32 Index);

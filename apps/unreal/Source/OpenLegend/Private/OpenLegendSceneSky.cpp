@@ -86,6 +86,16 @@ void AOpenLegendScene::SettleOnFigures()
     if (SinceSettled < .5f || !CoatPaint) return;
     const float Passed = SinceSettled;
     SinceSettled = 0.f;
+    const auto Cover = [this](const FBodyArt& Art)
+    {
+        auto* Coat = Art.Wet + Art.Snowy > 0.f ? CoatPaint.Get() : nullptr;
+        for (const auto& Part : Art.Parts)
+        {
+            if (!Part.IsValid()) continue;
+            Part->SetOverlayMaterial(Coat);
+            Part->SetCustomPrimitiveDataVector2(0, FVector2D(Art.Wet, Art.Snowy));
+        }
+    };
     const auto Settle = [&](FBodyArt& Art, const FVector& Foot)
     {
         // Only skies that are falling need the roof checked. Clothes made by the wardrobe darken by themselves.
@@ -97,18 +107,30 @@ void AOpenLegendScene::SettleOnFigures()
         // Rain soaks in within half a minute, dries over two and washes snow off. Snow is shaken off sooner.
         Art.Wet = FMath::FInterpConstantTo(Art.Wet, Wet, Passed, Wet > Art.Wet ? 1.f / 30.f : 1.f / 120.f);
         Art.Snowy = FMath::FInterpConstantTo(Art.Snowy, Snowy, Passed, Snowy > Art.Snowy ? 1.f / 40.f : 1.f / 15.f);
-        auto* Coat = Art.Wet + Art.Snowy > 0.f ? CoatPaint.Get() : nullptr;
-        for (const auto& Part : Art.Parts)
-        {
-            if (!Part.IsValid()) continue;
-            Part->SetOverlayMaterial(Coat);
-            Part->SetCustomPrimitiveDataVector2(0, FVector2D(Art.Wet, Art.Snowy));
-        }
+        Cover(Art);
+    };
+    // Things and the dead lie still, so they carry what lies on the ground around them.
+    const float Lying = LyingSnow(Air);
+    const auto SettleOnThing = [&](FBodyArt& Art, const FVector& Foot)
+    {
+        const bool bAny = Air.GroundWet > .02f || Lying > .02f;
+        if (!bAny && Art.Wet + Art.Snowy <= 0.f) return;
+        // The hearth's own material already answers the weather. On a bush the coat would fill the gaps between leaves.
+        if (Art.Paths.StartsWith(TEXT("staticFire|")) || Art.Parts.ContainsByPredicate(
+            [](const auto& Part) { return Part.IsValid() && HasLeaves(*Part); })) return;
+        const float Open = bAny ? 1.f - Weather->RoofOver(Foot) : 0.f;
+        Art.Wet = Air.GroundWet * Open;
+        Art.Snowy = Lying * Open;
+        Cover(Art);
     };
     Settle(OwnArt, OwnSceneLocation);
     // Only living people and animals have a walk blocker.
     for (auto& Entry : Contacts)
-        if (Entry.Value.WalkBlocker.IsValid()) Settle(Entry.Value.Art, OpenLegend::ToScene(Entry.Value.ShownFoot));
+    {
+        const FVector Foot = OpenLegend::ToScene(Entry.Value.ShownFoot);
+        if (Entry.Value.WalkBlocker.IsValid()) Settle(Entry.Value.Art, Foot);
+        else SettleOnThing(Entry.Value.Art, Foot);
+    }
 }
 
 void AOpenLegendScene::MoveClouds()
@@ -215,12 +237,15 @@ void AOpenLegendScene::BlendWeather(bool bForce)
         bRebuild = true;
     };
     Hold(Sun->ContactShadowCastingIntensity, .76f - FMath::GridSnap(.46f * Grey, .02f));
-    // Broken cloud darkens the land in patches. The engine's shadow map covers 150 km by
-    // default, about 600 m to a texel, so nothing would seem to pass. Ten kilometres show an edge.
+    // Broken cloud darkens the land in patches. The engine's cloud shadow map reaches 150 km each
+    // way by default, and working it out took a quarter of the frame. A quarter of that reach
+    // with a quarter of the texels a side leaves the usual 600 m to a texel for a sixteenth of
+    // the work. Broken cloud needs an edge that can be seen to pass, so there it is 40 m.
     const float Patches = FMath::Lerp(.30f, .70f, Gaps) * (1.f - FMath::SmoothStep(.80f, .97f, Air.Cloud));
     Hold(Sun->CloudShadowOnSurfaceStrength, .30f + FMath::GridSnap(Patches - .30f, .02f));
-    Hold(Sun->CloudShadowExtent, 150.f - FMath::GridSnap(140.f * FMath::SmoothStep(0.f, .25f, Gaps), 10.f));
-    Hold(Sun->CloudShadowMapResolutionScale, Gaps > 0.f ? 2.f : 1.f);
+    const float Sharp = FMath::GridSnap(FMath::SmoothStep(0.f, .25f, Gaps), .1f);
+    Hold(Sun->CloudShadowExtent, FMath::Lerp(37.5f, 10.f, Sharp));
+    Hold(Sun->CloudShadowMapResolutionScale, FMath::Lerp(.25f, 1.f, Sharp));
     // The sun also lights the clouds and the sky. Give back most of what the ground lost, or a
     // grey noon would have a night sky.
     Hold(Sun->CloudScatteredLuminanceScale,

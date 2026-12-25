@@ -971,6 +971,7 @@ void AOpenLegendPlayer::BuildHud()
         return FMargin(FMath::Max(0., Size.X - 504. - 92.), 250, 92, 168);
     };
     const auto WorldNotices = SessionOwner ? MakeOpenLegendWorldNotices(*SessionOwner, OpenPage(EMenu::Journal), WorkspaceSize, HotbarClearance,
+        TAttribute<bool>::CreateLambda(NoticesVisible),
         TAttribute<bool>::CreateLambda([this, NoticesVisible]{ return NoticesVisible() && !ContextPopup.IsValid(); }),
         Introduction, [Condition = TWeakPtr<SWidget>(CharacterHud)] {
             const auto ConditionPlate = Condition.Pin();
@@ -1045,8 +1046,8 @@ void AOpenLegendPlayer::BuildHud()
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[
             SNew(SBox).Visibility_Lambda(InWorld)[QuickView]]
         + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)[
-            SNew(SBox).Visibility_Lambda([NoticesVisible] { return NoticesVisible() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[
-                WorldNotices]]
+            // A warning of danger also shows while the player types or reads a menu.
+            SNew(SBox).Visibility_Lambda(InWorld)[WorldNotices]]
         + SOverlay::Slot()[BuildWorldHover()]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
             [HotbarClearance] { return FMargin(0, 0, 0, FMath::Max(92., HotbarClearance())); }))[

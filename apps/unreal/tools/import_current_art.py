@@ -822,18 +822,31 @@ def make_weather_materials(substrate):
     attach(glow, "", "EMISSIVE_COLOR")
     save_compiled_material(material)
 
-    # Scorched ground and bark. The burn's broken edge comes from the scanned ground grain.
+    # Where lightning struck. Around the foot, black earth with ash thrown outward. Down the trunk, a strip of
+    # bark blown off to pale wood between charred edges. All broken edges come from the scanned ground grain.
     material, node = start("Scorch", "BLEND_Translucent")
     choose(material, "material_domain", "MD_DeferredDecal")
     burn = shader_node(material, """
-        float2 m = coord.xy * .01 + coord.z * .0061;
+        // A decal's first coordinate runs along its own height, here up the trunk.
+        float2 p = uv * 2 - 1, m = bark > .5 ? float2(uv.y * .42, uv.x * 1.3) : coord.xy * .01 + coord.z * .0061;
         float a = Texture2DSample(grain, grainSampler, m / 1.7).b, b = Texture2DSample(grain, grainSampler, m / .47).b;
-        float reach = length(uv * 2 - 1) + 1.05 * (.62 * a + .38 * b - .5);
-        Cover = (1 - smoothstep(.22, .86, reach)) * strength * .88;
-        // A paler ash ring lies just inside the edge of the burn.
-        return lerp(float3(.011,.010,.009), float3(.052,.047,.041), smoothstep(.45, .72, reach) * b);
+        float torn = .62 * a + .38 * b - .5;
+        float3 black = float3(.011,.010,.009);
+        if (bark > .5)
+        {
+            float reach = abs(p.y) + .8 * torn + .9 * smoothstep(.45, 1, abs(p.x));
+            float fibre = Texture2DSampleLevel(grain, grainSampler, float2(uv.y * 1.9, uv.x * .21), 0).b;
+            Cover = (1 - smoothstep(.74, .92, reach)) * strength;
+            return lerp(lerp(float3(.30,.19,.10), float3(.62,.46,.29), fibre), black, smoothstep(.34, .58, reach));
+        }
+        float r = length(p);
+        // Three whole turns of the grain around the foot, so its ends meet.
+        float ray = Texture2DSampleLevel(grain, grainSampler, float2(atan2(p.y, p.x) * .4774648, r * .13), 1).b;
+        Cover = (1 - smoothstep(.40, .92, r + .9 * torn)) * strength * .92;
+        return lerp(black, float3(.21,.195,.175), smoothstep(.46, .66, ray) * smoothstep(.2, .55, r) * .8);
     """, {"uv": node(unreal.MaterialExpressionTextureCoordinate), "coord": node(unreal.MaterialExpressionWorldPosition),
           "grain": texture_object(material, grain, kind.SAMPLERTYPE_MASKS),
+          "bark": parameter(material, scalar, "Bark", 0),
           "strength": parameter(material, scalar, "Strength", 0)}, outputs={"Cover": 1}, library=())
     rough = node(unreal.MaterialExpressionConstant)
     rough.set_editor_property("r", .96)

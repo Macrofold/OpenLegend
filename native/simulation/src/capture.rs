@@ -705,10 +705,14 @@ fn capture_perception(
                             .then_with(|| a.id.encode_utf16().cmp(b.id.encode_utf16()))
                     })
             });
+            let weather = state.shown_weather(player.actor, budget)?;
             reservation.resize(
                 reservation
                     .bytes()
                     .checked_add(nearest.map_or(0, |place| place.label.storage_bytes()))
+                    .and_then(|bytes| {
+                        bytes.checked_add(weather.as_ref().map_or(0, |shown| shown.own_bytes()))
+                    })
                     .ok_or(ExecutionError::Capacity)?,
             )?;
             Ok::<_, ExecutionError>(CapturedPlayerPerception {
@@ -719,7 +723,7 @@ fn capture_perception(
                     None
                 },
                 current_place_label: nearest.map(|place| place.label.clone()),
-                weather: state.shown_weather(),
+                weather,
             })
         })
         .transpose()?;

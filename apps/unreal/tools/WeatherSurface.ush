@@ -144,7 +144,9 @@ float3 OLRings(float2 Place, float Clock, float Rain, float PixelCm)
 }
 
 // Lagarde's wet response. Porous surfaces drink water and darken. Dense ones only gain a film.
-// Film is the roughness of that film.
+// Film is the roughness of that film. Below .6 the engine searches the screen for reflections, which
+// cost more than the rain itself when all ground and grass was that smooth, and showed nothing.
+// Only stone, boards, bark and puddles go below it.
 void OLWet(inout FOLSurface S, float Wet, float Porosity, float Film)
 {
     float Dark = lerp(1, .2, Porosity);
@@ -203,7 +205,7 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     bool bBoards = Finish > 1.5, bStone = Finish > .5 && !bBoards, bGround = Finish < .5 && Painted > .5;
     // Porosity: bare soil drinks most, boards and limestone less, grass sheds most of it.
     float Porosity = bBoards ? .42 : bStone ? .40 : bGround ? lerp(.24, .62, Soil) : .36;
-    float Film = bBoards ? .40 : bStone ? .34 : bGround ? lerp(.62, .50, Soil) : .55;
+    float Film = bBoards ? .40 : bStone ? .34 : bGround ? .62 : .60;
 
     // Three sizes of the scanned grain, from hand-sized to several metres.
     float2 m = P.xy * .01 + P.z * .0037;
@@ -253,7 +255,7 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     // A foot presses thin snow through to the ground and leaves deep snow blue and packed.
     Snow *= 1 - .9 * Print.x * saturate(1 - Depth / 7);
     float3 White = OLSnowColor * (.90 + .16 * (g2 - .5) + .10 * (g0 - .5));
-    White *= lerp(float3(1,1,1), float3(.60,.66,.76), Print.x) * (1 + .10 * Print.y);
+    White *= lerp(float3(1,1,1), float3(.46,.54,.68), Print.x) * (1 + .10 * Print.y);
     // The first centimetres still show the ground's own light and dark.
     float Cloak = Snow * lerp(.80, 1, saturate(Depth / 4));
     S.Color = lerp(S.Color, White, Cloak);
@@ -262,7 +264,8 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     S.Shade = lerp(S.Shade, 1 - .30 * Print.x, Snow);
     // Settled snow rounds off what lies beneath it.
     float2 Soft = (Texture2DSample(Grain, GrainSampler, m / 3.7).rg - .5) * .16;
-    float3 Bank = normalize(Flat + float3(Soft - Print.zw * clamp(Depth, 2, 14), 0));
+    // Walls steeper than this turn a step into a dark ring with a pale middle.
+    float3 Bank = normalize(Flat + float3(Soft - Print.zw * clamp(Depth, 2, 6), 0));
     S.Normal = normalize(lerp(S.Normal, Bank, Snow * lerp(.55, .95, saturate(Depth / 5))));
 }
 
@@ -307,7 +310,7 @@ float OLLeafWeather(inout FOLSurface S, FOLAir Air, float3 Stand, float Growth)
     S.Color *= 1 + .42 * Stand.y * Stand.z;
     if (OLDry(Air)) return 1;
     float Wet = Air.Ground.r;
-    OLWet(S, Wet, .15, .40);
+    OLWet(S, Wet, .15, .60);
     // On a tree only leaves that face the sky hold snow. The green between them keeps the crown
     // from vanishing against white ground.
     float Up = lerp(lerp(.06, .38, Stand.y), 1, smoothstep(lerp(.2, -.25, Stand.y), lerp(.9, .5, Stand.y), S.Normal.z));

@@ -1,18 +1,24 @@
 //! What the weather is doing to this world now: the installed climate joined with the clock
 //! and the roofs people have built. The climate itself lives in `climate`.
 use crate::climate::{Air, Climate, WeatherSpan};
+use crate::conditions::can_notice_internal_change;
+use crate::execution::ExecutionError;
 use crate::geometry::rain::{ExposureError, Footprint, LocalCovers, Rectangle};
 use crate::host::ByteBudget;
 use crate::simulation::SimulationState;
-use crate::state::Point;
+use crate::state::{Entity, Point};
+use crate::text::JsText;
 use crate::work::WorkMeters;
 use serde::Serialize;
 use std::sync::Arc;
 
-/// What every player is shown: a name for this moment and the stretch it belongs to.
+/// What a player is shown: a name for this moment and the stretch it belongs to, both shared
+/// by everyone, and this person's own warning while lightning is about to strike beside them.
 #[derive(Clone, Serialize)]
 pub struct ShownWeather {
     label: Arc<str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    warning: Option<JsText>,
     #[serde(flatten)]
     span: Arc<WeatherSpan>,
 }
@@ -20,8 +26,23 @@ pub struct ShownWeather {
 impl PartialEq for ShownWeather {
     fn eq(&self, other: &Self) -> bool {
         self.label == other.label
+            && self.warning == other.warning
             && (Arc::ptr_eq(&self.span, &other.span) || self.span == other.span)
     }
+}
+
+impl ShownWeather {
+    /// Bytes held for this player alone.
+    pub(crate) fn own_bytes(&self) -> usize {
+        self.warning.as_ref().map_or(0, JsText::storage_bytes)
+    }
+}
+
+/// Level metres from a struck foot, for a body on or near its ground and within `reach`.
+pub(crate) fn metres_from_strike(body: &Entity, foot: Point, reach: f64) -> Option<f64> {
+    let place = body.world_position()?;
+    let metres = (place.x - foot.x).hypot(place.z - foot.z);
+    (metres < reach && (place.y - foot.y).abs() <= reach).then_some(metres)
 }
 
 impl SimulationState {
@@ -84,12 +105,66 @@ impl SimulationState {
         Ok(roofed)
     }
 
-    pub(crate) fn shown_weather(&self) -> Option<ShownWeather> {
-        let climate = self.climate()?;
+    /// Whether a roof keeps lightning beside this body from hurting it.
+    pub(crate) fn safe_from_strike(
+        &self,
+        climate: &Climate,
+        body: &Entity,
+        place: Point,
+        budget: &ByteBudget,
+        work: Option<&mut WorkMeters>,
+    ) -> Result<bool, ExecutionError> {
+        let radius = body.ordinary_body_profile().radius;
+        let roofed = self.roof_over(place, radius, budget, work)?;
+        Ok(roofed >= climate.lightning.strike.safe_under_roof)
+    }
+
+    /// Whether this person feels that lightning is about to strike at `foot`. Someone asleep or
+    /// unconscious cannot act on it, and an animal cannot be told. Someone the roof protects is
+    /// safest where they are.
+    pub(crate) fn feels_strike(
+        &self,
+        climate: &Climate,
+        person: &Entity,
+        foot: Point,
+        budget: &ByteBudget,
+        work: Option<&mut WorkMeters>,
+    ) -> Result<bool, ExecutionError> {
+        let Some(place) = person.world_position() else {
+            return Ok(false);
+        };
+        Ok(person.actively_participates()
+            && person.has_memory()
+            && metres_from_strike(person, foot, climate.lightning.strike.reach_metres).is_some()
+            && can_notice_internal_change(&self.installed, person)?
+            && !self.safe_from_strike(climate, person, place, budget, work)?)
+    }
+
+    /// The warning also goes out once as an event, for memory and for NPCs. A player is shown
+    /// it for as long as they stand in reach, however they came to be there.
+    pub(crate) fn shown_weather(
+        &self,
+        viewer: &Entity,
+        budget: &ByteBudget,
+    ) -> Result<Option<ShownWeather>, ExecutionError> {
+        let Some(climate) = self.climate() else {
+            return Ok(None);
+        };
         let at = self.physical.header.sim_time;
-        Some(ShownWeather {
+        let span = climate.shown(at, &self.installed.geometry);
+        let mut warning = None;
+        for foot in span.about_to_strike(at) {
+            if self.feels_strike(climate, viewer, foot, budget, None)? {
+                let words = &climate.lightning.strike.warning;
+                let _text = budget.reserve(crate::status::own_template_bound(words, viewer)?)?;
+                warning = Some(crate::status::own_text(words, viewer));
+                break;
+            }
+        }
+        Ok(Some(ShownWeather {
             label: climate.label(&climate.air_at(at).0),
-            span: climate.shown(at, &self.installed.geometry),
-        })
+            warning,
+            span,
+        }))
     }
 }

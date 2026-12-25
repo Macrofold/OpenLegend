@@ -1277,11 +1277,14 @@ export type LightningView = { id: number; at: number; power: number } & (
  * Conditions move evenly between its ends, so a client plays it from its displayed clock. */
 export interface WeatherView {
   label: string;
+  /** This player's own warning, sent only while lightning is about to strike beside them. */
+  warning?: string;
   from: WeatherMoment;
   to: WeatherMoment;
   lightning: LightningView[];
-  /** Struck ground that shows its mark from `at`, which can be later in this stretch. */
-  scorches: Array<{ id: number; at: number; x: number; y: number; z: number }>;
+  /** Struck ground that shows its mark from `at`, which can be later in this stretch, and has
+   * lost it by `until`. */
+  scorches: Array<{ id: number; at: number; until: number; x: number; y: number; z: number }>;
 }
 
 export interface GameView {

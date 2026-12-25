@@ -132,9 +132,11 @@ The definition names its days as lists of keyframes. Conditions change evenly be
       "height": 9.2
     }
   ],
-  "scorches": [{ "id": 12, "at": 9000.1, "x": 40, "y": 3, "z": 8 }]
+  "scorches": [{ "id": 12, "at": 9000.1, "until": 268200.1, "x": 40, "y": 3, "z": 8 }]
 }
 ```
+
+While a strike's warning is running, a player whom it would tell also gets `warning`: the world's own words about it, for as long as they stand in reach. Everything else here is the same for every player.
 
 Angles are compass degrees, 0 north and 90 east, and `windFrom` may pass 360 so that both ends blend the short way. North is negative z in the world's coordinates; check it against the map's compass before use. `lightning` covers one period before the stretch, for displays that lag, and one warning after it. Lightning positions are public because the whole region sees them. They reach a client up to a stretch early, and `scorches` can hold a strike that has not fallen yet, so a client draws nothing before its `at`. The world seed is never sent, because it would tell a client all future weather. A new world still starts from one default seed in the public source, so an operator who wants unpredictable weather sets another.
 
@@ -182,6 +184,8 @@ A collection cannot hold textures. `ShelterHeight` and `SnowTrail` are fixed ren
 
 `UpdateDaylight` keeps computing the clear-weather sky from the hour. Weather then blends each result toward an overcast version: sunlight falls and whitens with cloud, ambient light cools and dims less than sunlight, shadows soften, fog density and color follow fog, rain and snow. The clouds are the engine's stock material driven by coverage, density, type and storm parameters. The ambient cubemap is fixed, so its strength is set by hand. The sky never uses an extra capture per frame.
 
+**The cloud shadow map is kept small.** The engine redraws it every frame. At its default size, 150 km each way, it was the largest cost that weather added, on clear days too. It now reaches 37.5 km with a quarter of the pixels a side, which keeps the usual 600 m per pixel. Under broken cloud it narrows to 10 km at full resolution, about 40 m per pixel, so a patch of shade has an edge that can be seen to pass.
+
 **Mist is measured from the player, not the camera.** The usual camera is high and orthographic, so ordinary fog would grey the whole frame evenly. One post-process material, `WeatherMist`, hides things by their distance from the player's eye. That distance is the player's clear-air sight range times the server's `sight` share, so the picture hides about what the server hides. The radius in the `vision` section is already shortened by weather, so the client first divides it by the share for that view. Ordinary height fog stays for low cameras. Something that rises between the camera and the player, such as a treetop, stands in front of the mist, so it gets the mist of the ground seen around it.
 
 A flash lights the whole ground through one shadowed directional light that the scene owns. Bolts add only a small light at the foot of a strike.
@@ -196,19 +200,19 @@ One orthographic depth capture of terrain, structures and scenery looks straight
 
 ### Surfaces
 
-`WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. Surfaces look the same at every quality level, and rings thinner than a pixel fade out. Effects quality instead thins the falling quads. The lowest level drops splashes and drips, and the two lowest drop far curtains and blowing ground snow.
+`WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. The engine searches the screen for reflections on everything smoother than 0.6, which cost more than the rain itself when all wet ground and grass qualified. Only stone, boards, bark and puddles get that smooth. Surfaces look the same at every quality level, and rings thinner than a pixel fade out. Effects quality instead thins the falling quads. The lowest level drops splashes and drips, and the two lowest drop far curtains and blowing ground snow.
 
-**People and animals** keep the materials of their own model files. One thin overlay, `WeatherCoat`, darkens and glosses them in rain and dusts them with snow. The client raises each figure's share while rain or snow reaches it in the open and lowers it under a roof or afterwards, using the same roof traces as sound, twice a second. Dry figures carry no overlay and cost nothing. This is a look only. How wet a person really is belongs to the server, and garments built by the wardrobe keep following the server's Wet status.
+**People, animals and things** keep the materials of their own model files. One thin overlay, `WeatherCoat`, darkens and glosses them in rain and dusts them with snow. The client raises each figure's share while rain or snow reaches it in the open and lowers it under a roof or afterwards, using the same roof traces as sound, twice a second. Dry figures carry no overlay and cost nothing. Barrels, targets, dropped items and the dead wear the same coat, but take their share from the wet or snow on the ground around them. Leafy bushes go without, because the coat would fill the gaps between their leaves. This is a look only. How wet a person really is belongs to the server, and garments built by the wardrobe keep following the server's Wet status.
 
 ### Snow trails
 
-A 1024-pixel picture covers 40 m around the player and scrolls in whole texels. Each drawn person or animal that moves on snow stamps a soft hollow with a raised rim. Falling snow fades it. The terrain uses it for color and slope, so a track is shaded and the ground itself stays level. Trails exist only on this client, are never sent to the server and are never evidence, matching [the feature](../features/weather/living-with-weather.md#snow-and-wet-ground).
+A 1024-pixel picture covers 40 m around the player and scrolls in whole texels. Each drawn person or animal that moves on snow stamps a soft hollow with a raised rim for every stride, also when one slow frame carries it over several. Falling snow fades it. The terrain uses it for color and slope, so a track is shaded and the ground itself stays level. Trails exist only on this client, are never sent to the server and are never evidence, matching [the feature](../features/weather/living-with-weather.md#snow-and-wet-ground).
 
 ### Lightning and thunder
 
 A bolt is built by repeatedly splitting a line and pushing the midpoint sideways, seeded by the flash ID so every client draws the same bolt. It is drawn as camera-facing strips for a third of a second. One curve drives the bolt, light and cloud glow. The limiter allows two flash starts in any second across everything. A flash that would break the limit still draws its bolt, without screen light. Soft flashes keep the bolt and remove the screen-wide change.
 
-A strike's warning glows and sparks at the tree from `warnsAt`. Thunder is scheduled at distance ÷ 343 m/s after the flash in unpaused real seconds.
+A strike's warning glows and sparks at the tree from `warnsAt`. The words in `warning` show near the top of the screen until the danger has passed, also while the player types or reads a menu, because the Events list that keeps them is usually closed. The mark is pale bare wood between charred edges, since black on dark wet bark cannot be seen, and it fades over the second half of its time. Smoke rises over the crown, because the usual camera cannot see the foot of a tree. Thunder is scheduled at distance ÷ 343 m/s after the flash in unpaused real seconds.
 
 ### Sound
 

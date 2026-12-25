@@ -37,7 +37,7 @@ Grass, leaves, branches, smoke, flames, falling rain and snow, clouds and loose 
 ## Lightning and thunder
 
 - A **distant flash** lights clouds from within or shows a fork on the horizon, briefly brightening the land.
-- A **strike** has three readable beats. The target crackles, sparks and glows for several seconds. A branching bolt joins cloud to target with a bright flash. A smoking scorch remains.
+- A **strike** has three readable beats. The target crackles, sparks and glows for several seconds. A branching bolt joins cloud to target with a bright flash. A smoking scar remains: a strip of bark blown off the trunk to pale wood, with burnt ground around it. The smoke rises above the trees, so the place can be found from a distance.
 - **Thunder follows the flash** by the time sound takes to travel. Close strikes crack at once. Distant ones roll in seconds later, lower and longer. Players can count the gap to judge distance, and it is accurate.
 
 ## Sound
