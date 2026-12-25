@@ -141,10 +141,10 @@ One new last phase, `Phase::Scenery`, runs after item offers at each time bounda
 
 - **Falling object:** land it.
 - **Growing object:** if a built piece or hearth is within `clearOfStructures`, or a body within `clearOfBodies`, set `nextAt = now + waitSeconds`. Otherwise change its kind and set the next deadline.
-- **Refilling supply:** add one piece. Set `nextAt` one period later, or to null when it is full.
-- **Temporary supply:** remove the entity.
+- **Refilling supply:** add one piece. Set `nextAt` one period later, or remove the row when it is full.
+- **Temporary supply:** remove the entity. While someone's action still names it, try again one slice later.
 
-`debit_resource` starts a refill clock that isn't running, and makes a temporary supply due at once when it is empty. Fishing uses the same debit.
+`take_from_supply` starts a refill clock that isn't running, and makes a temporary supply due at once when it is empty. Gathering, eating straight from a supply and fishing all take through it.
 
 After a long absence, one patch owes at most `capacity` steps and one tree at most a few. Time still advances from deadline to deadline, as it does for everything else.
 
