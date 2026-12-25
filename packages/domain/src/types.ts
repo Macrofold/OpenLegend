@@ -601,11 +601,11 @@ export interface WorldState {
   /** Deadline authority is owned by participation, separate from operational presence. */
   exitExposures?: Record<string, number>;
   resourceReservations?: Record<string, import('./resource-claims.js').ResourceReservation>;
-  /** Pending offers only, bounded per offerer; saved with the world settings record. */
   /** Trees, rocks and supplies that differ from the created map. Only the running
    * game writes them. docs/projects/destructible-environment-tech-design.md#saved-state */
   sceneryChanges?: Record<string, unknown>;
   supplyClocks?: Record<string, unknown>;
+  /** Pending offers only, bounded per offerer; saved with the world settings record. */
   itemOffers?: Record<string, import('./handover.js').ItemOffer>;
   /** Revocation references retained independently of remembered terms. */
   issuedItemOffers?: Record<
