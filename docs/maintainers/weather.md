@@ -1,8 +1,8 @@
 # Weather work
 
-| Status      | Current progress                                       | Last updated |
-| ----------- | ------------------------------------------------------ | ------------ |
-| In progress | Server climate written. Consumers and client underway. | 2026-12-25   |
+| Status      | Current progress                                                 | Last updated |
+| ----------- | ---------------------------------------------------------------- | ------------ |
+| In progress | Server written and measured. Client built, not yet seen in play. | 2026-12-25   |
 
 [Weather](../features/weather/README.md) owns behavior and the [technical design](../projects/weather-tech-design.md) owns contracts, steps and [experiments](../projects/weather-tech-design.md#experiments). This page owns what is done, what is left and what each piece must show.
 
@@ -10,8 +10,8 @@
 
 | Task | Delivers                                                                                 | Shows it works                                                                                               | Status        |
 | ---- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------- |
-| WX01 | Authored climate, its days, ground memory, lightning schedule. Daily rain window removed | A world prints the same weather for the same seed and hour, before and after a restart                       | In progress   |
-| WX02 | Exact 120-second and strike deadlines in the time driver                                 | One game day advanced in small and large steps gives the same wetness, warmth and strikes                    | In progress   |
+| WX01 | Authored climate, its days, ground memory, lightning schedule. Daily rain window removed | A world prints the same weather for the same seed and hour, before and after a restart                       | Done          |
+| WX02 | Exact 120-second and strike deadlines in the time driver                                 | One game day advanced in small and large steps gives the same wetness, warmth and strikes                    | Done          |
 | WX03 | `clock.weather` for players                                                              | The view changes only at a new stretch or label                                                              | In progress   |
 | WX04 | Wetness and warmth, Wet, Cold and Freezing, one shared wetness for wading                | A person left out in the storm grows cold and never dies of it. A fire or roof ends it                       | In progress   |
 | WX05 | Rain and snow eat uncovered fires                                                        | The same fire lasts its usual time under a roof and a quarter of it in a downpour. Forecast and result agree | In progress   |
@@ -46,6 +46,19 @@ A cloud machine (4 processors, 16 GB) ran a release build of `c93955eef` with no
 | Does the storm survive a restart?      | After one normal and two forced stops in the storm, all 23 flashes, the label and the scorches were the same as in the unbroken week                                                                                                                                    |
 | How far do people see and hear?        | Sight 28 m clear, 24.1 m in the heaviest rain, 14 m in the blizzard, 12.3 m in the thickest fog. A reference sound carries 35.5 m on a calm day and 7.9 m at the worst of the storm. At one moment of that storm it carried 8.9 m in the open and 15.8 m under the roof |
 | When are NPCs asked to think about it? | Never because rain starts. Everyone standing in the same open field turns Cold at the same moment, so six fell due at once on five occasions in the week. Without weather the most was three. How the scheduler then spreads the paid calls was not measured            |
+
+**WE1 passed: weather adds no measurable server cost.** The same server ran the first game day eight times at speed 8, alternating between a world with the climate and the same world without it.
+
+| Processor seconds per game hour | Before (no climate) | After (climate)      | Limit |
+| ------------------------------- | ------------------- | -------------------- | ----- |
+| Four runs each                  | 6.33 to 6.92        | 5.83 to 6.47         |       |
+| Mean                            | 6.70                | 6.09, 9 percent less | 7.37  |
+
+Do not read the lower figure as a saving. The two worlds drift apart once people act, and the world with weather also sent 8 percent less. This was a day with one shower. No storm or snow day without a climate was measured.
+
+**Game speed does not change the weather's effects.** Two runs at speed 8 and two at speed 3 went through the day 3 storm. Wetness and warmth of everyone were identical at every shared reading, Cold began at the same second and all 23 flashes matched. Energy of people differed by at most 0.25 of 100, and animals ate and moved differently from run to run.
+
+**A second full week ended with everyone alive.** All seven people kept 100 health and nobody became Exhausted. Energy fell to 12.2 for the player and 5.1 for the lowest NPC, both on day 6. Nobody lit a fire, so the player was Freezing from the afternoon of day 5 to the morning of day 7, except for about three hours. That is for WX19 to judge.
 
 ## Later work
 

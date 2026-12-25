@@ -234,7 +234,7 @@ These are targets until the [tracker](../maintainers/weather.md) records a measu
 
 ## Experiments
 
-These choices are uncertain. Each stays marked as an experiment until it has a **Before | After** result, and each has a simple fallback.
+These choices are uncertain. Each stays marked as an experiment until it has a **Before | After** result, and each has a simple fallback. [Measurements](../maintainers/weather.md#measurements) holds the results. WE1 has passed.
 
 | ID  | Question                                                 | Compare                                                                     | Keep if                                                         | Otherwise                                    |
 | --- | -------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------- |
