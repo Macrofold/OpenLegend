@@ -387,6 +387,8 @@ private:
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FWalkingPlanes> WalkingPlanes;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Geometry;
     TArray<TWeakObjectPtr<UPrimitiveComponent>> Scenery;
+    // Scans that keep their own material, which knows no weather.
+    TArray<TWeakObjectPtr<UMeshComponent>> SceneryRocks;
     UPROPERTY()
     TObjectPtr<UPostProcessComponent> RevealPass;
     UPROPERTY()

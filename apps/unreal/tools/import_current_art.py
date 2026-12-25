@@ -756,6 +756,8 @@ def make_weather_materials(substrate):
         material = new_material(name)
         node = lambda kind: unreal.MaterialEditingLibrary.create_material_expression(material, kind)
         choose(material, "blend_mode", blend)
+        # Unreal's own choice comes after the mist, and a snowy rock or a scorch would stand out in thick fog.
+        choose(material, "translucency_pass", "MTP_BeforeDOF")
         if lighting:
             choose(material, "translucency_lighting_mode", lighting)
         return material, node
@@ -854,19 +856,29 @@ def make_weather_materials(substrate):
         attach(source, output, prop)
     save_compiled_material(material)
 
-    # People and animals keep the materials from their own model files. This thin coat goes over them as an
-    # overlay, so one shader covers every outfit. The game gives each figure its own share of wet and snow.
+    # People, animals, things and scanned rocks keep the materials from their own model files. This thin coat goes
+    # over them as an overlay, so one shader covers them all. The game gives each its own share of wet and snow.
     material, node = start("WeatherCoat", "BLEND_Translucent", "TLM_Surface")
     usage = unreal.MaterialUsage
-    for use in (usage.MATUSAGE_SKELETAL_MESH, usage.MATUSAGE_MORPH_TARGETS):
+    for use in (usage.MATUSAGE_SKELETAL_MESH, usage.MATUSAGE_MORPH_TARGETS, usage.MATUSAGE_INSTANCED_STATIC_MESHES):
         unreal.MaterialEditingLibrary.set_base_material_usage(material, use, True)
-    shares = {}
+    # Each instanced rock carries the height of the river's surface. Everything else counts as above it.
+    waterline = node(unreal.MaterialExpressionPerInstanceCustomData)
+    waterline.set_editor_property("const_default_value", -1000000.)
+    above = shader_node(material, "return world.z - waterline;", {
+        "world": node(unreal.MaterialExpressionWorldPosition), "waterline": waterline}, returns=1)
+    height = node(unreal.MaterialExpressionVertexInterpolator)
+    if not unreal.MaterialEditingLibrary.connect_material_expressions(above, "", height, ""):
+        raise RuntimeError("Could not hand the waterline to the pixels.")
+    shares = {"height": height}
     for index, name in enumerate(("wet", "snowy")):
         shares[name] = parameter(material, scalar, name.capitalize(), 0)
         shares[name].set_editor_property("use_custom_primitive_data", True)
         shares[name].set_editor_property("primitive_data_index", index)
-    coat = shader_node(material, "return OLCoat(normalize(Parameters.TangentToWorld[2]), wet, snowy, Hides, Rough);",
-                       shares, outputs={"Hides": 1, "Rough": 1})
+    coat = shader_node(material, """
+        float dry = saturate(height * .3);
+        return OLCoat(normalize(Parameters.TangentToWorld[2]), wet * dry, snowy * dry, Hides, Rough);
+    """, shares, outputs={"Hides": 1, "Rough": 1})
     for output, prop in (("", "BASE_COLOR"), ("Hides", "OPACITY"), ("Rough", "ROUGHNESS")):
         attach(coat, output, prop)
     save_compiled_material(material)

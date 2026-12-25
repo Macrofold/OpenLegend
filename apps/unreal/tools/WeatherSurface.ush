@@ -62,7 +62,8 @@ float OLRoofHeight(Texture2D Heights, float4 Area, float4 Span, float2 Place)
 }
 
 // Share of the sky open above one point: 1 outdoors, 0 under a roof. Nine readings 19 cm apart
-// are blended smoothly. One thin branch covers too few of them to leave a dry stripe.
+// are blended smoothly. One thin branch covers too few of them to leave a dry stripe. Where the
+// four outer ones agree, as in open country, the other five are not read.
 float OLOpenSky(Texture2D Heights, FOLAir Air, float3 P, float3 N)
 {
     if (Air.ShelterArea.w < .5) return 1;
@@ -75,13 +76,15 @@ float OLOpenSky(Texture2D Heights, FOLAir Air, float3 P, float3 N)
     float2 Base = floor(Grid), f = Grid - Base;
     float3 wx = float3(.5 * (1 - f.x) * (1 - f.x), .75 - (f.x - .5) * (f.x - .5), .5 * f.x * f.x);
     float3 wy = float3(.5 * (1 - f.y) * (1 - f.y), .75 - (f.y - .5) * (f.y - .5), .5 * f.y * f.y);
-    float Covered = 0;
-    [unroll] for (int y = 0; y < 3; ++y)
-    [unroll] for (int x = 0; x < 3; ++x)
-    {
-        float2 Place = Air.ShelterArea.xy + (Base + float2(x - .5, y - .5)) * Pitch;
-        Covered += wx[x] * wy[y] * step(P.z + Slack, OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, Place));
-    }
+    #define OL_ROOFED(X, Y) step(P.z + Slack, OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, \
+        Air.ShelterArea.xy + (Base + float2(X, Y) - .5) * Pitch))
+    float4 Outer = float4(OL_ROOFED(0, 0), OL_ROOFED(2, 0), OL_ROOFED(0, 2), OL_ROOFED(2, 2));
+    float Covered = Outer.x;
+    [branch] if (any(Outer != Outer.x))
+        Covered = dot(Outer, float4(wx.x * wy.x, wx.z * wy.x, wx.x * wy.z, wx.z * wy.z))
+            + wx.y * (wy.x * OL_ROOFED(1, 0) + wy.y * OL_ROOFED(1, 1) + wy.z * OL_ROOFED(1, 2))
+            + wy.y * (wx.x * OL_ROOFED(0, 1) + wx.z * OL_ROOFED(2, 1));
+    #undef OL_ROOFED
     // Undersides of roofs, beams and branches stay dry.
     return (1 - smoothstep(.35, .75, Covered)) * smoothstep(-.6, -.1, N.z);
 }
@@ -144,9 +147,9 @@ float3 OLRings(float2 Place, float Clock, float Rain, float PixelCm)
 }
 
 // Lagarde's wet response. Porous surfaces drink water and darken. Dense ones only gain a film.
-// Film is the roughness of that film. Below .6 the engine searches the screen for reflections, which
-// cost more than the rain itself when all ground and grass was that smooth, and showed nothing.
-// Only stone, boards, bark and puddles go below it.
+// Film is the roughness of that film. The engine searches the screen for reflections below .6, and below
+// .3 once the ground is wet (AOpenLegendScene::ShowMist). Nothing here goes below .3, because that search
+// cost more than the rain itself and drew people as brown blocks in puddles.
 void OLWet(inout FOLSurface S, float Wet, float Porosity, float Film)
 {
     float Dark = lerp(1, .2, Porosity);
@@ -222,20 +225,21 @@ void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Text
     Wet = saturate(Wet + Wet * (1 - Wet) * 2.4 * (Broken - .5));
     OLWet(S, Wet, Porosity, Film);
 
-    // Puddles gather on level ground, first in real hollows and pressed earth.
-    float Level = smoothstep(.962, .990, Flat.z);
+    // Puddles gather on level ground, first in real hollows and pressed earth. Turf hides its water.
+    float Level = smoothstep(.962, .990, Flat.z) * (bStone ? .6 : bGround ? smoothstep(.1, .9, Soil) : 0);
     float Puddle = 0;
-    [branch] if (Air.Ground.a * Level > .01 && !bBoards && (bGround || bStone))
+    [branch] if (Air.Ground.a * Level > .01)
     {
         float Basin = .40 * Broken + .24 * g1 + .20 * Pits + saturate(.5 + .14 * OLHollow(Heights, Air, P)) * .42;
         float Shore = lerp(1.0, .52, Air.Ground.a * Open);
-        Puddle = smoothstep(Shore, Shore + .09, Basin) * Level * lerp(.18, 1, bStone ? .6 : Soil);
+        Puddle = smoothstep(Shore, Shore + .09, Basin) * Level;
     }
     float Rain = Air.Sky.r * Open * Air.Gust.a;
     float Standing = max(Puddle, .30 * Wet * Face * (bGround ? Soil : 1));
-    float3 Rings = OLRings(P.xy, Air.Gust.b, Rain * Face, PixelCm) * Standing;
+    float3 Rings = 0;
+    [branch] if (Standing > .01) Rings = OLRings(P.xy, Air.Gust.b, Rain * Face, PixelCm) * Standing;
     S.Color *= 1 - .46 * Puddle;
-    S.Rough = lerp(S.Rough, .07 + .10 * saturate(Rain * PixelCm * .5), Puddle);
+    S.Rough = lerp(S.Rough, .31 + .06 * saturate(Rain * PixelCm * .5), Puddle);
     S.Spec = lerp(S.Spec, .80, Puddle);
     S.Shade = lerp(S.Shade, 1, Puddle * .8);
     S.Normal = normalize(lerp(S.Normal, float3(0,0,1), Puddle * .94));
@@ -292,7 +296,7 @@ void OLBarkWeather(inout FOLSurface S, FOLAir Air, float3 Flat)
     float Driven = saturate(-dot(Flat.xy, Air.Wind.xy)) * saturate(Air.Wind.b * .1);
     float Wet = Air.Ground.r * smoothstep(-.85, -.2, Flat.z);
     Wet = saturate(Wet * (.62 + .25 * Furrow + .38 * max(Driven, saturate(Flat.z))));
-    OLWet(S, Wet, .38, .46);
+    OLWet(S, Wet, .38, .60);
     float Up = max(smoothstep(.30, .72, Flat.z), .62 * Driven * saturate(Air.Sky.g * 1.5));
     float Snow = OLSnowShare(Air.Ground.g, Up, .25 + .6 * Furrow);
     S.Color = lerp(S.Color, OLSnowColor * .95, Snow);

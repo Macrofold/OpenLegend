@@ -658,6 +658,14 @@ impl StatusProjection {
         (self.rows, self._reservation)
     }
 }
+/// A condition's own icon, or the one on the action that starts it.
+fn status_icon(definition: &StatusDefinition) -> Option<&String> {
+    definition
+        .presentation
+        .as_ref()
+        .and_then(|presentation| presentation.icon.as_ref())
+        .or_else(|| definition.actions.as_ref()?.activate_icon.as_ref())
+}
 pub(crate) fn project_status_effects(
     entity: &Entity,
     policy: &StatusEffectPolicy,
@@ -696,11 +704,7 @@ pub(crate) fn project_status_effects(
             if audience == AttributeAudience::Owner {
                 sum([
                     definition.meaning.as_ref().map_or(0, String::len),
-                    definition
-                        .actions
-                        .as_ref()
-                        .and_then(|a| a.activate_icon.as_ref())
-                        .map_or(0, String::len),
+                    status_icon(definition).map_or(0, String::len),
                 ])?
             } else {
                 0
@@ -755,10 +759,7 @@ pub(crate) fn project_status_effects(
                 None
             },
             icon: if audience == AttributeAudience::Owner {
-                definition
-                    .actions
-                    .as_ref()
-                    .and_then(|actions| actions.activate_icon.as_ref())
+                status_icon(definition)
                     .filter(|icon| !icon.is_empty())
                     .cloned()
             } else {

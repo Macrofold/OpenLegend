@@ -24,6 +24,7 @@ void AOpenLegendScene::ClearScenery()
     for (const auto& Part : Scenery)
         if (Part.IsValid()) Part->DestroyComponent();
     Scenery.Reset();
+    SceneryRocks.Reset();
     ProtectedGround.RemoveAll([](const auto& Part){ return !Part.IsValid(); });
 }
 
@@ -879,12 +880,23 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
                 Part->SetCullDistances(0, 5300);
             Part->SetNumCustomDataFloats(1);
             Part->AddInstances(Transforms, false, false, false);
+            // Rock and forest-floor scans keep their own materials, so the weather goes over them as a coat.
+            const bool bScan = Pair.Key == RiverStone || StoneForms.Contains(Pair.Key) || FloorForms.Contains(Pair.Key);
+            if (bScan) SceneryRocks.Add(Part);
+            // The coat takes the height of the river's surface, because snow lies only above it.
+            const auto Waterline = [this](const FVector& Foot)
+            {
+                const auto* Floor = Surfaces.FindByPredicate(
+                    [&Foot](const FSurface& S) { return S.bTerrain && S.Contains(Foot); });
+                return 100. * (WaterLevel + (Floor ? Floor->HeightAt(Foot) : 0.));
+            };
             // Wind takes height in metres. Field plants retain the source
             // dimensions, whereas the trees use normalized one-metre bounds.
             const double Unit = bSward || Brush.Contains(Pair.Key)
                 ? .02 * Model->GetBounds().BoxExtent.Z : 1.;
             for (int32 Index = 0; Index < Transforms.Num(); ++Index)
-                Part->SetCustomDataValue(Index, 0, Unit * Transforms[Index].GetScale3D().Z, false);
+                Part->SetCustomDataValue(Index, 0, bScan ? Waterline(ToWorld(Transforms[Index].GetLocation()))
+                    : Unit * Transforms[Index].GetScale3D().Z, false);
             Part->SetBoundsScale(1.06f);
             Part->RegisterComponent();
             Scenery.Add(Part);

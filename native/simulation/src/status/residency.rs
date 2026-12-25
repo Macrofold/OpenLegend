@@ -144,7 +144,11 @@ heap_record!(StatusParticle {
     anchor,
     motion
 });
-heap_record!(StatusPresentation { pose, particle });
+heap_record!(StatusPresentation {
+    pose,
+    particle,
+    icon
+});
 heap_record!(StatusEmit { kind, narration });
 heap_record!(StatusLifecycleEvent { emit });
 heap_record!(StatusActions {

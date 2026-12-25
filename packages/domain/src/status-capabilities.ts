@@ -386,14 +386,13 @@ export function projectStatusEffects(
         (latest, current) => (!latest || current.expiresAt > latest.expiresAt ? current : latest),
         undefined,
       );
+      const { icon = d.actions?.activateIcon, ...presentation } = d.presentation ?? {};
       return {
         id: d.id,
         label: count > 1 ? `${d.label} (${count} sources)` : d.label,
-        ...d.presentation,
+        ...presentation,
         ...(audience === 'owner' && d.meaning ? { explanation: d.meaning } : {}),
-        ...(audience === 'owner' && d.actions?.activateIcon
-          ? { icon: d.actions.activateIcon }
-          : {}),
+        ...(audience === 'owner' && icon ? { icon } : {}),
         ...(timing
           ? {
               timing: {

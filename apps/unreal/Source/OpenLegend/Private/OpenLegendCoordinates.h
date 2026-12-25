@@ -15,6 +15,10 @@ namespace OpenLegend
         return FVector(-Position.Y, Position.Z, Position.X) / 100.0;
     }
 
+    // Height of the river's surface over the terrain, in metres. The player walks on the original
+    // support through the ford, so the sheet lies just above the foot and blends back to dry terrain.
+    inline constexpr double WaterLevel = .05;
+
     inline double ToSceneYaw(double Heading)
     {
         return -FMath::RadiansToDegrees(Heading);

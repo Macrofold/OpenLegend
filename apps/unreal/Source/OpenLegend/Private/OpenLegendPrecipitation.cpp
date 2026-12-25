@@ -222,7 +222,9 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame, float 
     // Drops and flakes pass on light from the whole sky, which their one light reading misses.
     // Without it they are drawn darker than the ground, snow looks like ash and a night downpour looks dry.
     const float RainGlow = FMath::Lerp(.09f, .55f, Frame.Daylight) + Caught;
-    const float SnowGlow = FMath::Lerp(.10f, .75f, Frame.Daylight) + Caught;
+    const float SnowGlow = FMath::Lerp(.18f, .75f, Frame.Daylight) + Caught;
+    // Moonlit land is blue. Plain grey drops and flakes look tan against it.
+    const FLinearColor Sky = FMath::Lerp(FLinearColor(.60f, .80f, 1.15f), FLinearColor::White, Frame.Daylight);
 
     {
         FOpenLegendFall Rain;
@@ -235,7 +237,8 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame, float 
         Rain.Length = FMath::Lerp(9.f, 16.f, Air.Rain);
         Rain.Opacity = FMath::Lerp(.30f, .44f, Air.Rain) * Firmer;
         Rain.Banding = Banding;
-        Rain.Tint = FLinearColor(.70f, .76f, .82f, RainGlow);
+        Rain.Tint = FLinearColor(.70f, .76f, .82f) * Sky;
+        Rain.Tint.A = RainGlow;
         ShowLayer(RainNear, Rain);
         Rain.Center = Around(Layers[RainWide].Side, Layers[RainWide].Tall);
         Rain.Share = FMath::Pow(Air.Rain, .8f) * Detail;
@@ -259,7 +262,7 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame, float 
         Snow.Flutter = 9.f * Swirl * (1.f - .7f * Sleet);
         Snow.Eddies = Swirl * (1.f - .8f * Sleet) * (12.f + 4.5f * FMath::Min(Air.WindMetres, 14.f) * (.35f + .65f * Air.Gust));
         Snow.Banding = FMath::Lerp(Banding, .85f * Swirl, Driven * Driven);
-        Snow.Tint = FMath::Lerp(FLinearColor(.92f, .95f, 1.f), FLinearColor(.72f, .78f, .84f), Sleet);
+        Snow.Tint = FMath::Lerp(FLinearColor(.92f, .95f, 1.f), FLinearColor(.72f, .78f, .84f), Sleet) * Sky;
         Snow.Tint.A = SnowGlow;
         ShowLayer(SnowNear, Snow);
         Snow.Center = Around(Layers[SnowWide].Side, Layers[SnowWide].Tall);

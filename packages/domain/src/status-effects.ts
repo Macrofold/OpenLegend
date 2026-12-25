@@ -117,6 +117,8 @@ export function statusNumericChange(operation: StatusOperation) {
 export interface StatusPresentation {
   pose?: 'horizontal';
   particle?: { text: string; anchor: 'head'; motion: 'floatAway' };
+  /** Shown only to the affected person. Without it, the activate action's icon is used. */
+  icon?: string;
 }
 export interface StatusEffectDefinition {
   id: string;

@@ -55,7 +55,7 @@ Capability queries read all active contributions plus the native status. Owner
 projections show repeated sources as a count; public projections omit owner-only
 definitions and never include source bindings. Fixed deadlines use simulation time.
 Owner presentation includes the real deadline and admitted duration for the final active
-fixed cause, plus the installed meaning and authored action icon when present. The HUD
+fixed cause, plus the installed meaning and icon when present. The HUD
 counts down against that same world clock; it invents no deadline for qualitative,
 source-sustained or untimed states.
 Source-sustained instances stop applying immediately when their source disappears, dies,
@@ -108,7 +108,7 @@ Pure capability and episode-membership queries inspect current read-only draft c
 
 Movement/ambient locomotion, speech admission and sensory queries consume generic capability restrictions. A pending conversational/decision run is canceled when speech becomes unavailable; final speech admission independently rechecks it. Player action jobs use the action-capability restriction instead, so speech-only loss does not cancel nonverbal movement. An already-committed response remains accepted even if its own action activates a restriction. Cancellation does not invent a narration event.
 
-Public projections contain only permitted active labels and presentation data. Internal bindings and object attributes are stripped from general observations. `presentation.pose: "horizontal"` changes the billboard pose, not the physical body. The supported particle configuration names text, `anchor: "head"`, and `motion: "floatAway"`; reusable DOM markers animate without an accumulating particle queue. Markers disappear with the effect or observation, respect floor visibility, freeze on pause and remain static under reduced motion. The renderer knows no named mechanic.
+Public projections contain only permitted active labels and presentation data. Internal bindings and object attributes are stripped from general observations. `presentation.pose: "horizontal"` changes the billboard pose, not the physical body. `presentation.icon` is the picture the affected person sees beside their portrait, for conditions nobody can start. Without it the `activateIcon` is used, and without either the client draws its general condition icon. The supported particle configuration names text, `anchor: "head"`, and `motion: "floatAway"`; reusable DOM markers animate without an accumulating particle queue. Markers disappear with the effect or observation, respect floor visibility, freeze on pause and remain static under reduced motion. The renderer knows no named mechanic.
 
 ## Admission and persistence
 

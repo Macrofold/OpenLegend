@@ -23,7 +23,7 @@ The aim is a landscape that looks and sounds different in every condition and st
 
 ## Wet and snowy surfaces
 
-- Rain darkens and glosses soil, stone, bark, timber, leaves and cloth, each in its own way. Hollows in open ground collect puddles that reflect the sky and ripple while rain falls. Surfaces dry gradually and puddles go last.
+- Rain darkens and glosses soil, stone, bark, timber, leaves and cloth, each in its own way. Hollows in open ground collect puddles that shine and ripple while rain falls. Surfaces dry gradually and puddles go last.
 - Snow gathers on what faces up: ground, branches, roofs, rocks and logs. It thickens from a dusting to a covering that softens small shapes. Steep and sheltered faces stay bare. Melting starts in patches.
 - Ground under a roof stays dry and bare. The edge between is visible.
 - People and animals leave tracks in snow that match their actual movement. New snow fills them.

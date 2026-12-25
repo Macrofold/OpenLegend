@@ -86,14 +86,13 @@ void AOpenLegendScene::SettleOnFigures()
     if (SinceSettled < .5f || !CoatPaint) return;
     const float Passed = SinceSettled;
     SinceSettled = 0.f;
-    const auto Cover = [this](const FBodyArt& Art)
+    const auto Cover = [this](const auto& Parts, float Wet, float Snowy)
     {
-        auto* Coat = Art.Wet + Art.Snowy > 0.f ? CoatPaint.Get() : nullptr;
-        for (const auto& Part : Art.Parts)
+        for (const auto& Part : Parts)
         {
             if (!Part.IsValid()) continue;
-            Part->SetOverlayMaterial(Coat);
-            Part->SetCustomPrimitiveDataVector2(0, FVector2D(Art.Wet, Art.Snowy));
+            Part->SetOverlayMaterial(Wet + Snowy > 0.f ? CoatPaint.Get() : nullptr);
+            Part->SetCustomPrimitiveDataVector2(0, FVector2D(Wet, Snowy));
         }
     };
     const auto Settle = [&](FBodyArt& Art, const FVector& Foot)
@@ -107,10 +106,11 @@ void AOpenLegendScene::SettleOnFigures()
         // Rain soaks in within half a minute, dries over two and washes snow off. Snow is shaken off sooner.
         Art.Wet = FMath::FInterpConstantTo(Art.Wet, Wet, Passed, Wet > Art.Wet ? 1.f / 30.f : 1.f / 120.f);
         Art.Snowy = FMath::FInterpConstantTo(Art.Snowy, Snowy, Passed, Snowy > Art.Snowy ? 1.f / 40.f : 1.f / 15.f);
-        Cover(Art);
+        Cover(Art.Parts, Art.Wet, Art.Snowy);
     };
     // Things and the dead lie still, so they carry what lies on the ground around them.
     const float Lying = LyingSnow(Air);
+    Cover(SceneryRocks, Air.GroundWet, Lying);
     const auto SettleOnThing = [&](FBodyArt& Art, const FVector& Foot)
     {
         const bool bAny = Air.GroundWet > .02f || Lying > .02f;
@@ -121,7 +121,7 @@ void AOpenLegendScene::SettleOnFigures()
         const float Open = bAny ? 1.f - Weather->RoofOver(Foot) : 0.f;
         Art.Wet = Air.GroundWet * Open;
         Art.Snowy = Lying * Open;
-        Cover(Art);
+        Cover(Art.Parts, Art.Wet, Art.Snowy);
     };
     Settle(OwnArt, OwnSceneLocation);
     // Only living people and animals have a walk blocker.
@@ -173,8 +173,14 @@ void AOpenLegendScene::ShowMist(float Glow)
     const auto& Frame = Weather->Shown();
     const auto& Air = Frame.Air;
     const float Cover = MistPaint && OwnBody ? ThickestMist * FMath::SmoothStep(0.f, .42f, 1.f - Air.Sight) : 0.f;
-    MistPass->bEnabled = Cover > 0.f;
-    if (!MistPass->bEnabled) return;
+    MistPass->bEnabled = Cover > 0.f || Air.GroundWet > 0.f;
+    // The engine searches the picture for reflections on anything smoother than this. From a high camera that
+    // smears a person at a puddle into a brown block, so on wet ground only the river stays smooth enough.
+    MistPass->Settings.ScreenSpaceReflectionMaxRoughness = FMath::Lerp(.6f, .3f, FMath::SmoothStep(0.f, .5f, Air.GroundWet));
+    if (!MistPaint) return;
+    // Without weight the mist is not drawn.
+    MistPass->Settings.WeightedBlendables.Array[0].Weight = Cover > 0.f ? 1.f : 0.f;
+    if (Cover <= 0.f) return;
     const FVector Eye = OwnSceneLocation + FVector(0., 0., 90. * OwnHeight);
     MistPaint->SetVectorParameterValue(TEXT("Viewer"), FLinearColor(float(Eye.X), float(Eye.Y), float(Eye.Z),
         float(100. * ClearSightMetres * FMath::Max(Air.Sight, .02f))));
@@ -237,10 +243,14 @@ void AOpenLegendScene::BlendWeather(bool bForce)
         bRebuild = true;
     };
     Hold(Sun->ContactShadowCastingIntensity, .76f - FMath::GridSnap(.46f * Grey, .02f));
+    // The usual camera has no perspective, so around noon all level ground mirrors the sun into it at once.
+    // Unless the sun shines less on wet ground, that ground looks paler than dry ground.
+    Hold(Sun->SpecularScale, 1.f - FMath::GridSnap(.7f * Air.GroundWet, .02f));
     // Broken cloud darkens the land in patches. The engine's cloud shadow map reaches 150 km each
     // way by default, and working it out took a quarter of the frame. A quarter of that reach
     // with a quarter of the texels a side leaves the usual 600 m to a texel for a sixteenth of
-    // the work. Broken cloud needs an edge that can be seen to pass, so there it is 40 m.
+    // the work, and a clear day looks the same. Broken cloud needs an edge that can be seen to
+    // pass, so there it is 40 m.
     const float Patches = FMath::Lerp(.30f, .70f, Gaps) * (1.f - FMath::SmoothStep(.80f, .97f, Air.Cloud));
     Hold(Sun->CloudShadowOnSurfaceStrength, .30f + FMath::GridSnap(Patches - .30f, .02f));
     const float Sharp = FMath::GridSnap(FMath::SmoothStep(0.f, .25f, Gaps), .1f);

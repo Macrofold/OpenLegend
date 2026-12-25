@@ -1045,9 +1045,6 @@ void AOpenLegendPlayer::BuildHud()
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(8)[SpeechControls]
         + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[
             SNew(SBox).Visibility_Lambda(InWorld)[QuickView]]
-        + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)[
-            // A warning of danger also shows while the player types or reads a menu.
-            SNew(SBox).Visibility_Lambda(InWorld)[WorldNotices]]
         + SOverlay::Slot()[BuildWorldHover()]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(
             [HotbarClearance] { return FMargin(0, 0, 0, FMath::Max(92., HotbarClearance())); }))[
@@ -1303,6 +1300,10 @@ void AOpenLegendPlayer::BuildHud()
                                 .Visibility_Lambda([this] { return AllowanceError.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
                                 .Text_Lambda([this] { return FText::FromString(AllowanceError); })]]]
                         + SScrollBox::Slot()[SNew(SBox).Visibility(VisibleWhen(EMenu::Actions))[Interactions]]]]]]]]
+        + SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)[
+            // Above the menus, because a warning of danger also shows while the player reads one.
+            // The other notices hide themselves then.
+            SNew(SBox).Visibility_Lambda(InWorld)[WorldNotices]]
         + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)
             .Padding(TAttribute<FMargin>::CreateLambda([HotbarInset] { return FMargin(0, 0, 0, HotbarInset()); }))[
             SNew(SBox)

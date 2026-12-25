@@ -1,8 +1,8 @@
 # Weather work
 
-| Status      | Current progress                                                 | Last updated |
-| ----------- | ---------------------------------------------------------------- | ------------ |
-| In progress | Server written and measured. Client built, not yet seen in play. | 2026-12-25   |
+| Status      | Current progress                                                                                                        | Last updated |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Weather is playable, and what is left is hearing its sound, playing a full cycle and making heavy rain cheaper to draw. | 2026-12-25   |
 
 [Weather](../features/weather/README.md) owns behavior and the [technical design](../projects/weather-tech-design.md) owns contracts, steps and [experiments](../projects/weather-tech-design.md#experiments). This page owns what is done, what is left and what each piece must show.
 
@@ -19,15 +19,15 @@
 | WX07 | Fog, snow and rain shorten sight                                                         | A guard loses sight of someone in fog and remembers where they were                                          | Done          |
 | WX08 | Strikes: warning, harm, one witnessed event, scorch                                      | Two clients agree on place and moment. Nobody dies. A roofed person is unhurt                                | Done          |
 | WX09 | NPCs know the weather they stand in, and can choose shelter or a fire                    | A cold NPC's choices include real nearby cover. Rain starting causes no model call                           | Done          |
-| WX10 | Client weather state, sky, cloud, light, fog and shared shader values                    | [Six conditions at noon](../features/weather/seeing-and-hearing.md#what-demonstrates-it) are unmistakable    | In progress   |
-| WX11 | Rain, sleet, snow, splashes and the shelter picture                                      | Dry inside, raining outside, in both directions through a doorway                                            | In progress   |
-| WX12 | Wet, puddled and snowy surfaces, plants moved by one wind                                | Soil, bark, stone, leaf and cloth respond differently, and dry again                                         | In progress   |
-| WX13 | Bolts, flashes, warning glow, scorch, flash limit                                        | WE5                                                                                                          | In progress   |
-| WX14 | Rain, wind and thunder sound                                                             | WE6                                                                                                          | In progress   |
-| WX15 | Weather in the time display, two settings, development preview                           | Soft flashes and reduce motion keep the weather readable                                                     | In progress   |
-| WX16 | Snow trails                                                                              | Tracks follow real movement and fill in                                                                      | In progress   |
+| WX10 | Client weather state, sky, cloud, light, fog and shared shader values                    | [Six conditions at noon](../features/weather/seeing-and-hearing.md#what-demonstrates-it) are unmistakable    | Done          |
+| WX11 | Rain, sleet, snow, splashes and the shelter picture                                      | Dry inside, raining outside, in both directions through a doorway                                            | Done          |
+| WX12 | Wet, puddled and snowy surfaces, plants moved by one wind                                | Soil, bark, stone, leaf and cloth respond differently, and dry again                                         | Done          |
+| WX13 | Bolts, flashes, warning glow, scorch, flash limit                                        | WE5                                                                                                          | Done          |
+| WX14 | Rain, wind and thunder sound                                                             | WE6                                                                                                          | Awaiting play |
+| WX15 | Weather in the time display, two settings, development preview                           | Soft flashes and reduce motion keep the weather readable                                                     | Done          |
+| WX16 | Snow trails                                                                              | Tracks follow real movement and fill in                                                                      | Done          |
 | WX17 | Experiments WE1–WE6 with **Before \| After** results here                                | Results in [Measurements](#measurements)                                                                     | In progress   |
-| WX18 | Reconciled guides, limits, help text and history                                         | No page still says rain is harmless to bodies and fires                                                      | In progress   |
+| WX18 | Reconciled guides, limits, help text and history                                         | No page still says rain is harmless to bodies and fires                                                      | Done          |
 | WX19 | Balance after a full cycle of play                                                       | [Open questions](../features/weather/README.md#questions-that-stay-open) answered                            | Awaiting play |
 
 ## Measurements
@@ -67,6 +67,35 @@ Do not read the lower figure as a saving. The two worlds drift apart once people
 
 ### Unreal client, December 25, 2026
 
+The packaged Mac client was filmed in the background against the real server, and with the development preview for weathers that are far apart in time.
+
+| Check                                   | Result                                                                                                                                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is each weather unmistakable?           | Fair, overcast, light rain, downpour, sleet, snow, blizzard and fog all read at a glance at noon. Rain, snow and blizzard also read at night                                              |
+| Does a clear day look as it did?        | Yes at dawn, noon, dusk and night. The picture is 0.4 to 1.5 percent darker, which cannot be seen                                                                                         |
+| Is it dry under a roof?                 | Yes, from inside looking out and from outside looking in. Drops, splashes and wet ground stop at the edge of a real canopy during the real day 3 storm                                    |
+| Does a real strike read?                | The warning shows in words for its full 20 seconds, also over an open map, while the tree crackles. Bolt, light, sparks and torn bark arrive in one picture. A pale scar and smoke remain |
+| Do soft flashes and reduce motion work? | With both on, a downpour and a blizzard stay unmistakable with half as many streaks                                                                                                       |
+| Do quality levels keep the meaning?     | At all four, the same real storm shows heavy rain, a dry roof and the same mist. Lower levels have fewer streaks and the lowest has no splashes                                           |
+| Does the interface tell the truth?      | The time display names the weather and temperature, Wet and Freezing appear beside the portrait and explain themselves, and notices come once                                             |
+
+Thunder, rain and wind were not heard in the running game, because a client in the background makes no sound.
+
+**WE2: everything but heavy rain fits its budget, and a clear day got cheaper.** Graphics time per frame at noon, 1920 × 1080, High, on an Apple M1 Pro that was also doing other work. Each weather was timed four times between two clear spells, and the table gives the middle of the four differences. The graphics chip changes speed by itself, so differences under about 5 ms are noise. In the first build a clear sky still paid for the large cloud shadows that the snowy sky did without, which is why snow looked so much cheaper.
+
+| Added to a clear frame | First build | After the cuts | Limit |
+| ---------------------- | ----------- | -------------- | ----- |
+| Heavy rain             | +13.6 ms    | +10.4 ms       | 2 ms  |
+| Blizzard               | +0.3 ms     | −0.4 ms        | 2 ms  |
+| Lying snow, clear sky  | −26.2 ms    | −2.5 ms        | 2 ms  |
+
+| A clear frame at noon | Client without weather | After the cuts |
+| --------------------- | ---------------------- | -------------- |
+| Cloud shadows         | 24.1 to 24.8 ms        | 0.9 to 1.6 ms  |
+| Whole frame           | 99 to 101 ms           | 70 to 78 ms    |
+
+So a downpour with weather costs less than a clear day did without it. Its extra time is spread over reflections on wet ground (2.8 ms), wetness on every surface (2.1 ms), the drops (1.3 ms) and smoothing. The game itself runs at 10 to 14 frames a second on this Mac, far from its [target](../performance.md), and weather is not the reason.
+
 **WE3 passed: rain is drawn after the picture is smoothed.** At High the engine blends each frame with earlier ones, and its setting for small moving particles had no effect. Running rain was faint and each streak had two ghosts. The same second and view of the day 3 storm were filmed both ways.
 
 | Rain over open ground                     | Before (responsive AA) | After (after motion blur) |
@@ -76,6 +105,8 @@ Do not read the lower figure as a saving. The two worlds drift apart once people
 | Brightness of running streaks, out of 255 | 19 to 20               | 27 to 35                  |
 
 No streak appeared in front of a tree, roof or person that should hide it, and edges stayed clean. Unsmoothed streaks broke into dots, so every falling shape is now at least two pixels wide and fainter to match. Rain also vanished in a flash, because only the land grew brighter. Drops now take the flash too: covered ground goes from 3.4 to 8.8 percent in a flash, where it used to fall from 5.0 to 1.5.
+
+**WE4 passed: tracks show from the usual camera.** A walk over 26 cm of snow was filmed with and without tracks, in the same places. With them, a line of left and right prints follows the walker and points the way. Close up each print is a rounded hollow in the snow. Without them the snow is blank. At speed 8 the steps between two pictures are too long to follow, so tracks are sparse there.
 
 **WE5 passed by calculation: flashes stay within the limit.** The brightness curve and the limiter were run at 120 pictures a second, once with the 23 flashes that the server sent in the day 3 storm and once with ten random flashes a second for ten minutes. The rise and fall of a flash counts as one. Published guidance allows three in any second.
 
@@ -124,3 +155,7 @@ Weather needs no change for a new kind of roof. The server reads the same `Cover
 ### WX25 — Strikes where trees can fall
 
 **Blocked by felling and regrowth, in progress on `claude/sleepy-haslett-e4988e`.** Strikes are worked out ahead of time from the seed and the map's own trees, which never change today. Once a tree can be felled, a warning could glow around a stump at the height of the old tree. Keep the place and moment of the strike, and take its height, sight point and bolt from what stands there now. Decide then whether a strike may pass over a stump for a standing tree, without the warning ever moving. A scorch keeps a place, not a tree, and lasts 72 hours, so check that no new tree grows sooner.
+
+### WX26 — A picture for cold
+
+**Recommended.** Cold and Freezing show the game's general heart beside the portrait, because the [icon set](../../apps/client/src/design-system/gildmoss/assets.json) has no frost symbol and a flame would read as burning. Draw one through the [art workflow](../../.agents/skills/openlegend-art/SKILL.md), then name it in the [status file](../../packages/domain/src/worlds/base/config/status-effects.yaml) as Wet does with its droplet.

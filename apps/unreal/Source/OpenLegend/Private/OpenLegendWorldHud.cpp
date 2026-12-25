@@ -519,7 +519,9 @@ public:
         SetVisibility(EVisibility::SelfHitTestInvisible);
         ChildSlot[SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)
-                .Padding(TAttribute<FMargin>::CreateLambda([this,Narrow,Size,Width,FittedCorner]{
+                .Padding(TAttribute<FMargin>::CreateLambda([this,Narrow,Size,Width,FittedCorner,Show=A._ShowCaption]{
+                    // A menu leaves a strip free above its window.
+                    if (!Show.Get()) return FMargin(0, 12, 0, 0);
                     const double BelowCaption = Caption && Caption->GetVisibility() != EVisibility::Collapsed
                         ? 32. + Caption->GetDesiredSize().Y : 0.;
                     double Top = Narrow() ? 188. : FMath::Max(116., BelowCaption);

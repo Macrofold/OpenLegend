@@ -8,10 +8,6 @@ using namespace OpenLegend;
 
 namespace
 {
-    // The player walks on the original support through the ford. Put the
-    // sheet five centimetres above the foot, blending back to dry terrain.
-    constexpr double WaterLevel = .05;
-
     struct FRiverSample
     {
         double Distance; // Positive inside the water.

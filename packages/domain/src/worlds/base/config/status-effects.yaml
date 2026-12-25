@@ -286,7 +286,8 @@ definitions:
           attribute: wilderness:wetness
           amount: 0
           per: gameSecond
-    presentation: {}
+    presentation:
+      icon: status.damp
   # Freezing comes before Cold so that thawing out hands over to Cold in the same moment. Both
   # leave a tenth of energy alone, because an empty bar brings on Exhaustion, which can kill.
   - id: wilderness:freezing

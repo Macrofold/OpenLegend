@@ -275,6 +275,7 @@ AOpenLegendScene::AOpenLegendScene()
     MistPass->SetupAttachment(GetRootComponent());
     MistPass->bUnbound = true;
     MistPass->bEnabled = false;
+    MistPass->Settings.bOverride_ScreenSpaceReflectionMaxRoughness = true;
     if (GConfig)
     {
         const TCHAR* Section = TEXT("OpenLegend.Art");

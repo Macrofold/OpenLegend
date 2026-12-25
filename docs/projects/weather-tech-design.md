@@ -1,8 +1,8 @@
 # Weather — technical design
 
-| Status      | Current progress                                                                                 | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------ | ------------ |
-| In progress | Design complete. Server climate written. Delivery is tracked in [WX](../maintainers/weather.md). | 2026-12-25   |
+| Status      | Current progress                                                                            | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Built on the server and in the Mac client, with two [experiments](#experiments) still open. | 2026-12-25   |
 
 How the [weather feature](../features/weather/README.md) is built. The feature pages own behavior, [Bundled-world weather](../worlds/base/weather.md) owns the numbers and words, and [Weather limits](../limits/weather.md) owns every bound. [Rendering research](../research/weather/unreal-rendering.md) holds the evidence and the rejected alternatives for each visual choice.
 
@@ -184,7 +184,7 @@ A collection cannot hold textures. `ShelterHeight` and `SnowTrail` are fixed ren
 
 `UpdateDaylight` keeps computing the clear-weather sky from the hour. Weather then blends each result toward an overcast version: sunlight falls and whitens with cloud, ambient light cools and dims less than sunlight, shadows soften, fog density and color follow fog, rain and snow. The clouds are the engine's stock material driven by coverage, density, type and storm parameters. The ambient cubemap is fixed, so its strength is set by hand. The sky never uses an extra capture per frame.
 
-**The cloud shadow map is kept small.** The engine redraws it every frame. At its default size, 150 km each way, it was the largest cost that weather added, on clear days too. It now reaches 37.5 km with a quarter of the pixels a side, which keeps the usual 600 m per pixel. Under broken cloud it narrows to 10 km at full resolution, about 40 m per pixel, so a patch of shade has an edge that can be seen to pass.
+**The cloud shadow map is kept small.** The engine redraws it every frame. At its default size, 150 km each way, it took a quarter of the frame before weather existed too. It now reaches 37.5 km with a quarter of the pixels a side, which keeps the usual 600 m per pixel. Under broken cloud it narrows to 10 km at full resolution, about 40 m per pixel, so a patch of shade has an edge that can be seen to pass.
 
 **Mist is measured from the player, not the camera.** The usual camera is high and orthographic, so ordinary fog would grey the whole frame evenly. One post-process material, `WeatherMist`, hides things by their distance from the player's eye. That distance is the player's clear-air sight range times the server's `sight` share, so the picture hides about what the server hides. The radius in the `vision` section is already shortened by weather, so the client first divides it by the share for that view. Ordinary height fog stays for low cameras. Something that rises between the camera and the player, such as a treetop, stands in front of the mist, so it gets the mist of the ground seen around it.
 
@@ -200,9 +200,9 @@ One orthographic depth capture of terrain, structures and scenery looks straight
 
 ### Surfaces
 
-`WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. The engine searches the screen for reflections on everything smoother than 0.6, which cost more than the rain itself when all wet ground and grass qualified. Only stone, boards, bark and puddles get that smooth. Surfaces look the same at every quality level, and rings thinner than a pixel fade out. Effects quality instead thins the falling quads. The lowest level drops splashes and drips, and the two lowest drop far curtains and blowing ground snow.
+`WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. The engine searches the picture for reflections on everything smoother than 0.6. On wet ground that cost more than the rain itself, and from the usual high camera it smeared a person at a puddle into a brown block. `AOpenLegendScene::ShowMist` therefore lowers the limit to 0.3 as the ground gets wet. Only the river is smoother than that, so it keeps its reflections, and puddles only shine. The sun itself shines less on wet ground, because a camera without perspective sees all level ground mirror it at once around noon, and wet earth then looked paler than dry. Turf never counts as a puddle. Surfaces look the same at every quality level, and rings thinner than a pixel fade out. Effects quality instead thins the falling quads. The lowest level drops splashes and drips, and the two lowest drop far curtains and blowing ground snow.
 
-**People, animals and things** keep the materials of their own model files. One thin overlay, `WeatherCoat`, darkens and glosses them in rain and dusts them with snow. The client raises each figure's share while rain or snow reaches it in the open and lowers it under a roof or afterwards, using the same roof traces as sound, twice a second. Dry figures carry no overlay and cost nothing. Barrels, targets, dropped items and the dead wear the same coat, but take their share from the wet or snow on the ground around them. Leafy bushes go without, because the coat would fill the gaps between their leaves. This is a look only. How wet a person really is belongs to the server, and garments built by the wardrobe keep following the server's Wet status.
+**People, animals and things** keep the materials of their own model files. One thin overlay, `WeatherCoat`, darkens and glosses them in rain and dusts them with snow. The client raises each figure's share while rain or snow reaches it in the open and lowers it under a roof or afterwards, using the same roof traces as sound, twice a second. Dry figures carry no overlay and cost nothing. Barrels, targets, dropped items, scanned rocks and the dead wear the same coat, but take their share from the wet or snow on the ground around them. Each rock carries the height of the river's surface, so the coat ends at the water. Leafy bushes go without, because the coat would fill the gaps between their leaves. This is a look only. How wet a person really is belongs to the server, and garments built by the wardrobe keep following the server's Wet status.
 
 ### Snow trails
 
@@ -212,7 +212,7 @@ A 1024-pixel picture covers 40 m around the player and scrolls in whole texels. 
 
 A bolt is built by repeatedly splitting a line and pushing the midpoint sideways, seeded by the flash ID so every client draws the same bolt. It is drawn as camera-facing strips for a third of a second. One curve drives the bolt, light and cloud glow. The limiter allows two flash starts in any second across everything. A flash that would break the limit still draws its bolt, without screen light. Soft flashes keep the bolt and remove the screen-wide change.
 
-A strike's warning glows and sparks at the tree from `warnsAt`. The words in `warning` show near the top of the screen until the danger has passed, also while the player types or reads a menu, because the Events list that keeps them is usually closed. The mark is pale bare wood between charred edges, since black on dark wet bark cannot be seen, and it fades over the second half of its time. Smoke rises over the crown, because the usual camera cannot see the foot of a tree. Thunder is scheduled at distance ÷ 343 m/s after the flash in unpaused real seconds.
+A strike's warning glows and sparks at the tree from `warnsAt`. The words in `warning` show near the top of the screen until the danger has passed, also while the player types, and above the window while they read a menu, because the Events list that keeps them is usually closed. The mark is pale bare wood between charred edges, since black on dark wet bark cannot be seen, and it fades over the second half of its time. Smoke rises over the crown, because the usual camera cannot see the foot of a tree. Thunder is scheduled at distance ÷ 343 m/s after the flash in unpaused real seconds.
 
 ### Sound
 
@@ -238,7 +238,7 @@ These are targets until the [tracker](../maintainers/weather.md) records a measu
 
 ## Experiments
 
-These choices are uncertain. Each stays marked as an experiment until it has a **Before | After** result, and each has a simple fallback. [Measurements](../maintainers/weather.md#measurements) holds the results. WE1 has passed.
+These choices are uncertain. Each stays marked as an experiment until it has a **Before | After** result, and each has a simple fallback. [Measurements](../maintainers/weather.md#measurements) holds the results. WE1, WE3, WE4 and WE5 passed. WE2 passed for all but heavy rain. WE6 needs a person to listen.
 
 | ID  | Question                                                 | Compare                                                                     | Keep if                                                         | Otherwise                                    |
 | --- | -------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------- |

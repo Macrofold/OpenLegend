@@ -33,6 +33,12 @@ namespace OpenLegendBolts
 
     float EaseIn(float Low, float High, float Value) { return FMath::SmoothStep(Low, High, Value); }
 
+    // Just off the side the camera sees, so the trunk neither shades nor hides what is put there.
+    FVector Beside(const FOpenLegendWeatherFrame& Frame, const FVector& Foot, double Up)
+    {
+        return Foot + (-Frame.Gaze.Vector()).GetSafeNormal2D() * 75. + FVector(0., 0., Up);
+    }
+
     // Light on the land over one flash: one rise, one fall.
     float Curve(float Age, bool bSoft)
     {
@@ -234,6 +240,8 @@ void UOpenLegendLightning::Start(const FOpenLegendWeatherFrame& Frame, const FOp
     Bolt.bStrike = Flash.bStrike;
     Bolt.Power = Flash.Power;
     Bolt.Light = Light;
+    // Alight in its first picture, so that sparks and scar never come before it.
+    Bolt.Age = 1.f / 60.f;
     if (!Bolts) return;
     Bolts->ClearMeshSection(Slot);
 
@@ -322,12 +330,6 @@ void UOpenLegendLightning::ShowTree(const FOpenLegendWeatherFrame& Frame, const 
 
     float Brightness = 0.f, Radius = 0.f;
     FVector Lamp = FVector::ZeroVector;
-    // Between the trunk and the camera, so the trunk does not shade the side that is seen.
-    const auto Beside = [&Frame](const FVector& Foot, double Up)
-    {
-        const FVector ToCamera = (-Frame.Gaze.Vector()).GetSafeNormal2D();
-        return Foot + ToCamera * 75. + FVector(0., 0., Up);
-    };
     if (Next)
     {
         const float Share = float(FMath::Clamp((Frame.GameSeconds - Next->WarnsAt) / FMath::Max(1., Next->At - Next->WarnsAt), 0., 1.));
@@ -347,7 +349,7 @@ void UOpenLegendLightning::ShowTree(const FOpenLegendWeatherFrame& Frame, const 
         const float Breath = .85f + .15f * float(FMath::Sin(Frame.Motion * 5.));
         Brightness = (.4f + 3.6f * Share * Share) * Breath;
         Radius = 460.f;
-        Lamp = Beside(Next->Foot, FMath::Min(320.f, Height * (.12f + .4f * Share)));
+        Lamp = Beside(Frame, Next->Foot, FMath::Min(320.f, Height * (.12f + .4f * Share)));
     }
     else ShowEmbers(Crackle, nullptr);
 
@@ -372,7 +374,7 @@ void UOpenLegendLightning::ShowTree(const FOpenLegendWeatherFrame& Frame, const 
     {
         Brightness = 10.f * StrikeLight;
         Radius = 2400.f;
-        Lamp = Beside(StruckFoot, FMath::Min(260.f, .4f * StruckHeight));
+        Lamp = Beside(Frame, StruckFoot, FMath::Min(260.f, .4f * StruckHeight));
     }
     const bool bLit = Brightness > .001f;
     if (TreeLight->IsVisible() != bLit) TreeLight->SetVisibility(bLit);
@@ -449,7 +451,7 @@ void UOpenLegendLightning::ShowScars(const FOpenLegendWeatherFrame& Frame, const
         }
         FOpenLegendFall Fall;
         Fall.Kind = FOpenLegendFall::Smoke;
-        Fall.Center = Burnt[I]->Foot;
+        Fall.Center = Beside(Frame, Burnt[I]->Foot, 0.);
         Fall.Share = 1.f;
         // From the trunk to well over the crown. The usual camera cannot see the foot of a tree.
         Fall.Box = FVector(40., 40., 420.);

@@ -297,7 +297,8 @@ export function validateStatusEffectDefinitions(
       } else fail('unsupported operation.');
     }
     if (d.presentation !== undefined) {
-      object(d.presentation, [], ['pose', 'particle']);
+      object(d.presentation, [], ['pose', 'particle', 'icon']);
+      if (d.presentation.icon !== undefined) text(d.presentation.icon, 128);
       if (d.presentation.pose !== undefined && d.presentation.pose !== 'horizontal') fail('pose.');
       if (d.presentation.particle !== undefined) {
         const c = d.presentation.particle;
