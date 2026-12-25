@@ -45,7 +45,7 @@ The server accepts a crafting method only when it matches the generated file exa
 3. **Method.** Add a `fixed-transform` row to [`recipes.yaml`](../../packages/domain/src/worlds/base/config/first-playable/recipes.yaml). It can name one kept tool from a list. Choose `learning`:
    - `authored-elementary`: the player and all four residents. Adds to every resident decision; avoid it for weapons ([WPN-L02](../limits/weapons.md#wpn-l02--who-starts-with-weapon-methods)).
    - `authored-player`: the player only.
-   - `written-record`: nobody. A readable record appears in the smith's satchel without further work.
+   - `written-record`: nobody. A readable record appears in the smith's satchel by itself. If the method needs iron, raise `SMITH_IRON` in [`watchpost.ts`](../../packages/domain/src/worlds/base/watchpost.ts) to match.
 4. **Crafting list.** Add a `{ categoryId: weapons, kind: transform, id }` rule to [`activities.yaml`](../../packages/domain/src/worlds/base/config/first-playable/activities.yaml).
 5. **Picture.** Set the row's `icon` to `category.melee-weapons`, `category.ranged-weapons` or `category.ammunition` for the shared symbol. A `resource.*` icon shows as a letter in the Unreal player. Once the weapon has its own [published picture](#1-pictures), add its line to `itemArt` in [`presentation.ts`](../../packages/domain/src/worlds/base/presentation.ts).
 6. **Contract.** Add the row to [Weapons](../worlds/base/weapons.md).
@@ -53,31 +53,34 @@ The server accepts a crafting method only when it matches the generated file exa
 
 Do not add a weapon-specific branch to the server or client. If a weapon needs behavior that no field expresses, design that behavior as a field with a second real user.
 
-## Changes that make this content-only
+## Why this is content only
 
-**Item rows accept the existing weapon fields.** `compileBaseMaterialConfiguration` accepted only `melee`. It also accepts `execution` by name, `rangedWeapon` and `ammunition`. The name resolves to `BASE_ATTACK_EXECUTION`, so timing values have one source. Range checks stay in the server's `valid()` functions and `validateEquipment`, which already refuse a bad definition before a world exists.
+**Item rows take every weapon field.** `compileBaseMaterialConfiguration` reads `melee`, `rangedWeapon`, `ammunition` and `execution`. An `execution` name resolves to `BASE_ATTACK_EXECUTION`, so timing values have one source. The server's `valid()` functions and `validateEquipment` own the range checks and refuse a bad definition before a world exists.
 
-**Ammunition kinds are open.** The TypeScript types listed `stone` and `arrow`. Rust already compared any safe identifier. The types now match Rust, so `bolt` needs no code.
+**Ammunition kinds are open.** Any safe identifier works, and a weapon accepts only its own kind. A new kind needs no code.
 
 **`learning` decides who knows a method.** The generator passes only elementary methods to the residents. The world installer teaches elementary and player methods to the player and gives written ones to nobody.
 
 **Written methods create their own records.** `installMethodRecord` builds the readable item for a method: name, wording and the exact method it teaches. The field sling record and all written methods use it. `stockSmithSatchel` then puts one of each written record in the satchel with the salvaged iron. The satchel is one item in the cache, so the two occupants gain one visible item rather than six.
 
-**The inventory shows weapon facts.** Item definitions have always carried `characteristics`, and the Unreal inventory has always drawn them, but the Rust server sent only the hands an item fills. The server resolves each authored path (`melee.damage`) to a value once, when it installs the definition, and sends the result with the item. Chance is authored as a percentage. No value is copied into a save, and the page needs no new lookup.
+**The inventory shows weapon facts.** An item definition lists its facts in `characteristics`: a label, a unit and the path of one of its own values, such as `melee.damage`. The server resolves each path once, when it installs the definition, and sends the result with the item for the Unreal inventory to draw. A `scale` of 100 shows a chance as a percentage. No value is copied into a save, and the page needs no extra lookup.
 
 ## Performance
 
-| Path                     | Effect                                                                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Simulation step          | None. No new system or per-step work                                                                                                  |
-| Resident decisions       | None for the four residents. Kest and Orin can see one more item, the satchel, in the cache                                           |
-| Someone carrying weapons | One attack choice for each carried melee weapon and visible living target. This already existed; more weapons make it easier to reach |
-| World start              | 14 more definitions, 13 more methods and 5 records, installed once                                                                    |
-| Inventory page           | About 300 bytes for each weapon shown ([WPN-L04](../limits/weapons.md#wpn-l04--weapon-facts-in-the-inventory))                        |
+| Path                     | Effect                                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Simulation step          | None. No new system or per-step work                                                                           |
+| Resident decisions       | None for the four residents. Kest and Orin can see one more item, the satchel, in the cache                    |
+| Someone carrying weapons | One attack choice for each carried melee weapon and visible living target                                      |
+| World start              | 14 more definitions, 13 more methods and 5 records, installed once                                             |
+| Player updates           | The method list grows from about 22 KB to 31 KB before compression                                             |
+| Inventory page           | About 420 bytes for each weapon shown ([WPN-L04](../limits/weapons.md#wpn-l04--weapon-facts-in-the-inventory)) |
+
+The server resends a player's whole method list whenever the count of any material or tool it names changes, such as after gathering a branch. That is a few times a minute at most. Send only the changed methods before the list doubles again; do not trim the weapon methods to avoid it.
 
 **Experiment — residents who know weapon methods (WPN06).** Uncertain and not enabled. Change only the `learning` value of the eight early methods from `authored-player` to `authored-elementary`, then compare matched resident decisions before and after: request size, latency, cost, and whether residents still choose sensible work. Keep the change only if decisions are no worse and residents use the weapons in a way a player notices.
 
-**Experiment — early and iron damage (WPN07).** The values are untested in play. Compare one change at a time against the same opponent and distance.
+**Experiment — early weapon tuning (WPN07).** Damage × chance ÷ (prepare + recover) gives the knife 0.25 health points per game second, the bone dagger 0.27 and the other early weapons 0.12 to 0.16. Reach and damage per hit are meant to make up for that, and play has not shown whether they do. If the knife stays the best answer, shorten the recovery of the stone hatchet and flint-toothed club first. Compare one change at a time against the same opponent and distance.
 
 ## Show weapons in the Unreal player
 
@@ -113,15 +116,16 @@ People need one swing, one thrust and one overhead clip, chosen by the item's ti
 
 ## Decisions
 
-| Decision                                                    | Reason                                                                                          |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| All three spear designs are used, as separate weapons       | They form a natural wood, flint, iron progression                                               |
-| The found Lookout spear takes the forged iron design        | It is the reward of the first expedition and should look better than anything a player can make |
-| Iron is salvaged and worked cold                            | A forge needs fuel, ore and heat rules the world lacks                                          |
-| Advanced methods are guarded, not timed or level-gated      | The world has no levels. The Watchpost already offers a fight, a talk or a theft                |
-| A stone can work iron                                       | The Camp hammer is a single item that anyone may have taken                                     |
-| Residents start without these methods                       | Cost and focus of every AI decision                                                             |
-| Existing knife, spear, club and hammer values are unchanged | They are tuned against animals and defenses already in play                                     |
+| Decision                                                    | Reason                                                                                           |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| All three spear designs are used, as separate weapons       | They form a natural wood, flint, iron progression                                                |
+| The found Lookout spear takes the forged iron design        | It is the reward of the first expedition and should look better than anything a player can make  |
+| Iron is salvaged and worked cold                            | A forge needs fuel, ore and heat rules the world lacks                                           |
+| Advanced methods are guarded, not timed or level-gated      | The world has no levels. The Watchpost already offers a fight, a talk or a theft                 |
+| A stone can work iron                                       | The Camp hammer is a single item that anyone may have taken                                      |
+| Residents start without these methods                       | Cost and focus of every AI decision                                                              |
+| Knife, Lookout spear, club and hammer values anchor the set | They are tuned against the animals and defenses in play                                          |
+| The staff sling hits softer than the field sling            | The field sling is a reward at the workshop, so a sling known from the start must not replace it |
 
 ## Maintained records
 

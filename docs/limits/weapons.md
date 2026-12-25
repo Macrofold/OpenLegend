@@ -24,15 +24,15 @@ This is the shared [fixed-method implementation](first-playable-survival.md). We
 
 ## WPN-L04 — Weapon facts in the inventory
 
-**Value/scope:** a person's own inventory shows the facts authored on each carried item's definition: four for a ranged weapon, five for a melee weapon. An item seen in someone else's hands or in a container shows none until it is taken. Values come from the installed definition, never from saved state. **Status:** Current. **Restrictiveness:** Liberal.
+**Value/scope:** a person's own inventory shows the facts authored on each carried item's definition: five for every weapon, and capacity and packed size for bags. An item seen in someone else's hands or in a container shows none until it is taken. Values come from the installed definition, never from saved state. **Status:** Current. **Restrictiveness:** Liberal.
 
-An ordinary page holds a bounded number of entries, so this adds about 300 bytes for each weapon on the page and nothing for other items.
+An ordinary page holds a bounded number of entries, so this adds about 420 bytes for each weapon on the page.
 
-## WPN-L05 — No practice credit
+## WPN-L05 — No practice credit or aim spread
 
-**Value/scope:** the staff sling and crossbow use the shared shot rules without sling or bow handling. **Status:** Current. **Restrictiveness:** Medium.
+**Value/scope:** the staff sling and crossbow use the shared shot rules without sling or bow handling. A bow strays by up to 2 degrees on a quick shot; these two fly straight. **Status:** Current. **Restrictiveness:** Medium.
 
-Practice identifies a tool by its recipe family. Extending it to authored items needs a family-free way to name the skill, and no player need for that has been shown.
+Practice and spread belong to one definition, which finds its tool by recipe family. Extending it to authored items needs a family-free way to name the skill. Do that only if [play tuning](../maintainers/weapons.md) finds the crossbow too sure at long range; a slower reload or shorter range is a simpler first change.
 
 ## Maintained records
 

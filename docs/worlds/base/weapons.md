@@ -12,7 +12,7 @@ Shared rules stay with their owners: [combat](combat.md), [ranged aim and flight
 
 ## What each weapon is for
 
-Damage is health points before armor, wounds and guard. Chance is the base chance that a strike or shot connects. Reach and range are metres. Prepare and recover are game seconds; 60 game seconds pass in one real second at normal speed.
+Damage is health points before armor, wounds and guard. Chance is the base chance that a strike within reach connects. Reach is the greatest distance at which a strike can connect. Approach is how close a person walks before striking. Both are metres. Prepare and recover are game seconds; 60 game seconds pass in one real second at normal speed.
 
 | Weapon             | Hands | Damage | Chance | Reach | Approach | Prepare | Recover | Timed release | Why pick it                                |
 | ------------------ | ----- | -----: | -----: | ----: | -------: | ------: | ------: | ------------- | ------------------------------------------ |
@@ -31,16 +31,16 @@ Damage is health points before armor, wounds and guard. Chance is the base chanc
 | Bearded iron axe   | Both  |     18 |    .75 |   1.6 |      1.2 |      18 |      38 | Hammer        | Largest melee hit                          |
 | Iron glaive        | Both  |     15 |    .80 |   2.6 |      2.1 |      18 |      36 | Spear         | Longest reach of any melee weapon          |
 
-| Ranged weapon | Ammunition | Damage | Chance | Range | Recover | Flight speed | Timed release | Why pick it                                                                |
-| ------------- | ---------- | -----: | -----: | ----: | ------: | -----------: | ------------- | -------------------------------------------------------------------------- |
-| Field sling   | Stone      |     14 |    .75 |     6 |      18 |          0.5 | Sling         | Learned at the workshop; its user improves with practice                   |
-| Staff sling   | Stone      |     16 |    .65 |    14 |      30 |          1.0 | Sling         | Throws stones that lie everywhere, more than twice as far as a field sling |
-| Field bow     | Arrow      |     18 |    .75 |    24 |      24 |          3.0 | Bow           | Quick and accurate at distance; its few arrows are not recovered           |
-| Crossbow      | Bolt       |     36 |    .85 |    30 |      90 |          4.0 | Bow           | One bolt can drop a deer; slow to load                                     |
+| Ranged weapon | Ammunition | Damage | Steadiness | Range | Recover | Flight speed | Timed release | Why pick it                                                                         |
+| ------------- | ---------- | -----: | ---------: | ----: | ------: | -----------: | ------------- | ----------------------------------------------------------------------------------- |
+| Field sling   | Stone      |     14 |        .75 |     6 |      18 |          0.5 | Sling         | Learned at the workshop; its user improves with practice                            |
+| Staff sling   | Stone      |     12 |        .65 |    14 |      30 |          1.0 | Sling         | Throws more than twice as far as a field sling, with less force and a slower reload |
+| Field bow     | Arrow      |     18 |        .75 |    24 |      24 |          3.0 | Bow           | Quick and accurate at distance; its few arrows are not recovered                    |
+| Crossbow      | Bolt       |     36 |        .85 |    30 |      90 |          4.0 | Bow           | One bolt can drop a deer; slow to load                                              |
 
-All ranged weapons take both hands and use the shared 18-second shot preparation. Flight speed is metres per game second.
+All ranged weapons take both hands and use the shared 18-second shot preparation. A shot connects by flying into its target. Steadiness is the chance that it still connects when the target tries to duck; the inventory calls it Aim steadiness. Flight speed is metres per game second.
 
-Damage per second does not rank these weapons. The knife and dagger repeat fastest and need the wearer close. Heavier weapons put more damage into each opening, which matters against running animals and raised shields. Iron raises both. Every value is a starting point for play tuning.
+Choose by situation. In a long fight at arm’s length the knife and dagger do the most damage of the early weapons, because they repeat fastest. Longer weapons strike before a close fighter can. Heavier ones put more damage into one opening, which matters against an animal about to run. A raised guard halves one blow and then drops, so spend it with a quick weapon. Of the iron weapons, the sword does the most in a long fight, the glaive reaches farthest and the axe hits hardest. Every value is a starting point for [play tuning](../../maintainers/weapons.md).
 
 ## Making them
 
@@ -78,7 +78,7 @@ Residents do not start with the weapon methods because every method a resident k
 
 ## Limits of this set
 
-- The staff sling and crossbow give no practice credit. [Practice](practical-competence.md) belongs to the sling and bow families, and these two are ordinary made items.
+- The staff sling and crossbow give no practice credit and have no aim spread, so they shoot exactly where they are pointed. [Practice and spread](practical-competence.md) belong to the sling and bow families, and these two are ordinary made items ([WPN-L05](../../limits/weapons.md#wpn-l05--no-practice-credit-or-aim-spread)).
 - A weapon's shape affects a strike only through its values. [Fitted contact](physical-combat.md) covers the knife alone.
 - Weapons never wear out or break.
 - The Unreal player lists, equips and uses every weapon. It does not yet draw one in the hand, on the ground or in flight, and people have no swing for them ([WPN04, WPN05](../../maintainers/weapons.md)).
