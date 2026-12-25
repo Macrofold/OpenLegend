@@ -21,7 +21,8 @@ Before it starts, the choice shows what the job is, how long it will take with t
 - **It is somewhat faster.** In the bundled world, swinging without pause takes about two-thirds of the steady time.
 - **The side you stand on decides where the tree falls**, as always.
 - **The yield never changes.** Swinging saves time and gives control. It makes no extra wood or stone.
-- **It is a real swing.** It hits a person who stands in the way, as any [attack](../physical-combat/README.md) does.
+- **People and animals come first.** A click on someone in front of the tree is an ordinary [attack](../physical-combat/README.md) on them. A click on the tree cuts the tree and hurts nobody until it falls.
+- **It starts from where you stand.** A tree out of reach is refused, so a stray click in a fight never walks you off to one.
 
 NPCs don't do this. They work steadily, by the same times and yields.
 

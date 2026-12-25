@@ -27,79 +27,35 @@ This design covers stages 1 to 3: felling, regrowth and loose rock. [Later stage
 
 ## Parts
 
-| Part                    | Owner                                                                                                        | Does                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| World rules             | `packages/domain/src/worlds/base/natural-resources.ts`                                                       | Kinds, tools, times, amounts, growth and all wording. The only place that names a birch.                                       |
-| Rule installation       | `packages/domain/src/world-composition.ts`, `apps/server/src/native-install-inputs.ts`                       | Hands the rules to the game server, as fire care does                                                                          |
-| Rules, state, geometry  | `native/simulation/src/scenery.rs`                                                                           | Checks the rules, finds an object's current kind, holds changed objects, answers “what does this strip touch?”                 |
-| Scheduled rows          | `native/simulation/src/scheduled.rs`                                                                         | A small map of saved rows with an index of their next deadlines, and exact undo. Used by changed scenery and by supply clocks. |
-| Refills and rot         | `native/simulation/src/supply_clock.rs`                                                                      | When a supply gains a piece, and when a temporary one goes                                                                     |
-| The command             | `native/simulation/src/commands/run/scenery.rs`                                                              | Prepares “work on this object”: tool, standing place, route, refusals                                                          |
-| The work                | `native/simulation/src/movement/advance/scenery.rs`                                                          | Credits time to the object, checks the last cut, applies the result                                                            |
-| Due changes             | `native/simulation/src/time/scenery.rs`                                                                      | Runs landings, growth, refills and removals at their exact time                                                                |
-| Changes to state        | `native/simulation/src/execution/scenery.rs`                                                                 | The only code that writes changed scenery, supply clocks, products and fall damage, inside the normal undo journal             |
-| Player choices and view | `native/game-server/src/player_http/actions/scenery.rs`, `native/game-server/src/player_view.rs`             | Offers, and the public list of changed objects                                                                                 |
-| Client                  | `apps/unreal/Source/OpenLegend/Private/OpenLegendScenery.cpp`, `OpenLegendScene.cpp`, `OpenLegendPlayer.cpp` | Selecting trees and rocks, hiding the original, drawing what replaced it, the fall and the strip                               |
+| Part                    | Owner                                                                                                 | Does                                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| World rules             | `packages/domain/src/worlds/base/natural-resources.ts`                                                | Kinds, tools, times, amounts, growth and all wording. The only place that names a birch.                                       |
+| Rule installation       | `packages/domain/src/world-composition.ts`, `apps/server/src/native-install-inputs.ts`                | Hands the rules to the game server, as fire care does                                                                          |
+| Rules, state, geometry  | `native/simulation/src/scenery.rs`                                                                    | Checks the rules, finds an object's current kind, holds changed objects, answers “what does this strip touch?”                 |
+| Scheduled rows          | `native/simulation/src/scheduled.rs`                                                                  | A small map of saved rows with an index of their next deadlines, and exact undo. Used by changed scenery and by supply clocks. |
+| Refills and rot         | `native/simulation/src/supply_clock.rs`                                                               | When a supply gains a piece, and when a temporary one goes                                                                     |
+| The command             | `native/simulation/src/commands/run/scenery.rs`                                                       | Prepares “work on this object”: tool, standing place, route, refusals                                                          |
+| The work                | `native/simulation/src/movement/advance/scenery.rs`                                                   | Credits time to the object, checks the last cut, applies the result                                                            |
+| Due changes             | `native/simulation/src/time/scenery.rs`                                                               | Runs landings, growth, refills and removals at their exact time                                                                |
+| Changes to state        | `native/simulation/src/execution/scenery.rs`                                                          | The only code that writes changed scenery, supply clocks and products, inside the normal undo journal                          |
+| Player choices and view | `native/game-server/src/player_http/actions/scenery.rs`, `native/game-server/src/player_view.rs`      | Offers, and the public list of changed objects                                                                                 |
+| Client                  | `apps/unreal/Source/OpenLegend/Private/OpenLegendWorkables.cpp`, called from the scene and the player | Selecting trees and rocks, hiding the original, drawing what replaced it, the fall and the strip                               |
 
 ## World rules
 
-One authored document, `base:scenery-rules`, installed through the same path as `BASE_FIRE_CARE`. Rust reads it as `SceneryRules` and rejects it at startup if a reference is missing or a number isn't finite and positive.
+One authored document, `base:natural-resources`, installed through the same path as `BASE_FIRE_CARE`. Rust reads it as `SceneryRules` and rejects it at startup if a reference is missing or a number is out of range. The two definitions, [in TypeScript](../../packages/domain/src/worlds/base/natural-resources.ts) and [in Rust](../../native/simulation/src/scenery.rs), hold the exact fields. Their shape:
 
-```ts
-interface SceneryRules {
-  id: string;
-  version: number;
-  host: DefinitionPin; // which installed activity may offer the command
-  sliceSeconds: number; // longest work credited in one step, 75
-  waitSeconds: number; // how long blocked growth waits before it tries again
-  clearOfStructures: number; // metres
-  clearOfBodies: number;
-  matches: { appearance: string; kinds: { below: number | null; kind: string }[] }[];
-  kinds: Record<string, SceneryKind>;
-  words: { category: string; force: string /* … refusals and shared phrases */ };
-}
+| Part                                                | Holds                                                                                                                                                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `matches`                                           | For each scenery look, a list of `{ below, kind }` in rising height. An original object is the first kind whose `below` exceeds its height. Scenery that isn't listed, such as grass, has no work. |
+| `kinds`                                             | For each kind its `name`, its `look` when it isn't the original, its `work` and how it `grows`                                                                                                     |
+| `work`                                              | The words, `seconds`, `tools` with their speeds, `bareHands`, `products`, the kind it `becomes`, and `falls` for what comes down                                                                   |
+| `refills`                                           | Which supplies come back, and the seconds for one piece                                                                                                                                            |
+| `sliceSeconds`, `swingSeconds`, `swingRate`         | The longest step of steady work, and one [swing](#swinging-yourself)                                                                                                                               |
+| `waitSeconds`, `clearOfStructures`, `clearOfBodies` | When growth waits, and for how long                                                                                                                                                                |
+| `events`, `swung`, `category`, `refusals`           | The remaining words                                                                                                                                                                                |
 
-interface SceneryKind {
-  name: string; // “grown birch”
-  look: { appearance: string; height: number; width: number } | null;
-  work: null | {
-    label: string; // “Cut down”
-    start: string; // “starts cutting down a grown birch.”
-    done: string;
-    seconds: number;
-    speeds: Record<string, number>; // item ID → speed, 1 is the stated time
-    bareHands: number | null;
-    needs: string; // “You need an axe.”
-    radius: number; // half the thickness people stand clear of
-    height: number; // where the tool meets it
-    products: {
-      resource: string;
-      name: string;
-      appearance: string;
-      quantity: number;
-      workSeconds: number;
-      keepSeconds: number | null;
-    }[];
-    becomes: string; // always a kind
-    falls: null | {
-      crack: string;
-      land: string;
-      warningSeconds: number;
-      seconds: number;
-      trunkWidth: number;
-      trunkHarm: number;
-      crownHarm: number;
-      force: number;
-      warningSound: number;
-      landingSound: number;
-    };
-  };
-  grows: null | { into: string; seconds: number; spreadSeconds: number };
-}
-```
-
-- **`matches`** turns an original object into its first kind: the first entry whose `below` exceeds its height. Scenery with another appearance, such as grass, has no kind and can't be worked.
-- **`look: null`** draws nothing. Cleared ground and broken boulders use it.
+- **`look: null`** draws nothing. Open ground and broken boulders use it.
 - **`becomes` always names a kind**, so nothing needs a special “gone” case. A broken boulder becomes `cleared`, which has no work and no growth.
 - **Planting is work.** Open ground is a kind whose work takes hands, 120 seconds and no tool, leaves nothing and becomes a seedling.
 - **Growth spread** adds a fixed share of `spreadSeconds` for each place, taken from the original object's seed. It needs no saved randomness, and the same place always waits the same time.
@@ -113,69 +69,67 @@ Floating coral uses the same document. Its kinds are `stalk`, `drifting` and `ba
 
 Two world-level tables, written only when a row changes. Both use `ScheduledRows<T>`.
 
-| Table and world field                   | A row holds                                                                                                                                                                         |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sim_scenery_changes`, `sceneryChanges` | `id` of the scenery object, `kind`, `original` (still drawn as the map made it), `work` done, `since`, `nextAt` or null, and while it falls `fall: { by, from, startsAt, landsAt }` |
-| `sim_supply_clocks`, `supplyClocks`     | `id` of the supply entity, `nextAt` or null, and for a refilling one `capacity` and `seconds`. Without a capacity the supply is temporary and is removed at `nextAt`                |
+| Table and world field                   | A row holds                                                                                                                                                                |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sim_scenery_changes`, `sceneryChanges` | `id` of the scenery object, `kind`, `original` (still drawn as the map made it), `work` done, `nextAt` or null, and while it falls `fall: { by, from, startsAt, landsAt }` |
+| `sim_supply_clocks`, `supplyClocks`     | `id` of the supply entity, `nextAt` or null, and `capacity` for one that refills. Without a capacity the supply is temporary and is removed at `nextAt`                    |
 
 `from` is where the cutter stood. The direction of the fall is from there to the foot, so it isn't saved twice.
 
-- **Absent row:** the object is exactly as the map made it. `Scenery::kind_of(id)` answers for both.
+- **Absent row:** the object is exactly as the map made it. `scenery::object` answers for both.
 - **`ScheduledRows<T>`** keeps `BTreeMap<String, Arc<Row>>` and `BTreeSet<(Deadline, String)>`. `set` and `remove` return one inverse, and `next_deadline` and `next_due(at)` read the index. Due rows with the same time run in ID order. Each row reserves its own memory.
 - **Undo:** `Undo::Scenery` and `Undo::SupplyClock` join the existing journal. The save step collects touched IDs from the journal and writes them with the helper that item offers already use.
-- **Starting worlds** author one supply clock for each berry, reed, fiber and fishing place, with its starting amount as the capacity and no deadline.
+- **A refilling supply has no row while it is full.** The first piece taken writes one, with the amount before that as its capacity. The row goes when the supply is full again, so starting worlds need nothing extra.
 - The database schema number rises. Older development worlds are replaced under the [save policy](../../AGENTS.md#development-save-policy).
 
 ## The command
 
-`work-scenery { targetId, force }`. `targetId` is the scenery ID. `force` is “Cut down anyway”.
-
-The server resolves the ID against the public map. No contact token is needed, because the list of trees is already public. Preparation follows hearth placement, which also works at a point instead of an entity:
+`work-scenery { targetId, manner }`. `targetId` is the scenery ID, which the public map already gives to everyone. `manner` is `steady`, `anyway` (“Cut down anyway”) or `swing` ([below](#swinging-yourself)).
 
 1. **Kind and tool.** Look up the current kind. Refuse if it has no work or is falling. Choose the fastest usable tool the actor holds or carries. If none works, refuse with the kind's `needs`.
-2. **Support and sight.** Ask for the ground under the foot and one sight line from the actor's eyes to the working height.
-3. **Standing places.** Ask for up to eight clear places round the trunk (`PlacementStances`, unchanged). For a kind that falls, compute each place's strip and drop the places whose strip [touches a building](#what-a-strip-touches). If all of them do, refuse with “Every way it can fall, it would hit a building”, unless `force` is set.
-4. **Route.** `choose_work_route` picks the nearest of the remaining places, exactly as other work does. Someone already standing at a clear place starts there.
-5. **Start.** Admit the action and emit its one start event.
+2. **Standing places.** Take eight points round the object. Keep those with ground, from where the hand reaches it. For steady work on something that falls, compute each place's strip and drop the places whose strip [touches a building](#what-a-strip-touches). If none is left, refuse with “Every way it can fall, it would hit a building.”
+3. **Clear places and routes.** One geometry question asks which places a body fits in. A second asks for routes to those, and `choose_work_route` picks the nearest, as other work does.
+4. **Start.** Admit the action and emit its one start event.
 
-The preview runs the same steps, so what the menu says is what will happen.
+The player's menu uses steps 1 and 2. A place that can't be walked to is found when the work is ordered.
 
 ## The work
 
-The action holds `scenery_work: { target, kind, point, force }`. It has no progress of its own.
+The action holds `scenery_work: { target, kind, point, manner }`. It has no progress of its own.
 
 - **Each step** adds `elapsed × hunger rate × tool speed` to the object's `work` and sets the action's remaining time to `(seconds − work) ÷ speed`. Every worker does the same, so helpers add up, and stopping loses nothing.
 - **The next deadline** for a worker is the smaller of its remaining time and `sliceSeconds`. Two workers can therefore overshoot by at most one slice between them, and the surplus is dropped.
 - **Hunger** uses the existing work rate for gathering.
-- **When the kind has changed** under a worker, the action ends with “That tree is already down.”
+- **When the kind has changed** under a worker, the action ends with the work's `finished` words.
 - **The best tool is chosen again** at each step from what the actor carries, so giving away the axe slows or stops the work instead of breaking it.
 
-When `work` reaches `seconds`, the finishing check runs once more: the place is still valid, the strip touches no building (unless forced), and the actor can't see a **person** in the strip. The sight test uses the same `sight` query as other observation. Animals don't hold it. A failure ends the action with its reason, and the object keeps `work = seconds`, so the next click needs only the last check.
+The step that would reach `seconds` is checked before it is credited: the actor stands where the work was planned, the strip touches no building (for steady work), and the actor can't see a **person** in it. Seeing means within sight range with nothing solid between, whichever way they face. Animals don't hold it. A failure ends the action with its reason and leaves the object at most one step short, so the next click soon asks again.
 
 Then one of two things happens in the same step:
 
 - **No `falls`:** apply the [result](#the-result) now.
-- **`falls`:** write `fall` with `startsAt = now + warningSeconds` and `landsAt = startsAt + seconds`, set `nextAt = landsAt`, and emit the crack.
+- **`falls`:** write `fall` with `startsAt = now + warningSeconds` and `landsAt = startsAt + fallSeconds`, set `nextAt = landsAt`, and emit one event that names who did it and what cracks.
 
 ### What a strip touches
 
 The strip starts at the foot and runs away from the cutter for the object's height. The trunk part is `trunkWidth` wide. The crown part covers the upper half and is as wide as the object. Both are flat rectangles. A test against an upright box is a separating-axis test on four axes, with no provider call.
 
-- **Buildings** are the map's authored solid pieces, except bare ground and rock, and every built piece in the structure scene.
+- **Buildings** are the map's authored solid pieces, every built piece in the structure scene, and hearths.
 - **Bodies** come from the existing neighbor index, with a radius of the object's height, followed by the exact test.
 
 Height is ignored: a person on a ledge above the strip counts as in it. That errs on the side of warning.
 
 ## The result
 
-One function, `execution/scenery.rs::settle`, is called by the last blow and by the landing:
+One function, `execution/scenery.rs::settle_scenery`, is called by the last blow and by the landing:
 
-1. Set the kind to `becomes`, clear `work` and `fall`, set `original` to false, and set the growth deadline if that kind grows.
-2. For each product, create a supply entity: `kind: resource`, a revision, the authored amount and work time, and the look. It lies at the foot of the object, turned to the direction of the fall. Later products are set beside it, on the first of a few nearby points with ground at a similar height.
-3. Give temporary products a supply clock.
-4. Emit the result event.
+1. For each product, create a supply entity: `kind: resource`, a revision, the authored amount and work time, and the look, turned to the direction of the fall. The first lies at the foot. Later ones lie along the strip where the ground is open and level, or else at the foot too.
+2. Give each product a supply clock, which removes it when it is empty and, if it is temporary, when its time is up.
+3. Set the kind to `becomes`, clear `work` and `fall`, set `original` to false, and set the growth deadline if that kind grows.
 
-**Landing** first harms bodies still in the strip, one each, through `HealthChangeCursor`: the larger of the trunk and crown harm that touches them. A person's harm is capped at their health minus one, and someone with one health or less, or already down, takes none. People who have left the world aren't bodies in the index. Then the object's force is spent on built pieces in the strip, nearest first, through the barrier damage owner.
+**Landing** emits its own event, without a culprit, and first harms each body still in the strip once, through `HealthChangeCursor`: the larger of the trunk and crown harm that touches it. A person's harm is capped at their health minus one, and someone already down takes none. People who have left the world aren't bodies in the index.
+
+**Built pieces take no damage yet.** Breaking one needs its owner's record, a checked place for its materials and a save step that waits for both. All of that starts from a person's action today (`execution/structures/impact.rs`). A landing needs the same steps without an actor before a tree can break a fence.
 
 ## Due changes
 
@@ -197,7 +151,9 @@ The full view and each patch gain `scenery`: the changed objects that no longer 
 ```ts
 interface SceneryChangeView {
   id: string;
-  look: { appearance: string; height: number; width: number } | null | 'original';
+  name: string | null; // null when there is nothing to do
+  original: boolean; // still drawn as the map made it
+  look: { appearance: string; height: number; width: number } | null; // what stands there instead
   cut: 0 | 1 | 2 | 3; // quarters of the work done
   fall: { heading: number; startsAt: number; landsAt: number } | null; // game seconds
 }
@@ -207,25 +163,37 @@ interface SceneryChangeView {
 - A patch carries the whole list, and only when it changed. `cut` moves four times for each job, not for each blow.
 - Supplies are ordinary entity rows. Their amounts keep today's visibility rules.
 
+The map sent once also carries `workable`: for each scenery look, the names by height. A client can then name and select a tree without knowing any rule. A player's own action carries `fallStrip`, the place, heading and widths of the strip from where they stand, while they work on something that falls.
+
 NPCs learn of a felled tree through the events they notice and the supplies they see. No tree enters their observation by itself.
 
 ## Player choices
 
-`POST` actions with a scenery `targetId` return the choices for that object, from `player_http/actions/scenery.rs`: its work, its time with the best tool, and the reason if it can't be done. If all clear sides are missing, the ordinary choice is disabled with its reason and `force` appears as a second choice.
+`POST` actions with a scenery `targetId` return the choices for that object, from `player_http/actions/scenery.rs`: its work, its time with the best tool, and the reason if it can't be done. If all clear sides are missing, the ordinary choice is disabled with its reason and “Cut down anyway” appears as a second choice.
 
 ## Client
 
-1. **Keep the ID.** `FSceneryPlacement` stores the server's scenery ID, and an index maps an ID to its instances: the visible one and the pointer one.
-2. **Hide or move an original** by its instance transform. Never rebuild the whole forest for one tree.
-3. **Draw a replacement** from `look`: `stump-…` appearances use the stump mesh, trees use the same meshes as the forest at the given height.
-4. **Fall:** turn the original about its foot from upright to flat along `heading`, from `startsAt` to `landsAt`, on the world clock. A client that joins late shows the correct angle. Reduced motion skips to the end.
-5. **Select:** a hit on a tree or boulder instance gives its ID. The selection opens the same menu as an entity.
-6. **Strip:** while the player's own action works on an object that falls, outline the strip on the ground from the player's place.
-7. New appearances for supplies: `felled-trunk`, `felled-branches`, `broken-stone`. Released stump, log and stone models are used first. See [NRD-D2](../features/destructible-environment/open-questions.md#design-tasks) for proper art.
+`OpenLegendWorkables.cpp` keeps one record for each tree or rock that `workable` names.
+
+1. **Hide an original** by scaling its instances to nothing. The forest is never rebuilt for one tree, and the trunk's camera collision goes with it.
+2. **Draw a separate part** for whatever is there instead: the forest's own model at the given height, the old-stump model for a stump, or a plain low shape if the build has neither. The same part stands in for an original while it falls.
+3. **Fall:** turn that part about its foot along `heading`. It leans two degrees when it cracks and gathers speed from `startsAt` to `landsAt` on the world clock, so a client that joins late shows the correct angle. Reduced motion skips to the end.
+4. **Show started work:** a pale ring round a trunk, or pieces round a rock or stump. Both grow with `cut`.
+5. **Select** by testing the pointer's ray against an upright cylinder for each record. Meshes aren't used: a thin trunk stays easy to point at and leaves never take the pointer. A person, animal or object under the pointer always comes first.
+6. **Hover** shows the name and a ring on the ground. A left or right click opens the same menu that other things have.
+7. **Strip:** outline `fallStrip` on the ground.
+
+Supplies left by the work use the released branch, wood and stone models. [NRD-D2](../features/destructible-environment/open-questions.md#design-tasks) covers proper art.
 
 ## Swinging yourself
 
-An ordinary strike with no target already turns the character and sweeps the weapon. When its contact time comes and it has hit no body or building, it checks the nearest workable object inside the sweep. If the weapon is one of the kind's tools, the object gains the strike's whole duration × speed × 1.5. The last swing applies the finishing step without holding for people. A weapon that can't work the kind reports `needs`.
+In attack mode with a melee weapon or no weapon, a click on a tree or rock sends `work-scenery` with `manner: swing`. It is the same work, limited to one stroke of `swingSeconds` at `swingRate` times the speed, with these differences:
+
+- It starts only from within reach. A stray click in a fight must not walk someone off to a tree.
+- Buildings and people in the strip don't hold the last cut.
+- A stroke emits no start event. Thirty strokes would otherwise be thirty things for everyone nearby to notice.
+
+Melee attacks can't carry this. They need a living target from preparation to recovery, and their contact is swept against bodies and the structure scene, where scenery has no shapes. A stroke therefore hurts nobody. Whoever is under the pointer is attacked instead.
 
 ## NPCs
 
