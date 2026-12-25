@@ -15,7 +15,7 @@ Before a job that takes a while, the game shows:
 - What the job is and roughly how long it will take in game time.
 - What it will give, as far as the character can judge.
 - Anything that stands in the way, such as a weak tool.
-- For something that falls, [where it will land](trees.md#choosing-the-direction).
+- For something that falls, [where it will land](trees.md#where-it-falls).
 
 **A job is one thing.** “Cut down this birch” ends when the birch is down. Trimming it is a second job. The player can ask for the whole sequence in one go: **Cut down and trim**, **Cut down and split into poles** or **Cut down and split for firewood**. The character then moves from step to step and stops at the first problem. One tree never needs more than one click.
 
@@ -35,9 +35,9 @@ Before a job that takes a while, the game shows:
 
 **Handing back.** **Keep working** returns to steady work at the current cut. If the player simply stops swinging, the character waits. They don't carry on alone, because the next swing might be the one that brings a tree down.
 
-**Everything aiming can do has another way.** A player who can't aim, or doesn't want to, can still choose the fall direction with a control before steady work begins. Aimed marks can be made larger in the accessibility settings. Reduced motion removes camera shake without hiding the marks.
+**Everything aiming can do has another way.** A player who can't aim, or doesn't want to, leaves it to the character, who keeps the tree clear of people and buildings. They can also say where it should land in a [typed request](../../worlds/base/typed-requests.md). Aimed marks can be made larger in the accessibility settings. Reduced motion removes camera shake without hiding the marks.
 
-NPCs don't aim. They choose a direction, work steadily and follow the same times and yields.
+NPCs don't aim. They pick a side to notch, work steadily and follow the same times and yields.
 
 ## The right tool
 
@@ -73,7 +73,7 @@ Helping pays off in ways that suit a fixed amount of wood:
 
 Helping doesn't create more wood, and nobody's work can use up someone else's reward. The wood lies on the ground. Who takes it is up to the people there. A [promise or agreement](../goals-and-intentions/cooperation.md) can settle it beforehand.
 
-**The notch decides the direction for everyone.** Someone who joins later sees where the tree will fall. They can help, or [move the notch](trees.md#the-notch-decides) in plain sight.
+**The notch decides the direction for everyone.** Someone who joins later sees where the tree will fall. They can help, or [cut a new notch](trees.md#the-notch-decides) in plain sight.
 
 ## Stopping and carrying on
 
@@ -93,7 +93,7 @@ Work can stop at any moment. The thing keeps exactly the damage it has.
 The cut that brings something down is special, because it can't be undone.
 
 - **Steady work checks first.** Just before the last cut, the character looks at the place where the tree will land, and at the same for every tree it would bring down with it. If they see a person or a tame animal there, they stop and say so. They do the same for something they know belongs to someone, unless the player already agreed to hit it. “Mara is where the tree will land.” They carry on by themselves once it is clear. The player can also choose **Cut it anyway**.
-- **Aimed swings don't stop you.** The arrow and the strip turn to their warning state when the next good swing could finish the cut. If someone is in the strip, the strip shows that too. The choice is yours, and you made it knowing.
+- **Aimed swings don't stop you.** The strip turns to its warning state when the next good swing could finish the cut. If someone is in the strip, the strip shows that too. The choice is yours, and you made it knowing.
 - **NPCs always check** and call out before the last cut. An NPC who means harm is acting on a [hostile choice](people-and-property.md#accidents-and-attacks), which has its own rules.
 
 The check covers only what the character can see or already knows. Someone hidden behind a bush gets no warning from it, and no one learns they were there. They do hear the crack.

@@ -27,7 +27,7 @@ Looking at a thing and inspecting it gives a short, plain description:
 - **The character's movements match the job.** Feet are set, the tool meets the wood where the cut is, and chips fly from that spot.
 - **Progress is in the thing itself.** The notch deepens. The crack in a boulder widens. A small progress ring with the time left is there for those who want it.
 - **Each hit sounds like its result.** A biting cut, a clean aimed cut, a dull glance and a nearly finished trunk all sound different.
-- **The arrow and strip** stay visible while a player is choosing or finishing a tree. Other people see the notch and the worker. They don't see the arrow, because that is only this player's plan.
+- **The strip** where a tree will land stays visible to the player who is cutting it. Other people see the notch and the worker, and can tell from the notch which way it will fall.
 
 ## Damage
 
@@ -91,7 +91,7 @@ The exact keys and layout belong to the [interface guidance](../../ui-ux/world-i
 
 - Start the job. Stop.
 - **Swing yourself**, and **Keep working** to hand back.
-- Turn the fall arrow by dragging, by key, and by button. Move a notch that is already cut.
+- **Cut a new notch** on the side where the character stands, when a tree already has one. There is no control for the fall direction.
 - Mark several trees or stones to work through.
 - Take hold of a log or stone. Let go.
 - Mark an area to dig, raise or level. Confirm it. Undo the marking before work begins.

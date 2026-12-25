@@ -29,19 +29,29 @@ The first version of the shared rules needs only what trees use. Rock and buildi
 
 Real trees also follow their lean, the wind and the slope. Fellers can only correct a small lean.
 
-The dependable rule was chosen because the direction is the one thing the player controls. Eco changed its rule to “falls toward the side first hit”, for a similar effect. Wind and lean would add surprises that people can't see coming. They may return with [storms](open-questions.md#design-tasks), where the player can see the cause.
+**Mike's choice.** The cut alone decides. Everyone can see from the notch where a tree will go, and the same tree falls the same way on every screen. Eco made a similar change: its trees now fall towards the side that was hit first.
+
+| Choice                                                | Effect                                                                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **The cut decides** (chosen)                          | Natural enough to understand at a glance, and always the same.                                              |
+| The cut, plus lean and slope                          | More natural and harder to predict. Some trees beside houses could never be dropped safely.                 |
+| Full physics, with trunks that bounce, roll and catch | The most dramatic. Accidents become common, and keeping every player's screen in agreement costs much more. |
+
+Wind and lean may return with [storms](open-questions.md#design-tasks), where the player can see the cause.
 
 **No hung-up trees.** Real trees often lodge in their neighbors. In a dense wood that would happen all the time and turn each job into two. Trunks slide off and reach the ground.
 
-**The notch can be moved.** In an earlier draft the first notch was final. Someone could then cut a tree most of the way through, leave it pointing at a neighbor's hut, and the neighbor could never make it safe.
+**A new notch can be cut.** In an earlier draft the first notch was final. Someone could then cut a tree most of the way through, leave it pointing at a neighbor's hut, and the neighbor could never make it safe.
 
 **No rolling logs.** Valheim's rolling logs are exciting and kill people by accident. They would also need moving objects to agree across every player's screen. Trunks stay where they land.
 
-## Direction can be chosen in steady work
+## Nobody is asked for a direction
 
-Mike's decision gives direction to players who take over the swings. This design also offers it **before steady work starts**, for two reasons. Some players can't aim, and they need to keep a trunk off their neighbor's roof. NPCs need the same choice.
+An earlier draft let the player turn an arrow before one-click work began. Mike turned this down on December 25, 2026, because it asks the player to manage too much detail. A tree should simply fall the way it was cut.
 
-Taking over still gives more: a faster job, full control of each cut, and a finish in awkward places. This is listed for [Mike to confirm](open-questions.md#questions-for-mike).
+So the character picks a sensible side, and most players never think about it. The strip on the ground remains, because it warns people. It isn't a control.
+
+Swinging for yourself still gives more: a faster job, a say in where the tree lands, and a finish in awkward places. Someone who can't aim can put the place in a typed request. They are never prompted for it.
 
 ## Aimed swings save time only
 
@@ -53,13 +63,13 @@ About a third less time for perfect play on a large tree is a starting value. If
 
 ## Falling things hurt, and don't kill
 
-| Choice                                                  | Effect                                                                                     |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| No harm at all                                          | A crashing tree feels fake. No reason to look first.                                       |
-| **Hurt, down to a last bit of health** (chosen for now) | Danger is real and gives good stories. Careless or cruel people can't end a life this way. |
-| Can kill                                                | The most honest. It opens an easy way to kill without the confirmation other attacks need. |
+| Choice                                          | Effect                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| No harm at all                                  | A crashing tree feels fake. No reason to look first.                                       |
+| **Hurt, down to a last bit of health** (chosen) | Danger is real and gives good stories. Careless or cruel people can't end a life this way. |
+| Can kill                                        | The most honest. It opens an easy way to kill without the confirmation other attacks need. |
 
-NPC death is lasting in this world, so an accident with a tree would be a heavy price. Leaving people helpless at zero health was turned down as well. An NPC has no way to recover from that by themselves, so it would be death by another name. [Mike may choose otherwise](open-questions.md#questions-for-mike).
+**Mike's choice**, on December 25, 2026. NPC death is lasting in this world, so an accident with a tree would be a heavy price. Leaving people helpless at zero health was turned down as well. An NPC has no way to recover from that by themselves, so it would be death by another name.
 
 ## Stumps that sprout
 
@@ -76,6 +86,15 @@ Following nature gives each kind of tree a use. Birch and broadleaf give poles a
 **Growing in place, slowly** keeps the promise. The risk is that people cut faster than woods grow. Bellwright and Manor Lords players describe this. Coppicing, planting and fallen branches are there to answer it. If a busy world still runs bare, change growing times and the number of trees before adding any hidden supply.
 
 **Regrowth must not wait.** Icarus shipped lasting worlds without it and added it more than two years later. Here it comes before any world that is meant to last.
+
+## Berries and reeds refill
+
+**Mike's choice.** Two others were turned down.
+
+- **Reeds only** would have kept food pressing people toward hunting, fishing and exploring.
+- **Neither** would have ended building on the main map after about four complete camps, when the fiber ran out.
+
+The danger is that food becomes too easy. The bundled world's patches together feed only about two people, and only if someone picks every one of them all the time. If hunting and fishing stop mattering, slow the berries before the reeds.
 
 ## Rock that never returns
 
@@ -110,3 +129,12 @@ Wear would use up flint, which never returns, and add a chore. Games that make o
 A bag that holds six logs is convenient. It removes the reason to choose a tree near home, to split wood on the spot, to ask for help or to wish for a sled. The easy path, splitting where it fell, keeps this from becoming a burden.
 
 If hauling turns out to be the dullest part of the job, make processing on the spot better before making logs lighter. Dragging also waits until something uses a whole log. Before that it would be work without a purpose.
+
+## Homes while their owners are offline
+
+**Mike's choice:** each world decides.
+
+- **Always protected** means nobody loses a house overnight. An abandoned house could then block a good spot for good.
+- **Never protected** is today's rule. In other games, losing a base while offline is a common reason to quit.
+
+Small groups of friends and large public worlds need different answers, so one rule for all of them would be wrong somewhere.

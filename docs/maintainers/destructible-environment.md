@@ -33,7 +33,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [ ] Compare the [selected amounts](../worlds/base/natural-resources.md#what-a-tree-gives) with what one person and a small group use in several days of real play. Include fuel, a camp and tools.
 - [ ] Check that every start can reach an axe from bare hands without entering a dangerous place, including the stone axe when the 48 loose flints are gone.
 - [ ] Compare growth with fuel. The main map can regrow roughly 50 wood a game day, and one fire kept burning uses 24. Adjust growth, the number of trees or fuel before a shared world is meant to last.
-- [ ] Decide what limits a settlement. Today fiber does: a full camp uses 94 and the main map has 408. [Reeds that grow again](../features/destructible-environment/open-questions.md#questions-for-mike) would change that.
+- [ ] Check what limits a settlement once [reeds refill](../worlds/base/natural-resources.md#berries-and-reeds). A full camp uses 94 fiber. The main map holds 408 and can grow 28 a game day. Check too that berries don't make hunting and fishing pointless.
 - [ ] Give stone more uses before stage 3. Today only hearths and sling stones use it.
 
 **Exit:** felling has a clear job beside loose gathering. Neither makes the other pointless.
@@ -41,7 +41,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 ## NRD03 — Trees that stand, fall and become wood
 
 - [ ] Every tree in reach is real, can be inspected and has a size and kind that match its look. Young trees and larger are solid.
-- [ ] Notch, moving the notch, finishing cut, unfinished cut, healing and direction follow [Trees](../features/destructible-environment/trees.md).
+- [ ] Notch, new notch, finishing cut, unfinished cut, healing and where it falls follow [Trees](../features/destructible-environment/trees.md).
 - [ ] The crack, lean, fall and landing follow the same path for everyone. Harm, knocked-down trees, structures, water, edges and piles match [Situations](../features/destructible-environment/situations.md).
 - [ ] Trimming, lengths, poles, firewood, stumps and climbing over, with one click for the whole job.
 - [ ] NPCs and animals step out of the strip at once when they notice the crack. It wakes sleepers in the strip.
@@ -49,13 +49,13 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [ ] Dead players can always return, even if trunks surround their fire. Update [player death](../worlds/base/player-death.md) with the rule.
 - [ ] Older development worlds are replaced, not converted, under the [development save policy](../../AGENTS.md#development-save-policy).
 
-**Exit:** one person with no tools can make an axe, fell a chosen tree in a chosen direction, carry the poles home and build with them. Leaving, restarting and returning keeps every step.
+**Exit:** one person with no tools can make an axe, fell a chosen tree with one click without hitting the hut beside it, carry the poles home and build with them. Leaving, restarting and returning keeps every step.
 
 ## NRD04 — How it looks, sounds and handles
 
 - [ ] Cut surfaces, falling and fallen trees, logs and stumps for each kind and size, made through [asset workflows](../asset-workflow.md).
 - [ ] Work movements, chips, sounds, captions and the warning.
-- [ ] Controls for steady work, swinging yourself, the fall arrow and marking several trees. Keyboard, button and reduced-motion routes work.
+- [ ] Controls for steady work, swinging yourself, cutting a new notch and marking several trees. No control or prompt for the fall direction. Keyboard, button and reduced-motion routes work.
 - [ ] A cut tree is gone at every distance and quality setting, after loading and after rejoining.
 
 **Exit:** a new player can tell what can be cut, where it will fall and when to move, with the sound off and with the interface text hidden, in two separate tries.
@@ -74,7 +74,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 - [ ] Stumps sprout or rot by kind. Seeds come from living trees. Growth follows world time, with or without anyone near.
 - [ ] Planting, digging up seedlings, coppicing and pulling up unwanted growth.
 - [ ] Homes, paths and stored goods stay clear by the [stated distances](../worlds/base/natural-resources.md#growing-times), and a few posts can't stop a wood from returning.
-- [ ] Settle [berries and reeds](../features/destructible-environment/open-questions.md#questions-for-mike) with [CS04](changing-supplies.md#cs04--depletion-and-renewal-with-a-finite-yield).
+- [ ] Berry, reed and fiber patches [refill to what they began with](../features/destructible-environment/regrowth-and-planting.md#other-plants), using the checks in [CS04](changing-supplies.md#cs04--depletion-and-renewal-with-a-finite-yield).
 
 **Exit:** a cleared wood visibly recovers from its edges. The same place seen by two people, and after a restart, holds the same trees.
 
@@ -96,7 +96,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [ ] Apply the shared rules to the [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes) kit: visible strain, a warning before removal, staged collapse, repair and rubble.
 - [ ] Add dragging, rolling and stacking whole logs and stones once something uses them.
-- [ ] Settle [protection while owners are away](../features/destructible-environment/open-questions.md#questions-for-mike) first.
+- [ ] Each world has a rule for [homes while their owners are offline](../features/destructible-environment/buildings-and-furniture.md#while-people-are-away), shown before joining and before building. Offer the protected rule only after its design (NRD-D22). Before strangers share our own world, ask Mike for its setting (NRD-Q19).
 
 **Exit:** a player can tell which post holds the roof, take the building down safely, and see a careless person fail to.
 

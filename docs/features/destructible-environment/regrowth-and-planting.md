@@ -96,10 +96,18 @@ When someone returns after weeks away, they find the woods as they now are. Ther
 
 Trees are the first plants in this design. Others follow the same idea: **taking part of a plant is different from killing it.**
 
-- **Picking** berries or cutting reeds leaves the plant alive.
-- **Digging it out** ends it.
+- **Picking** berries, cutting reeds or cutting fiber grass leaves the plant alive.
+- **Digging it out** ends it. It doesn't come back by itself.
 
-Whether picked berries and reeds grow again is a separate choice. The [changing supplies proposal](../../projects/changing-supplies-feature-spec.md#7-a-finite-source-can-renew-without-becoming-a-farm) already describes berries that ripen again on four outer patches. It isn't adopted. It fits these rules, and adopting it is a [question for Mike](open-questions.md#questions-for-mike). Until then a picked patch stays empty, as it does now.
+**Picked patches refill.** Mike chose this on December 25, 2026. It arrives together with tree regrowth.
+
+- **A little at a time.** A patch that isn't full keeps growing until it holds what it held when the world was made. It never holds more.
+- **Waiting doesn't store up extra.** A full patch stops growing. It starts again when someone takes from it.
+- **Nobody has to tend it.** Picking often, or picking it bare, does no harm. The patch gives only what has grown since.
+- **A patch that was empty when the world was made stays empty.**
+- **Growth follows world time**, whether or not anyone is near. A person who was away learns how much is there by looking or by being told.
+
+The bundled world's [amounts and speed](../../worlds/base/natural-resources.md#berries-and-reeds) are in its profile.
 
 Farming, seasons and plant diseases are outside this design.
 

@@ -109,7 +109,7 @@ Something that falls can hit people, animals, buildings and plants. The world se
 
 Harm from a falling thing has a cause. If someone brought it down, they caused it, whether or not they meant to. Others judge that from what they saw. See [People and property](people-and-property.md#accidents-and-attacks).
 
-Two of these rules are choices Mike may want to revisit: [whether falling things can kill people](open-questions.md#questions-for-mike) and how much force they carry.
+Mike chose on December 25, 2026 that falling things [never kill people](tradeoffs.md#falling-things-hurt-and-dont-kill). How much they break is still [to be settled by playing](open-questions.md#questions-to-settle-by-playing).
 
 ## Nobody gets sealed in
 

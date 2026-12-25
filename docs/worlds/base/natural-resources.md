@@ -149,6 +149,20 @@ These times are far shorter than real ones. A hazel takes about seven years to g
 
 **What this means for a whole map.** One person working without a break could fell all 232 trees on the main map in about an hour, plus walking. South Ridge would take over seven hours. If the main map's trees were cut and regrown without end, they would give roughly 50 wood each game day. One campfire kept burning uses [24](survival.md#tending-the-campfire). So growth alone supports about two fires that never go out. [NRD02](../../maintainers/destructible-environment.md#nrd02--wood-and-stone-that-fit-the-economy) has to settle this before a shared world is meant to last.
 
+## Berries and reeds
+
+Every patch of berries, reeds and fiber grass [refills after picking](../../features/destructible-environment/regrowth-and-planting.md#other-plants).
+
+| Rule                      | Value                                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| Growth                    | One berry or one raw fiber every 6 game hours (6 real minutes), in each patch that isn't full |
+| Most a patch holds        | What it held when the world was made: 18 to 96 berries, or 30 to 126 raw fiber                |
+| From empty to full        | 4.5 game days for the smallest berry bush, 31.5 for the largest reed bed                      |
+| Patches on the main map   | 8 of berries, holding 332. 7 of reeds and fiber grass, holding 408.                           |
+| The most the map can grow | 32 berries and 28 raw fiber each game day, if no patch is ever full                           |
+
+That many berries feed [about two people](changing-supplies.md#5-four-renewing-patches-and-their-real-ceiling). That much fiber is enough for a complete camp, which takes 94, about every 80 real minutes, a little over three game days. Gathering times don't change.
+
 ## Rock
 
 | Kind          | Height on the map      | On the main map | On South Ridge | Tool and work, game seconds        | Gives                          |
@@ -199,8 +213,7 @@ These join the [ground speeds](navigation.md) already in use.
 
 ## What stays as it is
 
-- The [gathering places](first-playable-survival.md#authored-sources) keep their fixed stock and don't refill.
+- The [gathering places](first-playable-survival.md#authored-sources) for wood, poles, stone, flint and bone keep their fixed stock and don't refill.
 - Camp pieces keep their recipes, strength and salvage.
 - One wood burns for the same time, wherever it came from.
-- Berries and reeds follow their existing rules until [Mike decides](../../features/destructible-environment/open-questions.md#questions-for-mike).
 - The named gathering places take 24 to 60 game seconds for each piece. The older woodland patches take 480 to 840. That [difference](time.md) existed before this design. [NRD02](../../maintainers/destructible-environment.md#nrd02--wood-and-stone-that-fit-the-economy) reconciles it before felling is balanced.

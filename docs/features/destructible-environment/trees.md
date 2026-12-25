@@ -42,25 +42,28 @@ Shrubs, ferns and grass are ground cover. People walk through them. Clearing, bu
 
 **Which side is the notch?** When a third of the trunk has been cut in total, the side with the deepest cut becomes the notch. If two sides are equally deep, it is the one that was cut first. So a tree always has a direction long before it can fall, even if several people hack at it from all sides. Anyone passing can read it: a notch facing you means the tree is coming your way.
 
-**The notch can be moved** at any time before the last cut. **Move the notch** cuts a new one on the side the player chooses. It takes as much work as the first notch and doesn't bring the tree closer to falling. Anyone can do it. This is how someone deals with a half-cut tree that was left pointing at their home. If the notch moves while another person is working steadily, they stop and say so.
+**A new notch can be cut** on another side at any time before the last cut. It takes as much work as the first notch and doesn't bring the tree closer to falling. The old notch counts until the new one is finished. Anyone can do it. This is how someone makes a half-cut tree safe when it was left pointing at their home. If someone else is working steadily when the new notch is finished, they stop and say so.
 
 **Steady workers do both steps themselves**, including walking round.
 
-**A player swinging for themselves can do it badly.** If they cut all the way through from the notch side, the tree comes down on the side where they are standing. The arrow shows this the whole time, and the crack still gives time to step away.
+**A player swinging for themselves can do it badly.** If they cut all the way through from the notch side, the tree comes down on the side where they are standing. The strip shows this the whole time, and the crack still gives time to step away.
 
 **If nobody can stand on the far side**, the finishing cut may be made from any side that isn't the notch side. When there is no such place, a steady worker says “There's nowhere safe to finish this cut from” and stops at the notch. A player can still finish it with their own swings and step clear.
 
-### Choosing the direction
+### Where it falls
 
-The game shows an arrow and a strip on the ground. The strip is as long as the tree. It has a narrow part where the trunk will land and a wider, lighter part for the crown, as wide as the crown looks. It ends where the tree will really come to rest, including where it slides past another tree or turns along the edge of the land. If the tree will bring down others, their strips show too.
+**Nobody is asked which way a tree should fall.** It falls according to where it was cut.
 
-- Before steady work, the character **proposes the clearest direction** using only what they can see and what they know. They avoid people, animals, buildings, belongings, water and the edge of the land, in that order.
-- The player can turn the arrow by dragging it, with a key or with on-screen buttons.
+- **With one click, the character picks the side to notch.** They look for the clearest direction, using only what they can see and what they know. They avoid people, animals, buildings, belongings, water and the edge of the land, in that order. Then they get on with it.
+- **If the tree already has a notch, they use it.** If that would drop the tree on a building or on belongings, and another side is clearer, they cut a new notch there first. The time shown includes this. When they are joining someone who is already cutting, they never change the notch on their own. If they know the tree would hit something, they say so and don't start.
+- **If even the best direction would hit something that matters**, the character says what and waits for a yes. “There's no clear place for it to fall. This way it lands on the shed.” This covers people, tame animals, buildings and belongings. Water and the edge of the land don't need a yes.
+- **To make it fall somewhere else, swing for yourself** and cut the notch on another side. If the tree already has a notch, **Cut a new notch** starts one on the side where you are standing.
+
+**A strip on the ground shows where it will land.** The player sees it when they are about to cut a tree and while they work. It is there to look at, not to set. The strip starts at the trunk and is as long as the tree. It has a narrow part where the trunk will land and a wider, lighter part for the crown, as wide as the crown looks. It ends where the tree will really come to rest, including where it slides past another tree or turns along the edge of the land. If the tree will bring down others, their strips show too.
+
 - The strip marks what it will touch. “Lands on Mara's fence.” “Lands across the path.”
-- If every direction hits something, the character proposes the least harmful one and says what it would hit. They don't start until the player agrees.
+- When a player swings for themselves, the strip follows their deepest cut until the notch is set.
 - The strip can't show what the character can't see. If the view is blocked, it says “You can't see that far.”
-
-When aiming, the arrow follows where the player cuts until the notch is set.
 
 Trees fall toward the notch whatever the slope, the wind or their natural lean. This keeps the rule dependable. [Why](tradeoffs.md#trees-fall-only-toward-the-notch).
 

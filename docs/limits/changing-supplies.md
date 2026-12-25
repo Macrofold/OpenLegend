@@ -46,6 +46,8 @@ Only the currently worked portion is held. Completion converts that actual mater
 
 **Reason / tradeoff:** A few familiar places remain worth revisiting without a repeated tending chore or unlimited instantaneous refill. At current berry nutrition and metabolism, 32 berries supply **576 fullness per day**, versus **259.2 per person**. That is about **2.22 person-days per day** before waste/work/access loss, only **57.6 fullness/day** above two people's demand. Three people need **777.6/day**. Losing one patch leaves **432/day**, below two-person demand. These are transparent arithmetic bounds, not survival predictions or a certified self-sustaining community. Initial stock and growth flow must never be added together as if both were recurring production.
 
+**Changed by Mike on December 25, 2026:** [NRD-L18](destructible-environment.md#nrd-l18--berry-and-reed-patches-refill-to-what-they-were) replaces the four-patch list and the three-hour rate.
+
 ## CS-L07 — Preserve differences without multiplying busywork
 
 **Proposed · Restrictiveness: Safe for the selected family.** Mechanically different food lots remain distinct; merging cannot average away worse condition or use a similar appearance as equivalence. Presenting several lots together for reading does not merge their material state. The family must support ordinary splitting, exact transfer, last-portion consumption, disposal and work completion before decay is enabled.

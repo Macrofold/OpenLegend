@@ -60,7 +60,16 @@ Buildings don't decay with time in this design.
 2. **Tell people what happened.** A returning owner finds the actual damage. They can look for evidence and ask those who were there. The game doesn't name a culprit.
 3. **Don't make it cheap.** Breaking into a sound house takes real time, makes real noise and gives neighbors a chance to act.
 
-Whether a homestead needs stronger protection while its owner is away is an [open question](open-questions.md#questions-for-mike). It must be answered before this stage reaches a world shared with strangers.
+**Each world decides whether homes are safe while their owners are offline.** Mike chose this on December 25, 2026. Whoever sets up a world picks one rule:
+
+| Rule          | What it means                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| **Open**      | Buildings can be damaged whenever the world is running, whoever is away. This is today's rule. |
+| **Protected** | While every owner of a home is offline, people can't break it.                                 |
+
+- **Players know before they invest.** The rule is shown before someone joins the world, and again in the building preview.
+- **Our own world is Open for now.** Mike picks its [final setting](open-questions.md#questions-for-mike) before strangers share it.
+- **Protected needs [its own design](open-questions.md#design-tasks) first.** It has to say who counts as an owner, what happens when a fight is already under way, whether accidents count, and what becomes of a home that nobody returns to. Until then, every world is Open.
 
 ## Buildings that were already there
 

@@ -77,6 +77,8 @@ Success is recovering usable food and using the resulting freedom for something 
 
 ## 5. Four renewing patches and their real ceiling
 
+**Changed by Mike on December 25, 2026.** Every patch of berries, reeds and fiber grass will refill, not only the four below. The [resource profile](natural-resources.md#berries-and-reeds) replaces this section's list and speed: one piece every six game hours in each patch. With eight berry patches, the most the map can grow is still 32 berries a day, so the comparison with one, two and three people below still holds. Losing one patch now costs four berries a day instead of eight. The rules here for partial growth, shared picking and full patches still apply. The change arrives with [tree regrowth](../../maintainers/destructible-environment.md#nrd06--woods-that-come-back).
+
 Select this activity independently only when returning to an actually depleted, known source improves wanted play. It needs its own source, gathering and information behavior, without requiring preservation or expiring carried food. The same rates below can be considered with nonperishable food; that choice must not be presented as a qualified continuing community.
 
 Renew only these existing outer sources from [the current landscape](../../../packages/domain/src/worlds/base/landscape.ts). Positions identify the authored starting sources; they are not a universal source-selection rule.
@@ -94,7 +96,7 @@ Standing stock represents bounded harvest-ready potential, not individual portab
 
 At a shared instant, mature the legitimately due growth before applying that instant's completed withdrawals. Competing gathers consume actual remaining stock in the existing authoritative action order. One last berry cannot satisfy two workers, and the advertised maximum does not guarantee a full yield. If no stock remains, the action reports its actual failure or supported partial result. Future growth is not reserved by standing beside an empty bush.
 
-Removing an authored source ends its future renewal. It does not scatter an invented crop or schedule a replacement. This first selection has no uprooting, planting, fertilizing, transplanting, source duplication or automatic repair. The depleted near-camp patches stay nonrenewing; wood, stone, fiber and animals retain their finite rules. [Growing trees](natural-resources.md#growing-times) are a separate selected design. They change no berry patch or loose wood pile.
+Removing an authored source ends its future renewal. It does not scatter an invented crop or schedule a replacement. This first selection has no uprooting, planting, fertilizing, transplanting, source duplication or automatic repair. The depleted near-camp patches stay nonrenewing; wood, stone and animals retain their finite rules. [Growing trees](natural-resources.md#growing-times) are a separate selected design. They change no loose wood pile.
 
 The most optimistic continuous production is **8 berries per patch per day**, or **32 across all four**. At **18 fullness each**, that is **576 fullness per day**. Full patches, inaccessible routes, delayed gathering, eating waste and spoiled portable food can all reduce usable production.
 

@@ -2,7 +2,7 @@
 
 [Feature specification](../features/destructible-environment/README.md) · [Bundled world values](../worlds/base/natural-resources.md) · [Delivery](../maintainers/destructible-environment.md) · [Tracking rules](README.md)
 
-**Proposed, December 25, 2026. Not implemented or measured.** NRD-L01 and NRD-L12 follow Mike's decisions of December 24, 2026. The rest are design choices to test. Ratings describe how much each one restricts play. They aren't evidence of cost or speed. Camp barriers keep their [own limits](editable-shelters.md), and the shared [map limits](spatial.md) still apply.
+**Proposed, December 25, 2026. Not implemented or measured.** NRD-L01 and NRD-L12 follow Mike's decisions of December 24, 2026. NRD-L04, NRD-L06 and NRD-L18 follow his decisions of December 25. The rest are design choices to test. Ratings describe how much each one restricts play. They aren't evidence of cost or speed. Camp barriers keep their [own limits](editable-shelters.md), and the shared [map limits](spatial.md) still apply.
 
 ## NRD-L01 — Trees within reach are real
 
@@ -24,9 +24,9 @@
 
 ## NRD-L04 — Falling things don't kill people
 
-**Proposed, for Mike to confirm · Restrictiveness: Medium.** A falling tree or roof always leaves a person at least 1 health, and does no further harm to someone already down. Animals have no such protection.
+**Selected by Mike · Restrictiveness: Medium.** A falling tree or roof always leaves a person at least 1 health, and does no further harm to someone already down. Animals have no such protection.
 
-**Reason / tradeoff:** NPC death is lasting, and other deliberate killing needs a confirmed final blow. Leaving an NPC at zero health would be no kinder, because they have no way to recover from it alone. The world is a little less honest about danger. [NRD-Q6](../features/destructible-environment/open-questions.md#questions-for-mike) asks Mike to choose.
+**Reason / tradeoff:** NPC death is lasting, and other deliberate killing needs a confirmed final blow. Leaving an NPC at zero health would be no kinder, because they have no way to recover from it alone. The world is a little less honest about danger. [Why](../features/destructible-environment/tradeoffs.md#falling-things-hurt-and-dont-kill).
 
 ## NRD-L05 — A falling tree brings down only smaller or prepared trees
 
@@ -36,9 +36,9 @@
 
 ## NRD-L06 — Trees fall toward the notch
 
-**Proposed · Restrictiveness: Medium.** Slope, wind and lean don't change the direction. Trees don't lodge in each other, and trunks don't roll. Anyone can move the notch before the last cut, for the same work as the first notch.
+**Selected by Mike · Restrictiveness: Medium.** Only the cut decides where a tree falls. Slope, wind and lean don't change it. Trees don't lodge in each other, and trunks don't roll. The player is never asked for a direction. Anyone can cut a new notch before the last cut, for the same work as the first.
 
-**Reason / tradeoff:** People can rely on the arrow. Some real variety is lost. [Why](../features/destructible-environment/tradeoffs.md#trees-fall-only-toward-the-notch).
+**Reason / tradeoff:** People can tell from the notch where a tree will go. Some real variety is lost. [Why](../features/destructible-environment/tradeoffs.md#trees-fall-only-toward-the-notch).
 
 ## NRD-L07 — Room for workers
 
@@ -105,3 +105,9 @@
 **Proposed · No limit on use.** A flint axe works for as long as someone has it.
 
 **Reason / tradeoff:** Wear would spend flint, which never returns, on a chore. A reason to repair tools can come later, with a renewable way to do it.
+
+## NRD-L18 — Berry and reed patches refill to what they were
+
+**Selected by Mike · Restrictiveness: Medium.** Every patch of berries, reeds and fiber grass grows back to what it held when the world was made, and no further. Each patch that isn't full grows [one piece every six game hours](../worlds/base/natural-resources.md#berries-and-reeds). The speed is a starting value to test.
+
+**Reason / tradeoff:** Building doesn't stop for good when the fiber runs out, and a known patch stays worth visiting. The map still can't feed more than about two people on berries alone, so hunting and fishing keep their place.

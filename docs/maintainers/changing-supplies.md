@@ -49,6 +49,8 @@ Deferring voluntary resident preparation never permits incorrect condition, eati
 
 ## CS04 — Depletion and renewal with a finite yield
 
+**Renewal was selected by Mike on December 25, 2026**, for every berry, reed and fiber patch. [NRD06](destructible-environment.md#nrd06--woods-that-come-back) delivers it with tree regrowth, using the [resource profile's](../worlds/base/natural-resources.md#berries-and-reeds) amounts. The checks below apply to that work. Food that spoils is still not selected.
+
 - [ ] Install only the selected patch family, initial quantities, capacity, growth eligibility and time rules. Existing finite resources and wildlife remain finite unless their own family is deliberately extended.
 - [ ] Deliver the selected source-return activity independently of preservation where it is useful. Keep current nonperishable portable food unless the separate expiry decision is made; if both are enabled, qualify their actual gathering-to-food interaction.
 - [ ] Reconcile harvesting with actual stock, maturation, saturation, competing actors, work completion and changes to the source. A full patch does not bank an unlimited invisible harvest, and inspection does not trigger growth.
