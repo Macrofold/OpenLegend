@@ -13,12 +13,11 @@
 //! berries beside them. `nearby` therefore reads all received sight, and only a
 //! source that earns an offer stays in the decision and its prompt.
 //!
-//! A kind the resident is already collecting is left out; see `underway`.
+//! A kind the resident is already collecting is left out; see `work::underway`.
 use super::*;
 use crate::capture::CapturedBodyBinding;
 use crate::gathering::{self, GatheringBinding, GatheringMode};
 use crate::narration::{NameArticle, name_phrase};
-use crate::plans::{PlanStatus, StepStatus};
 use crate::simulation::SimulationState;
 use crate::text::JsText;
 use crate::worlds::{base_gathering, base_harvest};
@@ -157,30 +156,9 @@ fn material(
         .ok_or(ExecutionError::Invariant)
 }
 
-/// The work an active plan is doing or will still do. The separate choice to
-/// continue covers it. Choosing it afresh would cancel it, lose its progress
-/// and prompt another decision about the cancellation, which can then repeat.
-/// A blocked plan does not count: replacing it is how it is cleared.
-pub(super) fn active_commands<'a>(
-    state: &'a SimulationState,
-    actor: &str,
-) -> impl Iterator<Item = &'a NativeCommand> + use<'a> {
-    state
-        .physical
-        .entities
-        .get(actor)
-        .and_then(|entity| entity.actor.as_ref())
-        .and_then(|actor| actor.agency.plan.as_ref())
-        .filter(|plan| plan.status == PlanStatus::Active)
-        .into_iter()
-        .flat_map(|plan| &plan.steps)
-        .filter(|step| matches!(step.status, StepStatus::Queued | StepStatus::Running))
-        .map(|step| &step.command)
-}
-
-/// Whether an active plan already collects this kind.
-fn underway(state: &SimulationState, actor: &str, kind: Kind) -> Result<bool, ExecutionError> {
-    for command in active_commands(state, actor) {
+/// Whether work already under way collects this kind, from any source of it.
+fn collecting(state: &SimulationState, actor: &str, kind: Kind) -> Result<bool, ExecutionError> {
+    for command in work::underway(state, actor) {
         let collected = match command {
             NativeCommand::Harvest { .. } => Some(Kind::Remains),
             NativeCommand::Gather { target_id, .. } => gathering::source(state, target_id)
@@ -243,7 +221,7 @@ impl CollectingSites {
                     gathering::source(state, &target.id).ok_or(ExecutionError::Invariant)?;
                 material(state, &source)?
             };
-            if underway(state, actor, kind)? {
+            if collecting(state, actor, kind)? {
                 continue;
             }
             sites.push(Site {

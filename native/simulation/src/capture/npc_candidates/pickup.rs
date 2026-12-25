@@ -93,6 +93,15 @@ impl NpcCandidateCursor {
             .pickup_label;
         for pickup in pickups {
             let target = &self.targets[index];
+            // A pickup without a named item takes from the whole pile.
+            let taking = work::underway(core.state, &self.actor).any(|command| {
+                matches!(command, NativeCommand::Pickup { target_id, item_id, .. }
+                    if *target_id == target.id
+                        && item_id.as_ref().is_none_or(|id| *id == pickup.item_id))
+            });
+            if taking {
+                continue;
+            }
             let body = target.body;
             let mut input = CommandInput::new(&self.actor, preparation_id, "pickup");
             input.target_id = Some(&target.id);

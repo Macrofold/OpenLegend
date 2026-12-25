@@ -312,3 +312,25 @@ A stand-in that never chooses to continue can still swap between gathering two d
 Finding and checking trees took 1.0–1.8 ms of each decision that considered one, on a map with 1,080 trees, and a few microseconds otherwise. Preparing the whole list of choices took 5–19 ms. The server was an unoptimized build, so these times are high.
 
 Actual model calls and cost for this work were **0 / $0 USD**. Not measured: a real model's choices, several NPCs among the same trees, and days of unattended play.
+
+## Decisions during fishing, pickup and guarding
+
+On December 25, 2026, disposable PostgreSQL camps with one NPC checked decisions that come up while she is busy. She crossed into being hungry and then very hungry during the task, and each crossing asks for a decision. The same scripted stand-in replaced the model, so these runs show what is offered and what a choice does, not what a real model would choose. All runs used debug servers.
+
+| Work under way when the decisions came up | Unchanged server                                      | Changed server                                                                |
+| ----------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Fishing, as a planned task                | All three decisions failed before any choice was read | All three listed choices. She chose to continue and caught a fish             |
+| Picking up three stones, as a task        | Both decisions failed the same way                    | All three listed choices. She chose to continue and took the stones           |
+| Guarding with a shield, started directly  | Both decisions failed the same way                    | Both listed choices. She chose to continue                                    |
+| Guarding with a shield, as a planned task | Both decisions failed the same way                    | One was replaced by a newer decision. The other listed choices, and continued |
+
+A first version answered the pause question alone. Its lists could include the cast or pickup already under way, so a scripted choice asked for that offer at every opportunity:
+
+| Repeated choice  | First version                                                                 | Final version                                                       |
+| ---------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Fish here        | The cast started 98 times in about 45 real seconds. No fish was caught        | 10 casts started and 10 finished in the same time, with six catches |
+| Pick up 3 stones | The pickup was queued twice. The second turn found nothing and blocked a plan | One pickup, completed. No blocked plan                              |
+
+A scripted choice that preferred any gathering also left the fishing for a gather, so a busy NPC can change its mind. It then kept switching between two materials, because each choice replaces the last. Repeated switching between different kinds of work is unchanged and still possible.
+
+Hunger prompted these decisions. Speech uses the same preparation but was not run separately, and neither were the remaining kinds of work that gained an answer, such as evading. Actual model calls and cost were **0 / $0 USD**.

@@ -20,7 +20,7 @@
 //! everything again.
 //! docs/projects/destructible-environment-tech-design.md#npcs
 //! Contract: docs/limits/cognition.md#cg20--nearest-tree-to-cut
-use super::collecting::{NEARBY_PER_KIND, active_commands};
+use super::collecting::NEARBY_PER_KIND;
 use super::*;
 use crate::reception::{point_sight_ray, vision_parameters};
 use crate::scenery::{self, Manner};
@@ -76,7 +76,7 @@ impl NpcCandidateCursor {
 
     fn find_trees(&mut self, core: &mut CoreMutation<'_>) -> Result<bool, ExecutionError> {
         let state = &*core.state;
-        if active_commands(state, &self.actor).any(|command| {
+        if work::underway(state, &self.actor).any(|command| {
             matches!(
                 command,
                 NativeCommand::WorkScenery { .. }
