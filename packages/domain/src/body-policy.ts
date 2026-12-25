@@ -453,18 +453,20 @@ export function validateBodyPolicy(
     };
   };
   if (policy.reincarnation) {
+    const { fillAttributes, resetAttributes } = policy.reincarnation;
     if (
       policy.zeroHealth.player !== 'die' ||
       !policy.remains ||
-      !Array.isArray(policy.reincarnation.fillAttributes) ||
-      new Set(policy.reincarnation.fillAttributes).size !==
-        policy.reincarnation.fillAttributes.length ||
+      !Array.isArray(fillAttributes) ||
+      !Array.isArray(resetAttributes) ||
+      new Set([...fillAttributes, ...resetAttributes]).size !==
+        fillAttributes.length + resetAttributes.length ||
       (itemDefinitions &&
         policy.reincarnation.treatment &&
         !itemDefinitions[policy.reincarnation.treatment.materialId])
     )
       throw new Error('Incompatible reincarnation services.');
-    policy.reincarnation.fillAttributes.forEach(numeric);
+    [...fillAttributes, ...resetAttributes].forEach(numeric);
   }
   const condition = (value: unknown) => validateStatusCondition(world, value, statusIds);
   fields(policy.zeroHealth, ['player', 'npc', 'native', 'incapacitateNarration', 'deathNarration']);

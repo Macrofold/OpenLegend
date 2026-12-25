@@ -5,7 +5,7 @@ use crate::{
     geometry::{
         SpatialBlocker,
         passages::{Passage, PassageIndex},
-        rain::Cover,
+        rain::{Cover, Rectangle},
     },
     host::{
         ByteBudget, ResidentReservation,
@@ -74,15 +74,28 @@ impl StructureScene {
     pub(crate) fn root(&self, id: &str) -> &[SpatialBlocker] {
         self.roots.get(id).map_or(&[], |r| r.blockers.as_slice())
     }
-    pub(crate) fn covers(&self) -> impl Iterator<Item = &Cover> {
-        self.roots.values().flat_map(|root| root.covers.iter())
+    /// Each structure's roofs, with an extent that contains them all. A roof is one of its
+    /// structure's solids, so the shared footprint already bounds it.
+    pub(crate) fn covers(&self) -> impl Iterator<Item = (Rectangle, &[Cover])> {
+        self.roots
+            .values()
+            .filter(|root| !root.covers.is_empty())
+            .filter_map(|root| {
+                let [min_x, min_z, max_x, max_z] = root.footprint?;
+                let extent = Rectangle {
+                    min_x,
+                    max_x,
+                    min_z,
+                    max_z,
+                };
+                Some((extent, root.covers.as_slice()))
+            })
+    }
+    pub(crate) fn covers_of(&self, root: &str) -> &[Cover] {
+        self.roots.get(root).map_or(&[], |r| r.covers.as_slice())
     }
     pub(crate) fn cover(&self, root: &str, part: &str) -> Option<&Cover> {
-        self.roots
-            .get(root)?
-            .covers
-            .iter()
-            .find(|cover| cover.id == part)
+        self.covers_of(root).iter().find(|cover| cover.id == part)
     }
     /// Reuse every unaffected group's shapes. Older candidate/read references
     /// keep their immutable pieces and their component's allocation alive.

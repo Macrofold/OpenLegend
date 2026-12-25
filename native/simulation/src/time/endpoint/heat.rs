@@ -1,19 +1,19 @@
-//! A fire already lit before discrete work uses that interval's fuel. The
-//! emitted occurrence goes through ordinary receiving and history.
+//! A fire already lit before discrete work uses that interval's fuel, faster
+//! where rain or snow reaches it. The emitted occurrence goes through ordinary receiving and history.
 use super::*;
 use crate::events::{AudienceSelection, EmissionText, EventEmissionIntent, EventScope};
 use crate::host::retained_size::heap_sum;
 
 pub(super) struct HeatCursor {
-    burning: std::vec::IntoIter<EntityHandle>,
-    seconds: f64,
+    /// Each lit fire and the seconds of fuel it used.
+    burning: std::vec::IntoIter<(EntityHandle, f64)>,
     pending: Option<ByteReservation>,
     _storage: ByteReservation,
 }
 
 impl HeatCursor {
     pub(super) fn capture(
-        core: &CoreMutation<'_>,
+        core: &mut CoreMutation<'_>,
         sources: &[EntityHandle],
         seconds: f64,
         budget: &ByteBudget,
@@ -24,24 +24,33 @@ impl HeatCursor {
         let storage = budget.reserve(
             sources
                 .len()
-                .checked_mul(size_of::<EntityHandle>())
+                .checked_mul(size_of::<(EntityHandle, f64)>())
                 .ok_or(ExecutionError::Capacity)?,
         )?;
         let mut burning = Vec::with_capacity(sources.len());
-        burning.extend(sources.iter().copied().filter(|handle| {
-            core.state
+        // One forecast covers this whole interval and never leaves its step of weather, so the
+        // rate at the middle is the rate that forecast used.
+        let during = core.state.physical.header.sim_time - seconds / 2.0;
+        for handle in sources.iter().copied() {
+            let Some(fire) = core
+                .state
                 .physical
                 .entities
-                .resolve(*handle)
-                .and_then(|entity| entity.heat.as_ref())
-                .is_some_and(|heat| heat.lit)
-        }));
+                .resolve(handle)
+                .filter(|entity| entity.heat.as_ref().is_some_and(|heat| heat.lit))
+            else {
+                continue;
+            };
+            let burn =
+                core.state
+                    .fire_burn(fire, during, budget, Some(&mut core.journal.meters))?;
+            burning.push((handle, seconds * burn));
+        }
         if burning.is_empty() {
             return Ok(None);
         }
         Ok(Some(Self {
             burning: burning.into_iter(),
-            seconds,
             pending: None,
             _storage: storage,
         }))
@@ -60,8 +69,8 @@ impl HeatCursor {
             (None, None) => (),
             _ => return Err(ExecutionError::UnfinishedOccurrence),
         }
-        for handle in self.burning.by_ref() {
-            if !core.physical().burn_heat(handle, self.seconds)? {
+        for (handle, fuel_used) in self.burning.by_ref() {
+            if !core.physical().burn_heat(handle, fuel_used)? {
                 continue;
             }
             let source = &core

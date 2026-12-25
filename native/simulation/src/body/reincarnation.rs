@@ -30,6 +30,7 @@ pub(crate) struct ReincarnationPolicy {
     pub spawn_offset: f64,
     pub placement: ReplacementPlacement,
     pub fill_attributes: Vec<String>,
+    pub reset_attributes: Vec<String>,
     pub scars: Vec<DeathScar>,
     #[serde(deserialize_with = "deserialize_nullable")]
     pub treatment: Option<ScarTreatment>,

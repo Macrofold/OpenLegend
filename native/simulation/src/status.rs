@@ -39,6 +39,13 @@ pub(crate) use work::{
 pub struct AttributePresentation {
     pub icon: String,
     pub color: String,
+    /// `false`: this quality's statuses speak for it, so the compact HUD shows no bar.
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub hud: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

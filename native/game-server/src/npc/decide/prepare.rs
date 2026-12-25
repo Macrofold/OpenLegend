@@ -945,6 +945,9 @@ fn project(
         descriptions.push(format!("Myself: {own_name} (ID:{self_reference})"));
     }
     let mut surroundings = Vec::new();
+    if decision && let Some(weather) = &own.weather {
+        surroundings.push(game.cognition.weather_line(weather).map_err(CallFailure::World)?);
+    }
     let mut scene = Vec::new();
     let mut observation_references = Vec::new();
     let mut relations = if decision {

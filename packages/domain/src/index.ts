@@ -610,5 +610,6 @@ export { retainCapturedTemporalSupport } from './temporal-evidence.js';
 export {
   decisionOfferDescription,
   BASE_FOLLOW_MENU,
+  BASE_WEATHER_WORDS,
   type DecisionOfferDescription,
 } from './worlds/base/decision-offers.js';

@@ -123,6 +123,7 @@ impl NativeWorldSession {
                 installed,
                 actor_entity,
                 &suggested.suggested,
+                state.physical.header.sim_time,
                 &self.budget,
             )
             .map_err(failure)?

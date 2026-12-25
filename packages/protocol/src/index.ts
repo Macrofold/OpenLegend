@@ -1238,6 +1238,52 @@ export interface AiJobPage {
   next?: { createdAt: number; id: string };
 }
 
+/** Conditions at one game time. Shares run from 0 to 1. */
+export interface WeatherMoment {
+  at: number;
+  cloud: number;
+  rain: number;
+  snow: number;
+  /** Degrees Celsius. */
+  temperature: number;
+  /** Metres per second, and the compass degrees it blows from. */
+  wind: number;
+  windFrom: number;
+  gust: number;
+  fog: number;
+  storm: number;
+  /** Share of clear-air sight left. */
+  sight: number;
+  groundWet: number;
+  snowCentimetres: number;
+}
+
+/** One flash, shown when the displayed clock reaches `at`. */
+export type LightningView = { id: number; at: number; power: number } & (
+  | { kind: 'distant'; bearing: number; metres: number }
+  | {
+      kind: 'strike';
+      /** When its warning at the target begins. */
+      warnsAt: number;
+      x: number;
+      y: number;
+      z: number;
+      /** Metres from the foot of the struck target to its top. */
+      height: number;
+    }
+);
+
+/** The current stretch of weather, resent whole when the stretch or its label changes.
+ * Conditions move evenly between its ends, so a client plays it from its displayed clock. */
+export interface WeatherView {
+  label: string;
+  from: WeatherMoment;
+  to: WeatherMoment;
+  lightning: LightningView[];
+  /** Struck ground that still shows its mark. */
+  scorches: Array<{ id: number; at: number; x: number; y: number; z: number }>;
+}
+
 export interface GameView {
   /** Native simulation time through which this acquired projection is complete. */
   evaluationCut: number;
@@ -1357,7 +1403,8 @@ export interface GameView {
     terrain: import('@open-legend/spatial').SpatialMap['terrain'];
   };
   clock: {
-    weather?: { label: string; intensity: number };
+    /** Absent in a world without a climate. */
+    weather?: WeatherView;
     daylight?: { startHour: number; endHour: number; noonElevationDegrees: number };
     seconds: number;
     day: number;
@@ -2024,8 +2071,9 @@ export interface AttributeView {
   version: number;
   name: string;
   display: 'meter' | 'category';
-  /** Symbolic references only; resolved through the trusted client asset/token catalogue. */
-  presentation: { icon: string; color: string };
+  /** Symbolic references only; resolved through the trusted client asset/token catalogue.
+   * `hud: false` keeps it out of the compact HUD; its statuses speak for it there. */
+  presentation: { icon: string; color: string; hud?: false };
   value: number | string | null;
   status: 'known' | 'unknown';
   min?: number;

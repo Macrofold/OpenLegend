@@ -35,8 +35,8 @@ export interface LivingBody {
   plan: 'biped' | 'quadruped' | 'avian';
   maxHealth: number;
   revision: number;
-  conditions: { wetness: number; burning: number };
-  susceptibility: { injury: number; wetness: number; burning: number; healing: number };
+  conditions: { burning: number };
+  susceptibility: { injury: number; burning: number; healing: number };
   harvestYield: { definitionId: string; quantity: number }[];
 }
 export function hasMemory(entity: Entity | undefined): boolean {
@@ -156,7 +156,7 @@ export function reconcileBody(
 export interface BodyEffect {
   targetId: string;
   /** Injury is susceptibility-scaled health damage, not retained wound state. */
-  kind: 'health' | 'injury' | 'healing' | 'wetness' | 'burning';
+  kind: 'health' | 'injury' | 'healing' | 'burning';
   amount: number;
 }
 /** Record actual health outcomes through the installed meter's disclosure, without injury semantics. */
@@ -256,7 +256,7 @@ export function applyBodyEffects(
     effects.length > 64 ||
     effects.some(
       (e) =>
-        !['health', 'injury', 'healing', 'wetness', 'burning'].includes(e.kind) ||
+        !['health', 'injury', 'healing', 'burning'].includes(e.kind) ||
         !Number.isFinite(e.amount) ||
         Math.abs(e.amount) > 100 ||
         (e.kind !== 'health' && e.amount < 0) ||
@@ -293,7 +293,7 @@ export function commitBodyEffects(
   if (!activelyParticipates(entity)) return;
   const actor = entity.actor!;
   const body = actor.body!;
-  const totals = { health: 0, injury: 0, healing: 0, wetness: 0, burning: 0 };
+  const totals = { health: 0, injury: 0, healing: 0, burning: 0 };
   for (const effect of [...effects].sort(
     (a, b) => a.kind.localeCompare(b.kind) || a.amount - b.amount,
   ))
@@ -305,11 +305,7 @@ export function commitBodyEffects(
   totals.injury *= scarInjuryFactor;
   const before = actor.health;
   const previous = { ...body.conditions };
-  body.conditions.wetness = Math.max(0, Math.min(100, previous.wetness + totals.wetness));
-  body.conditions.burning = Math.max(
-    0,
-    Math.min(100, previous.burning + totals.burning - totals.wetness),
-  );
+  body.conditions.burning = Math.max(0, Math.min(100, previous.burning + totals.burning));
   commitHealthChange(
     world,
     entity,
@@ -397,7 +393,6 @@ export function commitBodyEffects(
     {
       effectId: cause,
       healthDelta: actor.health - before,
-      wetnessDelta: body.conditions.wetness - previous.wetness,
       burningDelta: body.conditions.burning - previous.burning,
     },
   );

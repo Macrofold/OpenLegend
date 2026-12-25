@@ -202,8 +202,7 @@ impl Climate {
         // Before the world began it was already its first day.
         let day = day.max(0) as usize;
         let seeded = |purpose| 2.0 * roll(self.seed, purpose, day as u64) - 1.0;
-        let wind_from =
-            self.wind.from_degrees + self.wind.spread_degrees * seeded(Roll::WindTurn);
+        let wind_from = self.wind.from_degrees + self.wind.spread_degrees * seeded(Roll::WindTurn);
         if let Some(plan) = self.opening.get(day) {
             return DayRead {
                 frames: &self.days[*plan],

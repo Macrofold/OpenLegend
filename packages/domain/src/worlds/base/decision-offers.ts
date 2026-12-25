@@ -77,12 +77,35 @@ export const BASE_DECISION_OFFERS = {
   ],
 } as const;
 
+/** How an NPC tells itself what weather it stands in. The climate supplies `@label`; wind is
+ * in metres per second, temperature in °C, and wetness in its attribute's own 0–100. */
+export const BASE_WEATHER_WORDS = {
+  line: 'Weather here: @label, @degrees°C.@wind I am @place@wetness.',
+  coldWind: { from: 5, below: 15, text: ' The wind feels cold.' },
+  open: 'out in the open',
+  roofed: 'under a roof',
+  /** The first entry reached applies. */
+  wetness: [
+    { from: 70, text: ' and soaked through' },
+    { from: 35, text: ' and wet' },
+    { from: 10, text: ' and damp' },
+  ],
+} as const;
+
 export type DecisionOfferDescription =
   | { kind: 'inspection' }
   | { kind: 'continuation'; actionType?: string; planPending: boolean }
   | { kind: 'follow'; target: Named | string }
   | { kind: 'probe'; direction: string }
-  | { kind: 'approach'; targetDescription: string; distance: string; reach: number };
+  | {
+      kind: 'approach';
+      targetDescription: string;
+      distance: string;
+      reach: number;
+      /** A burning fire, offered to someone who is cold. */
+      warms: boolean;
+    }
+  | { kind: 'shelter'; targetDescription: string; distance: string };
 // A status action's authored label and a strike's installed profile are supplied
 // by their actual selected owners. These formatter inputs create no availability.
 export type PhysicalDecisionOfferDescription =
@@ -140,8 +163,12 @@ export function decisionOfferDescription(
       const target = input.targetDescription;
       return {
         firstActionDescription: `Move once near ${target}'s last observed position`,
-        description: `Move near the last observed position of ${target}. That spot is ${input.distance} m away. Stop at the selected reachable place within ${input.reach} m of that position; route length is not known. This moves to that location once; it does not follow later movement.`,
+        description: `Move near the last observed position of ${target}. That spot is ${input.distance} m away. Stop at the selected reachable place within ${input.reach} m of that position; route length is not known. This moves to that location once; it does not follow later movement.${input.warms ? ' It is burning, and standing by it would warm and dry me.' : ''}`,
       };
     }
+    case 'shelter':
+      return {
+        description: `Walk ${input.distance} m to stand under the roof of ${input.targetDescription}. It keeps off rain, snow and most of the wind. This walks there once.`,
+      };
   }
 }

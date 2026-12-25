@@ -51,7 +51,10 @@ const fields: Record<string, readonly string[]> = {
   ],
   'construction-phase': [],
   'cover-lowered': [],
-  'weather-cue': ['endsAt'],
+  // The authored sentence is all that anyone learns from these.
+  'lightning-struck': [],
+  'lightning-warning': [],
+  'lightning-hurt': [],
 };
 const activity: Record<string, string> = {
   gathered: 'worked at gathering.',
@@ -108,7 +111,7 @@ export const BASE_EVENT_DISCLOSURE_DATA = {
   closeOperation: 'close',
   barFields: ['beforeBarred', 'barred'],
   privateBodyEvent: 'body-effect',
-  privateBodyMetrics: ['healthDelta', 'wetnessDelta', 'burningDelta'],
+  privateBodyMetrics: ['healthDelta', 'burningDelta'],
   attributeEvent: 'attribute-changed',
   causeField: 'causeLabel',
   partialType: 'activity-observed',

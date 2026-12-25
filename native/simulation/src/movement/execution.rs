@@ -452,7 +452,10 @@ impl MotionOperation {
                     let complete = if read_only {
                         self.forecast.as_ref().ok_or(ExecutionError::Invariant)?.complete
                     } else {
-                        core.physical().finish_motion(cursor)?
+                        let (actor, wetness) = (cursor.actor, cursor.ground_wetness());
+                        let complete = core.physical().finish_motion(cursor)?;
+                        core.apply_ground_wetness(actor, wetness)?;
+                        complete
                     };
                     self.complete = Some(complete);
                     continue;

@@ -1324,7 +1324,6 @@ impl ImpactCursor {
                 "healthDelta".into(),
                 EventScalar::Number(self.health_after(core)? - self.health_before),
             ),
-            ("wetnessDelta".into(), EventScalar::Number(0.0)),
             ("burningDelta".into(), EventScalar::Number(0.0)),
         ]);
         core.stage_event(EventEmissionIntent {

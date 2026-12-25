@@ -1,12 +1,9 @@
 import { validateMaterialContributionPolicy } from './construction-contributions.js';
-import { orderedRecordGet, orderedRecordSet } from './ordered-record.js';
 import { hasRecordFields, isSafeRecordId } from './records.js';
 import { finitePoint, resolveSupport } from '@open-legend/spatial';
-import { draftWorld } from './draft.js';
 import { definitionPin } from './world-modules.js';
 import { sameDefinitionPin, isDefinitionPin } from './state-owners.js';
-import { emit, finish, outcome, canonicalJson } from './events.js';
-import type { Transition, WorldState } from './types.js';
+import type { WorldState } from './types.js';
 import { activityHostForCommand } from './activity-hosts.js';
 import { spatialMap } from './spatial-state.js';
 import { CONSTRUCTION_CAMP_MESSAGES, type ConstructionCampDraft } from './assembly-types.js';
@@ -92,9 +89,6 @@ export function boundaryConstructionProfile(world: WorldState) {
   )
     throw new Error('The selected boundary family is missing or changed.');
   return { profile, family };
-}
-export function constructionShowerText(text: string, seconds: number): string {
-  return text.replaceAll('{minutes}', String(seconds / 60));
 }
 
 function validateCampDraft(
@@ -202,64 +196,4 @@ export function validateConstructionProfile(world: WorldState): void {
       ].some((text) => typeof text !== 'string' || !text.trim() || text.length > 2000))
   )
     throw new Error('The selected construction shower is invalid.');
-}
-
-/** Reusable finite weather cue; its bounds, timing and meaning are authored inputs. */
-export function beginConstructionShower(original: WorldState, id: string): Transition {
-  const digest = canonicalJson({ type: 'construction-shower', id }),
-    prior = orderedRecordGet(original.commandReceipts, id);
-  if (prior)
-    return {
-      world: original,
-      events: [],
-      outcome:
-        prior.digest === digest
-          ? prior.outcome
-          : outcome(false, 'idempotency-conflict', 'This request identity was already used.'),
-    };
-  const selected = constructionProfile(original);
-  const cue = selected?.profile.shower;
-  if (!selected || !cue)
-    return {
-      world: original,
-      events: [],
-      outcome: outcome(
-        false,
-        'scene-unavailable',
-        'This authored comparison scene is unavailable.',
-      ),
-    };
-  validateConstructionProfile(original);
-  if (original.finiteRain && original.finiteRain.endsAt > original.simTime)
-    return {
-      world: original,
-      events: [],
-      outcome: outcome(false, 'rain-active', 'The finite shower is already running.'),
-    };
-  const world = draftWorld(original),
-    events: Transition['events'] = [];
-  world.finiteRain = {
-    family: definitionPin(selected.family),
-    ...cue.site,
-    startsAt: world.simTime,
-    endsAt: world.simTime + cue.seconds,
-    intensity: cue.intensity,
-  };
-  emit(
-    world,
-    events,
-    'weather-cue',
-    constructionShowerText(cue.startText, cue.seconds),
-    undefined,
-    undefined,
-    { endsAt: world.finiteRain.endsAt },
-    'system',
-  );
-  const result = outcome(
-    true,
-    'shower-started',
-    constructionShowerText(cue.resultText, cue.seconds),
-  );
-  orderedRecordSet(world.commandReceipts, id, { digest, outcome: result });
-  return finish(world, events, result);
 }

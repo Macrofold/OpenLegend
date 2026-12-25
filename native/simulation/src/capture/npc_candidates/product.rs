@@ -77,6 +77,13 @@ pub enum NpcOfferMeaning {
         body: usize,
         distance: f64,
         reach: f64,
+        /// It burns and this NPC is cold.
+        warms: bool,
+    },
+    /// Stand under the roof this structure carries.
+    Shelter {
+        body: usize,
+        distance: f64,
     },
     Fish {
         body: usize,

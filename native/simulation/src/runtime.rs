@@ -153,6 +153,7 @@ pub use read_cut::{
 };
 mod restore;
 pub use crate::capture::npc_self::{RuntimeNpcSelf, RuntimeNpcSelfPrompt};
+pub use crate::capture::npc_weather::RuntimeNpcWeather;
 pub use crate::capture::{NpcActivityChoice, NpcActivityFacts};
 pub use crate::projectile::{RuntimeRangedMode, RuntimeRangedTarget};
 pub use crate::simulation::session::PreparedReadProgress as RuntimeProgress;

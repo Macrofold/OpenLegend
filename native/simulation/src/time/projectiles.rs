@@ -126,6 +126,12 @@ impl ProjectilePrediction {
         }
         let melee = melee::MeleePrediction::prepare(core, roster, horizon, &mut query, &mut bound, budget)?;
         let mut candidates = Vec::new();
+        // One reading of the sky for every animal that might see a shot pass.
+        let sight_share = if flights.is_empty() {
+            1.0
+        } else {
+            crate::reception::sight_share(installed, physical.header.sim_time)
+        };
         for &handle in roster.projectile_bodies() {
             let entity = physical
                 .entities
@@ -158,7 +164,7 @@ impl ProjectilePrediction {
             let passage = if flights.is_empty() {
                 None
             } else {
-                PassageObserver::prepare(installed, entity, budget)?.filter(|observer| {
+                PassageObserver::prepare(installed, entity, sight_share, budget)?.filter(|observer| {
                     intersects_a_flight(
                         flights.values()
                             .filter(|row| !row.passages.contains(&entity.id, observer.life))

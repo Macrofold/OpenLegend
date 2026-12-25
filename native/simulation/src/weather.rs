@@ -143,8 +143,6 @@ impl PartialEq for LocalWeather {
 /// One reading for a whole time slice. Rates come from its beginning, like every other
 /// rate in the interval contract, and no slice runs past either boundary.
 pub(crate) struct WeatherInterval {
-    /// Absent in a world that installs no climate.
-    pub(crate) air: Option<Air>,
     /// Water falling on exposed materials: the climate everywhere, then the finite shower.
     pub(crate) incident: [Option<IncidentRain>; 2],
     /// Until a creator's finite shower starts or stops.
@@ -166,10 +164,10 @@ impl SimulationState {
 
     pub(crate) fn weather_at(&self, at: f64) -> WeatherInterval {
         let mut seconds_to_edge = f64::INFINITY;
-        let reading = self.climate().map(|climate| {
+        let ordinary = self.climate().and_then(|climate| {
             let air = climate.air_at(at).0;
             let wet = air.rain + air.snow * climate.body.snow_wetting;
-            (air, (wet > 0.0).then(|| IncidentRain::everywhere(wet)))
+            (wet > 0.0).then(|| IncidentRain::everywhere(wet))
         });
         let finite = self.finite_rain.as_ref().and_then(|cue| {
             for edge in [cue.starts_at, cue.ends_at] {
@@ -180,8 +178,7 @@ impl SimulationState {
             cue.falling(at)
         });
         WeatherInterval {
-            air: reading.map(|(air, _)| air),
-            incident: [reading.and_then(|(_, rain)| rain), finite],
+            incident: [ordinary, finite],
             seconds_to_edge,
             deadline: self.weather_deadline(at),
         }
@@ -193,12 +190,18 @@ impl SimulationState {
         })
     }
 
-    /// The air at one place, with a creator's local shower where it reaches.
-    pub(crate) fn air_over(&self, mut air: Air, place: Point) -> Air {
+    /// The air at one place now, with a creator's local shower where it reaches.
+    pub(crate) fn air_over(&self, air: Air, place: Point) -> Air {
+        self.air_over_at(air, place, self.physical.header.sim_time)
+    }
+
+    /// The same at another moment. A rate settled after the clock has moved must ask about the
+    /// time it covered, or a shower ending there would already be gone.
+    pub(crate) fn air_over_at(&self, mut air: Air, place: Point, at: f64) -> Air {
         let shower = self
             .finite_rain
             .as_ref()
-            .and_then(|cue| cue.falling(self.physical.header.sim_time))
+            .and_then(|cue| cue.falling(at))
             .filter(|rain| rain.reaches(place));
         if let Some(shower) = shower {
             air.rain = air.rain.max(shower.intensity);
@@ -235,8 +238,7 @@ impl SimulationState {
             budget,
             work.as_deref_mut(),
         )?;
-        let (_, roofed) =
-            covers.measure(patch, None, patch.height, &[None, None], budget, work)?;
+        let (_, roofed) = covers.measure(patch, None, patch.height, &[None, None], budget, work)?;
         Ok(roofed)
     }
 

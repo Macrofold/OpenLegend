@@ -41,7 +41,13 @@ impl Check {
             return Ok(Err("unsupported"));
         };
         let sight = if need_sight {
-            let Some(ray) = crate::hearth::site::sight_to_site(world, actor, &plan.site, budget)?
+            let Some(ray) = crate::hearth::site::sight_to_site(
+                world,
+                actor,
+                &plan.site,
+                physical.header.sim_time,
+                budget,
+            )?
             else {
                 return Ok(Err("not-visible"));
             };

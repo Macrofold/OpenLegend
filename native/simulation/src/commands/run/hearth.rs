@@ -59,7 +59,9 @@ impl CommandCursor {
             self.refuse(&placement::messages().unavailable);
             return Ok(false);
         }
-        let Some(sight) = placement::site::sight_to_site(&installed, actor, site, &self.budget)?
+        let Some(sight) = placement::site::sight_to_site(
+            &installed, actor, site, core.state.physical.header.sim_time, &self.budget,
+        )?
         else {
             self.refuse(&placement::messages().not_visible);
             return Ok(false);

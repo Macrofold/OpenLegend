@@ -72,7 +72,7 @@ import { initialInventionPolicy } from '../../invention-policy.js';
 import { seedAgency } from '../../agency.js';
 import { BASE_RECIPE_FAMILIES } from './recipe-families.js';
 import { definitionPin } from '../../world-modules.js';
-import { DEFAULT_ATTRIBUTES, PERCEPTION, FOCUS } from './attributes.js';
+import { DEFAULT_ATTRIBUTES, PERCEPTION, FOCUS, WETNESS, WARMTH } from './attributes.js';
 import { DEFAULT_SENSES } from '../../perception.js';
 import { BASE_BODY_POLICY } from './body-policy.js';
 import { ADULT_NOURISHMENT } from './nourishment.js';
@@ -252,6 +252,8 @@ export function createActor(
       definition.id === 'wilderness:energy' ||
       definition.id === PERCEPTION.id ||
       definition.id === FOCUS.id ||
+      definition.id === WETNESS.id ||
+      definition.id === WARMTH.id ||
       definition.implementation === 'finite-practice-v1',
   );
   const food = meters.find((definition) => definition.id === 'wilderness:fullness');

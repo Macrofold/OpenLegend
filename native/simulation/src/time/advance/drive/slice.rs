@@ -546,6 +546,7 @@ impl AdvanceCursor {
                 // Static landscape blockers carry no rain transmission law.
                 material.settle(core, self.seconds, budget)?;
             }
+            core.weather_people(self.roster.as_ref().ok_or_else(invalid)?, budget)?;
             self.phase = Phase::Endpoint;
             return Ok(Progress::Continue);
         };

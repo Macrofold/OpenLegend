@@ -40,4 +40,8 @@
 
 ## WL10
 
-**Freezing asks an NPC to reconsider at most once in 21,600 game seconds.** Current · Medium. Six real minutes. Each repeat can open one paid decision. Growing cold and starting to freeze each ask once more. Rain, snow, thunder and being wet never ask.
+**Freezing asks an NPC to reconsider at most once in 21,600 game seconds.** Current · Medium. Six real minutes. Each repeat can open one paid decision. Growing cold and starting to freeze each ask once more. So do a strike's warning and being hurt by one. Rain, snow, thunder and being wet never ask.
+
+## WL11
+
+**A decision offers an NPC at most two roofs, and tries at most three standing spots under each.** Current · Liberal. The nearest come first. Each spot costs one walk preview, so the pair bounds that work at six. Two roofs leave a choice without crowding out other actions. It excludes choosing a third, farther roof when both are full; the NPC can look again on its next decision. Engine constants in [shelter.rs](../../native/simulation/src/capture/npc_candidates/shelter.rs).

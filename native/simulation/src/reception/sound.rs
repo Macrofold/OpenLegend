@@ -1,12 +1,19 @@
 //! One finite physical sound-exposure batch. Hearing thresholds and propagation
 //! are invoked through the installed world law; sight attribution is separate
 //! and must use the same physical candidate's exact sight result.
+//!
+//! Rain and wind raise the quietest level a listener can pick out, by how loud they are at
+//! that listener's own ears. They never lower it, so `hearing_floor`, a still dry day, is the
+//! farthest anyone can ever hear. Code that only gathers people who might hear uses that;
+//! what someone does hear always comes from `current_hearing_floor`.
 
 use super::AcousticPolicy;
 use super::sensors::{SensorError, hearing_floor};
+use crate::climate::Air;
+use crate::geometry::rain::ExposureError;
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, SightRay};
 use crate::host::{ByteBudget, ByteReservation};
-use crate::simulation::{InstalledWorld, PhysicalState};
+use crate::simulation::SimulationState;
 use crate::state::{Entity, Point};
 use crate::values::DefinitionPin;
 use crate::worlds::{
@@ -33,6 +40,32 @@ pub fn sound_origin(entity: &Entity) -> Option<Point> {
         y: position.y + entity.body_profile().ear_height,
         ..position
     })
+}
+
+/// The quietest level this person can pick out where they stand: their own limit, or the
+/// rain and wind at their ears when those are louder. `air` is `state.air()`, read once for
+/// everyone hearing the same sound. In a world with weather this measures the roofs above
+/// the listener, so ask only about someone close enough to hear on a still day.
+pub(crate) fn current_hearing_floor(
+    state: &SimulationState,
+    air: Option<Air>,
+    observer: &Entity,
+    budget: &ByteBudget,
+) -> Result<Option<f64>, SensorError> {
+    let floor = hearing_floor(&state.installed, observer);
+    let (Some(quietest), Some(climate), Some(air)) = (floor, state.climate(), air) else {
+        return Ok(floor);
+    };
+    let ears = sound_origin(observer).ok_or(SensorError::PhysicalPosition)?;
+    let roofed = state
+        .roof_over(ears, observer.body_profile().radius, budget, None)
+        .map_err(|error| match error {
+            ExposureError::Capacity => SensorError::Capacity,
+            ExposureError::Invalid | ExposureError::Work(_) => SensorError::Geometry,
+        })?;
+    let still = state.installed.acoustics.value().background_level();
+    let weather = climate.background_db(&state.air_over(air, ears), still, roofed);
+    Ok(Some(quietest.max(weather)))
 }
 
 struct SoundCheck {
@@ -67,13 +100,14 @@ fn silent() -> AcousticExposure {
 
 impl SoundBatch {
     pub(crate) fn prepare(
-        physical: &PhysicalState,
-        installed: &InstalledWorld,
+        state: &SimulationState,
         emission: &AcousticEmission,
         observers: &[&str],
         binding: GeometryBinding,
         budget: &ByteBudget,
     ) -> Result<Self, SensorError> {
+        let (physical, installed) = (&state.physical, &state.installed);
+        let air = state.air();
         let pin = installed.acoustics.pin();
         let string_bytes = observers.iter().try_fold(
             pin.id
@@ -123,12 +157,24 @@ impl SoundBatch {
             if enabled && let Some(floor) = floor {
                 let listener = sound_origin(observer).ok_or(SensorError::PhysicalPosition)?;
                 check.separation = crate::spatial::distance(listener, emission.origin);
-                let reach = installed.acoustics.value().reach_at_level(
-                    floor,
-                    emission.source_level_db_spl_at1m,
-                    None,
-                );
-                if check.separation <= 0.25_f64.max(reach) {
+                let within = |floor| {
+                    let reach = installed.acoustics.value().reach_at_level(
+                        floor,
+                        emission.source_level_db_spl_at1m,
+                        None,
+                    );
+                    check.separation <= 0.25_f64.max(reach)
+                };
+                // The still-day reach comes first: most listeners are beyond even that, and
+                // only the rest are worth measuring roofs for.
+                let heard = if within(floor) {
+                    current_hearing_floor(state, air, observer, budget)?
+                        .filter(|floor| within(*floor))
+                } else {
+                    None
+                };
+                if heard.is_some() {
+                    check.floor = heard;
                     check.transmission_index = Some(queries.sound.len());
                     queries.sound.push(SightRay {
                         from: listener,

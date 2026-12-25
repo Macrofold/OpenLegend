@@ -51,7 +51,10 @@ export interface ReincarnationPolicy {
     occupantClearance: number;
     threatReachMargin: number;
   };
+  /** Every new life starts these full. */
   fillAttributes: string[];
+  /** Every new life starts these as a new person does. */
+  resetAttributes: string[];
   /** An empty authored list disables death scars and their random selection. */
   scars: DeathScar[];
   /** Required for configured scars; a scar-free world needs no treatment dependencies. */
@@ -333,7 +336,7 @@ export function respawnPlayer(world: WorldState, entity: Entity, events: WorldEv
   actor.alive = true;
   actor.incapacitated = false;
   resetNourishmentForLife(actor, bodyPolicy(world)?.nourishmentProfiles);
-  actor.body!.conditions = { wetness: 0, burning: 0 };
+  actor.body!.conditions = { burning: 0 };
   setBodyHealth(world, actor, actor.body!.maxHealth);
   actor.action = null;
   delete actor.combatReadyAt;
@@ -344,11 +347,13 @@ export function respawnPlayer(world: WorldState, entity: Entity, events: WorldEv
   delete entity.spatial.localPose;
   delete entity.spatial.localAvoidanceReadyAt;
   setSpatialPosition(world, entity, point, point.surfaceId);
-  for (const id of policy.fillAttributes) {
+  for (const id of [...policy.fillAttributes, ...policy.resetAttributes]) {
     const definition = attributeDefinition(world, id)!;
     if (definition.schema.kind === 'number') {
-      const { max } = attributeRange(actor, definition, world);
-      setAttribute(world, entity, definition, max, events, 'now', {
+      const value = policy.fillAttributes.includes(id)
+        ? attributeRange(actor, definition, world).max
+        : definition.schema.initial;
+      setAttribute(world, entity, definition, value, events, 'now', {
         cause: 'respawn',
       });
     }
@@ -441,6 +446,7 @@ export function validateReincarnationPolicy(policy: ReincarnationPolicy | null):
       'spawnOffset',
       'placement',
       'fillAttributes',
+      'resetAttributes',
       'scars',
       'treatment',
       'arrivalText',

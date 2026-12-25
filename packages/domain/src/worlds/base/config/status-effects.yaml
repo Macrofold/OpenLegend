@@ -1,6 +1,6 @@
 # Authored default-world status effects. Edit this file, then run pnpm config:generate.
 # Sleep/waking uses generic status-effect operations; no named runtime behavior.
-revision: 6
+revision: 7
 clockOffsetHours: 8
 # Clock hours a request may name as a stopping time ("until dawn"). This world's names and
 # hours; engine code reads them from the saved world. docs/worlds/base/time.md#named-clock-times
@@ -257,3 +257,107 @@ definitions:
           amount: -0.01
           everyGameSeconds: 300
           unit: fractionOfRange
+  # What the weather does to people. The climate moves their wetness and warmth; these three
+  # say what that means for them. docs/worlds/base/weather.md#people
+  - id: wilderness:wet
+    type: statusEffect
+    target: $subject
+    label: Wet
+    meaning: Wet clothes make the cold feel worse. A fire dries you fastest.
+    enabled: true
+    requires:
+      all:
+        - *conscious
+        - &soaked
+          compare:
+            target: $subject
+            attribute: wilderness:wetness
+            operator: greaterThanOrEqual
+            value: 35
+    automaticActivation: *soaked
+    reactivationDelaySeconds: 0
+    occupiesAction: false
+    interruptOn: []
+    # Being wet costs nothing. A status needs one operation, and this one also says that only
+    # someone who has wetness can be wet.
+    whileActive:
+      - changeRate:
+          target: $subject
+          attribute: wilderness:wetness
+          amount: 0
+          per: gameSecond
+    presentation: {}
+  # Freezing comes before Cold so that thawing out hands over to Cold in the same moment. Both
+  # leave a tenth of energy alone, because an empty bar brings on Exhaustion, which can kill.
+  - id: wilderness:freezing
+    type: statusEffect
+    target: $subject
+    label: Freezing
+    meaning: You are losing energy much faster. Get to a fire, or at least get dry and under a roof.
+    enabled: true
+    requires: *conscious
+    automaticActivation:
+      compare:
+        target: $subject
+        attribute: wilderness:warmth
+        operator: lessThan
+        value: 15
+    automaticDeactivation:
+      compare:
+        target: $subject
+        attribute: wilderness:warmth
+        operator: greaterThanOrEqual
+        value: 20
+    reactivationDelaySeconds: 0
+    occupiesAction: false
+    interruptOn: []
+    whileActive:
+      - changeRate:
+          target: $subject
+          attribute: wilderness:energy
+          amount: -0.001
+          per: gameSecond
+        when: &energyToSpare
+          compare:
+            target: $subject
+            attribute: wilderness:energy
+            operator: greaterThanOrEqual
+            value: 0.1
+            unit: fractionOfRange
+    presentation: {}
+  - id: wilderness:cold
+    type: statusEffect
+    target: $subject
+    label: Cold
+    meaning: You are losing energy faster. A fire or dry clothes will warm you.
+    enabled: true
+    requires:
+      all:
+        - *conscious
+        - statusActive:
+            target: $subject
+            definitionId: wilderness:freezing
+            value: false
+    automaticActivation:
+      compare:
+        target: $subject
+        attribute: wilderness:warmth
+        operator: lessThan
+        value: 50
+    automaticDeactivation:
+      compare:
+        target: $subject
+        attribute: wilderness:warmth
+        operator: greaterThanOrEqual
+        value: 55
+    reactivationDelaySeconds: 0
+    occupiesAction: false
+    interruptOn: []
+    whileActive:
+      - changeRate:
+          target: $subject
+          attribute: wilderness:energy
+          amount: -0.0005
+          per: gameSecond
+        when: *energyToSpare
+    presentation: {}

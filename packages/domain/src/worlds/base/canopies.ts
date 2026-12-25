@@ -27,7 +27,7 @@ export const BASE_CANOPY: FlexibleBayFamily = {
     invitationText: 'Come visit me beneath this open canopy.',
     failureText:
       'The light covering lost support and lowered harmlessly. Its actual cloth and cord remain for authorized reclaim.',
-    help: 'Posts, cloth and cord stay real objects. Sleep keeps its ordinary eligibility. Rain adds no body or fire penalty.',
+    help: 'Posts, cloth and cord stay real objects. Sleep keeps its ordinary eligibility. The cover keeps rain and snow off people, belongings and fires beneath it.',
     useHelp:
       'Use ordinary inventory Drop after walking here to leave a belonging. Visitors keep ordinary movement, conversation and rest; visiting grants no editing or inventory rights.',
     replacementHelp:

@@ -369,7 +369,15 @@ impl CommandCursor {
         )?;
         // Switch the receipt epoch before the first event in the new life.
         crate::received::ensure_temporal_actor(core, id, &self.budget)?;
-        for attribute in &rule.fill_attributes {
+        let filled = rule
+            .fill_attributes
+            .iter()
+            .map(|attribute| (attribute, true));
+        let reset = rule
+            .reset_attributes
+            .iter()
+            .map(|attribute| (attribute, false));
+        for (attribute, fill) in filled.chain(reset) {
             let definition = definitions
                 .attributes
                 .get(attribute)
@@ -381,15 +389,23 @@ impl CommandCursor {
                 .entities
                 .get(id)
                 .ok_or(ExecutionError::MissingActor)?;
-            let (_, max) = definitions
-                .status_read(&core.state.physical)
-                .range(Some(entity), definition)
-                .ok_or(ExecutionError::Invariant)?;
+            let value = if fill {
+                definitions
+                    .status_read(&core.state.physical)
+                    .range(Some(entity), definition)
+                    .ok_or(ExecutionError::Invariant)?
+                    .1
+            } else if let crate::status::AttributeSchema::Number { initial, .. } = definition.schema
+            {
+                initial
+            } else {
+                return Err(ExecutionError::Invariant.into());
+            };
             let exposed = definitions
                 .account_law()
                 .affects_observation(entity, attribute);
             core.physical()
-                .apply_ordinary_rate(id, definition, max, exposed)?;
+                .apply_ordinary_rate(id, definition, value, exposed)?;
         }
         self.conditions = Some(crate::conditions::ConditionReconcileCursor::new(
             id,

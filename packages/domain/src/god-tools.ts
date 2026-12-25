@@ -277,22 +277,26 @@ export function reviveActor(
   resetNourishmentForLife(actor, bodyPolicy(world)?.nourishmentProfiles);
   setBodyHealth(world, actor, actor.body!.maxHealth);
   const events: WorldEvent[] = [];
-  for (const id of bodyPolicy(world)!.revival.fillToMaximum) {
+  const { revival, reincarnation } = bodyPolicy(world)!;
+  const reset = reincarnation?.resetAttributes ?? [];
+  for (const id of [...revival.fillToMaximum, ...reset]) {
     const definition = attributeDefinition(world, id)!;
     if (
       definition.schema.kind === 'number' &&
       typeof readAttribute(world, entity, definition) === 'number' &&
       definition.implementation !== 'native-health-v1'
     ) {
-      const { max } = attributeRange(actor, definition, world);
-      setAttribute(world, entity, definition, max, events, 'now', {
+      const value = reset.includes(id)
+        ? definition.schema.initial
+        : attributeRange(actor, definition, world).max;
+      setAttribute(world, entity, definition, value, events, 'now', {
         cause: 'creator revival',
       });
     }
   }
   actor.action = null;
   actor.planGeneration++;
-  actor.body!.conditions = { wetness: 0, burning: 0 };
+  actor.body!.conditions = { burning: 0 };
   delete entity.remains;
   rootMembershipChanged(world, entity.id);
   interruptStatusEffects(world, entity, events, 'revived');

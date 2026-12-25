@@ -364,6 +364,7 @@ impl PassageObserver {
     pub fn prepare(
         installed: &crate::simulation::InstalledWorld,
         entity: &crate::state::Entity,
+        sight_share: f64,
         budget: &ByteBudget,
     ) -> Result<Option<Self>, ExecutionError> {
         let Some(animal) = entity.animal.as_ref() else {
@@ -384,7 +385,8 @@ impl PassageObserver {
             return Ok(None);
         }
         let profile = crate::native_controller::selected_profile(installed, animal)?;
-        let vision = crate::reception::vision_parameters(installed, entity);
+        let vision =
+            crate::reception::vision_parameters(installed, entity).shortened(sight_share);
         if profile.passage_distance <= 0.0 || vision.radius <= 0.0 {
             return Ok(None);
         }

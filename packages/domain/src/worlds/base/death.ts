@@ -35,6 +35,7 @@ export const BASE_REINCARNATION_POLICY: ReincarnationPolicy = {
   spawnOffset: 1.8,
   placement: { samples: 8, neighborMargin: 3, occupantClearance: 0.75, threatReachMargin: 0.5 },
   fillAttributes: ['wilderness:fullness', 'wilderness:energy'],
+  resetAttributes: ['wilderness:wetness', 'wilderness:warmth'],
   scars: BASE_DEATH_SCARS,
   treatment: { materialId: 'prepared_fiber', quantity: 1, workSeconds: 600, reach: 2.2 },
   arrivalText: 'You stumble out of the woods...',

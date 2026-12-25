@@ -32,7 +32,10 @@ impl Receptor {
         else {
             return Ok(None);
         };
-        let parameters = sensors::vision_parameters(installed, entity);
+        // The shortened radius is part of `basis`, so a change of weather is looked at again
+        // on the next pass, as a step sideways is, and what stays in view keeps its identity.
+        let parameters =
+            sensors::current_vision(installed, entity, state.physical.header.sim_time);
         if parameters.radius <= 0.0 {
             return Ok(None);
         }

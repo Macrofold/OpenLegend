@@ -339,11 +339,15 @@ fn capture_signatures(
             .and_then(|n| n.checked_add(owner_keys))
             .ok_or(ExecutionError::Capacity)?,
     )?;
+    let weather=state.climate().map(|climate|&climate.body);
     let attributes=rows.iter().map(|value| {
         let definition=state.installed.attributes.get(&value.id).map(|v|v.value());
+        // Weather moves these two in small steps for hours. Only a new condition
+        // may discard an answer already paid for.
+        let weathered=weather.is_some_and(|body|value.id==body.wetness||value.id==body.warmth);
         let flowing=state.installed.status_policy.definitions.iter().any(|definition|definition.while_active.iter().any(|operation|
             matches!(operation,StatusOperation::Rate{change_rate,..} if change_rate.target==EntityReference::Subject && change_rate.attribute==value.id)));
-        Attribute {value,stable:definition.is_some_and(|d|(d.reservoir.is_some()||flowing)&&(d.concern.is_some()||d.condition.is_some() || value.condition_cue_override.is_some()))}
+        Attribute {value,stable:weathered||definition.is_some_and(|d|(d.reservoir.is_some()||flowing)&&(d.concern.is_some()||d.condition.is_some() || value.condition_cue_override.is_some()))}
     }).collect::<Vec<_>>();
     let appraisal = crate::appraisals::capture_validity_views(
         state,

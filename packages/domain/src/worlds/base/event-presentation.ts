@@ -128,12 +128,14 @@ register(
     'state-changed',
     'contact',
     'scar-treated',
+    'lightning-warning',
+    'lightning-hurt',
   ],
   true,
 );
+register('observations', 'ui.inview', ['lightning-struck'], true);
 register('observations', 'ui.inview', [
   BASE_OBSERVATION_RULES.sighting.eventType,
-  'weather-cue',
   'activity-observed',
 ]);
 // Retain routine evidence, but never turn a new event family into player-facing noise by default.

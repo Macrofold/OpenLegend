@@ -194,8 +194,7 @@ impl NativeWorldSession {
         {
             let source = source.ok_or_else(|| failure("missing speech source"))?;
             let sound = SoundBatch::prepare(
-                &state.physical,
-                &state.installed,
+                state,
                 &AcousticEmission {
                     origin: sound_origin(source)
                         .ok_or_else(|| failure("speech position unavailable"))?,

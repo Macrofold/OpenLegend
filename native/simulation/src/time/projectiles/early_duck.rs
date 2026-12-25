@@ -126,7 +126,7 @@ impl Approach {
             separation: 0.0,
             observer_heading: crate::movement::travel_heading(from, to, body.spatial.heading),
             eye_height: ordinary.eye_height,
-            vision: crate::reception::vision_parameters(&state.installed, body),
+            vision: crate::reception::current_vision(&state.installed, body, now),
             starts: 0.0,
             seconds,
         };

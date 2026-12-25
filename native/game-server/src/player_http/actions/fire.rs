@@ -78,7 +78,12 @@ pub(super) fn render_choice<'a>(
         .copy
         .duration
         .replace("{seconds}", &choice.work_seconds.to_string());
-    let mut description = format!("{fuel}. {} {duration}", choice.description);
+    let mut description = format!("{fuel}. ");
+    if let Some(weather) = menu.weather {
+        description.push_str(weather);
+        description.push(' ');
+    }
+    description.push_str(&format!("{} {duration}", choice.description));
     if choice.operation == FireOperation::Fuel {
         let (added, capacity) = menu.additions;
         description.push(' ');

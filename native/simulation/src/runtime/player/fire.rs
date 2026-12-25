@@ -19,6 +19,8 @@ pub struct RuntimeFireMenu<'a> {
     pub category: &'a str,
     pub copy: &'a FireMenuWords,
     pub fuel: VisibleFuel,
+    /// What rain or snow is doing to a fire it can reach.
+    pub weather: Option<&'a str>,
     pub additions: (f64, f64),
     pub choices: Vec<RuntimeFireChoice<'a>>,
     pub(crate) _storage: crate::host::ByteReservation,
@@ -86,11 +88,23 @@ pub(super) fn choices<'a>(
             push(FireOperation::Fuel, Some(fuel));
         }
     }
+    let exposed = state
+        .fire_burn(fire, state.physical.header.sim_time, budget, None)
+        .map_err(failure)?
+        > 1.0;
+    let weather = state.air().filter(|_| exposed).map(|air| {
+        if air.snow > air.rain {
+            rule.menu.in_snow.as_str()
+        } else {
+            rule.menu.in_rain.as_str()
+        }
+    });
     storage.resize(choices.capacity() * std::mem::size_of::<RuntimeFireChoice<'_>>())?;
     Ok(RuntimeFireMenu {
         category: &rule.category,
         copy: &rule.menu,
         fuel: rule.visible_fuel(heat),
+        weather,
         additions: (rule.addition_hours(), rule.capacity_hours()),
         choices,
         _storage: storage,

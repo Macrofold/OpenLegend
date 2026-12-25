@@ -2,6 +2,7 @@ import {
   activityRequestDescriptors,
   appraisalPin,
   BASE_GUARD_CHOICE_COPY,
+  BASE_WEATHER_WORDS,
   decisionOfferDescription,
   formatObservedBodyHealth,
   itemOutputFamilies,
@@ -95,12 +96,21 @@ function choiceText(world: WorldState) {
       description({ kind: 'status', label: '@label' }),
       description({ kind: 'status', label: '@label', targetName: '@name' }),
     ],
-    approach: description({
-      kind: 'approach',
+    approach: [false, true].map((warms) =>
+      description({
+        kind: 'approach',
+        targetDescription: '@name',
+        distance: '@distance',
+        reach: 19759,
+        warms,
+      }).replace('19759', '@reach'),
+    ),
+    shelter: description({
+      kind: 'shelter',
       targetDescription: '@name',
       distance: '@distance',
-      reach: 19759,
-    }).replace('19759', '@reach'),
+    }),
+    weather: BASE_WEATHER_WORDS,
     probe: description({ kind: 'probe', direction: '@direction' }),
     guard: BASE_GUARD_CHOICE_COPY,
     strikes: Object.values(world.nativeStrikes ?? {}).map((definition) =>

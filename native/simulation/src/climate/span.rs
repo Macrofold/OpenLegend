@@ -33,6 +33,9 @@ struct Moment {
     fog: f64,
     #[serde(serialize_with = "thousandths")]
     storm: f64,
+    /// Share of clear-air sight left, so the picture hides what the server hides.
+    #[serde(serialize_with = "thousandths")]
+    sight: f64,
     #[serde(serialize_with = "thousandths")]
     ground_wet: f64,
     #[serde(serialize_with = "thousandths")]
@@ -40,7 +43,7 @@ struct Moment {
 }
 
 impl Moment {
-    fn new(at: f64, air: Air, ground: Ground) -> Self {
+    fn new(at: f64, air: Air, sight: f64, ground: Ground) -> Self {
         Self {
             at,
             cloud: air.cloud,
@@ -52,6 +55,7 @@ impl Moment {
             gust: air.gust,
             fog: air.fog,
             storm: air.storm,
+            sight,
             ground_wet: ground.wet,
             snow_centimetres: ground.snow,
         }
@@ -59,7 +63,11 @@ impl Moment {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "kind")]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "kind"
+)]
 enum LightningView {
     Distant {
         id: u64,
@@ -111,6 +119,10 @@ impl WeatherSpan {
 }
 
 impl Climate {
+    fn moment(&self, at: f64, air: Air) -> Moment {
+        Moment::new(at, air, self.sight_through(&air), self.ground_at(at))
+    }
+
     fn span(&self, at: f64, map: &GeometryMap) -> WeatherSpan {
         let (air, seconds) = self.air_at(at);
         let step = ((at / STEP_SECONDS).floor() + 1.0) * STEP_SECONDS;
@@ -145,7 +157,11 @@ impl Climate {
             })
             .collect();
         let scorches = self
-            .strikes(end - self.lightning.scorch_hours * SECONDS_PER_HOUR, end, map)
+            .strikes(
+                end - self.lightning.scorch_hours * SECONDS_PER_HOUR,
+                end,
+                map,
+            )
             .filter_map(|flash| match flash.place {
                 FlashPlace::Strike { position, .. } => Some(Scorch {
                     id: flash.period,
@@ -158,8 +174,8 @@ impl Climate {
             })
             .collect();
         WeatherSpan {
-            from: Moment::new(at, air, self.ground_at(at)),
-            to: Moment::new(end, self.air_at(end).0, self.ground_at(end)),
+            from: self.moment(at, air),
+            to: self.moment(end, self.air_at(end).0),
             lightning,
             scorches,
         }

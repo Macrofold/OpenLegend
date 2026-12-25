@@ -25,7 +25,7 @@ mod span;
 mod timeline;
 
 pub(crate) use effects::{BodyWeather, EFFECT_SECONDS, Surroundings};
-pub(crate) use lightning::{Flash, FlashPlace};
+pub(crate) use lightning::FlashPlace;
 pub use span::WeatherSpan;
 pub(crate) use timeline::Air;
 use timeline::{Keyframe, Timeline};
@@ -226,7 +226,11 @@ pub(crate) struct Climate {
 }
 
 heap_record!(LightningTargets { appearances });
-heap_record!(StrikeRules { struck, warning, hurt });
+heap_record!(StrikeRules {
+    struck,
+    warning,
+    hurt
+});
 heap_record!(LightningRules { targets, strike });
 heap_record!(BodyRules { wetness, warmth });
 impl HeapBytes for Label {

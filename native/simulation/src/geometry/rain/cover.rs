@@ -2,7 +2,7 @@
 use super::{ExposureError, Rectangle, incident_exposure};
 use crate::{
     geometry::FinitePanel,
-    host::{ByteBudget, ByteReservation, retained_size::HeapBytes},
+    host::{ByteBudget, ByteReservation},
     state::Bounds,
     weather::IncidentRain,
     work::{WorkMeters, WorkUnit},
@@ -206,8 +206,10 @@ pub(crate) struct LocalCovers<'a> {
 impl<'a> LocalCovers<'a> {
     /// Collect only covers within the swept footprint, with no allocation
     /// for open-air sites. One result serves both endpoint reads and integration.
+    /// Covers arrive grouped by structure under one extent, so the cost follows what
+    /// stands nearby and not everything built anywhere.
     pub(crate) fn prepare(
-        covers: impl Iterator<Item = &'a Cover>,
+        structures: impl Iterator<Item = (Rectangle, &'a [Cover])>,
         from: Footprint,
         to: Footprint,
         own: Option<&str>,
@@ -229,23 +231,32 @@ impl<'a> LocalCovers<'a> {
         let height = minimum(from).min(minimum(to));
         let mut storage = budget.reserve(0)?;
         let mut found = Vec::new();
-        for cover in covers {
+        for (extent, covers) in structures {
+            let near = overlap(extent, swept);
             if let Some(work) = work.as_deref_mut() {
-                work.charge(&[(WorkUnit::Candidates, 1)])?;
+                let looked_at = if near { covers.len() as u64 } else { 0 };
+                work.charge(&[(WorkUnit::Candidates, 1 + looked_at)])?;
             }
-            if own == Some(&cover.id) || !overlap(cover.bounds, swept) || cover.top.height < height
-            {
+            if !near {
                 continue;
             }
-            storage.resize(
-                (found.len() + 1)
-                    .checked_mul(size_of::<&Cover>())
-                    .ok_or(ExposureError::Capacity)?,
-            )?;
-            found
-                .try_reserve_exact(1)
-                .map_err(|_| ExposureError::Capacity)?;
-            found.push(cover);
+            for cover in covers {
+                if own == Some(&cover.id)
+                    || !overlap(cover.bounds, swept)
+                    || cover.top.height < height
+                {
+                    continue;
+                }
+                storage.resize(
+                    (found.len() + 1)
+                        .checked_mul(size_of::<&Cover>())
+                        .ok_or(ExposureError::Capacity)?,
+                )?;
+                found
+                    .try_reserve_exact(1)
+                    .map_err(|_| ExposureError::Capacity)?;
+                found.push(cover);
+            }
         }
         Ok(Self {
             covers: found,

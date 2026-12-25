@@ -390,11 +390,17 @@ impl NpcCandidateCursor {
             }
             Enumerate::Approach(index) => {
                 if index == self.targets.len() {
-                    self.stage = Enumerate::Fish(0, 0);
+                    self.stage = Enumerate::Shelter;
                     return Ok(true);
                 }
                 self.stage = Enumerate::Approach(index + 1);
                 self.begin_approach(core, index)?;
+            }
+            Enumerate::Shelter => {
+                if !self.offer_shelter(core)? {
+                    self.shelters = None;
+                    self.stage = Enumerate::Fish(0, 0);
+                }
             }
             Enumerate::Fish(index, tool) => {
                 if index == self.targets.len()

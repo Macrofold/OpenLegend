@@ -13,8 +13,8 @@ const windProfiles: Record<WindStrength, { strength: number; gusts: number }> = 
 // Wind moves crowns a fraction of a metre; padding swaying bounds by this keeps culling and
 // shadow fitting from clipping them at the edge of the view.
 export const windCullMargin = new pc.Vec3(0.6, 0.1, 0.6);
-// One prevailing presentation wind, blowing roughly east-north-east. It is not
-// world weather; a future weather fact could supply this direction and strength.
+// One prevailing presentation wind, blowing roughly east-north-east. This retained web
+// tool keeps its own and ignores the world's wind in `clock.weather`.
 const windDirection = [0.86, 0.51] as const;
 
 // Instanced scenery templates are bottom-anchored and one unit tall, so local Y

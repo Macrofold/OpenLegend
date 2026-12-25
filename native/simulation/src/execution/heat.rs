@@ -45,7 +45,7 @@ impl PhysicalMutation<'_> {
     pub(crate) fn burn_heat(
         &mut self,
         handle: EntityHandle,
-        seconds: f64,
+        fuel_used: f64,
     ) -> Result<bool, ExecutionError> {
         let Some(entity) = self.state.entities.resolve(handle) else {
             return Ok(false);
@@ -53,7 +53,7 @@ impl PhysicalMutation<'_> {
         let Some(before) = &entity.heat else {
             return Ok(false);
         };
-        let fuel_seconds = (before.fuel_seconds - seconds).max(0.0);
+        let fuel_seconds = (before.fuel_seconds - fuel_used).max(0.0);
         let extinguished = before.lit && fuel_seconds == 0.0;
         self.set_heat(
             handle,

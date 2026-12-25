@@ -3,7 +3,7 @@
 use super::*;
 use crate::host::retained_size::{HeapBytes, heap_record, heap_sum};
 
-heap_record!(AttributePresentation { icon, color });
+heap_record!(AttributePresentation { icon, color, hud });
 heap_record!(NativeHealth { units, precision });
 impl HeapBytes for AttributeSchema {
     fn heap_bytes(&self) -> Option<usize> {

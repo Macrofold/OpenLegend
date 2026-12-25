@@ -82,6 +82,10 @@ impl SliceActions {
         let mut approaching = Vec::with_capacity(count);
         let mut aims = None;
         let mut standing_exposure = Vec::new();
+        let wetness = core
+            .state
+            .climate()
+            .map(|climate| climate.body.wetness.as_str());
         for handle in participants.actors() {
             let Some(entity) = core.state.physical.entities.resolve(*handle) else {
                 continue;
@@ -92,10 +96,8 @@ impl SliceActions {
             // Reuse the active roster; only remember wet feet. Ground motions
             // replace this static sample with their checked trajectory.
             if let Some((point, support)) = entity.world_support()
-                && actor
-                    .body
-                    .as_ref()
-                    .is_some_and(|b| b.conditions.wetness < 100. && b.susceptibility.wetness > 0.)
+                && let (Some(wetness), Some(qualities)) = (wetness, &actor.attributes)
+                && qualities.contains_key(wetness)
             {
                 let rate = core
                     .state

@@ -81,6 +81,9 @@ pub struct FireMenuWords {
     pub low_fuel: String,
     pub one_hour: String,
     pub hours: String,
+    /// Said while rain or snow reaches the fire and is using up its fuel faster.
+    pub in_rain: String,
+    pub in_snow: String,
     pub duration: String,
     pub fuel_gain: String,
 }
@@ -396,7 +399,7 @@ macro_rules! heap_fields {
     };
 }
 heap_fields!(FireCare; id, host, category, menu, materials, light, fuel, extinguish, refusals);
-heap_fields!(FireMenuWords; keyword, fuel_item_prefix, fuel_item_suffix, no_fuel, low_fuel, one_hour, hours, duration, fuel_gain);
+heap_fields!(FireMenuWords; keyword, fuel_item_prefix, fuel_item_suffix, no_fuel, low_fuel, one_hour, hours, in_rain, in_snow, duration, fuel_gain);
 heap_fields!(FireWork; words);
 heap_fields!(FuelWork; words);
 heap_fields!(FireWords; label, start, effect, event_type, description, success);

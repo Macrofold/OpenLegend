@@ -30,6 +30,16 @@ pub(crate) struct VisionParameters {
     pub field_of_view: f64,
 }
 
+impl VisionParameters {
+    /// Eyes that see only this `sight_share` of their distance in clear air.
+    pub(crate) fn shortened(self, share: f64) -> Self {
+        Self {
+            radius: self.radius * share,
+            ..self
+        }
+    }
+}
+
 pub(crate) const BODY_UPPER_SIGHT_FRACTION: f64 = 0.85;
 pub(crate) const BODY_CENTER_SIGHT_FRACTION: f64 = 0.5;
 
@@ -96,11 +106,7 @@ pub(crate) fn current_vision(
     observer: &Entity,
     at: f64,
 ) -> VisionParameters {
-    let clear = vision_parameters(installed, observer);
-    VisionParameters {
-        radius: clear.radius * sight_share(installed, at),
-        ..clear
-    }
+    vision_parameters(installed, observer).shortened(sight_share(installed, at))
 }
 
 /// Add the range and cone boundaries for a point and a receiver moving along

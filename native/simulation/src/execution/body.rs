@@ -6,57 +6,6 @@ use crate::host::retained_size::{map_storage, tree_node_bound};
 use crate::state::{Entity, Remains};
 
 impl PhysicalMutation<'_> {
-    /// Only the committed interval can change a body's wetness. No injury or
-    /// item damage is implied by this condition.
-    pub(crate) fn apply_ground_wetness(
-        &mut self,
-        handle: EntityHandle,
-        amount: f64,
-    ) -> Result<(), ExecutionError> {
-        let entity = self
-            .state
-            .entities
-            .resolve(handle)
-            .ok_or(ExecutionError::Invariant)?;
-        let Some(actor) = entity.actor.as_ref().filter(|a| a.alive) else {
-            return Ok(());
-        };
-        let Some(body) = actor.body.as_ref() else {
-            return Ok(());
-        };
-        let after =
-            (body.conditions.wetness + amount * body.susceptibility.wetness).clamp(0., 100.);
-        if after == body.conditions.wetness {
-            return Ok(());
-        }
-        self.journal
-            .reserve(2 * size_of::<Undo>() + entity.id.len())?;
-        let id = entity.id.clone();
-        let key = UndoKey::BodyLifecycle(handle.slot, handle.generation);
-        if self.journal.first(&key)? {
-            self.journal.retain(
-                key,
-                Undo::BodyLifecycle {
-                    entity: handle,
-                    alive: actor.alive,
-                    incapacitated: actor.incapacitated,
-                    physical_life: actor.physical_life,
-                    conditions: Some(body.conditions.clone()),
-                    fall_velocity: entity.spatial.fall_velocity,
-                    local_avoidance_ready_at: entity.spatial.local_avoidance_ready_at,
-                },
-            )?;
-        }
-        self.state
-            .entities
-            .resolve_mut(handle)
-            .and_then(|e| e.actor.as_mut()?.body.as_mut())
-            .ok_or(ExecutionError::Invariant)?
-            .conditions
-            .wetness = after;
-        self.advance_body_revision(&id)
-    }
-
     pub(crate) fn set_nourishment_balances(
         &mut self, id: &str, deficit: f64, injury: f64, changed_tier: bool,
     ) -> Result<(), ExecutionError> {
@@ -354,7 +303,7 @@ impl PhysicalMutation<'_> {
         actor.incapacitated = false;
         actor.physical_life = Some(life);
         actor.body.as_mut().ok_or(ExecutionError::MissingBody)?.conditions =
-            crate::state::BodyConditions { wetness: 0.0, burning: 0.0 };
+            crate::state::BodyConditions { burning: 0.0 };
         entity.spatial.fall_velocity = None;
         entity.spatial.local_avoidance_ready_at = None;
         self.state.entities.settle_operational_memory(handle, &mut self.journal.reservation, false)?;

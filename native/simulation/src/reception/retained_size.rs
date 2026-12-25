@@ -132,7 +132,7 @@ heap_record!(PerceivedSpeech {
     listener_position,
     name_claim
 });
-heap_record!(AttributePresentation { icon, color });
+heap_record!(AttributePresentation { icon, color, hud });
 heap_record!(AttributeComparison {
     operator,
     value,

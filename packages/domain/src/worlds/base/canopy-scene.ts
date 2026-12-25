@@ -30,7 +30,7 @@ export function baseConstructionProfile(
         'The {minutes}-minute shower started. Covered material stays protected; exposed eligible material becomes wet.',
       actionLabel: 'Run a {minutes}-minute shower',
       remainingText:
-        'The shower has {minutes} game minutes remaining. Drying continues during ordinary world time.',
+        'The shower has {minutes} game minutes remaining. Wet material dries once no rain reaches it.',
       endedText: 'The comparison shower ended.',
     },
   };

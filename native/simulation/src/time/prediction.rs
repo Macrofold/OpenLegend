@@ -271,6 +271,7 @@ impl MechanicalForecast {
                 }
             }
         }
+        let mut any_fire = false;
         for handle in participants.ambient().iter().filter(selected) {
             let entity = physical
                 .entities
@@ -285,7 +286,14 @@ impl MechanicalForecast {
             }
             if let Some(heat) = &entity.heat {
                 if heat.lit && heat.fuel_seconds > 0.0 {
-                    bound.limit(heat.fuel_seconds);
+                    let burn = core.state.fire_burn(
+                        entity,
+                        now,
+                        budget,
+                        Some(&mut core.journal.meters),
+                    )?;
+                    bound.limit(heat.fuel_seconds / burn);
+                    any_fire = true;
                 }
             }
             let Some(animal) = &entity.animal else {
@@ -319,6 +327,12 @@ impl MechanicalForecast {
             if let WanderClock::Due { due_at } = animal.wander {
                 bound.at(due_at);
             }
+        }
+        if any_fire {
+            // The rates above hold until the weather's next step or a finite shower's edge.
+            let weather = core.state.weather_at(now);
+            bound.at(weather.deadline);
+            bound.limit(weather.seconds_to_edge);
         }
         let mut next_personal_review = f64::INFINITY;
         let mut personal_review_owner = None;

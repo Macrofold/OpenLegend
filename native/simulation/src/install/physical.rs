@@ -951,9 +951,7 @@ fn validate_entity(
             if installed.body_policy.is_none()
                 || actor.health < 0.0
                 || actor.health > body.max_health
-                || ![body.conditions.wetness, body.conditions.burning]
-                    .iter()
-                    .all(|v| v.is_finite() && *v >= 0.0 && *v <= 100.0)
+                || !(0.0..=100.0).contains(&body.conditions.burning)
                 || (!actor.alive && entity.remains.is_none() && actor.pending_death.is_none())
             {
                 return Err(InstallError::CurrentFormat);

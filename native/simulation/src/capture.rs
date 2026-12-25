@@ -36,6 +36,7 @@ mod npc_current;
 pub(crate) mod npc_intake;
 mod npc_references;
 pub(crate) mod npc_self;
+pub(crate) mod npc_weather;
 mod npc_subject;
 pub(crate) mod npc_thoughts;
 pub use npc_thoughts::{NpcThoughtAlias, NpcThoughtOrdinal};
@@ -842,6 +843,8 @@ pub(crate) struct OwnActorProduct<'a> {
     goals: Option<crate::state::GoalRead<'a>>,
     #[serde(skip)]
     visible_place_ids: Option<&'a indexmap::IndexMap<String, u64>>,
+    #[serde(skip)]
+    weather: Option<npc_weather::RuntimeNpcWeather>,
 }
 
 /// Prepare the first-person section once for either bridge output or direct
@@ -1127,6 +1130,7 @@ pub(crate) fn with_actor_self<T>(
         movement: (&state.installed, entity),
         goals: private.then(|| state.physical.entities.goal_reader(actor_id)).flatten(),
         visible_place_ids: private.then(|| state.reception.visible_places.as_ref()?.get(actor_id)).flatten(),
+        weather: if private { state.npc_weather(entity, budget)? } else { None },
         player: if private {
             None
         } else {

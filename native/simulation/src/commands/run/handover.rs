@@ -450,8 +450,7 @@ impl CommandCursor {
         self.binding.serial = core.journal.next_provider_serial()?;
         self.selected_sound = Some(
             SoundBatch::prepare(
-                &state.physical,
-                &state.installed,
+                state,
                 &emission,
                 &[observer],
                 self.binding,

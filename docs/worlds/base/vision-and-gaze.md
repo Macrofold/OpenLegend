@@ -12,7 +12,7 @@ Read settled `perceptionValue` through the existing attribute owner. Selected hu
 
 ## Body and receptor profiles
 
-Preserve the existing **28 m** base sight range for the selected profiles. Range is evaluated from each admitted receptor to each actual target sample, not between feet or body centres. An exposed spear tip can therefore enter range before its bearer; it does not establish a visible hand or carrying relation. The experimental **4 m** sensing displacement is an integration/fidelity value, never a sight radius.
+Preserve the existing **28 m** base sight range for the selected profiles. This is clear air. [Fog, rain and snow](weather.md) shorten it by one share for everyone. Range is evaluated from each admitted receptor to each actual target sample, not between feet or body centres. An exposed spear tip can therefore enter range before its bearer; it does not establish a visible hand or carrying relation. The experimental **4 m** sensing displacement is an integration/fidelity value, never a sight radius.
 
 | Policy                                            | Person                                                                                     | Lateral grazer fixture                                 | Fixed-eye machine fixture                         |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------- |

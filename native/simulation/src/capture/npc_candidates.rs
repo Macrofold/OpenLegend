@@ -50,6 +50,8 @@ mod fire;
 use fire::FuelChoices;
 mod pickup;
 use pickup::PickupChoice;
+mod shelter;
+use shelter::ShelterChoices;
 pub(crate) mod gifts;
 use gifts::GiftProposals;
 mod defense;
@@ -88,6 +90,7 @@ enum Enumerate {
     Evade(usize),
     Probe(usize),
     Approach(usize),
+    Shelter,
     Fish(usize, usize),
     Fire(usize, usize),
     Cook(usize, usize),
@@ -149,6 +152,8 @@ pub(crate) struct NpcCandidateCursor {
     guard_choices: Option<GuardChoices>,
     melee_choices: Option<MeleeChoices>,
     ranged_choices: Option<RangedChoices>,
+    weather: Option<super::npc_weather::RuntimeNpcWeather>,
+    shelters: Option<ShelterChoices>,
 }
 
 #[derive(Serialize)]
@@ -309,6 +314,10 @@ impl NpcCandidateCursor {
         let guard_threat = guard_threat.filter(|threat| {
             threat.for_receiver(core.state, &receiver.id, receiver.physical_life())
         });
+        let weather = match coverage {
+            Some(_) => core.state.npc_weather(receiver, budget)?,
+            None => None,
+        };
         let stage = if !actor.alive || actor.incapacitated || core.state.physical.header.paused {
             Enumerate::Done
         } else if coverage.is_none() {
@@ -366,6 +375,8 @@ impl NpcCandidateCursor {
             guard_choices: None,
             melee_choices: None,
             ranged_choices: None,
+            weather,
+            shelters: None,
         })
     }
     fn reserve(&mut self, bytes: usize) -> Result<(), ExecutionError> {

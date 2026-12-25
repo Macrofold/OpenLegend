@@ -28,8 +28,7 @@ pub(crate) fn sound(
     let origin = sound_origin(speaker).ok_or(ExecutionError::InvalidPosition)?;
     let _emitter = budget.reserve(speaker.id.len())?;
     SoundBatch::prepare(
-        &state.physical,
-        &state.installed,
+        state,
         &AcousticEmission {
             origin,
             emitter_id: Some(speaker.id.clone()),

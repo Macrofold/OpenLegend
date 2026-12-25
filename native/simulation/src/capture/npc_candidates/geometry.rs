@@ -41,6 +41,8 @@ impl NpcCandidateCursor {
         let body = target.body;
         let distance = crate::spatial::distance(origin, target.observed);
         let reach = core.state.installed.movement.interaction_radius();
+        let warms = target.heat_lit == Some(true)
+            && self.weather.as_ref().is_some_and(|weather| weather.cold);
         let id = self.id(&["approach:", &target.id])?;
         self.start(
             core,
@@ -49,6 +51,7 @@ impl NpcCandidateCursor {
                 body,
                 distance,
                 reach,
+                warms,
             },
             command,
             guard,

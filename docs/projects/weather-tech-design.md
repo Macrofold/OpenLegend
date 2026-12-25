@@ -61,18 +61,18 @@ The definition names its days as lists of keyframes. Conditions change evenly be
 
 ### Consumers
 
-| Consumer         | Reads                                       | Writes                                         | Owner to change                                                                                                         |
-| ---------------- | ------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Materials        | `weather_at().incident`                     | Existing moisture                              | None. Snow wets at the authored share.                                                                                  |
-| Bodies           | `weathered(air, surroundings, before, 120)` | Wetness and warmth attributes                  | New `execution/exposure.rs`, called where the time driver settles material exposure                                     |
-| Wading           | Existing ground wetness rate                | The same wetness attribute                     | `execution/body.rs::apply_ground_wetness`. The old `LivingBody.conditions.wetness` is deleted, so there is one wetness. |
-| Statuses         | The two attributes                          | —                                              | `status-effects.yaml`: Wet, Cold, Freezing                                                                              |
-| Fires            | `fire_burn(air, roofed)`                    | Existing fuel                                  | The one place that turns fuel and time into burning, shared by the forecast and the settlement                          |
-| Hearing          | `background_db(air, still, roofed)`         | —                                              | `reception/sound.rs::hearing_floor`, per listener                                                                       |
-| Sight            | `sight_share(t)`                            | —                                              | `reception/sensors.rs::vision_parameters`, one factor for everyone                                                      |
-| Lightning strike | `strikes(from, to)`, `strike_harm(metres)`  | Health through `HealthChangeCursor`, one event | New phase in the time driver after projectiles settle and before senses end                                             |
-| NPC advice       | Air, roof, wetness, warmth                  | One line in their surroundings, shelter offer  | `npc/decide/prepare.rs`, `capture/npc_candidates`                                                                       |
-| Player view      | `local_weather(place)`                      | `clock.weather`                                | `capture/player.rs`, `player_view`                                                                                      |
+| Consumer         | Reads                                       | Writes                                                            | Owner to change                                                                                                                                      |
+| ---------------- | ------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Materials        | `weather_at().incident`                     | Existing moisture                                                 | None. Snow wets at the authored share.                                                                                                               |
+| Bodies           | `weathered(air, surroundings, before, 120)` | Wetness and warmth attributes                                     | New `execution/exposure.rs`, called where the time driver settles material exposure                                                                  |
+| Wading           | Existing ground wetness rate                | The same wetness attribute                                        | `execution/exposure.rs::apply_ground_wetness`. The old `LivingBody.conditions.wetness` is deleted, so there is one wetness.                          |
+| Statuses         | The two attributes                          | —                                                                 | `status-effects.yaml`: Wet, Cold, Freezing                                                                                                           |
+| Fires            | `fire_burn(air, roofed)`                    | Existing fuel                                                     | The one place that turns fuel and time into burning, shared by the forecast and the settlement                                                       |
+| Hearing          | `background_db(air, still, roofed)`         | —                                                                 | `reception/sound.rs::current_hearing_floor`, per listener. `hearing_floor` stays the still, dry day and only gathers people who might hear           |
+| Sight            | `sight_share(t)`                            | —                                                                 | `reception/sensors.rs::current_vision`, one factor for everyone. `vision_parameters` stays the clear-air range and only gathers people who might see |
+| Lightning strike | `strikes(from, to)`, `strike_harm(metres)`  | Health through `HealthChangeCursor`, private and witnessed events | `time/advance/drive/lightning.rs`, a phase after projectiles settle and before senses end                                                            |
+| NPC advice       | Air, roof, wetness, warmth                  | One line in their surroundings, shelter offer                     | `npc/decide/prepare.rs`, `capture/npc_candidates`                                                                                                    |
+| Player view      | `local_weather(place)`                      | `clock.weather`                                                   | `capture/player.rs`, `player_view`                                                                                                                   |
 
 **Bodies, step by step.**
 
@@ -90,10 +90,10 @@ The definition names its days as lists of keyframes. Conditions change evenly be
 1. The driver lands exactly on `flash.at`. The strike belongs to the half-open interval (previous time, new time], in the same commit that moves the clock. A reload exactly at the strike cannot replay it, and nothing extra is saved.
 2. Flush pending rates first, so health is current.
 3. Find bodies within reach of the tree's foot. Skip anyone with a roof over at least half of them. Harm is `strike_harm × maximum health`, limited so that the authored share always remains.
-4. Record one event at the tree. Trees are map scenery with no entity to be the source, so witnesses are found by sight of a point, as a passing projectile already does it, and named explicitly.
-5. The warning is a private event at `flash.at − warning` for people inside the reach, giving NPCs a reason to move. It is addressed to them, so it may open one model decision each.
+4. Record one event at the tree. Trees are map scenery with no entity to be the source, so witnesses are found by sight of a point, as a passing projectile already does it, and named explicitly. The point is halfway up the tree: over low walls, yet in view for someone standing beside it in fog. Seeing a strike opens no model decision.
+5. The warning is a private event at `flash.at − warning` for people inside the reach, giving NPCs a reason to move. Being hurt is a second event, for that person and anyone who sees them. Each may open one model decision for an NPC it concerns. Sleepers get no warning, and being hurt does not wake them.
 
-**NPC wake cost.** The warmth attribute has two notice bands. Entering a colder band is a reason to reconsider. Freezing repeats at most every 21,600 game seconds, six real minutes. Rain starting, snow, thunder and being wet open no model call.
+**NPC wake cost.** The warmth attribute has two notice bands. Entering a colder band is a reason to reconsider. Freezing repeats at most every 21,600 game seconds, six real minutes. Rain starting, snow, thunder and being wet open no model call. Wetness and warmth move in small steps for hours, so their raw values never discard an answer already paid for. A new band does.
 
 ### Player view
 
@@ -113,6 +113,7 @@ The definition names its days as lists of keyframes. Conditions change evenly be
     "gust": 0.25,
     "fog": 0.2,
     "storm": 0,
+    "sight": 0.87,
     "groundWet": 1,
     "snowCentimetres": 0
   },
@@ -149,9 +150,9 @@ All weather state is presentation. Losing it changes nothing in the world.
 | `Source/OpenLegend/Private/OpenLegendPrecipitation.{h,cpp}` | The falling mesh, splashes and drips                                                                             |
 | `Source/OpenLegend/Private/OpenLegendShelterMap.{h,cpp}`    | The top-down height picture and its refresh                                                                      |
 | `Source/OpenLegend/Private/OpenLegendSnowTrail.{h,cpp}`     | The trail picture around the player                                                                              |
-| `Source/OpenLegend/Private/OpenLegendLightning.{h,cpp}`     | Bolt shapes, flash light, warning, scorch and the flash limiter                                                  |
+| `Source/OpenLegend/Private/OpenLegendLightning.{h,cpp}`     | Bolt shapes, the light at a strike, warning, scorch and the flash limiter                                        |
 | `Source/OpenLegend/Private/OpenLegendWeatherSound.{h,cpp}`  | Rain, wind and thunder synthesis                                                                                 |
-| `Source/OpenLegend/Private/OpenLegendScene.cpp`             | Sky, sun, cloud and fog, by blending weather into `UpdateDaylight`                                               |
+| `Source/OpenLegend/Private/OpenLegendSceneSky.cpp`          | Sky, sun, cloud, fog, mist and the flash light, by blending weather into the scene's clear daylight              |
 | `tools/WeatherSurface.ush`, `tools/WeatherFall.ush`         | Wet, puddle, snow, wind and falling functions used by every generated material                                   |
 | `tools/import_current_art.py`                               | Creates the shared values, the two pictures and the weather materials, and adds the shared functions to surfaces |
 
@@ -165,16 +166,15 @@ The component keeps the last stretch and evaluates it at the displayed clock. Ou
 
 One Material Parameter Collection, `/Game/CurrentArt/Presentation/Weather`. A material can read at most two collections, so nothing else gets a collection of its own. Positions are Unreal centimetres.
 
-| Vector        | R                   | G                   | B              | A                           |
-| ------------- | ------------------- | ------------------- | -------------- | --------------------------- |
-| `Sky`         | Rain 0–1            | Snowfall 0–1        | Fog 0–1        | Storm 0–1                   |
-| `Ground`      | Wetness 0–1         | Snow cover 0–1      | Snow depth, cm | Puddle level 0–1            |
-| `Wind`        | Direction x, toward | Direction y, toward | Speed, m/s     | Gustiness 0–1               |
-| `Gust`        | Travel x, cm        | Travel y, cm        | Gust clock, s  | Motion 0–1 (reduce motion)  |
-| `Fall`        | Fallen x, cm        | Fallen y, cm        | Fallen z, cm   | Snow flutter clock, s       |
-| `ShelterArea` | Corner x            | Corner y            | 1 / size       | 1 when the picture is valid |
-| `ShelterSpan` | Lowest height       | Height range        | Texel size, cm | —                           |
-| `TrailArea`   | Center x            | Center y            | 1 / size       | 1 when the picture is valid |
+| Vector        | R                           | G                                                | B              | A                              |
+| ------------- | --------------------------- | ------------------------------------------------ | -------------- | ------------------------------ |
+| `Sky`         | Rain 0–1                    | Snowfall 0–1                                     | Fog 0–1        | Storm 0–1                      |
+| `Ground`      | Wetness 0–1                 | Snow cover 0–1                                   | Snow depth, cm | Puddle level 0–1               |
+| `Wind`        | Direction x, toward         | Direction y, toward                              | Speed, m/s     | Gustiness 0–1                  |
+| `Gust`        | Travel x, cm                | Travel y, cm                                     | Gust clock, s  | Motion 0–1 (reduce motion)     |
+| `ShelterArea` | Corner x, cm                | Corner y, cm                                     | 1 / size       | 1 when the picture is valid    |
+| `ShelterSpan` | Height looked down from, cm | −1, because the picture stores distance below it | Texel size, cm | 1 while the weather clock runs |
+| `TrailArea`   | Center x                    | Center y                                         | 1 / size       | 1 when the picture is valid    |
 
 A collection cannot hold textures. `ShelterHeight` and `SnowTrail` are fixed render-target assets beside it. Every material refers to them by asset, and code redraws their contents.
 
@@ -182,9 +182,13 @@ A collection cannot hold textures. `ShelterHeight` and `SnowTrail` are fixed ren
 
 `UpdateDaylight` keeps computing the clear-weather sky from the hour. Weather then blends each result toward an overcast version: sunlight falls and whitens with cloud, ambient light cools and dims less than sunlight, shadows soften, fog density and color follow fog, rain and snow. The clouds are the engine's stock material driven by coverage, density, type and storm parameters. The ambient cubemap is fixed, so its strength is set by hand. The sky never uses an extra capture per frame.
 
+**Mist is measured from the player, not the camera.** The usual camera is high and orthographic, so ordinary fog would grey the whole frame evenly. One post-process material, `WeatherMist`, hides things by their distance from the player's eye. That distance is the player's sight range times the server's `sight` share, so the picture hides about what the server hides. Ordinary height fog stays for low cameras.
+
+A flash lights the whole ground through one shadowed directional light that the scene owns. Bolts add only a small light at the foot of a strike.
+
 ### Falling rain and snow
 
-One mesh of small quads follows the camera's position and never its rotation. The material gives each quad a place in the world, adds the accumulated fall and wraps it into a box around the camera. Quads beneath the shelter picture vanish. Rain, sleet, snow and hail share the mesh and differ in length, speed, flutter and color. Far curtains are a few large soft sheets. Splashes are a second mesh placed at the shelter picture's height, so drops land on roofs and on open ground alike.
+One mesh of small quads follows the camera's position and never its rotation. The material gives each quad a place in the world, adds the accumulated fall and wraps it into a box around the camera. Quads beneath the shelter picture vanish. Rain, snow, far curtains, splashes, drips and ground snow are sections of that one mesh and differ in length, speed, flutter and color. Sleet is rain and snow together, each at its own speed. Far curtains are a few large soft sheets. Splashes sit at the shelter picture's height, so drops land on roofs and on open ground alike.
 
 ### Shelter picture
 
@@ -192,11 +196,11 @@ One orthographic depth capture of terrain, structures and scenery looks straight
 
 ### Surfaces
 
-`WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. The lowest quality level drops puddle ripples and trail relief and keeps darkening, snow cover and shelter.
+`WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. Surfaces look the same at every quality level, and rings thinner than a pixel fade out. Effects quality instead thins the falling quads. The lowest level drops splashes and drips, and the two lowest drop far curtains and blowing ground snow.
 
 ### Snow trails
 
-A 1024-pixel picture covers 40 m around the player and scrolls in whole texels. Each drawn person or animal that moves on snow stamps a soft hollow with a raised rim. Falling snow fades it. The terrain uses it for color, normal and a small sink. Trails exist only on this client, are never sent to the server and are never evidence, matching [the feature](../features/weather/living-with-weather.md#snow-and-wet-ground).
+A 1024-pixel picture covers 40 m around the player and scrolls in whole texels. Each drawn person or animal that moves on snow stamps a soft hollow with a raised rim. Falling snow fades it. The terrain uses it for color and slope, so a track is shaded and the ground itself stays level. Trails exist only on this client, are never sent to the server and are never evidence, matching [the feature](../features/weather/living-with-weather.md#snow-and-wet-ground).
 
 ### Lightning and thunder
 
@@ -206,7 +210,7 @@ A strike's warning glows and sparks at the tree from `warnsAt`. Thunder is sched
 
 ### Sound
 
-One synthesizer component generates everything on the audio thread through an `ISoundGenerator`: a rain bed plus random single drops, filtered wind noise that follows the same gust as the grass, and thunder made of cracks, a fading rumble and a low layer. The game thread sends plain target values. The audio thread smooths them. It never allocates, locks or reads game objects. Roof cover comes from the shelter picture's height at the listener.
+One synthesizer component generates everything on the audio thread through an `ISoundGenerator`: a rain bed plus random single drops, filtered wind noise that follows the same gust as the grass, and thunder made of cracks, a fading rumble and a low layer. The game thread sends plain target values. The audio thread smooths them. It never allocates, locks or reads game objects. Roof cover comes from five short traces straight up around the player, about three times a second.
 
 ### Interface
 
@@ -235,7 +239,7 @@ These choices are uncertain. Each stays marked as an experiment until it has a *
 | WE1 | Does the 120-second grid slow long unattended stretches? | Advance one game day with and without a climate                             | Under 10 percent more server time                               | Lengthen the grid while no player is present |
 | WE2 | Does weather drawing fit the graphics budget?            | Clear, light rain, downpour, blizzard at High on the M1 Pro                 | 2 ms or less                                                    | Fewer quads, then fewer curtain layers       |
 | WE3 | Do streaks survive anti-aliasing?                        | Responsive AA against drawing after motion blur                             | Streaks read against bright sky and dark woods, no jagged roofs | The other option                             |
-| WE4 | Does trail relief add anything beyond shading?           | The same tracks with and without sink, at normal camera height              | A viewer can tell them apart                                    | Shading only                                 |
+| WE4 | Do snow tracks read from the usual camera?               | The same walk with and without tracks, at normal camera height              | A viewer can point to the tracks                                | Remove them                                  |
 | WE5 | Are flashes within the limit?                            | Flash analyzer over ten minutes of peak storm, both settings, day and night | No failure                                                      | Lower peak, longer rise                      |
 | WE6 | Does synthesized thunder convince?                       | Listening on headphones and laptop speakers                                 | Listeners place it near or far correctly                        | Licensed recordings, already recommended     |
 

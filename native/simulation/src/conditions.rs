@@ -87,6 +87,7 @@ struct ConditionRule<'a> {
     version: u64,
     name: &'a str,
     unit: &'a str,
+    max: f64,
     bands: Bands<'a>,
     critical: Option<u64>,
     review_seconds: Option<f64>,
@@ -101,7 +102,7 @@ impl<'a> ConditionRule<'a> {
         match source {
             ConditionSource::Attribute(index) => {
                 let definition = attributes.get_index(index)?.1.value();
-                let AttributeSchema::Number { unit, .. } = &definition.schema else {
+                let AttributeSchema::Number { unit, max, .. } = &definition.schema else {
                     return None;
                 };
                 if let Some((profile, version)) =
@@ -113,6 +114,7 @@ impl<'a> ConditionRule<'a> {
                         version,
                         name: &definition.name,
                         unit,
+                        max: *max,
                         bands: Bands::Below(&acute.bands, &acute.clear_text, acute.recovery_margin),
                         critical: None,
                         review_seconds: None,
@@ -124,6 +126,7 @@ impl<'a> ConditionRule<'a> {
                     version: definition.version,
                     name: &definition.name,
                     unit,
+                    max: *max,
                     bands: Bands::Below(&policy.bands, &policy.clear_text, policy.recovery_margin),
                     critical: Some(policy.critical_severity),
                     review_seconds: Some(policy.review_seconds),
@@ -140,12 +143,21 @@ impl<'a> ConditionRule<'a> {
                     version,
                     name: &profile.deficit_condition_label,
                     unit: "",
+                    max: 0.0,
                     bands: Bands::Deficit(&profile.deficit_tiers),
                     critical: critical.map(|index| index as u64),
                     review_seconds: None,
                 })
             }
         }
+    }
+
+    /// The number a notice prints: whole on a scale of 100 or more, as the bars show it.
+    /// docs/limits/ui-ux.md#uxl13
+    fn shown(&self, value: f64) -> f64 {
+        let steps = if self.max >= 100.0 { 1.0 } else { 100.0 };
+        // Adding zero turns -0 into 0.
+        (value * steps).round() / steps + 0.0
     }
 
     fn template(&self, severity: u64) -> Option<&'a str> {
@@ -281,6 +293,8 @@ struct Notice {
     source: ConditionSource,
     value: f64,
     severity: u64,
+    /// The level a recovery has come back to.
+    recovered_to: u64,
     revision: u64,
     critical: bool,
     changed_policy: bool,
@@ -434,6 +448,8 @@ impl ConditionReconcileCursor {
                 } else {
                     prior.ok_or(ExecutionError::Invariant)?.notified
                 };
+                // A band counts as left once the value is a full margin above it. Recovery is
+                // reported then and only then, so hovering at an edge says nothing.
                 let mut notified = previous_notified;
                 if let Bands::Below(bands, _, margin) = rule.bands {
                     while notified > severity
@@ -460,9 +476,8 @@ impl ConditionReconcileCursor {
                             || due);
                 let can_notice = can_notice_internal_change(&installed, entity)?;
                 let notice = pending && !awaiting_recovery && can_notice;
-                let recovery = can_notice
-                    && (awaiting_recovery
-                        || !chronic && prior.is_some_and(|prior| severity < prior.severity));
+                let recovery =
+                    can_notice && (awaiting_recovery || !chronic && notified < previous_notified);
                 let critical = rule.critical.is_some_and(|critical| severity >= critical);
                 let next_review_at = rule.review_seconds.filter(|_| critical).map(|interval| {
                     if notice || changed_policy {
@@ -511,6 +526,9 @@ impl ConditionReconcileCursor {
                     source,
                     value,
                     severity,
+                    // Short of the next band's margin the value may already read as clear, but
+                    // that band has not been left and its own recovery is still to come.
+                    recovered_to: if chronic { severity } else { notified },
                     revision,
                     critical,
                     changed_policy,
@@ -564,13 +582,16 @@ impl ConditionReconcileCursor {
             .entities
             .get(&self.actor)
             .ok_or(ExecutionError::MissingEntity)?;
-        let template = rule
-            .template(notice.severity)
-            .ok_or(ExecutionError::Invariant)?;
+        let level = if recovery {
+            notice.recovered_to
+        } else {
+            notice.severity
+        };
+        let template = rule.template(level).ok_or(ExecutionError::Invariant)?;
         let numeric = if matches!(rule.bands, Bands::Deficit(_)) {
             0
         } else {
-            crate::encoding::json_record_len(&notice.value)
+            crate::encoding::json_record_len(&rule.shown(notice.value))
                 .map_err(|_| ExecutionError::Invariant)?
         };
         self.reserve(
@@ -593,7 +614,7 @@ impl ConditionReconcileCursor {
         )?;
         let mut text = crate::status::own_text(template, entity);
         if numeric > 0 {
-            let value = crate::encoding::json_record(&notice.value)
+            let value = crate::encoding::json_record(&rule.shown(notice.value))
                 .map_err(|_| ExecutionError::Invariant)?;
             let suffix: crate::text::JsText =
                 format!(" {}: {value}{}.", rule.name, rule.unit).into();
@@ -608,6 +629,8 @@ impl ConditionReconcileCursor {
                 EventScalar::Number(notice.revision as f64),
             );
         }
+        // The severity of the value itself, whatever the words say. Readers drop a notice once the
+        // current severity is lower than this one.
         data.insert(
             "severity".into(),
             EventScalar::Number(notice.severity as f64),

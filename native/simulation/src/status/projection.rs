@@ -480,6 +480,7 @@ fn render_inputs(
             presentation: crate::reception::AttributePresentation {
                 icon: d.presentation.icon.clone(),
                 color: d.presentation.color.clone(),
+                hud: d.presentation.hud,
             },
             change_feedback: (numeric
                 && matches!(

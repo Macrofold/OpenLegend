@@ -60,6 +60,8 @@ Two personal qualities, [Wetness and Warmth](../../../packages/domain/src/worlds
 
 Sleep restores 12.5 energy an hour, so rest always wins over cold. Neither state touches health.
 
+The three conditions appear with a person's other conditions on screen. The two numbers have no bar there, because they rest at 0 and 100 on most days. The Character panel lists them.
+
 | Situation                                 | Feels like | Result                                                        |
 | ----------------------------------------- | ---------- | ------------------------------------------------------------- |
 | Fair night, no fire                       | 8°         | Comfortable                                                   |

@@ -376,7 +376,6 @@ impl Policy {
             let impacts = if evidence.event_type == "body-effect" {
                 [
                     ("healthDelta", "health"),
-                    ("wetnessDelta", "wetness"),
                     ("burningDelta", "burning"),
                 ]
                 .into_iter()

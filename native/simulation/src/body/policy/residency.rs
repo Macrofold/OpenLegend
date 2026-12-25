@@ -180,6 +180,7 @@ heap_record!(ReincarnationPolicy {
     spawn_offset,
     placement,
     fill_attributes,
+    reset_attributes,
     scars,
     treatment,
     arrival_text,

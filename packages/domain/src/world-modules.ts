@@ -211,7 +211,8 @@ export interface AttributeDefinition {
     | 'finite-practice-v1';
   name: string;
   disclosure: 'public' | 'owner';
-  presentation: { icon: string; color: string };
+  /** `hud: false`: its statuses speak for it, so the compact HUD shows no bar. */
+  presentation: { icon: string; color: string; hud?: false };
   schema:
     | { kind: 'number'; min: number; max: number; initial: number; unit: string }
     | { kind: 'category'; choices: string[]; initial: string };
@@ -321,7 +322,7 @@ export interface AttributeView {
   version: number;
   name: string;
   display: 'meter' | 'category';
-  presentation: { icon: string; color: string };
+  presentation: AttributeDefinition['presentation'];
   value: AttributeValue | null;
   status: 'known' | 'unknown';
   min?: number;
@@ -813,7 +814,9 @@ export function validateModuleManifest(manifest: WorldModuleManifest): void {
       !['public', 'owner'].includes(d.disclosure)
     )
       throw new Error('Invalid attribute identity or host implementation.');
-    object(d.presentation, ['icon', 'color']);
+    object(d.presentation, ['icon', 'color', 'hud']);
+    if (d.presentation.hud !== undefined && d.presentation.hud !== false)
+      throw new Error('Invalid attribute HUD choice.');
     if (d.implementation === 'native-health-v1') {
       if (!d.nativeHealth) throw new Error('Native health requires explicit units and precision.');
       object(d.nativeHealth, ['units', 'precision']);
@@ -1984,7 +1987,7 @@ export function validateWorldModules(world: WorldState): void {
       throw new Error('Invalid body maximum.');
     if (
       e.actor?.body &&
-      (!hasRecordFields(e.actor.body.conditions, ['wetness', 'burning']) ||
+      (!hasRecordFields(e.actor.body.conditions, ['burning']) ||
         Object.values(e.actor.body.conditions).some(
           (value) => !Number.isFinite(value) || value < 0 || value > 100,
         ))

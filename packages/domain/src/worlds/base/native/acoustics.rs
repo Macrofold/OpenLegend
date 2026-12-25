@@ -116,6 +116,11 @@ impl AcousticPolicy {
             && self.thresholds_db.partial < self.thresholds_db.clear
     }
 
+    /// How loud the world is on a still, dry day. Weather can only raise it.
+    pub fn background_level(&self) -> f64 {
+        self.background_level_db_spl
+    }
+
     pub fn source_level(&self, volume: SpeechVolume) -> f64 {
         self.source_level_db_spl_at1m.at(volume)
     }

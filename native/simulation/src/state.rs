@@ -323,7 +323,6 @@ pub struct EquipmentPort {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BodyConditions {
-    pub wetness: f64,
     pub burning: f64,
 }
 
@@ -331,7 +330,6 @@ pub struct BodyConditions {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Susceptibility {
     pub injury: f64,
-    pub wetness: f64,
     pub burning: f64,
     pub healing: f64,
 }

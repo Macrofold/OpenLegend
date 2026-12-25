@@ -45,10 +45,13 @@ export function conditionText(
   const policy =
     profile?.foodAttributeId === definition.id ? profile.acuteCondition : definition.condition;
   if (!policy || typeof value !== 'number') return;
-  const severity = conditionSeverity(policy, value);
+  return levelText(world, entity, policy, conditionSeverity(policy, value));
+}
+
+function levelText(world: WorldState, entity: Entity, policy: ConditionPolicy, level: number) {
   return renderNarration(
     world,
-    narrationTemplate(severity ? policy.bands[severity - 1]!.text : policy.clearText, {
+    narrationTemplate(level ? policy.bands[level - 1]!.text : policy.clearText, {
       subject: entity,
     }),
     entity.id,
@@ -91,6 +94,8 @@ export function reconcileConditions(world: WorldState, entity: Entity, events: W
     const severity = conditionSeverity(policy, value);
     const prior = actor.conditions?.[definition.id];
     const changedPolicy = prior?.version !== version;
+    // A band counts as left once the value is a full margin above it. Recovery is reported
+    // then and only then, so hovering at an edge says nothing.
     let notified = changedPolicy ? 0 : prior.notified;
     while (
       notified > severity &&
@@ -127,12 +132,14 @@ export function reconcileConditions(world: WorldState, entity: Entity, events: W
       pending: pending && !notice,
       ...(nextReviewAt !== undefined ? { nextReviewAt } : {}),
     };
-    if (prior && severity < prior.severity && canNotice)
+    // A recovery describes the level come back to. Short of the next band's margin the value may
+    // already read as clear, but that band has not been left and its own recovery is still to come.
+    if (prior && !changedPolicy && notified < prior.notified && canNotice)
       emit(
         world,
         events,
         notices.eventType,
-        `${conditionText(world, entity, definition, value)!} ${definition.name}: ${value}${definition.schema.kind === 'number' ? definition.schema.unit : ''}.`,
+        `${levelText(world, entity, policy, notified)} ${definition.name}: ${value}${definition.schema.kind === 'number' ? definition.schema.unit : ''}.`,
         entity,
         undefined,
         {
@@ -149,7 +156,7 @@ export function reconcileConditions(world: WorldState, entity: Entity, events: W
         world,
         events,
         notices.eventType,
-        `${conditionText(world, entity, definition, value)!} ${definition.name}: ${value}${definition.schema.kind === 'number' ? definition.schema.unit : ''}.`,
+        `${levelText(world, entity, policy, severity)} ${definition.name}: ${value}${definition.schema.kind === 'number' ? definition.schema.unit : ''}.`,
         entity,
         undefined,
         {

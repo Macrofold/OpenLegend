@@ -38,6 +38,8 @@ export const BASE_ACCOUNT_RULES = {
     'crafted',
     'construction-phase',
     'cover-lowered',
+    'lightning-struck',
+    'lightning-hurt',
   ] as readonly string[],
   routineCommandType: 'move',
   routineRunningEvents: ['action-started', 'moved'] as readonly string[],

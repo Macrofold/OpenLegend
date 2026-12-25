@@ -351,6 +351,7 @@ enum Phase {
     AppraisalsEnd,
     RemainsEnd,
     PoseReturnEnd,
+    Weather,
     SenseEnd,
     Continue,
     Flush,
@@ -378,6 +379,7 @@ enum EventDestination {
     Endpoint,
     Appraisal,
     Territorial,
+    Weather,
 }
 enum NativeIntention {
     Route(
@@ -434,6 +436,10 @@ pub(crate) struct AdvanceCursor {
     projectile_settlement: Option<ProjectileSettle>,
     projectile_event: Option<crate::events::CompletedOccurrence>,
     pose_return: Option<super::projectiles::local_pose::ReturnProbe>,
+    /// The clock before this slice moved it: weather moments after it belong to the slice.
+    slice_from: f64,
+    lightning: Option<drive::lightning::Lightning>,
+    weather_event: Option<crate::events::CompletedOccurrence>,
     projectile_before_move: bool,
     slice_cursor: PhysicalChangeCursor,
     slice_events: usize,
@@ -524,6 +530,7 @@ impl AdvanceCursor {
             .or_else(|| self.projectile_prediction.as_ref().and_then(ProjectilePrediction::question))
             .or_else(|| self.projectile_settlement.as_ref().and_then(ProjectileSettle::question))
             .or_else(|| self.pose_return.as_ref().and_then(super::projectiles::local_pose::ReturnProbe::question))
+            .or_else(|| self.lightning.as_ref().and_then(drive::lightning::Lightning::question))
             .or_else(|| self.forage.as_ref().and_then(ForageChoice::sight_request))
             .or_else(|| self.hunt_route.as_deref().map(HuntRouteChoice::queries))
             .or_else(|| {
@@ -641,6 +648,9 @@ impl AdvanceCursor {
             projectile_settlement: None,
             projectile_event: None,
             pose_return: None,
+            slice_from: now,
+            lightning: None,
+            weather_event: None,
             projectile_before_move: false,
             slice_cursor: core.journal.physical.change_cursor(),
             slice_events: 0,

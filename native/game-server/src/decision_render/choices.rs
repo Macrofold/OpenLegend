@@ -7,7 +7,7 @@ use openlegend_simulation::{
     host::ByteBudget,
     narration::{NameArticle, name_phrase},
     reception::AttributeView,
-    runtime::{LocalFormat, RuntimeProvider, RuntimeProviderInput},
+    runtime::{LocalFormat, RuntimeNpcWeather, RuntimeProvider, RuntimeProviderInput},
     state::Named,
     text::{JsText, TextRef, substitute_fields},
     values::AttributeValue,
@@ -70,6 +70,32 @@ impl DecisionPolicy {
             .transpose()
     }
 
+    /// One sentence on the weather this NPC stands in, from the world's own words.
+    pub(crate) fn weather_line(&self, weather: &RuntimeNpcWeather) -> Result<String, WorldError> {
+        let words = &self.choices["weather"];
+        let number = |value: &Value| value.as_f64().ok_or(WorldError::ProviderKind);
+        let chill = &words["coldWind"];
+        let cold_wind = weather.wind >= number(&chill["from"])?
+            && weather.temperature < number(&chill["below"])?;
+        let mut wetness = "";
+        for band in words["wetness"].as_array().ok_or(WorldError::ProviderKind)? {
+            if weather.wetness >= number(&band["from"])? {
+                wetness = text(&band["text"])?;
+                break;
+            }
+        }
+        Ok(fill(
+            text(&words["line"])?,
+            &[
+                ("label", &weather.label),
+                ("degrees", &(weather.temperature.round() as i64).to_string()),
+                ("wind", if cold_wind { text(&chill["text"])? } else { "" }),
+                ("place", text(&words[if weather.roofed { "roofed" } else { "open" }])?),
+                ("wetness", wetness),
+            ],
+        ))
+    }
+
     fn offer(
         &self,
         input: &NpcDescriptionsRequest,
@@ -108,6 +134,7 @@ impl DecisionPolicy {
         let body = match offer.meaning {
             Meaning::Follow { body }
             | Meaning::Approach { body, .. }
+            | Meaning::Shelter { body, .. }
             | Meaning::Strike { body, .. }
             | Meaning::EquippedStrike { body, .. }
             | Meaning::Ranged { body, .. }
@@ -155,13 +182,23 @@ impl DecisionPolicy {
                 }
             }
             Meaning::Approach {
-                distance, reach, ..
+                distance,
+                reach,
+                warms,
+                ..
             } => fill(
-                text(&words["approach"])?,
+                text(&words["approach"][usize::from(*warms)])?,
                 &[
                     ("name", &name(target.name, NameArticle::Definite)?),
                     ("distance", &format!("{distance:.1}")),
                     ("reach", &number_text(*reach)?),
+                ],
+            ),
+            Meaning::Shelter { distance, .. } => fill(
+                text(&words["shelter"])?,
+                &[
+                    ("name", &name(target.name, NameArticle::Definite)?),
+                    ("distance", &format!("{distance:.1}")),
                 ],
             ),
             Meaning::Probe { probe } => fill(

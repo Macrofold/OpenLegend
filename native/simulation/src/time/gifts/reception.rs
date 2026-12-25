@@ -86,8 +86,7 @@ impl MutualReception {
             };
             Probe::Sound(Box::new(
                 SoundBatch::prepare(
-                    physical,
-                    installed,
+                    core.state,
                     &emission,
                     &[&viewer.id],
                     binding,

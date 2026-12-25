@@ -313,8 +313,7 @@ impl MotionSliceCursor {
                 }
                 for (handle, rate) in self.actions.standing_exposure.drain(..) {
                     if !self.ground.moving(handle) && !self.steering.routes.contains_key(&handle) {
-                        core.physical()
-                            .apply_ground_wetness(handle, rate * self.seconds)?;
+                        core.apply_ground_wetness(handle, rate * self.seconds)?;
                     }
                 }
                 return Ok(Progress::Complete);

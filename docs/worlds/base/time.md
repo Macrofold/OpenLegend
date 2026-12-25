@@ -104,6 +104,6 @@ Revisit these bounds when fleeting encounters matter to a mechanic, new movement
 
 ## Selected first-playable clock consumers
 
-The [integrated design](../../projects/first-playable-world-tech-design.md#time-daylight-needs-and-decision-latency) preserves the current 60:1 clock and physical perception. The [shared daylight consumer](#daylight-presentation) is implemented. Roaming and the selected daily material-rain window use game-time boundaries through their existing native owners, never browser color or wall time. No light-sensitive sight rule is introduced.
+The [integrated design](../../projects/first-playable-world-tech-design.md#time-daylight-needs-and-decision-latency) preserves the current 60:1 clock and physical perception. The [shared daylight consumer](#daylight-presentation) is implemented. Roaming and [weather](weather.md) use game-time boundaries through their existing native owners, never browser color or wall time. No light-sensitive sight rule is introduced.
 
 The separate selected [vision/light profile](vision-and-gaze.md) uses that same world clock for authoritative illumination and its [VG04](../../maintainers/vision-and-gaze.md#vg04--authoritative-light-and-consistent-appearance) implementation. FPW03's display correction alone does not deliver light-sensitive sight or the selected visual sampling and continuation above.

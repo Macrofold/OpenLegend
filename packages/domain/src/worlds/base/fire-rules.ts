@@ -1,7 +1,7 @@
 /** Authored fire work, materials, spending and visible observation precision. */
 export const BASE_FIRE_CARE = {
   id: 'base:fire-care-rules',
-  version: 1,
+  version: 2,
   lowFuelSeconds: 3600,
   secondsPerHour: 3600,
   materials: { fuel: 'fuel', tinder: 'fiber', drillRigid: 'rigid', drillShaft: 'shaft' },
@@ -14,6 +14,8 @@ export const BASE_FIRE_CARE = {
     lowFuel: 'less than an hour of fuel',
     oneHour: 'about one hour of fuel',
     hours: 'about {hours} hours of fuel',
+    inRain: 'In this rain, an uncovered fire uses up its fuel faster.',
+    inSnow: 'In this snow, an uncovered fire uses up its fuel faster.',
     duration: '{seconds} work seconds after approach.',
     fuelGain: 'Burn time increases by {gain} h, up to {maximum} h of fuel.',
   },

@@ -25,6 +25,44 @@ export const FOCUS: AttributeDefinition = {
     'Focus supports sustaining detail about received surroundings. It does not change what the senses receive or guarantee understanding, safety or memory.',
 };
 
+/** Rain, snow and wading raise this, and only people carry it. docs/worlds/base/weather.md#people */
+export const WETNESS: AttributeDefinition = {
+  id: 'wilderness:wetness',
+  version: 1,
+  implementation: 'number-v1',
+  name: 'Wetness',
+  disclosure: 'owner',
+  presentation: { icon: 'status.damp', color: 'accent', hud: false },
+  schema: { kind: 'number', min: 0, max: 100, initial: 0, unit: '' },
+  meaning:
+    'How wet you are, from dry to soaked. Rain, snow and wading make you wetter, and wet clothes make cold air feel colder. You dry out over time, fastest beside a fire.',
+};
+
+/** Follows how the air feels to its owner. Bands here and the Cold and Freezing statuses share
+ * their edges and margin, so a notice and its status come and go together. */
+export const WARMTH: AttributeDefinition = {
+  id: 'wilderness:warmth',
+  version: 1,
+  implementation: 'number-v1',
+  name: 'Warmth',
+  disclosure: 'owner',
+  presentation: { icon: 'action.fire', color: 'accent', hud: false },
+  critical: { compare: { operator: 'lessThan', value: 15, rounding: 'none' } },
+  schema: { kind: 'number', min: 0, max: 100, initial: 100, unit: '' },
+  meaning:
+    'How warm you are, from freezing to comfortable. Cold air, wind and wet clothes lower it. A fire raises it, and a roof keeps off rain and most of the wind.',
+  condition: {
+    bands: [
+      { below: 50, text: '{subject.subject} {subject.verb:be} cold.' },
+      { below: 15, text: '{subject.subject} {subject.verb:be} freezing.' },
+    ],
+    clearText: '{subject.subject} {subject.verb:be} warm enough.',
+    recoveryMargin: 5,
+    criticalSeverity: 2,
+    reviewSeconds: 21600,
+  },
+};
+
 export const DEFAULT_ATTRIBUTES: AttributeDefinition[] = [
   PERCEPTION,
   FOCUS,
@@ -108,4 +146,6 @@ export const DEFAULT_ATTRIBUTES: AttributeDefinition[] = [
       reconsider: false,
     },
   },
+  WETNESS,
+  WARMTH,
 ];

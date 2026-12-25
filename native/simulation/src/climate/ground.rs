@@ -42,8 +42,7 @@ impl Climate {
         let melt = air.temperature.max(0.0) * rules.melt_centimetres_per_degree_hour
             + air.rain * rules.rain_melt_centimetres_per_hour;
         let thawing = melt > 0.0 && ground.snow > 0.0;
-        ground.snow = (ground.snow
-            + (air.snow * rules.snow_centimetres_per_hour - melt) * hours)
+        ground.snow = (ground.snow + (air.snow * rules.snow_centimetres_per_hour - melt) * hours)
             .clamp(0.0, rules.maximum_snow_centimetres);
         // Meltwater soaks in like steady light rain.
         let water = air.rain.max(if thawing { 0.5 } else { 0.0 });

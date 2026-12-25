@@ -521,8 +521,7 @@ impl EventCursor {
             let binding = self.next_binding(&mut core.journal)?;
             let event = self.event()?;
             self.phase = Phase::Contacts(SpeechContactBatch::prepare(
-                &core.state.physical,
-                &core.state.installed,
+                core.state,
                 event.actor_id.as_deref().ok_or_else(invalid)?,
                 event.target_id.as_deref(),
                 speech_volume(event),

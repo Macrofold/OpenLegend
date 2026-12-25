@@ -1,5 +1,5 @@
 {
-  "revision": 6,
+  "revision": 7,
   "clockOffsetHours": 8,
   "namedTimes": { "dawn": 6, "dusk": 18 },
   "definitions": [
@@ -532,6 +532,208 @@
           }
         }
       ]
+    },
+    {
+      "id": "wilderness:wet",
+      "type": "statusEffect",
+      "target": "$subject",
+      "label": "Wet",
+      "meaning": "Wet clothes make the cold feel worse. A fire dries you fastest.",
+      "enabled": true,
+      "requires": {
+        "all": [
+          {
+            "all": [
+              {
+                "field": {
+                  "target": "$subject",
+                  "name": "alive",
+                  "operator": "equal",
+                  "value": true
+                }
+              },
+              {
+                "field": {
+                  "target": "$subject",
+                  "name": "incapacitated",
+                  "operator": "equal",
+                  "value": false
+                }
+              }
+            ]
+          },
+          {
+            "compare": {
+              "target": "$subject",
+              "attribute": "wilderness:wetness",
+              "operator": "greaterThanOrEqual",
+              "value": 35
+            }
+          }
+        ]
+      },
+      "automaticActivation": {
+        "compare": {
+          "target": "$subject",
+          "attribute": "wilderness:wetness",
+          "operator": "greaterThanOrEqual",
+          "value": 35
+        }
+      },
+      "reactivationDelaySeconds": 0,
+      "occupiesAction": false,
+      "interruptOn": [],
+      "whileActive": [
+        {
+          "changeRate": {
+            "target": "$subject",
+            "attribute": "wilderness:wetness",
+            "amount": 0,
+            "per": "gameSecond"
+          }
+        }
+      ],
+      "presentation": {}
+    },
+    {
+      "id": "wilderness:freezing",
+      "type": "statusEffect",
+      "target": "$subject",
+      "label": "Freezing",
+      "meaning": "You are losing energy much faster. Get to a fire, or at least get dry and under a roof.",
+      "enabled": true,
+      "requires": {
+        "all": [
+          {
+            "field": { "target": "$subject", "name": "alive", "operator": "equal", "value": true }
+          },
+          {
+            "field": {
+              "target": "$subject",
+              "name": "incapacitated",
+              "operator": "equal",
+              "value": false
+            }
+          }
+        ]
+      },
+      "automaticActivation": {
+        "compare": {
+          "target": "$subject",
+          "attribute": "wilderness:warmth",
+          "operator": "lessThan",
+          "value": 15
+        }
+      },
+      "automaticDeactivation": {
+        "compare": {
+          "target": "$subject",
+          "attribute": "wilderness:warmth",
+          "operator": "greaterThanOrEqual",
+          "value": 20
+        }
+      },
+      "reactivationDelaySeconds": 0,
+      "occupiesAction": false,
+      "interruptOn": [],
+      "whileActive": [
+        {
+          "changeRate": {
+            "target": "$subject",
+            "attribute": "wilderness:energy",
+            "amount": -0.001,
+            "per": "gameSecond"
+          },
+          "when": {
+            "compare": {
+              "target": "$subject",
+              "attribute": "wilderness:energy",
+              "operator": "greaterThanOrEqual",
+              "value": 0.1,
+              "unit": "fractionOfRange"
+            }
+          }
+        }
+      ],
+      "presentation": {}
+    },
+    {
+      "id": "wilderness:cold",
+      "type": "statusEffect",
+      "target": "$subject",
+      "label": "Cold",
+      "meaning": "You are losing energy faster. A fire or dry clothes will warm you.",
+      "enabled": true,
+      "requires": {
+        "all": [
+          {
+            "all": [
+              {
+                "field": {
+                  "target": "$subject",
+                  "name": "alive",
+                  "operator": "equal",
+                  "value": true
+                }
+              },
+              {
+                "field": {
+                  "target": "$subject",
+                  "name": "incapacitated",
+                  "operator": "equal",
+                  "value": false
+                }
+              }
+            ]
+          },
+          {
+            "statusActive": {
+              "target": "$subject",
+              "definitionId": "wilderness:freezing",
+              "value": false
+            }
+          }
+        ]
+      },
+      "automaticActivation": {
+        "compare": {
+          "target": "$subject",
+          "attribute": "wilderness:warmth",
+          "operator": "lessThan",
+          "value": 50
+        }
+      },
+      "automaticDeactivation": {
+        "compare": {
+          "target": "$subject",
+          "attribute": "wilderness:warmth",
+          "operator": "greaterThanOrEqual",
+          "value": 55
+        }
+      },
+      "reactivationDelaySeconds": 0,
+      "occupiesAction": false,
+      "interruptOn": [],
+      "whileActive": [
+        {
+          "changeRate": {
+            "target": "$subject",
+            "attribute": "wilderness:energy",
+            "amount": -0.0005,
+            "per": "gameSecond"
+          },
+          "when": {
+            "compare": {
+              "target": "$subject",
+              "attribute": "wilderness:energy",
+              "operator": "greaterThanOrEqual",
+              "value": 0.1,
+              "unit": "fractionOfRange"
+            }
+          }
+        }
+      ],
+      "presentation": {}
     },
     {
       "id": "base:pasture-forager:metabolism",

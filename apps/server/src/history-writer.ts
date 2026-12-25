@@ -453,7 +453,7 @@ export class HistoryWriter<Database extends SqlDatabase = SqlDatabase> {
     ) as NarratorVoice;
     const impacts: TranscriptItem['impacts'] = combine ? [...prior.item.impacts] : [];
     if (event.type === 'body-effect')
-      for (const field of ['healthDelta', 'wetnessDelta', 'burningDelta']) {
+      for (const field of ['healthDelta', 'burningDelta']) {
         const delta = event.data?.[field];
         if (typeof delta === 'number' && delta !== 0)
           impacts.push({

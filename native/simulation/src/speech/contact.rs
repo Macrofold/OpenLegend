@@ -8,7 +8,7 @@ use crate::reception::{
     AcousticEmission, ObserverLife, SenseDefinition, SensorError, SightBatch, SightResults,
     SoundBatch, SoundResults, hearing_floor, sound_origin, vision_parameters,
 };
-use crate::simulation::{InstalledWorld, PhysicalState};
+use crate::simulation::{InstalledWorld, PhysicalState, SimulationState};
 use crate::state::{EntityHandle, Point};
 use crate::worlds::base_observed::SpeechVolume;
 use std::mem::size_of;
@@ -41,8 +41,7 @@ pub(crate) struct SpeechContacts {
 
 impl SpeechContactBatch {
     pub(crate) fn prepare(
-        physical: &PhysicalState,
-        installed: &InstalledWorld,
+        state: &SimulationState,
         source_id: &str,
         target_id: Option<&str>,
         volume: SpeechVolume,
@@ -50,6 +49,7 @@ impl SpeechContactBatch {
         binding: GeometryBinding,
         budget: &ByteBudget,
     ) -> Result<Self, SensorError> {
+        let (physical, installed) = (&state.physical, &state.installed);
         let source = physical
             .entities
             .get(source_id)
@@ -128,6 +128,8 @@ impl SpeechContactBatch {
                 .world_position()
                 .ok_or(SensorError::PhysicalPosition)?;
             let ear_y = foot.y + observer.body_profile().ear_height;
+            // Clear air and a still day: the farthest these senses ever reach. The batches
+            // below then judge everyone gathered here in the present weather.
             let sight = vision_parameters(installed, observer).radius;
             let hearing = hearing_floor(installed, observer)
                 .map_or(0.0, |floor| acoustic.reach(floor, volume, None))
@@ -145,8 +147,7 @@ impl SpeechContactBatch {
             }
         }
         let sound = SoundBatch::prepare(
-            physical,
-            installed,
+            state,
             &AcousticEmission {
                 origin,
                 emitter_id: Some(source_id.to_owned()),

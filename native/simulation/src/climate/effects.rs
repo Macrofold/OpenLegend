@@ -113,19 +113,22 @@ impl Climate {
         // Water moving twice as much makes twice the sound; wind noise grows with about the
         // sixth power of its speed.
         let falling = energy(rules.rain_db_spl) * air.rain;
-        let blowing =
-            energy(rules.wind_db_spl) * (air.wind / rules.wind_metres_per_second).powi(6);
+        let blowing = energy(rules.wind_db_spl) * (air.wind / rules.wind_metres_per_second).powi(6);
         let muffled = energy(-rules.cover_quiets_db * roofed);
         10.0 * (energy(still_db) + (falling + blowing) * muffled).log10()
     }
 
-    /// Share of ordinary sight distance left at this moment.
-    pub(crate) fn sight_share(&self, at: f64) -> f64 {
-        let air = self.air_at((at / EFFECT_SECONDS).floor() * EFFECT_SECONDS).0;
-        let lost = (air.fog * self.sight.fog)
+    /// Share of ordinary sight distance left through this air.
+    pub(super) fn sight_through(&self, air: &Air) -> f64 {
+        1.0 - (air.fog * self.sight.fog)
             .max(air.snow * self.sight.snow)
-            .max(air.rain * self.sight.rain);
-        1.0 - (lost / SIGHT_STEP).round() * SIGHT_STEP
+            .max(air.rain * self.sight.rain)
+    }
+
+    /// The same share as every character's eyes use it at this moment.
+    pub(crate) fn sight_share(&self, at: f64) -> f64 {
+        let (air, _) = self.air_at((at / EFFECT_SECONDS).floor() * EFFECT_SECONDS);
+        (self.sight_through(&air) / SIGHT_STEP).round() * SIGHT_STEP
     }
 
     /// Share of maximum health a strike takes from an unroofed body this far away.

@@ -100,6 +100,7 @@ impl AdvanceCursor {
                 self.endpoint_answer = Some(EndpointAnswer::Occurrence(receipt))
             }
             EventDestination::Projectile => self.projectile_event = Some(receipt),
+            EventDestination::Weather => self.weather_event = Some(receipt),
             EventDestination::Recovery | EventDestination::Appraisal
             | EventDestination::Territorial
             | EventDestination::Flight => {}
@@ -523,6 +524,7 @@ impl AdvanceCursor {
                 && self.reconcile.is_none()
                 && self.endpoint.is_none()
                 && self.motion.is_none()
+                && self.lightning.is_none()
             {
                 let refresh = core
                     .journal
@@ -1288,13 +1290,18 @@ impl AdvanceCursor {
                     self.phase = if start {
                         Phase::SenseStart
                     } else if core.state.physical.projectiles.flights.is_empty() {
-                        Phase::SenseEnd
+                        Phase::Weather
                     } else {
                         if self.projectile_settlement.is_none() {
                             self.projectile_settlement = Some(ProjectileSettle::current(budget)?);
                         }
                         Phase::ProjectileSettle
                     };
+                }
+                Phase::Weather => {
+                    if let Some(progress) = self.settle_weather(core, answer.take(), budget)? {
+                        return Ok(progress);
+                    }
                 }
                 Phase::SenseStart | Phase::SenseEnd => {
                     let destination = self.phase;
@@ -1369,6 +1376,7 @@ impl AdvanceCursor {
                     return Ok(Progress::Perception);
                 }
                 Phase::Predict => {
+                    self.slice_from = core.state.physical.header.sim_time;
                     self.begin_navigation_gate(core, NavigationAfter::Slice, budget)?;
                 }
                 Phase::Steering => {
@@ -1379,7 +1387,13 @@ impl AdvanceCursor {
                     return self.projectile_boundary(core, answer.take(), budget);
                 }
                 Phase::ProjectileSettle => {
-                    return self.settle_projectiles(core, answer.take(), budget);
+                    let progress = self.settle_projectiles(core, answer.take(), budget)?;
+                    // A slice that has settled its flights settles its weather before anyone
+                    // looks; a boundary with no elapsed time returns to prediction instead.
+                    if self.phase == Phase::SenseEnd {
+                        self.phase = Phase::Weather;
+                    }
+                    return Ok(progress);
                 }
                 Phase::NativeCommand => {
                     if self.pending_flush(core, Phase::NativeCommand, budget)? {
@@ -1575,4 +1589,5 @@ impl AdvanceCursor {
         }
     }
 }
+pub(super) mod lightning;
 mod slice;

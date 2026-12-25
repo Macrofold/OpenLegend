@@ -4,7 +4,7 @@ use super::{ExposedMaterial, ExposureRole};
 use crate::{
     assembly::scene::StructureScene,
     execution::{CoreMutation, ExecutionError},
-    geometry::rain::{ExposureError, Footprint, LocalCovers, Rectangle, exposure_crossings},
+    geometry::rain::{Footprint, LocalCovers, Rectangle, exposure_crossings},
     host::{ByteBudget, ByteReservation, retained_size::map_storage},
     simulation::SimulationState,
     state::{Entity, EntityHandle, Placement},
@@ -309,8 +309,7 @@ pub(crate) fn material_condition<'a>(
         own,
         budget,
         None,
-    )
-    .map_err(exposure_error)?;
+    )?;
     let (incident, covered_fraction) = covers
         .measure(
             footprint,
@@ -319,8 +318,7 @@ pub(crate) fn material_condition<'a>(
             &weather.incident,
             budget,
             None,
-        )
-        .map_err(exposure_error)?;
+        )?;
     Ok(Some(crate::install::MaterialCondition {
         label: material.law.label(*value),
         process: if incident > 0.0 { "wetting" } else { "drying" },
@@ -482,17 +480,14 @@ fn area_change(
         own,
         budget,
         Some(work),
-    )
-    .map_err(exposure_error)?;
+    )?;
     let process_changed = if before == after && incident == end_incident {
         false
     } else {
         let (started, from_cover) = covers
-            .measure(before, own, before.height, incident, budget, Some(work))
-            .map_err(exposure_error)?;
+            .measure(before, own, before.height, incident, budget, Some(work))?;
         let (ended, to_cover) = covers
-            .measure(after, own, after.height, end_incident, budget, Some(work))
-            .map_err(exposure_error)?;
+            .measure(after, own, after.height, end_incident, budget, Some(work))?;
         (started > 0.0) != (ended > 0.0) || from_cover != to_cover
     };
     let rates = integrate(before, after, seconds, incident, &covers, own, work, budget)?;
@@ -518,13 +513,11 @@ fn integrate(
     let bare_cuts;
     let cover_cuts;
     let cuts: &[f64] = if covers.is_empty() {
-        bare_cuts = exposure_crossings(before.rectangle, after.rectangle, incident, work)
-            .map_err(exposure_error)?;
+        bare_cuts = exposure_crossings(before.rectangle, after.rectangle, incident, work)?;
         bare_cuts.as_ref()
     } else {
         cover_cuts = covers
-            .crossings(before, after, incident, budget, work)
-            .map_err(exposure_error)?;
+            .crossings(before, after, incident, budget, work)?;
         &cover_cuts.0
     };
     let count = cuts.len().saturating_sub(1);
@@ -551,7 +544,7 @@ fn integrate(
                     Some(work),
                 )
                 .map(|(incident, _)| incident)
-                .map_err(exposure_error)
+                .map_err(ExecutionError::from)
         };
         let middle = exposure((from + to) / 2.0)?;
         let received = if middle > 0.0 {
@@ -568,12 +561,4 @@ fn integrate(
         segments,
         _storage: storage,
     })
-}
-
-fn exposure_error(error: ExposureError) -> ExecutionError {
-    match error {
-        ExposureError::Work(error) => ExecutionError::Work(error),
-        ExposureError::Invalid => ExecutionError::Invariant,
-        ExposureError::Capacity => ExecutionError::Capacity,
-    }
 }

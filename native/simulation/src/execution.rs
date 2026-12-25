@@ -8,6 +8,7 @@ use crate::events::{
     AcquiredOccurrence, CompletedOccurrence, EventEmissionIntent, OccurrenceCheckpoint,
 };
 use crate::experience::{ExperienceCheckpoint, ExperienceJournal};
+use crate::geometry::rain::ExposureError;
 use crate::host::retained_size::{HeapBytes, heap_sum};
 use crate::host::{AcceptedCandidate, ByteBudget, ByteReservation, CandidateKey, CapacityError};
 use crate::identity::{IdentityExhausted, IdentityState, IssuedIdentity, MAX_SAFE_INTEGER};
@@ -41,6 +42,7 @@ mod body;
 mod conditions;
 mod contact;
 use contact::ContactPhase;
+mod exposure;
 mod flight;
 mod projectile;
 pub(crate) use projectile::CrossingChange;
@@ -1262,6 +1264,15 @@ impl From<ValueError> for ExecutionError {
 impl From<WorkError> for ExecutionError {
     fn from(value: WorkError) -> Self {
         Self::Work(value)
+    }
+}
+impl From<ExposureError> for ExecutionError {
+    fn from(value: ExposureError) -> Self {
+        match value {
+            ExposureError::Work(error) => Self::Work(error),
+            ExposureError::Invalid => Self::Invariant,
+            ExposureError::Capacity => Self::Capacity,
+        }
     }
 }
 impl From<IdentityExhausted> for ExecutionError {
@@ -4330,10 +4341,6 @@ impl PhysicalMutation<'_> {
         }
         if let Some(action_id) = cleared_wait {
             self.set_ground_wait(cursor.actor, &action_id, None)?;
-        }
-        let wetness = cursor.ground_wetness();
-        if wetness > 0. {
-            self.apply_ground_wetness(cursor.actor, wetness)?;
         }
         if cursor.steps > 0 {
             self.set_position(

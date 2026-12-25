@@ -360,10 +360,11 @@ impl SensoryJournal {
         pending.scope_count = 0;
         Ok(())
     }
-    /// A Source edit that materializes a whole deferred physical window has no
-    /// classified sensory write set. Preserve its one conservative refresh;
-    /// ordinary typed numeric writes keep their existing scoped behavior.
-    pub(crate) fn invalidate_all(
+    /// Everyone looks again at their next ordinary look, because how far eyes reach has
+    /// changed for the whole world at once. Nobody loses what they already see before that
+    /// look: `invalidated_revision` marks a break in continuity, and fog drifting is not one.
+    /// It costs one look by every observer, so call it only when the reach really changed.
+    pub(crate) fn look_again(
         &mut self,
         state: &mut ReceptionState,
         now: f64,
@@ -373,9 +374,9 @@ impl SensoryJournal {
         next_revision(pending)?;
         pending.broad_at.get_or_insert(now);
         pending.detail_at.get_or_insert(now);
-        self.widen(pending)?;
-        pending.invalidated_at.get_or_insert(now);
-        pending.invalidated_revision = Some(pending.revision);
+        if pending.all != Some(true) {
+            self.widen(pending)?;
+        }
         Ok(())
     }
 
