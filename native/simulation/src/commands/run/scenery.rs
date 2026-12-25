@@ -183,10 +183,7 @@ impl CommandCursor {
             },
             seconds,
         );
-        let mut storage = self.budget.reserve(
-            action.heap_bytes().ok_or(ExecutionError::Capacity)?
-                + path.heap_bytes().ok_or(ExecutionError::Capacity)?,
-        )?;
+        let mut storage = self.budget.reserve(0)?;
         if let Some((mut approach, request, funding)) = choosing {
             approach.grip_height = Some(actor.body_profile().interaction_height);
             action.choose_work_approach(approach, request);
@@ -194,6 +191,7 @@ impl CommandCursor {
         } else {
             action.path = path;
         }
+        storage.resize(action.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         self.action_storage = Some(storage);
         self.action = Some(action);
         self.phase = Phase::Prepared;
