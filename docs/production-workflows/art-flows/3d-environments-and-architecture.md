@@ -11,8 +11,9 @@ This page is a **Level-3 subject branch** under [3D models (Level 2)](3d-models.
 2. **Multi-scale read: silhouette first, tiling Master Materials + Detail Normals up close.**
    - At `20–100 m` world distance, assets read by **macro silhouette, negative-space sky gaps, roof/wall plane breaks, and value grouping**—never noisy micro-detail that shimmers into moiré.
    - At `0.5–3 m` player proximity, world-aligned or UV-scaled **UE 5.9 Substrate / Master Material** layers (`RGB` vertex/mask blends for moss, dampness, soot, edge wear, and tiling `Detail Normals`) supply crisp bark, stone, timber, and plaster resolution without bloating unique `4K` textures per wall module.
-3. **Lumen global-illumination and shadow hygiene.**
+3. **Lumen global-illumination, shadow hygiene, and current live-client fallback.**
    - Every architectural wall, roof, boulder, and tree trunk needs **watertight closed manifold volume and real wall thickness (`≥ 15–30 cm` on masonry/timber walls)** so UE5 Lumen Surface Cache and Virtual Shadow Maps (`VSM`) build clean interior/exterior bounce without light leaking along floor/ceiling corners.
+   - `apps/unreal/Config/DefaultEngine.ini` currently keeps Nanite (`r.Nanite.ProjectEnabled=False`), Lumen, Substrate, and VSM disabled in the live economical client profile; keep conventional LODs and economical materials working cleanly alongside Nanite/Lumen readiness until live-client adoption is qualified under [Unreal art workflow](../unreal/art.md).
 
 ---
 

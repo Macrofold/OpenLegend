@@ -6,6 +6,7 @@
   "Description": "Editor-only Python/Blueprint builders for UE 5.9 Mutable CustomizableObjects and ChaosClothAssets.",
   "Category": "OpenLegend",
   "CanContainContent": false,
+  "EnabledByDefault": false,
   "IsBetaVersion": false,
   "Installed": false,
   "Modules": [

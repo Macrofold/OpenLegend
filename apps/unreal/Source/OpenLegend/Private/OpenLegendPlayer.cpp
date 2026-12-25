@@ -200,7 +200,6 @@ void AOpenLegendPlayer::BeginPlay()
     BuildHud();
     // Initial loading may finish between input setup and this listener's registration.
     ApplySavedPreferences();
-    ApplyOpenLegendGraphicsTier();
     ApplyInputMode();
     ApplyView();
 #if !UE_BUILD_SHIPPING
@@ -862,6 +861,7 @@ void AOpenLegendPlayer::ApplyInputMode()
 void AOpenLegendPlayer::ApplySavedPreferences()
 {
     RestoreSpeechVolume();
+    ApplyOpenLegendGraphicsTier();
     if (bLookReady) RestoreCameraPreferences();
     const FKey Stored{FName(*OpenLegendPreferences::String(TEXT("Input.CycleCamera")))};
     if (Mapping && CameraCycle && AvailableCameraKey(Stored) && Stored != CameraCycleKey)

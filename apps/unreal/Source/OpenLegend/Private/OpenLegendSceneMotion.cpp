@@ -293,7 +293,8 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
                 else if (Art.Mutable)
                 {
                     const double Distance = FVector::Distance(PreviousFoot, Foot);
-                    const double SpeedMps = DeltaSeconds > 1e-4 ? Distance / DeltaSeconds : 0.0;
+                    const double Seconds = (Path->At - PreviousAt) / Path->BaseRate;
+                    const double SpeedMps = Seconds > 1e-4 ? Distance / Seconds : 0.0;
                     const EMotionGait ContactGait = SpeedMps >= 3.2 ? EMotionGait::Run : EMotionGait::Walk;
                     AnimateBodyGait(Art, ContactGait);
                 }

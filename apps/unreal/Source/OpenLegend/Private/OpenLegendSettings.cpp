@@ -1,4 +1,5 @@
 #include "OpenLegendSettings.h"
+#include "OpenLegendArt.h"
 #include "OpenLegendVoices.h"
 #include "OpenLegendCharacterFrame.h"
 #include "OpenLegendChoice.h"
@@ -50,15 +51,9 @@ void ApplyTierSetting(bool bHighLumen, bool bFromStartup)
         GraphicsTierDelegate().Broadcast();
         return;
     }
-    if (auto* G = UGameUserSettings::GetGameUserSettings())
-    {
-        const int32 Level = bHighLumen ? 3 : 1;
-        G->SetGlobalIlluminationQuality(Level);
-        G->SetReflectionQuality(Level);
-        G->SetVisualEffectQuality(Level);
-        G->ApplyNonResolutionSettings();
-        G->SaveSettings();
-    }
+    // Control Lumen GI, Lumen Reflections, and AA directly via GameOverride CVars without
+    // downgrading UGameUserSettings VisualEffectQuality or ReflectionQuality (which would
+    // permanently degrade main's sky atmosphere, volumetric clouds, and full-res river SSR).
     SetGraphicsCVar(TEXT("r.DynamicGlobalIlluminationMethod"), bHighLumen ? 1 : 0);
     SetGraphicsCVar(TEXT("r.Lumen.DiffuseIndirect.Allow"), bHighLumen ? 1 : 0);
     SetGraphicsCVar(TEXT("r.ReflectionMethod"), bHighLumen ? 1 : 0);
@@ -322,10 +317,13 @@ private:
         {
             if(Camera)Add(Camera.ToSharedRef());
             Add(Words(TEXT("Graphics"),true));
-            Add(Options(TEXT("Rendering quality"),{{TEXT("Economy"),0.f},{TEXT("High (Lumen)"),1.f}},
-                []{return OpenLegendHighLumenTier()?1.f:0.f;},
-                [](float V){SetOpenLegendGraphicsTier(V>0.5f);}));
-            Add(Words(TEXT("High (Lumen) turns on dynamic lighting and detailed hair for close inspection; Economy stays the default.")));
+            if (MutableCharacterRegistry().IsConfigured())
+            {
+                Add(Options(TEXT("Rendering quality"),{{TEXT("Economy"),0.f},{TEXT("High (Lumen)"),1.f}},
+                    []{return OpenLegendHighLumenTier()?1.f:0.f;},
+                    [](float V){SetOpenLegendGraphicsTier(V>0.5f);}));
+                Add(Words(TEXT("High (Lumen) turns on dynamic lighting and detailed hair for close inspection; Economy stays the default.")));
+            }
             Add(Options(TEXT("Shadow quality"),{{TEXT("Economy"),1},{TEXT("Detailed"),3}},
                 []{const auto* G=UGameUserSettings::GetGameUserSettings();return G&&G->GetShadowQuality()>=2?3.f:1.f;},
                 [](float V){if(auto* G=UGameUserSettings::GetGameUserSettings()){G->SetShadowQuality(FMath::RoundToInt(V));G->ApplyNonResolutionSettings();G->SaveSettings();}}));

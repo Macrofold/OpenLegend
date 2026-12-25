@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage and sanitize UE 5.8 Mutable character & modular wardrobe assets for Game packaging.
+"""Stage and sanitize UE 5.9 Mutable character & modular wardrobe assets for Game packaging.
 
 Encoded learnings & invariants:
   - Copies ONLY runtime asset subtrees from the external studio project (`Characters/Materials`,
@@ -68,7 +68,7 @@ def copy_runtime_subtrees(studio_content: Path, target_content: Path) -> int:
     for rel in RUNTIME_SUBDIRS:
         src = studio_content / rel
         if not src.is_dir():
-            raise FileNotFoundError(f"Missing required UE 5.8 runtime content folder: {src}")
+            raise FileNotFoundError(f"Missing required UE 5.9 runtime content folder: {src}")
         dst = target_content / rel
         if dst.exists():
             shutil.rmtree(dst)
@@ -690,7 +690,7 @@ def stage_and_sanitize(
         # Copy DefaultMutable.ini so 8-bone influences are preserved during Mutable recompilation
         (sanitizer_dir / "Config").mkdir()
         (sanitizer_dir / "Config" / "DefaultMutable.ini").write_text(
-            "[/Script/CustomizableObject.CustomizableObjectSettings]\n"
+            "[Features]\n"
             "CustomizableObjectNumBoneInfluences=Eight\n",
             encoding="utf-8",
         )

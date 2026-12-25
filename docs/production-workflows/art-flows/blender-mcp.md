@@ -33,7 +33,7 @@ Choose the right execution mode upfront before writing code or opening a scene:
 | **Visual root-cause diagnosis** (`3–6 mm` pokes, armpit/cuff creases, stretch hotspots, mask/seam borders)         |                      **Primary**                       |                       Fallback                        | `< 0.5 s` multi-angle clay/wireframe/heatmap inspection in RAM beats 2-minute cold Cycles rebuilds.                         |
 | **Testing a fix to the single owning stage operator in RAM** (`Exit Path 1` — never ad-hoc coordinate-box patches) | **Primary** _(compare `Stage 1 \| Before \| Fix` <2s)_ |       **One** clean rebuild after RAM check OK        | Verifies a root-cause parameter or rigging change in RAM without appending downstream vertex-box or texture-paint Band-Aids |
 | **Rig, joint-pivot, bone-weight, and pose-frame X-ray audits**                                                     |                      **Primary**                       |                Preflight numbers only                 | `get_scene_info(fields=["weights","topology"])` + `look(shading="xray")` + `look(mode="frames")` expose errors immediately. |
-| **Hard-surface architectural/prop blockout, metric scale checks & live Human Developer co-pilot review**           |                      **Primary**                       |                     Final export                      | Instant iterative framing; human and AI can orbit and inspect the exact same viewport together.                             |
+| **Hard-surface architectural/prop blockout, metric scale checks & live Developer co-pilot review**                 |                      **Primary**                       |                     Final export                      | Instant iterative framing; human and AI can orbit and inspect the exact same viewport together.                             |
 | **Last-5% surgical surface polish** (isolated cuff dot, localized armpit fleck, single stretched pocket)           |       **Primary** _(export as replayable patch)_       |                  Replays saved patch                  | Localized 3D-space edits avoid fragile global math cutoffs and collateral drift elsewhere on the mesh.                      |
 | **Full deterministic asset / multi-build pipeline builds & FBX/GLB/USD exports**                                   |                         Never                          |                      **Primary**                      | Guaranteed clean startup (`--factory-startup --disable-autoexec --offline-mode`), reproducible from manifests.              |
 | **Heavy `4K → 2K/4K` Cycles `EMIT`/`MikkTSpace` baking or multi-board Cycles acceptance renders**                  |                         Never                          |                      **Primary**                      | Heavy jobs freeze Blender's UI thread and exceed MCP's `180 s` socket timeout.                                              |
@@ -49,8 +49,8 @@ Follow these exact steps at the start of any live Blender MCP session—**do not
 2. **If `localhost:9876` refuses connection (GUI Blender is not open):**
    - Check whether a GUI `blender.exe` process is already running (remember: headless `--background` processes intentionally skip the MCP addon and never listen on `9876`).
    - Launch the pinned Blender GUI executable ([tools.md#blender](tools.md#blender)) **completely detached from the shell command's stdio pipes** so the shell call exits immediately instead of hanging until Blender closes (on Windows, spawn via Python `subprocess.Popen([blender_exe], env={**os.environ, "BLENDERMCP_NO_UPDATE_CHECK": "1"}, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True, creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)`), poll TCP `127.0.0.1:9876` for up to `15 s` until open, and then call `get_addon_status()`.
-   - Leave the GUI Blender process open across the diagnostic/polish session so meshes stay warm in RAM; close it when the session is completely finished unless the Human Developer is actively viewing it.
-3. **Inspect the live scene before touching anything:** Call `get_scene_info(fields=["placement", "contents", "settings"])`. Never assume the scene is empty, never assume object names, and never overwrite an unsaved Human Developer file. If unexpected work is already open in Blender, pause and ask before clearing or loading another file.
+   - Leave the GUI Blender process open across the diagnostic/polish session so meshes stay warm in RAM; close it when the session is completely finished unless Developer is actively viewing it.
+3. **Inspect the live scene before touching anything:** Call `get_scene_info(fields=["placement", "contents", "settings"])`. Never assume the scene is empty, never assume object names, and never overwrite an unsaved Developer file. If unexpected work is already open in Blender, pause and ask before clearing or loading another file.
 4. **Strict single-socket serialization:** Never issue parallel `execute_blender_code` / `look` / `get_scene_info` calls to the same Blender MCP server. Overlapping commands on port `9876` desync the TCP stream until the `180 s` socket timeout fires. Issue one MCP call at a time and wait for its result.
 5. **Native OS paths only:** On Windows, Blender runs natively as a Win64 executable. Always pass Windows paths (`C:/dev/Art/OpenLegend-art/...`) inside `execute_blender_code`—never pass WSL `/mnt/c/...` paths, which Blender cannot open. Keep all scratch checkpoints and exported patches strictly outside Git inside `$OPEN_LEGEND_ASSET_WORKSPACE`.
 6. **In-place scene reset & orphan cleanup (never call `read_factory_settings` directly or via imported helpers):** Calling `bpy.ops.wm.read_factory_settings(...)` inside a live GUI Blender session resets the window manager and stops the running `mcp-for-blender` TCP listener on `localhost:9876`—**including when triggered indirectly inside an imported pipeline or review-board helper**. Conversely, deleting trial objects repeatedly without purging unlinked datablocks bloats RAM/VRAM with orphaned meshes and `4K` textures. Always guard shared scene-reset helpers on `bpy.app.background` (clearing collections/objects in place via `bpy.data` and calling `bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)` whenever `not bpy.app.background`).
@@ -126,12 +126,12 @@ Use before baking clips or multi-build suites whenever a new rig, limb chain, 30
 
 ### Workflow 3 — Hard-surface blockout, metric scale, and human co-pilot staging
 
-Use for architectural modular snap kits, hinged props/furniture, weapon proportions, and interactive reviews with the Human Developer:
+Use for architectural modular snap kits, hinged props/furniture, weapon proportions, and interactive reviews with Developer:
 
 1. Load a metric human scale reference (`1.75 m`–`1.80 m`, `min Z = 0`, `-Y` Front) beside the work.
 2. Build clean metric blockouts along exact symmetry/hinge axes in `execute_blender_code` (never organic characters or sculpted wearables from primitives—see [3D models Principle 1](3d-models.md#universal-3d-principles-inherited-by-every-3d-asset)).
 3. Verify ground contact (`ground` field in `get_scene_info`), silhouette proportions, and clearance with `look(mode="angles", shading="solid", views=["front", "right", "back", "three_quarter"], max_size=640)`.
-4. Because the Blender window is live on screen, invite the Human Developer to orbit or nudge layout directly in the viewport, then read back the exact final dimensions/transforms via `execute_blender_code` and commit them to the maintained generator/recipe script.
+4. Because the Blender window is live on screen, invite Developer to orbit or nudge layout directly in the viewport, then read back the exact final dimensions/transforms via `execute_blender_code` and commit them to the maintained generator/recipe script.
 
 ### Workflow 4 — Last-5% surgical polish as a replayable additive patch (`sculpt_patch`)
 
@@ -146,7 +146,7 @@ Use **only** when `≥ 95%` of a mesh already passes Stage-1 parity and structur
   - **Localized normal inflate / clearance push:** smooth radial/geodesic Gaussian falloff along vertex outward normals (`Δv = w(d) * delta_mm * n_v`) so silhouette stays smooth and `w(d) == 0` outside the local radius.
   - **Tangent-plane `Slide Relax` (for local stretch spikes):** move vertices strictly _within_ their local tangent plane toward area/edge-length equilibrium (`Δv_tangent = Δv_lap - (Δv_lap · n_v) n_v`) so stretched triangles relax **without** collapsing surface height or melting crisp folds!
   - **Localized Gaussian grab:** smooth 3D vector shift centered on a measured seam/rim point with strict boundary decay to `0.000 mm`.
-- **For Human Developer co-pilot strokes:** When a hero crease or organic transition is faster to nudge by hand, have the Human Developer use Blender's native **Grab / Slide Relax / Inflate / Cloth** brush directly on the active `sculpt_patch` ShapeKey in the open Blender window (`~30–60 s`), then let the agent verify and extract the exact patch below.
+- **For Developer co-pilot strokes:** When a hero crease or organic transition is faster to nudge by hand, have Developer use Blender's native **Grab / Slide Relax / Inflate / Cloth** brush directly on the active `sculpt_patch` ShapeKey in the open Blender window (`~30–60 s`), then let the agent verify and extract the exact patch below.
 
 #### Exact 4-step reproducible patch contract (Exit Path 2)
 
@@ -203,7 +203,7 @@ Follow these six mechanical stops on every live Blender MCP task to prevent wast
 5. **Hard 2-attempt cap (zero blind looping):** If **2** consecutive live edits on the same defect fail to clear it (or trade one defect for another), **STOP live editing immediately**:
    - Inspect the structural cause via `get_scene_info(fields=["topology", "weights"])` + diagnostic heatmap (`Workflow 1`), OR
    - Fix the upstream rig/donor/script owner, OR
-   - Show the zoomed `look` screenshot + exact mm measurements to the Human Developer (offering a quick human brush touch-up in the live window if appropriate).
+   - Show the zoomed `look` screenshot + exact mm measurements to Developer (offering a quick human brush touch-up in the live window if appropriate).
 6. **Cap live viewport captures (`≤ 6–8` `look` calls per cycle):** Record measured coordinates and conclusions in text instead of accumulating dozens of high-res viewport screenshots in conversation context.
 
 ---

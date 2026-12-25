@@ -103,8 +103,9 @@ def stage_studio_project(studio_dir: Path, *, include_cpp_source: bool = False) 
     cfg_dst.mkdir(parents=True, exist_ok=True)
     for ini_file in (UNREAL_APP_DIR / "Config").glob("*.ini"):
         shutil.copyfile(ini_file, cfg_dst / ini_file.name)
-    # Keep Substrate and Virtual Shadow Maps enabled inside the isolated character look-dev studio
-    # without altering main's live outdoor CSM/non-Substrate renderer settings before Gate 3 cutover.
+    # Keep Substrate, Virtual Shadow Maps, Inclusive Skin Cache, and SM6 enabled inside the isolated
+    # character look-dev studio without altering main's live outdoor CSM/SM5/non-Substrate renderer
+    # settings before Gate 3 cutover.
     studio_engine_ini = cfg_dst / "DefaultEngine.ini"
     if studio_engine_ini.is_file():
         ini_text = studio_engine_ini.read_text(encoding="utf-8")
@@ -117,7 +118,15 @@ def stage_studio_project(studio_dir: Path, *, include_cpp_source: bool = False) 
         )
         if marker in ini_text and "r.Substrate=True" not in ini_text:
             ini_text = ini_text.replace(marker, marker + studio_renderer_flags, 1)
-            studio_engine_ini.write_text(ini_text, encoding="utf-8")
+        ini_text = ini_text.replace("r.SkinCache.DefaultBehavior=0", "r.SkinCache.DefaultBehavior=1", 1)
+        win_marker = "[/Script/WindowsTargetPlatform.WindowsTargetSettings]\nDefaultGraphicsRHI=DefaultGraphicsRHI_DX12\n"
+        if win_marker in ini_text and "+D3D12TargetedShaderFormats=PCD3D_SM6" not in ini_text:
+            ini_text = ini_text.replace(
+                win_marker,
+                win_marker + "+D3D12TargetedShaderFormats=PCD3D_SM6\n",
+                1,
+            )
+        studio_engine_ini.write_text(ini_text, encoding="utf-8")
 
     if include_cpp_source:
         src_dst = studio_dir / "Source"

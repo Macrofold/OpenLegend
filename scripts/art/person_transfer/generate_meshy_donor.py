@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate or recover Multi-Image-to-3D body donor(s) via Meshy Direct OpenAPI v1 (`MESHY_API_KEY`).
 
-Follows `docs/production-workflows/art-flows/body-reference-family.md#meshy-donor-generation`:
+Follows `docs/production-workflows/art-flows/body-reference-family.md#5-concept-generation-and-source-admission`:
 - `should_remesh = False` and `pose_mode` omitted so raw donor surface relief and A-pose are preserved;
 - `request-record.json` persisted immediately so interrupted runs recover `taskId` without duplicate charges;
 - Meshy credit balance recorded before and after the batch.

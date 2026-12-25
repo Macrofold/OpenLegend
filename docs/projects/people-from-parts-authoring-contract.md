@@ -141,7 +141,7 @@ Author child, teen and adult bands with shared ages in neighboring bands where f
 
 The [reference-family production procedure](../production-workflows/art-flows/body-reference-family.md#8-compile-supports-into-the-existing-evaluator) specifies how a corresponding mass/fullness grid decomposes into bipolar and coupled targets. The procedure owns sampling and art review, while this contract owns representation and evaluation.
 
-Use Blender (and MetaHuman Creator where applicable) to author or conform the source, inspect adjustments, and export canonical geometry, rig, morph targets (including `bodyCompression`), and maps (`FBX`/`glTF`/`USD`) into **Unreal Engine 5**. Measure whether each native adjustment preserves the transferred anatomy before reusing it. Keep offline `scripts/art/people.py` evaluation and Unreal Engine 5 **Skeletal Mesh Morph Targets / Mutable** parameters mathematically aligned on the same canonical topology and pinned `activeBodyFamily` descriptor.
+Use Blender (and MetaHuman Creator where applicable) to author or conform the source, inspect adjustments, and export canonical geometry, rig, morph targets (including `bodyCompression`), and maps (`FBX`/`glTF`/`USD`) into **Unreal Engine 5**. Measure whether each native adjustment preserves the transferred anatomy before reusing it. Keep offline `scripts/art/people.py` evaluation and Unreal Engine 5 **Skeletal Mesh Morph Targets / Mutable** parameters mathematically aligned on the same canonical topology and pinned `activeBodyFamily` descriptor. Compare offline exports with the actual packaged game renderer while Unreal Editor and MetaHuman authoring tools are closed. The game requires only the permitted compiled family and part files.
 
 ## Geometry evaluation
 

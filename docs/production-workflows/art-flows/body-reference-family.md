@@ -6,7 +6,7 @@
 
 - **Human anatomical, sex-frame (`masculine` vs. `feminine`), physique-regime (`M000`, `M100`, `F050`, `F100`, `Age`) & 7-region checklist:** [Character anatomy](character-anatomy.md)
 - **UE 5.9 MetaHuman `LOD0` topology, `.dna` skeleton, `875`-bone facial rig & `4K` bake mechanics:** [Meshy-to-UE5 transfer (Parts 1–3)](meshy-to-ue5-transfer.md)
-- **Universal visual comparison loop, cold check & blind critique:** [Art workflow §5](README.md#5-review-with-the-human-developer)
+- **Universal visual comparison loop, cold check & blind critique:** [Art workflow §5](README.md#5-review-with-developer)
 
 ## Contents
 
@@ -180,7 +180,7 @@ Body-family qualification requires the existing premade reference shirt (and dow
      - **Board 5:** Unmasked bare pelvis/glute/breast clay (`Front`, `90° Side`, `Back`, `1:1`) + all 6 `bodyCompression` morphs (`0.0 Off | Active`) on neutral and `M100-F100`.
      - **Board 6:** Held-out dynamic poses (`90° T-Pose`, `150° Overhead Reach` beside `90°`/`150°` 2D pose refs, `DeepSquat`, `SplitLunge`, `1:1` `30-Bone Fist/Weapon Grip`, `Head Turn/Nod`, `Idle/Walk/Run`) evaluated with the **single shared `8`-influence weight table + live shipped Pose-Space RBF morphs** across 5 contrasting builds (`M000-F000`, `M050-F000`, `M100-F000`, `M050-F100`, `M100-F100`).
 2. **Build-agnostic live-code non-regression:** Re-run earlier supports through **one continuous, build-agnostic solver** (`0` coordinate-specific `if bid == ...` branches) to prove shared fixes never regress approved builds.
-3. **Cold self-check → Blind critique → Hard Human Developer approval stop:** Inspect every board cold before reading `gate_summary.json`, pass a fresh unprimed [blind independent critique](README.md#independent-critique), and **stop completely for explicit Human Developer approval** (never advancing into wardrobe or UE 5.9 cutover overnight). Afterward, verify slider sweeps and dual-tier Lumen + Economical parity in calibrated UE 5.9 `L_CharacterStudio`.
+3. **Cold self-check → Blind critique → Hard Developer approval stop:** Inspect every board cold before reading `gate_summary.json`, pass a fresh unprimed [blind independent critique](README.md#independent-critique), and **stop completely for explicit Developer approval** (never advancing into wardrobe or UE 5.9 cutover overnight). Afterward, verify slider sweeps and dual-tier Lumen + Economical parity in calibrated UE 5.9 `L_CharacterStudio`.
 
 ---
 
@@ -231,8 +231,8 @@ Dense float32 morph targets cost `12 × V` bytes per array (`~1.92 MB` per 8-arr
 2. Lock ruler-checked 3-view turnaround sheets (`c14`–`c22` or feminine equivalent) plus contrasting `90°`/`150°` 2D raised-arm pose references before 3D spend.
 3. Reconstruct, archive, and cold-audit raw Meshy 3D donors (`Stage A` → `Stage B`, escalating cleanly to `Stage C` `F050` donors where landmarks drop vertically).
 4. Solve whole-person `LOD0` bodies, cranial-normalized `(M, F)` head/neck soft tissue, bidirectional extremity fullness, mesh-to-mesh baseline coverage, `4K` gradient-preserving maps, shared `8`-influence weights + shipped Pose-Space RBF shoulder/knee correctives, and the 6 `bodyCompression` morphs in one measured rest frame.
-5. Pass cold Cycles inspection, live build-agnostic non-regression, and blind independent critique across all `Gate 1` boards, and **stop for explicit Human Developer Cycles approval** before wardrobe or UE 5.9 work.
-6. Qualify premade shirt/wardrobe fit, calibrated UE 5.9 dual-tier look-dev (`Cycles | UE5 Lumen | UE5 Economical`), `1`- and `4`-actor `Unreal Insights` profiling, and verified S3 archival; reconcile `MHP10` / `PPL` trackers accurately (masculine fixed-age completion never claims feminine, cross-age, or full-wardrobe completion).
+5. Pass cold Cycles inspection, live build-agnostic non-regression, and blind independent critique across all `Gate 1` boards, and **stop for explicit Developer Cycles approval** before wardrobe or UE 5.9 work.
+6. Qualify premade shirt/wardrobe fit, calibrated UE 5.9 dual-tier look-dev (`Cycles | UE5 Lumen | UE5 Economical`), `1`- and `4`-actor `Unreal Insights` profiling, and verified S3 archival; verify that shipped family evaluation and standalone family rebuilds run with Unreal Editor, MetaHuman authoring tools, and provider services closed; reconcile `MHP10` / `PPL` trackers accurately (masculine fixed-age completion never claims feminine, cross-age, or full-wardrobe completion).
 
 ### Single-sculpt execution runbook
 
@@ -242,7 +242,7 @@ Always run [`scripts/art/person-transfer.py`](../../../scripts/art/person-transf
 2. **Prepare views, pose refs & 3D donor:** Reuse verified turnarounds, `90°`/`150°` pose sheets, and Meshy donors; pass `--generate-tpose-ref` or `--generate-donor` only when missing and within budget, auditing raw donor clay cold first.
 3. **Fast inner loop (`--mode fast` `~12–15 s` or `--mode pelvis` `~45–60 s`):** Run `--subject-id <ID> --revision fNN --mode fast` (incrementing `fNN` monotonically), inspecting `fast-1to1-iteration-sheet.png` cold across all 7 anatomical regions in [Character anatomy §4](character-anatomy.md#4-complete-7-region-part-by-part-anatomical-review-checklist) (cranium/face/eyes, neck/clavicles/shoulders, chest/back, abdomen/flanks, covered & bare pelvis/glutes, upper/lower limbs, `30`-bone hands/feet, and `90°`/`150°` raised-arm crops).
 4. **Full sign-off & live non-regression (`--mode signoff`):** Run `--mode signoff` (adding `--sync-fit-dir` once clean), inspect all rendered boards **cold before reading `gate_summary.json`**, and confirm `allNumericGatesPass == true` (`0` bad faces, `0.000 mm` collar gap, `≤ 2%` sections, `80–120%` `LOD0` relief, clean 10-pose + RBF clay/PBR, `≤ 0.50 mm` live non-regression).
-5. **Blind critique, inline presentation & S3 archival:** Run a fresh read-only subagent on `blind_critique_prompt.md`, fix all Blocking defects at their source, present `coreSignoffPresentationBoards` inline for Human Developer sign-off, and archive to private S3 (`art-studies` / `curated-private`) with restore-hash verification.
+5. **Blind critique, inline presentation & S3 archival:** Run a fresh read-only subagent on `blind_critique_prompt.md`, fix all Blocking defects at their source, present `coreSignoffPresentationBoards` inline for Developer sign-off, and archive to private S3 (`art-studies` / `curated-private`) with restore-hash verification.
 
 ---
 

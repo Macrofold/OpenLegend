@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fast `< 10 s` Blender pre-flight geometry & receipt validator before UE 5.8 import and GPU capture.
+"""Fast `< 10 s` Blender pre-flight geometry & receipt validator before UE 5.9 import and GPU capture.
 
 Verifies every built wardrobe kit (`wayfarer`, `archer`, `fullplate`) with zero stretch or unposed-hand loopholes:
   - Receipt audits: part-proportional contiguous UV charts (`uvAudit.passed == True`, `0` OOB, `0` Smart-UV confetti),
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -24,7 +25,8 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.dont_write_bytecode = True
-ANIMS_V2 = Path(r'C:\dev\Art\OpenLegend-art\ue5-character-v2\family_9build\anims')
+_DEFAULT_ART_WS = Path(os.environ.get('OPEN_LEGEND_ASSET_WORKSPACE') or r'C:\dev\Art\OpenLegend-art')
+ANIMS_V2 = _DEFAULT_ART_WS / 'ue5-character-v2' / 'family_9build' / 'anims'
 
 
 def _check_receipt_uvs(data, prefix: str = '', errors: list[str] | None = None) -> list[str]:
@@ -75,7 +77,7 @@ def _measure_pose_max_stretch(obj, rig, mw, e_rest: np.ndarray, valid: np.ndarra
         for kb in obj.data.shape_keys.key_blocks:
             kb.value = 1.0 if kb.name in rbf_keys else 0.0
     if not _apply_anim_frame(rig, ANIMS_V2 / anim_name, frame=10):
-        return 1.0, 1.0
+        raise FileNotFoundError(f'Missing required pre-flight animation FBX: {ANIMS_V2 / anim_name}')
     dg1 = bpy.context.evaluated_depsgraph_get()
     eo1 = obj.evaluated_get(dg1)
     me1 = eo1.to_mesh()
@@ -184,11 +186,14 @@ def _check_mesh_file_outward_and_clear(mesh_path: Path, obj_name: str, pose_spec
 
 def main(argv: list[str]) -> int:
     args_list = argv[argv.index('--') + 1 :] if '--' in argv else []
-    p = argparse.ArgumentParser(description='Fast Blender pre-flight check for UE 5.8 wardrobe kits.')
-    p.add_argument('--root', default=r'C:\dev\Art\OpenLegend-art\ue5-wardrobe-v2')
+    p = argparse.ArgumentParser(description='Fast Blender pre-flight check for UE 5.9 wardrobe kits.')
+    p.add_argument('--root', default=str(_DEFAULT_ART_WS / 'ue5-wardrobe-v2'))
+    p.add_argument('--anims-dir', default=None, help='Directory containing UE5 qualification animation FBXs')
     p.add_argument('--kits', nargs='+', default=['wayfarer', 'archer', 'fullplate'])
     args = p.parse_args(args_list)
     root = Path(args.root)
+    global ANIMS_V2
+    ANIMS_V2 = Path(args.anims_dir) if args.anims_dir else (root.parent / 'ue5-character-v2' / 'family_9build' / 'anims')
 
     ov_rbfs = ('rbf_arm_overhead_150_l', 'rbf_arm_overhead_150_r')
     s1_rec_p = root / 'stage1_clean' / 'stage1_receipt.json'

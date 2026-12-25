@@ -3,7 +3,7 @@
   "ownerDoc": "docs/production-workflows/art-flows/wardrobe.md",
   "planManifestDoc": "docs/projects/ue5-character-and-wardrobe-master-plan.md#23-pinned-wardrobe-and-armor-source-manifest",
   "foundationManifest": "scripts/art/person_transfer/foundation-sources.json",
-  "hardPrerequisiteGate": "ZERO garment or armor authoring, retopology, draping, or UE5 import may start until ALL 9 body builds + the confirmed Column 1 canonical head pass matched Blender Cycles visual comparison and receive explicit chat approval from the Human Developer (Gate 1 in docs/projects/ue5-character-and-wardrobe-master-plan.md, overriding 1:00-8:00 AM quiet hours).",
+  "hardPrerequisiteGate": "ZERO garment or armor authoring, retopology, draping, or UE5 import may start until ALL 9 body builds + the confirmed Column 1 canonical head pass matched Blender Cycles visual comparison and receive explicit chat approval from Developer (Gate 1 in docs/projects/ue5-character-and-wardrobe-master-plan.md, overriding 1:00-8:00 AM quiet hours).",
   "mannequinHeadIgnoreRule": "2D garment/armor concept sheets (kit-setA-*, g01..g04-setA-*, a01-setA-*, p01-setA-*) govern ONLY garment/armor silhouette, cut, drape, and materials; body proportions and the fixed canonical Column 1 head come strictly from the owner-approved 9-body foundation in scripts/art/person_transfer/foundation-sources.json (authoritativeUe5Sources).",
   "outfits": {
     "wayfarer": {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generalized 3-view panel extraction & crown/sole scale-agreement checker for person reference sheets.
 
-Follows `docs/production-workflows/art-flows/body-reference-family.md#make-each-source-visually-determinate`:
+Follows `docs/production-workflows/art-flows/body-reference-family.md#5-concept-generation-and-source-admission`:
 extracts unscaled equal-canvas front, profile, and back crops (`pixelScalePreserved = true`) and checks
 sole/crown/stature consistency before 3D donor dispatch.
 """

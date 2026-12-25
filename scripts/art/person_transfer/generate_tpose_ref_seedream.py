@@ -2,7 +2,7 @@
 """Generate or recover a 2D horizontal T-pose reference sheet via ByteDance Seedream 5.0 Pro (Replicate API).
 
 Persists `request.json` before polling so interrupted tasks recover cleanly without duplicate paid calls
-(`docs/production-workflows/art-flows/README.md#waiting-on-tools`).
+(`docs/production-workflows/art-flows/README.md#ask-only-what-changes-the-work`).
 """
 from __future__ import annotations
 

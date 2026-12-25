@@ -14,7 +14,8 @@ import stat
 import sys
 import tempfile
 
-_LIBC = ctypes.CDLL(None, use_errno=True)
+_IS_WINDOWS = sys.platform == 'win32'
+_LIBC = None if _IS_WINDOWS else ctypes.CDLL(None, use_errno=True)
 _META = '.study-archive'
 _BLOCK = 1024 * 1024
 _UNSUPPORTED = {errno.EXDEV, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP,
@@ -56,6 +57,10 @@ def _stage(source, staged):
 
 def _publish(staged, target):
     """Rename exclusively where supported, otherwise link only the private staging inode."""
+    if _IS_WINDOWS:
+        # Windows os.rename() calls MoveFileExW without MOVEFILE_REPLACE_EXISTING (atomic, no-replace).
+        os.rename(staged, target)
+        return
     if sys.platform == 'darwin':
         result = _LIBC.renamex_np(os.fsencode(staged), os.fsencode(target), 4)  # RENAME_EXCL
     elif sys.platform.startswith('linux') and hasattr(_LIBC, 'renameat2'):
@@ -72,6 +77,9 @@ def _publish(staged, target):
 
 
 def _stamp(info):
+    if _IS_WINDOWS:
+        # Windows lstat() reports creation time in st_ctime_ns while fstat() reports change time.
+        return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
     return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
@@ -83,7 +91,13 @@ def _check_unchanged(path, info):
 def _open(path):
     if not stat.S_ISREG(path.lstat().st_mode):
         raise ValueError(f'Expected a regular file: {path}')
-    stream = os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb')
+    flags = (
+        os.O_RDONLY
+        | getattr(os, 'O_BINARY', 0)
+        | getattr(os, 'O_NOFOLLOW', 0)
+        | getattr(os, 'O_NONBLOCK', 0)
+    )
+    stream = os.fdopen(os.open(path, flags), 'rb')
     if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
         stream.close()
         raise ValueError(f'File type changed: {path}')
@@ -104,10 +118,10 @@ def _check_acl(path):
 
 def _private(fd, path):
     info = os.fstat(fd)
-    if info.st_uid != os.geteuid() or info.st_nlink != 1:
+    if info.st_nlink != 1 or (not _IS_WINDOWS and info.st_uid != os.geteuid()):
         raise ValueError(f'Expected an independent owner-controlled archive file: {path}')
     _check_acl(path)
-    if info.st_mode & 0o7077:
+    if not _IS_WINDOWS and (info.st_mode & 0o7077):
         raise ValueError(f'Archive file needs owner-only permissions (found {stat.S_IMODE(info.st_mode):04o}): {path}')
 
 
@@ -146,11 +160,11 @@ def _directory(path, *, create=True):
             _directory(path.parent)
         path.mkdir(mode=0o700, exist_ok=True)
         info = path.lstat()
-        if info.st_mode & 0o077:
+        if not _IS_WINDOWS and (info.st_mode & 0o077):
             raise ValueError(f'Cannot create a private directory: {path}')
     if stat.S_ISREG(info.st_mode):
         raise NotADirectoryError(str(path))
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o022:
+    if not stat.S_ISDIR(info.st_mode) or (not _IS_WINDOWS and (info.st_uid != os.geteuid() or info.st_mode & 0o022)):
         raise ValueError(f'Expected an owner-controlled directory, not a link or shared location: {path}')
     _check_acl(path)
 
@@ -169,7 +183,7 @@ def _existing(path, source_info, digest):
         return 'directory'
     if os.path.samestat(info, source_info):
         raise ValueError(f'Archive aliases the source: {path}')
-    if info.st_uid != os.geteuid() or info.st_nlink != 1:
+    if info.st_nlink != 1 or (not _IS_WINDOWS and info.st_uid != os.geteuid()):
         raise ValueError(f'Unsafe existing archive file: {path}')
     return _read(path, private_digest=digest)[1]
 

@@ -1023,6 +1023,7 @@ void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait, 
 
 void AOpenLegendScene::AnimateBodyGait(FBodyArt& Art, EMotionGait Gait, bool bHoldGait, bool bForce)
 {
+    if (!Art.Mutable) return;
 #if !UE_BUILD_SHIPPING
     if (&Art == &OwnArt && DevGaitOverride.IsSet())
     {

@@ -45,14 +45,15 @@ def sha256_file(path: Path) -> str:
 
 
 def subprocess_env(extra: dict[str, str] | None = None) -> dict[str, str]:
-    """Build subprocess environment with bytecode suppression and standard macOS binary paths."""
+    """Build subprocess environment with bytecode suppression and standard POSIX binary paths."""
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    std_bins = ["/opt/homebrew/bin", "/usr/local/bin"]
-    cur_path = env.get("PATH", "")
-    missing = [p for p in std_bins if p not in cur_path.split(":")]
-    if missing:
-        env["PATH"] = ":".join(missing + ([cur_path] if cur_path else []))
+    if sys.platform != "win32":
+        std_bins = ["/opt/homebrew/bin", "/usr/local/bin"]
+        cur_path = env.get("PATH", "")
+        missing = [p for p in std_bins if p not in cur_path.split(":")]
+        if missing:
+            env["PATH"] = ":".join(missing + ([cur_path] if cur_path else []))
     if extra:
         env.update(extra)
     return env

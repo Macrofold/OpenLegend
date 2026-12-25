@@ -1042,6 +1042,8 @@ def build(options):
         raise ValueError("Local art inputs need a full-art Development build.")
     if options.without_art and options.combat_fit_plan:
         raise ValueError("Combat fit export requires the selected artwork.")
+    if options.without_art and options.ue5_character_studio:
+        raise ValueError("Mutable character staging requires the selected artwork.")
     engine = options.engine.expanduser().resolve(strict=True) / "Engine"
     version_file = engine / "Build" / "Build.version"
     version = json.loads(version_file.read_text(encoding="utf-8-sig"))
@@ -1050,7 +1052,10 @@ def build(options):
     platform_directory = engine / "Binaries" / target
     uat = engine / "Build" / "BatchFiles" / launcher
     uat_assembly = engine / "Binaries" / "DotNET" / "AutomationTool" / "AutomationTool.dll"
-    for path in (uat, uat_assembly, platform_directory / editor_path):
+    required_binaries = [uat, uat_assembly, platform_directory / editor_path]
+    if options.ue5_character_studio is not None and target == "Win64":
+        required_binaries.append(platform_directory / "UnrealEditor-Cmd.exe")
+    for path in required_binaries:
         if not path.is_file():
             raise ValueError(f"Install or build the native Unreal editor and AutomationTool first. Missing {path}")
 
@@ -1128,7 +1133,7 @@ def build(options):
             receipt["outputFiles"] = files(package)
             package.rename(output / "package")
         receipt["outcome"] = "built"
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
         receipt["failure"] = str(error)
         raise
     except KeyboardInterrupt:
@@ -1158,7 +1163,7 @@ def main():
     parser.add_argument("--revision", default="HEAD", help="Commit containing the Unreal project")
     try:
         build(parser.parse_args())
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
     except KeyboardInterrupt:
         parser.exit(130, "Build interrupted.\n")
