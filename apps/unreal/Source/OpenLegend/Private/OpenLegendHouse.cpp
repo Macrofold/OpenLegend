@@ -22,6 +22,7 @@ constexpr double Grid = .25;
 // Small enough for a shed, large enough to stand in.
 constexpr double ShortestSide = 2.;
 constexpr double CheckDelay = .18;
+constexpr double BusyDelay = 1.;
 // A press that travels this far draws the room in one drag.
 constexpr double DragMeters = 1.;
 constexpr double StartTimeout = 12.;
@@ -518,6 +519,7 @@ void FOpenLegendHouse::AcceptCheck(int32 Code, const FObject& Result)
     {
         // Somebody else finished a part while this was on its way. The next view brings the new revision.
         if (Code == 409) return Recheck(CheckDelay);
+        if (Code == 503) return Recheck(BusyDelay);
         Refusal = String(Result, TEXT("message"));
         if (Refusal.IsEmpty()) Refusal = TEXT("Could not check this plan.");
         bChecked = false;
@@ -597,7 +599,8 @@ void FOpenLegendHouse::FinishCommand(const FObject& Command, TOptional<bool> Acc
 {
     if (!Submitted || Submitted != Command) return;
     Submitted.Reset();
-    if (Accepted.Get(false))
+    // A lost answer is not a refusal. The work may have begun, and the next views show it.
+    if (Accepted.Get(true))
     {
         Work = EWork::Under;
         WorkSince = FPlatformTime::Seconds();
@@ -722,7 +725,8 @@ FText FOpenLegendHouse::Status() const
     if (Work != EWork::None)
     {
         const auto Label = String(Object(Object(View(), TEXT("player")), TEXT("action")), TEXT("label"));
-        return Label.IsEmpty() ? Say(TEXT("Getting started…")) : FText::FromString(Label);
+        if (!Label.IsEmpty()) return FText::FromString(Label);
+        return Say(bSawAction ? TEXT("Just a moment…") : TEXT("Getting started…"));
     }
     if (bPlanProblem) return FText::FromString(Problem);
     if (!Refusal.IsEmpty()) return FText::FromString(Refusal);

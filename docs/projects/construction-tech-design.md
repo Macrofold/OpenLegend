@@ -101,7 +101,7 @@ A part is one unit of one carried item. The family maps each role to an item def
 ## Following one step from click to house
 
 1. **Draw.** The client keeps the draft and draws four plain wall sheets at once. When the room is finished or changed it sends the plan to the preview read the camp already uses (`BoundaryPreview`).
-2. **Check.** The server runs `layout`, then asks the spatial owner once whether every post has ground and every piece is clear. It returns each part's `PartFrame`, whether its step is ready, what is wrong in words, and the materials needed and carried. Nothing is saved.
+2. **Check.** The server runs `layout`, then asks the spatial owner once whether every post has ground and every piece is clear. It returns each part's `PartFrame`, whether its step is ready, what is wrong in words, and the materials needed and carried. A bad spot is reported before missing materials, so nobody gathers everything for a place that never fits. Nothing is saved.
 3. **Build.** The client sends a `construction` command with a `BoundaryPlan::Building`. A new site sends the plan. An existing one sends its contact, revision and optionally a step.
 4. **Prepare.** `building::prepare` finds the step, picks the actor's own carried items, and returns the same prepared record the camp uses: work points, posts to check for ground, pieces to check for space, materials, seconds and label.
 5. **Walk, work and finish.** The existing `assemble` action does this. `prepare` runs again at the end against the world as it then is. The items first chosen are reused, so the choice can't shift during work.

@@ -207,8 +207,9 @@ pub(crate) fn prepare<'a>(
     let needed = step.slots.iter().filter_map(|index| plan.slots.get_index(*index))
         .filter(|(id, _)| !standing.contains(id.as_str())).collect::<Vec<_>>();
     let work = admitted.map(|(_, work)| work);
-    let (materials, parts) = match choose(state, &now, &needed, work, budget)? {
-        Ok(chosen) => chosen,
+    let (materials, parts, lacking) = match choose(state, &now, &needed, work, budget)? {
+        Ok((materials, parts)) => (materials, parts, None),
+        Err(refused) if work.is_none() => (Vec::new(), Vec::new(), Some(refused)),
         Err(refused) => return Ok(Err(refused)),
     };
     if work.is_some_and(|work| work.physical_life != now.person.physical_life().unwrap_or(0) || work.materials != materials) {
@@ -249,7 +250,7 @@ pub(crate) fn prepare<'a>(
     Ok(Ok(PreparedBoundary {
         family: now.family, work_points, supports,
         solid: SolidSpace { pieces, moving, support: site.surface_id.clone() },
-        fitted_pieces, materials, lowered_source: None,
+        fitted_pieces, materials, lacking, lowered_source: None,
         seconds: rules.seconds[&step.kind], label: rules.labels[&step.kind].as_str(),
         edit: PreparedEdit::Building(Fitting { rules, plan: now.plan, step: step.id.clone(), parts }),
         _funding: funding,

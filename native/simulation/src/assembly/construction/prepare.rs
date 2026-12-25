@@ -62,6 +62,9 @@ pub(crate) struct PreparedBoundary<'a> {
     /// them. Any others only need to be free of solid things.
     pub fitted_pieces: usize,
     pub materials: Vec<MaterialUse>,
+    /// New work can't start without this. The place is still worth checking
+    /// first, or someone gathers everything for a spot that never fits.
+    pub lacking: Option<&'a crate::worlds::InstalledActionMessage>,
     pub lowered_source: Option<&'a str>,
     pub seconds: f64,
     pub label: &'a str,
@@ -519,7 +522,7 @@ fn prepare_camp<'a>(
     let solid = SolidSpace { pieces: shapes, moving: ignore, support: work_site.surface_id };
     let edit = PreparedEdit::Camp(CampEdit { rules, parts: actual_parts, topology, visuals });
     Ok(Some(PreparedBoundary { family: &installed.pin, edit, work_points, supports,
-        fitted_pieces: solid.pieces.len(), solid, materials, lowered_source, seconds, label, _funding: funding }))
+        fitted_pieces: solid.pieces.len(), solid, materials, lacking: None, lowered_source, seconds, label, _funding: funding }))
 }
 
 pub(super) fn integrity_key(role: BoundaryRole) -> Option<&'static str> {

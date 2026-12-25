@@ -11,6 +11,9 @@ pub(super) struct PendingBoundary {
     points: Vec<PlacementStance>,
     work: BoundaryWork,
     seconds: f64,
+    /// Every post stands within the building's own patch of ground.
+    grounded: bool,
+    lacking: Option<Outcome>,
     _storage: ByteReservation,
 }
 
@@ -53,6 +56,10 @@ impl CommandCursor {
             prepare::PreparedEdit::Camp(_) => boundary.fitted_pieces,
             prepare::PreparedEdit::Building(_) => 0,
         };
+        let ground = core.state.installed.geometry.spatial.surfaces.iter().find(|patch| patch.id == plan.site().surface_id);
+        let grounded = boundary.supports.iter().all(|post| ground.is_some_and(|patch| {
+            (patch.min_x..=patch.max_x).contains(&post.point.x) && (patch.min_z..=patch.max_z).contains(&post.point.z)
+        }));
         let mut question = GeometryQueries::new(self.binding);
         if let BoundaryPlan::Grounded { root_id: None, site, .. } = plan.as_ref() {
             let mut lookup = site.clone();
@@ -82,6 +89,8 @@ impl CommandCursor {
             work: BoundaryWork { plan: *chosen, physical_life: actor.physical_life().unwrap_or_default(),
                 point: None, lowered_source: boundary.lowered_source.map(str::to_owned), materials: boundary.materials },
             seconds: boundary.seconds,
+            grounded,
+            lacking: boundary.lacking.map(|message| message.outcome(false)),
             _storage: boundary._funding,
         };
         if raised > 0 && !crate::movement::clear_construction_space(
@@ -103,14 +112,16 @@ impl CommandCursor {
         &mut self, core: &mut CoreMutation<'_>, answer: GeometryAnswers,
     ) -> Result<Progress, ExecutionError> {
         self.queries = None;
-        let PendingBoundary { points, mut work, seconds, mut _storage } =
+        let PendingBoundary { points, mut work, seconds, grounded, lacking, mut _storage } =
             self.boundary.take().ok_or(ExecutionError::Invariant)?;
         let contacts = points.len();
         let supports = answer.standing.len().checked_sub(contacts).ok_or(ExecutionError::Invariant)?;
         let blocked = answer.sight.contains(&false) || answer.solid_spaces != [true];
         if blocked || answer.standing[..supports].contains(&false) {
-            // Posts are part of the checked space, so clear posts that still fail stand on uneven ground.
-            self.refuse(place_refusal(core.state, &work.plan, if blocked { "in-the-way" } else { "not-level" }));
+            // Posts are part of the checked space, so clear posts that still fail stand on uneven
+            // ground. Past the edge of the patch, the next slope also counts as something solid.
+            let code = if blocked && grounded { "in-the-way" } else { "not-level" };
+            self.refuse(place_refusal(core.state, &work.plan, code));
             return self.drive(core, None);
         }
         let eligible = points.into_iter().zip(answer.routes)
@@ -122,6 +133,10 @@ impl CommandCursor {
                 ))
             });
         let route = choose_work_route(eligible, &self.budget)?;
+        if let Some(lacking) = lacking && !matches!(route, WorkRoute::NoRoute) {
+            self.refuse_outcome(lacking);
+            return self.drive(core, None);
+        }
         let id = self.command.envelope().id.clone();
         let action = match route {
             WorkRoute::Reached(WorkCandidate { stance, contact: WorkContact::Point(point) }, path) => {
