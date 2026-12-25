@@ -2,7 +2,7 @@
 
 ## State
 
-Stage 2, explore. Three concepts created and inspected; **none selected**. Not archived to S3 (the AWS sign-in had expired), not modelled, not in the game.
+Mike chose to take **all three** concepts forward (2026-12-24). Corrected reference views exist for each and were inspected; he has not reviewed them yet. No 3D model, nothing in the game, and **not yet archived to S3**: this network's address is not on the asset database's access list.
 
 ## Brief
 
@@ -32,22 +32,44 @@ Viewed in a browser only; nothing was downloaded or uploaded to a generator.
 
 Comparison sheet `review/explore-sheet.png`: `430dafb18e27d7040de4d68142c3bd265975c469d6c484a208686f7895c3e0ac`.
 
-## Interpretations and defects to fix after a pick
+## Defects found in the concepts
 
-- **c01:** the cross-pin shows in both the face and edge views, though one pin can only show in one. The socket's rolled seam is missing. The head is about 36 cm with its socket against 24 cm asked; that matches the Met spear, so size needs a decision. The foot ring sits at the end in one view and above it in the other.
-- **c02:** the point became a wide, blunt leaf blade instead of the plain long taper requested. The first rawhide wrap sits beside the head in the close view but well behind it in the full view.
-- **c03:** about 21 cm of flint shows against 13 cm asked, long and fragile for real use. The split in the pole appears in both face and edge views. The pole bends slightly near the foot.
+- **c01:** the cross-pin showed in both the face and edge views, the socket seam was missing, and the foot ring moved between views.
+- **c02:** the point was a wide, blunt leaf blade instead of a plain long taper, and one wrap changed position.
+- **c03:** the flint was about 21 cm long instead of 13, the split showed from both sides, and the pole bent.
 
-## Recommendation
+The [views below](#reference-views) correct these. Agent recommendation before the choice was c01; Mike chose all three.
 
-Agent-recommended, not owner-selected: **c01**. The spear is found rather than crafted, so an iron head sets it apart from the stone, wood and cord tools made at camp. Its simple symmetrical head also suits the [straight-axis build route](../../../docs/production-workflows/art-flows/3d-props-and-objects.md#2-weapons-tools-and-handheld-equipment). Choosing it would call for a small item-description change, since "a long wooden spear" omits the iron head.
+## Reference views
+
+One agent per spear, all on the coordinating model. Images are in `views/c01`, `views/c02` and `views/c03`; every attempt is kept. `review/views-sheet.png` shows them together.
+
+| Spear | Front | Edge | Back | Handhold | Foot | Full length |
+| --- | --- | --- | --- | --- | --- | --- |
+| c01 iron | `v03-head-front` | `v02-head-edge` | `v02-head-back` | `v01-grip` | `v01-foot` | `v03-full` |
+| c02 wood | `v03-head-front` | `v01-head-edge` | `v02-head-back` | `v01-grip` | `v03-foot` | `v02-full` |
+| c03 flint | `v01-head-front` | `v03-head-edge` | `v02-head-back` | `v02-grip` | `v03-foot` | `v01-full` |
+
+**Sizes:** 2.10 m overall, main handhold 1.10 m from the tip. c01 head 36 cm with socket; c02 tapers over 35 cm; c03 shows about 13 cm of flint, 5.4 cm wide and 1 cm thick.
+
+**Local retouches, no model used:** c02 front and back knots, foot join and full-view knots; c03 handhold and foot wraps shortened; c01 full view rebuilt with the accepted head and leather.
+
+**Use with care in 3D:**
+
+- **All full-length views:** proportions only. Their wood does not match the close views.
+- **c01 iron surface:** use the views for shape and take the surface from `concepts/c01.png`. Two correction rounds left a crackled, scaly skin that the concept does not have, and each further edit made it stronger. The back view's edge is also too finely chipped.
+- **c01 blade:** about 2.6 cm thick at the ridge, as in the concept, which is heavy for a real spearhead.
+- **c02 foot:** flakier than the wood near the point.
 
 ## Cost
 
-Balance 1,713.75 → 1,707.25 Higgsfield credits: 6.5 credits, about $0.25–0.32 at the Plus plan's value. Two GPT Image 2.5 jobs were refused by Higgsfield's content filter with status `nsfw` and refunded: the first c01 wording, and c03 after plainer wording ("pole", "foot end") had cleared c01 and c02. c03 then used the second image model named in [Tools](../../../docs/production-workflows/art-flows/tools.md#higgsfield).
+Balance 1,713.75 → 1,612.75 Higgsfield credits: **101 credits, about $3.94–4.95** at the Plus plan's value, inside the $10 task budget. Concepts cost 6.5; views cost 35 for c01, 28 for c02 and 31.5 for c03. Refused jobs were refunded.
+
+The content filter refused several plain descriptions with status `nsfw`. What passed on GPT Image 2.5: an honest archaeology description, a flat outline guide as the first image and a small material crop as the second. c03's concept used Nano Banana 2.1; under Mike's later [rule on art models](../../../.agents/rules/swarming/creative.md#never-use-a-lower-model-for-art), its views used GPT Image 2.5 only.
 
 ## Resume
 
-- **Working files:** `OpenLegend-art/2026-12-24-lookout-spear/study/` on Mike's external drive `Extreme SSD 1`, holding `concepts/` (images, prompts, job records, refused attempts) and `review/` (sheet and its script).
-- **Before archiving:** Mike signs in with `aws login --profile openlegend --region us-east-2`, then publish to private `art-studies`.
-- **Next:** Mike picks a direction. Then fix its listed defects while making the clean reference views. A finished held weapon also needs the approved body's hand for the grip check; that file was not found on this Mac.
+- **Working files:** `OpenLegend-art/2026-12-24-lookout-spear/study/` on Mike's external drive `Extreme SSD 1`: `concepts/`, `views/` and `review/`.
+- **Before archiving:** Mike allows this network's address on the [asset database](../../../docs/asset-workflow.md#add-a-person-or-a-computer), then publish to private `art-studies`.
+- **Next:** Mike reviews the views, then approves 3D work. Build each pole in Blender and use generated detail only for heads and wraps. A finished held weapon also needs the approved body's hand for the grip check; that file was not found on this Mac.
+- **Open:** how three spears are used in the game, which defines only one Lookout spear. c01 and c03 need their own item text, since "a long wooden spear" fits only c02.
