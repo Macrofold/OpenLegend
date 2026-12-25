@@ -159,7 +159,7 @@ Follow the [demo and expansion plan](../projects/procedural-landscapes-feature-s
 
 **Sample checklist.** Record the demo’s working methods as you go. Use the [approval workflow](../production-workflows/unreal/landscapes.md#approve-an-environment-sample) as each activity becomes available. Samples can share locations. None needs separate approval before the demo.
 
-- [ ] **Natural landscape.** Use [AD09’s hearth-to-ford walk](#ad09--landscape-and-asset-comparisons) for terrain, ground materials, vegetation, rock, water and lighting.
+- [ ] **Natural landscape.** Use [AD09’s hearth-to-ford walk](#ad09--landscape-and-asset-comparisons) for terrain, ground materials, vegetation, rock, water and lighting. When choosing trees and rocks, favor ones that can later show a [cut, a fall, a log and a stump](../features/destructible-environment/what-players-see-and-hear.md). This is not required for the demo.
 - [ ] **Contrasting landscape.** Apply the same rules to a rocky woodland hillside with a stream and overlook. Check how they adapt to different geography.
 - [ ] **Construction.** Build a medieval woodland cottage and enclosed yard with timber framing, stone foundations, plaster and a tiled or thatched roof. Check ground contact, weathering, working doors and windows, lighting, weather protection, collision and navigation. Demonstrate [construction and destruction](needs-design.md#nd07--editable-buildings-that-become-usable-homes). After approval, generate a visibly different farmhouse from the same modular kit.
 - [ ] **Interiors.** Furnish the cottage. Check material detail, everyday clutter, usable objects, indoor lighting and camera movement through the doorway.

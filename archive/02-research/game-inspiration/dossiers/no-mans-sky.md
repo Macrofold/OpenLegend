@@ -1231,6 +1231,16 @@ No Man's Sky's launch loneliness was partly structural: aliens were often reward
 
 Open Legend should treat persistent actors and institutions as **anchors of generated space**. A world feels less interchangeable when the same people remember what happened there.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Official changes, version 2.2.** The [Synthesis notes](https://www.nomanssky.com/synthesis-update/) say terrain edits made with the tool inside a base became protected from regeneration, like edits made by base parts. Before that, further digging elsewhere could remove them. The update also raised how many edits fit before the cap, fixed base parts using up edits that needed no protection, and added Flatten and Restore modes. Terrain edited around key community goals could now be undone by any player. The notes give no cap number.
+
+**Player evidence.** A [2021 Steam report](https://steamcommunity.com/app/275850/discussions/0/3092275748074322669) describes more than three years of base excavation disappearing in under an hour. By inspecting the save file, the player found nearly all of its 255 edit buffers filled with other players' base terrain, downloaded in the background on a busy planet. The author later reported that patch 3.73 appeared to stop it. This is one careful player test, not an official diagnosis. Another player in the thread gave up because their bases kept filling in.
+
+**Numbers.** Players quote caps of 5,000, 15,000 and 20,000 edits in Steam threads seen only as search excerpts. They conflict and may describe different versions or buffers. No official figure was found.
+
+**Interpretation:** A hidden edit budget that silently discards the oldest work breaks the promise of a base. If digging has a limit, refuse the next dig with a clear reason and never undo an accepted one. Store terrain once with the world, not in each visitor's save, so visiting someone cannot overwrite your land. Restore and flatten tools reduce both clutter and stored change. A public undo near shared places is a useful answer to nuisance digging.
+
 ## 33. Requirement and preservation check
 
 ### September 27 requirements-and-corrections audit

@@ -45,7 +45,7 @@ Start with one physical trunk and a separate, existing gatherable source.
 
 **Hunting and combat.** Compare [Main’s stag, stone screen and southern detour](../worlds/base/first-threat-encounter.md) with a hunting approach using existing animal behavior on the new ground. Keep a way around the encounter. Move into cover, step out and retreat. Check each participant’s sight and test [arrow interception](../features/physical-combat/attacks.md) from screened and open positions. A rock can intercept an arrow even when the archer sees the target. A clear shot can miss.
 
-**Follow-on experiment.** Try felling a designated tree where the world supplies the action, tool, work and yield. This is outside the first regional trial. Qualify a safe work stance and landing space. Cancellation before the cut leaves the tree standing. A successful cut can open a gap or leave a blocking log. Revisit after another actor tries the same action. Gathering fallen branches today does not cut the parent tree.
+**Follow-on experiment.** Try felling a designated tree where the world supplies the action, tool, work and yield. This is outside the first regional trial. Qualify a safe work stance and landing space. Cancellation before the cut leaves the tree standing. A successful cut can open a gap or leave a blocking log. Revisit after another actor tries the same action. Gathering fallen branches today does not cut the parent tree. The [destructible environment specification](../features/destructible-environment/README.md) now defines the full behavior: every reachable tree, how it falls, what it leaves and how it grows back. Use it for the experiment's rules. This experiment remains a way to learn before that work is delivered.
 
 ## A creator’s revision
 

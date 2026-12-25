@@ -1215,6 +1215,42 @@ A fresh audit against the explicit mechanics inventory found the dossier complet
 
 **Preservation check:** the earlier overview's core finding is retained: Minecraft gets enormous ownership from constrained reusable primitives. The granular mechanics study remains the canonical source for comparator/crafter/sculk/timing/archaeology/trim examples, and this dossier links rather than replaces it.
 
+## 32. Gathering, regrowth and destruction — December 25, 2026 addition
+
+Section 5 covers why tool tiers matter. This section records the exact gathering rules, what grows back, and what happens to land that many people share. Numbers come from the community-maintained Minecraft Wiki, read December 25, 2026, unless noted. They were not tested in play. "Java" and "Bedrock" are the two editions, which sometimes differ.
+
+### What the player does
+
+1. Hold the button on a tree trunk. The hand swings, a hit sound repeats and cracks spread until the block breaks. Releasing the button or looking at another block [resets the progress to zero](https://minecraft.wiki/w/Breaking).
+2. Each trunk block (a log) takes [3 seconds by hand, 1.5 with a wooden axe, 0.75 with stone, 0.5 with iron and 0.4 with diamond](https://minecraft.wiki/w/Log). Every tool drops the log, so the first tree needs nothing.
+3. Craft a pickaxe. Stone is different: without a pickaxe it still breaks, but slowly and with no drop. The rule is [hardness × 1.5 seconds with a tool that can harvest the block, hardness × 5 without](https://minecraft.wiki/w/Breaking). For stone, hardness 1.5, that works out to 7.5 seconds of bare-handed work for nothing.
+4. Harder ores add a [minimum tool tier](https://minecraft.wiki/w/Tiers): stone, iron or diamond. Below it the block breaks and drops nothing.
+5. Later, Efficiency V on a diamond pickaxe with the Haste II effect breaks stone [instantly](https://minecraft.wiki/w/Breaking). The last upgrade removes the wait altogether.
+
+### Trees, leaves and saplings
+
+Removing the bottom log does nothing to the rest of the tree. Logs have no support rule. Leaves do: they [decay when no log is within 6 blocks in Java or 4 in Bedrock](https://minecraft.wiki/w/Leaves), and decaying leaves have the same drop chances as leaves broken by hand. That is 5% for a sapling, or 2.5% for jungle trees. A tree cut completely therefore tidies itself and often pays back a seedling. A tree cut halfway stays in the air.
+
+Nothing replants itself. The player must place the sapling on suitable soil. It then passes through [two growth stages, needs light level 9 in the block above, and needs clear space](https://minecraft.wiki/w/Sapling): at least 5 blocks above an oak and 14 above a giant spruce. The two stages look identical, so a blocked sapling gives no visible reason. Bone meal has a [45% chance per use](https://minecraft.wiki/w/Bone_Meal) of advancing a stage. Growth uses random updates; in Java the [median gap between updates to one block is 47.3 seconds](https://minecraft.wiki/w/Tick), with wide variation. The change from sapling to full tree is instant.
+
+Players turn these rules into farms. The wiki documents a dark oak design producing [21,000 to 36,000 logs per hour](https://minecraft.wiki/w/Tutorial:Tree_farming), and faster designs using explosives. It also warns that packed trees return fewer saplings each because they share a canopy.
+
+### Rock and ore
+
+Ore does not grow back. The supply is refreshed by distance: the default border is about [30 million blocks out](https://minecraft.wiki/w/World_boundary) in each direction. Each ore has its own range of heights, and in Java some ore blocks are [skipped where they would touch open air](https://minecraft.wiki/w/Ore_(feature)), so digging can reveal more than walking through caves. For version 1.18 (2021), Mojang said its ore changes followed from its new world height and caves, and took [several months of tuning with community feedback](https://www.minecraft.net/en-us/article/caves---cliffs-part-ii-the-features).
+
+### What goes wrong and what players say
+
+- **Floating treetops.** PC Gamer's Chris Livingston, ranking tree chopping across survival games in [January 2017](https://www.pcgamer.com/uk/chopping-down-trees-in-survival-games-ranked-from-worst-to-least-worst), complained about "dumb floating tops-of-trees" left everywhere. Players have repeatedly asked for falling trees on Mojang's feedback site, while [some reply that they like floating trees or use them as scaffolding](https://feedback.minecraft.net/hc/en-us/community/posts/360061252512-Floating-trees) (search excerpts only; the site did not serve the page).
+- **Mods answer the demand.** [FallingTree](https://modrinth.com/mod/fallingtree) had 13.7 million downloads on Modrinth alone on December 25, 2026. Its four modes range from instant felling to an animated fall that leaves blocks on the ground. It can charge tool wear for the whole tree, slow the cut for bigger trees, and switch off while the player crouches.
+- **Shared land wears out.** The shared-server cases are in the [Vintage Story and shared-server study](../../../../docs/research/natural-resources-and-destruction/archive/2026/2026-12-25-vintage-story-and-shared-servers.md).
+
+### Why it works this way
+
+No Mojang statement explaining floating trees was found. A secondary account of lead designer Jens Bergensten's internal design document lists [interacting with one block at a time](https://gamedesignskills.com/game-design/minecraft/) as a core principle, which would argue against felling a whole tree with one cut. Bergensten has also said that [bad things should be something the player caused or could have prevented](https://www.gamesradar.com/games/open-world/minecraft-devs-want-to-avoid-treating-players-in-a-way-that-feels-unfair-so-mojangs-guiding-principle-is-that-bad-things-happen-but-theyre-technically-the-players-fault). The document itself was not read.
+
+**Interpretation:** Four lessons transfer. First, partly finished work needs a settled result: if a tree can be abandoned halfway, the world fills with the evidence. Second, seedlings that return during ordinary cutting make replanting cheap, but the player still has to choose it. Third, a blocked seedling should say why it is not growing. Fourth, "breaks but gives nothing" teaches tool tiers only once; in a world where rock never returns, it would also destroy a finite resource by mistake, so a wrong tool should fail to bite instead. The counterexample is that Minecraft succeeds with floating trees and no regrowth. Its nearly endless map absorbs the damage, and a bounded shared world does not have that escape.
+
 ## Sources
 
 <a id="mc01"></a>**MC01 — [Minecraft Java Edition 26.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3).** Mojang Java Team, 2026-09-15. Current Wilderness Bound release reference.

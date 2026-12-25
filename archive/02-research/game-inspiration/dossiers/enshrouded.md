@@ -709,6 +709,18 @@ For a released game with supported customer saves, a useful question is whether 
 - Enshrouded's released-product migration obligations treated as permission to change Open Legend's development policy;
 - small-group co-op evidence treated as validation for a many-player shared world.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Players chop trees, mine voxel ground for soil, stone and ore, and use explosives for larger holes. The character [snaps to a tree](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302247671) when chopping starts, a feature still being tuned in the November 2, 2026 patch. Update 7 (November 10, 2025) [cut the stamina cost](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1815580768392038) of the first harvesting tools so players need fewer long pauses. Tree health, hit counts and falling-tree damage were not found.
+
+**What comes back.** Changes inside a Flame Altar's area are permanent while the altar burns. Changes outside reset after 30 minutes or a restart, according to the [wiki](https://enshrouded.wiki.gg/wiki/Flame_Altar), which lists at most 16 altars and areas from 40 to 160 units per side. The official [February 2024 note](https://enshrouded.com/en-US/news/changelog-for-patch-1-v0701) set the 30-minute timer and says a place resets only when no player is nearby. Older forum posts give two or three hours. Players also report that trees and ore [do not return inside an altar's area](https://steamcommunity.com/app/1203620/discussions/0/4302697419063017900). Players plant tree seedlings at home, and release 1.0 made [large plants and trees grow more slowly](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1846651706674432) than small ones.
+
+**What goes wrong.** New players lose [tunnels](https://steamcommunity.com/app/1203620/discussions/0/4206993868014070862) and emptied mines without expecting it. In January 2025 a visual update made Revelwood trees larger, they pushed into player bases, and the studio [reverted it](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1790214123053051) the next day. Servers can also forbid visitors from chopping trees inside a base.
+
+**What players say.** Some call the reset [immersion-breaking](https://steamcommunity.com/app/1203620/discussions/0/4142816945494984778); others value endless nearby resources. Forum users explain the reset by save size and performance. No developer statement giving that reason was found.
+
+**Interpretation:** (1) Tell players before they dig whether the change will last. (2) Changing the size of an existing tree changes the world for anyone who built beside it. (3) Permission to cut trees belongs with permission to build. **Counterexample:** the reset solves shared-server depletion cheaply, but it contradicts a promise that a felled tree stays felled.
+
 ## R14 — sources, preservation, route and requirement map
 
 ### Prior-owner / preservation check

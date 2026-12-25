@@ -172,6 +172,20 @@ R01: §1; R02–R03: §§2–6; R04: §§1, 3–6, 10; R05: §7; R06: §§5, 8; 
 
 Both earlier repository owners were read completely and remain **unchanged**. Their flooded cabin, mobility, Terraspark, novice combination, pylon disagreement, Shimmer, edited Steam accounts and collaboration passages remain in their original locations with annotations. This pass explicitly qualifies the old pylon rule rather than silently deleting it. The [2024 retrospective](https://www.youtube.com/watch?v=MUtkCXPHggI) remains an **unwatched viewing route**; no scene timestamps or new firsthand gameplay are claimed. This relevant-owner preservation check is not the separate seven-file packet-wide P01 audit.
 
+## 14. Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** The player swings an axe at the base of a tree. Cutting the lowest center tile [brings down the whole tree](https://terraria.wiki.gg/wiki/Trees), and wood drops at one or two units per tile. A cut higher up removes only the part above, and the remaining trunk never regrows. Leaves may drop acorns.
+
+**What comes back.** A planted acorn becomes a sapling, then a full tree in one step after a random delay. It needs suitable ground at surface level or higher, 9–20 tiles of clear height, space at the sides and at least three open tiles between saplings. Light and rain do not matter. The wiki gives the rules but no growth-time range. Its code notes cover 1.4.4.5–1.4.5.8, while the page now lists 1.4.6.2 as current desktop, later than the baseline in section 1. Ore renewal was not checked for this section.
+
+**Wrong tools.** Below the required pickaxe strength, a block [takes no damage at all](https://terraria.wiki.gg/wiki/Pickaxe_power), however long the player tries. Nothing is wasted. Examples are 65% for Hellstone, 100% for Cobalt and 200% for Chlorophyte.
+
+**How repetition was reduced.** Version 1.4.4 added the [Axe of Regrowth](https://terraria.wiki.gg/wiki/Axe_of_Regrowth), an early-game axe that replants each felled tree without using an acorn. Before that, replanting was a separate chore. No developer explanation of the change was found.
+
+**Protection.** The tiles directly under a standing tree cannot be destroyed, so digging never leaves a tree hanging.
+
+**Interpretation:** Fell the whole tree from one low cut, make an insufficient tool fail without destroying the material, and let better equipment remove the replanting chore instead of only raising speed. The counterexample is the partly cut trunk that never regrows: harmless in a private 2D world, but permanent clutter in a shared one. Protecting the ground under trees is also a shortcut that a world with soil digging should replace with a real consequence, such as the tree toppling.
+
 ## Sources and access boundaries
 
 Accessed September 26, 2026. Official-wiki content is community-maintained rules documentation, not our runtime test. Several substantive bodies were returned through indexed search after direct-page failures. Native mechanics are not sourced from invented footage. Source aliases are local to this dossier.

@@ -13,6 +13,7 @@ Research informs decisions; it grants no implementation or spending authority. C
 - [Character model selection](character-models/selection.md): proposed Cognition Lab panel, pinned research, current hosted candidates and evidence limits; no executed quality ranking.
 - [Game inspiration and case studies](../../archive/02-research/game-inspiration/README.md): source dossiers and [cross-game synthesis](../../archive/02-research/game-inspiration/synthesis/README.md) at their established paths; design proposals retain their own authority.
 - [Engine and runtime applications](../engine-research-guide.md): connects the [engine studies](../../research/README.md) to existing design questions, subsystem owners and evaluation work.
+- [Natural resources and destruction](natural-resources-and-destruction/README.md): how other games and real woodland work handle felling, regrowth, rock, collapsing buildings and changing ground. It informs the [destructible environment](../features/destructible-environment/README.md).
 - [Procedural environments](procedural-generation/README.md) explores how terrain, settlement and signs of use could shape a journey and survive later changes.
 - [Existing source research](../../archive/02-research/): historical sources indexed in place, read only for a relevant question.
 

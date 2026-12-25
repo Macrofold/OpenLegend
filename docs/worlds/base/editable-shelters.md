@@ -258,6 +258,8 @@ All four parts remain solid at positive integrity and lose their solid shape at 
 
 Repair only a surviving ordinary/access panel or gate. Repairing an access panel preserves its authored opening; it cannot fill the opening or turn the item into a solid panel. It cannot repair posts, rails, a destroyed item or canopy cloth. Replacement uses normal dismantle/manufacture/rebuild. Attack targets only the selected camp boundary parts: the existing canopy/cloth damage family is not silently generalized. Roof condition/rain remain their current non-punitive rules. No automatic damage over absence, repair-on-load, free initial stock or material refund is added.
 
+**Planned addition.** Under the [destructible environment](natural-resources.md#falling), a falling tree is also a structural impact and can break these parts. Their integrity and salvage stay as listed. Until the planned flint axe and stone maul have damage values of their own, they count as a stone tool here.
+
 Light wattle destruction/lost support uses an explicitly harmless nonblocking salvage placement, preserving surviving actual parts and their condition with assembly-use claims. This is a selected coarse collapse outcome; it supplies no heavy-beam, falling-roof or occupied-floor behavior. Deliberate dismantling returns intact parts at their current condition without destruction salvage. Damaged items never become pristine when carried, installed, transferred or restored. A held impact that would destroy a part refuses before damage if the resulting protected parts and salvage would exceed the installed allowance. Recheck at contact; reclaiming lowered material makes room without deleting it.
 
 ### Authority and first-playable exposure

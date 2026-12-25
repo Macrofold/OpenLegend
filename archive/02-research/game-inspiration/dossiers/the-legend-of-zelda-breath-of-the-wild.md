@@ -149,6 +149,16 @@ The disagreement is informative rather than something to average away. Systems t
 
 **Use a small systemic prototype to test combinations.** The documented prototype tested whether interactions produced interesting decisions before final visual polish. An Open Legend experiment could compare the same situation under a few coherent rules and inspect clarity, surprise and failure recovery. It need not reproduce this game's art, copyrighted setting or proprietary engine.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What breaks (community documentation).** Thickness is the visible rule for trees. [Thin and medium trees can be felled](https://zeldawiki.wiki/wiki/Tree) by a sharp weapon, bomb or lightning; thicker ones cannot. A felled tree becomes a log that can be rolled, floated, laid as a bridge or broken again into wood. The [woodcutter's axe](https://zeldawiki.wiki/wiki/Woodcutter%27s_Axe) has a hidden sevenfold damage bonus against trees. [Ore deposits](https://zeldawiki.wiki/wiki/Ore_Deposit) break to weapons or bombs, hammers need fewer hits, and the same ore marks a Talus's weak spot.
+
+**Why it is one state change, not a simulation (press analysis).** [Shacknews](https://www.shacknews.com/article/99265/how-breath-of-the-wild-challenged-conventions-in-zelda-games) explains that the game treats a tree as a tree until it falls, then as a log with new properties such as floating. In the 2D prototype shown at GDC 2017, [a felled trunk crossed a river](https://www.thumbsticks.com/gdc-17-breaking-conventions-breath-of-the-wild) without any authored puzzle.
+
+**What comes back, and a source conflict.** Zelda Wiki's ore page says broken deposits return at a Blood Moon. The datamined [ZeldaMods respawn page](https://zeldamods.org/wiki/Object_respawning) instead lists ordinary, rare and luminous deposits under random revival. Every 60 seconds each eligible flag has a 1% chance of resetting, normally only while the player is outside that object's map area (a grid of 1,000-unit squares). Zelda Wiki's own [Blood Moon page](https://zeldawiki.wiki/wiki/Blood_Moon) also says materials are not restored by it. The random rule is better supported. Some breakable rocks and cracked walls are listed as never reviving. A respawn rule for felled trees was not found.
+
+**Interpretation:** Make the break limit visible in the object itself, here trunk thickness. Give the fallen object its own uses before it becomes an inventory material. Restore common resources out of sight, while obstacles that open a route can stay open. A single-player reset does not by itself suit a shared world, where another person may be standing nearby.
+
 ## 11. Coverage, preservation and study routes
 
 | Requirement | Substantive owner |

@@ -795,6 +795,18 @@ This is unusually relevant to Open Legend: extensibility is valuable, but **not 
 - PvP raid rules in relationship-centric worlds without explicit consent/governance;
 - Stunlock's protected vampire characters, Vardoran, art, boss designs or narrative.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Players cut trees and break rocks with weapon-tools, then build only inside marked territories. Trees also cast life-saving shade. One guide advises leaving a line of them along the route home. [IBTimes guide](https://www.ibtimes.com/v-rising-guide-5-essential-tips-early-game-3511643) Cutting too much therefore makes daytime travel harder.
+
+**What comes back.** Trees and minerals return in the open world. Players say they do not return on claimed castle floor. [Steam, March 2023](https://steamcommunity.com/app/1604030/discussions/0/3790380616233860746/) Stunlock described a large set of placement rules that decides where rocks, trees and bushes may appear, partly so that a tree does not grow through a castle floor. Those rules had to be rebuilt when castles gained several storeys. [Dev Update 18, March 2023](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5070528810292798205) Exact regrowth times and node health were not found.
+
+**What goes wrong.** Trees just outside the claimed edge can grow back through walls. In one February 2025 thread a player could not build on the tile where the tree stood. A fence and garden along the edge kept it away, although a stone wall had not. [Steam](https://steamcommunity.com/app/1604030/discussions/0/600769927810422030/) Planted trees have also become stuck in planters, blocking both growth and removal. [1.0 Hotfix 1, May 2024](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5768625435398332606)
+
+**Who may break a castle.** Server owners choose always, never or restricted hours for castle damage. Separate choices control whether castle hearts can be destroyed or taken. [GPORTAL](https://www.g-portal.com/wiki/en/how-do-i-enable-disable-castle-damage-on-my-v-rising-server) In October 2022 Stunlock planned to cut the official raid window from 6 hours to 4 to make defence easier. [Developer post](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/4714731755412166398)
+
+**Interpretation:** Give trees a use while standing. Test a seedling's full-grown width against nearby walls, not only its planting spot. Treat permission to damage buildings separately from the physics of breaking them. The counterexample is no regrowth on floors: it keeps castles tidy, but a player who paves around a grove gets a permanent effect from a floor plan. That may be too strong for a shared forest.
+
 ## R14 — sources, preservation, route and requirement map
 
 ### Prior-owner / preservation check

@@ -2,7 +2,7 @@
 
 ## Ground travel and map sharing
 
-**Bundled tuning for [navigation](../../features/navigation/README.md).** Keep ordinary firm ground at the traveler's established pace. Start with the following provisional factors for an ordinary walker. A maintained road should earn its advantage without slowing familiar open ground. An authored stretch of difficult woodland can matter even if the visible trees are purely decorative.
+**Bundled tuning for [navigation](../../features/navigation/README.md).** Keep ordinary firm ground at the traveler's established pace. Start with the following provisional factors for an ordinary walker. A maintained road should earn its advantage without slowing familiar open ground. An authored stretch of difficult woodland can matter even if the visible trees are purely decorative. [Fallen trunks, crowns and heavy loads](natural-resources.md#moving) have their own planned speeds.
 
 | Ground underfoot                        |     Relative speed | Consequence                                                           |
 | --------------------------------------- | -----------------: | --------------------------------------------------------------------- |

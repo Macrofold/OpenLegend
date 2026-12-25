@@ -1025,6 +1025,20 @@ A mature settlement should make repetitive gathering easier unless a deliberate 
 
 Current 1.0 feedback that human NPCs remain thin is a warning for Open Legend: systemic utility and social memory should reinforce each other.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Players hit trees and rocks by hand, then with better axes and pickaxes. Release 1.0 (July 10, 2026) made party Pals with the right skill [join in automatically](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1837955055355658) on any tree or rock the player damages. The same release put more ore in the world, made higher-tier axes and pickaxes yield more, and reduced the slowdown for overloaded players. Node health, falling-tree behaviour and too-weak-tool rules were not found.
+
+**What comes back.** Guides agree on roughly [one in-game day](https://gamepressure.com/newsroom/palworld-gatherable-objects-respawn-interval-explained/z368ad) for trees, stone and ore, adjustable in world settings along with node health. That guide is from February 2024, before 1.0. Nodes return inside a base too. Placing [any object directly on the spot](https://steamcommunity.com/app/1623730/discussions/0/4132683013935318270) stops them, while building around it does not. Players report that berry bushes are an exception.
+
+**Production without a node.** A [Logging Site](https://palworld.fandom.com/wiki/Logging_Site) turns Pal labour into wood with no tree, and the [Ore Mining Site](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5756237364306733046) did the same for ore from v0.2.0.6 (April 2024).
+
+**What goes wrong.** Patches fixed Pals [chopping trees that were already cut and dropping cargo when stuck](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5582843074939293532). Players complained that workers mined the endless quarry and ignored ore beside it, and asked for a [work-priority chart](https://gamesradar.com/palworld-players-are-begging-for-a-feature-every-colony-sim-should-have-the-ability-to-tell-your-pals-what-to-do).
+
+**What players say.** PC Gamer's review found organising Pal workers [immediately satisfying](https://www.pcgamer.com/games/survival-crafting/palworld-review/) because it needed little setup.
+
+**Interpretation:** (1) A companion that joins the work the player has just started needs no command. (2) Workers need a stated priority when two sources compete. (3) "Build on it and it stops growing" is easy to learn. **Counterexample:** fast returns and endless sites suit a factory, but they remove any reason to care which tree or rock was used.
+
 ## 27. Requirement and preservation check
 
 | Requirement | Coverage |

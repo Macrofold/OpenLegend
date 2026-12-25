@@ -1,6 +1,6 @@
 # Future work needing design
 
-This register identifies remaining product decisions and design preparation. Existing feature/technical specifications own behavior and mechanism; focused maintainer trackers own implementation and qualification. **ND01–ND42** identify needs and **DG01–DG37** group related preparation. Neither numbering nor inclusion establishes implementation priority or authorizes an unselected feature.
+This register identifies remaining product decisions and design preparation. Existing feature/technical specifications own behavior and mechanism; focused maintainer trackers own implementation and qualification. **ND01–ND43** identify needs and **DG01–DG38** group related preparation. Neither numbering nor inclusion establishes implementation priority or authorizes an unselected feature.
 
 ## First-playable preparation and current selected scope
 
@@ -238,6 +238,15 @@ Population ranges and visual seeds belong to the selected world; named people re
 - [Clothing slots](../projects/character-and-map-additions-tech-design.md#equipment-slots): the accepted slots that worn garments use.
 - [V3D05](3d-pixel-art.md#v3d05--rigged-character-and-equipment-family): the body and rig family, and per-instance morph lifetime in the renderer.
 - World presentation and the base-world character definitions: appearance values as world data.
+
+#### DG38 — Trees, rocks and a changeable world
+
+Mike asked on December 24, 2026 for trees, rocks and other natural resources that people can really work, as part of a wider system for breaking and changing the environment. The [feature specification](../features/destructible-environment/README.md), [bundled world profile](../worlds/base/natural-resources.md) and [limits](../limits/destructible-environment.md) define it.
+
+**Behavior: Done — designed, December 25, 2026 (ND43).** Technical design, art and runtime are not started. The [NRD tracker](destructible-environment.md) owns them. Four [questions for Mike](../features/destructible-environment/open-questions.md#questions-for-mike) remain, each with a working answer.
+
+**Owners/dependencies:** SW for the number of solid things on a map and for ground that changes; ND07 for building pieces; DG19/CS for berries; DG20/HM for fire; AD for tree and rock artwork; SV for tools and materials; CP and [property](../features/goals-and-intentions/property-and-exchange.md) for work done for others.
+
 - Save and load.
 - Perception and recognition: recognition never reads mesh identity.
 - UI/UX for the creator itself.
@@ -460,6 +469,7 @@ Each ND entry retains one preparation description below. Multiple DGs indicate d
 | ND40 | DG37             | Adjustable sculpted faces and fitted hairstyles                                                                                                                                                    |
 | ND41 | DG37             | Removable clothing and accessories fitted to the moving body and drawn from worn items                                                                                                             |
 | ND42 | DG37             | Building a person and their default wardrobe from the selected concept                                                                                                                             |
+| ND43 | DG38             | Trees, rock, soil and shared breaking rules versus the ND07 building kit, ND06 food ecology and ND08 fire                                                                                          |
 
 ## Elden Ring applications through existing design owners
 
@@ -679,13 +689,13 @@ For a selected extension define causes, observable/uncertain symptoms, severity/
 
 **Supply/family product proposals prepared; adoption, technical delivery and broader ecology open.** DG19/CS owns renewal and DG31/[GEN](generations-and-family-life.md) owns [family](../projects/generations-and-family-life-feature-spec.md) and [childhood/population](../projects/generations-and-family-life/childhood-and-population.md) preparation. The adult/non-explicit direction is resolved, not proposed tuning or a calendar rewrite.
 
-For broader ecology/lifecycle work, choose a concrete loop with observable scarcity/collapse, useful intervention, caregiving and food/housing/compute consequences. No automatic abundance or sustainable unattended population is assumed. The selected first-playable's finite resources/prey/predators proceed under SV/RW and existing BW/AG without waiting for regeneration or generations. Sources: [ecology/families](../../archive/03-design-proposals/world-and-player-experience.md), [time proposal](../../archive/03-design-proposals/time-and-simulation-speed.md), D16/D23/D27 and PS-D03.
+For broader ecology/lifecycle work, choose a concrete loop with observable scarcity/collapse, useful intervention, caregiving and food/housing/compute consequences. No automatic abundance or sustainable unattended population is assumed. [ND43](#nd43--trees-rocks-and-a-changeable-environment) settles how trees grow back. Food plants, animals and the links between them stay here. The selected first-playable's finite resources/prey/predators proceed under SV/RW and existing BW/AG without waiting for regeneration or generations. Sources: [ecology/families](../../archive/03-design-proposals/world-and-player-experience.md), [time proposal](../../archive/03-design-proposals/time-and-simulation-speed.md), D16/D23/D27 and PS-D03.
 
 ### ND07 — Editable buildings that become usable homes
 
 **Selected open-shelter design delivered; required first-playable wall/entrance extension: Done — designed.** DG13, [SH07–SH12](editable-shelters.md#sh07--natural-material-roles-and-selected-world-definitions) and the [extended shelter pair](../projects/editable-shelters-tech-design.md#11-first-playable-camp-construction-and-defense) settle natural inputs/known manufacture, support, real barriers/sliding entrance, access/cover, permission, staged alteration/reclaim and selected damage/repair/recovery. [SV](first-playable-survival.md) and [CP](first-playable-cooperation.md) own the connected material and willing-contribution paths. Preserve valid open-shelter evidence; new runtime and player acceptance remain open.
 
-**Later design — destructible buildings.** For the [AD10 cottage and farmhouse](art-direction.md#ad10--environment-approval-samples), use one kit for pre-existing and player-built structures. Define how meaningful parts such as walls and roof supports can be built, altered, damaged, destroyed and repaired, what happens to dependent parts and materials, and what persists on return. Individual nails and bricks need no simulation. Existing light camp barriers cover only part of this work.
+**Later design — destructible buildings.** For the [AD10 cottage and farmhouse](art-direction.md#ad10--environment-approval-samples), use one kit for pre-existing and player-built structures. Define how meaningful parts such as walls and roof supports can be built, altered, damaged, destroyed and repaired, what happens to dependent parts and materials, and what persists on return. Individual nails and bricks need no simulation. Existing light camp barriers cover only part of this work. The [destructible environment](../features/destructible-environment/buildings-and-furniture.md) now settles how any building piece takes damage, loses its support, warns, falls and leaves rubble. This task still owns the kit itself: its pieces, how they join, how far they reach, how they are built and what a home is for.
 
 Explain the useful defensive and home activity, not merely the assembly. Broader household membership, large structures and general structural simulation remain separately selected. Sources: [construction proposal](../../archive/03-design-proposals/evolving-materials-and-construction.md), D31/R21, INV-6/PO/SW and [the world target](../worlds/base/playable-openings.md#a-camp-the-player-can-defend-and-call-home).
 
@@ -698,6 +708,12 @@ The [Enshrouded building study](../../archive/02-research/game-inspiration/dossi
 **Selected rain/moisture consumer delivered; heat product proposal prepared, technical/expanded families open.** Reuse [shelter evidence](../verification/editable-shelters.md), BW19 campfire care and shared state. [Heat and materials](../projects/heat-and-materials-feature-spec.md), [HM](heat-and-materials.md) and INV-6/BW26 own selected thermal stages.
 
 Choose actual playable heating/ignition/spread/extinguishing or transformation effects and bounded neighborhoods, material ownership, time and geometry consequences. The selected fire stage retains the dry-twig/substantial-wall comparison. First firing does not require general weather, body injury, food aging or a wet-tinder penalty. Sources: [material properties](../../archive/03-design-proposals/evolving-materials-and-construction.md), [heat/fire](../../archive/03-design-proposals/heat-and-fire.md) and [state influences](../../archive/03-design-proposals/state-systems-and-future-influences.md).
+
+### ND43 — Trees, rocks and a changeable environment
+
+**Behavior: Done — designed, December 25, 2026.** The [destructible environment](../features/destructible-environment/README.md) settles real trees, felling, regrowth and planting, breaking and quarrying rock, moving heavy things, how buildings and furniture fail, and digging soil within limits. [NRD01–NRD11](destructible-environment.md) owns technical design, delivery and play.
+
+The rules for damage, support, warnings and what is left behind are shared, so later things can use them without a new system. Still to design: the building kit under ND07, burning trees under ND08, food plants and animals under ND06, and the [listed design tasks](../features/destructible-environment/open-questions.md#design-tasks). Sources: [cross-game research](../research/natural-resources-and-destruction/README.md).
 
 ### ND09 — Negotiated barter, currency and durable commercial promises inside a world
 

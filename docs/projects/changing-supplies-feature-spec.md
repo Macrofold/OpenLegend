@@ -143,7 +143,7 @@ For future trade or promises, a statement about delivery quality must use the ag
 
 ## 7. A finite source can renew without becoming a farm
 
-Only the selected existing outer berry patches renew. Each has an actual standing capacity and a modest rate. Harvesting withdraws what is present when the work completes, not what a menu showed earlier. The nearby depleted starter patches remain depleted, and native wildlife, wood, stone and fiber do not acquire regeneration by association.
+Only the selected existing outer berry patches renew. Each has an actual standing capacity and a modest rate. Harvesting withdraws what is present when the work completes, not what a menu showed earlier. The nearby depleted starter patches remain depleted, and native wildlife, wood, stone and fiber do not acquire regeneration by association. Mike separately chose on December 24, 2026 that [trees grow back](../features/destructible-environment/regrowth-and-planting.md) and rock does not. Whether berries and reeds should follow is an [open question](../features/destructible-environment/open-questions.md#questions-for-mike).
 
 This source-return activity may be selected while portable food keeps today's nonperishable law. It does not depend on preservation, age-group inventory or spoiled-food disposal. Its reason to exist must be a wanted return to a known food location after actual depletion, with enough other worthwhile play between visits. If food aging is separately selected, gathered food additionally follows the condition rules above; the source's finite stock, growth and truthful observations remain the same in either case.
 

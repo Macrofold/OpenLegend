@@ -906,6 +906,16 @@ The Worlds Adrift Island Creator reviews show how much emotional value remained 
 
 **Do not generalize the closure into an impossibility claim.** The historical operating model failed to sustain this service. That does not prove that small-group skyship play, user-authored islands or ambitious physical worlds cannot work. The useful question is whether the chosen scope can deliver and preserve an activity people value within its actual costs.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**The promise.** In 2015, before early access, Bossa described a shared world [permanently affected by players](https://worthplaying.com/article/2015/9/21/news/97237/), with trees that grow and wreckage that rusts and rots. The same text explains separate regional servers, because physics between players depends on low delay. A pre-release [GameSkinny preview](https://www.gameskinny.com/culture/if-you-love-mmos-you-need-to-be-paying-attention-to-worlds-adrift/), seen only as a search excerpt, says a felled tree would stay felled and abandoned ship parts would remain until salvaged or rusted away.
+
+**What was not established.** Those statements describe intentions, and they do not say how a cut forest recovered. A reliable live-game account of tree regrowth, island resource timers or stripped islands was not found. The early promise that cut trees stay cut should not be cited as the shipped rule.
+
+**What the game does show.** Section 21 already records that Bossa saw wipes as harmful to momentum, and that a later update removed objects according to cost and importance when the server struggled. The game [closed on July 26, 2019](https://en.wikipedia.org/wiki/Worlds_Adrift), with Bossa citing commercial viability. That is not evidence that felled trees or persistence caused the closure.
+
+**Interpretation:** Useful wreckage can have a natural life: someone salvages it, or weather breaks it down. That gives cleanup a reason players can see and plan around. It still needs a stated duration. Decide regrowth before promising permanent felling, because permanent removal plus new players eventually leaves less for everyone. Remember the consequence, such as a stump or clearing, even when loose pieces have decayed.
+
 ## 24. Requirement and preservation check
 
 ### September 27 requirements-and-corrections audit

@@ -122,6 +122,20 @@ Audio lead **Bjørn Jacobsen** credits sound design and implementation, Wwise/Un
 
 The design implication is that ordinary work needs a satisfying sensory identity. A construction game asks players to repeat many small actions. Their rhythm, feedback, and environmental context contribute to whether repetition feels absorbing or mechanical. Exceptional scenery can strengthen attachment, while responsiveness and readable feedback still determine the quality of the activity performed within it.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Walk to a tree or rock, start chopping, and carry the material home. Since the [Proving Grounds update of November 2024](https://playpaxdei.com/en-us/news/patch-notes/proving-grounds-live), one press continues until the resource is finished or stamina runs out. The same update added aiming help, because players were missing the tree and attacking instead. Higher skill now does more damage to the resource.
+
+**What comes back.** Resources [normally return, with different rules on claimed land](https://playpaxdei.com/en-us/faq/world). The Proving Grounds update also shrank the area around plots where nothing appears. [Verse 5, in December 2025](https://playpaxdei.com/news/patch-notes/verse-5-battle-for-lyonesse-release-notes), shortened most return times, so the daily supply rose even where there were fewer nodes. The developers did not publish the times, and none were found.
+
+**What goes wrong.** Resource places are generated, so updates move them. The [Spring Update](https://playpaxdei.com/news/patch-notes/patch-notes-pts-arcadia) acknowledged the frustration and kept about 60% in place. This hurts most in a game where people choose a home for what is nearby.
+
+**One tree worth fighting over.** Mournel trees in the PvP region take sustained group work, but give wood in stages, so one person can take some. At first a single large tree appeared at a time and the biggest group simply owned it. The [December 19, 2025 patch](https://playpaxdei.com/en-us/news/patch-notes/patch-notes-verse-5-patch-1-1-dec-19) spread smaller trees across four areas from 4:30 to 11:30 PM, with eight at once at 7 and 9 PM. Trees now give 16, 50 or 160 wood.
+
+**What critics say.** [PCGamesN in June 2024](https://www.pcgamesn.com/pax-dei/impressions) found gathering slow and unsatisfying, with missing animations and carcasses that vanished. [Game8](https://game8.co/articles/reviews/pax-dei-review-early-access) disliked not being able to tell harvestable rocks from scenery. Both predate the changes above.
+
+**Interpretation:** Three lessons could transfer. Continuous one-press work is a baseline, not a luxury. Make every rock that looks usable behave that way, or make the difference obvious. Pay for partial work on a big tree. The counterexample is the single rare tree: scarcity was meant to create contests, but it rewarded the largest group. Several smaller chances at once worked against that.
+
 ## 8. Creation, modding, and evidence limits
 
 Native creation here means buildings, shared spaces, economic arrangements, and player-organized activities. It should not be equated with authoring new executable game rules. Chapter 02 records the official add-on position and the unresolved private-server evidence; no supported scripting or server-mod platform is assumed.

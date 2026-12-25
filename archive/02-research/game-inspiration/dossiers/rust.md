@@ -531,6 +531,52 @@ Facepunch labels progression experiments and describes goals/tradeoffs publicly,
 
 **Limit:** live experimentation is easier in a wipe-based service than in a world where a rule change can invalidate permanent authored history.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Scope:** PC Rust, using developer posts from 2016 to September 2026. Tool timings are community numbers and may be out of date.
+
+**What the player does.** Walk to a tree or ore node, hit it, then aim at the marker that appears.
+
+- **Ore, July 2017.** Hitting the glowing spot gathers at 150%. Each further spot raises the rate to a maximum of 300%, and a miss resets it. The node holds no extra ore, so skill saves time only. [Devblog 170](https://rust.facepunch.com/news/devblog170)
+- **Trees, November 2017.** A painted mark shows where to hit next, and each marked hit raises the gather rate. Half the wood arrives during chopping and half when the tree falls. The fall is drawn only on the player's screen and has no effect on the server. Explosives can also bring trees down. [Devblog 186](https://rust.facepunch.com/news/devblog-186)
+- **At launch**, a metal hatchet gave 16 wood on the first marked hit, rising by 2 to a cap of 30, against a flat 15 without the marks. [Rustafied, November 16, 2017](https://www.rustafied.com/updates/2017/11/16/timmmberrr)
+- **Finishing bonus.** Ore nodes pay about 20% of their total on the last hit, and only to a proper tool. The stated reason was to stop people taking the easy part and leaving half-mined nodes around the map. [Devblog 166](https://rust.facepunch.com/news/devblog-166)
+
+**Why it was added.** The developer called gathering mundane and wanted players to decide what they needed instead of hitting every node they passed. The same post made each node hold one material. [Devblog 166](https://rust.facepunch.com/news/devblog-166)
+
+**Tools, community table for one sulfur node.**
+
+| Tool | Ore | Time |
+| --- | --- | --- |
+| Rock | 100 | 24–64 seconds |
+| Stone pickaxe | 257 | 10–26 seconds |
+| Pickaxe | 300 | 12–27 seconds |
+| Salvaged icepick | 300 | 7–13 seconds |
+| Jackhammer | 300 | 1–2 seconds |
+
+Source: [RustClash](https://wiki.rustclash.com/entity/sulfur-ore-node). A better tool first recovers more, then only works faster. In one player's wood test, 15,500 wood took 2:30 with a chainsaw, 5:50 with a salvaged axe and 6:30 with a hatchet. The same player warned that the chainsaw's noise invites fights. [RustClash hatchet comments](https://wiki.rustclash.com/item/hatchet)
+
+**What comes back.** Resources return as a map-wide population, not as the same object on a timer.
+
+- The spawner once picked replacements by dice roll. When everyone mined stone, metal and sulfur filled the empty places and stone became rare. Since Devblog 181 it steers toward the intended mix, so mining only stone brings back stone. [Devblog 181](https://rust.facepunch.com/news/devblog-181)
+- New spawns check for players and buildings within a radius. The post gives no distance. [Devblog 144](https://rust.facepunch.com/news/devblog-144)
+- Bushes under a new building are removed and reappear elsewhere, using the same system as trees. [World Revamp](https://rust.facepunch.com/news/world-revamp)
+- Jungle vine trees leave an indestructible stump and later return. [Jungle Update, May 2025](https://rust.facepunch.com/news/jungle-update)
+
+Building upkeep limits long-term clutter. Current community figures for an empty Tool Cupboard are about 1 hour for twig, 3 for wood, 5 for stone, 8 for sheet metal and 12 for armoured. [XGamingServer](https://xgamingserver.com/blog/rust-decay-and-upkeep-guide/) The 2017 launch post explains the purpose: abandoned bases never decayed, which hurt servers, and huge bases cost nothing to keep. [Devblog 189](https://rust.facepunch.com/news/devblog-189) Since September 2026, bases with more than four people pay extra upkeep. [Breach and Clear](https://rust.facepunch.com/news/breach-and-clear)
+
+A piece loses stability with height or distance from support and collapses at 0%, which is why raiders attack foundations. [XGamingServer building guide](https://xgamingserver.com/blog/rust-base-building-guide/) A regular map wipe then resets both buildings and resources. [Corrosion Hour](https://www.corrosionhour.com/what-are-map-wipes-in-rust/)
+
+**What goes wrong.**
+
+- Markers on curved or wide trunks were unreliable because the server used simpler collision shapes than the client. Palm, birch, oak, swamp and beech trees now use stored marker positions. [The Tree Fix Update](https://rust.facepunch.com/news/november-update)
+- Looking for the spot takes the player's eyes off their surroundings, and mining makes a distinct ringing that tells others someone is busy. [Corrosion Hour](https://www.corrosionhour.com/how-to-find-sulfur-in-rust/)
+- The 2025 jungle was so dense that players could not find resources. Facepunch made hemp taller and purple and added ore. [PC Gamer via Yahoo](https://tech.yahoo.com/gaming/articles/rusts-recently-added-rainforest-dense-120000263.html)
+
+**What players and critics say.** In January 2017 PC Gamer listed Rust first in a worst-to-least-worst ranking of tree chopping: it took a while, the damage was hard to see, and the tree vanished without falling. [PC Gamer](https://www.pcgamer.com/chopping-down-trees-in-survival-games-ranked-from-worst-to-least-worst) Ten months later Rust added the marker and the fall. The developer acknowledged earlier complaints about "stupid sparkling nodes" but judged that such touches break up the monotony. [Devblog 186](https://rust.facepunch.com/news/devblog-186) This pass found no representative player poll on the minigame.
+
+**Interpretation:** Four lessons may transfer. Let aim save time without reducing what a steady worker receives. Put a meaningful share of the yield at the end so trees get finished. If anything regrows by population, control the mix or the least-used material will crowd out the rest. Choose marker positions from the same trunk shape the server checks. The counterexample is the map itself: Rust can let players strip and clutter land because a wipe is coming. A permanent world with rock that never returns cannot borrow Rust's extraction rates or density.
+
 ## R14 — sources, routes, preservation and requirement map
 
 ### Preservation result

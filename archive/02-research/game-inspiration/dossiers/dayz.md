@@ -579,6 +579,18 @@ Community servers can make radically different products from the same survival c
 
 **Limit:** fragmentation means players must understand which rules are native, server-authored or modded. Open Legend should make provenance explicit if it ever supports comparable world packages.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Hold the harvest action on a tree while standing with a suitable tool. The game's published script pays out material in repeated cycles, with a default of 4 seconds each, and wears the tool every cycle. Individual trees can override the timing. An extra item can appear when the tree finally falls. A player with broken legs cannot chop. [Bohemia script, tree action](https://github.com/BohemiaInteractive/DayZ-Script-Diff/blob/main/scripts/4_world/classes/useractionscomponent/actions/continuous/actionminetree.c), [work cycle](https://github.com/BohemiaInteractive/DayZ-Script-Diff/blob/main/scripts/4_world/classes/useractionscomponent/actioncomponents/cacontinuousminewood.c)
+
+Update 1.07 in February 2020 added one log to most trees. [Patch notes](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/3183419193826695078) Falling trees have their own sound, which Bohemia adjusted in [1.05](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/2415540140474532536). Current log weight, total chopping time by tree and hearing distance were not found.
+
+**What comes back.** Players report that felled trees return at the next server restart. [Steam, November 2019](https://steamcommunity.com/app/221100/discussions/0/1640927858843177095/), [older thread](https://steamcommunity.com/app/221100/discussions/0/1743358239830854225/) No official statement was found.
+
+**What goes wrong.** A felled trunk is a real obstacle. One player logged back in to find that trees cut by others had trapped them in a bus shelter. Another dropped a tree on their own camp and could not reach their belongings until the restart. [Steam, November 2019](https://steamcommunity.com/app/221100/discussions/0/1640927858843177095/) In 2017 a critic ranked DayZ's chopping among the less bad examples because the body moves convincingly and the tree lands with a thud. [PC Gamer](https://www.pcgamer.com/chopping-down-trees-in-survival-games-ranked-from-worst-to-least-worst)
+
+**Interpretation:** Solid trunks make felling matter, but someone must be able to cut up or move every fallen trunk. Check for sleeping or offline characters before a tree comes to rest. Paying out wood during the work makes interruption fair. The counterexample is the restart: DayZ can tolerate blocked doors because the forest resets, while a world where cut trees stay cut needs a clearing action.
+
 ## R14 — sources, routes, preservation and requirement map
 
 ### Preservation result

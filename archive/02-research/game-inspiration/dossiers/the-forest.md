@@ -786,6 +786,20 @@ Burning bodies for bone armor makes the player's survival increasingly morally g
 **Lesson:** resource systems can express theme.  
 **Limit:** transgressive material should be world-specific, not abstracted as neutral "corpse resource" design.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** The player walks up to a tree and swings; the cut [visibly deepens](https://www.pcgamer.com/chopping-down-trees-in-survival-games-ranked-from-worst-to-least-worst) until the tree falls and separates into logs. The community wiki lists [swings per tree](https://theforest.fandom.com/wiki/Tree): 17 for a pine with the starting plane axe, 13 with the crafted axe and 9 with the modern axe. Maples take 9, 9 and 5. Strength does not change the count. Large trees give 4 or 5 logs.
+
+**Falling.** The tree falls roughly where the player faces on the last cut, and pushing against it or using a slope can guide it. A log tree can crush finished structures and kill players (wiki).
+
+**Hauling.** A player [carries one or two logs](https://theforest.fandom.com/wiki/Carrying_logs), cannot fight while doing so and drops them on entering water. The [log sled](https://theforest.fandom.com/wiki/Log_Sled) holds 12, and its bug list is long: sleds fall through the ground, launch players or duplicate logs.
+
+**What comes back.** Stumps could not be removed at first. [Version 0.28](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/377536659011901210) let bombs remove them, [0.31](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/341513286999331512) let axes do it, and [0.42](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/257086017101543806) (July 2016) added regrowth. The wiki gives the rate as 10% of cut trees per sleep. Only stumps regrow, so removing one keeps that spot clear. A stump left under a building may [grow through it](https://theforest.fandom.com/wiki/Tree_Stump). Sources disagree on the default: the wiki says regrowth is on, while hosting guides seen only as search excerpts say it is off on dedicated servers.
+
+**What goes wrong.** [Version 0.14](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/515997975627911000) fixed slowdowns after hundreds of trees were cut. The wiki's update history says 0.27 capped loose logs at 100 and deleted the oldest. It also lists many fixes for players in one session seeing different trees.
+
+**Interpretation:** (1) A stump is a clear, physical regrowth switch: leave it and the tree returns, clear it and it does not. (2) The deepening cut shows progress without a health bar. (3) Loose logs need a storage plan before they need better physics. **Counterexample:** regrowth tied to sleeping suits a small group, not a shared world whose clock never stops.
+
 ## R14 — sources, preservation, navigation and requirement map
 
 ### Preservation result

@@ -250,6 +250,26 @@ Begin with the current returning-player guide, then compare the historical Class
 
 Official launch pages, class pages and event recaps link trailers, music, screenshots and developer presentations. They are **viewing routes only in this pass**. A useful later viewing comparison would follow a first-hour quest route, a difficult group encounter, a solitary hunt and a home-design session. No uninspected timestamp, watched duration or personal outcome is supplied.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Fly a route, spot a herb or ore vein on the minimap, land, gather for a moment, and leave. The skill is mostly finding the next node. There is no lasting change to the place.
+
+**Rules over time.** The [Warcraft Wiki mining page](https://warcraft.wiki.gg/wiki/Mining) records these changes:
+
+- Before patch 3.0.8 (January 20, 2009), a vein took several hits and several players could work it. Afterwards one player took everything in one action.
+- Since patch 5.1.0 (November 27, 2012), a mined node disappears after one minute even if loot remains.
+- Patch 6.0.2 (October 14, 2014) removed the hard skill requirement from outdoor nodes, but skill still set the yield. The page says patch 7.0.3 (July 2016) then stopped skill affecting yield, and marks that entry as needing a citation.
+
+Legion (2016) also let [two people gather the same herb or ore node, each with their own loot](https://blizzardwatch.com/2016/08/01/gathering-work-legion). Skinning was left out. Blizzard had announced this in 2015 as [the end of competition for nodes](https://blizzardwatch.com/2015/11/07/blizzcon-2015-new-crafting-ui-big-profession-changes-legion/). A limit of ten people appears in a BlizzCon 2016 transcript, seen only as a search excerpt.
+
+**What goes wrong.** Sharing created a new race. In [September 2024 forum posts](https://us.forums.blizzard.com/en/wow/t/fix-gathering-nodes/1952541), during The War Within, players say the first person to gather starts a hidden countdown. One guessed 15 seconds. Another said about a third of nodes vanished while they were gathering. In [a second thread](https://us.forums.blizzard.com/en/wow/t/disappearing-nodes-is-creating-a-hostile-work-environment/1947017), players describe stopping to fight a monster, or to help a stranger, and losing the node. Others found the timer reasonable because nobody can take the whole node. No Blizzard reply appears on the pages read, and the exact timer and limit remain unconfirmed.
+
+[Other players in 2023](https://us.forums.blizzard.com/en/wow/t/remove-multi-gathering-resources/1676112) blamed shared nodes for worthless materials and for people gathering on several accounts. One objected that single-use nodes would leave most people with nothing. This is player opinion, not price data.
+
+**Quality.** Dragonflight (2022) gave ore and herbs [three quality levels and made gathering a specialization](https://worldofwarcraft.blizzard.com/en-us/news/23827585/dragonflight-preview-an-eye-on-professions). Skill changes the material, not just the speed.
+
+**Interpretation:** Three lessons could transfer. Anyone already working when a resource ends should receive what their work earned. Show how much is left, because a hidden countdown feels like theft. Let skill change quality as well as speed. The counterexample is that sharing did not make gathering social: people still raced, because meeting someone gave them no reason to stay.
+
 ## 13. Annotated sources
 
 All accessed **September 26, 2026**. Many official WoW direct opens returned errors while extensive indexed article bodies remained available. Those are labeled indexed access, not falsely described as successful full-page retrieval. The Blizzard News mirror and WoW site sometimes publish the same article; mirrors are not independent corroborating authors. Source groups below identify distinct primary pages where a single topic needs several class references.

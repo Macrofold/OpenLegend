@@ -1102,6 +1102,23 @@ Open Legend's invention packs need:
 
 or extensibility will eventually become the same kind of layered archaeology.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** Use an axe on a tree. A successful swing [gives 10 logs](https://uo.com/wiki/ultima-online-wiki/skills/lumberjacking/). Repeat until the game says no usable wood is left, then walk on. Wood returns in about 20–30 minutes, and rare woods move between trees. The trees never fall. Mining is similar, and a [bought pickaxe breaks after 50 uses](https://uo.com/wiki/ultima-online-wiki/skills/mining/).
+
+**The hidden wood bank.** The map was fixed scenery, so a tree could not hold wood. Lead designer Raph Koster explains that [one invisible object held the wood for each block of 8×8 tiles](https://www.raphkoster.com/2006/06/04/uos-resource-system-part-2/). Cutting one tree could therefore exhaust its neighbours, and players learned to harvest block by block. Ore type was [picked at random for each block](https://www.raphkoster.com/2006/06/05/uos-resource-system-part-3/).
+
+The fan-made ServUO server, which is not official code, uses [4×3-tile wood banks holding 20–45 logs](https://github.com/ServUO/ServUO/blob/master/Scripts/Services/Harvest/Lumberjacking.cs) and [8×8 ore banks holding 10–34 ore, refilling in 10–20 minutes](https://github.com/ServUO/ServUO/blob/master/Scripts/Services/Harvest/Mining.cs). Official bank sizes for today's game were not found.
+
+**Correction on the ecology.** Sections 16 and 28 follow Richard Garriott's account that players killed animals faster than they could return at launch. Koster [disputes it](https://www.raphkoster.com/?p=46439) and separates two failures:
+
+- **Supply.** Everything came from one fixed pool of materials. Players made piles of shirts to train tailoring and kept them, so the pool ran out of wool and no more sheep could appear. Zachary Simpson's [1999 study](https://gwern.net/doc/economics/1999-04-07-simpson-theingameconomicsofultimaonline.html) describes the pool and one character with over ten thousand shirts.
+- **Cost.** Animal behaviour was switched off because constant searching and route-finding were too expensive. Animals also slept when no player was near, which broke any large-scale food chain.
+
+He says the ecology worked in alpha and was removed during beta after a rewrite, so it was not a launch feature. He adds that some of the team thought it was not worth pursuing. Garriott and Koster are both recalling events years later; Koster designed the system.
+
+**Interpretation:** Koster's [own conclusions](https://www.raphkoster.com/2006/06/05/uos-resource-system-part-3/) are the useful part. Regrowth must not depend on players giving materials back. Players must be able to see why something changed. Work out what happened in empty areas when somebody returns. Scarcity should be local, not worldwide. The counterexample is the bank itself: hidden shared stock was cheap and lasted for decades, but it made individual trees meaningless. That is the opposite of a world where each tree is real.
+
 ## 30. Requirement and preservation check
 
 ### September 27 requirements-and-corrections audit

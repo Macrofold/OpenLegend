@@ -30,6 +30,8 @@ This is why the dossier keeps historical criticism, subsequent changes and curre
 | The real stack, public source, local transactions, persistence, subscriptions, region handoff, scalability limits and failure reports | [4. Technology and scale](bitcraft-online/04-technology-and-scale.md) |
 | What OpenLegend can use, which comparisons fail, and where the lessons belong in existing design/work | [5. OpenLegend applications](bitcraft-online/05-openlegend-lessons.md) |
 
+**Added December 25, 2026:** [Gathering, regrowth and destruction](bitcraft-online/01-systems-and-world.md#gathering-regrowth-and-destruction--december-25-2026-addition).
+
 For the quickest substantive reading, read the reception chapter's contrasting player accounts, the technology chapter's production failures, and the applications chapter's small-life, absence and authority sections. The full study is intentionally broader than a backend comparison.
 
 ## What is most worth learning

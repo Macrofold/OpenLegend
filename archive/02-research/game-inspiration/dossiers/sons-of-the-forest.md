@@ -929,6 +929,20 @@ Shacknews' main criticism is that the player can ignore either half.
 
 **Open Legend relevance:** authored-reality systems become more coherent when progress in one domain creates opportunities/needs in another.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**What the player does.** The trunk deforms where the axe lands. One early reviewer found that [walking around the tree while cutting](https://www.nme.com/features/sons-of-the-forests-best-feature-is-its-tactile-crafting-3403809) hollowed it neatly until it creaked and fell, and enjoyed improving the technique. Trees give between two and seven logs on one [wiki page](https://sonsoftheforest.fandom.com/wiki/Flora), but two to five on [another](https://sonsoftheforest.fandom.com/wiki/Log). Release 1.0 made each Strength level add [1% tree-chop damage](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5728086065182647154). Reliable hit counts per axe were not found.
+
+**Falling.** Falling trees are meant to hurt. Patches fixed them [missing cannibals](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5121196841289313716) (April 2023) and [not damaging other players in multiplayer](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5302486387999527997) (November 2023).
+
+**What comes back.** [Patch 05](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/6557848386942465403) (May 11, 2023) added regrowth, on by default, as a 10% chance when the player sleeps. Six days later a hotfix removed a [long delay on sleeping](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5140340943302520551) in worlds with many cut trees. A [2024 patch](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5768625435411253499) fixed regrowth differing between players.
+
+**Hauling.** Players asked for the first game's log sled until Patch 05 returned it. The [basic sled](https://sonsoftheforest.fandom.com/wiki/Log_Sled) holds 8 logs and the advanced one 12 (wiki). Ziplines also move logs.
+
+**Kelvin.** He gathers logs, fills holders and sleds, and clears an area including stumps. At launch he could fell the tree holding a player's treehouse. [Patch 01](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5070528810292851405) addressed it, a [hotfix the next day](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5070528810297127940) covered more cases, and Patch 05 made him pick another tree. Later he [visibly refused](https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/5124584051970861703) an order when no trees were near. Some players [missed the clumsier Kelvin](https://pcgamer.com/sons-of-the-forest-patch-fixes-npcs-chaotic-behavior-but-it-turns-out-a-lot-of-players-liked-him-that-way-i-hate-kelvin-now).
+
+**Interpretation:** (1) Letting the cut follow the axe creates skill without a minigame. (2) A helper must know which trees support or shelter something before being told to fetch wood. (3) A helper should say why it cannot work. (4) Regrowing a whole forest at one moment causes a visible stall, so spread the work. **Counterexample:** the treehouse accident was also a favourite story, so harmless mistakes may be worth keeping while costly ones are prevented.
+
 ## R14 — sources, preservation, reading route and requirement map
 
 ### Preservation result

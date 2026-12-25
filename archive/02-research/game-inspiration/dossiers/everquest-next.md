@@ -888,6 +888,16 @@ still need:
 
 Open Legend should use generation to **multiply intentional design**, not replace it.
 
+## Gathering, regrowth and destruction — December 25, 2026 addition
+
+**Planned healing, 2013.** Director of Development David Georgeson told [PC Gamer](https://www.pcgamer.com/uk/everquest-next-preview) that everything could technically be smashed, but players would not always have that power. He feared that a destroyable first city would become a "player parking lot." Combat damage was not meant to last: the world would heal, much as bodies fade. Building on land a player had acquired would be permanent. Monsters might be allowed to break a city wall that players could not. This adds detail to section 9, which correctly says that no final policy shipped.
+
+**Two rules for two places, 2014.** An [Engadget comparison](https://www.engadget.com/2014-05-22-norrathian-notebook-the-key-differences-between-everquest-next.html) says the planned game would heal itself, while changes on a player's own Landmark claim stayed until that player restored them. Owners could grant others permission to change the land.
+
+**What open digging looked like.** The [Escapist's alpha preview](https://escapistmagazine.com/everquest-next-landmark-preview-constructing-next) reports that within hours players had riddled the landscape with holes, built pillars and hung floating objects in the sky. Claimed land was locked to its owner. Work outside a claim would not persist after its maker left. The healing time and final live rules were not found.
+
+**Interpretation:** Permission and permanence can vary by place, but the difference must be visible before someone invests labour. Healing solved clutter by discarding history. Open Legend's requirement for lasting changes removes that easy answer, so it needs cost, slope and depth limits, land permissions, and repair by people or natural regrowth. Letting threats break what neighbours cannot is another useful separation.
+
 ## 29. Requirement and preservation check
 
 ### September 27 requirements-and-corrections audit
