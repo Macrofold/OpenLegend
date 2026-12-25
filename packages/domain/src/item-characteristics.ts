@@ -7,6 +7,7 @@ const scalarFields = {
   'rangedWeapon.damage': (item: ItemDefinition) => item.rangedWeapon?.damage,
   'rangedWeapon.range': (item: ItemDefinition) => item.rangedWeapon?.range,
   'rangedWeapon.accuracy': (item: ItemDefinition) => item.rangedWeapon?.accuracy,
+  'rangedWeapon.recoverySeconds': (item: ItemDefinition) => item.rangedWeapon?.recoverySeconds,
   'rangedWeapon.ammunitionKind': (item: ItemDefinition) => item.rangedWeapon?.ammunitionKind,
   'melee.damage': (item: ItemDefinition) => item.melee?.damage,
   'melee.range': (item: ItemDefinition) => item.melee?.range,

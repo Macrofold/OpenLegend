@@ -95,7 +95,7 @@ export function stockSmithSatchel(world: WorldState, methods: readonly RecipeDef
     const record = installMethodRecord(
       world,
       {
-        id: `${method.outputs[0]!.definition.id}-record`,
+        id: `${method.id}-record`,
         name: `Smith’s notes: ${method.name}`,
         description:
           'A smith’s written method. Inspect it to see the materials, tool and work it needs, then choose Learn this method to keep it.',

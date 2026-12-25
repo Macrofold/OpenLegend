@@ -37,7 +37,7 @@ import {
 } from '../../types.js';
 
 /** Who knows a method when the world starts. docs/worlds/base/weapons.md#who-knows-what */
-export const METHOD_LEARNING = [
+const METHOD_LEARNING = [
   'authored-elementary',
   'authored-player',
   'written-record',

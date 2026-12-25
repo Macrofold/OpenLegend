@@ -45,6 +45,7 @@ export const RANGED_CHARACTERISTICS: ItemDefinition['characteristics'] = [
     unit: 'percent',
   },
   { key: 'range', label: 'Range', path: 'rangedWeapon.range', unit: 'metres' },
+  { key: 'recovery', label: 'Recovery', path: 'rangedWeapon.recoverySeconds', unit: 'game seconds' },
 ];
 
 /** Unfamiliar constructed objects can earn an introduction; ordinary materials

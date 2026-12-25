@@ -517,7 +517,7 @@
     "id": "item-35",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "field-sling-record", "version": 1, "digest": "5afyl7" },
+    "definition": { "id": "field-sling-record", "version": 1, "digest": "cdu2gn" },
     "quantity": 1,
     "parentId": "item-31"
   },
@@ -707,7 +707,7 @@
     "id": "item-59",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "item-hua8to", "version": 1, "digest": "ybnjb9" },
+    "definition": { "id": "item-hua8to", "version": 1, "digest": "1hd113l" },
     "quantity": 1
   },
   "item-60": {
@@ -722,7 +722,7 @@
     "id": "item-61",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "field-sling-record", "version": 1, "digest": "5afyl7" },
+    "definition": { "id": "field-sling-record", "version": 1, "digest": "cdu2gn" },
     "quantity": 1,
     "parentId": "watchpost-cache"
   },
@@ -778,7 +778,7 @@
     "id": "item-68",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "item-hua8to", "version": 1, "digest": "ybnjb9" },
+    "definition": { "id": "item-hua8to", "version": 1, "digest": "1hd113l" },
     "quantity": 1,
     "parentId": "entity-0001"
   },
@@ -1240,7 +1240,7 @@
     "id": "item-154",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "iron_short_sword-record", "version": 1, "digest": "14nzct1" },
+    "definition": { "id": "recipe-1b2m4pe-record", "version": 1, "digest": "1buqv1y" },
     "quantity": 1,
     "parentId": "item-152"
   },
@@ -1248,7 +1248,7 @@
     "id": "item-155",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "iron_axe-record", "version": 1, "digest": "1kn8cp0" },
+    "definition": { "id": "recipe-whd0hb-record", "version": 1, "digest": "17yrzsn" },
     "quantity": 1,
     "parentId": "item-152"
   },
@@ -1256,7 +1256,7 @@
     "id": "item-156",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "iron_glaive-record", "version": 1, "digest": "bswujs" },
+    "definition": { "id": "recipe-1za4jn-record", "version": 1, "digest": "1e3o24s" },
     "quantity": 1,
     "parentId": "item-152"
   },
@@ -1264,7 +1264,7 @@
     "id": "item-157",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "crossbow-record", "version": 1, "digest": "ew8rz1" },
+    "definition": { "id": "recipe-1l7ygy2-record", "version": 1, "digest": "1aw8j7t" },
     "quantity": 1,
     "parentId": "item-152"
   },
@@ -1272,7 +1272,7 @@
     "id": "item-158",
     "change": "retained",
     "installer": "ordinary-scenario",
-    "definition": { "id": "crossbow_bolt-record", "version": 1, "digest": "11lq6fy" },
+    "definition": { "id": "recipe-apslyj-record", "version": 1, "digest": "1v5y6b0" },
     "quantity": 1,
     "parentId": "item-152"
   }

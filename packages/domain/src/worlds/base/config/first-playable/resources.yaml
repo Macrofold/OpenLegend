@@ -54,7 +54,7 @@ items:
     revision: 1
     version: 1
     name: Wooden spear
-    description: A straight pole shaved to a long, dark point. It keeps an attacker at a distance.
+    description: A straight pole shaved to a long point. It keeps an attacker at a distance.
     icon: category.melee-weapons
     portable: true
     packingLoad: 2
@@ -177,7 +177,7 @@ items:
     revision: 1
     version: 1
     name: Staff sling
-    description: A sling tied to a long pole. It throws the same small stones as a field sling, but much farther.
+    description: A sling tied to a long pole. It throws small stones much farther than a field sling, but with less force.
     icon: category.ranged-weapons
     portable: true
     packingLoad: 2
@@ -187,7 +187,7 @@ items:
     rangedWeapon:
       mechanism: swing
       ammunitionKind: stone
-      damage: 16
+      damage: 12
       range: 14
       accuracy: 0.65
       flightSpeed: 1
@@ -222,7 +222,7 @@ items:
     revision: 1
     version: 1
     name: Bearded iron axe
-    description: A long-handled axe with a deep iron blade. One good blow can end a fight.
+    description: A long-handled axe with a deep iron blade. No other hand weapon hits harder.
     icon: category.melee-weapons
     portable: true
     packingLoad: 3

@@ -33,6 +33,8 @@ enum FactPath {
     RangedRange,
     #[serde(rename = "rangedWeapon.accuracy")]
     RangedAccuracy,
+    #[serde(rename = "rangedWeapon.recoverySeconds")]
+    RangedRecovery,
     #[serde(rename = "rangedWeapon.ammunitionKind")]
     RangedAmmunition,
     #[serde(rename = "melee.damage")]
@@ -100,6 +102,7 @@ fn value(item: &ItemDefinitionFields, path: FactPath) -> Option<FactValue> {
         FactPath::RangedDamage => ranged.map(|weapon| weapon.damage),
         FactPath::RangedRange => ranged.map(|weapon| weapon.range),
         FactPath::RangedAccuracy => ranged.map(|weapon| weapon.accuracy),
+        FactPath::RangedRecovery => ranged.map(|weapon| weapon.recovery_seconds),
         FactPath::MeleeDamage => melee.map(|profile| profile.damage),
         FactPath::MeleeRange => melee.map(|profile| profile.range),
         FactPath::MeleeAccuracy => melee.map(|profile| profile.accuracy),
