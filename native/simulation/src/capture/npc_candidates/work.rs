@@ -1,7 +1,31 @@
 //! Current intentions and work-handling facts, read through the same pause and
 //! display owners used by command admission. These facts do not pause work.
 use super::*;
+use crate::plans::{PlanStatus, StepStatus};
+use crate::simulation::SimulationState;
 use crate::text::JsText;
+
+/// Commands an active plan is running or still has queued. Offers for the same
+/// gathering, cast or pickup are left out, because the separate choice to
+/// continue covers them. Choosing the work afresh would cancel and restart it,
+/// or queue it twice and block the plan when the second turn finds nothing. A
+/// blocked plan does not count: replacing it is how it is cleared.
+pub(super) fn underway<'a>(
+    state: &'a SimulationState,
+    actor: &str,
+) -> impl Iterator<Item = &'a NativeCommand> + use<'a> {
+    state
+        .physical
+        .entities
+        .get(actor)
+        .and_then(|entity| entity.actor.as_ref())
+        .and_then(|actor| actor.agency.plan.as_ref())
+        .filter(|plan| plan.status == PlanStatus::Active)
+        .into_iter()
+        .flat_map(|plan| &plan.steps)
+        .filter(|step| matches!(step.status, StepStatus::Queued | StepStatus::Running))
+        .map(|step| &step.command)
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -63,7 +87,7 @@ impl NpcWorkContext {
         if actor
             .action
             .as_ref()
-            .is_some_and(|action| action.guard.is_some())
+            .is_some_and(|action| action.guard.is_some() && !action.is_guard())
         {
             return Err(ExecutionError::UnsupportedFamily);
         }

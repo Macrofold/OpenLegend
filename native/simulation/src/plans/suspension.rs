@@ -1,5 +1,8 @@
 //! The pause boundary is shared by read-only choice admission and actual plan
 //! interruption. Preparation issues no IDs, history, results or gameplay writes.
+//! Each kind of work the clock can run gets an answer here: it pauses, or it
+//! refuses with the world's own wording. Only move and follow pause. A new kind
+//! refuses until its restart is supported, so it can never fail a decision.
 use super::*;
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::host::{ByteBudget, ByteReservation};
@@ -41,15 +44,16 @@ pub(crate) fn action_pause_refusal(
     if action.stage == "working" && !action.consumed.is_empty() {
         return Ok(Some(ActionPauseRefusal::Materials));
     }
-    // These families can be stopped, but pausing would have to restart the
-    // exact work and its plan bindings. Their ordinary work remains visible.
-    if action.is_gathering() || action.is_harvesting() || action.is_tending_fire() || action.is_cooking() {
-        return Ok(Some(ActionPauseRefusal::State));
-    }
-    // New action families must join their committed-work law before admission;
-    // an unknown action cannot be guessed safely pausable by an offer reader.
-    if !(action.kind == "move" || action.is_following()) || action.has_unconverted_fields() {
+    // An unknown action cannot be guessed safely pausable by an offer reader.
+    // The clock refuses the same actions, so no kind that can run lands here.
+    if !action.supported_native_action() || action.has_unconverted_fields() {
         return Err(ExecutionError::UnsupportedFamily);
+    }
+    // Every other family can be stopped or replaced, but pausing would have to
+    // restart the exact work and its plan bindings. An error here would drop
+    // the actor's whole list of choices, not only the pause.
+    if !(action.kind == "move" || action.is_following()) {
+        return Ok(Some(ActionPauseRefusal::State));
     }
     Ok(None)
 }

@@ -13,12 +13,11 @@
 //! berries beside them. `nearby` therefore reads all received sight, and only a
 //! source that earns an offer stays in the decision and its prompt.
 //!
-//! A kind the resident is already collecting is left out; see `underway`.
+//! A kind the resident is already collecting is left out; see `work::underway`.
 use super::*;
 use crate::capture::CapturedBodyBinding;
 use crate::gathering::{self, GatheringBinding, GatheringMode};
 use crate::narration::{NameArticle, name_phrase};
-use crate::plans::{PlanStatus, StepStatus};
 use crate::simulation::SimulationState;
 use crate::text::JsText;
 use crate::worlds::{base_gathering, base_harvest};
@@ -157,23 +156,10 @@ fn material(
         .ok_or(ExecutionError::Invariant)
 }
 
-/// Whether an active plan already collects this kind. The separate choice to
-/// continue covers that work. Choosing it afresh would cancel it, lose its
-/// progress and prompt another decision about the cancellation, which can then
-/// repeat. A blocked plan does not count: replacing it is how it is cleared.
-fn underway(state: &SimulationState, actor: &str, kind: Kind) -> Result<bool, ExecutionError> {
-    let plan = state
-        .physical
-        .entities
-        .get(actor)
-        .and_then(|entity| entity.actor.as_ref())
-        .and_then(|actor| actor.agency.plan.as_ref())
-        .filter(|plan| plan.status == PlanStatus::Active);
-    for step in plan.iter().flat_map(|plan| &plan.steps) {
-        if !matches!(step.status, StepStatus::Queued | StepStatus::Running) {
-            continue;
-        }
-        let collected = match &step.command {
+/// Whether work already under way collects this kind, from any source of it.
+fn collecting(state: &SimulationState, actor: &str, kind: Kind) -> Result<bool, ExecutionError> {
+    for command in work::underway(state, actor) {
+        let collected = match command {
             NativeCommand::Harvest { .. } => Some(Kind::Remains),
             NativeCommand::Gather { target_id, .. } => gathering::source(state, target_id)
                 .map(|source| material(state, &source))
@@ -235,7 +221,7 @@ impl CollectingSites {
                     gathering::source(state, &target.id).ok_or(ExecutionError::Invariant)?;
                 material(state, &source)?
             };
-            if underway(state, actor, kind)? {
+            if collecting(state, actor, kind)? {
                 continue;
             }
             sites.push(Site {
