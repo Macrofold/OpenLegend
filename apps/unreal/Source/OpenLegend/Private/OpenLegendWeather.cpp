@@ -29,6 +29,9 @@ namespace
     constexpr float Disagrees = .02f;
     // A frame that took longer than this was a stall. Rain should not leap to catch up.
     constexpr float LongestFrame = .25f;
+    // Unreal's own rays test triangles unless told not to. Sloped ground and roofs have only a
+    // solid shape, so such a ray passes straight through them.
+    constexpr bool HitsTriangles = false;
     // Shader clocks wrap here. Any rhythm that is a whole multiple of .001 inside a sine fits.
     constexpr double RhythmPeriod = 2000. * UE_DOUBLE_PI;
     // Snow this deep hides open ground.
@@ -326,14 +329,15 @@ void UOpenLegendWeather::EaseFromShown()
 
 float UOpenLegendWeather::RoofOver(const FVector& Foot) const
 {
-    // The camera's own channel: roofs, walls and trunks stop it, people and leaves do not.
+    // The camera's own channel: roofs and walls stop it. People, leaves and branches do not.
+    const FCollisionQueryParams Solid(NAME_None, HitsTriangles);
     int32 Covered = 0;
     const FVector Head = Foot + FVector(0., 0., 120.);
     const FVector2D Spots[] = {{0., 0.}, {45., 0.}, {-45., 0.}, {0., 45.}, {0., -45.}};
     for (const auto& Spot : Spots)
     {
         const FVector Start = Head + FVector(Spot, 0.);
-        Covered += GetWorld()->LineTraceTestByChannel(Start, Start + FVector(0., 0., 3000.), ECC_Camera);
+        Covered += GetWorld()->LineTraceTestByChannel(Start, Start + FVector(0., 0., 3000.), ECC_Camera, Solid);
     }
     return float(Covered) / UE_ARRAY_COUNT(Spots);
 }
@@ -467,7 +471,8 @@ void UOpenLegendWeather::PreviewFlash(bool bStrike)
     Flash.Foot = Frame.Place + FVector(Ahead * 900., 0.);
     FHitResult Ground;
     if (GetWorld()->LineTraceSingleByChannel(Ground, Flash.Foot + FVector(0., 0., 200.),
-        Flash.Foot - FVector(0., 0., 1500.), ECC_Camera)) Flash.Foot = Ground.ImpactPoint;
+        Flash.Foot - FVector(0., 0., 1500.), ECC_Camera, FCollisionQueryParams(NAME_None, HitsTriangles)))
+        Flash.Foot = Ground.ImpactPoint;
     Scorches.Add({Flash.Id, Flash.At, Flash.Foot});
 }
 #endif
