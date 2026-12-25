@@ -275,10 +275,17 @@ On December 25, 2026, a read-only look at the main development save asked why NP
 
 The checks below used disposable PostgreSQL worlds with one NPC in a small camp and a scripted stand-in for the model that picks a named choice when it is offered. They show what is offered and what the chosen action does. They are not evidence of what a real model would choose.
 
-| Camp | Unchanged server | Changed server |
-| --- | --- | --- |
-| Hungry NPC near stocked reeds and branches | Neither action offered in two runs | Reeds offered and gathered: two reed fibers carried at game second 1,100, then branches started |
-| NPC whose current plan is blocked | Not run | The chosen gather replaced the blocked plan and completed |
-| Dead hare nearby, no knife carried | Not run | Harvest not offered |
+| Camp                                         | Changed server                                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Hungry NPC near a stocked berry bush         | Berries offered. She gathered two, ate one, and Food rose from 16.7 to 34.7. All three gathers she started were finished |
+| Same NPC with a plan that is already blocked | The chosen gather replaced the blocked plan. She gathered and ate, and Food rose from 16.9 to 34.9                       |
+| Dead hare nearby and a knife carried         | Harvest offered, chosen and completed, with meat and bone produced                                                       |
+| Emptied berry bush, dead hare, no knife      | Neither the bush nor the harvest offered. Other stocked sources still were                                               |
 
-The rating request was 30,103 to 35,652 bytes with five to nine choices on the unchanged server, and 29,242 to 37,521 bytes with six to eight choices on the changed one. Each added choice costs about 1.4 KB of a decision that sends roughly 90 KB in total.
+In the hungry camp, the unchanged server offered neither action in two runs. A first version of the change offered gathering only for sources the NPC was following closely. At her first hungry decision it listed the reeds alone. The final version listed berries, reeds, branches and stones at the same decision, while she was following only the hare and the bush.
+
+An earlier build in this work still offered the same bush while the NPC was picking from it. Choosing it cancelled the gather, the cancellation prompted another decision, and one batch was started five times before it finished. Leaving out a kind already being collected removed those restarts in the runs above. The scripted choice asked for berries at every opportunity, so it exercised that case directly.
+
+For the same first hungry decision, the two requests sent to the model grew from 90,858 to 94,911 bytes, about 4%. Actual model calls and cost for this work were **0 / $0 USD**.
+
+The camps ran on a debug server whose WebAssembly interpreter was compiled with optimization. In a fully unoptimized build on an overloaded computer, preparing the first walking route took longer than the server's 20-second limit, and the harvest then ended blocked with "No supported route was found." A real model's choices, several NPCs competing for one source and unattended survival over days remain unmeasured.
