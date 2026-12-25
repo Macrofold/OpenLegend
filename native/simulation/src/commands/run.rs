@@ -2647,10 +2647,12 @@ impl CommandCursor {
                         if matches!(self.command, NativeCommand::PlaceHearth { .. }) {
                             return self.hearth_started(core, &actor_id);
                         }
-                        // A stroke is too short to announce.
-                        if matches!(&self.command, NativeCommand::WorkScenery { manner, .. }
-                            if *manner != crate::scenery::Manner::Swing)
-                        {
+                        if let NativeCommand::WorkScenery { manner, .. } = &self.command {
+                            if *manner == crate::scenery::Manner::Swing {
+                                // A stroke is too short to announce.
+                                self.phase = Phase::AfterDeparture;
+                                continue;
+                            }
                             return self.scenery_started(core, &actor_id);
                         }
                         if matches!(self.command, NativeCommand::TendFire { .. }) {
