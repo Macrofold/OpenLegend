@@ -476,6 +476,7 @@ export function applyGamePatch(current: GameView, patch: GamePatch): GameView {
     ...(patch.communicationReferences
       ? { communicationReferences: patch.communicationReferences }
       : {}),
+    ...(patch.scenery ? { scenery: patch.scenery } : {}),
     ...(patch.commandEpoch !== undefined ? { commandEpoch: patch.commandEpoch } : {}),
     ...(patch.commandStream !== undefined ? { commandStream: patch.commandStream } : {}),
     ...(patch.historyEpoch !== undefined ? { historyEpoch: patch.historyEpoch } : {}),

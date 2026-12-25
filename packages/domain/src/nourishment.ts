@@ -21,7 +21,7 @@ export interface NourishmentProfile {
     energyFactor: number;
     workFactor: number;
   }>;
-  workPhases: Array<'gather' | 'harvest'>;
+  workPhases: Array<'gather' | 'harvest' | 'work-scenery'>;
   acuteCondition: {
     bands: Array<{ below: number; text: string }>;
     clearText: string;
@@ -132,7 +132,7 @@ export function validateNourishmentProfiles(
       !boundedText(p.deficitConditionLabel) ||
       !array(p.workPhases) ||
       new Set(p.workPhases).size !== p.workPhases.length ||
-      p.workPhases.some((phase) => phase !== 'gather' && phase !== 'harvest')
+      p.workPhases.some((phase) => !['gather', 'harvest', 'work-scenery'].includes(phase))
     )
       throw new Error('Invalid nourishment reserve or work profile.');
     const energyRange = energy.schema;

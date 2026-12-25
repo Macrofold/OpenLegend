@@ -36,6 +36,57 @@ items:
       approachRange: 1
       windupSeconds: 12
       recoverySeconds: 24
+  - id: flint_axe
+    revision: 1
+    version: 1
+    name: Flint axe
+    description: A flint head bound to a wooden handle. It fells trees and cuts like a knife.
+    icon: resource.flint
+    portable: true
+    packingLoad: 2
+    properties: [rigid, point]
+    equipment: { ports: [main-hand], uses: [melee] }
+    melee:
+      damage: 3
+      accuracy: 0.75
+      range: 1.4
+      approachRange: 1
+      windupSeconds: 12
+      recoverySeconds: 24
+  - id: stone_axe
+    revision: 1
+    version: 1
+    name: Stone axe
+    description: A ground stone head bound to a wooden handle. It fells trees at half the speed of a flint axe.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: [rigid, point]
+    equipment: { ports: [main-hand], uses: [melee] }
+    melee:
+      damage: 3
+      accuracy: 0.75
+      range: 1.4
+      approachRange: 1
+      windupSeconds: 12
+      recoverySeconds: 24
+  - id: stone_maul
+    revision: 1
+    version: 1
+    name: Stone maul
+    description: A heavy stone head on a long handle, for breaking up large rocks.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 4
+    properties: [rigid]
+    equipment: { ports: [main-hand], uses: [melee] }
+    melee:
+      damage: 3
+      accuracy: 0.75
+      range: 1.4
+      approachRange: 1
+      windupSeconds: 18
+      recoverySeconds: 36
   - id: reed_mat
     revision: 1
     version: 1

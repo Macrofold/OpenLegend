@@ -15,6 +15,7 @@ mod actions;
 pub(crate) use actions::SliceActions;
 mod endpoint;
 mod gifts;
+mod scenery;
 pub(crate) use endpoint::{EndpointAnswer, EndpointCursor, EndpointStep};
 mod input;
 mod movement;

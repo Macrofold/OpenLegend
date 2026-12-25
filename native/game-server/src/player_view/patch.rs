@@ -138,6 +138,7 @@ fn same_output(
         && before.own.communication_references == after.own.communication_references
         && same_recipes(&before.own, &after.own)
         && before.own.map_markers == after.own.map_markers
+        && before.scenery == after.scenery
         && before.host.history.places_revision == after.host.history.places_revision
         && before.host.history.plots_revision == after.host.history.plots_revision
         && before.events.journal() == after.events.journal()
@@ -327,6 +328,10 @@ impl Serialize for GamePatch<'_> {
         }
         if self.clock.changed() {
             map.serialize_entry("clock", &self.clock)?;
+        }
+        // The whole list again: it changes a few times for each tree, not each blow.
+        if before.scenery != after.scenery {
+            map.serialize_entry("scenery", &after.scenery)?;
         }
         if self.player.changed() {
             map.serialize_entry("player", &self.player)?;

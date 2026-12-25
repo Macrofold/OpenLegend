@@ -312,6 +312,7 @@ struct ViewOwned {
     contacts: PreparedContacts,
     events: PreparedPlayerEvents,
     item_offers: Option<Arc<openlegend_simulation::handover::CapturedTradeOffers>>,
+    scenery: Vec<openlegend_simulation::runtime::SceneryChangeView>,
     clock: ClockView,
     controls: Vec<ActionOption>,
     history_text: Option<String>,
@@ -549,6 +550,7 @@ pub(crate) async fn prepare_view(
             let item_offers = read.item_offers();
             let journal_reminder = read.journal_reminder.take();
             let journal_revision = read.journal_revision.take();
+            let scenery = std::mem::take(&mut read.scenery);
             // The ordinary scene has storage before the opt-in sight proof
             // uses the installed physical geometry for this read.
             if let Some(queries) = read.stationary_combat_pose_queries()
@@ -574,6 +576,7 @@ pub(crate) async fn prepare_view(
                     contacts,
                     events,
                     item_offers,
+                    scenery,
                     clock,
                     controls,
                     history_text,
@@ -987,6 +990,7 @@ impl Serialize for FullView<'_> {
         wire.serialize_entry("vision", &data.own.vision)?;
         wire.serialize_entry("hearing", &data.own.hearing)?;
         wire.serialize_entry("map", &world.map.wire(data.own.seed))?;
+        wire.serialize_entry("scenery", &data.scenery)?;
         if let Some(cartography) = &world.cartography {
             wire.serialize_entry("cartography", &data.cartography(cartography))?;
         }

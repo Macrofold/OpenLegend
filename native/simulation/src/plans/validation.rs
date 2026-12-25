@@ -211,6 +211,7 @@ pub(crate) fn valid_command(
         | NativeCommand::DescriptiveAct { .. }
         | NativeCommand::OperateGate { .. }
         | NativeCommand::TreatScar { .. } | NativeCommand::TreatInjury { .. } | NativeCommand::PlaceAssembly { .. }
+        | NativeCommand::WorkScenery { .. }
         | NativeCommand::Teach { .. }
         | NativeCommand::Respawn { .. }
         | NativeCommand::ConfirmFinalBlow { .. } => false,

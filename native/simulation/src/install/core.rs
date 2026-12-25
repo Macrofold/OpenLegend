@@ -170,6 +170,7 @@ fn assemble_selected_core(
         ordinary_actions,
         fire_care,
         hearth_placement,
+        scenery,
         observation_rules,
         event_appraisal_rules,
         social_defaults,
@@ -291,6 +292,7 @@ fn assemble_selected_core(
     let hearth_placement = hearth_placement.map(|input| {
         crate::hearth::InstalledPlacement::install(input, &meanings.manifest, budget)
     }).transpose()?;
+    let scenery = scenery.map(|input| selected::<crate::scenery::SceneryRules>(input, budget)).transpose()?;
     let observation_rules =
         selected::<crate::worlds::InstalledObservationRules>(observation_rules, budget)?;
     let event_appraisal_rules =
@@ -358,6 +360,9 @@ fn assemble_selected_core(
     }
     drop((_finite_rain_preparation, finite_rain_input, finite_rain_row));
     if !speech_action.value().valid(&retained) {
+        return Err(InstallError::DefinitionBody.into());
+    }
+    if scenery.as_ref().is_some_and(|rules| !rules.value().valid(&retained)) {
         return Err(InstallError::DefinitionBody.into());
     }
     physical.gifts.validate_definitions(&retained, budget)?;
@@ -443,6 +448,7 @@ fn assemble_selected_core(
         ordinary_actions,
         fire_care,
         hearth_placement,
+        scenery,
         observation_rules,
         event_appraisal_rules,
         account_rules,

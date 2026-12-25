@@ -79,6 +79,7 @@ pub(crate) struct InstalledWorld {
     pub ordinary_actions: VerifiedDefinition<crate::worlds::InstalledOrdinaryActionRules>,
     pub fire_care: Option<VerifiedDefinition<crate::fire_care::FireCare>>,
     pub hearth_placement: Option<crate::hearth::InstalledPlacement>,
+    pub scenery: Option<VerifiedDefinition<crate::scenery::SceneryRules>>,
     pub event_appraisal_rules: VerifiedDefinition<crate::worlds::InstalledEventAppraisalRules>,
     pub observation_rules: VerifiedDefinition<crate::worlds::InstalledObservationRules>,
     pub account_rules: VerifiedDefinition<crate::worlds::InstalledAccountRules>,
@@ -161,6 +162,8 @@ impl InstalledWorld {
 pub(crate) struct PhysicalState {
     pub structures: Option<Arc<crate::assembly::scene::StructureScene>>,
     pub gifts: crate::handover::GiftState,
+    pub scenery: crate::scheduled::ScheduledRows<crate::scenery::SceneryChange>,
+    pub supply_clocks: crate::scheduled::ScheduledRows<crate::supply_clock::SupplyClock>,
     pub participation: crate::participation::ParticipationState,
     pub coaching: crate::install::CoachingState,
     pub projectiles: crate::projectile::ProjectileState,

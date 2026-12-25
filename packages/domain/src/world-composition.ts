@@ -62,6 +62,7 @@ import type { RecipeFamilyDescriptor } from './invention-families.js';
 import { BASE_CANOPY_ACTIVITY_HOST } from './worlds/base/canopies.js';
 import { BASE_FIRE_ACTIVITY_HOST } from './worlds/base/fire-activity.js';
 import { BASE_FIRE_CARE } from './worlds/base/fire-rules.js';
+import { BASE_NATURAL_RESOURCES } from './worlds/base/natural-resources.js';
 import { BASE_CAMP_ACTIVITY_HOST } from './worlds/base/camp-activity.js';
 import {
   BASE_HEARTH_ACTIVITY_HOST,
@@ -563,6 +564,7 @@ export function selectedNativeLawDefinitions(
       activityHostForCommand(world, 'tend-fire') === BASE_FIRE_ACTIVITY_HOST
         ? { ...BASE_FIRE_CARE, host: activityHostPin(BASE_FIRE_ACTIVITY_HOST) }
         : null,
+    scenery: world.itemDefinitions['straight_pole'] ? BASE_NATURAL_RESOURCES : null,
     observationRules: BASE_OBSERVATION_RULES,
     eventAppraisalRules: BASE_EVENT_APPRAISAL_RULES,
     eventDisclosure: BASE_EVENT_DISCLOSURE_DATA,

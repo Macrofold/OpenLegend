@@ -259,6 +259,11 @@ pub(crate) enum NativeCommand {
         envelope: CommandEnvelope,
         plan: crate::assembly::build::RuntimeAssemblyPlan,
     },
+    WorkScenery {
+        envelope: CommandEnvelope,
+        target_id: String,
+        force: bool,
+    },
     OperateGate {
         envelope: CommandEnvelope,
         intent: crate::assembly::gate::GateIntent,
@@ -825,6 +830,26 @@ fn hearth_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     })
 }
 
+fn scenery_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Input {
+        #[serde(flatten)]
+        headers: CommandHeaders,
+        target_id: String,
+        force: bool,
+    }
+    let input: Input = serde_json::from_str(raw)?;
+    if !input.headers.valid() || !crate::values::is_safe_record_id(&input.target_id) {
+        return Err(serde::de::Error::custom("Invalid scenery work binding."));
+    }
+    Ok(NativeCommand::WorkScenery {
+        envelope: input.headers.envelope(CommandEncoding::decode(raw)?),
+        target_id: input.target_id,
+        force: input.force,
+    })
+}
+
 fn assembly_input(raw: &str) -> Result<NativeCommand, serde_json::Error> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -917,6 +942,9 @@ impl<'de> Deserialize<'de> for NativeCommand {
         }
         if tag.kind == "place-hearth" {
             return hearth_input(raw.get()).map_err(serde::de::Error::custom);
+        }
+        if tag.kind == "work-scenery" {
+            return scenery_input(raw.get()).map_err(serde::de::Error::custom);
         }
         if tag.kind == "operate-gate" {
             return gate_input(raw.get()).map_err(serde::de::Error::custom);
@@ -1388,6 +1416,7 @@ impl NativeCommand {
             | Self::TendFire { envelope, .. }
             | Self::TreatScar { envelope, .. } | Self::TreatInjury { envelope, .. }
             | Self::PlaceHearth { envelope, .. }
+            | Self::WorkScenery { envelope, .. }
             | Self::Construction { envelope, .. }
             | Self::OperateGate { envelope, .. }
             | Self::ImpactBoundary { envelope, .. }
@@ -1440,6 +1469,7 @@ impl NativeCommand {
             | Self::TendFire { envelope, .. }
             | Self::TreatScar { envelope, .. } | Self::TreatInjury { envelope, .. }
             | Self::PlaceHearth { envelope, .. }
+            | Self::WorkScenery { envelope, .. }
             | Self::Construction { envelope, .. }
             | Self::OperateGate { envelope, .. }
             | Self::ImpactBoundary { envelope, .. }
@@ -1487,6 +1517,7 @@ impl NativeCommand {
             Self::TreatScar { .. } => "treat-scar",
             Self::TreatInjury { .. } => "treat-injury",
             Self::PlaceHearth { .. } => "place-hearth",
+            Self::WorkScenery { .. } => "work-scenery",
             Self::Construction { .. } => "construction",
             Self::OperateGate { .. } => "operate-gate",
             Self::ImpactBoundary { .. } => "impact-boundary",

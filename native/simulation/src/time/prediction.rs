@@ -151,6 +151,8 @@ impl MechanicalForecast {
         )?);
         bound.at(core.state.appraisals.next_deadline());
         bound.at(physical.gifts.next_deadline().unwrap_or(f64::INFINITY));
+        bound.at(physical.scenery.next_deadline().unwrap_or(f64::INFINITY));
+        bound.at(physical.supply_clocks.next_deadline().unwrap_or(f64::INFINITY));
         bound.at(crate::participation::next_exit_deadline(physical));
         let mut immediate = false;
         let mut reference_count = 0usize;
@@ -485,7 +487,14 @@ impl MechanicalForecast {
             }
             if action.stage == "working" && action.remaining_seconds > 0.0 {
                 let rate = crate::movement::work_rate::work_rate(core.state, entity, &action.kind)?;
-                bound.limit(action.remaining_seconds / rate);
+                // Several people may work on one object. Short steps let each of them
+                // notice what the others have done.
+                let left = match &action.scenery_work {
+                    Some(_) => crate::scenery::rules(installed)
+                        .map_or(action.remaining_seconds, |rules| action.remaining_seconds.min(rules.slice_seconds)),
+                    None => action.remaining_seconds,
+                };
+                bound.limit(left / rate);
             }
             let path = action.ground_deadline_path();
             if action.stage != "approaching" || path.is_empty() {

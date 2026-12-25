@@ -278,7 +278,7 @@ impl MoveAdvanceCursor {
         let (target_id, debit) = prepared.ok_or(ExecutionError::Invariant)?;
         let changed = match debit {
             MealDebit::Resource { revision } => {
-                core.physical().debit_resource(&target_id, revision, 1)?
+                core.take_from_supply(&target_id, revision, 1)?
             }
             MealDebit::Item {
                 id: item_id,

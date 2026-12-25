@@ -54,6 +54,13 @@ impl HealthChangeCursor {
         Ok(cursor)
     }
 
+    /// A blow that nobody aimed, such as a falling tree. It wakes and interrupts like a
+    /// hit, without the combat rules about who may finish whom.
+    pub(crate) fn with_trauma(mut self) -> Self {
+        self.reconcile = self.reconcile.take().map(|reconcile| reconcile.with_combat_impact(None));
+        self
+    }
+
     pub(crate) fn new(
         core: &mut CoreMutation<'_>,
         actor: &str,

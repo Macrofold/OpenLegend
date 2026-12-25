@@ -255,6 +255,11 @@ impl Action {
     /// These actions bind a physical contact to the chosen standing point.
     /// The candidate list is discarded as soon as the stance is selected.
     pub(crate) fn uses_work_stance(&self) -> bool {
+        self.edits_structure() || self.is_working_scenery()
+    }
+
+    /// These hold the one permitted edit of a structure until they end.
+    pub(crate) fn edits_structure(&self) -> bool {
         self.is_operating_gate() || self.is_constructing() || self.is_structural_impact()
     }
 
@@ -334,6 +339,14 @@ impl Action {
                 _ => return None,
             };
             Self::impact_boundary(id, stance, work, self.total_seconds)
+        } else if self.is_working_scenery() {
+            let mut work = self.scenery_work.as_deref()?.clone();
+            work.point = match contact {
+                Some(WorkContact::Point(point)) => Some(point),
+                None => None,
+                _ => return None,
+            };
+            Self::work_scenery(id, stance, work, self.total_seconds)
         } else {
             return None;
         };

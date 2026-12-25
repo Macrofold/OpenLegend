@@ -47,6 +47,7 @@ pub(crate) use projectile::CrossingChange;
 mod foraging;
 mod heat;
 mod hearth;
+mod scenery;
 mod inventory;
 pub(crate) mod gift;
 mod item_holds;
@@ -1485,6 +1486,8 @@ enum Undo {
     StructureTopology(structures::TopologyUndo),
     StructureScene(Option<Arc<crate::assembly::scene::StructureScene>>),
     Gift(crate::handover::GiftUndo),
+    Scenery(crate::scheduled::ScheduledUndo<crate::scenery::SceneryChange>),
+    SupplyClock(crate::scheduled::ScheduledUndo<crate::supply_clock::SupplyClock>),
     ProjectileLaunch {
         id: String,
         present: bool,
@@ -2223,6 +2226,8 @@ impl PhysicalJournal {
                     drop(state.entities.swap_funded_intents(entity, before)?);
                 }
                 Undo::Gift(undo) => undo.revert(&mut state.gifts)?,
+                Undo::Scenery(undo) => state.scenery.revert(undo),
+                Undo::SupplyClock(undo) => state.supply_clocks.revert(undo),
                 Undo::Gate(patch) => {
                     let root = patch.root;
                     patch.restore(state)?;
@@ -3462,11 +3467,45 @@ impl PhysicalMutation<'_> {
         else {
             return Ok(false);
         };
-        let (quantity, revision) = (stock.quantity, stock.revision);
-        if amount == 0 || quantity < amount || revision.unwrap_or(0) != expected_revision {
+        if amount == 0
+            || stock.quantity < amount
+            || stock.revision.unwrap_or(0) != expected_revision
+        {
             return Ok(false);
         }
-        let next = expected_revision
+        let left = stock.quantity - amount;
+        self.write_stock(id, entity, left)?;
+        Ok(true)
+    }
+
+    /// Return pieces to a supply. Its clock owns when, and up to which amount.
+    pub(crate) fn credit_resource(&mut self, id: &str, amount: u64) -> Result<(), ExecutionError> {
+        let entity = self.state.entities.handle(id).ok_or(ExecutionError::MissingEntity)?;
+        let next = self
+            .state
+            .entities
+            .resolve(entity)
+            .and_then(|value| value.resource.as_ref())
+            .and_then(|stock| stock.quantity.checked_add(amount))
+            .ok_or(ExecutionError::Invariant)?;
+        self.write_stock(id, entity, next)
+    }
+
+    fn write_stock(
+        &mut self,
+        id: &str,
+        entity: EntityHandle,
+        next_quantity: u64,
+    ) -> Result<(), ExecutionError> {
+        let stock = self
+            .state
+            .entities
+            .resolve(entity)
+            .and_then(|value| value.resource.as_ref())
+            .ok_or(ExecutionError::Invariant)?;
+        let (quantity, revision) = (stock.quantity, stock.revision);
+        let next = revision
+            .unwrap_or(0)
             .checked_add(1)
             .filter(|value| *value <= crate::identity::MAX_SAFE_INTEGER)
             .ok_or(ExecutionError::Identity)?;
@@ -3488,12 +3527,11 @@ impl PhysicalMutation<'_> {
             .resolve_mut(entity)
             .and_then(|value| value.resource.as_mut())
             .ok_or(ExecutionError::Invariant)?;
-        stock.quantity = quantity - amount;
+        stock.quantity = next_quantity;
         stock.revision = Some(next);
         // The permitted visual body includes the quantity, including every
         // nonempty change. Invalidate current sight at the actual stock write.
-        self.behavior_changed(id, true)?;
-        Ok(true)
+        self.behavior_changed(id, true)
     }
 
     /// The animal controller owns these bounded subrecords. Their guards join
@@ -3914,7 +3952,7 @@ impl PhysicalMutation<'_> {
         let binding_changed = actor.action.as_ref().map(|action| action.id.as_str())
             != action.as_ref().map(|action| action.id.as_str());
         if binding_changed && actor.action.as_ref()
-            .is_some_and(|action| action.uses_work_stance())
+            .is_some_and(|action| action.edits_structure())
         {
             self.set_structure_edit(id, false)?;
         }

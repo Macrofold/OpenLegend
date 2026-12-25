@@ -230,6 +230,8 @@ export const WORLD_RECORD_SCHEMA: RecordNode = {
       resourceReservations: map('sim_resource_reservations'),
       itemOffers: { ...map('sim_item_offers'), stablePositions: true, complete: true },
       issuedItemOffers: { ...map('sim_issued_item_offers'), stablePositions: true, complete: true },
+      sceneryChanges: { ...map('sim_scenery_changes'), stablePositions: true, complete: true },
+      supplyClocks: { ...map('sim_supply_clocks'), stablePositions: true, complete: true },
       projectiles: map('sim_projectiles', {
         nearPassObservedLives: map('sim_projectile_passages'),
       }),

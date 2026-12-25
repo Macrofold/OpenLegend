@@ -1,0 +1,685 @@
+//! Objects of the public map that people can work on: trees, stumps, loose rock.
+//!
+//! - The map's own list never changes. A saved row says how one object differs from it,
+//!   so an untouched forest costs nothing to save, send or simulate.
+//! - The engine knows only authored kinds. A kind may take work, fall, leave supplies and
+//!   turn into another kind. Its name means nothing here.
+//! - Progress belongs to the object. Helpers add up and stopping loses nothing.
+//! - A strip is the ground a falling object covers. It ignores height, so someone on a
+//!   ledge above it counts as in it. That errs towards warning people.
+//! docs/projects/destructible-environment-tech-design.md
+use crate::{
+    execution::ExecutionError,
+    geometry::{PlacementStance, SceneryInstance},
+    host::retained_size::heap_record,
+    install::{DefinitionIdentity, RetainedDefinitions},
+    scheduled::Scheduled,
+    simulation::{InstalledWorld, PhysicalState, SimulationState},
+    state::{Bounds, Point, SurfacePoint},
+    worlds::InstalledActionMessage,
+};
+use indexmap::IndexMap;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SceneryLook {
+    pub appearance: String,
+    pub height: f64,
+    pub width: f64,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryProduct {
+    pub item: String,
+    pub name: String,
+    pub name_form: String,
+    pub appearance: String,
+    pub quantity: u64,
+    pub work_seconds: f64,
+    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
+    pub keep_seconds: Option<f64>,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryFalling {
+    pub warning_seconds: f64,
+    pub fall_seconds: f64,
+    pub trunk_width: f64,
+    pub trunk_harm: f64,
+    pub crown_harm: f64,
+    pub force: f64,
+    pub cracks: String,
+    pub lands: String,
+    /// What a hurt person's history calls it.
+    pub harm: String,
+    pub anyway_label: String,
+    pub anyway_description: String,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryWork {
+    pub label: String,
+    pub title: String,
+    pub description: String,
+    pub starts: String,
+    pub done: String,
+    pub finished: String,
+    pub seconds: f64,
+    pub tools: IndexMap<String, f64>,
+    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
+    pub bare_hands: Option<f64>,
+    pub needs: String,
+    pub radius: f64,
+    pub height: f64,
+    pub products: Vec<SceneryProduct>,
+    pub becomes: String,
+    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
+    pub falls: Option<SceneryFalling>,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryGrowth {
+    pub into: String,
+    pub seconds: f64,
+    /// Each place waits its own fixed share of this in addition.
+    pub spread_seconds: f64,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryKind {
+    pub name: String,
+    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
+    pub look: Option<SceneryLook>,
+    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
+    pub work: Option<SceneryWork>,
+    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
+    pub grows: Option<SceneryGrowth>,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryMatch {
+    below: f64,
+    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
+    kind: Option<String>,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryEvents {
+    pub worked: String,
+    pub cracked: String,
+    pub landed: String,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryRefusals {
+    /// Carries the kind's own sentence.
+    pub needs_tool_code: String,
+    pub unavailable: InstalledActionMessage,
+    pub falling: InstalledActionMessage,
+    pub unreachable: InstalledActionMessage,
+    pub building: InstalledActionMessage,
+    pub person: InstalledActionMessage,
+}
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryRules {
+    id: String,
+    version: u64,
+    /// The most work credited in one step, so helpers overshoot by at most this.
+    pub slice_seconds: f64,
+    pub wait_seconds: f64,
+    pub clear_of_structures: f64,
+    pub clear_of_bodies: f64,
+    matches: IndexMap<String, Vec<SceneryMatch>>,
+    kinds: IndexMap<String, SceneryKind>,
+    /// Item to the seconds in which one picked piece grows back.
+    pub refills: IndexMap<String, f64>,
+    pub events: SceneryEvents,
+    pub category: String,
+    pub refusals: SceneryRefusals,
+}
+heap_record!(SceneryLook { appearance });
+heap_record!(SceneryProduct { item, name, name_form, appearance });
+heap_record!(SceneryFalling { cracks, lands, harm, anyway_label, anyway_description });
+heap_record!(SceneryWork {
+    label, title, description, starts, done, finished, tools, needs, products, becomes, falls
+});
+heap_record!(SceneryGrowth { into });
+heap_record!(SceneryKind { name, look, work, grows });
+heap_record!(SceneryMatch { kind });
+heap_record!(SceneryEvents { worked, cracked, landed });
+heap_record!(SceneryRefusals {
+    needs_tool_code, unavailable, falling, unreachable, building, person
+});
+heap_record!(SceneryRules { id, matches, kinds, refills, events, category, refusals });
+crate::install::definition_layout!(SceneryRules;
+    arrays [SceneryProduct, SceneryMatch];
+    maps [SceneryKind, Vec<SceneryMatch>, f64]);
+
+impl DefinitionIdentity for SceneryRules {
+    fn definition_id(&self) -> &str {
+        &self.id
+    }
+    fn definition_version(&self) -> u64 {
+        self.version
+    }
+}
+
+impl SceneryRules {
+    /// Refuse a rule that would strand an object or leave a supply nobody can use.
+    pub(crate) fn valid(&self, definitions: &RetainedDefinitions) -> bool {
+        let positive = |value: f64| value.is_finite() && value > 0.0;
+        let not_negative = |value: f64| value.is_finite() && value >= 0.0;
+        let item = |id: &str| definitions.items.contains_key(id);
+        let kind = |id: &str| self.kinds.contains_key(id);
+        positive(self.slice_seconds)
+            && positive(self.wait_seconds)
+            && not_negative(self.clear_of_structures)
+            && not_negative(self.clear_of_bodies)
+            && self.refills.iter().all(|(id, seconds)| item(id) && positive(*seconds))
+            && self.matches.values().flatten().all(|entry| {
+                positive(entry.below) && entry.kind.as_deref().is_none_or(kind)
+            })
+            && [&self.events.worked, &self.events.cracked, &self.events.landed]
+                .into_iter()
+                .all(|id| crate::values::is_safe_record_id(id))
+            && self.kinds.iter().all(|(id, value)| {
+                crate::values::is_safe_record_id(id)
+                    && value.look.as_ref().is_none_or(|look| positive(look.height) && positive(look.width))
+                    && value.grows.as_ref().is_none_or(|growth| {
+                        kind(&growth.into) && positive(growth.seconds) && not_negative(growth.spread_seconds)
+                    })
+                    && value.work.as_ref().is_none_or(|work| {
+                        kind(&work.becomes)
+                            && [work.seconds, work.radius, work.height].into_iter().all(positive)
+                            && work.bare_hands.is_none_or(positive)
+                            && (work.bare_hands.is_some() || !work.tools.is_empty())
+                            && work.tools.iter().all(|(id, speed)| item(id) && positive(*speed))
+                            && work.products.iter().all(|product| {
+                                item(&product.item)
+                                    && product.quantity > 0
+                                    && positive(product.work_seconds)
+                                    && product.keep_seconds.is_none_or(positive)
+                            })
+                            && work.falls.as_ref().is_none_or(|fall| {
+                                [fall.fall_seconds, fall.trunk_width].into_iter().all(positive)
+                                    && [fall.warning_seconds, fall.trunk_harm, fall.crown_harm, fall.force]
+                                        .into_iter()
+                                        .all(not_negative)
+                            })
+                    })
+            })
+    }
+
+    /// Which kind an untouched object is. Most scenery, such as grass, is none.
+    fn original(&self, object: &SceneryInstance) -> Option<(&str, &SceneryKind)> {
+        let id = self.matches.get(&object.appearance)?
+            .iter()
+            .find(|entry| object.height < entry.below)?
+            .kind
+            .as_deref()?;
+        self.kind(id)
+    }
+    pub(crate) fn kind(&self, id: &str) -> Option<(&str, &SceneryKind)> {
+        self.kinds.get_key_value(id).map(|(id, kind)| (id.as_str(), kind))
+    }
+}
+
+/// A fall is public from its crack, so the client can warn and turn the tree in time.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryFall {
+    pub by: String,
+    /// Where the last cut was made. It falls directly away from here.
+    pub from: Point,
+    pub starts_at: f64,
+    pub lands_at: f64,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct SceneryChange {
+    pub id: String,
+    pub kind: String,
+    /// Still drawn exactly as the map made it.
+    pub original: bool,
+    pub work: f64,
+    pub next_at: Option<f64>,
+    pub fall: Option<SceneryFall>,
+}
+heap_record!(SceneryFall { by });
+heap_record!(SceneryChange { id, kind, fall });
+
+impl Scheduled for SceneryChange {
+    fn id(&self) -> &str {
+        &self.id
+    }
+    fn next_at(&self) -> Option<f64> {
+        self.next_at
+    }
+}
+impl SceneryChange {
+    pub(crate) fn valid(&self, installed: &InstalledWorld) -> bool {
+        let Some((_, kind)) = rules(installed).and_then(|rules| rules.kind(&self.kind)) else {
+            return false;
+        };
+        original(installed, &self.id).is_some()
+            && self.work.is_finite()
+            && self.work >= 0.0
+            && self.fall.as_ref().is_none_or(|fall| {
+                kind.work.as_ref().is_some_and(|work| work.falls.is_some())
+                    && self.next_at == Some(fall.lands_at)
+                    && fall.starts_at <= fall.lands_at
+                    && [fall.from.x, fall.from.y, fall.from.z, fall.starts_at]
+                        .into_iter()
+                        .all(f64::is_finite)
+            })
+    }
+}
+
+/// What the working character does to one object. Saved with the action.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Binding {
+    pub target: String,
+    /// The kind when the work began. Another kind means that somebody finished first.
+    pub kind: String,
+    /// Where the tool meets it, once a side is chosen.
+    pub point: Option<Point>,
+    /// Do it even if a building is in the way.
+    pub force: bool,
+}
+heap_record!(Binding { target, kind });
+
+/// A saved step reads its object, the kind it began with and where to stand.
+pub(crate) fn valid_saved(installed: &InstalledWorld, action: &crate::state::Action) -> bool {
+    let Some(work) = action.scenery_work.as_deref() else {
+        return false;
+    };
+    original(installed, &work.target).is_some()
+        && rules(installed).and_then(|rules| rules.kind(&work.kind))
+            .is_some_and(|(_, kind)| kind.work.is_some())
+        && work.point.is_some() == action.destination.is_some()
+        && work.point.is_none_or(|at| [at.x, at.y, at.z].into_iter().all(f64::is_finite))
+        && action.destination.as_ref().is_none_or(|stance| {
+            installed.geometry.spatial.surfaces.iter().any(|surface| surface.id == stance.surface_id)
+        })
+        && action.total_seconds.is_finite()
+        && (0.0..=action.total_seconds).contains(&action.remaining_seconds)
+}
+
+/// Places around an object where this actor could stand and reach it. A tree falls away
+/// from its feller, so sides that would drop it on a building are left out unless forced.
+pub(crate) fn work_points(
+    state: &SimulationState,
+    actor: &crate::state::Entity,
+    binding: &Binding,
+) -> Result<Vec<PlacementStance>, ExecutionError> {
+    let (installed, physical) = (&state.installed, &state.physical);
+    let Some((object, work)) = object(installed, physical, &binding.target)
+        .filter(|object| object.kind_id == binding.kind)
+        .and_then(|object| Some((object, object.open_work()?)))
+    else {
+        return Ok(Vec::new());
+    };
+    let centre = object.original.position;
+    let distance = work.radius + actor.travel_body_profile().radius + STANCE_GAP_METRES;
+    let mut points = Vec::with_capacity(STANCES);
+    for index in 0..STANCES {
+        let (z, x) = (std::f64::consts::TAU * index as f64 / STANCES as f64).sin_cos();
+        let Some(stance) = ground_at(installed, Point {
+            x: centre.x + x * distance,
+            z: centre.z + z * distance,
+            ..centre
+        }) else {
+            continue;
+        };
+        let point = Point {
+            x: centre.x + x * work.radius,
+            y: centre.y + work.height,
+            z: centre.z + z * work.radius,
+        };
+        let reaches = crate::commands::gate_handle_ray(
+            actor, stance.point(), point, installed.movement.interaction_radius(),
+        ).is_some();
+        let clear = match &work.falls {
+            Some(falls) if !binding.force => {
+                !object.strip(falls, stance.point()).hits_building(installed, physical)?
+            }
+            _ => true,
+        };
+        if reaches && clear {
+            points.push(PlacementStance { stance, point });
+        }
+    }
+    Ok(points)
+}
+const STANCES: usize = 8;
+const STANCE_GAP_METRES: f64 = 0.05;
+
+pub(crate) fn rules(installed: &InstalledWorld) -> Option<&SceneryRules> {
+    installed.scenery.as_ref().map(|rules| rules.value())
+}
+
+/// Reads the map's whole public list, at most 4,096 rows. Callers do this for one
+/// command, step or offer, never for each row of something else.
+fn original<'a>(installed: &'a InstalledWorld, id: &str) -> Option<&'a SceneryInstance> {
+    installed.geometry.spatial.scenery.as_ref()?.iter().find(|object| object.id == id)
+}
+
+/// `'w` is the installed world, which never changes. `'s` is the live state.
+#[derive(Clone, Copy)]
+pub(crate) struct SceneryObject<'w, 's> {
+    pub original: &'w SceneryInstance,
+    pub kind_id: &'w str,
+    pub kind: &'w SceneryKind,
+    pub change: Option<&'s SceneryChange>,
+}
+/// One object as it is now, or nothing when it takes no part in these rules.
+pub(crate) fn object<'w, 's>(
+    installed: &'w InstalledWorld,
+    physical: &'s PhysicalState,
+    id: &str,
+) -> Option<SceneryObject<'w, 's>> {
+    current(rules(installed)?, physical, original(installed, id)?)
+}
+fn current<'w, 's>(
+    rules: &'w SceneryRules,
+    physical: &'s PhysicalState,
+    original: &'w SceneryInstance,
+) -> Option<SceneryObject<'w, 's>> {
+    let change = physical.scenery.get(&original.id);
+    let (kind_id, kind) = match change {
+        Some(change) => rules.kind(&change.kind)?,
+        None => rules.original(original)?,
+    };
+    Some(SceneryObject { original, kind_id, kind, change })
+}
+/// Every object with work left within `reach` of a point. Reads the whole public list.
+pub(crate) fn near<'a>(
+    installed: &'a InstalledWorld,
+    physical: &'a PhysicalState,
+    at: Point,
+    reach: f64,
+) -> impl Iterator<Item = SceneryObject<'a, 'a>> {
+    rules(installed).into_iter().flat_map(move |rules| {
+        installed.geometry.spatial.scenery.iter().flatten()
+            .filter(move |object| {
+                (object.position.x - at.x).hypot(object.position.z - at.z) <= reach
+            })
+            .filter_map(move |object| current(rules, physical, object))
+            .filter(|object| object.kind.work.is_some())
+    })
+}
+
+impl<'w> SceneryObject<'w, '_> {
+    /// Height and width as drawn now.
+    pub(crate) fn size(&self) -> (f64, f64) {
+        match (&self.kind.look, self.change) {
+            (Some(look), Some(change)) if !change.original => (look.height, look.width),
+            _ => (self.original.height, self.original.width),
+        }
+    }
+    /// Its saved row, or the one that an untouched object starts with.
+    pub(crate) fn row(&self) -> SceneryChange {
+        self.change.cloned().unwrap_or_else(|| SceneryChange {
+            id: self.original.id.clone(),
+            kind: self.kind_id.into(),
+            original: true,
+            work: 0.0,
+            next_at: None,
+            fall: None,
+        })
+    }
+    pub(crate) fn work_done(&self) -> f64 {
+        self.change.map_or(0.0, |change| change.work)
+    }
+    /// The work it still takes. Nothing more can be done to one that is falling.
+    pub(crate) fn open_work(&self) -> Option<&'w SceneryWork> {
+        self.kind.work.as_ref().filter(|_| !self.falling())
+    }
+    pub(crate) fn falling(&self) -> bool {
+        self.change.is_some_and(|change| change.fall.is_some())
+    }
+    /// Seconds of work left at this speed.
+    pub(crate) fn seconds_left(&self, work: &SceneryWork, speed: f64) -> f64 {
+        (work.seconds - self.work_done()).max(0.0) / speed
+    }
+    /// The ground under the foot. The map keeps scenery without its surface.
+    pub(crate) fn foot(&self, installed: &InstalledWorld) -> Option<SurfacePoint> {
+        ground_at(installed, self.original.position)
+    }
+    pub(crate) fn strip(&self, falls: &SceneryFalling, from: Point) -> Strip {
+        let (height, width) = self.size();
+        Strip::away(from, self.original.position, height, falls.trunk_width, width)
+    }
+    /// A place always waits the same time, without saved randomness.
+    pub(crate) fn growth_seconds(&self, growth: &SceneryGrowth) -> f64 {
+        let share = (self.original.seed.abs() * 0.618_033_988_749_895).fract();
+        growth.seconds + share * growth.spread_seconds
+    }
+}
+
+/// How one object of the public map differs from it. Everyone gets the same list.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneryChangeView {
+    pub id: String,
+    /// Still drawn exactly as the map made it. Otherwise `look` replaces it, and no look
+    /// leaves nothing there.
+    pub original: bool,
+    pub look: Option<SceneryLook>,
+    /// Quarters of its work done, so it changes four times for each job and not for each
+    /// blow.
+    pub cut: u8,
+    pub fall: Option<SceneryFallView>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneryFallView {
+    pub heading: f64,
+    pub starts_at: f64,
+    pub lands_at: f64,
+}
+heap_record!(SceneryChangeView { id, look });
+
+/// What every player sees changed. Reads only changed rows, and leaves out a tree with
+/// less than a quarter of its work done.
+pub(crate) fn public_changes(
+    installed: &InstalledWorld,
+    physical: &PhysicalState,
+) -> Vec<SceneryChangeView> {
+    let Some(rules) = rules(installed) else {
+        return Vec::new();
+    };
+    physical.scenery.iter().filter_map(|change| {
+        let (_, kind) = rules.kind(&change.kind)?;
+        let work = kind.work.as_ref();
+        let cut = work.map_or(0, |work| (4.0 * change.work / work.seconds) as u8).min(3);
+        let fall = match (&change.fall, work.and_then(|work| work.falls.as_ref())) {
+            (Some(fall), Some(falls)) => Some(SceneryFallView {
+                heading: object(installed, physical, &change.id)?.strip(falls, fall.from).heading(),
+                starts_at: fall.starts_at,
+                lands_at: fall.lands_at,
+            }),
+            _ => None,
+        };
+        (!change.original || cut > 0 || fall.is_some()).then(|| SceneryChangeView {
+            id: change.id.clone(),
+            original: change.original,
+            look: kind.look.clone().filter(|_| !change.original),
+            cut,
+            fall,
+        })
+    }).collect()
+}
+
+/// The walkable ground at a place, nearest to its height.
+pub(crate) fn ground_at(installed: &InstalledWorld, at: Point) -> Option<SurfacePoint> {
+    installed.geometry.spatial.surfaces.iter()
+        .filter(|surface| surface.contains_xz(at.x, at.z, installed.spatial.epsilon))
+        .map(|surface| (surface, surface.height_at(at.x, at.z)))
+        .min_by(|(_, a), (_, b)| (a - at.y).abs().total_cmp(&(b - at.y).abs()))
+        .map(|(surface, y)| SurfacePoint { x: at.x, y, z: at.z, surface_id: surface.id.clone() })
+}
+
+/// The fastest thing the actor carries for this work, or their hands.
+pub(crate) fn speed(
+    state: &SimulationState,
+    actor: &str,
+    work: &SceneryWork,
+) -> Result<Option<f64>, ExecutionError> {
+    let mut best = work.bare_hands;
+    if !work.tools.is_empty() {
+        state.inventory.visit_owned(
+            &state.physical, &state.installed.retained, actor, actor,
+            &mut |lot| {
+                if lot.available_quantity > 0
+                    && let Some(speed) = work.tools.get(lot.definition_id)
+                {
+                    best = Some(best.map_or(*speed, |best| best.max(*speed)));
+                }
+                Ok(())
+            },
+        )?;
+    }
+    Ok(best)
+}
+
+/// The ground that a falling object covers: a trunk for its whole length and a crown
+/// over its far half.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Strip {
+    foot: (f64, f64),
+    ground: f64,
+    along: (f64, f64),
+    length: f64,
+    trunk: f64,
+    crown: f64,
+}
+#[derive(Clone, Copy)]
+pub(crate) struct Touch {
+    pub trunk: bool,
+    pub crown: bool,
+}
+impl Strip {
+    fn away(from: Point, foot: Point, length: f64, trunk_width: f64, crown_width: f64) -> Self {
+        let (x, z) = (foot.x - from.x, foot.z - from.z);
+        let distance = x.hypot(z);
+        let along = if distance > 1e-6 { (x / distance, z / distance) } else { (0.0, 1.0) };
+        Self {
+            foot: (foot.x, foot.z),
+            ground: foot.y,
+            along,
+            length,
+            trunk: trunk_width / 2.0,
+            crown: crown_width.max(trunk_width) / 2.0,
+        }
+    }
+    /// The same turn that people and supplies use: zero looks along +z.
+    pub(crate) fn heading(&self) -> f64 {
+        self.along.0.atan2(self.along.1)
+    }
+    /// A point along the fall, from the foot (0) to the tip (1).
+    pub(crate) fn at_share(&self, share: f64) -> (f64, f64) {
+        self.at(self.length * share)
+    }
+    fn at(&self, distance: f64) -> (f64, f64) {
+        (self.foot.0 + self.along.0 * distance, self.foot.1 + self.along.1 * distance)
+    }
+    /// `[left, near, right, far]`, as the structure scene asks for it.
+    pub(crate) fn bounds(&self) -> [f64; 4] {
+        let tip = self.at(self.length);
+        [
+            self.foot.0.min(tip.0) - self.crown,
+            self.foot.1.min(tip.1) - self.crown,
+            self.foot.0.max(tip.0) + self.crown,
+            self.foot.1.max(tip.1) + self.crown,
+        ]
+    }
+    /// How far from the foot anything it touches can be.
+    pub(crate) fn reach(&self) -> f64 {
+        self.length.hypot(self.crown)
+    }
+    pub(crate) fn touches(&self, body: &Bounds) -> Option<Touch> {
+        let half = self.length / 2.0;
+        let touch = Touch {
+            trunk: self.overlaps(body, half, half, self.trunk),
+            crown: self.overlaps(body, half + half / 2.0, half / 2.0, self.crown),
+        };
+        (touch.trunk || touch.crown).then_some(touch)
+    }
+    /// Two flat boxes are apart exactly when one of their four side directions
+    /// separates them.
+    fn overlaps(&self, body: &Bounds, middle: f64, half_length: f64, half_width: f64) -> bool {
+        let centre = self.at(middle);
+        let (hx, hz) = ((body.max.x - body.min.x) / 2.0, (body.max.z - body.min.z) / 2.0);
+        let gap = (
+            (body.min.x + body.max.x) / 2.0 - centre.0,
+            (body.min.z + body.max.z) / 2.0 - centre.1,
+        );
+        let (u, v) = (self.along, (self.along.1, -self.along.0));
+        gap.0.abs() < hx + half_length * u.0.abs() + half_width * v.0.abs()
+            && gap.1.abs() < hz + half_length * u.1.abs() + half_width * v.1.abs()
+            && (gap.0 * u.0 + gap.1 * u.1).abs() < half_length + hx * u.0.abs() + hz * u.1.abs()
+            && (gap.0 * v.0 + gap.1 * v.1).abs() < half_width + hx * v.0.abs() + hz * v.1.abs()
+    }
+    /// Whether anything built stands in it: the map's solid pieces, everything people
+    /// built, and hearths.
+    pub(crate) fn hits_building(
+        &self,
+        installed: &InstalledWorld,
+        physical: &PhysicalState,
+    ) -> Result<bool, ExecutionError> {
+        Ok(installed.geometry.spatial.blockers.iter()
+            .chain(physical.structures.iter().flat_map(|scene| scene.intersecting(self.bounds())))
+            .any(|piece| self.touches(&piece.bounds).is_some())
+            || self.bodies(installed, physical)?.any(|(entity, _)| entity.hearth.is_some()))
+    }
+    /// Bodies in the strip now, in stable order.
+    pub(crate) fn bodies<'a>(
+        &self,
+        installed: &'a InstalledWorld,
+        physical: &'a PhysicalState,
+    ) -> Result<impl Iterator<Item = (&'a crate::state::Entity, Touch)> + use<'a>, ExecutionError> {
+        let foot = Point { x: self.foot.0, y: self.ground, z: self.foot.1 };
+        let mut found = Vec::new();
+        for (_, handle) in physical.bodies.candidates(foot, self.reach()) {
+            let entity = physical.entities.resolve(handle).ok_or(ExecutionError::Invariant)?;
+            let space = crate::movement::body_space(entity, &installed.status_policy)
+                .map_err(|_| ExecutionError::Invariant)?;
+            if let Some(touch) = self.touches(&space) {
+                found.push((entity, touch));
+            }
+        }
+        Ok(found.into_iter())
+    }
+}
+
+/// Whether something stands too close for the next kind to appear.
+pub(crate) fn crowded(
+    installed: &InstalledWorld,
+    physical: &PhysicalState,
+    rules: &SceneryRules,
+    at: Point,
+) -> bool {
+    let within = |bounds: &Bounds, distance: f64| {
+        let x = (bounds.min.x - at.x).max(at.x - bounds.max.x).max(0.0);
+        let z = (bounds.min.z - at.z).max(at.z - bounds.max.z).max(0.0);
+        x.hypot(z) < distance
+    };
+    let near = rules.clear_of_structures;
+    let area = [at.x - near, at.z - near, at.x + near, at.z + near];
+    installed.geometry.spatial.blockers.iter()
+        .chain(physical.structures.iter().flat_map(|scene| scene.intersecting(area)))
+        .any(|piece| within(&piece.bounds, near))
+        || physical.bodies.candidates(at, near.max(rules.clear_of_bodies)).into_iter()
+            .filter_map(|(_, handle)| physical.entities.resolve(handle))
+            .any(|entity| {
+                let distance = entity.world_position()
+                    .map_or(f64::INFINITY, |point| (point.x - at.x).hypot(point.z - at.z));
+                entity.hearth.is_some() && distance < near
+                    || (entity.actor.is_some() || entity.animal.is_some())
+                        && distance < rules.clear_of_bodies
+            })
+}

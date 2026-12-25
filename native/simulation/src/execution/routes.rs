@@ -259,6 +259,39 @@ impl PhysicalMutation<'_> {
         if !seconds.is_finite() || seconds < 0.0 {
             return Err(ExecutionError::Invariant);
         }
+        self.write_timed_work(id, action_id, |action, now| {
+            if let Some(evasion) = &action.evasion {
+                (evasion.ends_at - now).max(0.0)
+            } else if let Some(motion) = &action.strike_motion {
+                // A stored release time owns this boundary even when another
+                // event lands within the ordinary duration epsilon before it.
+                (motion.release_at - now).max(0.0)
+            } else if let Some(monitor) = &action.monitor {
+                (monitor.deadline - now).max(0.0)
+            } else {
+                let remaining = action.remaining_seconds - seconds;
+                if remaining <= epsilon { 0.0 } else { remaining }
+            }
+        })
+    }
+    /// For work that others can shorten, so the time left is not this worker's own count.
+    pub(crate) fn set_timed_work(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        left: f64,
+    ) -> Result<bool, ExecutionError> {
+        if !left.is_finite() || left < 0.0 {
+            return Err(ExecutionError::Invariant);
+        }
+        self.write_timed_work(id, action_id, |action, _| left.min(action.total_seconds))
+    }
+    fn write_timed_work(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        left: impl FnOnce(&crate::state::Action, f64) -> f64,
+    ) -> Result<bool, ExecutionError> {
         let handle = self
             .state
             .entities
@@ -284,18 +317,7 @@ impl PhysicalMutation<'_> {
         let before = action.remaining_seconds;
         let ready = action.ranged.as_ref().filter(|aim| aim.manual).map(|aim| aim.ready);
         let ready_at = action.ranged.as_ref().and_then(|aim| aim.ready_at);
-        let after = if let Some(evasion) = &action.evasion {
-            (evasion.ends_at - self.state.header.sim_time).max(0.0)
-        } else if let Some(motion) = &action.strike_motion {
-            // A stored release time owns this boundary even when another
-            // event lands within the ordinary duration epsilon before it.
-            (motion.release_at - self.state.header.sim_time).max(0.0)
-        } else if let Some(monitor) = &action.monitor {
-            (monitor.deadline - self.state.header.sim_time).max(0.0)
-        } else {
-            let remaining = before - seconds;
-            if remaining <= epsilon { 0.0 } else { remaining }
-        };
+        let after = left(action, self.state.header.sim_time);
         if after == before && (after > 0.0 || ready != Some(false)) {
             return Ok(after == 0.0);
         }
@@ -580,7 +602,8 @@ impl CoreMutation<'_> {
                 && match candidate.contact {
                     WorkContact::Gate(side) => action.gate_work.as_ref().and_then(|w| w.side) == Some(side),
                     WorkContact::Point(point) => action.boundary_impact.as_ref().and_then(|w| w.point)
-                        .or_else(|| action.assembly_phase.as_ref().and_then(|w| w.point)) == Some(point),
+                        .or_else(|| action.assembly_phase.as_ref().and_then(|w| w.point))
+                        .or_else(|| action.scenery_work.as_ref().and_then(|w| w.point)) == Some(point),
                 }
             { return Ok(()); }
             if choices.iter().any(|choice: &WorkCandidate| choice == &candidate) {
@@ -658,6 +681,12 @@ impl CoreMutation<'_> {
                         stance: candidate.stance, contact: WorkContact::Point(candidate.point),
                     })?;
                 }
+            }
+        } else if let Some(work) = action.scenery_work.as_deref() {
+            for candidate in crate::scenery::work_points(self.state, actor, work)? {
+                insert(WorkCandidate {
+                    stance: candidate.stance, contact: WorkContact::Point(candidate.point),
+                })?;
             }
         } else {
             return Err(ExecutionError::Invariant);

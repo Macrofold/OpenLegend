@@ -66,6 +66,9 @@ register(
   [
     'gathered',
     'harvested',
+    'natural-work-finished',
+    'tree-cracked',
+    'tree-landed',
     'items-picked-up',
     'items-dropped',
     'items-transferred',

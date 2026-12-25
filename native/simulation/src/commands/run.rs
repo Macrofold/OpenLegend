@@ -39,6 +39,7 @@ mod coaching;
 mod respawn;
 mod follow;
 mod hearth;
+mod scenery;
 mod construction;
 mod assembly;
 mod gate;
@@ -139,6 +140,8 @@ enum Phase {
     GateRoute,
     ImpactSight,
     ImpactRoute,
+    SceneryStances,
+    SceneryRoute,
     DropStanding,
     CoachingSight,
     CoachingBackSight,
@@ -250,7 +253,8 @@ pub(crate) struct CommandCursor {
     closing_feedback: Option<String>,
     assembly: Option<assembly::PreparedAssembly>,
     gate_storage: Option<ByteReservation>,
-    impact_routes: Option<(Vec<crate::geometry::PlacementStance>, ByteReservation)>,
+    /// Places to stand for a blow at a barrier or for work on scenery.
+    work_stances: Option<(Vec<crate::geometry::PlacementStance>, ByteReservation)>,
     boundary: Option<construction::PendingBoundary>,
     hearth_review: Option<crate::hearth::MaterialReview>,
     typed_plan_mode: Option<crate::plans::TypedPlan>,
@@ -479,7 +483,7 @@ impl CommandCursor {
             closing_feedback: None,
             assembly: None,
             gate_storage: None,
-            impact_routes: None,
+            work_stances: None,
             boundary: None,
             hearth_review: None,
             typed_plan_mode: None,
@@ -662,6 +666,10 @@ impl CommandCursor {
         }
         if matches!(self.command, NativeCommand::PlaceHearth { .. }) {
             self.prepare_hearth_view(core)?;
+            return Ok(false);
+        }
+        if matches!(self.command, NativeCommand::WorkScenery { .. }) {
+            self.prepare_scenery_view(core)?;
             return Ok(false);
         }
         if matches!(self.command, NativeCommand::Construction { .. }) {
@@ -1333,6 +1341,8 @@ impl CommandCursor {
                             Phase::GateRoute => return self.gate_route(core, answer),
                             Phase::ImpactSight => return self.impact_sight(core, answer),
                             Phase::ImpactRoute => return self.impact_route(core, answer),
+                            Phase::SceneryStances => return self.scenery_stances(core, answer),
+                            Phase::SceneryRoute => return self.scenery_route(core, answer),
                             Phase::DropStanding => return self.finish_drop(core,
                                 answer.standing.pop().ok_or(ExecutionError::Invariant)?,
                             ),
@@ -1903,6 +1913,9 @@ impl CommandCursor {
                         }
                         NativeCommand::PlaceHearth { .. } => {
                             if self.prepare_hearth(core)? { return Ok(Progress::Geometry); }
+                        }
+                        NativeCommand::WorkScenery { .. } => {
+                            if self.prepare_scenery(core)? { return Ok(Progress::Geometry); }
                         }
                         NativeCommand::PlaceAssembly { .. } => {
                             if self.prepare_assembly(core)? { return Ok(Progress::Geometry); }
@@ -2634,6 +2647,9 @@ impl CommandCursor {
                         if matches!(self.command, NativeCommand::PlaceHearth { .. }) {
                             return self.hearth_started(core, &actor_id);
                         }
+                        if matches!(self.command, NativeCommand::WorkScenery { .. }) {
+                            return self.scenery_started(core, &actor_id);
+                        }
                         if matches!(self.command, NativeCommand::TendFire { .. }) {
                             return self.fire_started(core, &actor_id);
                         }
@@ -3334,6 +3350,8 @@ impl CommandCursor {
                 | Phase::GateRoute
                 | Phase::ImpactSight
                 | Phase::ImpactRoute
+                | Phase::SceneryStances
+                | Phase::SceneryRoute
                 | Phase::HearthGeometry
                 | Phase::BoundaryGeometry
                 | Phase::AssemblyGeometry
@@ -3377,7 +3395,7 @@ fn actor_problem(
     }
     if matches!(command, NativeCommand::Harvest{..} | NativeCommand::Feed { .. } | NativeCommand::Gather { .. }
             | NativeCommand::Fish { .. } | NativeCommand::TendFire { .. }
-            | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::Construction { .. } | NativeCommand::PlaceAssembly { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Cook { .. }
+            | NativeCommand::TreatScar { .. } | NativeCommand::PlaceHearth { .. } | NativeCommand::WorkScenery { .. } | NativeCommand::Construction { .. } | NativeCommand::PlaceAssembly { .. } | NativeCommand::OperateGate { .. } | NativeCommand::ImpactBoundary { .. } | NativeCommand::Cook { .. }
             | NativeCommand::Craft { .. } | NativeCommand::Equipment { .. } | NativeCommand::Strike { .. }
             | NativeCommand::Guard { .. } | NativeCommand::Ranged { .. } | NativeCommand::PracticeShot { .. })
         && let Some(reason) = crate::projectile::held_posture_refusal(&core.state.installed, entity)?

@@ -185,6 +185,7 @@ export interface CommandInput {
     | 'respawn'
     | 'treat-scar'
     | 'treat-injury'
+    | 'work-scenery'
     | 'learn-record'
     | 'teach';
   constructionPlan?: ConstructionPlan;
@@ -193,6 +194,8 @@ export interface CommandInput {
   gateChoice?: string;
   /** A scoped selection for a currently seen structural part and the actor's tool. */
   impactChoice?: string;
+  /** With `work-scenery`: fell a tree even if every side would drop it on a building. */
+  force?: boolean;
   boundaryImpact?: BoundaryImpactPlan;
   hearthPlan?: HearthPlan;
   assemblyPlan?: AssemblyPlacementPlan;
@@ -1238,6 +1241,17 @@ export interface AiJobPage {
   next?: { createdAt: number; id: string };
 }
 
+/** How one tree, stump or rock differs from the public map. Everyone gets the same list. */
+export interface SceneryChangeView {
+  id: string;
+  /** Still drawn as the map made it. Otherwise `look` replaces it, and null leaves nothing. */
+  original: boolean;
+  look: { appearance: string; height: number; width: number } | null;
+  /** Quarters of its work done. */
+  cut: 0 | 1 | 2 | 3;
+  /** World time in seconds. It turns about its foot towards `heading`. */
+  fall: { heading: number; startsAt: number; landsAt: number } | null;
+}
 export interface GameView {
   /** Native simulation time through which this acquired projection is complete. */
   evaluationCut: number;
@@ -1247,6 +1261,7 @@ export interface GameView {
   /** Remembered communication roles; no current body, location or state is implied. */
   communicationReferences: Array<{ id: string; label: string }>;
   cartography?: CartographyView;
+  scenery?: SceneryChangeView[];
   /** Exact installed asset release; absent authorizes only bootstrap depiction. */
   presentationRelease?: AssetRevisionReference;
   presentationReleaseRevision?: number;
@@ -1579,6 +1594,8 @@ export interface GamePatch {
   evaluationCut: number;
   sightConfirmedThrough?: GameView['sightConfirmedThrough'];
   communicationReferences?: GameView['communicationReferences'];
+  /** The whole list again, and only when it changed. */
+  scenery?: SceneryChangeView[];
   /** JSON omits undefined. Removed fields are explicit; null remains a meaningful value. */
   remove?: {
     view?: Array<

@@ -458,9 +458,22 @@ impl CommandCursor {
             .get(&definition.id)
             .ok_or(ExecutionError::Invariant)?
             .definition;
+        let text = definition.activity_text.clone();
+        self.work_started(core, actor, "place-hearth", text)
+    }
+
+    /// Say what someone begins, to everyone who can see it.
+    pub(super) fn work_started(
+        &mut self,
+        core: &mut CoreMutation<'_>,
+        actor: &str,
+        action: &str,
+        text: JsText,
+    ) -> Result<Progress, ExecutionError> {
+        let installed = core.state.installed.clone();
         let kind = &installed.ordinary_actions.value().action_started_event;
         let _temporary = self.budget.reserve(
-            512 + 3 * actor.len() + kind.len() + 2 * definition.activity_text.storage_bytes(),
+            512 + 3 * actor.len() + kind.len() + 2 * text.storage_bytes(),
         )?;
         let event = core.stage_event(EventEmissionIntent {
             event_type: kind.clone(),
@@ -472,7 +485,7 @@ impl CommandCursor {
                         article: None,
                     },
                     NarrationPart::Literal(" ".into()),
-                    NarrationPart::Literal(definition.activity_text.clone()),
+                    NarrationPart::Literal(text),
                 ],
             }),
             audience: AudienceSelection::Physical,
@@ -480,7 +493,7 @@ impl CommandCursor {
             target_id: None,
             data: Some(IndexMap::from([(
                 "actionType".into(),
-                crate::reception::EventScalar::Text("place-hearth".into()),
+                crate::reception::EventScalar::Text(action.into()),
             )])),
             scope: EventScope::External,
             origin: None,

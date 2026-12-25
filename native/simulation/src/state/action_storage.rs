@@ -69,6 +69,7 @@ impl HeapBytes for Action {
             self.material_permission.heap_bytes()?,
             self.assembly_phase.heap_bytes()?,
             self.hearth_work.heap_bytes()?,
+            self.scenery_work.heap_bytes()?,
             self.assembly_work.heap_bytes()?,
             self.construction_grant.heap_bytes()?,
             self.gate_work.heap_bytes()?,

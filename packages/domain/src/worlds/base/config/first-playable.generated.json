@@ -506,6 +506,10 @@
       { "categoryId": "camp", "kind": "transform", "id": "base:weave-gate-access-panel" },
       { "categoryId": "tools", "kind": "transform", "id": "base:knap-cutting-stone" },
       { "categoryId": "tools", "kind": "transform", "id": "base:trim-club" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-flint-axe" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-stone-axe" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-stone-maul" },
+      { "categoryId": "food-fire", "kind": "transform", "id": "base:split-pole" },
       { "categoryId": "food-fire", "kind": "family", "id": "base:fishing-line" },
       { "categoryId": "camp", "kind": "family", "id": "base:cordage" }
     ]
@@ -547,9 +551,77 @@
         "workSeconds": 90,
         "inputs": [{ "role": "branch", "definitionId": "wood", "quantity": 1 }],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [{ "port": "club", "definitionId": "wooden_club", "quantity": 1 }]
+      }
+    },
+    {
+      "learning": "authored-elementary",
+      "definition": {
+        "id": "base:make-flint-axe",
+        "version": 1,
+        "name": "Make a flint axe",
+        "description": "Bind a flint head to a handle, shaped with a kept stone hammer.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "head", "definitionId": "knappable_flint", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 },
+          { "role": "binding", "definitionId": "cord", "quantity": 1 }
+        ],
+        "retainedTools": [{ "role": "hammer", "quantity": 1, "allowedDefinitionIds": ["stone"] }],
+        "outputs": [{ "port": "axe", "definitionId": "flint_axe", "quantity": 1 }]
+      }
+    },
+    {
+      "learning": "authored-elementary",
+      "definition": {
+        "id": "base:make-stone-axe",
+        "version": 1,
+        "name": "Make a stone axe",
+        "description": "Grind a stone head and bind it to a handle. It takes longer than a flint axe and needs no flint.",
+        "workSeconds": 1200,
+        "inputs": [
+          { "role": "head", "definitionId": "stone", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 },
+          { "role": "binding", "definitionId": "cord", "quantity": 1 }
+        ],
+        "retainedTools": [{ "role": "hammer", "quantity": 1, "allowedDefinitionIds": ["stone"] }],
+        "outputs": [{ "port": "axe", "definitionId": "stone_axe", "quantity": 1 }]
+      }
+    },
+    {
+      "learning": "authored-elementary",
+      "definition": {
+        "id": "base:make-stone-maul",
+        "version": 1,
+        "name": "Make a stone maul",
+        "description": "Bind a heavy stone head to a long handle for breaking up large rocks.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "head", "definitionId": "stone", "quantity": 4 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 },
+          { "role": "binding", "definitionId": "cord", "quantity": 2 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "maul", "definitionId": "stone_maul", "quantity": 1 }]
+      }
+    },
+    {
+      "learning": "authored-elementary",
+      "definition": {
+        "id": "base:split-pole",
+        "version": 1,
+        "name": "Split a pole",
+        "description": "Split a straight pole into firewood by hand.",
+        "workSeconds": 60,
+        "inputs": [{ "role": "pole", "definitionId": "straight_pole", "quantity": 1 }],
+        "retainedTools": [],
+        "outputs": [{ "port": "wood", "definitionId": "wood", "quantity": 2 }]
       }
     },
     {
@@ -629,7 +701,11 @@
         "workSeconds": 90,
         "inputs": [{ "role": "pole", "definitionId": "straight_pole", "quantity": 1 }],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [{ "port": "post", "definitionId": "canopy_post", "quantity": 1 }]
       }
@@ -644,7 +720,11 @@
         "workSeconds": 90,
         "inputs": [{ "role": "pole", "definitionId": "straight_pole", "quantity": 1 }],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [{ "port": "post", "definitionId": "canopy_tall_post", "quantity": 1 }]
       }
@@ -675,7 +755,11 @@
         "workSeconds": 90,
         "inputs": [{ "role": "poles", "definitionId": "straight_pole", "quantity": 1 }],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [
           { "port": "part", "definitionId": "camp_post", "quantity": 1 },
@@ -693,7 +777,11 @@
         "workSeconds": 90,
         "inputs": [{ "role": "poles", "definitionId": "straight_pole", "quantity": 1 }],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [{ "port": "part", "definitionId": "camp_gate_post", "quantity": 1 }]
       }
@@ -711,7 +799,11 @@
           { "role": "fibers", "definitionId": "prepared_fiber", "quantity": 4 }
         ],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [{ "port": "part", "definitionId": "woven_wattle_panel", "quantity": 1 }]
       }
@@ -726,7 +818,11 @@
         "workSeconds": 90,
         "inputs": [{ "role": "poles", "definitionId": "straight_pole", "quantity": 1 }],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [{ "port": "part", "definitionId": "gate_rail", "quantity": 1 }]
       }
@@ -744,7 +840,11 @@
           { "role": "fibers", "definitionId": "prepared_fiber", "quantity": 6 }
         ],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [{ "port": "part", "definitionId": "sliding_wattle_gate", "quantity": 1 }]
       }
@@ -762,7 +862,11 @@
           { "role": "fibers", "definitionId": "prepared_fiber", "quantity": 4 }
         ],
         "retainedTools": [
-          { "role": "cutting-tool", "quantity": 1, "allowedDefinitionIds": ["stone_tool", "knife"] }
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+          }
         ],
         "outputs": [{ "port": "part", "definitionId": "woven_gate_parking_panel", "quantity": 1 }]
       }
@@ -841,6 +945,72 @@
           "approachRange": 1,
           "windupSeconds": 12,
           "recoverySeconds": 24
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "flint_axe",
+        "version": 1,
+        "name": "Flint axe",
+        "description": "A flint head bound to a wooden handle. It fells trees and cuts like a knife.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["rigid", "point"],
+        "icon": "resource.flint",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 3,
+          "accuracy": 0.75,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 24
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "stone_axe",
+        "version": 1,
+        "name": "Stone axe",
+        "description": "A ground stone head bound to a wooden handle. It fells trees at half the speed of a flint axe.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["rigid", "point"],
+        "icon": "resource.pebble",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 3,
+          "accuracy": 0.75,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 24
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "stone_maul",
+        "version": 1,
+        "name": "Stone maul",
+        "description": "A heavy stone head on a long handle, for breaking up large rocks.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid"],
+        "icon": "resource.pebble",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 3,
+          "accuracy": 0.75,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 18,
+          "recoverySeconds": 36
         }
       }
     },
@@ -1422,7 +1592,7 @@
         "rail": "gate_rail",
         "binding": "cord"
       },
-      "postTools": ["stone_tool"],
+      "postTools": ["stone_tool", "flint_axe", "stone_axe"],
       "materials": { "post": "timber", "panel": "timber", "binding": "panel" },
       "inventory": {
         "post": {
@@ -1514,7 +1684,7 @@
         "input": "prepared_fiber",
         "quantity": 2,
         "amount": 4,
-        "toolDefinitions": ["stone_tool"]
+        "toolDefinitions": ["stone_tool", "flint_axe", "stone_axe"]
       },
       "damage": {
         "implementation": "held-tool-impact",
@@ -1524,6 +1694,27 @@
         "tools": [
           {
             "definition": "stone_tool",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "flint_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "stone_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "stone_maul",
             "impact": 3,
             "seconds": 180,
             "reach": 1.5,
@@ -1752,6 +1943,10 @@
           "base:clean-fibers",
           "base:knap-cutting-stone",
           "base:trim-club",
+          "base:make-flint-axe",
+          "base:make-stone-axe",
+          "base:make-stone-maul",
+          "base:split-pole",
           "base:twist-cord",
           "base:known-reed-comb",
           "base:known-pole-hook",
@@ -1798,6 +1993,10 @@
           "base:clean-fibers",
           "base:knap-cutting-stone",
           "base:trim-club",
+          "base:make-flint-axe",
+          "base:make-stone-axe",
+          "base:make-stone-maul",
+          "base:split-pole",
           "base:twist-cord",
           "base:known-reed-comb",
           "base:known-pole-hook",
@@ -1844,6 +2043,10 @@
           "base:clean-fibers",
           "base:knap-cutting-stone",
           "base:trim-club",
+          "base:make-flint-axe",
+          "base:make-stone-axe",
+          "base:make-stone-maul",
+          "base:split-pole",
           "base:twist-cord",
           "base:known-reed-comb",
           "base:known-pole-hook",
@@ -1890,6 +2093,10 @@
           "base:clean-fibers",
           "base:knap-cutting-stone",
           "base:trim-club",
+          "base:make-flint-axe",
+          "base:make-stone-axe",
+          "base:make-stone-maul",
+          "base:split-pole",
           "base:twist-cord",
           "base:known-reed-comb",
           "base:known-pole-hook",

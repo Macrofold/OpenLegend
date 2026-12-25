@@ -58,13 +58,6 @@ pub fn catalogue_facts(
     material: &JsText,
     target: &JsText,
 ) -> [(&'static str, JsText); 3] {
-    let (duration, unit) = if work_seconds < 60. {
-        (work_seconds, &WORDS.menu_time_seconds)
-    } else {
-        (work_seconds / 60.0, &WORDS.menu_time_minutes)
-    };
-    let text = crate::worlds::activity_display::tenth(duration);
-    let duration = unit.replace("{time}", text.strip_suffix(".0").unwrap_or(&text));
     let amount = format!("{yield_units} ");
     [
         ("Target", target.clone()),
@@ -72,6 +65,18 @@ pub fn catalogue_facts(
             &WORDS.menu_yield_name,
             JsText::concat(&[&amount.into(), material]),
         ),
-        (&WORDS.menu_time_name, duration.into()),
+        work_time(work_seconds),
     ]
+}
+
+/// The one way menus state how long outdoor work takes.
+pub fn work_time(work_seconds: f64) -> (&'static str, JsText) {
+    let (duration, unit) = if work_seconds < 60. {
+        (work_seconds, &WORDS.menu_time_seconds)
+    } else {
+        (work_seconds / 60.0, &WORDS.menu_time_minutes)
+    };
+    let text = crate::worlds::activity_display::tenth(duration);
+    let duration = unit.replace("{time}", text.strip_suffix(".0").unwrap_or(&text));
+    (&WORDS.menu_time_name, duration.into())
 }

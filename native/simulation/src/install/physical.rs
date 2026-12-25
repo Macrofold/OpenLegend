@@ -107,6 +107,8 @@ pub(crate) struct NativeDefinitionInputs {
     pub fire_care: Option<DefinitionInput>,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub hearth_placement: Option<CanonicalInput>,
+    #[serde(deserialize_with = "crate::values::deserialize_nullable")]
+    pub scenery: Option<DefinitionInput>,
     pub observation_rules: DefinitionInput,
     pub event_appraisal_rules: DefinitionInput,
     pub social_defaults: CanonicalInput,
@@ -289,6 +291,8 @@ const ROOT_CHILDREN: &[(&str, bool)] = &[
     ("objectLineage", false),
     ("resourceReservations", false),
     ("itemOffers", false),
+    ("sceneryChanges", false),
+    ("supplyClocks", false),
     ("issuedItemOffers", false),
     ("projectiles", false),
     ("workState", false),
@@ -588,6 +592,14 @@ pub(crate) fn install_physical(
         children.take("issuedItemOffers")?.unwrap_or(false),
         &entities, header.sim_time, budget,
     )?;
+    let scenery = crate::scheduled::ScheduledRows::install(
+        import.take_collection("sim_scenery_changes", "[\"world\"]")?,
+        children.take("sceneryChanges")?.unwrap_or(false), "sceneryChanges", budget,
+    )?;
+    let supply_clocks = crate::scheduled::ScheduledRows::install(
+        import.take_collection("sim_supply_clocks", "[\"world\"]")?,
+        children.take("supplyClocks")?.unwrap_or(false), "supplyClocks", budget,
+    )?;
     let projectiles = crate::projectile::ProjectileState::install(
         import, &mut children, header.sim_time, installed.ranged_installed, &entities, budget,
     )?;
@@ -596,6 +608,8 @@ pub(crate) fn install_physical(
             structures: None,
             value_holds: None,
             gifts,
+            scenery,
+            supply_clocks,
             holds,
             participation,
             coaching,
@@ -1212,6 +1226,11 @@ pub(super) fn validate_physical_item_references(
     installed: &crate::simulation::InstalledWorld,
 ) -> Result<(), InstallError> {
     let retained = &installed.retained;
+    if state.scenery.iter().any(|change| !change.valid(installed))
+        || state.supply_clocks.iter().any(|clock| !clock.valid_for(state.entities.get(&clock.id)))
+    {
+        return Err(InstallError::CurrentFormat);
+    }
     for id in state.entities.ordered_ids() {
         let entity = state.entities.get(id).ok_or(InstallError::CurrentFormat)?;
         if let Some(lot) = &entity.item {
@@ -1287,6 +1306,7 @@ pub(super) fn validate_physical_item_references(
                 || action.attack_execution.is_some()
                 && !crate::attack_execution::valid_saved(state, installed, entity, action)
                 || action.is_placing_hearth() && !crate::hearth::valid_saved(state, installed, entity, action)
+                || action.is_working_scenery() && !crate::scenery::valid_saved(installed, action)
                 || action.is_placing_assembly() && !crate::assembly::build::valid_saved(state, installed, entity, action)
                 || action.is_cooking() && !crate::food_preparation::valid_saved(action, state, retained)
                 || action.is_operating_gate() && !crate::assembly::gate::valid_saved(state, installed, entity, action)

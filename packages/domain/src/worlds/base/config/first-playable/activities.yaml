@@ -65,5 +65,9 @@ catalogue:
     - { categoryId: camp, kind: transform, id: 'base:weave-gate-access-panel' }
     - { categoryId: tools, kind: transform, id: 'base:knap-cutting-stone' }
     - { categoryId: tools, kind: transform, id: 'base:trim-club' }
+    - { categoryId: tools, kind: transform, id: 'base:make-flint-axe' }
+    - { categoryId: tools, kind: transform, id: 'base:make-stone-axe' }
+    - { categoryId: tools, kind: transform, id: 'base:make-stone-maul' }
+    - { categoryId: food-fire, kind: transform, id: 'base:split-pole' }
     - { categoryId: food-fire, kind: family, id: 'base:fishing-line' }
     - { categoryId: camp, kind: family, id: 'base:cordage' }

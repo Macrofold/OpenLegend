@@ -114,7 +114,7 @@ impl MoveAdvanceCursor {
         let caught = core.physical().draw() < chance;
         let mut outputs = Vec::new();
         let item_id = if caught {
-            if !core.physical().debit_resource(&target, revision, 1)? {
+            if !core.take_from_supply(&target, revision, 1)? {
                 return Err(ExecutionError::Invariant);
             }
             let item = core.produce_carried_stock(&self.actor_id, &definition, 1)?;

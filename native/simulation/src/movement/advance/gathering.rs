@@ -110,10 +110,7 @@ impl MoveAdvanceCursor {
         {
             return Err(ExecutionError::Invariant);
         }
-        if !core
-            .physical()
-            .debit_resource(&target, resource_revision, amount)?
-        {
+        if !core.take_from_supply(&target, resource_revision, amount)? {
             return Err(ExecutionError::Invariant);
         }
         let item_id = core.produce_carried_stock(&self.actor_id, &definition, amount)?;

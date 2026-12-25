@@ -163,6 +163,8 @@ boundary:
       binding: cord
     postTools:
       - stone_tool
+      - flint_axe
+      - stone_axe
     materials:
       post: timber
       panel: timber
@@ -279,6 +281,8 @@ boundary:
       amount: 4
       toolDefinitions:
         - stone_tool
+        - flint_axe
+        - stone_axe
     damage:
       implementation: held-tool-impact
       label: Strike a boundary part
@@ -286,6 +290,21 @@ boundary:
       exposureText: These barriers can be damaged while this world is running, even while you are away.
       tools:
         - definition: stone_tool
+          impact: 3
+          seconds: 180
+          reach: 1.5
+          recoverySeconds: 0
+        - definition: flint_axe
+          impact: 3
+          seconds: 180
+          reach: 1.5
+          recoverySeconds: 0
+        - definition: stone_axe
+          impact: 3
+          seconds: 180
+          reach: 1.5
+          recoverySeconds: 0
+        - definition: stone_maul
           impact: 3
           seconds: 180
           reach: 1.5

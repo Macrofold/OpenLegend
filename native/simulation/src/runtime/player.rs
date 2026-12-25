@@ -370,6 +370,7 @@ pub struct RuntimePlayerRead {
     #[cfg(feature = "benchmark-visibility")]
     pub benchmark: Option<benchmark_visibility::Frame>,
     pub structures: Option<Arc<crate::assembly::scene::StructureScene>>,
+    pub scenery: Vec<crate::scenery::SceneryChangeView>,
     account: String,
     actor: String,
     read: AcceptedActorRead,
@@ -577,7 +578,9 @@ pub struct RuntimeItemMenu<'a> {
 mod equipped;
 mod harvest;
 mod practice;
+mod scenery;
 pub use harvest::RuntimeHarvestOffer;
+pub use scenery::RuntimeSceneryOffer;
 pub use practice::RuntimePracticeOffer;
 mod ranged;
 pub use ranged::RuntimeRangedChoice;
@@ -2019,11 +2022,17 @@ impl NativeWorldSession {
         } else {
             None
         };
+        let scenery = if app_view {
+            crate::scenery::public_changes(&state.installed, &state.physical)
+        } else {
+            Vec::new()
+        };
         let custody = self
             .budget
             .reserve(
                 size_of::<RuntimePlayerRead>()
                     .checked_add(account.len())
+                    .and_then(|n| n.checked_add(crate::host::retained_size::HeapBytes::heap_bytes(&scenery)?))
                     .and_then(|n| n.checked_add(actor.len()))
                     .and_then(|n| n.checked_add(due.map_or(0, |entry| {
                         entry.id.len() + if entry.encounter_reminder().is_some() { 64 } else { 0 }
@@ -2047,6 +2056,7 @@ impl NativeWorldSession {
                 #[cfg(feature = "benchmark-visibility")]
                 benchmark,
                 structures: state.physical.structures.clone(),
+                scenery,
                 account: account.to_owned(),
                 actor: actor.to_owned(),
                 read,

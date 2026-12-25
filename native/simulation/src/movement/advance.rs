@@ -34,6 +34,7 @@ mod coaching;
 mod ranged;
 mod follow;
 mod hearth;
+mod scenery;
 mod assembly;
 mod gate;
 mod impact;
@@ -84,6 +85,7 @@ enum Phase {
     CastLine,
     CookReach,
     HearthWork,
+    SceneryWork,
     AssemblyWork,
     GateWork,
     ImpactWork,
@@ -572,6 +574,7 @@ impl MoveAdvanceCursor {
                 if self.phase == Phase::GateWork { return self.finish_gate_geometry(core, answer); }
                 if self.phase == Phase::ImpactWork { return self.finish_impact_geometry(core, answer); }
                 if self.phase == Phase::HearthWork { return self.finish_hearth_geometry(core, answer); }
+                if self.phase == Phase::SceneryWork { return self.finish_scenery_geometry(core, answer); }
                 if self.phase == Phase::BoundaryWork { return self.finish_boundary_geometry(core, answer); }
                 if self.phase == Phase::AssemblyWork { return self.finish_assembly_geometry(core, answer); }
                 if self.phase == Phase::ScarReach {
@@ -1131,6 +1134,9 @@ impl MoveAdvanceCursor {
                         }
                         return self.check_hearth(core);
                     }
+                    if action.is_working_scenery() && action.stage == "working" {
+                        return self.advance_scenery(core);
+                    }
                     if action.is_placing_assembly() {
                         if action.remaining_seconds > self.seconds + installed.time_epsilon {
                             core.physical().advance_timed_work(&self.actor_id,
@@ -1428,6 +1434,7 @@ impl MoveAdvanceCursor {
                     if action.is_structural_impact() { return self.check_structural_impact(core); }
                     if action.is_constructing() { return self.check_boundary(core); }
                     if action.is_placing_hearth() { return self.check_hearth(core); }
+                    if action.is_working_scenery() { return self.check_scenery(core); }
                     if action.is_practice_shot() { return self.check_practice(core); }
                     if action.is_ranged_attack() { return self.check_ranged(core); }
                     if action.is_casting() {
@@ -1624,6 +1631,7 @@ impl MoveAdvanceCursor {
                 | Phase::FeedReach
                 | Phase::FeedSight
                 | Phase::HearthWork
+                | Phase::SceneryWork
                 | Phase::AssemblyWork
                 | Phase::GateWork
                 | Phase::ImpactWork
