@@ -5,7 +5,7 @@ use openlegend_simulation::{
     geometry::{
         BodySweepAnswer, BodySweepMode, GeometryAnswers, GeometryMap, GeometryQueries,
         HorizontalDirection, MovementRayHit, NavigationAnswer, RoutePlan, RouteQuery, SightRay, SpatialBlocker, StandingSelection,
-        SteeringWallAnswer, SurfaceLineAnswer,
+        SteeringWallAnswer, SurfaceLineAnswer, travel::TravelGrid,
     },
     host::{ByteBudget, ByteReservation, CapacityError, ResidentReservation},
     state::{Bounds, NavigationRequest, Point, SurfacePoint},
@@ -42,6 +42,7 @@ mod walking;
 mod weighted;
 
 // Provisional shared allowance for solid terrain, boxes and panels (LA138).
+// Low walls stop nobody, so they aren't part of it. They have a limit of their own.
 // Match SPATIAL_LIMITS.maxBlockers and the Unreal scene reader.
 const MAX_BLOCKING_PIECES: usize = 400;
 
@@ -100,7 +101,7 @@ pub struct SpatialProvider {
     width: usize,
     height: usize,
     walkable: Arc<[bool]>,
-    travel: Arc<openlegend_simulation::geometry::travel::TravelGrid>,
+    travel: Arc<TravelGrid>,
     scene: Scene,
     features: Arc<Features>,
     navigation: Option<std::sync::Arc<Mutex<Recast>>>,
@@ -146,15 +147,23 @@ impl SpatialProvider {
     /// admitted immutable map remains shared. Derived shapes and indexes have
     /// separate resident ownership until this provider is dropped.
     pub fn new(map: &GeometryMap, budget: &ByteBudget) -> Result<Self, SpatialError> {
-        Self::with_structures(map,None,budget)
+        Self::with_structures(map, None, None, budget)
     }
-    fn with_structures(map: &GeometryMap, structures: Option<&openlegend_simulation::assembly::scene::StructureScene>, budget: &ByteBudget) -> Result<Self,SpatialError> {
+    /// `travel` is the ground that walls have slowed, or the opening ground if a
+    /// caller already holds it.
+    fn with_structures(
+        map: &GeometryMap,
+        structures: Option<&openlegend_simulation::assembly::scene::StructureScene>,
+        travel: Option<Arc<TravelGrid>>,
+        budget: &ByteBudget,
+    ) -> Result<Self, SpatialError> {
         Self::with_blockers(
             map,
             structures.map_or(map.spatial.revision, |cut| cut.revision()),
             structures.is_some(),
             None,
             || structures.into_iter().flat_map(|cut| cut.blockers()),
+            travel,
             budget,
         )
     }
@@ -165,6 +174,7 @@ impl SpatialProvider {
         overlay: bool,
         planning_base: Option<&Self>,
         extras: impl Fn() -> I,
+        travel: Option<Arc<TravelGrid>>,
         budget: &ByteBudget,
     ) -> Result<Self, SpatialError> {
         let layout = &map.spatial;
@@ -216,10 +226,15 @@ impl SpatialProvider {
             .flatten()
             .filter(|tile| map.terrain[*tile].solid.is_some())
             .count() };
-        let pieces = blocks().try_fold(terrain_solids, |count, block| {
-            count.checked_add(block.boxes.as_ref().map_or(1, Vec::len))
-        }).ok_or(SpatialError::Capacity)?;
-        if !overlay && pieces > MAX_BLOCKING_PIECES {
+        let (mut pieces, mut solids) = (terrain_solids, terrain_solids);
+        for block in blocks() {
+            let count = block.boxes.as_ref().map_or(1, Vec::len);
+            pieces = pieces.checked_add(count).ok_or(SpatialError::Capacity)?;
+            if block.movement {
+                solids += count;
+            }
+        }
+        if !overlay && solids > MAX_BLOCKING_PIECES {
             return Err(SpatialError::InvalidMap);
         }
         let source_units = layout
@@ -237,7 +252,7 @@ impl SpatialProvider {
             .and_then(|per| per.checked_mul(shape_count))
             .and_then(|n| {
                 let cells = if planning_base.is_some() { 0 } else { (map.width * map.height) as usize };
-                n.checked_add(cells)?.checked_add(if planning_base.is_some() { 0 } else { openlegend_simulation::geometry::travel::TravelGrid::storage_bytes(map)? })
+                n.checked_add(cells)?.checked_add(if planning_base.is_some() { 0 } else { TravelGrid::storage_bytes(map)? })
             })
             .ok_or(SpatialError::Capacity)?;
         let scratch = budget.reserve(shape_bytes.checked_mul(2).ok_or(SpatialError::Capacity)?)?;
@@ -267,14 +282,9 @@ impl SpatialProvider {
             width: map.width as usize,
             height: map.height as usize,
             walkable,
-            travel: planning_base.map_or_else(
-                || {
-                    Arc::new(openlegend_simulation::geometry::travel::TravelGrid::new(
-                        map,
-                    ))
-                },
-                |base| base.travel.clone(),
-            ),
+            travel: travel
+                .or_else(|| planning_base.map(|base| base.travel.clone()))
+                .unwrap_or_else(|| Arc::new(TravelGrid::new(map))),
             scene,
             features,
             navigation: None,
@@ -549,6 +559,7 @@ impl SpatialProvider {
 
     /// Keep only the nearest tied collider IDs. The index's visit order does
     /// not settle ties between physical geometry and living/target bodies.
+    /// A low wall stops things in the air although nobody is stopped by it.
     fn movement_ray(
         &self,
         ray: &SightRay,
@@ -557,7 +568,7 @@ impl SpatialProvider {
         let mut fraction = f64::INFINITY;
         let mut ids = Vec::new();
         let failed = self.scene.visit_segment(ray.from, ray.to, None, &mut |shape, (at, _)| {
-            if shape.solid.is_none() || at > fraction {
+            if shape.solid.is_none() && !shape.sight || at > fraction {
                 return false;
             }
             if at < fraction {

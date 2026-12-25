@@ -20,10 +20,7 @@ export function RecipeDetails({ recipe }: { recipe: RecipeDetailsView }) {
                 label={ingredient.name}
                 size={24}
               />{' '}
-              {ingredient.quantity} {ingredient.name} —{' '}
-              {typeof ingredient.available === 'number' && Number.isFinite(ingredient.available)
-                ? `${ingredient.available} currently held`
-                : 'availability unknown'}
+              {ingredient.quantity} {ingredient.name}
             </div>
           ))}
         </dd>
@@ -33,11 +30,8 @@ export function RecipeDetails({ recipe }: { recipe: RecipeDetailsView }) {
             <dd>
               {recipe.retainedTools.map((tool) => (
                 <div key={tool.role}>
-                  {tool.quantity}{' '}
-                  {tool.choices
-                    .map((choice) => `${choice.name} (${choice.available} held)`)
-                    .join(' or ')}
-                  ; reserved during work and kept afterward.
+                  {tool.quantity} {tool.choices.map((choice) => choice.name).join(' or ')}; reserved
+                  during work and kept afterward.
                 </div>
               ))}
             </dd>

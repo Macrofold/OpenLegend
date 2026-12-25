@@ -6,7 +6,7 @@
 
 How trees, loose rock and refilling supplies are built. The [feature](../features/destructible-environment/README.md) says what players get. The [world profile](../worlds/base/natural-resources.md) owns every number and word of the bundled world. The [limits](../limits/destructible-environment.md) explain each restriction.
 
-This design covers stages 1 to 3: felling, regrowth and loose rock. [Later stages](#later-stages) lists what is settled for low stone walls, quarries, buildings and soil, and what each still needs.
+This design covers stages 1 to 3: felling, regrowth, loose rock and [low stone walls](#low-stone-walls). [Later stages](#later-stages) lists what is settled for quarries, buildings and soil, and what each still needs.
 
 ## Outcome
 
@@ -214,17 +214,40 @@ NPCs are offered steady work only, because it stops for buildings and people. A 
 - New items and recipes are data: `flint_axe`, `stone_axe`, `stone_maul` and the pole-splitting recipe, in `packages/domain/src/worlds/base/config/first-playable/`. Axes join the list of cutting tools. Barrier damage gains their rows at the stone tool's values.
 - One gathering time for each material, in `packages/domain/src/worlds/base/resources.ts`.
 
+## Low stone walls
+
+A section is one of the [pieces that people place](resources-and-crafting-tech-design.md#1-pieces-that-people-place), like a workbench: the same command, materials, work and taking down. Its definition has `implementation: low-wall` and a `wall` block with the crossing pace, the thickness and what a broken one leaves. The camp barrier family was the other candidate. It brings posts, ties, partial damage and repair, which a stack of stones doesn't need.
+
+| Part                                                                                                                                                                                     | What it does for walls                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`hearth/wall.rs`](../../native/simulation/src/hearth/wall.rs)                                                                                                                           | Holds all sections of a world as one unchanging set: their shapes for sight and shots, and the ground's prices with every section applied    |
+| [`assembly/scene.rs`](../../native/simulation/src/assembly/scene.rs)                                                                                                                     | Carries that set with the buildings, so sight, shots and the undo of a failed step treat both alike                                          |
+| [`geometry/travel.rs`](../../native/simulation/src/geometry/travel.rs)                                                                                                                   | A section multiplies the pace of its own square. `PhysicalState::travel` gives the current prices to movement, predictions and route quotes. |
+| [`execution/hearth.rs`](../../native/simulation/src/execution/hearth.rs)                                                                                                                 | Prepares a new set whenever a section is finished, taken down or broken                                                                      |
+| [`spatial.rs`](../../native/game-server/src/spatial.rs) and [`spatial/installed.rs`](../../native/game-server/src/spatial/installed.rs)                                                  | Physical answers use the set with the buildings. Each person's own routes use the buildings that they know and every wall.                   |
+| [`recast/generator/columns.rs`](../../native/game-server/src/spatial/recast/generator/columns.rs)                                                                                        | Walkable patches end where the price changes. A saved column therefore also remembers which of its squares were slowed.                      |
+| [`OpenLegendBuilding.cpp`](../../apps/unreal/Source/OpenLegend/Private/OpenLegendBuilding.cpp), [`OpenLegendScene.cpp`](../../apps/unreal/Source/OpenLegend/Private/OpenLegendScene.cpp) | The preview of a line, one request after another for its sections, the joined shapes, and the same slower ground for the player's own steps  |
+
+- **One section for each whole square metre.** Its place is two whole numbers, so nothing stores which way it faces. The shape reaches toward the sections beside it. The server and the client work it out by the same rule: with one neighbor it runs straight through, with several it has an arm to each, and alone it runs east and west.
+- **It never blocks a step.** Nobody can be walled in, no walkable ground disappears, and a wall can be laid beside someone who is asleep.
+- **Its top is 5 cm lower for sight than it looks**, so that people see the wall itself from above and along its line.
+- **Order at a landing:** sections break first, then the tree leaves its supplies, then the harm to people is settled.
+- **A line isn't saved.** The client asks for the next section when the last one is finished. If the player leaves, the work ends with the current section.
+
 ## Experiments
 
 Each is separate from the rest, so it can be measured and dropped on its own.
 
-| ID     | Change                                                       | Why it is uncertain                                                                                                                               | Measure before and after                                                                                                                                                              | Keep it if                                                                     |
-| ------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| NRD-X1 | Standing young, grown and old trunks block walking and sight | Routes, sight, animal movement and stances all read one collision scene with a 400-piece allowance. Dense woods could close paths or trap spawns. | On both maps: time to build the scene, one route across the densest wood, one sight test, a server interval with everyone active. Every named place and animal range stays reachable. | No place is cut off, and an ordinary interval isn't measurably slower          |
-| NRD-X2 | NPCs are offered felling                                     | Another choice in the prompt can change what NPCs decide and lengthen prompts.                                                                    | The same saved situations with and without the offer: which choices are made, prompt size, and whether anyone fells a tree they don't need                                            | NPCs still eat, rest and answer danger as before, and fell when they want wood |
-| NRD-X3 | The shorter gathering time for the older woodland patches    | People finish gathering about ten times sooner, so they make more decisions and events in an hour.                                                | Decisions and events for each game day with the same people, before and after                                                                                                         | The rise stays within the ordinary budget of a running world                   |
+| ID     | Change                                                       | Why it is uncertain                                                                                                                                                                  | Measure before and after                                                                                                                                                              | Keep it if                                                                                                                   |
+| ------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| NRD-X1 | Standing young, grown and old trunks block walking and sight | Routes, sight, animal movement and stances all read one collision scene with a 400-piece allowance. Dense woods could close paths or trap spawns.                                    | On both maps: time to build the scene, one route across the densest wood, one sight test, a server interval with everyone active. Every named place and animal range stays reachable. | No place is cut off, and an ordinary interval isn't measurably slower                                                        |
+| NRD-X2 | NPCs are offered felling                                     | Another choice in the prompt can change what NPCs decide and lengthen prompts.                                                                                                       | The same saved situations with and without the offer: which choices are made, prompt size, and whether anyone fells a tree they don't need                                            | NPCs still eat, rest and answer danger as before, and fell when they want wood                                               |
+| NRD-X3 | The shorter gathering time for the older woodland patches    | People finish gathering about ten times sooner, so they make more decisions and events in an hour.                                                                                   | Decisions and events for each game day with the same people, before and after                                                                                                         | The rise stays within the ordinary budget of a running world                                                                 |
+| NRD-X4 | Low walls change the price of walking during play            | Until now the price of the ground was fixed when the world was made. Each finished section prepares the shapes of all walls and buildings again, and the walkable columns around it. | On Main: the time to finish a section with 0, 100 and 600 standing, one route beside and across them, and an ordinary server interval.                                                | A finished section with 600 standing causes no pause a player would notice, and an ordinary interval isn't measurably slower |
 
 NRD-X1's planned approach: a second collision index that holds only trunks as upright boxes, built once for each map and changed one entry at a time. Movement, sight and stance checks ask it after the structure scene. Route columns add the trunks of their own square only. Nothing copies the structure scene, and the 400-piece allowance stays for building.
+
+NRD-X4 is built and switched on. To drop it, remove `base:low-stone-wall` from `construction.yaml`. A world without that piece prepares no wall set.
 
 NRD-X2 is built and switched on. With a [scripted stand-in for the model](../verification/embodied-survival.md#tree-cutting-offered), the offer adds one line to an otherwise identical list and about 3% to the request. An NPC cut one tree, gathered from it and started no second. What a real model chooses still has to be measured. To drop it, remove the `Fell` step from the [list of choices](../../native/simulation/src/capture/npc_candidates/enumerate.rs).
 
@@ -241,7 +264,8 @@ Each step leaves a game that runs.
 7. Player choices, the view and the patch.
 8. The client.
 9. Swinging yourself.
-10. NRD-X1, NRD-X2 and NRD-X3, each on its own.
+10. Low stone walls.
+11. NRD-X1 to NRD-X4, each on its own.
 
 ## Checks
 
@@ -257,12 +281,12 @@ Automated suites are [paused](../../.agents/rules/verification.md#select-checks-
 8. Break a boulder. It stays gone after a restart.
 9. Two connected players see the same stump, trunk and fall. A third who joins later sees the same.
 10. Undo: force a failure inside the landing step in a debug build, and confirm that nothing changed.
+11. Lay a line of wall with a corner. Walk over it and round it, and time both. Shoot an arrow at its foot and over its top. Take one section down, then drop a grown tree on the rest. Restart the server between two of these steps.
 
 ## Later stages
 
 What is settled, and what each stage still needs before code.
 
-- **Low stone walls.** Each section is a solid piece with an integrity, taken apart or broken into its stones, and climbed instead of opened. They fit the camp barrier family's parts, damage and salvage. Missing: a section shape without posts, a line placement preview, and a climbing movement for people and animals that routes can plan. Sections count towards LA138.
 - **Quarries.** Outcrop blocks fit the kinds table: work, products, `becomes`. Missing: the block's place in the walking surface and the terrain picture must change during play. Navigation can't gain ground today ([NRD-D6](../features/destructible-environment/open-questions.md#design-tasks)).
 - **Buildings and furniture.** Wait for the building kit ([ND07](../maintainers/needs-design.md#nd07--editable-buildings-that-become-usable-homes)). Damage and salvage of camp barriers are the starting point.
 - **Soil.** Waits for a test of changing ground in Unreal 5.9 (NRD-D8). Nothing is assumed about its format.

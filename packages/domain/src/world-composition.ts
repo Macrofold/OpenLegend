@@ -62,6 +62,7 @@ import type { RecipeFamilyDescriptor } from './invention-families.js';
 import { BASE_CANOPY_ACTIVITY_HOST } from './worlds/base/canopies.js';
 import { BASE_FIRE_ACTIVITY_HOST } from './worlds/base/fire-activity.js';
 import { BASE_FIRE_CARE } from './worlds/base/fire-rules.js';
+import { baseItemFacts } from './worlds/base/item-facts.js';
 import { BASE_NATURAL_RESOURCES } from './worlds/base/natural-resources.js';
 import { BASE_CAMP_ACTIVITY_HOST } from './worlds/base/camp-activity.js';
 import {
@@ -76,7 +77,7 @@ import { BASE_COMMAND_DESCRIPTIONS } from './worlds/base/action-descriptions.js'
 import { baseTypedRequestVocabulary } from './worlds/base/typed-requests.js';
 import { STOCK_ACTIVITY_HOST } from './stock-activity.js';
 import type { WorldCreationCandidate, WorldCreationProfile } from './world-creation.js';
-import type { Entity, WorldEvent, WorldState } from './types.js';
+import type { Entity, ItemDefinition, WorldEvent, WorldState } from './types.js';
 import { isSafeRecordId } from './records.js';
 import { definitionPin, type DefinitionPin } from './world-modules.js';
 import { isDefinitionPin, sameDefinitionPin } from './state-owners.js';
@@ -669,6 +670,11 @@ export function selectedTimeRules(world: Pick<WorldState, 'profile'>) {
 /** Trees and rocks to work on, for worlds that have what they leave behind. */
 export function selectedScenery(world: Pick<WorldState, 'itemDefinitions'>) {
   return world.itemDefinitions['straight_pole'] ? BASE_NATURAL_RESOURCES : null;
+}
+/** What a person chooses by when deciding whether to make an item. */
+export function selectedItemFacts(world: Pick<WorldState, 'profile'>, item: ItemDefinition) {
+  selectedCreationProfileForWorld(world);
+  return baseItemFacts(item);
 }
 export function selectedMovementRules(world: Pick<WorldState, 'profile'>) {
   selectedCreationProfileForWorld(world);

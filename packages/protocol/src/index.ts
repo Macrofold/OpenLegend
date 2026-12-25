@@ -527,6 +527,18 @@ export interface AiUsageView {
   };
 }
 
+/** Lasting work that a watcher can follow. It is sent only while the work is under way, and
+ * it carries no progress: a new id restarts the movement. */
+export interface VisibleWork {
+  id: string;
+  /** The tree, rock or bank of clay. */
+  scenery?: string;
+  /** The cut wood, broken stone or workshop piece, if this viewer's own list has it. */
+  contact?: string;
+  /** The kind of item in use. Bare hands send none. */
+  tool?: string;
+}
+
 export interface ActionAnimation {
   id: string;
   kind: 'punch' | 'melee';
@@ -639,6 +651,10 @@ export interface EntityView extends Named {
     materialCondition?: { label: string; process: 'wetting' | 'drying'; coveredFraction: number };
   }>;
   actionAnimation?: ActionAnimation | null;
+  workAnimation?: VisibleWork;
+  /** People walk over this at a part of their pace. It fills one square metre and joins the
+   * ones beside it, so each is drawn from where the others are. */
+  crossingPace?: number;
   statusEffects?: StatusEffectView[];
   attributes?: AttributeView[];
   id: string;
@@ -821,34 +837,50 @@ export interface ItemTradeView {
   }[];
 }
 
+/** One known method. A row never changes with what a person carries: the client joins
+ * `definitionId` with the view's `craftStock` and `wornStock`. */
 export interface RecipeDetailsView {
-  category?: { id: string; label: string };
+  category?: { id: string; label: string; icon?: string };
   name: string;
   description: string;
   family: string;
   outputs: Array<{
+    definitionId: string;
     port: string;
     name: string;
     description: string;
     quantity: number;
     icon?: string;
+    /** Where it is worn or held, if it is. */
     equipmentPorts?: string[];
     art?: ItemArt;
   }>;
+  /** Methods with one shape use the same labels and units, so they can be compared. */
   facts: Array<{ id: string; label: string; value: number | string; unit?: string }>;
   limitations: string[];
   ingredients: Array<{
+    definitionId: string;
     name: string;
     quantity: number;
-    available: number;
     icon?: string;
     art?: ItemArt;
   }>;
   retainedTools: Array<{
     role: string;
     quantity: number;
-    choices: Array<{ name: string; available: number }>;
+    choices: Array<{ definitionId: string; name: string }>;
   }>;
+  /** The placed piece that this is made at. It is in reach when `stationsInReach` has its
+   * kind, and an entity with this appearance is one. Absent for work done by hand. */
+  station?: { kind: string; name: string; appearance: string };
+  /** Methods with one shape are one entry in the list. `order` sorts their materials. */
+  variant?: {
+    shape: string;
+    shapeName: string;
+    material: string;
+    materialName: string;
+    order: number;
+  };
   workSeconds: number;
 }
 export interface RecipeView extends RecipeDetailsView {
@@ -1498,6 +1530,7 @@ export interface GameView {
     attributes: AttributeView[];
     practice: PracticeProgressView[];
     actionAnimation?: ActionAnimation | null;
+    workAnimation?: VisibleWork;
     combatAnimation?: {
       fitSha256: string;
       clip: string;
@@ -1584,6 +1617,12 @@ export interface GameView {
   };
   entities: EntityView[];
   recipes: RecipeView[];
+  /** Item definition to how many the person carries loose. Only these count as materials. */
+  craftStock: Record<string, number>;
+  /** Item definition to how many the person wears or holds. A kept tool can be one of them. */
+  wornStock: Record<string, number>;
+  /** The station kind of every workshop piece in reach. */
+  stationsInReach: string[];
   events: PublicEvent[];
   conversation: ChatMessage[];
   ai: {
@@ -1647,6 +1686,9 @@ export interface GamePatch {
     order?: string[];
   };
   recipes?: GameView['recipes'];
+  craftStock?: GameView['craftStock'];
+  wornStock?: GameView['wornStock'];
+  stationsInReach?: GameView['stationsInReach'];
   events?: {
     upsert: PublicEvent[];
     remove: string[];

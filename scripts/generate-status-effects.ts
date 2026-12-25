@@ -1,6 +1,4 @@
-import { compileBaseSupplyConfiguration } from '../packages/domain/src/worlds/base/supply-config.js';
 import { hasRecordFields } from '../packages/domain/src/records.js';
-import { compileBaseEcologyConfiguration } from '../packages/domain/src/worlds/base/ecology-config.js';
 import {
   compileBasePeopleConfiguration,
   compileBaseSocialOfferConfiguration,
@@ -10,6 +8,7 @@ import { parse } from 'yaml';
 import { format, resolveConfig } from 'prettier';
 import { initializeCollisionRuntime } from '../packages/spatial/src/rapier.js';
 import { adultMetabolism } from '../packages/domain/src/worlds/base/nourishment.js';
+import { expandMetalwork } from '../packages/domain/src/worlds/base/metalwork.js';
 // Prepare current social policy before domain compilation can import the default
 // opening. The prepared first-playable bundle below uses this same in-memory value.
 const peopleSource: unknown = parse(
@@ -38,6 +37,30 @@ if (process.argv.includes('--check')) {
 } else if ((await readFile(socialOffersDestination, 'utf8').catch(() => '')) !== socialOffersOutput)
   await writeFile(socialOffersDestination, socialOffersOutput);
 
+const firstPlayableSource = async (file: string): Promise<unknown> =>
+  parse(
+    await readFile(
+      new URL(`../packages/domain/src/worlds/base/config/first-playable/${file}`, import.meta.url),
+      'utf8',
+    ),
+  );
+// The trees and rocks read what a metal tool can do as they load, so this comes before every
+// import that reaches them.
+const metalwork = expandMetalwork(await firstPlayableSource('metalwork.yaml'));
+const metalGearDestination = new URL(
+  '../packages/domain/src/worlds/base/config/metal-gear.generated.json',
+  import.meta.url,
+);
+const metalGearOutput = await format(JSON.stringify(metalwork.gear), {
+  ...(await resolveConfig(metalGearDestination.pathname)),
+  parser: 'json',
+});
+if (process.argv.includes('--check')) {
+  if ((await readFile(metalGearDestination, 'utf8')) !== metalGearOutput)
+    throw new Error('Generated metal gear is stale. Run pnpm config:generate.');
+} else if ((await readFile(metalGearDestination, 'utf8').catch(() => '')) !== metalGearOutput)
+  await writeFile(metalGearDestination, metalGearOutput);
+
 const {
   compileBaseManufactureConfiguration,
   compileBaseMaterialConfiguration,
@@ -45,7 +68,14 @@ const {
   compileBaseResourceSources,
   compileBaseConstructionConfiguration,
   compileBaseWorkConfiguration,
+  joinAuthoredRows,
 } = await import('../packages/domain/src/worlds/base/first-playable-config.js');
+const { compileBaseSupplyConfiguration } = await import(
+  '../packages/domain/src/worlds/base/supply-config.js'
+);
+const { compileBaseEcologyConfiguration } = await import(
+  '../packages/domain/src/worlds/base/ecology-config.js'
+);
 
 // Authored YAML stays out of the runtime dependency/I/O boundary. Check mode prevents drift.
 // docs/status-effects.md#configuration
@@ -71,19 +101,24 @@ policy.definitions.splice(starvationPosition, 0, adultMetabolism());
 
 // Prepare unknown current sources independently. Initializer validation receives
 // these values explicitly; generated data is written only after it succeeds.
-const manufactureSource = new URL(
-  '../packages/domain/src/worlds/base/config/first-playable/recipes.yaml',
-  import.meta.url,
-);
 const manufactureDestination = new URL(
   '../packages/domain/src/worlds/base/config/first-playable.generated.json',
   import.meta.url,
 );
-const materialSource = new URL(
-  '../packages/domain/src/worlds/base/config/first-playable/resources.yaml',
-  import.meta.url,
-);
-const materialData: unknown = parse(await readFile(materialSource, 'utf8'));
+const goods = await firstPlayableSource('workshop-goods.yaml');
+if (
+  !hasRecordFields(goods, ['items', 'methods']) ||
+  !Array.isArray(goods.items) ||
+  !Array.isArray(goods.methods)
+)
+  throw new Error('Invalid authored workshop goods.');
+const materialData = joinAuthoredRows(await firstPlayableSource('resources.yaml'), 'items', [
+  ...goods.items,
+  ...metalwork.items,
+]);
+const activities = await firstPlayableSource('activities.yaml');
+if (!activities || typeof activities !== 'object' || !('catalogue' in activities))
+  throw new Error('Missing authored method catalogue.');
 const opening = compileBaseOpeningGeometry(
   parse(
     await readFile(
@@ -121,19 +156,15 @@ const ecology = compileBaseEcologyConfiguration(
 const manufactureDefinitions = {
   ecology,
   opening,
-  ...compileBaseWorkConfiguration(
-    parse(
-      await readFile(
-        new URL(
-          '../packages/domain/src/worlds/base/config/first-playable/activities.yaml',
-          import.meta.url,
-        ),
-        'utf8',
-      ),
-    ),
-  ),
+  ...compileBaseWorkConfiguration({
+    ...activities,
+    catalogue: joinAuthoredRows(activities.catalogue, 'rules', metalwork.rules),
+  }),
   ...compileBaseManufactureConfiguration(
-    parse(await readFile(manufactureSource, 'utf8')),
+    joinAuthoredRows(await firstPlayableSource('recipes.yaml'), 'methods', [
+      ...goods.methods,
+      ...metalwork.methods,
+    ]),
     construction.contentsExposureProfiles,
   ),
   items: [...materialItems.items, ...structuralItems],
@@ -188,8 +219,12 @@ const peopleDestination = new URL(
 );
 const people = compileBasePeopleConfiguration(
   peopleSource,
-  manufactureDefinitions.methods.map((method) =>
-    'definition' in method ? method.definition.id : method.id,
+  // Each method an NPC knows is offered at every decision it makes, so one that only the
+  // player starts with stays out of theirs.
+  manufactureDefinitions.methods.flatMap((method) =>
+    method.learning === 'authored-elementary'
+      ? ['definition' in method ? method.definition.id : method.id]
+      : [],
   ),
 );
 const manufacture = {

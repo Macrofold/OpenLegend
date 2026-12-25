@@ -58,6 +58,10 @@ export function livingBody(species: (typeof BASE_SPECIES)[number]): LivingBody {
               definitionId: 'bone',
               quantity: species === 'bear' ? 4 : species === 'deer' || species === 'wolf' ? 3 : 2,
             },
+            // The pelt of a hare or a bird is too small to tan.
+            ...(species === 'bear' || species === 'deer' || species === 'wolf'
+              ? [{ definitionId: 'hide', quantity: species === 'bear' ? 3 : 1 }]
+              : []),
           ],
   };
 }

@@ -21,7 +21,7 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [x] Prepare a [technical design](../projects/destructible-environment-tech-design.md) for work, falling, results and regrowth that trees and loose rock share, with a contrasting second world.
 - [x] Decide how changed trees and rocks are saved and sent, so every view agrees and a long absence costs little.
-- [ ] Make standing trunks block walking, sight and arrows. This is [an experiment](../projects/destructible-environment-tech-design.md#experiments): [LA138](../limits/spatial.md#la138) allows 400 solid obstacles for each map, and South Ridge has 971 reachable trees plus 234 rock columns. Leave room for [low stone walls](../limits/destructible-environment.md#nrd-l20--stone-walls-are-low-and-can-be-climbed).
+- [ ] Make standing trunks block walking, sight and arrows. This is [an experiment](../projects/destructible-environment-tech-design.md#experiments): [LA138](../limits/spatial.md#la138) allows 400 solid obstacles for each map, and South Ridge has 971 reachable trees plus 234 rock columns. [Low stone walls](../limits/destructible-environment.md#nrd-l21--600-sections-of-low-wall-in-one-world) don't use that allowance.
 
 **Exit:** the design is reviewed, and the solid-trunk measurement accepts or rejects its approach.
 
@@ -82,8 +82,10 @@ Light camp barriers stay with [SH](editable-shelters.md), berry renewal with [CS
 
 - [x] Field stones, heavy stones and boulders can be broken into loose stones, and stay gone.
 - [x] The maul can be made.
-- [ ] [Low stone walls](../features/destructible-environment/low-stone-walls.md): marking a line with gaps, laying, climbing, taking apart, damage and repair, for players and NPCs. Animals climb them too.
-- [ ] Their look, sounds and climbing movements for people and for each kind of animal that walks.
+- [ ] [Low stone walls](../features/destructible-environment/low-stone-walls.md) for players: marking a line, laying it section by section, slow crossing for people and animals, taking apart, and trunks that break them.
+- [ ] Their stones, and the rise of whoever crosses them.
+- [ ] NPCs who build walls and take them apart for their own reasons.
+- [ ] Sounds of laying and crossing, and a climbing movement for people and for each kind of animal that walks.
 
 **Exit:** a player can clear a building site of stones and lay them as a wall round it. A wolf that comes at night is delayed by the wall and gets over it.
 

@@ -87,7 +87,7 @@ The exact keys and layout belong to the [interface guidance](../../ui-ux/world-i
 - **Select a tree, stump or rock, then choose a job.** The same menu as for people, supplies and buildings, with its keyboard route.
 - **Stop**, as for any work.
 - **Swing yourself** with the ordinary attack control.
-- Mark a line for a low stone wall, and leave sections out of it. Confirm it.
+- Click where a low stone wall starts and where it ends. The preview shows every section, and the second click builds it.
 - Mark an area to dig, raise or level. Confirm it. Undo the marking before work begins.
 
 There is no control for the fall direction.
@@ -96,19 +96,19 @@ There is no control for the fall direction.
 
 What exists: scanned and modeled trees, shrubs, boulders and rock faces used as scenery, chosen under the [current art direction](../../../art-direction/decisions.md#current-direction-at-a-glance). None of them was made to show a cut or come apart.
 
-| Need                                                                                                                                                                       | Used for                              | Status                                            |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------- |
-| A cut around the trunk, per kind and size                                                                                                                                  | Unfinished cuts                       | Needs making                                      |
-| Falling and fallen trees; branches lying by them                                                                                                                           | The fall, the two supplies            | Needs making. A bare log and a branch pile exist. |
-| Stumps: fresh and rotting                                                                                                                                                  | What is left                          | Needs making. One released stump exists.          |
-| Seedling, sapling, young, grown and old forms of each kind that read as one species                                                                                        | Growth, choosing a tree               | Partly. Several sizes exist as scenery.           |
-| Boulders whole and split; loose stones                                                                                                                                     | Breaking rock                         | Partly. Whole boulders and loose stones exist.    |
-| Low stone wall sections: whole, damaged, nearly broken and broken, with corners and ends, on level and sloping ground; stones being laid and lifted, in sound and movement | [Low stone walls](low-stone-walls.md) | Needs making                                      |
-| Rock face blocks with fresh faces, ledges, rubble and flint                                                                                                                | Quarrying                             | Needs making                                      |
-| Chop, crack, fall, landing, stone strike and digging sounds                                                                                                                | All feedback above                    | Needs making                                      |
-| Character movements: chop, strike stone, plant, dig, climb over a wall                                                                                                     | All work                              | Needs making                                      |
-| Flint and stone axes, maul, digging stick and spade                                                                                                                        | Tools                                 | Needs making                                      |
-| Damaged and broken building pieces                                                                                                                                         | Buildings                             | Belongs to the building kit                       |
-| Ground that changes shape and shows bare soil, then grass                                                                                                                  | Digging                               | Needs a test first                                |
+| Need                                                                                                                                       | Used for                              | Status                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------------- |
+| A cut around the trunk, per kind and size                                                                                                  | Unfinished cuts                       | Needs making                                      |
+| Falling and fallen trees; branches lying by them                                                                                           | The fall, the two supplies            | Needs making. A bare log and a branch pile exist. |
+| Stumps: fresh and rotting                                                                                                                  | What is left                          | Needs making. One released stump exists.          |
+| Seedling, sapling, young, grown and old forms of each kind that read as one species                                                        | Growth, choosing a tree               | Partly. Several sizes exist as scenery.           |
+| Boulders whole and split; loose stones                                                                                                     | Breaking rock                         | Partly. Whole boulders and loose stones exist.    |
+| Low stone wall sections with corners, crossings and ends, on level and sloping ground; stones being laid and lifted, in sound and movement | [Low stone walls](low-stone-walls.md) | Needs making                                      |
+| Rock face blocks with fresh faces, ledges, rubble and flint                                                                                | Quarrying                             | Needs making                                      |
+| Chop, crack, fall, landing, stone strike and digging sounds                                                                                | All feedback above                    | Needs making                                      |
+| Character movements: chop, strike stone, plant, dig, climb over a wall                                                                     | All work                              | Needs making                                      |
+| Flint and stone axes, maul, digging stick and spade                                                                                        | Tools                                 | Needs making                                      |
+| Damaged and broken building pieces                                                                                                         | Buildings                             | Belongs to the building kit                       |
+| Ground that changes shape and shows bare soil, then grass                                                                                  | Digging                               | Needs a test first                                |
 
 Trees should look like the same trees when they are cut. A species whose standing model can't show a believable cut face needs a new model, not a patch. Follow [asset workflows](../../asset-workflow.md) for all of these.

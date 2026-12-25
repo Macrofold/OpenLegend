@@ -1,8 +1,5 @@
 use super::*;
-use crate::player_scene::self_view::recipes::Recipe;
-use indexmap::IndexMap;
 use openlegend_simulation::{
-    host::map_storage,
     runtime::{InspectedRecipeRecord, RuntimeWorldStorage},
     state::Named,
 };
@@ -101,7 +98,7 @@ pub(super) fn learn_action<'a>(
 }
 
 impl RecipeRecord {
-    pub(super) fn available(method: Recipe, known: bool) -> Self {
+    pub(super) fn available(method: std::sync::Arc<RecipeRow>, known: bool) -> Self {
         Self {
             method: Some(InspectedRecipe(method)),
             message: if known {
@@ -118,24 +115,6 @@ impl RecipeRecord {
             message: "The exact method on this record is no longer available.",
         }
     }
-}
-
-/// Fund the temporary stock index before collecting current quantities. The
-/// selected views reuse it until their ingredient counts are prepared.
-pub(super) fn recipe_stock<'a>(
-    budget: &ByteBudget,
-    definitions: impl Iterator<Item = &'a str> + Clone,
-    tally: impl FnOnce(&mut IndexMap<&'a str, u64>) -> Result<(), RuntimeError>,
-) -> Result<(IndexMap<&'a str, u64>, ByteReservation), InventoryPageError> {
-    use InventoryPageError::{Capacity, Read};
-    let count = definitions.clone().count();
-    let custody = budget
-        .reserve(map_storage::<&str, u64>(count).ok_or(Capacity)?)
-        .map_err(|_| Capacity)?;
-    let mut stock = IndexMap::with_capacity(count);
-    stock.extend(definitions.map(|definition| (definition, 0)));
-    tally(&mut stock).map_err(Read)?;
-    Ok((stock, custody))
 }
 
 impl PlayerScenePolicy {
@@ -161,11 +140,10 @@ impl PlayerScenePolicy {
                 total.checked_add(item.name.storage_bytes().checked_mul(8)?)
             })
             .ok_or(Capacity)?;
-        let mut workspace = budget.reserve(bytes).map_err(|_| Capacity)?;
+        let _workspace = budget.reserve(bytes).map_err(|_| Capacity)?;
         let query = JsText::from(input.query.as_deref().map_or("", js_trim)).lowercase();
         let blank = JsText::default();
         let mut items = Vec::new();
-        let mut selected_methods = Vec::new();
         let mut can_learn = None;
         for index in 0..inspected.item_ids.len() {
             let item = read.item(index).map_err(Read)?;
@@ -182,12 +160,11 @@ impl PlayerScenePolicy {
                     known,
                     record_pin,
                 }) => {
-                    let template = self.self_view.authored_recipe(recipe_id).ok_or_else(|| {
+                    let method = self.self_view.authored_recipe(recipe_id).ok_or_else(|| {
                         Read(RuntimeError::application_refused(
                             "Installed recipe presentation unavailable",
                         ))
                     })?;
-                    selected_methods.push((items.len(), template, known));
                     actions.push(learn_action(
                         item.lot,
                         record_pin,
@@ -202,7 +179,7 @@ impl PlayerScenePolicy {
                             Ok(eligible)
                         },
                     )?);
-                    None
+                    Some(RecipeRecord::available(method.clone(), known))
                 }
                 Some(InspectedRecipeRecord::Unavailable) => Some(RecipeRecord::unavailable()),
                 None => None,
@@ -223,18 +200,6 @@ impl PlayerScenePolicy {
                 recipe_record,
                 group: None,
             });
-        }
-        if !selected_methods.is_empty() {
-            let definitions = selected_methods
-                .iter()
-                .flat_map(|(_, template, _)| template.stock_definitions());
-            let (stock, _stock) =
-                recipe_stock(budget, definitions, |stock| read.tally_recipe_stock(stock))?;
-            for (index, template, known) in selected_methods {
-                let method =
-                    Recipe::prepare(template, &stock, &mut workspace).map_err(|_| Capacity)?;
-                items[index].recipe_record = Some(RecipeRecord::available(method, known));
-            }
         }
         match input.sort {
             Sort::Native => {}

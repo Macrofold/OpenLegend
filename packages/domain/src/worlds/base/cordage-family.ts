@@ -60,7 +60,7 @@ export const BASE_CORDAGE_FAMILY: RecipeFamilyDescriptor = {
     guidance: [
       `Choose one actual native material with fiber and flexible properties; consume exactly ${rules.inputQuantity} items to make ${rules.outputQuantity} cord item in ${rules.workSeconds} game seconds.`,
       'Choose fitting names and descriptions; differently named cords have the same supported mechanics. No editable strength or yield parameter is available.',
-      'Installation teaches only the inventor and creates no supplies. Crafting is a separate chosen action; inputs are spent at work start and interruption does not refund them.',
+      'Installation teaches only the inventor and creates no supplies. Crafting is a separate chosen action; inputs are used when the work is finished and an interrupted craft keeps them.',
       'Possessing verified cord permits using it as woven-container binding but never teaches its manufacturing technique.',
     ],
     rules,

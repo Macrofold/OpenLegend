@@ -1,6 +1,7 @@
 //! Character routing reads one immutable column at a time. The release owns
-//! the grid and opening triangles. Only nearby remembered additions contribute
-//! to this column's key. A different account never swaps geometry under a reader.
+//! the grid and opening triangles. Only nearby remembered additions and walls
+//! contribute to this column's key: patches end where the price of walking changes.
+//! A different account never swaps geometry under a reader.
 use super::*;
 use crate::spatial::{
     NavigationBuild, SpatialProvider, overlaps,
@@ -21,6 +22,7 @@ pub(in crate::spatial) struct Product {
     pub(in crate::spatial) patches: Vec<Patch>,
     vertices: Vec<u8>,
     indices: Vec<u8>,
+    slowed: Vec<[i64; 2]>,
     bytes: usize,
     _storage: ResidentReservation,
 }
@@ -38,11 +40,18 @@ struct Cache {
 }
 
 impl Cache {
-    fn get(&mut self, slot: Slot, overlay: &TriangleOverlay) -> Option<Arc<Product>> {
+    fn get(
+        &mut self,
+        slot: Slot,
+        overlay: &TriangleOverlay,
+        slowed: &[[i64; 2]],
+    ) -> Option<Arc<Product>> {
         let (&(_, stamp), _) = self
             .versions
             .range((slot, 0)..=(slot, u64::MAX))
-            .find(|(_, p)| p.vertices == overlay.vertices && p.indices == overlay.indices)?;
+            .find(|(_, p)| {
+                p.vertices == overlay.vertices && p.indices == overlay.indices && p.slowed == slowed
+            })?;
         let product = self.remove(slot, stamp);
         self.insert(slot, product.clone());
         Some(product)
@@ -274,6 +283,9 @@ impl<'a> Columns<'a> {
         if overlay.ymax > cfg.ymax {
             return Err(SpatialError::NavigationUnavailable);
         }
+        let slowed = provider.travel.slowed_within([
+            bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z,
+        ]);
         let products = &self.source.products;
         let slot = (self.profile.0, column);
         let lookup = || {
@@ -281,7 +293,7 @@ impl<'a> Columns<'a> {
                 .cache
                 .lock()
                 .map_err(|_| SpatialError::NavigationUnavailable)
-                .map(|mut cache| cache.get(slot, &overlay))
+                .map(|mut cache| cache.get(slot, &overlay, &slowed))
         };
         if let Some(product) = lookup()? {
             return Ok(product);
@@ -368,6 +380,7 @@ impl<'a> Columns<'a> {
         let bytes = size_of::<Product>()
             + 2 * (size_of::<((Slot, u64), Arc<Product>)>() + size_of::<(u64, Slot)>())
             + overlay.scratch.bytes()
+            + slowed.capacity() * size_of::<[i64; 2]>()
             + patches.capacity() * size_of::<Patch>()
             + patches.iter().map(Patch::storage).sum::<usize>();
         let mut cache = products
@@ -394,6 +407,7 @@ impl<'a> Columns<'a> {
             patches,
             vertices: overlay.vertices,
             indices: overlay.indices,
+            slowed,
             bytes,
             _storage: storage,
         });

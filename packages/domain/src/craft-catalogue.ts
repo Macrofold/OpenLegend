@@ -1,5 +1,5 @@
 import { hasRecordFields, isSafeRecordId } from './records.js';
-import type { RecipeDefinition, WorldState } from './types.js';
+import type { MethodVariant, RecipeDefinition, WorldState } from './types.js';
 
 /** Grouping is presentation selected by a world; it grants no recipe knowledge. */
 export interface CraftCataloguePolicy {
@@ -61,6 +61,19 @@ export function validateCraftCatalogue(value: unknown): asserts value is CraftCa
     if (selectors.has(key)) throw new Error('A known-method selector has more than one category.');
     selectors.add(key);
   }
+}
+/** The list shows methods with one shape as one entry, with a choice of material. */
+export function validMethodVariant(value: unknown): value is MethodVariant {
+  return (
+    hasRecordFields(value, ['shape', 'shapeName', 'material', 'materialName', 'order']) &&
+    isSafeRecordId(value.shape) &&
+    isSafeRecordId(value.material) &&
+    [value.shapeName, value.materialName].every(
+      (name) => typeof name === 'string' && !!name.trim() && name.length <= 80,
+    ) &&
+    Number.isSafeInteger(value.order) &&
+    Number(value.order) >= 0
+  );
 }
 /** Callers first establish permitted method disclosure. Ordered authored selectors
  * classify its actual source, never its name, inventory availability or usefulness. */

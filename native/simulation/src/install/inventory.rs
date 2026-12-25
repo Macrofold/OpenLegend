@@ -77,6 +77,7 @@ pub(super) struct ItemDefinitionFields {
     #[serde(default, deserialize_with = "crate::values::deserialize_present_option")]
     execution: Option<Box<crate::attack_execution::AttackExecutionProfile>>,
     contact_defense: Option<crate::contact::guard::DefenseProfile>,
+    armor: Option<crate::contact::armor::Armor>,
     melee: Option<MeleeProfile>,
     nutrition: Option<f64>,
     fishing_tool: Option<FishingTool>,
@@ -188,6 +189,7 @@ pub(crate) struct ItemDefinitionRead {
     pub(crate) ranged_weapon: Option<crate::projectile::RangedWeapon>,
     pub(crate) execution: Option<Box<crate::attack_execution::AttackExecutionProfile>>,
     pub(crate) contact_defense: Option<crate::contact::guard::DefenseProfile>,
+    pub(crate) armor: Option<crate::contact::armor::Armor>,
     melee: Option<MeleeProfile>,
     pub(crate) ammunition: Option<crate::projectile::Ammunition>,
     plain_material: bool,
@@ -247,6 +249,7 @@ impl ItemDefinitionRead {
                 !profile.valid() || !value.equipment.as_ref().is_some_and(|gear| gear.uses.contains(&EquipmentUse::Guard))
             })
             || value.ammunition.as_ref().is_some_and(|ammunition| !ammunition.valid())
+            || value.armor.as_ref().is_some_and(|armor| !armor.valid() || value.equipment.is_none())
         {
             return Err(InstallError::DefinitionBody);
         }
@@ -339,6 +342,7 @@ impl ItemDefinitionRead {
             ranged_weapon: value.ranged_weapon,
             execution: value.execution,
             contact_defense: value.contact_defense,
+            armor: value.armor,
             melee: value.melee,
             ammunition: value.ammunition,
             gathering_tool: value.gathering_tool,

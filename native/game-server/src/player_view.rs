@@ -503,6 +503,7 @@ pub(crate) async fn prepare_view(
             let perception = read.perception().map_err(runtime)?;
             own.name_action_target(&policy.scene.self_view, &perception)
                 .map_err(ViewError::Capture)?;
+            own.name_work_contact(&scoped, &perception).map_err(ViewError::Capture)?;
             let (mut contacts, first_motion) = prepare_contacts(
                 &perception,
                 &policy.scene.observed,
@@ -1026,6 +1027,9 @@ impl Serialize for FullView<'_> {
             &data.own.communication_references,
         )?;
         wire.serialize_entry("recipes", &data.own.recipes)?;
+        wire.serialize_entry("craftStock", &data.own.supplies.loose())?;
+        wire.serialize_entry("wornStock", &data.own.supplies.worn())?;
+        wire.serialize_entry("stationsInReach", &data.own.supplies.stations)?;
         wire.serialize_entry("events", data.events.journal())?;
         wire.serialize_entry("conversation", data.events.conversation())?;
         wire.serialize_entry("ai", &host.telemetry.ai)?;

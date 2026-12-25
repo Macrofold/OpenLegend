@@ -61,6 +61,8 @@ pub(super) fn contacts(
                 height: peer.height,
             },
             action_animation: None,
+            work_animation: None,
+            crossing_pace: None,
             status: String::new(),
             description: None,
             quantity: None,

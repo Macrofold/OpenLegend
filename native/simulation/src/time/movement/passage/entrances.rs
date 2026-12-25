@@ -73,7 +73,7 @@ fn add_claims<'a>(
     let radius = body.radius + SKIN;
     // Stop distances are in the cursor's neutral pace units. Use the
     // largest physical reach for indexing and price only eligible claims.
-    let grid = &state.installed.geometry.travel;
+    let grid = state.travel();
     let fixed =
         !manual && action(e).is_some_and(|a| a.evasion.is_some() || a.strike_motion.is_some());
     let cost = |i: usize, from: Point, to: Point| {

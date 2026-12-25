@@ -385,7 +385,7 @@ fn assemble_selected_core(
         .validate_physical(&physical, &geometry, &spatial)?;
     physical.structures = crate::assembly::scene::StructureScene::install(
         geometry.spatial.revision, assembly_geometry_revision.unwrap_or(0),
-        &physical.entities, &retained, budget,
+        &physical.entities, &retained, &geometry.travel, budget,
     )?;
     physical
         .participation

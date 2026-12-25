@@ -61,6 +61,7 @@ fn prepare(
         .and_then(|n| n.checked_add(offer.name.storage_bytes()))
         .and_then(|n| n.checked_add(offer.description.storage_bytes()))
         .and_then(|n| n.checked_add(offer.missing.map_or(0, |(_, name)| name.storage_bytes())))
+        .and_then(|n| n.checked_add(offer.missing_station.as_ref().map_or(0, JsText::storage_bytes)))
         .and_then(|n| {
             n.checked_add(
                 offer
@@ -78,6 +79,8 @@ fn prepare(
         Some(RESUME_WORLD.into())
     } else if !offer.can_act {
         Some("Your character cannot start this work now.".into())
+    } else if let Some(reason) = &offer.missing_station {
+        Some(reason.clone())
     } else if offer.missing_tool {
         Some("You need an available tool for this recipe.".into())
     } else {

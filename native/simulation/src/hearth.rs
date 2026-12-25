@@ -1,6 +1,11 @@
-//! A selected installed hearth. Geometry, exact material custody and placement
-//! permission are separate owners. This module retains the definition and the
-//! action's genuine dependencies in the current saved format.
+//! Whole things people place on the ground: a cold hearth, or a workshop piece
+//! such as a furnace. Geometry, exact material custody and placement permission
+//! are separate owners. This module retains the definition and the action's
+//! genuine dependencies in the current saved format.
+//!
+//! A hearth can hold fire. A workshop piece can't, but methods may need one in
+//! reach (`stations_in_reach`) and its builder can take it down again. A wall
+//! section slows whoever crosses its square of ground (`wall`).
 use crate::host::retained_size::heap_record;
 use crate::install::{InstallError, ItemDefinitionRead};
 use crate::state::{Point, SurfacePoint};
@@ -9,8 +14,104 @@ use crate::values::{DefinitionPin, deserialize_safe_integer, is_safe_record_id};
 use indexmap::IndexMap;
 mod materials;
 pub(crate) mod site;
+pub(crate) mod take_down;
+pub mod wall;
 pub(crate) use materials::{MaterialSelection, current_problem, prepare_review, select_materials};
 use serde::{Deserialize, Serialize};
+
+/// The entity kind of a placed workshop piece.
+pub(crate) const WORKSHOP: &str = "workshop";
+
+/// The entity kind of one section of a low wall.
+pub(crate) const WALL: &str = "wall";
+
+/// A piece on another level can't be worked at, however close it looks on a map.
+const STATION_LEVEL_METRES: f64 = 1.0;
+
+/// Every kind of workshop piece a person can work at from where they stand.
+/// One lookup in the body index, so ask once for a whole list of methods.
+pub(crate) fn stations_in_reach<'a>(
+    state: &'a crate::simulation::SimulationState,
+    actor: &crate::state::Entity,
+) -> Vec<&'a str> {
+    let mut kinds = Vec::new();
+    visit_stations(state, actor, |kind, _, _| if !kinds.contains(&kind) {
+        kinds.push(kind);
+    });
+    kinds.sort_unstable();
+    kinds
+}
+
+/// The nearest piece in reach that offers this kind.
+pub(crate) fn nearest_station<'a>(
+    state: &'a crate::simulation::SimulationState,
+    actor: &crate::state::Entity,
+    wanted: &str,
+) -> Option<&'a crate::state::Entity> {
+    let mut nearest = None;
+    visit_stations(state, actor, |kind, piece, distance| {
+        if kind == wanted && nearest.is_none_or(|(_, best)| distance < best) {
+            nearest = Some((piece, distance));
+        }
+    });
+    nearest.map(|(piece, _)| piece)
+}
+
+fn visit_stations<'a>(
+    state: &'a crate::simulation::SimulationState,
+    actor: &crate::state::Entity,
+    mut visit: impl FnMut(&'a str, &'a crate::state::Entity, f64),
+) {
+    let definitions = &state.installed.retained.hearths;
+    let farthest = definitions.values().filter_map(|row| {
+        let station = row.definition.station.as_ref()?;
+        Some(station.reach_metres + row.definition.radius_metres)
+    }).fold(0.0, f64::max);
+    let Some(from) = actor.world_position().filter(|_| farthest > 0.0) else {
+        return;
+    };
+    let physical = &state.physical;
+    physical.bodies.any_body(from, farthest, |handle| {
+        let near = physical.entities.resolve(handle).and_then(|piece| {
+            let placed = piece.hearth.as_ref()?;
+            let definition = &definitions.get(&placed.definition.id)?.definition;
+            let station = definition.station.as_ref()?;
+            let at = piece.world_position()?;
+            let distance = (at.x - from.x).hypot(at.z - from.z);
+            (distance <= definition.radius_metres + station.reach_metres
+                && (at.y - from.y).abs() <= STATION_LEVEL_METRES)
+                .then_some((station.kind.as_str(), piece, distance))
+        });
+        if let Some((kind, piece, distance)) = near {
+            visit(kind, piece, distance);
+        }
+        // Look at every piece in reach instead of stopping at the first.
+        false
+    });
+}
+
+/// The installed piece that offers this kind, for its name and look.
+pub(crate) fn station<'a>(
+    hearths: &'a IndexMap<String, InstalledHearth>,
+    kind: &str,
+) -> Option<&'a Definition> {
+    hearths.values().map(|row| &row.definition)
+        .find(|definition| definition.station.as_ref().is_some_and(|station| station.kind == kind))
+}
+
+/// "You need a furnace." The piece's own name, wherever a method lacks it.
+pub(crate) fn missing_station(
+    definitions: &crate::install::RetainedDefinitions,
+    kind: &str,
+) -> Option<JsText> {
+    let named = crate::state::Named {
+        name: station(&definitions.hearths, kind)?.name.clone(),
+        name_form: None,
+        indefinite_article: None,
+    };
+    let piece = crate::narration::name_phrase(&named, crate::narration::NameArticle::Indefinite, false);
+    Some(crate::text::substitute_fields(&messages().missing_station, &[("piece", (&piece).into())]))
+}
 
 pub(crate) fn valid_plan(pin: &DefinitionPin, site: &SurfacePoint) -> bool {
     pin.is_valid()
@@ -37,13 +138,29 @@ pub(crate) struct Definition {
     pub maximum_height_difference_metres: f64,
     pub terrain_only: bool,
     pub work_seconds: f64,
-    pub input: Material,
+    pub inputs: Vec<Material>,
+    pub station: Option<Station>,
+    pub appearance: Option<String>,
+    pub take_down_seconds: Option<f64>,
+    pub wall: Option<wall::Rules>,
 }
 
 #[derive(Debug, Deserialize)]
 enum Implementation {
     #[serde(rename = "campfire-ring")]
     CampfireRing,
+    #[serde(rename = "workshop-piece")]
+    WorkshopPiece,
+    #[serde(rename = "low-wall")]
+    LowWall,
+}
+
+/// What methods ask for, and how far from the piece's edge a person may stand.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Station {
+    pub kind: String,
+    pub reach_metres: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -60,6 +177,47 @@ pub(crate) struct InstalledHearth {
 }
 
 impl Definition {
+    /// The current entity kind that this definition builds.
+    pub(crate) fn entity_kind(&self) -> &'static str {
+        match self.implementation {
+            Implementation::CampfireRing => "campfire",
+            Implementation::WorkshopPiece => WORKSHOP,
+            Implementation::LowWall => WALL,
+        }
+    }
+
+    pub(crate) fn holds_fire(&self) -> bool {
+        matches!(self.implementation, Implementation::CampfireRing)
+    }
+
+    pub(crate) fn input_units(&self) -> u64 {
+        self.inputs.iter().map(|input| input.quantity).sum()
+    }
+
+    pub(crate) fn material_of(&self, stone: &Stone) -> Option<&DefinitionPin> {
+        self.inputs.get(stone.input).map(|input| &input.definition)
+    }
+
+    fn valid_use(&self, maximum_extent: f64) -> bool {
+        let (Some(appearance), Some(seconds)) = (&self.appearance, self.take_down_seconds) else {
+            return self.holds_fire() && self.station.is_none() && self.wall.is_none()
+                && self.appearance.is_none() && self.take_down_seconds.is_none();
+        };
+        is_safe_record_id(appearance) && 0.0 < seconds && seconds <= 86400.0
+            && match (&self.implementation, &self.station, &self.wall) {
+                (Implementation::WorkshopPiece, Some(station), None) => {
+                    is_safe_record_id(&station.kind)
+                        && 0.0 < station.reach_metres
+                        && station.reach_metres <= maximum_extent
+                }
+                // Neighboring sections must not overlap each other's square.
+                (Implementation::LowWall, None, Some(wall)) => {
+                    wall.valid(self) && self.terrain_only && self.radius_metres < 0.5
+                }
+                _ => false,
+            }
+    }
+
     pub(crate) fn install(
         self,
         id: &str,
@@ -74,7 +232,7 @@ impl Definition {
         };
         if pin.id != id
             || !pin.is_valid()
-            || !matches!(self.implementation, Implementation::CampfireRing)
+            || !self.valid_use(maximum_extent)
             || ![
                 &self.name,
                 &self.description,
@@ -91,9 +249,15 @@ impl Definition {
             || !(0.0 <= self.maximum_height_difference_metres
                 && self.maximum_height_difference_metres.is_finite())
             || !(0.0 < self.work_seconds && self.work_seconds <= 86400.0)
-            || !(1..=crate::stock_transfer::limits().moved_lots as u64).contains(&self.input.quantity)
-            || !items.get(&self.input.definition.id).is_some_and(|item| {
-                item.pin == self.input.definition && item.tracks_material_origins
+            || !(1..=4).contains(&self.inputs.len())
+            || self.inputs.iter().any(|input| input.quantity == 0)
+            || self.input_units() > crate::stock_transfer::limits().moved_lots as u64
+            || self.inputs.iter().enumerate().any(|(index, input)| {
+                self.inputs[..index].iter().any(|other| other.definition.id == input.definition.id)
+                    || !items.get(&input.definition.id).is_some_and(|item| {
+                        item.pin == input.definition
+                            && (item.tracks_material_origins || !self.holds_fire())
+                    })
             })
         {
             return Err(InstallError::DefinitionBody);
@@ -129,6 +293,8 @@ pub(crate) struct Binding {
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Stone {
+    /// Which of the definition's materials this lot supplies.
+    pub input: usize,
     pub item_id: String,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub quantity: u64,
@@ -168,8 +334,8 @@ impl PlacedHearth {
         self.definition == installed.pin
             && is_safe_record_id(&self.actor_id)
             && is_safe_record_id(&self.action_id)
-            && entity.kind == "campfire"
-            && entity.heat.is_some()
+            && entity.kind == installed.definition.entity_kind()
+            && entity.heat.is_some() == installed.definition.holds_fire()
             && entity.supported_position().is_some()
             && entity.spatial.body.radius == installed.definition.radius_metres
             && entity.spatial.body.height == installed.definition.height_metres
@@ -184,8 +350,13 @@ heap_record!(Definition {
     activity_text,
     completed_text,
     help,
-    input
+    inputs,
+    station,
+    appearance,
+    wall
 });
+heap_record!(Station { kind });
+heap_record!(wall::Rules { broken });
 heap_record!(Material { definition });
 heap_record!(InstalledHearth { pin, definition });
 heap_record!(PlacedHearth {
@@ -222,6 +393,10 @@ pub(crate) struct Messages {
     pub changed_material: crate::worlds::InstalledActionMessage,
     pub changed_stance: crate::worlds::InstalledActionMessage,
     pub missing_grant: JsText,
+    pub missing_station: String,
+    pub water: crate::worlds::InstalledActionMessage,
+    pub too_much_wall: crate::worlds::InstalledActionMessage,
+    pub take_down: take_down::Copy,
 }
 
 #[derive(Deserialize)]
@@ -342,8 +517,11 @@ pub(crate) fn valid_saved(
     {
         return false;
     }
-    let mut total = 0u64;
+    let mut open: Vec<u64> = definition.inputs.iter().map(|input| input.quantity).collect();
     for (index, stone) in work.stones.iter().enumerate() {
+        let Some(material) = definition.material_of(stone) else {
+            return false;
+        };
         if !is_safe_record_id(&stone.item_id)
             || stone.quantity == 0
             || (action.construction_grant.is_some() && stone.origin_ids.is_empty())
@@ -360,7 +538,7 @@ pub(crate) fn valid_saved(
                 &action.id,
                 index,
                 stone,
-                &definition.input.definition,
+                material,
             )
         {
             return false;
@@ -372,15 +550,15 @@ pub(crate) fn valid_saved(
         else {
             return false;
         };
-        if lot.definition_pin != definition.input.definition
+        if lot.definition_pin != *material
             || lot.material_origin_ids.as_deref().unwrap_or_default() != stone.origin_ids.as_slice()
         {
             return false;
         }
-        let Some(next) = total.checked_add(stone.quantity) else {
+        let Some(next) = open[stone.input].checked_sub(stone.quantity) else {
             return false;
         };
-        total = next;
+        open[stone.input] = next;
     }
-    total == definition.input.quantity
+    open.iter().all(|left| *left == 0)
 }

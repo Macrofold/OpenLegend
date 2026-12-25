@@ -59,11 +59,34 @@ import { recordSemanticChange } from './dependencies.js';
 import type { ConstructionPermissionEffect } from './construction-permissions.js';
 import type { Action, Entity, Outcome, WorldEvent, WorldState } from './types.js';
 
-/** Trusted finite placed-fire computation; values/wording belong to the world. */
+/** What methods ask for, and how far from the piece's edge a person may stand. */
+export interface HearthStation {
+  kind: string;
+  reachMetres: number;
+}
+/** What crossing a wall section costs, and what is left when a tree breaks it. */
+export interface HearthWall {
+  /** Pace on the section's square metre, as a share of the pace on the ground below. */
+  crossingPace: number;
+  thicknessMetres: number;
+  broken: {
+    item: string;
+    name: string;
+    nameForm: 'count' | 'mass' | 'plural';
+    appearance: string;
+    quantity: number;
+    workSeconds: number;
+    /** Null keeps it until it is used up. */
+    keepSeconds: number | null;
+  };
+}
+/** Whole things people place on the ground: a cold hearth that can hold fire, a workshop
+ * piece that methods may need in reach, or one section of a low wall. Values and wording
+ * belong to the world. */
 export interface HearthShapeDefinition {
   id: string;
   version: number;
-  implementation: 'campfire-ring';
+  implementation: 'campfire-ring' | 'workshop-piece' | 'low-wall';
   name: string;
   description: string;
   actionLabel: string;
@@ -76,10 +99,21 @@ export interface HearthShapeDefinition {
   maximumHeightDifferenceMetres: number;
   terrainOnly: boolean;
   workSeconds: number;
+  /** Only a workshop piece has a station, and only a wall section has wall rules. Both
+   * have a look and can be taken down. A hearth has none of these. */
+  station: HearthStation | null;
+  appearance: string | null;
+  takeDownSeconds: number | null;
+  wall: HearthWall | null;
+}
+export interface HearthInput {
+  definition: DefinitionPin;
+  quantity: number;
 }
 export interface HearthDefinition extends HearthShapeDefinition {
-  input: { definition: DefinitionPin; quantity: number };
+  inputs: HearthInput[];
 }
+const HEARTH_INPUT_ROWS = 4;
 export interface PlacedHearth {
   definition: DefinitionPin;
   actorId: string;
@@ -91,13 +125,76 @@ export interface HearthWork {
   site: SurfacePoint;
   point: WorldPoint;
   physicalLife: number;
-  stones: Array<{ itemId: string; quantity: number; originIds: string[] }>;
+  /** Each lot names the definition's input that it supplies. */
+  stones: Array<{ input: number; itemId: string; quantity: number; originIds: string[] }>;
+}
+/** Shared by authored rows and current definitions; each owner checks its own item reference.
+ * Placement moves exact lots, so the total stays within one stock transfer. */
+export function validHearthInputs(
+  value: unknown,
+  itemId: (row: unknown) => string | undefined,
+): boolean {
+  if (!Array.isArray(value) || !value.length || value.length > HEARTH_INPUT_ROWS) return false;
+  const ids = value.map(itemId);
+  const quantities = value.map((row: { quantity?: unknown }) => row?.quantity);
+  return (
+    ids.every((id) => id !== undefined) &&
+    new Set(ids).size === ids.length &&
+    quantities.every((quantity) => Number.isSafeInteger(quantity) && Number(quantity) > 0) &&
+    quantities.reduce((total: number, quantity) => total + Number(quantity), 0) <=
+      STOCK_TRANSFER_LIMITS.movedLots
+  );
+}
+const holdsFire = (definition: HearthShapeDefinition) =>
+  definition.implementation === 'campfire-ring';
+const placedKind = (definition: HearthShapeDefinition) =>
+  holdsFire(definition) ? 'campfire' : definition.wall ? 'wall' : 'workshop';
+const positive = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0;
+function validStation(station: unknown): boolean {
+  return (
+    hasRecordFields(station, ['kind', 'reachMetres']) &&
+    isSafeRecordId(station.kind) &&
+    positive(station.reachMetres) &&
+    station.reachMetres <= SPATIAL_LIMITS.maxExtent
+  );
+}
+/** The native installer also checks what the broken wall leaves, as for any supply. */
+function validWall(wall: unknown): boolean {
+  return (
+    hasRecordFields(wall, ['crossingPace', 'thicknessMetres', 'broken']) &&
+    positive(wall.crossingPace) &&
+    wall.crossingPace <= 1 &&
+    positive(wall.thicknessMetres) &&
+    hasRecordFields(wall.broken, [
+      'item',
+      'name',
+      'nameForm',
+      'appearance',
+      'quantity',
+      'workSeconds',
+      'keepSeconds',
+    ])
+  );
+}
+function validPlacedUse(value: Record<string, unknown>): boolean {
+  const { implementation, station, appearance, takeDownSeconds, wall } = value;
+  if (implementation === 'campfire-ring')
+    return station === null && appearance === null && takeDownSeconds === null && wall === null;
+  return (
+    isSafeRecordId(appearance) &&
+    positive(takeDownSeconds) &&
+    takeDownSeconds <= 86400 &&
+    (implementation === 'workshop-piece'
+      ? validStation(station) && wall === null
+      : implementation === 'low-wall' && station === null && validWall(wall))
+  );
 }
 
 /** Shared authored/current-format shape checks; input resolution has its own owner. */
 export function validateHearthShape(
   value: unknown,
-): asserts value is HearthShapeDefinition & { input: unknown } {
+): asserts value is HearthShapeDefinition & { inputs: unknown } {
   if (
     !hasRecordFields(value, [
       'id',
@@ -115,12 +212,16 @@ export function validateHearthShape(
       'maximumHeightDifferenceMetres',
       'terrainOnly',
       'workSeconds',
-      'input',
+      'inputs',
+      'station',
+      'appearance',
+      'takeDownSeconds',
+      'wall',
     ]) ||
     !isSafeRecordId(value.id) ||
     !Number.isSafeInteger(value.version) ||
     Number(value.version) < 1 ||
-    value.implementation !== 'campfire-ring' ||
+    !validPlacedUse(value) ||
     typeof value.terrainOnly !== 'boolean' ||
     ['name', 'description', 'actionLabel', 'activityText', 'completedText', 'help'].some(
       (key) => typeof value[key] !== 'string' || !value[key].trim() || value[key].length > 2000,
@@ -136,18 +237,18 @@ export function validateHearthShape(
     Number(value.heightMetres) > Number(value.clearanceHeightMetres) ||
     Number(value.workSeconds) > 86400
   )
-    throw new Error('Invalid finite placed-fire definition.');
+    throw new Error('Invalid placed-piece definition.');
 }
 export function validateHearthDefinition(value: unknown): asserts value is HearthDefinition {
   validateHearthShape(value);
   if (
-    !hasRecordFields(value.input, ['definition', 'quantity']) ||
-    !isDefinitionPin(value.input.definition) ||
-    !Number.isSafeInteger(value.input.quantity) ||
-    Number(value.input.quantity) < 1 ||
-    Number(value.input.quantity) > 16
+    !validHearthInputs(value.inputs, (row) =>
+      hasRecordFields(row, ['definition', 'quantity']) && isDefinitionPin(row.definition)
+        ? row.definition.id
+        : undefined,
+    )
   )
-    throw new Error('Invalid placed-fire material definition.');
+    throw new Error('Invalid placed-piece materials.');
 }
 export function hearthDefinition(
   world: WorldState,
@@ -156,6 +257,12 @@ export function hearthDefinition(
   const definition = world.hearthDefinitions && getOwn(world.hearthDefinitions, pin.id);
   return definition && sameDefinitionPin(definitionPin(definition), pin) ? definition : undefined;
 }
+function installedMaterial(world: WorldState, input: HearthInput) {
+  const material = getOwn(world.itemDefinitions, input.definition.id);
+  return material && sameDefinitionPin(definitionPin(material), input.definition)
+    ? material
+    : undefined;
+}
 export function validateHearthDefinitions(world: WorldState): void {
   if (world.hearthDefinitions === undefined) return;
   if (
@@ -163,17 +270,18 @@ export function validateHearthDefinitions(world: WorldState): void {
     typeof world.hearthDefinitions !== 'object' ||
     Array.isArray(world.hearthDefinitions)
   )
-    throw new Error('Invalid installed placed-fire definitions.');
+    throw new Error('Invalid installed placed-piece definitions.');
   for (const [id, definition] of Object.entries(world.hearthDefinitions)) {
     validateHearthDefinition(definition);
-    const material = getOwn(world.itemDefinitions, definition.input.definition.id);
+    // A hearth's stone records where it came from, for building permissions.
     if (
       id !== definition.id ||
-      !material ||
-      !tracksMaterialOrigins(material) ||
-      !sameDefinitionPin(definitionPin(material), definition.input.definition)
+      definition.inputs.some((input) => {
+        const material = installedMaterial(world, input);
+        return !material || (holdsFire(definition) && !tracksMaterialOrigins(material));
+      })
     )
-      throw new Error('A placed-fire definition needs its exact tracked material.');
+      throw new Error('A placed-piece definition needs its exact installed materials.');
   }
 }
 /** Historical authorship never grants access or requires the creator to remain alive. */
@@ -188,18 +296,18 @@ export function validatePlacedHearth(world: WorldState, entity: Entity): void {
     !Number.isSafeInteger(placed.physicalLife) ||
     placed.physicalLife < 0
   )
-    throw new Error('Invalid placed-fire completion identity.');
+    throw new Error('Invalid placed-piece completion identity.');
   const definition = hearthDefinition(world, placed.definition);
   if (
     !definition ||
-    entity.kind !== 'campfire' ||
-    !entity.heat ||
+    entity.kind !== placedKind(definition) ||
+    !!entity.heat !== holdsFire(definition) ||
     entity.placement?.mode !== 'world' ||
     !entity.placement.supportSurfaceId ||
     entity.spatial.body.radius !== definition.radiusMetres ||
     entity.spatial.body.height !== definition.heightMetres
   )
-    throw new Error('A placed fire disagrees with its actual definition or physical object.');
+    throw new Error('A placed piece disagrees with its actual definition or physical object.');
 }
 export function hearthBounds(
   definition: HearthDefinition,
@@ -348,29 +456,36 @@ function hearthMaterials(
   availability?: ResourceAvailability,
 ): { status: 'ready'; stones: HearthWork['stones'] } | { status: 'incomplete' | 'insufficient' } {
   const stones: HearthWork['stones'] = [];
-  let needed = definition.input.quantity,
-    examined = 0;
+  const open = definition.inputs.map((input) => input.quantity);
+  let examined = 0;
   for (const item of possessionItems(world, actorId)) {
     chargeWork({ candidates: 1 });
     if (++examined > STOCK_TRANSFER_LIMITS.examined) return { status: 'incomplete' };
     const lot = entityGet(world.entities, item.id)?.item;
+    const input = definition.inputs.findIndex(
+      (row, index) =>
+        open[index]! > 0 && !!lot && sameDefinitionPin(lot.definitionPin, row.definition),
+    );
     if (
       !lot ||
-      !sameDefinitionPin(lot.definitionPin, definition.input.definition) ||
+      input < 0 ||
       !accessiblePossession(world, actorId, item.id) ||
       !materialAuthorized(world, item.id, permission)
     )
       continue;
-    const amount = Math.min(needed, availableItemQuantity(world, item.id, undefined, availability));
+    const amount = Math.min(
+      open[input]!,
+      availableItemQuantity(world, item.id, undefined, availability),
+    );
     if (amount < 1) continue;
-    const origins = lot.materialOriginIds!;
+    const origins = lot.materialOriginIds ?? [];
     chargeWork({
       candidates: origins.length,
       outputBytes: origins.reduce((n, id) => n + id.length * 3 + 4, 0),
     });
-    stones.push({ itemId: item.id, quantity: amount, originIds: [...origins] });
-    needed -= amount;
-    if (!needed) return { status: 'ready', stones };
+    stones.push({ input, itemId: item.id, quantity: amount, originIds: [...origins] });
+    open[input]! -= amount;
+    if (open.every((left) => !left)) return { status: 'ready', stones };
     if (stones.length >= STOCK_TRANSFER_LIMITS.movedLots) return { status: 'incomplete' };
   }
   return { status: 'insufficient' };
@@ -387,13 +502,11 @@ export function prepareHearthAction(
 ): Action | Outcome {
   const actor = entityGet(world.entities, actorId),
     definition = hearthDefinition(world, pin);
-  const material = definition && getOwn(world.itemDefinitions, definition.input.definition.id);
   if (
     !actor?.actor ||
     !canHandleItems(world, actor) ||
     !definition ||
-    !material ||
-    !sameDefinitionPin(definitionPin(material), definition.input.definition)
+    definition.inputs.some((input) => !installedMaterial(world, input))
   )
     return outcome(false, 'unavailable-placement', hearthMessages.unavailable.message);
   if (!pointVisionQuery(world, actor)(site))
@@ -430,7 +543,11 @@ export function prepareHearthAction(
       invocationId: id,
       fulfillment: 'all-or-nothing',
       operations: selected.stones.map((stone) => ({
-        source: { kind: 'item', itemId: stone.itemId, definition: definition.input.definition },
+        source: {
+          kind: 'item',
+          itemId: stone.itemId,
+          definition: definition.inputs[stone.input]!.definition,
+        },
         sourceRevision: itemFor(world, stone.itemId)!.revision ?? 0,
         amount: stone.quantity,
       })),
@@ -487,7 +604,11 @@ export function reserveHearthMaterials(world: WorldState, actorId: string, actio
           id: hearthHoldId(action.id, index),
           invocationId: action.id,
           actorId,
-          resource: { kind: 'item', itemId: stone.itemId, definition: definition.input.definition },
+          resource: {
+            kind: 'item',
+            itemId: stone.itemId,
+            definition: definition.inputs[stone.input]!.definition,
+          },
           amount: stone.quantity,
         },
         item.revision ?? 0,
@@ -524,19 +645,19 @@ export function hearthWorkProblem(
     !siteCovered(grant, definition, work.site)
   )
     return outcome(false, 'construction-permission', hearthMessages.changed.message);
-  const material = getOwn(world.itemDefinitions, definition.input.definition.id);
   if (
-    !material ||
-    !sameDefinitionPin(definitionPin(material), definition.input.definition) ||
+    definition.inputs.some((input) => !installedMaterial(world, input)) ||
     work.stones.some((stone) => {
-      const lot = entityGet(world.entities, stone.itemId)?.item;
+      const lot = entityGet(world.entities, stone.itemId)?.item,
+        input = definition.inputs[stone.input];
       return (
         !lot ||
-        !sameDefinitionPin(lot.definitionPin, definition.input.definition) ||
+        !input ||
+        !sameDefinitionPin(lot.definitionPin, input.definition) ||
         !accessiblePossession(world, actorId, stone.itemId) ||
         availableItemQuantity(world, stone.itemId, action.id) < stone.quantity ||
         !materialAuthorized(world, stone.itemId, grant) ||
-        lot.materialOriginIds?.length !== stone.originIds.length ||
+        (lot.materialOriginIds?.length ?? 0) !== stone.originIds.length ||
         !stone.originIds.every((origin, index) => origin === lot.materialOriginIds?.[index])
       );
     })
@@ -585,7 +706,7 @@ export function completeHearth(
         source: {
           kind: 'item' as const,
           itemId: stone.itemId,
-          definition: definition.input.definition,
+          definition: definition.inputs[stone.input]!.definition,
         },
         sourceRevision: itemFor(world, stone.itemId)!.revision ?? 0,
         amount: stone.quantity,
@@ -602,23 +723,32 @@ export function completeHearth(
         'The exact reserved material could not be committed.',
       ),
     };
-  const id = nextEntityId(world, 'hearth');
+  const id = nextEntityId(world, holdsFire(definition) ? 'hearth' : placedKind(definition));
+  const spatial = groundedSpatial({
+    id: definition.id,
+    radius: definition.radiusMetres,
+    height: definition.heightMetres,
+    eyeHeight: definition.heightMetres / 2,
+    earHeight: definition.heightMetres / 2,
+    interactionHeight: definition.heightMetres / 2,
+    maxSlope: 0,
+  });
+  // The piece faces where its builder stood, so its working side is the open one.
+  if (!holdsFire(definition))
+    spatial.heading = Math.atan2(
+      action.destination!.x - work.site.x,
+      action.destination!.z - work.site.z,
+    );
   entitySet(world.entities, id, {
     id,
     name: definition.name,
     description: definition.description,
-    kind: 'campfire',
+    kind: placedKind(definition),
     placement: worldPlacement(work.site, work.site.surfaceId),
-    spatial: groundedSpatial({
-      id: definition.id,
-      radius: definition.radiusMetres,
-      height: definition.heightMetres,
-      eyeHeight: definition.heightMetres / 2,
-      earHeight: definition.heightMetres / 2,
-      interactionHeight: definition.heightMetres / 2,
-      maxSlope: 0,
-    }),
-    heat: { lit: false, fuelSeconds: 0 },
+    spatial,
+    ...(holdsFire(definition)
+      ? { heat: { lit: false, fuelSeconds: 0 } }
+      : { appearance: definition.appearance! }),
     hearth: {
       definition: { ...work.definition },
       actorId,
@@ -650,7 +780,7 @@ export function completeHearth(
     outcome: {
       ...outcome(true, 'hearth-placed', definition.completedText),
       entityId: id,
-      spent: definition.input.quantity,
+      spent: work.stones.reduce((total, stone) => total + stone.quantity, 0),
     },
     effect: {
       kind: 'hearth-created',
@@ -702,45 +832,52 @@ export function validateHearthAction(world: WorldState, entity: Entity): void {
     work.stones.length > STOCK_TRANSFER_LIMITS.movedLots ||
     new Set(work.stones.map((stone) => stone.itemId)).size !== work.stones.length
   )
-    throw new Error('Invalid current placed-fire work.');
+    throw new Error('Invalid current placement work.');
   const definition = hearthDefinition(world, work.definition);
   if (
     !definition ||
     action.totalSeconds !== definition.workSeconds ||
-    work.stones.reduce((total, stone) => total + stone.quantity, 0) !== definition.input.quantity
+    definition.inputs.some(
+      (input, index) =>
+        work.stones.reduce(
+          (total, stone) => total + (stone.input === index ? stone.quantity : 0),
+          0,
+        ) !== input.quantity,
+    )
   )
-    throw new Error('Placed-fire work disagrees with its exact definition.');
+    throw new Error('Placement work disagrees with its exact definition.');
   const holds = new Map(
     [...heldInvocationResources(world, action.id)].map((hold) => [hold.id, hold]),
   );
   if (holds.size !== work.stones.length)
-    throw new Error('Placed-fire work requires exactly its selected material holds.');
+    throw new Error('Placement work requires exactly its selected material holds.');
   for (const [index, stone] of work.stones.entries()) {
     if (
-      !hasRecordFields(stone, ['itemId', 'quantity', 'originIds']) ||
+      !hasRecordFields(stone, ['input', 'itemId', 'quantity', 'originIds']) ||
+      !definition.inputs[stone.input] ||
       !isSafeRecordId(stone.itemId) ||
       !Number.isSafeInteger(stone.quantity) ||
       stone.quantity < 1 ||
       !Array.isArray(stone.originIds) ||
-      !stone.originIds.length ||
       new Set(stone.originIds).size !== stone.originIds.length ||
       !stone.originIds.every(isSafeRecordId)
     )
-      throw new Error('Invalid selected placed-fire material.');
+      throw new Error('Invalid selected placement material.');
     const lot = entityGet(world.entities, stone.itemId)?.item,
+      material = definition.inputs[stone.input]!.definition,
       hold = holds.get(hearthHoldId(action.id, index));
     if (
       !lot ||
-      !sameDefinitionPin(lot.definitionPin, definition.input.definition) ||
-      lot.materialOriginIds?.length !== stone.originIds.length ||
+      !sameDefinitionPin(lot.definitionPin, material) ||
+      (lot.materialOriginIds?.length ?? 0) !== stone.originIds.length ||
       !stone.originIds.every((origin, i) => origin === lot.materialOriginIds?.[i]) ||
       !hold ||
       hold.actorId !== entity.id ||
       hold.amount !== stone.quantity ||
       hold.resource.kind !== 'item' ||
       hold.resource.itemId !== stone.itemId ||
-      !sameDefinitionPin(hold.resource.definition, definition.input.definition)
+      !sameDefinitionPin(hold.resource.definition, material)
     )
-      throw new Error('Placed-fire work lost its exact material or reservation binding.');
+      throw new Error('Placement work lost its exact material or reservation binding.');
   }
 }

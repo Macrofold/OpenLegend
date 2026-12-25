@@ -38,7 +38,8 @@ impl Category {
             "animal" => Ok(Self::Animal),
             "resource" => Ok(Self::Resource),
             "campfire" => Ok(Self::Fire),
-            "practice-target" | "remains" | "item-pile" | "item" | "assembly" => Ok(Self::Object),
+            "practice-target" | "remains" | "item-pile" | "item" | "assembly"
+            | crate::hearth::WORKSHOP | crate::hearth::WALL => Ok(Self::Object),
             _ => Err(RuntimeError::application_refused(
                 "Unsupported public overview category",
             )),

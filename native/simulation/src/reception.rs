@@ -2233,6 +2233,8 @@ pub struct ObservedBodyDetails {
         skip_serializing_if = "Option::is_none"
     )]
     pub animation: Option<Option<crate::worlds::base_observed::ObservedActionAnimation>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work: Option<crate::worlds::base_observed::ObservedWork>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",
@@ -2321,6 +2323,8 @@ pub struct ObservedBody {
         skip_serializing_if = "Option::is_none"
     )]
     pub animation: Option<Option<crate::worlds::base_observed::ObservedActionAnimation>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work: Option<crate::worlds::base_observed::ObservedWork>,
     #[serde(
         default,
         deserialize_with = "deserialize_present_option",

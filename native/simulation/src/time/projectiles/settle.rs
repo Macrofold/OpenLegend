@@ -86,6 +86,7 @@ struct Terminal {
     loss: f64,
     raw_injury: f64,
     prevented_injury: f64,
+    armor_note: Option<crate::text::JsText>,
     penetration_depth: Option<f64>,
     wear_entry: Option<(usize, Point, Point)>,
     expected: Option<String>,
@@ -642,6 +643,7 @@ impl Terminal {
                 loss: 0.0,
                 raw_injury: 0.0,
                 prevented_injury: 0.0,
+                armor_note: None,
                 penetration_depth: None,
                 wear_entry: None,
                 expected: None,
@@ -901,6 +903,10 @@ impl Terminal {
                     let travel = flight.direction;
                     let direction = Point { x: -travel.x, y: -travel.y, z: -travel.z };
                     let installed = core.state.installed.clone();
+                    // An arrow is an edge. A slung stone is blunt.
+                    let blunt = installed.retained.items.get(&flight.ammunition.id)
+                        .and_then(|definition| definition.ammunition.as_ref())
+                        .is_none_or(|shot| shot.penetration_per_harm.is_none());
                     let mut incoming = injury;
                     let anatomy = if let Some(fitted) = &self.fitted {
                         let fit = installed.manifest.fit_for(&fitted.profile)
@@ -991,13 +997,25 @@ impl Terminal {
                     } else {
                         crate::contact::guard::Defense { prevented: 0.0, injury: incoming }
                     };
+                    let armor = crate::contact::armor::after_armor(
+                        core.state,
+                        &id,
+                        anatomy.as_ref().map(|(region, _, _)| region.as_str()),
+                        blunt,
+                        defense.injury,
+                    );
+                    self.armor_note = armor.note;
+                    let through = armor.harm / defense.injury.max(f64::MIN_POSITIVE);
                     let delivered = if let Some((region, point, penetration)) = anatomy {
+                        let penetration = penetration.map(|wound| crate::contact::regional::Penetration {
+                            depth: wound.depth * through, ..wound
+                        });
                         crate::contact::regional::resolve(
                             core, &id, &self.shot,
                             crate::contact::regional::RegionalImpact {
                                 region,
                                 point,
-                                harm: defense.injury,
+                                harm: armor.harm,
                                 form: if penetration.is_some() {
                                     crate::contact::regional::ImpactForm::Penetrating
                                 } else {
@@ -1008,7 +1026,7 @@ impl Terminal {
                             budget,
                         )?
                     } else {
-                        defense.injury
+                        armor.harm
                     };
                     self.raw_injury = injury;
                     self.prevented_injury = (injury - delivered).max(0.0);
@@ -1116,6 +1134,9 @@ impl Terminal {
                             .into_iter()
                             .map(|(key, value)| (key.into(), number(value))),
                         );
+                        if let Some(note) = self.armor_note.take() {
+                            fields.insert("armor".into(), EventScalar::Text(note));
+                        }
                         if let Some(combat) = installed
                             .body_policy
                             .as_ref()

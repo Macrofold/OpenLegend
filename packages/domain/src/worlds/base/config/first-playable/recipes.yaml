@@ -22,7 +22,9 @@ methods:
     inputs:
       - { role: flint, item: knappable_flint, quantity: 1 }
     retainedTools:
-      - { role: hammer, quantity: 1, allowedItems: [stone] }
+      - role: hammer
+        quantity: 1
+        allowedItems: &hammers [stone, bronze_hammer, iron_hammer, steel_hammer, skysteel_hammer]
     outputs:
       - { port: cutter, item: stone_tool, quantity: 1 }
     learning: authored-elementary
@@ -38,7 +40,22 @@ methods:
     retainedTools:
       - role: cutting-tool
         quantity: 1
-        allowedItems: &cutting-tools [stone_tool, knife, flint_axe, stone_axe]
+        allowedItems:
+          &cutting-tools [
+            stone_tool,
+            knife,
+            flint_axe,
+            stone_axe,
+            bronze_axe,
+            iron_axe,
+            steel_axe,
+            skysteel_axe,
+            bronze_knife,
+            iron_knife,
+            steel_knife,
+            skysteel_knife,
+            orichalcum_knife,
+          ]
     outputs:
       - { port: club, item: wooden_club, quantity: 1 }
     learning: authored-elementary
@@ -54,7 +71,7 @@ methods:
       - { role: handle, item: wood, quantity: 1 }
       - { role: binding, item: cord, quantity: 1 }
     retainedTools:
-      - { role: hammer, quantity: 1, allowedItems: [stone] }
+      - { role: hammer, quantity: 1, allowedItems: *hammers }
     outputs:
       - { port: axe, item: flint_axe, quantity: 1 }
     learning: authored-elementary
@@ -70,7 +87,7 @@ methods:
       - { role: handle, item: wood, quantity: 1 }
       - { role: binding, item: cord, quantity: 1 }
     retainedTools:
-      - { role: hammer, quantity: 1, allowedItems: [stone] }
+      - { role: hammer, quantity: 1, allowedItems: *hammers }
     outputs:
       - { port: axe, item: stone_axe, quantity: 1 }
     learning: authored-elementary

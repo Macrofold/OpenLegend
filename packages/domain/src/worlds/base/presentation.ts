@@ -249,7 +249,7 @@ export const BASE_ACTION_DESCRIPTIONS = {
   gather:
     'Approach a resource and collect a small batch into your inventory. Supplies at each source are finite.',
   craft:
-    'Make an item using a technique you know. Materials are consumed when work begins and are not refunded if you stop.',
+    'Make an item using a technique you know. Materials are used when the work is finished, and you keep them if you stop.',
   equip:
     'Select one individual tool from your inventory. A ranged tool needs compatible ammunition before you can fire.',
   hunt: 'Approach a living animal and attempt one shot with your equipped ranged tool. Each attempt consumes ammunition and can miss. A killed animal leaves harvestable remains.',

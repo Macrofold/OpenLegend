@@ -13,7 +13,9 @@ use openlegend_simulation::{
     reception::{AcousticPolicy, AttributeView},
     state::{CharacterTrait, Named, Point, action_phase_progress},
     text::JsText,
-    worlds::base_observed::{ObservedActionAnimation, SpeechVolume, StatusEffectProjection},
+    worlds::base_observed::{
+        ObservedActionAnimation, ObservedWork, SpeechVolume, StatusEffectProjection,
+    },
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -32,7 +34,7 @@ pub struct OwnPolicy {
     portraits: IndexMap<String, PublicArt>,
     #[serde(default)]
     departure_notice: Option<Arc<str>>,
-    authored_recipes: IndexMap<String, Arc<recipes::RecipeTemplate>>,
+    authored_recipes: IndexMap<String, Arc<recipes::RecipeRow>>,
     acoustics: AcousticPolicy,
     sight_body_fractions: [f64; 3],
     #[serde(default)]
@@ -47,7 +49,7 @@ pub struct OwnPolicy {
 }
 
 impl OwnPolicy {
-    pub(super) fn authored_recipe(&self, id: &str) -> Option<&Arc<recipes::RecipeTemplate>> {
+    pub(super) fn authored_recipe(&self, id: &str) -> Option<&Arc<recipes::RecipeRow>> {
         self.authored_recipes.get(id)
     }
 }
@@ -146,6 +148,7 @@ pub struct PreparedSelf {
     pub hearing: HearingGuide,
     pub communication_references: Vec<CommunicationReference>,
     pub recipes: Vec<recipes::Recipe>,
+    pub supplies: recipes::Supplies,
     pub map_markers: Vec<Marker>,
     pub can_speak: bool,
     pub can_steer: bool,
@@ -204,6 +207,9 @@ pub struct PlayerBodyView {
     attack_mode_notice: Option<openlegend_simulation::state::AttackModeNotice>,
     pub action: Option<OwnAction>,
     action_animation: Option<ObservedActionAnimation>,
+    /// What this person is working on, named as their own list of bodies names it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    work_animation: Option<ObservedWork>,
     #[serde(skip_serializing_if = "Option::is_none")]
     combat_animation: Option<openlegend_simulation::runtime::CombatAnimationCue<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -487,6 +493,20 @@ impl PreparedSelf {
         self.player.downed.as_ref().map(|downed| downed.label.as_ref())
     }
 
+    /// A piece of work points at a body only if the player's own list has that body.
+    pub fn name_work_contact(
+        &mut self,
+        references: &PlayerReferences<'_>,
+        perception: &openlegend_simulation::capture::PlayerPerception<'_>,
+    ) -> Result<(), SceneError> {
+        if let Some(work) = &mut self.player.work_animation
+            && let Some(id) = work.contact.take()
+        {
+            work.contact = super::observed::visible_contact(perception, references, &id)?;
+        }
+        Ok(())
+    }
+
     /// Apply only a name already selected in the same perception cut.
     /// Target text creates no contact or command authorization.
     pub fn name_action_target(
@@ -604,9 +624,10 @@ pub fn prepare_self(
     }).transpose()?;
     let mut recipes = Vec::with_capacity(facts.known_recipes.len());
     for recipe in facts.known_recipes {
-        let template = policy.authored_recipes.get(recipe).ok_or(SceneError::Capture)?;
-        recipes.push(recipes::Recipe::prepare(template, facts.craft_stock, &mut custody)?);
+        let row = policy.authored_recipes.get(recipe).ok_or(SceneError::Capture)?;
+        recipes.push(recipes::Recipe(row.clone()));
     }
+    let supplies = recipes::Supplies::prepare(facts.craft_stock, facts.stations, &mut custody)?;
     let practice = project_practice(&facts, &policy.practice, &mut custody)?;
     let mut attempts = Vec::new();
     attempts
@@ -998,6 +1019,7 @@ pub fn prepare_self(
             attack_mode_notice: facts.attack_mode_notice.cloned(),
             action: display,
             action_animation: facts.action_animation.cloned(),
+            work_animation: facts.work.cloned(),
             combat_animation: facts.combat_animation.map(|animation| animation.into_owned()),
             traits: facts.identity.traits.map(<[_]>::to_vec),
             inventory,
@@ -1031,6 +1053,7 @@ pub fn prepare_self(
         },
         communication_references: actor_references,
         recipes,
+        supplies,
         map_markers: facts
             .map_markers()
             .map(|field| Marker {
@@ -1084,7 +1107,7 @@ impl BodyFields<'_> {
         let Self { before, after } = self;
         removed!(before,after;
           "nameForm"=>name.name_form, "indefiniteArticle"=>name.indefinite_article,"portrait"=>portrait,
-          "wornAppearance"=>worn_appearance,
+          "wornAppearance"=>worn_appearance,"workAnimation"=>work_animation,
           "departureNotice"=>departure_notice,"bodyState"=>body_state,"downed"=>downed,"evasion"=>evasion,
           "attackSource"=>attack_source,"attackModeNotice"=>attack_mode_notice,"traits"=>traits,"activity"=>activity,
           "equippedTargetItem"=>equipped_target_item,"combatAnimation"=>combat_animation,
@@ -1103,7 +1126,7 @@ impl BodyFields<'_> {
           "actionAttempts"=>action_attempts,"actionWording"=>action_wording,
         } optional {
           "nameForm"=>name.name_form, "indefiniteArticle"=>name.indefinite_article,"portrait"=>portrait,
-          "wornAppearance"=>worn_appearance,
+          "wornAppearance"=>worn_appearance,"workAnimation"=>work_animation,
           "departureNotice"=>departure_notice,"bodyState"=>body_state,"downed"=>downed,"evasion"=>evasion,
           "attackSource"=>attack_source,"attackModeNotice"=>attack_mode_notice,"traits"=>traits,"activity"=>activity,
           "equippedTargetItem"=>equipped_target_item,"combatAnimation"=>combat_animation,

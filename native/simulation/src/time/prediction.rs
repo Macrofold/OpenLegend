@@ -511,7 +511,7 @@ impl MechanicalForecast {
                 (&path[..1], travel.get(*handle))
             };
             let seconds = super::motion::ground_seconds(
-                &installed,
+                core.state.travel(),
                 entity,
                 legs,
                 speed,

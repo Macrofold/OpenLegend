@@ -555,7 +555,7 @@ impl GroundSearchCursor {
                                 if progress != best.progress {
                                     return progress > best.progress;
                                 }
-                                let travel = &core.state.installed.geometry.travel;
+                                let travel = core.state.travel();
                                 travel
                                     .path(origin, &route.route.path)
                                     .cmp_time(&travel.path(origin, &best.path))

@@ -67,19 +67,21 @@ This page settles unusual cases. Each row gives one outcome. The chapters explai
 
 ## Low stone walls
 
-| Situation                                                         | Outcome                                                                                                                                                 |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone builds a closed ring with no gap                          | Allowed. People and animals climb in and out.                                                                                                           |
-| Someone walls off a public path                                   | Allowed. Walkers climb over, use another way or take it apart. Neighbors can object.                                                                    |
-| A person stands against the far side to stop someone climbing     | It works for that section. The climber can use another.                                                                                                 |
-| Someone is hit while climbing                                     | They are hurt as usual. If it knocks them down, they end up on the side they came from.                                                                 |
-| The world stops or a player loses their connection while climbing | A stopped world carries on from the same point. A character whose player is gone goes back to the side they came from.                                  |
-| Two people build sections in the same place                       | The first finished section stands. The other builder is told that the place is taken and keeps their stones.                                            |
-| Someone takes the loose stones beside a wall that is being built  | The builder uses what is left, then stops and says how much is missing.                                                                                 |
-| Someone takes a wall apart while its owner sleeps                 | Allowed, as with any building in an [open world](buildings-and-furniture.md#while-people-are-away). The missing wall and the loose stones are evidence. |
-| Someone wants to build a fence where a low wall stands            | The preview says to take the wall apart first.                                                                                                          |
-| Someone builds a low wall on an outcrop to stop others quarrying  | The rock under it and right beside it can't be taken while it stands. Anyone can take it apart.                                                         |
-| A trunk falls along the wall                                      | It damages one section after another until its force is spent.                                                                                          |
+| Situation                                                        | Outcome                                                                                                                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone builds a closed ring with no gap                         | Allowed. People and animals climb in and out.                                                                                                           |
+| Someone walls off a public path                                  | Allowed. Walkers climb over, use another way or take it apart. Neighbors can object.                                                                    |
+| A person stands against the far side to stop someone climbing    | It works for that spot, as on open ground. The climber can cross beside them.                                                                           |
+| Someone is attacked while they cross                             | They can defend themselves and strike back. They are only slow. If they fall, they lie where they are.                                                  |
+| Someone stops, or their player leaves, in the middle of crossing | They stay where they stopped and can go either way later.                                                                                               |
+| Two people build a section in the same place                     | The first finished section stands. The other builder is told that the place is taken and keeps their stones.                                            |
+| A person or animal stands where the next section should go       | The builder is told that the spot is taken, and stops. Sections that are finished stay. Marking the line again goes on from there.                      |
+| Part of the line crosses water, a trunk or a building            | Those sections are marked in the preview and left out. The rest is laid.                                                                                |
+| Someone takes a wall apart while its owner sleeps                | Allowed, as with any building in an [open world](buildings-and-furniture.md#while-people-are-away). The missing wall and the loose stones are evidence. |
+| Someone wants to build a fence where a low wall stands           | The place is refused as taken. Take the wall apart first.                                                                                               |
+| Someone builds a low wall on an outcrop to stop others quarrying | The rock under it and right beside it can't be taken while it stands. Anyone can take it apart.                                                         |
+| A grown trunk falls along the wall                               | Every section under the trunk is scattered. The tree lands as usual, and its supplies lie among the stones.                                             |
+| Someone fells a tree towards a wall                              | Allowed without a warning. Cheap stone isn't worth stopping the work for.                                                                               |
 
 ## Buildings
 

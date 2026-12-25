@@ -1,236 +1,112 @@
-//! Recipe descriptions ship with the installed presentation. Ingredient
-//! counts come from the same accepted, actor-scoped inventory as the view.
-use super::{PublicArt, SceneError};
+//! Recipe rows ship with the installed presentation and stay the same while it
+//! is active. What someone carries and which workshops they can reach travel
+//! once beside the rows, so a changed pile never resends a recipe.
+use super::SceneError;
 use indexmap::IndexMap;
-use openlegend_simulation::{host::ByteReservation, text::JsText};
-use serde::{Deserialize, Serialize};
+use openlegend_simulation::{capture::CraftStock, host::ByteReservation};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, ser::SerializeMap};
 use serde_json::value::RawValue;
 use std::{mem::size_of, sync::Arc};
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Details {
-    id: String,
-    name: JsText,
-    description: JsText,
-    family: JsText,
-    category: Option<Box<RawValue>>,
-    outputs: Box<RawValue>,
-    facts: Box<RawValue>,
-    limitations: Box<RawValue>,
-    work_seconds: f64,
-    origin: String,
-    provenance: JsText,
+/// What reading a written record leaves out: it grants no known method.
+const KNOWN_ONLY: [&str; 3] = ["id", "origin", "provenance"];
+
+pub(in crate::player_scene) struct RecipeRow {
+    known: Box<RawValue>,
+    record: Box<RawValue>,
 }
 
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct IngredientWords {
-    name: JsText,
-    quantity: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    icon: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    art: Option<PublicArt>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Ingredient {
-    definition_id: String,
-    view: IngredientWords,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ToolChoice {
-    definition_id: String,
-    name: JsText,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Tool {
-    role: String,
-    quantity: u64,
-    choices: Vec<ToolChoice>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(in crate::player_scene) struct RecipeTemplate {
-    details: Details,
-    ingredients: Vec<Ingredient>,
-    retained_tools: Vec<Tool>,
-}
-
-impl RecipeTemplate {
-    pub(in crate::player_scene) fn stock_definitions(&self) -> impl Iterator<Item = &str> + Clone {
-        self.ingredients
-            .iter()
-            .map(|item| item.definition_id.as_str())
-            .chain(self.retained_tools.iter().flat_map(|tool| {
-                tool.choices
-                    .iter()
-                    .map(|choice| choice.definition_id.as_str())
-            }))
+impl<'de> Deserialize<'de> for RecipeRow {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let known = Box::<RawValue>::deserialize(deserializer)?;
+        let mut fields: IndexMap<&str, &RawValue> =
+            serde_json::from_str(known.get()).map_err(D::Error::custom)?;
+        for name in KNOWN_ONLY {
+            fields
+                .shift_remove(name)
+                .ok_or_else(|| D::Error::missing_field(name))?;
+        }
+        let record = serde_json::value::to_raw_value(&fields).map_err(D::Error::custom)?;
+        Ok(Self { known, record })
     }
 }
 
-/// Only the current quantities are owned by this view. Authored descriptions
-/// stay shared and identical while the installed presentation remains active.
-pub struct Recipe {
-    template: Arc<RecipeTemplate>,
-    available: Vec<u64>,
-}
-
-impl Recipe {
-    pub(in crate::player_scene) fn prepare(
-        template: &Arc<RecipeTemplate>,
-        inventory: &IndexMap<&str, u64>,
-        custody: &mut ByteReservation,
-    ) -> Result<Self, SceneError> {
-        let definitions = template.stock_definitions();
-        let count = definitions.clone().count();
-        let bytes = count
-            .checked_mul(size_of::<u64>())
-            .and_then(|bytes| custody.bytes().checked_add(bytes))
-            .ok_or(SceneError::Capacity)?;
-        custody.resize(bytes)?;
-        let mut available = Vec::new();
-        available
-            .try_reserve_exact(count)
-            .map_err(|_| SceneError::Capacity)?;
-        available
-            .extend(definitions.map(|definition| inventory.get(definition).copied().unwrap_or(0)));
-        Ok(Self {
-            template: template.clone(),
-            available,
-        })
-    }
-}
+/// One method this person knows.
+pub struct Recipe(pub(in crate::player_scene) Arc<RecipeRow>);
 
 impl PartialEq for Recipe {
     fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.template, &other.template) && self.available == other.available
-    }
-}
-
-// Serializer passes borrow the item words and stored counts directly.
-struct Rows<I>(I);
-impl<I> Serialize for Rows<I>
-where
-    I: Iterator + Clone,
-    I::Item: Serialize,
-{
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_seq(self.0.clone())
+        Arc::ptr_eq(&self.0, &other.0)
     }
 }
 
 impl Serialize for Recipe {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.serialize_details(serializer, true)
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.known.serialize(serializer)
     }
 }
 
-pub(in crate::player_scene) struct InspectedRecipe(pub Recipe);
+/// The same row as a written record describes it.
+pub(in crate::player_scene) struct InspectedRecipe(pub Arc<RecipeRow>);
+
 impl Serialize for InspectedRecipe {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.0.serialize_details(serializer, false)
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.record.serialize(serializer)
     }
 }
 
-impl Recipe {
-    fn serialize_details<S: serde::Serializer>(
-        &self,
-        serializer: S,
-        known: bool,
-    ) -> Result<S::Ok, S::Error> {
-        #[derive(Serialize)]
-        struct IngredientView<'a> {
-            #[serde(flatten)]
-            words: &'a IngredientWords,
-            available: u64,
-        }
-        #[derive(Serialize)]
-        struct ToolChoiceView<'a> {
-            name: &'a JsText,
-            available: u64,
-        }
-        #[derive(Serialize)]
-        struct ToolView<'a, C> {
-            role: &'a str,
-            quantity: u64,
-            choices: C,
-        }
-        #[derive(Serialize)]
-        #[serde(rename_all = "camelCase")]
-        struct View<'a, I, T> {
-            #[serde(skip_serializing_if = "Option::is_none")]
-            id: Option<&'a str>,
-            name: &'a JsText,
-            description: &'a JsText,
-            family: &'a JsText,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            category: Option<&'a RawValue>,
-            outputs: &'a RawValue,
-            facts: &'a RawValue,
-            limitations: &'a RawValue,
-            work_seconds: f64,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            origin: Option<&'a str>,
-            #[serde(skip_serializing_if = "Option::is_none")]
-            provenance: Option<&'a JsText>,
-            ingredients: I,
-            retained_tools: T,
-        }
-        let template = &self.template;
-        let (ingredient_stock, tool_stock) = self.available.split_at(template.ingredients.len());
-        let ingredients =
-            template
-                .ingredients
+/// What the crafting list checks its rows against.
+#[derive(PartialEq)]
+pub struct Supplies {
+    carried: IndexMap<String, CraftStock>,
+    pub stations: Vec<String>,
+}
+
+impl Supplies {
+    pub(super) fn prepare(
+        carried: &IndexMap<&str, CraftStock>,
+        stations: &[&str],
+        custody: &mut ByteReservation,
+    ) -> Result<Self, SceneError> {
+        let ids = carried.keys().chain(stations).map(|id| id.len()).sum::<usize>();
+        let bytes = openlegend_simulation::host::map_storage::<String, CraftStock>(carried.len())
+            .and_then(|bytes| bytes.checked_add(stations.len().checked_mul(size_of::<String>())?))
+            .and_then(|bytes| bytes.checked_add(ids))
+            .and_then(|bytes| bytes.checked_add(custody.bytes()))
+            .ok_or(SceneError::Capacity)?;
+        custody.resize(bytes)?;
+        Ok(Self {
+            carried: carried
                 .iter()
-                .zip(ingredient_stock)
-                .map(|(ingredient, available)| IngredientView {
-                    words: &ingredient.view,
-                    available: *available,
-                });
-        let mut index = 0;
-        let retained_tools = template.retained_tools.iter().map(move |tool| {
-            let end = index + tool.choices.len();
-            let available = &tool_stock[index..end];
-            index = end;
-            ToolView {
-                role: &tool.role,
-                quantity: tool.quantity,
-                choices: Rows(
-                    tool.choices
-                        .iter()
-                        .zip(available)
-                        .map(|(choice, available)| ToolChoiceView {
-                            name: &choice.name,
-                            available: *available,
-                        }),
-                ),
+                .map(|(id, stock)| ((*id).to_owned(), *stock))
+                .collect(),
+            stations: stations.iter().map(|kind| (*kind).to_owned()).collect(),
+        })
+    }
+
+    /// Loose things, which can be spent as material or used as a tool.
+    pub fn loose(&self) -> impl Serialize + '_ {
+        Counts(&self.carried, |stock| stock.loose)
+    }
+
+    /// Worn or held things, which can only be used as a tool.
+    pub fn worn(&self) -> impl Serialize + '_ {
+        Counts(&self.carried, |stock| stock.worn)
+    }
+}
+
+struct Counts<'a>(&'a IndexMap<String, CraftStock>, fn(&CraftStock) -> u64);
+
+impl Serialize for Counts<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(None)?;
+        for (id, stock) in self.0 {
+            let quantity = self.1(stock);
+            if quantity > 0 {
+                map.serialize_entry(id, &quantity)?;
             }
-        });
-        let details = &template.details;
-        View {
-            id: known.then_some(details.id.as_str()),
-            name: &details.name,
-            description: &details.description,
-            family: &details.family,
-            category: details.category.as_deref(),
-            outputs: &details.outputs,
-            facts: &details.facts,
-            limitations: &details.limitations,
-            work_seconds: details.work_seconds,
-            origin: known.then_some(details.origin.as_str()),
-            provenance: known.then_some(&details.provenance),
-            ingredients: Rows(ingredients),
-            retained_tools: Rows(retained_tools),
         }
-        .serialize(serializer)
+        map.end()
     }
 }

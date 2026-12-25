@@ -1,0 +1,775 @@
+# Raw and worked materials, leather armor, storage and jewelry, and how each is made at a workshop piece.
+# Metal tools, weapons and armor come from metalwork.yaml beside this file.
+# Where the numbers come from: docs/worlds/base/resources-and-crafting.md
+items:
+  # From the ground, a rock or an animal
+  - id: copper_ore
+    revision: 1
+    version: 1
+    name: Copper ore
+    nameForm: mass
+    gatherLabel: Gather copper ore
+    description: Gray rock streaked with bright green. Smelt it with a little tin ore to make bronze.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: tin_ore
+    revision: 1
+    version: 1
+    name: Tin ore
+    nameForm: mass
+    gatherLabel: Gather tin ore
+    description: Pale rock with dark, glittering grains. A little of it turns copper into bronze.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: iron_ore
+    revision: 1
+    version: 1
+    name: Iron ore
+    nameForm: mass
+    gatherLabel: Gather iron ore
+    description: Rusty red rock. Smelt it to make iron.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: silver_ore
+    revision: 1
+    version: 1
+    name: Silver ore
+    nameForm: mass
+    gatherLabel: Gather silver ore
+    description: Dark rock with thin, pale veins. Smelt it to make silver.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: gold_ore
+    revision: 1
+    version: 1
+    name: Gold ore
+    nameForm: mass
+    gatherLabel: Gather gold ore
+    description: White quartz flecked with yellow. Smelt it to make gold.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: star_iron
+    revision: 1
+    version: 1
+    name: Star iron
+    nameForm: mass
+    gatherLabel: Gather star iron
+    description: Black, pitted metal that fell from the sky. Smelt it with a steel bar to make skysteel.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: mountain_copper_ore
+    revision: 1
+    version: 1
+    name: Mountain copper ore
+    nameForm: mass
+    gatherLabel: Gather mountain copper ore
+    description: Dark rock with veins like banked embers. Smelt it with a gold bar to make orichalcum.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: crystal
+    revision: 1
+    version: 1
+    name: Crystal
+    gatherLabel: Gather crystals
+    description: A clear violet crystal for fine jewelry.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 1
+    properties: []
+  - id: clay
+    revision: 1
+    version: 1
+    name: Clay
+    nameForm: mass
+    gatherLabel: Gather clay
+    description: Smooth gray clay for kilns, bricks, jars and casting molds.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 1
+    properties: []
+  - id: hide
+    revision: 1
+    version: 1
+    name: Hide
+    description: A raw animal hide. Tan it on a rack to make leather.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  # Worked materials
+  - id: charcoal
+    revision: 1
+    version: 1
+    name: Charcoal
+    nameForm: mass
+    description: It burns hotter than wood, hot enough to smelt ore and melt metal.
+    icon: category.materials
+    portable: true
+    packingLoad: 1
+    properties: []
+  - id: brick
+    revision: 1
+    version: 1
+    name: Brick
+    description: Clay baked hard. A furnace is built from these.
+    icon: resource.pebble
+    portable: true
+    packingLoad: 1
+    properties: []
+  - id: plank
+    revision: 1
+    version: 1
+    name: Plank
+    description: A flat board for chests and shields.
+    icon: resource.branch
+    portable: true
+    packingLoad: 1
+    properties: []
+  - id: leather
+    revision: 1
+    version: 1
+    name: Leather
+    nameForm: mass
+    description: Tough, supple leather for armor, grips, straps and packs.
+    icon: category.materials
+    portable: true
+    packingLoad: 1
+    properties: []
+  - id: bronze_bar
+    revision: 1
+    version: 1
+    name: Bronze bar
+    description: Cast it at a furnace into tools, weapons and armor.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: iron_bar
+    revision: 1
+    version: 1
+    name: Iron bar
+    description: Hammer it on an anvil into tools, weapons and armor, or smelt it again to make steel.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: steel_bar
+    revision: 1
+    version: 1
+    name: Steel bar
+    description: Hammer it on an anvil into tools, weapons and armor better than iron ones.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: silver_bar
+    revision: 1
+    version: 1
+    name: Silver bar
+    description: Pale, bright metal for jewelry.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: gold_bar
+    revision: 1
+    version: 1
+    name: Gold bar
+    description: Deep yellow metal for crowns and fine jewelry. Orichalcum needs it too.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: skysteel_bar
+    revision: 1
+    version: 1
+    name: Skysteel bar
+    description: Hammer it on an anvil into the sharpest tools and weapons.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  - id: orichalcum_bar
+    revision: 1
+    version: 1
+    name: Orichalcum bar
+    description: Hammer it on an anvil into the strongest armor and the quickest weapons.
+    icon: category.materials
+    portable: true
+    packingLoad: 2
+    properties: []
+  # Leather armor
+  - id: leather_cap
+    revision: 1
+    version: 1
+    name: Leather cap
+    description: A light cap that protects your head a little.
+    icon: body.head
+    portable: true
+    packingLoad: 1
+    properties: []
+    equipment: { ports: [head], uses: [] }
+    armor: { covers: [head], stops: 1.5, share: 0.08 }
+  - id: leather_coat
+    revision: 1
+    version: 1
+    name: Leather coat
+    description: A thick coat that protects your chest, belly and hips a little.
+    icon: body.outer-torso
+    portable: true
+    packingLoad: 3
+    properties: []
+    equipment: { ports: [outer-torso], uses: [] }
+    armor: { covers: [upper-torso, lower-torso, pelvis], stops: 1.5, share: 0.42 }
+  - id: leather_leggings
+    revision: 1
+    version: 1
+    name: Leather leggings
+    nameForm: plural
+    description: Leather leggings that protect your legs and feet a little.
+    icon: body.legs
+    portable: true
+    packingLoad: 2
+    properties: []
+    equipment: { ports: [legs], uses: [] }
+    armor:
+      covers: [left-thigh, right-thigh, left-lower-leg, right-lower-leg, left-foot, right-foot]
+      stops: 1.5
+      share: 0.35
+  # Storage. A container's own load is what it weighs when it is empty.
+  - id: leather_pack
+    revision: 1
+    version: 1
+    name: Leather pack
+    description: A roomy pack that holds more than a woven bag.
+    icon: ui.inventory
+    portable: true
+    packingLoad: 2
+    properties: []
+    container: { capacity: 40, maximumDepth: 16 }
+  - id: wooden_chest
+    revision: 1
+    version: 1
+    name: Wooden chest
+    description: A chest for keeping things in one place. It is heavy to move.
+    icon: category.containers
+    portable: true
+    packingLoad: 12
+    properties: []
+    container: { capacity: 60, maximumDepth: 16 }
+  - id: iron_bound_chest
+    revision: 1
+    version: 1
+    name: Iron-bound chest
+    description: A great chest with iron bands. It holds far more than a wooden one, and is heavier still.
+    icon: category.containers
+    portable: true
+    packingLoad: 20
+    properties: []
+    container: { capacity: 120, maximumDepth: 16 }
+  - id: clay_jar
+    revision: 1
+    version: 1
+    name: Clay jar
+    description: A lidded jar for keeping small things.
+    icon: category.containers
+    portable: true
+    packingLoad: 3
+    properties: []
+    container: { capacity: 12, maximumDepth: 16 }
+  # Jewelry
+  - id: silver_earrings
+    revision: 1
+    version: 1
+    name: Silver earrings
+    nameForm: plural
+    description: Bright earrings that suit anyone.
+    icon: ui.special
+    portable: true
+    packingLoad: 1
+    properties: []
+    equipment: { ports: [ears], uses: [] }
+  - id: silver_pendant
+    revision: 1
+    version: 1
+    name: Silver pendant
+    description: A silver pendant on a cord.
+    icon: body.neck
+    portable: true
+    packingLoad: 1
+    properties: []
+    equipment: { ports: [neck], uses: [] }
+  - id: silver_circlet
+    revision: 1
+    version: 1
+    name: Silver circlet
+    description: A slender silver band for the brow, set with a crystal.
+    icon: body.head
+    portable: true
+    packingLoad: 1
+    properties: []
+    equipment: { ports: [head], uses: [] }
+  - id: gold_earrings
+    revision: 1
+    version: 1
+    name: Gold earrings
+    nameForm: plural
+    description: Warm gold earrings that catch the light.
+    icon: ui.special
+    portable: true
+    packingLoad: 1
+    properties: []
+    equipment: { ports: [ears], uses: [] }
+  - id: gold_pendant
+    revision: 1
+    version: 1
+    name: Gold pendant
+    description: A gold pendant set with a violet crystal.
+    icon: body.neck
+    portable: true
+    packingLoad: 1
+    properties: []
+    equipment: { ports: [neck], uses: [] }
+  - id: gold_crown
+    revision: 1
+    version: 1
+    name: Gold crown
+    description: A heavy crown set with crystals, seen from across a field.
+    icon: body.head
+    portable: true
+    packingLoad: 2
+    properties: []
+    equipment: { ports: [head], uses: [] }
+
+methods:
+  - id: base:burn-charcoal
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Burn charcoal
+    description: Burn wood slowly in a kiln until only charcoal is left.
+    station: base:kiln
+    workSeconds: 240
+    inputs:
+      - { role: wood, item: wood, quantity: 6 }
+    retainedTools: []
+    outputs:
+      - { port: charcoal, item: charcoal, quantity: 4 }
+    learning: authored-player
+  - id: base:bake-bricks
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Bake bricks
+    description: Shape clay into bricks and bake them hard.
+    station: base:kiln
+    workSeconds: 240
+    inputs:
+      - { role: clay, item: clay, quantity: 4 }
+      - { role: fuel, item: wood, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: bricks, item: brick, quantity: 4 }
+    learning: authored-player
+  - id: base:split-planks
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Split planks
+    description: Split a straight pole into flat boards with a kept cutting tool.
+    station: base:workbench
+    workSeconds: 60
+    inputs:
+      - { role: pole, item: straight_pole, quantity: 1 }
+    retainedTools:
+      - role: cutting-tool
+        quantity: 1
+        allowedItems:
+          - stone_tool
+          - knife
+          - flint_axe
+          - stone_axe
+          - bronze_axe
+          - iron_axe
+          - steel_axe
+          - skysteel_axe
+          - bronze_knife
+          - iron_knife
+          - steel_knife
+          - skysteel_knife
+          - orichalcum_knife
+    outputs:
+      - { port: planks, item: plank, quantity: 2 }
+    learning: authored-player
+  - id: base:tan-leather
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Tan leather
+    description: Stretch a hide on the rack and tan it with bark.
+    station: base:tanning-rack
+    workSeconds: 240
+    inputs:
+      - { role: hide, item: hide, quantity: 1 }
+      - { role: bark, item: wood, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: leather, item: leather, quantity: 3 }
+    learning: authored-player
+  - id: base:smelt-bronze
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Smelt bronze
+    description: Melt copper and a little tin together to make bronze.
+    station: base:furnace
+    workSeconds: 240
+    inputs:
+      - { role: copper, item: copper_ore, quantity: 3 }
+      - { role: tin, item: tin_ore, quantity: 1 }
+      - { role: fuel, item: charcoal, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: bronze_bar, quantity: 4 }
+    learning: authored-player
+  - id: base:smelt-iron
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Smelt iron
+    description: Melt iron out of its ore. It takes plenty of charcoal.
+    station: base:furnace
+    workSeconds: 240
+    inputs:
+      - { role: ore, item: iron_ore, quantity: 4 }
+      - { role: fuel, item: charcoal, quantity: 4 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: iron_bar, quantity: 4 }
+    learning: authored-player
+  - id: base:smelt-steel
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Smelt steel
+    description: Heat iron again with charcoal until it turns to steel.
+    station: base:furnace
+    workSeconds: 240
+    inputs:
+      - { role: iron, item: iron_bar, quantity: 2 }
+      - { role: fuel, item: charcoal, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: steel_bar, quantity: 2 }
+    learning: authored-player
+  - id: base:smelt-silver
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Smelt silver
+    description: Melt silver out of its ore for jewelry.
+    station: base:furnace
+    workSeconds: 240
+    inputs:
+      - { role: ore, item: silver_ore, quantity: 3 }
+      - { role: fuel, item: charcoal, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: silver_bar, quantity: 3 }
+    learning: authored-player
+  - id: base:smelt-gold
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Smelt gold
+    description: Melt gold out of its ore, for jewelry and for orichalcum.
+    station: base:furnace
+    workSeconds: 240
+    inputs:
+      - { role: ore, item: gold_ore, quantity: 3 }
+      - { role: fuel, item: charcoal, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: gold_bar, quantity: 3 }
+    learning: authored-player
+  - id: base:smelt-skysteel
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Smelt skysteel
+    description: Melt star iron into steel. Nothing takes a keener edge.
+    station: base:furnace
+    workSeconds: 360
+    inputs:
+      - { role: star, item: star_iron, quantity: 1 }
+      - { role: steel, item: steel_bar, quantity: 1 }
+      - { role: fuel, item: charcoal, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: skysteel_bar, quantity: 2 }
+    learning: authored-player
+  - id: base:smelt-orichalcum
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Smelt orichalcum
+    description: Melt mountain copper with gold. It is light, and very hard to break.
+    station: base:furnace
+    workSeconds: 360
+    inputs:
+      - { role: ore, item: mountain_copper_ore, quantity: 2 }
+      - { role: gold, item: gold_bar, quantity: 1 }
+      - { role: fuel, item: charcoal, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: orichalcum_bar, quantity: 2 }
+    learning: authored-player
+  - id: base:make-leather-cap
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a leather cap
+    description: Sew a light cap that protects your head a little.
+    station: base:workbench
+    workSeconds: 180
+    inputs:
+      - { role: leather, item: leather, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: cap, item: leather_cap, quantity: 1 }
+    learning: authored-player
+  - id: base:make-leather-coat
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a leather coat
+    description: Sew a thick coat that protects your chest, belly and hips a little.
+    station: base:workbench
+    workSeconds: 300
+    inputs:
+      - { role: leather, item: leather, quantity: 3 }
+    retainedTools: []
+    outputs:
+      - { port: coat, item: leather_coat, quantity: 1 }
+    learning: authored-player
+  - id: base:make-leather-leggings
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make leather leggings
+    description: Sew leggings that protect your legs and feet a little.
+    station: base:workbench
+    workSeconds: 240
+    inputs:
+      - { role: leather, item: leather, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: leggings, item: leather_leggings, quantity: 1 }
+    learning: authored-player
+  - id: base:make-leather-pack
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a leather pack
+    description: Sew a roomy pack that holds more than a woven bag.
+    station: base:workbench
+    workSeconds: 300
+    inputs:
+      - { role: leather, item: leather, quantity: 3 }
+      - { role: strap, item: cord, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: pack, item: leather_pack, quantity: 1 }
+    learning: authored-player
+  - id: base:make-wooden-chest
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a wooden chest
+    description: Join planks into a chest for keeping things in one place.
+    station: base:workbench
+    workSeconds: 300
+    inputs:
+      - { role: boards, item: plank, quantity: 8 }
+    retainedTools: []
+    outputs:
+      - { port: chest, item: wooden_chest, quantity: 1 }
+    learning: authored-player
+  - id: base:make-iron-bound-chest
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make an iron-bound chest
+    description: Bind a great chest with iron, to hold far more than a wooden one.
+    station: base:workbench
+    workSeconds: 360
+    inputs:
+      - { role: boards, item: plank, quantity: 8 }
+      - { role: bands, item: iron_bar, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: chest, item: iron_bound_chest, quantity: 1 }
+    learning: authored-player
+  - id: base:make-clay-jar
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a clay jar
+    description: Shape a lidded jar and bake it hard.
+    station: base:kiln
+    workSeconds: 240
+    inputs:
+      - { role: clay, item: clay, quantity: 3 }
+      - { role: fuel, item: wood, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: jar, item: clay_jar, quantity: 1 }
+    learning: authored-player
+  - id: base:make-silver-earrings
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make silver earrings
+    description: Shape silver into bright earrings that suit anyone.
+    station: base:furnace
+    workSeconds: 180
+    inputs:
+      - { role: silver, item: silver_bar, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: jewelry, item: silver_earrings, quantity: 1 }
+    learning: authored-player
+  - id: base:make-silver-pendant
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a silver pendant
+    description: Shape a silver pendant and hang it on a cord.
+    station: base:furnace
+    workSeconds: 180
+    inputs:
+      - { role: silver, item: silver_bar, quantity: 1 }
+      - { role: cord, item: cord, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: jewelry, item: silver_pendant, quantity: 1 }
+    learning: authored-player
+  - id: base:make-silver-circlet
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a silver circlet
+    description: Shape a slender silver band for the brow and set it with a crystal.
+    station: base:furnace
+    workSeconds: 300
+    inputs:
+      - { role: silver, item: silver_bar, quantity: 2 }
+      - { role: stone, item: crystal, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: jewelry, item: silver_circlet, quantity: 1 }
+    learning: authored-player
+  - id: base:make-gold-earrings
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make gold earrings
+    description: Shape gold into earrings that catch the light.
+    station: base:furnace
+    workSeconds: 180
+    inputs:
+      - { role: gold, item: gold_bar, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: jewelry, item: gold_earrings, quantity: 1 }
+    learning: authored-player
+  - id: base:make-gold-pendant
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a gold pendant
+    description: Shape a gold pendant, set it with a crystal and hang it on a cord.
+    station: base:furnace
+    workSeconds: 240
+    inputs:
+      - { role: gold, item: gold_bar, quantity: 1 }
+      - { role: stone, item: crystal, quantity: 1 }
+      - { role: cord, item: cord, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: jewelry, item: gold_pendant, quantity: 1 }
+    learning: authored-player
+  - id: base:make-gold-crown
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Make a gold crown
+    description: Shape a heavy gold crown and set it with crystals.
+    station: base:furnace
+    workSeconds: 480
+    inputs:
+      - { role: gold, item: gold_bar, quantity: 4 }
+      - { role: stone, item: crystal, quantity: 2 }
+    retainedTools: []
+    outputs:
+      - { port: jewelry, item: gold_crown, quantity: 1 }
+    learning: authored-player
+  - id: base:melt-iron-bound-chest
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Melt an iron-bound chest
+    description: You get back some of the metal. Anything else it was made of is lost.
+    station: base:furnace
+    workSeconds: 180
+    inputs:
+      - { role: gear, item: iron_bound_chest, quantity: 1 }
+      - { role: fuel, item: charcoal, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: iron_bar, quantity: 1 }
+    learning: authored-player
+  - id: base:melt-silver-circlet
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Melt a silver circlet
+    description: You get back some of the metal. Anything else it was made of is lost.
+    station: base:furnace
+    workSeconds: 180
+    inputs:
+      - { role: gear, item: silver_circlet, quantity: 1 }
+      - { role: fuel, item: charcoal, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: silver_bar, quantity: 1 }
+    learning: authored-player
+  - id: base:melt-gold-crown
+    revision: 1
+    kind: fixed-transform
+    implementation: finite-material-transform
+    label: Melt a gold crown
+    description: You get back some of the metal. Anything else it was made of is lost.
+    station: base:furnace
+    workSeconds: 180
+    inputs:
+      - { role: gear, item: gold_crown, quantity: 1 }
+      - { role: fuel, item: charcoal, quantity: 1 }
+    retainedTools: []
+    outputs:
+      - { port: bars, item: gold_bar, quantity: 2 }
+    learning: authored-player

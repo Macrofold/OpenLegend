@@ -24,6 +24,7 @@ pub use direct_player::{
     PlayerSelfFacts, PlayerWalkFacts,
 };
 mod inventory;
+pub use inventory::CraftStock;
 pub(crate) mod maintenance;
 mod metadata;
 mod validity;
@@ -839,6 +840,8 @@ pub(crate) struct OwnActorProduct<'a> {
     #[serde(skip)]
     movement: (&'a crate::simulation::InstalledWorld, &'a crate::state::Entity),
     #[serde(skip)]
+    travel: &'a crate::geometry::travel::TravelGrid,
+    #[serde(skip)]
     goals: Option<crate::state::GoalRead<'a>>,
     #[serde(skip)]
     visible_place_ids: Option<&'a indexmap::IndexMap<String, u64>>,
@@ -980,6 +983,11 @@ pub(crate) fn with_actor_self<T>(
     } else {
         state.installed.observation_rules.value()
             .observed_action_animation(entity, state, budget)?.unzip()
+    };
+    let (work, _work_storage) = if private {
+        (None, None)
+    } else {
+        state.installed.observation_rules.value().observed_work(entity, state, budget)?.unzip()
     };
     let product = OwnActorProduct {
         world_id: &state.physical.header.id,
@@ -1132,6 +1140,7 @@ pub(crate) fn with_actor_self<T>(
         }),
         route_quote: state.physical.entities.route_quote(actor_id),
         movement: (&state.installed, entity),
+        travel: state.travel(),
         goals: private.then(|| state.physical.entities.goal_reader(actor_id)).flatten(),
         visible_place_ids: private.then(|| state.reception.visible_places.as_ref()?.get(actor_id)).flatten(),
         player: if private {
@@ -1147,6 +1156,7 @@ pub(crate) fn with_actor_self<T>(
                 inventory: &inventory.items,
                 held_stock: &inventory.held,
                 craft_stock: &inventory.craft_stock,
+                stations: &inventory.stations,
                 treatment_stock: inventory.treatment_stock,
                 equipped: &inventory.equipped,
                 ranged_source: inventory.ranged_source,
@@ -1175,6 +1185,7 @@ pub(crate) fn with_actor_self<T>(
                 attack_mode_notice: actor.attack_mode_notice.as_ref(),
                 natural_strike_ids: actor.natural_strike_ids.as_deref(),
                 action_animation,
+                work,
                 combat_animation: crate::runtime::own_combat_animation(state, entity),
                 worn_appearance: (actor.alive && state.installed.manifest.has_fitted_worn_items())
                     .then(|| crate::contact::material::fitted_worn_appearance(state, entity))

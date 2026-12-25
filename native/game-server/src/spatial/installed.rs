@@ -7,6 +7,7 @@ use super::{
 };
 use openlegend_simulation::{
     assembly::{RoutingObservations, scene::StructureScene},
+    hearth::wall::Walls,
     geometry::{
         GeometryQueries, NavigationAnswer, OwnedGeometry, RoutingScope, SightRay, SpatialBlocker,
     },
@@ -59,11 +60,29 @@ struct DerivedMesh {
     recast: Recast,
 }
 
+/// What one person's routes count on: the buildings that they know, and every wall. A
+/// wall only slows people, so nothing is given away when a route counts one unseen.
+struct PersonalView {
+    known: Option<Arc<RoutingObservations>>,
+    walls: Option<Arc<Walls>>,
+}
+
+impl PersonalView {
+    fn matches(&self, known: Option<&Arc<RoutingObservations>>, walls: Option<&Arc<Walls>>) -> bool {
+        self.known.as_ref() == known
+            && match (&self.walls, walls) {
+                (Some(old), Some(new)) => Arc::ptr_eq(old, new),
+                (None, None) => true,
+                _ => false,
+            }
+    }
+}
+
 pub struct InstalledSpatial {
     map: Arc<OwnedGeometry>,
     base: Arc<SpatialProvider>,
     latest: Mutex<Option<(Weak<StructureScene>, Arc<SpatialProvider>)>>,
-    observed: Mutex<Option<(Arc<RoutingObservations>, Arc<SpatialProvider>)>>,
+    observed: Mutex<Option<(PersonalView, Arc<SpatialProvider>)>>,
     derived: Mutex<Option<DerivedMesh>>,
     renewal: AtomicBool,
 }
@@ -100,7 +119,9 @@ impl InstalledSpatial {
         // Release the old scene before reserving a new one. An outstanding
         // query still owns its copy until it finishes.
         cache.take();
-        let mut scene = SpatialProvider::with_structures(&self.map, Some(cut), budget)?;
+        let travel = cut.walls().map_or(&self.base.travel, |walls| walls.travel()).clone();
+        let mut scene =
+            SpatialProvider::with_structures(&self.map, Some(cut), Some(travel), budget)?;
         scene.navigation = self.base.navigation.clone();
         let scene = Arc::new(scene);
         *cache = Some((Arc::downgrade(cut), scene.clone()));
@@ -198,10 +219,9 @@ impl InstalledSpatial {
                 (physical.clone(), structures.map(PlanningGeometry::Physical))
             }
             RoutingScope::Character(_) if !planning_fields => (physical.clone(), None),
-            RoutingScope::Character(None) => (self.base.clone(), None),
-            RoutingScope::Character(Some(known)) => (
-                self.observed(known, budget)?,
-                Some(PlanningGeometry::Observed(known)),
+            RoutingScope::Character(known) => (
+                self.personal(known.as_ref(), structures.and_then(|cut| cut.walls()), budget)?,
+                known.as_ref().map(PlanningGeometry::Observed),
             ),
         };
         physical.compute_routed(
@@ -227,14 +247,18 @@ impl InstalledSpatial {
         )
     }
 
-    fn observed(
+    fn personal(
         &self,
-        observations: &Arc<RoutingObservations>,
+        known: Option<&Arc<RoutingObservations>>,
+        walls: Option<&Arc<Walls>>,
         budget: &ByteBudget,
     ) -> Result<Arc<SpatialProvider>, SpatialError> {
+        if known.is_none() && walls.is_none() {
+            return Ok(self.base.clone());
+        }
         let mut saved = self.observed.lock().map_err(|_| SpatialError::InvalidMap)?;
         if let Some((previous, scene)) = saved.as_ref()
-            && previous == observations
+            && previous.matches(known, walls)
         {
             return Ok(scene.clone());
         }
@@ -244,10 +268,15 @@ impl InstalledSpatial {
             self.base.revision,
             true,
             Some(&self.base),
-            || observations.blockers(),
+            || {
+                known.into_iter().flat_map(|known| known.blockers())
+                    .chain(walls.into_iter().flat_map(|walls| walls.blockers()))
+            },
+            walls.map(|walls| walls.travel().clone()),
             budget,
         )?);
-        *saved = Some((observations.clone(), scene.clone()));
+        let view = PersonalView { known: known.cloned(), walls: walls.cloned() };
+        *saved = Some((view, scene.clone()));
         Ok(scene)
     }
 

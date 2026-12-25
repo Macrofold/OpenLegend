@@ -263,7 +263,6 @@ pub(crate) struct CommandCursor {
     resolved: Option<SurfacePoint>,
     action: Option<Action>,
     action_storage: Option<ByteReservation>,
-    craft_stock: Option<crate::manufacturing::Stock>,
     production_debits: Option<crate::execution::OwnedDebits>,
     activity_id: Option<String>,
     interrupt_at: usize,
@@ -492,7 +491,6 @@ impl CommandCursor {
             resolved: None,
             action: None,
             action_storage: None,
-            craft_stock: None,
             production_debits: None,
             activity_id: None,
             interrupt_at: 0,
@@ -639,7 +637,7 @@ impl CommandCursor {
             self.prepare_melee_release_view(core)?;
             return Ok(false);
         }
-        if matches!(self.command,NativeCommand::Harvest{..}) {self.prepare_harvest_view()?; return Ok(false);}
+        if matches!(self.command,NativeCommand::Harvest{..}) {self.prepare_harvest_view(core)?; return Ok(false);}
         if matches!(self.command, NativeCommand::Gather { .. }) {
             self.prepare_gathering_view(core)?;
             return Ok(false);

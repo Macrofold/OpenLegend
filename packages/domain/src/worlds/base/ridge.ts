@@ -1,5 +1,6 @@
 import type { SceneryInstance, Terrain, TerrainDefinition } from '@open-legend/spatial';
 import firstPlayable from './config/first-playable.generated.json' with { type: 'json' };
+import { crowdsDeposit, placeDeposits, RIDGE_DEPOSITS } from './deposits.js';
 
 // Development sample sizes for faster iteration. The original rectangle remains
 // the control, with its own complete seed-73 terrain and planting pass.
@@ -414,8 +415,16 @@ export function plantRidge(
       }
     return true;
   };
+  const deposits = placeDeposits(RIDGE_DEPOSITS, {
+    id: 'ridge',
+    seed,
+    clear,
+    heightAt,
+    scenery: [],
+  });
+  result.push(...deposits);
   const add = (id: string, appearance: string, x: number, z: number, w: number, h: number) => {
-    result.push({
+    const instance = {
       id: 'ridge-' + id,
       appearance,
       position: { x, y: heightAt(x, z), z },
@@ -423,7 +432,10 @@ export function plantRidge(
       height: h,
       seed: Math.floor(noise(seed + 320, Math.round(x * 100), Math.round(z * 100)) * 1000000),
       castShadows: h >= 0.42,
-    });
+    };
+    if (crowdsDeposit(instance, deposits)) return false;
+    result.push(instance);
+    return true;
   };
   const roots = new Map<number, Point>();
   const nearStem = (x: number, z: number, spacing: number) => {
@@ -437,9 +449,9 @@ export function plantRidge(
   const tree = (id: string, art: string, x: number, z: number, h: number) => {
     // Overlapping crowns, separate stems. Groups of saplings can sit closer.
     if (!clear(x, z, 1.15) || nearStem(x, z, h < 6 ? 1.5 : 2.28)) return;
-    roots.set(Math.round(z) * width + Math.round(x), [x, z]);
     const spread = art === 'tree-conifer' ? 0.44 : art === 'tree-birch' ? 0.6 : 0.84;
-    add(id, art, x, z, h * spread * (0.85 + 0.29 * patch(seed + 325, x, z, 3)), h);
+    if (add(id, art, x, z, h * spread * (0.85 + 0.29 * patch(seed + 325, x, z, 3)), h))
+      roots.set(Math.round(z) * width + Math.round(x), [x, z]);
   };
   for (const [x, z, art, h] of featureTrees)
     tree('lead-' + Math.round(x * 100) + '-' + Math.round(z * 100), art, x, z, h);

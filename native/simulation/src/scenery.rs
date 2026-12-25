@@ -40,6 +40,17 @@ pub(crate) struct SceneryProduct {
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub keep_seconds: Option<f64>,
 }
+impl SceneryProduct {
+    /// Its item is the caller's to check. A supply keeps this name, and a world with a
+    /// bad one never loads again.
+    pub(crate) fn valid(&self) -> bool {
+        let positive = |value: f64| value.is_finite() && value > 0.0;
+        crate::narration::valid_name_parts(&self.name.as_str().into(), Some(&self.name_form), None)
+            && self.quantity > 0
+            && positive(self.work_seconds)
+            && self.keep_seconds.is_none_or(positive)
+    }
+}
 #[derive(Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct SceneryFalling {
@@ -48,6 +59,8 @@ pub(crate) struct SceneryFalling {
     pub trunk_width: f64,
     pub trunk_harm: f64,
     pub crown_harm: f64,
+    /// Whether its trunk is heavy enough to scatter a low wall.
+    pub breaks_walls: bool,
     pub cracks: String,
     /// Shown to a player who stands where it will land.
     pub warns: String,
@@ -209,14 +222,7 @@ impl SceneryRules {
                             && (work.bare_hands.is_some() || !work.tools.is_empty())
                             && work.tools.iter().all(|(id, speed)| item(id) && positive(*speed))
                             && work.products.iter().all(|product| {
-                                item(&product.item)
-                                    // A supply keeps this name, and a world with a bad one never loads again.
-                                    && crate::narration::valid_name_parts(
-                                        &product.name.as_str().into(), Some(&product.name_form), None,
-                                    )
-                                    && product.quantity > 0
-                                    && positive(product.work_seconds)
-                                    && product.keep_seconds.is_none_or(positive)
+                                item(&product.item) && product.valid()
                             })
                             && work.falls.as_ref().is_none_or(|fall| {
                                 [fall.fall_seconds, fall.trunk_width].into_iter().all(positive)
@@ -549,10 +555,30 @@ impl<'w> SceneryObject<'w, '_> {
         let (height, width) = self.size();
         Strip::away(from, self.original.position, height, falls.trunk_width, width)
     }
+    /// Where it is falling or has just landed. Work that doesn't bring it down has none.
+    pub(crate) fn fallen(&self, work: &SceneryWork) -> Option<Strip> {
+        let falls = work.falls.as_ref()?;
+        Some(self.strip(falls, self.change?.fall.as_ref()?.from))
+    }
     /// A place always waits the same time, without saved randomness.
     pub(crate) fn growth_seconds(&self, growth: &SceneryGrowth) -> f64 {
         let share = (self.original.seed.abs() * 0.618_033_988_749_895).fract();
         growth.seconds + share * growth.spread_seconds
+    }
+}
+
+/// The wall sections that a landing trunk scatters.
+pub(crate) fn walls_under(
+    installed: &InstalledWorld,
+    physical: &PhysicalState,
+    id: &str,
+) -> Result<Vec<String>, ExecutionError> {
+    let object = object(installed, physical, id).ok_or(ExecutionError::Invariant)?;
+    let heavy = object.kind.work.as_ref()
+        .filter(|work| work.falls.as_ref().is_some_and(|falls| falls.breaks_walls));
+    match heavy.and_then(|work| object.fallen(work)) {
+        Some(strip) => strip.walls(installed, physical),
+        None => Ok(Vec::new()),
     }
 }
 
@@ -633,25 +659,36 @@ pub(crate) fn speed(
     work: &SceneryWork,
     manner: Manner,
 ) -> Result<Option<f64>, ExecutionError> {
-    let mut best = work.bare_hands;
+    let rate = match rules(&state.installed) {
+        Some(rules) if manner == Manner::Swing => rules.swing_rate,
+        _ => 1.0,
+    };
+    Ok(best_tool(state, actor, work)?.map(|(best, _)| best * rate))
+}
+
+/// The fastest way this actor has to do the work, and the item it takes unless that is
+/// their hands.
+pub(crate) fn best_tool<'a>(
+    state: &SimulationState,
+    actor: &str,
+    work: &'a SceneryWork,
+) -> Result<Option<(f64, Option<&'a str>)>, ExecutionError> {
+    let mut best = work.bare_hands.map(|speed| (speed, None));
     if !work.tools.is_empty() {
         state.inventory.visit_owned(
             &state.physical, &state.installed.retained, actor, actor,
             &mut |lot| {
                 if lot.available_quantity > 0
-                    && let Some(speed) = work.tools.get(lot.definition_id)
+                    && let Some((id, speed)) = work.tools.get_key_value(lot.definition_id)
+                    && best.is_none_or(|(best, _)| *speed > best)
                 {
-                    best = Some(best.map_or(*speed, |best| best.max(*speed)));
+                    best = Some((*speed, Some(id.as_str())));
                 }
                 Ok(())
             },
         )?;
     }
-    let rate = match rules(&state.installed) {
-        Some(rules) if manner == Manner::Swing => rules.swing_rate,
-        _ => 1.0,
-    };
-    Ok(best.map(|best| best * rate))
+    Ok(best)
 }
 
 /// The ground that a falling object covers.
@@ -752,7 +789,7 @@ impl Strip {
             && (gap.0 * v.0 + gap.1 * v.1).abs() < half_width + hx * v.0.abs() + hz * v.1.abs()
     }
     /// Whether anything built stands in it: the map's solid pieces, everything people
-    /// built, and hearths.
+    /// built, and hearths. A low wall doesn't count, because its stones can be stacked again.
     pub(crate) fn hits_building(
         &self,
         installed: &InstalledWorld,
@@ -761,7 +798,20 @@ impl Strip {
         Ok(installed.geometry.spatial.blockers.iter()
             .chain(physical.structures.iter().flat_map(|scene| scene.intersecting(self.bounds())))
             .any(|piece| self.touches(&piece.bounds).is_some())
-            || self.bodies(installed, physical)?.any(|(entity, _)| entity.hearth.is_some()))
+            || self.bodies(installed, physical)?.any(|(entity, _)| {
+                entity.hearth.is_some() && entity.kind != crate::hearth::WALL
+            }))
+    }
+    /// The wall sections that its trunk comes down on, in stable order.
+    fn walls(
+        &self,
+        installed: &InstalledWorld,
+        physical: &PhysicalState,
+    ) -> Result<Vec<String>, ExecutionError> {
+        Ok(self.bodies(installed, physical)?
+            .filter(|(entity, touch)| touch.trunk && entity.kind == crate::hearth::WALL)
+            .map(|(entity, _)| entity.id.clone())
+            .collect())
     }
     /// What to ask of sight, once for each living person in the strip. A worker holds back
     /// only for those they can see, so an order never reveals someone hidden.

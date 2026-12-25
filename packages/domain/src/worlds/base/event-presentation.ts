@@ -46,6 +46,7 @@ register(
   [
     'crafted',
     'construction-phase',
+    'piece-taken-down',
     'gate-operated',
     'structure-lowered',
     'cover-lowered',

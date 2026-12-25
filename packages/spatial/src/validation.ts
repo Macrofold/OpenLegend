@@ -11,6 +11,9 @@ const safeId = (v: unknown): v is string =>
   typeof v === 'string' &&
   /^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,119}$/.test(v) &&
   !['constructor', 'prototype', '__proto__'].includes(v);
+/** A look can name its group first, as an icon does: `ore.copper`. */
+const safeLook = (v: unknown): v is string =>
+  typeof v === 'string' && v.split('.').every((part) => safeId(part));
 /** Numeric geometry is current body state; an authored name never chooses dimensions. */
 export function validateBodyProfile(body: BodyProfile): void {
   if (
@@ -184,7 +187,7 @@ export function validateSpatialMap(map: SpatialMap): void {
         !instance ||
         !safeId(instance.id) ||
         sceneryIds.has(instance.id) ||
-        !safeId(instance.appearance) ||
+        !safeLook(instance.appearance) ||
         !Number.isSafeInteger(instance.seed) ||
         !finitePoint(instance.position) ||
         !Number.isFinite(instance.width) ||

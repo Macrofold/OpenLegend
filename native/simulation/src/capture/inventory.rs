@@ -13,11 +13,27 @@ use crate::{
 use indexmap::IndexMap;
 use std::mem::size_of;
 
+/// How much of one kind of thing someone carries. Only loose things can be
+/// spent as material. A tool can also be worn or held.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub struct CraftStock {
+    pub loose: u64,
+    pub worn: u64,
+}
+
+impl CraftStock {
+    fn add(&mut self, worn: bool, quantity: u64) {
+        let total = if worn { &mut self.worn } else { &mut self.loose };
+        *total = total.saturating_add(quantity).min(crate::identity::MAX_SAFE_INTEGER);
+    }
+}
+
 pub(super) struct OwnInventory<'a> {
     pub(super) count: usize,
     pub(super) items: Vec<OwnedItem<'a>>,
     pub(super) held: Vec<(&'a str, f64)>,
-    pub(super) craft_stock: IndexMap<&'a str, u64>,
+    pub(super) craft_stock: IndexMap<&'a str, CraftStock>,
+    pub(super) stations: Vec<&'a str>,
     pub(super) treatment_stock: bool,
     pub(super) equipped: Vec<OwnedItem<'a>>,
     pub(super) equipped_target: Option<(usize, OwnedItem<'a>)>,
@@ -69,6 +85,7 @@ pub(super) fn capture<'a>(
         items: Vec::new(),
         held: Vec::new(),
         craft_stock: IndexMap::new(),
+        stations: Vec::new(),
         treatment_stock: false,
         equipped: Vec::new(),
         equipped_target: None,
@@ -86,6 +103,13 @@ pub(super) fn capture<'a>(
         crate::contact::regional::care(installed.body_policy.as_ref().map(|policy| policy.value()))
             .map(|rules| rules.material.as_str())
     } else { None };
+    if reads_recipes {
+        read.stations = crate::hearth::stations_in_reach(state, actor);
+        read.custody.resize(
+            std::mem::size_of::<&str>().checked_mul(read.stations.capacity())
+                .ok_or(ExecutionError::Capacity)?,
+        )?;
+    }
     state.inventory.visit_owned(
         &state.physical,
         &state.installed.retained,
@@ -131,14 +155,12 @@ pub(super) fn capture<'a>(
                         item.quantity.saturating_sub(held)
                     };
                     if let Some(total) = read.craft_stock.get_mut(item.definition_id) {
-                        *total = total
-                            .saturating_add(quantity)
-                            .min(crate::identity::MAX_SAFE_INTEGER);
+                        total.add(item.equipped, quantity);
                     } else {
                         let old = read.craft_stock.capacity();
                         if read.craft_stock.len() == old {
                             let next = old.checked_mul(2).ok_or(ExecutionError::Capacity)?.max(4);
-                            let storage = crate::host::retained_size::map_storage::<&str, u64>;
+                            let storage = crate::host::retained_size::map_storage::<&str, CraftStock>;
                             let bytes = storage(next)
                                 .and_then(|bytes| bytes.checked_sub(storage(old)?))
                                 .and_then(|bytes| bytes.checked_add(read.custody.bytes()))
@@ -148,7 +170,9 @@ pub(super) fn capture<'a>(
                                 .try_reserve_exact(next - old)
                                 .map_err(|_| ExecutionError::Capacity)?;
                         }
-                        read.craft_stock.insert(item.definition_id, quantity);
+                        let mut total = CraftStock::default();
+                        total.add(item.equipped, quantity);
+                        read.craft_stock.insert(item.definition_id, total);
                     }
                 }
                 if read.items.len() < inventory_display_limit() {

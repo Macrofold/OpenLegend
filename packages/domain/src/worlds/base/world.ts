@@ -489,18 +489,17 @@ export function createFreshBaseWorld(
   }
   if (prepared?.hearths.length) {
     world.hearthDefinitions = Object.fromEntries(
-      prepared.hearths.map(({ input, ...definition }) => {
-        const material = world.itemDefinitions[input.definitionId];
-        if (!material)
-          throw new Error('A placed-fire input requires its actual installed material.');
-        return [
-          definition.id,
-          {
-            ...definition,
-            input: { definition: definitionPin(material), quantity: input.quantity },
-          },
-        ];
-      }),
+      prepared.hearths.map(({ inputs, ...definition }) => [
+        definition.id,
+        {
+          ...definition,
+          inputs: inputs.map(({ definitionId, quantity }) => {
+            const material = world.itemDefinitions[definitionId];
+            if (!material) throw new Error('A placed object needs its installed materials.');
+            return { definition: definitionPin(material), quantity };
+          }),
+        },
+      ]),
     );
   }
   const core = ridge ? MAIN_CORE : extent;
@@ -900,10 +899,10 @@ function buildBaseWorld(
     const installedMethods = new Map<string, string>();
     const methods = prepared
       ? prepared.methods
-      : BASE_MATERIAL_METHODS.map((definition) => ({
-          definition,
-          learning: 'authored-elementary' as const,
-        }));
+      : // Without a prepared opening nobody can build a workshop piece to work at.
+        BASE_MATERIAL_METHODS.filter((definition) => definition.station === null).map(
+          (definition) => ({ definition, learning: 'authored-elementary' as const }),
+        );
     for (const method of methods) {
       const provenance = {
         source: 'authored-world',
@@ -915,14 +914,11 @@ function buildBaseWorld(
           : installRecipe(world, method.candidate, provenance);
       const sourceId = 'definition' in method ? method.definition.id : method.id;
       installedMethods.set(sourceId, recipe.id);
-      for (const id of prepared ? [playerId] : [playerId, residentId, MERCENARY_ID])
-        learnRecipe(
-          world,
-          id,
-          recipe.id,
-          'authored',
-          'definition' in method ? method.definition.id : method.id,
-        );
+      const learners =
+        prepared || method.learning === 'authored-player'
+          ? [playerId]
+          : [playerId, residentId, MERCENARY_ID];
+      for (const id of learners) learnRecipe(world, id, recipe.id, 'authored', sourceId);
     }
     if (prepared) {
       const bindings = personBindings,

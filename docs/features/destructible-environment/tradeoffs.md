@@ -113,7 +113,8 @@ The rules for the wall itself are proposals to test:
 
 - **Low, so it doesn't replace the fence.** A wall as tall as a fence would need no poles or fiber, and fences would lose their purpose. Taller stone walls wait for the building kit.
 - **Everyone can climb it, animals too.** A ring that wolves couldn't cross would let someone shoot them in complete safety.
-- **Climbing takes a set time.** A wall is so thin that merely walking slower across it would hardly be noticed.
+- **Crossing is slow walking, and hands stay free.** The first draft had a climb that took a set time and tied up both hands. Then someone who had to climb off before they could strike back could be attacked from the wall for ever. Slow ground needs no such rule, and every route, animal and chase understands it already. A section fills a whole metre of ground so that the delay is long enough to notice.
+- **A section is whole or gone.** Damage in steps and repairs would add work without adding a choice, because taking a wall apart by hand is easier than breaking it.
 - **Anyone can take it apart by hand.** This keeps a wall from blocking a path for good. It also means that a wall protects nothing by itself.
 
 ## Rock that never returns

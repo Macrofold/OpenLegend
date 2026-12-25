@@ -77,11 +77,11 @@ impl CoreMutation<'_> {
     /// The work is over: the object turns into its next kind and leaves its supplies.
     pub(crate) fn settle_scenery(&mut self, id: &str) -> Result<(), ExecutionError> {
         let installed = self.state.installed.clone();
+        self.break_walls(&scenery::walls_under(&installed, &self.state.physical, id)?)?;
         let object = scenery::object(&installed, &self.state.physical, id)
             .ok_or(ExecutionError::Invariant)?;
         let work = object.kind.work.as_ref().ok_or(ExecutionError::Invariant)?;
-        let strip = work.falls.as_ref().zip(object.change.and_then(|change| change.fall.as_ref()))
-            .map(|(falls, fall)| object.strip(falls, fall.from));
+        let strip = object.fallen(work);
         if let Some(foot) = object.foot(&installed) {
             for (index, product) in work.products.iter().enumerate() {
                 let share = index as f64 / work.products.len() as f64;
@@ -129,7 +129,7 @@ impl CoreMutation<'_> {
         })
     }
 
-    fn leave_supply(
+    pub(super) fn leave_supply(
         &mut self,
         product: &SceneryProduct,
         site: SurfacePoint,

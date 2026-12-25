@@ -279,9 +279,11 @@ impl CommandCursor {
         core: &mut CoreMutation<'_>,
         actor: &str,
     ) -> Result<Progress, ExecutionError> {
-        let (kind,target_id,text)=match &self.command {
-            NativeCommand::Gather{target_id,..}=>("gather",target_id,crate::worlds::base_gathering::copy().started.as_str()),
-            NativeCommand::Harvest{target_id,..}=>("harvest",target_id,crate::worlds::base_harvest::STARTED),
+        let (kind,target_id,text):(_,_,crate::text::JsText)=match &self.command {
+            NativeCommand::Gather{target_id,..}=>("gather",target_id,crate::worlds::base_gathering::copy().started.as_str().into()),
+            NativeCommand::Harvest{target_id,..}=>("harvest",target_id,core.state.physical.entities.get(target_id)
+                .and_then(|target|crate::hearth::take_down::piece(core.state,target))
+                .map_or_else(||crate::worlds::base_harvest::STARTED.into(),|(piece,_)|crate::hearth::take_down::started(piece))),
             _=>return Err(ExecutionError::Invariant),
         };
         let event = &core
@@ -291,7 +293,7 @@ impl CommandCursor {
             .value()
             .action_started_event;
         let _workspace = self.budget.reserve(
-            actor.len() * 3 + target_id.len() + 2 * text.len() + event.len() + 512,
+            actor.len() * 3 + target_id.len() + 2 * text.storage_bytes() + event.len() + 512,
         )?;
         let event_type = event.clone();
         let staged = crate::native_controller::feeding::stage(
@@ -299,7 +301,7 @@ impl CommandCursor {
             actor,
             target_id,
             &event_type,
-            text.into(),
+            text,
             IndexMap::from([(
                 "actionType".into(),
                 crate::reception::EventScalar::Text(kind.into()),

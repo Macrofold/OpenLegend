@@ -328,7 +328,8 @@ impl Scene {
                 )?);
             }
         }
-        if shapes.len() > authored_supports + super::MAX_BLOCKING_PIECES {
+        let solids = shapes.iter().filter(|shape| shape.solid.is_some()).count();
+        if solids > authored_supports + super::MAX_BLOCKING_PIECES {
             return Err(SpatialError::InvalidMap);
         }
         let shape_index = Self::index(&shapes);

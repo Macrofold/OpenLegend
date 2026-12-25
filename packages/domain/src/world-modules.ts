@@ -1620,6 +1620,26 @@ export function validateWorldPresentation(
     validateCraftCatalogue(world.presentation.crafting);
 }
 
+/** Worn protection for body regions that a blow can land on in this world.
+ * docs/features/resources-and-crafting/armor.md */
+function validArmor(world: WorldState, { armor, equipment }: ItemDefinition): boolean {
+  const regions = world.moduleManifest.bodyPolicy?.combat?.regionalInjuries ?? {};
+  return (
+    !!equipment &&
+    hasRecordFields(armor, ['covers', 'stops', 'share']) &&
+    Array.isArray(armor.covers) &&
+    armor.covers.length > 0 &&
+    new Set(armor.covers).size === armor.covers.length &&
+    armor.covers.every((region) => typeof region === 'string' && Object.hasOwn(regions, region)) &&
+    typeof armor.stops === 'number' &&
+    Number.isFinite(armor.stops) &&
+    armor.stops > 0 &&
+    typeof armor.share === 'number' &&
+    armor.share > 0 &&
+    armor.share <= 1
+  );
+}
+
 export function validateWorldModules(world: WorldState): void {
   validateSensoryContinuation(world);
   if (world.socialOfferPolicy !== undefined) validateSocialOfferPolicy(world.socialOfferPolicy);
@@ -1863,6 +1883,8 @@ export function validateWorldModules(world: WorldState): void {
     if (!validName(definition)) throw new Error('Invalid canonical item name or name grammar.');
     if (definition.melee && !validMelee(definition.melee))
       throw new Error('Invalid melee definition.');
+    if (definition.armor !== undefined && !validArmor(world, definition))
+      throw new Error('Invalid armor definition.');
     if (
       definition.recipeRecord &&
       (definition.recipeRecord.disclosure !== 'method' ||

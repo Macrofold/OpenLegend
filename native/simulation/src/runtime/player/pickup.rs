@@ -14,6 +14,8 @@ use crate::{
 pub(super) fn observed_source(state: &SimulationState, observed: &ObservedBody) -> bool {
     observed.kind == *state.installed.observation_rules.value().pile_kind
         || observed.remains_phase.is_some()
+        || observed.kind == crate::hearth::WORKSHOP
+        || observed.kind == crate::hearth::WALL
 }
 
 pub(super) struct PickupRead<'a> {

@@ -6,7 +6,9 @@ use crate::{
         SpatialBlocker,
         passages::{Passage, PassageIndex},
         rain::Cover,
+        travel::TravelGrid,
     },
+    hearth::wall::Walls,
     host::{
         ByteBudget, ResidentReservation,
         retained_size::{HeapBytes, map_storage},
@@ -21,6 +23,8 @@ pub struct StructureScene {
     revision: u64,
     pub(crate) passages: PassageIndex,
     roots: IndexMap<String, Arc<RootShapes>>,
+    /// Low walls block sight and shots, and slow walkers. They have no assembly.
+    walls: Option<Arc<Walls>>,
     _storage: ResidentReservation,
 }
 struct RootShapes {
@@ -52,9 +56,15 @@ impl StructureScene {
     pub fn revision(&self) -> u64 {
         self.revision
     }
+    /// Everything that sight, shots and bodies meet.
     pub fn blockers(&self) -> impl Iterator<Item = &SpatialBlocker> {
         self.roots.values().flat_map(|r| r.blockers.iter())
+            .chain(self.walls.iter().flat_map(|walls| walls.blockers()))
     }
+    pub fn walls(&self) -> Option<&Arc<Walls>> {
+        self.walls.as_ref()
+    }
+    /// The pieces of assemblies near an area. Low walls answer as ordinary bodies.
     pub(crate) fn intersecting(
         &self,
         [x, z, right, far]: [f64; 4],
@@ -107,6 +117,7 @@ impl StructureScene {
             revision,
             passages: Self::index_passages(&roots, budget)?,
             roots,
+            walls: None,
             _storage: budget
                 .adopt_record(funding)
                 .map_err(|_| InstallError::Capacity)?,
@@ -174,9 +185,31 @@ impl StructureScene {
             revision,
             passages: Self::index_passages(&roots, budget)?,
             roots,
+            walls: self.walls.clone(),
             _storage: budget
                 .adopt_record(storage)
                 .map_err(|_| InstallError::Capacity)?,
+        }))
+    }
+
+    /// The next cut after a wall section appears or goes. Every assembly stays as it is.
+    pub(crate) fn with_walls(
+        base: u64, before: Option<&Self>, walls: Option<Arc<Walls>>, budget: &ByteBudget,
+    ) -> Result<Arc<Self>, InstallError> {
+        let revision = before.map_or(base, Self::revision).checked_add(1)
+            .filter(|revision| *revision <= crate::identity::MAX_SAFE_INTEGER)
+            .ok_or(InstallError::CurrentFormat)?;
+        let roots = before.map(|scene| scene.roots.clone()).unwrap_or_default();
+        let bytes = map_storage::<String, Arc<RootShapes>>(roots.capacity())
+            .and_then(|bytes| roots.keys().try_fold(bytes, |bytes, id| bytes.checked_add(id.capacity())))
+            .and_then(|bytes| bytes.checked_add(size_of::<Self>() + 2 * size_of::<usize>()))
+            .ok_or(InstallError::Capacity)?;
+        Ok(Arc::new(Self {
+            revision,
+            passages: Self::index_passages(&roots, budget)?,
+            roots,
+            walls,
+            _storage: budget.reserve_record(bytes).map_err(|_| InstallError::Capacity)?,
         }))
     }
 
@@ -185,10 +218,12 @@ impl StructureScene {
         delta: u64,
         entities: &EntityStore,
         definitions: &RetainedDefinitions,
+        ground: &TravelGrid,
         budget: &ByteBudget,
     ) -> Result<Option<Arc<Self>>, InstallError> {
+        let walls = Walls::prepare(entities, definitions, ground, &[], budget)?;
         if delta == 0 {
-            if entities
+            if walls.is_some() || entities
                 .ordered_ids()
                 .any(|id| entities.get(id).is_some_and(|e| e.assembly.is_some()))
             {
@@ -248,6 +283,7 @@ impl StructureScene {
             revision,
             passages: Self::index_passages(&table, budget)?,
             roots: table,
+            walls,
             _storage: budget
                 .adopt_record(owned)
                 .map_err(|_| InstallError::Capacity)?,

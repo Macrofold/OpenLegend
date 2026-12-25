@@ -1,0 +1,212 @@
+/** Where ore rocks and clay banks stand on the bundled maps.
+ *
+ * - Where one lies is part of the design, so every spot is chosen by hand. Copper stands near
+ *   the camp, iron lies between the camp and the tin, and the best metals lie where something
+ *   dangerous lives: docs/worlds/base/resources-and-crafting.md#ore-rocks
+ * - The map is composed around them. A spot on water, a path, a steep slope or somebody's
+ *   things stops the build with a list of every bad one, because a rock that no one can reach
+ *   would look like ordinary scenery.
+ * - What each one gives and which tool it takes is in natural-resources.ts.
+ * - South Ridge contains the whole main map, so its list holds only what it adds.
+ */
+import type { SceneryInstance } from '@open-legend/spatial';
+import { BASE_NATURAL_RESOURCES, CLAY_BANK_SIZE, ORE_ROCK } from './natural-resources.js';
+
+type Deposits = Readonly<Record<string, ReadonlyArray<readonly [x: number, z: number]>>>;
+const CLAY = 'clay.bank';
+export const MAIN_DEPOSITS: Deposits = {
+  'ore.copper': [
+    [12, 34.6],
+    [22.5, 36.2],
+    [15, 39.6],
+    [18.5, 39.6],
+    [22, 39.6],
+    [28.5, 45.5],
+    [15, 42.7],
+    [15, 45.6],
+    [18.3, 46.6],
+    [18.7, 50],
+    [15.2, 48.8],
+    [31, 35.6],
+  ],
+  'ore.iron': [
+    [48.5, 29.5],
+    [55, 28.5],
+    [52, 36.5],
+    [43, 38.5],
+    [51, 40],
+    [58, 29.5],
+    [60.5, 31.5],
+    [62.5, 29],
+    [62, 34.5],
+    [68, 33],
+    [70, 29.5],
+    [59, 37],
+    [62.5, 39],
+    [66.5, 37],
+    [58.5, 43],
+    [63, 44.5],
+    [68, 42],
+    [71, 35],
+    [70.5, 38.2],
+    [72.5, 43.5],
+    [83, 36.5],
+    [82.8, 39.8],
+    [79, 32],
+    [76, 31],
+  ],
+  'ore.tin': [
+    [121.5, 38],
+    [111.5, 41.8],
+    [121, 46.5],
+    [110.5, 45],
+  ],
+  'ore.silver': [
+    [43, 90],
+    [45.5, 88],
+    [46, 92.5],
+    [51.5, 93],
+  ],
+  'ore.gold': [
+    [108, 9],
+    [113, 13.5],
+    [118.5, 9],
+  ],
+  'ore.crystal': [
+    [105.5, 58.5],
+    [109.5, 61],
+    [114.5, 53.5],
+  ],
+  'ore.star': [
+    [106.8, 73.4],
+    [84, 92],
+  ],
+  'ore.mountain-copper': [
+    [60, 98.5],
+    [67, 94.5],
+    [96.3, 101],
+  ],
+  [CLAY]: [
+    [7.6, 29.6],
+    [11, 43.4],
+    [11.2, 46.2],
+    [12.4, 49.2],
+    [13.4, 52.2],
+  ],
+};
+export const RIDGE_DEPOSITS: Deposits = {
+  'ore.copper': [
+    [41.5, 134],
+    [40.5, 139.5],
+    [44, 137],
+    [27.5, 141],
+  ],
+  'ore.tin': [
+    [93, 156],
+    [83.5, 153.5],
+  ],
+  'ore.iron': [
+    [157, 43.5],
+    [173.5, 63.5],
+    [166.5, 46],
+    [152, 70.5],
+    [151.5, 76],
+    [168.5, 66],
+    [172.5, 80],
+    [161, 84],
+    [152.5, 110],
+    [161.5, 113.5],
+    [163.5, 131.5],
+    [163, 136],
+  ],
+  'ore.silver': [
+    [182, 86.5],
+    [188.5, 88],
+  ],
+  'ore.gold': [
+    [156, 16],
+    [169, 16],
+  ],
+  'ore.crystal': [
+    [154, 23],
+    [205, 45],
+  ],
+  'ore.star': [
+    [206, 30],
+    [212, 140],
+  ],
+  'ore.mountain-copper': [
+    [200, 128],
+    [206, 169],
+    [154, 178],
+  ],
+};
+
+/** Free ground between a deposit and whatever else people work at. */
+const WORKING_ROOM = 1;
+/** Rise for each metre across. The bundled hills reach half a metre. */
+const STEEPEST = 0.3;
+
+/** How far people stand clear of an object that takes work, or null for one that takes none. */
+function workRadius({ appearance, height }: SceneryInstance): number | null {
+  const { matches, kinds } = BASE_NATURAL_RESOURCES;
+  const kind = matches[appearance]?.find(({ below }) => height < below)?.kind;
+  return kind ? (kinds[kind]?.work?.radius ?? null) : null;
+}
+/** Keeps trees and boulders out of the working room, and plants from growing through the rock. */
+export function crowdsDeposit(item: SceneryInstance, deposits: readonly SceneryInstance[]) {
+  const radius = workRadius(item);
+  const room = radius === null ? item.width * 0.3 : radius + WORKING_ROOM;
+  return deposits.some(
+    ({ position: { x, z }, width }) =>
+      Math.hypot(item.position.x - x, item.position.z - z) < width / 2 + room,
+  );
+}
+
+export function placeDeposits(
+  deposits: Deposits,
+  map: {
+    id: string;
+    seed: number;
+    /** Open ground this far each way, without water, a path, a structure or anyone's things. */
+    clear: (x: number, z: number, reach: number) => boolean;
+    heightAt: (x: number, z: number) => number;
+    /** Trees and boulders that were there first. */
+    scenery: readonly SceneryInstance[];
+  },
+): SceneryInstance[] {
+  const placed: SceneryInstance[] = [];
+  const bad: string[] = [];
+  const workable = map.scenery.filter((item) => workRadius(item) !== null);
+  for (const [appearance, spots] of Object.entries(deposits)) {
+    const { width, height } = appearance === CLAY ? CLAY_BANK_SIZE : ORE_ROCK;
+    // Clay lies right beside the water, so only the bank itself needs dry ground.
+    const reach = width / 2 + (appearance === CLAY ? 0 : WORKING_ROOM);
+    for (const [index, [x, z]] of spots.entries()) {
+      const at = `${appearance} at ${x}, ${z}`;
+      if (!map.clear(x, z, reach)) {
+        bad.push(`${at} is not on open ground`);
+        continue;
+      }
+      const rise = Math.hypot(
+        map.heightAt(x + reach, z) - map.heightAt(x - reach, z),
+        map.heightAt(x, z + reach) - map.heightAt(x, z - reach),
+      );
+      const deposit: SceneryInstance = {
+        id: `${map.id}-${appearance.replace('.', '-')}-${index}`,
+        appearance,
+        position: { x, y: map.heightAt(x, z), z },
+        width,
+        height,
+        seed: map.seed + placed.length * 19,
+        castShadows: true,
+      };
+      const crowding = [...workable, ...placed].find((item) => crowdsDeposit(item, [deposit]));
+      if (rise > STEEPEST * 2 * reach) bad.push(`${at} is too steep`);
+      else if (crowding) bad.push(`${at} is too close to ${crowding.id}`);
+      placed.push(deposit);
+    }
+  }
+  if (bad.length) throw new Error(`These deposits need better spots: ${bad.join('; ')}.`);
+  return placed;
+}

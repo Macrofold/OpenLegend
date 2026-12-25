@@ -64,6 +64,9 @@ impl DueScenery {
             }
             if let Some(landing) = &mut self.landing {
                 if let Some((actor, harm)) = landing.hits.next() {
+                    let harm = crate::contact::armor::after_armor(
+                        core.state, &actor, None, true, harm,
+                    ).harm;
                     self.harm = Some(HealthChangeCursor::new(
                         core, &actor, -harm, &landing.cause, Some(&landing.label), None, budget,
                     )?.with_trauma());

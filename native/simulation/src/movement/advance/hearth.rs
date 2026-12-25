@@ -164,7 +164,7 @@ impl MoveAdvanceCursor {
         result.code = "hearth-placed".into();
         result.message = definition.completed_text.clone();
         result.entity_id = Some(hearth.clone());
-        result.spent = Some(definition.input.quantity);
+        result.spent = Some(definition.input_units());
         let event = core.stage_event(crate::events::EventEmissionIntent {
             event_type: "hearth-placed".into(),
             text: crate::events::EmissionText::Narration(crate::narration::Narration {

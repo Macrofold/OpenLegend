@@ -174,25 +174,24 @@ Working all the loose rock on the main map would give about 2,900 stone, against
 
 ## Low stone walls
 
-[How they work](../../features/destructible-environment/low-stone-walls.md). They arrive together with breaking loose rock.
+[How they work](../../features/destructible-environment/low-stone-walls.md).
 
-| Rule                       | Value                                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------ |
-| One section                | 1 m long, 0.75 m high, 0.4 m thick                                                                     |
-| Stone for one section      | 10. A heavy stone gives enough for one section, and a boulder for three.                               |
-| Laying one section         | 240 game seconds (4 real seconds), by hand                                                             |
-| Stones the builder can use | Those they carry, and loose ones within 2 m of the section                                             |
-| Climbing over              | 60 game seconds (1 real second), for people and animals alike                                          |
-| Taking one section apart   | 120 game seconds, by hand. A whole section gives back 10 stone, and a damaged one 8.                   |
-| Integrity                  | 20 for each section                                                                                    |
-| A maul                     | 3 damage for each blow, as against a camp barrier. Pulling the wall apart by hand is quicker.          |
-| A [falling tree](#falling) | A young tree damages one section. A grown tree leaves one nearly broken. An old tree breaks up to two. |
-| Repair                     | 2 stone and 120 game seconds make a damaged section whole, even one that is nearly broken              |
-| Broken                     | 6 stone lie there. The other 4 are chips.                                                              |
+| Rule                       | Value                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| One section                | Fills a square of 1 m. 0.75 m high and 0.4 m thick.                                                            |
+| Stone for one section      | 6. A heavy stone gives enough for one section, and a boulder for five.                                         |
+| Laying one section         | 240 game seconds (4 real seconds), by hand                                                                     |
+| Crossing one section       | At 0.15 of the usual pace. That is about 60 game seconds (1 real second) for a person who walks straight over. |
+| Highest step between sides | The ground under a section may differ by 0.6 m at most. Neighbors join if they differ by no more than that.    |
+| Taking one section apart   | 120 game seconds, by hand. It gives back all 6 stone.                                                          |
+| A [falling tree](#falling) | A grown or old trunk breaks every section it lands on. A young tree breaks none.                               |
+| Broken                     | 4 stone lie there. The other 2 are chips.                                                                      |
 
-**A worked example.** A ring 4 m by 4 m with a gap of one section takes 15 sections, or 150 stone. That is five boulders. With a maul they take 6,000 game seconds to break, and laying the wall takes 3,600. Together that is 2 minutes 40 seconds of real time, plus the walking.
+**A worked example.** A ring 4 m by 4 m with a gap of one section takes 15 sections, or 90 stone. That is three boulders. With a maul they take 3,600 game seconds to break, and laying the wall takes 3,600. Together that is 2 minutes of real time, plus the walking. A person who carries 24 stone lays 4 sections before fetching more.
 
-Ten stones look like less than a metre of wall. The amount is chosen so that one person can finish a wall in a few minutes. The wall shows as many stones as it needs to look solid.
+Six stones look like less than a metre of wall. The amount is chosen so that one person can finish a wall in a few minutes, and so that a load of stone is worth carrying. The wall shows as many stones as it needs to look solid.
+
+**The pace is a share, so everyone is slowed alike.** A wolf crosses sooner than a person because it is faster everywhere.
 
 ## Soil
 
@@ -213,14 +212,14 @@ Ten stones look like less than a metre of wall. The amount is chosen so that one
 
 Compared on paper on December 25, 2026, for the main map. [Supply and use](../../research/natural-resources-and-destruction/supply-and-use.md) gives the working, the recorded play and the limits. Real use still has to be measured in play.
 
-| Supply | What people need                                                                       | What the map holds and grows                                                                           | Result                                                                                                                                   |
-| ------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Food   | 100 a day each: 5.6 berries, 3.3 cooked fish or 2.6 cooked meat                        | 332 berries, then up to 32 a day. 10 fish, then up to 8 a day. About 66 meat, which doesn't come back. | Berries and fish together feed about eight people. Seven start here.                                                                     |
-| Wood   | 1 or 2 a day for a group to cook. 24 for a fire that never goes out.                   | 238 loose. About 50 a day from trees that are cut and regrow.                                          | Plenty for cooking                                                                                                                       |
-| Poles  | 30 for a camp                                                                          | 96 loose, then trees                                                                                   | Three camps from loose poles. Trees supply the rest.                                                                                     |
-| Fiber  | 94 for a camp. 32 for one person's tools and bags.                                     | 408, then up to 28 a day                                                                               | Sets the pace of building                                                                                                                |
-| Stone  | 4 for a hearth, 1 to keep as a hammer, sling stones, and 10 for each metre of low wall | 218 loose, about 2,900 in rocks                                                                        | Enough for about 310 m of low wall if all of it is used. A hearth, a hammer and a 15 m wall for each of seven people take about a third. |
-| Flint  | 1 for a cutting stone and 2 for an axe                                                 | 48 loose, and more in seams                                                                            | Enough for 16 people. After that, people make stone axes.                                                                                |
+| Supply | What people need                                                                      | What the map holds and grows                                                                           | Result                                                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Food   | 100 a day each: 5.6 berries, 3.3 cooked fish or 2.6 cooked meat                       | 332 berries, then up to 32 a day. 10 fish, then up to 8 a day. About 66 meat, which doesn't come back. | Berries and fish together feed about eight people. Seven start here.                                                                     |
+| Wood   | 1 or 2 a day for a group to cook. 24 for a fire that never goes out.                  | 238 loose. About 50 a day from trees that are cut and regrow.                                          | Plenty for cooking                                                                                                                       |
+| Poles  | 30 for a camp                                                                         | 96 loose, then trees                                                                                   | Three camps from loose poles. Trees supply the rest.                                                                                     |
+| Fiber  | 94 for a camp. 32 for one person's tools and bags.                                    | 408, then up to 28 a day                                                                               | Sets the pace of building                                                                                                                |
+| Stone  | 4 for a hearth, 1 to keep as a hammer, sling stones, and 6 for each metre of low wall | 218 loose, about 2,900 in rocks                                                                        | Enough for about 520 m of low wall if all of it is used. A hearth, a hammer and a 15 m wall for each of seven people take about a fifth. |
+| Flint  | 1 for a cutting stone and 2 for an axe                                                | 48 loose, and more in seams                                                                            | Enough for 16 people. After that, people make stone axes.                                                                                |
 
 **One gathering time for each material.** Every loose pile and patch uses the shorter time that the named places have: stone 24 game seconds, berries 30, raw fiber 36 and wood 42. At the 480 to 840 of an earlier experiment, picking up one branch would take about six times as long as making one piece of firewood from a tree.
 

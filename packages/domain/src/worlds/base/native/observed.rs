@@ -289,6 +289,23 @@ impl ObservedActionAnimation {
     }
 }
 
+/// Lasting work that a watcher can follow: what is being worked, and with what. There is
+/// no progress in it, so it changes only when the work starts, stops or changes.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ObservedWork {
+    pub id: String,
+    /// A tree, a rock or a bank of clay.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenery: Option<String>,
+    /// Cut wood, broken stone or a workshop piece.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact: Option<String>,
+    /// The kind of item in use, unless it is their hands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<String>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum RemainsPhase {

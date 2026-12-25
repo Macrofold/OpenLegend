@@ -88,33 +88,6 @@ pub(super) fn can_learn(
             .map_err(failure)?)
 }
 
-pub(super) fn tally_recipe_stock(
-    state: &SimulationState,
-    actor: &str,
-    quantities: &mut IndexMap<&str, u64>,
-) -> Result<(), RuntimeError> {
-    if quantities.is_empty() {
-        return Ok(());
-    }
-    state
-        .inventory
-        .visit_owned(
-            &state.physical,
-            &state.installed.retained,
-            actor,
-            actor,
-            &mut |item| {
-                if let Some(count) = quantities.get_mut(item.definition_id) {
-                    *count = count
-                        .saturating_add(item.quantity)
-                        .min(crate::identity::MAX_SAFE_INTEGER);
-                }
-                Ok(())
-            },
-        )
-        .map_err(failure)
-}
-
 impl<'a> RuntimeWorldStorage<'a> {
     /// Eligibility for the selected record button. The command checks again
     /// after binding the exact item and current page.
@@ -126,14 +99,6 @@ impl<'a> RuntimeWorldStorage<'a> {
             .get(self.actor)
             .ok_or_else(|| failure("Inspection actor unavailable."))?;
         can_learn(self.state, actor)
-    }
-
-    /// Count only requested ingredients in current accessible possessions.
-    pub fn tally_recipe_stock(
-        &self,
-        quantities: &mut IndexMap<&str, u64>,
-    ) -> Result<(), RuntimeError> {
-        tally_recipe_stock(self.state, self.actor, quantities)
     }
 
     /// Return only an exact member of the captured page, with its retained

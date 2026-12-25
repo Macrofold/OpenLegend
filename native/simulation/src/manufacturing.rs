@@ -1,5 +1,7 @@
 //! Known stationary manufacture uses the installed family result, accessible
 //! stock, the ordinary inventory journal and the existing action timer.
+//! Materials are checked when the work starts and spent when it ends, so
+//! stopping loses nothing. A method may need a workshop piece within reach.
 use crate::execution::ExecutionError;
 use crate::host::{
     ByteBudget, ByteReservation,
@@ -63,6 +65,20 @@ pub(crate) struct FixedTransform {
     inputs: Vec<Input>,
     retained_tools: Vec<FixedRole>,
     outputs: Vec<FixedOutput>,
+    /// The kind of placed piece this work needs within reach, if any.
+    station: Option<String>,
+    /// How the player's list groups the same thing made of different materials.
+    variant: Option<FixedVariant>,
+}
+
+#[derive(PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FixedVariant {
+    shape: String,
+    shape_name: JsText,
+    material: String,
+    material_name: JsText,
+    order: u64,
 }
 
 #[derive(PartialEq, Deserialize)]
@@ -164,6 +180,7 @@ pub(crate) struct InstalledMethod {
     pub totals: Vec<Yield>,
     pub outputs: Vec<Output>,
     pub retained_tool: Option<RetainedRole>,
+    pub station: Option<String>,
 }
 
 /// Source has already canonicalized every nested field. Keep that exact
@@ -430,7 +447,7 @@ impl Definition<'_> {
         if !self.dependencies_match(items, policy_pin) {
             return Err(InstallError::DefinitionPin);
         }
-        self.into_method(canonical, Some(family)).map(Some)
+        self.into_method(canonical, Some(family), None).map(Some)
     }
 
     fn install_fixed(
@@ -492,7 +509,7 @@ impl Definition<'_> {
         {
             return Err(InstallError::DefinitionBody);
         }
-        self.into_method(canonical, None)
+        self.into_method(canonical, None, exact.station)
     }
 
     /// Reconstruct the compiler's unique dependency set from the already
@@ -567,7 +584,9 @@ impl Definition<'_> {
         Ok(item_ids.is_empty() && family_ids.is_empty() && !handling_missing)
     }
 
-    fn into_method(self, canonical: &str, family: Option<DefinitionPin>) -> Result<InstalledMethod, InstallError> {
+    fn into_method(
+        self, canonical: &str, family: Option<DefinitionPin>, station: Option<String>,
+    ) -> Result<InstalledMethod, InstallError> {
         let mut counts = IndexMap::<&str, u64>::new();
         for input in &self.inputs {
             let count = counts.entry(input.definition_id.as_str()).or_default();
@@ -592,6 +611,7 @@ impl Definition<'_> {
             totals,
             outputs: self.outputs,
             retained_tool: self.retained_tools.into_iter().next(),
+            station,
         })
     }
 }
@@ -632,6 +652,41 @@ pub(crate) fn completion(
         plan_id: None,
         action_id: None,
     }
+}
+
+/// Why this work can't happen where the person stands, or nothing.
+pub(crate) fn missing_station(
+    state: &SimulationState,
+    actor: &Entity,
+    method: &InstalledMethod,
+) -> Option<JsText> {
+    let kind = method.station.as_deref()?;
+    if crate::hearth::stations_in_reach(state, actor).contains(&kind) {
+        return None;
+    }
+    crate::hearth::missing_station(&state.installed.retained, kind)
+}
+
+/// "Need 2 Iron bar." One wording for a refused and a stopped craft.
+pub(crate) fn missing_material(
+    definitions: &crate::install::RetainedDefinitions,
+    need: &Yield,
+) -> JsText {
+    let mut text: JsText = format!("Need {} ", need.quantity).into();
+    text.push_text(&definitions.items[&need.definition_id].named.name);
+    text.push_str(".");
+    text
+}
+
+/// "Empty the iron-bound chest first."
+pub(crate) fn full_material(
+    definitions: &crate::install::RetainedDefinitions,
+    need: &Yield,
+) -> JsText {
+    let mut text: JsText = "Empty the ".into();
+    text.push_text(&definitions.items[&need.definition_id].named.name.first_case(false));
+    text.push_str(" first.");
+    text
 }
 
 /// Check exactly the existing saved activity envelope with prospective
@@ -729,7 +784,7 @@ fn tracks_output_origins(
 
 impl Stock {
     /// Collect original material identities before the exact input lots are
-    /// consumed. Only traced outputs carry this set through the work timer.
+    /// consumed. Only traced outputs carry this set.
     pub(crate) fn output_origins(
         &self,
         world: &SimulationState,
@@ -767,6 +822,8 @@ impl Stock {
 pub(crate) enum MaterialChoice<'a> {
     Available(Stock),
     Missing(&'a Yield),
+    /// The person has it, but something is still inside.
+    Full(&'a Yield),
     MissingTool,
 }
 
@@ -804,6 +861,7 @@ pub(crate) fn materials<'a>(
         .inventory
         .visit_owned_until(&physical.entities, actor, actor, &mut |entity, _| {
             let lot = entity.item.as_ref().ok_or(ExecutionError::Invariant)?;
+            // A held tool can be used, but nothing worn or held is a material.
             let tool = role.and_then(|role| {
                 exact.is_none_or(|id| id == entity.id).then_some(())?;
                 role.allowed_definitions
@@ -814,7 +872,7 @@ pub(crate) fn materials<'a>(
             let material = method
                 .totals
                 .iter()
-                .position(|total| total.definition_id == lot.definition_pin.id);
+                .position(|total| !entity.is_worn() && total.definition_id == lot.definition_pin.id);
             if tool.is_none() && material.is_none() {
                 return Ok(false);
             }
@@ -893,7 +951,8 @@ pub(crate) fn materials<'a>(
             }
         }
         if remaining > 0 {
-            return Ok(MaterialChoice::Missing(need));
+            let full = lots.iter().any(|(entity, _)| state.inventory.has_children(&entity.id));
+            return Ok(if full { MaterialChoice::Full(need) } else { MaterialChoice::Missing(need) });
         }
     }
     drop(lots);
@@ -971,14 +1030,7 @@ pub(crate) fn valid_saved(
             && action.destination.is_none()
             && action.navigation.is_none()
             && action.path.is_empty()
-            && action.consumed == method.totals
-            && match &action.material_origin_ids {
-                Some(ids) => tracks_output_origins(definitions, method)
-                    && (1..=crate::construction_gather::material_origin_limit()).contains(&ids.len())
-                    && ids.iter().all(|id| is_safe_record_id(id))
-                    && ids.windows(2).all(|pair| pair[0] < pair[1]),
-                None => !tracks_output_origins(definitions, method),
-            }
+            && action.consumed.is_empty()
             && action.total_seconds == method.work_seconds
             && action.remaining_seconds > 0.0
             && action.remaining_seconds <= action.total_seconds
@@ -998,7 +1050,8 @@ heap_record!(InstalledMethod {
     inputs,
     totals,
     outputs,
-    retained_tool
+    retained_tool,
+    station
 });
 heap_record!(RetainedRole {
     role,

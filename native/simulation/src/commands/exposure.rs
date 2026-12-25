@@ -166,6 +166,7 @@ fn fingerprint(
     let activity = rules.outward_body_activity(entity)?;
     let (animation, _animation_storage) =
         rules.observed_action_animation(entity, state, budget)?.unzip();
+    let (work, _work_storage) = rules.observed_work(entity, state, budget)?.unzip();
     let effects = project_status_effects(
         entity,
         &state.installed.status_policy,
@@ -192,6 +193,8 @@ fn fingerprint(
         perception_blocked: bool,
         activity: &'a Option<String>,
         animation: &'a Option<crate::worlds::base_observed::ObservedActionAnimation>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        work: Option<&'a crate::worlds::base_observed::ObservedWork>,
         effects: &'a [crate::worlds::base_observed::StatusEffectProjection],
         attributes: &'a str,
     }
@@ -216,6 +219,7 @@ fn fingerprint(
             .capability_blocked(Some(entity), "perception")?,
         activity: &activity,
         animation: &animation,
+        work: work.as_ref(),
         effects: effects.rows(),
         attributes: attributes.key(),
     };

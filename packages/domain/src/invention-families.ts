@@ -10,10 +10,10 @@ import type {
   WorldState,
 } from './types.js';
 import { canonicalJson } from './events.js';
-import { getOwn } from './records.js';
-import { isSafeRecordId } from './records.js';
+import { getOwn, hasRecordFields, isSafeRecordId } from './records.js';
 import { materialInventoryRule } from './material-inventory.js';
 import { manufactureToolProblem } from './manufacture.js';
+import { validMethodVariant } from './craft-catalogue.js';
 import { FIXED_TRANSFORM_IMPLEMENTATION } from './manufacture-limits.js';
 export { FIXED_TRANSFORM_IMPLEMENTATION } from './manufacture-limits.js';
 import { definitionPin, recipeFamily, type DefinitionPin } from './world-modules.js';
@@ -518,20 +518,27 @@ export function compileFixedTransform(world: WorldState, value: unknown) {
   };
   if (
     !record(value) ||
-    !exactKeys(value, [
-      'id',
-      'version',
-      'name',
-      'description',
-      'workSeconds',
-      'inputs',
-      'retainedTools',
-      'outputs',
-    ]) ||
+    !hasRecordFields(
+      value,
+      [
+        'id',
+        'version',
+        'name',
+        'description',
+        'workSeconds',
+        'inputs',
+        'retainedTools',
+        'outputs',
+        'station',
+      ],
+      ['variant'],
+    ) ||
     !isSafeRecordId(value.id) ||
     !integer(value.version, 1, Number.MAX_SAFE_INTEGER) ||
     !text(value.name, 80) ||
     !text(value.description, 700) ||
+    (value.station !== null && !isSafeRecordId(value.station)) ||
+    (value.variant !== undefined && !validMethodVariant(value.variant)) ||
     typeof value.workSeconds !== 'number' ||
     !Number.isFinite(value.workSeconds) ||
     value.workSeconds <= 0 ||
@@ -546,6 +553,13 @@ export function compileFixedTransform(world: WorldState, value: unknown) {
   )
     problem();
   const definition = value as unknown as FixedTransformDefinition;
+  if (
+    definition.station !== null &&
+    !Object.values(world.hearthDefinitions ?? {}).some(
+      (piece) => piece.station?.kind === definition.station,
+    )
+  )
+    throw new Error('A method needs a workshop piece that this world lets people build.');
   const roles = new Set<string>(),
     ports = new Set<string>();
   const dependencies = new Map<string, RecipeDependencyReference>();

@@ -303,7 +303,7 @@ fn affected_trip(
                     .hypot(p.z - p.z.clamp(z - radius, far + radius))
             };
             if lower(&foot) + lower(goal)
-                > map.travel.path(&foot, &a.path).seconds * map.travel.max_factor()
+                > state.travel().path(&foot, &a.path).seconds * map.travel.max_factor()
             {
                 return None;
             }

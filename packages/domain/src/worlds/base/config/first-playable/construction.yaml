@@ -45,7 +45,154 @@ hearths:
     maximumHeightDifferenceMetres: 0.05
     terrainOnly: true
     workSeconds: 120
-    input: { definitionId: stone, quantity: 4 }
+    station: null
+    appearance: null
+    takeDownSeconds: null
+    wall: null
+    inputs:
+      - { definitionId: stone, quantity: 4 }
+  - id: base:workbench
+    version: 1
+    implementation: workshop-piece
+    name: Workbench
+    description: A sturdy table for planks, leather and storage.
+    actionLabel: Build a workbench
+    activityText: building a workbench
+    completedText: Built a workbench.
+    help: Choose clear, level ground. Taking it down gives back everything it was built from.
+    radiusMetres: 0.8
+    heightMetres: 0.9
+    clearanceHeightMetres: 2.2
+    maximumHeightDifferenceMetres: 0.05
+    terrainOnly: true
+    workSeconds: 240
+    station: { kind: 'base:workbench', reachMetres: 1.2 }
+    appearance: workshop.workbench
+    takeDownSeconds: 120
+    wall: null
+    inputs:
+      - { definitionId: straight_pole, quantity: 4 }
+      - { definitionId: wood, quantity: 4 }
+  - id: base:kiln
+    version: 1
+    implementation: workshop-piece
+    name: Kiln
+    description: A clay oven that burns wood to charcoal and bakes clay hard.
+    actionLabel: Build a kiln
+    activityText: building a kiln
+    completedText: Built a kiln.
+    help: Choose clear, level ground. Taking it down gives back everything it was built from.
+    radiusMetres: 0.7
+    heightMetres: 1.3
+    clearanceHeightMetres: 2.2
+    maximumHeightDifferenceMetres: 0.05
+    terrainOnly: true
+    workSeconds: 360
+    station: { kind: 'base:kiln', reachMetres: 1.2 }
+    appearance: workshop.kiln
+    takeDownSeconds: 120
+    wall: null
+    inputs:
+      - { definitionId: stone, quantity: 8 }
+      - { definitionId: clay, quantity: 6 }
+  - id: base:tanning-rack
+    version: 1
+    implementation: workshop-piece
+    name: Tanning rack
+    description: A frame for stretching hides and turning them into leather.
+    actionLabel: Build a tanning rack
+    activityText: building a tanning rack
+    completedText: Built a tanning rack.
+    help: Choose clear, level ground. Taking it down gives back everything it was built from.
+    radiusMetres: 0.8
+    heightMetres: 1.7
+    clearanceHeightMetres: 2.2
+    maximumHeightDifferenceMetres: 0.05
+    terrainOnly: true
+    workSeconds: 240
+    station: { kind: 'base:tanning-rack', reachMetres: 1.2 }
+    appearance: workshop.tanning-rack
+    takeDownSeconds: 120
+    wall: null
+    inputs:
+      - { definitionId: straight_pole, quantity: 4 }
+      - { definitionId: cord, quantity: 2 }
+  - id: base:furnace
+    version: 1
+    implementation: workshop-piece
+    name: Furnace
+    description: A brick furnace, hot enough to smelt ore, cast bronze and melt old metal.
+    actionLabel: Build a furnace
+    activityText: building a furnace
+    completedText: Built a furnace.
+    help: Choose clear, level ground. Taking it down gives back everything it was built from.
+    radiusMetres: 0.75
+    heightMetres: 1.8
+    clearanceHeightMetres: 2.2
+    maximumHeightDifferenceMetres: 0.05
+    terrainOnly: true
+    workSeconds: 480
+    station: { kind: 'base:furnace', reachMetres: 1.2 }
+    appearance: workshop.furnace
+    takeDownSeconds: 120
+    wall: null
+    inputs:
+      - { definitionId: brick, quantity: 8 }
+      - { definitionId: clay, quantity: 4 }
+      - { definitionId: stone, quantity: 4 }
+  - id: base:anvil
+    version: 1
+    implementation: workshop-piece
+    name: Anvil
+    description: An iron block for hammering metal into tools, weapons and armor.
+    actionLabel: Build an anvil
+    activityText: building an anvil
+    completedText: Built an anvil.
+    help: Choose clear, level ground. Taking it down gives back everything it was built from.
+    radiusMetres: 0.4
+    heightMetres: 0.8
+    clearanceHeightMetres: 2.2
+    maximumHeightDifferenceMetres: 0.05
+    terrainOnly: true
+    workSeconds: 240
+    station: { kind: 'base:anvil', reachMetres: 1.2 }
+    appearance: workshop.anvil
+    takeDownSeconds: 120
+    wall: null
+    inputs:
+      - { definitionId: iron_bar, quantity: 5 }
+      - { definitionId: wood, quantity: 2 }
+  - id: base:low-stone-wall
+    version: 1
+    implementation: low-wall
+    name: Low stone wall
+    description: Loose stone stacked by hand. It slows whoever climbs over it, and stops arrows that fly below its top.
+    actionLabel: Build a low stone wall
+    activityText: laying a low stone wall
+    completedText: Laid a section of low stone wall.
+    help: Mark where the wall starts and where it ends. Leave a gap to walk through, because climbing over is slow for you too.
+    radiusMetres: 0.45
+    heightMetres: 0.75
+    clearanceHeightMetres: 0.75
+    maximumHeightDifferenceMetres: 0.6
+    terrainOnly: true
+    workSeconds: 240
+    station: null
+    appearance: wall.low-stone
+    takeDownSeconds: 120
+    wall:
+      crossingPace: 0.15
+      thicknessMetres: 0.4
+      broken:
+        item: stone
+        name: Scattered wall stones
+        nameForm: plural
+        appearance: broken-stone
+        quantity: 4
+        workSeconds: 30
+        keepSeconds: null
+    inputs:
+      - { definitionId: stone, quantity: 6 }
 
 defaultCover: base:weather-cloth-cover
 coverProfiles:
@@ -165,6 +312,15 @@ boundary:
       - stone_tool
       - flint_axe
       - stone_axe
+      - bronze_axe
+      - iron_axe
+      - steel_axe
+      - skysteel_axe
+      - bronze_knife
+      - iron_knife
+      - steel_knife
+      - skysteel_knife
+      - orichalcum_knife
     materials:
       post: timber
       panel: timber
@@ -283,6 +439,15 @@ boundary:
         - stone_tool
         - flint_axe
         - stone_axe
+        - bronze_axe
+        - iron_axe
+        - steel_axe
+        - skysteel_axe
+        - bronze_knife
+        - iron_knife
+        - steel_knife
+        - skysteel_knife
+        - orichalcum_knife
     damage:
       implementation: held-tool-impact
       label: Strike a boundary part
@@ -309,6 +474,14 @@ boundary:
           seconds: 180
           reach: 1.5
           recoverySeconds: 0
+        - { definition: bronze_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: iron_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: steel_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: skysteel_axe, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: bronze_hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: iron_hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: steel_hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
+        - { definition: skysteel_hammer, impact: 3, seconds: 180, reach: 1.5, recoverySeconds: 0 }
         - definition: spear
           impact: 1
           seconds: 180

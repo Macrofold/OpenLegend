@@ -120,6 +120,12 @@
 
 ## NRD-L20 — Stone walls are low and can be climbed
 
-**Use selected by Mike, details proposed · Restrictiveness: Medium.** A stone wall that people stack by hand is [0.75 m high](../worlds/base/natural-resources.md#low-stone-walls). It has one layer, and nothing can rest on it. People and animals can climb over it anywhere. There is **no limit** on how much wall people can build, beyond their stone and the ground.
+**Use selected by Mike, details proposed · Restrictiveness: Medium.** A stone wall that people stack by hand is [0.75 m high](../worlds/base/natural-resources.md#low-stone-walls). It has one layer, and nothing can rest on it. People and animals can climb over it anywhere. How much wall people can build depends on their stone, the ground and [NRD-L21](#nrd-l21--600-sections-of-low-wall-in-one-world).
 
-**Reason / tradeoff:** Stone gets a use without replacing fences or needing the building kit. A wall gives a delay and not safety. Every section is one more solid thing on the map and counts towards [LA138](spatial.md#la138). [Try it](../features/destructible-environment/open-questions.md#questions-to-settle-by-playing).
+**Reason / tradeoff:** Stone gets a use without replacing fences or needing the building kit. A wall gives a delay and not safety. [Try it](../features/destructible-environment/open-questions.md#questions-to-settle-by-playing).
+
+## NRD-L21 — 600 sections of low wall in one world
+
+**Provisional · Restrictiveness: Safe.** A world holds at most 600 sections, or 600 m of wall. The next one is refused with the reason. Sections don't count towards the 400 solid pieces of [LA138](spatial.md#la138), because nobody is stopped by them.
+
+**Reason / tradeoff:** Laying or losing a section prepares the shapes of every wall and building again, and each person's routes are planned with all of them. The number protects that work. It wasn't measured: it is a little more than all the stone on the main map could build. [NRD-X4](../projects/destructible-environment-tech-design.md#experiments) measures it. Prepare only the changed part before raising it.

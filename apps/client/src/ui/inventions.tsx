@@ -1000,10 +1000,6 @@ function LearnedRecipeCard({
         {recipe.ingredients.map((ingredient, index) => (
           <span key={`${ingredient.name}:${index}`}>
             {ingredient.quantity} {ingredient.name}
-            {Number.isFinite(ingredient.available) &&
-              ingredient.available < ingredient.quantity && (
-                <strong> (need {ingredient.quantity - ingredient.available} more)</strong>
-              )}
             {index < recipe.ingredients.length - 1 && ', '}
           </span>
         ))}

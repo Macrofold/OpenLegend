@@ -247,7 +247,9 @@ pub(super) struct OwnPlayerView<'a> {
     pub inventory: &'a [crate::install::OwnedItem<'a>],
     pub held_stock: &'a [(&'a str, f64)],
     #[serde(skip)]
-    pub craft_stock: &'a indexmap::IndexMap<&'a str, u64>,
+    pub craft_stock: &'a indexmap::IndexMap<&'a str, super::CraftStock>,
+    #[serde(skip)]
+    pub stations: &'a [&'a str],
     #[serde(skip)]
     pub treatment_stock: bool,
     pub equipped: &'a [crate::install::OwnedItem<'a>],
@@ -279,6 +281,8 @@ pub(super) struct OwnPlayerView<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub natural_strike_ids: Option<&'a [String]>,
     pub action_animation: Option<crate::worlds::base_observed::ObservedActionAnimation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub work: Option<crate::worlds::base_observed::ObservedWork>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub combat_animation: Option<crate::runtime::CombatAnimationCue<&'a str>>,
     #[serde(skip)]

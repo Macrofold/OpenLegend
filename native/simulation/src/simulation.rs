@@ -181,6 +181,17 @@ impl PhysicalState {
     pub(crate) fn geometry_revision(&self, installed: &InstalledWorld) -> u64 {
         self.structures.as_ref().map_or(installed.geometry.spatial.revision, |cut| cut.revision())
     }
+
+    /// The price of walking right now, with every wall that people have built. The
+    /// installed grid alone still answers for water and for the fastest ground,
+    /// because a wall changes neither.
+    pub(crate) fn travel<'a>(
+        &'a self,
+        installed: &'a InstalledWorld,
+    ) -> &'a Arc<crate::geometry::travel::TravelGrid> {
+        self.structures.as_ref().and_then(|cut| cut.walls())
+            .map_or(&installed.geometry.travel, |walls| walls.travel())
+    }
 }
 
 /// Receiver and history owners retain their independent chronology/privacy
@@ -211,6 +222,10 @@ pub(crate) struct SimulationState {
 impl SimulationState {
     pub(crate) fn geometry_revision(&self) -> u64 {
         self.physical.geometry_revision(&self.installed)
+    }
+
+    pub(crate) fn travel(&self) -> &Arc<crate::geometry::travel::TravelGrid> {
+        self.physical.travel(&self.installed)
     }
 
     /// The same live and installed commitments admitted by HostWork, without

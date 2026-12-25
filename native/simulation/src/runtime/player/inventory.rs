@@ -200,14 +200,6 @@ impl<'a> DirectInventory<'a> {
         super::world_storage::can_learn(self.state, self.actor)
     }
 
-    /// Count only requested ingredients in current accessible possessions.
-    pub fn tally_recipe_stock(
-        &self,
-        quantities: &mut IndexMap<&str, u64>,
-    ) -> Result<(), RuntimeError> {
-        super::world_storage::tally_recipe_stock(self.state, &self.actor.id, quantities)
-    }
-
     pub fn count(&self) -> usize {
         self.children.len()
     }

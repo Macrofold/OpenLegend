@@ -82,6 +82,7 @@ enum Phase {
     FeedReach,
     FeedSight,
     PickupRetire,
+    PieceRetire,
     CastLine,
     CookReach,
     HearthWork,
@@ -335,6 +336,12 @@ impl MoveAdvanceCursor {
     fn fail(&mut self, reason: &str) -> Result<(), ExecutionError> {
         self.reserve(reason.len())?;
         self.failure = Some(reason.into());
+        self.phase = Phase::Finish;
+        Ok(())
+    }
+    fn fail_with(&mut self, reason: crate::text::JsText) -> Result<(), ExecutionError> {
+        self.reserve(reason.storage_bytes())?;
+        self.failure = Some(reason);
         self.phase = Phase::Finish;
         Ok(())
     }
@@ -612,7 +619,7 @@ impl MoveAdvanceCursor {
                         )?;
                         let mut path = Vec::with_capacity(1);
                         path.push(destination.physical().clone());
-                        let travel = installed.geometry.travel.path(&leg.from, &path);
+                        let travel = core.state.travel().path(&leg.from, &path);
                         RoutePlan::Reached {
                             path,
                             travel,
@@ -1498,6 +1505,7 @@ impl MoveAdvanceCursor {
                     }
                 }
                 Phase::PickupRetire => self.retire_pickup_source(core)?,
+                Phase::PieceRetire => self.retire_taken_down_piece(core)?,
                 Phase::ImpactDetail => return self.emit_impact_detail(core),
                 Phase::Finish => {
                     self.reserve(

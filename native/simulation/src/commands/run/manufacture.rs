@@ -1,5 +1,6 @@
 //! Exact known manufacture starts through the same command and receipt
-//! boundary as ordinary work. The read-only stock plan spends nothing.
+//! boundary as ordinary work. Starting checks the place and the materials
+//! and holds the kept tool. The materials are spent when the work ends.
 use super::*;
 use crate::manufacturing::{self, MaterialChoice, ToolRequest};
 use crate::text::JsText;
@@ -41,6 +42,11 @@ impl CommandCursor {
                 "This method cannot be used here yet.".into(),
             );
         };
+        let here = core.state.physical.entities.get(&envelope.actor_id)
+            .ok_or(ExecutionError::MissingActor)?;
+        if let Some(reason) = manufacturing::missing_station(core.state, here, method) {
+            return self.refuse_craft("missing-station", reason);
+        }
         let stock = manufacturing::materials(
             core.state,
             &envelope.actor_id,
@@ -57,36 +63,28 @@ impl CommandCursor {
                 );
             }
             MaterialChoice::Missing(need) => {
-                let name = &installed.retained.items[&need.definition_id].named.name;
-                let _workspace = self.budget.reserve(64 + 2 * name.storage_bytes())?;
-                let mut reason: JsText = format!("Need {} ", need.quantity).into();
-                reason.push_text(name);
-                reason.push_str(".");
+                let reason = manufacturing::missing_material(&installed.retained, need);
                 return self.refuse_craft("missing-material", reason);
             }
+            MaterialChoice::Full(need) => {
+                let reason = manufacturing::full_material(&installed.retained, need);
+                return self.refuse_craft("full-material", reason);
+            }
         };
-        let provenance = claims.output_origins(core.state, method, &self.budget)?;
-        let mut storage = self.budget.reserve(
+        let storage = self.budget.reserve(
             512 + envelope.id.len()
                 + recipe_id.len()
                 + method.pin.heap_bytes().ok_or(ExecutionError::Capacity)?
-                + method.totals.heap_bytes().ok_or(ExecutionError::Capacity)?
                 + claims.tool.heap_bytes().ok_or(ExecutionError::Capacity)?,
         )?;
-        let mut action = Action::craft(
+        let action = Action::craft(
             envelope.id.clone(),
             method.pin.clone(),
             method.work_seconds,
-            method.totals.clone(),
             claims.tool.take(),
         );
-        if let Some((origins, custody)) = provenance {
-            action.material_origin_ids = Some(origins);
-            storage.merge(custody)?;
-        }
         self.action_storage = Some(storage);
         self.action = Some(action);
-        self.craft_stock = Some(claims);
         self.phase = Phase::Prepared;
         Ok(())
     }
@@ -155,19 +153,9 @@ impl CommandCursor {
             .ok_or(ExecutionError::Invariant)?;
         let method =
             manufacturing::current(&installed.retained, action).ok_or(ExecutionError::Invariant)?;
-        let stock = self.craft_stock.take().ok_or(ExecutionError::Invariant)?;
         // The replaced action's holds are already released in this candidate.
-        // Include the new tool claim in the exact debit and inventory revisions.
         // A refusal rolls the replacement and both actions' claims back together.
         core.reserve_craft_tool(actor)?;
-        let Some(debits) = core.plan_owned_debits(actor, &stock.amounts)? else {
-            self.refuse_craft(
-                "missing-material",
-                "The required materials are no longer available.".into(),
-            )?;
-            return Ok(false);
-        };
-        core.record_owned_debit_sources(actor, action_id, &debits)?;
         if !manufacturing::finish_fits(core, method, actor, action_id, &self.budget)? {
             self.refuse_craft(
                 "experience-capacity",
@@ -175,7 +163,6 @@ impl CommandCursor {
             )?;
             return Ok(false);
         }
-        core.use_owned_lots(actor, action_id, debits)?;
         Ok(true)
     }
 

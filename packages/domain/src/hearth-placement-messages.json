@@ -5,7 +5,7 @@
   },
   "unavailableDefinition": {
     "code": "unavailable-placement",
-    "message": "The selected construction definition is unavailable."
+    "message": "You can't build that here."
   },
   "activity": {
     "materialName": "material",
@@ -16,51 +16,70 @@
   },
   "unavailable": {
     "code": "unavailable-placement",
-    "message": "The selected construction definition or material is unavailable."
+    "message": "You can't build that right now."
   },
   "notVisible": {
     "code": "not-visible",
-    "message": "Move where you can see the selected ground before choosing this work."
+    "message": "You can't see that spot from here. Move closer and try again."
   },
   "support": {
     "code": "unsupported-placement",
-    "message": "The complete footprint needs compatible, sufficiently level support."
+    "message": "The ground there is too uneven. Choose a flatter place."
   },
   "blocked": {
     "code": "blocked-placement",
-    "message": "The footprint or required space above it is occupied."
+    "message": "Something is in the way there. Choose an open place."
   },
   "occupied": {
     "code": "occupied-placement",
-    "message": "Another body or object occupies this place."
+    "message": "Someone or something is in that spot. Choose another place."
   },
   "scanIncomplete": {
     "code": "preparation-incomplete",
-    "message": "The bounded material check is incomplete. Choose a smaller accessible stock arrangement before starting."
+    "message": "You're carrying too many separate piles to sort through. Put some things down and try again."
   },
   "missingMaterial": {
     "code": "missing-material",
-    "message": "Gather or carry enough of the required material before starting."
+    "message": "You need {need} {material} and have {have}."
   },
   "permission": {
     "code": "construction-permission",
-    "message": "The complete placement needs current site permission and enough available permitted material."
+    "message": "You need permission to build there, and enough material you're allowed to use."
   },
   "stance": {
     "code": "blocked-stance",
-    "message": "No supported clear working stance is available."
+    "message": "There's no room to stand and work there. Choose a more open place."
   },
   "changed": {
     "code": "construction-permission",
-    "message": "The selected placement, body or current permission changed."
+    "message": "The place, or your permission to build there, has changed."
   },
   "changedMaterial": {
     "code": "changed-material",
-    "message": "The exact held construction materials are no longer available."
+    "message": "The materials you set aside are gone."
   },
   "changedStance": {
     "code": "blocked-stance",
-    "message": "The actual working stance or physical reach changed."
+    "message": "You can no longer reach that spot to work."
   },
-  "missingGrant": "Current construction permission is required for this place and its actual materials."
+  "missingGrant": "You need permission to build in this place.",
+  "missingStation": "You need {piece}.",
+  "water": {
+    "code": "unsupported-placement",
+    "message": "You can't build that in water. Choose dry ground."
+  },
+  "tooMuchWall": {
+    "code": "too-much-wall",
+    "message": "This world can't hold any more walls. Take apart one that nobody needs first."
+  },
+  "takeDown": {
+    "label": "Take down",
+    "description": "You get back everything it was built from.",
+    "othersLabel": "Take down anyway",
+    "othersDescription": "Someone else built this. You get everything it was built from.",
+    "started": "began taking down {piece}.",
+    "completed": "took down {piece}.",
+    "notBuilder": "Someone else built this.",
+    "inUse": "Someone is working here. Wait until they finish."
+  }
 }

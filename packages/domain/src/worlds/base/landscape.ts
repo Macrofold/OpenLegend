@@ -2,6 +2,7 @@ import { baseAnimalResponse } from './animal-response-profile.js';
 import { entityGet, entitySet, entityValues } from '../../entity-collection.js';
 import { BASE_RESOURCE_GATHERING_SECONDS } from './resources.js';
 import { baseSpatial } from './spatial-definitions.js';
+import { crowdsDeposit, MAIN_DEPOSITS, placeDeposits } from './deposits.js';
 import { MAIN_CORE, plantRidge } from './ridge.js';
 import {
   surfaceContains,
@@ -484,6 +485,7 @@ export function composeMainScenery(
   );
   const bank = tiles.map((row) => row.findIndex((tile) => tile !== 'water' && tile !== 'sand'));
   const result: SceneryInstance[] = [];
+  let deposits: readonly SceneryInstance[] = [];
   const fits = (
     x: number,
     z: number,
@@ -549,6 +551,7 @@ export function composeMainScenery(
       seed: seed + variant * 19,
       castShadows,
     };
+    if (crowdsDeposit(instance, deposits)) return;
     result.push(instance);
     return instance;
   };
@@ -561,8 +564,18 @@ export function composeMainScenery(
     add(`scenery-west-ledge-${i}`, 'bank-boulder', x, z, w, h, i, true);
   for (const [id, art, x, z, h] of MAIN_UNDERSTORY)
     add(`scenery-${id}`, art, x, z, h * UNDERSTORY_WIDTH[art], h, 0, art === 'bank-boulder');
+  // After the hand-placed scenery, so that a clash is reported and not quietly dropped.
+  deposits = placeDeposits(MAIN_DEPOSITS, {
+    id: 'scenery',
+    seed,
+    clear: (x, z, reach) => fits(x, z, reach * Math.SQRT2, 0),
+    heightAt: (x, z) => starterGroundAt(layout, x, z).y,
+    scenery: [...result, ...(layout.scenery ?? [])],
+  });
+  result.push(...deposits);
   for (const [index, original] of (layout.scenery ?? []).entries()) {
     if (result.length >= mainPlantings) break;
+    if (crowdsDeposit(original, deposits)) continue;
     const {
       id,
       appearance,

@@ -13,6 +13,8 @@ pub struct RuntimeManufactureOffer<'a> {
     pub can_act: bool,
     pub missing: Option<(u64, &'a JsText)>,
     pub missing_tool: bool,
+    /// The piece this work needs and the person isn't standing at.
+    pub missing_station: Option<JsText>,
     tool: Option<&'a manufacturing::ToolBinding>,
     installed: &'a crate::simulation::InstalledWorld,
     method: &'a manufacturing::InstalledMethod,
@@ -237,6 +239,7 @@ struct ManufactureOffers<'a> {
     actor: &'a str,
     budget: &'a ByteBudget,
     can_act: bool,
+    stations: Vec<&'a str>,
 }
 
 impl<'a> ManufactureOffers<'a> {
@@ -267,6 +270,7 @@ impl<'a> ManufactureOffers<'a> {
             actor,
             budget,
             can_act,
+            stations: crate::hearth::stations_in_reach(state, body),
         })
     }
 
@@ -281,7 +285,7 @@ impl<'a> ManufactureOffers<'a> {
                 .map_err(manufacture_refusal)?;
         let (missing, missing_tool, tool) = match &stock {
             MaterialChoice::Available(stock) => (None, false, stock.tool.as_ref()),
-            MaterialChoice::Missing(row) => (
+            MaterialChoice::Missing(row) | MaterialChoice::Full(row) => (
                 Some((
                     row.quantity,
                     &state.installed.retained.items[&row.definition_id]
@@ -301,6 +305,9 @@ impl<'a> ManufactureOffers<'a> {
             can_act: self.can_act,
             missing,
             missing_tool,
+            missing_station: method.station.as_deref()
+                .filter(|kind| !self.stations.contains(kind))
+                .and_then(|kind| crate::hearth::missing_station(&state.installed.retained, kind)),
             tool,
             installed: &state.installed,
             method,

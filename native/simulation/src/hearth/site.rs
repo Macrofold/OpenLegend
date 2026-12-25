@@ -1,5 +1,6 @@
 //! The finite site queries use the accepted physical index. Only nearby
-//! bodies enter the prepared volume, including the builder when they occupy it.
+//! bodies enter the prepared volume. The builder's own body counts once they
+//! stand where they will work, because until then they are about to walk there.
 use super::Definition;
 use crate::construction_gather::ConstructionSite;
 use crate::execution::{CoreMutation, ExecutionError};
@@ -21,6 +22,10 @@ pub(crate) fn grant_bounds(site: &SurfacePoint, definition: &Definition) -> Cons
     }
 }
 
+/// Ground this close needs only a turn of the head, so facing doesn't matter. Someone
+/// who lays a line of pieces steps from one to the next without looking up.
+const BESIDE_METRES: f64 = 2.5;
+
 pub(crate) fn sight_to_site(
     world: &InstalledWorld,
     actor: &Entity,
@@ -39,9 +44,11 @@ pub(crate) fn sight_to_site(
         .ok_or(ExecutionError::InvalidPosition)?;
     let to = site.point();
     let sense = vision_parameters(world, actor);
+    let distance = crate::spatial::distance(from, to);
     if sense.radius <= 0.0
-        || crate::spatial::distance(from, to) > sense.radius
-        || !horizontal_cone(from, actor.spatial.heading, sense.field_of_view, to)
+        || distance > sense.radius
+        || distance > BESIDE_METRES
+            && !horizontal_cone(from, actor.spatial.heading, sense.field_of_view, to)
     {
         return Ok(None);
     }
@@ -122,7 +129,9 @@ pub(crate) fn placement_geometry(
         if exact.is_some() && overlaps(stance_reach) && entity.id != actor_id {
             stance_bodies.push(bounds.clone());
         }
-        if overlaps(footprint) && bounds.max.y >= point.y && bounds.min.y <= point.y + clearance {
+        if (exact.is_some() || entity.id != actor_id)
+            && overlaps(footprint) && bounds.max.y >= point.y && bounds.min.y <= point.y + clearance
+        {
             site_bodies.push(bounds);
         }
     }

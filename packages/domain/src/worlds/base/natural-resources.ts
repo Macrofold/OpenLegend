@@ -9,9 +9,14 @@
  * - Sizes, times and amounts are listed for players and designers in
  *   docs/worlds/base/natural-resources.md. Change both together.
  * - Rows are produced for each species and size, so a number is written once.
+ * - What a metal tool can do comes from its metal (config/first-playable/metalwork.yaml).
+ *   A tool that isn't in an object's list can't work it, which is how an ore rock asks for
+ *   a harder pick. Ores and clay: docs/worlds/base/resources-and-crafting.md.
  * docs/projects/destructible-environment-tech-design.md#world-rules
  */
 import type { NameForm } from '@open-legend/language';
+import metalGear from './config/metal-gear.generated.json' with { type: 'json' };
+import type { MetalGear } from './metalwork.js';
 
 const DAY = 86_400;
 const HOUR = 3600;
@@ -34,6 +39,8 @@ export interface SceneryFall {
   trunkWidth: number;
   trunkHarm: number;
   crownHarm: number;
+  /** Whether its trunk is heavy enough to scatter a low wall. */
+  breaksWalls: boolean;
   /** Continues the sentence of whoever makes the last cut. */
   cracks: string;
   /** Shown to a player who stands where it will land. */
@@ -72,9 +79,25 @@ export interface SceneryKind {
   grows: { into: string; seconds: number; spreadSeconds: number } | null;
 }
 
-const AXES = { flint_axe: 1, stone_axe: 0.5 };
+/** The metal tools of one shape, each at its metal's speed unless one is given for all. */
+const metalTools = (shape: string, speed?: number): Record<string, number> =>
+  Object.fromEntries(
+    (metalGear as MetalGear[]).flatMap((gear): [string, number][] => {
+      const own = speed ?? gear.toolSpeed;
+      return gear.shape === shape && own !== null ? [[gear.item, own]] : [];
+    }),
+  );
+/** Speeds are compared with a flint axe on wood and with a stone maul on rock. */
+export const BASE_AXE_SPEEDS = { flint_axe: 1, stone_axe: 0.5, ...metalTools('axe') };
+const PICKS = metalTools('pick');
+/** What breaks any loose rock that isn't too hard. */
+export const BASE_ROCK_BREAKER_SPEEDS = { stone_maul: 1, ...metalTools('hammer', 1), ...PICKS };
 /** The same cutting stone or knife that does small jobs. Speeds follow from the profile's times. */
-const small = (speed: number) => ({ stone_tool: speed, knife: speed });
+const small = (speed: number) => ({
+  stone_tool: speed,
+  knife: speed,
+  ...metalTools('knife', speed),
+});
 const NEEDS_AXE = 'You need an axe.';
 const NEEDS_CUTTER = 'You need an axe, a knife or a cutting stone.';
 const KEEP = 60 * DAY;
@@ -84,40 +107,40 @@ const SIZES = {
     name: 'young',
     height: 4.5,
     seconds: 360,
-    tools: { ...AXES, ...small(0.4) },
+    tools: { ...BASE_AXE_SPEEDS, ...small(0.4) },
     needs: NEEDS_CUTTER,
     radius: 0.07,
     poles: 2,
     coniferPoles: 2,
     wood: 2,
     stump: { seconds: 180, wood: 1, width: 0.24 },
-    falls: { fallSeconds: 60, trunkHarm: 10, crownHarm: 5 },
+    falls: { fallSeconds: 60, trunkHarm: 10, crownHarm: 5, breaksWalls: false },
   },
   grown: {
     name: 'grown',
     height: 9,
     seconds: 1500,
-    tools: AXES,
+    tools: BASE_AXE_SPEEDS,
     needs: NEEDS_AXE,
     radius: 0.15,
     poles: 8,
     coniferPoles: 10,
     wood: 4,
     stump: { seconds: 600, wood: 2, width: 0.45 },
-    falls: { fallSeconds: 120, trunkHarm: 40, crownHarm: 10 },
+    falls: { fallSeconds: 120, trunkHarm: 40, crownHarm: 10, breaksWalls: true },
   },
   old: {
     name: 'old',
     height: 14,
     seconds: 4500,
-    tools: AXES,
+    tools: BASE_AXE_SPEEDS,
     needs: NEEDS_AXE,
     radius: 0.3,
     poles: 24,
     coniferPoles: 24,
     wood: 8,
     stump: { seconds: 1800, wood: 4, width: 0.8 },
-    falls: { fallSeconds: 180, trunkHarm: 80, crownHarm: 20 },
+    falls: { fallSeconds: 180, trunkHarm: 80, crownHarm: 20, breaksWalls: true },
   },
 } as const;
 type Size = keyof typeof SIZES;
@@ -246,7 +269,7 @@ function treeKinds(species: Species): [string, SceneryKind][] {
           done: `cut down ${article(species.name)} sapling.`,
           finished: 'That tree is already down.',
           seconds: 60,
-          tools: { ...AXES, ...small(0.5) },
+          tools: { ...BASE_AXE_SPEEDS, ...small(0.5) },
           bareHands: null,
           needs: NEEDS_CUTTER,
           radius: 0.05,
@@ -287,7 +310,7 @@ function treeKinds(species: Species): [string, SceneryKind][] {
                 item: 'straight_pole',
                 name: `Felled ${species.name}`,
                 nameForm: 'count',
-                appearance: 'felled-trunk',
+                appearance: `felled-trunk-${species.id}`,
                 quantity: poles,
                 workSeconds: 60,
                 keepSeconds: KEEP,
@@ -327,7 +350,7 @@ function treeKinds(species: Species): [string, SceneryKind][] {
             done: `dug out ${article(species.name)} stump.`,
             finished: 'That stump is already gone.',
             seconds: size.stump.seconds,
-            tools: AXES,
+            tools: BASE_AXE_SPEEDS,
             bareHands: null,
             needs: NEEDS_AXE,
             radius: size.stump.width / 2,
@@ -376,6 +399,15 @@ const ROCKS = [
   },
 ] as const;
 const CLEARED = 'cleared';
+const brokenStone = (quantity: number): SceneryProduct => ({
+  item: 'stone',
+  name: 'Broken stone',
+  nameForm: 'plural',
+  appearance: 'broken-stone',
+  quantity,
+  workSeconds: 24,
+  keepSeconds: null,
+});
 const rockKinds = (): [string, SceneryKind][] => [
   [CLEARED, { name: 'cleared ground', look: null, work: null, grows: null }],
   ...ROCKS.map((rock): [string, SceneryKind] => [
@@ -386,33 +418,244 @@ const rockKinds = (): [string, SceneryKind][] => [
       work: {
         label: 'Break up',
         title: `Break up ${article(rock.name)}`,
-        description: `Gives ${rock.stone} stone. A maul is faster than a stone hammer.`,
+        description: `Gives ${rock.stone} stone. A maul is faster than a small stone, and a pick is faster still.`,
         starts: `started breaking up ${article(rock.name)}.`,
         done: `broke up ${article(rock.name)}.`,
         finished: 'That rock is already broken.',
         seconds: rock.maul,
-        tools: { stone_maul: 1, stone: rock.maul / rock.hammer },
+        tools: { ...BASE_ROCK_BREAKER_SPEEDS, stone: rock.maul / rock.hammer },
         bareHands: null,
-        needs: 'You need a stone to use as a hammer, or a maul.',
+        needs: 'You need a maul, a pick, a hammer or a small stone.',
         radius: rock.radius,
         height: 0.2,
-        products: [
-          {
-            item: 'stone',
-            name: 'Broken stone',
-            nameForm: 'plural',
-            appearance: 'broken-stone',
-            quantity: rock.stone,
-            workSeconds: 24,
-            keepSeconds: null,
-          },
-        ],
+        products: [brokenStone(rock.stone)],
         becomes: CLEARED,
         falls: null,
       },
       grows: null,
     },
   ]),
+];
+
+/** Picks at least as hard as this one, and how fast each is compared with it. */
+function picksFrom(softest: string): Record<string, number> {
+  const slowest = PICKS[softest];
+  if (!slowest) throw new Error(`No such pick: ${softest}.`);
+  return Object.fromEntries(
+    Object.entries(PICKS)
+      .filter(([, speed]) => speed >= slowest)
+      .map(([item, speed]) => [item, speed / slowest]),
+  );
+}
+const NEEDS_MAUL = 'You need a stone maul, or a metal hammer or pick.';
+/** How large the map draws every ore rock and clay bank. Knee to waist high, so that one
+ * stands out from the ordinary rock around it. */
+export const ORE_ROCK = { height: 0.8, width: 1.1 };
+export const CLAY_BANK_SIZE = { height: 0.45, width: 1.6 };
+const CLAY_BANK_HOLDS = 12;
+interface Ore {
+  id: string;
+  /** The public scenery look that belongs to this rock. */
+  appearance: string;
+  name: string;
+  item: string;
+  ore: string;
+  nameForm: NameForm;
+  quantity: number;
+  stone: number;
+  seconds: number;
+  tools: Record<string, number>;
+  needs: string;
+}
+const IRON_AND_UP = { tools: picksFrom('iron_pick'), needs: 'You need an iron pick or better.' };
+const STEEL_AND_UP = { tools: picksFrom('steel_pick'), needs: 'You need a steel pick or better.' };
+const ORES: readonly Ore[] = [
+  {
+    id: 'copper-rock',
+    appearance: 'ore.copper',
+    name: 'copper rock',
+    item: 'copper_ore',
+    ore: 'copper ore',
+    nameForm: 'mass',
+    quantity: 4,
+    stone: 2,
+    seconds: 600,
+    tools: BASE_ROCK_BREAKER_SPEEDS,
+    needs: NEEDS_MAUL,
+  },
+  {
+    id: 'tin-rock',
+    appearance: 'ore.tin',
+    name: 'tin rock',
+    item: 'tin_ore',
+    ore: 'tin ore',
+    nameForm: 'mass',
+    quantity: 4,
+    stone: 2,
+    seconds: 600,
+    tools: BASE_ROCK_BREAKER_SPEEDS,
+    needs: NEEDS_MAUL,
+  },
+  {
+    id: 'iron-rock',
+    appearance: 'ore.iron',
+    name: 'iron rock',
+    item: 'iron_ore',
+    ore: 'iron ore',
+    nameForm: 'mass',
+    quantity: 4,
+    stone: 2,
+    seconds: 600,
+    tools: picksFrom('bronze_pick'),
+    needs: 'You need a bronze pick or better.',
+  },
+  {
+    id: 'silver-rock',
+    appearance: 'ore.silver',
+    name: 'silver rock',
+    item: 'silver_ore',
+    ore: 'silver ore',
+    nameForm: 'mass',
+    quantity: 3,
+    stone: 2,
+    seconds: 600,
+    ...IRON_AND_UP,
+  },
+  {
+    id: 'gold-rock',
+    appearance: 'ore.gold',
+    name: 'gold rock',
+    item: 'gold_ore',
+    ore: 'gold ore',
+    nameForm: 'mass',
+    quantity: 3,
+    stone: 2,
+    seconds: 600,
+    ...IRON_AND_UP,
+  },
+  {
+    id: 'crystal-rock',
+    appearance: 'ore.crystal',
+    name: 'crystal rock',
+    item: 'crystal',
+    ore: 'crystals',
+    nameForm: 'plural',
+    quantity: 2,
+    stone: 2,
+    seconds: 600,
+    ...IRON_AND_UP,
+  },
+  {
+    id: 'fallen-star',
+    appearance: 'ore.star',
+    name: 'fallen star',
+    item: 'star_iron',
+    ore: 'star iron',
+    nameForm: 'mass',
+    quantity: 2,
+    stone: 0,
+    seconds: 720,
+    ...STEEL_AND_UP,
+  },
+  {
+    id: 'mountain-copper-rock',
+    appearance: 'ore.mountain-copper',
+    name: 'mountain copper rock',
+    item: 'mountain_copper_ore',
+    ore: 'mountain copper ore',
+    nameForm: 'mass',
+    quantity: 3,
+    stone: 2,
+    seconds: 720,
+    ...STEEL_AND_UP,
+  },
+];
+const oreKinds = (): [string, SceneryKind][] =>
+  ORES.map((rock) => [
+    rock.id,
+    {
+      name: rock.name,
+      look: null,
+      work: {
+        label: 'Break up',
+        title: `Break up ${article(rock.name)}`,
+        description: `Gives ${rock.quantity} ${rock.ore}${rock.stone ? ` and ${rock.stone} stone` : ''}.`,
+        starts: `started breaking up ${article(rock.name)}.`,
+        done: `broke up ${article(rock.name)}.`,
+        finished: 'That rock is already broken.',
+        seconds: rock.seconds,
+        tools: rock.tools,
+        bareHands: null,
+        needs: rock.needs,
+        radius: ORE_ROCK.width / 2,
+        height: 0.3,
+        products: [
+          {
+            item: rock.item,
+            name: capital(rock.ore),
+            nameForm: rock.nameForm,
+            appearance: 'broken-stone',
+            quantity: rock.quantity,
+            workSeconds: 24,
+            keepSeconds: null,
+          },
+          ...(rock.stone ? [brokenStone(rock.stone)] : []),
+        ],
+        becomes: CLEARED,
+        falls: null,
+      },
+      grows: null,
+    },
+  ]);
+
+const CLAY_BANK = 'clay-bank';
+const DUG_CLAY = 'dug-clay';
+const clayKinds = (): [string, SceneryKind][] => [
+  [
+    CLAY_BANK,
+    {
+      name: 'clay bank',
+      // Needed because a bank that filled again is no longer the one the map drew.
+      look: { appearance: 'clay.bank', ...CLAY_BANK_SIZE },
+      work: {
+        label: 'Dig clay',
+        title: 'Dig out a clay bank',
+        description: `Gives ${CLAY_BANK_HOLDS} clay. The bank fills again in five days.`,
+        starts: 'started digging clay.',
+        done: 'dug out a clay bank.',
+        finished: 'That bank is already dug out.',
+        seconds: 180,
+        tools: {},
+        bareHands: 1,
+        needs: '',
+        radius: CLAY_BANK_SIZE.width / 2,
+        height: 0.2,
+        products: [
+          {
+            item: 'clay',
+            name: 'Dug clay',
+            nameForm: 'mass',
+            appearance: 'dug-clay',
+            quantity: CLAY_BANK_HOLDS,
+            workSeconds: 24,
+            keepSeconds: null,
+          },
+        ],
+        becomes: DUG_CLAY,
+        falls: null,
+      },
+      grows: null,
+    },
+  ],
+  [
+    DUG_CLAY,
+    {
+      name: 'dug-out clay bank',
+      look: { appearance: 'clay.dug', height: 0.15, width: CLAY_BANK_SIZE.width },
+      work: null,
+      grows: { into: CLAY_BANK, seconds: 5 * DAY, spreadSeconds: 0 },
+    },
+  ],
 ];
 
 const treeSizes = (species: Species) => [
@@ -443,11 +686,15 @@ export const BASE_NATURAL_RESOURCES = {
       { below: 0.2, kind: null },
       ...ROCKS.map((rock) => ({ below: rock.below, kind: rock.id })),
     ],
+    ...Object.fromEntries(ORES.map((rock) => [rock.appearance, [{ below: 1000, kind: rock.id }]])),
+    'clay.bank': [{ below: 1000, kind: CLAY_BANK }],
   } as Record<string, { below: number; kind: string | null }[]>,
-  kinds: Object.fromEntries([...SPECIES.flatMap(treeKinds), ...rockKinds()]) as Record<
-    string,
-    SceneryKind
-  >,
+  kinds: Object.fromEntries([
+    ...SPECIES.flatMap(treeKinds),
+    ...rockKinds(),
+    ...oreKinds(),
+    ...clayKinds(),
+  ]) as Record<string, SceneryKind>,
   /** A picked supply of one of these gains one piece after each period, up to the
    * amount it had before anyone picked it. Everything else is finite. */
   refills: { berries: 6 * HOUR, raw_fiber: 6 * HOUR, raw_river_fish: 6 * HOUR } as Record<

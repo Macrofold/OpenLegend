@@ -242,7 +242,7 @@ impl MotionOperation {
                 .as_ref()
                 .and_then(|a| a.action.as_ref())
                 .is_some_and(|a| a.evasion.is_some() || a.strike_motion.is_some());
-        cursor.grid = Some(core.state.installed.geometry.travel.clone());
+        cursor.grid = Some(core.state.travel().clone());
         Ok(Self {
             cursor: Some(cursor),
             deferred: false,

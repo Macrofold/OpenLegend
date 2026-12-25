@@ -15,13 +15,21 @@ import type {
 import { isConstructionCampDraft } from '../../construction-scene.js';
 import { CONSTRUCTION_OPERATIONS } from '../../construction-permissions.js';
 import type { BaseBoundaryConfiguration } from './camp-boundaries.js';
-import { validateCraftCatalogue, type CraftCataloguePolicy } from '../../craft-catalogue.js';
+import {
+  validateCraftCatalogue,
+  validMethodVariant,
+  type CraftCataloguePolicy,
+} from '../../craft-catalogue.js';
 import { validateMealPolicy } from '../../body-policy.js';
 import { hasRecordFields, isSafeRecordId } from '../../records.js';
 import { validateSpatialExtent } from '@open-legend/spatial';
 import { validateGatheringPolicy, type GatheringPolicy } from '../../gathering.js';
 import type { StartingGroundReservation } from './landscape.js';
-import { validateHearthShape, type HearthShapeDefinition } from '../../hearths.js';
+import {
+  validateHearthShape,
+  validHearthInputs,
+  type HearthShapeDefinition,
+} from '../../hearths.js';
 import {
   validateWorkBatchPolicy,
   validateWorkRequestPresentation,
@@ -35,16 +43,21 @@ import {
   type RecipeCandidate,
 } from '../../types.js';
 
+/** Who starts out knowing a method: the player and the first residents, or the player alone. */
+const METHOD_LEARNING = ['authored-elementary', 'authored-player'] as const;
+export type MethodLearning = (typeof METHOD_LEARNING)[number];
+const methodLearning = (value: unknown) => METHOD_LEARNING.find((known) => known === value);
+
 export type AuthoredManufactureMethod =
   | {
       definition: FixedTransformDefinition;
-      learning: 'authored-elementary';
+      learning: MethodLearning;
     }
   | {
       id: string;
       revision: number;
       candidate: RecipeCandidate;
-      learning: 'authored-elementary';
+      learning: MethodLearning;
     };
 
 export interface BaseOpeningGeometry {
@@ -124,7 +137,7 @@ export function compileBaseWorkConfiguration(
   };
 }
 export interface AuthoredHearthDefinition extends HearthShapeDefinition {
-  input: { definitionId: string; quantity: number };
+  inputs: Array<{ definitionId: string; quantity: number }>;
 }
 export function compileBaseConstructionConfiguration(value: unknown): {
   materialContributions?: NonNullable<
@@ -182,18 +195,15 @@ export function compileBaseConstructionConfiguration(value: unknown): {
     validateHearthShape(row);
     if (
       ids.has(row.id) ||
-      !hasRecordFields(row.input, ['definitionId', 'quantity']) ||
-      !isSafeRecordId(row.input.definitionId) ||
-      !Number.isSafeInteger(row.input.quantity) ||
-      Number(row.input.quantity) < 1 ||
-      Number(row.input.quantity) > 16
+      !validHearthInputs(row.inputs, (input) =>
+        hasRecordFields(input, ['definitionId', 'quantity']) && isSafeRecordId(input.definitionId)
+          ? input.definitionId
+          : undefined,
+      )
     )
-      throw new Error('Invalid authored placed-fire material or duplicate identity.');
+      throw new Error('Invalid authored material for a placed object, or a duplicate identity.');
     ids.add(row.id);
-    return {
-      ...row,
-      input: { definitionId: row.input.definitionId, quantity: Number(row.input.quantity) },
-    };
+    return { ...row, inputs: structuredClone(row.inputs) as AuthoredHearthDefinition['inputs'] };
   });
   return {
     hearths,
@@ -232,6 +242,18 @@ export function compileBaseConstructionConfiguration(value: unknown): {
       value.coverProfiles,
     ).items,
   };
+}
+/** One authored list can be spread over several files. The compilers below see it whole, so
+ * a repeated id is refused wherever it was written. */
+export function joinAuthoredRows(
+  value: unknown,
+  field: string,
+  rows: readonly unknown[],
+): Record<string, unknown> {
+  const source = value as Record<string, unknown> | null;
+  const own = source?.[field];
+  if (!Array.isArray(own)) throw new Error(`Missing authored rows: ${field}.`);
+  return { ...source, [field]: [...own, ...rows] };
 }
 const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
@@ -527,6 +549,11 @@ export function compileBaseMaterialConfiguration(
       throw new Error('Material revisions must be positive safe integers.');
     return result;
   };
+  const nameForm = (value: unknown) => {
+    const form = (['count', 'plural', 'mass'] as const).find((known) => known === value);
+    if (!form) throw new Error('Unknown authored item name grammar.');
+    return form;
+  };
   return {
     items: value.items.map((row) => {
       if (
@@ -543,9 +570,14 @@ export function compileBaseMaterialConfiguration(
             'properties',
           ],
           [
+            'nameForm',
             'stockShape',
             'equipment',
             'melee',
+            'ammunition',
+            'armor',
+            'contactDefense',
+            'container',
             'icon',
             'gatherLabel',
             'tracksMaterialOrigins',
@@ -575,6 +607,7 @@ export function compileBaseMaterialConfiguration(
         id: row.id,
         version: revision(row.version),
         name: row.name,
+        ...(row.nameForm === undefined ? {} : { nameForm: nameForm(row.nameForm) }),
         description: row.description,
         portable: row.portable,
         packingLoad: number(row.packingLoad),
@@ -632,7 +665,7 @@ export function compileBaseMaterialConfiguration(
           !Array.isArray(equipment.ports) ||
           !equipment.ports.every(isSafeRecordId) ||
           !Array.isArray(equipment.uses) ||
-          !equipment.uses.every((use): use is 'melee' => use === 'melee')
+          !equipment.uses.every((use): use is 'melee' | 'guard' => ['melee', 'guard'].includes(use))
         )
           throw new Error('Invalid selected material equipment.');
         definition.equipment = { ports: equipment.ports, uses: equipment.uses };
@@ -659,6 +692,35 @@ export function compileBaseMaterialConfiguration(
           recoverySeconds: finite(melee.recoverySeconds),
         };
       }
+      if (row.ammunition !== undefined) {
+        const ammunition = row.ammunition;
+        if (
+          !hasRecordFields(ammunition, ['kind', 'damageBonus', 'penetrationPerHarm']) ||
+          (ammunition.kind !== 'arrow' && ammunition.kind !== 'stone')
+        )
+          throw new Error('Invalid selected ammunition.');
+        definition.ammunition = {
+          kind: ammunition.kind,
+          damageBonus: finite(ammunition.damageBonus),
+          penetrationPerHarm: number(ammunition.penetrationPerHarm),
+        };
+      }
+      if (row.container !== undefined) {
+        const container = row.container;
+        if (!hasRecordFields(container, ['capacity', 'maximumDepth']))
+          throw new Error('Invalid selected container.');
+        definition.container = {
+          capacity: revision(container.capacity),
+          maximumDepth: revision(container.maximumDepth),
+        };
+      }
+      // The installed world checks these against its own equipment and body regions.
+      if (row.armor !== undefined)
+        definition.armor = structuredClone(row.armor) as ItemDefinition['armor'];
+      if (row.contactDefense !== undefined)
+        definition.contactDefense = structuredClone(
+          row.contactDefense,
+        ) as ItemDefinition['contactDefense'];
       return { revision: revision(row.revision), definition };
     }),
   };
@@ -682,6 +744,7 @@ export function compileBaseManufactureConfiguration(
     typeof number === 'number' && Number.isSafeInteger(number) && number > 0;
   return {
     methods: value.methods.map((row) => {
+      const learning = methodLearning(row?.learning);
       if (row && typeof row === 'object' && 'kind' in row && row.kind === 'family-candidate') {
         if (
           !hasRecordFields(row, [
@@ -715,7 +778,7 @@ export function compileBaseManufactureConfiguration(
           !row.parameters ||
           typeof row.parameters !== 'object' ||
           Array.isArray(row.parameters) ||
-          row.learning !== 'authored-elementary'
+          !learning
         )
           throw new Error('Invalid authored family method.');
         ids.add(row.id);
@@ -742,7 +805,7 @@ export function compileBaseManufactureConfiguration(
         return {
           id: row.id,
           revision: row.revision,
-          learning: 'authored-elementary' as const,
+          learning,
           candidate: {
             family: { id: row.family.id, version: row.family.version },
             name: row.name,
@@ -754,19 +817,23 @@ export function compileBaseManufactureConfiguration(
         };
       }
       if (
-        !hasRecordFields(row, [
-          'id',
-          'revision',
-          'kind',
-          'implementation',
-          'label',
-          'description',
-          'workSeconds',
-          'inputs',
-          'retainedTools',
-          'outputs',
-          'learning',
-        ]) ||
+        !hasRecordFields(
+          row,
+          [
+            'id',
+            'revision',
+            'kind',
+            'implementation',
+            'label',
+            'description',
+            'workSeconds',
+            'inputs',
+            'retainedTools',
+            'outputs',
+            'learning',
+          ],
+          ['station', 'variant'],
+        ) ||
         !isSafeRecordId(row.id) ||
         ids.has(row.id) ||
         !positive(row.revision) ||
@@ -780,7 +847,9 @@ export function compileBaseManufactureConfiguration(
         !Array.isArray(row.inputs) ||
         !Array.isArray(row.retainedTools) ||
         !Array.isArray(row.outputs) ||
-        row.learning !== 'authored-elementary'
+        (row.station !== undefined && !isSafeRecordId(row.station)) ||
+        (row.variant !== undefined && !validMethodVariant(row.variant)) ||
+        !learning
       )
         throw new Error('Invalid authored manufacture method.');
       ids.add(row.id);
@@ -820,7 +889,7 @@ export function compileBaseManufactureConfiguration(
         return { port: output.port, definitionId: output.item, quantity: output.quantity };
       });
       return {
-        learning: 'authored-elementary' as const,
+        learning,
         definition: {
           id: row.id,
           version: row.revision,
@@ -830,6 +899,8 @@ export function compileBaseManufactureConfiguration(
           inputs,
           retainedTools,
           outputs,
+          station: row.station ?? null,
+          ...(row.variant ? { variant: row.variant } : {}),
         },
       };
     }),

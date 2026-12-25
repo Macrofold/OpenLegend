@@ -450,7 +450,7 @@
     "toolLabel": "Collect with",
     "handsLabel": "Bare hands",
     "automaticToolLabel": "Choose best available once",
-    "help": "Run only the chosen batches. Each checks its own materials and tool. Stop keeps completed goods and spent materials. No other source or tool is substituted; finishing never restarts."
+    "help": "Run only the chosen batches. Each checks its own materials and tool. Stop keeps completed goods and every material not yet used. No other source or tool is substituted; finishing never restarts."
   },
   "meal": {
     "conditionId": "base:chosen-meal",
@@ -473,7 +473,7 @@
     "craft": {
       "id": "base:repeat-craft",
       "label": "Craft a chosen number of batches",
-      "description": "Repeat one known method for a chosen finite count. Each batch spends its own inputs and uses the chosen kept tools. Stop on a blocker; never choose another method or tool.",
+      "description": "Repeat one known method for a chosen finite count. Each batch uses up its own materials when it finishes, and uses the chosen kept tools. Stop on a blocker; never choose another method or tool.",
       "selectionLabel": "Known method"
     },
     "meal": {
@@ -488,16 +488,22 @@
     "allLabel": "All purposes",
     "defaultCategoryId": "tools",
     "categories": [
+      { "id": "tools", "label": "Tools", "icon": "category.tools" },
+      { "id": "weapons", "label": "Weapons", "icon": "category.melee-weapons" },
+      { "id": "armor", "label": "Armor", "icon": "body.outer-torso" },
+      { "id": "storage", "label": "Storage", "icon": "category.containers" },
+      { "id": "materials", "label": "Materials", "icon": "category.materials" },
+      { "id": "jewelry", "label": "Jewelry", "icon": "ui.special" },
+      { "id": "melting", "label": "Melting", "icon": "action.fire" },
       { "id": "food-fire", "label": "Food and fire", "icon": "category.survival" },
-      { "id": "tools", "label": "Tools and carrying", "icon": "category.tools" },
-      { "id": "camp", "label": "Camp components", "icon": "category.materials" }
+      { "id": "camp", "label": "Building parts", "icon": "ui.build" }
     ],
     "rules": [
       { "categoryId": "camp", "kind": "transform", "id": "base:trim-canopy-post" },
       { "categoryId": "camp", "kind": "transform", "id": "base:dress-tall-canopy-post" },
       { "categoryId": "camp", "kind": "transform", "id": "base:weave-roof-mat" },
-      { "categoryId": "camp", "kind": "transform", "id": "base:clean-fibers" },
-      { "categoryId": "camp", "kind": "transform", "id": "base:twist-cord" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:clean-fibers" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:twist-cord" },
       { "categoryId": "camp", "kind": "transform", "id": "base:trim-camp-post" },
       { "categoryId": "camp", "kind": "transform", "id": "base:trim-camp-gate-post" },
       { "categoryId": "camp", "kind": "transform", "id": "base:weave-wattle-panel" },
@@ -505,13 +511,145 @@
       { "categoryId": "camp", "kind": "transform", "id": "base:weave-sliding-gate" },
       { "categoryId": "camp", "kind": "transform", "id": "base:weave-gate-access-panel" },
       { "categoryId": "tools", "kind": "transform", "id": "base:knap-cutting-stone" },
-      { "categoryId": "tools", "kind": "transform", "id": "base:trim-club" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:trim-club" },
       { "categoryId": "tools", "kind": "transform", "id": "base:make-flint-axe" },
       { "categoryId": "tools", "kind": "transform", "id": "base:make-stone-axe" },
       { "categoryId": "tools", "kind": "transform", "id": "base:make-stone-maul" },
       { "categoryId": "food-fire", "kind": "transform", "id": "base:split-pole" },
       { "categoryId": "food-fire", "kind": "family", "id": "base:fishing-line" },
-      { "categoryId": "camp", "kind": "family", "id": "base:cordage" }
+      { "categoryId": "materials", "kind": "family", "id": "base:cordage" },
+      { "categoryId": "weapons", "kind": "family", "id": "base:flex" },
+      { "categoryId": "weapons", "kind": "family", "id": "base:swing" },
+      { "categoryId": "weapons", "kind": "family", "id": "base:arrow" },
+      { "categoryId": "armor", "kind": "family", "id": "base:shield" },
+      { "categoryId": "storage", "kind": "family", "id": "base:woven-container" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:burn-charcoal" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:bake-bricks" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:split-planks" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:tan-leather" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:smelt-bronze" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:smelt-iron" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:smelt-steel" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:smelt-silver" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:smelt-gold" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:smelt-skysteel" },
+      { "categoryId": "materials", "kind": "transform", "id": "base:smelt-orichalcum" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-leather-cap" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-leather-coat" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-leather-leggings" },
+      { "categoryId": "storage", "kind": "transform", "id": "base:make-leather-pack" },
+      { "categoryId": "storage", "kind": "transform", "id": "base:make-wooden-chest" },
+      { "categoryId": "storage", "kind": "transform", "id": "base:make-iron-bound-chest" },
+      { "categoryId": "storage", "kind": "transform", "id": "base:make-clay-jar" },
+      { "categoryId": "jewelry", "kind": "transform", "id": "base:make-silver-earrings" },
+      { "categoryId": "jewelry", "kind": "transform", "id": "base:make-silver-pendant" },
+      { "categoryId": "jewelry", "kind": "transform", "id": "base:make-silver-circlet" },
+      { "categoryId": "jewelry", "kind": "transform", "id": "base:make-gold-earrings" },
+      { "categoryId": "jewelry", "kind": "transform", "id": "base:make-gold-pendant" },
+      { "categoryId": "jewelry", "kind": "transform", "id": "base:make-gold-crown" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-bound-chest" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-silver-circlet" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-gold-crown" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-bronze-axe" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-axe" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-iron-axe" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-axe" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-steel-axe" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-axe" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-skysteel-axe" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-skysteel-axe" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-bronze-pick" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-pick" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-iron-pick" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-pick" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-steel-pick" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-pick" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-skysteel-pick" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-skysteel-pick" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-bronze-hammer" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-hammer" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-iron-hammer" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-hammer" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-steel-hammer" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-hammer" },
+      { "categoryId": "tools", "kind": "transform", "id": "base:make-skysteel-hammer" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-skysteel-hammer" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-bronze-knife" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-iron-knife" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-steel-knife" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-skysteel-knife" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-orichalcum-knife" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-bronze-sword" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-sword" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-iron-sword" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-sword" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-steel-sword" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-sword" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-skysteel-sword" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-skysteel-sword" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-orichalcum-sword" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-orichalcum-sword" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-bronze-spear" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-spear" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-iron-spear" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-spear" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-steel-spear" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-spear" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-skysteel-spear" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-skysteel-spear" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-orichalcum-spear" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-orichalcum-spear" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-bronze-mace" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-mace" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-iron-mace" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-mace" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-steel-mace" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-mace" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-skysteel-mace" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-skysteel-mace" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-bronze-battle-axe" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-battle-axe" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-iron-battle-axe" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-battle-axe" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-steel-battle-axe" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-battle-axe" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-skysteel-battle-axe" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-skysteel-battle-axe" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-bronze-helm" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-helm" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-iron-helm" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-helm" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-steel-helm" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-helm" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-orichalcum-helm" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-orichalcum-helm" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-bronze-breastplate" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-breastplate" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-iron-breastplate" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-breastplate" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-steel-breastplate" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-breastplate" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-orichalcum-breastplate" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-orichalcum-breastplate" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-bronze-greaves" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-greaves" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-iron-greaves" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-greaves" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-steel-greaves" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-greaves" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-orichalcum-greaves" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-orichalcum-greaves" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-bronze-shield" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-bronze-shield" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-iron-shield" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-iron-shield" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-steel-shield" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-steel-shield" },
+      { "categoryId": "armor", "kind": "transform", "id": "base:make-orichalcum-shield" },
+      { "categoryId": "melting", "kind": "transform", "id": "base:melt-orichalcum-shield" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-bronze-arrow" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-iron-arrow" },
+      { "categoryId": "weapons", "kind": "transform", "id": "base:make-steel-arrow" }
     ]
   },
   "methods": [
@@ -525,7 +663,8 @@
         "workSeconds": 48,
         "inputs": [{ "role": "fibers", "definitionId": "raw_fiber", "quantity": 2 }],
         "retainedTools": [],
-        "outputs": [{ "port": "fibers", "definitionId": "prepared_fiber", "quantity": 2 }]
+        "outputs": [{ "port": "fibers", "definitionId": "prepared_fiber", "quantity": 2 }],
+        "station": null
       }
     },
     {
@@ -537,8 +676,21 @@
         "description": "Shape one flint piece into a cutting stone with a kept stone hammer.",
         "workSeconds": 90,
         "inputs": [{ "role": "flint", "definitionId": "knappable_flint", "quantity": 1 }],
-        "retainedTools": [{ "role": "hammer", "quantity": 1, "allowedDefinitionIds": ["stone"] }],
-        "outputs": [{ "port": "cutter", "definitionId": "stone_tool", "quantity": 1 }]
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "cutter", "definitionId": "stone_tool", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -554,10 +706,25 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
-        "outputs": [{ "port": "club", "definitionId": "wooden_club", "quantity": 1 }]
+        "outputs": [{ "port": "club", "definitionId": "wooden_club", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -573,8 +740,21 @@
           { "role": "handle", "definitionId": "wood", "quantity": 1 },
           { "role": "binding", "definitionId": "cord", "quantity": 1 }
         ],
-        "retainedTools": [{ "role": "hammer", "quantity": 1, "allowedDefinitionIds": ["stone"] }],
-        "outputs": [{ "port": "axe", "definitionId": "flint_axe", "quantity": 1 }]
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "axe", "definitionId": "flint_axe", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -590,8 +770,21 @@
           { "role": "handle", "definitionId": "wood", "quantity": 1 },
           { "role": "binding", "definitionId": "cord", "quantity": 1 }
         ],
-        "retainedTools": [{ "role": "hammer", "quantity": 1, "allowedDefinitionIds": ["stone"] }],
-        "outputs": [{ "port": "axe", "definitionId": "stone_axe", "quantity": 1 }]
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "axe", "definitionId": "stone_axe", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -608,7 +801,8 @@
           { "role": "binding", "definitionId": "cord", "quantity": 2 }
         ],
         "retainedTools": [],
-        "outputs": [{ "port": "maul", "definitionId": "stone_maul", "quantity": 1 }]
+        "outputs": [{ "port": "maul", "definitionId": "stone_maul", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -621,7 +815,8 @@
         "workSeconds": 60,
         "inputs": [{ "role": "pole", "definitionId": "straight_pole", "quantity": 1 }],
         "retainedTools": [],
-        "outputs": [{ "port": "wood", "definitionId": "wood", "quantity": 2 }]
+        "outputs": [{ "port": "wood", "definitionId": "wood", "quantity": 2 }],
+        "station": null
       }
     },
     {
@@ -634,7 +829,8 @@
         "workSeconds": 60,
         "inputs": [{ "role": "fibers", "definitionId": "prepared_fiber", "quantity": 2 }],
         "retainedTools": [],
-        "outputs": [{ "port": "cord", "definitionId": "cord", "quantity": 1 }]
+        "outputs": [{ "port": "cord", "definitionId": "cord", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -704,10 +900,25 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
-        "outputs": [{ "port": "post", "definitionId": "canopy_post", "quantity": 1 }]
+        "outputs": [{ "port": "post", "definitionId": "canopy_post", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -723,10 +934,25 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
-        "outputs": [{ "port": "post", "definitionId": "canopy_tall_post", "quantity": 1 }]
+        "outputs": [{ "port": "post", "definitionId": "canopy_tall_post", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -742,7 +968,8 @@
           { "role": "bindings", "definitionId": "cord", "quantity": 2 }
         ],
         "retainedTools": [],
-        "outputs": [{ "port": "mat", "definitionId": "reed_mat", "quantity": 1 }]
+        "outputs": [{ "port": "mat", "definitionId": "reed_mat", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -758,13 +985,28 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
         "outputs": [
           { "port": "part", "definitionId": "camp_post", "quantity": 1 },
           { "port": "offcut", "definitionId": "wood", "quantity": 1 }
-        ]
+        ],
+        "station": null
       }
     },
     {
@@ -780,10 +1022,25 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
-        "outputs": [{ "port": "part", "definitionId": "camp_gate_post", "quantity": 1 }]
+        "outputs": [{ "port": "part", "definitionId": "camp_gate_post", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -802,10 +1059,25 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
-        "outputs": [{ "port": "part", "definitionId": "woven_wattle_panel", "quantity": 1 }]
+        "outputs": [{ "port": "part", "definitionId": "woven_wattle_panel", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -821,10 +1093,25 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
-        "outputs": [{ "port": "part", "definitionId": "gate_rail", "quantity": 1 }]
+        "outputs": [{ "port": "part", "definitionId": "gate_rail", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -843,10 +1130,25 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
-        "outputs": [{ "port": "part", "definitionId": "sliding_wattle_gate", "quantity": 1 }]
+        "outputs": [{ "port": "part", "definitionId": "sliding_wattle_gate", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -865,10 +1167,25 @@
           {
             "role": "cutting-tool",
             "quantity": 1,
-            "allowedDefinitionIds": ["stone_tool", "knife", "flint_axe", "stone_axe"]
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
           }
         ],
-        "outputs": [{ "port": "part", "definitionId": "woven_gate_parking_panel", "quantity": 1 }]
+        "outputs": [{ "port": "part", "definitionId": "woven_gate_parking_panel", "quantity": 1 }],
+        "station": null
       }
     },
     {
@@ -893,6 +1210,3053 @@
             "version": 1,
             "digest": "h8rpbv"
           }
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:burn-charcoal",
+        "version": 1,
+        "name": "Burn charcoal",
+        "description": "Burn wood slowly in a kiln until only charcoal is left.",
+        "workSeconds": 240,
+        "inputs": [{ "role": "wood", "definitionId": "wood", "quantity": 6 }],
+        "retainedTools": [],
+        "outputs": [{ "port": "charcoal", "definitionId": "charcoal", "quantity": 4 }],
+        "station": "base:kiln"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:bake-bricks",
+        "version": 1,
+        "name": "Bake bricks",
+        "description": "Shape clay into bricks and bake them hard.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "clay", "definitionId": "clay", "quantity": 4 },
+          { "role": "fuel", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bricks", "definitionId": "brick", "quantity": 4 }],
+        "station": "base:kiln"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:split-planks",
+        "version": 1,
+        "name": "Split planks",
+        "description": "Split a straight pole into flat boards with a kept cutting tool.",
+        "workSeconds": 60,
+        "inputs": [{ "role": "pole", "definitionId": "straight_pole", "quantity": 1 }],
+        "retainedTools": [
+          {
+            "role": "cutting-tool",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone_tool",
+              "knife",
+              "flint_axe",
+              "stone_axe",
+              "bronze_axe",
+              "iron_axe",
+              "steel_axe",
+              "skysteel_axe",
+              "bronze_knife",
+              "iron_knife",
+              "steel_knife",
+              "skysteel_knife",
+              "orichalcum_knife"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "planks", "definitionId": "plank", "quantity": 2 }],
+        "station": "base:workbench"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:tan-leather",
+        "version": 1,
+        "name": "Tan leather",
+        "description": "Stretch a hide on the rack and tan it with bark.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "hide", "definitionId": "hide", "quantity": 1 },
+          { "role": "bark", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "leather", "definitionId": "leather", "quantity": 3 }],
+        "station": "base:tanning-rack"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:smelt-bronze",
+        "version": 1,
+        "name": "Smelt bronze",
+        "description": "Melt copper and a little tin together to make bronze.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "copper", "definitionId": "copper_ore", "quantity": 3 },
+          { "role": "tin", "definitionId": "tin_ore", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 2 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 4 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:smelt-iron",
+        "version": 1,
+        "name": "Smelt iron",
+        "description": "Melt iron out of its ore. It takes plenty of charcoal.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "ore", "definitionId": "iron_ore", "quantity": 4 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 4 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 4 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:smelt-steel",
+        "version": 1,
+        "name": "Smelt steel",
+        "description": "Heat iron again with charcoal until it turns to steel.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "iron", "definitionId": "iron_bar", "quantity": 2 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 2 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:smelt-silver",
+        "version": 1,
+        "name": "Smelt silver",
+        "description": "Melt silver out of its ore for jewelry.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "ore", "definitionId": "silver_ore", "quantity": 3 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "silver_bar", "quantity": 3 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:smelt-gold",
+        "version": 1,
+        "name": "Smelt gold",
+        "description": "Melt gold out of its ore, for jewelry and for orichalcum.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "ore", "definitionId": "gold_ore", "quantity": 3 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "gold_bar", "quantity": 3 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:smelt-skysteel",
+        "version": 1,
+        "name": "Smelt skysteel",
+        "description": "Melt star iron into steel. Nothing takes a keener edge.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "star", "definitionId": "star_iron", "quantity": 1 },
+          { "role": "steel", "definitionId": "steel_bar", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 2 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:smelt-orichalcum",
+        "version": 1,
+        "name": "Smelt orichalcum",
+        "description": "Melt mountain copper with gold. It is light, and very hard to break.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "ore", "definitionId": "mountain_copper_ore", "quantity": 2 },
+          { "role": "gold", "definitionId": "gold_bar", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 2 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "orichalcum_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-leather-cap",
+        "version": 1,
+        "name": "Make a leather cap",
+        "description": "Sew a light cap that protects your head a little.",
+        "workSeconds": 180,
+        "inputs": [{ "role": "leather", "definitionId": "leather", "quantity": 1 }],
+        "retainedTools": [],
+        "outputs": [{ "port": "cap", "definitionId": "leather_cap", "quantity": 1 }],
+        "station": "base:workbench"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-leather-coat",
+        "version": 1,
+        "name": "Make a leather coat",
+        "description": "Sew a thick coat that protects your chest, belly and hips a little.",
+        "workSeconds": 300,
+        "inputs": [{ "role": "leather", "definitionId": "leather", "quantity": 3 }],
+        "retainedTools": [],
+        "outputs": [{ "port": "coat", "definitionId": "leather_coat", "quantity": 1 }],
+        "station": "base:workbench"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-leather-leggings",
+        "version": 1,
+        "name": "Make leather leggings",
+        "description": "Sew leggings that protect your legs and feet a little.",
+        "workSeconds": 240,
+        "inputs": [{ "role": "leather", "definitionId": "leather", "quantity": 2 }],
+        "retainedTools": [],
+        "outputs": [{ "port": "leggings", "definitionId": "leather_leggings", "quantity": 1 }],
+        "station": "base:workbench"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-leather-pack",
+        "version": 1,
+        "name": "Make a leather pack",
+        "description": "Sew a roomy pack that holds more than a woven bag.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "leather", "definitionId": "leather", "quantity": 3 },
+          { "role": "strap", "definitionId": "cord", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "pack", "definitionId": "leather_pack", "quantity": 1 }],
+        "station": "base:workbench"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-wooden-chest",
+        "version": 1,
+        "name": "Make a wooden chest",
+        "description": "Join planks into a chest for keeping things in one place.",
+        "workSeconds": 300,
+        "inputs": [{ "role": "boards", "definitionId": "plank", "quantity": 8 }],
+        "retainedTools": [],
+        "outputs": [{ "port": "chest", "definitionId": "wooden_chest", "quantity": 1 }],
+        "station": "base:workbench"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-bound-chest",
+        "version": 1,
+        "name": "Make an iron-bound chest",
+        "description": "Bind a great chest with iron, to hold far more than a wooden one.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "boards", "definitionId": "plank", "quantity": 8 },
+          { "role": "bands", "definitionId": "iron_bar", "quantity": 2 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "chest", "definitionId": "iron_bound_chest", "quantity": 1 }],
+        "station": "base:workbench"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-clay-jar",
+        "version": 1,
+        "name": "Make a clay jar",
+        "description": "Shape a lidded jar and bake it hard.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "clay", "definitionId": "clay", "quantity": 3 },
+          { "role": "fuel", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "jar", "definitionId": "clay_jar", "quantity": 1 }],
+        "station": "base:kiln"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-silver-earrings",
+        "version": 1,
+        "name": "Make silver earrings",
+        "description": "Shape silver into bright earrings that suit anyone.",
+        "workSeconds": 180,
+        "inputs": [{ "role": "silver", "definitionId": "silver_bar", "quantity": 1 }],
+        "retainedTools": [],
+        "outputs": [{ "port": "jewelry", "definitionId": "silver_earrings", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-silver-pendant",
+        "version": 1,
+        "name": "Make a silver pendant",
+        "description": "Shape a silver pendant and hang it on a cord.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "silver", "definitionId": "silver_bar", "quantity": 1 },
+          { "role": "cord", "definitionId": "cord", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "jewelry", "definitionId": "silver_pendant", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-silver-circlet",
+        "version": 1,
+        "name": "Make a silver circlet",
+        "description": "Shape a slender silver band for the brow and set it with a crystal.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "silver", "definitionId": "silver_bar", "quantity": 2 },
+          { "role": "stone", "definitionId": "crystal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "jewelry", "definitionId": "silver_circlet", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-gold-earrings",
+        "version": 1,
+        "name": "Make gold earrings",
+        "description": "Shape gold into earrings that catch the light.",
+        "workSeconds": 180,
+        "inputs": [{ "role": "gold", "definitionId": "gold_bar", "quantity": 1 }],
+        "retainedTools": [],
+        "outputs": [{ "port": "jewelry", "definitionId": "gold_earrings", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-gold-pendant",
+        "version": 1,
+        "name": "Make a gold pendant",
+        "description": "Shape a gold pendant, set it with a crystal and hang it on a cord.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "gold", "definitionId": "gold_bar", "quantity": 1 },
+          { "role": "stone", "definitionId": "crystal", "quantity": 1 },
+          { "role": "cord", "definitionId": "cord", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "jewelry", "definitionId": "gold_pendant", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-gold-crown",
+        "version": 1,
+        "name": "Make a gold crown",
+        "description": "Shape a heavy gold crown and set it with crystals.",
+        "workSeconds": 480,
+        "inputs": [
+          { "role": "gold", "definitionId": "gold_bar", "quantity": 4 },
+          { "role": "stone", "definitionId": "crystal", "quantity": 2 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "jewelry", "definitionId": "gold_crown", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-bound-chest",
+        "version": 1,
+        "name": "Melt an iron-bound chest",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_bound_chest", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-silver-circlet",
+        "version": 1,
+        "name": "Melt a silver circlet",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "silver_circlet", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "silver_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-gold-crown",
+        "version": 1,
+        "name": "Melt a gold crown",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "gold_crown", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "gold_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-axe",
+        "version": 1,
+        "name": "Make a bronze axe",
+        "description": "An axe for felling trees, splitting wood and cutting. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "axe", "definitionId": "bronze_axe", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "axe",
+          "shapeName": "Axe",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-axe",
+        "version": 1,
+        "name": "Melt a bronze axe",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_axe", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-axe",
+        "version": 1,
+        "name": "Make an iron axe",
+        "description": "An axe for felling trees, splitting wood and cutting. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "axe", "definitionId": "iron_axe", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "axe",
+          "shapeName": "Axe",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-axe",
+        "version": 1,
+        "name": "Melt an iron axe",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_axe", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-axe",
+        "version": 1,
+        "name": "Make a steel axe",
+        "description": "An axe for felling trees, splitting wood and cutting. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "axe", "definitionId": "steel_axe", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "axe",
+          "shapeName": "Axe",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-axe",
+        "version": 1,
+        "name": "Melt a steel axe",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_axe", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-skysteel-axe",
+        "version": 1,
+        "name": "Make a skysteel axe",
+        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "axe", "definitionId": "skysteel_axe", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "axe",
+          "shapeName": "Axe",
+          "material": "skysteel",
+          "materialName": "Skysteel",
+          "order": 3
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-skysteel-axe",
+        "version": 1,
+        "name": "Melt a skysteel axe",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "skysteel_axe", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-pick",
+        "version": 1,
+        "name": "Make a bronze pick",
+        "description": "A pick for breaking ore out of hard rock. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "pick", "definitionId": "bronze_pick", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "pick",
+          "shapeName": "Pick",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-pick",
+        "version": 1,
+        "name": "Melt a bronze pick",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_pick", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-pick",
+        "version": 1,
+        "name": "Make an iron pick",
+        "description": "A pick for breaking ore out of hard rock. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "pick", "definitionId": "iron_pick", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "pick",
+          "shapeName": "Pick",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-pick",
+        "version": 1,
+        "name": "Melt an iron pick",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_pick", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-pick",
+        "version": 1,
+        "name": "Make a steel pick",
+        "description": "A pick for breaking ore out of hard rock. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "pick", "definitionId": "steel_pick", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "pick",
+          "shapeName": "Pick",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-pick",
+        "version": 1,
+        "name": "Melt a steel pick",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_pick", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-skysteel-pick",
+        "version": 1,
+        "name": "Make a skysteel pick",
+        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "pick", "definitionId": "skysteel_pick", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "pick",
+          "shapeName": "Pick",
+          "material": "skysteel",
+          "materialName": "Skysteel",
+          "order": 3
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-skysteel-pick",
+        "version": 1,
+        "name": "Melt a skysteel pick",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "skysteel_pick", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-hammer",
+        "version": 1,
+        "name": "Make a bronze hammer",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "hammer", "definitionId": "bronze_hammer", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "hammer",
+          "shapeName": "Hammer",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-hammer",
+        "version": 1,
+        "name": "Melt a bronze hammer",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_hammer", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-hammer",
+        "version": 1,
+        "name": "Make an iron hammer",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "hammer", "definitionId": "iron_hammer", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "hammer",
+          "shapeName": "Hammer",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-hammer",
+        "version": 1,
+        "name": "Melt an iron hammer",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_hammer", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-hammer",
+        "version": 1,
+        "name": "Make a steel hammer",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "hammer", "definitionId": "steel_hammer", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "hammer",
+          "shapeName": "Hammer",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-hammer",
+        "version": 1,
+        "name": "Melt a steel hammer",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_hammer", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-skysteel-hammer",
+        "version": 1,
+        "name": "Make a skysteel hammer",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "hammer", "definitionId": "skysteel_hammer", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "hammer",
+          "shapeName": "Hammer",
+          "material": "skysteel",
+          "materialName": "Skysteel",
+          "order": 3
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-skysteel-hammer",
+        "version": 1,
+        "name": "Melt a skysteel hammer",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "skysteel_hammer", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-knife",
+        "version": 1,
+        "name": "Make a bronze knife",
+        "description": "A quick knife that also does any cutting job. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 1 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "knife", "definitionId": "bronze_knife", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "knife",
+          "shapeName": "Knife",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-knife",
+        "version": 1,
+        "name": "Make an iron knife",
+        "description": "A quick knife that also does any cutting job. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 1 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "knife", "definitionId": "iron_knife", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "knife",
+          "shapeName": "Knife",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-knife",
+        "version": 1,
+        "name": "Make a steel knife",
+        "description": "A quick knife that also does any cutting job. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 1 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "knife", "definitionId": "steel_knife", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "knife",
+          "shapeName": "Knife",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-skysteel-knife",
+        "version": 1,
+        "name": "Make a skysteel knife",
+        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "bars", "definitionId": "skysteel_bar", "quantity": 1 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "knife", "definitionId": "skysteel_knife", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "knife",
+          "shapeName": "Knife",
+          "material": "skysteel",
+          "materialName": "Skysteel",
+          "order": 3
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-orichalcum-knife",
+        "version": 1,
+        "name": "Make an orichalcum knife",
+        "description": "A quick knife that also does any cutting job. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "bars", "definitionId": "orichalcum_bar", "quantity": 1 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "knife", "definitionId": "orichalcum_knife", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "knife",
+          "shapeName": "Knife",
+          "material": "orichalcum",
+          "materialName": "Orichalcum",
+          "order": 4
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-sword",
+        "version": 1,
+        "name": "Make a bronze sword",
+        "description": "A one-handed sword that leaves room for a shield. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 3 },
+          { "role": "grip", "definitionId": "leather", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "sword", "definitionId": "bronze_sword", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "sword",
+          "shapeName": "Sword",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-sword",
+        "version": 1,
+        "name": "Melt a bronze sword",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_sword", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-sword",
+        "version": 1,
+        "name": "Make an iron sword",
+        "description": "A one-handed sword that leaves room for a shield. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 3 },
+          { "role": "grip", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "sword", "definitionId": "iron_sword", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "sword",
+          "shapeName": "Sword",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-sword",
+        "version": 1,
+        "name": "Melt an iron sword",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_sword", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-sword",
+        "version": 1,
+        "name": "Make a steel sword",
+        "description": "A one-handed sword that leaves room for a shield. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 3 },
+          { "role": "grip", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "sword", "definitionId": "steel_sword", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "sword",
+          "shapeName": "Sword",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-sword",
+        "version": 1,
+        "name": "Melt a steel sword",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_sword", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-skysteel-sword",
+        "version": 1,
+        "name": "Make a skysteel sword",
+        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "skysteel_bar", "quantity": 3 },
+          { "role": "grip", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "sword", "definitionId": "skysteel_sword", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "sword",
+          "shapeName": "Sword",
+          "material": "skysteel",
+          "materialName": "Skysteel",
+          "order": 3
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-skysteel-sword",
+        "version": 1,
+        "name": "Melt a skysteel sword",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "skysteel_sword", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-orichalcum-sword",
+        "version": 1,
+        "name": "Make an orichalcum sword",
+        "description": "A one-handed sword that leaves room for a shield. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "orichalcum_bar", "quantity": 3 },
+          { "role": "grip", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "sword", "definitionId": "orichalcum_sword", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "sword",
+          "shapeName": "Sword",
+          "material": "orichalcum",
+          "materialName": "Orichalcum",
+          "order": 4
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-orichalcum-sword",
+        "version": 1,
+        "name": "Melt an orichalcum sword",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "orichalcum_sword", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "orichalcum_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-spear",
+        "version": 1,
+        "name": "Make a bronze spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 2 },
+          { "role": "shaft", "definitionId": "straight_pole", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "spear", "definitionId": "bronze_spear", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "spear",
+          "shapeName": "Spear",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-spear",
+        "version": 1,
+        "name": "Melt a bronze spear",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_spear", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-spear",
+        "version": 1,
+        "name": "Make an iron spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 2 },
+          { "role": "shaft", "definitionId": "straight_pole", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "spear", "definitionId": "iron_spear", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "spear",
+          "shapeName": "Spear",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-spear",
+        "version": 1,
+        "name": "Melt an iron spear",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_spear", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-spear",
+        "version": 1,
+        "name": "Make a steel spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 2 },
+          { "role": "shaft", "definitionId": "straight_pole", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "spear", "definitionId": "steel_spear", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "spear",
+          "shapeName": "Spear",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-spear",
+        "version": 1,
+        "name": "Melt a steel spear",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_spear", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-skysteel-spear",
+        "version": 1,
+        "name": "Make a skysteel spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "skysteel_bar", "quantity": 2 },
+          { "role": "shaft", "definitionId": "straight_pole", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "spear", "definitionId": "skysteel_spear", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "spear",
+          "shapeName": "Spear",
+          "material": "skysteel",
+          "materialName": "Skysteel",
+          "order": 3
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-skysteel-spear",
+        "version": 1,
+        "name": "Melt a skysteel spear",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "skysteel_spear", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-orichalcum-spear",
+        "version": 1,
+        "name": "Make an orichalcum spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "orichalcum_bar", "quantity": 2 },
+          { "role": "shaft", "definitionId": "straight_pole", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "spear", "definitionId": "orichalcum_spear", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "spear",
+          "shapeName": "Spear",
+          "material": "orichalcum",
+          "materialName": "Orichalcum",
+          "order": 4
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-orichalcum-spear",
+        "version": 1,
+        "name": "Melt an orichalcum spear",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "orichalcum_spear", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "orichalcum_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-mace",
+        "version": 1,
+        "name": "Make a bronze mace",
+        "description": "A heavy mace that hurts even through armor. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 3 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "mace", "definitionId": "bronze_mace", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "mace",
+          "shapeName": "Mace",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-mace",
+        "version": 1,
+        "name": "Melt a bronze mace",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_mace", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-mace",
+        "version": 1,
+        "name": "Make an iron mace",
+        "description": "A heavy mace that hurts even through armor. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 3 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "mace", "definitionId": "iron_mace", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "mace",
+          "shapeName": "Mace",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-mace",
+        "version": 1,
+        "name": "Melt an iron mace",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_mace", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-mace",
+        "version": 1,
+        "name": "Make a steel mace",
+        "description": "A heavy mace that hurts even through armor. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 3 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "mace", "definitionId": "steel_mace", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "mace",
+          "shapeName": "Mace",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-mace",
+        "version": 1,
+        "name": "Melt a steel mace",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_mace", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-skysteel-mace",
+        "version": 1,
+        "name": "Make a skysteel mace",
+        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "skysteel_bar", "quantity": 3 },
+          { "role": "handle", "definitionId": "wood", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "mace", "definitionId": "skysteel_mace", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "mace",
+          "shapeName": "Mace",
+          "material": "skysteel",
+          "materialName": "Skysteel",
+          "order": 3
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-skysteel-mace",
+        "version": 1,
+        "name": "Melt a skysteel mace",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "skysteel_mace", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-battle-axe",
+        "version": 1,
+        "name": "Make a bronze battle-axe",
+        "description": "A two-handed axe made for one hard blow. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 4 },
+          { "role": "handle", "definitionId": "straight_pole", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "battle-axe", "definitionId": "bronze_battle_axe", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "battle_axe",
+          "shapeName": "Battle-axe",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-battle-axe",
+        "version": 1,
+        "name": "Melt a bronze battle-axe",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_battle_axe", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-battle-axe",
+        "version": 1,
+        "name": "Make an iron battle-axe",
+        "description": "A two-handed axe made for one hard blow. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 4 },
+          { "role": "handle", "definitionId": "straight_pole", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "battle-axe", "definitionId": "iron_battle_axe", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "battle_axe",
+          "shapeName": "Battle-axe",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-battle-axe",
+        "version": 1,
+        "name": "Melt an iron battle-axe",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_battle_axe", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-battle-axe",
+        "version": 1,
+        "name": "Make a steel battle-axe",
+        "description": "A two-handed axe made for one hard blow. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 4 },
+          { "role": "handle", "definitionId": "straight_pole", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "battle-axe", "definitionId": "steel_battle_axe", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "battle_axe",
+          "shapeName": "Battle-axe",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-battle-axe",
+        "version": 1,
+        "name": "Melt a steel battle-axe",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_battle_axe", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-skysteel-battle-axe",
+        "version": 1,
+        "name": "Make a skysteel battle-axe",
+        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "bars", "definitionId": "skysteel_bar", "quantity": 4 },
+          { "role": "handle", "definitionId": "straight_pole", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "battle-axe", "definitionId": "skysteel_battle_axe", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "battle_axe",
+          "shapeName": "Battle-axe",
+          "material": "skysteel",
+          "materialName": "Skysteel",
+          "order": 3
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-skysteel-battle-axe",
+        "version": 1,
+        "name": "Melt a skysteel battle-axe",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "skysteel_battle_axe", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "skysteel_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-helm",
+        "version": 1,
+        "name": "Make a bronze helm",
+        "description": "A helm that protects your head. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 3 },
+          { "role": "padding", "definitionId": "leather", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "helm", "definitionId": "bronze_helm", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "helm",
+          "shapeName": "Helm",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-helm",
+        "version": 1,
+        "name": "Melt a bronze helm",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_helm", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-helm",
+        "version": 1,
+        "name": "Make an iron helm",
+        "description": "A helm that protects your head. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 3 },
+          { "role": "padding", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "helm", "definitionId": "iron_helm", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "helm",
+          "shapeName": "Helm",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-helm",
+        "version": 1,
+        "name": "Melt an iron helm",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_helm", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-helm",
+        "version": 1,
+        "name": "Make a steel helm",
+        "description": "A helm that protects your head. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 3 },
+          { "role": "padding", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "helm", "definitionId": "steel_helm", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "helm",
+          "shapeName": "Helm",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-helm",
+        "version": 1,
+        "name": "Melt a steel helm",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_helm", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-orichalcum-helm",
+        "version": 1,
+        "name": "Make an orichalcum helm",
+        "description": "A helm that protects your head. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "orichalcum_bar", "quantity": 3 },
+          { "role": "padding", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "helm", "definitionId": "orichalcum_helm", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "helm",
+          "shapeName": "Helm",
+          "material": "orichalcum",
+          "materialName": "Orichalcum",
+          "order": 4
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-orichalcum-helm",
+        "version": 1,
+        "name": "Melt an orichalcum helm",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "orichalcum_helm", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "orichalcum_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-breastplate",
+        "version": 1,
+        "name": "Make a bronze breastplate",
+        "description": "A breastplate that protects your chest, belly and hips. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 480,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 6 },
+          { "role": "straps", "definitionId": "leather", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "breastplate", "definitionId": "bronze_breastplate", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "breastplate",
+          "shapeName": "Breastplate",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-breastplate",
+        "version": 1,
+        "name": "Melt a bronze breastplate",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_breastplate", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 3 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-breastplate",
+        "version": 1,
+        "name": "Make an iron breastplate",
+        "description": "A breastplate that protects your chest, belly and hips. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 480,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 6 },
+          { "role": "straps", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "breastplate", "definitionId": "iron_breastplate", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "breastplate",
+          "shapeName": "Breastplate",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-breastplate",
+        "version": 1,
+        "name": "Melt an iron breastplate",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_breastplate", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 3 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-breastplate",
+        "version": 1,
+        "name": "Make a steel breastplate",
+        "description": "A breastplate that protects your chest, belly and hips. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 480,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 6 },
+          { "role": "straps", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "breastplate", "definitionId": "steel_breastplate", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "breastplate",
+          "shapeName": "Breastplate",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-breastplate",
+        "version": 1,
+        "name": "Melt a steel breastplate",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_breastplate", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 3 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-orichalcum-breastplate",
+        "version": 1,
+        "name": "Make an orichalcum breastplate",
+        "description": "A breastplate that protects your chest, belly and hips. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "workSeconds": 480,
+        "inputs": [
+          { "role": "bars", "definitionId": "orichalcum_bar", "quantity": 6 },
+          { "role": "straps", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [
+          { "port": "breastplate", "definitionId": "orichalcum_breastplate", "quantity": 1 }
+        ],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "breastplate",
+          "shapeName": "Breastplate",
+          "material": "orichalcum",
+          "materialName": "Orichalcum",
+          "order": 4
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-orichalcum-breastplate",
+        "version": 1,
+        "name": "Melt an orichalcum breastplate",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "orichalcum_breastplate", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "orichalcum_bar", "quantity": 3 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-greaves",
+        "version": 1,
+        "name": "Make bronze greaves",
+        "description": "Greaves that protect your legs and feet. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 4 },
+          { "role": "straps", "definitionId": "leather", "quantity": 1 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "greaves", "definitionId": "bronze_greaves", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "greaves",
+          "shapeName": "Greaves",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-greaves",
+        "version": 1,
+        "name": "Melt bronze greaves",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_greaves", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-greaves",
+        "version": 1,
+        "name": "Make iron greaves",
+        "description": "Greaves that protect your legs and feet. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 4 },
+          { "role": "straps", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "greaves", "definitionId": "iron_greaves", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "greaves",
+          "shapeName": "Greaves",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-greaves",
+        "version": 1,
+        "name": "Melt iron greaves",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_greaves", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-greaves",
+        "version": 1,
+        "name": "Make steel greaves",
+        "description": "Greaves that protect your legs and feet. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 4 },
+          { "role": "straps", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "greaves", "definitionId": "steel_greaves", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "greaves",
+          "shapeName": "Greaves",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-greaves",
+        "version": 1,
+        "name": "Melt steel greaves",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_greaves", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-orichalcum-greaves",
+        "version": 1,
+        "name": "Make orichalcum greaves",
+        "description": "Greaves that protect your legs and feet. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "workSeconds": 360,
+        "inputs": [
+          { "role": "bars", "definitionId": "orichalcum_bar", "quantity": 4 },
+          { "role": "straps", "definitionId": "leather", "quantity": 1 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "greaves", "definitionId": "orichalcum_greaves", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "greaves",
+          "shapeName": "Greaves",
+          "material": "orichalcum",
+          "materialName": "Orichalcum",
+          "order": 4
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-orichalcum-greaves",
+        "version": 1,
+        "name": "Melt orichalcum greaves",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "orichalcum_greaves", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "orichalcum_bar", "quantity": 2 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-shield",
+        "version": 1,
+        "name": "Make a bronze shield",
+        "description": "A metal-faced shield for guarding against blows from the front. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 3 },
+          { "role": "board", "definitionId": "plank", "quantity": 3 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "shield", "definitionId": "bronze_shield", "quantity": 1 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "shield",
+          "shapeName": "Shield",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-bronze-shield",
+        "version": 1,
+        "name": "Melt a bronze shield",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "bronze_shield", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "bronze_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-shield",
+        "version": 1,
+        "name": "Make an iron shield",
+        "description": "A metal-faced shield for guarding against blows from the front. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 3 },
+          { "role": "board", "definitionId": "plank", "quantity": 3 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "shield", "definitionId": "iron_shield", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "shield",
+          "shapeName": "Shield",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-iron-shield",
+        "version": 1,
+        "name": "Melt an iron shield",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "iron_shield", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "iron_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-shield",
+        "version": 1,
+        "name": "Make a steel shield",
+        "description": "A metal-faced shield for guarding against blows from the front. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 3 },
+          { "role": "board", "definitionId": "plank", "quantity": 3 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "shield", "definitionId": "steel_shield", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "shield",
+          "shapeName": "Shield",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-steel-shield",
+        "version": 1,
+        "name": "Melt a steel shield",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "steel_shield", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "steel_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-orichalcum-shield",
+        "version": 1,
+        "name": "Make an orichalcum shield",
+        "description": "A metal-faced shield for guarding against blows from the front. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "workSeconds": 300,
+        "inputs": [
+          { "role": "bars", "definitionId": "orichalcum_bar", "quantity": 3 },
+          { "role": "board", "definitionId": "plank", "quantity": 3 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "shield", "definitionId": "orichalcum_shield", "quantity": 1 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "shield",
+          "shapeName": "Shield",
+          "material": "orichalcum",
+          "materialName": "Orichalcum",
+          "order": 4
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:melt-orichalcum-shield",
+        "version": 1,
+        "name": "Melt an orichalcum shield",
+        "description": "You get back some of the metal. Anything else it was made of is lost.",
+        "workSeconds": 180,
+        "inputs": [
+          { "role": "gear", "definitionId": "orichalcum_shield", "quantity": 1 },
+          { "role": "fuel", "definitionId": "charcoal", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "bars", "definitionId": "orichalcum_bar", "quantity": 1 }],
+        "station": "base:furnace"
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-bronze-arrow",
+        "version": 1,
+        "name": "Make bronze arrows",
+        "description": "An arrow for any bow. Bronze is warm brown-gold and the easiest metal to work.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "bronze_bar", "quantity": 1 },
+          { "role": "shaft", "definitionId": "wood", "quantity": 4 },
+          { "role": "fletching", "definitionId": "prepared_fiber", "quantity": 4 },
+          { "role": "mold", "definitionId": "clay", "quantity": 1 }
+        ],
+        "retainedTools": [],
+        "outputs": [{ "port": "arrow", "definitionId": "bronze_arrow", "quantity": 8 }],
+        "station": "base:furnace",
+        "variant": {
+          "shape": "arrow",
+          "shapeName": "Arrows",
+          "material": "bronze",
+          "materialName": "Bronze",
+          "order": 0
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-iron-arrow",
+        "version": 1,
+        "name": "Make iron arrows",
+        "description": "An arrow for any bow. Iron is dark gray, and harder than bronze.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "iron_bar", "quantity": 1 },
+          { "role": "shaft", "definitionId": "wood", "quantity": 4 },
+          { "role": "fletching", "definitionId": "prepared_fiber", "quantity": 4 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "arrow", "definitionId": "iron_arrow", "quantity": 8 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "arrow",
+          "shapeName": "Arrows",
+          "material": "iron",
+          "materialName": "Iron",
+          "order": 1
+        }
+      }
+    },
+    {
+      "learning": "authored-player",
+      "definition": {
+        "id": "base:make-steel-arrow",
+        "version": 1,
+        "name": "Make steel arrows",
+        "description": "An arrow for any bow. Steel is bright gray, and better than iron at every job.",
+        "workSeconds": 240,
+        "inputs": [
+          { "role": "bars", "definitionId": "steel_bar", "quantity": 1 },
+          { "role": "shaft", "definitionId": "wood", "quantity": 4 },
+          { "role": "fletching", "definitionId": "prepared_fiber", "quantity": 4 }
+        ],
+        "retainedTools": [
+          {
+            "role": "hammer",
+            "quantity": 1,
+            "allowedDefinitionIds": [
+              "stone",
+              "bronze_hammer",
+              "iron_hammer",
+              "steel_hammer",
+              "skysteel_hammer"
+            ]
+          }
+        ],
+        "outputs": [{ "port": "arrow", "definitionId": "steel_arrow", "quantity": 8 }],
+        "station": "base:anvil",
+        "variant": {
+          "shape": "arrow",
+          "shapeName": "Arrows",
+          "material": "steel",
+          "materialName": "Steel",
+          "order": 2
         }
       }
     }
@@ -1031,6 +4395,1637 @@
           "role": "cover",
           "coverProfile": { "id": "base:reed-mat-cover", "version": 1, "digest": "1wrh6ck" }
         }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "copper_ore",
+        "version": 1,
+        "name": "Copper ore",
+        "nameForm": "mass",
+        "description": "Gray rock streaked with bright green. Smelt it with a little tin ore to make bronze.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather copper ore"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "tin_ore",
+        "version": 1,
+        "name": "Tin ore",
+        "nameForm": "mass",
+        "description": "Pale rock with dark, glittering grains. A little of it turns copper into bronze.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather tin ore"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_ore",
+        "version": 1,
+        "name": "Iron ore",
+        "nameForm": "mass",
+        "description": "Rusty red rock. Smelt it to make iron.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather iron ore"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "silver_ore",
+        "version": 1,
+        "name": "Silver ore",
+        "nameForm": "mass",
+        "description": "Dark rock with thin, pale veins. Smelt it to make silver.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather silver ore"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "gold_ore",
+        "version": 1,
+        "name": "Gold ore",
+        "nameForm": "mass",
+        "description": "White quartz flecked with yellow. Smelt it to make gold.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather gold ore"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "star_iron",
+        "version": 1,
+        "name": "Star iron",
+        "nameForm": "mass",
+        "description": "Black, pitted metal that fell from the sky. Smelt it with a steel bar to make skysteel.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather star iron"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "mountain_copper_ore",
+        "version": 1,
+        "name": "Mountain copper ore",
+        "nameForm": "mass",
+        "description": "Dark rock with veins like banked embers. Smelt it with a gold bar to make orichalcum.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather mountain copper ore"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "crystal",
+        "version": 1,
+        "name": "Crystal",
+        "description": "A clear violet crystal for fine jewelry.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather crystals"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "clay",
+        "version": 1,
+        "name": "Clay",
+        "nameForm": "mass",
+        "description": "Smooth gray clay for kilns, bricks, jars and casting molds.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "resource.pebble",
+        "gatherLabel": "Gather clay"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "hide",
+        "version": 1,
+        "name": "Hide",
+        "description": "A raw animal hide. Tan it on a rack to make leather.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "charcoal",
+        "version": 1,
+        "name": "Charcoal",
+        "nameForm": "mass",
+        "description": "It burns hotter than wood, hot enough to smelt ore and melt metal.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "brick",
+        "version": 1,
+        "name": "Brick",
+        "description": "Clay baked hard. A furnace is built from these.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "resource.pebble"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "plank",
+        "version": 1,
+        "name": "Plank",
+        "description": "A flat board for chests and shields.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "resource.branch"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "leather",
+        "version": 1,
+        "name": "Leather",
+        "nameForm": "mass",
+        "description": "Tough, supple leather for armor, grips, straps and packs.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_bar",
+        "version": 1,
+        "name": "Bronze bar",
+        "description": "Cast it at a furnace into tools, weapons and armor.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_bar",
+        "version": 1,
+        "name": "Iron bar",
+        "description": "Hammer it on an anvil into tools, weapons and armor, or smelt it again to make steel.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_bar",
+        "version": 1,
+        "name": "Steel bar",
+        "description": "Hammer it on an anvil into tools, weapons and armor better than iron ones.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "silver_bar",
+        "version": 1,
+        "name": "Silver bar",
+        "description": "Pale, bright metal for jewelry.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "gold_bar",
+        "version": 1,
+        "name": "Gold bar",
+        "description": "Deep yellow metal for crowns and fine jewelry. Orichalcum needs it too.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_bar",
+        "version": 1,
+        "name": "Skysteel bar",
+        "description": "Hammer it on an anvil into the sharpest tools and weapons.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "orichalcum_bar",
+        "version": 1,
+        "name": "Orichalcum bar",
+        "description": "Hammer it on an anvil into the strongest armor and the quickest weapons.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "category.materials"
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "leather_cap",
+        "version": 1,
+        "name": "Leather cap",
+        "description": "A light cap that protects your head a little.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "body.head",
+        "equipment": { "ports": ["head"], "uses": [] },
+        "armor": { "covers": ["head"], "stops": 1.5, "share": 0.08 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "leather_coat",
+        "version": 1,
+        "name": "Leather coat",
+        "description": "A thick coat that protects your chest, belly and hips a little.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": [],
+        "icon": "body.outer-torso",
+        "equipment": { "ports": ["outer-torso"], "uses": [] },
+        "armor": { "covers": ["upper-torso", "lower-torso", "pelvis"], "stops": 1.5, "share": 0.42 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "leather_leggings",
+        "version": 1,
+        "name": "Leather leggings",
+        "nameForm": "plural",
+        "description": "Leather leggings that protect your legs and feet a little.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "body.legs",
+        "equipment": { "ports": ["legs"], "uses": [] },
+        "armor": {
+          "covers": [
+            "left-thigh",
+            "right-thigh",
+            "left-lower-leg",
+            "right-lower-leg",
+            "left-foot",
+            "right-foot"
+          ],
+          "stops": 1.5,
+          "share": 0.35
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "leather_pack",
+        "version": 1,
+        "name": "Leather pack",
+        "description": "A roomy pack that holds more than a woven bag.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "ui.inventory",
+        "container": { "capacity": 40, "maximumDepth": 16 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "wooden_chest",
+        "version": 1,
+        "name": "Wooden chest",
+        "description": "A chest for keeping things in one place. It is heavy to move.",
+        "portable": true,
+        "packingLoad": 12,
+        "properties": [],
+        "icon": "category.containers",
+        "container": { "capacity": 60, "maximumDepth": 16 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_bound_chest",
+        "version": 1,
+        "name": "Iron-bound chest",
+        "description": "A great chest with iron bands. It holds far more than a wooden one, and is heavier still.",
+        "portable": true,
+        "packingLoad": 20,
+        "properties": [],
+        "icon": "category.containers",
+        "container": { "capacity": 120, "maximumDepth": 16 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "clay_jar",
+        "version": 1,
+        "name": "Clay jar",
+        "description": "A lidded jar for keeping small things.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": [],
+        "icon": "category.containers",
+        "container": { "capacity": 12, "maximumDepth": 16 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "silver_earrings",
+        "version": 1,
+        "name": "Silver earrings",
+        "nameForm": "plural",
+        "description": "Bright earrings that suit anyone.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "ui.special",
+        "equipment": { "ports": ["ears"], "uses": [] }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "silver_pendant",
+        "version": 1,
+        "name": "Silver pendant",
+        "description": "A silver pendant on a cord.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "body.neck",
+        "equipment": { "ports": ["neck"], "uses": [] }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "silver_circlet",
+        "version": 1,
+        "name": "Silver circlet",
+        "description": "A slender silver band for the brow, set with a crystal.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "body.head",
+        "equipment": { "ports": ["head"], "uses": [] }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "gold_earrings",
+        "version": 1,
+        "name": "Gold earrings",
+        "nameForm": "plural",
+        "description": "Warm gold earrings that catch the light.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "ui.special",
+        "equipment": { "ports": ["ears"], "uses": [] }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "gold_pendant",
+        "version": 1,
+        "name": "Gold pendant",
+        "description": "A gold pendant set with a violet crystal.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": [],
+        "icon": "body.neck",
+        "equipment": { "ports": ["neck"], "uses": [] }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "gold_crown",
+        "version": 1,
+        "name": "Gold crown",
+        "description": "A heavy crown set with crystals, seen from across a field.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": [],
+        "icon": "body.head",
+        "equipment": { "ports": ["head"], "uses": [] }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_axe",
+        "version": 1,
+        "name": "Bronze axe",
+        "description": "An axe for felling trees, splitting wood and cutting. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 8,
+          "accuracy": 0.7,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_axe",
+        "version": 1,
+        "name": "Iron axe",
+        "description": "An axe for felling trees, splitting wood and cutting. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 9,
+          "accuracy": 0.7,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_axe",
+        "version": 1,
+        "name": "Steel axe",
+        "description": "An axe for felling trees, splitting wood and cutting. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 11,
+          "accuracy": 0.7,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_axe",
+        "version": 1,
+        "name": "Skysteel axe",
+        "description": "An axe for felling trees, splitting wood and cutting. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 13,
+          "accuracy": 0.7,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_pick",
+        "version": 1,
+        "name": "Bronze pick",
+        "description": "A pick for breaking ore out of hard rock. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 8,
+          "accuracy": 0.6,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_pick",
+        "version": 1,
+        "name": "Iron pick",
+        "description": "A pick for breaking ore out of hard rock. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 9,
+          "accuracy": 0.6,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_pick",
+        "version": 1,
+        "name": "Steel pick",
+        "description": "A pick for breaking ore out of hard rock. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 11,
+          "accuracy": 0.6,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_pick",
+        "version": 1,
+        "name": "Skysteel pick",
+        "description": "A pick for breaking ore out of hard rock. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 13,
+          "accuracy": 0.6,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_hammer",
+        "version": 1,
+        "name": "Bronze hammer",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 8,
+          "accuracy": 0.7,
+          "range": 1.3,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_hammer",
+        "version": 1,
+        "name": "Iron hammer",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 9,
+          "accuracy": 0.7,
+          "range": 1.3,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_hammer",
+        "version": 1,
+        "name": "Steel hammer",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 11,
+          "accuracy": 0.7,
+          "range": 1.3,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_hammer",
+        "version": 1,
+        "name": "Skysteel hammer",
+        "description": "A hammer for shaping metal on an anvil and breaking up loose rock. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid"],
+        "icon": "category.tools",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 13,
+          "accuracy": 0.7,
+          "range": 1.3,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_knife",
+        "version": 1,
+        "name": "Bronze knife",
+        "description": "A quick knife that also does any cutting job. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 8,
+          "accuracy": 0.85,
+          "range": 1.3,
+          "approachRange": 0.8,
+          "windupSeconds": 5,
+          "recoverySeconds": 15
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_knife",
+        "version": 1,
+        "name": "Iron knife",
+        "description": "A quick knife that also does any cutting job. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 9,
+          "accuracy": 0.85,
+          "range": 1.3,
+          "approachRange": 0.8,
+          "windupSeconds": 5,
+          "recoverySeconds": 15
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_knife",
+        "version": 1,
+        "name": "Steel knife",
+        "description": "A quick knife that also does any cutting job. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 11,
+          "accuracy": 0.85,
+          "range": 1.3,
+          "approachRange": 0.8,
+          "windupSeconds": 5,
+          "recoverySeconds": 15
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_knife",
+        "version": 1,
+        "name": "Skysteel knife",
+        "description": "A quick knife that also does any cutting job. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 13,
+          "accuracy": 0.85,
+          "range": 1.3,
+          "approachRange": 0.8,
+          "windupSeconds": 5,
+          "recoverySeconds": 15
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "orichalcum_knife",
+        "version": 1,
+        "name": "Orichalcum knife",
+        "description": "A quick knife that also does any cutting job. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 11,
+          "accuracy": 0.85,
+          "range": 1.3,
+          "approachRange": 0.8,
+          "windupSeconds": 3.75,
+          "recoverySeconds": 11.25
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_sword",
+        "version": 1,
+        "name": "Bronze sword",
+        "description": "A one-handed sword that leaves room for a shield. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 10,
+          "accuracy": 0.8,
+          "range": 1.5,
+          "approachRange": 1,
+          "windupSeconds": 8,
+          "recoverySeconds": 22
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_sword",
+        "version": 1,
+        "name": "Iron sword",
+        "description": "A one-handed sword that leaves room for a shield. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 12,
+          "accuracy": 0.8,
+          "range": 1.5,
+          "approachRange": 1,
+          "windupSeconds": 8,
+          "recoverySeconds": 22
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_sword",
+        "version": 1,
+        "name": "Steel sword",
+        "description": "A one-handed sword that leaves room for a shield. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 14,
+          "accuracy": 0.8,
+          "range": 1.5,
+          "approachRange": 1,
+          "windupSeconds": 8,
+          "recoverySeconds": 22
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_sword",
+        "version": 1,
+        "name": "Skysteel sword",
+        "description": "A one-handed sword that leaves room for a shield. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 17,
+          "accuracy": 0.8,
+          "range": 1.5,
+          "approachRange": 1,
+          "windupSeconds": 8,
+          "recoverySeconds": 22
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "orichalcum_sword",
+        "version": 1,
+        "name": "Orichalcum sword",
+        "description": "A one-handed sword that leaves room for a shield. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 14,
+          "accuracy": 0.8,
+          "range": 1.5,
+          "approachRange": 1,
+          "windupSeconds": 6,
+          "recoverySeconds": 16.5
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_spear",
+        "version": 1,
+        "name": "Bronze spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 11,
+          "accuracy": 0.8,
+          "range": 2.3,
+          "approachRange": 1.8,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_spear",
+        "version": 1,
+        "name": "Iron spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 13,
+          "accuracy": 0.8,
+          "range": 2.3,
+          "approachRange": 1.8,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_spear",
+        "version": 1,
+        "name": "Steel spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 16,
+          "accuracy": 0.8,
+          "range": 2.3,
+          "approachRange": 1.8,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_spear",
+        "version": 1,
+        "name": "Skysteel spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 19,
+          "accuracy": 0.8,
+          "range": 2.3,
+          "approachRange": 1.8,
+          "windupSeconds": 16,
+          "recoverySeconds": 34
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "orichalcum_spear",
+        "version": 1,
+        "name": "Orichalcum spear",
+        "description": "A two-handed spear that strikes before a shorter weapon can reach. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 16,
+          "accuracy": 0.8,
+          "range": 2.3,
+          "approachRange": 1.8,
+          "windupSeconds": 12,
+          "recoverySeconds": 25.5
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_mace",
+        "version": 1,
+        "name": "Bronze mace",
+        "description": "A heavy mace that hurts even through armor. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 11,
+          "accuracy": 0.75,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_mace",
+        "version": 1,
+        "name": "Iron mace",
+        "description": "A heavy mace that hurts even through armor. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 13,
+          "accuracy": 0.75,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_mace",
+        "version": 1,
+        "name": "Steel mace",
+        "description": "A heavy mace that hurts even through armor. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 16,
+          "accuracy": 0.75,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_mace",
+        "version": 1,
+        "name": "Skysteel mace",
+        "description": "A heavy mace that hurts even through armor. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 19,
+          "accuracy": 0.75,
+          "range": 1.4,
+          "approachRange": 1,
+          "windupSeconds": 12,
+          "recoverySeconds": 28
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_battle_axe",
+        "version": 1,
+        "name": "Bronze battle-axe",
+        "description": "A two-handed axe made for one hard blow. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 6,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 15,
+          "accuracy": 0.75,
+          "range": 1.6,
+          "approachRange": 1.2,
+          "windupSeconds": 18,
+          "recoverySeconds": 38
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_battle_axe",
+        "version": 1,
+        "name": "Iron battle-axe",
+        "description": "A two-handed axe made for one hard blow. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 6,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 18,
+          "accuracy": 0.75,
+          "range": 1.6,
+          "approachRange": 1.2,
+          "windupSeconds": 18,
+          "recoverySeconds": 38
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_battle_axe",
+        "version": 1,
+        "name": "Steel battle-axe",
+        "description": "A two-handed axe made for one hard blow. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 6,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 22,
+          "accuracy": 0.75,
+          "range": 1.6,
+          "approachRange": 1.2,
+          "windupSeconds": 18,
+          "recoverySeconds": 38
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "skysteel_battle_axe",
+        "version": 1,
+        "name": "Skysteel battle-axe",
+        "description": "A two-handed axe made for one hard blow. Skysteel is blue-black with pale ripples, and nothing takes a keener edge.",
+        "portable": true,
+        "packingLoad": 6,
+        "properties": ["rigid", "point"],
+        "icon": "category.melee-weapons",
+        "equipment": { "ports": ["main-hand", "off-hand"], "uses": ["melee"] },
+        "melee": {
+          "damage": 26,
+          "accuracy": 0.75,
+          "range": 1.6,
+          "approachRange": 1.2,
+          "windupSeconds": 18,
+          "recoverySeconds": 38
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_helm",
+        "version": 1,
+        "name": "Bronze helm",
+        "description": "A helm that protects your head. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid"],
+        "icon": "body.head",
+        "equipment": { "ports": ["head"], "uses": [] },
+        "armor": { "covers": ["head"], "share": 0.08, "stops": 2.5 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_helm",
+        "version": 1,
+        "name": "Iron helm",
+        "description": "A helm that protects your head. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid"],
+        "icon": "body.head",
+        "equipment": { "ports": ["head"], "uses": [] },
+        "armor": { "covers": ["head"], "share": 0.08, "stops": 3.5 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_helm",
+        "version": 1,
+        "name": "Steel helm",
+        "description": "A helm that protects your head. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 4,
+        "properties": ["rigid"],
+        "icon": "body.head",
+        "equipment": { "ports": ["head"], "uses": [] },
+        "armor": { "covers": ["head"], "share": 0.08, "stops": 4.5 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "orichalcum_helm",
+        "version": 1,
+        "name": "Orichalcum helm",
+        "description": "A helm that protects your head. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "portable": true,
+        "packingLoad": 2,
+        "properties": ["rigid"],
+        "icon": "body.head",
+        "equipment": { "ports": ["head"], "uses": [] },
+        "armor": { "covers": ["head"], "share": 0.08, "stops": 6 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_breastplate",
+        "version": 1,
+        "name": "Bronze breastplate",
+        "description": "A breastplate that protects your chest, belly and hips. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 10,
+        "properties": ["rigid"],
+        "icon": "body.outer-torso",
+        "equipment": { "ports": ["outer-torso"], "uses": [] },
+        "armor": { "covers": ["upper-torso", "lower-torso", "pelvis"], "share": 0.42, "stops": 2.5 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_breastplate",
+        "version": 1,
+        "name": "Iron breastplate",
+        "description": "A breastplate that protects your chest, belly and hips. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 10,
+        "properties": ["rigid"],
+        "icon": "body.outer-torso",
+        "equipment": { "ports": ["outer-torso"], "uses": [] },
+        "armor": { "covers": ["upper-torso", "lower-torso", "pelvis"], "share": 0.42, "stops": 3.5 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_breastplate",
+        "version": 1,
+        "name": "Steel breastplate",
+        "description": "A breastplate that protects your chest, belly and hips. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 10,
+        "properties": ["rigid"],
+        "icon": "body.outer-torso",
+        "equipment": { "ports": ["outer-torso"], "uses": [] },
+        "armor": { "covers": ["upper-torso", "lower-torso", "pelvis"], "share": 0.42, "stops": 4.5 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "orichalcum_breastplate",
+        "version": 1,
+        "name": "Orichalcum breastplate",
+        "description": "A breastplate that protects your chest, belly and hips. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "portable": true,
+        "packingLoad": 5,
+        "properties": ["rigid"],
+        "icon": "body.outer-torso",
+        "equipment": { "ports": ["outer-torso"], "uses": [] },
+        "armor": { "covers": ["upper-torso", "lower-torso", "pelvis"], "share": 0.42, "stops": 6 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_greaves",
+        "version": 1,
+        "name": "Bronze greaves",
+        "nameForm": "plural",
+        "description": "Greaves that protect your legs and feet. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 6,
+        "properties": ["rigid"],
+        "icon": "body.legs",
+        "equipment": { "ports": ["legs"], "uses": [] },
+        "armor": {
+          "covers": [
+            "left-thigh",
+            "right-thigh",
+            "left-lower-leg",
+            "right-lower-leg",
+            "left-foot",
+            "right-foot"
+          ],
+          "share": 0.35,
+          "stops": 2.5
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_greaves",
+        "version": 1,
+        "name": "Iron greaves",
+        "nameForm": "plural",
+        "description": "Greaves that protect your legs and feet. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 6,
+        "properties": ["rigid"],
+        "icon": "body.legs",
+        "equipment": { "ports": ["legs"], "uses": [] },
+        "armor": {
+          "covers": [
+            "left-thigh",
+            "right-thigh",
+            "left-lower-leg",
+            "right-lower-leg",
+            "left-foot",
+            "right-foot"
+          ],
+          "share": 0.35,
+          "stops": 3.5
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_greaves",
+        "version": 1,
+        "name": "Steel greaves",
+        "nameForm": "plural",
+        "description": "Greaves that protect your legs and feet. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 6,
+        "properties": ["rigid"],
+        "icon": "body.legs",
+        "equipment": { "ports": ["legs"], "uses": [] },
+        "armor": {
+          "covers": [
+            "left-thigh",
+            "right-thigh",
+            "left-lower-leg",
+            "right-lower-leg",
+            "left-foot",
+            "right-foot"
+          ],
+          "share": 0.35,
+          "stops": 4.5
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "orichalcum_greaves",
+        "version": 1,
+        "name": "Orichalcum greaves",
+        "nameForm": "plural",
+        "description": "Greaves that protect your legs and feet. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid"],
+        "icon": "body.legs",
+        "equipment": { "ports": ["legs"], "uses": [] },
+        "armor": {
+          "covers": [
+            "left-thigh",
+            "right-thigh",
+            "left-lower-leg",
+            "right-lower-leg",
+            "left-foot",
+            "right-foot"
+          ],
+          "share": 0.35,
+          "stops": 6
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_shield",
+        "version": 1,
+        "name": "Bronze shield",
+        "description": "A metal-faced shield for guarding against blows from the front. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 5,
+        "properties": ["rigid"],
+        "icon": "body.off-hand",
+        "equipment": { "ports": ["off-hand"], "uses": ["guard"] },
+        "contactDefense": {
+          "reduction": 0.55,
+          "coverageDegrees": 120,
+          "preparationSeconds": 15,
+          "readySeconds": 180,
+          "recoverySeconds": 60,
+          "label": "Guard",
+          "preparingLabel": "Preparing guard",
+          "readyLabel": "Guard ready",
+          "recoveryLabel": "Recovering from guard"
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_shield",
+        "version": 1,
+        "name": "Iron shield",
+        "description": "A metal-faced shield for guarding against blows from the front. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 5,
+        "properties": ["rigid"],
+        "icon": "body.off-hand",
+        "equipment": { "ports": ["off-hand"], "uses": ["guard"] },
+        "contactDefense": {
+          "reduction": 0.6,
+          "coverageDegrees": 125,
+          "preparationSeconds": 15,
+          "readySeconds": 180,
+          "recoverySeconds": 60,
+          "label": "Guard",
+          "preparingLabel": "Preparing guard",
+          "readyLabel": "Guard ready",
+          "recoveryLabel": "Recovering from guard"
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_shield",
+        "version": 1,
+        "name": "Steel shield",
+        "description": "A metal-faced shield for guarding against blows from the front. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 5,
+        "properties": ["rigid"],
+        "icon": "body.off-hand",
+        "equipment": { "ports": ["off-hand"], "uses": ["guard"] },
+        "contactDefense": {
+          "reduction": 0.65,
+          "coverageDegrees": 130,
+          "preparationSeconds": 15,
+          "readySeconds": 180,
+          "recoverySeconds": 60,
+          "label": "Guard",
+          "preparingLabel": "Preparing guard",
+          "readyLabel": "Guard ready",
+          "recoveryLabel": "Recovering from guard"
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "orichalcum_shield",
+        "version": 1,
+        "name": "Orichalcum shield",
+        "description": "A metal-faced shield for guarding against blows from the front. Orichalcum glows red-gold, light in the hand and very hard to break.",
+        "portable": true,
+        "packingLoad": 3,
+        "properties": ["rigid"],
+        "icon": "body.off-hand",
+        "equipment": { "ports": ["off-hand"], "uses": ["guard"] },
+        "contactDefense": {
+          "reduction": 0.75,
+          "coverageDegrees": 140,
+          "preparationSeconds": 15,
+          "readySeconds": 180,
+          "recoverySeconds": 60,
+          "label": "Guard",
+          "preparingLabel": "Preparing guard",
+          "readyLabel": "Guard ready",
+          "recoveryLabel": "Recovering from guard"
+        }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "bronze_arrow",
+        "version": 1,
+        "name": "Bronze arrow",
+        "description": "An arrow for any bow. Bronze is warm brown-gold and the easiest metal to work.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": ["point", "projectile", "rigid"],
+        "icon": "category.ammunition",
+        "ammunition": { "kind": "arrow", "damageBonus": 2, "penetrationPerHarm": 1 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "iron_arrow",
+        "version": 1,
+        "name": "Iron arrow",
+        "description": "An arrow for any bow. Iron is dark gray, and harder than bronze.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": ["point", "projectile", "rigid"],
+        "icon": "category.ammunition",
+        "ammunition": { "kind": "arrow", "damageBonus": 4, "penetrationPerHarm": 1 }
+      }
+    },
+    {
+      "revision": 1,
+      "definition": {
+        "id": "steel_arrow",
+        "version": 1,
+        "name": "Steel arrow",
+        "description": "An arrow for any bow. Steel is bright gray, and better than iron at every job.",
+        "portable": true,
+        "packingLoad": 1,
+        "properties": ["point", "projectile", "rigid"],
+        "icon": "category.ammunition",
+        "ammunition": { "kind": "arrow", "damageBonus": 6, "penetrationPerHarm": 1 }
       }
     },
     {
@@ -1421,7 +6416,171 @@
       "maximumHeightDifferenceMetres": 0.05,
       "terrainOnly": true,
       "workSeconds": 120,
-      "input": { "definitionId": "stone", "quantity": 4 }
+      "station": null,
+      "appearance": null,
+      "takeDownSeconds": null,
+      "wall": null,
+      "inputs": [{ "definitionId": "stone", "quantity": 4 }]
+    },
+    {
+      "id": "base:workbench",
+      "version": 1,
+      "implementation": "workshop-piece",
+      "name": "Workbench",
+      "description": "A sturdy table for planks, leather and storage.",
+      "actionLabel": "Build a workbench",
+      "activityText": "building a workbench",
+      "completedText": "Built a workbench.",
+      "help": "Choose clear, level ground. Taking it down gives back everything it was built from.",
+      "radiusMetres": 0.8,
+      "heightMetres": 0.9,
+      "clearanceHeightMetres": 2.2,
+      "maximumHeightDifferenceMetres": 0.05,
+      "terrainOnly": true,
+      "workSeconds": 240,
+      "station": { "kind": "base:workbench", "reachMetres": 1.2 },
+      "appearance": "workshop.workbench",
+      "takeDownSeconds": 120,
+      "wall": null,
+      "inputs": [
+        { "definitionId": "straight_pole", "quantity": 4 },
+        { "definitionId": "wood", "quantity": 4 }
+      ]
+    },
+    {
+      "id": "base:kiln",
+      "version": 1,
+      "implementation": "workshop-piece",
+      "name": "Kiln",
+      "description": "A clay oven that burns wood to charcoal and bakes clay hard.",
+      "actionLabel": "Build a kiln",
+      "activityText": "building a kiln",
+      "completedText": "Built a kiln.",
+      "help": "Choose clear, level ground. Taking it down gives back everything it was built from.",
+      "radiusMetres": 0.7,
+      "heightMetres": 1.3,
+      "clearanceHeightMetres": 2.2,
+      "maximumHeightDifferenceMetres": 0.05,
+      "terrainOnly": true,
+      "workSeconds": 360,
+      "station": { "kind": "base:kiln", "reachMetres": 1.2 },
+      "appearance": "workshop.kiln",
+      "takeDownSeconds": 120,
+      "wall": null,
+      "inputs": [
+        { "definitionId": "stone", "quantity": 8 },
+        { "definitionId": "clay", "quantity": 6 }
+      ]
+    },
+    {
+      "id": "base:tanning-rack",
+      "version": 1,
+      "implementation": "workshop-piece",
+      "name": "Tanning rack",
+      "description": "A frame for stretching hides and turning them into leather.",
+      "actionLabel": "Build a tanning rack",
+      "activityText": "building a tanning rack",
+      "completedText": "Built a tanning rack.",
+      "help": "Choose clear, level ground. Taking it down gives back everything it was built from.",
+      "radiusMetres": 0.8,
+      "heightMetres": 1.7,
+      "clearanceHeightMetres": 2.2,
+      "maximumHeightDifferenceMetres": 0.05,
+      "terrainOnly": true,
+      "workSeconds": 240,
+      "station": { "kind": "base:tanning-rack", "reachMetres": 1.2 },
+      "appearance": "workshop.tanning-rack",
+      "takeDownSeconds": 120,
+      "wall": null,
+      "inputs": [
+        { "definitionId": "straight_pole", "quantity": 4 },
+        { "definitionId": "cord", "quantity": 2 }
+      ]
+    },
+    {
+      "id": "base:furnace",
+      "version": 1,
+      "implementation": "workshop-piece",
+      "name": "Furnace",
+      "description": "A brick furnace, hot enough to smelt ore, cast bronze and melt old metal.",
+      "actionLabel": "Build a furnace",
+      "activityText": "building a furnace",
+      "completedText": "Built a furnace.",
+      "help": "Choose clear, level ground. Taking it down gives back everything it was built from.",
+      "radiusMetres": 0.75,
+      "heightMetres": 1.8,
+      "clearanceHeightMetres": 2.2,
+      "maximumHeightDifferenceMetres": 0.05,
+      "terrainOnly": true,
+      "workSeconds": 480,
+      "station": { "kind": "base:furnace", "reachMetres": 1.2 },
+      "appearance": "workshop.furnace",
+      "takeDownSeconds": 120,
+      "wall": null,
+      "inputs": [
+        { "definitionId": "brick", "quantity": 8 },
+        { "definitionId": "clay", "quantity": 4 },
+        { "definitionId": "stone", "quantity": 4 }
+      ]
+    },
+    {
+      "id": "base:anvil",
+      "version": 1,
+      "implementation": "workshop-piece",
+      "name": "Anvil",
+      "description": "An iron block for hammering metal into tools, weapons and armor.",
+      "actionLabel": "Build an anvil",
+      "activityText": "building an anvil",
+      "completedText": "Built an anvil.",
+      "help": "Choose clear, level ground. Taking it down gives back everything it was built from.",
+      "radiusMetres": 0.4,
+      "heightMetres": 0.8,
+      "clearanceHeightMetres": 2.2,
+      "maximumHeightDifferenceMetres": 0.05,
+      "terrainOnly": true,
+      "workSeconds": 240,
+      "station": { "kind": "base:anvil", "reachMetres": 1.2 },
+      "appearance": "workshop.anvil",
+      "takeDownSeconds": 120,
+      "wall": null,
+      "inputs": [
+        { "definitionId": "iron_bar", "quantity": 5 },
+        { "definitionId": "wood", "quantity": 2 }
+      ]
+    },
+    {
+      "id": "base:low-stone-wall",
+      "version": 1,
+      "implementation": "low-wall",
+      "name": "Low stone wall",
+      "description": "Loose stone stacked by hand. It slows whoever climbs over it, and stops arrows that fly below its top.",
+      "actionLabel": "Build a low stone wall",
+      "activityText": "laying a low stone wall",
+      "completedText": "Laid a section of low stone wall.",
+      "help": "Mark where the wall starts and where it ends. Leave a gap to walk through, because climbing over is slow for you too.",
+      "radiusMetres": 0.45,
+      "heightMetres": 0.75,
+      "clearanceHeightMetres": 0.75,
+      "maximumHeightDifferenceMetres": 0.6,
+      "terrainOnly": true,
+      "workSeconds": 240,
+      "station": null,
+      "appearance": "wall.low-stone",
+      "takeDownSeconds": 120,
+      "wall": {
+        "crossingPace": 0.15,
+        "thicknessMetres": 0.4,
+        "broken": {
+          "item": "stone",
+          "name": "Scattered wall stones",
+          "nameForm": "plural",
+          "appearance": "broken-stone",
+          "quantity": 4,
+          "workSeconds": 30,
+          "keepSeconds": null
+        }
+      },
+      "inputs": [{ "definitionId": "stone", "quantity": 6 }]
     }
   ],
   "materialContributions": {
@@ -1594,7 +6753,20 @@
         "rail": "gate_rail",
         "binding": "cord"
       },
-      "postTools": ["stone_tool", "flint_axe", "stone_axe"],
+      "postTools": [
+        "stone_tool",
+        "flint_axe",
+        "stone_axe",
+        "bronze_axe",
+        "iron_axe",
+        "steel_axe",
+        "skysteel_axe",
+        "bronze_knife",
+        "iron_knife",
+        "steel_knife",
+        "skysteel_knife",
+        "orichalcum_knife"
+      ],
       "materials": { "post": "timber", "panel": "timber", "binding": "panel" },
       "inventory": {
         "post": {
@@ -1686,7 +6858,20 @@
         "input": "prepared_fiber",
         "quantity": 2,
         "amount": 4,
-        "toolDefinitions": ["stone_tool", "flint_axe", "stone_axe"]
+        "toolDefinitions": [
+          "stone_tool",
+          "flint_axe",
+          "stone_axe",
+          "bronze_axe",
+          "iron_axe",
+          "steel_axe",
+          "skysteel_axe",
+          "bronze_knife",
+          "iron_knife",
+          "steel_knife",
+          "skysteel_knife",
+          "orichalcum_knife"
+        ]
       },
       "damage": {
         "implementation": "held-tool-impact",
@@ -1717,6 +6902,62 @@
           },
           {
             "definition": "stone_maul",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "bronze_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "iron_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "steel_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "skysteel_axe",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "bronze_hammer",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "iron_hammer",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "steel_hammer",
+            "impact": 3,
+            "seconds": 180,
+            "reach": 1.5,
+            "recoverySeconds": 0
+          },
+          {
+            "definition": "skysteel_hammer",
             "impact": 3,
             "seconds": 180,
             "reach": 1.5,

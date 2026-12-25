@@ -813,6 +813,12 @@ pub(crate) fn install_retained(
             method_storage
                 .merge(prepared)
                 .map_err(|_| InstallError::Capacity)?;
+            // A method at a kind of piece that nobody can build could never run.
+            if method.station.as_deref()
+                .is_some_and(|kind| crate::hearth::station(&hearths, kind).is_none())
+            {
+                return Err(InstallError::DefinitionBody);
+            }
             manufacture.insert(id.to_owned(), method);
         }
     }

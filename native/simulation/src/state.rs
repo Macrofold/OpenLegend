@@ -1428,7 +1428,7 @@ impl Action {
             || self.expected_claim_revision.is_some_and(|revision| {
                 revision == 0 || !self.is_picking_up() || self.item_id.is_none()
             })
-            || (self.material_origin_ids.is_some() && !self.is_manufacturing())
+            || self.material_origin_ids.is_some()
             || self.material_contribution_ids.is_some()
             || (!self.is_natural_contact() && !self.is_ranged_attack()
                 && (self.requires_lethal_review.is_some() || self.lethal_permission.is_some()))
@@ -1594,7 +1594,6 @@ impl Action {
         id: String,
         recipe: DefinitionPin,
         seconds: f64,
-        consumed: Vec<Yield>,
         tool: Option<crate::manufacturing::ToolBinding>,
     ) -> Self {
         let mut action = Self::native_action(id, "craft", "working");
@@ -1603,7 +1602,6 @@ impl Action {
         action.manufacture_tools = Some(tool.into_iter().collect());
         action.remaining_seconds = seconds;
         action.total_seconds = seconds;
-        action.consumed = consumed;
         action
     }
 
@@ -2217,6 +2215,10 @@ impl Entity {
                 .as_ref()
                 .is_none_or(|remains| remains.phase != "removed")
             && matches!(self.placement, Some(Placement::World { .. }))
+    }
+    /// Worn or held in a slot of its owner's body, not loose in a bag.
+    pub(crate) fn is_worn(&self) -> bool {
+        matches!(self.placement, Some(Placement::Attached { .. }))
     }
     pub fn world_position(&self) -> Option<Point> {
         match &self.placement {
