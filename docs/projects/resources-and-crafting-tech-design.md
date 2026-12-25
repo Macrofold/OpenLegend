@@ -68,7 +68,7 @@ Taking down is the same act as harvesting: walk to a thing, work on it, receive 
 
 ### A method that needs a place
 
-`FixedTransformDefinition` gains `station: string | null`. `InstalledMethod` carries it. Installation refuses a method whose kind no installed piece offers.
+`FixedTransformDefinition` gains `station: string | null` and `variant`, which only the player's list reads. `InstalledMethod` carries it. Installation refuses a method whose kind no installed piece offers.
 
 `hearth::station_in_reach(state, actor, kind)` asks the body index for things near the actor. It returns the nearest piece of that kind whose edge is within its `reachMetres` and whose foot is within 1 m of the actor's height. It is called:
 
@@ -143,11 +143,24 @@ The result adds `stopped` to the recorded damage, next to what the guard prevent
 
 Each method in the player's view is about 1.2 KB, and the whole row is sent again whenever one count changes. Twenty-two methods made that harmless. A hundred and fifty would send about 180 KB at the start and up to 60 KB for each bar smelted.
 
-- A method row becomes fixed: no counts. Each material and kept tool names its item definition. New fields are `station` (kind and name), `group` (tools, weapons, armor, storage, materials, jewelry, food and other), `shape` and `material`.
-- The view gains `craftStock`: item definition to how many the person carries and isn't wearing. It lists only definitions that some known method uses, and only counts above zero.
-- The view gains `stations`: the kinds in reach.
+The message to the client becomes:
 
-The client joins the two. `protocol/src/index.ts` and `player_scene/self_view/recipes.rs` change together. This is [RCR-X1](#experiments).
+| Field                                  | Meaning                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recipes[]`                            | One fixed row for each known method, without counts                                                                                         |
+| `recipes[].ingredients[].definitionId` | Which count applies. The same on each choice in `retainedTools[].choices[]`                                                                 |
+| `recipes[].station`                    | Absent, or `{ kind, name }`: the piece this method needs                                                                                    |
+| `recipes[].variant`                    | Absent, or `{ shape, shapeName, material, materialName, order }`. Rows with one `shape` are one entry in the list. `order` sorts the metals |
+| `recipes[].category`                   | As today: `{ id, label, icon }`. New ones are tools, weapons, armor, storage, materials, jewelry and melting                                |
+| `craftStock`                           | Item definition to how many the person carries and isn't wearing. Only definitions that a known method uses, and only counts above zero     |
+| `stationsInReach`                      | The `kind` of every piece in reach                                                                                                          |
+| `entities[].station`                   | On a workshop piece, its `kind`. The client uses it to offer the walk there                                                                 |
+| Build catalogue: `choices[].inputs`    | Replaces `inputName` and `inputQuantity`: `[{ name, quantity }]`                                                                            |
+| Build catalogue: `choices[].kind`      | `hearth` or `workshop`                                                                                                                      |
+
+The client joins rows and counts. `packages/protocol/src/index.ts`, `player_scene/self_view/recipes.rs` and the crafting panel change together. This is [RCR-X1](#experiments).
+
+Trusted presentation for the server's fixed rows comes from the world definitions, as today. `variant` is authored with the method.
 
 The crafting panel in `OpenLegendCrafting.cpp` then shows:
 
