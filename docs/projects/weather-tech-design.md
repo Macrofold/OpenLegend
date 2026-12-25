@@ -1,8 +1,8 @@
 # Weather — technical design
 
-| Status      | Current progress                                                                            | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Built on the server and in the Mac client, with two [experiments](#experiments) still open. | 2026-12-25   |
+| Status      | Current progress                                                                           | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------ | ------------ |
+| In progress | Built on the server and in the Mac client, with one [experiment](#experiments) still open. | 2026-12-25   |
 
 How the [weather feature](../features/weather/README.md) is built. The feature pages own behavior, [Bundled-world weather](../worlds/base/weather.md) owns the numbers and words, and [Weather limits](../limits/weather.md) owns every bound. [Rendering research](../research/weather/unreal-rendering.md) holds the evidence and the rejected alternatives for each visual choice.
 
@@ -238,7 +238,7 @@ These are targets until the [tracker](../maintainers/weather.md) records a measu
 
 ## Experiments
 
-These choices are uncertain. Each stays marked as an experiment until it has a **Before | After** result, and each has a simple fallback. [Measurements](../maintainers/weather.md#measurements) holds the results. WE1, WE3, WE4 and WE5 passed. WE2 passed for all but heavy rain. WE6 needs a person to listen.
+These choices are uncertain. Each stays marked as an experiment until it has a **Before | After** result, and each has a simple fallback. [Measurements](../maintainers/weather.md#measurements) holds the results. WE1 to WE5 passed. WE6 needs a person to listen.
 
 | ID  | Question                                                 | Compare                                                                     | Keep if                                                         | Otherwise                                    |
 | --- | -------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------- |

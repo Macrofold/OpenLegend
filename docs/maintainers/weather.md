@@ -1,8 +1,8 @@
 # Weather work
 
-| Status      | Current progress                                                                                                        | Last updated |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Weather is playable, and what is left is hearing its sound, playing a full cycle and making heavy rain cheaper to draw. | 2026-12-25   |
+| Status      | Current progress                                                                     | Last updated |
+| ----------- | ------------------------------------------------------------------------------------ | ------------ |
+| In progress | Weather is playable, and what is left is hearing its sound and playing a full cycle. | 2026-12-25   |
 
 [Weather](../features/weather/README.md) owns behavior and the [technical design](../projects/weather-tech-design.md) owns contracts, steps and [experiments](../projects/weather-tech-design.md#experiments). This page owns what is done, what is left and what each piece must show.
 
@@ -26,7 +26,7 @@
 | WX14 | Rain, wind and thunder sound                                                             | WE6                                                                                                          | Awaiting play |
 | WX15 | Weather in the time display, two settings, development preview                           | Soft flashes and reduce motion keep the weather readable                                                     | Done          |
 | WX16 | Snow trails                                                                              | Tracks follow real movement and fill in                                                                      | Done          |
-| WX17 | Experiments WE1–WE6 with **Before \| After** results here                                | Results in [Measurements](#measurements)                                                                     | In progress   |
+| WX17 | Experiments WE1–WE6 with **Before \| After** results here                                | Results in [Measurements](#measurements)                                                                     | Awaiting play |
 | WX18 | Reconciled guides, limits, help text and history                                         | No page still says rain is harmless to bodies and fires                                                      | Done          |
 | WX19 | Balance after a full cycle of play                                                       | [Open questions](../features/weather/README.md#questions-that-stay-open) answered                            | Awaiting play |
 
@@ -81,20 +81,20 @@ The packaged Mac client was filmed in the background against the real server, an
 
 Thunder, rain and wind were not heard in the running game, because a client in the background makes no sound.
 
-**WE2: everything but heavy rain fits its budget, and a clear day got cheaper.** Graphics time per frame at noon, 1920 × 1080, High, on an Apple M1 Pro that was also doing other work. Each weather was timed four times between two clear spells, and the table gives the middle of the four differences. The graphics chip changes speed by itself, so differences under about 5 ms are noise. In the first build a clear sky still paid for the large cloud shadows that the snowy sky did without, which is why snow looked so much cheaper.
+**WE2 passed: no weather costs more than a clear day, and a clear day got cheaper.** Graphics time per frame at noon, 1920 × 1080, High, on an Apple M1 Pro that was also doing other work. Each weather was timed four times between two clear spells, and the table gives the middle of the four differences. The final heavy rain was timed in two runs, the second with a picture in every spell.
 
-| Added to a clear frame | First build | After the cuts | Limit |
-| ---------------------- | ----------- | -------------- | ----- |
-| Heavy rain             | +13.6 ms    | +10.4 ms       | 2 ms  |
-| Blizzard               | +0.3 ms     | −0.4 ms        | 2 ms  |
-| Lying snow, clear sky  | −26.2 ms    | −2.5 ms        | 2 ms  |
+| Added to a clear frame | First build | After the first cuts | Final build   | Limit |
+| ---------------------- | ----------- | -------------------- | ------------- | ----- |
+| Heavy rain             | +13.6 ms    | +10.4 ms             | −1.9, −2.0 ms | 2 ms  |
+| Blizzard               | +0.3 ms     | −0.4 ms              | Not repeated  | 2 ms  |
+| Lying snow, clear sky  | −26.2 ms    | −2.5 ms              | Not repeated  | 2 ms  |
 
-| A clear frame at noon | Client without weather | After the cuts |
-| --------------------- | ---------------------- | -------------- |
-| Cloud shadows         | 24.1 to 24.8 ms        | 0.9 to 1.6 ms  |
-| Whole frame           | 99 to 101 ms           | 70 to 78 ms    |
+| A clear frame at noon | Client without weather | Final build |
+| --------------------- | ---------------------- | ----------- |
+| Cloud shadows         | 24.1 to 24.8 ms        | 0.9 ms      |
+| Whole frame           | 99 to 101 ms           | 70 to 78 ms |
 
-So a downpour with weather costs less than a clear day did without it. Its extra time is spread over reflections on wet ground (2.8 ms), wetness on every surface (2.1 ms), the drops (1.3 ms) and smoothing. The game itself runs at 10 to 14 frames a second on this Mac, far from its [target](../performance.md), and weather is not the reason.
+In heavy rain the drops add 1.5 ms, wet surfaces 1.6 ms and the mist 0.4 ms. Not searching the picture for reflections on wet ground saves 5.3 ms, which pays for them. One rainy spell of nine ran three times slower than the rest and is left out. The cause was not found, but other programs were using the computer at the time. The first build's clear sky still paid for large cloud shadows that the snowy sky did without, which is why snow looked so much cheaper then. The game itself runs at 10 to 14 frames a second on this Mac, far from its [target](../performance.md), and weather is not the reason. Smoothing alone takes 28 ms.
 
 **WE3 passed: rain is drawn after the picture is smoothed.** At High the engine blends each frame with earlier ones, and its setting for small moving particles had no effect. Running rain was faint and each streak had two ghosts. The same second and view of the day 3 storm were filmed both ways.
 

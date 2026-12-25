@@ -1,8 +1,8 @@
 # Weather you can see coming, live through and remember
 
-| Status      | Current progress                                                                                                           | Last updated |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Playable in the Mac client, with its sound, balance and the cost of heavy rain [still open](../../maintainers/weather.md). | 2026-12-25   |
+| Status      | Current progress                                                                                                       | Last updated |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Playable in the Mac client, with its sound and balance [still to be judged by a player](../../maintainers/weather.md). | 2026-12-25   |
 
 Late in the afternoon the light goes yellow and the wind turns the leaves over. Ada looks up from the woodpile and starts carrying armfuls under the roof. The player keeps fishing. Twenty seconds later the far bank fades behind a curtain of rain, the river starts to hiss and the campfire someone left in the open begins eating through its logs. A bolt splits the tall pine on the ridge. By dusk the player is soaked, tired and very glad of Ada's fire. The next morning the ground still shines, mist lies along the river and the pine has a long pale scar that people point out for days.
 
