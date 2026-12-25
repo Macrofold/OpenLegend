@@ -327,7 +327,7 @@ pub(crate) fn validate_nourishment_installation(
             || profile
                 .work_phases
                 .iter()
-                .any(|phase| !matches!(phase.as_str(), "gather" | "harvest"))
+                .any(|phase| !matches!(phase.as_str(), "gather" | "harvest" | "work-scenery"))
             || !profile.acute_condition.recovery_margin.is_finite()
             || profile.acute_condition.recovery_margin < 0.0
             || profile.acute_condition.clear_text.trim().is_empty()
