@@ -231,7 +231,7 @@ _Ada, who has left the world for three real days while staying with a friend; Co
 
 #### CON-J31 — The owner's character wakes
 
-_The same house; Ada, who this time left the world from bed; Corin, with an axe; Joss, who comes along the second night. It relies on [CON-N18 and CON-N21](README.md#needs-design), and on the rule used until [CON-Q07](README.md#open-questions) is answered._
+_The same house; Ada, who this time left the world from bed; Corin, with an axe; Joss, who comes along the second night. It relies on [CON-N18 and CON-N21](README.md#needs-design)._
 
 1. Ada bars the door and the shutter, lies down and leaves the world. The game says that Ada will wake and defend this home if someone breaks in. Ada leaves that on.
 2. At night Corin looks the house over. Nothing shows whether anyone is home. Corin starts on a wattle panel at the back.

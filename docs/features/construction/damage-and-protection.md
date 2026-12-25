@@ -138,7 +138,7 @@ They leave everyone else alone: caretakers, people who live there, invited guest
 
 You return with the injuries from the fight and at least a quarter of your full health. If you return while it is still going on, your character carries on until your first order. The ordinary risks apply from that order, or 5 real seconds after you return if that is sooner. So nobody can come back, sit still and stay safe from being killed.
 
-This is a real change. Today [nothing can hurt a character whose player has left the world](../../worlds/base/lifecycle-and-protection.md#human-logout-and-return). How much an absent player should risk is [CON-Q07](README.md#open-questions). The rules above apply until it is answered.
+This is a real change. Today [nothing can hurt a character whose player has left the world](../../worlds/base/lifecycle-and-protection.md#human-logout-and-return). The project owner decided on December 25, 2026 what an absent player's character risks: they can be hurt or knocked down, and never killed or robbed ([CON-Q07](README.md#answered-questions)). The numbers in this section are starting values to playtest.
 
 **What you're told.** Before you leave the world inside your home: "If someone breaks in, you'll wake and defend this home, even while you're away. You can be hurt, but not killed." You can turn that off as you leave. Then your character stays out of it and nothing can touch them. When you return, you learn what your character went through: where, when, how it ended, and who it was if your character knew the face. That is your character's own memory. The game adds nothing to it.
 

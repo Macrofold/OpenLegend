@@ -9,7 +9,7 @@
 **Dependencies:** none. **Owners:** project owner for the questions; construction for the design.
 
 - [x] Record the project owner's answers to [CON-Q01–CON-Q06](../features/construction/README.md#answered-questions) and update the affected chapters and [values](../worlds/base/construction.md). Done December 25, 2026.
-- [ ] Record the answer to [CON-Q07](../features/construction/README.md#open-questions).
+- [x] Record the answer to [CON-Q07](../features/construction/README.md#answered-questions): an absent player's character can be hurt while defending, never killed or robbed. Done December 25, 2026.
 - [ ] Bring this design and the destructible-environment design into line, as [listed below](#overlaps-with-the-destructible-environment-design), when both are on one branch.
 - [ ] Write the technical design. It covers how parts, plans, support and changed ground are represented and saved; how the light camp is replaced and not run alongside; and how materials, sizes and strengths stay in the bundled world's own content.
 - [ ] Choose the [bounds that have no number yet](../limits/construction.md#bounds-not-chosen-yet) for stage 1 from measurements.

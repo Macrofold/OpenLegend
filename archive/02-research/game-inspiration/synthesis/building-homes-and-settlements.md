@@ -478,7 +478,7 @@ Read on December 25, 2026, at commit `0449f1963` with the construction pages sti
 
 - **Delivered, according to its own pages.** A [light camp](../../../../docs/worlds/base/editable-shelters.md): fixed-size wall, entrance and cover pieces, one builder at a time, one story, on ground that can't be changed. Its [specification](../../../../docs/projects/editable-shelters-feature-spec.md) and tracker own what still needs checking.
 - **Designed and not built.** The [construction design](../../../../docs/features/construction/README.md), its [bundled-world values](../../../../docs/worlds/base/construction.md), [limits](../../../../docs/limits/construction.md) and [delivery tracker](../../../../docs/maintainers/construction.md). Nothing there is authorized to start.
-- **Decided by the project owner on December 25, 2026.** CON-Q01 to CON-Q06, in the design's [answered questions](../../../../docs/features/construction/README.md#answered-questions). CON-Q07 is [open](../../../../docs/features/construction/README.md#open-questions).
+- **Decided by the project owner on December 25, 2026.** CON-Q01 to CON-Q07, in the design's [answered questions](../../../../docs/features/construction/README.md#answered-questions).
 - **Known to be missing.** CON-N01 to CON-N21 in [needs design](../../../../docs/features/construction/README.md#needs-design).
 
 ## Complete situations and cross-topic consequences

@@ -89,15 +89,15 @@ The project owner chose real causes, slow and noticeable. The research supports 
 
 **Who defends a lone house.** The project owner was asked whether a house with no residents and no neighbors should get more protection. The answer was that anyone can break in and [your character automatically defends it](damage-and-protection.md#your-character-defends-your-home). That fits the choice of real causes, because a person in the house is a cause and a shield isn't. It also makes where you leave the world a real decision.
 
-The answer didn't say what happens while the player is out of the world. The question was about homes whose players are away, so the design has the character defend then too. That bends an accepted protection: until now nothing could hurt a character whose player had left.
+The character defends while the player is out of the world too. That bends an accepted protection: until now nothing could hurt a character whose player had left. So the project owner was asked what such a character may lose, and chose the first of these on December 25, 2026 ([CON-Q07](README.md#answered-questions)).
 
 | What an absent player's character risks                             | For                                                                       | Against                                                                                                                                              |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hurt and knocked down, never killed or robbed** (used for now)    | The intruder faces a real opponent. The player loses a fight, not a life. | The risk isn't equal. An intruder who is knocked down can be robbed or killed by anyone who comes along.                                             |
+| **Hurt and knocked down, never killed or robbed** (chosen)          | The intruder faces a real opponent. The player loses a fight, not a life. | The risk isn't equal. An intruder who is knocked down can be robbed or killed by anyone who comes along.                                             |
 | The same as when you play, death included                           | Both sides risk the same.                                                 | Going to bed at home becomes the most dangerous way to stop playing. People would leave from an inn or the woods, and homes would stand empty again. |
 | Nothing, because characters defend only while their player is there | Keeps today's protection whole.                                           | Attackers simply wait until the player leaves, as they do in the games above.                                                                        |
 
-Which of these it should be is [CON-Q07](README.md#open-questions). The research didn't look at characters who fight without their player, so there is no evidence yet about how it feels to either side.
+The research didn't look at characters who fight without their player, so there is no evidence yet about how it feels to either side.
 
 **What stays exposed.** A house with nobody in it and nobody near. The project owner accepts that. No game in the study shows ordinary NPC neighbors protecting homes, so even the village case is a hope to test.
 
@@ -147,7 +147,7 @@ If stone fell on people harmlessly, heavy building would feel false. If it could
 | Most drawn houses are plain rectangles because roofs refuse anything else   | Bring joined roofs forward ([CON-N05](README.md#needs-design))                                                                               |
 | People who live alone lose homes overnight, or build only in hiding         | Whether [characters who defend their home](damage-and-protection.md#your-character-defends-your-home) are strong enough. Then try One way in |
 | Players are woken night after night for sport, or turn the defense off      | How often one house can call its player's character up, and what the intruder risks                                                          |
-| Everyone leaves the world from an inn to keep out of fights                 | What an absent player's character risks ([CON-Q07](README.md#open-questions))                                                                |
+| Everyone leaves the world from an inn to keep out of fights                 | What an absent player's character risks ([CON-Q07](README.md#answered-questions))                                                            |
 | Nobody forces a door in weeks of shared play                                | Whether open damage earns its cost                                                                                                           |
 | People can't say why a part was refused, or why something fell              | The wording first, then the support rule                                                                                                     |
 | Helpers stand idle beside a site with work to do                            | How work is divided and what blocks it, before adding more NPCs                                                                              |
