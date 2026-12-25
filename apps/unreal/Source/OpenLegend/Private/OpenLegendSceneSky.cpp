@@ -93,8 +93,8 @@ void AOpenLegendScene::SettleOnFigures()
         if (!bFalling && Art.Wet + Art.Snowy <= 0.f) return;
         const float Open = bFalling ? 1.f - Weather->RoofOver(Foot) : 0.f;
         const float Wet = Art.Mutable ? 0.f : FMath::Min(1.f, 2.5f * Air.Rain) * Open;
-        const float Snowy = FMath::Min(1.f, 1.6f * Air.Snow) * Open;
-        // Rain soaks in within half a minute and dries over two. Snow is shaken off sooner.
+        const float Snowy = FMath::Clamp(1.6f * (Air.Snow - Air.Rain), 0.f, 1.f) * Open;
+        // Rain soaks in within half a minute, dries over two and washes snow off. Snow is shaken off sooner.
         Art.Wet = FMath::FInterpConstantTo(Art.Wet, Wet, Passed, Wet > Art.Wet ? 1.f / 30.f : 1.f / 120.f);
         Art.Snowy = FMath::FInterpConstantTo(Art.Snowy, Snowy, Passed, Snowy > Art.Snowy ? 1.f / 40.f : 1.f / 15.f);
         auto* Coat = Art.Wet + Art.Snowy > 0.f ? CoatPaint.Get() : nullptr;

@@ -308,14 +308,15 @@ float OLLeafWeather(inout FOLSurface S, FOLAir Air, float3 Stand, float Growth)
     if (OLDry(Air)) return 1;
     float Wet = Air.Ground.r;
     OLWet(S, Wet, .15, .40);
-    float Up = lerp(.38, 1, smoothstep(-.25, .5, S.Normal.z));
+    // On a tree only leaves that face the sky hold snow. The green between them keeps the crown
+    // from vanishing against white ground.
+    float Up = lerp(lerp(.06, .38, Stand.y), 1, smoothstep(lerp(.2, -.25, Stand.y), lerp(.9, .5, Stand.y), S.Normal.z));
     // Lower branches stand in the shade of the crown. Low plants vanish below the snow.
     float Reach = lerp(lerp(.45, 1, smoothstep(.25, .85, Growth)), 1, Stand.y);
     float Buried = Stand.y * (1 - smoothstep(.55, 1.15, Stand.x / max(Air.Ground.b, .01)))
         * saturate(Air.Ground.b);
     float Vein = saturate(dot(S.Color, float3(.2126,.7152,.0722)) * 3);
-    // Some green must show through a crown, or it vanishes against white ground.
-    float Snow = max(OLSnowShare(Air.Ground.g * Reach, Up, .55 - .4 * Vein) * lerp(.64, .90, Stand.y), Buried);
+    float Snow = max(OLSnowShare(Air.Ground.g * Reach, Up, .55 - .4 * Vein) * .90, Buried);
     S.Color = lerp(S.Color, OLSnowColor, Snow);
     S.Rough = lerp(S.Rough, .72, Snow);
     S.Spec = lerp(S.Spec, .2, Snow);

@@ -219,9 +219,9 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
     const float Banding = .45f * Gusts;
     const float NightGlow = .008f + .022f * (1.f - Frame.Daylight);
     // Drops and flakes pass on light from the whole sky, which their one light reading misses.
-    // Without it they are drawn darker than the ground, and snow looks like ash.
-    const float RainGlow = FMath::Lerp(NightGlow, .55f, Frame.Daylight);
-    const float SnowGlow = FMath::Lerp(NightGlow, .75f, Frame.Daylight);
+    // Without it they are drawn darker than the ground, snow looks like ash and a night downpour looks dry.
+    const float RainGlow = FMath::Lerp(.09f, .55f, Frame.Daylight);
+    const float SnowGlow = FMath::Lerp(.10f, .75f, Frame.Daylight);
 
     {
         FOpenLegendFall Rain;
@@ -250,9 +250,9 @@ void UOpenLegendPrecipitation::Show(const FOpenLegendWeatherFrame& Frame)
         Snow.Share = FMath::Pow(Air.Snow, .75f) * Detail * FMath::Lerp(.35f, 1.f, Close);
         Snow.Fallen = SnowFallen;
         Snow.Speed = SnowSpeed;
-        Snow.Exposure = .012f;
+        Snow.Exposure = .018f;
         // Still air grows big loose flakes. Wind breaks them up.
-        Snow.Width = FMath::Lerp(3.1f, 2.1f, FMath::Min(1.f, Air.WindMetres / 11.f)) * FMath::Lerp(1.f, .62f, Sleet);
+        Snow.Width = FMath::Lerp(3.2f, 2.7f, FMath::Min(1.f, Air.WindMetres / 11.f)) * FMath::Lerp(1.f, .62f, Sleet);
         Snow.Opacity = FMath::Min(1.f, FMath::Lerp(.84f, .58f, Sleet) * Firmer);
         Snow.LeastPixels = 1.7f;
         Snow.Flutter = 9.f * Swirl * (1.f - .7f * Sleet);

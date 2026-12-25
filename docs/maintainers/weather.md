@@ -34,18 +34,20 @@
 
 ### Server, December 25, 2026
 
-A cloud machine (4 processors, 16 GB) ran a release build of `c93955eef` with no AI spending. One player and six NPCs lived through the seven opening days at speed 8. A second run staged one strike in the day 3 storm. The roof there was raised by turning on a restricted permission, because [ordinary play has no roof yet](#wx24--a-roof-in-ordinary-play).
+A cloud machine (4 processors, 16 GB) ran a release build of `c93955eef` with no AI spending. One player and six NPCs lived through the seven opening days at speed 8. Later runs staged one strike in the day 3 storm, the last ones on `e81b744fa`. The roof there was raised by turning on a restricted permission, because [ordinary play has no roof yet](#wx24--a-roof-in-ordinary-play).
 
-| Question                               | Result                                                                                                                                                                                                                                                                  |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does the week arrive as authored?      | Shower on day 1, morning fog on day 2, thunderstorm on day 3 with 11 m/s wind, rain through sleet to a blizzard at −5 °C on day 5, 26 cm of snow on day 6, all melted by the evening of day 7                                                                           |
-| How do people fare in the open?        | Wet about 40 minutes after rain begins. Cold 2.5 hours into the storm, warm again within 3 hours of it ending. Six NPCs with no AI spent the blizzard outside, stayed Freezing until day 7, and lost no health to it                                                    |
-| Does shelter work?                     | Under the roof, wetness 0 and warmth 100 all storm. Beside a lit fire in the open, wetness 100 and warmth 100. In the open, wetness 100 and warmth down to 33                                                                                                           |
-| How fast do fires burn?                | 1.0 times the usual when dry, 2.0 at rain 0.4, 4.0 at the peak. 1.0 throughout under the roof                                                                                                                                                                           |
-| What does a strike do?                 | At 2.5 m, 100 health to 85. At 3.5 m, 100 to 92. At 8 m, and at 2.5 m under the roof, nothing. One event, seen by those in view and by nobody 70 m away. Two signed-in players got the same place and moment                                                            |
-| Does the storm survive a restart?      | After one normal and two forced stops in the storm, all 23 flashes, the label and the scorches were the same as in the unbroken week                                                                                                                                    |
-| How far do people see and hear?        | Sight 28 m clear, 24.1 m in the heaviest rain, 14 m in the blizzard, 12.3 m in the thickest fog. A reference sound carries 35.5 m on a calm day and 7.9 m at the worst of the storm. At one moment of that storm it carried 8.9 m in the open and 15.8 m under the roof |
-| When are NPCs asked to think about it? | Never because rain starts. Everyone standing in the same open field turns Cold at the same moment, so six fell due at once on five occasions in the week. Without weather the most was three. How the scheduler then spreads the paid calls was not measured            |
+| Question                                | Result                                                                                                                                                                                                                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the week arrive as authored?       | Shower on day 1, morning fog on day 2, thunderstorm on day 3 with 11 m/s wind, rain through sleet to a blizzard at −5 °C on day 5, 26 cm of snow on day 6, all melted by the evening of day 7                                                                           |
+| How do people fare in the open?         | Wet about 40 minutes after rain begins. Cold 2.5 hours into the storm, warm again within 3 hours of it ending. Six NPCs with no AI spent the blizzard outside, stayed Freezing until day 7, and lost no health to it                                                    |
+| Does shelter work?                      | Under the roof, wetness 0 and warmth 100 all storm. Beside a lit fire in the open, wetness 100 and warmth 100. In the open, wetness 100 and warmth down to 33                                                                                                           |
+| How fast do fires burn?                 | 1.0 times the usual when dry, 2.0 at rain 0.4, 4.0 at the peak. 1.0 throughout under the roof                                                                                                                                                                           |
+| What does a strike do?                  | At 2.5 m, 100 health to 85. At 3.5 m, 100 to 92. At 8 m, and at 2.5 m under the roof, nothing. One event, seen by those in view and by nobody 70 m away. Two signed-in players got the same place and moment                                                            |
+| Does the storm survive a restart?       | After one normal and two forced stops in the storm, all 23 flashes, the label and the scorches were the same as in the unbroken week                                                                                                                                    |
+| What happens to sleepers near a strike? | A player asleep in the open at 3.5 m got no warning, went from 100 health to 92, woke, and was told so. Someone awake under the roof at 2.5 m got no warning and no harm. A sleeping NPC was not staged successfully. The code makes no difference between them         |
+| Can that moment be saved and loaded?    | Loaded twice in the Lab 6 seconds after the strike, before and after playing on. People, clock, messages, weather, flashes and scorch were identical. The running game cannot load a chosen save, by design                                                             |
+| How far do people see and hear?         | Sight 28 m clear, 24.1 m in the heaviest rain, 14 m in the blizzard, 12.3 m in the thickest fog. A reference sound carries 35.5 m on a calm day and 7.9 m at the worst of the storm. At one moment of that storm it carried 8.9 m in the open and 15.8 m under the roof |
+| When are NPCs asked to think about it?  | Never because rain starts. Everyone standing in the same open field turns Cold at the same moment, so six fell due at once on five occasions in the week. Without weather the most was three. How the scheduler then spreads the paid calls was not measured            |
 
 **WE1 passed: weather adds no measurable server cost.** The same server ran the first game day eight times at speed 8, alternating between a world with the climate and the same world without it.
 
@@ -70,6 +72,17 @@ Do not read the lower figure as a saving. The two worlds drift apart once people
 | Ten flashes a second for ten minutes, 10 runs | 2            | 1                |
 
 Each flash brightens once and fades once, and the limiter starts at most two, so two is the most at any hour. No analyzer has read recorded video.
+
+**WE6 waits for a listener.** Sixteen samples were made with the game's own synthesizer and measured. None clips. Whether the thunder convinces needs ears, on headphones and laptop speakers.
+
+| Sample                | Loudest peak | Half of the sound lies below |
+| --------------------- | ------------ | ---------------------------- |
+| Thunder at 6 km       | −13 dB       | 123 Hz                       |
+| Thunder at 3 km       | −11 dB       | 152 Hz                       |
+| Thunder at 900 m      | −5 dB        | 223 Hz                       |
+| Strike close by       | −1 dB        | 686 Hz                       |
+| Downpour in the open  | −14 dB       | 2,672 Hz                     |
+| Downpour under a roof | −12 dB       | 551 Hz                       |
 
 ## Later work
 
