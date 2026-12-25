@@ -68,7 +68,7 @@ The far view may take a moment to match. It must never show a cut tree to a pers
 | Moment                                      | Message                                                          |
 | ------------------------------------------- | ---------------------------------------------------------------- |
 | Tool too weak                               | “You need an axe.”                                               |
-| Someone is in the strip before the last cut | “Mara is where the tree will land.”                              |
+| Someone is in the strip before the last cut | “Someone is where it will land.”                                 |
 | No clear direction                          | “Every way it can fall, it would hit a building.”                |
 | Something known to be someone's             | “Mara planted this.” **Leave it** or **Cut it anyway**           |
 | Removing a support                          | “This holds up two roof sections. They will come down.”          |

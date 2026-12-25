@@ -64,7 +64,7 @@ Work can stop at any moment. The tree or rock keeps exactly the work done on it,
 
 ## The last cut
 
-The cut that brings a tree down can't be undone, so steady work checks first. If the character can see a **person** where the tree will land, they stop: “Mara is where the tree will land.” The player clicks again once it is clear. NPCs do the same.
+The cut that brings a tree down can't be undone, so steady work checks first. If the character can see a **person** where the tree will land, they stop: “Someone is where it will land.” The player clicks again once it is clear. NPCs do the same.
 
 The check covers only what the character can see. Someone hidden behind a bush isn't given away by it. They do hear the crack.
 
