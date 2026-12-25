@@ -56,7 +56,7 @@ type RetainedNativeFields = Pick<
   | 'assemblyFamilies'
   | 'constructionProfile'
   | 'contentsExposureProfiles'
-  | 'dailyRainDefinitions'
+  | 'climate'
   | 'participationPolicy'
   | 'nativeStrikes'
   | 'nativeForagingProfiles'
@@ -157,8 +157,7 @@ export function nativeDefinitionInputs(
         selected.contentsExposureProfiles === undefined
           ? null
           : policy(selected.contentsExposureProfiles),
-      dailyRainDefinitions:
-        selected.dailyRainDefinitions === undefined ? null : policy(selected.dailyRainDefinitions),
+      climate: selected.climate === undefined ? null : policy(selected.climate),
       participationPolicy:
         selected.participationPolicy === undefined ? null : policy(selected.participationPolicy),
       nativeStrikes: selected.nativeStrikes === undefined ? null : policy(selected.nativeStrikes),

@@ -54,7 +54,9 @@ impl CommandCursor {
         let mut query = GeometryQueries::new(self.binding);
         query.routing = self.planning_scope(core)?;
         for candidate in ready.target.work_points(ready.actor, installed.spatial.epsilon) {
-            let Some(vision) = crate::reception::point_sight_ray(&installed, ready.actor, candidate.point)
+            let Some(vision) = crate::reception::point_sight_ray(
+                &installed, ready.actor, candidate.point, core.state.physical.header.sim_time,
+            )
                 .map_err(|_| ExecutionError::Invariant)? else { continue; };
             let Some(reach) = super::gate::handle_ray(ready.actor, candidate.stance.point(), candidate.point, ready.profile.reach)
             else { continue; };

@@ -234,6 +234,318 @@
       }
     ]
   },
+  "climate": {
+    "id": "base:river-ridge-climate",
+    "version": 1,
+    "implementation": "shuffled-days",
+    "wind": { "fromDegrees": 235, "spreadDegrees": 60 },
+    "variation": { "hours": 0.5, "strength": 0.15 },
+    "opening": [
+      "passing-shower",
+      "mist-morning",
+      "thunderstorm",
+      "fair",
+      "cold-front",
+      "snow-day",
+      "thaw"
+    ],
+    "cycle": [
+      ["fair"],
+      ["fair"],
+      ["fair"],
+      ["grey"],
+      ["mist-morning"],
+      ["breezy"],
+      ["passing-shower"],
+      ["passing-shower"],
+      ["steady-rain"],
+      ["thunderstorm"],
+      ["cold-front", "snow-day", "thaw"]
+    ],
+    "days": {
+      "fair": [
+        { "hour": 5, "cloud": 0.12, "temperature": 7, "wind": 0.8, "fog": 0.18 },
+        { "hour": 8, "cloud": 0.15, "temperature": 10, "wind": 1.5, "fog": 0.04 },
+        { "hour": 13, "cloud": 0.38, "temperature": 18, "wind": 3.2, "gust": 0.2 },
+        { "hour": 17, "cloud": 0.3, "temperature": 17, "wind": 2.6, "gust": 0.15 },
+        { "hour": 20, "cloud": 0.12, "temperature": 12, "wind": 1 },
+        { "hour": 23, "cloud": 0.08, "temperature": 9, "wind": 0.6 }
+      ],
+      "grey": [
+        { "hour": 5, "cloud": 0.6, "temperature": 8, "wind": 1.2, "fog": 0.15 },
+        { "hour": 11, "cloud": 0.86, "temperature": 13, "wind": 3, "gust": 0.2 },
+        { "hour": 16, "cloud": 0.9, "temperature": 14, "wind": 3.4, "gust": 0.25 },
+        { "hour": 20, "cloud": 0.7, "temperature": 11, "wind": 1.6 },
+        { "hour": 23, "cloud": 0.45, "temperature": 9, "wind": 0.8 }
+      ],
+      "mist-morning": [
+        { "hour": 2, "cloud": 0.2, "temperature": 7, "wind": 0.4, "fog": 0.35 },
+        { "hour": 5, "cloud": 0.3, "temperature": 6, "wind": 0.2, "fog": 0.85 },
+        { "hour": 8, "cloud": 0.3, "temperature": 8, "wind": 0.4, "fog": 0.7 },
+        { "hour": 10.5, "cloud": 0.25, "temperature": 13, "wind": 1.4, "fog": 0.1 },
+        { "hour": 14, "cloud": 0.4, "temperature": 18, "wind": 2.6, "gust": 0.15 },
+        { "hour": 20, "cloud": 0.3, "temperature": 12, "wind": 1, "fog": 0.05 },
+        { "hour": 23, "cloud": 0.25, "temperature": 9, "wind": 0.5, "fog": 0.2 }
+      ],
+      "breezy": [
+        { "hour": 5, "cloud": 0.3, "temperature": 8, "wind": 3, "gust": 0.2 },
+        { "hour": 10, "cloud": 0.45, "temperature": 13, "wind": 7, "gust": 0.5 },
+        { "hour": 15, "cloud": 0.6, "temperature": 15, "wind": 9.5, "gust": 0.7 },
+        { "hour": 19, "cloud": 0.35, "temperature": 12, "wind": 6, "gust": 0.5 },
+        { "hour": 23, "cloud": 0.2, "temperature": 9, "wind": 2.5, "gust": 0.2 }
+      ],
+      "passing-shower": [
+        { "hour": 5, "cloud": 0.2, "temperature": 8, "wind": 1, "fog": 0.15 },
+        { "hour": 11, "cloud": 0.3, "temperature": 15, "wind": 2 },
+        { "hour": 14, "cloud": 0.6, "temperature": 18, "wind": 3.5, "gust": 0.2 },
+        { "hour": 15.5, "cloud": 0.84, "temperature": 16, "wind": 5.5, "gust": 0.45 },
+        {
+          "hour": 16,
+          "cloud": 0.9,
+          "temperature": 15,
+          "wind": 6,
+          "gust": 0.5,
+          "precipitation": 0.5
+        },
+        {
+          "hour": 16.8,
+          "cloud": 0.92,
+          "temperature": 13.5,
+          "wind": 5,
+          "gust": 0.4,
+          "precipitation": 0.8
+        },
+        {
+          "hour": 17.6,
+          "cloud": 0.6,
+          "temperature": 13,
+          "wind": 3.6,
+          "gust": 0.25,
+          "precipitation": 0.35
+        },
+        { "hour": 18.4, "cloud": 0.35, "temperature": 12.5, "wind": 2.6 },
+        { "hour": 23, "cloud": 0.2, "temperature": 10, "wind": 1, "fog": 0.1 }
+      ],
+      "steady-rain": [
+        { "hour": 4, "cloud": 0.8, "temperature": 9, "wind": 2, "fog": 0.15 },
+        {
+          "hour": 7,
+          "cloud": 0.92,
+          "temperature": 10,
+          "wind": 3,
+          "gust": 0.15,
+          "fog": 0.2,
+          "precipitation": 0.25
+        },
+        {
+          "hour": 10,
+          "cloud": 0.97,
+          "temperature": 11,
+          "wind": 4,
+          "gust": 0.25,
+          "fog": 0.2,
+          "precipitation": 0.55
+        },
+        {
+          "hour": 15,
+          "cloud": 0.97,
+          "temperature": 11,
+          "wind": 4.5,
+          "gust": 0.3,
+          "fog": 0.2,
+          "precipitation": 0.6
+        },
+        {
+          "hour": 18,
+          "cloud": 0.9,
+          "temperature": 10,
+          "wind": 3.5,
+          "gust": 0.2,
+          "fog": 0.25,
+          "precipitation": 0.3
+        },
+        { "hour": 19.5, "cloud": 0.8, "temperature": 10, "wind": 2.5, "fog": 0.25 },
+        { "hour": 23, "cloud": 0.5, "temperature": 8, "wind": 1, "fog": 0.3 }
+      ],
+      "thunderstorm": [
+        { "hour": 5, "cloud": 0.2, "temperature": 12, "wind": 1, "fog": 0.1 },
+        { "hour": 11, "cloud": 0.4, "temperature": 20, "wind": 2 },
+        { "hour": 14, "cloud": 0.75, "temperature": 22, "wind": 2.5 },
+        { "hour": 16, "cloud": 0.95, "temperature": 20, "wind": 5, "gust": 0.5, "storm": 0.35 },
+        {
+          "hour": 16.6,
+          "cloud": 1,
+          "temperature": 17,
+          "wind": 9,
+          "gust": 0.8,
+          "storm": 0.7,
+          "precipitation": 0.5
+        },
+        {
+          "hour": 18,
+          "cloud": 1,
+          "temperature": 14,
+          "wind": 11,
+          "gust": 0.9,
+          "storm": 1,
+          "precipitation": 1
+        },
+        {
+          "hour": 20,
+          "cloud": 1,
+          "temperature": 13,
+          "wind": 8,
+          "gust": 0.7,
+          "storm": 0.85,
+          "precipitation": 0.8
+        },
+        {
+          "hour": 21.3,
+          "cloud": 0.9,
+          "temperature": 12,
+          "wind": 5,
+          "gust": 0.4,
+          "storm": 0.3,
+          "precipitation": 0.3
+        },
+        { "hour": 22.3, "cloud": 0.5, "temperature": 11, "wind": 3, "gust": 0.2 },
+        { "hour": 23.5, "cloud": 0.25, "temperature": 10, "wind": 1.5, "fog": 0.1 }
+      ],
+      "cold-front": [
+        { "hour": 5, "cloud": 0.3, "temperature": 6, "wind": 2 },
+        { "hour": 9, "cloud": 0.6, "temperature": 5, "wind": 5, "gust": 0.4 },
+        { "hour": 12, "cloud": 0.9, "temperature": 3, "wind": 7, "gust": 0.6 },
+        {
+          "hour": 13,
+          "cloud": 0.97,
+          "temperature": 2,
+          "wind": 8,
+          "gust": 0.6,
+          "precipitation": 0.4
+        },
+        { "hour": 16, "cloud": 1, "temperature": -1, "wind": 8, "gust": 0.7, "precipitation": 0.6 },
+        {
+          "hour": 20,
+          "cloud": 1,
+          "temperature": -4,
+          "wind": 10,
+          "gust": 0.85,
+          "fog": 0.15,
+          "precipitation": 0.9
+        },
+        {
+          "hour": 23,
+          "cloud": 0.95,
+          "temperature": -5,
+          "wind": 7,
+          "gust": 0.6,
+          "fog": 0.1,
+          "precipitation": 0.6
+        }
+      ],
+      "snow-day": [
+        {
+          "hour": 4,
+          "cloud": 0.95,
+          "temperature": -5,
+          "wind": 4,
+          "gust": 0.4,
+          "precipitation": 0.5
+        },
+        {
+          "hour": 8,
+          "cloud": 0.9,
+          "temperature": -4,
+          "wind": 2,
+          "gust": 0.15,
+          "precipitation": 0.45
+        },
+        { "hour": 11, "cloud": 0.75, "temperature": -2, "wind": 1.5, "precipitation": 0.2 },
+        { "hour": 13, "cloud": 0.4, "temperature": 0, "wind": 1.2 },
+        { "hour": 16, "cloud": 0.2, "temperature": -1, "wind": 1 },
+        { "hour": 20, "cloud": 0.05, "temperature": -6, "wind": 0.5 },
+        { "hour": 23, "cloud": 0.05, "temperature": -8, "wind": 0.4, "fog": 0.1 }
+      ],
+      "thaw": [
+        { "hour": 5, "cloud": 0.1, "temperature": -6, "wind": 0.5, "fog": 0.3 },
+        { "hour": 9, "cloud": 0.3, "temperature": 2, "wind": 1.5, "fog": 0.35 },
+        { "hour": 13, "cloud": 0.35, "temperature": 9, "wind": 3, "gust": 0.2 },
+        { "hour": 17, "cloud": 0.4, "temperature": 10, "wind": 3, "gust": 0.2 },
+        { "hour": 20, "cloud": 0.4, "temperature": 7, "wind": 2, "fog": 0.25 },
+        { "hour": 23, "cloud": 0.4, "temperature": 6, "wind": 1, "fog": 0.3 }
+      ]
+    },
+    "snowfall": { "allSnowBelow": 0, "allRainAbove": 2 },
+    "ground": {
+      "soakMinutes": 40,
+      "dryHours": 7,
+      "snowCentimetresPerHour": 2.2,
+      "maximumSnowCentimetres": 35,
+      "meltCentimetresPerDegreeHour": 0.5,
+      "rainMeltCentimetresPerHour": 3
+    },
+    "lightning": {
+      "periodSeconds": 600,
+      "chance": 0.85,
+      "distantMetres": { "nearest": 700, "farthest": 6000 },
+      "strikesFrom": 0.7,
+      "strikeShare": 0.12,
+      "targets": {
+        "minimumMetres": 3.5,
+        "appearances": ["tree-conifer", "tree-birch", "tree-broadleaf", "bank-broadleaf"]
+      },
+      "warningSeconds": 480,
+      "scorchHours": 72,
+      "strike": {
+        "reachMetres": 5,
+        "harm": 0.3,
+        "leavesHealth": 0.25,
+        "struck": "Lightning struck a tall tree.",
+        "warning": "The air crackles and {subject.possessive} hair lifts. Lightning is about to strike close by.",
+        "hurt": "{subject.subject} {subject.verb:be} thrown back by the lightning."
+      }
+    },
+    "body": {
+      "wetness": "wilderness:wetness",
+      "warmth": "wilderness:warmth",
+      "soakMinutes": 40,
+      "snowWetting": 0.2,
+      "dryMinutes": 180,
+      "fireDryMinutes": 45,
+      "windChillPerMetrePerSecond": 0.6,
+      "windChillMetresPerSecond": 15,
+      "coverStopsWind": 0.7,
+      "soakedFeelsColder": 10,
+      "fireReachMetres": 5,
+      "fireFeelsWarmer": 18,
+      "comfortableFrom": 10,
+      "emptyBelow": -6,
+      "coolMinutes": 90,
+      "warmMinutes": 30
+    },
+    "fires": { "rain": 4, "snow": 2 },
+    "hearing": { "rainDbSpl": 40, "windDbSpl": 42, "windMetresPerSecond": 14, "coverQuietsDb": 5 },
+    "sight": { "fog": 0.65, "snow": 0.55, "rain": 0.15 },
+    "labels": [
+      { "text": "Sleet", "atLeast": { "rain": 0.08, "snow": 0.08 } },
+      { "text": "Blizzard", "atLeast": { "snow": 0.5, "wind": 7 } },
+      { "text": "Heavy snow", "atLeast": { "snow": 0.5 } },
+      { "text": "Snow", "atLeast": { "snow": 0.15 } },
+      { "text": "Light snow", "atLeast": { "snow": 0.01 } },
+      { "text": "Thunderstorm", "atLeast": { "rain": 0.1, "storm": 0.3 } },
+      { "text": "Downpour", "atLeast": { "rain": 0.75 } },
+      { "text": "Steady rain", "atLeast": { "rain": 0.35 } },
+      { "text": "Light rain", "atLeast": { "rain": 0.01 } },
+      { "text": "Distant thunder", "atLeast": { "storm": 0.05 } },
+      { "text": "Thick fog", "atLeast": { "fog": 0.6 } },
+      { "text": "Mist", "atLeast": { "fog": 0.28 } },
+      { "text": "Strong wind", "atLeast": { "wind": 8 } },
+      { "text": "Overcast", "atLeast": { "cloud": 0.8 } },
+      { "text": "Cloudy", "atLeast": { "cloud": 0.5 } },
+      { "text": "Scattered cloud", "atLeast": { "cloud": 0.25 } },
+      { "text": "Clear sky", "atLeast": {} }
+    ]
+  },
   "opening": {
     "id": "base:first-playable-main",
     "revision": 1,
@@ -1282,17 +1594,6 @@
       }
     }
   ],
-  "dailyRain": {
-    "id": "base:first-playable-daily-rain",
-    "version": 1,
-    "implementation": "daily-vertical-rain",
-    "clock": "localTime",
-    "windowLocalHours": { "start": 16, "end": 18 },
-    "region": { "openingBoundsRef": "base:first-playable-main" },
-    "intensity": 1,
-    "overlap": "maximum",
-    "labels": { "raining": "Rain", "dry": "Dry weather" }
-  },
   "coverProfiles": [
     {
       "id": "base:weather-cloth-cover",

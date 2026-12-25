@@ -1,3 +1,4 @@
+import { validateClimate } from './climate.js';
 import { isRepositoryAssetPath } from '@open-legend/assets';
 import { validateAppearanceState } from './appearance-state.js';
 import { validateExpressions, type ExpressionDefinition } from './expression-definitions.js';
@@ -1836,6 +1837,7 @@ export function validateWorldModules(world: WorldState): void {
   validateGatheringTools(world);
   validateGatheringPolicy(world.gatheringPolicy);
   if (world.workBatchPolicy !== undefined) validateWorkBatchPolicy(world.workBatchPolicy);
+  if (world.climate !== undefined) validateClimate(world.climate);
   validateInstalledActivityRequests(world);
   validateEquipment(world);
   validateContactDefense(world);

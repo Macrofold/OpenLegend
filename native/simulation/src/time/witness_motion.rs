@@ -7,7 +7,7 @@ use crate::host::{ByteBudget, ByteReservation, map_storage};
 use crate::movement::MotionForecast;
 use crate::reception::{
     BODY_CENTER_SIGHT_FRACTION, BODY_UPPER_SIGHT_FRACTION, CurrentBodyReadScope, ObservedBodyPose,
-    body_vision_range, horizontal_cone, vision_parameters,
+    body_vision_range, current_vision, horizontal_cone,
 };
 use crate::simulation::SimulationState;
 use crate::state::{Entity, EntityHandle, Placement, Point};
@@ -275,7 +275,11 @@ impl ScopeStamp {
 
 impl ObserverPose {
     fn read(state: &SimulationState, observer: &Entity) -> Option<Self> {
-        let vision = vision_parameters(&state.installed, observer);
+        let vision = current_vision(
+            &state.installed,
+            observer,
+            state.physical.header.sim_time,
+        );
         let (foot, placement_revision, _) = placement(observer)?;
         (vision.radius > 0.0).then(|| Self {
             foot,

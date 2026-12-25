@@ -73,6 +73,7 @@ pub mod status;
 pub mod text;
 pub(crate) mod time;
 pub mod weather;
+mod climate;
 pub mod values;
 pub mod work;
 pub mod worlds;

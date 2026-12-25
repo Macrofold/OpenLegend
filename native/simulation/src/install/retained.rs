@@ -74,7 +74,7 @@ pub(crate) struct RetainedDefinitionInputs {
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub contents_exposure_profiles: Option<CanonicalInput>,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
-    pub daily_rain_definitions: Option<CanonicalInput>,
+    pub climate: Option<CanonicalInput>,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
     pub participation_policy: Option<CanonicalInput>,
     #[serde(deserialize_with = "crate::values::deserialize_nullable")]
@@ -112,8 +112,8 @@ pub(crate) struct RetainedDefinitions {
     pub construction_profile: Option<RetainedOne>,
     pub camp_blueprints: Option<crate::assembly::build::CampBlueprints>,
     pub contents_exposure_profiles: Option<RetainedMap>,
-    pub daily_rain_definitions: Option<RetainedMap>,
-    pub daily_rain: Option<crate::weather::DailyRain>,
+    pub climate_row: Option<RetainedOne>,
+    pub climate: Option<crate::climate::Climate>,
     pub participation_policy: Option<RetainedOne>,
     pub participation_read: Option<ParticipationReadPolicy>,
     pub native_strikes: Option<RetainedMap>,
@@ -456,6 +456,7 @@ pub(crate) fn install_retained(
     attributes: &dyn crate::status::AttributeDefinitions,
     maximum_extent: f64,
     clock_offset: f64,
+    seed: u64,
     finite_rain: Option<&crate::weather::FiniteRainInput>,
     budget: &crate::host::ByteBudget,
 ) -> Result<(RetainedDefinitions, Option<crate::weather::FiniteRain>), InstallError> {
@@ -846,18 +847,10 @@ pub(crate) fn install_retained(
     let camp_blueprints = crate::assembly::build::CampBlueprints::install(
         construction_profile.as_ref().map(RetainedOne::payload), &structures, &items, budget,
     )?;
-    let (daily_rain_definitions, daily_rain) = {
-        let rows = r.verified_map(
-            "dailyRainDefinitions", "config_daily_rain_definitions", input.daily_rain_definitions,
-        )?;
-        let canonical = rows.as_ref().map(|(rows, input)| canonical_entries(rows, input, budget))
-            .transpose()?;
-        let selected = crate::weather::install_daily(
-            construction_profile.as_ref().map(RetainedOne::payload),
-            canonical.as_ref().map(|(_, canonical)| canonical), clock_offset, budget,
-        )?;
-        (rows.map(|(rows, _)| rows), selected)
-    };
+    let climate_row = r.one("climate", "config_climate", input.climate)?;
+    let climate = climate_row.as_ref()
+        .map(|row| crate::climate::Climate::install(row.payload(), seed, clock_offset, budget))
+        .transpose()?;
     let mut installed = RetainedDefinitions {
         _storage: None,
         knowledge_policy,
@@ -881,8 +874,8 @@ pub(crate) fn install_retained(
         construction_profile,
         camp_blueprints,
         contents_exposure_profiles,
-        daily_rain_definitions,
-        daily_rain,
+        climate_row,
+        climate,
         participation_policy,
         participation_read,
         native_strikes,

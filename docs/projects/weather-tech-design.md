@@ -282,4 +282,4 @@ Each step leaves the game working. Tasks and status are in [WX](../maintainers/w
 
 **State.** See the [tracker](../maintainers/weather.md). Nothing is pushed.
 
-**Pitfalls.** The game clock runs 60 times real time, so gusts and thunder use real seconds. The stock cloud material's coverage range is narrow and negative values are normal. The ambient cubemap does not darken by itself. A material reads at most two collections. Terrain is a procedural mesh with no distance field.
+**Pitfalls.** The usual camera looks down about 45 degrees and shows no sky, so an effect that only changes the sky is invisible in ordinary play. The game clock runs 60 times real time, so gusts and thunder use real seconds. The stock cloud material's coverage range is narrow and negative values are normal. The ambient cubemap does not darken by itself. A material reads at most two collections. Terrain is a procedural mesh with no distance field.

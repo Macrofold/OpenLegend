@@ -4,6 +4,8 @@
 
 The aim is a landscape that looks and sounds different in every condition and still reads clearly. A player should be able to turn the interface off and know, from picture and sound alone, whether it is about to rain, how hard it is raining, which way the wind blows, whether snow will stay and where the shelter is.
 
+**The usual camera looks down and shows no sky.** Weather must be clear from the ground alone: the light, the shadows, what falls past the people, how the ground looks and how the plants move. A strike is seen from above, and a distant flash is seen as the land lighting up. The sky must be just as good for players who lower the camera.
+
 ## Sky and light
 
 - **Clouds** grow, thicken, darken and travel with the wind. A clear day has scattered cloud. An overcast day has an unbroken ceiling. A storm has a dark, heavy base. Cloud never jumps between states.

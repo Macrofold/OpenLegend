@@ -1,5 +1,6 @@
 import { compileBaseSupplyConfiguration } from '../packages/domain/src/worlds/base/supply-config.js';
 import { hasRecordFields } from '../packages/domain/src/records.js';
+import { validateClimate } from '../packages/domain/src/climate.js';
 import { compileBaseEcologyConfiguration } from '../packages/domain/src/worlds/base/ecology-config.js';
 import {
   compileBasePeopleConfiguration,
@@ -118,8 +119,19 @@ const ecology = compileBaseEcologyConfiguration(
     ),
   ),
 );
+const climate: unknown = parse(
+  await readFile(
+    new URL(
+      '../packages/domain/src/worlds/base/config/first-playable/climate.yaml',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
+validateClimate(climate);
 const manufactureDefinitions = {
   ecology,
+  climate,
   opening,
   ...compileBaseWorkConfiguration(
     parse(

@@ -5,7 +5,7 @@ use crate::construction_gather::ConstructionSite;
 use crate::execution::{CoreMutation, ExecutionError};
 use crate::geometry::{PlacementStance, PlacementStances, PlacementVolume, SightRay};
 use crate::host::{ByteBudget, ByteReservation};
-use crate::reception::{horizontal_cone, vision_parameters};
+use crate::reception::{current_vision, horizontal_cone};
 use crate::simulation::InstalledWorld;
 use crate::state::{Bounds, Entity, SurfacePoint};
 use std::mem::size_of;
@@ -25,6 +25,7 @@ pub(crate) fn sight_to_site(
     world: &InstalledWorld,
     actor: &Entity,
     site: &SurfacePoint,
+    at: f64,
     budget: &ByteBudget,
 ) -> Result<Option<SightRay>, ExecutionError> {
     if !actor.actively_participates()
@@ -38,7 +39,7 @@ pub(crate) fn sight_to_site(
         .world_position()
         .ok_or(ExecutionError::InvalidPosition)?;
     let to = site.point();
-    let sense = vision_parameters(world, actor);
+    let sense = current_vision(world, actor, at);
     if sense.radius <= 0.0
         || crate::spatial::distance(from, to) > sense.radius
         || !horizontal_cone(from, actor.spatial.heading, sense.field_of_view, to)

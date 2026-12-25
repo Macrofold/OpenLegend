@@ -461,32 +461,7 @@ export function createFreshBaseWorld(
     world.contentsExposureProfiles = Object.fromEntries(
       prepared.contentsExposureProfiles.map((profile) => [profile.id, structuredClone(profile)]),
     );
-  if (prepared?.dailyRain) {
-    const source = prepared.dailyRain;
-    if (source.region.openingBoundsRef !== prepared.opening.id)
-      throw new Error('Daily rain requires the selected opening bounds.');
-    const bounds = {
-      id: source.region.openingBoundsRef + ':bounds',
-      version: prepared.opening.revision,
-      minX: 0,
-      maxX: extent.width - 1,
-      minZ: 0,
-      maxZ: extent.depth - 1,
-    };
-    const daily = {
-      ...structuredClone(source),
-      clock: {
-        clock: 'localTime' as const,
-        offsetHours: world.statusEffectPolicy.clockOffsetHours,
-      },
-      region: {
-        opening: definitionPin(bounds),
-        bounds,
-      },
-    };
-    world.dailyRainDefinitions = { [daily.id]: daily };
-    world.constructionProfile.dailyRain = definitionPin(daily);
-  }
+  if (prepared?.climate) world.climate = structuredClone(prepared.climate);
   if (prepared?.hearths.length) {
     world.hearthDefinitions = Object.fromEntries(
       prepared.hearths.map(({ input, ...definition }) => {

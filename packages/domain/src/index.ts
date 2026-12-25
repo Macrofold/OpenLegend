@@ -547,7 +547,7 @@ export * from './meals.js';
 
 export * from './craft-catalogue.js';
 
-export * from './rain.js';
+export * from './climate.js';
 export * from './contents-exposure.js';
 export * from './construction-contributions.js';
 

@@ -10,7 +10,7 @@ use crate::projectile::{
     ObservedMotion,
     observed_motion::{AimMotionRays, AimMotionSweep, AimObservation, ExecutedTrack},
 };
-use crate::reception::{SightBatch, VisionParameters, vision_parameters};
+use crate::reception::{SightBatch, VisionParameters, current_vision};
 use crate::state::{Action, Entity, EntityHandle, Point};
 use crate::time::{actions::advances_ground, input::PreparedSteering};
 use indexmap::IndexMap;
@@ -107,7 +107,11 @@ impl AimTracks {
         {
             return Ok(());
         }
-        let vision = vision_parameters(&core.state.installed, body);
+        let vision = current_vision(
+            &core.state.installed,
+            body,
+            core.state.physical.header.sim_time,
+        );
         if vision.radius <= 0.0 {
             return Ok(());
         }

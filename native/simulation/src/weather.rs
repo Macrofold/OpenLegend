@@ -1,18 +1,17 @@
-//! Installed weather facts used by both the advance clock and scoped views.
-//! Rain needs only the current game time and the saved optional finite cue.
+//! What the weather is doing to this world now: the installed climate joined with a
+//! creator's optional finite shower. The climate itself lives in `climate`.
+use crate::climate::{Air, Climate, WeatherSpan};
 use crate::encoding::content_label;
-use crate::host::retained_size::HeapBytes;
-use crate::host::{ByteBudget, ResidentReservation};
+use crate::geometry::rain::{ExposureError, Footprint, LocalCovers, Rectangle};
+use crate::host::ByteBudget;
 use crate::install::{InstallError, reserve_typed_parse};
 use crate::simulation::SimulationState;
 use crate::state::Point;
-use crate::text::JsText;
-use crate::time::local_clock::{daily_boundary, in_daily_window, local_hour};
-use crate::values::{DefinitionPin, deserialize_safe_integer, is_safe_record_id};
+use crate::values::{DefinitionPin, deserialize_safe_integer};
+use crate::work::WorkMeters;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
-use std::mem::size_of;
 use std::sync::Arc;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -25,6 +24,17 @@ pub(crate) struct IncidentRain {
 }
 
 impl IncidentRain {
+    /// One sky covers the whole world.
+    fn everywhere(intensity: f64) -> Self {
+        Self {
+            min_x: f64::NEG_INFINITY,
+            max_x: f64::INFINITY,
+            min_z: f64::NEG_INFINITY,
+            max_z: f64::INFINITY,
+            intensity: intensity.min(1.0),
+        }
+    }
+
     fn valid(self) -> bool {
         [self.min_x, self.max_x, self.min_z, self.max_z]
             .into_iter()
@@ -56,6 +66,13 @@ pub(crate) struct FiniteRain {
     rain: IncidentRain,
     starts_at: f64,
     ends_at: f64,
+}
+
+impl FiniteRain {
+    fn falling(&self, at: f64) -> Option<IncidentRain> {
+        (self.rain.intensity > 0.0 && (self.starts_at..self.ends_at).contains(&at))
+            .then_some(self.rain)
+    }
 }
 
 impl FiniteRainInput {
@@ -108,245 +125,135 @@ struct DefinitionIdentity {
     version: u64,
 }
 
-#[derive(Deserialize)]
-struct Clock {
-    clock: String,
-    #[serde(rename = "offsetHours")]
-    offset_hours: f64,
-}
-
-#[derive(Deserialize)]
-struct Window {
-    start: f64,
-    end: f64,
-}
-
-#[derive(Deserialize)]
-struct Region<'a> {
-    opening: DefinitionPin,
-    #[serde(borrow)]
-    bounds: &'a RawValue,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Bounds {
-    id: String,
-    #[serde(deserialize_with = "deserialize_safe_integer")]
-    version: u64,
-    min_x: f64,
-    max_x: f64,
-    min_z: f64,
-    max_z: f64,
-}
-
-#[derive(Deserialize)]
-struct Labels {
-    raining: JsText,
-    dry: JsText,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct DailyDefinition<'a> {
-    id: String,
-    #[serde(deserialize_with = "deserialize_safe_integer")]
-    version: u64,
-    implementation: String,
-    clock: Clock,
-    window_local_hours: Window,
-    #[serde(borrow)]
-    region: Region<'a>,
-    intensity: f64,
-    overlap: String,
-    labels: Labels,
-}
-
-#[derive(Deserialize)]
-struct Selection {
-    #[serde(rename = "dailyRain")]
-    pin: Option<DefinitionPin>,
-}
-
-#[derive(Serialize)]
-#[serde(transparent)]
-struct WeatherLabel {
-    text: JsText,
-    #[serde(skip)]
-    _storage: ResidentReservation,
-}
-
-impl WeatherLabel {
-    fn retain(text: JsText, budget: &ByteBudget) -> Result<Arc<Self>, InstallError> {
-        let bytes = text
-            .heap_bytes()
-            .and_then(|bytes| bytes.checked_add(size_of::<Self>() + 2 * size_of::<usize>()))
-            .ok_or(InstallError::Capacity)?;
-        let storage = budget
-            .reserve_record(bytes)
-            .map_err(|_| InstallError::Capacity)?;
-        Ok(Arc::new(Self {
-            text,
-            _storage: storage,
-        }))
-    }
-}
-
-impl PartialEq for WeatherLabel {
-    fn eq(&self, other: &Self) -> bool {
-        self.text == other.text
-    }
-}
-
-#[derive(Clone, PartialEq, Serialize)]
+/// What one player is shown: a name for this moment and the stretch it belongs to.
+#[derive(Clone, Serialize)]
 pub struct LocalWeather {
-    label: Arc<WeatherLabel>,
-    intensity: f64,
+    label: Arc<str>,
+    #[serde(flatten)]
+    span: Arc<WeatherSpan>,
 }
 
-pub(crate) struct DailyRain {
-    rain: IncidentRain,
-    window: Window,
-    raining: Arc<WeatherLabel>,
-    dry: Arc<WeatherLabel>,
-}
-
-/// Validates the canonical installed rows. Only the selected definition keeps
-/// a read projection and label storage for subsequent captures.
-pub(crate) fn install_daily(
-    profile: Option<&str>,
-    definitions: Option<&IndexMap<String, &RawValue>>,
-    offset: f64,
-    budget: &ByteBudget,
-) -> Result<Option<DailyRain>, InstallError> {
-    let _profile = profile
-        .map(|body| reserve_typed_parse::<Option<Selection>>(body, 0, None, budget))
-        .transpose()?;
-    let pin = profile
-        .map(serde_json::from_str::<Option<Selection>>)
-        .transpose()
-        .map_err(|_| InstallError::DefinitionBody)?
-        .flatten()
-        .and_then(|selection| selection.pin);
-    let mut selected = None;
-    for (id, body) in definitions.into_iter().flatten() {
-        let _parse = reserve_typed_parse::<DailyDefinition<'_>>(body.get(), 0, None, budget)?;
-        let definition: DailyDefinition<'_> =
-            serde_json::from_str(body.get()).map_err(|_| InstallError::DefinitionBody)?;
-        let bounds: Bounds = serde_json::from_str(definition.region.bounds.get())
-            .map_err(|_| InstallError::DefinitionBody)?;
-        let rain = IncidentRain {
-            min_x: bounds.min_x,
-            max_x: bounds.max_x,
-            min_z: bounds.min_z,
-            max_z: bounds.max_z,
-            intensity: definition.intensity,
-        };
-        if definition.id != *id
-            || !is_safe_record_id(id)
-            || definition.version == 0
-            || definition.implementation != "daily-vertical-rain"
-            || definition.overlap != "maximum"
-            || definition.clock.clock != "localTime"
-            || definition.clock.offset_hours != offset
-            || !(0.0..24.0).contains(&definition.window_local_hours.start)
-            || !(definition.window_local_hours.start..24.0)
-                .contains(&definition.window_local_hours.end)
-            || definition.window_local_hours.start == definition.window_local_hours.end
-            || !rain.valid()
-            || !is_safe_record_id(&bounds.id)
-            || bounds.version == 0
-            || !definition.region.opening.is_valid()
-            || definition.region.opening.id != bounds.id
-            || definition.region.opening.version != bounds.version
-            || definition.region.opening.digest != content_label(definition.region.bounds.get())
-            || [&definition.labels.raining, &definition.labels.dry]
-                .into_iter()
-                .any(|label| label.trim_is_empty() || label.units_len() > 500)
-        {
-            return Err(InstallError::DefinitionBody);
-        }
-        if let Some(pin) = pin.as_ref().filter(|pin| pin.id == *id) {
-            if !pin.is_valid()
-                || pin.version != definition.version
-                || pin.digest != content_label(body.get())
-            {
-                return Err(InstallError::DefinitionBody);
-            }
-            selected = Some(DailyRain {
-                rain,
-                window: definition.window_local_hours,
-                raining: WeatherLabel::retain(definition.labels.raining, budget)?,
-                dry: WeatherLabel::retain(definition.labels.dry, budget)?,
-            });
-        }
+impl PartialEq for LocalWeather {
+    fn eq(&self, other: &Self) -> bool {
+        self.label == other.label
+            && (Arc::ptr_eq(&self.span, &other.span) || self.span == other.span)
     }
-    if pin.is_some() && selected.is_none() {
-        return Err(InstallError::DefinitionBody);
-    }
-    Ok(selected)
 }
 
+/// One reading for a whole time slice. Rates come from its beginning, like every other
+/// rate in the interval contract, and no slice runs past either boundary.
 pub(crate) struct WeatherInterval {
+    /// Absent in a world that installs no climate.
+    pub(crate) air: Option<Air>,
+    /// Water falling on exposed materials: the climate everywhere, then the finite shower.
     pub(crate) incident: [Option<IncidentRain>; 2],
+    /// Until a creator's finite shower starts or stops.
     pub(crate) seconds_to_edge: f64,
+    /// Game time the climate must be met at exactly.
+    pub(crate) deadline: f64,
 }
 
 impl SimulationState {
+    pub(crate) fn climate(&self) -> Option<&Climate> {
+        self.installed.retained.climate.as_ref()
+    }
+
+    /// The air right now. Read it once per batch and pass it down.
+    pub(crate) fn air(&self) -> Option<Air> {
+        self.climate()
+            .map(|climate| climate.air_at(self.physical.header.sim_time).0)
+    }
+
     pub(crate) fn weather_at(&self, at: f64) -> WeatherInterval {
         let mut seconds_to_edge = f64::INFINITY;
-        let daily = self
-            .installed
-            .retained
-            .daily_rain
-            .as_ref()
-            .and_then(|daily| {
-                let hour = local_hour(at, self.installed.status_policy.clock_offset_hours);
-                seconds_to_edge = daily_boundary(
-                    hour,
-                    daily.window.start,
-                    daily.window.end,
-                    self.installed.time_epsilon,
-                );
-                (daily.rain.intensity > 0.0
-                    && in_daily_window(hour, daily.window.start, daily.window.end))
-                .then_some(daily.rain)
-            });
+        let reading = self.climate().map(|climate| {
+            let air = climate.air_at(at).0;
+            let wet = air.rain + air.snow * climate.body.snow_wetting;
+            (air, (wet > 0.0).then(|| IncidentRain::everywhere(wet)))
+        });
         let finite = self.finite_rain.as_ref().and_then(|cue| {
             for edge in [cue.starts_at, cue.ends_at] {
                 if edge > at {
                     seconds_to_edge = seconds_to_edge.min(edge - at);
                 }
             }
-            (cue.rain.intensity > 0.0 && (cue.starts_at..cue.ends_at).contains(&at))
-                .then_some(cue.rain)
+            cue.falling(at)
         });
         WeatherInterval {
-            incident: [daily, finite],
+            air: reading.map(|(air, _)| air),
+            incident: [reading.and_then(|(_, rain)| rain), finite],
             seconds_to_edge,
+            deadline: self.weather_deadline(at),
         }
+    }
+
+    pub(crate) fn weather_deadline(&self, at: f64) -> f64 {
+        self.climate().map_or(f64::INFINITY, |climate| {
+            climate.deadline_after(at, &self.installed.geometry)
+        })
+    }
+
+    /// The air at one place, with a creator's local shower where it reaches.
+    pub(crate) fn air_over(&self, mut air: Air, place: Point) -> Air {
+        let shower = self
+            .finite_rain
+            .as_ref()
+            .and_then(|cue| cue.falling(self.physical.header.sim_time))
+            .filter(|rain| rain.reaches(place));
+        if let Some(shower) = shower {
+            air.rain = air.rain.max(shower.intensity);
+        }
+        air
+    }
+
+    /// Share of the sky hidden by built roofs above a small level patch: 0 open, 1 covered.
+    /// Every rule that asks "is this sheltered?" asks here or measures the same covers.
+    pub(crate) fn roof_over(
+        &self,
+        centre: Point,
+        half_width: f64,
+        budget: &ByteBudget,
+        mut work: Option<&mut WorkMeters>,
+    ) -> Result<f64, ExposureError> {
+        let Some(structures) = self.physical.structures.as_deref() else {
+            return Ok(0.0);
+        };
+        let patch = Footprint::level(
+            Rectangle {
+                min_x: centre.x - half_width,
+                max_x: centre.x + half_width,
+                min_z: centre.z - half_width,
+                max_z: centre.z + half_width,
+            },
+            centre.y,
+        );
+        let covers = LocalCovers::prepare(
+            structures.covers(),
+            patch,
+            patch,
+            None,
+            budget,
+            work.as_deref_mut(),
+        )?;
+        let (_, roofed) =
+            covers.measure(patch, None, patch.height, &[None, None], budget, work)?;
+        Ok(roofed)
     }
 
     pub(crate) fn local_weather(&self, position: Point) -> Option<LocalWeather> {
         // Labels belong to the selected world rule. A finite cue alone has no
         // standalone label in the authored player presentation.
-        let daily = self.installed.retained.daily_rain.as_ref()?;
-        let intensity = self
-            .weather_at(self.physical.header.sim_time)
-            .incident
-            .into_iter()
-            .flatten()
-            .filter(|rain| rain.reaches(position))
-            .map(|rain| rain.intensity)
-            .fold(0.0, f64::max);
-        let label = if intensity > 0.0 {
-            &daily.raining
-        } else {
-            &daily.dry
-        };
+        let climate = self.climate()?;
+        let at = self.physical.header.sim_time;
+        let sky = climate.air_at(at).0;
+        let air = self.air_over(sky, position);
+        let mut span = climate.shown(at, &self.installed.geometry);
+        if air.rain > sky.rain {
+            span = Arc::new(span.with_rain(air.rain));
+        }
         Some(LocalWeather {
-            label: Arc::clone(label),
-            intensity,
+            label: climate.label(&air),
+            span,
         })
     }
 }

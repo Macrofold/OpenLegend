@@ -8,7 +8,6 @@ import { sameDefinitionPin, isDefinitionPin } from './state-owners.js';
 import { emit, finish, outcome, canonicalJson } from './events.js';
 import type { Transition, WorldState } from './types.js';
 import { activityHostForCommand } from './activity-hosts.js';
-import { validateDailyRain } from './rain.js';
 import { spatialMap } from './spatial-state.js';
 import { CONSTRUCTION_CAMP_MESSAGES, type ConstructionCampDraft } from './assembly-types.js';
 import { assemblyCoverProfile } from './assembly-cover.js';
@@ -154,7 +153,6 @@ function validateCampDraft(
 
 /** Saved authored configuration must resolve before projection or any effects. */
 export function validateConstructionProfile(world: WorldState): void {
-  validateDailyRain(world);
   const selected = constructionProfile(world);
   if (world.constructionProfile && !selected)
     throw new Error('The selected construction profile needs an installed construction activity.');

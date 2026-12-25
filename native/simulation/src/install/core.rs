@@ -349,7 +349,8 @@ fn assemble_selected_core(
     let (retained, finite_rain) = install_retained(
         &mut import, &mut children, retained, &schema, &activity, (&content.profile.id, content.profile.version),
         &meanings.manifest.recipe_families, &meanings.attributes, spatial.max_extent,
-        meanings.status_policy.clock_offset_hours, finite_rain_input.as_ref(), budget,
+        meanings.status_policy.clock_offset_hours, physical.header.seed,
+        finite_rain_input.as_ref(), budget,
     )?;
     meanings.manifest.validate_fitted_equipment(&retained.items)?;
     if crate::contact::regional::care(meanings.body_policy.as_ref().map(VerifiedDefinition::value))

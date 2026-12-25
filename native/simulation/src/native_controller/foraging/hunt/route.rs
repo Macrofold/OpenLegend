@@ -9,7 +9,7 @@ use crate::geometry::{
 };
 use crate::host::retained_size::HeapBytes;
 use crate::host::{ByteBudget, ByteReservation};
-use crate::reception::{horizontal_cone, vision_parameters};
+use crate::reception::{current_vision, horizontal_cone};
 use crate::state::{Entity, Point, SurfacePoint};
 use std::mem::size_of;
 
@@ -167,7 +167,11 @@ impl HuntRoutes {
             .world_position()
             .ok_or(ExecutionError::InvalidPosition)?;
         let body = crate::status::effective_body_profile(animal, budget)?;
-        let vision = vision_parameters(&state.installed, animal);
+        let vision = current_vision(
+            &state.installed,
+            animal,
+            state.physical.header.sim_time,
+        );
         let eye = Point {
             y: origin.y + body.eye_height,
             ..origin

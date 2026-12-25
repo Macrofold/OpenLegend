@@ -16,7 +16,6 @@ import { assemblyShapes } from './assembly-geometry.js';
 import { bodyProfile, effectiveBodyProfile, spatialMap, worldPosition } from './spatial-state.js';
 import { worldRootEntities } from './entity-index.js';
 import { exposedMaterialIds } from './objects.js';
-import { incidentRain, dailyRainBoundary } from './rain.js';
 import { chargeWork } from './work-budget.js';
 import { readState, stateAddress, writeState } from './state-owners.js';
 import { attributeDefinition } from './world-modules.js';
@@ -213,10 +212,21 @@ export interface MaterialExposureInterval {
   rain: readonly IncidentRain[];
   materials: MaterialSample[];
 }
+/** Offline preparation knows only a creator's finite shower. The live climate belongs to the
+ * native simulation: docs/projects/weather-tech-design.md#authored-climate */
+function finiteShower(world: WorldState): readonly IncidentRain[] {
+  const shower = world.finiteRain;
+  return shower &&
+    shower.intensity > 0 &&
+    world.simTime >= shower.startsAt &&
+    world.simTime < shower.endsAt
+    ? [shower]
+    : [];
+}
 /** Captured once per native motion slice; changes at its endpoint affect only future time. */
 export function captureMaterialExposure(world: WorldState): MaterialExposureInterval {
   const materials: MaterialSample[] = [];
-  const rain = incidentRain(world);
+  const rain = finiteShower(world);
   const raining = rain.length > 0;
   const read = materialRead(world);
   for (const id of exposedMaterialIds(world, !raining)) {
@@ -244,7 +254,6 @@ export function captureMaterialExposure(world: WorldState): MaterialExposureInte
 }
 export function weatherBoundary(world: WorldState, maximum: number): number {
   const rain = world.finiteRain;
-  maximum = Math.min(maximum, dailyRainBoundary(world));
   if (!rain) return maximum;
   for (const at of [rain.startsAt, rain.endsAt])
     if (at > world.simTime) maximum = Math.min(maximum, at - world.simTime);
@@ -350,7 +359,7 @@ export function materialExposureView(
     value = family && readMaterialRecord(item?.attributes)?.[family.moistureAttribute]?.value;
   if (!family || !footprint || typeof value !== 'number') return;
   const panels = nearbyPanels(materialPanels(world), footprint);
-  const incident = incidentExposure(footprint, panels, incidentRain(world));
+  const incident = incidentExposure(footprint, panels, finiteShower(world));
   const labels = family.moistureLabels;
   return {
     label:

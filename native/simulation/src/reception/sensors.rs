@@ -1,5 +1,11 @@
 //! Physical detector preparation for one unchanged native phase. Geometry is
 //! requested once as finite data; answers never grant identity or private facts.
+//!
+//! Sight distance has two readings. `vision_parameters` is what these eyes could do in
+//! clear air: enough to ask whether someone can see at all, or to gather candidates that a
+//! `SightBatch` then judges. `current_vision` includes the weather and is the only distance
+//! that may decide what is seen. Weather shortens sight and never lengthens it, so clear-air
+//! candidates always include everyone who can see.
 
 use super::{AcousticDirection, Elevation, ObserverLife, SenseDefinition};
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries, SightRay};
@@ -52,6 +58,7 @@ pub(crate) fn selected_senses<'a>(
         .map(|definition| definition.value())
 }
 
+/// These eyes in clear air. Compare a distance with `current_vision` instead.
 pub(crate) fn vision_parameters(installed: &InstalledWorld, observer: &Entity) -> VisionParameters {
     selected_senses(installed, observer)
         .find_map(|sense| match sense {
@@ -69,6 +76,31 @@ pub(crate) fn vision_parameters(installed: &InstalledWorld, observer: &Entity) -
             radius: 0.0,
             field_of_view: 2.0 * std::f64::consts::PI,
         })
+}
+
+/// Share of clear-air sight distance left at this game time, the same for every body in the
+/// world. It changes only on the climate's own step, so one time slice has one value. Each
+/// call reads the sky again: call it once per batch, never once per candidate.
+pub(crate) fn sight_share(installed: &InstalledWorld, at: f64) -> f64 {
+    installed
+        .retained
+        .climate
+        .as_ref()
+        .map_or(1.0, |climate| climate.sight_share(at))
+}
+
+/// What these eyes can make out at this game time. Pass the time of the scene being judged,
+/// which is the state's own `sim_time` everywhere a live body looks.
+pub(crate) fn current_vision(
+    installed: &InstalledWorld,
+    observer: &Entity,
+    at: f64,
+) -> VisionParameters {
+    let clear = vision_parameters(installed, observer);
+    VisionParameters {
+        radius: clear.radius * sight_share(installed, at),
+        ..clear
+    }
 }
 
 /// Add the range and cone boundaries for a point and a receiver moving along
@@ -261,13 +293,13 @@ fn in_view(from: Point, heading: f64, vision: VisionParameters, point: Point) ->
 /// Admission for a silhouette point uses the actor's ordinary vision cone and
 /// sense capability. The geometry owner still answers its occlusion query.
 pub(crate) fn point_sight_ray(
-    installed: &InstalledWorld, observer: &Entity, point: Point,
+    installed: &InstalledWorld, observer: &Entity, point: Point, at: f64,
 ) -> Result<Option<SightRay>, SensorError> {
     let enabled = observer.actively_participates()
         && !installed.capabilities.capability_blocked(Some(observer), "perception")
             .map_err(|_| SensorError::Capability)?;
     let Some(from) = observer.world_position().filter(|_| enabled) else { return Ok(None); };
-    let view = vision_parameters(installed, observer);
+    let view = current_vision(installed, observer, at);
     Ok((view.radius > 0.0 && in_view(from, observer.spatial.heading, view, point)).then(|| SightRay {
         from: Point { y: from.y + observer.body_profile().eye_height, ..from },
         to: point,
@@ -344,7 +376,7 @@ impl SightBatch {
                 .capabilities
                 .capability_blocked(Some(observer), "perception")
                 .map_err(|_| SensorError::Capability)?;
-        let vision = vision_parameters(installed, observer);
+        let vision = current_vision(installed, observer, physical.header.sim_time);
         let from = observer.world_position();
         let boundary_shapes = |id: &str| {
             physical.structures.as_ref().and_then(|scene| {

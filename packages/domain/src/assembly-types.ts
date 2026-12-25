@@ -15,7 +15,6 @@ export interface ConstructionProfile {
   family: DefinitionPin;
   boundary?: DefinitionPin;
   campDraft?: ConstructionCampDraft;
-  dailyRain?: DefinitionPin;
   materialContributions?: {
     maximumSeconds: number;
     siteRadiusMetres: number;
@@ -299,20 +298,4 @@ export interface AssemblyAttachment {
   portId: 'assembly';
   slot: string;
   local: WorldPoint;
-}
-
-/** One installed immutable daily source; current activity derives only from game time. */
-export interface DailyRainDefinition {
-  id: string;
-  version: number;
-  implementation: 'daily-vertical-rain';
-  clock: { clock: 'localTime'; offsetHours: number };
-  windowLocalHours: { start: number; end: number };
-  region: {
-    opening: DefinitionPin;
-    bounds: { id: string; version: number; minX: number; maxX: number; minZ: number; maxZ: number };
-  };
-  intensity: number;
-  overlap: 'maximum';
-  labels: { raining: string; dry: string };
 }

@@ -9,7 +9,7 @@ use crate::geometry::{
 };
 use crate::host::{ByteBudget, ByteReservation};
 use crate::native_danger::DangerAssessment;
-use crate::reception::{VisionParameters, horizontal_cone, vision_parameters};
+use crate::reception::{VisionParameters, current_vision, horizontal_cone};
 use crate::spatial::{cone_roots, distance, interpolate};
 use crate::state::{Point, SurfacePoint};
 use crate::work::WorkUnit;
@@ -114,7 +114,7 @@ impl AirGeometry {
             {
                 return Ok(None);
             }
-            let vision = vision_parameters(installed, entity);
+            let vision = current_vision(installed, entity, at);
             let eye = Point {
                 y: origin.y + body.eye_height,
                 ..origin

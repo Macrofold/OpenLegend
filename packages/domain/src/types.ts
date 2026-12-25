@@ -587,7 +587,7 @@ export interface WorldState {
     string,
     import('./contents-exposure.js').ContentsExposureProfile
   >;
-  dailyRainDefinitions?: Record<string, import('./assembly-types.js').DailyRainDefinition>;
+  climate?: import('./climate.js').ClimateDefinition;
   finiteRain?: import('./assembly-types.js').FiniteRain;
   actionExperience: import('./action-experience.js').ActionExperienceState;
   workState?: import('./work-budget.js').WorkState;

@@ -96,7 +96,9 @@ impl NativeWorldSession {
             else { continue; };
             let start = query.sight.len();
             for work in target.work_points(person, state.installed.spatial.epsilon) {
-                let Some(ray) = crate::reception::point_sight_ray(&state.installed, person, work.point)
+                let Some(ray) = crate::reception::point_sight_ray(
+                    &state.installed, person, work.point, state.physical.header.sim_time,
+                )
                     .map_err(|_| failure("Invalid structural contact."))? else { continue; };
                 custody.resize(custody.bytes().checked_add(2 * size_of::<SightRay>()).ok_or(CapacityError)?)?;
                 query.sight.try_reserve(1).map_err(|_| CapacityError)?;

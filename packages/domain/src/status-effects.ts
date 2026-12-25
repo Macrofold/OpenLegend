@@ -1690,11 +1690,6 @@ export function admitStatusEffectPolicy(
 ): Transition {
   try {
     validateStatusEffectPolicy(input, proposed);
-    if (
-      Object.keys(input.dailyRainDefinitions ?? {}).length > 0 &&
-      proposed.clockOffsetHours !== input.statusEffectPolicy.clockOffsetHours
-    )
-      throw new Error('The installed daily rain requires its exact local clock.');
     validateBodyPolicy(
       input.moduleManifest.bodyPolicy,
       input.moduleManifest.definitions,

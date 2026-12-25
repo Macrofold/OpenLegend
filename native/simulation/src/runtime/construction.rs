@@ -351,6 +351,7 @@ impl NativeWorldSession {
             &state.installed,
             entity,
             &proposal,
+            state.physical.header.sim_time,
             &self.budget,
         )
         .map_err(failure)?

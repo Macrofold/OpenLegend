@@ -96,6 +96,7 @@ impl NativeWorldSession {
             &state.installed,
             person,
             &camp.suggested,
+            state.physical.header.sim_time,
             &self.budget,
         )
         .map_err(failure)?

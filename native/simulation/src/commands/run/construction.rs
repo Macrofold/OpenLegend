@@ -43,7 +43,8 @@ impl CommandCursor {
             lookup.x = centre.x;
             lookup.z = centre.z;
             let Some(visible) = crate::hearth::site::sight_to_site(
-                &core.state.installed, actor, &lookup, &self.budget,
+                &core.state.installed, actor, &lookup,
+                core.state.physical.header.sim_time, &self.budget,
             )? else { self.refuse(&copy().obstructed); return Ok(false); };
             question.sight.push(visible);
         }

@@ -132,7 +132,7 @@ export const WORLD_RECORD_SCHEMA: RecordNode = {
       assemblyFamilies: map('config_assembly_families'),
       constructionProfile: one('config_construction_profile'),
       contentsExposureProfiles: map('config_contents_exposure_profiles'),
-      dailyRainDefinitions: map('config_daily_rain_definitions'),
+      climate: one('config_climate'),
       finiteRain: one('sim_finite_rain'),
       pendingNativeIntegration: one('sim_native_values', {
         bindings: map('sim_native_value_bindings'),

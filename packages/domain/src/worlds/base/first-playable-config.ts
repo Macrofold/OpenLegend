@@ -4,7 +4,7 @@ import {
   validateContentsExposureProfile,
   type ContentsExposureProfile,
 } from '../../contents-exposure.js';
-import { validateDailyRainShape, type DailyRainShape } from '../../rain.js';
+import type { ClimateDefinition } from '../../climate.js';
 import { definitionPin, type DefinitionPin } from '../../world-modules.js';
 import { validateAssemblyCoverProfiles } from '../../assembly-cover.js';
 import type {
@@ -96,7 +96,7 @@ export interface PreparedBaseMaterialWorld {
     import('../../assembly-types.js').ConstructionProfile['materialContributions']
   >;
   contentsExposureProfiles?: ContentsExposureProfile[];
-  dailyRain?: DailyRainShape & { clock: 'localTime'; region: { openingBoundsRef: string } };
+  climate?: ClimateDefinition;
   hearths: AuthoredHearthDefinition[];
   coverProfiles: AssemblyCoverProfile[];
   defaultCover: DefinitionPin;
@@ -131,7 +131,6 @@ export function compileBaseConstructionConfiguration(value: unknown): {
     import('../../assembly-types.js').ConstructionProfile['materialContributions']
   >;
   contentsExposureProfiles?: ContentsExposureProfile[];
-  dailyRain?: DailyRainShape & { clock: 'localTime'; region: { openingBoundsRef: string } };
   hearths: AuthoredHearthDefinition[];
   coverProfiles: AssemblyCoverProfile[];
   defaultCover: DefinitionPin;
@@ -143,7 +142,7 @@ export function compileBaseConstructionConfiguration(value: unknown): {
     !hasRecordFields(
       value,
       ['hearths', 'coverProfiles', 'defaultCover', 'boundary'],
-      ['dailyRain', 'contentsExposureProfiles', 'materialContributions', 'campDraft'],
+      ['contentsExposureProfiles', 'materialContributions', 'campDraft'],
     ) ||
     !Array.isArray(value.hearths) ||
     !hasRecordFields(value.boundary, ['family', 'attributes', 'materials']) ||
@@ -164,15 +163,6 @@ export function compileBaseConstructionConfiguration(value: unknown): {
       if (ids.has(profile.id)) throw new Error('Duplicate contents-exposure profile.');
       ids.add(profile.id);
     }
-  }
-  if (value.dailyRain !== undefined) {
-    validateDailyRainShape(value.dailyRain);
-    if (
-      value.dailyRain.clock !== 'localTime' ||
-      !hasRecordFields(value.dailyRain.region, ['openingBoundsRef']) ||
-      !isSafeRecordId(value.dailyRain.region.openingBoundsRef)
-    )
-      throw new Error('Invalid authored daily rain clock or opening reference.');
   }
   validateAssemblyCoverProfiles(value.coverProfiles);
   const defaultCover = value.coverProfiles.find((profile) => profile.id === value.defaultCover);
@@ -209,13 +199,6 @@ export function compileBaseConstructionConfiguration(value: unknown): {
           contentsExposureProfiles: structuredClone(
             value.contentsExposureProfiles,
           ) as ContentsExposureProfile[],
-        }
-      : {}),
-    ...(value.dailyRain
-      ? {
-          dailyRain: structuredClone(value.dailyRain) as NonNullable<
-            PreparedBaseMaterialWorld['dailyRain']
-          >,
         }
       : {}),
     coverProfiles: structuredClone(value.coverProfiles),

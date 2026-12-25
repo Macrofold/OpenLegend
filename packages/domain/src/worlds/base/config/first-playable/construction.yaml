@@ -18,17 +18,6 @@ contentsExposureProfiles:
       name: Open woven contents
       description: Eligible cloth and prepared fibers receive the rain reaching this open basket's rim. A roof can protect them; the basket itself is not waterproof.
 
-dailyRain:
-  id: base:first-playable-daily-rain
-  version: 1
-  implementation: daily-vertical-rain
-  clock: localTime
-  windowLocalHours: { start: 16, end: 18 }
-  region: { openingBoundsRef: base:first-playable-main }
-  intensity: 1
-  overlap: maximum
-  labels: { raining: Rain, dry: Dry weather }
-
 hearths:
   - id: base:stone-ring-hearth
     version: 1

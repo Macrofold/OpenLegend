@@ -6,7 +6,7 @@ use crate::combat_pose::{BodyFitScratch, JointTransform, active_fit};
 use crate::contact::material::fitted_worn_appearance;
 use crate::geometry::{ConvexViewQuery, GeometryAnswers, GeometryBinding, GeometryQueries};
 use crate::host::{ByteBudget, ByteReservation};
-use crate::reception::{SensoryFacet, body_vision_range, horizontal_cone, vision_parameters};
+use crate::reception::{SensoryFacet, body_vision_range, current_vision, horizontal_cone};
 use crate::simulation::SimulationState;
 use crate::state::{Entity, Point};
 use std::{
@@ -92,14 +92,14 @@ impl StationaryCombatRead {
             y: feet.y + observer.body_profile().eye_height,
             ..feet
         };
-        let vision = vision_parameters(installed, observer);
+        let at = state.physical.header.sim_time;
+        let vision = current_vision(installed, observer, at);
         // The convex hull of points in a cone wider than a half circle can
         // cross the blind wedge. Corners suffice for a half-circle or less.
         if vision.radius <= 0.0 || (vision.field_of_view > PI && vision.field_of_view < TAU) {
             return None;
         }
         let heading = observer.spatial.heading;
-        let at = state.physical.header.sim_time;
         let mut read: Option<Self> = None;
         let mut scratch = BodyFitScratch::default();
         let mut attempts = 0;

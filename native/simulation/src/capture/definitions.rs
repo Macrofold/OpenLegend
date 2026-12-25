@@ -71,8 +71,6 @@ struct Definitions<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     knowledge_policy: Option<One<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    daily_rain_definitions: Option<Map<'a>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     work_batch_policy: Option<One<'a>>,
     invention_policy: One<'a>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -145,7 +143,6 @@ pub(crate) fn write_installed_definitions(
             participation_policy: retained.participation_policy.as_ref().map(One),
             native_strikes: retained.native_strikes.as_ref().map(Map),
             knowledge_policy: retained.knowledge_policy.as_ref().map(One),
-            daily_rain_definitions: retained.daily_rain_definitions.as_ref().map(Map),
             work_batch_policy: retained.work_batch_policy.as_ref().map(One),
             invention_policy: One(&retained.invention_policy),
             assembly_families: retained.assembly_families.as_ref().map(Map),

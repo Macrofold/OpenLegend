@@ -87,7 +87,8 @@ impl AdvanceCursor {
                 .min(mechanics.seconds)
                 .min(review - now)
                 .min(pose_return - now)
-                .min(crate::geography::deadline(core.state) - now),
+                .min(crate::geography::deadline(core.state) - now)
+                .min(core.state.weather_deadline(now) - now),
         )?;
         self.input_seconds = input_boundary(core, &self.inputs, mechanics, input)?;
         let binding = self.binding(core)?;
@@ -310,6 +311,9 @@ impl AdvanceCursor {
         } else {
             sensed.ends_at.filter(|at| seconds == *at - now)
         };
+        if seconds >= weather.deadline - now && endpoint.is_none_or(|at| at >= weather.deadline) {
+            endpoint = Some(weather.deadline);
+        }
         if seconds >= self.end_at - now && endpoint.is_none_or(|at| at >= self.end_at) {
             endpoint = Some(self.end_at);
         }
@@ -348,7 +352,7 @@ impl AdvanceCursor {
         }
         steering.clear_unprepared_waits(&mut self.inputs, &core.state.physical.entities, now);
         let end_at = endpoint.unwrap_or(now + seconds);
-        let end_incident = if end_at >= now + weather.seconds_to_edge {
+        let end_incident = if end_at >= (now + weather.seconds_to_edge).min(weather.deadline) {
             core.state.weather_at(end_at).incident
         } else {
             weather.incident
