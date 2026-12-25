@@ -1046,13 +1046,13 @@
     "id": "wayside-building-stock",
     "change": "new",
     "installer": "wayside-building-stock",
-    "position": { "x": 15, "y": 0, "z": 13, "surfaceId": "terrain" }
+    "position": { "x": 14, "y": 0, "z": 13.5, "surfaceId": "terrain" }
   },
   "building:timber:ground:0": {
     "id": "building:timber:ground:0",
     "change": "new",
     "installer": "wayside-building-stock",
-    "position": { "x": 14, "y": 0, "z": 9, "surfaceId": "terrain" }
+    "position": { "x": 15.6, "y": 0, "z": 12.5, "surfaceId": "terrain" }
   },
   "building:timber:lot:0": {
     "id": "building:timber:lot:0",
@@ -1066,7 +1066,7 @@
     "id": "building:panels:ground:0",
     "change": "new",
     "installer": "wayside-building-stock",
-    "position": { "x": 16, "y": 0, "z": 9, "surfaceId": "terrain" }
+    "position": { "x": 17.5, "y": 0, "z": 12.5, "surfaceId": "terrain" }
   },
   "building:panels:lot:0": {
     "id": "building:panels:lot:0",
@@ -1080,7 +1080,7 @@
     "id": "building:roof-frames:ground:0",
     "change": "new",
     "installer": "wayside-building-stock",
-    "position": { "x": 14, "y": 0, "z": 11, "surfaceId": "terrain" }
+    "position": { "x": 15.6, "y": 0, "z": 14.3, "surfaceId": "terrain" }
   },
   "building:roof-frames:lot:0": {
     "id": "building:roof-frames:lot:0",
@@ -1094,7 +1094,7 @@
     "id": "building:thatch:ground:0",
     "change": "new",
     "installer": "wayside-building-stock",
-    "position": { "x": 16, "y": 0, "z": 11, "surfaceId": "terrain" }
+    "position": { "x": 17.6, "y": 0, "z": 14.3, "surfaceId": "terrain" }
   },
   "building:thatch:lot:0": {
     "id": "building:thatch:lot:0",

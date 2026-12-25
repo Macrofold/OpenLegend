@@ -479,6 +479,58 @@ pub(crate) fn observe(
     Ok(())
 }
 
+/// Whoever fits or removes a part knows where it now stands without having to
+/// see it. Otherwise a builder working in the dark plans the next walk through
+/// the wall they have just raised. Only ground within reach of the work counts.
+pub(crate) fn learn_from_work(
+    core: &mut CoreMutation<'_>,
+    actor: &str,
+    action: &str,
+    budget: &ByteBudget,
+) -> Result<(), ExecutionError> {
+    let map = &core.state.installed.geometry;
+    let Some(policy) = &map.spatial.map_navigation else {
+        return Ok(());
+    };
+    let body = core.state.physical.entities.get(actor).ok_or(ExecutionError::MissingActor)?;
+    let Some(life) = body.physical_life() else {
+        return Ok(());
+    };
+    let at = body.supported_position().ok_or(ExecutionError::InvalidPosition)?;
+    let reach = core.state.installed.movement.interaction_radius();
+    let now = core.state.physical.header.sim_time;
+    let keys = core.state.reception.geography.changed_at(now)
+        .filter(|key| {
+            let [x, z, right, far] = policy.extent(map, key);
+            (at.x - at.x.clamp(x, right)).hypot(at.z - at.z.clamp(z, far)) <= reach
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    let _scratch = budget.reserve(keys.len() * 512)?;
+    for key in keys {
+        let layout = capture(core, &key, budget)?;
+        let order = core.journal.acquisitions.received_order(actor, &mut core.state.physical.identity)?;
+        learn(
+            core,
+            Account {
+                independent: Vec::new(),
+                actor: actor.into(),
+                life,
+                origin: digest(&("work", actor, life, action, &key))?,
+                key,
+                layout,
+                observed: Some(now),
+                order,
+                direct: true,
+                learned: now,
+                source: action.into(),
+            },
+            budget,
+        )?;
+    }
+    Ok(())
+}
+
 pub(crate) fn visible(state: &SimulationState, actor: &str) -> BTreeSet<PlotKey> {
     let mut keys = BTreeSet::new();
     let life = state

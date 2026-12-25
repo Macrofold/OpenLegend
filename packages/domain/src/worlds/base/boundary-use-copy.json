@@ -21,7 +21,7 @@
   },
   "completed": {
     "code": "construction-completed",
-    "message": "The selected boundary work is complete."
+    "message": "This part of the work is done."
   },
-  "completedClause": " finished working on a boundary."
+  "completedClause": " finished some building work."
 }

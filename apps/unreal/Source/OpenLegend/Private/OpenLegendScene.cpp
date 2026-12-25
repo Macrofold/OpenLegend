@@ -691,7 +691,11 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
         Art.Mutable.Reset();
     }
     for (const auto& Part : Art.Parts)
-        if (Part.IsValid()) Part->DestroyComponent();
+        if (Part.IsValid())
+        {
+            PickableContacts.Remove(Part.Get());
+            Part->DestroyComponent();
+        }
     if (Art.PictureMask.IsValid()) Art.PictureMask->DestroyComponent();
     if (Art.FireVolume.IsValid()) Art.FireVolume->DestroyComponent();
     if (Art.Illustration.IsValid()) Art.Illustration->DestroyComponent();
@@ -2123,6 +2127,9 @@ void AOpenLegendScene::Apply(const FObject& View)
             const bool bSizeChanged = bNew || Width != Contact.Width || Height != Contact.Height;
             if (bSizeChanged) SetSize(*Mesh, Width, Height);
             const bool bArtChanged = UpdateArt(Contact.Art, *Mesh, Source, Height);
+            if (bArtChanged)
+                for (const auto& Part : Contact.Art.Parts)
+                    if (Part.IsValid() && Part->IsCollisionEnabled()) PickableContacts.Add(Part.Get(), Id);
             RefreshWornMount(Contact.Art, Source);
             const bool bPoseChanged = bArtChanged || bSizeChanged
                 || !Foot.Equals(Contact.Foot, UE_DOUBLE_KINDA_SMALL_NUMBER) || Heading != Contact.Heading;

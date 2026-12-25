@@ -24,7 +24,7 @@ use std::{
 mod storage;
 pub(crate) use storage::{Atlas, CapturedLayout, MapUndo};
 mod observation;
-pub(crate) use observation::{capture_due, deadline, edit, observe, visible};
+pub(crate) use observation::{capture_due, deadline, edit, learn_from_work, observe, visible};
 pub(crate) mod reports;
 pub use reports::{Clarification, LocationOptions, MapReport, PlotMention};
 

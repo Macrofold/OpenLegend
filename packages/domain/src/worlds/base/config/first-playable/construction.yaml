@@ -561,6 +561,9 @@ building:
       finished: { code: building-finished, message: This building is finished. }
       needs-support: { code: building-order, message: Build what holds this up first. }
       too-far: { code: building-distance, message: That's too far away. Move closer. }
+      in-the-way: { code: building-blocked, message: Something is in the way here. }
+      not-level: { code: building-ground, message: The ground isn't level here. Try a flatter spot. }
+      out-of-reach: { code: building-reach, message: You can't get to this part from here. }
   materials:
     - id: framing_timber
       revision: 1

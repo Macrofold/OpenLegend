@@ -65,7 +65,7 @@ Kest and Orin know the place and selected resource anchors as authored familiari
 
 The earlier material and construction kit stays at the **Watchpost repair stock** ground area at `(103,29)`. That exposed stock retains its recorded definition and quantities. The player starts with their separate knife, field bow and six arrows.
 
-**Building supplies** lie near the arrival point, around `(15,11)`: framing timber, wattle wall panels, timber roof frames and thatch sections, enough for a small [timber house](construction.md) with some to spare. They belong to nobody. The flat clearing east of the path has room to build.
+**Building supplies** lie near the arrival point, around `(16,13)`: framing timber, wattle wall panels, timber roof frames and thatch sections, enough for a small [timber house](construction.md) with some to spare. They belong to nobody. The flat clearing east of the path has room to build.
 
 - Travel cloak 1, weather cloth 1, canopy posts 6, tall canopy posts 2 and cord 8 from the canopy scene.
 - Stone tool 1, knife 1, prepared fiber 4, cord 3, wood 2 and stone 6 from the old ordinary player supply loop.

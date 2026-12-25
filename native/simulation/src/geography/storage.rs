@@ -232,6 +232,13 @@ impl Atlas {
             _ => None,
         }
     }
+    /// Plots whose built shapes changed at this instant and nobody has read yet.
+    pub(super) fn changed_at(&self, now: f64) -> impl Iterator<Item = &PlotKey> {
+        self.pending.iter().filter_map(move |(_, id)| match self.get(id)? {
+            Entry::Dirty { key, last, .. } if *last == now => Some(key),
+            _ => None,
+        })
+    }
     fn index(&mut self, id: &str, value: &Entry, add: bool) {
         let layout = match value {
             Entry::Account(a) => {

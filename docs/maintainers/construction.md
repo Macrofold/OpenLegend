@@ -1,6 +1,6 @@
 # Construction delivery breakdown
 
-**Status: designed December 25, 2026. A [proof of concept](#con03--stage-1-draw-it-and-build-it) is being built; the rest isn't started or authorized.** The [construction specification](../features/construction/README.md) owns the behavior. This page tracks what remains to deliver it. A checkbox here grants no permission: the project owner's go-ahead on a plan does.
+**Status: designed December 25, 2026. A [proof of concept](#con03--stage-1-draw-it-and-build-it) works; the rest isn't started or authorized.** The [construction specification](../features/construction/README.md) owns the behavior. This page tracks what remains to deliver it. A checkbox here grants no permission: the project owner's go-ahead on a plan does.
 
 **Parent:** [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes). **Order:** after the opening demo, starting with the [AD10](art-direction.md#ad10--environment-approval-samples) cottage sample. The project owner confirmed this order on December 25, 2026. The [light camp](editable-shelters.md) keeps its own tracker and its remaining qualification.
 
@@ -49,7 +49,7 @@ Suggested owners: construction owns buildings, what holds them up, protection an
 
 **Dependencies:** CON01, CON02. **Build order:** [steps 8–10 and 16–17](../projects/construction-tech-design.md#rest-of-stage-1), after the proof of concept. **Chapters:** [planning](../features/construction/planning.md), [parts](../features/construction/parts-and-materials.md), [building work](../features/construction/building-work.md), [holding up](../features/construction/support-and-collapse.md).
 
-- [ ] Proof of concept, authorized by the project owner on December 25, 2026 ahead of the opening demo: draw one room, build it part by part in the real game, walk in, save and reload. [Steps 1–7](../projects/construction-tech-design.md#proof-of-concept)
+- [x] Proof of concept, authorized by the project owner on December 25, 2026 ahead of the opening demo: draw one room, build it part by part in the real game, walk in, save and reload. [What it covers](../projects/construction-tech-design.md#proof-of-concept)
 - [ ] Draw, check, change and undo a one-story plan with rooms, walls, fences, openings and lean-to and gable roofs, using pointer, keyboard or controller.
 - [ ] Build it in steps from materials nearby, stop and resume, and survive interruption, reconnection and restart without losing or duplicating anything.
 - [ ] Apply the three support questions while drawing, building and removing. Apply the way-out check to every closing part.

@@ -6,7 +6,7 @@
 
 The [construction access design](../technical/goals-and-intentions/social.md#construction-gates-and-shared-work) governs ordinary play. Use the physical rules below in both scopes. References to builder, gate and material grants describe restricted setups. Separate approval for structural exposure applies in both. The earlier TypeScript entry points identify behavior to preserve where applicable. Implement live changes in the Rust owners identified there.
 
-**Planned successor.** [Construction](../features/construction/README.md) will replace this light camp family with buildings drawn at any size and made of separate parts. The fixed sizes, one-builder rule, damage values and other limits here describe the camp only. They stay in force until [CON04](../maintainers/construction.md#con04--stage-1-live-in-it-and-change-it) replaces them. [What changes for the camp](../worlds/base/construction.md#what-replaces-the-light-camps-values)
+**Planned successor.** [Construction](../features/construction/README.md) will replace this light camp family with buildings drawn at any size and made of separate parts. The fixed sizes, one-builder rule, damage values and other limits here describe the camp only. They stay in force until [CON04](../maintainers/construction.md#con04--stage-1-live-in-it-and-change-it) replaces them. [What changes for the camp](../worlds/base/construction.md#what-replaces-the-light-camps-values) The [construction technical design](construction-tech-design.md) reuses the camp's fitting, work and geometry owners.
 
 **Implementation reference recorded:** `2026-10-22T02:13:05Z` (combined branch implementation/review).
 

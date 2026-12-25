@@ -25,6 +25,8 @@ constexpr double CheckDelay = .18;
 // A press that travels this far draws the room in one drag.
 constexpr double DragMeters = 1.;
 constexpr double StartTimeout = 12.;
+// How long a finished part may take to come into view before the work counts as interrupted.
+constexpr double ResultDelay = 3.;
 
 double Snap(double Meters) { return FMath::GridSnap(Meters, Grid); }
 
@@ -67,10 +69,11 @@ void FOpenLegendHouse::Clear()
     Openings.Reset();
     Materials.Reset();
     Root.Reset();
+    Stopped.Reset();
     Submitted.Reset();
     Extent = FIntPoint::ZeroValue;
     Work = EWork::None;
-    bKeepBuilding = bChecking = bStale = bChecked = bChoseOpenings = bPlanProblem = false;
+    bKeepBuilding = bChecking = bStale = bChecked = bChoseOpenings = bPlanProblem = bOpened = false;
     ++Check;
     Revision = -1;
 }
@@ -360,7 +363,7 @@ void FOpenLegendHouse::CycleOpening(const FBay& Bay)
 
 bool FOpenLegendHouse::CanPick(const FGhost& Ghost) const
 {
-    return Root.IsEmpty() ? Ghost.Part.IsWall() : Ghost.bReady && Work == EWork::None;
+    return Work == EWork::None && (Root.IsEmpty() ? Ghost.Part.IsWall() : Ghost.bReady);
 }
 
 const FOpenLegendHouse::FGhost* FOpenLegendHouse::GhostUnder(const FOpenLegendGroundPointer& Pointer) const
@@ -406,11 +409,13 @@ void FOpenLegendHouse::Tick(const TOptional<FOpenLegendGroundPointer>& Pointer)
     }
     RequestCheck();
     const double Now = FPlatformTime::Seconds();
-    if (Work != EWork::None && !bSawAction && Now - WorkSince > StartTimeout)
+    // It never started, or it ended without a new part because something interrupted it.
+    if (Work != EWork::None && (bSawAction ? WorkEnded > 0 && Now - WorkEnded > ResultDelay : Now - WorkSince > StartTimeout))
     {
         Work = EWork::None;
         bKeepBuilding = false;
         Submitted.Reset();
+        Stopped = TEXT("The work stopped before this part was done. You can carry on.");
         Recheck(0);
     }
     if (bKeepBuilding && Work == EWork::None && !bStale && !bChecking)
@@ -573,7 +578,9 @@ void FOpenLegendHouse::Build(const FString& Step)
     Submitted = Command;
     Work = EWork::Asked;
     WorkSince = FPlatformTime::Seconds();
+    WorkEnded = 0;
     bSawAction = false;
+    Stopped.Reset();
     if (Host.Submit(Command)) return;
     Submitted.Reset();
     Work = EWork::None;
@@ -594,11 +601,12 @@ void FOpenLegendHouse::FinishCommand(const FObject& Command, TOptional<bool> Acc
     {
         Work = EWork::Under;
         WorkSince = FPlatformTime::Seconds();
+        bOpened |= Root.IsEmpty();
         return;
     }
     Work = EWork::None;
     bKeepBuilding = false;
-    Refusal = Message;
+    Stopped = Message;
     Recheck(CheckDelay);
 }
 
@@ -630,7 +638,7 @@ void FOpenLegendHouse::AcceptView(const FObject& Next)
         {
             // The first finished step makes the building. It stands where this plan was drawn.
             FVector At;
-            if (Work == EWork::None || !Point(Object(Assembly, TEXT("site")), At) || !At.Equals(Site, .02)) continue;
+            if (!bOpened || !Point(Object(Assembly, TEXT("site")), At) || !At.Equals(Site, .02)) continue;
         }
         else if (!SameWireText(Id, Root)) continue;
         bFound = true;
@@ -646,14 +654,9 @@ void FOpenLegendHouse::AcceptView(const FObject& Next)
     if (Work == EWork::Under)
     {
         const bool bBusy = !String(Object(Player, TEXT("action")), TEXT("id")).IsEmpty();
-        if (bBusy) bSawAction = true;
-        else if (bSawAction)
-        {
-            // The work ended without a new part, so something interrupted it.
-            Work = EWork::None;
-            bKeepBuilding = false;
-            Recheck(0);
-        }
+        // The new part can arrive a little after the work that made it ends.
+        if (bBusy) { bSawAction = true; WorkEnded = 0; }
+        else if (bSawAction && WorkEnded == 0) WorkEnded = FPlatformTime::Seconds();
         return;
     }
     // Picking up or putting down materials changes what can be built next.
@@ -724,12 +727,13 @@ FText FOpenLegendHouse::Status() const
     if (bPlanProblem) return FText::FromString(Problem);
     if (!Refusal.IsEmpty()) return FText::FromString(Refusal);
     if (!bChecked) return Say(TEXT("Checking the plan…"));
-    return Say(TEXT("Ready to build."));
+    return Stopped.IsEmpty() ? Say(TEXT("Ready to build.")) : FText::FromString(Stopped);
 }
 
 FText FOpenLegendHouse::Hint() const
 {
     const TCHAR* Text = TEXT("");
+    if (Work != EWork::None) return FText();
     if (Stage == EStage::Corner) Text = TEXT("Click the ground, or hold and drag to draw the whole room. Arrow keys and Enter work too.");
     else if (Stage == EStage::Opposite) Text = TEXT("Click again or let go to finish. Escape goes back.");
     else if (Root.IsEmpty()) Text = TEXT("Click a wall section to change it between wall, door and window.");
@@ -769,17 +773,19 @@ TSharedRef<SWidget> FOpenLegendHouse::Panel()
     const auto Always = [] { return true; };
     const auto Words = [](const TCHAR* Text) { return TAttribute<FText>(FText::FromString(Text)); };
     const auto Planned = [this] { return Stage == EStage::Planned; };
+    // A finished building offers nothing more to do here.
+    const auto Finished = [this] { return Stage == EStage::Planned && bChecked && !Root.IsEmpty() && StepsLeft == 0; };
     const auto Busy = [this] { return bKeepBuilding || Work != EWork::None; };
     auto Buttons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6));
-    Buttons->AddSlot()[Button(Words(TEXT("Keep building")), true, [Planned, Busy] { return Planned() && !Busy(); },
+    Buttons->AddSlot()[Button(Words(TEXT("Keep building")), true, [Planned, Busy, Finished] { return Planned() && !Busy() && !Finished(); },
         [this] { return CanBuild(); }, [this] { bKeepBuilding = true; Build({}); })];
-    Buttons->AddSlot()[Button(Words(TEXT("Build one part")), false, [Planned, Busy] { return Planned() && !Busy(); },
+    Buttons->AddSlot()[Button(Words(TEXT("Build one part")), false, [Planned, Busy, Finished] { return Planned() && !Busy() && !Finished(); },
         [this] { return CanBuild(); }, [this] { Build({}); })];
     Buttons->AddSlot()[Button(Words(TEXT("Stop")), true, [Planned, Busy] { return Planned() && Busy(); }, Always, [this] { StopBuilding(); })];
     Buttons->AddSlot()[Button(Words(TEXT("Draw again")), false, [this, Busy] { return Stage == EStage::Planned && Root.IsEmpty() && !Busy(); },
         Always, [this] { Begin(); })];
-    Buttons->AddSlot()[Button(TAttribute<FText>::CreateLambda([this]
-        { return FText::FromString(IsDrawing() ? TEXT("Cancel") : TEXT("Hide plan")); }), false, Always, Always, [this] { Show(EStage::Closed); })];
+    Buttons->AddSlot()[Button(TAttribute<FText>::CreateLambda([this, Finished]
+        { return FText::FromString(IsDrawing() ? TEXT("Cancel") : Finished() ? TEXT("Done") : TEXT("Hide plan")); }), false, Always, Always, [this] { Show(EStage::Closed); })];
     return SNew(SVerticalBox)
         + SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
             + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(Style.Title(16)).ColorAndOpacity(Style.Ink)

@@ -1,8 +1,8 @@
 # Construction — technical design
 
-| Status      | Current progress                                                                                                    | Last updated |
-| ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Design written. A first proof of concept is being built: draw one room, then build it in timber, wattle and thatch. | 2026-12-25   |
+| Status      | Current progress                                                                                                                      | Last updated |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| In progress | Design written. A [proof of concept](#proof-of-concept) works in the game: draw one room, then build it in timber, wattle and thatch. | 2026-12-25   |
 
 This page says how to build the [construction specification](../features/construction/README.md) in code. The specification owns what people experience. [Base-world construction](../worlds/base/construction.md) owns the numbers. This page covers stage 1 in enough detail to implement, and says where the later stages attach. Progress lives in [CON01–CON09](../maintainers/construction.md).
 
@@ -26,7 +26,7 @@ The [light camp](editable-shelters-tech-design.md) already does most of what a f
 | Authored families, pinned by content                            | `assemblyFamilies`, `FamilyRules`                                                                 | One more family                                                                       |
 | Undo of a failed turn, save and restore                         | `TopologyUndo`, the entity store                                                                  | Yes                                                                                   |
 
-The light camp stays until [CON04](../maintainers/construction.md#con04--stage-1-live-in-it-and-change-it) replaces it. Until then both exist, but a player sees **Draw a house** first and the camp's controls under it.
+The light camp stays until [CON04](../maintainers/construction.md#con04--stage-1-live-in-it-and-change-it) replaces it. Until then both exist. The Build menu lists the timber house first, with **Draw one on the ground**, **Go back to your plan** and **Carry on with the nearest one**, and the camp's controls under it.
 
 ## Data
 
@@ -105,7 +105,7 @@ A part is one unit of one carried item. The family maps each role to an item def
 3. **Build.** The client sends a `construction` command with a `BoundaryPlan::Building`. A new site sends the plan. An existing one sends its contact, revision and optionally a step.
 4. **Prepare.** `building::prepare` finds the step, picks the actor's own carried items, and returns the same prepared record the camp uses: work points, posts to check for ground, pieces to check for space, materials, seconds and label.
 5. **Walk, work and finish.** The existing `assemble` action does this. `prepare` runs again at the end against the world as it then is. The items first chosen are reused, so the choice can't shift during work.
-6. **Commit.** The first fitted step creates the root and saves the plan with it. All parts of the step go in, or none. `revision` goes up, then collision, paths, rain cover and remembered ground update once.
+6. **Commit.** The first fitted step creates the root and saves the plan with it. All parts of the step go in, or none. `revision` goes up, then collision, paths, rain cover and remembered ground update once. The worker also learns the ground they just changed, even in the dark (`learn_from_work`). Routes use only walls a person knows about, so without this a builder at night walks into the wall they have just raised.
 7. **See it.** Everyone in sight receives the new `ObservedAssembly::Building`. The builder's client also redraws what is still planned, and if `Keep building` is on, sends the next step.
 
 `BoundaryPlan` becomes an enum of two plans, `Grounded` for the camp and `Building`. When CON04 removes the camp, rename it to `ConstructionPlan`.
@@ -153,13 +153,13 @@ These answer the stage 1 rows of [bounds not chosen yet](../limits/construction.
 
 ## Speed
 
-| Work                | Cost                                                                    | Bound                                                              |
-| ------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `layout`            | Proportional to walls × walls, then parts                               | 24 walls, 240 parts. Never run each frame or each simulation tick. |
-| Plan check          | One layout and one spatial question                                     | One at a time, at most ten a second                                |
-| One fitted step     | Rebuilds this building's shapes and the collision and path indexes once | About 22 times for a cottage                                       |
-| Sight of a building | A few fixed points on its outline, not a ray per part                   | See EX2                                                            |
-| Observed record     | About 150 bytes a part, sent again only when `revision` changes         | See EX3                                                            |
+| Work                | Cost                                                                      | Bound                                                              |
+| ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `layout`            | Proportional to walls × walls, then parts                                 | 24 walls, 240 parts. Never run each frame or each simulation tick. |
+| Plan check          | One layout and one spatial question                                       | One at a time, at most ten a second                                |
+| One fitted step     | Rebuilds this building's shapes and the collision and path indexes once   | About 22 times for a cottage                                       |
+| Sight of a building | The nearest point and six face centers of its outline, not a ray per part | See EX2                                                            |
+| Observed record     | About 150 bytes a part, sent again only when `revision` changes           | See EX3                                                            |
 
 ### Changes to test alone, before and after
 
@@ -185,15 +185,17 @@ Work through these in order. Each ends with something that compiles.
 
 ### Proof of concept
 
-1. **Authored family.** `building:` in `construction.yaml`, typed in `packages/domain/src/building-types.ts` and installed by `packages/domain/src/worlds/base/buildings.ts`. The four items lie in stacks near the arrival point, as one of the `groundStocks` in `opening.yaml`.
-2. **Rust data.** Add `assembly/building.rs` with `plan.rs`, `layout.rs`, `solids.rs` and `prepare.rs`. Add `FamilyRules::Building` in `assembly/family.rs` and the `Building` variant in `assembly.rs`. The compiler then lists every `match` that needs an arm: `membership.rs`, `scene.rs`, `solids.rs`, `observed.rs` and `execution/structures.rs`.
-3. **Commands.** Add `BoundaryPlan::Building`. Route `prepare` by plan. Update the places that take `BoundaryPlan::Grounded` apart: `commands/run/construction.rs`, `execution/structures/construction.rs`, `state/work_approach.rs`, `execution/routes.rs` and `player_http/construction.rs`.
-4. **Commit.** Add `execution/structures/building.rs`: release holds, create the root if new, attach each part, raise `revision`, publish geometry.
-5. **Observe and preview.** Add `ObservedAssembly::Building` in `packages/domain/src/worlds/base/native/observed.rs`. Add the plan route and catalogue beside the camp's in `player_http/construction.rs`.
-6. **Client.** Add the two files above and the plan material.
-7. **Play it.** Draw a 5 × 4 m room, build it to the last roof section, walk in through the door, check that rain stops inside, then save and reload.
+It draws one room, builds it part by part with real items, and keeps it in the save. Later steps extend these pieces:
 
-The proof of concept leaves out, on purpose: a door leaf and shutter, changing a finished building, breaking it, building from materials lying nearby, more than one room at a time, and free angles.
+| Piece                                      | Where                                                                                                                                                                                     |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Family, items and starting supplies        | `building:` in `construction.yaml` and `groundStocks` in `opening.yaml`, typed in `packages/domain/src/building-types.ts` and installed by `packages/domain/src/worlds/base/buildings.ts` |
+| Plan, layout, shapes and checking one step | `native/simulation/src/assembly/building/`                                                                                                                                                |
+| Fitting one step                           | `native/simulation/src/execution/structures/building.rs`                                                                                                                                  |
+| Catalogue, plan check and what people see  | `native/game-server/src/player_http/construction.rs` and `player_scene/observed.rs`                                                                                                       |
+| Drawing, panel, shapes and plan effect     | [Client](#client)                                                                                                                                                                         |
+
+It leaves out, on purpose: a door leaf and shutter, changing a finished building, breaking it, building from materials lying nearby (they must be carried), more than one room at a time, free angles, and learning the method first.
 
 ### Rest of stage 1
 
@@ -234,7 +236,8 @@ The proof of concept leaves out, on purpose: a door leaf and shutter, changing a
 
 - **Loads (CON-N03).** Carrying is unlimited today, so a cottage can be hauled in one trip.
 - **Controller drawing (CON-N07).** The proof of concept uses pointer and keyboard. Suggested for stage 1: the stick moves a corner in 0.25 m steps, one button fixes it, the other corner follows.
-- **Planning view (CON-N17).** The proof of concept uses the ordinary camera, zoomed out. A raised view and cut-away walls remain.
+- **Planning view (CON-N17).** The proof of concept uses the ordinary camera. A raised view and cut-away walls remain. Indoors, the roof stays drawn and the character shows through it as an outline.
+- **Level ground only.** Every post must stand on the same level surface. The starting clearing is one, 32 m by 26 m. Anywhere else the plan says "The ground isn't level here. Try a flatter spot." Posts that reach down a slope come with [stage 2](#where-later-stages-attach).
 - **Destructible environment.** That [parallel design](../maintainers/construction.md#overlaps-with-the-destructible-environment-design) also wants parts to break and fall. Steps 11–13 should be built once and shared.
 
 ## Checking it

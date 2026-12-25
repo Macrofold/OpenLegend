@@ -1,11 +1,19 @@
 //! Elapsed work owns one existing phase. Footing, actual inputs, current
 //! concerns and occupied space are checked again at the effect boundary.
 use super::*;
+use crate::assembly::building::prepare::place_refusal;
 use crate::assembly::construction::{copy, prepare};
 use crate::geometry::StandingQuery;
 use crate::host::retained_size::HeapBytes;
 
 impl MoveAdvanceCursor {
+    fn place_reason(&self, core: &CoreMutation<'_>, code: &str) -> Result<String, ExecutionError> {
+        let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
+        let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;
+        let work = action.assembly_phase.as_deref().ok_or(ExecutionError::Invariant)?;
+        Ok(place_refusal(core.state, &work.plan, code).message.to_string())
+    }
+
     pub(super) fn check_boundary(
         &mut self, core: &mut CoreMutation<'_>,
     ) -> Result<Progress, ExecutionError> {
@@ -39,7 +47,10 @@ impl MoveAdvanceCursor {
         }
         let Some(ray) = crate::commands::gate_handle_ray(
             actor, position.point(), point, core.state.installed.movement.interaction_radius(),
-        ) else { return self.lost_stance(core, &copy().obstructed.message); };
+        ) else {
+            let reason = self.place_reason(core, "out-of-reach")?;
+            return self.lost_stance(core, &reason);
+        };
         let mut geometry = GeometryQueries::new(self.binding);
         geometry.standing.extend(prepared.supports);
         geometry.standing.push(StandingQuery { point: position, body: actor.body_profile().into_owned() });
@@ -49,7 +60,8 @@ impl MoveAdvanceCursor {
         if raised > 0 && !crate::movement::clear_construction_space(
             core, point, &geometry.solid_spaces[0].pieces[..raised], &self.budget,
         )? {
-            self.fail(&copy().obstructed.message)?;
+            let reason = self.place_reason(core, "in-the-way")?;
+            self.fail(&reason)?;
             return self.drive(core, None);
         }
         storage.resize(geometry.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
@@ -67,10 +79,12 @@ impl MoveAdvanceCursor {
         if answer.movement_rays.len() != 1 || answer.movement_rays[0].is_some()
             || answer.standing.last() == Some(&false)
         {
-            return self.lost_stance(core, &copy().obstructed.message);
+            let reason = self.place_reason(core, "out-of-reach")?;
+            return self.lost_stance(core, &reason);
         }
         if answer.standing.contains(&false) || answer.solid_spaces != [true] {
-            self.fail(&copy().obstructed.message)?;
+            let reason = self.place_reason(core, "in-the-way")?;
+            self.fail(&reason)?;
             return self.drive(core, None);
         }
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
@@ -84,6 +98,7 @@ impl MoveAdvanceCursor {
             return Err(ExecutionError::Invariant);
         }
         let root = core.finish_boundary_phase(&self.actor_id, id, &self.budget)?;
+        crate::geography::learn_from_work(core, &self.actor_id, id, &self.budget)?;
         // This phase consumed its geometry answer and owns the physical edit.
         // The occurrence resume now belongs to the resulting scene.
         self.binding.geometry_revision = core.state.geometry_revision();

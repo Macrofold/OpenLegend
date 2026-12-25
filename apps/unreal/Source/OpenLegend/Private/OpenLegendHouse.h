@@ -132,7 +132,8 @@ private:
 
     TArray<FGhost> Ghosts;
     TArray<FMaterial> Materials;
-    FString NextStep, Problem, Refusal;
+    // Stopped says why the last work ended early. A new check does not clear it.
+    FString NextStep, Problem, Refusal, Stopped;
     int32 StepsLeft = 0;
     bool bPlanProblem = false, bChecked = false, bStale = false, bChecking = false;
     double CheckAt = 0, DrawnAt = 0;
@@ -140,8 +141,8 @@ private:
 
     EWork Work = EWork::None;
     OpenLegend::FObject Submitted;
-    double WorkSince = 0;
-    bool bKeepBuilding = false, bSawAction = false;
+    double WorkSince = 0, WorkEnded = 0;
+    bool bKeepBuilding = false, bSawAction = false, bOpened = false;
 
     TSharedPtr<SVerticalBox> MaterialRows;
 };

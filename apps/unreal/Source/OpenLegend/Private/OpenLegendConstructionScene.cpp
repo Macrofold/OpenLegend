@@ -147,8 +147,23 @@ UMeshComponent* AOpenLegendScene::StackedPicture(const FString& Appearance)
     FHouseMesh Shown[HouseSurfaces];
     TArray<FHouseBlock> Blocks;
     for (const auto& Part : StackedParts(Appearance)) HouseBlocks(Part, false, Blocks);
-    for (const auto& Block : Blocks) AddFittedBlock(Block, Shown[int32(Block.Surface)]);
-    return BuildingPicture(Shown);
+    FBox Extent(ForceInit);
+    for (const auto& Block : Blocks)
+    {
+        AddFittedBlock(Block, Shown[int32(Block.Surface)]);
+        for (const FVector& Corner : Block.Corner) Extent += ToScene(Corner);
+    }
+    auto* Mesh = BuildingPicture(Shown);
+    if (!Mesh) return nullptr;
+    // The cursor finds the whole stack, not only the small spot its items lie on.
+    FVector Corners[8];
+    Extent.GetVertices(Corners);
+    Mesh->bUseComplexAsSimpleCollision = false;
+    Mesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+    Mesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+    Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+    Mesh->AddCollisionConvexMesh(TArray<FVector>(Corners, 8));
+    return Mesh;
 }
 
 void AOpenLegendScene::ShowBuildingPlan(TConstArrayView<FPlannedPart> Parts)

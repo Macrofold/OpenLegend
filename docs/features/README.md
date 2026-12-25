@@ -6,7 +6,7 @@ These established documents own supported behavior and explicitly labeled remain
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | Installed Unreal desktop play, landscape and art             | [Unreal player experience](unreal-player/README.md)                                                             |
 | Ground travel, changing terrain and shared directions        | [Navigation and remembered geography](navigation/README.md) (desired behavior)                                  |
-| Planning, building, changing, losing and living in buildings | [Construction](construction/README.md) (desired behavior; not built)                                            |
+| Planning, building, changing, losing and living in buildings | [Construction](construction/README.md) (desired behavior; a first proof of concept works)                       |
 | Actions, offered choices and execution                       | [Actions](../action-capabilities.md), [agency](../agent-agency.md)                                              |
 | Physical combat contact and injuries                         | [Aiming, posed hit regions, armor and injury](physical-combat/README.md) (design target)                        |
 | Goals, promises, cooperation and the Journal                 | [Goals, intentions and making plans together](goals-and-intentions/README.md) (desired behavior)                |

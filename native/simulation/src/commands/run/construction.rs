@@ -1,6 +1,7 @@
 //! Preview and acceptance use one exact placement and approach. Work begins
 //! only after passing the same geometry and material owner used at completion.
 use super::*;
+use crate::assembly::building::prepare::place_refusal;
 use crate::assembly::construction::{BoundaryPlan, BoundaryWork, copy, prepare};
 use crate::geometry::{PlacementStance, StandingQuery};
 use crate::state::{WorkCandidate, WorkContact, WorkRoute, choose_work_route};
@@ -106,8 +107,10 @@ impl CommandCursor {
             self.boundary.take().ok_or(ExecutionError::Invariant)?;
         let contacts = points.len();
         let supports = answer.standing.len().checked_sub(contacts).ok_or(ExecutionError::Invariant)?;
-        if answer.sight.contains(&false) || answer.solid_spaces != [true] || answer.standing[..supports].contains(&false) {
-            self.refuse(&copy().obstructed);
+        let blocked = answer.sight.contains(&false) || answer.solid_spaces != [true];
+        if blocked || answer.standing[..supports].contains(&false) {
+            // Posts are part of the checked space, so clear posts that still fail stand on uneven ground.
+            self.refuse(place_refusal(core.state, &work.plan, if blocked { "in-the-way" } else { "not-level" }));
             return self.drive(core, None);
         }
         let eligible = points.into_iter().zip(answer.routes)
@@ -137,7 +140,7 @@ impl CommandCursor {
                 action
             }
             WorkRoute::NoRoute => {
-                self.refuse(&copy().obstructed);
+                self.refuse(place_refusal(core.state, &work.plan, "out-of-reach"));
                 return self.drive(core, None);
             }
             WorkRoute::Unavailable => {

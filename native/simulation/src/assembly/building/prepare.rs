@@ -15,7 +15,9 @@ use crate::state::{Bounds, Entity, SurfacePoint};
 use crate::text::JsText;
 use crate::worlds::InstalledActionMessage;
 
-pub(crate) const REFUSALS: [&str; 5] = ["changed", "busy", "finished", "needs-support", "too-far"];
+pub(crate) const REFUSALS: [&str; 8] = [
+    "changed", "busy", "finished", "needs-support", "too-far", "in-the-way", "not-level", "out-of-reach",
+];
 
 pub(crate) struct Fit {
     pub source: String,
@@ -45,6 +47,14 @@ struct Current<'a> {
 fn message<'a>(rules: &'a BuildingRules, code: &str) -> &'a InstalledActionMessage {
     // Installation proved that every code has a message.
     rules.message(code).unwrap_or(&copy().unavailable)
+}
+
+/// Why the real place refused this work. A camp fence has one shared message.
+pub(crate) fn place_refusal<'a>(state: &'a SimulationState, plan: &BoundaryPlan, code: &str) -> &'a InstalledActionMessage {
+    match state.installed.retained.structures.get(plan.family().0).map(|family| &family.rules) {
+        Some(family::FamilyRules::Building(rules)) => message(rules, code),
+        _ => &copy().obstructed,
+    }
 }
 
 fn current<'a>(

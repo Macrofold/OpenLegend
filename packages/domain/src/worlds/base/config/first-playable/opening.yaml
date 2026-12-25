@@ -166,7 +166,7 @@ content:
     - id: wayside-building-stock
       name: Building supplies
       description: Timber, wall panels and thatch left beside the wayside for anyone who wants to build.
-      position: { x: 15, z: 13 }
+      position: { x: 14, z: 13.5 }
       appearance: 'study:marker-single-board'
       lots:
         - {
@@ -174,27 +174,27 @@ content:
             definitionId: framing_timber,
             appearance: 'stack:posts',
             quantity: 72,
-            positions: [{ x: 14, z: 9 }],
+            positions: [{ x: 15.6, z: 12.5 }],
           }
         - {
             id: 'building:panels',
             definitionId: wattle_wall_panel,
             appearance: 'stack:walls',
             quantity: 54,
-            positions: [{ x: 16, z: 9 }],
+            positions: [{ x: 17.5, z: 12.5 }],
           }
         - {
             id: 'building:roof-frames',
             definitionId: timber_roof_frame,
             appearance: 'stack:roof-frames',
             quantity: 12,
-            positions: [{ x: 14, z: 11 }],
+            positions: [{ x: 15.6, z: 14.3 }],
           }
         - {
             id: 'building:thatch',
             definitionId: thatch_section,
             appearance: 'stack:thatch',
             quantity: 24,
-            positions: [{ x: 16, z: 11 }],
+            positions: [{ x: 17.6, z: 14.3 }],
           }
   introduction: You arrive beside the wayside hearth carrying a knife, a bow and six arrows. Inspect nearby food and materials. Gathering, making and meals use finite supplies. You can stop unfinished work, speak to anyone who can hear, or act while another person is busy. Other residents choose their own lives. If you die, Continue places you at a reachable resting hearth. Your lost belongings stay where you left them.

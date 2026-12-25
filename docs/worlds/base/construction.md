@@ -1,6 +1,6 @@
 # Base-world construction
 
-**Designed December 25, 2026; nothing here is installed.** These are the bundled world's choices for [construction](../../features/construction/README.md): its materials, sizes, strengths, working times and customs. The feature pages own the behavior and are written for any world. This page owns the numbers. Another world can replace every value here.
+**Designed December 25, 2026. Only the timber house in the [proof of concept](../../projects/construction-tech-design.md#proof-of-concept) is installed.** It uses the wall, doorway and roof sizes, the timber reach and the working times below, with one timber for each post and beam, one wattle panel for each wall section, and one item for each roof frame and thatch section. Everyone can build it: [learning the method](#what-people-start-knowing) comes later. These are the bundled world's choices for [construction](../../features/construction/README.md): its materials, sizes, strengths, working times and customs. The feature pages own the behavior and are written for any world. This page owns the numbers. Another world can replace every value here.
 
 **Every number on this page is a starting value to playtest.** They were chosen so the pieces agree with one another (a break-in takes longer than a neighbor needs to arrive, a cottage takes one sitting) and have not been tried in play. Times are real time at [normal speed](time.md#clock-and-fallback-horizon), where one real second is one game minute, unless a line says "real days".
 
