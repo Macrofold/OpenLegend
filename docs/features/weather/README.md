@@ -21,7 +21,7 @@ Weather in Open Legend is **one shared condition of the world**. The sky everyon
 ## What good weather play feels like
 
 - **You can read it.** Cloud, wind, light and distant thunder change before the first drop. A player who watches the sky can decide in time.
-- **It asks for a small decision.** Finish the job or cover the wood. Wait under the roof or run. Walk home in fog or stay the night. Every penalty has an ordinary answer within reach: a roof, a fire, dry clothes, time.
+- **It asks for a small decision.** Finish the job or cover the wood. Wait under the roof or run. Walk home in fog or stay the night. Every penalty has an ordinary answer within reach: a roof, a fire, dry clothes, time. Ordinary play [cannot raise a roof yet](../../maintainers/weather.md#wx24--a-roof-in-ordinary-play), so a fire and time carry that promise for now.
 - **It is survivable.** Weather can tire and hurt someone. Weather alone never kills. An inexperienced player who ignores a blizzard gets a miserable, memorable evening.
 - **It gives as well as takes.** Rain covers a quiet approach. Snow shows where someone walked. Fog opens a route past a lookout. A shared fire in a storm gives people a reason to sit together and talk.
 - **Ordinary days stay ordinary.** Fair weather is the most common condition. Rain never settles in for session after session.

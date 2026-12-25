@@ -51,3 +51,9 @@ None yet.
 ### WX23 — Real thunder recordings
 
 **Recommended.** [Listening research](../research/weather/unreal-rendering.md#sound) found that people rate even the best synthetic thunder well below recordings. Start with close cracks. Needs a licensed source.
+
+### WX24 — A roof in ordinary play
+
+**Blocked by [ordinary construction](editable-shelters.md#sh08--natural-construction-rights-exact-contributions-and-exposure).** In the ordinary starting world people can craft canopy posts and roof mats, but only restricted setups can raise the roof. Until ordinary building can finish one, a fire and time are the answers to rain and cold, and no NPC is offered shelter.
+
+Weather needs no change for a new kind of roof. The server reads the same `Cover` list that keeps materials dry, and the client draws every piece in a contact's `AssemblyPieces` into the shelter picture. A new building family has to register in both. Then repeat the roof cases of WX04, WX05, WX08, WX09 and WX11 in ordinary play.
