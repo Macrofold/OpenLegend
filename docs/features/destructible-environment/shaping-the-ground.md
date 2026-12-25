@@ -21,7 +21,7 @@ The ground is divided into square **spots**. A **step** is the smallest change i
 
 The player marks the area on the ground and sees the finished shape before work begins. The preview says how much soil is left over or missing, how long it takes, and what is in the way. Work goes one step at a time and can stop at any point.
 
-The bundled world uses the same [steady or aimed](working-with-tools.md) way of working. Hands can dig soft soil slowly. A digging stick is better, and a spade is best.
+The bundled world uses the same [steady way of working](working-with-tools.md). Hands can dig soft soil slowly. A digging stick is better, and a spade is best.
 
 ## Limits
 
@@ -58,7 +58,7 @@ Digging doesn't find treasure, clay or ore by chance. If a world puts something 
 | A building piece standing on the spot, or right beside it | Digging and raising are both refused. “This ground holds up Mara's wall.” The name appears only if the character knows whose it is.         |
 | A standing tree or a stump                                | Refused close to its trunk. Fell the tree and dig out the stump first.                                                                      |
 | A boulder or heavy stone                                  | Refused under it and close to it. Break it up first.                                                                                        |
-| Items, piles and logs                                     | They settle onto the new surface.                                                                                                           |
+| Items, piles and felled trunks                            | They settle onto the new surface.                                                                                                           |
 | A person or animal on the spot                            | Work waits for them to move. Nobody can be lifted or dropped by someone else's digging.                                                     |
 | Seedlings, grass and shrubs                               | Removed. The preview shows seedlings.                                                                                                       |
 | Water nearby                                              | Refused where the hole would fill. “Water would flood this.” Moats that hold water need [their own design](open-questions.md#design-tasks). |

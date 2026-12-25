@@ -10,14 +10,13 @@ Mike chose this on December 25, 2026, so that stone has a use as soon as people 
 
 ## What a wall does
 
-| For …                              | Effect                                                                                                   |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **People and animals on foot**     | They can climb over it anywhere. It takes a moment, and they can't do anything else until they are down. |
-| **Birds**                          | They fly over it.                                                                                        |
-| **Dragged logs and rolled stones** | They can't cross. They need a gap.                                                                       |
-| **Sight**                          | A standing person sees over it. It hides someone lying down and most of someone crouching.               |
-| **Arrows, thrown stones, blows**   | Whatever hits the wall stops there and does it no harm. Whatever passes above it carries on.             |
-| **Rain and cold**                  | No effect. It isn't a shelter.                                                                           |
+| For …                            | Effect                                                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **People and animals on foot**   | They can climb over it anywhere. It takes a moment, and they can't do anything else until they are down. |
+| **Birds**                        | They fly over it.                                                                                        |
+| **Sight**                        | A standing person sees over it. It hides someone lying down and most of someone crouching.               |
+| **Arrows, thrown stones, blows** | Whatever hits the wall stops there and does it no harm. Whatever passes above it carries on.             |
+| **Rain and cold**                | No effect. It isn't a shelter.                                                                           |
 
 **It is weaker than a fence on purpose.** A [camp fence](../../worlds/base/editable-shelters.md#first-playable-natural-camp-profile) keeps people and wolves out and blocks sight. It costs poles and fiber. A low wall costs only stone and time.
 
@@ -30,12 +29,12 @@ Mike chose this on December 25, 2026, so that stone has a use as soon as people 
 - **Nobody can stay on top.** The wall can't be walked along, or used as a step to get over something taller.
 - **Animals choose sensibly.** An animal that wants something on the other side goes round if that is quicker, and over if it isn't. A wall across a deer trail therefore slows a fleeing deer.
 
-Large animals can't get over a [fallen trunk](moving-heavy-things.md#getting-past-things), but they can climb a low wall. The difference is deliberate. A wall is easy to build all the way round a person. If wolves couldn't cross it, someone could stand inside and shoot them in complete safety.
+**Animals can cross it on purpose.** A wall is easy to build all the way round a person. If wolves couldn't climb it, someone could stand inside and shoot them in complete safety.
 
 ## Building one
 
 1. **Mark the line.** The player chooses **Build a low stone wall** and marks a line on the ground, straight or with corners. The preview divides it into sections. A leftover shorter than a section isn't built.
-2. **Leave gaps.** Clicking a section in the preview leaves it out. One missing section is wide enough for a person, or for a log dragged lengthwise.
+2. **Leave gaps.** Clicking a section in the preview leaves it out. One missing section is wide enough for a person.
 3. **Check the cost.** The preview shows how much stone is needed, how much is at hand and how long it takes. A section that can't be built is marked with the reason.
 4. **Lay it.** The character finishes one section after another, by hand.
 
@@ -53,7 +52,7 @@ Large animals can't get over a [fallen trunk](moving-heavy-things.md#getting-pas
 
 **There is no second layer.** The wall has one height, and nothing can rest on it. Taller stone walls and foundations belong to [buildings](buildings-and-furniture.md).
 
-**It counts as a building piece** wherever other chapters give a rule for those. Nothing [sprouts close to it](regrowth-and-planting.md#where-nothing-comes-up), nobody can [dig beside it](shaping-the-ground.md), and rock under it [can't be quarried](rocks-and-mining.md#quarrying-an-outcrop) until it is moved.
+**It counts as a building piece** wherever other chapters give a rule for those. Nothing [grows close to it](regrowth-and-planting.md#growing), nobody can [dig beside it](shaping-the-ground.md), and rock under it [can't be quarried](rocks-and-mining.md#quarrying-an-outcrop) until it is moved.
 
 ## Taking apart, damage and repair
 

@@ -8,28 +8,25 @@ Sizes, times and amounts for the bundled world are in its [profile](../../worlds
 
 ## Kinds of rock
 
-| Kind             | What it is                              | What people can do                                                                          |
-| ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Pebbles**      | Too small to matter                     | Nothing. They are ground cover.                                                             |
-| **Loose stones** | Fist-sized stones lying about           | Pick them up, as today                                                                      |
-| **Field stone**  | A stone you could lift with both hands  | Carry it, or break it into loose stones                                                     |
-| **Heavy stone**  | Too heavy to lift, light enough to roll | Break it up where it lies, or [roll it aside](moving-heavy-things.md) once that is possible |
-| **Boulder**      | Up to about waist height                | Break it up where it lies. It can't be moved.                                               |
-| **Outcrop**      | Part of a cliff, ledge or bed of rock   | Quarry it back, block by block                                                              |
+| Kind             | What it is                             | What people can do              |
+| ---------------- | -------------------------------------- | ------------------------------- |
+| **Pebbles**      | Too small to matter                    | Nothing. They are ground cover. |
+| **Loose stones** | Fist-sized stones lying about          | Pick them up, as today          |
+| **Field stone**  | A stone you could lift with both hands | Break it up where it lies       |
+| **Heavy stone**  | Too heavy to lift                      | Break it up where it lies       |
+| **Boulder**      | Up to about waist height               | Break it up where it lies       |
+| **Outcrop**      | Part of a cliff, ledge or bed of rock  | Quarry it back, block by block  |
 
-**The size you see is the size it is.** Every reachable stone from field stone upward is a real object that blocks, can be worked and stays gone once broken.
+**The size you see is the size it is.** Every reachable stone from field stone upward is a real object that can be worked and stays gone once broken.
 
 ## Breaking loose rock
 
-Breaking a field stone, a heavy stone or a boulder is one job. A loose stone held in the hand serves as a **stone hammer** for small work. A **maul**, a heavy stone on a long handle, does large work.
+Breaking a field stone, a heavy stone or a boulder is one [job](working-with-tools.md). A loose stone held in the hand serves as a **stone hammer**. A **maul**, a heavy stone on a long handle, is faster, and it alone can work an outcrop.
 
-- **Cracks show the way.** A boulder has a few natural cracks. Steady work follows them. A player who aims at them works faster.
-- **It splits before it crumbles.** A half-worked boulder is visibly split. The damage stays.
-- **It ends as a pile of loose stones** with chips around it. The chips are only marks on the ground.
+- **Half-finished work stays.** Anyone can see it and carry on.
+- **It ends as a pile of loose stones** that people gather from.
 - **The amount comes from its size.** A better tool is faster. It doesn't give more.
 - **Rock doesn't fall on people.** Pieces of a loose boulder drop where they are.
-
-A boulder that something rests on can't be broken until that thing is moved. “Mara's shelter post stands on this.” A boulder with a person or animal standing on it can be worked, but the last blow waits until they step off.
 
 **What the stone is for.** Hearths, stone tools, slings and [low stone walls](low-stone-walls.md) use it. Foundations and taller walls come with [buildings](buildings-and-furniture.md).
 

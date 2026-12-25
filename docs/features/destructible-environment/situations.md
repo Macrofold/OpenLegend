@@ -6,99 +6,64 @@ This page settles unusual cases. Each row gives one outcome. The chapters explai
 
 ## Cutting trees
 
-| Situation                                                                   | Outcome                                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two people cut one tree and want it to land in different places             | The notch decides. The second person can help, stop, or [cut a new notch](trees.md#the-notch-decides) in plain sight, which costs them its work.                                                                                       |
-| Four people cut one tree from four sides                                    | When a third of it has been cut in total, the deepest side becomes the notch. If sides are equally deep, it is the one cut first.                                                                                                      |
-| Someone leaves a half-cut tree pointing at a hut                            | The people in the hut can have it felled with one click. The character first cuts a new notch on a clearer side, if there is one. Until then the tree stands. It never falls until someone makes the last cut or another tree hits it. |
-| Two people make the last cut in the same instant                            | One tree falls, once. Both are recorded as having cut it.                                                                                                                                                                              |
-| Someone leaves a tree cut a third of the way through                        | The cut stays. If nobody touches it, the tree heals over weeks.                                                                                                                                                                        |
-| Someone leaves a tree cut most of the way through                           | It stands, visibly thin, until someone finishes it or another tree knocks it down.                                                                                                                                                     |
-| A player prepares a nearly cut tree and waits to drop it on someone         | They can. The crack still warns the person, who can walk clear. It is an [attack](people-and-property.md#accidents-and-attacks).                                                                                                       |
-| A tree stands against a cliff, so nobody can reach the far side             | Finish from any side except the notch side. If there is none, steady work stops at the notch. A player can finish it with their own swings and step away.                                                                              |
-| Every direction would hit a person, a tame animal, a building or belongings | The character picks the least harmful one, says what it hits, and waits for a yes.                                                                                                                                                     |
-| A request names the place: “drop it toward the stream”                      | The character notches that side if it is clear. If not, they say what it would hit and wait for a yes. An NPC treats it like any other detail of a request.                                                                            |
-| Someone starts a new notch and stops halfway                                | The old notch still counts. The new one can be finished later.                                                                                                                                                                         |
-| The worker is hurt during the last cut                                      | If the last of the wood was cut, the tree falls. If not, it stays.                                                                                                                                                                     |
-| The player changes their mind during the crack                              | Too late. The tree falls.                                                                                                                                                                                                              |
-| It is dark                                                                  | The job works. The character judges the strip by what they can see, and says when that isn't much.                                                                                                                                     |
-| The tree was cut by someone else while the character walked to it           | The character arrives, sees the stump and says so. They don't choose another tree unless they were asked for “any birch here”.                                                                                                         |
-| An NPC agreed to cut “the birch by the ford” and it is gone                 | They come back and say so, or ask whether another will do.                                                                                                                                                                             |
-| A tree a player is working on is also on an NPC's list                      | The NPC sees them working and picks another, or asks to help.                                                                                                                                                                          |
+| Situation                                                          | Outcome                                                                                                                                                   |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Several people cut one tree from different sides                   | Their work adds up. The tree falls away from the one who makes the last cut.                                                                              |
+| Someone leaves a half-cut tree beside a hut                        | It stands until someone makes the last cut. Whoever finishes it decides the direction by where they stand, so the people in the hut can finish it safely. |
+| Two people make the last cut in the same instant                   | One tree falls, once, and one set of results appears.                                                                                                     |
+| A tree stands against a cliff, so one side can't be reached        | It is cut from a side that can be reached, and falls away from there, over the cliff if need be. The trunk is worked from the stump.                      |
+| Every side that can be reached would drop it on a building         | **Cut down** says so and stops. **Cut down anyway** does it.                                                                                              |
+| Someone builds in the landing place while the tree is being cut    | Ordinary work stops before the last cut and says so.                                                                                                      |
+| A person stands where it will land, and the character can see them | Work stops before the last cut and says who is there.                                                                                                     |
+| An animal stands there                                             | The tree falls. The animal can be hurt or killed.                                                                                                         |
+| The worker is hurt during the last cut                             | If the last of the wood was cut, the tree falls. If not, it stays.                                                                                        |
+| The player changes their mind after the crack                      | Too late. The tree falls.                                                                                                                                 |
+| Someone else fells the tree while the character walks to it        | The character stops and says that it is already down. They don't choose another tree.                                                                     |
+| Someone cuts a tree that another person planted                    | They can. If the character knows who cares about it, [people decide](people-and-property.md) what it means.                                               |
 
 ## Falling and landing
 
-| Situation                                                            | Outcome                                                                                                                                                           |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An NPC or an animal is in the strip when it cracks                   | They move out at once, if they notice it and have room.                                                                                                           |
-| Several trees fall on one person                                     | Each can hurt them once. They are always left with a little health.                                                                                               |
-| The tree would hit a standing tree of the same size                  | It slides off on the side with more open ground. The strip shows where it will rest before the last cut.                                                          |
-| Trunks or logs surround the fire where a dead player would return    | They return at the next nearest open place. Blocked ground never keeps anyone from returning.                                                                     |
-| What a trunk breaks can't all be placed on the ground                | That piece stays up, nearly broken.                                                                                                                               |
-| A trunk lands on a light canopy                                      | The canopy comes down as it does when it loses a post today. Its cloth and posts lie there unharmed.                                                              |
-| Someone walks into the strip after the crack                         | They are hurt if they are still there when it lands. They get the same warning.                                                                                   |
-| A sleeping person lies in the strip                                  | Steady workers and NPCs hold the last cut if they can see them. If it falls anyway, the crack wakes them. If they can't get clear in time, they are hurt.         |
-| A person already down lies in the strip                              | Steady workers and NPCs hold the last cut. If it lands on them, it does them no further harm. They stay down.                                                     |
-| A player whose character has fully left the world was standing there | Not hurt. If the trunk covers that place, they come back at the nearest open one that they could have walked to.                                                  |
-| A player whose connection has just dropped is standing there         | Their character is still present for a short time and can be hurt, as with [any other danger](../../worlds/base/lifecycle-and-protection.md).                     |
-| The trunk lands on a wall that hides someone inside                  | The wall takes the damage. If it breaks, what is left of the trunk's force can hurt the person. The worker isn't told that anyone was there before they see them. |
-| The trunk lands on a fire                                            | It lies across the hearth. The fire goes on under its own rules. A trunk doesn't catch fire in this design.                                                       |
-| The trunk lands on a bag or a woodpile                               | The items are pushed aside, whole.                                                                                                                                |
-| The trunk lands across a gate                                        | The gate can't open until the trunk is cleared. People can climb over or cut through it.                                                                          |
-| Two trunks lie crossed                                               | Work the upper one first.                                                                                                                                         |
-| A trunk seals the only way out of a place                            | People can climb over it. A person is never trapped. A large animal waits until it is cleared.                                                                    |
-| The tree would fall past the edge of the playable land               | It settles along the inside of the edge.                                                                                                                          |
-| The world stops while a tree is falling                              | It finishes falling when the world runs again.                                                                                                                    |
-| A player loses their connection while a tree is falling              | It falls for everyone else. When they return, they see where it landed.                                                                                           |
-| World time is running faster or slower than normal                   | Warnings and falls keep pace with how fast people move, so there is always the same chance to step clear.                                                         |
-| Twenty half-cut trees stand in a row and the first is felled         | Each one cracks and falls in turn, and every strip shows before the last cut. The missing half of the cutting is added to the trimming of each.                   |
+| Situation                                                            | Outcome                                                                                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone walks into the strip after the crack                         | They are hurt if they are still there when it lands.                                                                                          |
+| A sleeping person lies in the strip                                  | A worker who can see them holds the last cut. If the tree falls anyway, they are hurt.                                                        |
+| A person already down lies in the strip                              | The same, except that landing on them does no further harm.                                                                                   |
+| Several trees fall on one person                                     | Each can hurt them once. They are always left with a little health.                                                                           |
+| A player whose character has fully left the world was standing there | Not hurt. They come back to the same place. A fallen trunk doesn't block it.                                                                  |
+| A player whose connection has just dropped is standing there         | Their character is still present for a short time and can be hurt, as with [any other danger](../../worlds/base/lifecycle-and-protection.md). |
+| Two trees fall across each other                                     | Each lies where it fell. Both can be worked.                                                                                                  |
+| The trunk lands on a light canopy or a fire                          | Nothing happens to it. A canopy has no strength to lose, and a trunk doesn't catch fire in this design.                                       |
+| The world stops while a tree is falling                              | It finishes falling when the world runs again.                                                                                                |
+| World time runs faster or slower than normal                         | Warnings and falls keep pace with how fast people move, so there is always the same chance to step clear.                                     |
 
-## Wood and stumps
+## Wood, stumps and growing back
 
-| Situation                                                 | Outcome                                                                                                        |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| The worker's bag is full                                  | The rest stays in a pile by the trunk.                                                                         |
-| Someone takes the wood while the worker is still trimming | They can. The worker sees it, and [people decide](people-and-property.md) what it means.                       |
-| The worker leaves a trunk untrimmed for weeks             | It weathers, then rots away.                                                                                   |
-| Someone cuts one log from an old trunk nearly rotted      | The time starts again for what remains. It still gives its full amount until it crumbles.                      |
-| A player wants to build where a stump is                  | The preview says “Dig it out first” and offers that job.                                                       |
-| Shoots are cut before they are tall enough for poles      | They give nothing, and it counts as tearing them off. After three times in a row the stump dies.               |
-| Two people cut shoots from one stump                      | Whoever cuts first gets them. The stump sprouts again.                                                         |
-| The last tree of a kind on the map is cut                 | Its stump may sprout. If it can't, seedlings of that kind still appear, very rarely. No kind is lost for good. |
-
-## Growing back
-
-| Situation                                                   | Outcome                                                                                                                |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Someone stands where a seedling is due                      | It comes up later, or somewhere else.                                                                                  |
-| Someone builds a hut beside a living stump                  | Shoots grow until they need the hut's space, then stop. The preview had shown the stump.                               |
-| A post is placed on every open spot to stop trees returning | Each post keeps only the ground beside it clear. Covering a whole wood takes hundreds of posts that anyone can remove. |
-| Someone fences a meadow and leaves                          | It stays a meadow. Trees don't seed on meadow ground by themselves.                                                    |
-| Someone plants trees across a road                          | They grow unless someone pulls them up or enough people walk there. Neighbors can object.                              |
-| Someone plants trees all round another person's house       | The person can pull them up by hand while they are small.                                                              |
-| A person has been away for a year of game time              | Everything has grown as long as the world was running. Nothing waits for them.                                         |
-| World time is moved forward                                 | Trees grow by the time that passed. The result is the same as if it had passed normally.                               |
-| Two people plant on the same spot                           | The first one counts. The second is told that the spot is taken and keeps their seed.                                  |
-| Someone picks a berry or reed patch bare every day          | It gives only what has grown since. The plant isn't harmed.                                                            |
-| Nobody visits a full patch for weeks                        | It stays full. No extra is stored up.                                                                                  |
-| Two people pick the last berries at the same moment         | Whoever finishes first gets them. The other is told that the patch is empty.                                           |
-| Someone fishes a place empty                                | It gives nothing until the next fish swims in. It fills again one fish at a time.                                      |
-| A fish arrives while someone is casting at an empty place   | It can be caught with the usual chance, because what counts is the moment the cast ends.                               |
-| Two people cast for the last fish                           | Whoever finishes first may catch it. If they do, the other catches nothing.                                            |
-| A trunk lies across the place where people stand to fish    | Nobody can fish there until it is cleared. Fish still come back.                                                       |
+| Situation                                                   | Outcome                                                                                               |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Someone else takes poles from a trunk its feller is working | They can. [People decide](people-and-property.md) what it means.                                      |
+| Nobody touches a trunk for weeks                            | It rots away 60 game days after it fell, however much is left on it.                                  |
+| A player wants to build where a stump is                    | They can. The stump doesn't block building, and nothing grows from it while the building stands.      |
+| Someone stands where a tree is due to grow                  | It waits and tries again later.                                                                       |
+| Posts are placed to stop trees returning                    | Each keeps only the ground beside it clear, and anyone can remove them.                               |
+| Someone keeps pulling up the seedlings by their house       | The place stays clear for as long as they do. Each time, a new seedling comes up after the full wait. |
+| Two people plant in the same place                          | The first one counts. The second is told that something already grows there.                          |
+| A person has been away for a year of game time              | Everything has grown as long as the world was running.                                                |
+| World time is moved forward                                 | Trees and patches grow by the time that passed.                                                       |
+| Two people pick the last berries at the same moment         | Whoever finishes first gets them. The other is told that the patch is empty.                          |
+| A fish arrives while someone is casting at an empty place   | It can be caught with the usual chance, because what counts is the moment the cast ends.              |
+| Two people cast for the last fish                           | Whoever finishes first may catch it. If they do, the other catches nothing.                           |
 
 ## Rock
 
-| Situation                                                             | Outcome                                                                                                                                                                                 |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone hits an outcrop with a stone hammer                           | A dull knock, no mark. “This needs a maul.” Nothing is used up.                                                                                                                         |
-| Two people work one boulder                                           | Their work adds up. The stones lie on the ground for them to share.                                                                                                                     |
-| A half-broken boulder is left                                         | It stays split. Anyone can finish it.                                                                                                                                                   |
-| Someone stands on the block being quarried                            | The last blow waits until they step off.                                                                                                                                                |
-| A building stands on the outcrop                                      | The blocks under it and right beside it can't be taken.                                                                                                                                 |
-| A quarry cuts right through a ridge                                   | It becomes a way through. People learn of it as they see it or hear about it.                                                                                                           |
-| Someone rolls a heavy stone into a doorway, once stones can be rolled | It blocks the way. Anyone can roll it out. People inside can climb over it or push it away.                                                                                             |
-| One person takes every flint, or every seam is worked out             | No new flint appears. Existing tools still work, people can trade, and plain stone still makes a slower axe. See the [open question](open-questions.md#questions-to-settle-by-playing). |
+| Situation                                                 | Outcome                                                                                                                                                                                 |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone works an outcrop with a stone hammer              | The choice says “You need a maul.” Nothing is used up.                                                                                                                                  |
+| Two people work one boulder                               | Their work adds up. The stones lie on the ground for them to share.                                                                                                                     |
+| A half-broken boulder is left                             | It stays as it is. Anyone can finish it.                                                                                                                                                |
+| Someone stands on the block being quarried                | The last blow waits until they step off.                                                                                                                                                |
+| A building stands on the outcrop                          | The blocks under it and right beside it can't be taken.                                                                                                                                 |
+| A quarry cuts right through a ridge                       | It becomes a way through. People learn of it as they see it or hear about it.                                                                                                           |
+| One person takes every flint, or every seam is worked out | No new flint appears. Existing tools still work, people can trade, and plain stone still makes a slower axe. See the [open question](open-questions.md#questions-to-settle-by-playing). |
 
 ## Low stone walls
 
@@ -134,13 +99,12 @@ This page settles unusual cases. Each row gives one outcome. The chapters explai
 | Someone digs a ring around a sleeping person              | Allowed. The person can climb out.                                                                                                           |
 | Someone digs a pit in a path at night                     | A walker who sees it goes round. One who doesn't stops at the edge or walks down the side. Nobody falls to their death in soil this shallow. |
 | Someone tries to dig where another has dug to the limit   | “This is as deep as you can dig here.”                                                                                                       |
-| A trunk lies across a ditch and the ditch is filled       | The trunk ends up on the new ground.                                                                                                         |
 | Someone tries to heap soil against a wall to walk over it | Refused close to any building piece, for everyone. A bank can stand a little way off.                                                        |
 
 ## Coming back
 
-| Situation                                                   | Outcome                                                                                     |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| A player reconnects in a wood that changed                  | They see it as it is now. Their character's map shows the old scene until they look around. |
-| A person describes a path that a trunk now blocks           | They describe what they remember. The listener finds the trunk.                             |
-| Two players look at the same hillside, one near and one far | Both see the same trees standing and the same gaps.                                         |
+| Situation                                                   | Outcome                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------- |
+| A player reconnects in a wood that changed                  | They see it as it is now.                                     |
+| A person describes a path through trees that are now gone   | They describe what they remember. The listener finds the gap. |
+| Two players look at the same hillside, one near and one far | Both see the same trees standing and the same gaps.           |

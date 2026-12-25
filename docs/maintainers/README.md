@@ -187,7 +187,7 @@ Useful entry points: [gameplay availability](../features/README.md), [remaining 
 
 ## Trees, rocks and a changeable world
 
-[Destructible environment delivery (NRD01–NRD11)](destructible-environment.md) follows the [feature specification](../features/destructible-environment/README.md) in six stages: felling trees, regrowth, loose rock, quarries, buildings and soil. Behavior is specified. Technical design comes next and nothing is implemented.
+[Destructible environment delivery (NRD01–NRD11)](destructible-environment.md) follows the [feature specification](../features/destructible-environment/README.md) in six stages: felling trees, regrowth, loose rock, quarries, buildings and soil. The [technical design](../projects/destructible-environment-tech-design.md) covers the first three.
 
 ## Elapsed simulation
 

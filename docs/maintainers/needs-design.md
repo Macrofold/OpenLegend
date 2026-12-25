@@ -243,7 +243,7 @@ Population ranges and visual seeds belong to the selected world; named people re
 
 Mike asked on December 24, 2026 for trees, rocks and other natural resources that people can really work, as part of a wider system for breaking and changing the environment. The [feature specification](../features/destructible-environment/README.md), [bundled world profile](../worlds/base/natural-resources.md) and [limits](../limits/destructible-environment.md) define it.
 
-**Behavior: Done — designed, December 25, 2026 (ND43).** Technical design, art and runtime are not started. The [NRD tracker](destructible-environment.md) owns them. Mike settled six more [questions](../features/destructible-environment/open-questions.md#decided) on December 25. [One](../features/destructible-environment/open-questions.md#questions-for-mike) remains for him, with a working answer: how our own world treats homes while their owners are offline.
+**Done — designed, December 25, 2026 (ND43).** The [technical design](../projects/destructible-environment-tech-design.md) covers felling, regrowth and loose rock. The [NRD tracker](destructible-environment.md) owns delivery, art and the later stages. Mike settled six more [questions](../features/destructible-environment/open-questions.md#decided) on December 25. [One](../features/destructible-environment/open-questions.md#questions-for-mike) remains for him, with a working answer: how our own world treats homes while their owners are offline.
 
 **Owners/dependencies:** SW for the number of solid things on a map and for ground that changes; ND07 for building pieces; DG19/CS for berries; DG20/HM for fire; AD for tree and rock artwork; SV for tools and materials; CP and [property](../features/goals-and-intentions/property-and-exchange.md) for work done for others.
 
@@ -711,7 +711,7 @@ Choose actual playable heating/ignition/spread/extinguishing or transformation e
 
 ### ND43 — Trees, rocks and a changeable environment
 
-**Behavior: Done — designed, December 25, 2026.** The [destructible environment](../features/destructible-environment/README.md) settles real trees, felling, regrowth and planting, breaking and quarrying rock, moving heavy things, how buildings and furniture fail, and digging soil within limits. [NRD01–NRD11](destructible-environment.md) owns technical design, delivery and play.
+**Done — designed, December 25, 2026.** The [destructible environment](../features/destructible-environment/README.md) settles real trees, felling, regrowth and planting, breaking and quarrying rock, how buildings and furniture fail, and digging soil within limits. The [technical design](../projects/destructible-environment-tech-design.md) covers trees, regrowth and loose rock. [NRD01–NRD11](destructible-environment.md) owns delivery, play and the design of later stages.
 
 The rules for damage, support, warnings and what is left behind are shared, so later things can use them without a new system. Still to design: the building kit under ND07, burning trees under ND08, food plants and animals under ND06, and the [listed design tasks](../features/destructible-environment/open-questions.md#design-tasks). Sources: [cross-game research](../research/natural-resources-and-destruction/README.md).
 

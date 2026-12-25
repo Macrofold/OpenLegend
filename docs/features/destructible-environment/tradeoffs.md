@@ -20,46 +20,46 @@ The first version of the shared rules needs only what trees use. Rock and buildi
 **Mike's choice.** The alternative was a few marked trees among scenery.
 
 - **It keeps a simple promise.** Players never test a tree to see whether it counts.
-- **It costs a lot.** The larger current map has 971 reachable trees. Today's limit for solid obstacles on a map is 400. Technical design has to raise that safely before anything else.
+- **Trunks that block walking cost a lot.** The larger current map has 971 reachable trees. Today's limit for solid obstacles on a map is 400. Cutting, falling and regrowth don't depend on solid trunks, so those come first, and [solid trunks are measured on their own](../../projects/destructible-environment-tech-design.md#experiments).
 - **It makes the woods matter.** Cover, routes and views change when trees go.
 
 **If the cost proves too high,** thin the woods or make fewer, larger trees before making some of them fake.
 
-## Trees fall only toward the notch
+## A tree falls away from the last cut
 
 Real trees also follow their lean, the wind and the slope. Fellers can only correct a small lean.
 
-**Mike's choice.** The cut alone decides. Everyone can see from the notch where a tree will go, and the same tree falls the same way on every screen. Eco made a similar change: its trees now fall towards the side that was hit first.
+**Mike's choice.** The cut alone decides, and nobody is asked for a direction. An arrow to turn before one-click work was turned down on December 25, 2026, because it asks the player to manage too much detail. So the character picks a sensible side, and most players never think about it.
 
-| Choice                                                | Effect                                                                                                      |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **The cut decides** (chosen)                          | Natural enough to understand at a glance, and always the same.                                              |
-| The cut, plus lean and slope                          | More natural and harder to predict. Some trees beside houses could never be dropped safely.                 |
-| Full physics, with trunks that bounce, roll and catch | The most dramatic. Accidents become common, and keeping every player's screen in agreement costs much more. |
+| Choice                                                     | Effect                                                                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Directly away from whoever makes the last cut** (chosen) | One sentence explains it. The person cutting is never under the tree. Walking to another side is the only control.                                      |
+| A notch on one side and a finishing cut from the other     | Closer to real felling. It needs a cut that remembers its side and depth, walking round halfway, and rules for replacing a notch that points at a home. |
+| The cut, plus lean and slope                               | More natural and harder to predict. Some trees beside houses could never be dropped safely.                                                             |
+| Full physics, with trunks that bounce, roll and catch      | The most dramatic. Accidents become common, and keeping every player's screen in agreement costs much more.                                             |
+
+**Trees don't knock over other trees or lodge in them.** Both happen in real woods, and both would happen all the time in a dense one. They turn each job into two, and the player can't see it coming.
+
+**No rolling logs.** Valheim's rolling logs are exciting and kill people by accident. Trunks stay where they land.
 
 Wind and lean may return with [storms](open-questions.md#design-tasks), where the player can see the cause.
 
-**No hung-up trees.** Real trees often lodge in their neighbors. In a dense wood that would happen all the time and turn each job into two. Trunks slide off and reach the ground.
+## A trunk is a supply
 
-**A new notch can be cut.** In an earlier draft the first notch was final. Someone could then cut a tree most of the way through, leave it pointing at a neighbor's hut, and the neighbor could never make it safe.
+A felled tree could become an object that people trim, cut into lengths and split, log by log. That is how several games do it, and each step is one more click or one more menu for the same wood.
 
-**No rolling logs.** Valheim's rolling logs are exciting and kill people by accident. They would also need moving objects to agree across every player's screen. Trunks stay where they land.
+Here the trunk and the branches are two ordinary supplies. People already know how to gather from those, several can do it at once, and NPCs need no new skill. The cost is that the work after felling is less particular to trees. If that feels thin, add movements and sounds before adding steps.
 
-## Nobody is asked for a direction
+**Fallen trunks don't block the way.** A trunk that blocks would make a barrier in seconds and close paths in a dense wood. Climbing rules would then be needed so that nobody gets trapped. Trunks may become obstacles later, once something needs them to.
 
-An earlier draft let the player turn an arrow before one-click work began. Mike turned this down on December 25, 2026, because it asks the player to manage too much detail. A tree should simply fall the way it was cut.
+**Whole logs can't be moved.** Nothing in the world uses a whole log yet. Dragging one would be work without a purpose. [Buildings](buildings-and-furniture.md) may give it one.
 
-So the character picks a sensible side, and most players never think about it. The strip on the ground remains, because it warns people. It isn't a control.
-
-Swinging for yourself still gives more: a faster job, a say in where the tree lands, and a finish in awkward places. Someone who can't aim can put the place in a typed request. They are never prompted for it.
-
-## Aimed swings save time only
+## Swinging yourself saves time only
 
 - **Extra wood for good aim** was turned down. It would make aiming compulsory for anyone who cares about supplies, and it would create wood that the tree didn't have.
-- **A streak that resets on a miss**, as in Rust, was turned down. It punishes looking around and talking.
-- **A timing bar** was turned down. It takes the eyes off the tree.
+- **A best spot to hit, a streak or a timing bar** were turned down. They take the eyes off the tree and the people around it.
 
-About a third less time for perfect play on a large tree is a starting value. If players feel forced to aim, lower it. If nobody bothers, first improve the feel, then raise it.
+About a third less time is a starting value. If players feel forced to swing, lower it. If nobody bothers, first improve the feel, then raise it.
 
 ## Falling things hurt, and don't kill
 
@@ -71,19 +71,18 @@ About a third less time for perfect play on a large tree is a starting value. If
 
 **Mike's choice**, on December 25, 2026. NPC death is lasting in this world, so an accident with a tree would be a heavy price. Leaving people helpless at zero health was turned down as well. An NPC has no way to recover from that by themselves, so it would be death by another name.
 
-## Stumps that sprout
+## Trees grow back where they stood
 
-Games disagree. In some, leaving the stump brings the tree back. In others, clearing it does. Real broadleaf trees sprout, and conifers don't.
+Games disagree about stumps. In some, leaving the stump brings the tree back. In others, clearing it does. Real broadleaf trees sprout, and conifers don't. Following nature gives each kind of tree a use, and the stump shows which it is.
 
-Following nature gives each kind of tree a use. Birch and broadleaf give poles again and again from one stump. A conifer gives more poles from a single felling, and comes back only from seed. The stump _shows_ which it is, so players don't need to know any other game's rule.
+| Choice                                  | Effect                                                                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **In the same place, slowly** (chosen)  | A cut tree stays cut. Woods recover to what they were, without any rule for how many trees a wood may have.             |
+| Seedlings that spread from living trees | More natural. It needs woods with marked borders, a count for each wood, a search for open ground, and rules for paths. |
+| Resetting land when nobody is near      | What Enshrouded and many shared servers do. It breaks the promise that a cut tree stays cut.                            |
+| Regrowing somewhere else                | What BitCraft does. Supply stays steady, but the place you cleared never heals.                                         |
 
-## Slow regrowth, no resets
-
-**Resetting land when nobody is near** is what Enshrouded and many shared servers do. It is cheap. It also breaks the promise that a cut tree stays cut.
-
-**Regrowing somewhere else** is what BitCraft does. Supply stays steady, but the place you cleared never heals, and trees appear where nobody would expect them.
-
-**Growing in place, slowly** keeps the promise. The risk is that people cut faster than woods grow. Bellwright and Manor Lords players describe this. Coppicing, planting and fallen branches are there to answer it. If a busy world still runs bare, change growing times and the number of trees before adding any hidden supply.
+The risk is that people cut faster than woods grow. Bellwright and Manor Lords players describe this. Coppicing and planting are there to answer it. If a busy world still runs bare, change growing times and the number of trees before adding any hidden supply.
 
 **Regrowth must not wait.** Icarus shipped lasting worlds without it and added it more than two years later. Here it comes before any world that is meant to last.
 
@@ -144,12 +143,6 @@ The cost is that they can fail. Paths get blocked, tools go missing, and woods r
 ## Tools without wear
 
 Wear would use up flint, which never returns, and add a chore. Games that make one axe last for one or two trees are criticized for it. If tools are ever to wear, there must first be a renewable way to repair them.
-
-## Heavy logs stay in the world
-
-A bag that holds six logs is convenient. It removes the reason to choose a tree near home, to split wood on the spot, to ask for help or to wish for a sled. The easy path, splitting where it fell, keeps this from becoming a burden.
-
-If hauling turns out to be the dullest part of the job, make processing on the spot better before making logs lighter. Dragging also waits until something uses a whole log. Before that it would be work without a purpose.
 
 ## Homes while their owners are offline
 

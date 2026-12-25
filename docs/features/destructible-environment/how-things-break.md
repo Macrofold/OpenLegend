@@ -6,14 +6,14 @@ These rules apply to every breakable thing: a tree, a boulder, a wall panel, a t
 
 ## What every breakable thing has
 
-| It has …          | Meaning                                                                                          | Example: a wattle fence panel | Example: a grown birch             |
-| ----------------- | ------------------------------------------------------------------------------------------------ | ----------------------------- | ---------------------------------- |
-| **Pieces**        | The smallest parts that can break on their own. A small thing is one piece.                      | One panel                     | A trunk, a crown and a stump       |
-| **A material**    | Decides which tools and blows can harm it, and how it sounds and looks when they do.             | Woven branches                | Living wood                        |
-| **Integrity**     | How much more damage it can take. It only goes up through repair or, for living things, healing. | 12 when whole                 | The wood still left to cut through |
-| **A solid shape** | What it blocks: walking, sight, arrows, building space.                                          | A low wall                    | A narrow trunk with leaves above   |
-| **Support**       | What it rests on, and what rests on it.                                                          | Hangs between two posts       | Its own roots                      |
-| **A result**      | What it becomes when it fails.                                                                   | One wood and one fiber        | A falling trunk and a stump        |
+| It has …          | Meaning                                                                              | Example: a wattle fence panel | Example: a grown birch             |
+| ----------------- | ------------------------------------------------------------------------------------ | ----------------------------- | ---------------------------------- |
+| **Pieces**        | The smallest parts that can break on their own. A small thing is one piece.          | One panel                     | The whole tree                     |
+| **A material**    | Decides which tools and blows can harm it, and how it sounds and looks when they do. | Woven branches                | Living wood                        |
+| **Integrity**     | How much more damage it can take. It only goes up through repair.                    | 12 when whole                 | The wood still left to cut through |
+| **A solid shape** | What it blocks: walking, sight, arrows, building space.                              | A low wall                    | A narrow trunk with leaves above   |
+| **Support**       | What it rests on, and what rests on it.                                              | Hangs between two posts       | Its own roots                      |
+| **A result**      | What it becomes when it fails.                                                       | One wood and one fiber        | A stump, poles and wood            |
 
 A world gives each kind of thing these properties. A thing that can't break has no integrity and no result, and it must not look as though it does.
 
@@ -25,23 +25,22 @@ A world might have floating coral instead of trees. Cut through its stalk and it
 
 ## Doing damage
 
-**Work and blows lower the same integrity.** An axe used patiently on a tree and an axe swung in anger at a fence follow one set of rules. A thing has one integrity, however it was harmed. Fire that weakens a post and an axe that cuts it add together. The post fails once.
+**Work and blows lower the same integrity.** An axe used patiently on a tree and an axe swung at it follow one set of rules. A thing has one integrity, however it was harmed. Fire that weakens a post and an axe that cuts it add together. The post fails once.
 
-**Material decides what can harm it.** For each material, the world says which tools and impacts work and how well. Three results are possible:
+**Material decides what can harm it.** For each material, the world says which tools and impacts work and how well. A blow has one of two results:
 
-| Result                                  | What happens                                                                                          | What the person learns                                                                   |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **It bites**                            | Integrity goes down by the stated amount.                                                             | A fresh cut or chip appears                                                              |
-| **It glances off**                      | Nothing changes. No time is wasted on a long job that can't succeed: steady work stops after one try. | A dull sound, no chip, and the reason: “Too thick for a cutting stone. You need an axe.” |
-| **It isn't aimed at a breakable thing** | The swing hits what it hits, under the ordinary [contact rules](../physical-combat/README.md).        | The ordinary contact result                                                              |
+| Result             | What happens                                                 | What the person learns                                    |
+| ------------------ | ------------------------------------------------------------ | --------------------------------------------------------- |
+| **It bites**       | Integrity goes down by the stated amount.                    | A fresh cut or chip appears                               |
+| **It glances off** | Nothing changes. Steady work with such a tool isn't offered. | A dull sound, no chip, and the reason: “You need an axe.” |
 
 A tool that is too weak never uses the thing up. This matters most for rock, which doesn't come back.
 
 **Damage is exact, not random.** The same blow on the same material does the same damage.
 
-**Damage lasts.** It stays until someone repairs it or, for living things, it heals. Leaving, sleeping, saving, reloading and changing graphics settings don't alter it. Two people looking at the same thing see the same damage.
+**Damage lasts.** It stays until someone repairs it. Leaving, sleeping, saving, reloading and changing graphics settings don't alter it. Two people looking at the same thing see the same damage.
 
-**Damage shows.** Every breakable thing looks different when it is whole, damaged and nearly broken. [What players see and hear](what-players-see-and-hear.md#damage) has the details.
+**Damage shows.** People can tell a damaged thing from a whole one. [What players see and hear](what-players-see-and-hear.md#damage) has the details.
 
 ## Failing
 
@@ -57,7 +56,7 @@ A piece fails when its integrity reaches zero or its support is gone. Then, as o
 
 **Breaking can lose material. It never creates any.** A broken thing never gives more than went into it or grew in it. Taking a building apart carefully returns more than smashing it.
 
-**Results land in the world.** They lie where the thing broke. They don't jump into someone's bag. If the space is taken, they settle in the nearest open place that a person could reach. If results could not be placed at all, the last blow is refused before it does damage, and the person is told why. When a falling thing would do the breaking, the piece it hits stays up, nearly broken, instead.
+**Results land in the world.** They lie where the thing broke, where a person can reach them. They don't jump into someone's bag.
 
 ## Support
 
@@ -83,29 +82,23 @@ If part of the danger is out of sight, the warning says so instead of promising 
 
 ### Warnings before it falls
 
-Nothing heavy enough to hurt someone falls without warning. It cracks, leans or sheds dust for a moment that is long enough for an alert person to walk clear. The world sets that time by size. During the warning:
-
-- Players can move, shout and stop their work.
-- NPCs and animals who see or hear the warning move out of the way at once, if they can. They don't stop to think it over.
-- The crack wakes anyone asleep where the thing will land.
-- The fall can't be cancelled. The cut has already been made.
-- Losing the connection doesn't stop it.
+Nothing heavy enough to hurt someone falls without warning. It cracks, leans or sheds dust for a moment that is long enough for an alert person to walk clear. The world sets that time. During the warning, players can move and shout. The fall can't be cancelled, because the cut has already been made, and losing the connection doesn't stop it.
 
 Light pieces that can't hurt anyone, such as a woven panel, can simply drop.
 
 ### Chains
 
-One failure can cause another. Each later failure has its own cause and its own warning, so a chain plays out over time. It doesn't happen in one flash. A chain ends when nothing further has lost its support. Falling pieces spend their force as they break things, so one tree can't flatten a village.
+One failure can cause another. Each later failure has its own cause and its own warning, so a chain plays out over time. It doesn't happen in one flash. A chain ends when nothing further has lost its support. Falling pieces spend their force as they break things, so one tree can't flatten a village. A falling tree doesn't knock over other trees.
 
 ## Falling things
 
-Something that falls can hit people, animals, buildings and plants. The world sets each falling thing's force from its size.
+Something that falls can hit people, animals and buildings. The world sets each falling thing's force from its size.
 
-- **People and animals** in its path are hurt. A crown of leaves hurts less than a trunk. One falling thing hurts each of them once. A trunk also knocks a person off their feet for a moment.
+- **People and animals** in its path are hurt. A crown of leaves hurts less than a trunk. One falling thing hurts each of them once.
 - **A falling thing can't kill a person or leave them helpless.** It always leaves a person with a little health, however many things fall on them. Someone who was already down isn't harmed further. Animals can be killed.
-- **People who are away are protected.** Someone whose character has fully left the world can't be hit. If the place they left is now blocked, they return at the nearest open place that they could have walked to from there. A trunk or a log never lets anyone reach the far side of a wall by leaving and coming back.
+- **People who are away are protected.** Someone whose character has fully left the world can't be hit.
 - **Buildings** take the falling thing's force as damage, one piece after another along its path. It stops doing damage when its force is spent.
-- **Loose items** in the way are pushed to the side. They stay reachable.
+- **Loose items** are unharmed and stay reachable.
 
 Harm from a falling thing has a cause. If someone brought it down, they caused it, whether or not they meant to. Others judge that from what they saw. See [People and property](people-and-property.md#accidents-and-attacks).
 
@@ -113,7 +106,7 @@ Mike chose on December 25, 2026 that falling things [never kill people](tradeoff
 
 ## Nobody gets sealed in
 
-A break, a fall or a dig never leaves a person permanently trapped. Fallen trunks and rubble can always be [crossed slowly on foot](moving-heavy-things.md#getting-past-things) or cleared. Someone in a pit can always climb or dig out. A new solid thing never appears where a body is.
+A break, a fall or a dig never leaves a person permanently trapped. People walk over fallen trunks and stumps. Rubble can always be crossed slowly or cleared. Someone in a pit can always climb or dig out. A new solid thing never appears where a body is.
 
 ## What can't be broken
 
@@ -129,7 +122,7 @@ An unbreakable thing never pretends to take damage. The bundled world starts wit
 
 People can repair built things with matching material. Each kind says what repair needs. Repair never makes a thing better than new, and it can't bring back a piece that is already gone. That piece has to be rebuilt.
 
-Rock, dead trees, stumps and felled trunks can't be repaired. Living trees [heal shallow cuts](trees.md#unfinished-cuts) by themselves.
+Trees, stumps and rock can't be repaired.
 
 ## Several things at once
 

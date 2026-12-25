@@ -10,28 +10,19 @@ It adds to the existing rules on [property](../goals-and-intentions/property-and
 
 An NPC who needs wood goes to a real tree with a real tool. The tree is gone afterward, and the wood is what the tree held. This is true whether or not a player is nearby. **There is no hidden supply, and no NPC produces wood without a source.**
 
-**How an NPC picks a tree.** They use what they know and weigh:
-
-1. Is there loose or already cut wood that they may use? They take that first.
-2. Which trees do they know that are the right size for the need?
-3. Would felling it be safe? They must know a clear place for it to fall.
-4. Is it, as far as they know, someone's tree, or holding something up, or valued by someone?
-5. How far is it, and is the way there safe?
-6. Do they have their own feelings about it?
-
-They don't scan a map of every tree. An NPC who doesn't know of a suitable tree goes looking near home, asks someone, or says there isn't one.
+**How an NPC picks a tree.** They choose among trees they can see that their tool can fell. Loose or already cut wood that they may use comes first. An NPC who doesn't see a suitable tree goes looking, asks someone, or says there isn't one.
 
 **They tell you why they stopped.** An idle woodcutter always has a reason, and it can be asked for: “My axe is at Tomas's.” “Every birch near here is too young.” “I don't want to drop it on your roof.” The answer is what the NPC believes. It may be out of date.
 
 **They stay near.** If the work would take them much farther than agreed or usual, they say so before going.
 
-**They handle danger sensibly.** They call out before a tree comes down, keep back from other people's landing strips, and stop when someone walks in.
+**They handle danger sensibly.** They never drop a tree on a building, and they stop before the last cut when they see a person in the way.
 
 **They have the same needs as players.** They work at the same pace, need the same food and rest, and have other things they want to do.
 
 ### Looking after a wood
 
-NPCs can plant trees, cut shoots for poles, and leave young trees to grow. They do it for reasons a person would have: they rely on that wood, they remember how it looked, someone asked them, or it is their trade. Nobody makes them.
+NPCs can plant trees where one stood, and leave young trees to grow. They do it for reasons a person would have: they rely on that wood, they remember how it looked, someone asked them, or it is their trade. Nobody makes them.
 
 An NPC who sees that good wood is getting harder to find can say so, look for another place, start planting or argue with those who cut too much. They notice it through walking and looking, never from a hidden count.
 
@@ -55,9 +46,9 @@ A tree can come to matter to someone. People reach that view from things they kn
 
 | Reason                                              | What others usually think                       |
 | --------------------------------------------------- | ----------------------------------------------- |
-| They planted it. A stake marks it.                  | It's theirs                                     |
+| They planted it                                     | It's theirs                                     |
 | It stands inside their fence or against their house | It's theirs, or at least ask first              |
-| They cut the notch and left it                      | Leave it for a while, then anyone may finish it |
+| They began cutting it and left it                   | Leave it for a while, then anyone may finish it |
 | They felled it, and the trunk is lying there        | The wood is theirs                              |
 | They keep cutting the same stumps                   | Those are their stumps                          |
 | They built the low stone wall                       | The wall is theirs                              |
@@ -106,11 +97,11 @@ Keeping score is up to the people involved. A formal law with officers and penal
 
 ## Accidents and attacks
 
-**A falling tree that hits someone was caused by the person who made the last cut.** If that tree knocks over another, or brings down a roof, the same person caused that too. People judge it by what they saw. Did they call out? Did they look? Was there a quarrel? An honest accident can be forgiven. A pattern isn't an accident.
+**A falling tree that hits someone was caused by the person who made the last cut.** If that tree brings down a roof, the same person caused that too. People judge it by what they saw. Did they look? Was there a quarrel? An honest accident can be forgiven. A pattern isn't an accident.
 
 **Dropping a tree on someone deliberately is an attack.** The game doesn't need to read the player's mind:
 
-- The character could see the person in the strip, or had been told, and made the last cut anyway. This holds for **Cut it anyway** and for a swing the player aimed. That fact is part of the event, and it is what a witness could have seen.
+- Steady work never makes the last cut while the character can see a person in the strip. A tree that lands on someone in plain sight was therefore finished by the player's own swing. A witness could have seen that.
 - The injury counts as harm done by that person.
 - NPCs decide to do such a thing only under the rules for [hostile choices](../../worlds/base/lifecycle-and-protection.md).
 
@@ -123,8 +114,8 @@ A falling tree can't [kill a person or leave them helpless](how-things-break.md#
 A few careless people can strip a small map. The world relies on ordinary forces first:
 
 - Felling takes time and makes noise.
-- Wood is heavy, and the nearest trees run out first.
-- Loose branches, coppiced stumps and planting give a better living over time.
+- The nearest trees run out first.
+- Coppiced stumps and planting give a better living over time.
 - Other people live there and object.
 - [Trees come back](regrowth-and-planting.md), slowly.
 
