@@ -35,6 +35,9 @@ WEATHER_VALUES = {
 AIR = "FOLAir Air = { Sky, Ground, Wind, Gust, ShelterArea, ShelterSpan };\n"
 AIR_VALUES = ("Sky", "Ground", "Wind", "Gust", "ShelterArea", "ShelterSpan")
 
+# The scans without transparency store the empty space around a plant as black. This is 0 there and 1 on the plant.
+SCAN_EDGE = "smoothstep(.006,.022,max(albedo.r,max(albedo.g,albedo.b)))"
+
 # Set while only materials are rebuilt. Imported textures are then used as they are.
 materials_only = False
 
@@ -78,6 +81,59 @@ def keep_source_detail(mesh):
         editor.set_nanite_settings(mesh, settings, True)
 
 
+def scan_cutout_material():
+    """Lit cutout for gatherable plants made from the grass scan. Its parameters carry the glTF names."""
+    material = new_material("ScanCutout")
+    material.set_editor_property("two_sided", True)
+    choose(material, "blend_mode", "BLEND_Masked")
+    picture = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionTextureSampleParameter2D)
+    picture.set_editor_property("parameter_name", "BaseColorTexture")
+    picture.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    attach(picture, "RGB", "BASE_COLOR")
+    attach(shader_node(material, f"return {SCAN_EDGE};", {"albedo": (picture, "RGB")}, returns=1, library=()),
+           "", "OPACITY_MASK")
+    scalar = unreal.MaterialExpressionScalarParameter
+    attach(parameter(material, scalar, "RoughnessFactor", .9), "", "ROUGHNESS")
+    # glTF counts from Unreal's middle value of .5.
+    attach(shader_node(material, "return .5 * factor;", {"factor": parameter(material, scalar, "SpecularFactor", 1)},
+                       returns=1, library=()), "", "SPECULAR")
+    save_compiled_material(material)
+    return material
+
+
+def cut_out_grass_scan(mesh, cutout):
+    """The grass scan has black padding and no transparency, and its source asks for a see-through material. That
+    showed the padding as black, and it is drawn after the mist, so the plants stood out of any fog."""
+    editor = unreal.MaterialEditingLibrary
+    scan = "grass_medium_01"
+    home = mesh.get_path_name().split("/StaticMeshes/")[0]
+    imported = stored_asset(f"{home}/Materials/{scan}")
+    if not imported:
+        return
+    slots = [slot for slot, entry in enumerate(mesh.get_editor_property("static_materials"))
+             if str(entry.get_editor_property("imported_material_slot_name")) == scan]
+    picture = editor.get_material_instance_texture_parameter_value(imported, "BaseColorTexture")
+    if not slots or not picture or not picture.get_path_name().startswith(home):
+        raise RuntimeError(f"The grass scan's material slot or picture is missing from {home}.")
+    name = f"{scan}_cutout"
+    instance = stored_asset(f"{home}/Materials/{name}") or unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        name, f"{home}/Materials", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    editor.set_material_instance_parent(instance, cutout)
+    editor.set_material_instance_texture_parameter_value(instance, "BaseColorTexture", picture)
+    for factor in ("RoughnessFactor", "SpecularFactor"):
+        editor.set_material_instance_scalar_parameter_value(
+            instance, factor, editor.get_material_instance_scalar_parameter_value(imported, factor))
+    editor.update_material_instance(instance)
+    keep_source_detail(mesh)
+    for slot in slots:
+        mesh.set_material(slot, instance)
+    for asset in (instance, mesh):
+        if not unreal.EditorAssetLibrary.save_loaded_asset(asset, False):
+            raise RuntimeError(f"Could not save the grass scan cutout on {asset.get_path_name()}.")
+    unreal.log(f"Grass scan cutout on {mesh.get_name()}: slots {slots}, picture {picture.get_name()}")
+
+
 def import_static_contacts(sources, hearths, hearth_material):
     # Keep the stock glTF material/texture import. Bake the source scene’s node
     # transforms into one mesh so multi-part tools and plants retain their assembly.
@@ -93,6 +149,7 @@ def import_static_contacts(sources, hearths, hearth_material):
         unreal.SoftObjectPath(pipeline.get_path_name()),
         unreal.SoftObjectPath("/Interchange/Pipelines/DefaultGLTFPipeline.DefaultGLTFPipeline"),
     ])
+    cutout = scan_cutout_material()
     contacts = {}
     for number, (key, source) in enumerate((sources | hearths).items()):
         meshes = [asset for asset in import_assets(Path(source), f"/Game/CurrentArt/Contact{number}", options)
@@ -105,6 +162,7 @@ def import_static_contacts(sources, hearths, hearth_material):
             unreal.log(f"Hearth {key}: {meshes[0].get_num_triangles(0)} triangles, {meshes[0].get_bounds().box_extent} cm half size")
             if not unreal.EditorAssetLibrary.save_loaded_asset(meshes[0]):
                 raise RuntimeError(f"Could not save hearth finish on {key}.")
+        cut_out_grass_scan(meshes[0], cutout)
         contacts[key] = meshes[0].get_path_name()
     return contacts
 
@@ -1098,7 +1156,7 @@ def foliage_material():
     # original query triangles, and keep their normal shadow and camera response.
     edge.set_editor_property("code", """
         float nearFade = smoothstep(106.,217.,length(site-eye));
-        return mask * nearFade * lerp(1.,smoothstep(.006,.022,max(albedo.r,max(albedo.g,albedo.b))),keying);
+        return mask * nearFade * lerp(1.,""" + SCAN_EDGE + """,keying);
     """)
     wire(position, "", edge, "site")
     wire(node(unreal.MaterialExpressionCameraPositionWS), "", edge, "eye")
@@ -1387,6 +1445,7 @@ def run(request):
         bark_material(plan["barkScans"])
         make_fire_materials(plan["draft"])
         make_reveal_materials()
+        scan_cutout_material()
         make_terrain_material(plan["groundPaint"], plan["substrate"], plan["surfaceScans"])
         make_weather_materials(plan["substrate"])
         return

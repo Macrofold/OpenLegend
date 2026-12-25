@@ -60,6 +60,17 @@ Do not read the lower figure as a saving. The two worlds drift apart once people
 
 **A second full week ended with everyone alive.** All seven people kept 100 health and nobody became Exhausted. Energy fell to 12.2 for the player and 5.1 for the lowest NPC, both on day 6. Nobody lit a fire, so the player was Freezing from the afternoon of day 5 to the morning of day 7, except for about three hours. That is for WX19 to judge.
 
+### Unreal client, December 25, 2026
+
+**WE5 passed by calculation: flashes stay within the limit.** The brightness curve and the limiter were run at 120 pictures a second, once with the 23 flashes that the server sent in the day 3 storm and once with ten random flashes a second for ten minutes. The rise and fall of a flash counts as one. Published guidance allows three in any second.
+
+| Most flashes in any one second                | Full flashes | Soft flashes     |
+| --------------------------------------------- | ------------ | ---------------- |
+| Day 3 storm at speeds 1, 3 and 8              | 2            | 0, all too faint |
+| Ten flashes a second for ten minutes, 10 runs | 2            | 1                |
+
+Each flash brightens once and fades once, and the limiter starts at most two, so two is the most at any hour. No analyzer has read recorded video.
+
 ## Later work
 
 ### WX20 — Tracks as evidence
