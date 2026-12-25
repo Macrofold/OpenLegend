@@ -111,7 +111,7 @@ export const BASE_ORDINARY_ACTION_RULES = {
   },
   stopped: {
     code: 'cancelled',
-    message: 'Stopped. Materials already used in work remain consumed.',
+    message: 'Stopped.',
   },
   invalidEffect: {
     code: 'invalid-effect',
