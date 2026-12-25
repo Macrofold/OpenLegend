@@ -78,6 +78,12 @@ pub enum NpcOfferMeaning {
         distance: f64,
         reach: f64,
     },
+    Gather {
+        body: usize,
+    },
+    Harvest {
+        body: usize,
+    },
     Fish {
         body: usize,
     },

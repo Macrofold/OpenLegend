@@ -111,6 +111,8 @@ impl DecisionPolicy {
             | Meaning::Strike { body, .. }
             | Meaning::EquippedStrike { body, .. }
             | Meaning::Ranged { body, .. }
+            | Meaning::Gather { body }
+            | Meaning::Harvest { body }
             | Meaning::Fish { body }
             | Meaning::Pickup { body }
             | Meaning::Cook { body }
@@ -180,7 +182,8 @@ impl DecisionPolicy {
                 String::new()
             }
             // Their core actions supplied an installed activity description.
-            Meaning::Fish { .. } | Meaning::Pickup { .. } | Meaning::Cook { .. } | Meaning::Eat { .. }
+            Meaning::Gather { .. } | Meaning::Harvest { .. } | Meaning::Fish { .. }
+            | Meaning::Pickup { .. } | Meaning::Cook { .. } | Meaning::Eat { .. }
             | Meaning::FireCare { .. }
             | Meaning::Ranged { .. } | Meaning::StructuralImpact
             | Meaning::Handover { .. } => String::new(),
@@ -203,6 +206,8 @@ impl DecisionPolicy {
                 | Meaning::Strike { .. }
                 | Meaning::EquippedStrike { .. }
                 | Meaning::Ranged { .. }
+                | Meaning::Gather { .. }
+                | Meaning::Harvest { .. }
                 | Meaning::Fish { .. }
                 | Meaning::Pickup { .. }
                 | Meaning::Cook { .. }

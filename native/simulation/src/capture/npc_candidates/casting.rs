@@ -108,6 +108,13 @@ impl NpcCandidateCursor {
             self.stage = Enumerate::Fish(index + 1, 0);
             return Ok(());
         };
+        // One cast at a time: another water would also restart the present cast.
+        if work::underway(core.state, &self.actor)
+            .any(|command| matches!(command, NativeCommand::Fish { .. }))
+        {
+            self.stage = Enumerate::Fish(self.targets.len(), 0);
+            return Ok(());
+        }
         if self.cast_tools.is_none() {
             self.cast_tools = Some(CastTools::prepare(core, &self.actor, &self.budget)?);
         }

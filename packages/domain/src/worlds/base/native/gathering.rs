@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use crate::text::JsText;
+use crate::text::{JsText, TextRef, substitute_fields};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -11,6 +11,7 @@ pub(crate) struct Copy {
     pub menu_time_name: String,
     pub menu_time_seconds: String,
     pub menu_time_minutes: String,
+    pub choice: String,
     pub started: String,
     pub gathered_event: String,
     pub gathered: String,
@@ -52,19 +53,44 @@ pub(crate) fn tool_name(name: &JsText, ordinal: u64, count: u64) -> JsText {
     JsText::concat(&[name, &suffix.into()])
 }
 
-pub fn catalogue_facts(
-    work_seconds: f64,
-    yield_units: u64,
-    material: &JsText,
-    target: &JsText,
-) -> [(&'static str, JsText); 3] {
+/// Say how long hands-on work lasts, for menus and residents' choices alike.
+pub(crate) fn work_time(work_seconds: f64) -> String {
     let (duration, unit) = if work_seconds < 60. {
         (work_seconds, &WORDS.menu_time_seconds)
     } else {
         (work_seconds / 60.0, &WORDS.menu_time_minutes)
     };
     let text = crate::worlds::activity_display::tenth(duration);
-    let duration = unit.replace("{time}", text.strip_suffix(".0").unwrap_or(&text));
+    unit.replace("{time}", text.strip_suffix(".0").unwrap_or(&text))
+}
+
+/// A resident's gathering choice. Each material's own label names what it is.
+pub(crate) fn choice(
+    label: Option<&JsText>,
+    source: &JsText,
+    units: u64,
+    available: u64,
+    work_seconds: f64,
+) -> JsText {
+    substitute_fields(
+        &WORDS.choice,
+        &[
+            ("label", label.map_or(TextRef::Unicode(&WORDS.name), TextRef::Text)),
+            ("source", TextRef::Text(source)),
+            ("quantity", TextRef::Unicode(&units.to_string())),
+            ("available", TextRef::Unicode(&available.to_string())),
+            ("time", TextRef::Unicode(&work_time(work_seconds))),
+        ],
+    )
+}
+
+pub fn catalogue_facts(
+    work_seconds: f64,
+    yield_units: u64,
+    material: &JsText,
+    target: &JsText,
+) -> [(&'static str, JsText); 3] {
+    let duration = work_time(work_seconds);
     let amount = format!("{yield_units} ");
     [
         ("Target", target.clone()),

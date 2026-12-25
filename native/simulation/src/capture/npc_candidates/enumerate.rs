@@ -262,6 +262,9 @@ impl NpcCandidateCursor {
                     (self.actor.as_str(), None)
                 } else {
                     let target = &self.targets[target_index - 1];
+                    if target.collecting_only {
+                        return Ok(true);
+                    }
                     (target.id.as_str(), Some(target.body))
                 };
                 if target_index > 0 && !actions.allow_other {
@@ -390,11 +393,26 @@ impl NpcCandidateCursor {
             }
             Enumerate::Approach(index) => {
                 if index == self.targets.len() {
-                    self.stage = Enumerate::Fish(0, 0);
+                    self.stage = Enumerate::Collect(0);
                     return Ok(true);
                 }
                 self.stage = Enumerate::Approach(index + 1);
-                self.begin_approach(core, index)?;
+                // Collecting already includes the walk to its own source.
+                if !self.targets[index].collecting_only {
+                    self.begin_approach(core, index)?;
+                }
+            }
+            Enumerate::Collect(index) => {
+                self.stage = Enumerate::Collect(index + 1);
+                if !actor
+                    .body
+                    .as_ref()
+                    .is_some_and(|body| rules.manual_work_body_plans.contains(&body.plan))
+                    || !self.offer_collecting(core, index, preparation_id)?
+                {
+                    self.finish_collecting();
+                    self.stage = Enumerate::Fish(0, 0);
+                }
             }
             Enumerate::Fish(index, tool) => {
                 if index == self.targets.len()

@@ -268,3 +268,46 @@ In a matched signed shortcut check, crossing into starvation changed the estimat
 A signed native scenario installed an alternate adult profile whose full Energy ceiling was 80 and starving ceiling was 65. At 52/65 the meter showed no low-Energy alert and the editor threshold was 45.5. A scheduled starvation injury caused actual death. Signed Continue started the new life at 80/80, and the durable history contained the return without a recovery notice from the old body's hunger or weakness. The corresponding domain preparation checks passed for both creator revival and Continue. These checks used no model calls.
 
 Two signed players were near each other when one ate a cooked fish. Both builds consumed one exact portion and recorded a 30-point Food gain. The earlier build used different explanations in the eater's Food meter and private Events entry. The corrected build used the same authored explanation in the meter, saved event and signed Events tooltip data. Only the eater acquired the Food change in both runs. TypeScript preparation used the ordinary attribute explanation for unprofiled bodies and public events. The checks used no model calls.
+
+## Gathering and harvesting offered again
+
+On December 25, 2026, a read-only look at the main development save asked why NPCs starved beside full berry patches. Its 114 saved NPC decisions contained four offers to eat, all taken, and no offer to gather or harvest. The native server had listed neither action since November 26 (`de7c90a03`). Only 10 of those decisions had a berry source among the things the NPC was following closely, so listing the actions for followed things alone would still have hidden most food.
+
+The checks below used disposable PostgreSQL worlds with one NPC in a small camp and a scripted stand-in for the model that picks a named choice when it is offered. They show what is offered and what the chosen action does. They are not evidence of what a real model would choose.
+
+| Camp                                         | Changed server                                                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Hungry NPC near a stocked berry bush         | Berries offered. She gathered two, ate one, and Food rose from 16.7 to 34.7. All three gathers she started were finished |
+| Same NPC with a plan that is already blocked | The chosen gather replaced the blocked plan. She gathered and ate, and Food rose from 16.9 to 34.9                       |
+| Dead hare nearby and a knife carried         | Harvest offered, chosen and completed, with meat and bone produced                                                       |
+| Emptied berry bush, dead hare, no knife      | Neither the bush nor the harvest offered. Other stocked sources still were                                               |
+
+In the hungry camp, the unchanged server offered neither action in two runs. A first version of the change offered gathering only for sources the NPC was following closely. At her first hungry decision it listed the reeds alone. The final version listed berries, reeds, branches and stones at the same decision, while she was following only the hare and the bush.
+
+An earlier build in this work still offered the same bush while the NPC was picking from it. Choosing it cancelled the gather, the cancellation prompted another decision, and one batch was started five times before it finished. Leaving out a kind already being collected removed those restarts in the runs above. The scripted choice asked for berries at every opportunity, so it exercised that case directly.
+
+For the same first hungry decision, the two requests sent to the model grew from 90,858 to 94,911 bytes, about 4%. Actual model calls and cost for this work were **0 / $0 USD**.
+
+The camps ran on a debug server whose WebAssembly interpreter was compiled with optimization. In a fully unoptimized build on an overloaded computer, preparing the first walking route took longer than the server's 20-second limit, and the harvest then ended blocked with "No supported route was found." A real model's choices, several NPCs competing for one source and unattended survival over days remain unmeasured.
+
+## Decisions during fishing, pickup and guarding
+
+On December 25, 2026, disposable PostgreSQL camps with one NPC checked decisions that come up while she is busy. She crossed into being hungry and then very hungry during the task, and each crossing asks for a decision. The same scripted stand-in replaced the model, so these runs show what is offered and what a choice does, not what a real model would choose. All runs used debug servers.
+
+| Work under way when the decisions came up | Unchanged server                                      | Changed server                                                                |
+| ----------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Fishing, as a planned task                | All three decisions failed before any choice was read | All three listed choices. She chose to continue and caught a fish             |
+| Picking up three stones, as a task        | Both decisions failed the same way                    | All three listed choices. She chose to continue and took the stones           |
+| Guarding with a shield, started directly  | Both decisions failed the same way                    | Both listed choices. She chose to continue                                    |
+| Guarding with a shield, as a planned task | Both decisions failed the same way                    | One was replaced by a newer decision. The other listed choices, and continued |
+
+A first version answered the pause question alone. Its lists could include the cast or pickup already under way, so a scripted choice asked for that offer at every opportunity:
+
+| Repeated choice  | First version                                                                 | Final version                                                       |
+| ---------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Fish here        | The cast started 98 times in about 45 real seconds. No fish was caught        | 10 casts started and 10 finished in the same time, with six catches |
+| Pick up 3 stones | The pickup was queued twice. The second turn found nothing and blocked a plan | One pickup, completed. No blocked plan                              |
+
+A scripted choice that preferred any gathering also left the fishing for a gather, so a busy NPC can change its mind. It then kept switching between two materials, because each choice replaces the last. Repeated switching between different kinds of work is unchanged and still possible.
+
+Hunger prompted these decisions. Speech uses the same preparation but was not run separately, and neither were the remaining kinds of work that gained an answer, such as evading. Actual model calls and cost were **0 / $0 USD**.

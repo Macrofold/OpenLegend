@@ -4,6 +4,7 @@ use crate::{
     execution::{CoreMutation, ExecutionError},
     simulation::SimulationState,
     state::Entity,
+    text::{JsText, TextRef, substitute_fields},
     work::WorkUnit,
 };
 
@@ -15,6 +16,36 @@ pub(crate) const STARTED: &str = "began harvesting the remains.";
 pub(crate) const COMPLETED: &str = "harvested meat and bone from the remains.";
 pub(crate) const FAILED: &str =
     "The remains were already harvested or the cutting tool is missing.";
+
+const CHOICE: &str =
+    "Harvest {yields} from {remains}, using a cutting tool you carry. It takes {time}.";
+
+/// A resident's harvesting choice. It names what these remains give, so meat
+/// can be weighed as a step toward food without claiming it is edible raw.
+/// docs/worlds/base/survival.md#choosing-a-complete-meal
+pub(crate) fn choice<'a>(
+    yields: impl IntoIterator<Item = (u64, &'a JsText)>,
+    remains: &JsText,
+    work_seconds: f64,
+) -> JsText {
+    let mut items = JsText::from("");
+    for (quantity, name) in yields {
+        if !items.is_empty() {
+            items.push_str(", ");
+        }
+        items.push_str(&format!("{quantity} × "));
+        items.push_text(name);
+    }
+    let time = crate::worlds::base_gathering::work_time(work_seconds);
+    substitute_fields(
+        CHOICE,
+        &[
+            ("yields", TextRef::Text(&items)),
+            ("remains", TextRef::Text(remains)),
+            ("time", TextRef::Unicode(&time)),
+        ],
+    )
+}
 
 /// Keep the action discoverable on remains that had a yield, including after
 /// the stock spoils. The current harvest gate owns whether they still yield.
