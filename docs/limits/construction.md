@@ -6,7 +6,7 @@
 
 ## CON-L01 — How far a part can stretch
 
-**Proposed, bundled · Restrictiveness: Medium.** Wall bays run from 0.6 to 2.0 m and aim for 1.5 m. Walls are 1.0 to 3.5 m high for each story. Solid wall sections are 0.6 to 2.0 m long and up to 1.2 m high. Doorways are at least 0.9 by 2.1 m, and gateways at most 3.0 m wide. **Why:** a panel stretched without limit looks wrong and makes one part do the work of several. **At the edge:** the plan adds another post or section. A wall under 0.6 m is refused as too short. **Costs:** no single pane or plank wider than 2 m. **Revisit** after [CON-N13](../features/construction/README.md#needs-design) shows how each kind of part looks across its range.
+**Proposed, bundled · Restrictiveness: Medium.** Wall bays run from 0.6 to 2.0 m and aim for 1.5 m. Walls are 1.0 to 3.5 m high for each story. Solid wall sections are 0.6 to 2.0 m long and up to 1.2 m high. Doorways are at least 0.9 by 2.1 m, and gateways at most 3.0 m wide. A door or window in a solid wall is at most 1.5 m wide. **Why:** a panel stretched without limit looks wrong and makes one part do the work of several. **At the edge:** the plan adds another post or section. A wall under 0.6 m is refused as too short. **Costs:** no single pane or plank wider than 2 m. **Revisit** after [CON-N13](../features/construction/README.md#needs-design) shows how each kind of part looks across its range.
 
 ## CON-L02 — How far materials reach and how high they carry
 
@@ -30,7 +30,7 @@
 
 ## CON-L07 — A way out
 
-**Proposed, every world · Restrictiveness: Safe.** A part that would leave a space with no way out is refused, whether or not anyone is inside. A deliberate **Seal it off** exists for a space the builder has looked over. It never closes in a person, an animal or anything the builder hasn't seen. **Why:** nobody may be trapped for good. **Costs:** closing a vault or a tomb takes one more choice. The refusal never says whether someone is there.
+**Proposed, every world · Restrictiveness: Safe.** A part that would leave a space with no way out is refused, whether or not anyone is inside. A door counts as a way out whatever lock or bar it has, and so does anything low enough to climb over (1.5 m in the bundled world). A deliberate **Seal it off** exists for a space the builder has looked over. It never closes in a person, an animal or anything the builder hasn't seen. **Why:** nobody may be trapped for good. **Costs:** closing a vault or a tomb takes one more choice. The refusal never says whether someone is there. After a full search, a refused Seal it off does show that something was missed, never what.
 
 ## CON-L08 — How much ground can be changed
 
@@ -50,11 +50,11 @@
 
 ## CON-L12 — Fitting new parts near someone else's building
 
-**Proposed, bundled; awaiting [CON-Q04](../features/construction/README.md#open-questions) · Restrictiveness: Medium.** People who aren't allowed to build there can't fit new parts onto a building someone looks after, or fit parts or pile soil within 1 m of it. Anyone may prop, repair, put out a fire or clear rubble. **Why:** building against someone's door is the cheapest way to harm them. **Costs:** it has no physical cause and tells a stranger that somebody looks after the place.
+**Proposed, bundled; awaiting [CON-Q04](../features/construction/README.md#open-questions) · Restrictiveness: Medium.** People who aren't allowed to build there can't fit new parts onto a building someone looks after, or fit parts or pile soil within 1 m of it if it has a roof or closes in a space. Fences and loose posts have no such distance. Anyone may prop, repair, put out a fire or clear rubble. **Why:** building against someone's door is the cheapest way to harm them. **Costs:** it has no physical cause and tells a stranger that somebody looks after the place.
 
 ## CON-L13 — Places kept clear
 
-**Proposed, bundled; awaiting CON-Q04 · Restrictiveness: Safe.** The last way through a main road (3 m wide, 3.5 m high), shared door, spring, shared fire, grave, arrival place or marked resource spot can't be closed. Each lived-in building keeps a way out 1.5 m wide. The only bridge on a main road, or the only one to someone else's home, can't be taken down carefully until another way stands. Gates anyone can open are fine when they leave that height clear. **Why:** everyone needs these. **Costs:** a town can't wall off its main road without a gate anyone can open.
+**Proposed, bundled; awaiting CON-Q04 · Restrictiveness: Safe.** The last way through a main road (3 m wide, 3.5 m high), shared door, spring, shared fire, grave, arrival place or marked resource spot can't be closed. Each lived-in building keeps a way out 1.5 m wide. The only bridge on a main road, or the only one to someone else's home that was there before it, can't be taken down carefully until another way stands. Gates anyone can open are fine when they leave that height clear. **Why:** everyone needs these. **Costs:** a town can't wall off its main road without a gate anyone can open.
 
 ## CON-L14 — Who can take parts down carefully
 
@@ -74,7 +74,7 @@
 
 ## CON-L18 — Planning at a distance
 
-**Proposed, bundled · Restrictiveness: Safe.** The planning view reaches 30 m from the building site and shows only what the character already knows. A plan nobody has opened for 90 real days moves to its owner's saved designs. **Why:** the view must not become a way to spy, and forgotten outlines shouldn't fill the world.
+**Proposed, bundled · Restrictiveness: Safe.** The planning view reaches 30 m from the building site and shows only what the character already knows. A plan with nothing built, which nobody has opened for 90 real days, moves to the saved designs of everyone who looks after it. A building's plan never moves. **Why:** the view must not become a way to spy, and forgotten outlines shouldn't fill the world.
 
 ## CON-L19 — Unkept leftovers
 
@@ -105,7 +105,7 @@ These all grow with play and have no number. Building without choosing them woul
 | Records of who built, changed or damaged what            | Stage 3    |
 | Saved designs one person keeps                           | Stage 4    |
 
-**Sizes still missing.** Beams, roof frames, roof sections, floor sections, stairs and props have a reach but no smallest or largest size. [CON-N13](../features/construction/README.md#needs-design) must set them before stage 1, or stage 4 for floors and stairs.
+**Sizes still missing.** Beams, roof frames, roof sections, floor sections, stairs and props have a reach but no smallest or largest size. [CON-N13](../features/construction/README.md#needs-design) must set them before stage 1, or stage 2 for floor sections and stage 4 for stairs.
 
 ## Maintained records
 

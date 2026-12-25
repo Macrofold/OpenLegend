@@ -141,7 +141,15 @@ _Example._ An adult in the bundled world needs a gap of a little under 0.6 m to 
 
 ## Home
 
-**A home is anywhere someone regularly sleeps, or that they say is theirs.** Nobody registers it. It needs no bed, door or smallest size. No count of nights is kept, because nothing switches on.
+**A home is anywhere someone regularly sleeps, or that they say is theirs.** Nobody registers it. It needs no bed, door or smallest size, and calling a place home changes no rule.
+
+**Living in a building is stricter, because a few rules depend on it:** [who counts for protection](damage-and-protection.md#protection-settings), the clear way to a door, and who can take over an unkept building.
+
+- **It starts** when someone sleeps there regularly and one of its caretakers has agreed to it, by saying so or by giving them a key or any right. A caretaker needs nobody's agreement. An unkept building has nobody to agree, so there regular sleep is enough. In the bundled world "regularly" means three of any seven nights in a row, leaving out nights when that person was out of the world. Nobody comes to live somewhere by saying so, or by one nap.
+- **It lasts** through journeys. It ends when they say so, when the caretakers take back their agreement, when they have been in the world for 30 nights without sleeping there, or when they have been out of the world for 90 real days. Both numbers are the bundled world's.
+- **People in a ready-made building** live there from the start of the world.
+
+**What follows from calling a place home,** and what doesn't:
 
 - Several people can share a home, and one person can have several.
 - It stays the same home through rebuilding. If Mara replaces every wall over the years, it is still Mara's home.
@@ -161,7 +169,8 @@ _Example._ An adult in the bundled world needs a gap of a little under 0.6 m to 
 | Everyone leaves by the window with the door barred                          | The door stays barred. The way back in is the window, or forcing the door.                                                                                                                          |
 | A guest bars the door against the owner                                     | The bar holds. The owner can talk, force the door or, as a caretaker, take down a part of the building.                                                                                             |
 | A caretaker loses the only key                                              | They take down the lock or the door as ordinary careful work and fit another lock.                                                                                                                  |
-| A room has two doors, one is locked, and someone tries to wall up the other | Refused: "This would leave no way out of here." A way out must open [without a key and without breaking anything](building-work.md#a-way-out).                                                      |
+| A room has two doors, one is locked, and someone tries to wall up the other | Allowed. A locked door still counts as [a way out](building-work.md#a-way-out), because someone shut in can force it. Walling up the last door of all is refused.                                   |
+| A room is barred from the corridor side with a person in it                 | They can call out, or force the door in its ordinary time, bar included, even by hand.                                                                                                              |
 | Someone locks a door with a person inside                                   | It locks. The person inside can call out or force a way out. The game doesn't tell the one with the key that anyone is there.                                                                       |
 | Two households share one building                                           | Each has its own home there. Doors, bars and keys work the same between them. Who may alter which parts is a question of [caretakers and rights](homes-and-settlements.md#caretakers-and-rights).   |
 | Someone hides in a cupboard                                                 | They can if its real space fits them. With its door closed they are out of sight. Any sound they make is heard as usual. What's this place like? and Paths and reach never give them away.          |

@@ -28,7 +28,7 @@
 
 **Dependencies:** CON01, CON02. **Chapters:** [planning](../features/construction/planning.md), [parts](../features/construction/parts-and-materials.md), [building work](../features/construction/building-work.md), [holding up](../features/construction/support-and-collapse.md).
 
-- [ ] Draw, check, change and undo a one-story plan with rooms, walls, openings and lean-to and gable roofs, using pointer, keyboard or controller.
+- [ ] Draw, check, change and undo a one-story plan with rooms, walls, fences, openings and lean-to and gable roofs, using pointer, keyboard or controller.
 - [ ] Build it in steps from materials nearby, stop and resume, and survive interruption, reconnection and restart without losing or duplicating anything.
 - [ ] Apply the three support questions while drawing, building and removing. Apply the way-out check to every closing part.
 
@@ -49,7 +49,7 @@
 **Dependencies:** CON04; [heat and materials](heat-and-materials.md) for [CON-N01](../features/construction/README.md#needs-design); [SW17](spatial-world.md) for changed ground. **Chapter:** [site work](../features/construction/site-work.md).
 
 - [ ] Level, cut, raise, slope, ditch and lay paths with real soil. Offer the three ways to build on a slope. Travelers use the changed ground at once.
-- [ ] Add footings, turf, cob, rough stone, hearths, smoke, locks, keys and the sled. Settle loads and methods to learn ([CON-N02 and CON-N03](../features/construction/README.md#needs-design)).
+- [ ] Add footings, raised floors up to 1.5 m with ladders and railings, turf, cob, log and rough stone walls, wood shingles, hearths, chimneys, smoke holes, smoke, locks, keys and the sled. Settle loads and methods to learn ([CON-N02 and CON-N03](../features/construction/README.md#needs-design)).
 
 **Exit:** the stage 2 checks pass.
 
@@ -68,7 +68,7 @@
 **Dependencies:** CON05, CON06; [CON-Q03, CON-N05 and CON-N19](../features/construction/README.md#open-questions) settled first.
 
 - [ ] Add the chosen rule for people on or under falling parts before any upper floor can be walked on.
-- [ ] Add upper floors, stairs, cellars, cut stone, brick, hipped and joined roofs, balconies, scaffolding and saved designs.
+- [ ] Add upper floors, stairs, cellars, hatches, cut stone, brick, tile, slate, hipped, flat and joined roofs, balconies, scaffolding and saved designs.
 
 **Exit:** the stage 4 checks pass.
 
@@ -84,7 +84,7 @@
 
 **Dependencies:** whichever stage first lets strangers reach someone's building.
 
-- [ ] Before that stage opens to strangers, deliver the way-out check, no building onto other people's buildings, no digging under them, evidence, "Rebuild as it was", and the notice that buildings can be damaged while people are away.
+- [ ] Before that stage opens to strangers, deliver the way-out check, no building onto other people's buildings, careful taking down only for caretakers and people they allow, kept-clear places, no digging under buildings, evidence, "Rebuild as it was", and the notice that buildings can be damaged while people are away.
 - [ ] Work through every row of [building used to harm others](../features/construction/damage-and-protection.md#building-used-to-harm-others) with two people who are trying.
 
 **Exit:** no known way to trap, seal out or undermine someone remains.

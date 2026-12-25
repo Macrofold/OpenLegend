@@ -26,7 +26,7 @@ A "no" is shown as **Needs something first**, with a fix where there is one. It 
 
 **A wall panel holds up the beam above it as well as the posts do.** Plain panels, door panels and window panels all count, and so does any other panel that reaches the beam. A half-height panel, an empty gap and a hanging of cloth or hide hold up nothing. A panel holds its beam from end to end, so whatever rests on either end of that beam is held too.
 
-**So in a closed wall of posts and panels, losing any one part never brings down another.** A solid wall is different, because each section stands on the one below it. If a lower section goes, the sections directly above it come down and the rest of the wall stands. Above a door or window in a solid wall, a flat stone or an arch does the holding.
+**So in a closed wall of posts and panels, losing any one part never brings down another, except a door or shutter that hangs in it.** A solid wall is different, because each section stands on the one below it. If a lower section goes, the sections directly above it come down and the rest of the wall stands. Above a door or window in a solid wall, the [section over the gap](parts-and-materials.md#solid-walls-heights-and-openings) does the holding. Over a gateway, a beam or an arch does.
 
 **It doesn't matter how many parts lie between a part and the ground.** A roof on the third story is not weaker for being high. Each part is judged by what holds that part.
 
@@ -34,17 +34,19 @@ A "no" is shown as **Needs something first**, with a fix where there is one. It 
 
 Each material states three things: how far it reaches between two supports, how far it can stick out past the last one, and what it can carry. The numbers below are the bundled world's, kept in [its support table](../../worlds/base/construction.md#support). Another world has its own.
 
-| Bundled world                             | Reaches between supports | Sticks out at most | Carries                           |
-| ----------------------------------------- | -----------------------: | -----------------: | --------------------------------- |
-| Light poles                               |                    2.5 m |              0.5 m | Only cloth, hide, reed and thatch |
-| Timber                                    |                      5 m |              1.0 m | Two more stories and a roof       |
-| Log wall                                  |         Stands by itself |              1.0 m | Two more stories and a roof       |
-| Turf wall                                 |         Stands by itself |               None | A roof                            |
-| Cob wall                                  |         Stands by itself |               None | One more story and a roof         |
-| Stone or brick, laid flat over an opening |                    1.5 m |              0.3 m | The wall above it                 |
-| Stone or brick arch                       |                      6 m |               None | Stone above it, or a road         |
-| Stone or brick wall                       |         Stands by itself |              0.3 m | Five more stories and a roof      |
+| Bundled world                                        | Reaches between supports | Sticks out at most | Carries                                                                         |
+| ---------------------------------------------------- | -----------------------: | -----------------: | ------------------------------------------------------------------------------- |
+| Light poles                                          |                    2.5 m |              0.5 m | A light roof: pole frames, wattle gable panels, and cloth, hide, reed or thatch |
+| Timber                                               |                      5 m |              1.0 m | Two more stories and a roof                                                     |
+| Roof coverings of any kind, and floor or deck boards |                    2.0 m |              0.3 m | Coverings: nothing. Boards: people and goods                                    |
+| Log wall                                             |         Stands by itself |              1.0 m | Two more stories and a roof                                                     |
+| Turf wall                                            |         Stands by itself |               None | A roof                                                                          |
+| Cob wall                                             |         Stands by itself |               None | One more story and a roof                                                       |
+| Stone or brick, laid flat over an opening            |                    1.5 m |              0.3 m | The wall above it                                                               |
+| Stone or brick arch                                  |                      6 m |               None | Stone above it, or a road                                                       |
+| Stone or brick wall                                  |         Stands by itself |              0.3 m | Five more stories and a roof                                                    |
 
+- **Reach is measured level.** A sloping roof section or frame counts the distance on the ground below it.
 - **Count stories upward from each upright.** A timber post on the ground story carries two more stories and a roof, so an all-timber house has at most three stories. On top of one story of stone, timber can still rise three stories: the stone carries those three, and the lowest timber posts carry the two above them.
 - **Heavy walls stand only on heavy things.** In the bundled world turf, cob, stone and brick walls are heavy. They stand on the ground, a foundation, another heavy wall or an arch. They never stand on a timber floor or beam.
 - **Heavy roofs need a strong frame.** In the bundled world tile, slate and turf roofs need timber or stone below them, never poles.

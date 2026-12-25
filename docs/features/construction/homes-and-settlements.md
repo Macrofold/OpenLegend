@@ -35,7 +35,7 @@ A caretaker can give other people rights over a building or a plan, one person a
 | **Take down**        | Remove finished parts at building pace, with everything coming back.                                                                                                                                                                           | Keeping what comes off. Whose timber it is remains a separate question. |
 | **Look after it**    | Be a caretaker: all of the above, plus giving and taking back rights, handing the building over, agreeing to a neighbor's building work, asking ["What changed here?"](damage-and-protection.md#evidence) and saving the building as a design. | Legal ownership, or the right to enter past someone's locked door.      |
 
-- **The last four each include Look at the plan,** because nobody can work from an outline they can't see. None of them includes another. Swapping a finished part takes something down and fits something new, so it needs both Take down and Help build.
+- **The last four each include Look at the plan,** because nobody can work from an outline they can't see. **Look after it** includes all the others. None of the other three includes another. Swapping a finished part takes something down and fits something new, so it needs both Take down and Help build.
 - **The first caretaker** is whoever's plan it was when the first part was fitted, even if a helper fitted it.
 - **Nobody becomes a caretaker without agreeing to it.**
 - **Taking a right back works at once.** A step under way finishes, and the next is refused. Finished work stays. The person isn't moved, and [keys in a pocket stay in that pocket](rooms-and-living.md#doors-bars-locks-and-keys). They learn of it by being told or when they next try.
@@ -45,6 +45,16 @@ A caretaker can give other people rights over a building or a plan, one person a
 _Example._ Mara gives Tavin Help build and Change the plan. Tavin can draw a porch and build it. If Tavin wants a wall panel out, Mara has to do it or give Take down as well. When they quarrel, Mara takes both rights back while Tavin is fitting a post. The post goes in. Nothing after it does. The porch stays.
 
 **Entering is not on the list.** Giving Tavin every right doesn't open a locked door for Tavin, and taking them all away doesn't put Tavin outside.
+
+### What counts as one building
+
+**All the parts that are joined to one another and have the same caretakers.** Rights, protection limits, the scatter rule and remembered states all go by this.
+
+- A shed that touches nothing else is a building of its own, even beside the house.
+- **Joining two buildings with the same caretakers makes one.** The plan first names anyone whose rights would then cover more than before.
+- **Joining buildings with different caretakers leaves two,** with a shared wall. The [neighbor rules](#neighbors) apply.
+- **Taking down what joins them makes two.** Each keeps the same caretakers, rights and remembered states. Damage never divides a building, so an attacker can't turn one into two.
+- **All the caretakers together can divide a building along a wall,** for example to hand half of it to someone. The wall is then shared.
 
 ### When caretakers disagree
 
@@ -57,17 +67,17 @@ _Example._ Mara gives Tavin Help build and Change the plan. Tavin can draw a por
 
 A household, a workshop or a town can look after a building together. Who speaks for the group, and what happens when someone joins or leaves, needs design ([CON-N12](README.md#needs-design)). Until then, name each caretaker one by one.
 
-When an NPC who looks after a building dies, their household or heirs take over. If there are none and nobody else looks after it, it becomes [unkept](#unkept-buildings). A player's character who dies [comes back](../../worlds/base/player-death.md#continue-near-a-rest-spot) and is still a caretaker.
+When an NPC who looks after a building dies and no other caretaker is left, it is offered to the adults of their household, and then to their heirs. Whoever accepts is its caretaker. If nobody has accepted after a while, in the bundled world 14 real days, it becomes [unkept](#unkept-buildings). Until then nobody can take it over. A player's character who dies [comes back](../../worlds/base/player-death.md#continue-near-a-rest-spot) and is still a caretaker.
 
 ## Handing over
 
 A building can be given, sold or lent through the [ordinary exchange](../goals-and-intentions/property-and-exchange.md#giving-lending-and-trading). Both people must be at the building, so that both can see what is changing hands. **Everything agreed passes at once, or nothing does.**
 
-Mara sells the [example cottage](parts-and-materials.md#the-example-cottage) to Tavin. Both see the same review:
+Mara sells the cottage by the mill to Tavin. It is the [example cottage](parts-and-materials.md#the-example-cottage) with an inner wall for the back room. That wall adds nine parts: two posts, three beams, three panels and a door. Both see the same review:
 
 | Mara gives                                                                                           | Tavin gives            |
 | ---------------------------------------------------------------------------------------------------- | ---------------------- |
-| The cottage by the mill, 5 x 4 m, 54 parts: 52 Intact, 1 wall panel Damaged, 1 shutter Nearly broken | 3 sled loads of timber |
+| The cottage by the mill, 5 x 4 m, 63 parts: 61 Intact, 1 wall panel Damaged, 1 shutter Nearly broken | 3 sled loads of timber |
 | 1 door key                                                                                           |                        |
 | Not included: the bed, the chest and what is in it                                                   |                        |
 | People with rights now: Ada (Help build)                                                             |                        |
@@ -87,7 +97,7 @@ Mara sells the [example cottage](parts-and-materials.md#the-example-cottage) to 
 
 These rules let people live close together without building against each other. Those marked † are stated rules of the bundled world with no cause inside it. They await the project owner's decision ([CON-Q04](README.md#open-questions)) and apply as written until then.
 
-- **Not onto it, and not within 1 m.†** Nobody fits a new part onto, joined to or within 1 m of a building someone else looks after, unless one of its caretakers agrees. The distance is measured between the nearest parts, roof edges included. The message is "Someone looks after this building. Ask them first." It never says who.
+- **Not onto it, and not within 1 m.†** Nobody fits a new part onto, joined to or within 1 m of a building someone else looks after, unless one of its caretakers agrees. The distance is measured between the nearest parts, roof edges included. The 1 m applies beside anything with a roof, or with walls [too high to climb](building-work.md#a-way-out) around a space. Beside a fence, a low wall or loose posts the rule is only not to build onto them, so a cheap fence can't keep a neighbor from extending. The message is "Someone looks after this building. Ask them first." It never says who.
 - **Leave a way to the door.†** Each lived-in building keeps one clear way, 1.5 m wide, from a door to open ground.
 - **Emergencies are exempt.** Anyone may prop something that is sagging, repair a Damaged or Nearly broken part, put out a fire or clear rubble.
 - **Shared walls need both sides.** Two buildings may share a wall or touch if a caretaker from each agrees. Each side looks after its own parts. A wall both agreed to share is taken down or swapped only if both agree. Either side may repair it or put it back as it was.
@@ -112,7 +122,7 @@ Nobody has a right to a view, sunlight or quiet. A neighbor can ask, trade for i
 | How                                                                                                                                                                               | Example                                       |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | Every caretaker gave it up                                                                                                                                                        | Mara moves away and lets the shed go.         |
-| The last caretaker died without household or heirs                                                                                                                                | An old NPC hermit dies alone.                 |
+| The last caretaker died, and nobody in their household or among their heirs accepted it                                                                                           | An old NPC hermit dies alone.                 |
 | It was made that way                                                                                                                                                              | A ruin that stood there when the world began. |
 | It is a stray scatter: a few parts that cover and enclose nothing, and that nobody has worked on or used for a while. In the bundled world, fewer than 10 parts for 14 real days. | Six fence posts in a meadow.                  |
 
@@ -124,7 +134,7 @@ Anyone may do the following with an unkept building:
 - **Repair it**, or build onto it.
 - **Take it down** at building pace. Nobody has to force it.
 
-Goods inside still belong to whoever they did. If somebody lives in an unkept building, only they can take it over, or someone they agree to. Until they do, nobody else may take it down at building pace.
+Goods inside still belong to whoever they did. If somebody [lives in](rooms-and-living.md#home) an unkept building, only they can take it over, or someone they agree to. Until they do, nobody else may take it down at building pace.
 
 _Example._ Joss finds a roofless hut with nobody looking after it. Joss takes it over, repairs two panels and adds thatch. A week later Nell says that the hut was their grandfather's. Joss is still the caretaker. What Joss owes Nell, if anything, is for the two of them and their neighbors to work out.
 
@@ -145,7 +155,7 @@ _Example._ Joss finds a roofless hut with nobody looking after it. Joss takes it
 
 **Using a home** means that someone with a right enters it, sleeps, works or builds there, or that an NPC lives there. A short visit counts.
 
-**It never happens to a home where anyone lives,** with or without a right to it. If someone moves in during the notice, the matter ends. During a [break-in](damage-and-protection.md#protection-settings), packing waits until the break-in is over.
+**It never happens to a home where anyone regularly sleeps,** with or without a right to it or a caretaker's agreement, because nobody is turned out of the place where they sleep. Someone who has themself been out of the world for those 90 real days doesn't count. If someone moves in during the notice, the matter ends. During a [break-in](damage-and-protection.md#protection-settings), packing waits until the break-in is over.
 
 ### If it were approved: a dated example
 
@@ -165,8 +175,8 @@ What happens next depends on who answered.
 | Ada says "Keep it" on June 20.                                                            | The matter ends that day. Nobody can ask again until September 18, 2027.                                                                                              |
 | Mara returns on June 25 and walks in.                                                     | That is use, so the matter ends and a new 90 days begin.                                                                                                              |
 | Nobody says "Keep it", but Mara had named Bram as successor, and Bram accepts on June 22. | On June 26 Bram becomes the caretaker of the cottage, which stays standing.                                                                                           |
-| Nobody answers at all.                                                                    | On June 26 all 54 parts and Mara's belongings are packed away. Tavin can build on the empty site.                                                                     |
-| Mara returns on October 3, 2027, after that.                                              | Tavin's workshop is on the old site. Mara places the cottage beside the stream, with all 54 parts at hand. The [steps](building-work.md#steps) still have to be done. |
+| Nobody answers at all.                                                                    | On June 26 all 63 parts and Mara's belongings are packed away. Tavin can build on the empty site.                                                                     |
+| Mara returns on October 3, 2027, after that.                                              | Tavin's workshop is on the old site. Mara places the cottage beside the stream, with all 63 parts at hand. The [steps](building-work.md#steps) still have to be done. |
 
 ### Harder cases under the proposal
 
@@ -175,7 +185,7 @@ What happens next depends on who answered.
 | Goods of a guest or renter are inside                | They can be collected during the notice. Afterward they are kept under that person's name.                                                                      |
 | A part holds up a neighbor's building                | It stays, and the neighbor becomes its caretaker.                                                                                                               |
 | The ground was dug or raised                         | It stays as it is. An open cellar is fenced or filled before the site is free.                                                                                  |
-| Someone is inside when the 14 days end               | Packing waits until they leave.                                                                                                                                 |
+| Someone is inside when the 14 days end               | Packing waits until they leave. Someone who has left the world doesn't hold it up. They return at the nearest free spot.                                        |
 | Several people want the site                         | They agree among themselves or draw lots. It never goes to whoever clicks first. How long the winner has to start building is part of what CON-Q02 must settle. |
 | Someone asks again and again to annoy the owner      | One "Keep it" stops everybody for 90 real days.                                                                                                                 |
 | Friends visit every few months just to hold the site | That keeps it. The proposal accepts this.                                                                                                                       |
@@ -198,7 +208,7 @@ A town is what people call a place where many buildings stand and many people li
 _A town project is a shared plan._ Four people want a wall around the well yard. Ada draws it and gives Bram, Joss and Nell Help build. Bram brings stone, Joss and Nell fit sections, and Ada changes the plan when the gate turns out too narrow. If Bram loses interest, the finished sections stand and the rest waits.
 
 - **A path gives no claim** to the land it crosses. Anyone may use it.
-- **Main roads and the bridges they cross, shared doors, springs, shared fires, graves and arrival places** are [kept clear](damage-and-protection.md#building-used-to-harm-others). This is another stated rule that awaits [CON-Q04](README.md#open-questions). A town wall across a main road needs a gateway open to the sky, and any gate in it must be one that anyone can open.
+- **Main roads and the bridges they cross, shared doors, springs, shared fires, graves and arrival places** are [kept clear](damage-and-protection.md#building-used-to-harm-others). This is another stated rule that awaits [CON-Q04](README.md#open-questions). A town wall across a main road needs a gateway that is open to the sky or has 3.5 m clear beneath it, and any gate in it must be one that anyone can open.
 - **News travels through people.** Nobody is told that a house went up. An NPC who hasn't seen Tavin's new wall walks to the old doorway, finds the wall, and thinks again.
 - **Naming a place** and finding it by name needs design ([CON-N16](README.md#needs-design)).
 
@@ -227,7 +237,7 @@ Some cottages, villages and ruins stand in a world before anyone plays in it. Th
 | Two towns claim the same building.                                                       | Both can say so. Its caretakers don't change. The towns can talk, trade, go to law or fall out.                                                                                                                 |
 | A couple who both look after a home separate.                                            | Both stay caretakers until one gives it up. The one who didn't start it can be removed by the other. Either can take down parts, and the building remembers who did.                                            |
 | A house stands on a bridge.                                                              | The bridge and the house can have different caretakers. The parts of the bridge that hold up the house can't be taken down without the house's caretaker agreeing, or a prop first. The way across stays clear. |
-| Two people each look after half of one long building.                                    | Each decides about their own parts. Parts where the halves meet follow the shared-wall rule.                                                                                                                    |
+| Two people each look after half of one long building.                                    | Those are [two buildings](#what-counts-as-one-building) that share a wall. Each person decides about their own, and the wall follows the shared-wall rule.                                                      |
 | Someone joins or leaves a household.                                                     | No right changes by itself. Give or take back rights person by person.                                                                                                                                          |
 | Two people take over an unkept building at the same moment.                              | One of them is first and becomes its caretaker. The other is told that someone looks after it now, and can ask to share it.                                                                                     |
 | A creator edits a building that was there from the start.                                | They act as the world's creator, not as a character. Buildings that people have since taken over or changed are not altered by editing the original.                                                            |

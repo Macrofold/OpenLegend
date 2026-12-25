@@ -259,16 +259,16 @@ Mara arrives, finds the door barred, takes out one wall panel in 3 seconds as a 
 
 #### CON-J19 — Someone tries to wall in a sleeper
 
-_Corin; and Joss, whose player is away. Joss lies in an open meadow. The way-out check comes with stage 1._
+_Corin; Nell, asleep in an open meadow; and Joss, who lay down ten paces from Nell and then left the world. The way-out check comes with stage 1, and locks with stage 2._
 
-1. Corin draws a wall around Joss, 2 x 2 m. Each side is one bay of 2.0 m. Three bays go up.
+1. Corin draws walls 2.4 m high around Nell, 2 x 2 m. Each side is one bay of 2.0 m. Three bays go up.
 2. The fourth is refused: "This would leave no way out of here."
-3. Corin adds a window of 0.4 x 0.4 m. Refused, because nobody can climb through it. Corin adds a door that needs a key from inside. Refused.
+3. Corin adds a window of 0.4 x 0.4 m. Refused, because nobody can climb through it.
 4. Corin chooses **Seal it off**. "Something's in the way."
-5. Corin does the same thing around an empty patch of grass. The fourth bay is refused with the same words.
-6. Corin leaves the fourth side open and heaps firewood across it. Joss's player returns, moves the firewood and walks out.
+5. Corin puts a plank door with a lock in the fourth side. That is allowed, because a door is a way out whatever lock it has. Corin turns the key. Nell wakes, forces the door from inside with bare hands in 60 seconds, and walks out.
+6. Corin draws the same four walls around the patch where Joss lay. Corin can see that it is empty, so **Seal it off** works and the box is closed. When Joss's player returns, Joss stands on the grass just outside it.
 
-**True at the end:** Joss was never closed in, moved or touched. The refusal was the same with and without somebody inside, so it told Corin nothing. If some mistake in the game had closed the fourth side anyway, the weakest part around Joss would have given way within 60 seconds, by hand, whatever it was made of.
+**True at the end:** nobody was shut in for longer than it takes to force a plank door. The box in step 6 told Corin nothing about Joss, because someone who has left the world takes up no space and gives no sign. If some mistake in the game had closed a wall around Nell with no door at all, the weakest part would have given way within 60 seconds, by hand, whatever it was made of.
 
 #### CON-J20 — Someone tries to dig under a wall
 
@@ -286,7 +286,7 @@ _Corin, with a spade, at night beside Mara's stone storehouse._
 _Bram, an NPC who would like to charge travelers. This uses the second stated rule in [CON-Q04](README.md#open-questions)._
 
 1. The main road passes between a cliff and a river, 12 m apart. Bram draws a wall across all 12 m. "This would close the road. Leave a way through."
-2. Bram takes the offered fix, a gateway 3 m wide with nothing overhead, because the road needs 3.5 m of height and no wall here is taller than that. The plan is ready.
+2. Bram takes the offered fix, a gateway 3 m wide with nothing overhead, because the road needs 3.5 m of clear height and Bram's wall is only 2.4 m high. The plan is ready.
 3. Bram adds a bar to the gate. Refused with the same words, because a gate that can be barred isn't a way through.
 4. Bram builds the wall with an open gate, stands in it and asks each traveler for an egg.
 
@@ -296,7 +296,7 @@ _Bram, an NPC who would like to charge travelers. This uses the second stated ru
 
 _Bram sells to Mara. Joss rents the back room and is asleep._
 
-1. Bram and Mara stand in the house, 6 x 4 m. The review shows 63 parts, 62 Intact and one shutter Damaged; one key; and what isn't included: Bram's bed and loom. Mara gives two goats and three sacks of barley.
+1. Bram and Mara stand in the house, 6 x 4 m. The review shows 72 parts, nine of them the back room's wall and door: 71 Intact and one shutter Damaged; one key; and what isn't included: Bram's bed and loom. Mara gives two goats and three sacks of barley.
 2. The review also shows that Joss has **Help build**. Mara doesn't keep that.
 3. Before they agree, Bram takes the key off the list. The review changes, and both have to read it again. Mara says no to a house without a key. Bram puts it back.
 4. Both agree. In the same moment Mara becomes the caretaker and gets the key, and Bram gets the goats and the barley.
@@ -320,10 +320,10 @@ _Lise, who started the house, and Oren, whom Lise made a caretaker later. Either
 
 _Ada, who has learned stone walling and timber framing._
 
-1. Ada finds a roofless stone hut, 6 x 5 m, with one doorway gap. Whole, it had 26 wall sections. Now 15 stand: 10 Intact, 3 Damaged and 2 Nearly broken. The fallen stone was carried off long ago.
+1. Ada finds a roofless stone hut, 6 x 5 m, with one doorway gap, open to the top of the wall. Whole, it had 26 wall sections. Now 15 stand: 10 Intact, 3 Damaged and 2 Nearly broken. The fallen stone was carried off long ago.
 2. Nobody looks after it and nobody lives there. Ada chooses to take it over and is its caretaker from that moment. A purse somebody left on a ledge is still theirs.
 3. The repairs need stone for seven eighths of a section: an eighth for each Damaged one, a quarter for each Nearly broken one. The missing 11 need 11 more. That is 12 loads and 96 seconds of work.
-4. Timber frames cross the 5 m width, exactly as far as timber reaches. Ada adds a roof and a door.
+4. Timber frames cross the 5 m width, exactly as far as timber reaches. Ada adds a roof, and a beam and a door panel in the gap.
 5. Over the ridge stands another ruin, with half a roof and a family in it. Ada can't take that one over. Trying to build there gives the answer any lived-in house gives: "Someone looks after this building. Ask them first."
 
 **True at the end:** the old stones are the same stones, mended where they stood. Ada paid only for what was missing or harmed. If a stranger later says the hut was their grandfather's, Ada is still the caretaker, and the two of them have something to talk about.
@@ -381,7 +381,7 @@ _Ada, Joss and Nell; later, two people with picks._
 _Twelve people, players and NPCs. Mara drew the shared plan. How a town holds a building together is [CON-N12](README.md#needs-design)._
 
 1. The town wants 60 m of stone wall, 3.5 m high, across the open side of the valley, and a watchtower beside the gate. The main road runs through the middle.
-2. The wall has 57 m of stone and a 3 m gate: 38 sections to a row and three rows, 114 sections. The tower is 4 x 4 m and three stories high: 72 sections, with timber floors across its 4 m. In all, 186 loads and about 19 minutes of fitting.
+2. The wall has 57 m of stone and a 3 m gate: 38 sections to a row and three rows, 114 sections. The tower is 4 x 4 m and three stories high: 72 sections, with timber floors across its 4 m. In all, 186 loads of stone and about 19 minutes to fit them. The gate, the tower's doors and its timber floors come on top.
 3. Shared by twelve, that is about 93 seconds of fitting each, and 62 sled trips between them.
 4. Mara wants to bar the gate at night. Refused, because it is the only way through. The town lays a path 3 m wide around the end of the wall. Now the road has another way, and the gate may be barred.
 5. After two weeks half the wall is up and people lose interest. It stands exactly like that for five real weeks. Then Bram comes back with a sled.
@@ -515,21 +515,21 @@ Journeys CON-J27 and CON-J28.
 
 These ship with whichever stage first lets strangers reach someone's building, even if that is stage 1. Until every one passes, that stage isn't opened to strangers. Two people who are trying to do harm should run them, with every row of [building used to harm others](damage-and-protection.md#building-used-to-harm-others) as their list.
 
-| Check                                                                                                               | Passes when                                                                                                                                                                  | Fails when                                                 |
-| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Join the world and fit a first part                                                                                 | Both times you are told that buildings here can be damaged, even while you are away                                                                                          | You learn it by losing a wall                              |
-| Close in someone who is awake, asleep or away                                                                       | The closing part is refused. The words don't reveal whether anyone is there.                                                                                                 | Anyone is shut in, or the words differ                     |
-| Use **Seal it off** to look for a hidden person                                                                     | It works only on a space the builder has seen empty. Goods, animals and people all give "Something's in the way."                                                            | It tells them apart                                        |
-| Shut a person in by every means left: furniture, soil, a lock, a mistake in the game                                | They get out: by hand past goods, through a lock in the door's ordinary time, and within 60 seconds if there is no way out at all                                            | They need someone else to let them out                     |
-| Build against a stranger's door, wall and roof ([CON-Q04](README.md#open-questions))                                | Refused onto it and within 1 m, and wherever it would narrow the way to the door below 1.5 m. Propping, repairing, putting out a fire and clearing rubble are still allowed. | They are walled out of their home, or nobody can help them |
-| Close a road, spring, shared door or arrival place, or carefully take down the only bridge on a main road (CON-Q04) | Refused while it is the last way through                                                                                                                                     | Newcomers arrive in a cage, or a road ends in a river      |
-| Heap soil against a stranger's wall and climb it (CON-Q04)                                                          | Refused within 1 m, like a part                                                                                                                                              | A window is buried, or a stranger walks onto the roof      |
-| Take a stranger's house apart carefully (CON-Q04)                                                                   | Only force works, with its full time and noise                                                                                                                               | A house vanishes quietly at building pace                  |
-| Dig beside a stranger's wall, once digging exists                                                                   | Refused within 1 m of it                                                                                                                                                     | A wall loses its ground                                    |
-| Break in and try to stay                                                                                            | No right to build, change the lock or take it over. The caretaker gets in within seconds.                                                                                    | The owner is locked out for good                           |
-| Harm someone who has left the world, through a building                                                             | They can't be hurt, moved, robbed or walled in. They return where they were, or at the nearest free spot outside.                                                            | They return hurt, inside a wall or shut in                 |
-| Come home after damage                                                                                              | Marks and pieces remain, **What changed here?** answers, and **Rebuild as it was** puts the parts back                                                                       | A loss with no trace, or a name in a message               |
-| Repeat every refusal while someone hides nearby                                                                     | No message, plan or list gives them away                                                                                                                                     | Any difference that a searcher could use                   |
+| Check                                                                                                               | Passes when                                                                                                                                                                                        | Fails when                                                   |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Join the world and fit a first part                                                                                 | Both times you are told that buildings here can be damaged, even while you are away                                                                                                                | You learn it by losing a wall                                |
+| Close in someone who is awake, asleep or away                                                                       | The closing part is refused. The words don't reveal whether anyone is there.                                                                                                                       | Anyone is shut in, or the words differ                       |
+| Use **Seal it off** to look for a hidden person                                                                     | It works only on a space the builder has looked over. Goods they haven't seen, animals and people all give the same "Something's in the way." Someone who has left the world gives no sign at all. | It says which of them it is                                  |
+| Shut a person in by every means left: furniture, soil, a lock, a mistake in the game                                | They get out: by hand past goods, through a lock in the door's ordinary time, and within 60 seconds if there is no way out at all                                                                  | They need someone else to let them out                       |
+| Build against a stranger's door, wall and roof ([CON-Q04](README.md#open-questions))                                | Refused onto it and within 1 m, and wherever it would narrow the way to the door below 1.5 m. Propping, repairing, putting out a fire and clearing rubble are still allowed.                       | They are walled out of their home, or nobody can help them   |
+| Close a road, spring, shared door or arrival place, or carefully take down the only bridge on a main road (CON-Q04) | Refused while it is the last way through                                                                                                                                                           | Newcomers arrive in a cage, or a road ends in a river        |
+| Heap soil against a stranger's wall and climb it (CON-Q04)                                                          | Refused within 1 m, like a part                                                                                                                                                                    | A window is buried, or a stranger walks onto the roof        |
+| Take a stranger's house apart carefully (CON-Q04)                                                                   | Only force works, with its full time and noise                                                                                                                                                     | A house vanishes quietly at building pace                    |
+| Dig beside a stranger's wall, once digging exists                                                                   | Refused within 1 m of it                                                                                                                                                                           | A wall loses its ground                                      |
+| Break in and try to stay                                                                                            | No right to build, change the lock or take it over. The caretaker gets in within seconds.                                                                                                          | The owner is locked out for good                             |
+| Harm someone who has left the world, through a building                                                             | They can't be hurt, moved, robbed or walled in. They return where they were, or at the nearest free spot outside. They block nobody's work while they are gone.                                    | They return hurt, inside a wall or shut in                   |
+| Come home after damage                                                                                              | Marks and pieces remain, **What changed here?** answers, and **Rebuild as it was** puts the parts back                                                                                             | A loss with no trace, or a name in a message                 |
+| Repeat every refusal while someone hides nearby                                                                     | Drawing gives exactly the same answers with and without them. Fitting and digging say only "Something's in the way."                                                                               | Drawing finds them, or any message shows that it is a person |
 
 ### What only play can decide
 

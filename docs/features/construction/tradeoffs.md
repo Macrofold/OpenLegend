@@ -60,7 +60,7 @@ Nothing. It would be convenient if a shared plan held its ground and its materia
 | **Three plain questions: held, reaches, can carry** (chosen) | Each has a yes or no and a visible fix. A post under a sagging part always helps. | It isn't engineering. Some things that would fall in life will stand, and the design [says so](support-and-collapse.md#what-is-left-out).                                                                                                                                                                            |
 | Real structural engineering                                  | True to life.                                                                     | Few people could predict it, and a house might fail later for reasons nobody can see. [Pax Dei](../../../archive/02-research/game-inspiration/dossiers/pax-dei/01-gameplay-and-world.md#construction-study--december-24-2026) was still working on unpredictable collapses months after allowing unsupported pieces. |
 
-Two promises follow. A part accepted by the plan never fails later without a new cause. And in a closed wall, losing any one part never brings down another, so one broken panel can't cost someone a house.
+Two promises follow. A part accepted by the plan never fails later without a new cause. And in a closed wall, losing any one part never brings down another, except a door or shutter that hangs in it. So one broken panel can't cost someone a house.
 
 ## Whether a room has to qualify
 

@@ -85,7 +85,7 @@ If Tavin says no to the prop, the swap shows **Needs something first** and stays
 - **Repair all here** goes through every harmed part the person knows of in that building, nearest first. It leaves out parts they can't reach, lack materials for or don't know how to mend, and lists those at the end with the reason.
 - A repair with a different material is a swap.
 
-Tool marks disappear when a part is repaired. Anyone who wants to know who struck it should look, or show somebody, first.
+Tool marks disappear when a part is repaired. Anyone who wants to know what struck it should look, or show somebody, first. ["What changed here?"](damage-and-protection.md#evidence) still tells a caretaker that the part was harmed and mended.
 
 ### A leaking roof section
 
@@ -99,7 +99,7 @@ Mara gathers a quarter of the reed that a new section takes, as the bundled worl
 
 - **The person chooses the form.** The part comes back whole, ready to fit again where its size suits, or to cut down. Or it is broken up into its materials.
 - **Daub, mortar and cob come back as earth.** A woven panel or a brick comes back whole and its earth lies beside it. A cob section is all earth, so it can't come back as a section. Making it again uses the same earth.
-- **Harm isn't mended by taking down.** A Damaged part comes back Damaged. Breaking up a harmed part returns a new part's materials less what its repair would have cost, so this is never a free repair.
+- **Harm isn't mended by taking down.** A Damaged part comes back Damaged. Breaking up a harmed part returns a new part's materials less what its repair would have cost, so this is never a free repair. The same share is lost from any offcut that becomes loose material, and larger pieces cut from a harmed part keep its condition.
 - **Only people with Take down work at this pace.** They know how the building comes apart. Someone else has to force the part, which takes the breaking time and makes the noise even if they mean to keep it. This is a stated world rule and part of [CON-Q04](README.md#open-questions). Two exceptions: anyone may take down an [unkept](homes-and-settlements.md#unkept-buildings) building, and a helper may [take back a part they just fitted](building-work.md#working-together).
 - **The plan shows what depends on the part.** It offers to take that down first or add a prop. Taking down a whole building runs from the top, so nothing falls.
 - **No outline is left** unless the person asks for one, because they meant to remove the part.
@@ -165,7 +165,7 @@ Mara wants a bedroom above the 5 x 4 m cottage.
 2. **What comes off?** The six roof sections and four roof frames. The door, shutter, walls and furniture stay.
 3. **What goes on?** A floor, a flight of stairs where Mara draws it, twelve new wall bays, then the same roof parts. If there is a chimney, the plan shows that it must rise through the new floor.
 4. **What it means meanwhile.** "The whole cottage will be open to the rain until the roof is back." Mara waits for the afternoon rain to end.
-5. **The work.** In the bundled world, a little under three minutes of fitting for one person, plus the hauling. From the new floor the roof is within reach, so there is no scaffolding.
+5. **The work.** In the bundled world, about three and a half minutes for one person, plus the hauling. That includes 44 seconds to take the old roof down. From the new floor the roof is within reach, so there is no scaffolding.
 
 ## What happens when
 

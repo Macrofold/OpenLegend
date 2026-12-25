@@ -12,7 +12,7 @@ People compare materials by what each is good at. None is an upgrade of another.
 
 | Material                  | Used for                                       | Good at                                                             | Costs or limits                                                    | Learned |
 | ------------------------- | ---------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------ | ------- |
-| Light poles               | Posts, beams and roof frames of light shelters | Quick, light, found almost anywhere                                 | Short reach; hold only cloth, hide, reed and thatch; burn          | No      |
+| Light poles               | Posts, beams and roof frames of light shelters | Quick, light, found almost anywhere                                 | Short reach; hold only a [light roof](#support); burn              | No      |
 | Cloth and hide            | Coverings, curtains, tents                     | Lightest; packs up; the thing itself can be worn or used afterwards | Keeps out rain and sight, not people; hardly dulls sound; burns    | No      |
 | Reed or straw thatch      | Roof sections                                  | Warm, light, cheap                                                  | Burns easily                                                       | No      |
 | Wattle and daub           | Panels                                         | Cheap, quick, fair warmth                                           | Easiest solid wall to force; burns                                 | No      |
@@ -31,17 +31,20 @@ People compare materials by what each is good at. None is an upgrade of another.
 
 ## Sizes
 
-| Thing                              | Value                                                                                                                        | At the edge                                                                          |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Wall bay                           | Aims for 1.5 m; 0.6 m to 2.0 m allowed                                                                                       | Past 2.0 m the plan adds a post. Under 0.6 m the wall is refused as too short.       |
-| Bays in a wall                     | Length divided by 1.5, rounded to the nearest whole number (halves up), at least one; one more if any bay would exceed 2.0 m | [Worked examples](../../features/construction/parts-and-materials.md#sizes-and-bays) |
-| Wall height, one story             | 1.0 m to 3.5 m; 2.4 m unless changed                                                                                         | Taller needs another story or a second row of wall sections.                         |
-| Solid wall section                 | 0.6 m to 2.0 m long, up to 1.2 m high                                                                                        | A 2.4 m wall is two rows.                                                            |
-| Doorway                            | At least 0.9 m wide and 2.1 m high                                                                                           | Smaller is a window or gap, not a door.                                              |
-| Gateway                            | Up to 3.0 m wide, framed in timber or arched in stone                                                                        | Wider needs a post or pier in the middle.                                            |
-| Opening a person can climb through | At least 0.5 m by 0.6 m                                                                                                      | Smaller lets through light, sound, air and small things.                             |
-| Roof                               | 45-degree slope and 0.3 m overhang unless changed                                                                            | Overhang is limited by [reach](#support).                                            |
-| Two rooms nearly touching          | Under 0.6 m apart the plan offers to join them                                                                               | Declining leaves the gap.                                                            |
+| Thing                                       | Value                                                                                                                        | At the edge                                                                                                 |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Wall bay                                    | Aims for 1.5 m; 0.6 m to 2.0 m allowed                                                                                       | Past 2.0 m the plan adds a post. Under 0.6 m the wall is refused as too short.                              |
+| Bays in a wall                              | Length divided by 1.5, rounded to the nearest whole number (halves up), at least one; one more if any bay would exceed 2.0 m | [Worked examples](../../features/construction/parts-and-materials.md#sizes-and-bays)                        |
+| Wall height, one story                      | 1.0 m to 3.5 m; 2.4 m unless changed                                                                                         | Taller needs another story or a second row of wall sections.                                                |
+| Solid wall section                          | 0.6 m to 2.0 m long, up to 1.2 m high                                                                                        | A 2.4 m wall is two rows.                                                                                   |
+| Doorway                                     | At least 0.9 m wide and 2.1 m high                                                                                           | Smaller is a window or gap, not a door.                                                                     |
+| Gateway                                     | Up to 3.0 m wide, framed in timber or arched in stone                                                                        | Wider needs a post or pier in the middle.                                                                   |
+| Opening a person can climb through          | At least 0.5 m by 0.6 m                                                                                                      | Smaller lets through light, sound, air and small things.                                                    |
+| Wall, fence or sill a person can climb over | Up to 1.5 m, as with a [ditch](#site-work)                                                                                   | Higher ones close a space, so it needs [a way out](../../features/construction/building-work.md#a-way-out). |
+| Drop that hurts nobody                      | Up to 1.5 m                                                                                                                  | An opening above a longer drop is not a way out.                                                            |
+| Door or window in a solid wall              | Up to 1.5 m wide, within the length of one section                                                                           | Wider needs a gateway. Over a gap in cob or turf the plan adds a flat stone or a timber beam.               |
+| Roof                                        | 45-degree slope and 0.3 m overhang unless changed                                                                            | Overhang is limited by [reach](#support).                                                                   |
+| Two rooms nearly touching                   | Under 0.6 m apart the plan offers to join them                                                                               | Declining leaves the gap.                                                                                   |
 
 ## Planning
 
@@ -54,15 +57,16 @@ People compare materials by what each is good at. None is an upgrade of another.
 
 ## Support
 
-| Material                    | Longest distance between supports | Longest overhang | What it can carry above it                      |
-| --------------------------- | --------------------------------: | ---------------: | ----------------------------------------------- |
-| Light poles                 |                             2.5 m |            0.5 m | Light coverings only: cloth, hide, reed, thatch |
-| Timber                      |                             5.0 m |            1.0 m | Two more stories and a roof                     |
-| Log wall                    |             – (stands on its own) |            1.0 m | Two more stories and a roof                     |
-| Cob or turf wall            |             – (stands on its own) |             None | Cob: one more story and a roof. Turf: a roof.   |
-| Stone or brick, flat lintel |                             1.5 m |            0.3 m | The wall above it                               |
-| Stone or brick arch         |                             6.0 m |             None | Stone above it, or a road                       |
-| Stone or brick wall         |             – (stands on its own) |            0.3 m | Five more stories and a roof                    |
+| Material                                             | Longest distance between supports | Longest overhang | What it can carry above it                                                                                         |
+| ---------------------------------------------------- | --------------------------------: | ---------------: | ------------------------------------------------------------------------------------------------------------------ |
+| Light poles                                          |                             2.5 m |            0.5 m | Light coverings only (cloth, hide, reed, thatch), and the pole roof frames and wattle gable panels of a light roof |
+| Timber                                               |                             5.0 m |            1.0 m | Two more stories and a roof                                                                                        |
+| Roof coverings of any kind, and floor or deck boards |                             2.0 m |            0.3 m | A roof covering carries nothing. Boards carry people and goods.                                                    |
+| Log wall                                             |             – (stands on its own) |            1.0 m | Two more stories and a roof                                                                                        |
+| Cob or turf wall                                     |             – (stands on its own) |             None | Cob: one more story and a roof. Turf: a roof.                                                                      |
+| Stone or brick, flat lintel                          |                             1.5 m |            0.3 m | The wall above it                                                                                                  |
+| Stone or brick arch                                  |                             6.0 m |             None | Stone above it, or a road                                                                                          |
+| Stone or brick wall                                  |             – (stands on its own) |            0.3 m | Five more stories and a roof                                                                                       |
 
 A part that loses what holds it creaks and sags at once and falls after **5 seconds** unless it is propped or held again. **Three quarters** of its materials remain where it fell. What this means in play is in [holding up](../../features/construction/support-and-collapse.md).
 
@@ -79,7 +83,11 @@ A part that loses what holds it creaks and sags at once and falls after **5 seco
 | One solid wall section                              |                 6 s |
 | One flight of stairs                                |                 6 s |
 | One bay of scaffolding, up or down                  |                 2 s |
-| One footing, or one length of fence                 |                 4 s |
+| One footing, or one length of fence or railing      |                 4 s |
+| One gate, hatch or ladder                           |                 4 s |
+| One pier or arch section                            |                 6 s |
+| One deck section                                    |                 3 s |
+| One lock, bar, prop or smoke hole                   |                 3 s |
 | One hearth, or one section of chimney               |                 6 s |
 | A single post, beam or panel fitted by itself       |                 3 s |
 
@@ -94,6 +102,8 @@ A part that loses what holds it creaks and sags at once and falls after **5 seco
 | Waiting for someone or something in the way                                                   | 10 s, then the step stops                                                                                                                                |
 | Taking back a part you fitted yourself                                                        | Within 10 minutes, whoever else may take parts down                                                                                                      |
 | Reminder that scaffolding is still up                                                         | One real hour after the work is done                                                                                                                     |
+
+Cutting a part to size belongs to the step that fits it and adds no time. A kind of part missing from this table takes as long as the listed kind that does the same job.
 
 A stone section really weighs far more than one person can carry. Counting it as one load is deliberate: it keeps stone the heavier choice (a cottage-sized stone wall is 24 loads against four in wattle) without making it a day's hauling. There is no limit today on what a person can carry, so every load here depends on [CON-N03](../../features/construction/README.md#needs-design).
 
@@ -128,29 +138,36 @@ Tools: poles, cloth, thatch, wattle and turf need only the cutting tool people a
 
 Time for **one person with the right tool** to take a part from Intact to Broken:
 
-| Part                                                        | Time       | Right tool           |
-| ----------------------------------------------------------- | ---------- | -------------------- |
-| Cloth or hide                                               | 3 s        | Any cutting edge     |
-| Shutter, barred from inside                                 | 30 s       | Axe                  |
-| Wattle panel, thatch roof section, light pole               | 45 s       | Any cutting edge     |
-| Plank door, not barred; shingle, tile or slate roof section | 60 s       | Axe; hammer for tile |
-| Plank panel or floor section                                | 90 s       | Axe                  |
-| Plank door, barred; turf section                            | 2 min      | Axe; pick or spade   |
-| Cob section                                                 | 2 min 30 s | Hammer or pick       |
-| Log section; timber post, beam or roof frame                | 3 min      | Axe                  |
-| Iron-bound door, not barred                                 | 4 min      | Axe                  |
-| Iron-bound door, barred                                     | 5 min      | Axe                  |
-| Stone or brick wall section                                 | 5 min      | Hammer or pick       |
-| Stone or brick pier or arch section                         | 8 min      | Hammer or pick       |
+| Part                                                                | Time                                                                    | Right tool           |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------- |
+| Cloth or hide                                                       | 3 s                                                                     | Any cutting edge     |
+| Shutter, barred from inside                                         | 30 s                                                                    | Axe                  |
+| Wattle panel, thatch roof section, light pole                       | 45 s                                                                    | Any cutting edge     |
+| Plank door, not barred; shingle, tile or slate roof section         | 60 s                                                                    | Axe; hammer for tile |
+| Plank panel or floor section                                        | 90 s                                                                    | Axe                  |
+| Plank door, barred; turf section                                    | 2 min                                                                   | Axe; pick or spade   |
+| Cob section                                                         | 2 min 30 s                                                              | Hammer or pick       |
+| Log section; timber post, beam or roof frame                        | 3 min                                                                   | Axe                  |
+| Iron-bound door, not barred                                         | 4 min                                                                   | Axe                  |
+| Iron-bound door, barred                                             | 5 min                                                                   | Axe                  |
+| Stone or brick wall section                                         | 5 min                                                                   | Hammer or pick       |
+| Stone or brick pier or arch section                                 | 8 min                                                                   | Hammer or pick       |
+| Half-height or lattice panel, gable panel, length of fence, railing | As a full panel of the same material: wattle or poles 45 s, planks 90 s | As that panel        |
+| Gate or hatch                                                       | As a door of the same material                                          | Axe                  |
+| Stairs, ladder, deck section                                        | Poles 45 s, timber or planks 90 s; stone steps 5 min                    | As that material     |
+| Prop, scaffold bay                                                  | 45 s                                                                    | Any cutting edge     |
+| Footing, pad, hearth, chimney section                               | As a wall section of the same material                                  | Hammer or pick       |
+| Lock or bar                                                         | Not struck by itself. It goes with its door, gate or shutter.           | –                    |
 
 - **The wrong tool, or a weapon:** twice as long, and a weapon used this way wears.
 - **Bare hands:** cloth, thatch and wattle only, three times as long. Arrows, thrown stones and bites do nothing to a building.
 - **Two people on one part:** two thirds of the time. A third person can't help with that part but can start on another.
+- **Someone shut in behind a locked or barred door** forces it from inside in that door's ordinary time, even by hand.
 - **Someone with no way out at all:** the weakest part around them gives within 60 s, whatever it is made of, even by hand.
 - **What remains:** three quarters of the part's materials lie at the break.
 - **Condition:** Damaged from the first real harm; Nearly broken with a quarter or less left.
 - **Repair:** an eighth of a new part's materials when Damaged, a quarter when Nearly broken. Breaking a part and fitting a new one loses a quarter as well, so nobody saves anything by smashing what could be mended.
-- **A bar inside** adds 1 minute to a door's time.
+- **A bar** adds 1 minute to a door's time. A lock adds nothing: a door that is locked but not barred takes the unbarred time.
 
 **Noise.** Breaking wood can be noticed to about 60 m outdoors by day and breaking stone to about 100 m. Breaking in wakes people asleep in the same building and may wake neighbors in range. Neither is true yet. Today no sound wakes a sleeper, and the [selected impact sounds](physical-sound.md#other-selected-producers) are not installed and would make a blow on wood about as loud as talking, noticeable to about 40 m. [CON-N18](../../features/construction/README.md#needs-design) owns closing that gap. It also owes the distances at night, the noise of cutting cloth and thatch, and how much sound each building material takes away.
 
@@ -158,24 +175,26 @@ Time for **one person with the right tool** to take a part from Intact to Broken
 
 ## Protection and neighbors
 
-| Choice                                                   | This world                                                                                                                                                                                                                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Who can break parts                                      | **Open:** anyone, at any time, including while the owner is away. Whether lone homes need more is [CON-Q01](../../features/construction/README.md#open-questions).                                                                                                       |
-| What people are told before joining and before building  | "Buildings here can be damaged while this world is running, even while you are away."                                                                                                                                                                                    |
-| New parts on or near a building someone else looks after | Not onto it or within 1 m without a caretaker's agreement. Raised soil counts too. Anyone may prop, repair, put out a fire or clear rubble. [CON-Q04](../../features/construction/README.md#open-questions)                                                              |
-| Kept-clear places                                        | Main roads and the bridges they cross: a way 3 m wide and 3.5 m high. The only bridge to someone else's home. Each lived-in building: one way out 1.5 m wide to open ground. Also shared doors, springs, shared fires, graves, arrival places and marked resource spots. |
-| Careful taking down at building pace                     | Caretakers and people they allow. Anyone else has to force the part.                                                                                                                                                                                                     |
-| If a world chooses **Safe while away**                   | Starts 10 minutes after the last person who [counts](../../features/construction/damage-and-protection.md#protection-settings) goes away, never during a break-in or within 10 minutes after one                                                                         |
-| If a world chooses **One way in**                        | One opening for each building in any 24 real hours while everyone who [counts](../../features/construction/damage-and-protection.md#protection-settings) is away; nothing load-bearing                                                                                   |
-| Custom among the people here                             | They don't move into or strip a home only because its owner is away.                                                                                                                                                                                                     |
+| Choice                                                                          | This world                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who can break parts                                                             | **Open:** anyone, at any time, including while the owner is away. Whether lone homes need more is [CON-Q01](../../features/construction/README.md#open-questions).                                                                                                                                                |
+| What people are told before joining and before building                         | "Buildings here can be damaged while this world is running, even while you are away."                                                                                                                                                                                                                             |
+| New parts on or near a building someone else looks after                        | Not onto it without a caretaker's agreement, and not within 1 m if it has a roof or closes in a space. Raised soil counts too. Anyone may prop, repair, put out a fire or clear rubble. [CON-Q04](../../features/construction/README.md#open-questions)                                                           |
+| Kept-clear places                                                               | Main roads and the bridges they cross: a way 3 m wide and 3.5 m high. The only bridge to someone else's home, if the home was there first. Each lived-in building: one way out 1.5 m wide to open ground. Also shared doors, springs, shared fires, graves, arrival places and marked resource spots.             |
+| Who [lives in](../../features/construction/rooms-and-living.md#home) a building | Starts after sleeping there on three of any seven nights in a row, with a caretaker's agreement. In an unkept building the sleeping is enough. Ends after 30 nights without sleeping there, or 90 real days out of the world. Nights when that person was out of the world are left out of the first two numbers. |
+| Careful taking down at building pace                                            | Caretakers and people they allow. Anyone else has to force the part.                                                                                                                                                                                                                                              |
+| If a world chooses **Safe while away**                                          | Starts 10 minutes after the last person who [counts](../../features/construction/damage-and-protection.md#protection-settings) goes away, never during a break-in or within 10 minutes after one                                                                                                                  |
+| If a world chooses **One way in**                                               | One opening for each building in any 24 real hours while everyone who [counts](../../features/construction/damage-and-protection.md#protection-settings) is away; nothing load-bearing                                                                                                                            |
+| Custom among the people here                                                    | They don't move into or strip a home only because its owner is away.                                                                                                                                                                                                                                              |
 
 ## Long absence
 
 | Rule                                                | Value                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Wear, decay, rent or upkeep                         | None, however long someone is away                                                                                                                                                                                                                                                                        |
-| A plan nobody has opened                            | After 90 real days it moves to its owner's saved designs. Nothing real is touched.                                                                                                                                                                                                                        |
+| A plan with nothing built that nobody has opened    | After 90 real days it moves to the saved designs of everyone who looks after it. A building's plan never moves.                                                                                                                                                                                           |
 | A stray scatter of unfinished parts                 | Fewer than 10 parts that cover and enclose nothing, untouched for 14 real days, become [unkept](../../features/construction/homes-and-settlements.md#unkept-buildings)                                                                                                                                    |
+| A building whose last caretaker, an NPC, has died   | Offered to their household and heirs for 14 real days. If nobody accepts, it is unkept.                                                                                                                                                                                                                   |
 | A home whose owner never returns                    | **Undecided.** Nothing happens to it. The [proposal](../../features/construction/homes-and-settlements.md#a-home-whose-owner-never-returns) uses 90 real days unused, then 14 real days' notice, and only when someone asks for the site. [CON-Q02](../../features/construction/README.md#open-questions) |
 | What a building remembers for **Rebuild as it was** | Its last three whole states                                                                                                                                                                                                                                                                               |
 | Notice before this world's building rules change    | At least 14 real days. A change that makes buildings easier to damage reaches a building once one of its caretakers has been told, or after 90 real days.                                                                                                                                                 |
@@ -189,7 +208,7 @@ Everyone can build with light poles, cloth and hide, thatch, wattle and daub, tu
 
 - **Falling parts hurt nobody and trap nobody**, timber and stone included, until [CON-Q03](../../features/construction/README.md#open-questions) is decided. The proposal is that parts of any material except cloth, hide, thatch, wattle and poles may injure someone underneath after the warning, never fatally for a healthy person.
 - Someone standing on a floor or deck that breaks no more than 1.5 m above the ground comes down with it and is unhurt. There is no rule yet for a higher one. Walkable upper floors, balconies, scaffolding and bridges wait for it ([CON-N19](../../features/construction/README.md#needs-design)).
-- A person who has left the world can't be hurt, moved, robbed or walled in. They come back where they were, or at the nearest free spot outside if something now stands there.
+- A person who has left the world can't be hurt, moved, robbed or walled in. They take up no space and block no work meanwhile. They come back where they were. If something now stands there, if the space has been closed with no way out, or if it is inside someone else's building where they have no right to stay, they come back at the [nearest free spot outside](../../features/construction/damage-and-protection.md#building-used-to-harm-others).
 - Being at home gives no healing, comfort score or protection. Being without one costs nothing.
 
 ## What replaces the light camp's values
