@@ -222,6 +222,14 @@ Copy what the subject needs into the brief's **Look** block:
 
 If the request conflicts with the current direction, do the independent preparation and ask Mike which applies before generating; a deliberate exception for one study does not change the direction. Never write a new style rule into these workflow pages; record accepted direction changes in the art-direction owner.
 
+### Scripted steps
+
+Document each script beside the step it performs. Link the source or preserved recipe and name the choices it controls. Include any downstream step that overrides them and how to tell which result reached the viewer. The [landscape build](../unreal/landscapes.md#match-the-build-before-comparing) illustrates this for public and private tree models.
+
+Trace new or revised principles through commands, presets, script defaults and the code that uses the output. When a tool changes, check it against the governing principle. Update affected tools and instructions together. If a fix falls outside the request, flag the mismatch and identify the stale command so it cannot be mistaken for the current recipe.
+
+Before rerunning a step, check what the script actually does, including hard-coded choices, against the current brief and principles. Verify the selected inputs and effective settings. For production revisions, rebuild from the first affected step and compare with the retained result in the intended viewer or game.
+
 ## 4. The seven stages
 
 Each stage lists what to do, what it produces, how to check it, and where it stops. Skip stages the request does not need: a supplied character sheet skips Explore; a focused edit may need only Make, Check and Preserve. The stages below are the full path. On the [simple path](#quality-the-simple-and-full-paths), a model or animation request takes the [prototype path](#prototype-path) instead of the full Finish and Check. At either quality, fix the defects that prevent the requested use or quality at their source, and record the rest. The [step options](#step-options), [what supplied material skips](#what-supplied-material-skips) and [what no option removes](#what-no-option-removes) say what can be skipped, shortened or delegated, and what cannot. The route-specific detail lives in [3D models](3d-models.md) for props, characters and creatures and in [production](production.md) for everything else; the tools for each stage are in [tools](tools.md#default-roster).
@@ -281,7 +289,7 @@ Produce candidates by the chosen route: generate 3D candidates, compose library 
 
 ### Stage 5 — Finish
 
-Bring the picked candidate to the consumer's contract: clean, scale, separate parts, materials per the look's production notes, rig, animate, export. Follow [3D models](3d-models.md#step-7--clean-and-normalize-in-blender) or the matching [production recipe](production.md#3-finish-the-relevant-asset-types) at the requested quality; "polish/finalize" of a selected prototype follows the [finalize path](production.md#polish-or-finalize-a-selected-model). Fix the source, not the export; repeatable fixes go in a script beside the work.
+Bring the picked candidate to the consumer's contract: clean, scale, separate parts, materials per the look's production notes, rig, animate, export. Follow [3D models](3d-models.md#step-7--clean-and-normalize-in-blender) or the matching [production recipe](production.md#3-finish-the-relevant-asset-types) at the requested quality; "polish/finalize" of a selected prototype follows the [finalize path](production.md#polish-or-finalize-a-selected-model). Fix the source, not the export; repeatable fixes go in a [script beside the work](#scripted-steps).
 
 **Produces:** finished revisions `f01…` with their editable sources.
 

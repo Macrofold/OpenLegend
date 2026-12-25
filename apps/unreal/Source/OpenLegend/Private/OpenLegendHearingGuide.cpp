@@ -75,10 +75,8 @@ void AOpenLegendScene::DrawHearingGuide()
     {
         const double Angle = double(I)*UE_DOUBLE_TWO_PI/Samples;
         const FVector2D Bearing(FMath::Cos(Angle),FMath::Sin(Angle));
-        const double Limit = FMath::Min(Facts.Radii.GetMax(),Floor.DistanceToEdge(Facts.Foot,Bearing));
-        FVector End = Facts.Foot + FVector(Bearing.X,0,Bearing.Y)*Limit;
-        End.Y = Floor.HeightAt(End);
-        const FVector Ray = End-Facts.Foot;
+        const auto Ground = GuideRay(Floor, Facts.Foot, Bearing, Facts.Radii.GetMax());
+        const FVector Ray = Ground.End-Facts.Foot;
         const double Length = Ray.Length();
         FVector Ranges = Facts.Radii.ComponentMin(FVector(Length));
         if (I < Samples && Length > UE_SMALL_NUMBER)
@@ -101,7 +99,8 @@ void AOpenLegendScene::DrawHearingGuide()
         for (int32 Band = 0; Band < 3; ++Band)
         {
             if (Facts.Radii[Band] <= 0) continue;
-            const FVector P = I==Samples ? First[Band] : ToScene(Facts.Foot+Ray.GetSafeNormal()*Ranges[Band])+FVector(0,0,3.5);
+            const FVector P = I == Samples ? First[Band] :
+                ToScene(Ground.Project(Facts.Foot + Ray.GetSafeNormal() * Ranges[Band])) + FVector(0,0,3.5);
             if (I == 0) First[Band] = P;
             else Lines.Emplace(Previous[Band],FMath::Lerp(Previous[Band],P,.72),FLinearColor(.91f,.71f,.35f),-1.f,1.5f,SDPG_World);
             Previous[Band] = P;

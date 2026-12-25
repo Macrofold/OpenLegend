@@ -130,6 +130,7 @@ Focused current-format and movement evidence now covers an actually visible fall
 - [ ] Run ordinary Main journeys with food, camp, people and danger; distinguish authored test setups from natural encounters.
 - [ ] Observe avoidance, unscripted meetings, legitimate refusal, fights/retreat and actual continuing consequences across suitable sessions.
 - [ ] Observe early/later prey feeding, actual pack separation/regrouping, finite-food depletion and readable human response to moving bites. Do not claim successful hunting or fair danger from paper speed arithmetic alone.
+- [ ] Resolve [crowding at shared feeding sites](../../art-direction/studies/2026-12-19-wildlife-motion/README.md#development-playtest). Follow animals blocked on both approaches through a meal or starvation. Check for overlap, repeated failed trips and indefinite blockage. Verify bear defense during a meal at an occupied site.
 - [ ] Feed findings into FPV; retain missing behavior/pacing/player evidence explicitly.
 
 **Exit:** named build and full-path evidence support the selected behavior, with costs, interventions and unrun coverage. Fun and wanted return require real player observations; no encounter quota or forced outcome closes this task.

@@ -10,7 +10,9 @@ use crate::reception::{SightBatch, SightResults, vision_parameters};
 use crate::simulation::PhysicalState;
 use crate::state::{Entity, FundedForaging, SurfacePoint};
 use crate::values::AttributeValue;
-use crate::worlds::base_foraging::{FoodSighting, foraging_night, perceive_food};
+use crate::worlds::base_foraging::{
+    FoodSighting, OccupiedRoutinePlaces, foraging_night, perceive_food,
+};
 use std::mem::size_of;
 
 mod pack;
@@ -164,6 +166,13 @@ fn operator(
     Ok((animal, forage))
 }
 
+// A home that doubles as a food destination still gets ordinary meal selection.
+fn returning_home(state: &ForagingContinuation) -> bool {
+    state.mode == ForagingMode::Routine
+        && state.destination.as_ref() == Some(&state.home)
+        && !state.anchors.contains(&state.home)
+}
+
 impl ForageChoice {
     pub(crate) fn prepare(
         core: &mut crate::execution::CoreMutation<'_>,
@@ -192,7 +201,16 @@ impl ForageChoice {
             .profile;
         let actor = animal.actor.as_ref().ok_or(ExecutionError::MissingActor)?;
         let action = actor.action.as_ref();
-        if action.is_some_and(|action| {
+        // A trip home ends in rest. Immediately chasing the same visible
+        // meal again can turn a blocked approach into a shuttle.
+        let arrived_home = action.is_none()
+            && returning_home(forage)
+            && animal.world_support().is_some_and(|(point, surface)| {
+                surface == forage.home.surface_id
+                    && crate::spatial::distance(point, forage.home.point())
+                        <= installed.retained.item_handling_read.reach
+            });
+        if arrived_home || action.is_some_and(|action| {
             forage
                 .work
                 .as_ref()
@@ -200,6 +218,7 @@ impl ForageChoice {
         }) {
             replace(core, handle, budget, |state| {
                 state.work = None;
+                state.destination = None;
                 state.mode = ForagingMode::Resting;
                 state.review_at = at + profile.routine.choice_game_seconds;
             })?;
@@ -222,6 +241,7 @@ impl ForageChoice {
                 .ok_or(ExecutionError::Capacity)?,
         )?;
         let mut ids = Vec::with_capacity(count);
+        let reach = installed.retained.item_handling_read.reach;
         for (id, subject) in bodies.candidates(origin, vision.radius) {
             let target = core
                 .state
@@ -232,6 +252,13 @@ impl ForageChoice {
             if id != animal.id
                 && (super::feeding::source_candidate(core.state, target)
                     || pack::sight_candidate(profile, forage, target)
+                    || (action.is_none() && {
+                        // This is only a detector candidate. No unobserved
+                        // occupant can exclude a routine destination.
+                        let mut occupied = OccupiedRoutinePlaces::default();
+                        occupied.mark_occupied(forage, target, reach);
+                        occupied.any()
+                    })
                     || forage
                         .anchor_food
                         .iter()
@@ -407,6 +434,13 @@ impl ForageChoice {
             .meters
             .charge(&[(WorkUnit::Candidates, count as u64)])?;
         let mut seen = Vec::with_capacity(count);
+        let mut occupied = OccupiedRoutinePlaces::default();
+        let action = animal
+            .actor
+            .as_ref()
+            .ok_or(ExecutionError::MissingActor)?
+            .action
+            .as_ref();
         for id in rated {
             let subject = core
                 .state
@@ -417,6 +451,9 @@ impl ForageChoice {
             let position = subject
                 .world_position()
                 .ok_or(ExecutionError::InvalidPosition)?;
+            if action.is_none() {
+                occupied.mark_occupied(before, subject, reach);
+            }
             let needed = hungry
                 || before
                     .anchors
@@ -456,12 +493,6 @@ impl ForageChoice {
                 item_id: meal.as_ref().and_then(|meal| meal.source.item_id()),
             });
         }
-        let action = animal
-            .actor
-            .as_ref()
-            .ok_or(ExecutionError::MissingActor)?
-            .action
-            .as_ref();
         let mut next = Box::new(before.clone());
         if action.is_none()
             && next.work.as_ref().is_none_or(|work| {
@@ -515,17 +546,21 @@ impl ForageChoice {
         } else {
             None
         };
-        let decision = if let Some((id, item)) = food {
+        let decision = if let Some((id, item, position)) = food {
             let allowance = budget.reserve(id.len() + item.map_or(0, str::len))?;
             let target = id.to_owned();
             let item = item.map(str::to_owned);
             next.mode = ForagingMode::Feeding;
+            // Remember the familiar place for one blocked review. The actual
+            // feeding action still selects its own reachable approach.
+            next.destination = next.anchors.iter()
+                .find(|point| crate::spatial::distance(point.point(), position) <= reach)
+                .cloned();
             if next.work.as_ref().is_some_and(|work| work.kind == ForagingWorkKind::Hunt) {
                 let _name = budget.reserve(animal.id.len())?;
                 let actor = animal.id.clone();
                 stop_owned_action(&mut core.physical(), &actor)?;
                 next.work = None;
-                next.destination = None;
                 next.proposal = None;
                 if let Some(rules) = &profile.hunt {
                     next.reconsider_at = Some(at + rules.pursuit.reconsider_after_game_seconds);
@@ -537,10 +572,11 @@ impl ForageChoice {
             regroup.intention()
         } else if action.is_none() {
             next.review_at = at + profile.routine.choice_game_seconds;
-            let anchors = profile.routine_choices(&next, here, hungry, night, reach);
+            let anchors = profile.routine_choices(&next, here, hungry, night, reach, &occupied);
             let count = anchors.iter().flatten().count();
             if count == 0 {
                 next.mode = ForagingMode::Resting;
+                next.destination = None;
                 None
             } else {
                 let pick = if count == 1 {
@@ -785,8 +821,11 @@ pub(crate) fn lost_sight(
 }
 
 fn block(next: &mut ForagingContinuation, review: f64) {
+    // Preserve the ordinary review deadline if even the way home is blocked.
+    // Otherwise two failed approaches can send the animal back and forth.
+    let home = returning_home(next);
     next.mode = ForagingMode::Blocked;
-    next.review_at = review;
+    next.review_at = if home { next.review_at.max(review) } else { review };
     if next.work.as_ref().is_some_and(|work| {
         !matches!(
             work.kind,

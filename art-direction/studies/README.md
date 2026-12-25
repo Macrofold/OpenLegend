@@ -4,6 +4,10 @@
 
 For new studies, use the [art workflow](../../docs/production-workflows/art-flows/README.md), its [naming conventions](../../docs/production-workflows/art-flows/README.md#7-working-files-ids-and-records) and [record/handoff outline](../../docs/production-workflows/art-flows/study-record.md). The [UI surface-language brief](ui-surface-language/brief.md) defines the requested border, panel and connector exploration. The [October 25 Higgsfield UI material-language study](2026-10-25-ui-material-language-higgsfield/README.md) holds sixteen rounds (12 material directions, Gildmoss variations, five rounds of one-off corner HUDs, and procedural panel glass with its cracks, stone, grain, light, bezel and colour) and the resulting production package, all archived privately.
 
+**Woodland animals (2026-12-19)** — [Fab candidates, movement and combat cues](2026-12-19-wildlife-motion/README.md) for Main and the diagnostic bird.
+
+**Main on foot (2026-12-17)** — [Outdoor scene, references and verification](2026-12-17-main-outdoors/README.md) for the installed Unreal player.
+
 **Peacock foundation review (2026-11-11):** the [independent anatomy control proof](2026-11-11-peacock-muscle-definition/README.md) evaluates definition, muscle mass, one fuller build and one premade shirt in the shared game actor. The [measured anatomy correction](2026-11-11-peacock-anatomy-correction/README.md) joins the selected face and tall body. The [Meshy-to-MetaHuman comparison](2026-11-11-peacock-meshy-conform/README.md) retains the raw geometry, native fits and prior sculpt control. The [earlier rejected likeness study](2026-11-11-peacock-metahuman-proof/README.md) retains its modular outfit and motion evidence.
 
 **Jessa Cairn donor study (2026-11-11):** the [body and bald head sources](2026-11-11-jessa-meshy-body/README.md) use the selected concept, fitted linen reference and separate Meshy reconstruction. The clay comparisons show which wrap relief still needs exclusion during the canonical fit. The study is saved locally.

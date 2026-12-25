@@ -259,11 +259,11 @@ Retain per-request complexity/atomicity and staged execution; no demonstrated be
 
 ### E06
 
-**P3. Later authored geography: current map/navigation extent is exceeded.** Map/path admission fails; current ordinary movement does not require larger world extents.
+**P3. Regional geography.** Main and the 3× sample fit. [South Ridge at seed 73](../../art-direction/studies/2026-12-17-main-outdoors/south-ridge.md#route-and-comparison) uses 12,263 of 12,288 public scenery records. The planned [10× sample](../worlds/base/landscape.md#regional-development-sample) exceeds the 256-cell limit on both axes.
 
-Expand world extents/map detail/navigation envelopes together after measuring representative larger maps; preserve explicit budget failure.
+Replace global quotas with justified protections at the work they bound. Measure representative larger maps and preserve explicit budget failure.
 
-Small independent geometry bounds can obstruct regional-world growth; avoid guessing a larger constant without navigation evidence. [LA136](../limits/spatial.md#la136), [LA137](../limits/spatial.md#la137), [LA138](../limits/spatial.md#la138), [LA139](../limits/spatial.md#la139), [LA141](../limits/spatial.md#la141), [SP01–SP03](../limits/spatial.md#sp01) · [Work](spatial-world.md)
+Follow the [spatial inventory](../limits/spatial.md#scaling-playable-landscapes) for LA136–139, LA141, SP01–03, SP07 and SP10, including separate plot and navigation bounds. [SW20](spatial-world.md#sw20--playable-procedural-landscapes) owns delivery.
 
 ## Remaining historical assessments
 

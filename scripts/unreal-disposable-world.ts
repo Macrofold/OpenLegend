@@ -26,6 +26,7 @@ import {
   baseWorldInitialConstructionSeeds,
   NPC_ID,
   PLAYER_ID,
+  RIDGE_OPENING,
 } from '../packages/domain/src/worlds/base/world.js';
 import {
   buildBaseMainWorld,
@@ -42,7 +43,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [output, languagePath, mode, receiptPath, controlActor, ...rest] = process.argv.slice(2);
 const combat = mode === '--combat-fit-receipt';
 const restrictedCamp = mode === '--restricted-camp';
-const main = mode === '--main' || restrictedCamp || combat;
+const main = mode === '--main' || mode === '--ridge' || restrictedCamp || combat;
 if (
   !output ||
   !languagePath ||
@@ -51,7 +52,7 @@ if (
   (combat ? !receiptPath : receiptPath !== undefined)
 )
   throw new Error(
-    'Usage: pnpm exec tsx scripts/unreal-disposable-world.ts NEW_DIRECTORY LANGUAGE_DIRECTORY [--main | --restricted-camp | --combat-fit-receipt PACKAGED_RECEIPT [CONTROL_ACTOR_ID]]',
+    'Usage: pnpm exec tsx scripts/unreal-disposable-world.ts NEW_DIRECTORY LANGUAGE_DIRECTORY [--main | --ridge | --restricted-camp | --combat-fit-receipt PACKAGED_RECEIPT [CONTROL_ACTOR_ID]]',
   );
 const parent = await realpath(dirname(resolve(output)));
 const run = join(parent, basename(resolve(output)));
@@ -118,6 +119,7 @@ try {
     ? buildBaseMainWorld(
         createBaseMainWorldCandidate({ worldId, ids: { player: PLAYER_ID, resident: NPC_ID } }),
         accounts,
+        mode === '--ridge' ? RIDGE_OPENING : undefined,
       )
     : undefined;
   const world = mainOpening?.world ?? createBaseNativeProofWorld(accounts, worldId);

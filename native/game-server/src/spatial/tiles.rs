@@ -252,6 +252,9 @@ pub(super) fn subdivide(
                 &polygon,
                 [sheet.min_x, sheet.max_x, sheet.min_z, sheet.max_z],
             );
+            if let Some(plane) = sheet.diagonal() {
+                top = super::scene::clip_diagonal(&top, plane);
+            }
             if signed_area(&top).abs() <= f64::EPSILON {
                 continue;
             }

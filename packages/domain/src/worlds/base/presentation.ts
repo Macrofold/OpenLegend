@@ -6,6 +6,7 @@ import type { ItemInstance, WorldState } from '../../types.js';
 import { prepareManufactureChoices } from '../../manufacture.js';
 import type { AssemblyFamily } from '../../assembly-types.js';
 import type { ItemArt } from '../../presentation-art.js';
+import type { MapArtDefinition } from '../../cartography.js';
 
 const targetActionLabels = {
   gather: { label: 'Gathering', lowercase: true },
@@ -211,10 +212,25 @@ export const BASE_WORLD_PRESENTATION: NonNullable<WorldState['presentation']> = 
       headPath: 'apps/client/src/design-system/gildmoss/art/sample-characters/head-mara-reed.png',
     },
   },
-  mapArt: {
-    path: 'apps/client/src/design-system/gildmoss/art/world/base/map-starting-land-parchment.jpg',
-    // Exact full-image extent of the retained map construction, not live terrain sampling.
-    bounds: { minX: -20, minZ: 0, maxX: 148, maxZ: 112 },
+};
+
+// The parchment's fixed image bounds also define the coordinate transform for its marks.
+const STARTING_MAP_BOUNDS = { minX: -20, minZ: 0, maxX: 148, maxZ: 112 };
+
+export function baseMapArt({
+  width,
+  height,
+}: Pick<WorldState['map'], 'width' | 'height'>): MapArtDefinition {
+  const maxX = width - 1;
+  const maxZ = height - 1;
+  const fitsParchment = maxX <= STARTING_MAP_BOUNDS.maxX && maxZ <= STARTING_MAP_BOUNDS.maxZ;
+  return {
+    ...(fitsParchment
+      ? {
+          path: 'apps/client/src/design-system/gildmoss/art/world/base/map-starting-land-parchment.jpg',
+          bounds: { ...STARTING_MAP_BOUNDS },
+        }
+      : { bounds: { minX: 0, minZ: 0, maxX, maxZ } }),
     northDegrees: 0,
     maxMarkers: 500,
     labelCharacters: 40,
@@ -225,8 +241,8 @@ export const BASE_WORLD_PRESENTATION: NonNullable<WorldState['presentation']> = 
       { id: 'star', label: 'Star', icon: 'ui.special' },
       { id: 'warning', label: 'Warning', icon: 'ui.unavailable' },
     ],
-  },
-};
+  };
+}
 
 export const BASE_ACTION_DESCRIPTIONS = {
   gather:

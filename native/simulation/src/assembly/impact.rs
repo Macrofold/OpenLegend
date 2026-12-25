@@ -148,17 +148,18 @@ impl<'a> Target<'a> {
                     (Point { x: bounds.max.x + 2.0 * epsilon, ..centre }, bounds.max.x + clearance, centre.z),
                     (Point { z: bounds.min.z - 2.0 * epsilon, ..centre }, centre.x, bounds.min.z - clearance),
                     (Point { z: bounds.max.z + 2.0 * epsilon, ..centre }, centre.x, bounds.max.z + clearance),
-                ].into_iter().map(move |(point, x, z)| PlacementStance {
-                    point, stance: self.support_point(x, z),
-                })
+                ].into_iter()
+                    .filter(move |&(_, x, z)| self.surface.contains_xz(x, z, epsilon))
+                    .map(move |(point, x, z)| PlacementStance {
+                        point, stance: self.support_point(x, z),
+                    })
             })
     }
 
     fn support_point(&self, x: f64, z: f64) -> SurfacePoint {
         SurfacePoint {
             x, z,
-            y: self.surface.y + (x - self.surface.min_x) * self.surface.slope_x
-                + (z - self.surface.min_z) * self.surface.slope_z,
+            y: self.surface.height_at(x, z),
             surface_id: self.surface.id.clone(),
         }
     }
@@ -167,15 +168,13 @@ impl<'a> Target<'a> {
     /// capacity. Existing geometry bounds choose a site on the same support.
     pub(crate) fn salvage_site(&self) -> Option<SurfacePoint> {
         let footprint = &self.rules.salvage.footprint;
-        let (half_x, half_z) = (footprint.width / 2.0, footprint.length / 2.0);
-        let (min_x, max_x) = (self.surface.min_x + half_x, self.surface.max_x - half_x);
-        let (min_z, max_z) = (self.surface.min_z + half_z, self.surface.max_z - half_z);
-        if min_x > max_x || min_z > max_z {
-            return None;
-        }
         let bounds = &self.solid.bounds;
-        let x = ((bounds.min.x + bounds.max.x) / 2.0).clamp(min_x, max_x);
-        let z = ((bounds.min.z + bounds.max.z) / 2.0).clamp(min_z, max_z);
+        let (x, z) = self.surface.clamp_footprint_center(
+            (bounds.min.x + bounds.max.x) / 2.0,
+            (bounds.min.z + bounds.max.z) / 2.0,
+            footprint.width / 2.0,
+            footprint.length / 2.0,
+        )?;
         Some(self.support_point(x, z))
     }
 }

@@ -1,0 +1,556 @@
+// Material custom node. The normal output is world space even on a rotated
+// prism with no mesh tangents. Use the geometric normal before normal mapping.
+float3 n = normalize(Parameters.TangentToWorld[2]);
+SurfaceNormal = n;
+GroundOcclusion = 1;
+PaintSpecular = .28;
+SurfaceRoughness = .82;
+float3 p = coord.xyz * .01;
+
+if (Finish > .5)
+{
+    // Long grain on uprights, cross boards on the deck. Weather the end of
+    // each board independently, with softened seams at grazing angles.
+    float upright = 1 - smoothstep(.45, .85, abs(n.z));
+    float2 wall = abs(n.x) > abs(n.y) ? p.yz : p.xz;
+    float2 q = lerp(p.xy, wall, upright);
+    if (Finish > 1.5)
+    {
+        float board = q.x * 4.7;
+        float seam = abs(frac(board + .5) - .5);
+        float cut = 1 - smoothstep(.004, .025 + fwidth(board), seam);
+        cut *= 1 - smoothstep(.05, .38, fwidth(board));
+        float index = floor(board);
+        float age = frac(index * .618 + .21);
+        float3 wood = Texture2DSample(grain, grainSampler, q * float2(2.4,.22) + age).rgb;
+        float pores = Texture2DSample(grain, grainSampler, q * float2(7,.83)).b;
+        float knots = wood.b * .33 + pores * .11;
+        float grainPhase = 146 * q.x + knots * 9;
+        float rings = sin(grainPhase) * saturate(1 - fwidth(grainPhase) * .4);
+        SurfaceRoughness = .71 + .17 * wood.b;
+        return (.52 + age * .16 + knots + .055 * rings) *
+            lerp(float3(1.06,.98,.87), float3(.86,1.04,1.17), age) * (1 - .55 * cut);
+    }
+
+    // A common field runs through the rock beds, including across tile joins.
+    // A smoothed bevel normal can project the top scan down a vertical
+    // face. Suppress grazing projections using the actual triangle plane.
+    float3 plane = abs(cross(ddx(p),ddy(p)));
+    plane /= max(length(plane), 1e-9);
+    float3 blend = pow(abs(n) * (.32 + .68 * plane), 4);
+    // At a broken lip the shading normal can point up on a vertical
+    // triangle. Only projections with room for both texture axes survive.
+    if (hill.r < .5) blend = pow(plane * (.55 + .45 * abs(n)), 3);
+    blend /= max(dot(blend, float3(1,1,1)), .001);
+    // Poly Haven Mossy Rock spans three metres. Project on all three
+    // planes so the bedding can turn a corner without a stretched top.
+    float layer = Texture2DSample(grain, grainSampler, (p.xy + p.z) / 4.7).b;
+    // Break the scan's recurring diagonal crack across long faces. Keep all
+    // maps in register and reflect the slope of the second normal with its UV.
+    float scanMix = smoothstep(-.46, .46, sin(dot(p,float3(1.28,-1.46,.78)))
+        + .72 * sin(dot(p,float3(-.79,.52,1.95))) + 1.8 * (layer - .5));
+    float3 stone = 0, relief = 0;
+    float2 arm = 0;
+    [unroll] for (int scan = 0; scan < 2; ++scan)
+    {
+        float3 signUV = scan == 0 ? float3(1,1,1) : float3(-1,-1,1);
+        float3 st = scan == 0 ? p / 3 : signUV * p / 2.19 + float3(.41,.17,.63);
+        float3 w = blend * (scan == 0 ? 1 - scanMix : scanMix);
+        stone += Texture2DSample(CliffColor, CliffColorSampler, st.yz).rgb * w.x
+               + Texture2DSample(CliffColor, CliffColorSampler, st.xz).rgb * w.y
+               + Texture2DSample(CliffColor, CliffColorSampler, st.xy).rgb * w.z;
+        arm += Texture2DSample(CliffArm, CliffArmSampler, st.yz).rg * w.x
+             + Texture2DSample(CliffArm, CliffArmSampler, st.xz).rg * w.y
+             + Texture2DSample(CliffArm, CliffArmSampler, st.xy).rg * w.z;
+        float2 nx = Texture2DSample(CliffNormal, CliffNormalSampler, st.yz).rg * 2 - 1;
+        float2 ny = Texture2DSample(CliffNormal, CliffNormalSampler, st.xz).rg * 2 - 1;
+        float2 nz = Texture2DSample(CliffNormal, CliffNormalSampler, st.xy).rg * 2 - 1;
+        relief += signUV * (float3(0,nx) * w.x + float3(ny.x,0,ny.y) * w.y + float3(nz,0) * w.z);
+    }
+    SurfaceNormal = normalize(n + .78 * (relief - n * dot(n,relief)));
+    float dip = p.z + .022 * p.y + .043 * p.x + .033 * layer;
+    float bedding = sin(dip * 65) * (1 - smoothstep(.3, 2., fwidth(dip) * 65));
+    float lichen = smoothstep(.52, .82, layer + .18 * n.z);
+    GroundOcclusion = arm.x;
+    SurfaceRoughness = lerp(.8,arm.y,.83);
+    // The selected stone tint multiplies the result outside this node.
+    float3 chips = Texture2DSample(grain,grainSampler, p.xy * .58 + p.z * float2(.24,1.4)).rgb;
+    float exposure = smoothstep(.23, .74, .63 * layer + .37 * chips.b);
+    float3 limestone = lerp((7.1 * stone + .17) * float3(1.19,1.04,1.), float3(2.77,2.41,2.27),
+                              .09 + .18 * exposure);
+    // Irregular dipping strata continue across aligned ledges. Use a second
+    // frequency for the finer seams so the wall has no uniform brick course.
+    float strata = abs(frac(2.7*dip + .18*chips.b + .12*sin(dip*5.3)) - .5);
+    float fissure = (1 - smoothstep(.009,.052+fwidth(dip)*1.7,strata)) * (1-smoothstep(.015,.09,fwidth(dip)));
+    float fissureShade = .66 * fissure;
+    // Fractured scars mark their vertices with zero red. Strong beds are
+    // spaced irregularly and die away across joined or weathered faces.
+    // This branch uses the existing outdoor vertex color input.
+    if (hill.r < .5)
+    {
+        // UV.x measures occlusion by the fitted stone above and below.
+        // Suppress unresolved breaks as the face recedes.
+        float contact = saturate(channel.x) * (1 - smoothstep(.024,.14,fwidth(p.z)));
+        fissureShade = contact * (.29 + .16 * layer);
+        GroundOcclusion *= 1 - .22 * contact;
+#ifdef OL_ROCK_JOINTS
+        // Fine grain follows the triangle plane. A broad joint must cross
+        // those edges continuously, or its shadow ends in a dark rectangle.
+        // Use the shared rim normals and keep the scans in world space.
+        float cavity = 0;
+        [unroll] for (int j = 0; j < 2; ++j)
+        {
+            float3 q = j == 0 ? p / float3(2.25,2.25,2.65) + .31 :
+                p / float3(-3.48,-3.48,4.1) + float3(.43,.14,.07);
+            // Scans have cut edges. Feather each pair of axes independently
+            // into the continuous limestone underneath, before wrapping.
+            float3 edge = smoothstep(.01,.12,.5 - abs(frac(q) - .5));
+            float3 w = n * n * edge.yxx * edge.zzy;
+            float3 shade = RockJoints.Sample(grainSampler,q.yz).rgb * w.x
+                         + RockJoints.Sample(grainSampler,q.xz).rgb * w.y
+                         + RockJoints.Sample(grainSampler,q.xy).rgb * w.z;
+            // The bedded faces (RG) carry the recesses. The long upright
+            // breaks in Coastal Cliff (B) already shape the wall itself.
+            float joint = j == 0 ? shade.r : lerp(shade.g,shade.b,.22);
+            cavity = max(cavity, smoothstep(.33,.94,joint));
+        }
+        limestone *= 1 - .78 * cavity;
+        GroundOcclusion *= 1 - .47 * cavity;
+#endif
+        SurfaceNormal = normalize(SurfaceNormal + .24 * (relief - n * dot(n,relief)));
+        bedding = 0;
+        // Match the broken, cooler interior in the exposed falls. Green
+        // growth survives on catches facing up, not the fresh joint face.
+        float fresh = (1 - smoothstep(.22,.83,n.z)) * (.6 + .4 * chips.b);
+        lichen *= 1 - fresh;
+        limestone = lerp(limestone, dot(limestone,float3(.21,.72,.07)) *
+            float3(.82,.83,.87), .82 * fresh);
+        // Broken patches of weathered stone carry over the lip. A uniformly
+        // pale top picks out every support square when viewed from above.
+        float weather = smoothstep(.24,.69,.58 * layer + .42 * chips.g);
+        limestone *= (.74 + .34 * chips.r + .16 * layer - .25 * fissureShade) *
+            (1 - smoothstep(.34,.91,n.z) * (.13 + .39 * weather));
+    }
+    float rain = Texture2DSample(grain,grainSampler,float2(.52*p.x+.74*p.y,.067*p.z)).b;
+    limestone *= (.62+.67*rain) * (1 - fissureShade*(1-abs(n.z)));
+    // A cliff on a ridge weathers from its own foot, even well above water.
+    float foot = hill.b < .5 ? 1.25 * hill.g : p.z;
+    float dry = smoothstep(.03,.90,foot+.42*(chips.b-.5)+.26*(rain-.5));
+    GroundOcclusion *= lerp(.74,1.,dry);
+    return limestone * lerp(float3(1,1,1), float3(.72,.83,.57), lichen * .64) *
+           (.54 + .62 * layer + .085 * bedding) *
+           lerp(float3(.48,.55,.41),float3(1,1,1),dry);
+}
+
+// Unreal X is map Z, Unreal Y is minus map X. Integer metres are cell centres.
+float2 m = float2(p.x, -p.y);
+float2 dims = max(float2(MapHeight, MapWidth), 1);
+float2 uv = (m + .5) / dims;
+float3 base = Texture2DSampleLevel(TileColors, TileColorsSampler, uv, 0).rgb;
+if (max(PaintGround, BorderGrass) < .5) return base;
+// Curve the broad cover independently of the fine scans. Otherwise the
+// corners of the noise lattice line up with the two-metre grass and loam.
+const float2x2 turfAxis = float2x2(.8944,-.4472,.4472,.8944);
+const float2x2 soilAxis = float2x2(.8,.6,-.6,.8);
+float2 turfCoord = mul(turfAxis,m);
+float2 oblique = mul(soilAxis,m);
+float2 sweep = sin(float2(.64*oblique.y,.83*oblique.x) + .53*sin(.96*turfCoord));
+float3 variation = Texture2DSample(grain, grainSampler, (turfCoord + .82*sweep) / 14.3 + .31).rgb;
+float drift = Texture2DSample(grain, grainSampler, (oblique - .66*sweep) / 8.7).b;
+float2 bend = float2(drift,variation.b) - .5;
+
+// Keep the long bends above, but never wrap a small grain tile across the
+// ground. Each simplex corner gets a direction from its full signed address.
+// Return the downhill slopes and height together so light follows the grit.
+struct FGroundGrain
+{
+    float3 Field(float2 pos)
+    {
+        float2 cell = floor(pos + (pos.x + pos.y) * .3660254);
+        float2 local = pos - cell + (cell.x + cell.y) * .211324865;
+        float right = step(local.y,local.x);
+        float3 dx = float3(local.x, local.x - right + .211324865, local.x - .57735027);
+        float3 dy = float3(local.y, local.y + right - .788675135, local.y - .57735027);
+        uint3 ix = asuint(int3(cell.x + float3(0,right,1)));
+        uint3 iy = asuint(int3(cell.y + float3(0,1-right,1)));
+        uint3 bits = ix * 0x9e3779b1u + iy * 0x85ebca77u + 73u;
+        bits = (bits ^ (bits >> 16)) * 0x7feb352du;
+        bits = (bits ^ (bits >> 15)) * 0x846ca68bu;
+        float3 angle = float3(bits >> 16) * (6.2831853 / 65536.);
+        float3 gx, gy;
+        sincos(angle,gy,gx);
+
+        // The fourth power and its derivative vanish across triangle edges.
+        float3 t = max(.5 - dx*dx - dy*dy, 0.);
+        float3 h = dx*gx + dy*gy;
+        float3 t3 = t*t*t;
+        float3 w = t3*t;
+        float3 dw = 8.*t3*h;
+        float2 slope = float2(dot(dw,dx) - dot(w,gx), dot(dw,dy) - dot(w,gy));
+        float footprint = max(length(ddx(pos)),length(ddy(pos)));
+        return float3(slope * 2.2, dot(w,h) * 70.) * (1. - smoothstep(.16,.50,footprint));
+    }
+};
+FGroundGrain grainField;
+// Different angles break up directional streaks. Rotate the slopes back
+// to map space, leaving the finest visible relief to the scanned normals.
+float3 soilA = grainField.Field(1.27*turfCoord + 1.3*bend.yx);
+float3 soilB = grainField.Field(3.19*oblique - 1.6*bend);
+float3 soil = .5 + float3(.74*mul(soilA.xy,turfAxis) + .63*mul(soilB.xy,soilAxis),
+                          .34*soilA.z + .26*soilB.z);
+float3 fineA = grainField.Field(7.81*oblique + .71*sweep);
+float3 fineB = grainField.Field(19.37*turfCoord - 1.13*sweep.yx);
+float3 fine = .5 + float3(.42*mul(fineA.xy,soilAxis) + .59*mul(fineB.xy,turfAxis),
+                          .29*fineA.z + .21*fineB.z);
+float2 atlas = oblique + .42*sweep;
+float3 turf = Texture2DSample(grass, grassSampler, atlas / 16).rgb;
+float3 bare = Texture2DSample(earth, earthSampler, atlas / 4).rgb;
+const float3 luma = float3(.2126,.7152,.0722);
+// A slow warp keeps local texel density even. Rotate each scan's tangent
+// slopes back into ground space before mixing normals.
+float2 pastureUV = (turfCoord + .32*sweep) / 2;
+float groundPatch = .28 * variation.b + .22 * drift + .32 * soil.b + .18 * fine.b;
+float groundGrain = 1 + .23 * (soil.b - .5) + .16 * (fine.b - .5);
+
+GroundOcclusion = .65;
+PaintSpecular = .13;
+float outside = max(max(-m.x,m.x - MapHeight + 1), max(-m.y,m.y - MapWidth + 1));
+if (BorderGrass > .5)
+{
+    float3 blades = Texture2DSample(SwardColor,SwardColorSampler,pastureUV).rgb;
+    float2 sward = mul(Texture2DSample(SwardNormal,SwardNormalSampler,pastureUV).rg * 2 - 1,turfAxis);
+    float leafDetail = clamp((dot(blades,luma) - .24) * 1.6, -.26, .27);
+    float3 meadow = lerp(turf * float3(.82,.76,.49),blades * float3(.28,.49,.29),.30) *
+        (1 + leafDetail) * lerp(float3(.75,.85,.78),float3(1.18,1.08,.94),smoothstep(.23,.75,groundPatch));
+    float2 bump = sward * .70 + (soil.rg - .5) * .23 + (fine.rg - .5) * .16;
+    float3 pasture = lerp(meadow,bare * float3(.29,.34,.23),.37 * variation.b) * groundGrain;
+    float upland = smoothstep(8, 23, outside);
+    float2 cut = float2(dot(m,float2(.18,-.29)),p.z * .62);
+    float banding = Texture2DSample(grain,grainSampler,cut * float2(.28,1.7)).b;
+    float forest = saturate(hill.r + .28 * (variation.b - .5));
+    float cliff = smoothstep(.06,.27, 1 - n.z + .083 * (variation.b - .5) + .09 * (banding - .5));
+    float chalk = max(hill.g,cliff * (1 - .8*forest));
+    // The escarpment faces turn into the valley. Project the stone scan
+    // along the actual face on each side of a joint, including the returns.
+    float3 weight = pow(abs(n),4);
+    weight /= max(dot(weight,float3(1,1,1)), .001);
+    float3 st = p / 3.8;
+    float3 crag = Texture2DSample(CliffColor,CliffColorSampler,st.yz).rgb * weight.x
+                + Texture2DSample(CliffColor,CliffColorSampler,st.xz).rgb * weight.y
+                + Texture2DSample(CliffColor,CliffColorSampler,st.xy).rgb * weight.z;
+    float2 nx = Texture2DSample(CliffNormal,CliffNormalSampler,st.yz).rg * 2 - 1;
+    float2 ny = Texture2DSample(CliffNormal,CliffNormalSampler,st.xz).rg * 2 - 1;
+    float2 nz = Texture2DSample(CliffNormal,CliffNormalSampler,st.xy).rg * 2 - 1;
+    float3 relief = float3(0,nx)*weight.x + float3(ny.x,0,ny.y)*weight.y + float3(nz,0)*weight.z;
+    float streaks = Texture2DSample(grain,grainSampler,cut * float2(1.35,.082)).b;
+    float3 ledges = (.063 + crag * 1.67) * float3(1.09,1,.98) *
+        (.53 + .54*banding + .36*streaks);
+    float3 understory = float3(.037,.066,.030) * (.57 + .85*banding + .37*soil.b);
+    float hillsideGrain = .67 + .36 * soil.b + .21 * fine.b + .19 * (variation.b - .5);
+    float3 shoulder = lerp(lerp(pasture * float3(.68,.78,.67),understory * hillsideGrain,forest),
+        ledges * hillsideGrain,chalk);
+    float3 perturb = lerp(float3(bump*.87,0),relief*.86,chalk * upland);
+    // Only the distant mesh carries metre-scale weathering. Fade up
+    // from the shared 128 m rim so the two materials meet exactly.
+    float highland = 0.;
+    [branch] if (BorderGrass > 1.5)
+    {
+        highland = smoothstep(128.,260.,outside);
+        float2 slopeUV = float2(.74*p.x-.58*p.y+.35*p.z,.35*p.y+.69*p.z+.31*p.x);
+        float3 fold = Texture2DSample(grain,grainSampler,slopeUV * float2(.014,.029)).rgb;
+        float3 rock = Texture2DSample(CliffColor,CliffColorSampler,slopeUV * .049 + .09*fold.rg).rgb;
+        float rib = Texture2DSample(grain,grainSampler,
+            float2(dot(p.xy,float2(.86,-.42))+.28*p.z,.33*p.z)*.11+.38*fold.rg).b;
+        float outcrop = smoothstep(.27,.78,.52*chalk + .37*fold.b + .28*streaks - .13*forest +
+            .34*(rib-.5) + .32*(1-n.z));
+        float3 moor = lerp(float3(.034,.058,.038),float3(.105,.126,.07),smoothstep(.27,.74,fold.b));
+        // Keep the timber line visible behind the last mesh trees.
+        // Ribs of bare stone break through it on the steeper slopes.
+        float copse = smoothstep(.17,.64,forest + .52*(rib-.5) + .39*(fold.g-.5));
+        float scrub = smoothstep(.31,.70,.53*rib + .32*banding + .15*streaks);
+        moor = lerp(moor,understory * lerp(float3(.43,.49,.41),float3(1.08,1.36,.84),scrub),copse);
+        float3 peak = lerp(moor,(rock+.042)*float3(1.09,1.02,1.05),
+            outcrop * (1 - .85 * copse * (1 - hill.g)));
+        float gully = smoothstep(.22,.66,.67*fold.r+.33*rib-.18*fold.g);
+        shoulder = lerp(shoulder,peak*(.31+.67*fold.b+.13*streaks+.48*rib) *
+            lerp(float3(.67,.76,.69),float3(1.13,1.10,1.05),gully),highland*.87);
+        perturb += highland * (float3((fold.rg-.5)*.46,.0) + relief * (.34*outcrop));
+    }
+    SurfaceNormal = normalize(n + perturb - n*dot(n,perturb));
+    // The shared rim has identical fill on both meshes. Let the foreground
+    // woods hold their contrast while the back range picks up sky light.
+    float skyFill = .08 * smoothstep(22.,128.,outside) + .14 * smoothstep(260.,640.,outside);
+    return lerp(lerp(pasture, shoulder, upland), float3(.099,.142,.181), skyFill);
+}
+
+// A winding field of broad swathes determines where turf gives way to earth.
+// Scan relief and finer grain can interrupt the boundary, never stamp a
+// miniature version of the field across the whole meadow.
+// Both linear masks wrap with the same filter. Share the sampler to
+// stay within the 16 slots available to the Metal SM5 base pass.
+float swath = GroundBlend.Sample(grainSampler, (turfCoord + 1.17*sweep) / 64).a - .5;
+float bankSoil = GroundBlend.Sample(grainSampler, (oblique - .91*sweep) / 54.7 + float2(.31,.73)).a - .5;
+float region = .95*swath + .65*bankSoil;
+
+// Three random scan offsets meet in each triangle. Radial weights and
+// their derivatives vanish at the opposite edge (altitude squared = .75).
+// Neighbouring triangles therefore agree even as the third sample changes.
+// Use the unshifted UV gradients to prevent blurry seams in the mipmaps.
+float2 site = (turfCoord + .31*sweep) * .74;
+float2 lattice = float2(site.x - .57735027*site.y, 1.15470054*site.y);
+float2 home = floor(lattice);
+float opposite = step(1., dot(frac(lattice),float2(1,1)));
+float2 forestUV = (oblique - .17*sweep) / 2;
+float2 screeUV = (turfCoord - .13*sweep) / 2.64;
+float2 swardX = ddx(pastureUV), swardY = ddy(pastureUV);
+float2 loamX = ddx(forestUV), loamY = ddy(forestUV);
+float2 rockX = ddx(screeUV), rockY = ddy(screeUV);
+// The 2 m ground scans have roughly one texel per millimetre. Keep
+// cross-path detail while the short side of a pixel resolves 2–3 texels,
+// but fade it out at grazing angles where the long axis smears the scan.
+float2 footprint = float2(length(ddx(m)),length(ddy(m))) * 1024.;
+float resolved = (1 - smoothstep(1.8,3.1,min(footprint.x,footprint.y))) *
+                 (1 - smoothstep(6.,14.,max(footprint.x,footprint.y)));
+float3 blades = 0, litter = 0, scree = 0;
+float2 sward = 0, loamNormal = 0, loamArm = 0, screeNormal = 0;
+float3 rise = 0, mass = 0;
+[unroll] for (int sampleIndex = 0; sampleIndex < 3; ++sampleIndex)
+{
+    float2 node = home + (sampleIndex == 0 ? float2(opposite,opposite) :
+                          sampleIndex == 1 ? float2(1,0) : float2(0,1));
+    float2 delta = site - float2(node.x + .5*node.y, .8660254*node.y);
+    float radius = saturate(1. - dot(delta,delta)/.75);
+    float3 hash = frac(node.xyx * float3(.1031,.1030,.0973));
+    hash += dot(hash,hash.yzx + 33.33);
+    float3 shift = frac((hash.xxy + hash.yzz) * hash.zyx);
+    float2 grassUV = pastureUV + shift.xy;
+    float2 leafUV = forestUV + shift.yz;
+    float2 stoneUV = screeUV + shift.zx;
+    float3 h = float3(
+        GroundBlend.SampleGrad(grainSampler,grassUV,swardX,swardY).r,
+        GroundBlend.SampleGrad(grainSampler,leafUV,loamX,loamY).g,
+        GroundBlend.SampleGrad(grainSampler,stoneUV,rockX,rockY).b);
+    // Prefer raised details where scans overlap. Use exactly the same
+    // offsets and weights for colour, normal and surface response.
+    float3 w = radius * radius * radius * (.28 + h);
+    mass += w;
+    rise += w*h;
+    blades += w.x * SwardColor.SampleGrad(SwardColorSampler,grassUV,swardX,swardY).rgb;
+    sward += w.x * SwardNormal.SampleGrad(SwardNormalSampler,grassUV,swardX,swardY).rg;
+    float3 leaf = LoamColor.SampleGrad(LoamColorSampler,leafUV,loamX,loamY).rgb;
+    [branch] if (resolved > 0.)
+    {
+        // Isolate fibers and grit against their local mean, two mips
+        // coarser at the same staggered offset. Limit contrast at dark
+        // cracks and light twigs without changing the patch boundaries.
+        float3 mean = LoamColor.SampleGrad(LoamColorSampler,leafUV,4*loamX,4*loamY).rgb;
+        float contrast = dot(leaf-mean,luma) / (.045 + dot(mean,luma));
+        leaf *= 1 + resolved * clamp(.38*contrast,-.16,.16);
+    }
+    litter += w.y * leaf;
+    loamNormal += w.y * LoamNormal.SampleGrad(LoamNormalSampler,leafUV,loamX,loamY).rg;
+    loamArm += w.y * LoamArm.SampleGrad(LoamArmSampler,leafUV,loamX,loamY).rg;
+    scree += w.z * CliffColor.SampleGrad(CliffColorSampler,stoneUV,rockX,rockY).rgb;
+    screeNormal += w.z * CliffNormal.SampleGrad(CliffNormalSampler,stoneUV,rockX,rockY).rg;
+}
+rise = rise / mass - .5;
+blades /= mass.x;
+litter /= mass.y;
+scree /= mass.z;
+loamArm /= mass.y;
+sward = mul(2*sward/mass.x - 1,turfAxis);
+loamNormal = mul(2*loamNormal/mass.y - 1,soilAxis);
+screeNormal = mul(2*screeNormal/mass.z - 1,turfAxis);
+float leafDetail = clamp((dot(blades,luma) - .24) * 1.6, -.26, .27);
+float3 meadow = lerp(turf * float3(.82,.76,.49),blades * float3(.28,.49,.29),.30) *
+    (1 + leafDetail) * lerp(float3(.79,.89,.82),float3(1.18,1.08,.94),smoothstep(-.29,.28,-region));
+float2 bump = sward * (.70 + .16*resolved) + (soil.rg - .5) * .23 + (fine.rg - .5) * .16;
+float3 pasture = lerp(meadow,bare * float3(.29,.34,.23),.37 * variation.b) * groundGrain;
+
+// The dedicated bed mesh carries distance to the closest bank and a smooth
+// shallow gravel bar. Other ground meshes have ordinary texture coordinates.
+float4 cover = Texture2DSampleLevel(SurfaceLayers, SurfaceLayersSampler,
+    uv + .24 * (float2(soil.b,variation.b) - .5) / dims, 0);
+float distanceIn = RiverBed > .5 ? channel.x : -3.;
+// Signed shallow weight separates still pools from the pale ford gravel.
+float shallow = RiverBed > .5 ? saturate(channel.y) : 0.;
+float pool = RiverBed > .5 ? saturate(-channel.y) : 0.;
+float edge = smoothstep(-1.07, -.08, distanceIn + .23 * (soil.b - .5));
+float shade = smoothstep(.12, .88, cover.a + .26 * (soil.b - .5));
+// Clamping the canopy map is continuous at the edge. Lose its projected
+// stripe gradually in the verge before the rise of the distant hills.
+shade *= 1 - smoothstep(1.,7.,outside);
+// In full art the same lookup carries the local average of the support grades.
+// Keep the channel's sculpted bank, vertical faces and distant terrain intact.
+if (RiverBed < .5 && n.z > .5 && base.b > .5)
+    n = normalize(lerp(float3(2 * base.rg - 1,base.b),n,smoothstep(0.,2.,outside)));
+float rock = smoothstep(.034, .21, 1 - n.z) * (1 - .65 * edge);
+// Bend the wear boundary over several metres. The grain's red and green
+// channels are fine slopes, so they alone leave long, straight edges.
+float2 wear = .19*sweep + float2(bankSoil,-swath) + .73*bend + .29 * (soil.b - .5);
+// Sample around the warped point, away from the map axes. Retain a softer
+// centre contribution so that a narrow road never dissolves into the grass.
+float2 paintUV = uv + wear / dims;
+float2 stepUV = float2(.41,.17) / dims;
+float2 crossUV = float2(-.17,.41) / dims;
+float earthMask = .12 * cover.r + .22 * (
+    Texture2DSampleLevel(SurfaceLayers,SurfaceLayersSampler,paintUV + stepUV,0).r +
+    Texture2DSampleLevel(SurfaceLayers,SurfaceLayersSampler,paintUV - stepUV,0).r +
+    Texture2DSampleLevel(SurfaceLayers,SurfaceLayersSampler,paintUV + crossUV,0).r +
+    Texture2DSampleLevel(SurfaceLayers,SurfaceLayersSampler,paintUV - crossUV,0).r);
+// Hold the path centre and unpainted ground. Let the grit and the
+// relative heights of adjacent materials break up only mixed coverage.
+float detail = .25*(soil.b - .5) + .16*(fine.b - .5) + .31*(rise.y - rise.x);
+float soilMix = smoothstep(.06,.88,earthMask + 4*earthMask*(1-earthMask)*detail);
+// Pull fingers of turf through the corners of the painted mud. Preserve
+// continuous packed earth where a path meets the pool.
+float fringe = distanceIn + .51 * (soil.b - .5) + .36 * (fine.b - .5) + .42 * (drift - .5);
+soilMix *= 1 - pool * (1 - smoothstep(-1.16,-.27,fringe)) * (1 - .46 * smoothstep(.57,.98,earthMask));
+soilMix *= 1 - smoothstep(.0,1.5,outside);
+float trackGrit = clamp((dot(scree,luma) - .13) * 1.35, -.17, .16);
+float soilField = region - .048 + .31*shade + .075*edge;
+float boundary = 1 - smoothstep(.035,.24,abs(soilField));
+float exposed = smoothstep(-.245,.245,soilField + boundary*detail);
+float3 duff = litter * float3(.39,.41,.57) *
+    lerp(float3(.80,.79,.73),float3(1.13,1.08,1.01),variation.b);
+// Dry leaf fragments and moss in the damp pockets beneath a closed crown.
+float moss = smoothstep(.32,.73,.46*soil.b + .33*variation.b + .22*rise.y + .15*edge);
+duff = lerp(duff,lerp(duff*float3(1.12,.93,.79),meadow*.79,.59*moss),shade);
+// Use the centreline of the short grass. Packed earth carries into the gravel
+// at the bank, and the finer variations soften the edges of the walked strip.
+float along = m.y - FordApproach.x;
+float approach = smoothstep(1.2,4.,along);
+float curve = .26*sin(1.03*along-.26) + .16*sin(.58*along+.56);
+float away = m.x - FordApproach.y - .14 * max(along,0.) - .38*sin(along*.63) - approach*curve;
+// The two shoulders widen independently. Keep the worn core legible
+// even where the surrounding grass reaches into the track.
+float spread = approach * (away < 0 ? .24*sin(1.32*along+.5) : .27*sin(.97*along-.6));
+float flare = smoothstep(7.2,12.,along);
+float ragged = .53*swath + .24*(variation.b-.5) + .36*flare*(drift-.5) - 1.44*detail;
+float width = abs(away) + smoothstep(.20,.63,abs(away)) * ragged;
+float fadeFrom = FordApproach.b;
+float trail = step(.5,fadeFrom) * smoothstep(-6.3,-.8,along) * (1-smoothstep(fadeFrom,fadeFrom+3.4,along));
+trail *= (1-smoothstep(.40 + .43*spread,1.05 + .30*flare + spread,width)) * (1-rock);
+float3 trodden = bare * float3(.59,.54,.46) * (groundGrain + .58 * trackGrit);
+// As the two worn surfaces meet, fill their shared shoulder without a
+// crease through the middle. Feed the result to colour, relief and roughness.
+float tread = lerp(soilMix, 1., .94 * trail);
+float organic = exposed * (1 - tread);
+float gritCover = smoothstep(.47,.70,.32 * soil.b + .27 * fine.b + .18 * variation.b +
+    .23 * (.5 + bankSoil) + .22 * (rise.z - rise.y));
+float3 chips = (.035 + scree * .77) * float3(1.08,1,.98);
+// The tread polishes high points, leaving loose gravel and darker
+// litter in the less worn margins. Use the same scans as the banks.
+float unpressed = 1 - smoothstep(.53,.98,tread);
+float pits = saturate(1.7*(.86-loamArm.x) + .83*(rise.z-rise.y) - .12);
+float wash = smoothstep(.21,.72,gritCover+.44*pits);
+float3 packed = lerp(trodden + bare * .08,duff,.24 + .17 * variation.b + .21 * unpressed);
+packed *= 1 + .76 * trackGrit - pits * (.30 + .25 * unpressed);
+float3 land = lerp(lerp(meadow,duff,exposed),packed,tread);
+float stoneCover = max(.82 * rock,.52 * gritCover * organic + tread *
+    (.26 * gritCover + wash * (.14 + .32 * unpressed)));
+// Stones shed fines into shallow fans. Pull fingers of broken stone out
+// along the grain, leaving the worn track and waterline legible.
+float fall = Texture2DSampleLevel(TileColors,TileColorsSampler,uv + .78*wear/dims,0).a;
+float toe = smoothstep(.08,.86,fall + 3.1*fall*(1-fall)*(.21*(gritCover-.5) +
+    .38*(rise.z-rise.x) + .28*(variation.b-.5) + .25*(fine.b-.5))) *
+    (1-.75*tread) * (1-edge) * (1-smoothstep(.1,2.,outside));
+land = lerp(land,duff*.79,toe*.79);
+stoneCover = max(stoneCover,toe * (.54 + .44*gritCover));
+// The litter scan already contains shaded twigs and moss. Keep its range
+// under real canopy shadows without lifting the track or the wet bank.
+float woodland = shade * organic * (1-edge) * (1-toe);
+land += (litter - duff) * (.8 * woodland);
+land = lerp(land,chips,stoneCover) * groundGrain;
+land *= 1 - .33*toe*toe;
+float2 earthRelief = .29 * (soil.rg - .5) + .33 * (fine.rg - .5) + loamNormal * (.31 + .18*resolved);
+float2 surfaceRelief = lerp(lerp(bump,loamNormal * (.72 + .15*resolved),exposed),earthRelief,tread);
+surfaceRelief = lerp(surfaceRelief,screeNormal * (.61 + .12*resolved),stoneCover);
+SurfaceNormal = normalize(n + float3(surfaceRelief * float2(1,-1), 0));
+float damp = saturate(edge * (.65 + .43 * groundPatch) + .22 * shade * exposed);
+GroundOcclusion = lerp(.70,.57,shade) * lerp(1,loamArm.x,.78 * organic) * (1-.32*toe);
+GroundOcclusion = lerp(GroundOcclusion,lerp(1.,loamArm.x,.5),woodland * (1-stoneCover));
+float dryRoughness = lerp(.88 - .07 * tread,loamArm.y,.83 * organic);
+SurfaceRoughness = lerp(dryRoughness,.57,damp);
+PaintSpecular = lerp(.13,.26,damp);
+land *= 1 - .28 * damp;
+land = lerp(land,pasture,smoothstep(5.,10.75,outside));
+
+// One gravel field from the foot of a scar into the shallows. Skip
+// the neighbourhood search over unbroken turf and the polished tread.
+float loose = max(toe,4*tread*(1-tread)) * smoothstep(.20,.85,wash + .26*soil.b);
+// Fade the last isolated flecks before the dry-ground early exit.
+loose *= smoothstep(.046,.13,loose);
+float2 gravelUV = m * float2(15.7,19.6) + .78 * soil.rg + .27 * fine.rg;
+float filterWidth = max(length(ddx(gravelUV)),length(ddy(gravelUV)));
+float2 gritUV = m * 1.46 + .02 * soil.rg;
+float2 gritDx = ddx(gritUV), gritDy = ddy(gritUV);
+float visible = 1 - smoothstep(.26,1.28,filterWidth);
+[branch] if (distanceIn < -1.25 && loose * visible <= .002) return land;
+float2 id = floor(gravelUV);
+float2 nearest = 0;
+float d2 = 5;
+float color = 0;
+[unroll] for (int a=-1; a<=1; ++a)
+[unroll] for (int b=-1; b<=1; ++b)
+{
+    float2 g = id + float2(a,b);
+    float3 h = frac(g.xyx * float3(.1031,.1030,.0973));
+    h += dot(h,h.yzx + 33.33);
+    h = frac((h.xxy + h.yzz) * h.zyx);
+    float2 v = gravelUV - g - .16 - h.xy * .68;
+    v.x += (h.y - .5) * v.y;
+    v.y *= .67 + .71 * h.x;
+    float d = dot(v,v) / (.26 + h.z * .81);
+    if (d < d2) { d2 = d; nearest = v; color = h.z; }
+}
+float dome = (1 - smoothstep(.088,.237,d2)) * visible;
+float flake = loose * dome * smoothstep(.29,.66,color);
+float rim = loose * visible * smoothstep(.11,.19,d2) * (1 - smoothstep(.19,.31,d2));
+land = lerp(land,chips * (.70 + .94 * color),.77 * flake) * (1 - .28 * rim);
+GroundOcclusion *= 1 - .29 * rim;
+SurfaceNormal = normalize(SurfaceNormal + float3(nearest * float2(1,-1),0) * (.87 * flake));
+if (distanceIn < -1.25) return land;
+float fringeGrit = .43*(soil.b-.5) + .33*(drift-.5) + .38*(rise.z-rise.y);
+float bar = saturate(shallow + 4*shallow*(1-shallow)*(fringeGrit - .08)) * smoothstep(-.78,.23,distanceIn);
+// Eroded soil, fragments of the same limestone and intermittent gravel.
+// Keep the lighter bar in the same colour family as the washed path and silt.
+float3 grit = CliffColor.SampleGrad(CliffColorSampler,gritUV,gritDx,gritDy).rgb;
+float gravel = lerp(.40,.88,soil.b * .55 + variation.b * .45);
+float gritDetail = clamp((dot(grit,luma) - .13) * 1.1, -.19, .20);
+float3 silt = lerp(float3(.074,.071,.058),trodden,.28);
+// Dark fragments in the runnels and loose pale gravel on the crown.
+float shoal = smoothstep(.9,1.75,distanceIn) * bar;
+float rake = smoothstep(.28,.73,.38*soil.b+.36*variation.b+.26*drift+.19*rise.z);
+float3 strand = lerp(silt,float3(.22,.195,.154),bar) * (groundGrain + .8 * gritDetail);
+// Submerged gravel grades into dark fines independently of the support
+// height. The outer runnels never advertise a second path across.
+strand *= 1 - .38 * smoothstep(.24,.94,distanceIn) * (1 - bar);
+strand = lerp(strand, chips * (.52 + .75 * lerp(.5,color,visible)), shoal * (.33 + .44 * rake));
+// Fine silt, fallen leaves and a few exposed stones beneath clear water.
+// Let the darkest damp earth trace a broken line just above the water.
+float contact = distanceIn + .10 * (fine.b - .5) + .046 * (soil.b - .5) + .035 * (dome - .5);
+float soak = smoothstep(-.31,-.055,lerp(contact,fringe,.46)) * (1 - smoothstep(-.015,.085,contact));
+float submerged = smoothstep(-.028,.08,contact);
+float3 sediment = lerp(duff, silt,.58) * (groundGrain + 1.42 * gritDetail);
+sediment *= lerp(float3(.83,.74,.63),float3(.48,.71,.68),submerged);
+sediment *= 1 - .74 * soak;
+sediment = lerp(sediment,chips,.21 * gritCover + .24 * dome * gravel * color);
+strand = lerp(strand,sediment,pool);
+strand *= lerp(1,lerp(.68,1.25,color),.43 * dome * gravel);
+float wet = smoothstep(-.37,.12,distanceIn + .23 * (soil.b - .5));
+// Interrupted fans of shingle where the water retreats into grass.
+// Keep the protected pool and the pale crossing on their own profiles.
+float bank = (1 - pool) * (1 - bar) * smoothstep(-1.25,-.73,distanceIn) * (1 - smoothstep(.04,.56,distanceIn));
+float fan = bank * smoothstep(.29,.69,rake + .52 * bankSoil);
+strand = lerp(strand, chips * (.64 + .61*color) * groundGrain,.54 * fan * dome);
+strand *= 1 - .28 * bank * soak;
+float cobbles = smoothstep(-.93,.06,distanceIn + .35 * (variation.b - .5) + .26 * (soil.b - .5)
+    + bank * (.37 * (rake - .5) + .26 * bankSoil));
+cobbles = max(cobbles, smoothstep(-.16,.15,distanceIn));
+cobbles = lerp(cobbles, max(smoothstep(-.62,.12,fringe),smoothstep(-.24,-.045,contact)),pool);
+SurfaceNormal = normalize(SurfaceNormal + float3(nearest * float2(1,-1),0) * (dome * cobbles * gravel * .46));
+SurfaceRoughness = lerp(SurfaceRoughness,.39 + .13 * fine.b,wet);
+GroundOcclusion = lerp(GroundOcclusion,.79,wet);
+GroundOcclusion *= 1 - .36 * pool * soak;
+return lerp(land,strand * (1 - .21 * wet),cobbles);

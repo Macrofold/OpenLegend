@@ -194,11 +194,15 @@ impl GeometryReceptionCursor {
                 if distance_bounds(&feature.bounds, point) > self.radius {
                     continue;
                 }
-                if held.iter().any(|f| {
-                    f.feature_id == feature.id
-                        && distance_bounds(&bounds(&points(&feature, &Extent::of(f))), point)
-                            <= EPSILON
-                }) {
+                // A triangular fragment's box can enclose the anchor without
+                // covering it. Let enqueue deduplicate its exact extent.
+                if feature.vertices[2] != feature.vertices[3]
+                    && held.iter().any(|f| {
+                        f.feature_id == feature.id
+                            && distance_bounds(&bounds(&points(&feature, &Extent::of(f))), point)
+                                <= EPSILON
+                    })
+                {
                     continue;
                 }
                 let extent = if whole {
@@ -288,8 +292,8 @@ impl GeometryReceptionCursor {
         if entry.extent.partial() {
             state.unknown = true;
         }
-        let edge = |physical| {
-            if physical {
+        let edge = |index: usize, outer: bool| {
+            if outer && entry.feature.physical_edges[index] {
                 SurfaceEdge::PhysicalBoundary
             } else {
                 SurfaceEdge::CoverageLimit
@@ -300,10 +304,10 @@ impl GeometryReceptionCursor {
             normal: entry.feature.normal,
             error_radius: self.policy.error_metres,
             edges: [
-                edge(entry.extent.v0 == 0.0),
-                edge(entry.extent.u1 == 1.0),
-                edge(entry.extent.v1 == 1.0),
-                edge(entry.extent.u0 == 0.0),
+                edge(0, entry.extent.v0 == 0.0),
+                edge(1, entry.extent.u1 == 1.0),
+                edge(2, entry.extent.v1 == 1.0),
+                edge(3, entry.extent.u0 == 0.0),
             ],
             frame: input.frame.clone(),
         };

@@ -36,7 +36,17 @@ def prepare_material_usage(slots, usage):
             raise RuntimeError(f"Could not save {usage} for {material.get_path_name()}.")
 
 
-def import_static_contacts(sources):
+def keep_source_detail(mesh):
+    # Interchange can enable Nanite even when the project disables it. Its
+    # fallback lost small disconnected pieces on Metal SM5, including twigs.
+    editor = unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
+    settings = editor.get_nanite_settings(mesh)
+    if settings.get_editor_property("enabled"):
+        settings.set_editor_property("enabled", False)
+        editor.set_nanite_settings(mesh, settings, True)
+
+
+def import_static_contacts(sources, hearths, hearth_material):
     # Keep the stock glTF material/texture import. Bake the source scene’s node
     # transforms into one mesh so multi-part tools and plants retain their assembly.
     default = unreal.load_object(None, "/Interchange/Pipelines/DefaultGLTFAssetsPipeline.DefaultGLTFAssetsPipeline")
@@ -52,16 +62,22 @@ def import_static_contacts(sources):
         unreal.SoftObjectPath("/Interchange/Pipelines/DefaultGLTFPipeline.DefaultGLTFPipeline"),
     ])
     contacts = {}
-    for number, (key, source) in enumerate(sources.items()):
+    for number, (key, source) in enumerate((sources | hearths).items()):
         meshes = [asset for asset in import_assets(Path(source), f"/Game/CurrentArt/Contact{number}", options)
                   if isinstance(asset, unreal.StaticMesh)]
         if len(meshes) != 1:
             raise RuntimeError(f"Expected one assembled static mesh for {key}.")
+        if key in hearths:
+            keep_source_detail(meshes[0])
+            meshes[0].set_material(0, hearth_material)
+            unreal.log(f"Hearth {key}: {meshes[0].get_num_triangles(0)} triangles, {meshes[0].get_bounds().box_extent} cm half size")
+            if not unreal.EditorAssetLibrary.save_loaded_asset(meshes[0]):
+                raise RuntimeError(f"Could not save hearth finish on {key}.")
         contacts[key] = meshes[0].get_path_name()
     return contacts
 
 
-def import_model(source, destination, fit=None):
+def import_model(source, destination, fit, extra_clips):
     assets = import_assets(source, destination)
     meshes = [
         asset
@@ -77,7 +93,7 @@ def import_model(source, destination, fit=None):
             prepare_material_usage(mesh.get_editor_property("materials"), unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
 
     clips = {}
-    for name in ("Idle", "Run"):
+    for name in ("Idle", "Run", *extra_clips):
         matches = [
             asset
             for asset in assets
@@ -99,11 +115,7 @@ def import_model(source, destination, fit=None):
         clips[name] = clip.get_path_name()
     if fit:
         export_combat_fit(fit, assets)
-    return [
-        clips["Idle"],
-        clips["Run"],
-        *sorted(mesh.get_path_name() for mesh in meshes),
-    ]
+    return [clips["Idle"], clips["Run"], *sorted(mesh.get_path_name() for mesh in meshes)], clips
 
 
 def export_combat_fit(fit, assets):
@@ -329,119 +341,76 @@ def save_compiled_material(material):
     return material.get_path_name()
 
 
-def make_terrain_material(ground_paint):
+def make_terrain_material(ground_paint, substrate, scans):
+    """Build a lit, world-aligned surface shared by slabs, prisms and outcrops."""
+    destination = "/Game/CurrentArt/Presentation"
     material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        "TerrainTiles", "/Game/CurrentArt/Presentation", unreal.Material, unreal.MaterialFactoryNew()
+        "TerrainTiles", destination, unreal.Material, unreal.MaterialFactoryNew()
     )
+    material.set_editor_property("tangent_space_normal", False)
     graph = unreal.MaterialEditingLibrary
     node = lambda kind: graph.create_material_expression(material, kind)
-    position = node(unreal.MaterialExpressionWorldPosition)
-    # Tile centres are integral metres. UE X points along map Z, and UE Y along -X.
-    half_tile = node(unreal.MaterialExpressionConstant2Vector)
-    half_tile.set_editor_property("r", 50.0)
-    half_tile.set_editor_property("g", -50.0)
-    offset = node(unreal.MaterialExpressionAdd)
-    scale = node(unreal.MaterialExpressionVectorParameter)
-    scale.set_editor_property("parameter_name", "TileScale")
-    axes = node(unreal.MaterialExpressionComponentMask)
-    axes.set_editor_property("r", True)
-    axes.set_editor_property("g", True)
-    uv = node(unreal.MaterialExpressionMultiply)
-    tiles = node(unreal.MaterialExpressionTextureSampleParameter2D)
-    tiles.set_editor_property("parameter_name", "TileColors")
-    tiles.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
-    for source, output, target, pin in (
-        (position, "XY", offset, "A"), (half_tile, "", offset, "B"),
-        (scale, "", axes, ""), (offset, "", uv, "A"), (axes, "", uv, "B"),
-        (uv, "", tiles, ""),
-    ):
-        if not graph.connect_material_expressions(source, output, target, pin):
-            raise RuntimeError(f"Could not bind the terrain material input {target.get_name()}.{pin}.")
-    # World-aligned paint uses the browser's 32 source pixels per metre. Alpha
-    # selects the public tile treatment. Solid surfaces leave PaintGround at zero.
-    grass, earth = [node(unreal.MaterialExpressionTextureObject) for _ in range(2)]
-    for sample, kind in ((grass, "grass"), (earth, "earth")):
-        path = import_texture(ground_paint[kind], "/Game/CurrentArt/Presentation")
-        sample.set_editor_property("texture", unreal.load_asset(path))
-    origin = node(unreal.MaterialExpressionScalarParameter)
-    origin.set_editor_property("parameter_name", "MapHeight")
-    enable = node(unreal.MaterialExpressionScalarParameter)
-    enable.set_editor_property("parameter_name", "PaintGround")
-    border = node(unreal.MaterialExpressionScalarParameter)
-    border.set_editor_property("parameter_name", "BorderGrass")
-    water = node(unreal.MaterialExpressionTextureObjectParameter)
-    water.set_editor_property("parameter_name", "WaterDetails")
-    water.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
-    width = node(unreal.MaterialExpressionScalarParameter)
-    width.set_editor_property("parameter_name", "MapWidth")
-    water_on = node(unreal.MaterialExpressionScalarParameter)
-    water_on.set_editor_property("parameter_name", "PaintWater")
-    water_daylight = node(unreal.MaterialExpressionScalarParameter)
-    water_daylight.set_editor_property("parameter_name", "WaterDaylight")
-    water_daylight.set_editor_property("default_value", 1.0)
+    inputs = {
+        "coord": node(unreal.MaterialExpressionWorldPosition),
+        "channel": node(unreal.MaterialExpressionTextureCoordinate),
+        "hill": node(unreal.MaterialExpressionVertexColor),
+    }
+    inputs["FordApproach"] = node(unreal.MaterialExpressionVectorParameter)
+    inputs["FordApproach"].set_editor_property("parameter_name", "FordApproach")
+    inputs["FordApproach"].set_editor_property("default_value", unreal.LinearColor(0, 0, 0, 0))
+    for key in ("MapHeight", "MapWidth", "PaintGround", "BorderGrass", "RiverBed", "Finish"):
+        inputs[key] = node(unreal.MaterialExpressionScalarParameter)
+        inputs[key].set_editor_property("parameter_name", key)
+    for key in ("TileColors", "SurfaceLayers"):
+        inputs[key] = node(unreal.MaterialExpressionTextureObjectParameter)
+        inputs[key].set_editor_property("parameter_name", key)
+        inputs[key].set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    for name, source in {**ground_paint, "grain": substrate, **scans}.items():
+        texture = unreal.load_asset(import_texture(source, destination))
+        sample = node(unreal.MaterialExpressionTextureObject)
+        if name in ("grain", "GroundBlend", "RockJoints") or name.endswith(("Normal", "Arm")):
+            # BC5 stores the two signed tangent offsets in RG, ARM is linear
+            # occlusion/roughness/metallic. The original DX green is already correct.
+            normal = name.endswith("Normal")
+            texture.set_editor_property("srgb", False)
+            compression = unreal.TextureCompressionSettings
+            texture.set_editor_property("compression_settings", compression.TC_NORMALMAP if normal else compression.TC_MASKS)
+            if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(texture, False):
+                raise RuntimeError("Could not save the terrain detail texture.")
+            kind = unreal.MaterialSamplerType
+            sample.set_editor_property("sampler_type", kind.SAMPLERTYPE_NORMAL if normal else kind.SAMPLERTYPE_MASKS)
+        sample.set_editor_property("texture", texture)
+        inputs[name] = sample
+
     layer = node(unreal.MaterialExpressionCustom)
     layer.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-    inputs = []
-    for name in ("tile", "coord", "grass", "earth", "mapHeight", "enable", "border",
-                 "water", "mapWidth", "waterOn", "waterDaylight"):
-        item = unreal.CustomInput()
-        item.set_editor_property("input_name", name)
-        inputs.append(item)
-    layer.set_editor_property("inputs", inputs)
+    pins = []
+    for name in inputs:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    layer.set_editor_property("inputs", pins)
+    properties = {
+        "GroundOcclusion": unreal.MaterialProperty.MP_AMBIENT_OCCLUSION,
+        "PaintSpecular": unreal.MaterialProperty.MP_SPECULAR,
+        "SurfaceRoughness": unreal.MaterialProperty.MP_ROUGHNESS,
+        "SurfaceNormal": unreal.MaterialProperty.MP_NORMAL,
+    }
     outputs = []
-    for name in ("GroundOcclusion", "PaintSpecular"):
+    for name in properties:
         item = unreal.CustomOutput()
         item.set_editor_property("output_name", name)
-        item.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        count = 3 if name == "SurfaceNormal" else 1
+        item.set_editor_property("output_type", getattr(unreal.CustomMaterialOutputType, f"CMOT_FLOAT{count}"))
         outputs.append(item)
     layer.set_editor_property("additional_outputs", outputs)
-    layer.set_editor_property("code", """
-        // Painted grass absorbs diffuse sky fill underneath real cast shadows.
-        // The other materials sharing this graph retain their own sky response.
-        float grassCover = max(border, enable * saturate(1 - tile.a * 2));
-        GroundOcclusion = lerp(1, .09, grassCover);
-        PaintSpecular = lerp(.5, .025, grassCover);
-        float2 uv = float2(-coord.y * .01 + .5, mapHeight - .5 - coord.x * .01);
-        float3 grassColor = Texture2DSample(grass, grassSampler, uv / 16).rgb * float3(2.25, 2.60, 2.95);
-        float3 earthColor = Texture2DSample(earth, earthSampler, uv / 4).rgb;
-        float3 surface = lerp(grassColor, earthColor, saturate(tile.a * 2));
-        surface = lerp(lerp(tile.rgb, surface, enable * saturate(2 - 2 * tile.a)), grassColor, border);
-        if (waterOn < .5) return surface;
-        float2 dimensions = float2(4 * mapHeight, mapWidth);
-        float2 cell = floor(float2(coord.x, -coord.y) * .01 + .5);
-        float2 first = (float2(cell.x * 4, cell.y) + .5) / dimensions;
-        float4 a = Texture2DSampleLevel(water, waterSampler, first, 0);
-        if (a.a < .25) return surface;
-        float2 pixels = floor(uv * 32);
-        if (a.a < .75) {
-            float band = frac(sin(dot(float2(cell.y, floor(pixels.y / 2)), float2(7.1, 51.3))) * 24735.6);
-            float shore = frac(uv.x) * 32;
-            if (shore < 1 + band * 2) return Texture2DSampleLevel(water, waterSampler, first + float2(1/dimensions.x,0), 0).rgb;
-            return shore < 2 + band * 5 ? a.rgb : surface;
-        }
-        PaintSpecular = .025;
-        // Carry the painted daylight ripples in diffuse color. Limit their sky
-        // response so lifting the day river doesn't wash out the night water.
-        GroundOcclusion = .64;
-        float row = frac(sin(pixels.y * 17.3) * 3167.82);
-        float2 stroke = float2(floor((pixels.x + row * 13) / 9), pixels.y);
-        float mark = frac(sin(dot(stroke, float2(37.5,11.13))) * 18435.7);
-        if (mark >= .58 && frac((pixels.x + row * 13)/9) <= .8) {
-            float index = floor(frac(mark * 17.2) * 4);
-            surface = Texture2DSampleLevel(water, waterSampler, first + float2(index / dimensions.x, 0), 0).rgb;
-        }
-        // Keep the exposed river's daylight paint. Under cool sky fill the
-        // blue ripples stay legible without taking the green hue of the bank.
-        float3 lowLight = lerp(float3(.68, .56, .8), 1, waterDaylight);
-        return surface * float3(1.40, 1.55, 1.43) * lowLight;
-    """)
-    for source, output, name in ((tiles, "RGBA", "tile"), (position, "XY", "coord"),
-                                  (grass, "", "grass"), (earth, "", "earth"),
-                                  (origin, "", "mapHeight"), (enable, "", "enable"), (border, "", "border"),
-                                  (water, "", "water"), (width, "", "mapWidth"),
-                                  (water_on, "", "waterOn"), (water_daylight, "", "waterDaylight")):
-        if not graph.connect_material_expressions(source, output, layer, name):
-            raise RuntimeError(f"Could not bind the painted ground input {name}.")
+    code = Path(__file__).with_name("OutdoorSurface.ush").read_text(encoding="utf-8")
+    if "RockJoints" in scans:
+        code = "#define OL_ROCK_JOINTS\n" + code + "\n#undef OL_ROCK_JOINTS\n"
+    layer.set_editor_property("code", code)
+    for name, source in inputs.items():
+        if not graph.connect_material_expressions(source, "", layer, name):
+            raise RuntimeError(f"Could not bind the outdoor material input {name}.")
     tint = node(unreal.MaterialExpressionVectorParameter)
     tint.set_editor_property("parameter_name", "SurfaceTint")
     tint.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
@@ -449,10 +418,152 @@ def make_terrain_material(ground_paint):
     if not (graph.connect_material_expressions(layer, "", paint, "A")
             and graph.connect_material_expressions(tint, "", paint, "B")
             and graph.connect_material_property(paint, "", unreal.MaterialProperty.MP_BASE_COLOR)
-            and graph.connect_material_property(layer, "GroundOcclusion", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
-            and graph.connect_material_property(layer, "PaintSpecular", unreal.MaterialProperty.MP_SPECULAR)):
-        raise RuntimeError("Could not bind the authored surface colors.")
+            and all(graph.connect_material_property(layer, key, prop) for key, prop in properties.items())):
+        raise RuntimeError("Could not bind outdoor material outputs.")
+    return {"terrainMaterial": save_compiled_material(material),
+            "riverMaterial": make_river_material(destination, inputs["grain"].get_editor_property("texture"))}
+
+
+def make_river_material(destination, grain):
+    """Cook the native Single Layer Water pass, using the same detail atlas as the bed."""
+    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        "RiverSurface", destination, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property("tangent_space_normal", False)
+    graph = unreal.MaterialEditingLibrary
+    node = lambda kind: graph.create_material_expression(material, kind)
+    noise = node(unreal.MaterialExpressionTextureObject)
+    noise.set_editor_property("texture", grain)
+    noise.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    foot = node(unreal.MaterialExpressionVectorParameter)
+    foot.set_editor_property("parameter_name", "StepAt")
+    foot.set_editor_property("default_value", unreal.LinearColor(0, 0, -5, -5))
+    direction = node(unreal.MaterialExpressionTextureCoordinate)
+    direction.set_editor_property("coordinate_index", 1)
+    inputs = {
+        "coord": node(unreal.MaterialExpressionWorldPosition),
+        "seconds": node(unreal.MaterialExpressionTime),
+        "channel": node(unreal.MaterialExpressionTextureCoordinate),
+        "course": direction,
+        "grain": noise, "StepAt": foot, "StepTime": foot,
+    }
+    for key in ("WaterDaylight", "RippleMotion", "RippleOffset"):
+        scalar = node(unreal.MaterialExpressionScalarParameter)
+        scalar.set_editor_property("parameter_name", key)
+        inputs[key] = scalar
+    waves = node(unreal.MaterialExpressionCustom)
+    waves.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    pins = []
+    for name in inputs:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    waves.set_editor_property("inputs", pins)
+    outputs = []
+    for name in ("WaterNormal", "WaterRoughness", "SurfaceShare", "BedLight"):
+        item = unreal.CustomOutput()
+        item.set_editor_property("output_name", name)
+        item.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3 if name == "WaterNormal"
+                                 else unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        outputs.append(item)
+    waves.set_editor_property("additional_outputs", outputs)
+    waves.set_editor_property("code", Path(__file__).with_name("RiverSurface.ush").read_text(encoding="utf-8"))
+    for name, source in inputs.items():
+        if not graph.connect_material_expressions(source, "A" if name == "StepTime" else "", waves, name):
+            raise RuntimeError(f"Could not wire current input {name}.")
+    for key, prop in (("", "BASE_COLOR"), ("WaterNormal", "NORMAL"), ("WaterRoughness", "ROUGHNESS"),
+                      ("SurfaceShare", "OPACITY")):
+        if not graph.connect_material_property(waves, key, getattr(unreal.MaterialProperty, f"MP_{prop}")):
+            raise RuntimeError(f"Could not wire water output {prop}.")
+    spec = node(unreal.MaterialExpressionConstant)
+    spec.set_editor_property("r", .255)
+    if not graph.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR):
+        raise RuntimeError("Could not wire the water specular response.")
+
+    # Unreal takes volume coefficients in inverse centimetres. Red light drops
+    # off first over the darker bed, leaving the shallow stones nearly neutral.
+    scatter = node(unreal.MaterialExpressionConstant3Vector)
+    scatter.set_editor_property("constant", unreal.LinearColor(.0015, .0021, .00158))
+    absorption = node(unreal.MaterialExpressionConstant3Vector)
+    absorption.set_editor_property("constant", unreal.LinearColor(.0135, .0091, .0110))
+    phase = node(unreal.MaterialExpressionConstant)
+    phase.set_editor_property("r", .18)
+    sources = [(scatter, ""), (absorption, ""), (phase, ""), (waves, "BedLight")]
+    # Node creation can trigger intermediate compilation. Create the output
+    # last and switch shading models only when the volume is connected.
+    volume = node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput)
+    for pin, (source, output) in zip(graph.get_material_expression_input_names(volume), sources, strict=True):
+        if not graph.connect_material_expressions(source, output, volume, pin):
+            raise RuntimeError(f"Could not wire the water volume {pin}.")
+    model = unreal.MaterialShadingModel
+    material.set_editor_property("shading_model", next(getattr(model, key) for key in dir(model)
+                                 if key.replace("_", "").endswith("SINGLELAYERWATER")))
     return save_compiled_material(material)
+
+
+def make_fire_materials(source):
+    """Bake the solid fuel bed and the translucent volume separately so logs occlude flame."""
+    folder = "/Game/CurrentArt/Hearth"
+    draft = unreal.load_asset(import_texture(source, folder))
+    draft.set_editor_property("srgb", False)
+    # Neighbouring noise slices must agree exactly across the RG channels.
+    draft.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP)
+    draft.set_editor_property("never_stream", True)
+    if not unreal.EditorAssetLibrary.save_loaded_asset(draft):
+        raise RuntimeError("Could not save the fire noise field.")
+    graph = unreal.MaterialEditingLibrary
+    for name in ("HearthSurface", "FireVolume"):
+        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            name, folder, unreal.Material, unreal.MaterialFactoryNew())
+        node = lambda kind: graph.create_material_expression(material, kind)
+        noise = node(unreal.MaterialExpressionTextureObject)
+        noise.set_editor_property("texture", draft)
+        noise.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+        inputs = {"worldCm": node(unreal.MaterialExpressionWorldPosition), "draft": noise}
+        if name == "HearthSurface":
+            material.set_editor_property("tangent_space_normal", False)
+            surface = material
+            region = node(unreal.MaterialExpressionTextureCoordinate)
+            region.set_editor_property("coordinate_index", 1)
+            inputs.update(tint=node(unreal.MaterialExpressionVertexColor), region=region,
+                          uv=node(unreal.MaterialExpressionTextureCoordinate))
+            outputs = {"": "BASE_COLOR", "RockNormal": "NORMAL", "Coals": "EMISSIVE_COLOR", "Finish": "ROUGHNESS"}
+        else:
+            material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ALPHA_COMPOSITE)
+            # The exit face can lie behind the ground. Clip at scene depth in the shader.
+            material.set_editor_property("disable_depth_test", True)
+            material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+            age = node(unreal.MaterialExpressionScalarParameter)
+            age.set_editor_property("parameter_name", "FireSeconds")
+            inputs.update(age=age, centreCm=node(unreal.MaterialExpressionObjectPositionWS),
+                          towardEye=node(unreal.MaterialExpressionCameraVectorWS),
+                          exitZ=node(unreal.MaterialExpressionPixelDepth),
+                          sceneZ=node(unreal.MaterialExpressionSceneDepth))
+            outputs = {"": "EMISSIVE_COLOR", "Coverage": "OPACITY"}
+        expr = node(unreal.MaterialExpressionCustom)
+        types = unreal.CustomMaterialOutputType
+        expr.set_editor_property("output_type", types.CMOT_FLOAT3)
+        pins = []
+        for key in inputs:
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", key)
+            pins.append(pin)
+        expr.set_editor_property("inputs", pins)
+        pins = []
+        for key in list(outputs)[1:]:
+            pin = unreal.CustomOutput()
+            pin.set_editor_property("output_name", key)
+            pin.set_editor_property("output_type", types.CMOT_FLOAT1 if key in ("Finish", "Coverage") else types.CMOT_FLOAT3)
+            pins.append(pin)
+        expr.set_editor_property("additional_outputs", pins)
+        expr.set_editor_property("code", Path(__file__).with_name(name + ".ush").read_text(encoding="utf-8"))
+        for key, value in inputs.items():
+            if not graph.connect_material_expressions(value, "", expr, key):
+                raise RuntimeError(f"Could not connect {name}.{key}")
+        for key, prop in outputs.items():
+            if not graph.connect_material_property(expr, key, getattr(unreal.MaterialProperty, "MP_" + prop)):
+                raise RuntimeError(f"Could not wire {name}.{prop}")
+        save_compiled_material(material)
+    return surface, material.get_path_name()
 
 
 def make_reveal_materials():
@@ -572,7 +683,7 @@ def make_reveal_materials():
 
 
 def foliage_material():
-    """One masked leaf shader for the selected scenery; bark keeps its imported material."""
+    """One masked leaf shader for the selected scenery; opaque trunks use their own shader."""
     path = "/Game/CurrentArt/Presentation"
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     material = tools.create_asset("Canopy", path, unreal.Material, unreal.MaterialFactoryNew())
@@ -591,6 +702,15 @@ def foliage_material():
     leaf = node(unreal.MaterialExpressionTextureSampleParameter2D)
     leaf.set_editor_property("parameter_name", "Leaf")
     leaf.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    relief = node(unreal.MaterialExpressionTextureSampleParameter2D)
+    relief.set_editor_property("parameter_name", "LeafNormal")
+    relief.set_editor_property("texture", unreal.load_asset("/Engine/EngineMaterials/DefaultNormal"))
+    relief.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    result(relief, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    roughness = node(unreal.MaterialExpressionScalarParameter)
+    roughness.set_editor_property("parameter_name", "LeafRoughness")
+    roughness.set_editor_property("default_value", .5)
+    result(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
     tint = node(unreal.MaterialExpressionVectorParameter)
     tint.set_editor_property("parameter_name", "Tint")
     vertex = node(unreal.MaterialExpressionVertexColor)
@@ -602,28 +722,70 @@ def foliage_material():
     wire(vertex, "", painted, "B")
     # The selected thin-leaf art gathers diffuse light through both faces.
     # Use the foliage shading model so unlit crowns still require sky or a fire.
-    leaf_response = node(unreal.MaterialExpressionConstant3Vector)
-    leaf_response.set_editor_property("constant", unreal.LinearColor(2.65, 2.48, 2.05))
-    diffuse = node(unreal.MaterialExpressionMultiply)
-    wire(painted, "", diffuse, "A")
-    wire(leaf_response, "", diffuse, "B")
+    position = node(unreal.MaterialExpressionWorldPosition)
+    coords = node(unreal.MaterialExpressionTextureCoordinate)
+    coords.set_editor_property("coordinate_index", 1)
+    diffuse = node(unreal.MaterialExpressionCustom)
+    diffuse.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    leaves = []
+    for name in ("pigment", "site", "growth"):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        leaves.append(pin)
+    diffuse.set_editor_property("inputs", leaves)
+    diffuse.set_editor_property("code", """
+        float3 p = site * .01;
+        float stand = .5 + .31 * sin(dot(p.xy,float2(.74,.28))) + .19 * cos(dot(p.xy,float2(-.32,.61)));
+        float hue = .5 + .33 * sin(p.x*.41+p.y*.14+p.z*.5) + .17*cos(p.y*.62-p.x*.3);
+        float3 light = lerp(float3(.72,1.01,1.06),float3(1.26,1.11,.84),stand);
+        // Growth is the root-to-tip weight also used by wind. Fallen and
+        // shaded blades stay cooler while new tips transmit more sunlight.
+        float tip = smoothstep(.13,.84,growth.x);
+        float3 scatter = lerp(float3(.90,.98,1.04),float3(1.37,1.17,1.06),tip);
+        return pigment * light * scatter * lerp(float3(.70,.89,.83),float3(1.17,1.13,.92),hue);
+    """)
+    wire(painted, "", diffuse, "pigment")
+    wire(position, "", diffuse, "site")
+    wire(coords, "", diffuse, "growth")
     result(diffuse, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    result(diffuse, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    transmitted = node(unreal.MaterialExpressionMultiply)
+    transmitted.set_editor_property("const_b", .81)
+    wire(diffuse, "", transmitted, "A")
+    result(transmitted, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
     matte = node(unreal.MaterialExpressionConstant)
-    matte.set_editor_property("r", .025)
+    matte.set_editor_property("r", .13)
     result(matte, "", unreal.MaterialProperty.MP_SPECULAR)
     alpha = node(unreal.MaterialExpressionMultiply)
     wire(leaf, "A", alpha, "A")
-    coords = node(unreal.MaterialExpressionTextureCoordinate)
-    coords.set_editor_property("coordinate_index", 1)
     opacity = node(unreal.MaterialExpressionComponentMask)
     opacity.set_editor_property("r", False)
     opacity.set_editor_property("g", True)
     wire(coords, "", opacity, "")
     wire(opacity, "", alpha, "B")
-    result(alpha, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    # The two RGB scans store the empty fringe as black instead of alpha.
+    cut = node(unreal.MaterialExpressionScalarParameter)
+    cut.set_editor_property("parameter_name", "BlackClip")
+    edge = node(unreal.MaterialExpressionCustom)
+    edge.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    fringe = []
+    for name in ("albedo", "mask", "keying", "site", "eye"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        fringe.append(item)
+    edge.set_editor_property("inputs", fringe)
+    # Cull only thin leaf cards right against the lens. Trunks still own all
+    # original query triangles, and keep their normal shadow and camera response.
+    edge.set_editor_property("code", """
+        float nearFade = smoothstep(106.,217.,length(site-eye));
+        return mask * nearFade * lerp(1.,smoothstep(.006,.022,max(albedo.r,max(albedo.g,albedo.b))),keying);
+    """)
+    wire(position, "", edge, "site")
+    wire(node(unreal.MaterialExpressionCameraPositionWS), "", edge, "eye")
+    wire(leaf, "RGB", edge, "albedo")
+    wire(alpha, "", edge, "mask")
+    wire(cut, "", edge, "keying")
+    result(edge, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     scale = node(unreal.MaterialExpressionPerInstanceCustomData)
-    position = node(unreal.MaterialExpressionWorldPosition)
     time = node(unreal.MaterialExpressionTime)
     sway = node(unreal.MaterialExpressionCustom)
     sway.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
@@ -636,7 +798,8 @@ def foliage_material():
     sway.set_editor_property("code", """
         float phase = dot(pos.xy, float2(.003,-.005));
         float gust = sin(phase + seconds * 1.35) + .25 * sin(phase * 2.8 + seconds * 3);
-        float bend = weight.x * weight.x * height * (1 + 6 * exp(-.45 * height)) * .45;
+        float bend = weight.x * weight.x * height * (1 + 8 * exp(-.45 * height)) * .56;
+        gust += .18*sin(8.2*phase + seconds*3.25 + weight.x*4.);
         return float3(.51,-.86,0) * bend * gust;
     """)
     for source, output, name in ((coords, "", "weight"), (scale, "", "height"),
@@ -647,37 +810,178 @@ def foliage_material():
     return material
 
 
-def dress_leaves(mesh, source, master, destination):
+def bark_material(scans):
+    """Weather the existing trunk geometry at world scale, retaining each imported wood tint."""
+    graph = unreal.MaterialEditingLibrary
+    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        "Trunk", "/Game/CurrentArt/Presentation", unreal.Material, unreal.MaterialFactoryNew())
+    graph.set_base_material_usage(material, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+    node = lambda kind: graph.create_material_expression(material, kind)
+    material.set_editor_property("tangent_space_normal", False)
+    wood = node(unreal.MaterialExpressionCustom)
+    wood.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    pins = []
+    for name in ("pos", "tone", "color", "root", "barkMap", "BarkColor", "BarkNormal",
+                 "sourceNormal", "scanned"):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    wood.set_editor_property("inputs", pins)
+    out = unreal.CustomOutput()
+    out.set_editor_property("output_name", "Relief")
+    out.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    wood.set_editor_property("additional_outputs", [out])
+    wood.set_editor_property("code", """
+        // Project up the shaft in metres. Keep the released UV tint and the
+        // actual branch normals while adding the scan's furrows and moss.
+        float3 p = pos * .01;
+        float3 n = normalize(Parameters.TangentToWorld[2]);
+        float2 w = pow(abs(n.xy),4);
+        w /= max(w.x+w.y,.001);
+        float2 warp = .024 * sin(p.yx * 5.5 + p.z * 2.8);
+        float2 a = float2(p.y+warp.x,-p.z*.5);
+        float2 b = float2(p.x+warp.y,-p.z*.5) + float2(.47,.18);
+        float3 bark = Texture2DSample(BarkColor,BarkColorSampler,a).rgb*w.x
+                    + Texture2DSample(BarkColor,BarkColorSampler,b).rgb*w.y;
+        float2 nx = Texture2DSample(BarkNormal,BarkNormalSampler,a).rg*2-1;
+        float2 ny = Texture2DSample(BarkNormal,BarkNormalSampler,b).rg*2-1;
+        float3 delta = float3(ny.x*w.y, nx.x*w.x, -nx.y*w.x - ny.y*w.y);
+        Relief = normalize(n + .95 * (delta - n * dot(delta,n)));
+        float3 source = tone * color * barkMap;
+        float hue = saturate(.43 + .22*sin(p.x*.7) + .28*cos(p.y*.43));
+        float3 woodColor = lerp(float3(.84,.88,.81),float3(1.32,1.13,.91),hue);
+        float heel = saturate(1 - root.x*4.4 + .11*sin(p.y*13+p.x*21));
+        float3 wood = (bark * woodColor * .84 + .018 + .25 * source);
+        // On a scanned tree keep the species' own grain and normal. Only
+        // weather the lower shaft, with a broken moss line against the litter.
+        if (scanned > .5)
+        {
+            // The height weight is curved for wind on some forms. Keep
+            // the green fringe low on those trunks as well.
+            float wear = .58 * (1 - smoothstep(.045, .4, root.x));
+            float3 grain = mul(sourceNormal, Parameters.TangentToWorld);
+            Relief = normalize(lerp(grain, Relief, wear));
+            wood = lerp(source, wood, wear);
+            heel *= (1 - smoothstep(.045, .14, root.x)) * (.52 + .48 * saturate(bark.g * 7.));
+        }
+        return wood * lerp(float3(1,1,1),float3(.37,.51,.29),heel);
+    """)
+    for name, source in scans.items():
+        texture = unreal.load_asset(import_texture(source, "/Game/CurrentArt/Presentation"))
+        sample = node(unreal.MaterialExpressionTextureObject)
+        if name.endswith("Normal"):
+            texture.set_editor_property("srgb", False)
+            texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(texture, False):
+                raise RuntimeError("Could not save the bark normal map.")
+            sample.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        sample.set_editor_property("texture", texture)
+        if not graph.connect_material_expressions(sample, "", wood, name):
+            raise RuntimeError(f"Could not bind the bark texture {name}.")
+    tint = node(unreal.MaterialExpressionVectorParameter)
+    tint.set_editor_property("parameter_name", "Tint")
+    uv = node(unreal.MaterialExpressionTextureCoordinate)
+    uv.set_editor_property("coordinate_index", 1)
+    bark_map = node(unreal.MaterialExpressionTextureSampleParameter2D)
+    bark_map.set_editor_property("parameter_name", "Bark")
+    bark_map.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
+    if not graph.connect_material_expressions(bark_map, "RGB", wood, "barkMap"):
+        raise RuntimeError("Could not connect the bark atlas.")
+    normal = node(unreal.MaterialExpressionTextureSampleParameter2D)
+    normal.set_editor_property("parameter_name", "WoodNormal")
+    normal.set_editor_property("texture", unreal.load_asset("/Engine/EngineMaterials/DefaultNormal"))
+    normal.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+    scanned = node(unreal.MaterialExpressionScalarParameter)
+    scanned.set_editor_property("parameter_name", "ScannedBark")
+    if not (graph.connect_material_expressions(normal, "RGB", wood, "sourceNormal")
+            and graph.connect_material_expressions(scanned, "", wood, "scanned")):
+        raise RuntimeError("Could not connect scanned wood detail.")
+    for src, name in ((node(unreal.MaterialExpressionWorldPosition), "pos"), (tint, "tone"),
+                      (node(unreal.MaterialExpressionVertexColor), "color"), (uv, "root")):
+        if not graph.connect_material_expressions(src, "", wood, name):
+            raise RuntimeError(f"Could not connect bark input {name}.")
+    if not graph.connect_material_property(wood, "Relief", unreal.MaterialProperty.MP_NORMAL):
+        raise RuntimeError("Could not connect the bark relief.")
+    matte = node(unreal.MaterialExpressionScalarParameter)
+    matte.set_editor_property("parameter_name", "WoodRoughness")
+    matte.set_editor_property("default_value", .89)
+    if not (graph.connect_material_property(wood, "", unreal.MaterialProperty.MP_BASE_COLOR)
+            and graph.connect_material_property(matte, "", unreal.MaterialProperty.MP_ROUGHNESS)):
+        raise RuntimeError("Could not connect wood shading.")
+    save_compiled_material(material)
+    return material
+
+
+def dress_leaves(mesh, source, master, bark, destination, tree):
     gltf = json.loads(Path(source).read_text())
     styles = {m["name"]: m for m in gltf["materials"]}
     for slot, entry in enumerate(mesh.get_editor_property("static_materials")):
         key = str(entry.get_editor_property("imported_material_slot_name"))
-        if not key.startswith("Foliage"):
+        scanned = tree and key.startswith("Decorative")
+        trunk = key.startswith("Solid") or scanned
+        if not (trunk or key.startswith("Foliage")):
             continue
         paint = styles[key]
         pbr = paint["pbrMetallicRoughness"]
         instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
             key + "Canopy", destination, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         editor = unreal.MaterialEditingLibrary
-        editor.set_material_instance_parent(instance, master)
-        editor.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*pbr["baseColorFactor"]))
-        if "baseColorTexture" in pbr:
-            image = gltf["textures"][pbr["baseColorTexture"]["index"]]["source"]
+        editor.set_material_instance_parent(instance, bark if trunk else master)
+        if paint.get("extras", {}).get("scanBlackClip"):
+            editor.set_material_instance_scalar_parameter_value(instance, "BlackClip", 1.)
+        tint = pbr["baseColorFactor"]
+        # Keep the green channel in scanned crowns in balance with the
+        # sunlit meadow. The bark and ground cover have independent tints.
+        if tree and not trunk:
+            tint = [tint[0], .88 * tint[1], tint[2], tint[3]]
+        elif paint.get("extras", {}).get("meadow"):
+            tint = [1.54 * tint[0], 1.49 * tint[1], 1.28 * tint[2], tint[3]]
+        editor.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*tint))
+        def imported_texture(slot_info):
+            image = gltf["textures"][slot_info["index"]]["source"]
             name = Path(gltf["images"][image]["uri"]).stem
             texture = unreal.load_asset(f"{destination}/{Path(source).stem}/Textures/{name}")
             if not texture:
-                raise RuntimeError(f"Imported foliage texture {name} is missing from {destination}.")
-            editor.set_material_instance_texture_parameter_value(instance, "Leaf", texture)
+                raise RuntimeError(f"Imported scenery texture {name} is missing from {destination}.")
+            return name, texture
+        if scanned:
+            _, normal = imported_texture(paint["normalTexture"])
+            editor.set_material_instance_texture_parameter_value(instance, "WoodNormal", normal)
+            editor.set_material_instance_scalar_parameter_value(instance, "WoodRoughness", pbr["roughnessFactor"])
+            editor.set_material_instance_scalar_parameter_value(instance, "ScannedBark", 1.)
+        elif "normalTexture" in paint and not trunk:
+            _, normal = imported_texture(paint["normalTexture"])
+            editor.set_material_instance_texture_parameter_value(instance, "LeafNormal", normal)
+            editor.set_material_instance_scalar_parameter_value(instance, "LeafRoughness", pbr["roughnessFactor"])
+        # Use half coverage for leaf masks. Preserve that same cut through
+        # the mip chain so filtered shadows keep the scanned openings.
+        cutoff = paint.get("alphaCutoff", 0.01)
+        if tree and not trunk:
+            cutoff = max(.5, cutoff)
+        if "baseColorTexture" in pbr:
+            name, texture = imported_texture(pbr["baseColorTexture"])
+            if not trunk and "alphaCutoff" in paint and not paint.get("extras", {}).get("scanBlackClip"):
+                # An ordinary average eventually drops every fine fir needle
+                # below the mask threshold. Preserve the covered fraction.
+                texture.set_editor_property("alpha_coverage_thresholds",
+                                            unreal.Vector4(0., 0., 0., cutoff))
+                texture.set_editor_property("do_scale_mips_for_alpha_coverage", True)
+                if not unreal.get_editor_subsystem(unreal.EditorAssetSubsystem).save_loaded_asset(texture, False):
+                    raise RuntimeError(f"Could not save coverage settings for {name}.")
+            editor.set_material_instance_texture_parameter_value(instance, "Bark" if trunk else "Leaf", texture)
         overrides = instance.get_editor_property("base_property_overrides")
+        if scanned and paint.get("doubleSided"):
+            overrides.set_editor_property("override_two_sided", True)
+            overrides.set_editor_property("two_sided", True)
         overrides.set_editor_property("override_opacity_mask_clip_value", True)
-        overrides.set_editor_property("opacity_mask_clip_value", paint.get("alphaCutoff", 0.01))
+        overrides.set_editor_property("opacity_mask_clip_value", cutoff)
         instance.set_editor_property("base_property_overrides", overrides)
         editor.update_material_instance(instance)
         unreal.EditorAssetLibrary.save_loaded_asset(instance)
         mesh.set_material(slot, instance)
 
 
-def import_scenery(source, destination, master):
+def import_scenery(source, destination, master, bark, conventional, tree):
     meshes = [asset for asset in import_assets(Path(source), destination) if isinstance(asset, unreal.StaticMesh)]
     if len(meshes) != 1:
         raise RuntimeError(f"Expected one static scenery mesh for {source}.")
@@ -685,7 +989,9 @@ def import_scenery(source, destination, master):
     # The Python commandlet loads the mesh editor class without starting its UI
     # subsystem. Its section methods operate only on the mesh passed to them.
     editor = unreal.get_default_object(unreal.StaticMeshEditorSubsystem)
-    dress_leaves(mesh, source, master, destination)
+    if conventional:
+        keep_source_detail(mesh)
+    dress_leaves(mesh, source, master, bark, destination, tree)
     slots = mesh.get_editor_property("static_materials")
     assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
     prepare_material_usage(slots, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
@@ -695,7 +1001,8 @@ def import_scenery(source, destination, master):
         if not 0 <= slot < len(slots):
             raise RuntimeError(f"Missing scenery material for {source} section {section}.")
         name = str(slots[slot].get_editor_property("imported_material_slot_name"))
-        if not name.startswith(("Solid", "Foliage")):
+        # Weathering the bark never adds camera or cursor geometry.
+        if not name.startswith(("Solid", "Foliage", "Decorative")):
             raise RuntimeError(f"Missing scenery material role in {source} section {section}.")
         solid = name.startswith("Solid")
         has_solid_section |= solid
@@ -703,6 +1010,34 @@ def import_scenery(source, destination, master):
             editor.enable_section_collision(mesh, solid, 0, section)
     # Use the same selected wood triangles for pointer rays and the camera sphere.
     # The importer's default convex hull would obstruct the space between branches.
+    if not has_solid_section:
+        # Projected screen size selects the cheaper decorative scan, independent
+        # of query meshes. Always keep the complete shape for close inspection.
+        reductions = unreal.StaticMeshReductionOptions()
+        reductions.set_editor_property("auto_compute_lod_screen_size", False)
+        levels = []
+        # The grass scans also form overlapping half-metre clumps. Keep
+        # individual flowers near the viewer, then simplify stems sooner
+        # than shrubs. Preserve the tree silhouette through the middle view.
+        if conventional and Path(source).stem.startswith("Grass"):
+            distant = ((.65, .057), (.25, .030), (.075, .014))
+        elif conventional and Path(source).stem.startswith("Shrub"):
+            distant = ((.68, .022), (.29, .009))
+        else:
+            distant = ((.58, .115), (.20, .042))
+        for ratio, threshold in ((1., 1.), *distant):
+            level = unreal.StaticMeshReductionSettings()
+            level.set_editor_property("percent_triangles", ratio)
+            level.set_editor_property("screen_size", threshold)
+            levels.append(level)
+        reductions.set_editor_property("reduction_settings", levels)
+        if editor.set_lods(mesh, reductions) < 0:
+            raise RuntimeError(f"Could not reduce distant scenery for {source}.")
+        if conventional:
+            if editor.get_nanite_settings(mesh).get_editor_property("enabled"):
+                raise RuntimeError(f"Expected conventional LODs for {source}.")
+            counts = [mesh.get_num_triangles(i) for i in range(len(levels))]
+            unreal.log(f"Scenery render triangles for {Path(source).stem} by LOD: {counts}")
     if has_solid_section:
         mesh.get_editor_property("body_setup").set_editor_property(
             "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
@@ -714,17 +1049,20 @@ def import_scenery(source, destination, master):
 
 def run(request):
     plan = json.loads(request.read_text(encoding="utf-8"))
-    bindings = {}
+    bindings, clips = {}, {}
     for number, (appearance, source) in enumerate(plan["models"].items()):
-        bindings[appearance] = import_model(
-            Path(source), f"/Game/CurrentArt/Model{number}", plan.get("combatFits", {}).get(appearance)
+        bindings[appearance], clips[appearance] = import_model(
+            Path(source), f"/Game/CurrentArt/Model{number}", plan.get("combatFits", {}).get(appearance),
+            plan.get("extraClips", {}).get(appearance, [])
         )
     if plan.get("onlyCombatFits"):
         return
     scenery = {}
     canopy = foliage_material()
+    bark = bark_material(plan["barkScans"])
     for number, (appearance, source) in enumerate(plan["scenery"].items()):
-        scenery[appearance] = import_scenery(source, f"/Game/CurrentArt/Scenery{number}", canopy)
+        scenery[appearance] = import_scenery(source, f"/Game/CurrentArt/Scenery{number}", canopy, bark,
+                                             appearance in plan["conventionalModels"], appearance in plan["treeModels"])
     illustrations = {
         appearance: import_texture(source, f"/Game/CurrentArt/Illustration{number}")
         for number, (appearance, source) in enumerate(plan["illustrations"].items())
@@ -733,11 +1071,13 @@ def run(request):
     frames = {style: import_texture(source, f"/Game/CurrentArt/CharacterFrame{number}")
               for number, (style, source) in enumerate(plan["characterFrames"].items())}
     seal = import_texture(plan["menuSeal"], "/Game/CurrentArt/Interface")
+    hearth, fire = make_fire_materials(plan["draft"])
     request.with_name("art-bindings.json").write_text(
         json.dumps({**make_reveal_materials(), "readerArt": {key: import_texture(path, "/Game/CurrentArt/ReaderArt")
                                 for key, path in plan["readerArt"].items()},
-                    "contacts": import_static_contacts(plan["contacts"]),
-                    "terrainMaterial": make_terrain_material(plan["groundPaint"]), "scenery": scenery, "models": bindings,
+                    "contacts": import_static_contacts(plan["contacts"], plan["hearths"], hearth),
+                    "fireVolume": fire, "clips": clips,
+                    **make_terrain_material(plan["groundPaint"], plan["substrate"], plan["surfaceScans"]), "scenery": scenery, "models": bindings,
                     "characterFrames": frames, "illustrations": illustrations, "map": map_texture, "menuSeal": seal}),
         encoding="utf-8",
     )

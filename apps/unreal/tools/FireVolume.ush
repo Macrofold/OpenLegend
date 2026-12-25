@@ -1,0 +1,91 @@
+// Exit faces of a 1.2 x 1.2 x 1.8 m box. Integrate hot gas and soot up to
+// the first opaque surface, including the logs, stones and passing bodies.
+// RGB is premultiplied, so a wisp can emit light without hiding the backdrop.
+struct DraftField
+{
+    float sample3(Texture2D tex, SamplerState filterState, float3 p)
+    {
+        float3 cell = floor(p);
+        float3 f = p - cell;
+        f *= f * (3.0 - 2.0 * f);
+        float2 st = cell.xy + f.xy + cell.z * float2(37, 17);
+        float2 pair = Texture2DSampleLevel(tex, filterState, (st + .5) / 256., 0).rg;
+        return lerp(pair.x, pair.y, f.z) - .5;
+    }
+};
+DraftField field;
+float3 origin = (worldCm.xyz - centreCm.xyz) * .01;
+float3 ray = -normalize(towardEye);
+float3 span = (float3(.6,.6,.9) + sign(ray) * origin) / max(abs(ray), .0001);
+float travel = min(min(span.x, span.y), span.z);
+float metresPerDepth = .01 / max(.1, abs(mul(ray, (float3x3)ResolvedView.TranslatedWorldToView).z));
+if (!IsOrthoProjection()) travel = min(travel, exitZ * metresPerDepth);
+origin -= ray * travel;
+float endAt = travel - max(0., exitZ - sceneZ) * metresPerDepth;
+origin.z += .9;
+float t = age + dot(centreCm.xy, float2(.013, .017));
+float pulse = .10 * sin(7.3*t) + .074 * sin(12.81*t + 1.2) + .039 * sin(24.7*t);
+float pixel = clamp(length(fwidth(origin)) * .42, .0007, .025);
+if (endAt <= 0.) { Coverage = 0.; return 0.; }
+float3 radiance = 0;
+float transmission = 1;
+
+// Resolve fine rolling sheets above the gaps in the fuel, slower smoke above
+// the flame. A slanted view and a view down through the smoke see one fire.
+int count = clamp(int(ceil(endAt * 43.)), 1, 64);
+float stepSize = endAt / count;
+[loop]
+for (int i=0; i<count; ++i)
+{
+    float3 p = origin + ray * ((i + .5) * stepSize);
+    float h = p.z;
+    float2 axis = float2(.13 * h*h + .024*sin(3.7*t - 7.*h),
+                         .045*h*sin(4.1*t - 5.*h) - .035*h);
+    float2 d = p.xy - axis;
+    if (dot(d,d) > .21 || h < .035) continue;
+    float3 q = float3(d * 5.3, h*3.6 - t*3.25);
+    float roll = field.sample3(draft, draftSampler, q + float3(.19*t, 0, 0));
+    float curl = field.sample3(draft, draftSampler, q.yzx * 1.59 + float3(3,2,8));
+    d += float2(roll,curl) * (.08 + .19*h);
+    float3 plume = float3(d * 12., h*6.8 - t*6.95);
+    float ripple = field.sample3(draft, draftSampler, plume);
+    float filament = field.sample3(draft, draftSampler, plume*2.37 + float3(0,0,t*1.5));
+    float r = length(d);
+    // Three vents between the billets. The bright reaction fronts curl
+    // around darker gas, leaving gaps through which the wood stays visible.
+    float2 vent = d * (1. + .55*h);
+    float a = length(vent - float2(.106,.059)) * 11.2 + h * (1.91 + .38*sin(6.1*t));
+    float b = length(vent + float2(.106,.061)) * 13.6 + h * (2.05 + .54*cos(8.6*t));
+    float c = length(vent - float2(.036,-.070)) * 12.4 + h * (1.44 - pulse);
+    float fuel = 1.2 - min(min(a,b),c) + roll*.38 + ripple*.68 + filament*.27;
+    float front = smoothstep(0.,.38,fuel) * (1.-.75*smoothstep(.44,.88,fuel));
+    float flame = front * smoothstep(.055,.155,h) * (1.-smoothstep(.38,.92,h)) * (1. + pulse);
+    float soot = saturate(1. - r / (.115+.115*h) + roll*.94 + ripple*.65);
+    soot *= smoothstep(.29,.71,h) * (1.-smoothstep(.83,1.74,h)) * .36;
+    float fade = 1. - smoothstep(.43,.59,max(abs(p.x),abs(p.y)));
+    float3 heat = lerp(float3(1.,.07,.004), float3(1.,.41,.033), smoothstep(.02,.48,flame));
+    heat = lerp(heat,float3(1.,.73,.19),smoothstep(.62,1.16,flame));
+    float3 haze = lerp(float3(.085,.091,.099), float3(.46,.18,.055), saturate(1.6-1.8*h));
+    radiance += transmission * fade * stepSize * (heat * (34.*flame) + haze * soot);
+    transmission *= exp(-stepSize * fade * (soot + flame*10.));
+}
+
+// Sparse individual sparks, integrated analytically so they survive the
+// march step spacing. Stagger launches and let the flecks cool as they rise.
+[unroll]
+for (int j=0; j<9; ++j)
+{
+    float lift = t*(.36 + .032*j) + j*.618;
+    float f = frac(lift);
+    float seed = 12.47*j + floor(lift)*33.91;
+    float angle = seed + 2.8*f;
+    float height = .19 + f*(1.06+.34*sin(seed));
+    float3 c = float3(float2(cos(angle),sin(angle))*(.055+.081*f+.046*sin(seed*7.)),height);
+    c.x += .13 * height * height;
+    float3 delta = origin + ray*clamp(dot(c-origin,ray),0.,endAt) - c;
+    delta.z *= .44;
+    float spot = saturate(1.-length(delta)/(.0026+pixel));
+    radiance += float3(9.,2.3,.19)*spot*spot*saturate(.005/pixel)*smoothstep(0.,.15,f)*(1.-f)*saturate(sin(seed)*1.6);
+}
+Coverage = saturate(1.-transmission);
+return radiance;

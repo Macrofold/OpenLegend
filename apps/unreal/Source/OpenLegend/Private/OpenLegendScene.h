@@ -2,6 +2,7 @@
 
 #include "GameFramework/Actor.h"
 #include "OpenLegendJson.h"
+#include "OpenLegendHorizon.h"
 #include "OpenLegendSettings.h"
 #include "TimerManager.h"
 #include "OpenLegendScene.generated.h"
@@ -16,6 +17,7 @@ class ULineBatchComponent;
 class UMeshComponent;
 class UMaterialInterface;
 class USkyAtmosphereComponent;
+class UVolumetricCloudComponent;
 class USkyLightComponent;
 class UPointLightComponent;
 class UPostProcessComponent;
@@ -119,16 +121,46 @@ private:
         TArray<int32, TInlineAllocator<4>> SeamCandidates;
         double Thickness = 0.;
         TOptional<double> SolidBase;
+        bool bRiverMesh = false;
+        // Outward unit normal in world X/Z. Rectangles have no diagonal.
+        FVector2D DiagonalNormal = FVector2D::ZeroVector;
+        bool HasDiagonal() const { return DiagonalNormal.X != 0.; }
+        double DiagonalGap(const FVector& Point) const;
+        double GradeArea(double X, double Z, double Radius) const;
         bool ClearsTop(const FVector& From, const FVector& To, double Radius, double Height, double Tolerance) const;
         bool Contains(const FVector& Point) const;
         double HeightAt(const FVector& Point) const;
         double DistanceToEdge(const FVector& Point, const FVector2D& Direction) const;
     };
 
+    struct FSceneryPlacement
+    {
+        FString Key;
+        FVector Foot;
+        double Width, Height, Seed;
+        bool bShadow;
+
+        // Keep wake tests and the seated height of the stone scans together.
+        double StoneSink() const { return Height * (Height < .43 ? .28 : .16); }
+        double SlopeSink(const FSurface& Floor) const
+        {
+            const double Gradient = FMath::Sqrt(FMath::Square(Floor.SlopeX) + FMath::Square(Floor.SlopeZ));
+            return FMath::Min(Height * .22, .45 * Width * Gradient);
+        }
+    };
+
     struct FInstalledModel
     {
         FString Assets;
         double Yaw = 0;
+        struct FGait
+        {
+            FString Path;
+            double MinSpeed, StrideMetres, FastestCycleSeconds;
+            mutable TWeakObjectPtr<UAnimationAsset> Clip;
+        };
+        TArray<FGait> Gaits;
+        FString StrikePath;
         FString FitDigest;
         struct FAttachmentMount
         {
@@ -152,14 +184,18 @@ private:
         TArray<TWeakObjectPtr<UMeshComponent>> Parts;
         TWeakObjectPtr<UBillboardComponent> Illustration;
         TWeakObjectPtr<UStaticMeshComponent> PictureMask;
+        TWeakObjectPtr<UStaticMeshComponent> FireVolume;
         TWeakObjectPtr<UStaticMeshComponent> HeldGuard, HeldStrike, WornAttachment;
-        TWeakObjectPtr<UAnimationAsset> Idle, Run;
+        TWeakObjectPtr<UAnimationAsset> Idle, Run, Strike;
+        const FInstalledModel::FGait* Gait = nullptr;
+        TOptional<double> StrikePhase;
         TWeakObjectPtr<UAnimationAsset> FittedClip;
         const FInstalledModel* Model = nullptr;
         TOptional<double> FittedPhase;
         FTimerHandle IdleTimer;
         bool bMoving = false;
         bool bGaitHeld = false;
+        double RunPhase = 0;
         bool bLying = false;
         FString Paths;
         FVector Offset = FVector::ZeroVector;
@@ -167,6 +203,10 @@ private:
         double ModelHeight = 0;
         double PictureHeight = 0;
         double Height = 0;
+
+        bool UsesGaits() const { return Model && !Model->Gaits.IsEmpty(); }
+        bool PlaysFreely() const { return !bGaitHeld && !(bMoving && UsesGaits()); }
+        UAnimationAsset* TravelClip() const { return Gait ? Gait->Clip.Get() : Run.Get(); }
     };
 
     struct FContact
@@ -181,6 +221,7 @@ private:
             TArray<FPathPoint> Points;
             double At = 0;
             double Rate = 0;
+            double BaseRate = 0;
             double DelaySeconds = 0;
 
             bool HasTravel() const { return At < Points.Last().At; }
@@ -275,18 +316,42 @@ private:
     UPROPERTY()
     TObjectPtr<UDirectionalLightComponent> Sun;
     UPROPERTY()
+    TObjectPtr<UDirectionalLightComponent> Moon;
+    UPROPERTY()
     TObjectPtr<USkyAtmosphereComponent> Sky;
+    UPROPERTY()
+    TObjectPtr<UVolumetricCloudComponent> Clouds;
     UPROPERTY()
     TObjectPtr<UExponentialHeightFogComponent> Horizon;
     UPROPERTY()
     TObjectPtr<USkyLightComponent> Ambient;
     UPROPERTY()
     TObjectPtr<UMaterialInterface> TerrainMaterial;
-    TWeakObjectPtr<UMaterialInstanceDynamic> WaterPaint;
-    float WaterDaylight = 1.f;
-    OpenLegend::TWireStringMap<FColor> StructureColors;
     UPROPERTY()
-    TMap<FColor, TObjectPtr<UMaterialInterface>> SolidPaints;
+    TObjectPtr<UMaterialInterface> RiverMaterial;
+    UPROPERTY()
+    TObjectPtr<UMaterialInstanceDynamic> FirePaint;
+    TWeakObjectPtr<UMaterialInstanceDynamic> RiverPaint;
+    FString ChannelTerrain, RiverStone, RiverGrass, RiverFern, HillTree, RidgeFir, HillShrub;
+    const FString LowGrass = TEXT("lowGrass"), BloomGrass = TEXT("bloomGrass");
+    // The same visual patch masks near ground cover and opens the distant tree line.
+    TOptional<FVector2D> FordCentre;
+    TBitArray<> WadingCells;
+    TOptional<FVector> LastWaterStep;
+    float WaterDaylight = 1.f;
+    // At rest store the held material time, in motion store the offset to game time.
+    float RippleOffset = 0.f;
+    OpenLegend::TWireStringMap<FColor> StructureColors;
+    enum class EFinish : uint8 { Plain, Bedded, Sawn };
+    OpenLegend::TWireStringMap<EFinish> SurfaceFinishes;
+    TArray<FString> CanopyKeys, EmbeddedKeys;
+    // Shared ordinals in the meadow and riverbank planting passes.
+    enum ESward { SwardFine, SwardShortTurf, SwardOats, SwardGroundLeaf, SwardYellow, SwardPink };
+    TArray<FString> Sward, Brush, StoneForms, FloorForms;
+    bool bLandscapeHorizon = false;
+    FVector2D ValleyCenters{-1., -1.};
+    UPROPERTY()
+    TMap<uint64, TObjectPtr<UMaterialInterface>> SolidPaints;
     using FWalkingPlanes = TArray<FPlane, TInlineAllocator<6>>;
     // Public convex movement solids in the same world-centimetre basis as the sweeps.
     TMap<TWeakObjectPtr<UPrimitiveComponent>, FWalkingPlanes> WalkingPlanes;
@@ -338,6 +403,8 @@ private:
     TSet<FString> MovingContacts;
     TMap<FString, FVector> VisibleFires;
     TMap<FString, TWeakObjectPtr<UPointLightComponent>> FireLights;
+    float FireSeconds = 0.f;
+    bool AnimateFire() const { return !FireLights.IsEmpty() && !bSceneryStill && !bPictureAnimationPaused; }
     FVector LastLightViewer = FVector::ZeroVector;
     bool bFireShadows = true;
     bool bSceneryStill = false;
@@ -377,23 +444,34 @@ private:
     TOptional<FSight> Sight;
 
     void BuildPublicScene(const OpenLegend::FObject& NewMap);
-    bool LoadPublicGeometry(const OpenLegend::FObject& NewMap);
+    bool LoadPublicGeometry(const OpenLegend::FObject& NewMap, TArray<FSceneryPlacement>& Dressing);
     void ClearGeometry();
     void ClearScenery();
     // Batch the licensed scene models at the positions disclosed by the public map.
-    void RefreshScenery();
-    void AddSurroundingGround();
+    void RefreshScenery(TConstArrayView<FSceneryPlacement> Dressing);
+    void AddSurroundingGround(TArray<FSceneryPlacement>& OutDistant,
+        OpenLegend::FPlaceCliff Face);
     void ClearActors();
     void UpdateCombatPose(const FString& Id, FContact& Contact, const OpenLegend::FObject& Row);
     static const FContact::FCombatPose* DisplayedCombatPose(const FContact& Contact, double& At);
     void ApplyCombatAnimation(FContact& Contact);
     static void ApplyFittedAnimation(FBodyArt& Art, UAnimSequenceBase* Clip, bool bLooping, double Phase);
+    static bool SeekBodyClip(FBodyArt& Art, UAnimationAsset* Clip, bool bNewClip, bool bLooping, double Phase);
     void UpdateDaylight(const OpenLegend::FObject& Clock);
     void UpdateWaterDaylight(float Daylight);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
-    void ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Water);
+    void ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Layers,
+        TArray<FSceneryPlacement>& Dressing, TConstArrayView<FBox2D> Built);
+    // Place the verge once during river construction. Return the distance from
+    // the ford where the worn path fades into the terrain paint, or zero if absent.
+    double DressRiverMargins(TArray<FSceneryPlacement>& Dressing, TConstArrayView<FBox2D> Built,
+        TConstArrayView<FColor> Layers, const TBitArray<>& Flowing, const TBitArray<>& NearPool,
+        TFunctionRef<FVector2D(double, double)> Sample);
+    void BuildRiver(UMaterialInstanceDynamic* Ground, TConstArrayView<FColor> Layers,
+        TArray<FSceneryPlacement>& Dressing, TConstArrayView<FBox2D> Built);
     UMaterialInterface* StructureMaterial(const TCHAR* Role, const OpenLegend::FObject& Definition);
-    UMaterialInterface* SolidMaterial(FColor Color);
+    EFinish SurfaceFinish(const OpenLegend::FObject& Definition) const;
+    UMaterialInterface* SolidMaterial(FColor Color, EFinish Finish = EFinish::Plain);
     // Select only from trusted cooked assets after checking the exact release.
     // Loads each currently observed body model on first use. Picking retains
     // the server-sized primitive even when the visual mesh replaces its draw.
@@ -409,6 +487,7 @@ private:
     void TickOwnCombatAnimation();
     void UpdatePictureAnimation(FBodyArt& Art);
     static void AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait = false, bool bForce = false);
+    static void UpdateStrike(FBodyArt& Art, const OpenLegend::FObject& Source);
     void UpdateWalkBlocker(FContact& Contact, const OpenLegend::FObject& Row, const FVector& Foot,
         double Heading, double Width, double Height);
     void UpdateAssembly(FContact& Contact, const FString& Id, const OpenLegend::FObject& Assembly);
@@ -430,6 +509,15 @@ private:
     static void PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw);
     void AddSurface(FSurface Surface, UPrimitiveComponent* Shape);
     void IndexSupportSeams(int32 AuthoredCount);
+    // Follow connected public ground once per bearing. Reuse the crossed
+    // planes for every shorter band or obstruction on the same ray.
+    struct FGuideRay
+    {
+        FVector End;
+        TArray<const FSurface*, TInlineAllocator<8>> Floors;
+        FVector Project(FVector Point) const;
+    };
+    FGuideRay GuideRay(const FSurface& Start, const FVector& Foot, const FVector2D& Dir, double Range) const;
     void CaptureSight(const OpenLegend::FObject& View, const OpenLegend::FObject& Player);
     void RefreshSightGuide();
     bool IsWalkable(const FSurface& Surface, const FVector& Point) const;
@@ -444,7 +532,7 @@ private:
         double Diameter, double Height, bool bPreviewContacts, UPrimitiveComponent** OutBlockingBody, FVector2D* OutWallNormal) const;
     UStaticMeshComponent* Box(const FVector& Center, const FVector& Size, bool bMovement, bool bSight,
         UMaterialInterface* Material, bool bPublicLayout = true);
-    UPrimitiveComponent* Prism(const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight,
+    UPrimitiveComponent* Prism(TConstArrayView<FVector> Top, TConstArrayView<FVector> Bottom, bool bMovement, bool bSight,
         UMaterialInterface* Material, bool bPublicLayout = true);
     static bool ReadPanel(const OpenLegend::FObject& Panel, FVector (&Top)[4], FVector (&Bottom)[4]);
     UStaticMeshComponent* Body();

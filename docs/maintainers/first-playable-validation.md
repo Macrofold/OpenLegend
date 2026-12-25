@@ -45,6 +45,8 @@ Use this map to establish readiness on the actual working revision. The [complet
 
 ## Immediate sequence
 
+The [opening demo](art-direction.md#ad10--environment-approval-samples) is the first activity to show. Its approval leaves the wider first-playable requirements open.
+
 FPV01 selects a meaningful testable activity and identifies its actual gaps. Complete its necessary design under FPV02, integrate under FPV03 and qualify the session under FPV04. Repeat this cycle as useful evidence arrives; **finishing every scenario subsystem is not a prerequisite for an honest partial playtest**. FPV09 retains the complete first-playable target.
 
 Prepare audience material and investigate offers alongside game work. Outreach, participant access and spending require the applicable authorization and readiness. Work packages with unfinished shared prerequisites are sequential, not independent parallel assignments.

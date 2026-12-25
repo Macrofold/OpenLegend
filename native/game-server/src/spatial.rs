@@ -41,6 +41,10 @@ mod tiles;
 mod walking;
 mod weighted;
 
+// Provisional shared allowance for solid terrain, boxes and panels (LA138).
+// Match SPATIAL_LIMITS.maxBlockers and the Unreal scene reader.
+const MAX_BLOCKING_PIECES: usize = 400;
+
 use features::Features;
 use recast::{NavigationMesh, Recast};
 pub use release::NavigationReleaseError;
@@ -166,10 +170,12 @@ impl SpatialProvider {
         let layout = &map.spatial;
         let opening = if planning_base.is_none() { layout.blockers.as_slice() } else { &[] };
         let blocks = || opening.iter().chain(extras());
-        if planning_base.is_none() && (!(2..=128).contains(&map.width)
-            || !(2..=128).contains(&map.height)
+        // Provisional grid and support budgets match spatial admission and the
+        // player. Body, obstacle and navigation work have independent bounds.
+        if planning_base.is_none() && (!(2..=256).contains(&map.width)
+            || !(2..=256).contains(&map.height)
             || layout.version != 1
-            || !(1..=32).contains(&layout.surfaces.len())
+            || !(1..=282).contains(&layout.surfaces.len())
             || map.tiles.len() != map.height as usize
             || map.tiles.iter().any(|row| {
                 row.len() != map.width as usize
@@ -190,6 +196,7 @@ impl SpatialProvider {
                 .all(f64::is_finite)
                     || s.min_x >= s.max_x
                     || s.min_z >= s.max_z
+                    || s.terrain_half.is_some() && s.terrain != Some(true)
                     || s.thickness <= 0.0
                     || !attenuation(s.acoustic_transmission)
             })
@@ -212,7 +219,7 @@ impl SpatialProvider {
         let pieces = blocks().try_fold(terrain_solids, |count, block| {
             count.checked_add(block.boxes.as_ref().map_or(1, Vec::len))
         }).ok_or(SpatialError::Capacity)?;
-        if !overlay && pieces > 256 {
+        if !overlay && pieces > MAX_BLOCKING_PIECES {
             return Err(SpatialError::InvalidMap);
         }
         let source_units = layout

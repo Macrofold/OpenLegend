@@ -212,11 +212,16 @@ impl Threat {
     pub(crate) fn use_current_place(&self, entity: &Entity) -> bool {
         self.needs_feeding_location()
             && self.progress.mode == Mode::Idle
+            && entity.world_support().is_some()
+            && entity
+                .animal
+                .as_ref()
+                .is_some_and(|animal| animal.episode.is_none())
             && entity
                 .actor
                 .as_ref()
                 .is_some_and(|actor| match actor.action.as_ref() {
-                    Some(action) => action.kind == "feed",
+                    Some(action) => action.kind == "feed" && action.stage == "working",
                     None => entity
                         .animal
                         .as_ref()

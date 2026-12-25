@@ -214,17 +214,10 @@ pub(super) fn regroup(
         .surfaces
         .iter()
         .find_map(|surface| {
-            if surface.id != side
-                || destination.x < surface.min_x - epsilon
-                || destination.x > surface.max_x + epsilon
-                || destination.z < surface.min_z - epsilon
-                || destination.z > surface.max_z + epsilon
-            {
+            if surface.id != side || !surface.contains_xz(destination.x, destination.z, epsilon) {
                 return None;
             }
-            let y = surface.y
-                + (destination.x - surface.min_x) * surface.slope_x
-                + (destination.z - surface.min_z) * surface.slope_z;
+            let y = surface.height_at(destination.x, destination.z);
             ((destination.y - y).abs() <= state.installed.spatial.support_tolerance).then_some(y)
         });
     let Some(y) = support_height else {

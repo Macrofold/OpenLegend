@@ -1,5 +1,5 @@
 import { panelGeometry } from './finite-panel.js';
-import { finitePoint, surfaceHeight } from './geometry.js';
+import { finitePoint, surfaceContains, surfaceHeight, surfacePolygon } from './geometry.js';
 import {
   SPATIAL_LIMITS,
   type SpatialMap,
@@ -108,8 +108,8 @@ export function validateSpatialExtent(width: number, height: number): void {
     !Number.isInteger(height) ||
     width < 2 ||
     height < 2 ||
-    width > 128 ||
-    height > 128
+    width > SPATIAL_LIMITS.maxTerrainAxis ||
+    height > SPATIAL_LIMITS.maxTerrainAxis
   )
     throw new Error('Invalid spatial terrain extent.');
 }
@@ -148,7 +148,7 @@ export function validateSpatialMap(map: SpatialMap): void {
       // before converting its extent to plot indices.
       Math.ceil((map.width - 1) / navigation.plotSize) *
         Math.ceil((map.height - 1) / navigation.plotSize) >
-        SPATIAL_LIMITS.maxGraphNodes ||
+        SPATIAL_LIMITS.maxObservationPlots ||
       navigation.quietSeconds > navigation.maximumSeconds ||
       (navigation.exposureLabel !== undefined &&
         (typeof navigation.exposureLabel !== 'string' || !navigation.exposureLabel.trim())) ||
@@ -212,7 +212,7 @@ export function validateSpatialMap(map: SpatialMap): void {
       throw new Error('Invalid spatial level.');
     levels.add(level.id);
   }
-  let nodes = 0;
+  let supportSites = 0;
   for (const s of layout.surfaces) {
     if (
       !safeId(s.id) ||
@@ -223,6 +223,8 @@ export function validateSpatialMap(map: SpatialMap): void {
       s.name.length > 80 ||
       !safeId(s.material) ||
       (s.terrain !== undefined && typeof s.terrain !== 'boolean') ||
+      (s.terrainHalf !== undefined &&
+        (!s.terrain || (s.terrainHalf !== 'min' && s.terrainHalf !== 'max'))) ||
       !validFooting(s.footing) ||
       (s.terrain && s.footing !== undefined) ||
       ![
@@ -249,12 +251,7 @@ export function validateSpatialMap(map: SpatialMap): void {
       s.acousticTransmission > 1
     )
       throw new Error('Invalid spatial surface.');
-    const ys = [
-      surfaceHeight(s, s.minX, s.minZ),
-      surfaceHeight(s, s.maxX, s.minZ),
-      surfaceHeight(s, s.minX, s.maxZ),
-      surfaceHeight(s, s.maxX, s.maxZ),
-    ];
+    const ys = surfacePolygon(s).map((p) => p.y);
     if (
       ys.some((y) => Math.abs(y) > SPATIAL_LIMITS.maxExtent) ||
       (s.solidBase !== undefined &&
@@ -263,12 +260,13 @@ export function validateSpatialMap(map: SpatialMap): void {
           s.solidBase < -SPATIAL_LIMITS.maxExtent))
     )
       throw new Error('Invalid surface height or base.');
-    nodes +=
+    // Both terrain halves still visit the enclosing integer range in preparation.
+    supportSites +=
       (Math.floor(s.maxX) - Math.ceil(s.minX) + 1) * (Math.floor(s.maxZ) - Math.ceil(s.minZ) + 1);
     ids.add(s.id);
   }
-  if (nodes > SPATIAL_LIMITS.maxGraphNodes)
-    throw new Error('Spatial graph exceeds its native node budget.');
+  if (supportSites > SPATIAL_LIMITS.maxSupportSites)
+    throw new Error('Spatial layout exceeds its support site budget.');
   if (layout.passages !== undefined) {
     if (!Array.isArray(layout.passages)) throw new Error('Invalid ground passages.');
     const passageIds = new Set<string>();
@@ -293,6 +291,7 @@ export function validateSpatialMap(map: SpatialMap): void {
             m.x <= s.maxX &&
             m.z >= s.minZ &&
             m.z <= s.maxZ &&
+            surfaceContains(s, m) &&
             Math.abs(m.y - surfaceHeight(s, m.x, m.z)) <= 1e-8
           );
         }) ||

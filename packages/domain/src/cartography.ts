@@ -10,9 +10,9 @@ import { isSafeRecordId, hasRecordFields } from './records.js';
 import type { Outcome, WorldState } from './types.js';
 import { isPresentationArtPath } from './presentation-art.js';
 
-/** Installed artwork describes a map, not live perception or a navigation grant. */
+/** Installed cartography supplies map bounds and optional background artwork. */
 export interface MapArtDefinition {
-  path: string;
+  path?: string;
   bounds: { minX: number; minZ: number; maxX: number; maxZ: number };
   northDegrees: number;
   markerIcons: Array<{ id: string; label: string; icon: string }>;
@@ -117,15 +117,12 @@ export function validateMapArtwork(world: Pick<WorldState, 'presentation'>): voi
   if (art) {
     const b = art.bounds;
     if (
-      !hasRecordFields(art, [
-        'path',
-        'bounds',
-        'northDegrees',
-        'markerIcons',
-        'maxMarkers',
-        'labelCharacters',
-      ]) ||
-      !isPresentationArtPath(art.path) ||
+      !hasRecordFields(
+        art,
+        ['bounds', 'northDegrees', 'markerIcons', 'maxMarkers', 'labelCharacters'],
+        ['path'],
+      ) ||
+      (Object.hasOwn(art, 'path') && !isPresentationArtPath(art.path)) ||
       !hasRecordFields(b, ['minX', 'minZ', 'maxX', 'maxZ']) ||
       !Object.values(b).every((v) => typeof v === 'number' && Number.isFinite(v)) ||
       !(b.minX < b.maxX && b.minZ < b.maxZ) ||

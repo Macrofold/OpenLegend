@@ -13,6 +13,7 @@ import {
   sameFoot,
   simplifySurfacePath,
   surfaceContains,
+  surfaceDiagonalDistance,
   surfaceHeight,
   surfacesInBounds,
   validateSpatialMap,
@@ -400,7 +401,15 @@ function projectCorridor(
       },
     });
     const times = [0, 1];
-    for (const s of candidates)
+    for (const s of candidates) {
+      if (s.terrainHalf) {
+        const start = surfaceDiagonalDistance(s, a);
+        const delta = start - surfaceDiagonalDistance(s, b);
+        if (Math.abs(delta) >= 1e-9) {
+          const t = start / delta;
+          if (t > 1e-7 && t < 1 - 1e-7 && surfaceContains(s, interpolate(a, b, t))) times.push(t);
+        }
+      }
       for (const [axis, edges] of [
         ['x', [s.minX, s.maxX]],
         ['z', [s.minZ, s.maxZ]],
@@ -412,6 +421,7 @@ function projectCorridor(
           if (t > 1e-7 && t < 1 - 1e-7) times.push(t);
         }
       }
+    }
     const cuts = [...new Set(times)].sort((x, y) => x - y);
     for (let j = 1; j < cuts.length; j++) {
       if (cuts[j]! - cuts[j - 1]! < 1e-7) continue;

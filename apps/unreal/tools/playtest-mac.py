@@ -65,7 +65,9 @@ def interact(channel, game, profile):
         if b"\0" in payload or not 0 < len(payload) < 2048:
             raise ValueError("Send one short input at a time.")
         channel.send(payload)
-        if receive(channel, game, 20) != "ok":
+        # A 6016 × 3384 readback and lossless PNG write can take over 20 s
+        # on unified memory. Ordinary controls retain the shorter deadline.
+        if receive(channel, game, 75 if line in ("frame", "raw") else 20) != "ok":
             raise ValueError(f"Rejected input {line.split(' ', 1)[0]}")
 
     print(f"Ready. PID {game.pid}. Type help for commands.", flush=True)
@@ -78,7 +80,7 @@ def interact(channel, game, profile):
             break
         if op == "help":
             print("click|right|double|move X Y, scroll DELTA, down|up|press KEY, "
-                  "text STRING, focus off|on, wait SECONDS, frame [PATH], quit", flush=True)
+                  "text STRING, focus off|on, wait SECONDS, frame [PATH], raw PATH, quit", flush=True)
             continue
         if op == "wait":
             seconds = float(value)
@@ -93,6 +95,11 @@ def interact(channel, game, profile):
         elif op == "frame":
             event("frame")
             shutil.copyfile(profile / "frame.png", value or "frame.png")
+        elif op == "raw":
+            if not value or Path(value).exists():
+                raise ValueError("Supply a new output file for each raw frame.")
+            event("raw")
+            shutil.move(profile / "frame.bgra", value)
         elif op in ("press", "click", "right", "double"):
             if op != "press":
                 event("move " + value)

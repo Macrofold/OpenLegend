@@ -31,7 +31,7 @@ impl PhysicalMutation<'_> {
         else {
             return Ok(());
         };
-        if *position == threat.policy.home.point() {
+        if *position == threat.policy.home.point() && support == &threat.policy.home.surface_id {
             return Ok(());
         }
         let key = UndoKey::TerritorialPlace(handle.slot, handle.generation);

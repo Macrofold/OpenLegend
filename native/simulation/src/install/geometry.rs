@@ -170,6 +170,7 @@ fn list(
 pub(crate) fn install_geometry(
     import: &mut RowImport,
     present: bool,
+    epsilon: f64,
     budget: &ByteBudget,
 ) -> Result<Arc<OwnedGeometry>, InstallError> {
     let mut construction = budget.reserve(0).map_err(|_| InstallError::Capacity)?;
@@ -272,7 +273,7 @@ pub(crate) fn install_geometry(
     {
         return Err(InstallError::CurrentFormat);
     }
-    let passages = crate::geometry::passages::PassageIndex::from_map(&value, budget)?;
+    let passages = crate::geometry::passages::PassageIndex::from_map(&value, epsilon, budget)?;
     OwnedGeometry::from_storage(value, construction, budget, passages)
         .map_err(|_| InstallError::Capacity)
 }

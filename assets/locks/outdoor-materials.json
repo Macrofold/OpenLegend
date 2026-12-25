@@ -1,0 +1,139 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "openlegend-curated"
+    },
+    "assetId": "outdoor-materials",
+    "revisionId": "sha256-0f922c10a8168bfa01d030df4c8a99368c2d7876a89995a6d9ba87dfb93c55a2",
+    "manifestSha256": "82f8352bd068fcc6919779dadbd08b3ca630c46dbd9f0b75910947a815adca95"
+  },
+  "files": {
+    "apps/unreal/Content/Outdoor/boulder_01_diff_2k.jpg": {
+      "sha256": "90bbaa17c1fe0254d2b0b6e5148264fa834953a72724d566f14af029eebe3ca3",
+      "bytes": 3672483,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/fern_02_diff_2k.jpg": {
+      "sha256": "9ee18172170728050871772e2cd6d8d37b52f9138e61b49b04486623f9caf84b",
+      "bytes": 993703,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/forrest_ground_01_arm_2k.jpg": {
+      "sha256": "abc91717bc60c831f2cd86ad06a5c575ac0e5bd11870b1e7b6dcefc122fc64db",
+      "bytes": 1160819,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/forrest_ground_01_diff_2k.jpg": {
+      "sha256": "e4d557ff61a0b42712a58e8a2e91c6010738977d4e172b7af47abd7d406ae735",
+      "bytes": 3077552,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/forrest_ground_01_nor_dx_2k.jpg": {
+      "sha256": "fcc8900b8f1d67d3ff242ad3111b91d2a72d8183c850f1d8ae21eaf9c67a5ba4",
+      "bytes": 5664401,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/grass_medium_01_diff_2k.jpg": {
+      "sha256": "f768aa68daf14f37a92dd96621628a5252b169f4d94b4d1cc830d62cd3ac9e68",
+      "bytes": 1166527,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/jolcham_oak_bark_01_diff_2k.jpg": {
+      "sha256": "2eb8d1e79a64827ad70b20bc80bec2171494a442310099ac88d15970a46e6c5f",
+      "bytes": 7512396,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/jolcham_oak_bark_01_nor_dx_2k.jpg": {
+      "sha256": "224e6c24fbd2926ecabbf4b1a6d8cd3b5fe759b01bf794cdb0c34f6177d91cb2",
+      "bytes": 10325810,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/leafy_grass_diff_2k.jpg": {
+      "sha256": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113",
+      "bytes": 4766204,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/leafy_grass_nor_dx_2k.jpg": {
+      "sha256": "6ad4b29842cb68dd4ccadeaa14f76cc52e7717eded3bac41e537a166be07356b",
+      "bytes": 6049495,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/mossy_rock_arm_2k.jpg": {
+      "sha256": "fa508677559b4848a514a91428917a1545ef16d303fba2931e0c0abbbb32309d",
+      "bytes": 3799947,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/mossy_rock_diff_2k.jpg": {
+      "sha256": "98ecbd1d19953433f5909b79958992b1da2b45addbee772d1d4c27287f368499",
+      "bytes": 4535360,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/mossy_rock_nor_dx_2k.jpg": {
+      "sha256": "a4fd275f2d4b55eb9945781e514799a394af48f9f35cb1da7e56f3c91ad84115",
+      "bytes": 4030316,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/shrub_04_diff_2k.jpg": {
+      "sha256": "a45e95f3c78c31a1d411c58232089bd472bb31ebe146ba4237c3f1a930f49fc9",
+      "bytes": 1202317,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/tree_small_02_branch_diff_2k.jpg": {
+      "sha256": "9032de9e063ee7e3763a6b10d19d89302f5776e85a966b6dd1c3a5634b2a80e1",
+      "bytes": 1425692,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/tree_small_02_diff_2k.jpg": {
+      "sha256": "4ab3210b6ec6bb1181145500bca71d1c1f81ead6baaa8600f5979c2cec50c6a4",
+      "bytes": 3170612,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/tree_small_02_leaves_diff_2k.jpg": {
+      "sha256": "6c984a46861562f2a20381c54106aa5e07ce0d3fce785907f8d263157e7561af",
+      "bytes": 961870,
+      "mediaType": "image/jpeg",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    },
+    "apps/unreal/Content/Outdoor/fir_tree_01_twig_2k.png": {
+      "sha256": "571b163d6ece824ca91d51d67d034abea81d6b4dd0a3048fd51bb915a9ac5415",
+      "bytes": 4114135,
+      "mediaType": "image/png",
+      "boundary": "runtime",
+      "accessDomain": "public"
+    }
+  }
+}

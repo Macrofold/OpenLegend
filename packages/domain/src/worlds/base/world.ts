@@ -1,6 +1,7 @@
 import { BASE_EXPRESSIONS } from './expressions.js';
 import { BASE_TIME_POLICY } from './time.js';
 import firstPlayable from './config/first-playable.generated.json' with { type: 'json' };
+import { extendToRidge, MAIN_CORE, RIDGE_EXTENT } from './ridge.js';
 import { BASE_COGNITION_LAB_RECIPES } from './cognition-lab-recipes.js';
 import {
   installBaseOpeningContent,
@@ -29,10 +30,12 @@ import { assignGivenName, BASE_KNOWLEDGE_POLICY } from './knowledge.js';
 import { BASE_RANGED_POLICY } from './hunting.js';
 import {
   STARTER_EXTENT,
+  composeMainScenery,
   starterTiles,
   starterScenery,
   populateOuterWilderness,
   starterGroundAt,
+  type StartingGroundReservation,
 } from './landscape.js';
 import { emptyActionExperience } from '../../action-experience.js';
 import { installWatchpost } from './watchpost.js';
@@ -83,6 +86,7 @@ import { BASE_CAMP_ACTIVITY_HOST } from './camp-activity.js';
 import { BASE_CANOPY_ACTIVITY_HOST } from './canopies.js';
 import {
   BASE_WORLD_PRESENTATION,
+  baseMapArt,
   BASE_SHIELD_ART,
   BASE_POUCH_ART,
   bindBaseItemArt,
@@ -108,6 +112,13 @@ import { tracksMaterialOrigins } from '../../material-inventory.js';
 import { BASE_RESOURCE_GATHERING_SECONDS, BASE_GATHERING_POLICY } from './resources.js';
 
 const FIRST_PLAYABLE = firstPlayable as unknown as PreparedBaseMaterialWorld;
+
+/** Development selection for a fresh Main, with the same content and seed. */
+export const RIDGE_OPENING: PreparedBaseMaterialWorld = {
+  ...FIRST_PLAYABLE,
+  opening: { ...FIRST_PLAYABLE.opening, extentMetres: RIDGE_EXTENT },
+  landscape: 'ridge',
+};
 
 export const PLAYER_ID = 'entity-0001';
 export const NPC_ID = 'entity-0002';
@@ -274,10 +285,14 @@ export function createFreshBaseWorld(
   accounts: WorldCreationAccounts,
   identity: { worldId: string; playerId: string },
   prepared?: PreparedBaseMaterialWorld,
+  groundReservations = startingGroundReservations(prepared),
 ): WorldState {
   const normalizedSeed = Number.isInteger(seed) ? seed >>> 0 : 73;
   const extent = prepared?.opening.extentMetres ?? STARTER_EXTENT;
+  const ridge = prepared?.landscape === 'ridge';
   validateSpatialExtent(extent.width, extent.depth);
+  if (ridge && (extent.width !== RIDGE_EXTENT.width || extent.depth !== RIDGE_EXTENT.depth))
+    throw new Error('Ridge requires its authored terrain extent.');
   const canopy = prepared
     ? { ...BASE_CANOPY, coverProfiles: prepared.coverProfiles, defaultCover: prepared.defaultCover }
     : BASE_CANOPY;
@@ -286,6 +301,7 @@ export function createFreshBaseWorld(
     gatheringPolicy: { ...(prepared ? prepared.opening.gathering : BASE_GATHERING_POLICY) },
     presentation: {
       ...BASE_WORLD_PRESENTATION,
+      mapArt: baseMapArt({ width: extent.width, height: extent.depth }),
       ...(prepared
         ? {
             crafting: structuredClone(prepared.catalogue),
@@ -371,7 +387,7 @@ export function createFreshBaseWorld(
       height: extent.depth,
       tiles: [],
       terrain: structuredClone(BASE_TERRAIN),
-      spatial: starterSpatialLayout(extent.width, extent.depth),
+      spatial: starterSpatialLayout(extent.width, extent.depth, ridge),
     },
     flightRoutes: {},
     nativeStrikes: structuredClone({ ...NATIVE_STRIKES, [STAG_CONTACT.id]: STAG_CONTACT }),
@@ -487,32 +503,34 @@ export function createFreshBaseWorld(
       }),
     );
   }
-  world.map.tiles = starterTiles(
-    normalizedSeed,
-    world.map.width,
-    world.map.height,
-    prepared
-      ? [
-          ...baseResourceReservations(prepared.opening, prepared.sources),
-          ...baseEcologyReservations(prepared.ecology),
-          {
-            minX: BOW_TARGET.position.x - 0.5,
-            maxX: BOW_TARGET.position.x + 0.5,
-            minZ: BOW_TARGET.position.z - 0.5,
-            maxZ: BOW_TARGET.position.z + 0.5,
-          },
-        ]
-      : [],
-  );
+  const core = ridge ? MAIN_CORE : extent;
+  world.map.tiles = starterTiles(normalizedSeed, core.width, core.depth, groundReservations);
+  if (ridge) extendToRidge(world.map.tiles, world.map.terrain);
   world.flightRoutes = starterFlightRoutes(world.map);
   world.map.spatial!.scenery = starterScenery(
     normalizedSeed,
-    world.map.width,
-    world.map.height,
+    core.width,
+    core.depth,
     world.map.tiles,
     world.map.spatial!,
   );
   return world;
+}
+
+function startingGroundReservations(
+  prepared?: PreparedBaseMaterialWorld,
+): readonly StartingGroundReservation[] {
+  if (!prepared) return [];
+  return [
+    ...baseResourceReservations(prepared.opening, prepared.sources),
+    ...baseEcologyReservations(prepared.ecology),
+    {
+      minX: BOW_TARGET.position.x - 0.5,
+      maxX: BOW_TARGET.position.x + 0.5,
+      minZ: BOW_TARGET.position.z - 0.5,
+      maxZ: BOW_TARGET.position.z + 0.5,
+    },
+  ];
 }
 
 /** Ordinary startup and interactive Main creation share this exact initializer. */
@@ -577,7 +595,14 @@ function buildBaseWorld(
     throw new Error('Opening bindings disagree with their scenario owners.');
   if (new Set([playerId, ...Object.values(personBindings)]).size !== 5)
     throw new Error('Starting people require distinct actual identities.');
-  const world = createFreshBaseWorld(normalizedSeed, accounts, { worldId, playerId }, prepared);
+  const groundReservations = startingGroundReservations(prepared);
+  const world = createFreshBaseWorld(
+    normalizedSeed,
+    accounts,
+    { worldId, playerId },
+    prepared,
+    groundReservations,
+  );
   // Reserve application-assigned numbers before starting stock uses the shared sequence.
   // docs/identity-and-references.md#contract
   for (const id of [
@@ -1023,6 +1048,17 @@ function buildBaseWorld(
   initializeIdentity(world);
   validateInventionAttribution(world);
   migrateCognition(world);
+  const ridge = prepared?.landscape === 'ridge';
+  if (
+    prepared?.opening.id === FIRST_PLAYABLE.opening.id &&
+    (ridge || (world.map.width === MAIN_CORE.width && world.map.height === MAIN_CORE.depth))
+  )
+    world.map.spatial.scenery = composeMainScenery(
+      world,
+      groundReservations,
+      prepared.opening.campReservations,
+      ridge,
+    );
   validateSpatialWorld(world);
   if (prepared) validateBaseOpeningPlacements(world);
   return world;

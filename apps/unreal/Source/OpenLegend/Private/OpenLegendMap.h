@@ -2,6 +2,7 @@
 
 #include "OpenLegendJson.h"
 #include "Styling/SlateBrush.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Widgets/SLeafWidget.h"
 
 struct FStreamableHandle;
@@ -80,6 +81,8 @@ private:
 
     // Returns whether the map's coordinate bounds changed.
     bool UpdateArt(const FObject& Art, const FObject& Release);
+    bool UpdateTerrainPicture(const FObject& View, bool bBoundsChanged);
+    FBox2d PictureUV(FVector2D First, FVector2D Last) const;
     void FinishTextureLoad();
     void FinishPortraitLoad();
     FVector2D PictureSize(FVector2D Viewport) const;
@@ -105,6 +108,9 @@ private:
     TSharedPtr<FStreamableHandle> TextureHandle, PortraitHandle;
     FSlateBrush Portrait;
     FSlateBrush Picture;
+    FObject LastTerrainMap;
+    TStrongObjectPtr<UObject> TerrainPicture;
+    FVector2D TerrainUVOrigin = FVector2D::ZeroVector, TerrainUVScale = FVector2D::ZeroVector;
     TArray<FMapPin> Pins, MinimapMarkers;
     TOptional<FVector2D> Player, Draft, DragStart;
     FVector2D Min = FVector2D::ZeroVector, Max = FVector2D::ZeroVector, Center = FVector2D(0.5, 0.5), StartCenter;

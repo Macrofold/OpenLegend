@@ -73,17 +73,26 @@ void AOpenLegendPlayer::ZoomCamera(double Steps)
     QueueCameraSave();
 }
 
+double AOpenLegendPlayer::ClampCameraPitch(double Pitch) const
+{
+    // The orthographic eye sits far behind a ground pivot. A positive
+    // pitch would place it underground, even when switching from shoulder.
+    const double Highest = ViewAngle == ECamera::Shoulder && !bOrthographic ? 9. : -4.;
+    return FMath::Clamp(Pitch, -75., Highest);
+}
+
 void AOpenLegendPlayer::OrbitCamera(double DeltaYaw, double DeltaPitch)
 {
     if (bRotationLocked) return;
     LookYaw=FRotator::NormalizeAxis(LookYaw+DeltaYaw);
-    LookPitch=FMath::Clamp(LookPitch+DeltaPitch,-75.,-4.);
+    LookPitch=ClampCameraPitch(LookPitch+DeltaPitch);
     if (!OrbitCursor) QueueCameraSave();
 }
 
 void AOpenLegendPlayer::ToggleProjection()
 {
     bOrthographic=!bOrthographic;
+    LookPitch=ClampCameraPitch(LookPitch);
     if (ViewCamera) ViewCamera->GetCameraComponent()->SetProjectionMode(bOrthographic ?
         ECameraProjectionMode::Orthographic : ECameraProjectionMode::Perspective);
     LastCameraTrace.Reset();
@@ -178,10 +187,10 @@ void AOpenLegendPlayer::RestoreCameraPreferences()
     const double Mode = OpenLegendPreferences::Number(TEXT("Camera.View"), int32(ViewAngle));
     if (Mode >= 0 && Mode <= int32(ECamera::Shoulder) && Mode == FMath::FloorToDouble(Mode)) ViewAngle = ECamera(int32(Mode));
     Zoom = FMath::Clamp(OpenLegendPreferences::Number(TEXT("Camera.Zoom"), Zoom), 4., 15.);
-    LookPitch = FMath::Clamp(OpenLegendPreferences::Number(TEXT("Camera.Pitch"), LookPitch), -75., -4.);
     LookYaw = FMath::Clamp(OpenLegendPreferences::Number(TEXT("Camera.Yaw"), LookYaw), -180., 180.);
     bRotationLocked = OpenLegendPreferences::Boolean(TEXT("Camera.RotationLock"), bRotationLocked);
     bOrthographic = OpenLegendPreferences::Boolean(TEXT("Camera.Orthographic"), bOrthographic);
+    LookPitch = ClampCameraPitch(OpenLegendPreferences::Number(TEXT("Camera.Pitch"), LookPitch));
     bFollowing = OpenLegendPreferences::Boolean(TEXT("Camera.Follow"), bFollowing);
     if (ViewCamera)
     {

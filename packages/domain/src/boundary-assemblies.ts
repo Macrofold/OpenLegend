@@ -65,6 +65,7 @@ import { rootMembershipChanged, worldRootEntities } from './entity-index.js';
 import { recordSemanticChange } from './dependencies.js';
 import { outcome } from './events.js';
 import {
+  clampSurfaceFootprint,
   spatialBlockers,
   physicalIntersections,
   solidOverlap,
@@ -1026,30 +1027,34 @@ export function commitBoundaryFailure(world: WorldState, rootId: string, changed
     boundaryFailureMaterialCount(world, rootId, component, family, destroyed) > family.limits.parts
   )
     throw new WorkBudgetError('work-unavailable', 'effects');
-  const surface = surfaceById(spatialMap(world), site.surfaceId),
+  const map = spatialMap(world),
+    surface = surfaceById(map, site.surfaceId),
     shape = assemblyShapes(world, root!).posts.find((entry) => entry.id === changedId),
     halfX = family.salvage.footprint.width / 2,
     halfZ = family.salvage.footprint.length / 2;
   if (!surface || !shape) throw new Error('The failed material has no supported reclaim site.');
-  const origin = {
-    x: (shape.bounds.min.x + shape.bounds.max.x) / 2,
-    z: (shape.bounds.min.z + shape.bounds.max.z) / 2,
-  };
-  const point = {
-    x: Math.max(surface.minX + halfX, Math.min(surface.maxX - halfX, origin.x)),
-    y: site.y,
-    z: Math.max(surface.minZ + halfZ, Math.min(surface.maxZ - halfZ, origin.z)),
-    surfaceId: site.surfaceId,
-  };
+  const centre = clampSurfaceFootprint(
+    surface,
+    (shape.bounds.min.x + shape.bounds.max.x) / 2,
+    (shape.bounds.min.z + shape.bounds.max.z) / 2,
+    halfX,
+    halfZ,
+  );
   if (
-    !surfaceSupportsRectangle(spatialMap(world), surface, {
-      minX: point.x - halfX,
-      maxX: point.x + halfX,
-      minZ: point.z - halfZ,
-      maxZ: point.z + halfZ,
+    !centre ||
+    !surfaceSupportsRectangle(map, surface, {
+      minX: centre.x - halfX,
+      maxX: centre.x + halfX,
+      minZ: centre.z - halfZ,
+      maxZ: centre.z + halfZ,
     })
   )
     throw new Error('The failed material needs supported ground for its actual salvage.');
+  const point = {
+    ...centre,
+    y: surfaceHeight(surface, centre.x, centre.z),
+    surfaceId: site.surfaceId,
+  };
   const destination = assemblyGroundDestination(world, point, family),
     destroyedIds = new Set(destroyed.map((part) => part.itemId)),
     lowered: string[] = [],

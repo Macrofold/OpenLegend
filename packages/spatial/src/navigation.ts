@@ -5,6 +5,7 @@ import {
   finitePoint,
   surfaceById,
   surfaceContains,
+  surfaceDiagonalDistance,
   surfaceHeight,
   supportSurfaces,
   surfacesInBounds,
@@ -141,16 +142,23 @@ function surfaceLine(
   let surface: WalkableSurface = initial;
   const dx = x - from.x,
     dz = z - from.z;
-  const exitAt = (s: WalkableSurface) =>
-    Math.min(
+  const exitAt = (s: WalkableSurface) => {
+    let exit = Math.min(
       1,
       dx > 0 ? (s.maxX - from.x) / dx : dx < 0 ? (s.minX - from.x) / dx : Infinity,
       dz > 0 ? (s.maxZ - from.z) / dz : dz < 0 ? (s.minZ - from.z) / dz : Infinity,
     );
+    if (s.terrainHalf) {
+      const start = surfaceDiagonalDistance(s, from);
+      const outward = start - surfaceDiagonalDistance(s, { x, z });
+      if (outward > 1e-12) exit = Math.min(exit, start / outward);
+    }
+    return exit;
+  };
   const path: SurfacePoint[] = [];
   let start = from,
     fraction = 0;
-  // Rectangular patches cannot be re-entered along a straight line. Bound work by admitted
+  // Convex patches cannot be re-entered along a straight line. Bound work by admitted
   // geometry, and query only the supports touching each seam through the existing index.
   const supportCount = supportSurfaces(map).length;
   for (let i = 0; i < supportCount; i++) {

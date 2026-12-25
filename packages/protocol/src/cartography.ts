@@ -1,7 +1,7 @@
 /** Owner-only map annotations. The artwork is static authored presentation, not sensing. */
 export interface CartographyView {
   art: {
-    path: string;
+    path?: string;
     bounds: { minX: number; minZ: number; maxX: number; maxZ: number };
     northDegrees: number;
   };

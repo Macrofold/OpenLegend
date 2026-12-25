@@ -364,6 +364,7 @@ impl PassageIndex {
     }
     pub(crate) fn from_map(
         map: &super::GeometryMap,
+        epsilon: f64,
         budget: &ByteBudget,
     ) -> Result<Self, InstallError> {
         let defs = map.spatial.passages.as_deref().unwrap_or_default();
@@ -391,12 +392,12 @@ impl PassageIndex {
                     .iter()
                     .find(|s| s.id == foot.surface_id)
                     .ok_or(InstallError::CurrentFormat)?;
-                let y = s.y + (foot.x - s.min_x) * s.slope_x + (foot.z - s.min_z) * s.slope_z;
-                if foot.x < s.min_x
-                    || foot.x > s.max_x
-                    || foot.z < s.min_z
-                    || foot.z > s.max_z
-                    || (foot.y - y).abs() > 1e-8
+                // Passage mouths use exact axis bounds and the same
+                // diagonal tolerance as opening admission.
+                if !(s.min_x..=s.max_x).contains(&foot.x)
+                    || !(s.min_z..=s.max_z).contains(&foot.z)
+                    || !s.inside_diagonal(foot.x, foot.z, epsilon)
+                    || (foot.y - s.height_at(foot.x, foot.z)).abs() > 1e-8
                 {
                     return Err(InstallError::CurrentFormat);
                 }

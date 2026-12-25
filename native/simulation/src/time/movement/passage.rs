@@ -186,13 +186,13 @@ fn same_support(state: &SimulationState, from: &SurfacePoint, p: Point) -> Optio
         .surfaces
         .iter()
         .find(|s| s.id == from.surface_id)?;
-    if p.x < s.min_x || p.x > s.max_x || p.z < s.min_z || p.z > s.max_z {
+    if !s.contains_xz(p.x, p.z, 0.) {
         return None;
     }
     Some(copy_foot(
         from,
         Point {
-            y: s.y + (p.x - s.min_x) * s.slope_x + (p.z - s.min_z) * s.slope_z,
+            y: s.height_at(p.x, p.z),
             ..p
         },
     ))

@@ -69,21 +69,12 @@ fn support(
     map.spatial
         .surfaces
         .iter()
-        .filter(|s| {
-            s.level_id == key.level && s.min_x <= x && x <= s.max_x && s.min_z <= z && z <= s.max_z
-        })
+        .filter(|s| s.level_id == key.level && s.contains_xz(x, z, 0.))
         .find_map(|s| {
-            let (id, y) = crate::commands::invocation::installed_coordinate(
-                &state.installed,
-                x,
-                z,
-                Some(&s.id),
-            )
-            .ok()?;
             let foot = SurfacePoint {
-                surface_id: id.into(),
+                surface_id: s.id.clone(),
                 x,
-                y,
+                y: s.height_at(x, z),
                 z,
             };
             map.supports_saved_foot(&foot, &state.installed.spatial)

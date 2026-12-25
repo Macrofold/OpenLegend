@@ -234,6 +234,7 @@ private:
     void ToggleCameraAngleLock();
     void PanCamera(const FVector2D& Delta);
     void ZoomCamera(double Steps);
+    double ClampCameraPitch(double Pitch) const;
     void OrbitCamera(double Yaw, double Pitch);
     void CenterCamera();
     void ToggleProjection();

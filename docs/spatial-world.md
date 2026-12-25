@@ -94,6 +94,8 @@ One compatible native read shares body membership, admitted profiles, conservati
 
 The world supports sloping terrain, ramps, raised platforms, stairs represented by supported traversal geometry, cliffs, walls, roofs, and stacked walkable surfaces. A ground heightfield is useful for landscape but cannot be the only spatial representation: bridges and interiors require more than one possible surface at the same horizontal location.
 
+A planar terrain support can use `terrainHalf` to keep one triangle. Cut from (minX, maxZ) to (maxX, minZ). `min` retains the minX, minZ corner and `max` the opposite corner. Both evaluate height from the full rectangle’s minimum corner. Clip navigation, collision, observation and rendering to the same footprint. A walker crosses continuous joins. For sight and sound along a shared face, the minimum half owns the diagonal and the side facing positive X or Z owns a row or column boundary. This requires matching top and bottom elevations across the whole face on the same level. Exposed faces retain their usual tolerance.
+
 Walkability depends on the actor's body and locomotion capabilities. A small creature may fit through an opening that a person cannot. A grounded actor cannot walk through a ceiling, move straight up a wall, or cross a disconnected gap merely because a destination is close in Euclidean distance. Traversal links such as ladders, jumps, or lifts require an explicitly supported native behavior; a navigation connection does not itself implement that behavior.
 
 The first useful environment includes a lower path, an elevated deck with a ramp, a passage underneath, an opaque barrier, and a landing/perching surface. This is enough to exercise genuine height and overlapping levels without requiring a complete building construction system.
@@ -237,6 +239,8 @@ Sight uses continuous teal outlines with short hover labels **Clear sight** and 
 Hearing uses dashed amber outlines with short hover labels **Clear speech**, **Some words** and **Faint sound**. The reference is **normal-volume speech from someone the controlled character's size**, using their body/ear anchors. Native acoustic thresholds, hearing sensitivity and background sound determine the radii; native barrier transmission adjusts the sampled reach. This is a possible-speaker guide, not a map of actual people or sound sources. Sound can cross a sight-blocking barrier when the authored transmission permits it. Existing hearing, intelligibility and speech-volume rules are unchanged.
 
 Each sense has a faint tint across its outer displayed area; inner bands do not stack extra tint. Sight and hearing use the same surface mesh for their fill and outline. Thin boundary cores have one faint halo; successive bands still dim. The tint and boundary strength are tuned to show the reachable area without obscuring the scene. Depth testing keeps the fills and lines behind objects. There are no persistent line labels or pick targets. Boundary hover text appears only over a displayed line when no world object or HUD has priority, is pointer-transparent, and stays beneath other labels/UI. Color is supplemented by solid/dashed lines, eye/ear icons, accessible toggle names and explicit tooltip region names. The effect has no decorative animation, including under reduced motion.
+
+In Unreal, the outline follows connected public ground across shared edges at the same height. It stops at a gap, step or the edge of a separate platform. This display never grants perception.
 
 ### Display approximation and updates
 

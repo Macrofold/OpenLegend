@@ -1,7 +1,11 @@
 #include "OpenLegendScene.h"
 #include "OpenLegendCoordinates.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/AnimationAsset.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 using namespace OpenLegend;
 
@@ -15,6 +19,16 @@ constexpr double ContactTurnSeconds = .10;
 constexpr double MaxSnapshotPlaybackSeconds = .25;
 constexpr int32 MaxWitnessedPoints = 16;
 constexpr int32 MaxPlaybackPoints = MaxWitnessedPoints * 2;
+
+// Match the plume's position and phase in FireVolume.ush, including on a paused join.
+void SetFirePulse(UPointLightComponent& Light, float Seconds)
+{
+    const FVector P = Light.GetComponentLocation();
+    const float T = Seconds + float(.013 * P.X + .017 * P.Y);
+    const float Pulse = .10f * FMath::Sin(7.3f*T) + .074f * FMath::Sin(12.81f*T + 1.2f)
+        + .039f * FMath::Sin(24.7f*T);
+    Light.SetIntensity(2.3f * (1.f + Pulse));
+}
 }
 
 void AOpenLegendScene::PlaceSnapshotContact(FContact& Body, const FString& Id, const FVector& Foot,
@@ -149,6 +163,7 @@ bool AOpenLegendScene::UpdateWitnessedPath(FContact& Body, const FVector& Foot, 
     Path.Points.Append(Points.GetData(), Points.Num());
     Path.At = StartAt;
     Path.Rate = Rate;
+    Path.BaseRate = BaseRate;
     if (!bContinuesPlayback)
         Path.DelaySeconds = FMath::Max(0.0, WitnessPlaybackBufferSeconds - (Last.At - StartAt) / Rate);
     Body.ShownFoot = AtPoint;
@@ -194,7 +209,8 @@ void AOpenLegendScene::PlaceMeasuredContact(FContact& Body, const FString& Id, c
             && (Body.WitnessedPath.IsSet() || Body.Art.bGaitHeld);
         Body.WitnessedPath.Reset();
         Body.ShownFoot = Foot;
-        AnimateBody(Body.Art, bObservedMoving, bHoldGait);
+        // A first sighting has no stride to hold. Wait for the first proved step.
+        AnimateBody(Body.Art, bObservedMoving && (bHoldGait || !Body.Art.UsesGaits()), bHoldGait);
         if (bContinuous && bHasArt) TurnBodyArt(Body, Yaw);
     }
     else if (!Body.WitnessedPath->HasTravel())
@@ -248,10 +264,33 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
             TOptional<double> TravelYaw;
             EvaluateWitnessedPath(Path->Points, Path->At, Foot, &TravelYaw);
             bMoved = !Foot.Equals(Body.ShownFoot, UE_DOUBLE_KINDA_SMALL_NUMBER);
+            const FVector PreviousFoot = Body.ShownFoot;
             Body.ShownFoot = Foot;
             if (bMoved)
             {
-                AnimateBody(Body.Art, true);
+                // Only displayed travel counts. Holds, corrections and lost sight cannot
+                // advance a stride. A sprint stretches the bound at the rig's fastest cadence.
+                auto& Art = Body.Art;
+                if (Art.UsesGaits() && !Art.FittedPhase && !Art.StrikePhase && !Art.bLying)
+                {
+                    const double Distance = FVector::Distance(PreviousFoot, Foot);
+                    const double Seconds = (Path->At - PreviousAt) / Path->BaseRate;
+                    const auto* PreviousGait = Art.Gait;
+                    for (const auto& Gait : Art.Model->Gaits)
+                        if (Gait.Clip.IsValid() && Distance >= Gait.MinSpeed * Seconds) Art.Gait = &Gait;
+                    AnimateBody(Art, true, false, PreviousGait != Art.Gait);
+                    if (const auto* Gait = Art.Gait)
+                    {
+                        const double Advance = FMath::Min(Distance / Gait->StrideMetres, Seconds / Gait->FastestCycleSeconds);
+                        Art.RunPhase = FMath::Fmod(Art.RunPhase + Advance, 1.);
+                        const float Time = static_cast<float>(Art.RunPhase * Gait->Clip->GetPlayLength());
+                        for (const auto& Part : Art.Parts)
+                            if (auto* Mesh = Cast<USkeletalMeshComponent>(Part.Get()))
+                                if (auto* Node = Mesh->GetSingleNodeInstance())
+                                    Node->SetPosition(Time, false);
+                    }
+                }
+                else AnimateBody(Art, true);
                 if (TravelYaw) TurnBodyArt(Body, *TravelYaw);
             }
             else if (Path->At > PreviousAt || !Body.bObservedMoving)
@@ -282,7 +321,15 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
         // Let the final moving frame keep its gait before processing a stop.
         if (!Body.bArtOnlyTurn && !bHasTravel && !bMoved && !(bPlaysPose && Pose->At < Pose->Until)) It.RemoveCurrent();
     }
-    if (MovingContacts.IsEmpty()) SetActorTickEnabled(false);
+    if (AnimateFire())
+    {
+        // One presentation clock for all plumes and at most eight local lights.
+        FireSeconds += DeltaSeconds;
+        if (FirePaint) FirePaint->SetScalarParameterValue(TEXT("FireSeconds"), FireSeconds);
+        for (auto& Pair : FireLights)
+            if (auto* Light = Pair.Value.Get()) SetFirePulse(*Light, FireSeconds);
+    }
+    else if (MovingContacts.IsEmpty()) SetActorTickEnabled(false);
 }
 
 void AOpenLegendScene::SetFireShadows(bool bCast)
@@ -326,17 +373,18 @@ void AOpenLegendScene::RefreshFireLights(const FVector& Viewer)
             Light->SetupAttachment(GetRootComponent());
             // The original 8 m painted pool fades over its range. Inverse-square
             // light instead left a tiny, overexposed patch at the night hearth.
-            Light->SetLightColor(FLinearColor(1.f, .37f, .09f));
+            Light->SetLightColor(FLinearColor(1.f, .32f, .068f));
             Light->SetUseInverseSquaredFalloff(false);
             Light->SetIntensityUnits(ELightUnits::Unitless);
             Light->SetLightFalloffExponent(4.f);
-            Light->SetIntensity(2.3f);
             Light->SetAttenuationRadius(800.f);
-            Light->SetSourceRadius(8.f);
+            Light->SetSourceRadius(14.f);
             Light->SetCastShadows(bFireShadows);
             Light->RegisterComponent();
             Slot = Light;
         }
-        Slot->SetWorldLocation(ToScene(VisibleFires.FindChecked(Id)) + FVector(0, 0, 80));
+        Slot->SetWorldLocation(ToScene(VisibleFires.FindChecked(Id)) + FVector(0, 0, 48));
+        SetFirePulse(*Slot.Get(), FireSeconds);
     }
+    SetActorTickEnabled(!MovingContacts.IsEmpty() || AnimateFire());
 }

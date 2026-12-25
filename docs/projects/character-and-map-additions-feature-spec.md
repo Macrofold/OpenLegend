@@ -1,8 +1,8 @@
 # Character and map additions — feature specification
 
-| Status      | Current progress                                                                                           | Last updated |
-| ----------- | ---------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Nicknames and maps are implemented with Gildmoss; equipment, stats and Spirit remain separate future work. | 2026-11-28   |
+| Status      | Current progress                                                                                           | Last updated         |
+| ----------- | ---------------------------------------------------------------------------------------------------------- | -------------------- |
+| In progress | Nicknames and maps are implemented with Gildmoss; equipment, stats and Spirit remain separate future work. | 2026-12-22 08:41 UTC |
 
 The accepted [Gildmoss interface](../../apps/client/src/design-system/gildmoss/README.md) includes designs for **Spirit**, **stats with calculated values**, **more equipment slots**, **a map with your own markers and place notes**, and **nicknames** ([plan decision 20](interface-art-direction-overhaul-plan.md#decisions)). CMA01/CMA02, nicknames and maps, are implemented within the current UI-only assignment. CMA03–CMA06 remain separate future work; their accepted designs below are not claims of current delivery or authorization to implement them in this assignment. The [technical design](character-and-map-additions-tech-design.md) owns mechanisms, data and stages, and the [tracker](../maintainers/character-and-map-additions.md) distinguishes implementation from qualification.
 
@@ -76,12 +76,12 @@ Character · Attributes shows the character's race (the world's label for their 
 
 ## 4. Map, minimap, markers and place notes
 
-- **Map tab:** the world's hand-drawn map of its land, tied to world coordinates. It shows your position as your portrait in a thick gold ring, the places your character knows with their names, and your markers. Drag to pan; scroll to zoom. Search finds known places, markers and notes; choosing a result centres the map there. There is no Walk there, Show on camera or edge indicator (Mike).
+- **Map tab:** the world's map tied to world coordinates. It shows your position as your portrait in a thick gold ring, the places your character knows with their names, and your markers. Drag to pan; scroll to zoom. Search finds known places, markers and notes; choosing a result centres the map there. There is no Walk there, Show on camera or edge indicator (Mike).
 - **Markers:** drop as many as you like (up to 500). Each has a short label, one of a few marker icons and an optional note, and can be moved, renamed or deleted.
 - **Place notes:** any known place can hold your note.
-- **Minimap:** never shows anything your character hasn't seen or doesn't know. It draws the same map art around you, north up, with your arrow showing which way you face and nearby known places and markers. Its zoom buttons change the scale in three steps; the place name sits beneath it.
+- **Minimap:** a north-up crop around you shows your facing arrow, nearby known places and your markers. Its buttons adjust zoom in three steps. The place name sits below the map.
 - **Private:** markers and notes belong to your character. Other players and NPCs never see them; they inform your own character as part of its knowledge, like other Journal notes.
-- The whole drawn land is visible from the start; a place's name appears only once your character knows the place. The current art is the parchment map of the starting land.
+- Both maps use the public landscape from the start. Beyond that, they show only what your character knows, including place names. Main uses the hand-drawn parchment. [South Ridge](../worlds/base/landscape.md#regional-development-sample) shows the expanded terrain at its actual bounds.
 
 ## 5. Nicknames
 

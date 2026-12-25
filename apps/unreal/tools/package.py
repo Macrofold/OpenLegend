@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 import platform
 import plistlib
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,8 @@ ART_PLUGINS = (
 )
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
+WORLD_SHADERS = ("tools/OutdoorSurface.ush", "tools/RiverSurface.ush",
+                 "tools/HearthSurface.ush", "tools/FireVolume.ush")
 SCENERY_IMPORT = "tools/prepare_scenery.py"
 WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"
@@ -47,6 +50,8 @@ MERCENARY_IMPORT = "tools/prepare_mercenary.cjs"
 COMBAT_ART = "tools/prepare_combat_art.py"
 COMBAT_ATTACHMENTS = (("guard", "guardAttachment"), ("strike", "strikeAttachment"))
 SOURCE_ROOTS = (DESCRIPTOR, "Config", "Source", "LICENSE", ART_RECIPE, ART_IMPORT, SCENERY_IMPORT,
+                "tools/prepare_relief.py",
+                "tools/crown.py", "tools/field_grass.py", "tools/hearth.py", "tools/grizzly.py", *WORLD_SHADERS,
                 WORLD_ART_RENDER, GLASS_RENDER, MERCENARY_IMPORT, COMBAT_ART)
 
 
@@ -268,7 +273,8 @@ def selected_static_contacts(read_source, files):
     return contacts, notices
 
 
-def prepare_current_art(work, project, editor, revision, env, log, combat_fit_plan=None):
+def prepare_current_art(work, project, editor, revision, env, log, combat_fit_plan=None,
+                        outdoor_source=None, woodland_source=None, wildlife_source=None, relief_source=None):
     try:
         from fontTools.ttLib import TTFont
         from fontTools.varLib.instancer import instantiateVariableFont
@@ -295,6 +301,16 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     for source in recipe["models"].values():
         add_input(source, "model/gltf-binary")
     model_yaw = recipe["modelYawDegrees"]
+    wildlife = recipe["developmentWildlife"]
+    cycles = recipe["gaits"]
+    if cycles.keys() - {*recipe["models"].values(), wildlife["file"]}:
+        raise ValueError("Gaits must name selected motion sources.")
+    for gaits in cycles.values():
+        if not gaits or gaits[0]["minSpeed"] != 0 or any(
+            not math.isfinite(value) or value <= 0 for gait in gaits
+            for value in (gait["strideMetres"], gait["fastestCycleSeconds"])
+        ) or any(a["minSpeed"] >= b["minSpeed"] for a, b in zip(gaits, gaits[1:])):
+            raise ValueError("Gaits need increasing speed thresholds from zero, positive stride and cycle time.")
     if set(model_yaw) - set(recipe["models"].values()) or any(
         type(yaw) not in (int, float) or not math.isfinite(yaw) for yaw in model_yaw.values()
     ):
@@ -347,6 +363,15 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     menu_seal = recipe["menuSeal"]
     add_input(menu_seal, "image/png")
     add_input(recipe["scenery"], "application/json")
+    outdoors = json.loads(read_source(recipe["outdoors"]))
+    relief = outdoors["relief"]
+    heightmap = project / "Content/Relief/Heights.bin"
+    surveys = runpy.run_path(str(project / "tools/prepare_relief.py"))
+    surveys["prepare"](relief_source, heightmap, relief)
+    if digest(heightmap) != relief["sha256"]:
+        raise ValueError("The prepared horizon does not match the survey selection.")
+    for source in outdoors["scenery"].values():
+        add_input(source, "model/gltf-binary")
     panel_root = "apps/client/src/design-system/art/character-panels"
     add_input(f"{panel_root}/styles.json", "application/json")
     for source in index["files"]:
@@ -371,19 +396,50 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
             cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True,
         )
 
-    # The bundled game's hearth has original procedural art in the client source.
-    # Bake exactly that revision's frames alongside the released art.
+    # This independently pinned development release only supplies cook inputs.
+    # The game server and existing worlds keep their own presentation release.
+    surfaces = json.loads(read_source("assets/locks/outdoor-materials.json"))
+    texture_set = {name for group in ("textures", "bark", "atlases") for name in outdoors[group].values()}
+    if texture_set != set(surfaces["files"]) or any(
+        (f["mediaType"], f["boundary"], f["accessDomain"]) !=
+        ({".jpg": "image/jpeg", ".png": "image/png"}.get(PurePosixPath(path).suffix), "runtime", "public")
+        for path, f in surfaces["files"].items()
+    ):
+        raise ValueError("The selected outdoor texture set must match the public runtime material release.")
+    scans = work / "surface-source"
+    if outdoor_source:
+        # Development may inspect the artist's CC0 maps before
+        # publication. Stage isolated copies and admit only the pinned bytes.
+        for name, record in surfaces["files"].items():
+            if not name.startswith("apps/unreal/Content/Outdoor/") or PurePosixPath(name).name != name.split("/", 4)[-1]:
+                raise ValueError(f"Unexpected outdoor material path: {name}")
+            staged = scans / name
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(outdoor_source / name, staged)
+            if staged.stat().st_size != record["bytes"] or digest(staged) != record["sha256"]:
+                raise ValueError(f"The outdoor source does not match the selected revision: {name}")
+    else:
+        surface_index = work / "surface-index.json"
+        surface_index.write_text(json.dumps(surfaces), encoding="utf-8")
+        with log.open("ab") as output:
+            subprocess.run(
+                build_command(pnpm, ["exec", "tsx", "scripts/assets.ts", "workspace", "--public", "--config",
+                                     str(delivery), "--index", str(surface_index), "--all", "--output", str(scans)], env),
+                cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True,
+            )
+
+    # Bake the selected opening's ground and practice target alongside the released art.
     opening = read_source("packages/domain/src/worlds/base/config/first-playable/opening.yaml").decode("utf-8")
     ground_seed = re.search(r"^seed: (\d+)\s*$", opening, re.MULTILINE).group(1)
     drawings = work / "art.ts"
     drawings.write_bytes(read_source("apps/client/src/art.ts"))
+    surface_scans = {name: str(scans / source) for name, source in outdoors["textures"].items()}
+    slopes = [surface_scans[name] for name in ("SwardNormal", "LoamNormal", "CliffNormal")]
     with log.open("ab") as output:
-        subprocess.run(["node", str(project / WORLD_ART_RENDER), str(drawings), str(work), ground_seed],
+        subprocess.run(["node", str(project / WORLD_ART_RENDER), str(drawings), str(work), ground_seed, *slopes],
                        cwd=REPO, env=env, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=60)
     illustrations = {key: str(workspace / source) for key, source in recipe["illustrations"].items()}
-    illustrations.update({"station:campfire": str(work / "hearth-cold.png"),
-                          "station:campfire#lit": str(work / "hearth-lit.png"),
-                          "practice-target:practice-target": str(work / "practice-target.png")})
+    illustrations["practice-target:practice-target"] = str(work / "practice-target.png")
     models = {key: str(workspace / source) for key, source in recipe["models"].items()}
     for module in ("mercenary-cloth", "cloth-solver"):
         source = f"apps/client/src/characters/{module}.ts"
@@ -399,11 +455,28 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     models["mercenary-model"] = str(assembled)
     heights = {key: mercenary_height if key == "mercenary-model" else neutral_model_height(
         read_source, source, inputs[source]) for key, source in recipe["models"].items()}
+    # Keep local evaluation assets separate from the public runtime release.
+    model_sources = recipe["models"].copy()
+    extras = {}
+    if wildlife_source:
+        key, source = wildlife["appearance"], wildlife["file"]
+        prepared_bear = work / source
+        rig = runpy.run_path(str(project / "tools/grizzly.py"))
+        if rig["SOURCE_SHA256"] != wildlife["sha256"]:
+            raise ValueError("The selected bear must match the strike rig.")
+        rig["prepare"](wildlife_source / source, prepared_bear)
+        model_sources[key], models[key] = source, str(prepared_bear)
+        heights[key], model_yaw[source] = wildlife["heightMetres"], wildlife["yawDegrees"]
+        extras[key] = ["Strike"]
+    for key, source in model_sources.items():
+        for gait in cycles.get(source, []):
+            if gait["clip"] != "Run":
+                extras.setdefault(key, []).append(gait["clip"])
     combat_fits = {}
     prepared_combat_models = {}
     if combat_fit_plan:
         specifications = json.loads(combat_fit_plan.read_text(encoding="utf-8"))
-        if not specifications or specifications.keys() - models.keys():
+        if not specifications or specifications.keys() - recipe["models"].keys():
             raise ValueError("Combat fit plans must reference selected imported appearances.")
         for number, (appearance, specification) in enumerate(specifications.items()):
             profile = specification["bodyProfile"]
@@ -447,8 +520,47 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     }), encoding="utf-8")
     driver = importer / Path(ART_IMPORT).name
     shutil.copyfile(project / ART_IMPORT, driver)
-    scenery = json.loads(capture(sys.executable, project / SCENERY_IMPORT,
-                                 workspace / recipe["scenery"], work / "scenery", env=env))
+    forms = {}
+    woodland = {}
+    if woodland_source:
+        woodland = outdoors["woodland"]
+        forms = woodland["forms"]
+        if set(forms) != set(outdoors["canopy"]) or not all(
+            family["canopyMetres"] > 0 and family["understory"] and family["canopy"]
+            for family in forms.values()
+        ):
+            raise ValueError("Every canopy family needs short and tall forms and a height in metres.")
+        trees = work / "woodland"
+        shutil.copytree(woodland_source, trees, symlinks=True)
+        inventory = json.dumps(files(trees), sort_keys=True).encode()
+        if hashlib.sha256(inventory).hexdigest() != woodland["sha256"]:
+            raise ValueError("The woodland source does not match the selected revision.")
+    extra = work / "outdoor-sources.json"
+    extra.write_text(json.dumps({
+        "models": {key: str(workspace / source) for key, source in outdoors["scenery"].items() if key not in forms},
+        "queryOnly": list(forms),
+        "atlases": {key: str(scans / name) for key, name in outdoors["atlases"].items()},
+    }), encoding="utf-8")
+    prepared = json.loads(capture(sys.executable, project / SCENERY_IMPORT,
+                                  workspace / recipe["scenery"], work / "scenery", extra, env=env))
+    scenery = prepared["scenery"]
+    field = woodland.get("field", {})
+    for group in ("Sward", "Brush", "Stone", "Floor"):
+        if woodland and len(field.get(group, [])) != 6:
+            raise ValueError(f"Missing mesh roles for {group} in the woodland recipe.")
+    if woodland:
+        # The two returns use Rock Face 02 and 01, long exposures use Coastal Cliff 02.
+        faces = [trees / field["Stone"][i] for i in (1, 2, 0)]
+        joints = work / "RockJoints.png"
+        surveys["prepare_cliff"](faces, heightmap.with_name("Cliff.bin"), joints)
+        surface_scans["RockJoints"] = str(joints)
+    tree_models = [family[layer] for family in forms.values() for layer in ("understory", "canopy")]
+    woodland_models = sorted({slug for group in (*tree_models, *field.values()) for slug in group})
+    for slug in woodland_models:
+        shape, = (trees / slug).glob("*.gltf")
+        scenery["woodland-" + slug] = str(shape)
+    for shader in WORLD_SHADERS:
+        shutil.copyfile(project / shader, importer / Path(shader).name)
     panels = json.loads((workspace / panel_root / "styles.json").read_bytes())
     tokens = json.loads(read_source(f"{skin}/tokens.json"))
     panels["colors"] = {"meter." + t["name"]: t["value"] for t in tokens["color"]["tokens"]
@@ -467,9 +579,16 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     request = importer / "art-request.json"
     request.write_text(json.dumps({
         "contacts": {source: str(workspace / source) for source in contact_sources},
+        "hearths": prepared["hearths"], "draft": prepared["draft"],
         "scenery": scenery,
+        "conventionalModels": ["woodland-" + slug for slug in woodland_models],
+        "treeModels": ["woodland-" + slug for slug in sorted(set().union(*tree_models))],
+        "substrate": str(work / "substrate.png"),
+        "barkScans": {name: str(scans / source) for name, source in outdoors["bark"].items()},
+        "surfaceScans": {**surface_scans, "GroundBlend": str(work / "ground-blend.png")},
         "groundPaint": {kind: str(work / f"painted-{kind}.png") for kind in ("grass", "earth")},
         "models": models,
+        "extraClips": extras,
         "combatFits": combat_fits,
         "readerArt": {source: str(workspace / source) for source in reader_art},
         "illustrations": illustrations,
@@ -494,10 +613,10 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         raise ValueError("The Unreal importer did not return the released game menu seal.")
     if not re.fullmatch(r"/Game/CurrentArt/Map/[\w.-]+", map_texture):
         raise ValueError("The Unreal importer did not return the released map texture.")
-    if bindings.keys() != recipe["models"].keys() or not all(
+    if bindings.keys() != model_sources.keys() or not all(
         paths and all(re.fullmatch(r"/Game/CurrentArt/Model[0-9]+/[\w./·-]+", path)
-                      for path in paths)
-        for paths in bindings.values()
+                      for path in [*paths, *imported["clips"][key].values()])
+        for key, paths in bindings.items()
     ):
         raise ValueError("The Unreal importer did not return one binding per released model.")
     pictures = imported["illustrations"]
@@ -509,16 +628,15 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     for key, height in heights.items():
         bindings[key].insert(0, str(height))
     bindings.update({key: [path] for key, path in pictures.items()})
-    # Preserve the game's 1.65 m drawing canvas, including its transparent sky above the fire.
-    for key, frames in (("station:campfire", "1"), ("station:campfire#lit", "3")):
-        bindings[key] = ["picture", "1.65", frames, pictures[key]]
     bindings["practice-target:practice-target"] = ["picture", "1.6", "1", pictures["practice-target:practice-target"]]
     contact_meshes = imported["contacts"]
-    if contact_meshes.keys() != set(contact_sources) or not all(
+    if contact_meshes.keys() != set(contact_sources) | prepared["hearths"].keys() or not all(
         re.fullmatch(r"/Game/CurrentArt/Contact[0-9]+/[\w./·-]+", path)
         for path in contact_meshes.values()
     ):
         raise ValueError("Expected one cooked static mesh for every selected contact model.")
+    for key in prepared["hearths"]:
+        bindings[key] = ["staticFire" if key.endswith("#lit") else "static", contact_meshes[key]]
     for appearance, sources in contacts.items():
         if appearance in bindings:
             raise ValueError(f"Conflicting static and animated or illustrated art for {appearance}.")
@@ -606,6 +724,9 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         "ManifestSha256": release["manifestSha256"],
         "MapFile": map_source, "MapTexture": map_texture,
         "TerrainMaterial": imported["terrainMaterial"],
+        "RiverMaterial": imported["riverMaterial"],
+        "FireVolume": imported["fireVolume"],
+        **outdoors["margin"],
         "PictureMask": imported["pictureMask"], "SceneReveal": imported["sceneReveal"],
         "MenuSeal": seal_texture,
     }
@@ -624,6 +745,16 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     settings.append("MenuCrestGeometry=" + "|".join(map(str, [crest_design_height, *ornament["size"]])))
     settings.extend(f"+MenuCrest={entry}" for entry in crest_bindings)
     settings.extend(f"+MenuIcon={icon}" for icon in recipe["menuIcons"])
+    settings.append(f"LandscapeHorizon={outdoors['horizon']}")
+    settings.extend(f"+Embed={json.dumps(key)}" for key in outdoors["embed"])
+    settings.extend(f"+Canopy={json.dumps(key)}" for key in outdoors["canopy"])
+    for key, family in forms.items():
+        layers = [",".join("woodland-" + slug for slug in family[layer]) for layer in ("understory", "canopy")]
+        settings.append("+TreeForm=" + json.dumps("|".join([key, str(family["canopyMetres"]), *layers])))
+    for group, slugs in field.items():
+        settings.extend(f"+{group}Form={json.dumps('woodland-' + slug)}" for slug in slugs)
+    settings.extend(f"+SurfaceFinish={json.dumps(key + '|' + finish)}"
+                    for key, finish in outdoors["finishes"].items())
     structure_colors = json.loads(read_source(recipe["structureColors"]))
     settings.extend(
         f"+Structure={json.dumps(role + ':' + material + '|' + color)}"
@@ -635,8 +766,16 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     )
     settings.extend(
         f"+ModelYaw={json.dumps(f'{key}|{model_yaw[source]}')}"
-        for key, source in recipe["models"].items() if source in model_yaw
+        for key, source in model_sources.items() if source in model_yaw
     )
+    for key, source in model_sources.items():
+        clips = imported["clips"][key]
+        for gait in cycles.get(source, []):
+            binding = (f"{key}|{clips[gait['clip']]}|{gait['minSpeed']}|"
+                       f"{gait['strideMetres']}|{gait['fastestCycleSeconds']}")
+            settings.append(f"+Gait={json.dumps(binding)}")
+        if "Strike" in clips:
+            settings.append("+Strike=" + json.dumps(key + "|" + clips["Strike"]))
     fit_receipts = {}
     if combat_fits:
         published_fits = log.parent / "combat-fits"
@@ -685,6 +824,20 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
     config.write_text("\n".join(settings) + "\n", encoding="utf-8")
     notices = work / "notices"
     notices.mkdir()
+    if wildlife_source:
+        (notices / "Wildlife.txt").write_text(wildlife["credit"] + "\n", encoding="utf-8")
+    (notices / "Outdoor.txt").write_text(
+        f"Terrain adapted from {relief['source']}\n{relief['credit']}\n{relief['license']}\n\n"
+        "Poly Haven, CC0 1.0 (https://polyhaven.com/license)\n"
+        + "".join(f"https://polyhaven.com/a/{asset}\n" for asset in (
+            "forrest_ground_01", "mossy_rock", "jolcham_oak_bark_01", "leafy_grass",
+            "tree_small_02", "grass_medium_01", "fern_02", "boulder_01", "shrub_04", "fir_tree_01",
+        )),
+        encoding="utf-8",
+    )
+    if woodland:
+        (notices / "Woodland.txt").write_text(
+            "".join(f"{asset}\n{url}\n" for asset, url in woodland["credits"].items()), encoding="utf-8")
     for name in sorted(set(recipe["notices"]) | contact_notices):
         path = Path(name)
         out = notices / path.parent.name / path.name
@@ -692,7 +845,13 @@ def prepare_current_art(work, project, editor, revision, env, log, combat_fit_pl
         out.write_bytes(read_source(name))
     return {
         "staticContacts": {source: inputs[source] for source in contact_sources},
+        **({"developmentWildlife": {**wildlife, "preparedSha256": digest(prepared_bear)}} if wildlife_source else {}),
         "scenery": {"path": recipe["scenery"], **inputs[recipe["scenery"]]},
+        "surfaceScans": surfaces,
+        "surfaceSource": "local" if outdoor_source else "development",
+        "relief": relief,
+        "woodland": woodland,
+        "outdoors": {key: {"path": source, **inputs[source]} for key, source in outdoors["scenery"].items()},
         "release": release, "models": {source: inputs[source] for source in
                                        [*recipe["models"].values(), *mercenary.values()]},
         "illustrations": {source: inputs[source] for source in recipe["illustrations"].values()},
@@ -756,6 +915,10 @@ def game_executable(package, target, config, env):
 def build(options):
     target, arch, launcher, editor_path = native_target()
     config = "Development" if options.development else "Shipping"
+    if (options.outdoor_source or options.woodland_source or options.wildlife_source or options.relief_source) and (
+        not options.development or options.without_art
+    ):
+        raise ValueError("Local art inputs need a full-art Development build.")
     if options.without_art and options.combat_fit_plan:
         raise ValueError("Combat fit export requires the selected artwork.")
     engine = options.engine.expanduser().resolve(strict=True) / "Engine"
@@ -805,7 +968,8 @@ def build(options):
             if not options.without_art:
                 receipt["art"], notices = prepare_current_art(
                     work, project, platform_directory / editor_path, receipt["sourceCommit"],
-                    env, output / "art-import.log", options.combat_fit_plan,
+                    env, output / "art-import.log", options.combat_fit_plan, options.outdoor_source,
+                    options.woodland_source, options.wildlife_source, options.relief_source,
                 )
             receipt["projectFiles"] = files(project)
             package = work / "archive"
@@ -850,6 +1014,10 @@ def main():
     parser.add_argument("--origin", required=True, help="Trusted Rust server origin")
     parser.add_argument("--world", required=True, help="Expected world served by that origin")
     parser.add_argument("--without-art", action="store_true", help="Build with geometry placeholders for local debugging.")
+    parser.add_argument("--outdoor-source", type=Path, help="Development workspace with the exact locked CC0 maps.")
+    parser.add_argument("--relief-source", type=Path, help="Directory of the pinned Environment Agency survey ZIPs.")
+    parser.add_argument("--woodland-source", type=Path, help="Development workspace with the exact prepared tree and ground set.")
+    parser.add_argument("--wildlife-source", type=Path, help="Development directory containing the pinned grizzly.glb.")
     parser.add_argument("--combat-fit-plan", type=Path, help="Authored fit plan for selected imported appearances.")
     parser.add_argument("--development", action="store_true", help="Cook a Development build that can reach explicit local play")
     parser.add_argument("--revision", default="HEAD", help="Commit containing the Unreal project")

@@ -319,6 +319,16 @@ impl SpatialProvider {
             let candidates = self.scene.supports_in(&bounds);
             let mut times = vec![0.0, 1.0];
             for s in &candidates {
+                if let Some(plane) = s.diagonal() {
+                    let start = super::dot(plane.normal, a) - plane.bound;
+                    let end = super::dot(plane.normal, b) - plane.bound;
+                    if (start - end).abs() >= 1e-9 {
+                        let t = start / (start - end);
+                        if t > 1e-7 && t < 1.0 - 1e-7 && s.contains(lerp(a, b, t)) {
+                            times.push(t);
+                        }
+                    }
+                }
                 for (a, b, lo, hi) in [(a.x, b.x, s.min_x, s.max_x), (a.z, b.z, s.min_z, s.max_z)] {
                     let d = b - a;
                     if d.abs() < 1e-9 {

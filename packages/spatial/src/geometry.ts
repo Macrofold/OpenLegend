@@ -15,6 +15,7 @@ import { BoundsIndex, type BoundsQueryCursor } from './bounds-index.js';
 import { bodyIntersects, type CollisionSolid } from './body-query.js';
 import { segmentBoundsQuery } from './segment-bounds.js';
 const EPS = SPATIAL_LIMITS.epsilon;
+const SEAM_ROUNDING = 1e-12;
 const EMPTY_IDS: ReadonlySet<string> = new Set();
 export const distance3D = (a: WorldPoint, b: WorldPoint): number =>
   Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -61,6 +62,65 @@ export function interpolate(a: WorldPoint, b: WorldPoint, t: number): WorldPoint
 }
 export function surfaceHeight(surface: WalkableSurface, x: number, z: number): number {
   return surface.y + (x - surface.minX) * surface.slopeX + (z - surface.minZ) * surface.slopeZ;
+}
+// Outward unit normal keeps margins and tolerances in metres on non-square patches.
+function terrainDiagonal(s: WalkableSurface): Plane {
+  const width = s.maxX - s.minX,
+    depth = s.maxZ - s.minZ;
+  const length = (s.terrainHalf === 'min' ? 1 : -1) * Math.hypot(width, depth);
+  const x = depth / length,
+    z = width / length;
+  return [x, 0, z, x * s.minX + z * s.maxZ];
+}
+function diagonalDistance([x, , z, bound]: Plane, p: Pick<WorldPoint, 'x' | 'z'>): number {
+  return bound - (x * p.x + z * p.z);
+}
+/** Signed metres inside the diagonal edge. Rectangles have no diagonal constraint. */
+export function surfaceDiagonalDistance(
+  s: WalkableSurface,
+  p: Pick<WorldPoint, 'x' | 'z'>,
+): number {
+  if (!s.terrainHalf) return Infinity;
+  const [nx, , nz] = terrainDiagonal(s);
+  // Stay in patch coordinates so a step ending on the seam keeps its support.
+  return (s.minX - p.x) * nx + (s.maxZ - p.z) * nz;
+}
+/** Clip a cell run or the entire patch in XZ winding order, starting at min/min.
+ * The affine height always uses the original surface origin. */
+export function surfacePolygon(
+  s: WalkableSurface,
+  minX = s.minX,
+  maxX = s.maxX,
+  minZ = s.minZ,
+  maxZ = s.maxZ,
+): WorldPoint[] {
+  const point = (x: number, z: number) => ({ x, y: surfaceHeight(s, x, z), z });
+  const corners = [point(minX, minZ), point(maxX, minZ), point(maxX, maxZ), point(minX, maxZ)];
+  if (!s.terrainHalf) return corners;
+  if (minX === s.minX && maxX === s.maxX && minZ === s.minZ && maxZ === s.maxZ) {
+    corners.splice(s.terrainHalf === 'min' ? 2 : 0, 1);
+    return corners;
+  }
+  const plane = terrainDiagonal(s);
+  const distance = (p: WorldPoint) => {
+    const d = diagonalDistance(plane, p);
+    // Normalize rounding at a shared vertex so a crossing doesn't duplicate it.
+    return Math.abs(d) <= SEAM_ROUNDING ? 0 : d;
+  };
+  const polygon: WorldPoint[] = [];
+  let a = corners[3]!,
+    da = distance(a);
+  for (const b of corners) {
+    const db = distance(b);
+    if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+      const t = da / (da - db);
+      polygon.push(point(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t));
+    }
+    if (db >= 0) polygon.push(b);
+    a = b;
+    da = db;
+  }
+  return polygon;
 }
 /** First physically usable support in this column, ordered around the supplied
  * elevation. This selects no route, destination preference or personal fact. */
@@ -109,8 +169,41 @@ export function surfaceContains(
     point.x >= surface.minX + margin - EPS &&
     point.x <= surface.maxX - margin + EPS &&
     point.z >= surface.minZ + margin - EPS &&
-    point.z <= surface.maxZ - margin + EPS
+    point.z <= surface.maxZ - margin + EPS &&
+    surfaceDiagonalDistance(surface, point) >= margin - EPS
   );
+}
+/** Fit a centred XZ rectangle inside the patch. Check the returned site against
+ * the terrain mask with surfaceSupportsRectangle before placing anything. */
+export function clampSurfaceFootprint(
+  surface: WalkableSurface,
+  x: number,
+  z: number,
+  halfX: number,
+  halfZ: number,
+): Pick<WorldPoint, 'x' | 'z'> | null {
+  const left = surface.minX + halfX,
+    right = surface.maxX - halfX;
+  const near = surface.minZ + halfZ,
+    far = surface.maxZ - halfZ;
+  if (left > right || near > far) return null;
+  x = Math.max(left, Math.min(right, x));
+  z = Math.max(near, Math.min(far, z));
+  if (!surface.terrainHalf) return { x, z };
+  // Slide towards the retained corner until the opposite corner fits.
+  const min = surface.terrainHalf === 'min',
+    sign = min ? 1 : -1;
+  const cx = min ? left : right,
+    cz = min ? near : far;
+  const diagonal = terrainDiagonal(surface);
+  const distance = (x: number, z: number) =>
+    diagonalDistance(diagonal, { x: x + sign * halfX, z: z + sign * halfZ });
+  const outside = -distance(x, z);
+  if (outside <= 0) return { x, z };
+  const inside = distance(cx, cz);
+  if (inside < 0) return null;
+  const t = outside / (outside + inside);
+  return { x: x + t * (cx - x), z: z + t * (cz - z) };
 }
 /** Complete rectangular support, including holes in raster ground between its corners.
  * Native surface/cell ownership remains here; consumers do not restate terrain laws. */
@@ -195,6 +288,7 @@ export function resolveSupport(
       bounds.min.y <= point.y + SPATIAL_LIMITS.supportTolerance &&
       bounds.max.y >= point.y - SPATIAL_LIMITS.supportTolerance,
     ({ surface, order }) => {
+      if (!surfaceContains(surface, point)) return false;
       const y = surfaceHeight(surface, point.x, point.z);
       if (
         order < bestOrder &&
@@ -223,6 +317,7 @@ export function supportBelow(map: SpatialMap, point: WorldPoint): SurfacePoint |
   preparedShapes(map).supportIndex.visit(
     (bounds) => columnIntersects(bounds, point) && bounds.min.y <= point.y + EPS,
     ({ surface, order }) => {
+      if (!surfaceContains(surface, point)) return false;
       const y = surfaceHeight(surface, point.x, point.z);
       if (y <= point.y + EPS && (!best || y > best.y || (y === best.y && order < bestOrder))) {
         best = { x: point.x, y, z: point.z, surfaceId: surface.id };
@@ -287,8 +382,8 @@ function boxPlanes(bounds: Bounds3): Plane[] {
 function surfacePlanes(s: WalkableSurface): Plane[] {
   const intercept = s.y - s.minX * s.slopeX - s.minZ * s.slopeZ;
   return [
-    [1, 0, 0, s.maxX],
-    [-1, 0, 0, -s.minX],
+    s.terrainHalf === 'min' ? terrainDiagonal(s) : [1, 0, 0, s.maxX],
+    s.terrainHalf === 'max' ? terrainDiagonal(s) : [-1, 0, 0, -s.minX],
     [0, 0, 1, s.maxZ],
     [0, 0, -1, -s.minZ],
     [-s.slopeX, 1, -s.slopeZ, intercept],
@@ -297,26 +392,118 @@ function surfacePlanes(s: WalkableSurface): Plane[] {
       : [0, -1, 0, -s.solidBase],
   ];
 }
+/** Matching top and bottom at both ends proves the entire affine interval. */
+function matchingColumn(s: WalkableSurface, t: WalkableSurface, x: number, z: number) {
+  const a = surfaceHeight(s, x, z),
+    b = surfaceHeight(t, x, z);
+  return (
+    Math.abs(a - b) <= SEAM_ROUNDING &&
+    Math.abs((s.solidBase ?? a - s.thickness) - (t.solidBase ?? b - t.thickness)) <= SEAM_ROUNDING
+  );
+}
+function terrainSide(s: WalkableSurface, face: number) {
+  if (!s.terrain || s.terrainHalf === (face % 2 === 0 ? 'min' : 'max')) return;
+  return face < 2
+    ? ([face === 0 ? s.maxX : s.minX, s.minZ, s.maxZ] as const)
+    : ([face === 2 ? s.maxZ : s.minZ, s.minX, s.maxX] as const);
+}
+/** Determine internal faces once per map. A long edge can meet several
+ * shorter neighbours. Keep exposed sides, steps and gaps inset. */
+function markTerrainFaces(shapes: PreparedShape[], index: BoundsIndex<PreparedShape>) {
+  const groups = new Map<string, PreparedShape[]>();
+  const spans: [number, number][] = [];
+  for (const shape of shapes) {
+    const s = shape.surface;
+    if (!s?.terrain) continue;
+    for (let face = 0; face < 4; face++) {
+      const edge = terrainSide(s, face);
+      if (!edge) continue;
+      const [axis, lo, hi] = edge;
+      const alongZ = face < 2;
+      spans.length = 0;
+      index.visit(
+        (b) =>
+          alongZ
+            ? b.min.x <= axis && b.max.x >= axis && b.min.z < hi && b.max.z > lo
+            : b.min.z <= axis && b.max.z >= axis && b.min.x < hi && b.max.x > lo,
+        (candidate) => {
+          const t = candidate.surface;
+          if (!t || s.levelId !== t.levelId) return false;
+          const other = terrainSide(t, face ^ 1);
+          if (!other || other[0] !== axis) return false;
+          const a = Math.max(lo, other[1]),
+            b = Math.min(hi, other[2]);
+          const matches = (p: number) =>
+            alongZ ? matchingColumn(s, t, axis, p) : matchingColumn(s, t, p, axis);
+          if (!matches(a) || !matches(b)) return false;
+          spans.push([a, b]);
+          return a === lo && b === hi;
+        },
+      );
+      let end = lo;
+      for (const [a, b] of spans.sort((a, b) => a[0] - b[0])) {
+        if (a > end) break;
+        end = Math.max(end, b);
+      }
+      if (end === hi) shape.sharedFaces = (shape.sharedFaces ?? 0) | (1 << face);
+    }
+    if (!s.terrainHalf) continue;
+    const key = JSON.stringify([s.levelId, s.minX, s.maxX, s.minZ, s.maxZ]);
+    const group = groups.get(key);
+    if (group) group.push(shape);
+    else groups.set(key, [shape]);
+  }
+  for (const group of groups.values()) {
+    for (const min of group) {
+      const s = min.surface!;
+      if (s.terrainHalf !== 'min') continue;
+      const max = group.find((candidate) => {
+        const t = candidate.surface!;
+        if (t.terrainHalf !== 'max' || (candidate.sharedFaces ?? 0) & (1 << 1)) return false;
+        return matchingColumn(s, t, s.minX, s.maxZ) && matchingColumn(s, t, s.maxX, s.minZ);
+      });
+      if (max) {
+        min.sharedFaces = (min.sharedFaces ?? 0) | (1 << 0);
+        max.sharedFaces = (max.sharedFaces ?? 0) | (1 << 1);
+      }
+    }
+  }
+}
+// The positive-facing side (Min half on a diagonal) owns the seam.
+function planeInset(sharedFaces: number | undefined, index: number) {
+  return ((sharedFaces ?? 0) & (1 << index)) === 0
+    ? EPS
+    : index % 2 === 0
+      ? -SEAM_ROUNDING
+      : SEAM_ROUNDING;
+}
 function clipSegment(
   from: WorldPoint,
   to: WorldPoint,
-  planes: readonly Plane[],
+  shape: SightObstacle & Pick<PreparedShape, 'surface'>,
   body?: BodyProfile,
 ): [number, number] | null {
+  const sharedFaces = body ? undefined : shape.sharedFaces;
   let enter = 0,
     exit = 1;
-  for (const [a, b, c, bound] of planes) {
-    // Minkowski expansion for an upright conservative box with a foot-level anchor.
+  for (let i = 0; i < shape.planes.length; i++) {
+    const [a, b, c, bound] = shape.planes[i]!;
+    // The round body's projection on a vertical diagonal is its radius.
+    // A box overestimates the interval over which we must clear the adjacent slope.
     const expansion = body
-      ? (body.radius + MOVEMENT.skin) * (Math.abs(a) + Math.abs(c)) +
+      ? (body.radius + MOVEMENT.skin) *
+          (shape.surface && b === 0 && a !== 0 && c !== 0
+            ? Math.hypot(a, c)
+            : Math.abs(a) + Math.abs(c)) +
         Math.max(0, -b * body.height) +
         Math.abs(b) * MOVEMENT.skin
       : 0;
     const origin = a * from.x + b * from.y + c * from.z;
     const delta = a * (to.x - from.x) + b * (to.y - from.y) + c * (to.z - from.z);
-    const limit = bound + expansion - EPS;
-    if (Math.abs(delta) < EPS) {
-      if (origin > limit) return null;
+    const inset = planeInset(sharedFaces, i);
+    const limit = bound + expansion - inset;
+    if (Math.abs(delta) < Math.abs(inset)) {
+      if (origin > limit || (inset === SEAM_ROUNDING && origin === limit)) return null;
       continue;
     }
     const t = (limit - origin) / delta;
@@ -332,6 +519,8 @@ interface PreparedShape {
   id: string;
   kind: 'surface' | 'blocker';
   planes: Plane[];
+  /** Bit per vertical plane (+X, -X, +Z, -Z). A diagonal replaces one X plane. */
+  sharedFaces?: number;
   /** Unshrunk corners and edge directions for exact separating-axis rejection. */
   vertices: WorldPoint[];
   edges: WorldPoint[];
@@ -370,6 +559,8 @@ export interface PhysicalFeature {
   sourceId: string;
   kind: 'support' | 'solid-face';
   vertices: [WorldPoint, WorldPoint, WorldPoint, WorldPoint];
+  /** Excludes repeated vertices and internal triangulation edges. */
+  physicalEdges: [boolean, boolean, boolean, boolean];
   normal: WorldPoint;
   bounds: Bounds3;
 }
@@ -399,26 +590,48 @@ function physicalFeatures(map: SpatialMap) {
     maxZ: number,
   ) => {
     if (maxX <= minX || maxZ <= minZ) return;
-    const vertices = [
-      [minX, minZ],
-      [maxX, minZ],
-      [maxX, maxZ],
-      [minX, maxZ],
-    ].map(([x, z]) => ({
-      x: x!,
-      z: z!,
-      y: surfaceHeight(surface, x!, z!),
-    })) as PhysicalFeature['vertices'];
+    const polygon = surfacePolygon(surface, minX, maxX, minZ, maxZ);
+    if (polygon.length < 3) return;
     const length = Math.hypot(surface.slopeX, 1, surface.slopeZ);
-    values.push({
-      movement: true,
-      id: JSON.stringify(['support', surface.id, surface.levelId, minX, maxX, minZ, maxZ]),
-      sourceId: surface.id,
-      kind: 'support',
-      vertices,
-      normal: { x: -surface.slopeX / length || 0, y: 1 / length, z: -surface.slopeZ / length || 0 },
-      bounds: featureBounds(vertices),
-    });
+    const key = ['support', surface.id, surface.levelId, minX, maxX, minZ, maxZ];
+    const add = (
+      vertices: PhysicalFeature['vertices'],
+      physicalEdges: PhysicalFeature['physicalEdges'],
+      index?: number,
+    ) =>
+      values.push({
+        movement: true,
+        id: JSON.stringify(index === undefined ? key : [...key, index]),
+        sourceId: surface.id,
+        kind: 'support',
+        vertices,
+        physicalEdges,
+        normal: {
+          x: -surface.slopeX / length || 0,
+          y: 1 / length,
+          z: -surface.slopeZ / length || 0,
+        },
+        bounds: featureBounds(vertices),
+      });
+    // A clipped quadrilateral need not be a parallelogram. Keep ordinary
+    // rectangles intact and fan clipped pieces into the existing triangle form.
+    if (
+      polygon.length === 4 &&
+      polygon[0]!.x === minX &&
+      polygon[0]!.z === minZ &&
+      polygon[2]!.x === maxX &&
+      polygon[2]!.z === maxZ
+    ) {
+      add([polygon[0]!, polygon[1]!, polygon[2]!, polygon[3]!], [true, true, true, true]);
+    } else {
+      for (let i = 1; i + 1 < polygon.length; i++) {
+        add(
+          [polygon[0]!, polygon[i]!, polygon[i + 1]!, polygon[i + 1]!],
+          [i === 1, true, false, i + 2 === polygon.length],
+          i,
+        );
+      }
+    }
   };
   for (const surface of prepared.supports) {
     if (!surface.terrain) {
@@ -498,13 +711,15 @@ function physicalFeatures(map: SpatialMap) {
       const dot = (p: WorldPoint, q: WorldPoint) =>
         (p.x - centre.x) * q.x + (p.y - centre.y) * q.y + (p.z - centre.z) * q.z;
       points.sort((p, q) => Math.atan2(dot(p, v), dot(p, u)) - Math.atan2(dot(q, v), dot(q, u)));
-      if (points.length === 3) points.push(points[2]!);
+      const triangle = points.length === 3;
+      if (triangle) points.push(points[2]!);
       values.push({
         movement: shape.movement,
         id: JSON.stringify(['face', shape.kind, shape.id, piece, ordinal]),
         sourceId: shape.id,
         kind: 'solid-face',
         vertices: points as PhysicalFeature['vertices'],
+        physicalEdges: [true, true, !triangle, true],
         normal,
         bounds: featureBounds(points),
       });
@@ -544,27 +759,30 @@ function surfaceHull(s: WalkableSurface): { vertices: WorldPoint[]; edges: World
   const vertices: WorldPoint[] = [];
   for (const x of [s.minX, s.maxX])
     for (const z of [s.minZ, s.maxZ]) {
+      if (
+        (s.terrainHalf === 'min' && x === s.maxX && z === s.maxZ) ||
+        (s.terrainHalf === 'max' && x === s.minX && z === s.minZ)
+      )
+        continue;
       const top = surfaceHeight(s, x, z);
       vertices.push({ x, y: top, z }, { x, y: s.solidBase ?? top - s.thickness, z });
     }
-  return {
-    vertices,
-    edges: [
-      { x: 1, y: s.slopeX, z: 0 },
-      { x: 0, y: s.slopeZ, z: 1 },
-      { x: 0, y: 1, z: 0 },
-      { x: 1, y: 0, z: 0 },
-      { x: 0, y: 0, z: 1 },
-    ],
-  };
+  const edges = [
+    { x: 1, y: s.slopeX, z: 0 },
+    { x: 0, y: s.slopeZ, z: 1 },
+    { x: 0, y: 1, z: 0 },
+    { x: 1, y: 0, z: 0 },
+    { x: 0, y: 0, z: 1 },
+  ];
+  if (s.terrainHalf) {
+    const [a, , c] = terrainDiagonal(s);
+    edges.push({ x: c, y: c * s.slopeX - a * s.slopeZ, z: -a });
+    if (s.solidBase !== undefined) edges.push({ x: c, y: 0, z: -a });
+  }
+  return { vertices, edges };
 }
 function surfaceBounds(s: WalkableSurface, topOnly = false): Bounds3 {
-  const ys = [
-    surfaceHeight(s, s.minX, s.minZ),
-    surfaceHeight(s, s.maxX, s.minZ),
-    surfaceHeight(s, s.minX, s.maxZ),
-    surfaceHeight(s, s.maxX, s.maxZ),
-  ];
+  const ys = surfacePolygon(s).map((p) => p.y);
   return {
     min: {
       x: s.minX,
@@ -679,6 +897,8 @@ function preparedShapes(map: SpatialMap) {
         }),
       ),
   ];
+  const shapeIndex = new BoundsIndex(shapes.map((s) => ({ value: s, bounds: s.bounds })));
+  markTerrainFaces(shapes, shapeIndex);
   const result: PreparedGeometry = {
     revision: map.spatial.revision,
     terrain: map.terrain,
@@ -687,7 +907,7 @@ function preparedShapes(map: SpatialMap) {
     blockers,
     supports,
     supportById: new Map(supports.map((s) => [s.id, s])),
-    shapeIndex: new BoundsIndex(shapes.map((s) => ({ value: s, bounds: s.bounds }))),
+    shapeIndex,
     supportIndex: new BoundsIndex(
       supports.map((surface, order) => ({
         value: { surface, order },
@@ -743,8 +963,27 @@ function visitHits(
       (channel === 'movement' && !shape.movement)
     )
       return false;
-    const interval = clipSegment(from, to, shape.planes, body);
-    return !!interval && visit(shape, interval);
+    const interval = clipSegment(from, to, shape, body);
+    if (!interval) return false;
+    if (channel === 'sound' && !body && shape.sharedFaces) {
+      // A ray ending on the cut can cross only the rounding margin of
+      // the other half. That artificial sliver is not a second solid.
+      for (let i = 0; i < 4; i++) {
+        if (!(shape.sharedFaces & (1 << i))) continue;
+        const plane = shape.planes[i]!;
+        const start = -diagonalDistance(plane, from),
+          end = -diagonalDistance(plane, to);
+        const limit = 1.5 * SEAM_ROUNDING;
+        if (
+          Math.max(start, end) > limit &&
+          Math.abs(end - start) >= SEAM_ROUNDING &&
+          Math.abs(start + (end - start) * interval[0]) <= limit &&
+          Math.abs(start + (end - start) * interval[1]) <= limit
+        )
+          return false;
+      }
+    }
+    return visit(shape, interval);
   });
 }
 export function rayHits(
@@ -983,8 +1222,7 @@ export const clearSegment = (map: SpatialMap, from: WorldPoint, to: WorldPoint):
 };
 function clearRegion(region: SightRegion, from: WorldPoint, to: WorldPoint): boolean {
   return (
-    region.certain ??
-    !region.shapes.some((shape) => blocksSight(clipSegment(from, to, shape.planes)))
+    region.certain ?? !region.shapes.some((shape) => blocksSight(clipSegment(from, to, shape)))
   );
 }
 /** One bounded caller-owned sight probe for unchanged geometry. A clear convex box
@@ -1016,7 +1254,7 @@ export function createSightProbe(map: SpatialMap): SightProbe {
   const known = (from: WorldPoint, to: WorldPoint): boolean | undefined => {
     synchronize();
     if (clear && inside(from, clear) && inside(to, clear)) return true;
-    if (blocker && blocksSight(clipSegment(from, to, blocker.planes))) return false;
+    if (blocker && blocksSight(clipSegment(from, to, blocker))) return false;
     return sightAnswers.get(geometry)?.get(sightKey(from, to));
   };
   const rememberOpen = (from: WorldPoint, to: WorldPoint) => {
@@ -1049,7 +1287,7 @@ export function createSightProbe(map: SpatialMap): SightProbe {
   const probe: SightProbe = (from, to) => {
     synchronize();
     if (clear && inside(from, clear) && inside(to, clear)) return true;
-    if (blocker && blocksSight(clipSegment(from, to, blocker.planes))) return false;
+    if (blocker && blocksSight(clipSegment(from, to, blocker))) return false;
     const prepared = sightAnswers.get(geometry)?.get(sightKey(from, to));
     if (prepared === true) {
       rememberOpen(from, to);
@@ -1070,7 +1308,7 @@ export function createSightProbe(map: SpatialMap): SightProbe {
     // Establish the local blocker even after a worker's negative answer. Otherwise
     // each tiny movement would dispatch the same cheaply blocked pair again.
     for (const shape of region.shapes)
-      if (blocksSight(clipSegment(from, to, shape.planes))) {
+      if (blocksSight(clipSegment(from, to, shape))) {
         blocker = shape;
         return false;
       }
@@ -1173,18 +1411,19 @@ export function physicalIntersections(map: SpatialMap, solid: CollisionSolid) {
 /** A shrunken sight polytope returned by sightSweep; opaque outside this module. */
 export interface SightObstacle {
   readonly planes: readonly Plane[];
+  readonly sharedFaces?: number;
 }
-function separated(planes: readonly Plane[], points: readonly WorldPoint[]): boolean {
+function separated({ planes, sharedFaces }: SightObstacle, points: readonly WorldPoint[]): boolean {
   for (let i = 0; i < planes.length; i++) {
     const plane = planes[i]!,
       a = plane[0],
       b = plane[1],
       c = plane[2],
-      bound = plane[3];
+      bound = plane[3] - planeInset(sharedFaces, i);
     let outside = true;
     for (let j = 0; j < points.length; j++) {
       const p = points[j]!;
-      if (!(a * p.x + b * p.y + c * p.z > bound - EPS)) {
+      if (!(a * p.x + b * p.y + c * p.z > bound)) {
         outside = false;
         break;
       }
@@ -1239,7 +1478,11 @@ function hullAxisSeparated(
     shapeLow = Math.min(shapeLow, value);
     shapeHigh = Math.max(shapeHigh, value);
   }
-  return high < shapeLow || shapeHigh < low;
+  // An internal edge admits rays on the rounding boundary of its unshrunk hull.
+  const pad = !shape.sharedFaces
+    ? 0
+    : 4 * SEAM_ROUNDING * (Math.abs(x) + Math.abs(y) + Math.abs(z));
+  return high < shapeLow - pad || shapeHigh < low - pad;
 }
 /** Separating-axis rejection of a ray family's hull (up to four points) from a shape: its
  * face planes, the hull's face normals and edge-by-edge cross products. The shape's unshrunk
@@ -1249,7 +1492,7 @@ function hullSeparated(
   points: readonly WorldPoint[],
   hull: () => ReturnType<typeof prepareSightHull>,
 ): boolean {
-  if (separated(shape.planes, points)) return true;
+  if (separated(shape, points)) return true;
   const prepared = hull();
   for (let i = 0; i < prepared.axes.length; i++) {
     const axis = prepared.axes[i]!;
@@ -1370,7 +1613,7 @@ export function clearOf(
   from: WorldPoint,
   to: WorldPoint,
 ): boolean {
-  return !obstacles.some((obstacle) => blocksSight(clipSegment(from, to, obstacle.planes)));
+  return !obstacles.some((obstacle) => blocksSight(clipSegment(from, to, obstacle)));
 }
 /** Real roots of a·t² + b·t + c, appended; cancellation-free form, linear when a vanishes. */
 export function quadraticRoots(a: number, b: number, c: number, roots: number[]): void {
@@ -1407,16 +1650,17 @@ function sightChangeFractions(
   for (const obstacle of obstacles) {
     const shape = obstacle.planes;
     // origin(t) = o + o'·t, delta(t) = d + d'·t, remaining(t) = limit - origin(t) = p + q·t.
-    const planes = shape.map(([a, b, c, bound]) => {
+    const planes = shape.map(([a, b, c, bound], i) => {
       const o = dot(a, b, c, from0),
         slope = dot(a, b, c, from1) - o,
         d = dot(a, b, c, to0) - o,
         dSlope = dot(a, b, c, to1) - o - slope - d;
-      return { p: bound - EPS - o, q: -slope, d, dSlope };
+      const inset = planeInset(obstacle.sharedFaces, i);
+      return { p: bound - inset - o, q: -slope, d, dSlope, parallel: Math.abs(inset) };
     });
-    for (const { p, q, d, dSlope } of planes) {
-      linear(d - EPS, dSlope);
-      linear(d + EPS, dSlope);
+    for (const { p, q, d, dSlope, parallel } of planes) {
+      linear(d - parallel, dSlope);
+      linear(d + parallel, dSlope);
       linear(-p, -q);
       linear(d - p, dSlope - q);
     }
@@ -1435,7 +1679,7 @@ function sightChangeFractions(
         for (const t of candidates) {
           const du = u.d + u.dSlope * t,
             dv = v.d + v.dSlope * t;
-          if (Math.abs(du) < EPS || Math.abs(dv) < EPS || du * dv > 0) continue;
+          if (Math.abs(du) < u.parallel || Math.abs(dv) < v.parallel || du * dv > 0) continue;
           const at = (u.p + u.q * t) / du;
           if (at >= -1e-9 && at <= 1 + 1e-9) roots.push(t);
         }
@@ -1529,18 +1773,30 @@ function aboveSurfaceDuringContact(
 ): boolean {
   const times = [...interval];
   // Clamping to patch bounds makes this piecewise linear; include every change of slope.
-  for (const [a, b, min, max] of [
-    [from.x, to.x, s.minX, s.maxX],
-    [from.z, to.z, s.minZ, s.maxZ],
-  ]) {
-    if (Math.abs(b! - a!) < EPS) continue;
-    for (const boundary of [min!, max!]) {
-      const t = (boundary - a!) / (b! - a!);
+  const cuts = (a: number, b: number, ...edges: number[]) => {
+    if (Math.abs(b - a) < EPS) return;
+    for (const boundary of edges) {
+      const t = (boundary - a) / (b - a);
       if (t > interval[0] && t < interval[1]) times.push(t);
     }
+  };
+  cuts(from.x, to.x, s.minX, s.maxX);
+  cuts(from.z, to.z, s.minZ, s.maxZ);
+  const diagonal = s.terrainHalf && terrainDiagonal(s);
+  if (diagonal) {
+    // Projection can enter or leave the diagonal at either endpoint.
+    const [x, , z] = diagonal;
+    const along = (p: WorldPoint) => (p.x - s.minX) * z - (p.z - s.maxZ) * x;
+    cuts(diagonalDistance(diagonal, from), diagonalDistance(diagonal, to), 0);
+    cuts(along(from), along(to), 0, (s.maxX - s.minX) * z + (s.maxZ - s.minZ) * x);
   }
   return times.every((t) => {
     const p = interpolate(from, to, t);
+    if (diagonal) {
+      const offset = Math.min(0, diagonalDistance(diagonal, p));
+      p.x += diagonal[0] * offset;
+      p.z += diagonal[2] * offset;
+    }
     return (
       p.y + allowance + SPATIAL_LIMITS.supportTolerance >=
       surfaceHeight(
@@ -1831,5 +2087,5 @@ export function pickSurfaces(
 }
 
 export function intersectBox(from: WorldPoint, to: WorldPoint, bounds: Bounds3): number | null {
-  return clipSegment(from, to, boxPlanes(bounds))?.[0] ?? null;
+  return clipSegment(from, to, { planes: boxPlanes(bounds) })?.[0] ?? null;
 }

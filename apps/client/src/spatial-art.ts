@@ -4,6 +4,7 @@ import {
   PANEL_TRIANGLES,
   type FinitePanel,
   surfaceHeight,
+  surfacePolygon,
   type WalkableSurface,
 } from '@open-legend/spatial';
 
@@ -22,17 +23,15 @@ export function groundMesh(
     if (!surface.terrain) continue;
     const first = positions.length / 3,
       length = Math.hypot(surface.slopeX, 1, surface.slopeZ);
-    for (const [x, z] of [
-      [surface.minX, surface.minZ],
-      [surface.minX, surface.maxZ],
-      [surface.maxX, surface.maxZ],
-      [surface.maxX, surface.minZ],
-    ]) {
-      positions.push(x!, surfaceHeight(surface, x!, z!), z!);
+    const polygon = surfacePolygon(surface);
+    for (const { x, y, z } of polygon) {
+      positions.push(x, y, z);
       normals.push(-surface.slopeX / length, 1 / length, -surface.slopeZ / length);
-      uvs.push((x! + 0.5) / width, 1 - (z! + 0.5) / depth);
+      uvs.push((x + 0.5) / width, 1 - (z + 0.5) / depth);
     }
-    indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    for (let i = 1; i + 1 < polygon.length; i++) {
+      indices.push(first, first + i + 1, first + i);
+    }
   }
   if (!positions.length) return null;
   const mesh = new pc.Mesh(device);

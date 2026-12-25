@@ -159,14 +159,8 @@ fn below(installed: &InstalledWorld, point: Point) -> Option<(f64, &str)> {
     // patch keeps the same first owner as Source's support column selection.
     let mut selected = None;
     for surface in &installed.geometry.spatial.surfaces {
-        if point.x >= surface.min_x - epsilon
-            && point.x <= surface.max_x + epsilon
-            && point.z >= surface.min_z - epsilon
-            && point.z <= surface.max_z + epsilon
-        {
-            let y = surface.y
-                + (point.x - surface.min_x) * surface.slope_x
-                + (point.z - surface.min_z) * surface.slope_z;
+        if surface.contains_xz(point.x, point.z, epsilon) {
+            let y = surface.height_at(point.x, point.z);
             if y <= point.y + epsilon && selected.is_none_or(|(previous, _)| y > previous) {
                 selected = Some((y, surface.id.as_str()));
             }

@@ -86,6 +86,9 @@ pub(super) fn bounds(points: &[Point]) -> Bounds {
 }
 fn point(feature: &PhysicalFeature, u: f64, v: f64) -> Point {
     let [a, b, c, d] = feature.vertices;
+    if v == 1.0 && c == d {
+        return c;
+    }
     let coordinate = |a: f64, b: f64, c: f64, d: f64| {
         a * (1.0 - u) * (1.0 - v) + b * u * (1.0 - v) + c * u * v + d * (1.0 - u) * v
     };
@@ -115,6 +118,17 @@ pub(super) fn local(feature: &PhysicalFeature, anchor: Point, metres: f64) -> Ex
     let vv = dot(v, v);
     let uv = dot(u, v);
     let det = uu * vv - uv * uv;
+    if det <= 0.0 {
+        // A thin clipped corner can lose its determinant to rounding.
+        // Fall back to ordinary bounded visibility subdivision.
+        return Extent {
+            feature_id: feature.id.clone(),
+            u0: 0.0,
+            u1: 1.0,
+            v0: 0.0,
+            v1: 1.0,
+        };
+    }
     let tile = |coordinate: f64, length: f64| {
         let size = (metres / length).min(1.0);
         let count = (1.0 / size).ceil();
@@ -126,14 +140,19 @@ pub(super) fn local(feature: &PhysicalFeature, anchor: Point, metres: f64) -> Ex
         y: 0.0,
         z: 0.0,
     };
-    let (u0, u1) = tile(
-        (dot(delta, u) * vv - dot(delta, v) * uv) / det,
-        distance(u, zero),
-    );
-    let (v0, v1) = tile(
-        (dot(delta, v) * uu - dot(delta, u) * uv) / det,
-        distance(v, zero),
-    );
+    let pu = (dot(delta, u) * vv - dot(delta, v) * uv) / det;
+    let pv = (dot(delta, v) * uu - dot(delta, u) * uv) / det;
+    // With a repeated apex, bilinear interpolation gives the two affine
+    // coordinates (u * (1 - v), v). At the apex all u values coincide.
+    let triangle = feature.vertices[2] == feature.vertices[3];
+    let (pu, v_length) = if triangle {
+        let pu = if pv < 1.0 { pu / (1.0 - pv) } else { 0.0 };
+        (pu, distance(v, zero).max(distance(u, v)))
+    } else {
+        (pu, distance(v, zero))
+    };
+    let (u0, u1) = tile(pu, distance(u, zero));
+    let (v0, v1) = tile(pv, v_length);
     Extent {
         feature_id: feature.id.clone(),
         u0,
@@ -193,8 +212,16 @@ pub(super) fn shadow(
         };
         let du = dot(projected, u);
         let dv = dot(projected, v);
-        let pu = (du * vv - dv * uv) / det;
+        let mut pu = (du * vv - dv * uv) / det;
         let pv = (dv * uu - du * uv) / det;
+        if feature.vertices[2] == feature.vertices[3] {
+            // Across the apex the projected u interval is unbounded. Use
+            // ordinary subdivision instead of a false shadow partition.
+            if pv >= 1.0 - EPSILON {
+                return None;
+            }
+            pu /= 1.0 - pv;
+        }
         lu = lu.min(pu);
         hu = hu.max(pu);
         lv = lv.min(pv);
@@ -235,35 +262,48 @@ pub(super) fn shadow(
     }
     Some(result)
 }
-pub(super) fn boundary_edge(near: &ObservedSurfacePatch, far: &Bounds) -> Option<[Point; 2]> {
+pub(super) fn boundary_edge(
+    near: &ObservedSurfacePatch,
+    far: &ObservedSurfacePatch,
+) -> Option<[Point; 2]> {
     for i in 0..4 {
         if near.edges[i] != SurfaceEdge::PhysicalBoundary {
             continue;
         }
         let a = near.vertices[i];
         let b = near.vertices[(i + 1) % 4];
-        let x = (a.x - b.x).abs() > EPSILON;
+        let x = (a.x - b.x).abs() >= (a.z - b.z).abs();
         let axis = |p: Point| if x { p.x } else { p.z };
         let other = |p: Point| if x { p.z } else { p.x };
-        if (other(a) - other(far.min)).abs() > EPSILON
-            && (other(a) - other(far.max)).abs() > EPSILON
-        {
+        let span = axis(b) - axis(a);
+        if span.abs() <= EPSILON {
             continue;
         }
-        let low = axis(a).min(axis(b)).max(axis(far.min));
-        let high = axis(a).max(axis(b)).min(axis(far.max));
-        if high - low <= EPSILON {
-            continue;
-        }
-        let at = |n: f64| {
-            let t = (n - axis(a)) / (axis(b) - axis(a));
-            Point {
-                x: a.x + (b.x - a.x) * t,
-                y: a.y + (b.y - a.y) * t,
-                z: a.z + (b.z - a.z) * t,
-            }
+        // A triangle's bounds can touch a near edge over empty space.
+        // Intersect collinear projected segments of the certified patches.
+        let collinear = |p: Point| {
+            let t = (axis(p) - axis(a)) / span;
+            (other(a) + (other(b) - other(a)) * t - other(p)).abs() <= EPSILON
         };
-        return Some([at(low), at(high)]);
+        for j in 0..4 {
+            let c = far.vertices[j];
+            let d = far.vertices[(j + 1) % 4];
+            if !collinear(c) || !collinear(d) {
+                continue;
+            }
+            let low = axis(a).min(axis(b)).max(axis(c).min(axis(d)));
+            let high = axis(a).max(axis(b)).min(axis(c).max(axis(d)));
+            if high - low > EPSILON {
+                return Some([low, high].map(|n| {
+                    let t = (n - axis(a)) / span;
+                    Point {
+                        x: a.x + (b.x - a.x) * t,
+                        y: a.y + (b.y - a.y) * t,
+                        z: a.z + (b.z - a.z) * t,
+                    }
+                }));
+            }
+        }
     }
     None
 }

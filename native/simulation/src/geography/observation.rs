@@ -11,9 +11,9 @@ fn support_below(map: &GeometryMap, p: Point) -> Option<(&str, f64)> {
     map.spatial
         .surfaces
         .iter()
-        .filter(|s| s.min_x <= p.x && p.x <= s.max_x && s.min_z <= p.z && p.z <= s.max_z)
+        .filter(|s| s.contains_xz(p.x, p.z, 0.))
         .filter_map(|s| {
-            let delta = p.y - (s.y + (p.x - s.min_x) * s.slope_x + (p.z - s.min_z) * s.slope_z);
+            let delta = p.y - s.height_at(p.x, p.z);
             (delta >= -1e-6).then_some((s.level_id.as_str(), delta))
         })
         .min_by(|a, b| a.1.total_cmp(&b.1))
@@ -26,12 +26,20 @@ fn each_plot(map: &GeometryMap, bounds: &Bounds, mut visit: impl FnMut(PlotKey))
     let a = &bounds.min;
     let b = &bounds.max;
     for s in &map.spatial.surfaces {
-        let (x, z) = (s.min_x.max(a.x), s.min_z.max(a.z));
+        let (left, near) = (s.min_x.max(a.x), s.min_z.max(a.z));
         let (right, far) = (s.max_x.min(b.x), s.max_z.min(b.z));
-        if right < x || far < z {
+        if right < left || far < near {
             continue;
         }
-        let y = s.y + (x - s.min_x) * s.slope_x + (z - s.min_z) * s.slope_z;
+        let (x, z) = if s.terrain_half.is_some() {
+            let Some(sample) = s.overlap_corner([left, near, right, far]) else {
+                continue;
+            };
+            sample
+        } else {
+            (left, near)
+        };
+        let y = s.height_at(x, z);
         if y >= b.y
             || support_below(
                 map,
@@ -46,15 +54,23 @@ fn each_plot(map: &GeometryMap, bounds: &Bounds, mut visit: impl FnMut(PlotKey))
         {
             continue;
         }
-        let start = policy.key(map, &s.level_id, x, z);
+        let start = policy.key(map, &s.level_id, left, near);
         let end = policy.key(map, &s.level_id, right, far);
         for x in start.x..=end.x {
             for z in start.z..=end.z {
-                visit(PlotKey {
+                let key = PlotKey {
                     level: s.level_id.clone(),
                     x,
                     z,
-                })
+                };
+                if s.terrain_half.is_some() {
+                    let [x0, z0, x1, z1] = policy.extent(map, &key);
+                    let rect = [left.max(x0), near.max(z0), right.min(x1), far.min(z1)];
+                    if s.overlap_corner(rect).is_none() {
+                        continue;
+                    }
+                }
+                visit(key)
             }
         }
     }
@@ -294,6 +310,33 @@ fn center(p: &crate::reception::ObservedSurfacePatch) -> Point {
     }
 }
 
+// After the X/Z bounds check, test the remaining separating axes of the
+// convex footprint. A triangle or a clipped trapezoid leaves part of its
+// box unseen. Axis-aligned and collapsed edges add no further constraint.
+fn overlaps_footprint(vertices: &[Point; 4], [left, near, right, far]: [f64; 4]) -> bool {
+    vertices.iter().enumerate().all(|(i, u)| {
+        let v = vertices[(i + 1) % 4];
+        if u.x == v.x || u.z == v.z {
+            return true;
+        }
+        let project = |x: f64, z: f64| (v.z - u.z) * x - (v.x - u.x) * z;
+        let range = |values: [f64; 4]| {
+            (
+                values.into_iter().fold(f64::INFINITY, f64::min),
+                values.into_iter().fold(f64::NEG_INFINITY, f64::max),
+            )
+        };
+        let (lo, hi) = range(vertices.map(|q| project(q.x, q.z)));
+        let (min, max) = range([
+            project(left, near),
+            project(left, far),
+            project(right, near),
+            project(right, far),
+        ]);
+        lo <= max && hi >= min
+    })
+}
+
 fn plots(map: &GeometryMap, f: &GeometryFragment, mut visit: impl FnMut(PlotKey)) {
     let Some(p) = patch(f).filter(|p| qualifies(p)) else {
         return;
@@ -334,30 +377,12 @@ fn plots(map: &GeometryMap, f: &GeometryFragment, mut visit: impl FnMut(PlotKey)
             let [left, near, right, far] = policy.extent(map, &key);
             if low.x >= right
                 || low.z >= far
-                || (high.x == left && low.x < left)
-                || (high.z == near && low.z < near)
+                || (high.x <= left && low.x < left)
+                || (high.z <= near && low.z < near)
             {
                 continue;
             }
-            // Projected separating axes reject plots reached by the bounding box alone.
-            if p.vertices.iter().enumerate().all(|(i, u)| {
-                let v = p.vertices[(i + 1) % 4];
-                let project = |x: f64, z: f64| (v.z - u.z) * x - (v.x - u.x) * z;
-                let range = |values: [f64; 4]| {
-                    (
-                        values.into_iter().fold(f64::INFINITY, f64::min),
-                        values.into_iter().fold(f64::NEG_INFINITY, f64::max),
-                    )
-                };
-                let (lo, hi) = range(p.vertices.map(|q| project(q.x, q.z)));
-                let (min, max) = range([
-                    project(left, near),
-                    project(left, far),
-                    project(right, near),
-                    project(right, far),
-                ]);
-                lo <= max && hi >= min
-            }) {
+            if overlaps_footprint(&p.vertices, [left, near, right, far]) {
                 visit(key);
             }
         }
@@ -387,7 +412,13 @@ fn covered(f: &GeometryFragment, previous: &[&GeometryFragment]) -> bool {
                 value >= values.into_iter().fold(f64::INFINITY, f64::min) - error
                     && value <= values.into_iter().fold(f64::NEG_INFINITY, f64::max) + error
             };
-            in_span(v.x, |p| p.x) && in_span(v.y, |p| p.y) && in_span(v.z, |p| p.z)
+            in_span(v.x, |p| p.x)
+                && in_span(v.y, |p| p.y)
+                && in_span(v.z, |p| p.z)
+                && overlaps_footprint(
+                    &old.vertices,
+                    [v.x - error, v.z - error, v.x + error, v.z + error],
+                )
         })
     })
 }

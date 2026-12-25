@@ -135,13 +135,17 @@ pub(crate) struct SpatialSettings {
     pub support_tolerance: f64,
     pub max_extent: f64,
     #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub max_terrain_axis: u64,
+    #[serde(deserialize_with = "deserialize_safe_integer")]
     pub max_surfaces: u64,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub max_blockers: u64,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub max_scenery: u64,
     #[serde(deserialize_with = "deserialize_safe_integer")]
-    pub max_graph_nodes: u64,
+    pub max_support_sites: u64,
+    #[serde(deserialize_with = "deserialize_safe_integer")]
+    pub max_observation_plots: u64,
     #[serde(deserialize_with = "deserialize_safe_integer")]
     pub max_path_points: u64,
 }
@@ -1260,8 +1264,10 @@ pub(super) fn validate_physical_item_references(
             if let Some(cast) = stock.cast.as_deref() {
                 if !cast.valid()
                     || !retained.casts.contains_key(&cast.definition_id)
-                    || !installed.geometry.spatial.surfaces.iter()
-                        .any(|surface| surface.id == cast.stance.surface_id)
+                    || !installed.geometry.spatial.surfaces.iter().any(|surface| {
+                        surface.id == cast.stance.surface_id
+                            && surface.contains_xz(cast.stance.x, cast.stance.z, installed.spatial.epsilon)
+                    })
                     || !retained.items.get(&stock.definition_id).is_some_and(|item| item.portable)
                 {
                     return Err(InstallError::CurrentFormat);

@@ -48,16 +48,8 @@ impl GeometryMap {
                 self.spatial
                     .surfaces
                     .iter()
-                    .find(|s| {
-                        s.terrain == Some(true)
-                            && s.min_x - epsilon <= px
-                            && px <= s.max_x + epsilon
-                            && s.min_z - epsilon <= pz
-                            && pz <= s.max_z + epsilon
-                    })
-                    .map_or(0., |s| {
-                        s.y + (px - s.min_x) * s.slope_x + (pz - s.min_z) * s.slope_z
-                    })
+                    .find(|s| s.terrain == Some(true) && s.contains_xz(px, pz, epsilon))
+                    .map_or(0., |s| s.height_at(px, pz))
             });
         let (low, high) = heights.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), y| {
             (lo.min(y), hi.max(y))
@@ -125,14 +117,8 @@ impl GeometryMap {
                 && (foot.z - z as f64).abs() <= 0.5 + settings.epsilon
                 && (foot.y - bounds.max.y).abs() <= settings.support_tolerance;
         };
-        let height = surface.y
-            + (foot.x - surface.min_x) * surface.slope_x
-            + (foot.z - surface.min_z) * surface.slope_z;
-        if foot.x < surface.min_x - settings.epsilon
-            || foot.x > surface.max_x + settings.epsilon
-            || foot.z < surface.min_z - settings.epsilon
-            || foot.z > surface.max_z + settings.epsilon
-            || (height - foot.y).abs() > settings.support_tolerance
+        if !surface.contains_xz(foot.x, foot.z, settings.epsilon)
+            || (surface.height_at(foot.x, foot.z) - foot.y).abs() > settings.support_tolerance
         {
             return false;
         }
@@ -251,6 +237,26 @@ pub enum SpatialDisclosure {
     Public,
 }
 
+/// Corner retained by the diagonal from (min_x, max_z) to (max_x, min_z).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TerrainHalf {
+    Min,
+    Max,
+}
+
+impl TerrainHalf {
+    /// Unit normal in XZ so signed distances from the diagonal use metres.
+    pub fn outward_normal(self, width: f64, depth: f64) -> (f64, f64) {
+        let length = width.hypot(depth);
+        let divisor = match self {
+            Self::Min => length,
+            Self::Max => -length,
+        };
+        (depth / divisor, width / divisor)
+    }
+}
+
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WalkableSurface {
@@ -284,7 +290,92 @@ pub struct WalkableSurface {
         skip_serializing_if = "Option::is_none"
     )]
     pub terrain: Option<bool>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub terrain_half: Option<TerrainHalf>,
     pub material: String,
+}
+
+impl WalkableSurface {
+    fn diagonal_gap(&self, half: TerrainHalf, x: f64, z: f64) -> f64 {
+        let (nx, nz) = half.outward_normal(self.max_x - self.min_x, self.max_z - self.min_z);
+        (x - self.min_x) * nx + (z - self.max_z) * nz
+    }
+
+    /// Geometric footprint only. Walkability of the underlying tile is separate.
+    pub fn contains_xz(&self, x: f64, z: f64, epsilon: f64) -> bool {
+        self.min_x - epsilon <= x
+            && x <= self.max_x + epsilon
+            && self.min_z - epsilon <= z
+            && z <= self.max_z + epsilon
+            && self.inside_diagonal(x, z, epsilon)
+    }
+
+    fn inside_diagonal(&self, x: f64, z: f64, epsilon: f64) -> bool {
+        self.terrain_half
+            .is_none_or(|half| self.diagonal_gap(half, x, z) <= epsilon)
+    }
+
+    /// Sample the positive-area intersection with an axis-aligned rectangle.
+    /// The corner deepest inside a retained half proves the overlap.
+    pub(crate) fn overlap_corner(&self, [x, z, right, far]: [f64; 4]) -> Option<(f64, f64)> {
+        let (x, z) = (self.min_x.max(x), self.min_z.max(z));
+        let (right, far) = (self.max_x.min(right), self.max_z.min(far));
+        if right <= x || far <= z {
+            return None;
+        }
+        let Some(half) = self.terrain_half else {
+            return Some((x, z));
+        };
+        let corner = match half {
+            TerrainHalf::Min => (x, z),
+            TerrainHalf::Max => (right, far),
+        };
+        (self.diagonal_gap(half, corner.0, corner.1) < 0.).then_some(corner)
+    }
+
+    /// Keep an axis-aligned footprint on this support. If it crosses the
+    /// diagonal, slide towards the retained corner until its far corner fits.
+    pub(crate) fn clamp_footprint_center(
+        &self,
+        x: f64,
+        z: f64,
+        half_x: f64,
+        half_z: f64,
+    ) -> Option<(f64, f64)> {
+        let (left, right) = (self.min_x + half_x, self.max_x - half_x);
+        let (near, far) = (self.min_z + half_z, self.max_z - half_z);
+        if left > right || near > far {
+            return None;
+        }
+        let (x, z) = (x.clamp(left, right), z.clamp(near, far));
+        let Some(half) = self.terrain_half else {
+            return Some((x, z));
+        };
+        let (cx, cz, sign) = match half {
+            TerrainHalf::Min => (left, near, 1.),
+            TerrainHalf::Max => (right, far, -1.),
+        };
+        let gap = |x, z| self.diagonal_gap(half, x + sign * half_x, z + sign * half_z);
+        let outside = gap(x, z);
+        if outside <= 0. {
+            return Some((x, z));
+        }
+        let inside = -gap(cx, cz);
+        if inside < 0. {
+            return None;
+        }
+        let t = outside / (outside + inside);
+        Some((x + t * (cx - x), z + t * (cz - z)))
+    }
+
+    /// Evaluate the plane. Callers select the footprint first.
+    pub fn height_at(&self, x: f64, z: f64) -> f64 {
+        self.y + (x - self.min_x) * self.slope_x + (z - self.min_z) * self.slope_z
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -487,6 +578,9 @@ pub struct PhysicalFeature {
     pub source_id: String,
     pub kind: PhysicalFeatureKind,
     pub vertices: [Point; 4],
+    /// Edges in vertex order. Internal triangulation seams and the collapsed
+    /// edge of a triangle cannot establish an observed physical boundary.
+    pub physical_edges: [bool; 4],
     pub normal: Point,
     pub bounds: Bounds,
 }

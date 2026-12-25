@@ -6,11 +6,13 @@ use super::{
     index::{Entry, Node},
 };
 use openlegend_simulation::{
-    geometry::{FinitePanel, GeometryMap, WalkableSurface},
+    geometry::{FinitePanel, GeometryMap, TerrainHalf, WalkableSurface},
     state::BodyProfile,
 };
 
 pub(super) use openlegend_simulation::geometry::PanelPlane as Plane;
+// Rounding at a shared vertex in the supported world coordinate range.
+pub(super) const SEAM_ROUNDING: f64 = 1e-12;
 
 fn axis_plane(x: f64, y: f64, z: f64, bound: f64) -> Plane {
     Plane {
@@ -23,6 +25,9 @@ pub(super) struct Shape {
     pub id: String,
     pub bounds: Bounds,
     pub planes: [Plane; 6],
+    /// One bit per internal vertical face, in plane order (+X, -X, +Z, -Z).
+    /// The diagonal replaces the corresponding X face on a terrain half.
+    pub shared_faces: u8,
     pub vertices: [Point; 8],
     pub edges: Vec<Point>,
     pub surface: Option<usize>,
@@ -43,6 +48,8 @@ pub(super) struct StandardSupport {
     pub slope_x: f64,
     pub slope_z: f64,
     pub terrain: bool,
+    // Keep the unit normal with its corner for repeated support queries.
+    pub terrain_half: Option<(TerrainHalf, (f64, f64))>,
 }
 
 impl From<&WalkableSurface> for StandardSupport {
@@ -58,6 +65,11 @@ impl From<&WalkableSurface> for StandardSupport {
             slope_x: value.slope_x,
             slope_z: value.slope_z,
             terrain: value.terrain == Some(true),
+            terrain_half: value.terrain_half.map(|half| {
+                let width = value.max_x - value.min_x;
+                let depth = value.max_z - value.min_z;
+                (half, half.outward_normal(width, depth))
+            }),
         }
     }
 }
@@ -67,11 +79,22 @@ impl StandardSupport {
         self.y + (x - self.min_x) * self.slope_x + (z - self.min_z) * self.slope_z
     }
 
+    pub(super) fn diagonal(&self) -> Option<Plane> {
+        let (_, (x, z)) = self.terrain_half?;
+        Some(axis_plane(x, 0., z, x * self.min_x + z * self.max_z))
+    }
+
+    pub(super) fn diagonal_gap(&self, p: Point) -> Option<f64> {
+        let (_, (x, z)) = self.terrain_half?;
+        Some((p.x - self.min_x) * x + (p.z - self.max_z) * z)
+    }
+
     pub(super) fn contains(&self, p: Point) -> bool {
         self.min_x - EPS <= p.x
             && p.x <= self.max_x + EPS
             && self.min_z - EPS <= p.z
             && p.z <= self.max_z + EPS
+            && self.diagonal_gap(p).is_none_or(|gap| gap <= EPS)
     }
 
     pub(super) fn point(&self, x: f64, z: f64) -> super::SurfacePoint {
@@ -84,18 +107,52 @@ impl StandardSupport {
     }
 
     fn corners(&self) -> [Point; 4] {
-        [
+        let mut corners = [
             (self.min_x, self.min_z),
             (self.min_x, self.max_z),
             (self.max_x, self.min_z),
             (self.max_x, self.max_z),
-        ]
-        .map(|(x, z)| Point {
+        ];
+        // Keep the fixed vertex budget for sight and collision without
+        // extending a triangular prism to the unsupported fourth corner.
+        match self.terrain_half {
+            Some((TerrainHalf::Min, _)) => corners[3] = corners[2],
+            Some((TerrainHalf::Max, _)) => corners[0] = corners[1],
+            None => {}
+        }
+        corners.map(|(x, z)| Point {
             x,
             y: self.y_at(x, z),
             z,
         })
     }
+}
+
+/// Clip a convex polygon in winding order. Keep height on the original
+/// polygon until the navigation caller has checked projection tolerance.
+pub(super) fn clip_diagonal(points: &[Point], plane: Plane) -> Vec<Point> {
+    let gap = |p: Point| {
+        let d = dot(plane.normal, p) - plane.bound;
+        // A corner on the diagonal can round to either side after normalization.
+        if d.abs() <= SEAM_ROUNDING { 0. } else { d }
+    };
+    let Some(mut a) = points.last().copied() else {
+        return Vec::new();
+    };
+    let mut polygon = Vec::with_capacity(points.len() + 1);
+    let mut da = gap(a);
+    for &b in points {
+        let db = gap(b);
+        if (da < 0. && db > 0.) || (da > 0. && db < 0.) {
+            polygon.push(super::lerp(a, b, da / (da - db)));
+        }
+        if db <= 0. {
+            polygon.push(b);
+        }
+        a = b;
+        da = db;
+    }
+    polygon
 }
 
 pub(super) struct Scene {
@@ -158,15 +215,20 @@ impl Scene {
             });
             let bounds = extent(vertices);
             let intercept = s.y - s.min_x * s.slope_x - s.min_z * s.slope_z;
-            let solid = Solid::new(
-                &bounds,
-                (s.slope_x != 0.0 || s.slope_z != 0.0).then_some(vertices.as_slice()),
-            )?;
-            shapes.push(Shape {
+            // Only give the hull solver the distinct corners.
+            let hull = match s.terrain_half {
+                Some((TerrainHalf::Min, _)) => Some(&vertices[..6]),
+                Some((TerrainHalf::Max, _)) => Some(&vertices[2..]),
+                None if s.slope_x != 0.0 || s.slope_z != 0.0 => Some(vertices.as_slice()),
+                None => None,
+            };
+            let solid = Solid::new(&bounds, hull)?;
+            let mut shape = Shape {
                 id: s.id.clone(),
                 bounds,
                 vertices,
                 surface: Some(index),
+                shared_faces: 0,
                 panel: false,
                 sight: true,
                 transmission: surface.acoustic_transmission,
@@ -197,7 +259,20 @@ impl Scene {
                     AXES[0],
                     AXES[2],
                 ],
-            });
+            };
+            if let Some(plane) = s.diagonal() {
+                // Replace the redundant X face. The other redundant bound
+                // touches only a vertical edge and emits no physical face.
+                let ordinal = usize::from(plane.normal.x < 0.);
+                shape.planes[ordinal] = plane;
+                // Separating-axis queries need both new edge directions
+                // when the bottom is level and the top is sloped.
+                shape.edges.push(sub(tops[2], tops[1]));
+                if surface.solid_base.is_some() {
+                    shape.edges.push(sub(vertices[5], vertices[3]));
+                }
+            }
+            shapes.push(shape);
         }
         Self::append_blockers(&mut shapes, map.spatial.blockers.iter())?;
         let first = shapes.len();
@@ -240,6 +315,7 @@ impl Scene {
                         slope_x: 0.0,
                         slope_z: 0.0,
                         terrain: false,
+                        terrain_half: None,
                     });
                 }
                 shapes.push(Shape::blocker(
@@ -252,10 +328,14 @@ impl Scene {
                 )?);
             }
         }
-        if shapes.len() > authored_supports + 256 {
+        if shapes.len() > authored_supports + super::MAX_BLOCKING_PIECES {
             return Err(SpatialError::InvalidMap);
         }
         let shape_index = Self::index(&shapes);
+        if let Some(index) = &shape_index {
+            pair_diagonals(index, &supports[..authored_supports], &mut shapes);
+            mark_terrain_sides(index, &map.spatial.surfaces, &mut shapes);
+        }
         let supports_index = Node::build(
             supports
                 .iter()
@@ -464,7 +544,7 @@ impl Scene {
             true
         };
         self.visit_shapes(&intersects, |shape| {
-            clip(from, to, &shape.planes, body).is_some_and(|range| hit(shape, range))
+            clip(from, to, shape, body).is_some_and(|range| hit(shape, range))
         })
     }
 
@@ -497,7 +577,145 @@ impl Scene {
     }
 }
 
+/// Only coincident side faces are internal. Use the existing shape index once
+/// at installation, keeping the first unmatched partner in authoring order.
+fn pair_diagonals(index: &Node, supports: &[StandardSupport], shapes: &mut [Shape]) {
+    for (i, s) in supports.iter().enumerate() {
+        if !matches!(s.terrain_half, Some((TerrainHalf::Min, _))) {
+            continue;
+        }
+        let mut partner = supports.len();
+        index.visit(
+            &|b| {
+                b.min.x <= s.min_x && b.max.x >= s.max_x && b.min.z <= s.min_z && b.max.z >= s.max_z
+            },
+            &mut |j| {
+                if j < partner
+                    && !shapes[j].shared_face(1)
+                    && matches!(supports[j].terrain_half, Some((TerrainHalf::Max, _)))
+                    && supports[j].level_id == s.level_id
+                    // Top and bottom endpoints of the diagonal.
+                    && (2..6).all(|k| {
+                        let a = shapes[i].vertices[k];
+                        let b = shapes[j].vertices[k];
+                        a.x == b.x && a.z == b.z && (a.y - b.y).abs() <= SEAM_ROUNDING
+                    })
+                {
+                    partner = j;
+                }
+                false
+            },
+        );
+        if partner < supports.len() {
+            shapes[i].shared_faces |= 1 << 0;
+            shapes[partner].shared_faces |= 1 << 1;
+        }
+    }
+}
+
+// Constant coordinate and span of an actual axis-aligned face. The other
+// two sides of a triangle's bounding box touch only at a corner.
+fn terrain_side(s: &WalkableSurface, face: usize) -> Option<(f64, f64, f64)> {
+    let opposite = if face % 2 == 0 {
+        TerrainHalf::Min
+    } else {
+        TerrainHalf::Max
+    };
+    if s.terrain != Some(true) || s.terrain_half == Some(opposite) {
+        return None;
+    }
+    Some(match face {
+        0 => (s.max_x, s.min_z, s.max_z),
+        1 => (s.min_x, s.min_z, s.max_z),
+        2 => (s.max_z, s.min_x, s.max_x),
+        _ => (s.min_z, s.min_x, s.max_x),
+    })
+}
+
+/// At installation, find whole shared X/Z faces. A long edge can meet
+/// several shorter neighbours. Keep exposed sides, steps and gaps inset.
+fn mark_terrain_sides(index: &Node, surfaces: &[WalkableSurface], shapes: &mut [Shape]) {
+    let mut spans = Vec::new();
+    for (i, s) in surfaces.iter().enumerate() {
+        for face in 0..4 {
+            let Some((axis, lo, hi)) = terrain_side(s, face) else {
+                continue;
+            };
+            let along_z = face < 2;
+            spans.clear();
+            index.visit(
+                &|b| {
+                    if along_z {
+                        b.min.x <= axis && b.max.x >= axis && b.min.z < hi && b.max.z > lo
+                    } else {
+                        b.min.z <= axis && b.max.z >= axis && b.min.x < hi && b.max.x > lo
+                    }
+                },
+                &mut |j| {
+                    let Some(t) = surfaces.get(j) else {
+                        return false;
+                    };
+                    let Some((other, a, b)) = terrain_side(t, face ^ 1) else {
+                        return false;
+                    };
+                    if s.level_id != t.level_id || axis != other {
+                        return false;
+                    }
+                    let (a, b) = (a.max(lo), b.min(hi));
+                    // Matching endpoints prove the entire affine interval.
+                    if [a, b].into_iter().all(|p| {
+                        let (x, z) = if along_z { (axis, p) } else { (p, axis) };
+                        let u = s.height_at(x, z);
+                        let v = t.height_at(x, z);
+                        (u - v).abs() <= SEAM_ROUNDING
+                            && (s.solid_base.unwrap_or(u - s.thickness)
+                                - t.solid_base.unwrap_or(v - t.thickness))
+                            .abs()
+                                <= SEAM_ROUNDING
+                    }) {
+                        spans.push((a, b));
+                        return a == lo && b == hi;
+                    }
+                    false
+                },
+            );
+            spans.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+            let mut end = lo;
+            for &(a, b) in &spans {
+                if a > end {
+                    break;
+                }
+                end = end.max(b);
+            }
+            if end == hi {
+                shapes[i].shared_faces |= 1 << face;
+            }
+        }
+    }
+}
+
 impl Shape {
+    pub(super) fn shared_face(&self, i: usize) -> bool {
+        self.shared_faces & (1 << i) != 0
+    }
+
+    /// Ray limit and parallel threshold. Shrinking both halves by EPS would
+    /// open a sight line through the ground. The positive-facing side
+    /// (Min half on a diagonal) owns the seam, including roundoff.
+    pub(super) fn ray_boundary(&self, i: usize) -> (f64, f64) {
+        let bound = self.planes[i].bound;
+        if self.shared_face(i) {
+            let offset = if i % 2 == 0 {
+                SEAM_ROUNDING
+            } else {
+                -SEAM_ROUNDING
+            };
+            (bound + offset, SEAM_ROUNDING)
+        } else {
+            (bound - EPS, EPS)
+        }
+    }
+
     fn blocker(
         id: String,
         bounds: Bounds,
@@ -545,6 +763,7 @@ impl Shape {
             edges,
             vertices,
             surface: None,
+            shared_faces: 0,
             panel: panel.is_some(),
             sight,
             transmission,
@@ -553,26 +772,30 @@ impl Shape {
     }
 }
 
-pub(super) fn clip(
-    from: Point,
-    to: Point,
-    planes: &[Plane],
-    body: Option<&BodyProfile>,
-) -> Option<(f64, f64)> {
+fn clip(from: Point, to: Point, shape: &Shape, body: Option<&BodyProfile>) -> Option<(f64, f64)> {
     let (mut enter, mut exit): (f64, f64) = (0.0, 1.0);
     let delta = sub(to, from);
-    for plane in planes {
+    for (i, plane) in shape.planes.iter().enumerate() {
         let n = plane.normal;
-        let expansion = body.map_or(0.0, |b| {
-            (b.radius + SKIN) * (n.x.abs() + n.z.abs())
-                + (-n.y * b.height).max(0.0)
-                + n.y.abs() * SKIN
-        });
+        let (limit, parallel) = if let Some(b) = body {
+            // A square would reach a diagonal too early, testing the
+            // neighbouring slope outside the walker's actual contact disk.
+            let horizontal = if shape.surface.is_some() && n.y == 0. && n.x != 0. && n.z != 0. {
+                n.x.hypot(n.z)
+            } else {
+                n.x.abs() + n.z.abs()
+            };
+            let expansion =
+                (b.radius + SKIN) * horizontal + (-n.y * b.height).max(0.0) + n.y.abs() * SKIN;
+            (plane.bound + expansion - EPS, EPS)
+        } else {
+            shape.ray_boundary(i)
+        };
         let origin = dot(n, from);
         let slope = dot(n, delta);
-        let limit = plane.bound + expansion - EPS;
-        if slope.abs() < EPS {
-            if origin > limit {
+        if slope.abs() < parallel {
+            let open = body.is_none() && i % 2 == 1 && shape.shared_face(i);
+            if origin > limit || (open && origin == limit) {
                 return None;
             }
         } else {

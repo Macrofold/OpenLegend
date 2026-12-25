@@ -5,7 +5,7 @@ use super::{
     Bounds, EPS, Point, SpatialError, coordinates, cross, distance, dot, extent,
     index::{Entry, Members, Node},
     length, overlaps, point,
-    scene::{Scene, StandardSupport},
+    scene::{Scene, StandardSupport, clip_diagonal},
     sub,
 };
 use indexmap::IndexMap;
@@ -36,18 +36,38 @@ impl Features {
         source_units: usize,
         budget: &ByteBudget,
     ) -> Result<Self, SpatialError> {
-        // Each raster cell can produce at most one top; the connected runs may
-        // combine them. An exact convex solid has no more than six faces.
-        let faces = scene.shapes.len().checked_mul(6).ok_or(SpatialError::Capacity)?;
-        let count = scene.supports.iter().try_fold(faces, |sum, s| {
-            let tops = if s.terrain {
-                let width = ((s.max_x + 0.5).floor() - (s.min_x + 0.5).floor() + 1.0) as usize;
-                let height = ((s.max_z + 0.5).floor() - (s.min_z + 0.5).floor() + 1.0) as usize;
-                width.checked_mul(height)?
-            } else { 1 };
-            sum.checked_add(tops)
-        }).ok_or(SpatialError::Capacity)?;
-        let text = source_units.checked_mul(7).and_then(|n| n.checked_add(256)).ok_or(SpatialError::Capacity)?;
+        // Each raster cell can produce one top before merging. Only runs
+        // crossed by the diagonal can split into at most three triangles.
+        // The line traverses at most width + height - 1 cells.
+        let faces = scene
+            .shapes
+            .len()
+            .checked_mul(6)
+            .ok_or(SpatialError::Capacity)?;
+        let count = scene
+            .supports
+            .iter()
+            .try_fold(faces, |sum, s| {
+                let tops = if s.terrain {
+                    let width = ((s.max_x + 0.5).floor() - (s.min_x + 0.5).floor() + 1.0) as usize;
+                    let height = ((s.max_z + 0.5).floor() - (s.min_z + 0.5).floor() + 1.0) as usize;
+                    let cells = width.checked_mul(height)?;
+                    if s.terrain_half.is_some() {
+                        let crossed = width.checked_add(height)?.checked_sub(1)?;
+                        cells.checked_add(crossed.checked_mul(2)?)?
+                    } else {
+                        cells
+                    }
+                } else {
+                    1
+                };
+                sum.checked_add(tops)
+            })
+            .ok_or(SpatialError::Capacity)?;
+        let text = source_units
+            .checked_mul(7)
+            .and_then(|n| n.checked_add(256))
+            .ok_or(SpatialError::Capacity)?;
         let entry = size_of::<PhysicalFeature>()
             .checked_add(source_units)
             .and_then(|n| n.checked_add(text))
@@ -106,6 +126,7 @@ impl Features {
                         .partial_cmp(&0.0)
                         .expect("finite face angle")
                 });
+                let physical_edges = [true, true, points.len() == 4, true];
                 if points.len() == 3 {
                     points.push(points[2]);
                 }
@@ -123,6 +144,7 @@ impl Features {
                     source_id: shape.id.clone(),
                     kind: PhysicalFeatureKind::SolidFace,
                     vertices,
+                    physical_edges,
                     normal,
                     bounds: extent(vertices),
                 });
@@ -420,17 +442,43 @@ fn support_feature(
             -s.slope_z / length
         },
     };
+    let mut add = |id, vertices, physical_edges| {
+        values.push(PhysicalFeature {
+            movement: true,
+            id,
+            source_id: s.id.clone(),
+            kind: PhysicalFeatureKind::Support,
+            vertices,
+            physical_edges,
+            normal,
+            bounds: extent(vertices),
+        });
+    };
+    if let Some(plane) = s.diagonal() {
+        let mut polygon = clip_diagonal(&vertices, plane);
+        if polygon != vertices {
+            // A clipped run can have five corners. Fan it in winding order
+            // using the same repeated-apex convention as triangular faces.
+            for p in &mut polygon {
+                p.y = s.y_at(p.x, p.z);
+            }
+            for i in 1..polygon.len().saturating_sub(1) {
+                let id =
+                    json_record(&("support", &s.id, &s.level_id, min_x, max_x, min_z, max_z, i))
+                        .map_err(|_| SpatialError::InvalidMap)?;
+                let [a, b, c] = [polygon[0], polygon[i], polygon[i + 1]];
+                add(
+                    id,
+                    [a, b, c, c],
+                    [i == 1, true, false, i + 2 == polygon.len()],
+                );
+            }
+            return Ok(());
+        }
+    }
     let id = json_record(&("support", &s.id, &s.level_id, min_x, max_x, min_z, max_z))
         .map_err(|_| SpatialError::InvalidMap)?;
-    values.push(PhysicalFeature {
-        movement: true,
-        id,
-        source_id: s.id.clone(),
-        kind: PhysicalFeatureKind::Support,
-        vertices,
-        normal,
-        bounds: extent(vertices),
-    });
+    add(id, vertices, [true; 4]);
     Ok(())
 }
 fn terrain_features(

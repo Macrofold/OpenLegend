@@ -18,6 +18,7 @@
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateStyle.h"
+#include "TextureResource.h"
 
 namespace
 {
@@ -53,6 +54,85 @@ private:
     static int32 Row(float Top) { return FMath::FloorToInt(Top / 32.f); }
     TMap<int32, TArray<FSlateRect, TInlineAllocator<8>>, TInlineSetAllocator<16>> Bands;
 };
+
+// Prepare one shared texture from the immutable public terrain grid. The
+// widgets hold it while in use, and the cache adds no lifetime of its own.
+UTexture2D* BuildTerrainPicture(const OpenLegend::FObject& PublicMap, int32 Width, int32 Depth)
+{
+    using namespace OpenLegend;
+    static TWeakPtr<const FJsonObject> CachedMap;
+    static TWeakObjectPtr<UTexture2D> CachedPicture;
+    if (PublicMap == CachedMap.Pin() && CachedPicture.IsValid()) return CachedPicture.Get();
+
+    const auto Definitions = Object(PublicMap, TEXT("terrain"));
+    const auto& Rows = Array(PublicMap, TEXT("tiles"));
+    if (!Definitions || Rows.Num() != Depth) return nullptr;
+
+    const FLinearColor Paper = FLinearColor::FromSRGBColor(FColor(232, 213, 171));
+    TMap<FString, FLinearColor> Palette;
+    for (const auto& Entry : Definitions->Values)
+    {
+        const auto Definition = Record(Entry.Value);
+        const auto Presentation = Object(Definition, TEXT("presentation"));
+        const auto Color = String(Presentation, TEXT("color"));
+        const auto Style = String(Presentation, TEXT("style"));
+        const auto Ink = FLinearColor::FromSRGBColor(Color.Len() == 7 && Color[0] == TEXT('#')
+            ? FColor::FromHex(Color) : FColor(151, 130, 92));
+        FLinearColor Pigment;
+        if (Style == TEXT("liquid"))
+            Pigment = FMath::Lerp(Paper, Ink, .81f);
+        else if (Object(Definition, TEXT("solid")))
+            Pigment = FMath::Lerp(Paper, Ink * FLinearColor(.78f, .61f, .49f), .84f);
+        else if (Style == TEXT("earth"))
+            Pigment = FMath::Lerp(Paper, Ink * FLinearColor(.84f, .80f, .73f), .82f);
+        else
+        {
+            const float Density = FMath::GetMappedRangeValueClamped(
+                FVector2f(.06f, .21f), FVector2f(.82f, .46f), Ink.GetLuminance());
+            Pigment = FMath::Lerp(Paper, Ink, Density);
+        }
+        Palette.Add(FString(Entry.Key.ToView()), Pigment);
+    }
+
+    // Leave a plain margin around known ground. At the widest minimap zoom it
+    // can show half a window past the map edge and still centre on the player.
+    const int32 Margin = FMath::Min(Width, Depth) / 2 + 1;
+    const int32 Columns = Width + 2 * Margin, TextureRows = Depth + 2 * Margin;
+    TArray<FColor> Pixels;
+    Pixels.Init(FColor(186, 160, 116), Columns * TextureRows);
+    for (int32 Z = 0; Z < Depth; ++Z)
+    {
+        if (!Rows[Z] || Rows[Z]->Type != EJson::Array) return nullptr;
+        const auto& Row = Rows[Z]->AsArray();
+        if (Row.Num() != Width) return nullptr;
+        for (int32 X = 0; X < Width; ++X)
+        {
+            if (!Row[X] || Row[X]->Type != EJson::String) return nullptr;
+            const auto* Pigment = Palette.Find(Row[X]->AsString());
+            if (!Pigment) return nullptr;
+            const FVector2D Sample(X, Z);
+            const float Grain = 1.f + .07f * FMath::PerlinNoise2D(Sample * .17 + FVector2D(3.7, 8.4))
+                + .045f * FMath::PerlinNoise2D(Sample * .58);
+            auto Pixel = (*Pigment * Grain).ToFColor(true);
+            Pixel.A = 255;
+            Pixels[(Z + Margin) * Columns + X + Margin] = Pixel;
+        }
+    }
+
+    auto* Texture = UTexture2D::CreateTransient(Columns, TextureRows, PF_B8G8R8A8);
+    if (!Texture) return nullptr;
+    Texture->AddressX = TA_Clamp;
+    Texture->AddressY = TA_Clamp;
+    Texture->Filter = TF_Bilinear;
+    Texture->SRGB = true;
+    auto& Mip = Texture->GetPlatformData()->Mips[0];
+    FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Pixels.GetData(), Pixels.Num() * sizeof(FColor));
+    Mip.BulkData.Unlock();
+    Texture->UpdateResource();
+    CachedMap = PublicMap;
+    CachedPicture = Texture;
+    return Texture;
+}
 }
 
 namespace OpenLegend
@@ -153,6 +233,7 @@ void SOpenLegendMap::SetView(const FObject& View, UOpenLegendSession* Owner)
     const auto Release = Object(View, TEXT("presentationRelease"));
     const bool bArtChanged = Art != LastArt || Release != LastRelease;
     const bool bBoundsChanged = bArtChanged && UpdateArt(Art, Release);
+    const bool bTerrainChanged = UpdateTerrainPicture(View, bBoundsChanged);
     const auto Self = Object(View, TEXT("player"));
     const auto ArtPortrait = Object(Self, TEXT("portrait"));
     if (!bMini && (ArtPortrait != LastPortrait || bArtChanged))
@@ -173,7 +254,7 @@ void SOpenLegendMap::SetView(const FObject& View, UOpenLegendSession* Owner)
     TOptional<FVector2D> Next;
     if (ReadMapPoint(Object(Self, TEXT("position")), Point)) Next = Point;
     const double NextHeading = NumberOr(Self, TEXT("heading"), 0.0);
-    if (bArtChanged || Next != Player || NextHeading != Heading)
+    if (bArtChanged || bTerrainChanged || Next != Player || NextHeading != Heading)
     {
         Player = Next;
         Heading = NextHeading;
@@ -202,7 +283,7 @@ void SOpenLegendMap::SetView(const FObject& View, UOpenLegendSession* Owner)
         Invalidate(EInvalidateWidgetReason::Paint);
     }
     // Marker and note updates can replace the art JSON without changing any plots.
-    const bool bRefresh = bChanged || bBoundsChanged || !SameWireText(Revision, PlotRevision);
+    const bool bRefresh = bChanged || bBoundsChanged || bTerrainChanged || !SameWireText(Revision, PlotRevision);
     if (bRefresh) PlotRevision = Revision;
     if (bRefresh || bMini) RefreshPlots(bRefresh);
 }
@@ -215,7 +296,7 @@ void SOpenLegendMap::RefreshPlots(bool bForce)
     const auto Span = Max - Min;
     const auto Half = bMini ? Span * MinimapWindow() * .5 : Span * (.5 / FMath::Max(1., Zoom));
     const auto At = bMini && Player
-        ? FVector2D::Max(Min + Half, FVector2D::Min(Max - Half, *Player))
+        ? (TerrainPicture.IsValid() ? *Player : FVector2D::Max(Min + Half, FVector2D::Min(Max - Half, *Player)))
         : Min + Center * Span;
     const auto Left = !bMini && Zoom <= 1. ? Min : FVector2D::Max(Min, At - Half);
     const auto Right = !bMini && Zoom <= 1. ? Max : FVector2D::Min(Max, At + Half);
@@ -433,12 +514,52 @@ bool SOpenLegendMap::UpdateArt(const FObject& Art, const FObject& Release)
     Picture.SetResourceObject(nullptr);
     if (TextureHandle) TextureHandle->CancelHandle();
     TextureHandle.Reset();
-    if (bValidBounds && SameWireText(File, MapFile) && !MapTexture.IsEmpty() && IsInstalledArtRelease(Release))
+    if (bValidBounds && !File.IsEmpty() && SameWireText(File, MapFile)
+        && !MapTexture.IsEmpty() && IsInstalledArtRelease(Release))
     {
         TextureHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
             FSoftObjectPath(MapTexture), FStreamableDelegate::CreateSP(SharedThis(this), &SOpenLegendMap::FinishTextureLoad));
     }
     return bChanged;
+}
+
+bool SOpenLegendMap::UpdateTerrainPicture(const FObject& View, bool bBoundsChanged)
+{
+    auto Map = bValidBounds && !LastArt->HasField(TEXT("path")) ? Object(View, TEXT("map")) : nullptr;
+    if (Map == LastTerrainMap && !bBoundsChanged) return false;
+    const bool bHadPicture = TerrainPicture.IsValid();
+    const auto Layout = Object(Map, TEXT("spatial"));
+    if (String(Layout, TEXT("disclosure")) != TEXT("public") || NumberOr(Layout, TEXT("version"), 0) != 1)
+        Map.Reset();
+    LastTerrainMap = Map;
+
+    double Width, Depth;
+    // Require the public grid to cover the same area as the cartography. Its
+    // one-metre tiles are centred at integer coordinates. See limits LA136.
+    if (Number(Map, TEXT("width"), Width) && Number(Map, TEXT("height"), Depth)
+        && Width >= 2 && Width <= 256 && Width == FMath::FloorToDouble(Width)
+        && Depth >= 2 && Depth <= 256 && Depth == FMath::FloorToDouble(Depth)
+        && Min == FVector2D::ZeroVector && Max == FVector2D(Width - 1, Depth - 1))
+    {
+        if (auto* Texture = BuildTerrainPicture(Map, static_cast<int32>(Width), static_cast<int32>(Depth)))
+        {
+            TerrainPicture.Reset(Texture);
+            const double Margin = (Texture->GetSizeX() - Width) * .5;
+            const FVector2D TextureSize(Texture->GetSizeX(), Texture->GetSizeY());
+            TerrainUVOrigin = FVector2D(Margin + .5) / TextureSize;
+            TerrainUVScale = (Max - Min) / TextureSize;
+            return true;
+        }
+    }
+    TerrainPicture.Reset();
+    return bHadPicture;
+}
+
+FBox2d SOpenLegendMap::PictureUV(FVector2D First, FVector2D Last) const
+{
+    if (TerrainPicture.IsValid())
+        return FBox2d(TerrainUVOrigin + First * TerrainUVScale, TerrainUVOrigin + Last * TerrainUVScale);
+    return FBox2d(First, Last);
 }
 
 void SOpenLegendMap::FinishTextureLoad()
@@ -604,6 +725,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         }
     };
     const auto& Menu = FMenuStyle::Get();
+    auto* MapPicture = TerrainPicture.IsValid() ? TerrainPicture.Get() : Picture.GetResourceObject();
     const FSlateRoundedBoxBrush Disc(FLinearColor::FromSRGBColor(FColor(10,15,9,220)), 12.f,
         FLinearColor::FromSRGBColor(FColor(208,186,133,179)), 1.f);
     if (bMini)
@@ -612,13 +734,13 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         const double Diameter = Size.GetMin();
         const FVector2D MapSize(Diameter - 6, Diameter - 6);
         const FVector2D Inset = (Size - MapSize) * 0.5;
-        const auto* Texture = Cast<UTexture2D>(Picture.GetResourceObject());
         const auto Window = MinimapWindow();
         const double Aspect = Window.Y / Window.X;
         const auto Half = Window * 0.5;
         const auto At = Normalized(*Player);
-        const FVector2D First(FMath::Clamp(At.X, Half.X, 1. - Half.X) - Half.X,
-            FMath::Clamp(At.Y, Half.Y, 1. - Half.Y) - Half.Y);
+        const auto Centered = TerrainPicture.IsValid() ? At : FVector2D(
+            FMath::Clamp(At.X, Half.X, 1. - Half.X), FMath::Clamp(At.Y, Half.Y, 1. - Half.Y));
+        const auto First = Centered - Half;
         const auto RimOrigin = (Size - FVector2D(Diameter)) * .5;
         static const FSlateRoundedBoxBrush Shadow(FLinearColor(0, 0, 0, .33f));
         static const FSlateRoundedBoxBrush PlainRim(Menu.Well.TintColor, Menu.Divider.TintColor, 1.f);
@@ -637,10 +759,10 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         Box(Layer, RimOrigin + FVector2D(-2, 2), FVector2D(Diameter + 4), &Shadow, FLinearColor::White);
         Box(Layer + 1, RimOrigin, FVector2D(Diameter),
             RimArt.GetOptionalBrush(Diameter < 183 ? TEXT("CompactRim") : TEXT("Rim"), nullptr, &PlainRim), FLinearColor::White);
-        const auto Ground = Texture ? FLinearColor::White : FLinearColor(.22f, .22f, .14f);
+        const auto Ground = MapPicture ? FLinearColor::White : FLinearColor(.22f, .22f, .14f);
         FSlateRoundedBoxBrush Map(Ground);
-        Map.SetResourceObject(Picture.GetResourceObject());
-        Map.SetUVRegion(FBox2d(First, First + Window));
+        Map.SetResourceObject(MapPicture);
+        Map.SetUVRegion(PictureUV(First, First + Window));
         Box(Layer + 2, Inset, MapSize, &Map, bMinimapNight ? FLinearColor(.64f, .68f, .77f) : FLinearColor::White);
         const auto Pixel = [&](FVector2D World) { return Inset + (Normalized(World) - First) / Window * MapSize; };
         DrawPlots(Pixel,Layer+3);
@@ -689,7 +811,7 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
     const auto Extent = PictureSize(Size);
     const auto TopLeft = Size * 0.5 - Center * Extent;
     Elements.PushClip(FSlateClippingZone(Geometry));
-    if (Picture.GetResourceObject())
+    if (MapPicture)
     {
         // Draw the visible part in its own rounded viewport. The UVs preserve
         // the same world-to-screen transform used by pins, pan and zoom.
@@ -698,8 +820,8 @@ int32 SOpenLegendMap::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry,
         if (Start.X < End.X && Start.Y < End.Y)
         {
             FSlateRoundedBoxBrush Map(FLinearColor::White, 10.f);
-            Map.SetResourceObject(Picture.GetResourceObject());
-            Map.SetUVRegion(FBox2d((Start - TopLeft) / Extent, (End - TopLeft) / Extent));
+            Map.SetResourceObject(MapPicture);
+            Map.SetUVRegion(PictureUV((Start - TopLeft) / Extent, (End - TopLeft) / Extent));
             Box(Layer + 1, Start, End - Start, &Map, FLinearColor::White);
         }
     }

@@ -2,7 +2,7 @@
 
 | Status      | Current progress                                                                                                                  | Last updated |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| In progress | Nicknames and maps are implemented with Gildmoss; the remaining mechanics retain their separate design and delivery requirements. | 2026-11-28   |
+| In progress | Nicknames and maps are implemented with Gildmoss; the remaining mechanics retain their separate design and delivery requirements. | 2026-12-22   |
 
 The [feature specification](character-and-map-additions-feature-spec.md) owns behavior and proposed tuning. Only CMA01/CMA02 are part of the current Gildmoss UI assignment; the other mechanisms below are accepted future targets, not current runtime contracts. This design composes existing owners and adds only missing mechanisms. Bundled-world choices (which stats, their effects, the Spirit rule, body places, wearables, item masses and map art) live in `packages/domain/src/worlds/base/` and `docs/worlds/base/`; engine code never names them.
 
@@ -14,10 +14,10 @@ The [feature specification](character-and-map-additions-feature-spec.md) owns be
 | Stats     | Number attributes plus **stat modifiers** through the contribution owner         | The ten stats, per-point effects, scar and wearable modifiers |
 | Weight    | Item mass and a carrying limit read by movement and pickup                       | Every item's mass; the limit formula                          |
 | Slots     | More body ports (already generic)                                                | Ten human ports, wearables, armour values                     |
-| Map       | World map art tied to world bounds; actor markers; place-subject notes           | The parchment map and its bounds; marker icons                |
+| Map       | Map bounds, optional illustration, actor markers and place notes                 | Parchment or public terrain, bounds and marker icons          |
 | Nicknames | A second, observer-chosen label in the observer identity record                  | The naming policy's display order                             |
 
-Different-world checks (P12): the clockwork world could derive a "Composure" summary from its charge and disposition, or install no Spirit; a four-legged body defines different ports; a world with no stats installs none and Attributes shows only race; a world without map art shows no Map tab or minimap.
+Different-world checks (P12): the clockwork world could derive a "Composure" summary from its charge and disposition, or install no Spirit; a four-legged body defines different ports; a world with no stats installs none and Attributes shows only race; a world without a map definition shows no Map tab or minimap.
 
 ## Spirit
 
@@ -61,7 +61,10 @@ Different-world checks (P12): the clockwork world could derive a "Composure" sum
 
 ## Map, minimap, markers and place notes
 
-- **Map art:** a world presentation definition `mapArt` names a runtime art reference, the world bounds it covers (min/max x and z) and north. The bundled world uses the parchment map with the bounds of the top-down plan it was drawn over. The client draws the Map tab and the minimap from that one picture; the minimap is a crop around the player, not a second render of the 3D world.
+**Map design used 2026-12-22 08:41 UTC.**
+
+- **Map art.** `mapArt` supplies bounds, north and an optional image path. [The bundled world](../../packages/domain/src/worlds/base/presentation.ts) uses the parchment and its original plan bounds where it fits. For South Ridge it omits the path and supplies the full grid bounds. The minimap crops the Map tab’s picture around the player without another 3D render.
+- **Terrain picture.** Only an omitted image path selects [Unreal’s terrain renderer](../../apps/unreal/Source/OpenLegend/Private/OpenLegendMap.cpp). It requires a public version 1 spatial grid with [2–256 cells per axis](../limits/spatial.md#la136) and bounds from (0, 0) to (width − 1, height − 1). A failed image load cannot enable terrain disclosure.
 - **Owner projection:** position and facing, known places from the existing [known-places](../../apps/server/src/known-places.ts) owner, markers and place notes.
 - **Markers:** actor-owned records in the [editable knowledge](../knowledge.md) owner — id, x, z, label (40 characters), a world marker-icon key and an optional note document. Owner-only create, move, rename and delete through its mutation route; at most 500 per actor; saved with the actor's knowledge.
 - **Place notes:** subject documents keyed by place identity and `place` subject kind, with the existing document limits. Marker notes use `map-marker`; entity notes keep their distinct subject namespace, so equal IDs never alias one another. Place edits bind the exact retained observation; marker edits bind the current actor's marker.

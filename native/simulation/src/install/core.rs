@@ -226,13 +226,13 @@ fn assemble_selected_core(
         budget,
     )?;
     let map_present = child(&mut root.children, "map", true)?;
-    let geometry = install_geometry(&mut import, map_present, budget)?;
-    // One visible face or assembly may span a level. Reuse the installed
-    // spatial site budget before enumerating its plot range.
+    let geometry = install_geometry(&mut import, map_present, spatial.epsilon, budget)?;
+    // One visible face or assembly may span a level. Bound its plot range
+    // independently of how many walking supports the terrain requires.
     if let Some(policy) = &geometry.spatial.map_navigation {
         let columns = |size: u64| ((size - 1) as f64 / policy.plot_size).ceil();
         if !policy.valid()
-            || columns(geometry.width) * columns(geometry.height) > spatial.max_graph_nodes as f64
+            || columns(geometry.width) * columns(geometry.height) > spatial.max_observation_plots as f64
         {
             return Err(InstallError::CurrentFormat.into());
         }

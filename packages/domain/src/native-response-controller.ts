@@ -249,18 +249,10 @@ export function acquireNativeResponseEvent(
   changed(world, animal);
 }
 
-function beginNativeAlarm(
-  world: WorldState,
-  animal: Entity,
-  cause: NonNullable<AnimalComponent['episode']>['latestCause'],
-  events: WorldEvent[],
-  wakeBody = true,
-) {
-  const state = animal.animal!;
-  const profile = nativeResponseProfile(world, state.episode?.profilePin ?? state.profile);
-  if (!profile) return undefined;
-  if (state.foraging) interruptTerritorialPursuit(world, animal);
-  const forage = state.foraging,
+/** Release only the forage action this animal still owns when danger or
+ * territorial defense takes priority. Combat owns strike interruption. */
+export function relinquishForaging(world: WorldState, animal: Entity): void {
+  const forage = animal.animal?.foraging,
     current = animal.actor?.action;
   if (forage?.work && current?.id === forage.work.actionId) {
     if (current.type === 'strike')
@@ -282,9 +274,25 @@ function beginNativeAlarm(
   if (forage) {
     delete forage.proposal;
     delete forage.work;
+    delete forage.destination;
     forage.mode = 'resting';
     forage.reviewAt = world.simTime;
+    recordAnimalClockWrite(world, animal.id);
   }
+}
+
+function beginNativeAlarm(
+  world: WorldState,
+  animal: Entity,
+  cause: NonNullable<AnimalComponent['episode']>['latestCause'],
+  events: WorldEvent[],
+  wakeBody = true,
+) {
+  const state = animal.animal!;
+  const profile = nativeResponseProfile(world, state.episode?.profilePin ?? state.profile);
+  if (!profile) return undefined;
+  if (state.foraging) interruptTerritorialPursuit(world, animal);
+  relinquishForaging(world, animal);
   const fresh = !state.episode;
   const episode = (state.episode ??= {
     id: cause.id,

@@ -1,4 +1,5 @@
 #include "OpenLegendScene.h"
+#include "OpenLegendOutcrop.h"
 #include "OpenLegendGlass.h"
 #include "OpenLegendArt.h"
 
@@ -14,6 +15,7 @@
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/VolumetricCloudComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -184,19 +186,63 @@ AOpenLegendScene::AOpenLegendScene()
     Sun->SetupAttachment(GetRootComponent());
     Sun->SetMobility(EComponentMobility::Movable);
     Sun->SetAtmosphereSunLight(true);
-    Sun->SetLightSourceAngle(1.f);
+    Sun->SetLightSourceAngle(.54f);
+    Sun->bCastCloudShadows = true;
+    Sun->CloudShadowStrength = .51f;
+    // Let local canopy shadows stand out under broad passing clouds.
+    Sun->CloudShadowOnSurfaceStrength = .30f;
+    Sun->CloudShadowOnAtmosphereStrength = .57f;
+    // Concentrate texels in the inhabited part of the valley. A short
+    // screen-space trace catches gaps beneath roots, rubble and low grass.
+    Sun->SetDynamicShadowDistanceMovableLight(15600.f);
+    Sun->SetDynamicShadowCascades(5);
+    Sun->SetCascadeDistributionExponent(2.6f);
+    Sun->SetCascadeTransitionFraction(.16f);
+    Sun->SetShadowBias(.31f);
+    Sun->SetShadowSlopeBias(.43f);
+    Sun->ContactShadowLengthInWS = true;
+    Sun->ContactShadowLength = 13.f;
+    Sun->ContactShadowCastingIntensity = .76f;
     Sun->SetVisibility(false);
+    // The opposite end of the same orbit supplies a soft rim after twilight.
+    // Avoid a second set of shadow cascades and keep the sky's primary disk solar.
+    Moon = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Moonlight"));
+    Moon->SetupAttachment(GetRootComponent());
+    Moon->SetMobility(EComponentMobility::Movable);
+    Moon->SetAtmosphereSunLight(false);
+    Moon->SetCastShadows(false);
+    Moon->SetLightColor(FLinearColor(.48f, .63f, .94f));
+    Moon->SetVisibility(false);
     Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
     Sky->SetupAttachment(GetRootComponent());
+    // Leave blue overhead and a paler horizon behind the limestone. The same
+    // atmosphere directional light illuminates the stock cloud volume.
+    Sky->SetMieScatteringScale(.0021f);
+    Sky->SetSkyLuminanceFactor(FLinearColor(.58f, .87f, 1.34f));
     Sky->SetVisibility(false);
+    Clouds = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("Clouds"));
+    Clouds->SetupAttachment(GetRootComponent());
+    Clouds->SetMobility(EComponentMobility::Movable);
+    Clouds->SetLayerBottomAltitude(1.48f);
+    Clouds->SetLayerHeight(2.3f);
+    Clouds->SetTracingStartMaxDistance(170.f);
+    Clouds->SetTracingMaxDistance(48.f);
+    Clouds->SetViewSampleCountScale(1.2f);
+    Clouds->SetShadowViewSampleCountScale(.94f);
+    Clouds->SetVisibility(false);
     // The sky atmosphere has no visible surface below the horizon. Keep the distant
     // backdrop readable as in the original world view without lighting nearby objects.
     Horizon = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("DistantHorizon"));
     Horizon->SetupAttachment(GetRootComponent());
-    Horizon->SetFogDensity(.012f);
-    // The playable woodland reference starts its distant haze at 63 metres.
-    // Keeping nearby ground clear also applies to the elevated camera, 32 m away.
-    Horizon->SetStartDistance(6300.f);
+    Horizon->SetStartDistance(1100.f);
+    Horizon->SetVolumetricFog(true);
+    Horizon->SetVolumetricFogStartDistance(350.f);
+    Horizon->SetVolumetricFogNearFadeInDistance(850.f);
+    Horizon->SetVolumetricFogDistance(9400.f);
+    Horizon->SetVolumetricFogScatteringDistribution(.47f);
+    Horizon->SetVolumetricFogAlbedo(FColor(224,232,239));
+    Horizon->SetDirectionalInscatteringStartDistance(2400.f);
+    Horizon->SetDirectionalInscatteringExponent(7.f);
     Horizon->SetVisibility(false);
     Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
     Ambient->SetupAttachment(GetRootComponent());
@@ -228,6 +274,25 @@ AOpenLegendScene::AOpenLegendScene()
             if (auto* Model = Models.Find(Appearance); Model && FMath::IsFinite(Yaw)) Model->Yaw = Yaw;
         }
         Bindings.Reset();
+        GConfig->GetArray(Section, TEXT("Gait"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            TArray<FString> Fields;
+            Binding.ParseIntoArray(Fields, TEXT("|"), false);
+            if (Fields.Num() != 5) continue;
+            if (auto* Model = Models.Find(Fields[0]))
+                Model->Gaits.Add(FInstalledModel::FGait{Fields[1], FCString::Atod(*Fields[2]),
+                    FCString::Atod(*Fields[3]), FCString::Atod(*Fields[4]), {}});
+        }
+        Bindings.Reset();
+        GConfig->GetArray(Section, TEXT("Strike"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            FString Appearance, Path;
+            if (Binding.Split(TEXT("|"), &Appearance, &Path))
+                if (auto* Model = Models.Find(Appearance)) Model->StrikePath = MoveTemp(Path);
+        }
+        Bindings.Reset();
         GConfig->GetArray(Section, TEXT("CombatFit"), Bindings, GGameIni);
         for (const auto& Binding : Bindings)
         {
@@ -248,6 +313,18 @@ AOpenLegendScene::AOpenLegendScene()
         FString MaterialPath;
         if (GConfig->GetString(Section, TEXT("TerrainMaterial"), MaterialPath, GGameIni))
             TerrainMaterial = LoadObject<UMaterialInterface>(nullptr, *MaterialPath);
+        if (GConfig->GetString(Section, TEXT("RiverMaterial"), MaterialPath, GGameIni))
+            RiverMaterial = LoadObject<UMaterialInterface>(nullptr, *MaterialPath);
+        if (GConfig->GetString(Section, TEXT("FireVolume"), MaterialPath, GGameIni))
+            if (auto* Base = LoadObject<UMaterialInterface>(nullptr, *MaterialPath))
+                FirePaint = UMaterialInstanceDynamic::Create(Base, this);
+        GConfig->GetString(Section, TEXT("channelTerrain"), ChannelTerrain, GGameIni);
+        GConfig->GetString(Section, TEXT("riverStone"), RiverStone, GGameIni);
+        GConfig->GetString(Section, TEXT("riverGrass"), RiverGrass, GGameIni);
+        GConfig->GetString(Section, TEXT("riverFern"), RiverFern, GGameIni);
+        GConfig->GetString(Section, TEXT("hillTree"), HillTree, GGameIni);
+        GConfig->GetString(Section, TEXT("ridgeFir"), RidgeFir, GGameIni);
+        GConfig->GetString(Section, TEXT("hillShrub"), HillShrub, GGameIni);
         if (GConfig->GetString(Section,TEXT("PictureMask"),MaterialPath,GGameIni))
             PictureMaskMaterial = LoadObject<UMaterialInterface>(nullptr,*MaterialPath);
         if (GConfig->GetString(Section,TEXT("SceneReveal"),MaterialPath,GGameIni))
@@ -265,6 +342,22 @@ AOpenLegendScene::AOpenLegendScene()
             }
         }
         Bindings.Reset();
+        GConfig->GetBool(Section, TEXT("LandscapeHorizon"), bLandscapeHorizon, GGameIni);
+        GConfig->GetArray(Section, TEXT("Embed"), EmbeddedKeys, GGameIni);
+        GConfig->GetArray(Section, TEXT("Canopy"), CanopyKeys, GGameIni);
+        GConfig->GetArray(Section, TEXT("SwardForm"), Sward, GGameIni);
+        GConfig->GetArray(Section, TEXT("BrushForm"), Brush, GGameIni);
+        GConfig->GetArray(Section, TEXT("StoneForm"), StoneForms, GGameIni);
+        GConfig->GetArray(Section, TEXT("FloorForm"), FloorForms, GGameIni);
+        GConfig->GetArray(Section, TEXT("SurfaceFinish"), Bindings, GGameIni);
+        for (const auto& Binding : Bindings)
+        {
+            FString Key, Finish;
+            if (!Binding.Split(TEXT("|"), &Key, &Finish)) continue;
+            if (Finish == TEXT("bedded")) SurfaceFinishes.Add(Key, EFinish::Bedded);
+            if (Finish == TEXT("sawn")) SurfaceFinishes.Add(Key, EFinish::Sawn);
+        }
+        Bindings.Reset();
         GConfig->GetArray(Section, TEXT("Structure"), Bindings, GGameIni);
         for (const auto& Binding : Bindings)
         {
@@ -275,15 +368,40 @@ AOpenLegendScene::AOpenLegendScene()
     }
 }
 
+double AOpenLegendScene::FSurface::DiagonalGap(const FVector& P) const
+{
+    return DiagonalNormal.X * (P.X - MinX) + DiagonalNormal.Y * (P.Z - MaxZ);
+}
+
 bool AOpenLegendScene::FSurface::Contains(const FVector& P) const
 {
     return P.X >= MinX - SeamEpsilon && P.X <= MaxX + SeamEpsilon
-        && P.Z >= MinZ - SeamEpsilon && P.Z <= MaxZ + SeamEpsilon;
+        && P.Z >= MinZ - SeamEpsilon && P.Z <= MaxZ + SeamEpsilon
+        && (!HasDiagonal() || DiagonalGap(P) <= SeamEpsilon);
 }
 
 double AOpenLegendScene::FSurface::HeightAt(const FVector& P) const
 {
     return Y + (P.X - MinX) * SlopeX + (P.Z - MinZ) * SlopeZ;
+}
+
+double AOpenLegendScene::FSurface::GradeArea(double X, double Z, double Radius) const
+{
+    const double X0 = FMath::Max(MinX, X - Radius), X1 = FMath::Min(MaxX, X + Radius);
+    const double Z0 = FMath::Max(MinZ, Z - Radius), Z1 = FMath::Min(MaxZ, Z + Radius);
+    const double Area = (X1 - X0) * (Z1 - Z0);
+    if (!HasDiagonal()) return Area;
+
+    // Inside the min half, the area beyond both cuts is itself a similar
+    // triangle. Subtract the two far strips and restore their intersection.
+    const double Width = MaxX - MinX, Depth = MaxZ - MinZ;
+    const auto Beyond = [&](double CutX, double CutZ)
+    {
+        const double Scale = (MaxX - CutX) / Width - (CutZ - MinZ) / Depth;
+        return .5 * Width * Depth * FMath::Square(FMath::Max(0., Scale));
+    };
+    const double MinArea = FMath::Clamp(Beyond(X0, Z0) - Beyond(X1, Z0) - Beyond(X0, Z1) + Beyond(X1, Z1), 0., Area);
+    return DiagonalNormal.X > 0. ? MinArea : Area - MinArea;
 }
 
 double AOpenLegendScene::FSurface::DistanceToEdge(const FVector& P, const FVector2D& Dir) const
@@ -293,6 +411,11 @@ double AOpenLegendScene::FSurface::DistanceToEdge(const FVector& P, const FVecto
         Exit = FMath::Min(Exit, ((Dir.X > 0 ? MaxX : MinX) - P.X) / Dir.X);
     if (Dir.Y != 0)
         Exit = FMath::Min(Exit, ((Dir.Y > 0 ? MaxZ : MinZ) - P.Z) / Dir.Y);
+    if (HasDiagonal())
+    {
+        const double Outward = FVector2D::DotProduct(DiagonalNormal, Dir);
+        if (Outward > 1.e-12) Exit = FMath::Min(Exit, -DiagonalGap(P) / Outward);
+    }
     return FMath::Max(0.0, Exit);
 }
 
@@ -317,7 +440,10 @@ bool AOpenLegendScene::FSurface::ClearsTop(const FVector& From, const FVector& T
     };
     constexpr double Skin = WalkSkinCm / 100.;
     const double Side = Radius + Skin;
-    if (!ClipPlane(From.X - MaxX, To.X - MaxX, Side) || !ClipPlane(MinX - From.X, MinX - To.X, Side)
+    if ((DiagonalNormal.X <= 0. && !ClipPlane(From.X - MaxX, To.X - MaxX, Side))
+        || (DiagonalNormal.X >= 0. && !ClipPlane(MinX - From.X, MinX - To.X, Side))
+        // The diagonal has a unit normal. Project the round footprint, not its bounding box.
+        || (HasDiagonal() && !ClipPlane(DiagonalGap(From), DiagonalGap(To), Side))
         || !ClipPlane(From.Z - MaxZ, To.Z - MaxZ, Side) || !ClipPlane(MinZ - From.Z, MinZ - To.Z, Side))
         return true;
     const double SlopePadding = Side * (FMath::Abs(SlopeX) + FMath::Abs(SlopeZ));
@@ -329,20 +455,37 @@ bool AOpenLegendScene::FSurface::ClearsTop(const FVector& From, const FVector& T
 
     const auto Above = [&](double At)
     {
-        const FVector Point = FMath::Lerp(From, To, At);
+        FVector Point = FMath::Lerp(From, To, At);
+        if (HasDiagonal())
+        {
+            const double Gap = FMath::Max(0., DiagonalGap(Point));
+            Point.X -= Gap * DiagonalNormal.X;
+            Point.Z -= Gap * DiagonalNormal.Y;
+        }
         return Point.Y + Tolerance >= HeightAt({FMath::Clamp(Point.X, MinX, MaxX), Point.Y, FMath::Clamp(Point.Z, MinZ, MaxZ)});
     };
-    const auto AtEdges = [&](double A, double B, double Min, double Max)
+    const auto AtEdge = [&](double A, double B, double Edge)
     {
         if (FMath::Abs(B - A) < SeamEpsilon) return true;
-        for (const double Edge : {Min, Max})
-        {
-            const double At = (Edge - A) / (B - A);
-            if (At > Enter && At < Leave && !Above(At)) return false;
-        }
-        return true;
+        const double At = (Edge - A) / (B - A);
+        return At <= Enter || At >= Leave || Above(At);
     };
-    return Above(Enter) && Above(Leave) && AtEdges(From.X, To.X, MinX, MaxX) && AtEdges(From.Z, To.Z, MinZ, MaxZ);
+    if (HasDiagonal())
+    {
+        // The closest point also changes its linear path at the diagonal
+        // and where the projected point reaches either end of that edge.
+        const auto Along = [&](const FVector& P)
+        {
+            return (P.X - MinX) * FMath::Abs(DiagonalNormal.Y) - (P.Z - MaxZ) * FMath::Abs(DiagonalNormal.X);
+        };
+        const double Start = Along(From), End = Along(To);
+        if (!AtEdge(DiagonalGap(From), DiagonalGap(To), 0.)
+            || !AtEdge(Start, End, 0.) || !AtEdge(Start, End, FVector2D(MaxX - MinX, MaxZ - MinZ).Size()))
+            return false;
+    }
+    return Above(Enter) && Above(Leave)
+        && AtEdge(From.X, To.X, MinX) && AtEdge(From.X, To.X, MaxX)
+        && AtEdge(From.Z, To.Z, MinZ) && AtEdge(From.Z, To.Z, MaxZ);
 }
 
 UStaticMeshComponent* AOpenLegendScene::Body()
@@ -387,18 +530,19 @@ UStaticMeshComponent* AOpenLegendScene::Box(const FVector& Center, const FVector
 }
 
 UPrimitiveComponent* AOpenLegendScene::Prism(
-    const FVector (&Top)[4], const FVector (&Bottom)[4], bool bMovement, bool bSight,
+    TConstArrayView<FVector> Top, TConstArrayView<FVector> Bottom, bool bMovement, bool bSight,
     UMaterialInterface* Material, bool bPublicLayout)
 {
+    const int32 Corners = Top.Num();
     TArray<FVector> Hull;
-    Hull.Reserve(8);
+    Hull.Reserve(2 * Corners);
     FVector Center = FVector::ZeroVector;
-    for (const auto& Face : {Top, Bottom})
+    for (const auto Face : {Top, Bottom})
     {
-        for (int32 I = 0; I < 4; ++I)
+        for (const FVector& Point : Face)
         {
-            Hull.Add(ToScene(Face[I]));
-            Center += Hull.Last() / 8;
+            Hull.Add(ToScene(Point));
+            Center += Hull.Last() / (2 * Corners);
         }
     }
 
@@ -410,29 +554,39 @@ UPrimitiveComponent* AOpenLegendScene::Prism(
     Normals.Reserve(24);
     Triangles.Reserve(36);
     UV.Reserve(24);
-    const int32 Faces[6][4] = {
-        {0, 1, 2, 3}, {4, 7, 6, 5}, {0, 4, 5, 1},
-        {1, 5, 6, 2}, {2, 6, 7, 3}, {3, 7, 4, 0},
-    };
-    for (const auto& Face : Faces)
+    const auto AddFace = [&](int32 First, int32 Second, int32 Third, int32 Fourth = INDEX_NONE)
     {
-        const FVector& A = Hull[Face[0]];
-        const FVector& B = Hull[Face[1]];
-        const FVector& C = Hull[Face[2]];
+        const FVector& A = Hull[First];
+        const FVector& B = Hull[Second];
+        const FVector& C = Hull[Third];
         FVector Normal = FVector::CrossProduct(C - A, B - A).GetSafeNormal();
-        if (Normal.IsNearlyZero()) continue;
+        if (Normal.IsNearlyZero() && Fourth != INDEX_NONE)
+            Normal = FVector::CrossProduct(Hull[Fourth] - A, C - A).GetSafeNormal();
+        if (Normal.IsNearlyZero()) return;
         const bool bFlip = FVector::DotProduct(Normal, A - Center) < 0;
         if (bFlip) Normal = -Normal;
         if (bPublicLayout && bMovement) Planes.Emplace(A, Normal);
         const int32 Base = Vertices.Num();
-        for (int32 I = 0; I < 4; ++I)
+        Vertices.Append({A, B, C});
+        Normals.Append({Normal, Normal, Normal});
+        UV.Append({{0, 0}, {1, 0}, {1, 1}});
+        if (bFlip) Triangles.Append({Base, Base + 2, Base + 1});
+        else Triangles.Append({Base, Base + 1, Base + 2});
+        if (Fourth != INDEX_NONE)
         {
-            Vertices.Add(Hull[Face[I]]);
+            Vertices.Add(Hull[Fourth]);
             Normals.Add(Normal);
+            UV.Add({0, 1});
+            if (bFlip) Triangles.Append({Base, Base + 3, Base + 2});
+            else Triangles.Append({Base, Base + 2, Base + 3});
         }
-        UV.Append({{0, 0}, {1, 0}, {1, 1}, {0, 1}});
-        if (bFlip) Triangles.Append({Base, Base + 2, Base + 1, Base, Base + 3, Base + 2});
-        else Triangles.Append({Base, Base + 1, Base + 2, Base, Base + 2, Base + 3});
+    };
+    AddFace(0, 1, 2, Corners == 4 ? 3 : INDEX_NONE);
+    AddFace(Corners, 2 * Corners - 1, 2 * Corners - 2, Corners == 4 ? 5 : INDEX_NONE);
+    for (int32 I = 0; I < Corners; ++I)
+    {
+        const int32 Next = (I + 1) % Corners;
+        AddFace(I, I + Corners, Next + Corners, Next);
     }
 
     auto* Mesh = NewObject<UProceduralMeshComponent>(this);
@@ -447,7 +601,7 @@ UPrimitiveComponent* AOpenLegendScene::Prism(
     {
         Geometry.Add(Mesh);
         // A degenerate hull needs its normal collision fallback.
-        if (Planes.Num() == 6) WalkingPlanes.Add(Mesh, MoveTemp(Planes));
+        if (Planes.Num() == Corners + 2) WalkingPlanes.Add(Mesh, MoveTemp(Planes));
     }
     return Mesh;
 }
@@ -467,7 +621,9 @@ void AOpenLegendScene::ClearGeometry()
     Surfaces.Reset();
     TilePace.Reset();
     MaxPaceFactor = 1.;
-    WaterPaint.Reset();
+    RiverPaint.Reset();
+    WadingCells.Empty();
+    LastWaterStep.Reset();
     MapWidth = MapHeight = 0;
     Map.Reset();
     bHasGeometry = false;
@@ -487,6 +643,7 @@ void AOpenLegendScene::ClearArt(FBodyArt& Art)
     for (const auto& Part : Art.Parts)
         if (Part.IsValid()) Part->DestroyComponent();
     if (Art.PictureMask.IsValid()) Art.PictureMask->DestroyComponent();
+    if (Art.FireVolume.IsValid()) Art.FireVolume->DestroyComponent();
     if (Art.Illustration.IsValid()) Art.Illustration->DestroyComponent();
     Art = {};
 }
@@ -544,10 +701,12 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
     }
     const FString Path = Model ? Model->Assets : FString();
     const double ModelYaw = Model ? Model->Yaw : 0;
-    const bool bStatic = Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
+    const bool bPlume = Path.StartsWith(TEXT("staticFire|"), ESearchCase::CaseSensitive);
+    const bool bStatic = bPlume || Path.StartsWith(TEXT("static|"), ESearchCase::CaseSensitive);
+    const bool bBurning = bPlume && FirePaint && Bool(Object(Row, TEXT("heat")), TEXT("lit"));
     const bool bLying = (bAnimalRemains || bDowned) && !Path.IsEmpty();
     if (Model == Art.Model && Path.Equals(Art.Paths, ESearchCase::CaseSensitive) && Height == Art.Height
-        && ModelYaw == Art.ModelYaw && bLying == Art.bLying) return false;
+        && ModelYaw == Art.ModelYaw && bLying == Art.bLying && bBurning == Art.FireVolume.IsValid()) return false;
     int32 LoopFrames = 0;
     if (!Path.Equals(Art.Paths, ESearchCase::CaseSensitive))
     {
@@ -591,6 +750,19 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
                 LoadedClips.AddUnique(Run);
                 Art.Run = Run;
             }
+            for (const auto& Gait : Model->Gaits)
+                if (!Gait.Clip.IsValid())
+                    if (auto* Clip = LoadObject<UAnimationAsset>(nullptr, *Gait.Path))
+                    {
+                        LoadedClips.AddUnique(Clip);
+                        Gait.Clip = Clip;
+                    }
+            if (!Model->StrikePath.IsEmpty())
+                if (auto* Clip = LoadObject<UAnimationAsset>(nullptr, *Model->StrikePath))
+                {
+                    LoadedClips.AddUnique(Clip);
+                    Art.Strike = Clip;
+                }
         }
         const int32 FirstMesh = bStatic ? 1 : bAnimated ? 3 : Parts.Num();
         for (int32 I = FirstMesh; I < Parts.Num(); ++I)
@@ -627,6 +799,27 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         const bool bDrawBody = Art.Parts.IsEmpty() && !Art.Illustration.IsValid();
         Body.SetVisibility(bDrawBody);
         Body.SetCastShadow(bDrawBody);
+    }
+    // Keep the translucent volume out of the solid model's bounds, pick shape
+    // and reveal stencil. A change of permitted art clears it with the contact.
+    if (bBurning && !Art.Parts.IsEmpty() && !Art.FireVolume.IsValid())
+    {
+        auto* Volume = NewObject<UStaticMeshComponent>(this);
+        Volume->SetStaticMesh(BoxShape);
+        Volume->SetReverseCulling(true); // The exit face survives when the camera enters the box.
+        Volume->SetMaterial(0, FirePaint);
+        Volume->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Volume->SetCanEverAffectNavigation(false);
+        Volume->SetCastShadow(false);
+        Volume->SetupAttachment(GetRootComponent());
+        Volume->SetRelativeScale3D(FVector(1.2, 1.2, 1.8));
+        Volume->RegisterComponent();
+        Art.FireVolume = Volume;
+    }
+    else if (!bBurning && Art.FireVolume.IsValid())
+    {
+        Art.FireVolume->DestroyComponent();
+        Art.FireVolume.Reset();
     }
     if (Art.Model != Model) RefreshCombatMount(Art, nullptr, Art.WornAttachment);
     Art.Model = Model;
@@ -690,7 +883,13 @@ bool AOpenLegendScene::UpdateArt(FBodyArt& Art, UStaticMeshComponent& Body, cons
         }
         else Art.Offset = FVector::ZeroVector;
     }
-    if (bLying != Art.bLying) Art.bMoving = Art.bGaitHeld = false;
+    if (bLying != Art.bLying)
+    {
+        Art.bMoving = Art.bGaitHeld = false;
+        Art.RunPhase = 0;
+        Art.Gait = nullptr;
+        Art.StrikePhase.Reset();
+    }
     Art.bLying = bLying;
     return true;
 }
@@ -699,16 +898,21 @@ void AOpenLegendScene::AnimateBody(FBodyArt& Art, bool bMoving, bool bHoldGait, 
 {
     if (Art.bLying || (!bForce && Art.bMoving == bMoving && Art.bGaitHeld == bHoldGait)) return;
     const bool bChangedClip = bForce || Art.bMoving != bMoving;
+    if (!bMoving)
+    {
+        Art.RunPhase = 0;
+        Art.Gait = nullptr;
+    }
     Art.bMoving = bMoving;
     Art.bGaitHeld = bHoldGait;
-    if (Art.FittedPhase) return;
-    auto* Clip = bMoving ? Art.Run.Get() : Art.Idle.Get();
+    if (Art.FittedPhase || Art.StrikePhase) return;
+    auto* Clip = bMoving ? Art.TravelClip() : Art.Idle.Get();
     if (!Clip) return;
     for (const auto& Part : Art.Parts)
         if (auto* Skeletal = Cast<USkeletalMeshComponent>(Part.Get()))
         {
             if (bChangedClip) Skeletal->PlayAnimation(Clip, true);
-            if (auto* Instance = Skeletal->GetSingleNodeInstance()) Instance->SetPlaying(!bHoldGait);
+            if (auto* Instance = Skeletal->GetSingleNodeInstance()) Instance->SetPlaying(Art.PlaysFreely());
         }
 }
 
@@ -723,6 +927,7 @@ void AOpenLegendScene::PlaceBody(UStaticMeshComponent& Body, FBodyArt& Art, cons
 
 void AOpenLegendScene::PlaceBodyArt(FBodyArt& Art, const FVector& At, double Yaw)
 {
+    if (auto* Volume = Art.FireVolume.Get()) Volume->SetWorldLocation(At + FVector(0, 0, 90));
     if (auto* Picture = Art.Illustration.Get())
     {
         const double Height = Art.PictureHeight > 0 ? Art.PictureHeight : Art.Height;
@@ -760,6 +965,8 @@ void AOpenLegendScene::ClearActors()
     for (auto& Pair : FireLights) if (Pair.Value.IsValid()) Pair.Value->DestroyComponent();
     VisibleFires.Reset();
     FireLights.Reset();
+    FireSeconds = 0.f;
+    if (FirePaint) FirePaint->SetScalarParameterValue(TEXT("FireSeconds"), FireSeconds);
     for (auto& Entry : Contacts)
     {
         ClearArt(Entry.Value.Art);
@@ -831,6 +1038,14 @@ bool AOpenLegendScene::ChangeDaylightPreview(const FObject& View, int32 HourStep
     return true;
 }
 
+// The stock UE 5.9 cloud volume stores velocity in RGB and a uniform
+// multiplier in alpha. Only the material moves, never the displayed hour.
+static void SetCloudWind(UMaterialInstanceDynamic& Material, bool bStill)
+{
+    Material.SetVectorParameterValue(TEXT("Layout_WindControls"),
+        FLinearColor(1.f, 1.f, .5f, bStill ? 0.f : 1.f/3.f));
+}
+
 void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
 {
     const auto Policy = Object(Clock, TEXT("daylight"));
@@ -839,12 +1054,32 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
         && Number(Policy, TEXT("endHour"), End) && Number(Policy, TEXT("noonElevationDegrees"), Elevation)
         && Start != End;
     Sky->SetVisibility(bHasSun);
+    const bool bLandscapeArt = bUseArt && bLandscapeHorizon;
+    const bool bShowClouds = bHasSun && bLandscapeArt;
+    // The engine resolves the stock cloud material when it registers the
+    // component. Tune one local instance after registration and keep its wind.
+    if (bShowClouds && !Clouds->IsVisible())
+    {
+        auto* Base = Clouds->GetMaterial();
+        if (Base && !Base->IsA<UMaterialInstanceDynamic>())
+        {
+            auto* SkyPaint = UMaterialInstanceDynamic::Create(Base, this);
+            SkyPaint->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), -.105f);
+            SkyPaint->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), .012f);
+            SkyPaint->SetScalarParameterValue(TEXT("Layout_CloudGlobalScale"), 164.f);
+            SetCloudWind(*SkyPaint, bSceneryStill);
+            Clouds->SetMaterial(SkyPaint);
+        }
+    }
+    Clouds->SetVisibility(bShowClouds);
     Horizon->SetVisibility(bHasSun);
     if (!bHasSun)
     {
         SetGlassNight(false);
         SetFireShadows(true);
         Sun->SetVisibility(false);
+        Moon->SetVisibility(false);
+        Ambient->SetLightColor(FLinearColor::White);
         Ambient->SetIntensity(1.0f);
         UpdateWaterDaylight(1.f);
         return;
@@ -864,39 +1099,64 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     const FVector ToSun(FMath::Cos(Phase), Height * FMath::Sin(Tilt), Height * FMath::Cos(Tilt));
     Sun->SetWorldRotation((-ToScene(ToSun)).Rotation());
     Sun->SetVisibility(bDay);
-    const float SunIntensity = 1.2f * FMath::Max(0.0, Height);
-    Sun->SetIntensity(SunIntensity);
-    // In daylight, use UE's ordinary height falloff to keep the blue sky overhead.
-    // At night the same far backdrop also supplies the sky above the horizon.
-    Horizon->SetFogHeightFalloff(0.2f * FMath::Min(SunIntensity, 1.0f));
-    const float Day = FMath::Clamp<float>(Height * 3, 0, 1);
+    const float Altitude = float(Height);
+    const float Day = FMath::SmoothStep(-.29f, .34f, Altitude);
+    const float HighSun = bLandscapeArt ? FMath::SmoothStep(.25f, .85f, Altitude) : 0.f;
+    const float LowSun = 1.f - FMath::SmoothStep(.04f, .88f, Altitude);
+    const float Afterglow = LowSun * FMath::SmoothStep(-.23f, .025f, Altitude);
+    const float Night = 1.f - FMath::SmoothStep(-.68f, -.12f, Altitude);
+    const float Dawn = Afterglow * float(FMath::Max(0., FMath::Cos(Phase)));
+
+    // Pale sunlight lets foliage and stone retain their own colors at midday.
+    const FLinearColor Sunlit = FMath::Lerp(FLinearColor(1.f,.925f,.81f),
+        FLinearColor(1.f,.96f,.885f), HighSun);
+    Sun->SetIntensity((2.76f + .77f * HighSun) * FMath::SmoothStep(0.f, .24f, Altitude) *
+        (.65f + .35f * FMath::Max(Altitude, 0.f)));
+    Sun->SetLightColor(FMath::Lerp(Sunlit, FLinearColor(1.f,.52f,.245f), LowSun));
+    Moon->SetWorldRotation(ToScene(ToSun).Rotation());
+    Moon->SetIntensity(.16f * Night);
+    Moon->SetVisibility(Night > 0.f);
+
+    // The neutral reflection source is shared with diffuse fill. Tint and fade both
+    // together instead of stalling on RecaptureSky or retaining a noon capture.
+    const FLinearColor SkyFill = FMath::Lerp(FLinearColor(.61f,.79f,1.f),
+        FLinearColor(.55f,.76f,1.f), HighSun);
+    Ambient->SetLightColor(FMath::Lerp(FLinearColor(.39f,.54f,.88f), SkyFill, Day));
+    Ambient->SetIntensity(.40f + .53f * Day + .14f * Afterglow + .51f * HighSun);
+    // Most forward scattering comes from the first sunlight through the
+    // treeline. At noon the near field stays clear and silhouettes stay sharp.
+    Sun->SetVolumetricScatteringIntensity(.28f + 2.9f * Afterglow + .9f * Dawn);
+    // Give distant slopes more air separation while limiting the same density's
+    // effect on the closer lit volume around the player.
+    Horizon->SetVolumetricFogExtinctionScale(.44f + .85f * Dawn + .36f * Afterglow - .10f * HighSun);
+    Horizon->SetFogDensity(.0095f + .012f * Dawn + .0045f * HighSun);
+    Horizon->SetFogHeightFalloff(.12f + .38f * Dawn);
+    const FLinearColor DistantAir = FMath::Lerp(FLinearColor(.27f,.409f,.61f),
+        FLinearColor(.335f,.436f,.595f), HighSun);
+    Horizon->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.009f,.016f,.039f),
+        DistantAir, Day) + FLinearColor(.16f,.072f,.035f) * Afterglow);
+    Horizon->SetDirectionalInscatteringColor(FLinearColor(.28f,.135f,.05f) * (Afterglow * FMath::SmoothStep(0.f, .1f, Altitude)));
     UpdateWaterDaylight(Day);
-    // Moonless sky fill keeps the painted river and thin leaves legible. It
-    // illuminates materials independently of the distant sky shown to the player.
-    Ambient->SetLightColor(FMath::Lerp(FLinearColor(.30f,.44f,.65f), FLinearColor(.58f,.62f,.62f), Day));
-    Ambient->SetIntensity(FMath::Lerp(.40f, 1.f, Day));
-    const float Twilight = FMath::SmoothStep(-.12f, 0.f, float(Height)) * (1-float(FMath::SmoothStep(0., .35, Height)));
-    const auto Haze = FMath::Lerp(FLinearColor(.003f,.006f,.015f), FLinearColor(.23f,.34f,.5f), Day);
-    Horizon->SetFogInscatteringColor(FMath::Lerp(Haze, FLinearColor(.43f,.26f,.23f), Twilight));
-    Sun->SetLightColor(FMath::Lerp(FLinearColor(1.f,.81f,.48f), FLinearColor(1.f,.57f,.28f), Twilight));
 }
 
 void AOpenLegendScene::UpdateWaterDaylight(float Daylight)
 {
     if (WaterDaylight == Daylight) return;
     WaterDaylight = Daylight;
-    if (auto* Paint = WaterPaint.Get())
+    if (auto* Paint = RiverPaint.Get())
         Paint->SetScalarParameterValue(TEXT("WaterDaylight"), Daylight);
 }
 
 void AOpenLegendScene::BuildPublicScene(const FObject& NewMap)
 {
     ClearGeometry();
-    if (!LoadPublicGeometry(NewMap))
+    TArray<FSceneryPlacement> Dressing;
+    if (!LoadPublicGeometry(NewMap, Dressing))
         ClearGeometry();
     else
         bHasGeometry = true;
     Map = NewMap;
+    RefreshScenery(Dressing);
 }
 
 EOpenLegendOpeningFrame AOpenLegendScene::OpeningFrameState() const
@@ -985,7 +1245,7 @@ void AOpenLegendScene::IndexSupportSeams(int32 AuthoredCount)
     }
 }
 
-bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
+bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap, TArray<FSceneryPlacement>& Dressing)
 {
     const auto Layout = Object(NewMap, TEXT("spatial"));
     const auto& Authored = Array(Layout, TEXT("surfaces"));
@@ -994,16 +1254,17 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
     // These match the admitted geometry release's finite map dimensions and layout version.
     if (String(Layout, TEXT("disclosure")) != TEXT("public") || NumberOr(Layout, TEXT("version"), 0) != 1
         || !Number(Layout, TEXT("revision"), Revision) || Revision < 0
-        || !Number(NewMap, TEXT("width"), Width) || Width < 2 || Width > 128
-        || !Number(NewMap, TEXT("height"), Depth) || Depth < 2 || Depth > 128
+        || !Number(NewMap, TEXT("width"), Width) || Width < 2 || Width > 256
+        || !Number(NewMap, TEXT("height"), Depth) || Depth < 2 || Depth > 256
         || FMath::FloorToDouble(Width) != Width || FMath::FloorToDouble(Depth) != Depth
-        || Tiles.Num() != Depth || Authored.IsEmpty() || Authored.Num() > 32) return false;
+        || Tiles.Num() != Depth || Authored.IsEmpty() || Authored.Num() > 282) return false;
     MapWidth = static_cast<int32>(Width);
     MapHeight = static_cast<int32>(Depth);
-    // Place the backdrop beyond the full public map and the third-person camera.
-    Horizon->SetStartDistance(100.0f * (MapWidth + MapHeight + 10));
     TilePace.Reserve(MapWidth * MapHeight);
 
+    // Derive these on each committed map revision. Removed structures reveal
+    // the same seeded dressing again, without editing the saved placements.
+    TArray<FBox2D> Built, TileSolids;
     for (const auto& Entry : Authored)
     {
         const auto RecordValue = Record(Entry);
@@ -1029,8 +1290,21 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         if (bSolidBase) Surface.SolidBase = Base;
         FVector Top[] = {{Surface.MinX, 0, Surface.MinZ}, {Surface.MaxX, 0, Surface.MinZ},
             {Surface.MaxX, 0, Surface.MaxZ}, {Surface.MinX, 0, Surface.MaxZ}};
+        if (RecordValue->HasField(TEXT("terrainHalf")))
+        {
+            const FString Half = String(RecordValue, TEXT("terrainHalf"));
+            const bool bMin = Half.Equals(TEXT("min"), ESearchCase::CaseSensitive);
+            if (!Surface.bTerrain || (!bMin && !Half.Equals(TEXT("max"), ESearchCase::CaseSensitive)))
+                return false;
+            const FVector2D Normal(Surface.MaxZ - Surface.MinZ, Surface.MaxX - Surface.MinX);
+            Surface.DiagonalNormal = Normal / (bMin ? Normal.Size() : -Normal.Size());
+            // Retain the two shared corners and just one of the opposite
+            // corners. The plane origin stays at MinX, MinZ for both halves.
+            Top[bMin ? 2 : 0] = Top[3];
+        }
+        const int32 Corners = Surface.HasDiagonal() ? 3 : 4;
         FVector Bottom[4];
-        for (int32 I = 0; I < 4; ++I)
+        for (int32 I = 0; I < Corners; ++I)
         {
             Top[I].Y = Surface.HeightAt(Top[I]);
             Bottom[I] = Top[I];
@@ -1039,7 +1313,7 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         }
         UPrimitiveComponent* Shape = nullptr;
         auto* Paint = Surface.bTerrain ? nullptr : StructureMaterial(TEXT("surface"), RecordValue);
-        if (BoxShape && Surface.SlopeX == 0 && Surface.SlopeZ == 0 && Top[0].Y > Bottom[0].Y)
+        if (BoxShape && !Surface.HasDiagonal() && Surface.SlopeX == 0 && Surface.SlopeZ == 0 && Top[0].Y > Bottom[0].Y)
         {
             // Level slabs share the cube's collision resource. A sloped support
             // uses its own convex hull so it keeps the actual walkable plane.
@@ -1048,22 +1322,27 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         }
         else
         {
-            Shape = Prism(Top, Bottom, true, true, Paint);
+            Shape = Prism(MakeArrayView(Top, Corners), MakeArrayView(Bottom, Corners), true, true, Paint);
         }
         if (Surface.bTerrain) ProtectGround(Shape);
+        else Built.Emplace(FVector2D(Surface.MinX, Surface.MinZ), FVector2D(Surface.MaxX, Surface.MaxZ));
         SetSoundBarrier(Shape, Surface.Id, RecordValue);
         AddSurface(MoveTemp(Surface), Shape);
     }
 
+    // LA138 counts all physical pieces together, including compound boxes.
+    // Match SPATIAL_LIMITS.maxBlockers and the Rust spatial provider.
+    constexpr int32 MaxBlockingPieces = 400;
     int32 Pieces = 0;
     auto AddBox = [&](const FString& Id, const FObject& Bounds, bool bMovement, bool bSight,
         UMaterialInterface* Paint, const FObject& Blocker)
     {
         FVector Min, Max;
-        if (++Pieces > 256 || !Point(Object(Bounds, TEXT("min")), Min)
+        if (++Pieces > MaxBlockingPieces || !Point(Object(Bounds, TEXT("min")), Min)
             || !Point(Object(Bounds, TEXT("max")), Max)
             || Min.X >= Max.X || Min.Y >= Max.Y || Min.Z >= Max.Z)
             return false;
+        Built.Emplace(FVector2D(Min.X, Min.Z), FVector2D(Max.X, Max.Z));
         auto* Shape = Box(ToScene((Min + Max) / 2), ToScene(Max - Min).GetAbs(), bMovement, bSight, Paint);
         SetSoundBarrier(Shape, Id, Blocker);
         if (Shape && bSight && !Id.IsEmpty()) PickableBlockers.Add(Shape, Id);
@@ -1080,7 +1359,11 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
         if (const auto Panel = Object(Blocker, TEXT("panel")))
         {
             FVector Top[4], Bottom[4];
-            if (++Pieces > 256 || !ReadPanel(Panel, Top, Bottom)) return false;
+            if (++Pieces > MaxBlockingPieces || !ReadPanel(Panel, Top, Bottom)) return false;
+            FBox2D Footprint(ForceInit);
+            for (const auto& Corner : Top) Footprint += FVector2D(Corner.X, Corner.Z);
+            for (const auto& Corner : Bottom) Footprint += FVector2D(Corner.X, Corner.Z);
+            Built.Add(Footprint);
             auto* Shape = Prism(Top, Bottom, bMovement, bSight, Paint);
             SetSoundBarrier(Shape, Id, Blocker);
             if (Shape && bSight && !Id.IsEmpty())
@@ -1097,41 +1380,37 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
     const auto Definitions = Object(NewMap, TEXT("terrain"));
     if (!Definitions) return false;
     TMap<FString, FColor> Palette;
-    struct FWaterStyle { FColor Ripples[4]; FColor Bank[2]; };
-    TMap<FString, FWaterStyle> WaterStyles;
-    TArray<FColor> Pixels, Water;
+    TMap<FString, FColor> Treatments;
+    TArray<FColor> Pixels, Layers;
     if (TerrainMaterial)
     {
         Pixels.SetNumUninitialized(MapWidth * MapHeight);
+        if (bUseArt) Layers.SetNumUninitialized(MapWidth * MapHeight);
         for (const auto& Entry : Definitions->Values)
         {
-            const auto Presentation = Object(Record(Entry.Value), TEXT("presentation"));
+            const auto Definition = Record(Entry.Value);
+            const auto Presentation = Object(Definition, TEXT("presentation"));
             const FString Hex = String(Presentation, TEXT("color"));
-            FColor Color = Hex.StartsWith(TEXT("#")) ? FColor::FromHex(Hex) : FColor::Silver;
             const FString Style = String(Presentation, TEXT("style"));
-            Color.A = Style == TEXT("earth") ? 128 : Style == TEXT("ground") ? 0 : 255;
             const FString Id(Entry.Key.ToView());
-            Palette.Add(Id, Color);
-            if (bUseArt && Style == TEXT("liquid"))
-            {
-                auto& Paint = WaterStyles.Add(Id);
-                const auto Copy = [&](const TCHAR* Key, TArrayView<FColor> Dest)
-                {
-                    const auto& Colors = Array(Presentation, Key);
-                    for (int32 N = 0; N < Dest.Num(); ++N)
-                    {
-                        const FString HexValue = Colors.IsEmpty() ? FString() : Colors[N % Colors.Num()]->AsString();
-                        Dest[N] = HexValue.StartsWith(TEXT("#")) ? FColor::FromHex(HexValue) : Color;
-                    }
-                };
-                Copy(TEXT("patternColors"), MakeArrayView(Paint.Ripples));
-                Copy(TEXT("bankColors"), MakeArrayView(Paint.Bank));
-            }
+            FColor Tint = Hex.StartsWith(TEXT("#")) ? FColor::FromHex(Hex) : FColor::Silver;
+            // Plain mode reads RGB as colour. Full art stores terrain normals
+            // there after placement. Alpha carries scree around bedded rock.
+            Tint.A = 0;
+            Palette.Add(Id, Tint);
+            const bool bLiquid = Style == TEXT("liquid");
+            // R soil, G liquid, B traversable liquid. Alpha is crown cover below.
+            const uint8 Water = Id == ChannelTerrain ? 255 : 128;
+            Treatments.Add(Id, FColor(Style == TEXT("earth") ? 255 : 0, bLiquid ? Water : 0,
+                bLiquid && Bool(Definition, TEXT("walkable")) ? 255 : 0, 0));
         }
     }
-    // Four public colour samples per tile give both the river and its adjoining
-    // banks their authored paint without a full-resolution per-map texture.
-    if (!WaterStyles.IsEmpty()) Water.Init(FColor::Transparent, MapWidth * MapHeight * 4);
+    struct FFormation
+    {
+        TArray<FOutcropBlock> Blocks;
+        TArray<UStaticMeshComponent*> Proxies;
+    };
+    TMap<UMaterialInterface*, FFormation> Formations;
     for (int32 Z = 0; Z < MapHeight; ++Z)
     {
         if (!Tiles[Z] || Tiles[Z]->Type != EJson::Array) return false;
@@ -1148,29 +1427,13 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             TilePace.Add(Factor);
             MaxPaceFactor = FMath::Max(MaxPaceFactor, Factor);
             if (!Pixels.IsEmpty()) Pixels[X * MapHeight + Z] = Palette.FindChecked(TerrainId);
-            if (!Water.IsEmpty())
-            {
-                const int32 At = 4 * (X * MapHeight + Z);
-                if (const auto* Style = WaterStyles.Find(TerrainId))
-                {
-                    for (int32 N = 0; N < 4; ++N) Water[At + N] = Style->Ripples[N];
-                    Water[At].A = 255;
-                }
-                else if (X > 0)
-                {
-                    if (const auto* Left = WaterStyles.Find(Row[X-1]->AsString()))
-                    {
-                        Water[At] = Left->Bank[0];
-                        Water[At].A = 128;
-                        Water[At + 1] = Left->Bank[1];
-                    }
-                }
-            }
+            if (!Layers.IsEmpty()) Layers[X * MapHeight + Z] = Treatments.FindChecked(TerrainId);
             const auto Solid = Object(Terrain, TEXT("solid"));
             if (!Solid) continue;
+            TileSolids.Emplace(FVector2D(X - .5, Z - .5), FVector2D(X + .5, Z + .5));
 
             double Height;
-            if (++Pieces > 256 || !Number(Solid, TEXT("height"), Height) || Height <= 0)
+            if (++Pieces > MaxBlockingPieces || !Number(Solid, TEXT("height"), Height) || Height <= 0)
                 return false;
             double Low = TNumericLimits<double>::Max(), High = -Low;
             const auto AuthoredSurfaces = MakeArrayView(Surfaces).Left(Authored.Num());
@@ -1192,6 +1455,12 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
                 FVector(100, 100, (High - Low) * 100), bMovement, bSight,
                 StructureMaterial(TEXT("terrainSolid"), Solid));
             if (!Shape) return false;
+            if (SurfaceFinish(Solid) == EFinish::Bedded && TerrainMaterial)
+            {
+                auto& Formation = Formations.FindOrAdd(Shape->GetMaterial(0));
+                Formation.Blocks.Add({X, Z, Low, High});
+                Formation.Proxies.Add(Shape);
+            }
             FString Id = FString::Printf(TEXT("terrain-solid:%d:%d"), X, Z);
             ProtectGround(Shape);
             SetSoundBarrier(Shape, Id, Solid);
@@ -1206,9 +1475,143 @@ bool AOpenLegendScene::LoadPublicGeometry(const FObject& NewMap)
             }
         }
     }
-    if (!Pixels.IsEmpty()) ApplyTerrainColors(Pixels, Water);
+    for (const auto& Pair : Formations)
+    {
+        // Use one continuous apron across adjoining rock, including the
+        // lower river mesh. The scree blends into neighbouring ground.
+        if (bUseArt)
+        {
+            for (const auto& Block : Pair.Value.Blocks)
+            {
+                const double FanRadius = FMath::Clamp(1.65 + .63 * (Block.High - Block.Low), 2., 4.);
+                for (int32 X = FMath::Max(0, Block.X - 4); X <= FMath::Min(MapWidth - 1, Block.X + 4); ++X)
+                for (int32 Z = FMath::Max(0, Block.Z - 4); Z <= FMath::Min(MapHeight - 1, Block.Z + 4); ++Z)
+                {
+                    const double Distance = FVector2D(X - Block.X, Z - Block.Z).Size();
+                    auto& Scree = Pixels[X * MapHeight + Z].A;
+                    Scree = FMath::Max(Scree, uint8(255. * (1. - FMath::SmoothStep(.34, FanRadius, Distance))));
+                }
+            }
+        }
+        const auto Stones = CreateOutcrops(*this, Pair.Value.Blocks, Pair.Key, !StoneForms.IsEmpty());
+        if (Stones.IsEmpty()) continue;
+        for (auto* Stone : Stones)
+        {
+            Geometry.Add(Stone);
+            ProtectGround(Stone);
+        }
+        // Keep the full boxes for picking, camera, cover and movement.
+        for (auto* Proxy : Pair.Value.Proxies) Proxy->SetVisibility(false);
+    }
+    if (bUseArt)
+    {
+        // Paint on map changes only, never from hidden actors or per-frame shadows.
+        for (const auto& Value : Array(Layout, TEXT("scenery")))
+        {
+            const auto Row = Record(Value);
+            FVector Foot;
+            double WidthMetres, HeightMetres, Seed;
+            if (!Point(Object(Row, TEXT("position")), Foot) || !Number(Row, TEXT("width"), WidthMetres)
+                || !Number(Row, TEXT("height"), HeightMetres) || !Number(Row, TEXT("seed"), Seed)) continue;
+            const FVector2D At(Foot.X, Foot.Z);
+            const double ReachSquared = .5 * WidthMetres * WidthMetres;
+            if (Built.ContainsByPredicate([&](const FBox2D& Footprint)
+                { return Footprint.ComputeSquaredDistanceToPoint(At) <= ReachSquared; })) continue;
+            auto& Placement = Dressing.AddDefaulted_GetRef();
+            Placement = {String(Row, TEXT("appearance")), Foot, WidthMetres, HeightMetres, Seed,
+                Bool(Row, TEXT("castShadows"))};
+            if (Layers.IsEmpty() || !CanopyKeys.Contains(Placement.Key)) continue;
+            // Litter spreads beyond a crown. Overlapping edges can close
+            // the canopy even where neither tree dominates the ground.
+            const double Radius = .69 * WidthMetres;
+            if (Radius <= 0.) continue;
+            for (int32 X = FMath::Max(0, FMath::CeilToInt(Foot.X - Radius)); X < MapWidth && X <= Foot.X + Radius; ++X)
+            for (int32 Z = FMath::Max(0, FMath::CeilToInt(Foot.Z - Radius)); Z < MapHeight && Z <= Foot.Z + Radius; ++Z)
+            {
+                const double Distance = FMath::Square(X - Foot.X) + FMath::Square(Z - Foot.Z);
+                auto& Cover = Layers[X * MapHeight + Z].A;
+                const double OpenSky = FMath::SmoothStep(.025, 1., Distance / FMath::Square(Radius));
+                Cover = uint8(255 - FMath::RoundToInt((255 - Cover) * OpenSky));
+            }
+        }
+    }
+    if (bLandscapeHorizon && !Layers.IsEmpty())
+    {
+        // Let the wider river mouth on each public edge cut a distant saddle.
+        const auto ValleyAt = [&](int32 Z)
+        {
+            double Center = -1.;
+            int32 Longest = 0, Run = 0;
+            for (int32 X = 0; X < MapWidth; ++X)
+            {
+                Run = Layers[X * MapHeight + Z].G == 255 ? Run + 1 : 0;
+                if (Run <= Longest) continue;
+                Longest = Run;
+                Center = X - .5 * (Run - 1);
+            }
+            return Center;
+        };
+        ValleyCenters = FVector2D(ValleyAt(0), ValleyAt(MapHeight - 1));
+    }
+    // Only tile solids exclude extra ground cover. Walkable terrain itself
+    // can have a solid base extending below the ground. Preserve the earlier
+    // placement pass, including all its authored camera and picking wood.
+    Built.Append(TileSolids);
+    FordCentre.Reset();
+    if (!Layers.IsEmpty())
+    {
+        // Filter grades once per map revision. The footprint straddles joins,
+        // including corners, without moving any vertices or collision planes.
+        const auto Accumulate = [&](TArray<FVector3f>& Grades, const FSurface& S, double Radius)
+        {
+            if (Grades.IsEmpty()) Grades.SetNumZeroed(Pixels.Num());
+            const FVector3f Grade(float(-S.SlopeZ), float(S.SlopeX), 1.f);
+            const int32 X0 = FMath::Max(0, FMath::FloorToInt(S.MinX - Radius) + 1);
+            const int32 Z0 = FMath::Max(0, FMath::FloorToInt(S.MinZ - Radius) + 1);
+            const int32 X1 = FMath::Min(MapWidth, FMath::CeilToInt(S.MaxX + Radius));
+            const int32 Z1 = FMath::Min(MapHeight, FMath::CeilToInt(S.MaxZ + Radius));
+            for (int32 X = X0; X < X1; ++X)
+            for (int32 Z = Z0; Z < Z1; ++Z)
+                Grades[X * MapHeight + Z] += Grade * float(S.GradeArea(X, Z, Radius));
+        };
+        // A single steep triangle otherwise paints a band of exposed stone
+        // across both the track and the grass. Span the neighbouring slopes
+        // too, using three times the shortest survey interval (4 m).
+        constexpr float SurveyRadius = 6.f;
+        TArray<FVector3f> LocalGrades, SurveyGrades;
+        LocalGrades.SetNumZeroed(Pixels.Num());
+        for (const FSurface& S : Surfaces)
+        {
+            if (!S.bTerrain) continue;
+            Accumulate(LocalGrades, S, 2.);
+            if (S.HasDiagonal()) Accumulate(SurveyGrades, S, SurveyRadius);
+        }
+        for (int32 I = 0; I < Pixels.Num(); ++I)
+        {
+            FVector3f Grade = LocalGrades[I];
+            if (!SurveyGrades.IsEmpty())
+            {
+                // Z sums the covered area. Keep the original filter at the
+                // survey boundary, where only half the wider square is inside.
+                const FVector3f& Survey = SurveyGrades[I];
+                const float Coverage = Survey.Z / FMath::Square(2.f * SurveyRadius);
+                if (Coverage > .5f)
+                    Grade = FMath::Lerp(Grade, Survey * (Grade.Z / Survey.Z), FMath::SmoothStep(.5f, 1.f, Coverage));
+            }
+            const FVector3f N = Grade.GetSafeNormal();
+            const uint8 Scree = Pixels[I].A;
+            Pixels[I] = FLinearColor(.5f + .5f * N.X, .5f + .5f * N.Y, N.Z).ToFColorSRGB();
+            Pixels[I].A = Scree;
+        }
+    }
+    if (!Pixels.IsEmpty()) ApplyTerrainColors(Pixels, Layers, Dressing, Built);
     IndexSupportSeams(Authored.Num());
     return true;
+}
+
+AOpenLegendScene::EFinish AOpenLegendScene::SurfaceFinish(const FObject& Definition) const
+{
+    return bUseArt ? SurfaceFinishes.FindRef(String(Definition, TEXT("material"))) : EFinish::Plain;
 }
 
 UMaterialInterface* AOpenLegendScene::StructureMaterial(const TCHAR* Role, const FObject& Definition)
@@ -1216,22 +1619,24 @@ UMaterialInterface* AOpenLegendScene::StructureMaterial(const TCHAR* Role, const
     if (!TerrainMaterial) return nullptr;
     const auto* Authored = bUseArt
         ? StructureColors.Find(FString(Role) + TEXT(":") + String(Definition, TEXT("material"))) : nullptr;
-    return SolidMaterial(Authored ? *Authored : FColor(128, 128, 128));
+    return SolidMaterial(Authored ? *Authored : FColor(128, 128, 128), SurfaceFinish(Definition));
 }
 
-UMaterialInterface* AOpenLegendScene::SolidMaterial(FColor Color)
+UMaterialInterface* AOpenLegendScene::SolidMaterial(FColor Color, EFinish Finish)
 {
-    auto& Paint = SolidPaints.FindOrAdd(Color);
+    auto& Paint = SolidPaints.FindOrAdd((uint64(Finish) << 32) | Color.ToPackedARGB());
     if (!Paint)
     {
         auto* Instance = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
         Instance->SetVectorParameterValue(TEXT("SurfaceTint"), FLinearColor(Color));
+        Instance->SetScalarParameterValue(TEXT("Finish"), float(Finish));
         Paint = Instance;
     }
     return Paint;
 }
 
-void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Water)
+void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Layers,
+    TArray<FSceneryPlacement>& Dressing, TConstArrayView<FBox2D> Built)
 {
     // Each map is uploaded once. Materials retain their transient textures.
     const auto Upload = [this](const TArray<FColor>& Samples, int32 Columns, TextureFilter Filter)
@@ -1248,24 +1653,22 @@ void AOpenLegendScene::ApplyTerrainColors(const TArray<FColor>& Pixels, const TA
         Texture->UpdateResource();
         return Texture;
     };
-    auto* Texture = Upload(Pixels, MapHeight, TF_Nearest);
+    auto* Texture = Upload(Pixels, MapHeight, bUseArt ? TF_Bilinear : TF_Nearest);
     if (!Texture) return;
     auto* Ground = UMaterialInstanceDynamic::Create(TerrainMaterial, this);
     Ground->SetTextureParameterValue(TEXT("TileColors"), Texture);
-    if (!Water.IsEmpty())
+    if (!Layers.IsEmpty())
     {
-        Ground->SetTextureParameterValue(TEXT("WaterDetails"), Upload(Water, MapHeight * 4, TF_Nearest));
-        Ground->SetScalarParameterValue(TEXT("PaintWater"), 1.f);
-        Ground->SetScalarParameterValue(TEXT("WaterDaylight"), WaterDaylight);
-        WaterPaint = Ground;
+        auto* Coverage = Upload(Layers, MapHeight, TF_Bilinear);
+        if (!Coverage) return;
+        Ground->SetTextureParameterValue(TEXT("SurfaceLayers"), Coverage);
     }
     Ground->SetScalarParameterValue(TEXT("MapWidth"), MapWidth);
     Ground->SetScalarParameterValue(TEXT("MapHeight"), MapHeight);
     Ground->SetScalarParameterValue(TEXT("PaintGround"), bUseArt ? 1 : 0);
-    Ground->SetVectorParameterValue(TEXT("TileScale"),
-        FLinearColor(1.0f / (100 * MapHeight), -1.0f / (100 * MapWidth), 0, 0));
     for (const auto& Surface : Surfaces)
         if (Surface.bTerrain && Surface.Mesh.IsValid()) Surface.Mesh->SetMaterial(0, Ground);
+    if (RiverMaterial && !Layers.IsEmpty()) BuildRiver(Ground, Layers, Dressing, Built);
 }
 
 void AOpenLegendScene::Apply(const FObject& View)
@@ -1322,13 +1725,22 @@ void AOpenLegendScene::Apply(const FObject& View)
         }
     }
     const bool bStill = IsGlassMotionReduced() || bPaused;
+    if (bPicturePauseChanged || bSceneryStill != bStill)
+        SetActorTickEnabled(!MovingContacts.IsEmpty() || (!FireLights.IsEmpty() && !bStill && !bPicturePaused));
     if (bSceneryStill != bStill)
     {
         bSceneryStill = bStill;
+        if (auto* SkyPaint = Cast<UMaterialInstanceDynamic>(Clouds->GetMaterial()))
+            SetCloudWind(*SkyPaint, bStill);
+        RippleOffset += (bStill ? 1.f : -1.f) * GetWorld()->GetTimeSeconds();
+        if (RiverPaint.IsValid())
+        {
+            RiverPaint->SetScalarParameterValue(TEXT("RippleMotion"), bStill ? 0.f : 1.f);
+            RiverPaint->SetScalarParameterValue(TEXT("RippleOffset"), RippleOffset);
+        }
         for (const auto& Shape : Scenery)
             if (auto* Mesh = Cast<UStaticMeshComponent>(Shape.Get())) Mesh->SetEvaluateWorldPositionOffset(!bSceneryStill);
     }
-    UpdateDaylight(Clock);
     bool bReleaseChanged = false;
     const auto Release = Object(View, TEXT("presentationRelease"));
     if (ArtRelease != Release)
@@ -1344,6 +1756,7 @@ void AOpenLegendScene::Apply(const FObject& View)
             for (auto& Entry : Contacts) Entry.Value.Projection.Reset();
         }
     }
+    UpdateDaylight(Clock);
     const auto NewMap = Object(View, TEXT("map"));
     if (bReleaseChanged || NewMap != Map)
     {
@@ -1351,7 +1764,6 @@ void AOpenLegendScene::Apply(const FObject& View)
         else
         {
             BuildPublicScene(NewMap);
-            RefreshScenery();
         }
     }
     const auto Player = Object(View, TEXT("player"));
@@ -1428,7 +1840,7 @@ void AOpenLegendScene::Apply(const FObject& View)
             ApplyCombatAnimation(Contact);
         }
         MovingContacts.Reset();
-        SetActorTickEnabled(false);
+        SetActorTickEnabled(AnimateFire());
     }
     const auto Rows = View->TryGetField(TEXT("entities"));
     FVector Viewer = FVector::ZeroVector;
@@ -1583,6 +1995,7 @@ void AOpenLegendScene::Apply(const FObject& View)
         Contact.Height = Height;
         UpdateCombatPose(Id, Contact, Source);
         ApplyCombatAnimation(Contact);
+        if (Contact.Art.Strike.IsValid()) UpdateStrike(Contact.Art, Source);
         if (const auto& Pose = Contact.CombatPose; Pose && !bPicturePaused && Rate > 0
             && !Contact.WitnessedPath && !Contact.bObservedMoving && Pose->At < Pose->Until)
         {
@@ -1673,6 +2086,23 @@ void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
         PlaceBody(*OwnBody, OwnArt, Foot, OwnHeight, Yaw);
     else if (!OwnArt.Parts.IsEmpty())
         PlaceBodyArt(OwnArt, ToScene(Foot), Yaw);
+    if (bMoved && !bSceneryStill && RiverPaint.IsValid())
+    {
+        const int32 X = TerrainCell(Foot.X), Z = TerrainCell(Foot.Z);
+        if (X >= 0 && X < MapWidth && Z >= 0 && Z < MapHeight && WadingCells[X * MapHeight + Z])
+        {
+            // Leave a circular wave at each stride, including after the foot
+            // has moved on. Dry ground beside water must never trigger a wake.
+            if (!LastWaterStep || FVector::DistSquared(*LastWaterStep, Foot) > .36 * .36)
+            {
+                LastWaterStep = Foot;
+                const FVector At = ToScene(Foot) * .01;
+                RiverPaint->SetVectorParameterValue(TEXT("StepAt"),
+                    FLinearColor(At.X, At.Y, At.Z, GetWorld()->GetTimeSeconds() + RippleOffset));
+            }
+        }
+        else LastWaterStep.Reset();
+    }
     AnimateBody(OwnArt, bMoved);
     TickOwnCombatAnimation();
 }
@@ -1776,6 +2206,50 @@ void AOpenLegendScene::CaptureSight(const FObject& View, const FObject& Player)
     }
 }
 
+FVector AOpenLegendScene::FGuideRay::Project(FVector Point) const
+{
+    for (const auto* Floor : Floors)
+    {
+        if (!Floor->Contains(Point)) continue;
+        Point.Y = Floor->HeightAt(Point);
+        return Point;
+    }
+    return End;
+}
+
+AOpenLegendScene::FGuideRay AOpenLegendScene::GuideRay(const FSurface& Start, const FVector& Foot,
+    const FVector2D& Dir, double Range) const
+{
+    FGuideRay Ray;
+    Ray.End = Foot;
+    const FSurface* Floor = &Start;
+    // A straight bearing can cross each convex patch only once. Continue
+    // across internal terrain seams, never onto a deck or a rock top.
+    while (Floor && Ray.Floors.Num() < Surfaces.Num())
+    {
+        Ray.Floors.Add(Floor);
+        const double Step = FMath::Min(Range, Floor->DistanceToEdge(Ray.End, Dir));
+        Ray.End += FVector(Dir.X, 0, Dir.Y) * Step;
+        Ray.End.Y = Floor->HeightAt(Ray.End);
+        Range -= Step;
+        if (Range <= SeamEpsilon || !Floor->bTerrain) break;
+        const auto& Candidates = Floor->SeamCandidates;
+        Floor = nullptr;
+        for (const int32 Index : Candidates)
+        {
+            const auto& Next = Surfaces[Index];
+            if (Next.bTerrain && Next.Contains(Ray.End)
+                && FMath::Abs(Next.HeightAt(Ray.End) - Ray.End.Y) <= SeamEpsilon
+                && Next.DistanceToEdge(Ray.End, Dir) > SeamEpsilon)
+            {
+                Floor = &Next;
+                break;
+            }
+        }
+    }
+    return Ray;
+}
+
 void AOpenLegendScene::RefreshSightGuide()
 {
     const FSight* Facts = bSightGuide && bHasGeometry && Sight.IsSet() ? &Sight.GetValue() : nullptr;
@@ -1798,7 +2272,7 @@ void AOpenLegendScene::RefreshSightGuide()
     const FVector Anchor = ToScene(Facts->Foot);
     const double Aperture = FMath::Min(Facts->Aperture, double(UE_DOUBLE_TWO_PI));
     const bool bDirectional = Facts->Aperture < UE_DOUBLE_TWO_PI;
-    // A bounded outline on the current support. This only queries public
+    // A bounded outline on connected ground. This only queries public
     // collision and never selects contacts, grants sight, or wakes the host.
     constexpr int32 Samples = 32;
     // This component belongs exclusively to the outline. Replace its lines with
@@ -1816,15 +2290,13 @@ void AOpenLegendScene::RefreshSightGuide()
     {
         const double Angle = Facts->Heading + Aperture * (double(I) / Samples - 0.5);
         const FVector2D Dir(FMath::Sin(Angle), FMath::Cos(Angle));
-        const double Distance = FMath::Min(Facts->Radius, Surface->DistanceToEdge(Facts->Foot, Dir));
-        FVector End = Facts->Foot + FVector(Dir.X, 0, Dir.Y) * Distance;
-        End.Y = Surface->HeightAt(End);
+        const auto Ground = GuideRay(*Surface, Facts->Foot, Dir, Facts->Radius);
+        FVector End = Ground.End;
         FHitResult Hit;
         if (GetWorld()->LineTraceSingleByChannel(Hit, Eye,
             ToScene(End + FVector(0, Facts->ReferenceHeight, 0)), PublicSight))
         {
-            End = FMath::Lerp(Facts->Foot, End, double(Hit.Time));
-            End.Y = Surface->HeightAt(End);
+            End = Ground.Project(FMath::Lerp(Facts->Foot, End, double(Hit.Time)));
         }
         const FVector Next = ToScene(End);
         if (I != 0 || bDirectional) Line(Previous, Next);

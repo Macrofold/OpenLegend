@@ -57,7 +57,7 @@ impl Patch {
         ]
     }
 
-    // Experiment A. Intersect the approach segment with this rectangle,
+    // Experiment A. Intersect the approach segment with this footprint,
     // then intersect its lifted anchor segment with the 3D reach sphere.
     fn projection(
         self,
@@ -84,6 +84,18 @@ impl Patch {
                 let b = (max - start) / (end - start);
                 lo = lo.max(a.min(b));
                 hi = hi.min(a.max(b));
+            }
+        }
+        if let Some(plane) = s.diagonal() {
+            let a = dot(plane.normal, from) - plane.bound;
+            let b = dot(plane.normal, goal) - plane.bound;
+            if a > 0. && b > 0. {
+                return None;
+            }
+            if a > 0. {
+                lo = lo.max(a / (a - b));
+            } else if b > 0. {
+                hi = hi.min(a / (a - b));
             }
         }
         if lo > hi {
@@ -259,7 +271,7 @@ impl SpatialProvider {
                     z,
                     y: s.y_at(x, z),
                 };
-                if distance(anchor(point, &input), *goal) > *reach {
+                if !s.contains(point) || distance(anchor(point, &input), *goal) > *reach {
                     return false;
                 }
                 let sample = Sample {

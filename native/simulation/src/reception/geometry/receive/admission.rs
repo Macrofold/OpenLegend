@@ -187,7 +187,7 @@ impl GeometryReceptionCursor {
                 if near.candidate.feature.source_id == far.candidate.feature.source_id {
                     continue;
                 }
-                let Some(edge) = boundary_edge(&near.patch, &bounds(&far.patch.vertices)) else {
+                let Some(edge) = boundary_edge(&near.patch, &far.patch) else {
                     continue;
                 };
                 let lower = edge

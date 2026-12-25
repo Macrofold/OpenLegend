@@ -158,6 +158,20 @@ void AOpenLegendPlayer::BeginPlay()
         ViewCamera->GetCameraComponent()->SetConstraintAspectRatio(false);
         ViewCamera->GetCameraComponent()->bOverrideAspectRatioAxisConstraint = true;
         ViewCamera->GetCameraComponent()->SetAspectRatioAxisConstraint(AspectRatio_MaintainYFOV);
+        // Scalability limits alone leave water and ambient shadows at the
+        // camera's medium defaults. World units keep contacts the same size
+        // on the close and elevated approaches.
+        auto& Image = ViewCamera->GetCameraComponent()->PostProcessSettings;
+        Image.bOverride_ScreenSpaceReflectionQuality = true;
+        Image.ScreenSpaceReflectionQuality = 100.f;
+        Image.bOverride_AmbientOcclusionQuality = true;
+        Image.AmbientOcclusionQuality = 100.f;
+        Image.bOverride_AmbientOcclusionIntensity = true;
+        Image.AmbientOcclusionIntensity = .78f;
+        Image.bOverride_AmbientOcclusionRadiusInWS = true;
+        Image.AmbientOcclusionRadiusInWS = true;
+        Image.bOverride_AmbientOcclusionRadius = true;
+        Image.AmbientOcclusionRadius = 48.f;
         SetViewTarget(ViewCamera);
     }
     if (auto* Owner = Session())
@@ -604,7 +618,7 @@ void AOpenLegendPlayer::PlayerTick(float DeltaSeconds)
     // and vertical span (world-camera.ts). Follow and shoulder use a close pivot.
     const bool bElevated = ViewAngle == ECamera::Elevated;
     const double PerspectiveDistance = bElevated ? 100. * Zoom / FMath::Tan(FMath::DegreesToRadians(22.5))
-        : (bShoulder ? 200. : 480.) * Zoom / 5.5;
+        : (bShoulder ? 288. : 480.) * Zoom / 5.5;
     const double Distance = bOverhead ? FMath::Max(3200., 250. * Zoom) : PerspectiveDistance;
     const FVector Pivot = CameraFocus + FVector(0, 0, bOverhead || bElevated ? 0 : 150);
     auto* Camera = ViewCamera->GetCameraComponent();
@@ -867,7 +881,10 @@ void AOpenLegendPlayer::SelectCamera(ECamera Angle)
     ResetPreparedPointCursor();
     EndOrbit();
     ViewAngle = Angle;
-    LookPitch = ViewAngle == ECamera::Elevated ? -FMath::RadiansToDegrees(.68) : -12;
+    // More of the horizon stays visible over the player's shoulder. The
+    // camera still retracts to the same obstruction sweep in close quarters.
+    LookPitch = ViewAngle == ECamera::Elevated ? -FMath::RadiansToDegrees(.68) :
+        (ViewAngle == ECamera::Shoulder ? -2. : -12);
     bOrthographic = ViewAngle == ECamera::Elevated;
     if (ViewCamera)
     {

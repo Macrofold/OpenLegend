@@ -24,15 +24,28 @@ bool BackgroundOnly()
     return NSRunningApplication.currentApplication.activationPolicy == NSApplicationActivationPolicyProhibited;
 }
 
-bool Capture(const TSharedRef<SWindow>& Window, const FString& Path)
+bool Capture(const TSharedRef<SWindow>& Window, const FString& Path, bool bRaw)
 {
     FIntVector Size;
     TArray<FColor> Pixels;
     if (!FSlateApplication::Get().TakeScreenshot(Window, Pixels, Size) || Pixels.IsEmpty()) return false;
     for (FColor& Pixel : Pixels) Pixel.A = 255;
+    // The same isolated Slate readback can be streamed frame by frame
+    // without blocking movement on a lossless PNG encode at UHD resolution.
+    if (bRaw)
+    {
+        // A raw frame has no dimensions in its header. Reject a partial
+        // readback or a crop before it can desynchronise the recording.
+        const auto View = Window->GetSizeInScreen();
+        if (Size.X != int32(View.X) || Size.Y != int32(View.Y) ||
+            int64(Pixels.Num()) != int64(Size.X) * Size.Y) return false;
+        const TArrayView64<const uint8> Bytes(reinterpret_cast<const uint8*>(Pixels.GetData()),
+            int64(Pixels.Num()) * sizeof(FColor));
+        return FFileHelper::SaveArrayToFile(Bytes, *(Path + TEXT(".bgra")));
+    }
     TArray64<uint8> Png;
     FImageUtils::PNGCompressImageArray(Size.X, Size.Y, Pixels, Png);
-    return !Png.IsEmpty() && FFileHelper::SaveArrayToFile(Png, *Path);
+    return !Png.IsEmpty() && FFileHelper::SaveArrayToFile(Png, *(Path + TEXT(".png")));
 }
 
 bool Dispatch(FSlateApplication& Slate, const TSharedRef<SWindow>& Window, const FString& Line)
@@ -132,7 +145,7 @@ static FDelayedAutoRegisterHelper Install(EDelayedRegisterRunPhase::PreRHIInit, 
     Virtual->Cursor->SetPosition(0, 0);
     Slate.SetPlatformApplication(Virtual);
     Slate.OverridePlatformApplication(Virtual);
-    const FString Frame = Profile / TEXT("frame.png");
+    const FString Frame = Profile / TEXT("frame");
 
     // Keep the native Mac application alive for the engine's platform globals.
     // Only this launch polls an inherited socket. Each packet is one input frame.
@@ -169,8 +182,9 @@ static FDelayedAutoRegisterHelper Install(EDelayedRegisterRunPhase::PreRHIInit, 
         Buffer[Count] = 0;
         const FString Line(UTF8_TO_TCHAR(Buffer));
         if (Line == TEXT("quit")) FPlatformMisc::RequestExit(false);
-        const bool Ok = Line == TEXT("quit") || (Line == TEXT("frame") ? Capture(Window.ToSharedRef(), Frame)
-            : Dispatch(App, Window.ToSharedRef(), Line));
+        const bool bRaw = Line == TEXT("raw");
+        const bool Ok = Line == TEXT("quit") || ((bRaw || Line == TEXT("frame"))
+            ? Capture(Window.ToSharedRef(), Frame, bRaw) : Dispatch(App, Window.ToSharedRef(), Line));
         if (send(Socket, Ok ? "ok" : "no", 2, MSG_DONTWAIT) != 2) FPlatformMisc::RequestExit(false);
     });
     // Both applications own engine resources. Release the delegate's references

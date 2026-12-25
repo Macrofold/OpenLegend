@@ -94,6 +94,9 @@ void AOpenLegendScene::AttachPictureSurface(FBodyArt& Art, UBillboardComponent& 
         // A lit flame keeps the original self-lit animated billboard.
         Mask = NewObject<UStaticMeshComponent>(this);
         Mask->SetStaticMesh(MaskPlane);
+        // A trunk can force the shoulder camera inside its own character.
+        // Cull only that cutout for close views without changing the sweep.
+        if (&Art == &OwnArt) Mask->MinDrawDistance = 110.f;
         Mask->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Mask->SetCanEverAffectNavigation(false);
         Mask->SetCastShadow(bReceiveLight);

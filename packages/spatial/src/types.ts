@@ -46,7 +46,7 @@ export interface TerrainDefinition {
   };
 }
 
-/** A finite rectangular support patch. Its top is a plane, not a camera-facing image.
+/** A finite planar support patch. Heights are relative to (minX, minZ) on its plane.
  * Additional geometry families belong behind this boundary, not in consumers' coordinate math.
  * archive/07-technical-architecture/spatial-world-runtime.md#initial-native-provider
  */
@@ -67,6 +67,9 @@ export interface WalkableSurface {
   acousticTransmission: number;
   /** Apply the map's authored cell walkability to this support patch. */
   terrain?: boolean;
+  /** Terrain only. Keep the min/min or max/max side of the diagonal
+   * from (minX,maxZ) to (maxX,minZ), including the shared edge. */
+  terrainHalf?: 'min' | 'max';
   /** Terrain supports use the cell instead. Named decks default to ordinary walking. */
   footing?: GroundFooting;
   material: string;
@@ -198,10 +201,14 @@ export const SPATIAL_LIMITS = {
   epsilon: 1e-5,
   supportTolerance: 0.015,
   maxExtent: 512,
-  maxSurfaces: 32,
-  maxBlockers: 256,
-  maxScenery: 4096,
-  maxGraphNodes: 16384,
+  // Provisional preparation budgets, independent of the selected opening.
+  // docs/limits/spatial.md#scaling-playable-landscapes
+  maxTerrainAxis: 256,
+  maxSurfaces: 282,
+  maxBlockers: 400,
+  maxScenery: 12288,
+  maxSupportSites: 65536,
+  maxObservationPlots: 16384,
   maxPathPoints: 2048,
 } as const;
 export interface RayHit {

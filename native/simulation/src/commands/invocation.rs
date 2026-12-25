@@ -760,11 +760,7 @@ pub(crate) fn installed_coordinate<'a>(
         .surfaces
         .iter()
         .filter(|surface| {
-            support.is_none_or(|id| id == surface.id)
-                && x >= surface.min_x - eps
-                && x <= surface.max_x + eps
-                && z >= surface.min_z - eps
-                && z <= surface.max_z + eps
+            support.is_none_or(|id| id == surface.id) && surface.contains_xz(x, z, eps)
         });
     let first = selected.next();
     if selected.next().is_some() {
@@ -777,8 +773,5 @@ pub(crate) fn installed_coordinate<'a>(
         code: "invalid-destination",
         message: "No supported surface covers that destination.",
     })?;
-    Ok((
-        &surface.id,
-        surface.y + (x - surface.min_x) * surface.slope_x + (z - surface.min_z) * surface.slope_z,
-    ))
+    Ok((&surface.id, surface.height_at(x, z)))
 }

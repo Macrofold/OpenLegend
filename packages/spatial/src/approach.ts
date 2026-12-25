@@ -72,6 +72,7 @@ export function findApproachRoute(
         x <= Math.min(Math.floor(surface.maxX), Math.floor(targetPosition.x + radius));
         x++
       ) {
+        if (surface.terrainHalf && !surfaceContains(surface, { x, z })) continue;
         const p = { x, y: surfaceHeight(surface, x, z), z, surfaceId: surface.id };
         if (distance3D(anchor(p), goal) <= reach) candidates.push(p);
       }

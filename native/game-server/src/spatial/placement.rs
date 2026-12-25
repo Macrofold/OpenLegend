@@ -41,6 +41,12 @@ impl SpatialProvider {
             || footprint.min.z < support.min_z.max(0.0)
             || footprint.max.x > support.max_x.min((self.width - 1) as f64)
             || footprint.max.z > support.max_z.min((self.height - 1) as f64)
+            // Both components of the outward diagonal normal have the
+            // same sign. One of these corners maximizes its projection.
+            || support.diagonal().is_some_and(|plane| {
+                dot(plane.normal, footprint.min).max(dot(plane.normal, footprint.max))
+                    > plane.bound + EPS
+            })
             || support.slope_x.abs() > EPS || support.slope_z.abs() > EPS
             || (support.y_at(site.x, site.z) - site.y).abs() > SUPPORT
         {
@@ -93,6 +99,9 @@ impl SpatialProvider {
             || bounds.max.x > support.max_x + EPS
             || bounds.min.z < support.min_z - EPS
             || bounds.max.z > support.max_z + EPS
+            || support
+                .diagonal_gap(point)
+                .is_some_and(|gap| gap + reach > EPS)
             || (support.y_at(point.x, point.z) - point.y).abs() > SUPPORT
             || 2.0 * reach * support.slope_x.hypot(support.slope_z)
                 > query.maximum_height_difference + EPS

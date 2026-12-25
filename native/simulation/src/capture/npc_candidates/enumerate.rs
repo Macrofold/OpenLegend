@@ -362,11 +362,7 @@ impl NpcCandidateCursor {
                 let x = position.x + probe.dx;
                 let z = position.z + probe.dz;
                 let eps = installed.spatial.epsilon;
-                if x < surface.min_x - eps
-                    || x > surface.max_x + eps
-                    || z < surface.min_z - eps
-                    || z > surface.max_z + eps
-                {
+                if !surface.contains_xz(x, z, eps) {
                     return Ok(true);
                 }
                 // Exact sameSurfacePoint projection: retain this support and
@@ -374,9 +370,7 @@ impl NpcCandidateCursor {
                 let point_guard = self.budget.reserve(surface.id.len())?;
                 let point = SurfacePoint {
                     x,
-                    y: surface.y
-                        + (x - surface.min_x) * surface.slope_x
-                        + (z - surface.min_z) * surface.slope_z,
+                    y: surface.height_at(x, z),
                     z,
                     surface_id: surface.id.clone(),
                 };

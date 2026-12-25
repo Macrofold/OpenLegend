@@ -1,0 +1,28 @@
+// UV1.y is the surface family. UV0 follows the log, or radiates from its
+// pith on cut ends. Stone uses a slanted projection so its sides have grain.
+float3 n = normalize(Parameters.TangentToWorld[2]);
+float3 p = worldCm.xyz*.01;
+float kind = region.y;
+float stone = 1.-step(.12,kind);
+float hotBark = 1.-step(.06,abs(kind-.625));
+float bark = 1.-step(.06,abs(kind-.5)) + hotBark;
+float endWood = 1.-step(.06,abs(kind-.75));
+float2 st = lerp(uv, p.xy + p.z * float2(.37,.85), stone);
+float2 grain = st * lerp(float2(82.,82.),float2(184.,24.),bark);
+float2 broad = Texture2DSample(draft,draftSampler,st*.052).rg;
+float2 grit = Texture2DSample(draft,draftSampler,(grain+broad*1.6)/256.).rg;
+float2 fine = Texture2DSample(draft,draftSampler,grain*.014).rg;
+float ring = sin(1280.*length(st)+3.*grit.x) * endWood * saturate(1.-180.*length(fwidth(st)));
+float crack = smoothstep(.63,.82,grit.y+.12*fine.x);
+float3 albedo = tint.rgb * (.56+.38*broad.x+.34*grit.x+.22*fine.y+.11*ring);
+albedo *= 1.-crack*(.21+.5*bark);
+Finish = .74 + .17*grit.y;
+float relief = (.0015*grit.x+.0005*fine.y-.0012*crack) * saturate(1.-36.*length(fwidth(p)));
+float3 s = cross(ddy(p),n), v = cross(n,ddx(p));
+float det = dot(ddx(p),s);
+RockNormal = normalize(n - sign(det)*(ddx(relief)*s+ddy(relief)*v)/max(abs(det),1.e-9));
+float ember = smoothstep(.19,.82,grit.x*.32+broad.y*.49+fine.x*.37);
+Coals = step(.90,kind) * lerp(float3(.47,.015,.001),float3(6.,.88,.032),ember);
+float split = smoothstep(.74,.91,grit.y+.12*fine.x) * (1.-smoothstep(.048,.138,abs(st.y-.15)));
+Coals += hotBark * split * ember * float3(2.9,.27,.012);
+return albedo;

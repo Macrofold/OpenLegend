@@ -1,6 +1,6 @@
 //! Exact half-space sight and ordered acoustic transfer on the installed solids.
 
-use super::scene::Shape;
+use super::scene::{SEAM_ROUNDING, Shape};
 use super::{
     Bounds, EPS, Point, SpatialError, SpatialProvider, cross, dot, extent, finite, overlaps, sub,
 };
@@ -19,7 +19,23 @@ impl SpatialProvider {
         let mut hits = Vec::new();
         let blocked = self
             .scene
-            .visit_segment(from, to, None, &mut |shape, (at, _)| {
+            .visit_segment(from, to, None, &mut |shape, (at, end)| {
+                // A ray starting or ending on a seam may only touch the
+                // owner's rounding band. Do not attenuate it a second time.
+                for i in (0..4).filter(|&i| shape.shared_face(i)) {
+                    let plane = &shape.planes[i];
+                    let start = dot(plane.normal, from) - plane.bound;
+                    let finish = dot(plane.normal, to) - plane.bound;
+                    let span = finish - start;
+                    let tolerance = 1.5 * SEAM_ROUNDING;
+                    if span.abs() >= SEAM_ROUNDING
+                        && start.max(finish) > tolerance
+                        && (start + at * span).abs() <= tolerance
+                        && (start + end * span).abs() <= tolerance
+                    {
+                        return false;
+                    }
+                }
                 if shape.transmission == 0.0 {
                     return true;
                 }
@@ -123,16 +139,16 @@ impl Hull {
 }
 
 fn separated(shape: &Shape, points: &[Point], hull: &mut Option<Hull>) -> bool {
-    if shape.planes.iter().any(|plane| {
-        points
-            .iter()
-            .all(|&p| dot(plane.normal, p) > plane.bound - EPS)
+    if shape.planes.iter().enumerate().any(|(i, plane)| {
+        let (bound, _) = shape.ray_boundary(i);
+        points.iter().all(|&p| dot(plane.normal, p) > bound)
     }) {
         return true;
     }
     let hull = hull.get_or_insert_with(|| Hull::new(points));
     let apart = |axis: Point| {
-        if axis.x.abs() + axis.y.abs() + axis.z.abs() < 1e-12 {
+        let norm = axis.x.abs() + axis.y.abs() + axis.z.abs();
+        if norm < 1e-12 {
             return false;
         }
         let bounds = |points: &[Point]| {
@@ -145,7 +161,14 @@ fn separated(shape: &Shape, points: &[Point], hull: &mut Option<Hull>) -> bool {
         };
         let (low, high) = bounds(points);
         let (shape_low, shape_high) = bounds(&shape.vertices);
-        high < shape_low || shape_high < low
+        // Vertices stay on the real edge. Do not reject the owner's
+        // rounding band or a nearly parallel ray inside that band.
+        let pad = if shape.shared_faces != 0 {
+            4. * SEAM_ROUNDING * norm
+        } else {
+            0.
+        };
+        high + pad < shape_low || shape_high + pad < low
     };
     hull.axes.iter().copied().any(apart)
         || hull.edges.iter().any(|&edge| {
@@ -158,22 +181,28 @@ fn separated(shape: &Shape, points: &[Point], hull: &mut Option<Hull>) -> bool {
 
 fn crossing_fractions(shape: &Shape, points: [Point; 4], roots: &mut Vec<f64>) {
     let [a, b, c, e] = points;
-    let planes = shape.planes.each_ref().map(|plane| {
-        let n = plane.normal;
+    let planes = std::array::from_fn::<_, 6, _>(|i| {
+        let n = shape.planes[i].normal;
+        let (bound, parallel) = shape.ray_boundary(i);
         let o = dot(n, a);
         let slope = dot(n, b) - o;
         let d = dot(n, c) - o;
-        (plane.bound - EPS - o, -slope, d, dot(n, e) - o - slope - d)
+        (bound - o, -slope, d, dot(n, e) - o - slope - d, parallel)
     });
-    for (p, q, d, ds) in planes {
-        for (value, slope) in [(d - EPS, ds), (d + EPS, ds), (-p, -q), (d - p, ds - q)] {
+    for (p, q, d, ds, parallel) in planes {
+        for (value, slope) in [
+            (d - parallel, ds),
+            (d + parallel, ds),
+            (-p, -q),
+            (d - p, ds - q),
+        ] {
             if slope != 0.0 {
                 roots.push(-value / slope);
             }
         }
     }
-    for (i, &(p, q, d, ds)) in planes.iter().enumerate() {
-        for &(pp, qq, dd, dds) in &planes[i + 1..] {
+    for (i, &(p, q, d, ds, parallel)) in planes.iter().enumerate() {
+        for &(pp, qq, dd, dds, other_parallel) in &planes[i + 1..] {
             let terms = (
                 q * dds - qq * ds,
                 p * dds + q * dd - pp * ds - qq * d,
@@ -182,7 +211,7 @@ fn crossing_fractions(shape: &Shape, points: [Point; 4], roots: &mut Vec<f64>) {
             for t in quadratic(terms).into_iter().flatten() {
                 let du = d + ds * t;
                 let dv = dd + dds * t;
-                if du.abs() < EPS || dv.abs() < EPS || du * dv > 0.0 {
+                if du.abs() < parallel || dv.abs() < other_parallel || du * dv > 0.0 {
                     continue;
                 }
                 let at = (p + q * t) / du;

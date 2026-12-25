@@ -114,28 +114,44 @@ fn above_support(
     (enter, exit): (f64, f64),
     allowance: f64,
 ) -> bool {
+    let diagonal = surface.diagonal();
     let above = |t| {
-        let point = lerp(from, to, t);
+        let mut point = lerp(from, to, t);
+        if let Some(plane) = &diagonal {
+            // Beyond the hypotenuse, project to its line first. The X/Z
+            // clamp then selects the nearest endpoint if outside the edge.
+            let gap = dot(plane.normal, point) - plane.bound;
+            if gap > 0. {
+                point = sub(point, scale(plane.normal, gap));
+            }
+        }
         point.y + allowance + SUPPORT
             >= surface.y_at(
                 point.x.clamp(surface.min_x, surface.max_x),
                 point.z.clamp(surface.min_z, surface.max_z),
             )
     };
+    let at_edges = |a: f64, b: f64, edges: &[f64]| {
+        let delta = b - a;
+        delta.abs() < EPS
+            || edges.iter().all(|edge| {
+                let t = (edge - a) / delta;
+                t <= enter || t >= exit || above(t)
+            })
+    };
     above(enter)
         && above(exit)
-        && [
-            (from.x, to.x, surface.min_x, surface.max_x),
-            (from.z, to.z, surface.min_z, surface.max_z),
-        ]
-        .into_iter()
-        .all(|(a, b, min, max)| {
-            let delta = b - a;
-            delta.abs() < EPS
-                || [min, max].into_iter().all(|edge| {
-                    let t = (edge - a) / delta;
-                    t <= enter || t >= exit || above(t)
-                })
+        && at_edges(from.x, to.x, &[surface.min_x, surface.max_x])
+        && at_edges(from.z, to.z, &[surface.min_z, surface.max_z])
+        && diagonal.as_ref().is_none_or(|plane| {
+            // Projection changes at the diagonal and at perpendiculars
+            // through either endpoint. Between those cuts it stays linear.
+            let n = plane.normal;
+            let along = |p: Point| (p.x - surface.min_x) * n.z - (p.z - surface.max_z) * n.x;
+            let span =
+                (surface.max_x - surface.min_x) * n.z + (surface.max_z - surface.min_z) * n.x;
+            at_edges(dot(n, from), dot(n, to), &[plane.bound])
+                && at_edges(along(from), along(to), &[0., span])
         })
 }
 
@@ -463,7 +479,16 @@ impl SpatialProvider {
             } else {
                 f64::INFINITY
             };
-            1.0_f64.min(x).min(z)
+            let mut exit = 1.0_f64.min(x).min(z);
+            if let Some((_, (nx, nz))) = s.terrain_half {
+                let outward = nx * dx + nz * dz;
+                // Ignore numerical noise on a line parallel to the seam.
+                if outward > 1e-12 {
+                    let inward = (s.min_x - from.x) * nx + (s.max_z - from.z) * nz;
+                    exit = exit.min(inward / outward);
+                }
+            }
+            exit
         };
         let mut path = Vec::new();
         let mut fraction: f64 = 0.0;
@@ -497,7 +522,7 @@ impl SpatialProvider {
                 if candidate.id == s.id {
                     return;
                 }
-                // An ascending support can meet our plane before its rectangle
+                // An ascending support can meet our plane before its footprint
                 // ends. At an outer edge either direction can change support.
                 let rise =
                     (candidate.slope_x - s.slope_x) * dx + (candidate.slope_z - s.slope_z) * dz;

@@ -8,8 +8,8 @@ import {
 } from './foraging-state.js';
 import { entityGet } from '../../entity-collection.js';
 import { nativeHuntingIntention, endNativeHunt } from './foraging-hunt.js';
-import { distance3D } from '@open-legend/spatial';
-import { foragingProfile } from '../../native-foraging.js';
+import { distance3D, sameFoot, type SurfacePoint } from '@open-legend/spatial';
+import { foragingProfile, type NativeForagingState } from '../../native-foraging.js';
 import { nativeFoodSourceCandidate, prepareNativeFeeding } from '../../native-feeding.js';
 import { countDomainWork } from '../../diagnostic-counters.js';
 import { nearbyEntities } from '../../spatial.js';
@@ -79,12 +79,19 @@ export function nativeForagingIntention(
     profile = foragingProfile(world, animal);
   if (!profile) return;
   const action = animal.actor!.action;
-  if (action && action.id !== state.work?.actionId) {
+  const here = supportedPosition(animal);
+  const arrivedHome =
+    !action &&
+    returningHome(state) &&
+    here?.surfaceId === state.home.surfaceId &&
+    distance3D(here, state.home) <= world.itemHandling.reach;
+  if (arrivedHome || (action && action.id !== state.work?.actionId)) {
     if (state.work) {
       delete state.work;
       foragingBehaviorChanged(world, animal);
     }
     setForagingMode(world, animal, 'resting');
+    setForagingDestination(world, animal, undefined);
     setForagingReviewAt(world, animal, world.simTime + profile.routine.choiceGameSeconds);
     finishForagingUpdate(world, animal);
     return;
@@ -100,7 +107,6 @@ export function nativeForagingIntention(
       foragingBehaviorChanged(world, animal);
     }
   }
-  const here = supportedPosition(animal);
   if (!here) return;
   const clock = world.statusEffectPolicy.namedTimes,
     night = inDailyWindow(localHour(world), clock.dusk!, clock.dawn!),
@@ -114,7 +120,7 @@ export function nativeForagingIntention(
   const visible = nearbyEntities(world, here, visionRadius(world, animal)).filter((entity) => {
     if (entity.id === animal.id) return false;
     countDomainWork('nativeForagingSightCandidates');
-    // Actors serve hunting/company; all resources preserve depletion evidence.
+    // Actors serve hunting, company and routine spacing; all resources preserve depletion evidence.
     // A remembered food source still needs sight if its supported shape changed.
     if (!entity.actor && !nativeFoodSourceCandidate(entity) && !retainedFood.has(entity.id)) {
       countDomainWork('nativeForagingSightExclusions');
@@ -127,9 +133,22 @@ export function nativeForagingIntention(
   const anchorFood = (state.anchorFood ?? []).filter(
     (row) => !visible.some((target) => target.id === row.sourceId),
   );
+  const reach = world.itemHandling.reach;
+  const failed = state.mode === 'blocked' ? state.destination : undefined;
+  const routinePlaces = action ? [] : [state.home, ...state.anchors];
+  const occupied = new Set<SurfacePoint>();
   let chosen: { target: Entity; itemId?: string; rank: number; distance: number } | undefined;
   for (const target of visible) {
     chargeWork({ candidates: 1 });
+    if (routinePlaces.length && target.actor) {
+      const foot = supportedPosition(target);
+      if (foot) {
+        for (const point of routinePlaces) {
+          if (point.surfaceId === foot.surfaceId && distance3D(point, foot) <= reach)
+            occupied.add(point);
+        }
+      }
+    }
     if (target.resource?.quantity === 0)
       state.emptySources[target.id] = {
         at: world.simTime,
@@ -138,7 +157,7 @@ export function nativeForagingIntention(
     else if (target.resource) delete state.emptySources[target.id];
     const position = worldPosition(target),
       anchors = state.anchors.flatMap((point, index) =>
-        distance3D(point, position) <= world.itemHandling.reach ? [index] : [],
+        distance3D(point, position) <= reach ? [index] : [],
       );
     const consider = (itemId?: string) => {
       if (!hungry && !anchors.length) return;
@@ -170,6 +189,8 @@ export function nativeForagingIntention(
         }
       }
       if (!hungry || action?.strikePhase === 'windup') return;
+      // A blocked approach skips one choice without forgetting visible food.
+      if (failed && distance > reach && distance3D(failed, position) <= reach) return;
       if (
         !chosen ||
         rank < chosen.rank ||
@@ -198,6 +219,12 @@ export function nativeForagingIntention(
   if (chosen) {
     if (state.work?.kind === 'hunt') endNativeHunt(world, animal);
     setForagingMode(world, animal, 'feeding');
+    const position = worldPosition(chosen.target);
+    setForagingDestination(
+      world,
+      animal,
+      state.anchors.find((point) => distance3D(point, position) <= reach),
+    );
     setForagingReviewAt(world, animal, world.simTime + profile.routine.choiceGameSeconds);
     finishForagingUpdate(world, animal);
     return {
@@ -229,13 +256,10 @@ export function nativeForagingIntention(
   }
   if (action && state.reviewAt > world.simTime) return;
   if (action && state.work?.actionId === action.id) return;
-  if (
-    !hungry &&
-    profile.routine.idleAtHomeWhenFedInDaylight &&
-    !night &&
-    distance3D(here, state.home) <= world.itemHandling.reach
-  ) {
+  const preferHome = !hungry && profile.routine.idleAtHomeWhenFedInDaylight && !night;
+  if (preferHome && distance3D(here, state.home) <= reach) {
     setForagingMode(world, animal, 'resting');
+    setForagingDestination(world, animal, undefined);
     setForagingReviewAt(world, animal, world.simTime + profile.routine.choiceGameSeconds);
     if (state.work) {
       delete state.work;
@@ -244,20 +268,32 @@ export function nativeForagingIntention(
     finishForagingUpdate(world, animal);
     return;
   }
-  let candidates =
-    !hungry && profile.routine.idleAtHomeWhenFedInDaylight && !night
-      ? [state.home]
-      : state.anchors.filter((point) => distance3D(here, point) > world.itemHandling.reach);
-  const preferred = candidates.filter((point) =>
+  const atFood = (point: SurfacePoint) =>
     state.anchorFood?.some(
       (row) =>
         state.anchors[row.anchor] === point &&
         profile.diet.some((food) => food.definitionId === row.food.id),
-    ),
-  );
+    );
+  const eligible = (point: SurfacePoint) =>
+    (!failed || !sameFoot(point, failed)) &&
+    distance3D(here, point) > reach &&
+    (!occupied.has(point) || (hungry && atFood(point)));
+  let candidates = (preferHome ? [state.home] : state.anchors).filter(eligible);
+  const preferred = candidates.filter(atFood);
   if (preferred.length) candidates = preferred;
+  else if (
+    hungry &&
+    failed &&
+    state.anchors.some((point) => sameFoot(point, failed)) &&
+    !state.anchors.some((point) => sameFoot(point, state.home)) &&
+    eligible(state.home)
+  )
+    candidates.push(state.home);
+  const clear = candidates.filter((point) => !occupied.has(point));
+  if (clear.length) candidates = clear;
   if (!candidates.length) {
     setForagingMode(world, animal, 'resting');
+    setForagingDestination(world, animal, undefined);
     setForagingReviewAt(world, animal, world.simTime + profile.routine.choiceGameSeconds);
     finishForagingUpdate(world, animal);
     return;
@@ -286,14 +322,22 @@ export function nativeForagingIntention(
     },
   };
 }
+function returningHome(state: NativeForagingState): boolean {
+  return (
+    state.mode === 'routine' &&
+    !!state.destination &&
+    sameFoot(state.destination, state.home) &&
+    !state.anchors.some((point) => sameFoot(point, state.home))
+  );
+}
+
 function blockNativeForaging(world: WorldState, animal: Entity): void {
   const state = animal.animal!.foraging!;
+  const home = returningHome(state);
+  const review =
+    world.simTime + nativeResponseProfile(world, animal.animal!.profile)!.blockedReviewSeconds;
   setForagingMode(world, animal, 'blocked');
-  setForagingReviewAt(
-    world,
-    animal,
-    world.simTime + nativeResponseProfile(world, animal.animal!.profile)!.blockedReviewSeconds,
-  );
+  setForagingReviewAt(world, animal, home ? Math.max(review, state.reviewAt) : review);
   // Failed travel cannot renew a hunt's finite allowance. Keep its original
   // target/deadline/distance while waiting; a stale route grants no movement.
   // docs/worlds/base/first-playable-roaming.md#alarm-injury-lost-contact-and-blocked-routes

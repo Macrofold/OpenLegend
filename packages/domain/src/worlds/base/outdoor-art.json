@@ -1,0 +1,123 @@
+{
+  "horizon": true,
+  "relief": {
+    "centre": [325582, 514840],
+    "datumMetres": 85,
+    "tiles": {
+      "NY2010": "4faae693670d84009700cfe30fe5c0dd44cec453e0d5129a512bd4d89787836b",
+      "NY2015": "0fcb4a8b5d2987fda1822efbe6d8d531380480908ae5d8dddb9d7a9a56461a6c",
+      "NY2510": "400f0480398beda47296f05f09951e1c2443f9745a53544a649ee756c0544aef",
+      "NY2515": "e684a9f9999a944110e25acde5d7e14075b0ba89b0800d6d4ed29a7900029cba"
+    },
+    "credit": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+    "source": "https://environment.data.gov.uk/dataset/09ea3b37-df3a-4e8b-ac69-fb0842227b04",
+    "license": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "sha256": "d1b6639c66be97434e068dd649cae5594138f5257f47542a7d7889e0cf8fd2eb"
+  },
+  "margin": {
+    "channelTerrain": "water",
+    "riverStone": "bank-boulder",
+    "riverGrass": "meadow-clump",
+    "riverFern": "shade-fern",
+    "hillTree": "bank-broadleaf",
+    "ridgeFir": "tree-conifer",
+    "hillShrub": "woodland-shrub"
+  },
+  "embed": ["bank-boulder"],
+  "scenery": {
+    "bank-broadleaf": "apps/client/src/props/art-study/source-natural-broadleaf/natural-broadleaf-quiet.glb",
+    "shade-fern": "apps/client/src/props/art-study/source-grounded-fern/grounded-fern-quiet.glb",
+    "bank-boulder": "apps/client/src/props/art-study/source-grounded-boulder/grounded-boulder-quiet.glb",
+    "meadow-clump": "apps/client/src/props/art-study/source-natural-grass/natural-grass-quiet.glb",
+    "woodland-shrub": "apps/client/src/props/art-study/source-natural-leafy-shrub/natural-leafy-shrub-quiet.glb"
+  },
+  "canopy": ["tree-birch", "tree-broadleaf", "tree-conifer", "bank-broadleaf"],
+  "woodland": {
+    "sha256": "ca495fdb786a17274e6e80a87537bdbbeb904f7e124e60ae9a911f9b061a3837",
+    "credits": {
+      "Quixel Megaplants · English oak (delivered under European Hornbeam)": "https://www.fab.com/listings/43679e75-6ed0-4b03-9288-9e2bc49376d2",
+      "Quixel Megaplants · Silver birch": "https://www.fab.com/listings/94262633-61ed-4f4b-993e-dbc24af3e6ba",
+      "Quixel Megaplants · Baltic pine": "https://www.fab.com/listings/a2b04e81-5075-479f-a9d2-4940022f330a",
+      "ulnkaa · Realistic Beech Tree 3D Vegetation": "https://www.fab.com/listings/b9989d64-2414-41df-89a9-55111e85ca63",
+      "Fab Standard License": "https://www.fab.com/eula",
+      "Quixel Megaplants · Black alder": "https://www.fab.com/listings/9257b627-e37a-4112-82c7-4a99c1a8aec6",
+      "Quixel Megaplants · Goat willow": "https://www.fab.com/listings/7186b73d-7bca-4095-b195-15f050262c64",
+      "Quixel Megaplants · Norway maple": "https://www.fab.com/listings/e789ad04-cf79-4973-adb0-85c794d77144",
+      "Quixel Megaplants · European beech": "https://www.fab.com/listings/cefe5722-9c31-4aa2-9ee2-e5426610d5e6",
+      "Tevy · CC0 spruce, rowan, hazel, thornbush, aspen, grey alder, Scots pine, silver birch, European beech and material maps": "https://tevy.dev/",
+      "Poly Haven · CC0 grass medium 02": "https://polyhaven.com/a/grass_medium_02",
+      "Poly Haven · CC0 grass bermuda 01": "https://polyhaven.com/a/grass_bermuda_01",
+      "Poly Haven · CC0 grass medium 01": "https://polyhaven.com/a/grass_medium_01",
+      "Poly Haven · CC0 weed plant 02": "https://polyhaven.com/a/weed_plant_02",
+      "Poly Haven · CC0 celandine 01": "https://polyhaven.com/a/celandine_01",
+      "Poly Haven · CC0 periwinkle plant": "https://polyhaven.com/a/periwinkle_plant",
+      "Poly Haven · CC0 shrub 02": "https://polyhaven.com/a/shrub_02",
+      "Poly Haven · CC0 fern 02": "https://polyhaven.com/a/fern_02",
+      "Poly Haven · CC0 shrub sorrel 01": "https://polyhaven.com/a/shrub_sorrel_01",
+      "Poly Haven · CC0 shrub 03": "https://polyhaven.com/a/shrub_03",
+      "Poly Haven · CC0 coastal cliff 02": "https://polyhaven.com/a/coastal_cliff_02",
+      "Poly Haven · CC0 rock face 02": "https://polyhaven.com/a/rock_face_02",
+      "Poly Haven · CC0 rock face 01": "https://polyhaven.com/a/rock_face_01",
+      "Poly Haven · CC0 rock moss set 02": "https://polyhaven.com/a/rock_moss_set_02",
+      "Poly Haven · Kless Gyzen · CC0 rock moss set 01": "https://polyhaven.com/a/rock_moss_set_01",
+      "Poly Haven · Rob Tuytel · CC0 dead tree trunk": "https://polyhaven.com/a/dead_tree_trunk",
+      "Poly Haven · Rob Tuytel · CC0 tree stump 01": "https://polyhaven.com/a/tree_stump_01"
+    },
+    "forms": {
+      "tree-birch": {
+        "canopyMetres": 6,
+        "understory": ["birch-b", "birch-a"],
+        "canopy": ["birch-a", "birch-b"]
+      },
+      "tree-broadleaf": {
+        "canopyMetres": 7,
+        "understory": ["rowan", "maple-a", "beech"],
+        "canopy": ["oak-a", "maple-a", "beech-a", "oak-b", "maple-b", "beech"]
+      },
+      "tree-conifer": {
+        "canopyMetres": 6,
+        "understory": ["young-spruce", "norway-spruce"],
+        "canopy": ["pine-a", "pine-c", "pine-b", "norway-spruce", "pine-b"]
+      },
+      "bank-broadleaf": {
+        "canopyMetres": 6,
+        "understory": ["willow-a", "rowan", "alder-a"],
+        "canopy": ["willow-a", "alder-a", "maple-a", "oak-b", "willow-b", "beech-a", "alder-b"]
+      }
+    },
+    "field": {
+      "Sward": ["grass-a", "grass-b", "grass-c", "grass-d", "grass-e", "grass-f"],
+      "Brush": ["shrub-a", "shrub-b", "shrub-c", "shrub-d", "shrub-e", "shrub-f"],
+      "Stone": ["stone-a", "stone-b", "stone-c", "stone-d", "stone-e", "stone-f"],
+      "Floor": ["trunk", "stump", "moss1", "moss2", "moss5", "moss6"]
+    }
+  },
+  "finishes": {
+    "stone": "bedded",
+    "timber": "sawn"
+  },
+  "textures": {
+    "LoamColor": "apps/unreal/Content/Outdoor/forrest_ground_01_diff_2k.jpg",
+    "LoamNormal": "apps/unreal/Content/Outdoor/forrest_ground_01_nor_dx_2k.jpg",
+    "LoamArm": "apps/unreal/Content/Outdoor/forrest_ground_01_arm_2k.jpg",
+    "CliffColor": "apps/unreal/Content/Outdoor/mossy_rock_diff_2k.jpg",
+    "CliffNormal": "apps/unreal/Content/Outdoor/mossy_rock_nor_dx_2k.jpg",
+    "CliffArm": "apps/unreal/Content/Outdoor/mossy_rock_arm_2k.jpg",
+    "SwardColor": "apps/unreal/Content/Outdoor/leafy_grass_diff_2k.jpg",
+    "SwardNormal": "apps/unreal/Content/Outdoor/leafy_grass_nor_dx_2k.jpg"
+  },
+  "bark": {
+    "BarkColor": "apps/unreal/Content/Outdoor/jolcham_oak_bark_01_diff_2k.jpg",
+    "BarkNormal": "apps/unreal/Content/Outdoor/jolcham_oak_bark_01_nor_dx_2k.jpg"
+  },
+  "atlases": {
+    "tree_small_02_trunk": "apps/unreal/Content/Outdoor/tree_small_02_diff_2k.jpg",
+    "tree_small_02_branches": "apps/unreal/Content/Outdoor/tree_small_02_branch_diff_2k.jpg",
+    "tree_small_02_leaves": "apps/unreal/Content/Outdoor/tree_small_02_leaves_diff_2k.jpg",
+    "grass_medium_01": "apps/unreal/Content/Outdoor/grass_medium_01_diff_2k.jpg",
+    "shrub_04": "apps/unreal/Content/Outdoor/shrub_04_diff_2k.jpg",
+    "boulder_01.002": "apps/unreal/Content/Outdoor/boulder_01_diff_2k.jpg",
+    "fern_02.002": "apps/unreal/Content/Outdoor/fern_02_diff_2k.jpg",
+    "firTwig": "apps/unreal/Content/Outdoor/fir_tree_01_twig_2k.png"
+  }
+}

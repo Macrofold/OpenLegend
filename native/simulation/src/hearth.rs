@@ -326,12 +326,16 @@ pub(crate) fn valid_saved(
         || !finite(work.point)
         || !finite(stance.point())
         || stance.surface_id != work.site.surface_id
-        || installed
+        || !installed
             .geometry
             .spatial
             .surfaces
             .iter()
-            .all(|surface| surface.id != work.site.surface_id)
+            .any(|surface| {
+                surface.id == work.site.surface_id
+                    && surface.contains_xz(work.site.x, work.site.z, installed.spatial.epsilon)
+                    && surface.contains_xz(stance.x, stance.z, installed.spatial.epsilon)
+            })
         || actor.physical_life().unwrap_or_default() != work.physical_life
         || work.stones.is_empty()
         || work.stones.len() > crate::stock_transfer::limits().moved_lots

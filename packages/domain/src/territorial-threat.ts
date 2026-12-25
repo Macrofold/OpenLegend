@@ -13,7 +13,7 @@ import { finishPlanAction } from './agency.js';
 import { outcome } from './events.js';
 import type { Command, Entity, WorldState, WorldEvent } from './types.js';
 import { countDomainWork } from './diagnostic-counters.js';
-import { beginNativeEscape } from './native-response-controller.js';
+import { beginNativeEscape, relinquishForaging } from './native-response-controller.js';
 
 export interface TerritorialPolicy {
   activation?: 'feeding-or-resting';
@@ -97,6 +97,7 @@ function returnToSafety(world: WorldState, entity: Entity, events: WorldEvent[])
   const delegate = threat.relinquished && entity.animal && !entity.animal.episode;
   if (threat.mode !== 'return' || delegate) {
     stopAction(world, entity);
+    if (threat.policy.activation) threat.repathAt = 0;
     threat.mode = 'return';
     delete threat.targetId;
     delete threat.targetLife;
@@ -127,6 +128,9 @@ export function noteTerritorialInjury(
   const threat = entity.threat;
   if (!threat || damage <= 0 || !entity.actor?.alive || entity.actor.controller !== 'native')
     return;
+  // Dynamic feeding territories use the acquired contact alarm, which owns
+  // their interruption and escape. The fixed encounter retains its policy.
+  if (threat.policy.activation) return;
   if (
     threat.policy.relinquishHealthFraction !== undefined &&
     entity.actor.health <= entity.actor.body!.maxHealth * threat.policy.relinquishHealthFraction
@@ -158,6 +162,7 @@ export function territorialReviewDue(world: WorldState, entity: Entity): boolean
   return (
     !!threat &&
     entity.actor?.controller === 'native' &&
+    !(threat.policy.activation && entity.animal?.episode) &&
     (world.simTime >= threat.reviewAt ||
       (['pursuit', 'search'].includes(threat.mode) &&
         threat.policy.pursuitMetres !== undefined &&
@@ -174,8 +179,7 @@ function awaitingActivation(entity: Entity): boolean {
   return (
     !!entity.threat?.policy.activation &&
     entity.threat.mode === 'idle' &&
-    !(entity.actor?.action?.type === 'feed' && entity.actor.action.stage === 'working') &&
-    !(entity.animal?.foraging?.mode === 'resting' && !entity.actor?.action)
+    !localTerritorialPlace(entity)
   );
 }
 /** A due review can be a private wake-up when its sole change is scheduling the next
@@ -202,6 +206,8 @@ export function renewQuietTerritorialReview(world: WorldState, entity: Entity): 
     countDomainWork('nativeTerritorialDeadlineReuses');
     return true;
   }
+  const place = localTerritorialPlace(entity);
+  if (place && !sameTerritorialPlace(threat.policy.home, place)) return false;
   if (
     threat.mode !== 'idle' ||
     threat.relinquished ||
@@ -241,6 +247,7 @@ export function nextTerritorialReview(world: WorldState, ids: readonly string[])
       entity.actor.controller !== 'native' ||
       entity.actor.incapacitated ||
       !activelyParticipates(entity) ||
+      (threat.policy.activation && entity.animal?.episode) ||
       (threat.relinquished && threat.mode === 'idle') ||
       threat.reviewAt <= world.simTime
     )
@@ -270,6 +277,8 @@ export function territorialIntention(
     threat.reviewAt = world.simTime + policy.reviewSeconds;
     return null;
   }
+  updateTerritorialPlace(world, entity);
+  const wasIdle = threat.mode === 'idle';
   threat.reviewAt = world.simTime + policy.reviewSeconds;
   recordSemanticChange(world, { kind: 'state', entityId: entity.id, field: 'behavior' });
   if (threat.exhaustedTarget) {
@@ -374,6 +383,8 @@ export function territorialIntention(
       threat.searchUntil = world.simTime + policy.searchSeconds;
     } else if (world.simTime >= threat.searchUntil!) returnToSafety(world, entity, events);
   }
+  if (policy.activation && wasIdle && ['pursuit', 'search'].includes(threat.mode))
+    relinquishForaging(world, entity);
   const destination =
     threat.mode === 'return'
       ? threat.relinquished
@@ -391,6 +402,11 @@ export function territorialIntention(
     threat.mode = 'idle';
     delete threat.episodeUntil;
     threat.detoursSpent = 0;
+    return null;
+  }
+  if (policy.activation && threat.mode === 'return' && threat.repathAt > 0 && !actor.action) {
+    interruptTerritorialPursuit(world, entity);
+    emit(world, events, 'threat-stopped', policy.stopText, entity);
     return null;
   }
   if (actor.action?.type === 'strike') return null;
@@ -446,9 +462,12 @@ export function territorialRefusal(world: WorldState, entity: Entity, events: Wo
   const threat = entity.threat!;
   if (threat.mode !== 'return') returnToSafety(world, entity, events);
   else {
-    stopAction(world, entity);
-    threat.mode = 'idle';
-    threat.relinquished = true;
+    if (threat.policy.activation) interruptTerritorialPursuit(world, entity);
+    else {
+      stopAction(world, entity);
+      threat.mode = 'idle';
+      threat.relinquished = true;
+    }
     emit(world, events, 'threat-stopped', threat.policy.stopText, entity);
   }
 }
@@ -545,17 +564,29 @@ export function interruptTerritorialPursuit(world: WorldState, entity: Entity): 
 }
 /** The selected territorial family may bind its region to a real feeding or
  * resting place. Moving foragers acquire no remote territory or player location. */
+function localTerritorialPlace(entity: Entity): SurfacePoint | null {
+  const threat = entity.threat,
+    action = entity.actor?.action;
+  if (
+    threat?.policy.activation !== 'feeding-or-resting' ||
+    threat.mode !== 'idle' ||
+    entity.animal?.episode
+  )
+    return null;
+  if (
+    !(action?.type === 'feed' && action.stage === 'working') &&
+    !(entity.animal?.foraging?.mode === 'resting' && !action)
+  )
+    return null;
+  return supportedPosition(entity);
+}
+function sameTerritorialPlace(first: SurfacePoint, second: SurfacePoint): boolean {
+  return first.surfaceId === second.surfaceId && distance3D(first, second) === 0;
+}
 export function updateTerritorialPlace(world: WorldState, entity: Entity): void {
   const threat = entity.threat,
-    point = supportedPosition(entity);
-  if (!point || threat?.policy.activation !== 'feeding-or-resting' || threat.mode !== 'idle')
-    return;
-  if (
-    entity.actor?.action?.type !== 'feed' &&
-    !(entity.animal?.foraging?.mode === 'resting' && !entity.actor?.action)
-  )
-    return;
-  if (distance3D(threat.policy.home, point) > 0) {
+    point = localTerritorialPlace(entity);
+  if (threat && point && !sameTerritorialPlace(threat.policy.home, point)) {
     threat.policy.home = { ...point };
     threat.policy.refuge = { ...point };
     recordSemanticChange(world, { kind: 'state', entityId: entity.id, field: 'behavior' });

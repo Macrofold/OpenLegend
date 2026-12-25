@@ -68,22 +68,9 @@ fn eligible(entity: &Entity, law: &Policy) -> bool {
 }
 
 fn awaiting_activation(entity: &Entity, threat: &Threat) -> bool {
-    threat.policy.activation.is_some()
+    threat.needs_feeding_location()
         && threat.progress.mode == Mode::Idle
-        && entity.actor.as_ref().is_none_or(|actor| {
-            !actor
-                .action
-                .as_ref()
-                .is_some_and(|action| action.kind == "feed" && action.stage == "working")
-                && !(actor.action.is_none()
-                    && entity
-                        .animal
-                        .as_ref()
-                        .and_then(|animal| animal.foraging.as_ref())
-                        .is_some_and(|forage| {
-                            forage.mode == crate::native_response::ForagingMode::Resting
-                        }))
-        })
+        && !threat.use_current_place(entity)
 }
 
 fn distance(a: Point, b: Point) -> f64 {
@@ -98,7 +85,7 @@ fn near(entity: &Entity, home: &SurfacePoint, limit: f64) -> bool {
 
 impl Review {
     pub(crate) fn prepare(
-        core: &CoreMutation<'_>,
+        core: &mut CoreMutation<'_>,
         handle: EntityHandle,
         binding: GeometryBinding,
         budget: &ByteBudget,
@@ -112,6 +99,12 @@ impl Review {
         {
             return Ok(None);
         }
+        // A feeding/resting territory is the animal's actual current place.
+        // Escape may have moved it since the last foraging transition. Bind the
+        // place before collecting sight candidates, never during an alarm.
+        core.physical().refresh_territorial_place(handle)?;
+        let physical = &core.state.physical;
+        let (entity, threat) = selected(physical, handle)?;
         let law = &threat.policy;
         let state = &threat.progress;
         let mut work = Self {
@@ -302,8 +295,16 @@ impl Review {
         } else {
             self.choose(physical, entity, threat, &mut next, ranks.as_ref(), budget)?
         };
+        let take_foraging = threat.needs_feeding_location()
+            && threat.progress.mode == Mode::Idle
+            && next.mode.chases();
+        let _actor_storage = budget.reserve(if take_foraging { entity.id.len() } else { 0 })?;
+        let actor = take_foraging.then(|| entity.id.clone());
         core.physical()
             .replace_territorial_progress(self.handle, next, changed)?;
+        if let Some(actor) = actor {
+            super::super::foraging::relinquish(&mut core.physical(), &actor)?;
+        }
         Ok((intention, notice, changed))
     }
 
@@ -454,6 +455,14 @@ impl Review {
                 Some(_) => {}
             }
         }
+        if threat.needs_feeding_location()
+            && next.mode == Mode::Return
+            && threat.progress.mode != Mode::Return
+        {
+            // The local return has not yet issued its terminal move. Keep this
+            // distinction through save/load using the existing route deadline.
+            next.repath_at = 0.0;
+        }
         let destination = match next.mode {
             Mode::Idle => None,
             Mode::Pursuit | Mode::Search => next.last_seen.as_ref(),
@@ -463,7 +472,20 @@ impl Review {
                 &law.home
             }),
         };
-        let action = actor.action.as_ref();
+        // On entry into a local pursuit, apply() retires the existing owned
+        // forage work before dispatching this intention. Select against the
+        // action state that the common admission owner will actually receive.
+        let action = actor.action.as_ref().filter(|action| {
+            !(threat.needs_feeding_location()
+                && threat.progress.mode == Mode::Idle
+                && next.mode.chases()
+                && entity
+                    .animal
+                    .as_ref()
+                    .and_then(|animal| animal.foraging.as_ref())
+                    .and_then(|forage| forage.work.as_ref())
+                    .is_some_and(|work| work.action_id == action.id))
+        });
         let stop_intention = || (stop && action.is_some()).then_some(Intention::Stop);
         let changed =
             next.mode != threat.progress.mode || next.target_id != threat.progress.target_id;
@@ -476,6 +498,16 @@ impl Review {
             next.episode_until = None;
             next.detours_spent = 0;
             return Ok((action.is_some().then_some(Intention::Stop), notice, true));
+        }
+        if threat.needs_feeding_location()
+            && next.mode == Mode::Return
+            && next.repath_at > 0.0
+            && action.is_none()
+        {
+            // The admitted terminal move ended short of its goal (for example,
+            // a body stopped the route). Resume foraging at the supported stop.
+            Threat::stop_pursuit(next);
+            return Ok((None, Some(Notice::Stopped), true));
         }
         if action.is_some_and(|action| action.is_natural_contact()) {
             return Ok((stop_intention(), notice, changed));
@@ -562,11 +594,18 @@ pub(crate) fn refused(
     )?;
     let mut next = threat.progress.clone();
     let notice = if next.mode == Mode::Return {
-        next.mode = Mode::Idle;
-        next.relinquished = true;
+        if threat.needs_feeding_location() {
+            Threat::stop_pursuit(&mut next);
+        } else {
+            next.mode = Mode::Idle;
+            next.relinquished = true;
+        }
         Notice::Stopped
     } else {
         begin_return(&mut next);
+        if threat.needs_feeding_location() {
+            next.repath_at = 0.0;
+        }
         Notice::Withdrew
     };
     core.physical()

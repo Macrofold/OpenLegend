@@ -250,6 +250,8 @@ The optional [motion reference](../../../art-direction/research/ai-asset-prompti
 
 ### Environment and scene packages
 
+For playable landscapes, see the [site and build workflow](../unreal/landscapes.md) for the affected step, including edits to generators, presets and converters.
+
 1. Choose the requested representation: layered background, modular kit, assembled scene or
    lighting setup. Reuse the corresponding image/model/material recipes instead of rebuilding
    every place as a complete 3D scene.

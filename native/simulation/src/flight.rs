@@ -263,10 +263,12 @@ pub(crate) fn validate_flyers(
         .values()
         .flat_map(|route| &route.points)
         .any(|point| {
-            point
-                .landing_surface_id
-                .as_ref()
-                .is_some_and(|id| !surfaces.iter().any(|surface| &surface.id == id))
+            point.landing_surface_id.as_ref().is_some_and(|id| {
+                !surfaces.iter().any(|surface| {
+                    &surface.id == id
+                        && surface.contains_xz(point.position.x, point.position.z, epsilon)
+                })
+            })
         })
     {
         return Err(InstallError::CurrentFormat);
@@ -328,6 +330,14 @@ pub(crate) fn validate_flyers(
             }
             continue;
         };
+        // A named terrain half cannot support an anchor on the far side
+        // of its diagonal. Generated solid tops have no authored surface.
+        if let Some(id) = support_surface_id
+            && let Some(surface) = surfaces.iter().find(|surface| &surface.id == id)
+            && !surface.contains_xz(position.x, position.z, epsilon)
+        {
+            return Err(InstallError::CurrentFormat);
+        }
         if flight.is_none() && fall.is_none() {
             if support_surface_id.is_none() {
                 return Err(InstallError::CurrentFormat);

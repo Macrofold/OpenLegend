@@ -1,9 +1,11 @@
 //! Base's diet selection for witnessed ground food. The physical owners
 //! supply exposed stock and run the accepted feeding action.
 use crate::host::retained_size::heap_record;
-use crate::native_response::{AnchorFood, EmptyFoodSource, FoodSourceKind, ForagingContinuation};
+use crate::native_response::{
+    AnchorFood, EmptyFoodSource, FoodSourceKind, ForagingContinuation, ForagingMode,
+};
 use crate::spatial::distance;
-use crate::state::{Point, Resource, SurfacePoint};
+use crate::state::{Entity, Point, Resource, SurfacePoint};
 use crate::values::{DefinitionPin, deserialize_safe_integer, is_safe_record_id};
 use indexmap::IndexMap;
 use serde::Deserialize;
@@ -130,6 +132,41 @@ pub(crate) struct InstalledForagingProfile {
     pub profile: ResourceForagingProfile,
 }
 
+/// A routine destination denotes an area around a familiar point, using the
+/// same reach as arrival. An observation on another support does not occupy it.
+#[derive(Default)]
+pub(crate) struct OccupiedRoutinePlaces {
+    home: bool,
+    anchors: [bool; 4],
+}
+
+impl OccupiedRoutinePlaces {
+    pub(crate) fn mark_occupied(
+        &mut self,
+        state: &ForagingContinuation,
+        subject: &Entity,
+        reach: f64,
+    ) {
+        let Some((position, support)) = subject
+            .world_support()
+            .filter(|_| subject.actor.is_some() && subject.actively_participates())
+        else {
+            return;
+        };
+        let occupies = |point: &SurfacePoint| {
+            point.surface_id == support && distance(position, point.point()) <= reach
+        };
+        self.home |= occupies(&state.home);
+        for (occupied, point) in self.anchors.iter_mut().zip(&state.anchors) {
+            *occupied |= occupies(point);
+        }
+    }
+
+    pub(crate) fn any(&self) -> bool {
+        self.home || self.anchors.into_iter().any(|occupied| occupied)
+    }
+}
+
 /// This data can outlive the buffers and comparison input used to verify the
 /// authored rows. The retained installed definition owner funds its backing.
 #[derive(Default)]
@@ -197,12 +234,19 @@ impl ResourceForagingProfile {
         hungry: bool,
         night: bool,
         reach: f64,
+        occupied: &OccupiedRoutinePlaces,
     ) -> [Option<&'a SurfacePoint>; 4] {
         let mut result = [None; 4];
+        let failed = state
+            .destination
+            .as_ref()
+            .filter(|_| state.mode == ForagingMode::Blocked);
+        let home = (!occupied.home
+            && failed != Some(&state.home)
+            && distance(position, state.home.point()) > reach)
+            .then_some(&state.home);
         if !hungry && !night && self.routine.idle_at_home_when_fed_in_daylight {
-            if distance(position, state.home.point()) > reach {
-                result[0] = Some(&state.home);
-            }
+            result[0] = home;
             return result;
         }
         let at_food = |index| {
@@ -212,17 +256,29 @@ impl ResourceForagingProfile {
                 .flatten()
                 .any(|last| last.anchor == index && self.diet_rank(&last.food.id).is_some())
         };
-        let eligible = state
-            .anchors
-            .iter()
-            .enumerate()
-            .filter(|(_, point)| distance(position, point.point()) > reach);
+        // A failed trip can be reconsidered after a normal rest. An animal
+        // nearby does not mean the food remembered there is gone.
+        let eligible = state.anchors.iter().enumerate().filter(|(index, point)| {
+            Some(*point) != failed
+                && distance(position, point.point()) > reach
+                && (!occupied.anchors[*index] || hungry && at_food(*index as u64))
+        });
         let prefer_food = eligible.clone().any(|(index, _)| at_food(index as u64));
+        let eligible = eligible.filter(|(index, _)| !prefer_food || at_food(*index as u64));
+        let has_space = eligible.clone().any(|(index, _)| !occupied.anchors[index]);
         for (slot, (_, point)) in result
             .iter_mut()
-            .zip(eligible.filter(|(index, _)| !prefer_food || at_food(*index as u64)))
+            .zip(eligible.filter(|(index, _)| !has_space || !occupied.anchors[*index]))
         {
             *slot = Some(point);
+        }
+        // A second pasture can lie behind the same obstruction. If there is
+        // no other known meal, let home take the blocked anchor's slot.
+        if hungry && !prefer_food && failed.is_some_and(|point| state.anchors.contains(point))
+            && !state.anchors.contains(&state.home)
+            && let Some(slot) = result.iter_mut().find(|slot| slot.is_none())
+        {
+            *slot = home;
         }
         result
     }
@@ -291,7 +347,7 @@ pub(crate) fn perceive_food<'a>(
     reach: f64,
     pursue: bool,
     ranks: &crate::language::CollationRanks,
-) -> Result<Option<(&'a str, Option<&'a str>)>, crate::execution::ExecutionError> {
+) -> Result<Option<(&'a str, Option<&'a str>, Point)>, crate::execution::ExecutionError> {
     use crate::execution::ExecutionError;
     let mut observations = next.anchor_food.take().unwrap_or_default();
     observations.retain(|prior| seen.iter().all(|seen| seen.id != prior.source_id));
@@ -358,22 +414,32 @@ pub(crate) fn perceive_food<'a>(
         }
         if pursue {
             let separation = distance(origin, *position);
+            // A visible meal can still be blocked by bodies on the approach.
+            // Keep the sighting, but give another site a turn before retrying.
+            if separation > reach
+                && next.mode == ForagingMode::Blocked
+                && next.destination.as_ref().is_some_and(|failed| {
+                    distance(failed.point(), *position) <= reach
+                })
+            {
+                continue;
+            }
             let replace = match chosen {
                 None => true,
-                Some((_, _, previous, _)) if rank != previous => rank < previous,
-                Some((_, _, _, previous)) if separation != previous => separation < previous,
-                Some((prior, _, _, _)) => ranks
+                Some((_, previous, _)) if rank != previous => rank < previous,
+                Some((_, _, previous)) if separation != previous => separation < previous,
+                Some(((prior, _, _), _, _)) => ranks
                     .compare(id, prior)
                     .map_err(|_| ExecutionError::Invariant)?
                     .is_lt(),
             };
             if replace {
-                chosen = Some((*id, *item_id, rank, separation));
+                chosen = Some(((*id, *item_id, *position), rank, separation));
             }
         }
     }
     next.anchor_food = (!observations.is_empty()).then_some(observations);
-    Ok(chosen.map(|(id, item_id, _, _)| (id, item_id)))
+    Ok(chosen.map(|(meal, _, _)| meal))
 }
 
 heap_record!(ResourceForagingProfile {

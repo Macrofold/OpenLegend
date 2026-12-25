@@ -3,6 +3,7 @@ import {
   PANEL_TRIANGLES,
   spatialBlockers,
   surfaceHeight,
+  surfacePolygon,
   type SpatialMap,
 } from '@open-legend/spatial';
 
@@ -65,7 +66,17 @@ export function navigationTriangles(map: SpatialMap) {
           else if (run !== undefined) {
             const x0 = Math.max(s.minX, run - 0.5),
               x1 = Math.min(s.maxX, x - 0.5);
-            if (x0 < x1 && z0 < z1) slab(x0, x1, z0, z1, (x, z) => surfaceHeight(s, x, z));
+            if (x0 < x1 && z0 < z1) {
+              if (s.terrainHalf) {
+                const polygon = surfacePolygon(s, x0, x1, z0, z1);
+                if (polygon.length >= 3) {
+                  const n = positions.length / 3;
+                  for (const p of polygon) positions.push(p.x, p.y, p.z);
+                  // Reverse XZ winding for an upward-facing Recast fan.
+                  for (let i = 1; i + 1 < polygon.length; i++) indices.push(n, n + i + 1, n + i);
+                }
+              } else slab(x0, x1, z0, z1, (x, z) => surfaceHeight(s, x, z));
+            }
             run = undefined;
           }
         }

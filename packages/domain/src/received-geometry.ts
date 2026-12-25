@@ -185,8 +185,13 @@ function boundsOf(points: readonly Position[]): Bounds3 {
     },
   };
 }
+function triangular(feature: PhysicalFeature): boolean {
+  const [, , c, d] = feature.vertices;
+  return c.x === d.x && c.y === d.y && c.z === d.z;
+}
 function featurePoint(feature: PhysicalFeature, u: number, v: number): Position {
   const [a, b, c, d] = feature.vertices;
+  if (v === 1 && triangular(feature)) return { ...c };
   return {
     x: a.x * (1 - u) * (1 - v) + b.x * u * (1 - v) + c.x * u * v + d.x * (1 - u) * v,
     y: a.y * (1 - u) * (1 - v) + b.y * u * (1 - v) + c.y * u * v + d.y * (1 - u) * v,
@@ -231,8 +236,13 @@ function shadowPartition(
       },
       du = dot(projected, u),
       dv = dot(projected, v),
-      pu = (du * vv - dv * uv) / det,
       pv = (dv * uu - du * uv) / det;
+    let pu = (du * vv - dv * uv) / det;
+    if (triangular(feature)) {
+      // The projected u interval becomes unbounded across the apex.
+      if (pv >= 1 - epsilon) return;
+      pu /= 1 - pv;
+    }
     lowU = Math.min(lowU, pu);
     highU = Math.max(highU, pu);
     lowV = Math.min(lowV, pv);
@@ -284,9 +294,47 @@ function localExtent(feature: PhysicalFeature, anchor: Position, metres: number)
     vv = dot(v, v),
     uv = dot(u, v),
     determinant = uu * vv - uv * uv;
-  const [u0, u1] = tile((dot(delta, u) * vv - dot(delta, v) * uv) / determinant, uLength),
-    [v0, v1] = tile((dot(delta, v) * uu - dot(delta, u) * uv) / determinant, vLength);
+  // A thin clipped corner can lose its determinant to rounding.
+  // Fall back to ordinary bounded visibility subdivision.
+  if (determinant <= 0) return { featureId: feature.id, u0: 0, u1: 1, v0: 0, v1: 1 };
+  const pu = (dot(delta, u) * vv - dot(delta, v) * uv) / determinant,
+    pv = (dot(delta, v) * uu - dot(delta, u) * uv) / determinant;
+  // A triangle repeats its apex, so the affine coordinates are (u * (1 - v), v).
+  const triangle = triangular(feature);
+  const [u0, u1] = tile(triangle ? (pv < 1 ? pu / (1 - pv) : 0) : pu, uLength),
+    [v0, v1] = tile(pv, triangle ? Math.max(vLength, distance3D(b, d)) : vLength);
   return { featureId: feature.id, u0, u1, v0, v1 };
+}
+function boundaryEdge(
+  near: ObservedSurfacePatch,
+  far: ObservedSurfacePatch,
+): [Position, Position] | undefined {
+  // A triangle's bounding box can touch the near edge over empty space.
+  // Require collinear projected segments of the certified patches.
+  for (const [i, a] of near.vertices.entries()) {
+    if (near.edges[i] !== 'physical-boundary') continue;
+    const b = near.vertices[(i + 1) % 4]!;
+    const axis = Math.abs(a.x - b.x) >= Math.abs(a.z - b.z) ? 'x' : 'z',
+      other = axis === 'x' ? 'z' : 'x',
+      span = b[axis] - a[axis];
+    if (Math.abs(span) <= epsilon) continue;
+    const collinear = (p: Position) => {
+      const t = (p[axis] - a[axis]) / span;
+      return Math.abs(a[other] + (b[other] - a[other]) * t - p[other]) <= epsilon;
+    };
+    for (const [j, c] of far.vertices.entries()) {
+      const d = far.vertices[(j + 1) % 4]!;
+      if (!collinear(c) || !collinear(d)) continue;
+      const low = Math.max(Math.min(a[axis], b[axis]), Math.min(c[axis], d[axis])),
+        high = Math.min(Math.max(a[axis], b[axis]), Math.max(c[axis], d[axis]));
+      if (high - low <= epsilon) continue;
+      const at = (n: number) => {
+        const t = (n - a[axis]) / span;
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+      };
+      return [at(low), at(high)];
+    }
+  }
 }
 function splitExtent(
   value: FeatureExtent,
@@ -663,7 +711,10 @@ function refreshGeometry(
         break;
       }
       if (distanceBounds(feature.bounds, point) > radius) continue;
+      // A triangular fragment's box can contain an uncovered anchor.
+      // Let enqueue deduplicate the exact extent instead.
       if (
+        !triangular(feature) &&
         held.some(
           (fragment) =>
             fragment.featureId === feature.id &&
@@ -750,6 +801,8 @@ function refreshGeometry(
       }
       continue;
     }
+    const edge = (i: number, outer: boolean) =>
+      outer && entry.feature.physicalEdges[i] ? 'physical-boundary' : 'coverage-limit';
     certified.push({
       ...entry,
       patch: {
@@ -757,10 +810,10 @@ function refreshGeometry(
         normal: entry.feature.normal,
         errorRadius: policy.errorMetres,
         edges: [
-          entry.extent.v0 === 0 ? 'physical-boundary' : 'coverage-limit',
-          entry.extent.u1 === 1 ? 'physical-boundary' : 'coverage-limit',
-          entry.extent.v1 === 1 ? 'physical-boundary' : 'coverage-limit',
-          entry.extent.u0 === 0 ? 'physical-boundary' : 'coverage-limit',
+          edge(0, entry.extent.v0 === 0),
+          edge(1, entry.extent.u1 === 1),
+          edge(2, entry.extent.v1 === 1),
+          edge(3, entry.extent.u0 === 0),
         ],
         frame: input.frame,
       },
@@ -828,29 +881,7 @@ function refreshGeometry(
       }
       state.visited++;
       if (near.feature.sourceId === far.feature.sourceId) continue;
-      const fb = far.bounds;
-      let edge: [Position, Position] | undefined;
-      for (let i = 0; i < 4; i++) {
-        if (near.patch.edges[i] !== 'physical-boundary') continue;
-        const a = near.patch.vertices[i]!,
-          b = near.patch.vertices[(i + 1) % 4]!;
-        const axis = Math.abs(a.x - b.x) > epsilon ? 'x' : 'z',
-          other = axis === 'x' ? 'z' : 'x';
-        if (
-          Math.abs(a[other] - fb.min[other]) > epsilon &&
-          Math.abs(a[other] - fb.max[other]) > epsilon
-        )
-          continue;
-        const low = Math.max(Math.min(a[axis], b[axis]), fb.min[axis]),
-          high = Math.min(Math.max(a[axis], b[axis]), fb.max[axis]);
-        if (high - low <= epsilon) continue;
-        const at = (n: number) => {
-          const t = (n - a[axis]) / (b[axis] - a[axis]);
-          return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
-        };
-        edge = [at(low), at(high)];
-        break;
-      }
+      const edge = boundaryEdge(near.patch, far.patch);
       if (!edge) continue;
       const farHeight = (point: Position) => {
         const p = far.patch.vertices[0],

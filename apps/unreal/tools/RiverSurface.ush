@@ -1,0 +1,81 @@
+// World-space metres. The authored current runs along the first map texture
+// coordinate. The signed depth is interpolated from the matching bed triangles.
+float3 n = normalize(Parameters.TangentToWorld[2]);
+float3 p = coord.xyz * .01;
+float t = seconds * RippleMotion + RippleOffset;
+float depth = max(0, channel.x);
+float shoal = 1 - smoothstep(.05, .29, depth);
+float speed = length(course.xy);
+float current = saturate(speed);
+float broken = saturate(speed - 1.);
+float2 direction = course.xy / max(1., speed);
+float crossing = saturate(channel.y) * current;
+float still = saturate(-channel.y);
+float riffle = saturate(crossing * (.48 + .52 * (1 - shoal)) + broken);
+float2 q = p.xy;
+float2 dx = ddx(q), dy = ddy(q);
+float2 eddy = Texture2DSample(grain, grainSampler, q / 2.8).rg - .5;
+// Two phase-shifted samples move downstream, blending out before stretching
+// can shear the fast middle of the stream away from slower water by the bank.
+float phase = frac(t * .27);
+float other = frac(phase + .5);
+float2 drift = direction * float2(.61, .26) * (1 - shoal * .56 + crossing * .27);
+drift.y += eddy.y * .23 * current;
+float2 st = q * float2(.77,.32) + .046 * eddy;
+float2 du = dx * float2(.77,.32), dv = dy * float2(.77,.32);
+float3 rolls = lerp(Texture2DSampleGrad(grain, grainSampler, st - phase * drift, du, dv).rgb,
+    Texture2DSampleGrad(grain, grainSampler, st - other * drift + .31, du, dv).rgb, abs(phase * 2 - 1));
+float3 capillary = Texture2DSample(grain, grainSampler, q.yx * float2(.53,1.52) + float2(.019,-.231)*t).rgb;
+float2 waves = (rolls.rg - .5) * float2(.23,.119) + (capillary.gr - .5) * float2(.112,.076);
+// At a grazing angle the small normal atlas averages to grey. Bend the
+// larger waves independently over moving patches of open and sheltered water.
+// A single train at fixed spacing made a regular grid across the wide reach.
+float2 wind = float2(.027,-.041) * t;
+float patchA = Texture2DSample(grain,grainSampler,q / 4.7 - wind).b - .5;
+float patchB = Texture2DSample(grain,grainSampler,q.yx / 3.2 + wind * .76).b - .5;
+float shelter = smoothstep(-.17,.24,patchA + patchB * .64);
+float3 angles = float3(dot(q,float2(23.7,5.1)), dot(q,float2(39.1,-17.2)),dot(q,float2(-8.4,27.8)));
+angles += float3(11.2 * patchA + 4.6 * patchB, -14.1 * patchB + 4.9 * capillary.b,
+                 9.7 * patchB + 7.6 * rolls.b);
+float3 keep = 1 - smoothstep(1.05,3.1,fwidth(angles));
+float3 swell = cos(angles - t * float3(4.51,6.23,2.07)) * keep;
+waves = waves * 1.57 + float2(.029*swell.x + .019*swell.y, .021*swell.z - .012*swell.y);
+waves *= (.61 + .65 * shelter) * (.56 + current * (.37 + riffle * .57)) * (1 - .34 * shoal);
+// Shallow gravel noses catch the reflected sky in short, transverse
+// crests. Keep the filtered wavelengths and the quiet water between them.
+float gravelBreak = crossing * broken;
+waves += direction * (gravelBreak * (.16 * swell.x + .08 * swell.y));
+waves *= 1 + still * (.42 + .38 * shelter);
+float2 delta = q - StepAt.xy;
+float radius = length(delta);
+float age = max(0., t - StepTime);
+float wake = (1 - smoothstep(.15,1.2,age)) * (1 - smoothstep(.16,.92,radius))
+    * (1 - smoothstep(.08,.28,abs(p.z - StepAt.z)));
+waves += delta / max(.045, radius) * sin(radius * 42 - t * 15) * (.066 * wake);
+WaterNormal = normalize(n + float3(waves,0));
+// The first centimetres of water catch on individual gravel noses. Antialias
+// at distance and keep the strand broken instead of outlining a still pool.
+float scud = Texture2DSample(grain, grainSampler, q * float2(.85,.28) - direction * float2(.163,.054)*t).b;
+float crest = saturate(.5 + .32 * swell.x + .18 * swell.y);
+float lace = smoothstep(.64,.82,rolls.b * .42 + capillary.b * .15 + scud * .26 + crest * .17);
+float shoreline = (1 - smoothstep(.008, .037 + .42 * fwidth(depth), depth))
+    * smoothstep(.52, .78, scud * .58 + capillary.b * .23 + rolls.b * .19);
+float disrupted = broken * smoothstep(.40,.78,scud * .53 + crest * .47);
+float foam = max(lace * saturate(current * (.30 * riffle + .08 * crest) + .67 * wake), .61 * disrupted);
+foam = max(foam, shoreline * current * (.16 + .32 * broken) * (1 - .64 * crossing));
+WaterRoughness = .073 + .036 * riffle + .046 * scud + .033 * shoal + foam * .24;
+WaterRoughness -= .043 * still + .07 * gravelBreak * crest;
+SurfaceShare = .020 + .048 * shoreline * (1 - .74 * crossing) + foam * .66;
+// Focused sunlight loses contrast down the water column. Keep the effect in
+// the thin sheet over the bar and on submerged shelves, away from midstream.
+float glints = saturate(1 - abs(rolls.b + .12 * (swell.x - swell.z) - .51) * 9.)
+    * saturate((capillary.b - .35) * 3.);
+float focus = smoothstep(.006,.059,depth) * (1 - smoothstep(.12,.40,depth));
+// Fine sediment clouds the margins of the shallow sheet. Use the same
+// broken gravel outline as the bed, including over submerged stone meshes.
+// The deepest channel already gets its attenuation from the water volume.
+float fines = current * smoothstep(.025, .074, depth) * (1 - smoothstep(.14, .44, depth));
+float clearRun = smoothstep(.08, .97, crossing + .52 * eddy.y * crossing);
+BedLight = (1 - .22 * fines * (1 - clearRun)) *
+    (1 + WaterDaylight * (.035 + (.25 + .23 * still) * focus + .09 * crossing) * glints);
+return lerp(float3(.014,.027,.025),float3(.69,.76,.73),foam);

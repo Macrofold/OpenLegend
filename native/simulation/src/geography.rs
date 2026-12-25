@@ -99,16 +99,11 @@ impl MapPolicy {
     /// Public opening geography can be read, pointed at or described by
     /// the same key. A key never grants access to changed physical contents.
     pub(crate) fn covers(&self, map: &GeometryMap, key: &PlotKey) -> bool {
-        let [x0, z0, x1, z1] = self.extent(map, key);
-        x0 < x1
-            && z0 < z1
-            && map.spatial.surfaces.iter().any(|s| {
-                s.level_id == key.level
-                    && s.min_x < x1
-                    && s.max_x > x0
-                    && s.min_z < z1
-                    && s.max_z > z0
-            })
+        let rect = self.extent(map, key);
+        map.spatial
+            .surfaces
+            .iter()
+            .any(|s| s.level_id == key.level && s.overlap_corner(rect).is_some())
     }
     pub(crate) fn extent(&self, map: &GeometryMap, key: &PlotKey) -> [f64; 4] {
         let [x, right] = self.span(key.x, map.width);

@@ -156,7 +156,7 @@ void AOpenLegendScene::ApplyCombatAnimation(FContact& Contact)
         RefreshCombatMounts(Art, false);
         if (Art.FittedPhase)
         {
-            auto* OrdinaryClip = Art.bMoving ? Art.Run.Get() : Art.Idle.Get();
+            auto* OrdinaryClip = Art.bMoving ? Art.TravelClip() : Art.Idle.Get();
             const bool bSameClip = OrdinaryClip && OrdinaryClip == Art.FittedClip.Get();
             Art.FittedPhase.Reset();
             Art.FittedClip.Reset();
@@ -166,7 +166,7 @@ void AOpenLegendScene::ApplyCombatAnimation(FContact& Contact)
                 // existing gait can keep playing from its displayed phase.
                 for (const auto& Part : Art.Parts)
                     if (auto* Mesh = Cast<USkeletalMeshComponent>(Part.Get()))
-                        if (auto* Node = Mesh->GetSingleNodeInstance()) Node->SetPlaying(!Art.bGaitHeld);
+                        if (auto* Node = Mesh->GetSingleNodeInstance()) Node->SetPlaying(Art.PlaysFreely());
             }
             else AnimateBody(Art, Art.bMoving, Art.bGaitHeld, true);
         }
@@ -191,10 +191,48 @@ void AOpenLegendScene::ApplyCombatAnimation(FContact& Contact)
     RefreshCombatMounts(Art, Pose.bGuard, Pose.StrikeAttachment);
 }
 
+// A visible action can drive an unfitted rig. Never submit this pose for exact picking
+// or advance it beyond the phase that the observer actually received.
+void AOpenLegendScene::UpdateStrike(FBodyArt& Art, const FObject& Source)
+{
+    if (Art.bLying || !Art.Model || !Art.Model->FitDigest.IsEmpty()) return;
+    const auto Action = Object(Source, TEXT("actionAnimation"));
+    const FString Stage = String(Action, TEXT("phase"));
+    double Progress;
+    TOptional<double> Phase;
+    if (Number(Action, TEXT("progress"), Progress))
+    {
+        // An unfitted strike resolves instantly between windup and recovery. Put
+        // full extension at that boundary so its 40–60% sweep is still visible.
+        if (Stage == TEXT("windup"))
+            Phase = Progress < 0.9 ? 0.4 * Progress / 0.9 : 0.4 + (Progress - 0.9);
+        else if (Stage == TEXT("recovery") && !Art.bMoving)
+            Phase = Progress < 0.05 ? 0.5 + 2. * Progress : 0.6 + 0.4 * (Progress - 0.05) / 0.95;
+    }
+    if (Phase == Art.StrikePhase) return;
+    const bool bStart = !Art.StrikePhase;
+    Art.StrikePhase = Phase;
+    if (!Phase)
+    {
+        AnimateBody(Art, Art.bMoving, Art.bGaitHeld, true);
+        return;
+    }
+    SeekBodyClip(Art, Art.Strike.Get(), bStart, false, *Phase);
+}
+
 void AOpenLegendScene::ApplyFittedAnimation(FBodyArt& Art, UAnimSequenceBase* Clip, bool bLooping, double Phase)
 {
     const bool bNewClip = Art.FittedClip.Get() != Clip;
     if (!bNewClip && Art.FittedPhase && *Art.FittedPhase == Phase) return;
+    if (SeekBodyClip(Art, Clip, bNewClip, bLooping, Phase))
+    {
+        Art.FittedClip = Clip;
+        Art.FittedPhase = Phase;
+    }
+}
+
+bool AOpenLegendScene::SeekBodyClip(FBodyArt& Art, UAnimationAsset* Clip, bool bNewClip, bool bLooping, double Phase)
+{
     const double Normalized = bLooping ? Phase - FMath::FloorToDouble(Phase) : FMath::Clamp(Phase, 0.0, 1.0);
     bool bDriven = false;
     for (const auto& Part : Art.Parts)
@@ -211,11 +249,7 @@ void AOpenLegendScene::ApplyFittedAnimation(FBodyArt& Art, UAnimSequenceBase* Cl
             }
         }
     }
-    if (bDriven)
-    {
-        Art.FittedClip = Clip;
-        Art.FittedPhase = Phase;
-    }
+    return bDriven;
 }
 
 TOptional<AOpenLegendScene::FCombatPick> AOpenLegendScene::PickFittedCombat(const FVector& Start,

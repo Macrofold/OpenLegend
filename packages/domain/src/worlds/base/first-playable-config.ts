@@ -88,6 +88,7 @@ export interface PreparedBaseMaterialWorld {
   socialOfferPolicy: import('../../social-offer-policy.js').SocialOfferPolicy;
   people: import('./people-config.js').BasePeopleConfiguration;
   opening: BaseOpeningGeometry;
+  landscape?: 'ridge';
   items: Array<{ revision: number; definition: ItemDefinition }>;
   sources: BaseResourceSource[];
   methods: AuthoredManufactureMethod[];

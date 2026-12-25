@@ -2,6 +2,7 @@ import R from '@dimforge/rapier3d-compat';
 import { installBodySweep, type CollisionSolid, type RoundVolume } from './body-query.js';
 import { MOVEMENT, type WorldPoint } from './types.js';
 import { panelGeometry } from './finite-panel.js';
+import { surfacePolygon } from './geometry.js';
 
 const rotation = { x: 0, y: 0, z: 0, w: 1 };
 const zero = { x: 0, y: 0, z: 0 };
@@ -43,14 +44,12 @@ function solidShape(solid: CollisionSolid) {
       ),
       position,
     };
-  } else if (s && (s.slopeX || s.slopeZ)) {
+  } else if (s && (s.slopeX || s.slopeZ || s.terrainHalf)) {
     const vertices: number[] = [];
-    for (const x of [s.minX, s.maxX])
-      for (const z of [s.minZ, s.maxZ]) {
-        const y = s.y + (x - s.minX) * s.slopeX + (z - s.minZ) * s.slopeZ;
-        for (const h of [y, s.solidBase ?? y - s.thickness])
-          vertices.push(x - position.x, h - position.y, z - position.z);
-      }
+    for (const { x, y, z } of surfacePolygon(s)) {
+      for (const h of [y, s.solidBase ?? y - s.thickness])
+        vertices.push(x - position.x, h - position.y, z - position.z);
+    }
     entry = { shape: new R.ConvexPolyhedron(new Float32Array(vertices)), position };
   } else
     entry = {
