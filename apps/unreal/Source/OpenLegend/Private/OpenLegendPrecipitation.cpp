@@ -104,13 +104,12 @@ FOpenLegendWatched::FOpenLegendWatched(const UWorld& World, const FOpenLegendWea
     const FVector Look = Frame.Gaze.Vector();
     // A level gaze may meet nothing for a kilometre. What matters is then the land close by.
     const double Farthest = Look.Z < -.3 ? 12000. : 1200.;
-    FHitResult Hit;
-    // This channel stops at ground, roofs and trunks, and passes people and leaves.
-    Distance = World.LineTraceSingleByChannel(Hit, Frame.Eye, Frame.Eye + Look * Farthest, ECC_Camera)
-        ? FMath::Max(100., double(Hit.Distance)) : Farthest;
+    // Where the gaze meets the level the player stands on. Not a collision trace: one that
+    // misses the ground puts all the rain far below the land, where nobody can see it.
+    const double Above = Frame.Eye.Z - Frame.Place.Z;
+    Distance = Look.Z < 0. && Above > 0. ? FMath::Clamp(Above / -Look.Z, 100., Farthest) : Farthest;
     Ground = Frame.Eye + Look * Distance;
-    if (World.LineTraceSingleByChannel(Hit, Ground + FVector(0., 0., 60.), Ground - FVector(0., 0., 4000.), ECC_Camera))
-        Ground = Hit.ImpactPoint;
+    Ground.Z = Frame.Place.Z;
     HalfHeight = .41 * Distance;
     if (const auto* Player = World.GetFirstPlayerController(); Player && Player->PlayerCameraManager)
     {

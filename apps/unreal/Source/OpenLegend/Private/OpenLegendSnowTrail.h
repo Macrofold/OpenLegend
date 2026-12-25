@@ -28,7 +28,7 @@ public:
     virtual void BeginPlay() override;
     // Someone drawn stands at Foot after moving. Snow is the depth in centimetres.
     void Stepped(const FVector& Foot, float RadiusCentimetres, float Snow);
-    void Show(const FOpenLegendWeatherFrame& Frame, const FVector& Place);
+    void Show(const FOpenLegendWeatherFrame& Frame);
     void Forget();
 
     // Value for TrailArea. A is 0 while no track lies.

@@ -20,8 +20,11 @@ namespace OpenLegendBolts
     constexpr float SoftPeak = .12f;
     constexpr double LimitSeconds = 1.05;
     constexpr int32 LimitStarts = 2;
-    // Longer than this between two frames and the clock has jumped, not run.
+    // Further ahead than this between two frames and the clock has jumped, not run.
     constexpr double LongestStep = 1.5;
+    // Set back further than this, an earlier moment was loaded. A server that runs behind
+    // sets the clock back by a few seconds, and its last strike must not play again.
+    constexpr double EarlierMoment = 20.;
     constexpr float SparkSeconds = 2.2f;
     // Smoke for a game hour and a half, which is ninety real seconds.
     constexpr double SmokeGameSeconds = 5400.;
@@ -167,13 +170,13 @@ void UOpenLegendLightning::Notice(const FOpenLegendWeatherFrame& Frame, const TA
 {
     using namespace OpenLegendBolts;
     const double Now = Frame.GameSeconds, Before = Clock;
-    // Real seconds the displayed clock moved. Small corrections either way are ordinary.
+    // Real seconds the displayed clock moved.
     const double Step = Frame.GameRate > 0. ? (Now - Before) / Frame.GameRate : 0.;
-    const bool bRunning = bStarted && Frame.GameRate > 0. && FMath::Abs(Step) < LongestStep;
+    const bool bEarlier = Step < -EarlierMoment;
+    const bool bRunning = bStarted && Frame.GameRate > 0. && !bEarlier && Step < LongestStep;
     Clock = Now;
     bStarted = true;
-    if (Step < -LongestStep)
-        // An earlier moment was loaded. Its storm is still to come.
+    if (bEarlier) // Its storm is still to come.
         for (auto It = Passed.CreateIterator(); It; ++It)
             if (It.Value() > Now) It.RemoveCurrent();
     for (auto It = Passed.CreateIterator(); It; ++It)

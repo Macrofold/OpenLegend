@@ -254,8 +254,10 @@ void UOpenLegendWeather::Forget()
     Easing = 0.f;
     RoofedTarget = UntilRoof = 0.f;
     const float Daylight = Frame.Daylight;
+    const FVector Place = Frame.Place;
     Frame = FOpenLegendWeatherFrame();
     Frame.Daylight = Daylight;
+    Frame.Place = Place;
     if (!Falling) return;
     Trail->Forget();
     Shelter->Redraw({}, FBox2D(ForceInit));
@@ -287,7 +289,7 @@ FVector UOpenLegendWeather::FlashToward() const
     if (!Newest) return FVector::UpVector;
     // The bright channel hangs well above the struck treetop, so shadows stay on the ground.
     if (Newest->bStrike)
-        return (Newest->Foot + FVector(0., 0., 100. * Newest->HeightMetres + 1800.) - Place)
+        return (Newest->Foot + FVector(0., 0., 100. * Newest->HeightMetres + 1800.) - Frame.Place)
             .GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
     // Later strokes of one flash start from other parts of the cloud, so its shadows shift.
     const double Age = Frame.GameRate > 0. ? (Frame.GameSeconds - Newest->At) / Frame.GameRate : 0.;
@@ -342,7 +344,7 @@ void UOpenLegendWeather::MeasureRoof(float RealSeconds)
     if (UntilRoof <= 0.f)
     {
         UntilRoof = .3f;
-        RoofedTarget = RoofOver(Place);
+        RoofedTarget = RoofOver(Frame.Place);
         Frame.Quality = Scalability::GetEffectsQualityDirect(true);
         Frame.bCalm = IsGlassMotionReduced();
         Frame.bSoftFlashes = OpenLegendSoftFlashes();
@@ -370,7 +372,7 @@ void UOpenLegendWeather::TickComponent(float Delta, ELevelTick Kind, FActorCompo
     // Shaders rebuild last frame's gust from exactly this speed. Keep it 100 times the wind.
     Travel += Frame.WindToward * (100. * Air.WindMetres * Step);
     Travel = FVector2D(WrapEvery(Travel.X, OpenLegendGustPeriod), WrapEvery(Travel.Y, OpenLegendGustPeriod));
-    Frame.Gusting = OpenLegendGust(FVector2D(Place), Travel);
+    Frame.Gusting = OpenLegendGust(FVector2D(Frame.Place), Travel);
     Rhythm = WrapEvery(Rhythm + Step, RhythmPeriod);
 
     if (const auto* Player = GetWorld()->GetFirstPlayerController(); Player && Player->PlayerCameraManager)
@@ -388,7 +390,7 @@ void UOpenLegendWeather::TickComponent(float Delta, ELevelTick Kind, FActorCompo
 void UOpenLegendWeather::ShowParts(float RealSeconds)
 {
     Shelter->Show(RealSeconds);
-    Trail->Show(Frame, Place);
+    Trail->Show(Frame);
     Falling->Show(Frame);
     Lightning->Show(Frame, Flashes, Scorches);
     for (const auto& Flash : Flashes)
@@ -462,7 +464,7 @@ void UOpenLegendWeather::PreviewFlash(bool bStrike)
     Flash.WarnsAt = Frame.GameSeconds;
     Flash.At += 3. * FMath::Max(1., Frame.GameRate);
     Flash.HeightMetres = 9.f;
-    Flash.Foot = Place + FVector(Ahead * 900., 0.);
+    Flash.Foot = Frame.Place + FVector(Ahead * 900., 0.);
     FHitResult Ground;
     if (GetWorld()->LineTraceSingleByChannel(Ground, Flash.Foot + FVector(0., 0., 200.),
         Flash.Foot - FVector(0., 0., 1500.), ECC_Camera)) Flash.Foot = Ground.ImpactPoint;

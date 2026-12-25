@@ -79,6 +79,7 @@ struct FOpenLegendWeatherFrame
     double Motion = 0.;      // Real unpaused seconds since the world opened.
     FVector2D WindToward = FVector2D(1., 0.); // Unit direction in the scene's ground plane.
     float Gusting = 0.f;     // -1 to 1 at the player now. The same gust that bends the grass.
+    FVector Place = FVector::ZeroVector; // Where the player is drawn, at the feet.
     FVector Eye = FVector::ZeroVector;
     FRotator Gaze = FRotator::ZeroRotator;
     float Roofed = 0.f;      // Share of the sky over the player hidden by a roof.
@@ -108,7 +109,7 @@ public:
     // ground plan in scene centimetres. No shapes means no land.
     void ShapesChanged(TArray<TWeakObjectPtr<UPrimitiveComponent>> Shapes, const FBox2D& Land);
     // Where the player is drawn. Roof cover, gusts and snow trails are read around it.
-    void SetPlace(const FVector& Foot) { Place = Foot; }
+    void SetPlace(const FVector& Foot) { Frame.Place = Foot; }
     // The scene's own daylight share, needed by water, snow and flashes.
     void SetDaylight(float Share) { Frame.Daylight = Share; }
     // Someone drawn moved on the ground. Feet are scene centimetres.
@@ -166,7 +167,6 @@ private:
     float Easing = 0.f;
     bool bFresh = true;
 
-    FVector Place = FVector::ZeroVector;
     float RoofedTarget = 0.f;
     float UntilRoof = 0.f;
     FVector2D Travel = FVector2D::ZeroVector;

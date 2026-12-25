@@ -174,7 +174,7 @@ void UOpenLegendSnowTrail::Send()
         });
 }
 
-void UOpenLegendSnowTrail::Show(const FOpenLegendWeatherFrame& Frame, const FVector& Place)
+void UOpenLegendSnowTrail::Show(const FOpenLegendWeatherFrame& Frame)
 {
     if (!Picture) return;
     if (Frame.Air.SnowCentimetres < ThinnestSnow)
@@ -182,7 +182,7 @@ void UOpenLegendSnowTrail::Show(const FOpenLegendWeatherFrame& Frame, const FVec
         if (Area.A > 0.f || !Walkers.IsEmpty()) Forget();
         return;
     }
-    Follow(Place);
+    Follow(Frame.Place);
     if (!Marks.IsEmpty())
     {
         Filling += 255.f / FillSeconds * Frame.Air.Snow * Frame.Seconds;
