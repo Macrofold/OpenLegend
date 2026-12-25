@@ -39,7 +39,7 @@ pub(super) fn render(
             enabled: reason.is_none(),
             reason: reason.map(JsText::from),
             facts: offer.seconds
-                .map(|seconds| [openlegend_simulation::worlds::activity_display::work_time(seconds)]),
+                .map(|seconds| [openlegend_simulation::worlds::activity_display::time_fact(seconds)]),
             intent: Intent::Scenery {
                 command: Command { kind: "work-scenery", target_id: target.to_owned(), manner },
             },

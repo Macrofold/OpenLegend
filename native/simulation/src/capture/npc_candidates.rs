@@ -38,6 +38,8 @@ pub(crate) use descriptions::NpcDescriptionsAnswer;
 pub use product::NpcOfferMeaning;
 mod casting;
 use casting::CastTools;
+mod collecting;
+use collecting::CollectingSites;
 mod cooking;
 use cooking::{CookingChoices, SuccessfulCooks};
 mod learned;
@@ -70,7 +72,12 @@ struct Target {
     interaction_height: f64,
     alive: bool,
     heat_lit: Option<bool>,
-    gatherable: bool,
+    /// Observed supply of a source that can be gathered. Zero means none.
+    gather_units: u64,
+    /// Observed remains of this same body that still yield materials.
+    harvestable: bool,
+    /// Outside attention and considered solely as something to collect.
+    collecting_only: bool,
     pickups: Vec<PickupChoice>,
     visible: bool,
 }
@@ -88,6 +95,7 @@ enum Enumerate {
     Evade(usize),
     Probe(usize),
     Approach(usize),
+    Collect(usize),
     Fish(usize, usize),
     Fire(usize, usize),
     Cook(usize, usize),
@@ -140,6 +148,7 @@ pub(crate) struct NpcCandidateCursor {
     descriptions_done: bool,
     activity_done: Option<NpcActivityRead>,
     cast_tools: Option<CastTools>,
+    collecting: Option<CollectingSites>,
     cooking: Option<CookingChoices>,
     successful_cooks: Option<SuccessfulCooks>,
     learned_coverage_complete: bool,
@@ -218,7 +227,20 @@ impl NpcCandidateCursor {
         if let Some(starts) = &learned_starts {
             starts.check_custody(budget)?;
         }
-        let selection = NpcObservationSelection::prepare(core.state, read, expanded, event_sources, budget)?;
+        // Attention limits detailed tracking, not sight. The nearest sources to
+        // collect from are considered even when the actor attends elsewhere.
+        let nearby = coverage
+            .map(|_| collecting::nearby(core.state, read, budget))
+            .transpose()?;
+        let selection = NpcObservationSelection::prepare(
+            core.state,
+            read,
+            expanded,
+            event_sources,
+            nearby.as_ref().map_or(&[][..], |nearby| nearby.bodies()),
+            budget,
+        )?;
+        drop(nearby);
         let offered_bodies = coverage.map_or(&[][..], |_| selection.body_ordinals());
         let bytes = offered_bodies
             .len()
@@ -271,7 +293,8 @@ impl NpcCandidateCursor {
                     .checked_add(binding.source_id.len())
                     .ok_or(ExecutionError::Capacity)?,
             )?;
-            let pickups = if can_pick_up {
+            let collecting_only = selection.collecting_only(index);
+            let pickups = if can_pick_up && !collecting_only {
                 PickupChoice::capture(core.state, receiver, target, facets, &mut storage)?
             } else {
                 Vec::new()
@@ -291,9 +314,10 @@ impl NpcCandidateCursor {
                 interaction_height: profile.interaction_height,
                 alive: target.actor.as_ref().is_some_and(|actor| actor.alive),
                 heat_lit: body.heat_lit,
-                gatherable: matches!(learned_starts.as_ref(), Some(RuntimeNpcLearnedStarts::Ranked(methods, _)) if !methods.is_empty())
-                    && crate::gathering::observed_source(core.state, &binding.source_id, body)
-                        .is_some_and(|(_, quantity)| quantity > 0),
+                gather_units: crate::gathering::observed_source(core.state, &binding.source_id, body)
+                    .map_or(0, |(_, quantity)| quantity),
+                harvestable: collecting::harvestable(target, binding, body),
+                collecting_only,
                 pickups,
                 visible: false,
             });
@@ -357,6 +381,7 @@ impl NpcCandidateCursor {
             descriptions_done: false,
             activity_done: None,
             cast_tools: None,
+            collecting: None,
             cooking: None,
             successful_cooks: None,
             learned_coverage_complete: true,
@@ -469,6 +494,16 @@ impl NpcCandidateCursor {
                     envelope,
                     target_id: target()?,
                     item_id: input.item_id.ok_or(ExecutionError::Invariant)?.into(),
+                },
+                "gather" => NativeCommand::Gather {
+                    envelope,
+                    target_id: target()?,
+                    tool: crate::gathering::ToolChoice::new(None, None)
+                        .ok_or(ExecutionError::Invariant)?,
+                },
+                "harvest" => NativeCommand::Harvest {
+                    envelope,
+                    target_id: target()?,
                 },
                 "eat" => NativeCommand::Eat {
                     envelope,
@@ -695,7 +730,7 @@ impl NpcCandidateCursor {
                         target.visible = sight.seen(&target.id) == Some(true);
                     }
                     let selection = self.selection.as_ref().ok_or(ExecutionError::Invariant)?;
-                    self.targets.retain(|target| target.visible || !selection.event_only(target.body));
+                    self.targets.retain(|target| target.visible || !selection.sight_only(target.body));
                 }
                 NpcCandidateAnswer::Geometry(answer) if self.queries.is_some() => {
                     self.finish_gift_reach(core, answer)?
@@ -772,6 +807,7 @@ impl NpcCandidateCursor {
                     }
                     let mut offer = self.pending.take().ok_or(ExecutionError::Invariant)?;
                     if outcome.ok && !already_near {
+                        self.describe_collecting(core, &mut offer)?;
                         self.describe_cast(core, &mut offer)?;
                         self.describe_cooking(core, &mut offer)?;
                         self.describe_fire(core, &mut offer)?;
@@ -938,7 +974,7 @@ impl NpcCandidateCursor {
                     .map(|target| target.body),
             );
             self.selection.as_mut().ok_or(ExecutionError::Invariant)?
-                .finish_event_sight(&visible_body_ordinals);
+                .finish_sight(&visible_body_ordinals);
             return Ok(NpcCandidateStep::Complete(PreparedNpcRead::Offers(
                 PreparedNpcCandidates {
                     offers: std::mem::take(&mut self.offers),

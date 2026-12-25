@@ -87,7 +87,11 @@ fn command(
 ) -> Result<Option<NativeCommand>, ExecutionError> {
     let family = raw.get("type").and_then(SqlCell::as_str);
     let catalogue_only = match family {
-        Some("pickup") => matches!(origin, CommandOrigin::Catalogue | CommandOrigin::ImmediateCatalogue),
+        // The offer already bound one observed source. A free-form proposal
+        // names its target through a request form instead.
+        Some("pickup" | "gather" | "harvest") => {
+            matches!(origin, CommandOrigin::Catalogue | CommandOrigin::ImmediateCatalogue)
+        }
         Some("eat") => matches!(origin, CommandOrigin::ImmediateCatalogue),
         _ => false,
     };

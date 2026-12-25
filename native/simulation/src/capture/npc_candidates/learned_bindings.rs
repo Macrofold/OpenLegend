@@ -385,7 +385,7 @@ impl NpcCandidateCursor {
                         0
                     }) {
                         meters.charge(&[(WorkUnit::Tests, 1)])?;
-                        if !target.visible || !target.gatherable {
+                        if !target.visible || target.gather_units == 0 {
                             continue;
                         }
                         let Some(source) = crate::gathering::source(state, &target.id) else {

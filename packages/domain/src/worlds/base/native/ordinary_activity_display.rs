@@ -11,7 +11,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
-pub use crate::worlds::base_gathering::{catalogue_facts as gathering_facts, work_time};
+pub use crate::worlds::base_gathering::{catalogue_facts as gathering_facts, time_fact};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
