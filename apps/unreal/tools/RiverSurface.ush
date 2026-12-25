@@ -52,6 +52,10 @@ float age = max(0., t - StepTime);
 float wake = (1 - smoothstep(.15,1.2,age)) * (1 - smoothstep(.16,.92,radius))
     * (1 - smoothstep(.08,.28,abs(p.z - StepAt.z)));
 waves += delta / max(.045, radius) * sin(radius * 42 - t * 15) * (.066 * wake);
+// Wind roughens the sheet and rain rings it. Both add nothing on a calm, dry day.
+waves *= 1 + .9 * saturate((Wind.b - 1.5) / 12);
+float3 rings = OLRings(coord.xy, Gust.b, Sky.r * Gust.a, 100 * max(length(dx),length(dy)));
+waves += rings.xy * .42;
 WaterNormal = normalize(n + float3(waves,0));
 // The first centimetres of water catch on individual gravel noses. Antialias
 // at distance and keep the strand broken instead of outlining a still pool.
@@ -63,9 +67,13 @@ float shoreline = (1 - smoothstep(.008, .037 + .42 * fwidth(depth), depth))
 float disrupted = broken * smoothstep(.40,.78,scud * .53 + crest * .47);
 float foam = max(lace * saturate(current * (.30 * riffle + .08 * crest) + .67 * wake), .61 * disrupted);
 foam = max(foam, shoreline * current * (.16 + .32 * broken) * (1 - .64 * crossing));
+foam = max(foam, .13 * rings.z);
 WaterRoughness = .073 + .036 * riffle + .046 * scud + .033 * shoal + foam * .24;
 WaterRoughness -= .043 * still + .07 * gravelBreak * crest;
 SurfaceShare = .020 + .048 * shoreline * (1 - .74 * crossing) + foam * .66;
+// Heavy rain breaks the mirror and clouds the first centimetres.
+WaterRoughness += .085 * Sky.r;
+SurfaceShare += .045 * Sky.r;
 // Focused sunlight loses contrast down the water column. Keep the effect in
 // the thin sheet over the bar and on submerged shelves, away from midstream.
 float glints = saturate(1 - abs(rolls.b + .12 * (swell.x - swell.z) - .51) * 9.)
@@ -77,5 +85,6 @@ float focus = smoothstep(.006,.059,depth) * (1 - smoothstep(.12,.40,depth));
 float fines = current * smoothstep(.025, .074, depth) * (1 - smoothstep(.14, .44, depth));
 float clearRun = smoothstep(.08, .97, crossing + .52 * eddy.y * crossing);
 BedLight = (1 - .22 * fines * (1 - clearRun)) *
-    (1 + WaterDaylight * (.035 + (.25 + .23 * still) * focus + .09 * crossing) * glints);
+    (1 + WaterDaylight * (.035 + (.25 + .23 * still) * focus + .09 * crossing) * glints)
+    * (1 - .45 * Sky.a) * (1 - .25 * Sky.r);
 return lerp(float3(.014,.027,.025),float3(.69,.76,.73),foam);

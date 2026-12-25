@@ -886,7 +886,6 @@ void AOpenLegendScene::RefreshScenery(TConstArrayView<FSceneryPlacement> Dressin
             for (int32 Index = 0; Index < Transforms.Num(); ++Index)
                 Part->SetCustomDataValue(Index, 0, Unit * Transforms[Index].GetScale3D().Z, false);
             Part->SetBoundsScale(1.06f);
-            Part->SetEvaluateWorldPositionOffset(!bSceneryStill);
             Part->RegisterComponent();
             Scenery.Add(Part);
         }

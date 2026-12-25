@@ -1,10 +1,42 @@
-"""Import the released models and map using the stock Unreal editor commandlet."""
+"""Import the released models and map using the stock Unreal editor commandlet.
 
+Everything binary that the game shows is generated here and never committed. Add "onlyMaterials": true to
+art-request.json to rebuild only the generated materials over a finished import. That takes minutes instead
+of an hour and keeps every imported texture, mesh and material instance.
+
+Weather: WeatherSurface.ush holds the shared functions and is pasted above the shader nodes that call it.
+- Materials remember the identity of each shared weather value, so an existing collection is kept and updated.
+- Metal allows 16 samplers and the ground uses them all. Weather reads its two pictures without a sampler.
+- Rain, snow and bolts are drawn after depth of field, because the mist is drawn before it and would hide them.
+"""
+
+import functools
 import json
 import math
 from pathlib import Path
 
 import unreal
+
+PRESENTATION = "/Game/CurrentArt/Presentation"
+
+# The shared weather values, in centimetres unless noted. The defaults are a dry day with the usual breeze, so
+# a surface looks as it did before weather until the game writes the first reading.
+# Contract: docs/projects/weather-tech-design.md#shared-shader-values
+WEATHER_VALUES = {
+    "Sky": (0, 0, 0, 0),                # Rain, snowfall, fog, storm.
+    "Ground": (0, 0, 0, 0),             # Wetness, snow cover, snow depth, puddle level.
+    "Wind": (-.574, -.819, 1.5, 0),     # Direction blown towards, metres a second, gustiness.
+    "Gust": (0, 0, 0, 1),               # Travel, clock in seconds, motion.
+    "ShelterArea": (0, 0, 0, 0),        # Corner, 1 / size, valid.
+    "ShelterSpan": (0, -1, 6.25, 1),    # Height looked down from, direction, texel, clock running.
+    "TrailArea": (0, 0, 0, 0),          # Centre, 1 / size, valid.
+}
+# Every weather node starts with this line and takes these six values as inputs.
+AIR = "FOLAir Air = { Sky, Ground, Wind, Gust, ShelterArea, ShelterSpan };\n"
+AIR_VALUES = ("Sky", "Ground", "Wind", "Gust", "ShelterArea", "ShelterSpan")
+
+# Set while only materials are rebuilt. Imported textures are then used as they are.
+materials_only = False
 
 
 def import_assets(source, destination, options=None):
@@ -323,7 +355,19 @@ def export_combat_fit(fit, assets):
     output.with_suffix(".clips.json").write_text(json.dumps(clip_bindings), encoding="utf-8")
 
 
+def stored_asset(path):
+    """Loads an asset an earlier step made, or returns nothing. A commandlet does not list the project's files
+    when it starts, so list this folder first."""
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([path.rsplit("/", 1)[0]])
+    return unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+
+
 def import_texture(source, destination):
+    if materials_only:
+        texture = stored_asset(f"{destination}/{Path(source).stem}")
+        if not texture:
+            raise RuntimeError(f"{Path(source).stem} is not imported yet. Run the full import once first.")
+        return texture.get_path_name()
     textures = [asset for asset in import_assets(Path(source), destination)
                 if isinstance(asset, unreal.Texture2D)]
     if len(textures) != 1:
@@ -341,12 +385,135 @@ def save_compiled_material(material):
     return material.get_path_name()
 
 
+def new_material(name, folder=PRESENTATION):
+    """Creates a material, or empties the one already there so that its instances stay attached to it."""
+    material = stored_asset(f"{folder}/{name}")
+    if not material:
+        return unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            name, folder, unreal.Material, unreal.MaterialFactoryNew())
+    unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
+    # An empty graph compiles only with the ordinary shading model.
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    return material
+
+
+def choose(target, name, value):
+    """Sets an enum property by its C++ spelling. Python respells these names, and not always as expected."""
+    kind = type(target.get_editor_property(name))
+    plain = value.replace("_", "").lower()
+    matches = [key for key in dir(kind) if key.replace("_", "").lower() == plain]
+    if len(matches) != 1:
+        raise RuntimeError(f"{kind.__name__} has no single value {value}.")
+    target.set_editor_property(name, getattr(kind, matches[0]))
+
+
+def shader_node(material, code, inputs, returns=3, outputs=None, library=("WeatherSurface.ush",)):
+    """Adds a Custom node. Inputs map a name to a node, or to a node and one of its outputs. Outputs map a
+    name to its number of channels. Library files hold the functions that the code calls."""
+    graph = unreal.MaterialEditingLibrary
+    kinds = unreal.CustomMaterialOutputType
+    result = graph.create_material_expression(material, unreal.MaterialExpressionCustom)
+    result.set_editor_property("output_type", getattr(kinds, f"CMOT_FLOAT{returns}"))
+    pins, extras = [], []
+    for name in inputs:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    for name, count in (outputs or {}).items():
+        extra = unreal.CustomOutput()
+        extra.set_editor_property("output_name", name)
+        extra.set_editor_property("output_type", getattr(kinds, f"CMOT_FLOAT{count}"))
+        extras.append(extra)
+    result.set_editor_property("inputs", pins)
+    result.set_editor_property("additional_outputs", extras)
+    result.set_editor_property("preamble", shader_library(*library))
+    result.set_editor_property("code", code)
+    for name, source in inputs.items():
+        source, output = source if isinstance(source, tuple) else (source, "")
+        if not graph.connect_material_expressions(source, output, result, name):
+            raise RuntimeError(f"Could not connect {material.get_name()} input {name}.")
+    return result
+
+
+def shader_library(*names):
+    return "\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in names)
+
+
+def attach(source, output, prop):
+    if not unreal.MaterialEditingLibrary.connect_material_property(
+            source, output, getattr(unreal.MaterialProperty, f"MP_{prop}")):
+        raise RuntimeError(f"Could not connect {source.get_outer().get_name()} to {prop}.")
+
+
+def parameter(material, kind, name, default=None):
+    value = unreal.MaterialEditingLibrary.create_material_expression(material, kind)
+    value.set_editor_property("parameter_name", name)
+    if default is not None:
+        value.set_editor_property("default_value", default)
+    return value
+
+
+def texture_object(material, texture, sampler):
+    value = unreal.MaterialEditingLibrary.create_material_expression(material, unreal.MaterialExpressionTextureObject)
+    value.set_editor_property("texture", texture)
+    value.set_editor_property("sampler_type", sampler)
+    return value
+
+
+@functools.cache
+def weather_assets():
+    """The shared weather values, and the two pictures the game redraws: roof heights and snow tracks."""
+    assets = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    values = stored_asset(f"{PRESENTATION}/Weather") or tools.create_asset(
+        "Weather", PRESENTATION, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    known = {str(value.get_editor_property("parameter_name")): value
+             for value in values.get_editor_property("vector_parameters")}
+    vectors = []
+    for name, default in WEATHER_VALUES.items():
+        vector = known[name].copy() if name in known else unreal.CollectionVectorParameter()
+        vector.set_editor_property("parameter_name", name)
+        vector.set_editor_property("default_value", unreal.LinearColor(*default))
+        vectors.append(vector)
+    values.set_editor_property("vector_parameters", vectors)
+    made = {"values": values}
+    for name, side, pixel in (("ShelterHeight", 2048, "RTF_R32f"), ("SnowTrail", 1024, "RTF_RG8")):
+        picture = stored_asset(f"{PRESENTATION}/{name}") or tools.create_asset(
+            name, PRESENTATION, unreal.TextureRenderTarget2D, unreal.TextureRenderTargetFactoryNew())
+        # The format comes first, because it also decides that the picture is linear.
+        choose(picture, "render_target_format", pixel)
+        choose(picture, "address_x", "TA_Clamp")
+        choose(picture, "address_y", "TA_Clamp")
+        for key, value in (("auto_generate_mips", False), ("clear_color", unreal.LinearColor(0, 0, 0, 1)),
+                           ("size_x", side), ("size_y", side)):
+            picture.set_editor_property(key, value)
+        made[name] = picture
+    for asset in made.values():
+        if not assets.save_loaded_asset(asset, False):
+            raise RuntimeError(f"Could not save {asset.get_name()}.")
+    return made
+
+
+def weather_inputs(material, values=AIR_VALUES, **pictures):
+    """Shared values for one shader node. Pictures map an input name to ShelterHeight or SnowTrail."""
+    made = weather_assets()
+    inputs = {}
+    for name in values:
+        value = unreal.MaterialEditingLibrary.create_material_expression(
+            material, unreal.MaterialExpressionCollectionParameter)
+        # The collection comes first: naming the value looks up its identity there.
+        value.set_editor_property("collection", made["values"])
+        value.set_editor_property("parameter_name", name)
+        inputs[name] = value
+    for name, picture in pictures.items():
+        inputs[name] = texture_object(material, made[picture], unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    return inputs
+
+
 def make_terrain_material(ground_paint, substrate, scans):
     """Build a lit, world-aligned surface shared by slabs, prisms and outcrops."""
-    destination = "/Game/CurrentArt/Presentation"
-    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        "TerrainTiles", destination, unreal.Material, unreal.MaterialFactoryNew()
-    )
+    destination = PRESENTATION
+    material = new_material("TerrainTiles")
     material.set_editor_property("tangent_space_normal", False)
     graph = unreal.MaterialEditingLibrary
     node = lambda kind: graph.create_material_expression(material, kind)
@@ -390,14 +557,8 @@ def make_terrain_material(ground_paint, substrate, scans):
         pin.set_editor_property("input_name", name)
         pins.append(pin)
     layer.set_editor_property("inputs", pins)
-    properties = {
-        "GroundOcclusion": unreal.MaterialProperty.MP_AMBIENT_OCCLUSION,
-        "PaintSpecular": unreal.MaterialProperty.MP_SPECULAR,
-        "SurfaceRoughness": unreal.MaterialProperty.MP_ROUGHNESS,
-        "SurfaceNormal": unreal.MaterialProperty.MP_NORMAL,
-    }
     outputs = []
-    for name in properties:
+    for name in ("GroundOcclusion", "PaintSpecular", "SurfaceRoughness", "SurfaceNormal", "BareEarth", "Hollows"):
         item = unreal.CustomOutput()
         item.set_editor_property("output_name", name)
         count = 3 if name == "SurfaceNormal" else 1
@@ -416,18 +577,36 @@ def make_terrain_material(ground_paint, substrate, scans):
     tint.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
     paint = node(unreal.MaterialExpressionMultiply)
     if not (graph.connect_material_expressions(layer, "", paint, "A")
-            and graph.connect_material_expressions(tint, "", paint, "B")
-            and graph.connect_material_property(paint, "", unreal.MaterialProperty.MP_BASE_COLOR)
-            and all(graph.connect_material_property(layer, key, prop) for key, prop in properties.items())):
+            and graph.connect_material_expressions(tint, "", paint, "B")):
         raise RuntimeError("Could not bind outdoor material outputs.")
+    # Weather lies on top of the finished, tinted surface. On a dry day it passes everything through unchanged.
+    weather = shader_node(material, AIR + """
+        FOLSurface S = { paint, relief, rough, spec, shade };
+        // The bed of the river is already wet, and no snow lies on it.
+        float dry = RiverBed > .5 ? 1 - smoothstep(-.35, -.05, channel.x) : 1;
+        OLGroundWeather(S, Air, coord, normalize(Parameters.TangentToWorld[2]), Heights, Trail, TrailArea,
+            grain, grainSampler, Finish, max(PaintGround, BorderGrass), soil, hollows, dry);
+        FinalNormal = S.Normal;
+        FinalRough = S.Rough;
+        FinalSpec = S.Spec;
+        FinalShade = S.Shade;
+        return S.Color;
+    """, {"paint": paint, "relief": (layer, "SurfaceNormal"), "rough": (layer, "SurfaceRoughness"),
+          "spec": (layer, "PaintSpecular"), "shade": (layer, "GroundOcclusion"), "soil": (layer, "BareEarth"),
+          "hollows": (layer, "Hollows"),
+          **{key: inputs[key] for key in ("coord", "channel", "grain", "Finish", "PaintGround", "BorderGrass", "RiverBed")},
+          **weather_inputs(material, (*AIR_VALUES, "TrailArea"), Heights="ShelterHeight", Trail="SnowTrail")},
+        outputs={"FinalNormal": 3, "FinalRough": 1, "FinalSpec": 1, "FinalShade": 1})
+    for output, prop in (("", "BASE_COLOR"), ("FinalNormal", "NORMAL"), ("FinalRough", "ROUGHNESS"),
+                         ("FinalSpec", "SPECULAR"), ("FinalShade", "AMBIENT_OCCLUSION")):
+        attach(weather, output, prop)
     return {"terrainMaterial": save_compiled_material(material),
             "riverMaterial": make_river_material(destination, inputs["grain"].get_editor_property("texture"))}
 
 
 def make_river_material(destination, grain):
     """Cook the native Single Layer Water pass, using the same detail atlas as the bed."""
-    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        "RiverSurface", destination, unreal.Material, unreal.MaterialFactoryNew())
+    material = new_material("RiverSurface", destination)
     material.set_editor_property("tangent_space_normal", False)
     graph = unreal.MaterialEditingLibrary
     node = lambda kind: graph.create_material_expression(material, kind)
@@ -445,6 +624,7 @@ def make_river_material(destination, grain):
         "channel": node(unreal.MaterialExpressionTextureCoordinate),
         "course": direction,
         "grain": noise, "StepAt": foot, "StepTime": foot,
+        **weather_inputs(material, ("Sky", "Wind", "Gust")),
     }
     for key in ("WaterDaylight", "RippleMotion", "RippleOffset"):
         scalar = node(unreal.MaterialExpressionScalarParameter)
@@ -466,7 +646,8 @@ def make_river_material(destination, grain):
                                  else unreal.CustomMaterialOutputType.CMOT_FLOAT1)
         outputs.append(item)
     waves.set_editor_property("additional_outputs", outputs)
-    waves.set_editor_property("code", Path(__file__).with_name("RiverSurface.ush").read_text(encoding="utf-8"))
+    waves.set_editor_property("preamble", shader_library("WeatherSurface.ush"))
+    waves.set_editor_property("code", shader_library("RiverSurface.ush"))
     for name, source in inputs.items():
         if not graph.connect_material_expressions(source, "A" if name == "StepTime" else "", waves, name):
             raise RuntimeError(f"Could not wire current input {name}.")
@@ -500,6 +681,141 @@ def make_river_material(destination, grain):
     return save_compiled_material(material)
 
 
+def make_weather_materials(substrate):
+    """Rain, snow and splashes, bolts, scorched ground, a wet or snowy coat for people, and mist.
+
+    The game loads each of them by its name in the Presentation folder."""
+    grain = stored_asset(f"{PRESENTATION}/{Path(substrate).stem}")
+    if not grain:
+        raise RuntimeError("Build the terrain material first. The weather materials share its detail texture.")
+    kind = unreal.MaterialSamplerType
+    vector, scalar = unreal.MaterialExpressionVectorParameter, unreal.MaterialExpressionScalarParameter
+    both = ("WeatherSurface.ush", "WeatherFall.ush")
+
+    def start(name, blend, lighting=None):
+        material = new_material(name)
+        node = lambda kind: unreal.MaterialEditingLibrary.create_material_expression(material, kind)
+        choose(material, "blend_mode", blend)
+        if lighting:
+            choose(material, "translucency_lighting_mode", lighting)
+        return material, node
+
+    def in_front_of_mist(material):
+        choose(material, "translucency_pass", "MTP_AfterDOF")
+        # Quick thin shapes would otherwise smear into trails.
+        material.set_editor_property("enable_responsive_aa", True)
+        material.set_editor_property("two_sided", True)
+
+    # Everything that falls, splashes, drips, drifts, smokes or sparks. One light reading per corner is enough
+    # for shapes this small, and takes in the sun, the sky, fires and lightning.
+    material, node = start("Falling", "BLEND_Translucent", "TLM_VolumetricPerVertexNonDirectional")
+    in_front_of_mist(material)
+    corner = node(unreal.MaterialExpressionTextureCoordinate)
+    inputs = {"corner": corner}
+    for index, name in enumerate(("seedA", "seedB", "seedC"), 1):
+        inputs[name] = node(unreal.MaterialExpressionTextureCoordinate)
+        inputs[name].set_editor_property("coordinate_index", index)
+    inputs.update(eye=node(unreal.MaterialExpressionCameraPositionWS), home=node(unreal.MaterialExpressionWorldPosition))
+    for name in ("Center", "Box", "Fallen", "Speed", "Size", "Breeze"):
+        inputs[name] = (parameter(material, vector, name, unreal.LinearColor(0, 0, 0, 0)), "RGBA")
+    place = shader_node(material, AIR + """
+        FOLFall Fall = { Center, Box, Fallen, Speed, Size, Breeze };
+        return OLFallPlace(corner, seedA, seedB, seedC, eye, Fall, Air, Heights, Look) - home;
+    """, {**inputs, **weather_inputs(material, Heights="ShelterHeight")}, outputs={"Look": 4}, library=both)
+    look = node(unreal.MaterialExpressionVertexInterpolator)
+    if not unreal.MaterialEditingLibrary.connect_material_expressions(place, "Look", look, ""):
+        raise RuntimeError("Could not hand the falling shapes to the pixels.")
+    which = (inputs["Box"][0], "A")
+    shape = shader_node(material, "return OLFallShape(which, corner, look, grain, grainSampler);",
+                        {"which": which, "corner": corner, "look": look,
+                         "grain": texture_object(material, grain, kind.SAMPLERTYPE_MASKS)}, returns=1, library=both)
+    # Soft kinds melt into the ground and into people instead of ending in a hard line.
+    soft = shader_node(material, """
+        int kind = int(which + .5);
+        return kind == OL_SHEET ? 150. : kind == OL_DRIFT ? 18. : kind == OL_SMOKE ? 40. : .5;
+    """, {"which": which}, returns=1, library=both)
+    fade = node(unreal.MaterialExpressionDepthFade)
+    for source, pin in ((shape, "Opacity"), (soft, "FadeDistance")):
+        if not unreal.MaterialEditingLibrary.connect_material_expressions(source, "", fade, pin):
+            raise RuntimeError(f"Could not connect the soft edge {pin}.")
+    # Alpha is light of its own: a little for rain, so that it still reads at night, and a lot for sparks.
+    tint = parameter(material, vector, "Tint", unreal.LinearColor(.7, .75, .8, 0))
+    own = shader_node(material, "return tint.rgb * tint.a;", {"tint": (tint, "RGBA")}, library=())
+    matte = node(unreal.MaterialExpressionConstant)
+    matte.set_editor_property("r", 1)
+    for source, output, prop in ((place, "", "WORLD_POSITION_OFFSET"), (tint, "RGB", "BASE_COLOR"),
+                                 (own, "", "EMISSIVE_COLOR"), (matte, "", "ROUGHNESS"), (fade, "", "OPACITY")):
+        attach(source, output, prop)
+    save_compiled_material(material)
+
+    # A bolt is a camera-facing strip: a white core inside a faint violet glow.
+    material, node = start("Bolt", "BLEND_Additive")
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    in_front_of_mist(material)
+    paint = node(unreal.MaterialExpressionVertexColor)
+    glow = shader_node(material, """
+        float x = across.x, edge = saturate(1 - x * x);
+        return (exp(-26 * x * x) + .09 * edge * edge * float3(.45,.55,1)) * paint * power * strength;
+    """, {"across": node(unreal.MaterialExpressionTextureCoordinate), "paint": paint, "power": (paint, "A"),
+          "strength": parameter(material, scalar, "Strength", 0)}, library=())
+    attach(glow, "", "EMISSIVE_COLOR")
+    save_compiled_material(material)
+
+    # Scorched ground and bark. The burn's broken edge comes from the scanned ground grain.
+    material, node = start("Scorch", "BLEND_Translucent")
+    choose(material, "material_domain", "MD_DeferredDecal")
+    burn = shader_node(material, """
+        float2 m = coord.xy * .01 + coord.z * .0061;
+        float a = Texture2DSample(grain, grainSampler, m / 1.7).b, b = Texture2DSample(grain, grainSampler, m / .47).b;
+        float reach = length(uv * 2 - 1) + 1.05 * (.62 * a + .38 * b - .5);
+        Cover = (1 - smoothstep(.22, .86, reach)) * strength * .88;
+        // A paler ash ring lies just inside the edge of the burn.
+        return lerp(float3(.011,.010,.009), float3(.052,.047,.041), smoothstep(.45, .72, reach) * b);
+    """, {"uv": node(unreal.MaterialExpressionTextureCoordinate), "coord": node(unreal.MaterialExpressionWorldPosition),
+          "grain": texture_object(material, grain, kind.SAMPLERTYPE_MASKS),
+          "strength": parameter(material, scalar, "Strength", 0)}, outputs={"Cover": 1}, library=())
+    rough = node(unreal.MaterialExpressionConstant)
+    rough.set_editor_property("r", .96)
+    for source, output, prop in ((burn, "", "BASE_COLOR"), (burn, "Cover", "OPACITY"), (rough, "", "ROUGHNESS")):
+        attach(source, output, prop)
+    save_compiled_material(material)
+
+    # People and animals keep the materials from their own model files. This thin coat goes over them as an
+    # overlay, so one shader covers every outfit. The game gives each figure its own share of wet and snow.
+    material, node = start("WeatherCoat", "BLEND_Translucent", "TLM_Surface")
+    usage = unreal.MaterialUsage
+    for use in (usage.MATUSAGE_SKELETAL_MESH, usage.MATUSAGE_MORPH_TARGETS):
+        unreal.MaterialEditingLibrary.set_base_material_usage(material, use, True)
+    shares = {}
+    for index, name in enumerate(("wet", "snowy")):
+        shares[name] = parameter(material, scalar, name.capitalize(), 0)
+        shares[name].set_editor_property("use_custom_primitive_data", True)
+        shares[name].set_editor_property("primitive_data_index", index)
+    coat = shader_node(material, "return OLCoat(normalize(Parameters.TangentToWorld[2]), wet, snowy, Hides, Rough);",
+                       shares, outputs={"Hides": 1, "Rough": 1})
+    for output, prop in (("", "BASE_COLOR"), ("Hides", "OPACITY"), ("Rough", "ROUGHNESS")):
+        attach(coat, output, prop)
+    save_compiled_material(material)
+
+    # Mist hides what lies beyond the player's sight. It is measured from the player, so it also works from the
+    # high camera. The formula multiplies the exposure itself, so Unreal must leave the picture's scale alone.
+    material = new_material("WeatherMist")
+    node = lambda kind: unreal.MaterialEditingLibrary.create_material_expression(material, kind)
+    choose(material, "material_domain", "MD_PostProcess")
+    choose(material, "blendable_location", "BL_SceneColorBeforeDOF")
+    material.set_editor_property("disable_pre_exposure_scale", True)
+    seen = {}
+    for name, picture in (("color", "PPI_PostProcessInput0"), ("depth", "PPI_SceneDepth")):
+        seen[name] = node(unreal.MaterialExpressionSceneTexture)
+        choose(seen[name], "scene_texture_id", picture)
+    clear = unreal.LinearColor(0, 0, 0, 0)
+    mist = shader_node(material, "return OLMist(color.rgb, depth.r, world, Viewer, Mist, MistDrift);", {
+        **seen, "world": node(unreal.MaterialExpressionWorldPosition),
+        **{name: (parameter(material, vector, name, clear), "RGBA") for name in ("Viewer", "Mist", "MistDrift")}})
+    attach(mist, "", "EMISSIVE_COLOR")
+    save_compiled_material(material)
+
+
 def make_fire_materials(source):
     """Bake the solid fuel bed and the translucent volume separately so logs occlude flame."""
     folder = "/Game/CurrentArt/Hearth"
@@ -512,8 +828,7 @@ def make_fire_materials(source):
         raise RuntimeError("Could not save the fire noise field.")
     graph = unreal.MaterialEditingLibrary
     for name in ("HearthSurface", "FireVolume"):
-        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-            name, folder, unreal.Material, unreal.MaterialFactoryNew())
+        material = new_material(name, folder)
         node = lambda kind: graph.create_material_expression(material, kind)
         noise = node(unreal.MaterialExpressionTextureObject)
         noise.set_editor_property("texture", draft)
@@ -537,7 +852,8 @@ def make_fire_materials(source):
             inputs.update(age=age, centreCm=node(unreal.MaterialExpressionObjectPositionWS),
                           towardEye=node(unreal.MaterialExpressionCameraVectorWS),
                           exitZ=node(unreal.MaterialExpressionPixelDepth),
-                          sceneZ=node(unreal.MaterialExpressionSceneDepth))
+                          sceneZ=node(unreal.MaterialExpressionSceneDepth),
+                          **weather_inputs(material, ("Wind", "Gust")))
             outputs = {"": "EMISSIVE_COLOR", "Coverage": "OPACITY"}
         expr = node(unreal.MaterialExpressionCustom)
         types = unreal.CustomMaterialOutputType
@@ -555,23 +871,38 @@ def make_fire_materials(source):
             pin.set_editor_property("output_type", types.CMOT_FLOAT1 if key in ("Finish", "Coverage") else types.CMOT_FLOAT3)
             pins.append(pin)
         expr.set_editor_property("additional_outputs", pins)
-        expr.set_editor_property("code", Path(__file__).with_name(name + ".ush").read_text(encoding="utf-8"))
+        if name == "FireVolume":
+            expr.set_editor_property("preamble", shader_library("WeatherSurface.ush"))
+        expr.set_editor_property("code", shader_library(name + ".ush"))
         for key, value in inputs.items():
             if not graph.connect_material_expressions(value, "", expr, key):
                 raise RuntimeError(f"Could not connect {name}.{key}")
+        if name == "HearthSurface":
+            # Ring stones and cold logs take rain and snow. Glowing coals stay dry.
+            weather = shader_node(material, AIR + """
+                FOLSurface S = { paint, relief, rough, .5, 1 };
+                OLHearthWeather(S, Air, worldCm, normalize(Parameters.TangentToWorld[2]), Heights,
+                    dot(coals, float3(1,1,1)), dot(paint, float3(.7,1.4,.3)));
+                FinalNormal = S.Normal;
+                FinalRough = S.Rough;
+                FinalSpec = S.Spec;
+                return S.Color;
+            """, {"paint": expr, "relief": (expr, "RockNormal"), "rough": (expr, "Finish"), "coals": (expr, "Coals"),
+                  "worldCm": inputs["worldCm"], **weather_inputs(material, Heights="ShelterHeight")},
+                outputs={"FinalNormal": 3, "FinalRough": 1, "FinalSpec": 1})
+            for key, prop in (("", "BASE_COLOR"), ("FinalNormal", "NORMAL"), ("FinalRough", "ROUGHNESS"),
+                              ("FinalSpec", "SPECULAR")):
+                attach(weather, key, prop)
+            outputs = {"Coals": "EMISSIVE_COLOR"}
         for key, prop in outputs.items():
-            if not graph.connect_material_property(expr, key, getattr(unreal.MaterialProperty, "MP_" + prop)):
-                raise RuntimeError(f"Could not wire {name}.{prop}")
+            attach(expr, key, prop)
         save_compiled_material(material)
     return surface, material.get_path_name()
 
 
 def make_reveal_materials():
     """The nearest protected silhouette wins, including alpha-cut illustrations."""
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
     graph = unreal.MaterialEditingLibrary
-    def new(name):
-        return tools.create_asset(name, "/Game/CurrentArt/Presentation", unreal.Material, unreal.MaterialFactoryNew())
     def wire(source, output, target, name):
         if not graph.connect_material_expressions(source, output, target, name):
             raise RuntimeError(f"Could not connect reveal material input {name}.")
@@ -583,7 +914,7 @@ def make_reveal_materials():
             inputs.append(item)
         return inputs
 
-    mask = new("PictureSilhouette")
+    mask = new_material("PictureSilhouette")
     mask.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     mask.set_editor_property("two_sided", True)
     mask.set_editor_property("opacity_mask_clip_value", .5)
@@ -642,7 +973,7 @@ def make_reveal_materials():
     if not graph.connect_material_property(facing, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET):
         raise RuntimeError("Could not orient the picture reveal toward the camera.")
 
-    tone = new("SceneryReveal")
+    tone = new_material("SceneryReveal")
     tone.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)
     mix = graph.create_material_expression(tone, unreal.MaterialExpressionCustom)
     mix.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
@@ -684,9 +1015,7 @@ def make_reveal_materials():
 
 def foliage_material():
     """One masked leaf shader for the selected scenery; opaque trunks use their own shader."""
-    path = "/Game/CurrentArt/Presentation"
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
-    material = tools.create_asset("Canopy", path, unreal.Material, unreal.MaterialFactoryNew())
+    material = new_material("Canopy")
     graph = unreal.MaterialEditingLibrary
     graph.set_base_material_usage(material, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
     material.set_editor_property("two_sided", True)
@@ -710,7 +1039,6 @@ def foliage_material():
     roughness = node(unreal.MaterialExpressionScalarParameter)
     roughness.set_editor_property("parameter_name", "LeafRoughness")
     roughness.set_editor_property("default_value", .5)
-    result(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
     tint = node(unreal.MaterialExpressionVectorParameter)
     tint.set_editor_property("parameter_name", "Tint")
     vertex = node(unreal.MaterialExpressionVertexColor)
@@ -747,14 +1075,6 @@ def foliage_material():
     wire(painted, "", diffuse, "pigment")
     wire(position, "", diffuse, "site")
     wire(coords, "", diffuse, "growth")
-    result(diffuse, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    transmitted = node(unreal.MaterialExpressionMultiply)
-    transmitted.set_editor_property("const_b", .81)
-    wire(diffuse, "", transmitted, "A")
-    result(transmitted, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
-    matte = node(unreal.MaterialExpressionConstant)
-    matte.set_editor_property("r", .13)
-    result(matte, "", unreal.MaterialProperty.MP_SPECULAR)
     alpha = node(unreal.MaterialExpressionMultiply)
     wire(leaf, "A", alpha, "A")
     opacity = node(unreal.MaterialExpressionComponentMask)
@@ -785,27 +1105,31 @@ def foliage_material():
     wire(alpha, "", edge, "mask")
     wire(cut, "", edge, "keying")
     result(edge, "", unreal.MaterialProperty.MP_OPACITY_MASK)
-    scale = node(unreal.MaterialExpressionPerInstanceCustomData)
-    time = node(unreal.MaterialExpressionTime)
-    sway = node(unreal.MaterialExpressionCustom)
-    sway.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-    inputs = []
-    for name in ("weight", "height", "pos", "seconds"):
-        item = unreal.CustomInput()
-        item.set_editor_property("input_name", name)
-        inputs.append(item)
-    sway.set_editor_property("inputs", inputs)
-    sway.set_editor_property("code", """
-        float phase = dot(pos.xy, float2(.003,-.005));
-        float gust = sin(phase + seconds * 1.35) + .25 * sin(phase * 2.8 + seconds * 3);
-        float bend = weight.x * weight.x * height * (1 + 8 * exp(-.45 * height)) * .56;
-        gust += .18*sin(8.2*phase + seconds*3.25 + weight.x*4.);
-        return float3(.51,-.86,0) * bend * gust;
-    """)
-    for source, output, name in ((coords, "", "weight"), (scale, "", "height"),
-                                  (position, "XY", "pos"), (time, "", "seconds")):
-        wire(source, output, sway, name)
+    # A plant's own height is known only to its vertices, so they work out how far each point stands above the
+    # root and how far wind lays it over, and hand both to the pixels.
+    sway = shader_node(material, AIR + """
+        float lean;
+        float3 offset = OLSway(pos.xy, weight.x, height, seconds, Air, lean);
+        Stand = float3(weight.x * height * 100, height > .01 ? 1 - smoothstep(.7, 1.6, height) : 0, lean);
+        return offset;
+    """, {"weight": coords, "height": node(unreal.MaterialExpressionPerInstanceCustomData), "pos": position,
+          "seconds": node(unreal.MaterialExpressionTime), **weather_inputs(material)}, outputs={"Stand": 3})
     result(sway, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    stand = node(unreal.MaterialExpressionVertexInterpolator)
+    wire(sway, "Stand", stand, "")
+    weather = shader_node(material, AIR + """
+        FOLSurface S = { paint, up, rough, .13, 1 };
+        float through = OLLeafWeather(S, Air, stand, growth.x);
+        FinalRough = S.Rough;
+        FinalSpec = S.Spec;
+        Transmitted = S.Color * (.81 * through);
+        return S.Color;
+    """, {"paint": diffuse, "up": node(unreal.MaterialExpressionPixelNormalWS), "rough": roughness, "stand": stand,
+          "growth": coords, **weather_inputs(material)},
+        outputs={"FinalRough": 1, "FinalSpec": 1, "Transmitted": 3})
+    for output, prop in (("", "BASE_COLOR"), ("FinalRough", "ROUGHNESS"), ("FinalSpec", "SPECULAR"),
+                         ("Transmitted", "SUBSURFACE_COLOR")):
+        attach(weather, output, prop)
     save_compiled_material(material)
     return material
 
@@ -813,8 +1137,7 @@ def foliage_material():
 def bark_material(scans):
     """Weather the existing trunk geometry at world scale, retaining each imported wood tint."""
     graph = unreal.MaterialEditingLibrary
-    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        "Trunk", "/Game/CurrentArt/Presentation", unreal.Material, unreal.MaterialFactoryNew())
+    material = new_material("Trunk")
     graph.set_base_material_usage(material, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
     node = lambda kind: graph.create_material_expression(material, kind)
     material.set_editor_property("tangent_space_normal", False)
@@ -867,7 +1190,7 @@ def bark_material(scans):
         return wood * lerp(float3(1,1,1),float3(.37,.51,.29),heel);
     """)
     for name, source in scans.items():
-        texture = unreal.load_asset(import_texture(source, "/Game/CurrentArt/Presentation"))
+        texture = unreal.load_asset(import_texture(source, PRESENTATION))
         sample = node(unreal.MaterialExpressionTextureObject)
         if name.endswith("Normal"):
             texture.set_editor_property("srgb", False)
@@ -900,14 +1223,21 @@ def bark_material(scans):
                       (node(unreal.MaterialExpressionVertexColor), "color"), (uv, "root")):
         if not graph.connect_material_expressions(src, "", wood, name):
             raise RuntimeError(f"Could not connect bark input {name}.")
-    if not graph.connect_material_property(wood, "Relief", unreal.MaterialProperty.MP_NORMAL):
-        raise RuntimeError("Could not connect the bark relief.")
     matte = node(unreal.MaterialExpressionScalarParameter)
     matte.set_editor_property("parameter_name", "WoodRoughness")
     matte.set_editor_property("default_value", .89)
-    if not (graph.connect_material_property(wood, "", unreal.MaterialProperty.MP_BASE_COLOR)
-            and graph.connect_material_property(matte, "", unreal.MaterialProperty.MP_ROUGHNESS)):
-        raise RuntimeError("Could not connect wood shading.")
+    weather = shader_node(material, AIR + """
+        FOLSurface S = { paint, relief, rough, .5, 1 };
+        OLBarkWeather(S, Air, normalize(Parameters.TangentToWorld[2]));
+        FinalNormal = S.Normal;
+        FinalRough = S.Rough;
+        FinalSpec = S.Spec;
+        return S.Color;
+    """, {"paint": wood, "relief": (wood, "Relief"), "rough": matte, **weather_inputs(material)},
+        outputs={"FinalNormal": 3, "FinalRough": 1, "FinalSpec": 1})
+    for output, prop in (("", "BASE_COLOR"), ("FinalNormal", "NORMAL"), ("FinalRough", "ROUGHNESS"),
+                         ("FinalSpec", "SPECULAR")):
+        attach(weather, output, prop)
     save_compiled_material(material)
     return material
 
@@ -1048,7 +1378,17 @@ def import_scenery(source, destination, master, bark, conventional, tree):
 
 
 def run(request):
+    global materials_only
     plan = json.loads(request.read_text(encoding="utf-8"))
+    materials_only = plan.get("onlyMaterials", False)
+    if materials_only:
+        foliage_material()
+        bark_material(plan["barkScans"])
+        make_fire_materials(plan["draft"])
+        make_reveal_materials()
+        make_terrain_material(plan["groundPaint"], plan["substrate"], plan["surfaceScans"])
+        make_weather_materials(plan["substrate"])
+        return
     bindings, clips = {}, {}
     for number, (appearance, source) in enumerate(plan["models"].items()):
         bindings[appearance], clips[appearance] = import_model(
@@ -1072,12 +1412,14 @@ def run(request):
               for number, (style, source) in enumerate(plan["characterFrames"].items())}
     seal = import_texture(plan["menuSeal"], "/Game/CurrentArt/Interface")
     hearth, fire = make_fire_materials(plan["draft"])
+    surfaces = make_terrain_material(plan["groundPaint"], plan["substrate"], plan["surfaceScans"])
+    make_weather_materials(plan["substrate"])
     request.with_name("art-bindings.json").write_text(
         json.dumps({**make_reveal_materials(), "readerArt": {key: import_texture(path, "/Game/CurrentArt/ReaderArt")
                                 for key, path in plan["readerArt"].items()},
                     "contacts": import_static_contacts(plan["contacts"], plan["hearths"], hearth),
                     "fireVolume": fire, "clips": clips,
-                    **make_terrain_material(plan["groundPaint"], plan["substrate"], plan["surfaceScans"]), "scenery": scenery, "models": bindings,
+                    **surfaces, "scenery": scenery, "models": bindings,
                     "characterFrames": frames, "illustrations": illustrations, "map": map_texture, "menuSeal": seal}),
         encoding="utf-8",
     )

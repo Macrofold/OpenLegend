@@ -5,6 +5,7 @@
 #include "OpenLegendMenuStyle.h"
 #include "OpenLegendScene.h"
 #include "OpenLegendSettings.h"
+#include "OpenLegendWeather.h"
 #include "Net/OpenLegendSession.h"
 #include "Brushes/SlateImageBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -226,7 +227,10 @@ public:
         };
         ChildSlot[SNew(SHorizontalBox)
             +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0,0,6,0)[SNew(SBox)
-                .WidthOverride_Lambda([Narrow] { return FOptionalSize(Narrow.Get() ? 64.f : 80.f); })[SNew(SVerticalBox)
+                .WidthOverride_Lambda([this, Narrow] {
+                    // Weather needs room for its longest label on one line, or on two in a small window.
+                    return FOptionalSize(ShowsWeather() ? (Narrow.Get() ? 80.f : 112.f) : Narrow.Get() ? 64.f : 80.f);
+                })[SNew(SVerticalBox)
                     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox)
                         .WidthOverride_Lambda([Narrow] { return FOptionalSize(Narrow.Get() ? 44.f : 72.f); })
                         .HeightOverride_Lambda([Narrow] { return FOptionalSize(Narrow.Get() ? 44.f : 72.f); })
@@ -236,6 +240,7 @@ public:
                         +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Text(Time,S.Action(11.25f),S.Ink)]
                         +SHorizontalBox::Slot().AutoWidth().Padding(2,0,0,0)
                             [SAssignNew(ClockLock,SBox).WidthOverride(20).HeightOverride(20)[Lock]]]
+                    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(Weather,S.Body(9),S.Ink)]
                     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SAssignNew(ClockArrows,SHorizontalBox)
                         +SHorizontalBox::Slot().AutoWidth().Padding(0,0,2,0)[Arrow(-1,TEXT("Set daylight one hour earlier"))]
                         +SHorizontalBox::Slot().AutoWidth()[Arrow(1,TEXT("Set daylight one hour later"))]]
@@ -254,16 +259,35 @@ public:
                             [SNew(STextBlock).Font(S.Title(9)).ColorAndOpacity(NorthInk).Text(FText::FromString(TEXT("N")))]]]
                     +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)
                         .Padding(TAttribute<FMargin>::CreateLambda([this] {
-                            // The zoom buttons overhang the map. Leave space for the clock arrows.
-                            return FMargin(ClockLock->GetVisibility() == EVisibility::Collapsed ? -27.f : -12.f, 0, 0, 17);
+                            // The zoom buttons overhang the map. Leave space for the clock arrows and weather.
+                            return FMargin(ShowsWeather() ? -6.f
+                                : ClockLock->GetVisibility() == EVisibility::Collapsed ? -27.f : -12.f, 0, 0, 17);
                         }))[
                         SNew(SVerticalBox)+SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[Zoom(TEXT("ui-zoom-in"),TEXT("Zoom map in"),2)]
                         +SVerticalBox::Slot().AutoHeight().Padding(15,0,0,0)[Zoom(TEXT("ui-zoom-out"),TEXT("Zoom map out"),.5)]]]
                 +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,5)[Text(Place,S.Title(12),S.Ink)]]];
+        // Zero never wraps.
+        Weather->SetWrapTextAt(TAttribute<float>::CreateLambda([Narrow] { return Narrow.Get() ? 80.f : 0.f; }));
         Args._Session->OnViewChanged.AddSP(SharedThis(this),&SMapCorner::Refresh);
         Refresh();
     }
 private:
+    bool ShowsWeather() const { return Weather && Weather->GetVisibility() != EVisibility::Collapsed; }
+    void RefreshWeather(const FObject& Clock)
+    {
+        const auto Report = Object(Clock,TEXT("weather"));
+        const FString Label = String(Report,TEXT("label"));
+        Weather->SetVisibility(Label.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
+        if (Label.IsEmpty()) return;
+        // The world's air has the present temperature. A report starts with its own.
+        const auto* Air = Scene.IsValid() ? Scene->FindComponentByClass<UOpenLegendWeather>() : nullptr;
+        const int32 Celsius = FMath::RoundToInt32(Air && Air->HasWeather() ? double(Air->Shown().Air.Celsius)
+            : NumberOr(Object(Report,TEXT("from")),TEXT("temperature"),0.));
+        const FString Line = FString::Printf(TEXT("%s, %s%d°"),*Label,Celsius < 0 ? TEXT("−") : TEXT(""),FMath::Abs(Celsius));
+        if (Line == WeatherLine) return;
+        WeatherLine = Line;
+        Weather->SetText(FText::FromString(Line));
+    }
     FReply ChangeDaylight(int32 Step)
     {
         const auto View = Session.IsValid() ? Session->GetView() : nullptr;
@@ -283,6 +307,7 @@ private:
         ClockLock->SetVisibility(bCanPreview ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
         ClockArrows->SetVisibility(bCanPreview ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
         Dial->SetClock(Clock, Hour);
+        RefreshWeather(Clock);
         Map->SetMinimapNight(Dial->IsNight());
         // Whole-hour steps preserve the minute at floating-point boundaries.
         const int32 Minutes = FMath::FloorToInt(Hour.Get(0.) * 60. + UE_DOUBLE_SMALL_NUMBER) % (24 * 60);
@@ -368,8 +393,9 @@ private:
     TSharedPtr<SBox> ClockLock;
     TSharedPtr<SHorizontalBox> ClockArrows;
     TSharedPtr<SDaylight> Dial;
-    TSharedPtr<STextBlock> Day,Time,State,Place;
+    TSharedPtr<STextBlock> Day,Time,Weather,State,Place;
     FObject LastClock;
+    FString WeatherLine;
     int32 DisplayedMinute = INDEX_NONE;
     bool bDaylightLocked = false;
     TSharedPtr<FInitialKnownPlaces> InitialPlaces;

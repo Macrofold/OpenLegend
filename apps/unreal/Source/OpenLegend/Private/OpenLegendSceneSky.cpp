@@ -1,0 +1,271 @@
+// What the weather does to the scene's sky, light and air. UpdateDaylight in OpenLegendScene.cpp
+// works out the sky that the hour alone would give. This file lays the weather over it.
+//
+// - A fair day (cloud up to .15, no rain, snow, storm or fog) shows the hour's sky unchanged.
+//   That look is approved work. Every term here must be zero for it.
+// - The usual camera looks down and shows no sky, so weather is told on the ground: weaker and
+//   softer sunlight, fading shadows, passing cloud shadows, and mist between the trees.
+// - Clouds take light away from the day only. At dusk and night the ground keeps at least the
+//   light it has under a clear sky, so people, paths and dangers stay readable in a storm.
+// - Height fog thickens with distance from the camera. The mist pass hides things by their
+//   distance from the player, and is what matches the sight the server allows.
+// - Changing some light and fog values makes the engine rebuild them, so they are written only
+//   when the weather has changed enough to see.
+// - People and animals keep the materials of their model files. Rain and snow show on them as one
+//   thin overlay, drawn only on figures that are wet or snowy.
+// Contract: docs/projects/weather-tech-design.md#sky-and-light
+#include "OpenLegendScene.h"
+#include "OpenLegendCoordinates.h"
+#include "OpenLegendWeather.h"
+
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+
+namespace
+{
+    // Weather below this change cannot be seen.
+    constexpr float LeastSeenChange = .003f;
+    constexpr float FaintestGlow = .002f;
+    // The mist never becomes a solid wall, so the shape of the land still shows a little.
+    constexpr float ThickestMist = .94f;
+
+    // Clouds from the first that dim the sun to a closed grey sky.
+    float Overcast(const FOpenLegendAir& Air) { return FMath::SmoothStep(.30f, .92f, Air.Cloud); }
+    // Separate clouds with sun between them. This is when their shadows cross the land.
+    float Broken(const FOpenLegendAir& Air)
+    {
+        return FMath::SmoothStep(.30f, .45f, Air.Cloud) * (1.f - FMath::SmoothStep(.75f, .95f, Air.Cloud));
+    }
+    float LyingSnow(const FOpenLegendAir& Air) { return FMath::Min(1.f, Air.SnowCentimetres / 3.f); }
+
+    // The colour of thick air by day.
+    FLinearColor DayMurk(const FOpenLegendAir& Air)
+    {
+        FLinearColor Murk = FMath::Lerp(FLinearColor(.42f, .46f, .50f), FLinearColor(.36f, .41f, .46f), Air.Rain);
+        Murk = FMath::Lerp(Murk, FLinearColor(.62f, .67f, .73f), Air.Snow);
+        Murk = FMath::Lerp(Murk, FLinearColor(.60f, .64f, .67f), Air.Fog * (1.f - FMath::Max(Air.Rain, Air.Snow)));
+        // Heavy greenish grey, the colour that says a storm is close.
+        return FMath::Lerp(Murk, FLinearColor(.20f, .245f, .25f), .85f * Air.Storm);
+    }
+
+    // Trees and grass keep out no rain, and the shelter picture would turn a wood into a roof.
+    bool HasLeaves(const UPrimitiveComponent& Shape)
+    {
+        for (int32 Slot = 0; Slot < Shape.GetNumMaterials(); ++Slot)
+            if (const auto* Paint = Shape.GetMaterial(Slot); Paint && Paint->GetBlendMode() == BLEND_Masked) return true;
+        return false;
+    }
+}
+
+void AOpenLegendScene::RefreshShelter()
+{
+    if (ShelterRevision == GeometryRevision) return;
+    ShelterRevision = GeometryRevision;
+    auto Shapes = Geometry;
+    for (const auto& Shape : Scenery)
+        if (Shape.IsValid() && !HasLeaves(*Shape)) Shapes.Add(Shape);
+    for (const auto& Entry : Contacts) Shapes.Append(Entry.Value.AssemblyPieces);
+    // World x runs to the scene's -Y and world z to its X.
+    const FBox2D Land = bHasGeometry
+        ? FBox2D(FVector2D(0., -100. * MapWidth), FVector2D(100. * MapHeight, 0.)) : FBox2D(ForceInit);
+    Weather->ShapesChanged(MoveTemp(Shapes), Land);
+}
+
+void AOpenLegendScene::SettleOnFigures()
+{
+    const auto& Frame = Weather->Shown();
+    const auto& Air = Frame.Air;
+    SinceSettled += Frame.Seconds;
+    if (SinceSettled < .5f || !CoatPaint) return;
+    const float Passed = SinceSettled;
+    SinceSettled = 0.f;
+    const auto Settle = [&](FBodyArt& Art, const FVector& Foot)
+    {
+        // Only skies that are falling need the roof checked. Clothes made by the wardrobe darken by themselves.
+        const bool bFalling = Air.Rain + Air.Snow > .02f;
+        if (!bFalling && Art.Wet + Art.Snowy <= 0.f) return;
+        const float Open = bFalling ? 1.f - Weather->RoofOver(Foot) : 0.f;
+        const float Wet = Art.Mutable ? 0.f : FMath::Min(1.f, 2.5f * Air.Rain) * Open;
+        const float Snowy = FMath::Min(1.f, 1.6f * Air.Snow) * Open;
+        // Rain soaks in within half a minute and dries over two. Snow is shaken off sooner.
+        Art.Wet = FMath::FInterpConstantTo(Art.Wet, Wet, Passed, Wet > Art.Wet ? 1.f / 30.f : 1.f / 120.f);
+        Art.Snowy = FMath::FInterpConstantTo(Art.Snowy, Snowy, Passed, Snowy > Art.Snowy ? 1.f / 40.f : 1.f / 15.f);
+        auto* Coat = Art.Wet + Art.Snowy > 0.f ? CoatPaint.Get() : nullptr;
+        for (const auto& Part : Art.Parts)
+        {
+            if (!Part.IsValid()) continue;
+            Part->SetOverlayMaterial(Coat);
+            Part->SetCustomPrimitiveDataVector2(0, FVector2D(Art.Wet, Art.Snowy));
+        }
+    };
+    Settle(OwnArt, OwnSceneLocation);
+    // Only living people and animals have a walk blocker.
+    for (auto& Entry : Contacts)
+        if (Entry.Value.WalkBlocker.IsValid()) Settle(Entry.Value.Art, OpenLegend::ToScene(Entry.Value.ShownFoot));
+}
+
+void AOpenLegendScene::MoveClouds()
+{
+    auto* Paint = Clouds->IsVisible() ? Cast<UMaterialInstanceDynamic>(Clouds->GetMaterial()) : nullptr;
+    if (!Paint) return;
+    const auto& Frame = Weather->Shown();
+    const double Passed = Frame.bCalm ? 0. : Frame.Seconds, Wind = Frame.Air.WindMetres;
+    // The whole layer travels with the wind while its detail streams through it. The usual
+    // breeze of 1.5 m/s keeps the detail at the speed of the approved clear sky.
+    CloudPlace += Frame.WindToward * ((8. + 3. * Wind) * Passed / (1000. * SkyKilometres));
+    CloudShape += FVector(-UE_DOUBLE_SQRT_2 * Frame.WindToward, .5) * ((.4 + .4 * Wind) * Passed);
+    Paint->SetVectorParameterValue(TEXT("Layout_GlobalTexturePlacement"),
+        FLinearColor(float(CloudPlace.X), float(CloudPlace.Y), 0.f, 0.f));
+    // The stock material multiplies this speed by all the time since the world began, so a
+    // change of wind would throw the clouds across the sky. Dividing by that time leaves only
+    // the distance added up here.
+    if (const double Time = GetWorld()->GetTimeSeconds(); Time > .1)
+        Paint->SetVectorParameterValue(TEXT("Layout_WindControls"),
+            FLinearColor(float(CloudShape.X / Time), float(CloudShape.Y / Time), float(CloudShape.Z / Time), 1.f / 3.f));
+}
+
+void AOpenLegendScene::ShowFlash(float Glow)
+{
+    // Its shadow shaders compile when it is first drawn. Spend that second as the storm
+    // gathers, too faint to see, so the first flash is not a stutter.
+    const bool bWarming = FlashWarming > 0.f && Weather->Shown().Air.Storm > .1f;
+    if (bWarming) FlashWarming -= Weather->Shown().Seconds;
+    const bool bLit = Glow > FaintestGlow || bWarming;
+    if (bLit)
+    {
+        FlashLight->SetWorldRotation((-Weather->FlashToward()).Rotation());
+        FlashLight->SetIntensity(FMath::Max(.001f, Glow * FMath::Lerp(2.4f, 3.2f, HourSky.Day)));
+    }
+    FlashLight->SetVisibility(bLit);
+}
+
+void AOpenLegendScene::ShowMist(float Glow)
+{
+    const auto& Frame = Weather->Shown();
+    const auto& Air = Frame.Air;
+    const float Cover = MistPaint && OwnBody ? ThickestMist * FMath::SmoothStep(0.f, .42f, 1.f - Air.Sight) : 0.f;
+    MistPass->bEnabled = Cover > 0.f;
+    if (!MistPass->bEnabled) return;
+    const FVector Eye = OwnSceneLocation + FVector(0., 0., 90. * OwnHeight);
+    MistPaint->SetVectorParameterValue(TEXT("Viewer"), FLinearColor(float(Eye.X), float(Eye.Y), float(Eye.Z),
+        float(100. * ClearSightMetres * FMath::Max(Air.Sight, .02f))));
+    FLinearColor Lit = FMath::Lerp(FLinearColor(.035f, .045f, .070f) * (1.f + .8f * LyingSnow(Air)),
+        DayMurk(Air), HourSky.Day);
+    Lit += FLinearColor(.16f, .08f, .045f) * (HourSky.Afterglow * (1.f - .7f * Overcast(Air)));
+    Lit += FLinearColor(.42f, .48f, .58f) * Glow;
+    Lit.A = Cover;
+    MistPaint->SetVectorParameterValue(TEXT("Mist"), Lit);
+    // Thin mist lies in the low ground. Thick mist, rain and snow fill the air.
+    const float Low = Air.Fog / FMath::Max(Air.Fog + 2.f * FMath::Max(Air.Rain, Air.Snow), UE_KINDA_SMALL_NUMBER)
+        * (1.f - FMath::SmoothStep(.45f, .90f, Air.Fog));
+    const FVector2D Drift = Frame.bCalm ? FVector2D::ZeroVector : Weather->GustTravel();
+    MistPaint->SetVectorParameterValue(TEXT("MistDrift"),
+        FLinearColor(float(Drift.X), float(Drift.Y), Low, float(OwnSceneLocation.Z)));
+}
+
+void AOpenLegendScene::BlendWeather(bool bForce)
+{
+    const auto& Frame = Weather->Shown();
+    const auto& Air = Frame.Air;
+    const float Glow = Weather->FlashGlow();
+    ShowFlash(Glow);
+    ShowMist(Glow);
+    if (!HourSky.bSun) return;
+
+    // Both setters return at once when nothing changed. Half-metre steps keep a walk uphill
+    // from rebuilding the fog on every frame.
+    if (Air.Fog > 0.f) Horizon->SetSecondFogHeightOffset(float(FMath::GridSnap(OwnSceneLocation.Z, 50.)));
+    // Only a broken import lacks the mist pass. Height fog then has to hide the distance alone.
+    const bool bFogHides = !MistPaint && Air.Sight < 1.f;
+    Horizon->SetStartDistance(bFogHides
+        ? float(FMath::GridSnap(FVector::Dist(Frame.Eye, OwnSceneLocation), 100.)) : 1100.f);
+
+    if (!bForce && Glow == BlendedGlow && FOpenLegendAir::Difference(Air, BlendedAir) < LeastSeenChange) return;
+    if (Glow > FaintestGlow && BlendedGlow <= FaintestGlow) FlashSlice = FMath::FRand();
+    BlendedAir = Air;
+    BlendedGlow = Glow;
+
+    const auto& Hour = HourSky;
+    const float Day = Hour.Day, Dark = 1.f - Day;
+    const float Grey = Overcast(Air), Gaps = Broken(Air), White = LyingSnow(Air);
+    const float Falling = FMath::Max(Air.Rain, Air.Snow);
+    const float Thick = FMath::Max3(Grey, Falling, Air.Fog);
+
+    // Sun and moon. Bright snow would burn out under the full clear sun.
+    const float SunShare = FMath::Lerp(1.f, .20f, Grey) * (1.f - .55f * Air.Storm) * (1.f - .22f * White * Day);
+    Sun->SetIntensity(Hour.Sun * SunShare);
+    Sun->SetLightColor(FMath::Lerp(Hour.SunColor, FLinearColor(.93f, .96f, 1.f), .8f * Grey));
+    Sun->SetVolumetricScatteringIntensity(Hour.SunScattering * (1.f - .7f * Grey));
+    Sun->SetLightSourceAngle(FMath::Lerp(.54f, 6.f, Grey));
+    Moon->SetIntensity(Hour.Moon * (1.f - .8f * Grey) * (1.f + .5f * White * (1.f - Grey)));
+    // These rebuild the light, so they move in small steps.
+    Sun->SetShadowAmount(FMath::GridSnap(FMath::Lerp(FMath::Lerp(1.f, .35f, Grey), .20f, Air.Storm * Grey), 1.f / 64.f));
+    bool bRebuild = false;
+    const auto Hold = [&bRebuild](auto& Held, const auto& Next)
+    {
+        if (Held == Next) return;
+        Held = Next;
+        bRebuild = true;
+    };
+    Hold(Sun->ContactShadowCastingIntensity, .76f - FMath::GridSnap(.46f * Grey, .02f));
+    // Broken cloud darkens the land in patches. The engine's shadow map covers 150 km by
+    // default, about 600 m to a texel, so nothing would seem to pass. Ten kilometres show an edge.
+    const float Patches = FMath::Lerp(.30f, .70f, Gaps) * (1.f - FMath::SmoothStep(.80f, .97f, Air.Cloud));
+    Hold(Sun->CloudShadowOnSurfaceStrength, .30f + FMath::GridSnap(Patches - .30f, .02f));
+    Hold(Sun->CloudShadowExtent, 150.f - FMath::GridSnap(140.f * FMath::SmoothStep(0.f, .25f, Gaps), 10.f));
+    Hold(Sun->CloudShadowMapResolutionScale, Gaps > 0.f ? 2.f : 1.f);
+    // The sun also lights the clouds and the sky. Give back most of what the ground lost, or a
+    // grey noon would have a night sky.
+    Hold(Sun->CloudScatteredLuminanceScale,
+        FLinearColor::White * (1.f + FMath::GridSnap(FMath::Pow(SunShare, -.7f) - 1.f, .05f)));
+    if (bRebuild) Sun->MarkRenderStateDirty();
+    const float SkyShare = FMath::Lerp(1.f, .62f, Grey) * (1.f - .30f * Air.Storm);
+    FLinearColor SkyLight = FLinearColor::White * (SkyShare / SunShare);
+    SkyLight.A = 1.f;
+    Sky->SetSkyAndAerialPerspectiveLuminanceFactor(SkyLight);
+    Sky->SetSkyLuminanceFactor(FMath::Lerp(FLinearColor(.58f, .87f, 1.34f), FLinearColor(.90f, 1.f, 1.10f), Grey));
+
+    // Light from the whole sky. It fills the shadows that the sun no longer casts.
+    FLinearColor Fill = FMath::Lerp(Hour.AmbientColor, FLinearColor(.74f, .83f, .94f), .75f * Grey * Day);
+    Fill = FMath::Lerp(Fill, FLinearColor(.60f, .74f, .72f), .6f * Air.Storm * Day);
+    float Strength = Hour.Ambient * (1.f + .06f * Grey)
+        * (1.f - (.28f * Air.Storm + .10f * Air.Rain + .15f * White) * Day);
+    Strength += Dark * (.10f * Grey + .07f * Falling);
+    // Lying snow throws night light back up, which is why a snowy night is easy to see in.
+    Strength *= 1.f + .55f * White * Dark;
+    Ambient->SetLightColor(FMath::Lerp(Fill, FLinearColor(.80f, .87f, 1.f), FMath::Min(1.f, .7f * Glow)));
+    Ambient->SetIntensity(Strength + .8f * Glow);
+
+    // Distant air. Warm light at the ends of the day survives only through gaps in the cloud.
+    const FLinearColor Murk = FMath::Lerp(FLinearColor(.012f, .018f, .036f), DayMurk(Air), Day)
+        + FLinearColor(.16f, .072f, .035f) * (Hour.Afterglow * (1.f - .7f * Grey));
+    Horizon->SetFogInscatteringColor(FMath::Lerp(Hour.FogColor, Murk, Thick) + FLinearColor(.26f, .30f, .36f) * Glow);
+    Horizon->SetDirectionalInscatteringColor(Hour.FogGlow * (1.f - Grey));
+    float Density = Hour.FogDensity + .07f * Air.Rain + .09f * Air.Snow + .10f * Air.Fog;
+    // Unreal's fog lets a twentieth of the light through after 62.35 / density metres.
+    if (bFogHides) Density = FMath::Max(Density, 62.35f / float(ClearSightMetres * FMath::Max(Air.Sight, .02f)));
+    Horizon->SetFogDensity(Density);
+    Horizon->SetSecondFogDensity(.35f * Air.Fog * (1.f - .5f * FMath::SmoothStep(.45f, .90f, Air.Fog)));
+    // Sun glints on water need a sun.
+    UpdateWaterDaylight(Day * (1.f - .6f * Grey));
+
+    auto* Paint = Clouds->IsVisible() ? Cast<UMaterialInstanceDynamic>(Clouds->GetMaterial()) : nullptr;
+    if (!Paint) return;
+    const float More = FMath::Clamp((Air.Cloud - .15f) / .85f, 0.f, 1.f);
+    Paint->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), -.105f + .16f * More + .36f * More * More * More);
+    Paint->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), .012f * (1.f + 1.6f * Grey + 1.2f * Air.Storm));
+    // Heaps, sheets, wisps and rain clouds. A closed sky is mostly sheets.
+    Paint->SetVectorParameterValue(TEXT("Layout_CloudType"), FLinearColor(1.f, 1.f + .8f * Grey, 1.f, 2.f));
+    Paint->SetScalarParameterValue(TEXT("StormClouds"), FMath::Max(Air.Storm, .35f * Air.Rain));
+    // Lightning inside the cloud, in a different part of it for each flash.
+    Paint->SetVectorParameterValue(TEXT("Storm_LightningMasks"), FLinearColor(.32f, 5.f, .5f, 1.f));
+    Paint->SetVectorParameterValue(TEXT("Storm_LightningAnim"), FLinearColor(0.f, 0.f, FlashSlice, 1.f));
+    Paint->SetVectorParameterValue(TEXT("Storm_LightningColor"), FLinearColor(2.f, 1.8f, 2.f, 10.f * Glow));
+}

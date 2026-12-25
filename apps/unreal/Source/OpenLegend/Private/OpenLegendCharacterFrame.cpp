@@ -36,6 +36,21 @@ using namespace OpenLegend;
 // Gildmoss uses coral for critical readings. Only the world's projection declares one critical.
 const FLinearColor ConditionDanger = FLinearColor::FromSRGBColor(FColor(240, 138, 118));
 
+// The Character panel lists every quality. The world keeps the ones its statuses speak for, such
+// as being cold, out of this small display.
+TArray<FObject> HudAttributes(const FObject& Player)
+{
+    TArray<FObject> Shown;
+    for (const auto& Entry : Array(Player, TEXT("attributes")))
+    {
+        const auto Attribute = Record(Entry);
+        bool bShown = true;
+        if (const auto Look = Object(Attribute, TEXT("presentation"))) Look->TryGetBoolField(TEXT("hud"), bShown);
+        if (bShown) Shown.Add(Attribute);
+    }
+    return Shown;
+}
+
 struct FFrameCatalog
 {
     TArray<FObject> Choices;
@@ -210,11 +225,11 @@ private:
         if (LastAttributes == AttributesField) return;
         LastAttributes = AttributesField;
         const auto& Needs = Array(Frame, TEXT("rows"));
-        const auto& Attributes = Array(Player, TEXT("attributes"));
+        const auto Attributes = HudAttributes(Player);
         Rows.Reset();
         // Fill the authored slots in projected order. The HUD tray owns the rest.
         for (int32 Index = 0; Index < FMath::Min(Needs.Num(), Attributes.Num()); ++Index)
-            Rows.Emplace(Record(Needs[Index]), Record(Attributes[Index]));
+            Rows.Emplace(Record(Needs[Index]), Attributes[Index]);
         Invalidate(EInvalidateWidgetReason::Paint);
     }
 
@@ -759,7 +774,7 @@ private:
 
     void RefreshMeters(const FObject& Player, int32 FirstRow)
     {
-        const auto& Entries = Array(Player, TEXT("attributes"));
+        const auto Entries = HudAttributes(Player);
         const int32 Count = FMath::Max(0, Entries.Num() - FirstRow);
         bHasExtraMeters = LastHudFrame.IsValid() && Count > 0;
         const auto& Style = FMenuStyle::Get();
@@ -785,7 +800,7 @@ private:
         for (int32 I = 0; I < Count; ++I)
         {
             auto& Meter = NeedRows[I];
-            const auto Data = Record(Entries[FirstRow + I]);
+            const auto Data = Entries[FirstRow + I];
             if (Data == Meter.Data) continue;
             Meter.Data = Data;
             const auto Look = Object(Data, TEXT("presentation"));
@@ -813,11 +828,11 @@ private:
 
     void RefreshArtworkTips(const FObject& Player)
     {
-        const auto& Entries = Array(Player, TEXT("attributes"));
+        const auto Entries = HudAttributes(Player);
         for (int32 Index = 0; Index < ArtworkNeeds.Num(); ++Index)
         {
             auto& Need = ArtworkNeeds[Index];
-            const auto Data = Entries.IsValidIndex(Index) ? Record(Entries[Index]) : nullptr;
+            const auto Data = Entries.IsValidIndex(Index) ? Entries[Index] : nullptr;
             if (Need.Value == Data) continue;
             Need.Value = Data;
             if (!Data)

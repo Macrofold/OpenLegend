@@ -1,0 +1,313 @@
+// Everything that falls, splashes, drips or blows: one material for rain, snow, sleet, far
+// sheets, splashes, roof drips, ground snow, and the sparks and smoke of a struck tree.
+// import_current_art.py pastes this below WeatherSurface.ush into two Custom nodes. The first
+// (vertex) puts a quad in the world. The second (pixel) draws its soft shape.
+// OpenLegendPrecipitation.cpp and OpenLegendLightning.cpp set the parameters.
+//
+// - The camera is usually high and looks down, so the box is centred on the ground being
+//   watched, not on the lens. Drops then pass in front of and behind people, trees and roofs.
+// - Places are worked out in the world and only wrapped into the box, so a turning or walking
+//   camera never drags the rain along with it.
+// - Distances fallen are added up by the game and passed in. Speed times a clock would jump
+//   whenever the speed changes. Per-drop speeds are whole 32nds, so the wrap stays seamless.
+// - A quad thinner than a pixel flickers. It is widened to a pixel and made fainter instead.
+// - A quad that has nothing to show collapses to a point and costs no pixels.
+#ifndef OPEN_LEGEND_WEATHER_FALL
+#define OPEN_LEGEND_WEATHER_FALL
+
+// Must match FOpenLegendFall in OpenLegendPrecipitation.h, like the struct below.
+#define OL_DROP 0
+#define OL_FLAKE 1
+#define OL_SHEET 2
+#define OL_SPLASH 3
+#define OL_DRIP 4
+#define OL_DRIFT 5
+#define OL_SMOKE 6
+#define OL_SPARK 7
+
+struct FOLFall
+{
+    float4 Center; // World position the quads gather around, share of quads shown.
+    float4 Box;    // Size of the box in cm, kind.
+    float4 Fallen; // Distance moved so far in cm, clock in seconds.
+    float4 Speed;  // Velocity in cm per second, seconds of motion drawn as a streak.
+    float4 Size;   // Width and length in cm, opacity, least width in pixels.
+    float4 Breeze; // Flutter in cm, eddies in cm, gust banding 0 to 1, mode (see Splash and Spark).
+};
+
+// World centimetres covered by one pixel at this depth. Handles the overhead map view too.
+float OLPixelSize(float Depth)
+{
+    float Flat = 2 / max(View.ViewToClip[1][1] * View.ViewSizeAndInvSize.y, 1e-6);
+    return IsOrthoProjection() ? Flat : Flat * max(Depth, 1);
+}
+
+// Returns where this corner belongs. Look carries opacity, a per-quad seed, age and part.
+float3 OLFallPlace(float2 Corner, float2 SeedA, float2 SeedB, float2 SeedC, float3 Eye,
+    FOLFall Fall, FOLAir Air, Texture2D Heights, inout float4 Look)
+{
+    int Kind = int(Fall.Box.w + .5);
+    float3 Seed = float3(SeedA, SeedB.x);
+    float Rank = SeedB.y, Vary = SeedC.x, Part = SeedC.y, Clock = Fall.Fallen.w;
+    float3 Gather = Fall.Center.xyz, Box = max(Fall.Box.xyz, 1);
+    Look = 0;
+    float Show = saturate((Fall.Center.w - Rank) * 20);
+    if (Show <= 0) return Gather;
+
+    // Wrap first. Every kind but the strike's uses the same fade at the sides of the box.
+    float Pace = 1 + floor(Vary * 13 - 5) / 32;
+    float3 Moved = Kind == OL_DROP || Kind == OL_FLAKE ? Fall.Fallen.xyz * Pace
+        : Kind == OL_SHEET || Kind == OL_DRIFT ? float3(Fall.Fallen.xy, 0) : 0;
+    float Cycle = 0, Age = 0;
+    if (Kind == OL_SPLASH)
+    {
+        float Beat = Clock * (2.1 + .9 * Vary) + Seed.z * 9;
+        Cycle = floor(Beat);
+        Age = Beat - Cycle;
+        // Both quads of one splash share seeds, so they land together.
+        Seed.xy = OLHash(floor(SeedA * 997) + fmod(Cycle, 811) * float2(3,7)).xy;
+    }
+    float3 Rel = frac(Seed + (Moved - Gather) / Box + .5) - .5;
+    float3 P = Gather + Rel * Box;
+    float3 Edge = .5 - abs(Rel);
+    float Fade = saturate(min(Edge.x, Edge.y) * 9);
+    if (Kind == OL_DROP || Kind == OL_FLAKE) Fade *= saturate(Edge.z * 12);
+
+    float Front = OpenLegendGust(P.xy, Air.Gust.xy);
+    float Band = 1 - Fall.Breeze.z * (.5 - .5 * Front);
+    float3 Velocity = Fall.Speed.xyz * Pace, Side = View.ViewRight, Along = View.ViewUp;
+    float HalfWide = .5 * Fall.Size.x, HalfLong = .5 * Fall.Size.y;
+    float Alpha = Fall.Size.z * Show * Fade * Band;
+    bool bStreak = Kind == OL_DROP || Kind == OL_FLAKE;
+
+    if (Kind == OL_FLAKE)
+    {
+        // Each flake sidles on its own. Neighbours also share slow eddies, which a gust widens.
+        float Rate = .05 * floor(lerp(18, 44, Vary));
+        P.xy += Fall.Breeze.x * float2(sin(Rate * Clock + Rank * 40), cos(Rate * Clock + Rank * 71));
+        P += Fall.Breeze.y * (.55 + .45 * Front) * float3(
+            sin(P.y * .011 + Clock * 1.10) + .6 * sin(P.z * .017 - Clock * .70),
+            cos(P.x * .013 - Clock * .90) + .6 * cos(P.z * .014 + Clock * .65),
+            .45 * sin((P.x + P.y) * .009 + Clock * 1.60));
+        HalfWide *= .55 + .9 * Vary * Vary;
+        HalfLong = HalfWide + .5 * length(Velocity) * Fall.Speed.w;
+    }
+    else if (Kind == OL_DROP)
+    {
+        HalfWide *= .7 + .6 * Vary;
+        HalfLong = .5 * (Fall.Size.y * (.6 + .8 * Vary) + length(Velocity) * Fall.Speed.w);
+    }
+    else if (Kind == OL_SHEET)
+    {
+        HalfWide *= .7 + .6 * Vary;
+        P.z = Gather.z + HalfLong * .9;
+        Age = Clock * (.05 * floor(8 + 5 * Vary));
+        bStreak = true;
+    }
+    else if (Kind == OL_SPLASH)
+    {
+        float Top = OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy);
+        float4 Near = float4(
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + float2(13,0)),
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy - float2(13,0)),
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + float2(0,13)),
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy - float2(0,13)));
+        float4 Gap = abs(Near - Top);
+        // Skip edges, where a ring would hang in the air, and places the picture does not know.
+        if (Top < -1e6 || max(max(Gap.x, Gap.y), max(Gap.z, Gap.w)) > 14) return Gather;
+        float3 Up = normalize(float3(Near.y - Near.x, Near.w - Near.z, 26));
+        float Grown = .7 + .6 * Vary;
+        if (Part > .5)
+        {
+            // A ring lying on the surface.
+            Side = normalize(cross(float3(0,1,0), Up));
+            Along = cross(Up, Side);
+            HalfWide = HalfLong = HalfWide * Grown * (.30 + .70 * sqrt(Age));
+            P = float3(P.xy, Top) + Up * 1.4;
+            // Mode is how wet the ground is. Dry earth throws droplets but shows hardly any ring.
+            Alpha *= Fall.Breeze.w;
+        }
+        else
+        {
+            // Droplets thrown up, facing the camera.
+            HalfWide = HalfLong = HalfLong * Grown;
+            P = float3(P.xy, Top) + float3(0,0,1) * HalfLong * .85;
+        }
+    }
+    else if (Kind == OL_DRIP)
+    {
+        // Look outward from a fixed spot for a place where a roof ends in a tall step.
+        float2 Way = float2(cos(Vary * 6.2831853), sin(Vary * 6.2831853)) * 15;
+        float High = OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy), Low = High;
+        float2 At = P.xy;
+        bool bFound = false;
+        [unroll] for (int i = 0; i < 7; ++i)
+        {
+            if (!bFound)
+            {
+                At += Way;
+                Low = OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, At);
+                bFound = High - Low > 110 && Low > -1e6;
+                if (!bFound) High = Low;
+            }
+        }
+        if (!bFound) return Gather;
+        float Drop = High - Low, Lasts = sqrt(Drop / 490);
+        // Each spot keeps its own rhythm. Heavier rain wakes more spots.
+        float Rest = Lasts + lerp(.25, 2.1, Seed.z);
+        float Since = frac(Clock / Rest + Rank * 13) * Rest;
+        if (Since > Lasts) return Gather;
+        P = float3(At, High - 4 - 490 * Since * Since);
+        Velocity = float3(0, 0, -980 * Since - 20);
+        HalfLong = .5 * (Fall.Size.y + length(Velocity) * Fall.Speed.w);
+        bStreak = true;
+    }
+    else if (Kind == OL_DRIFT)
+    {
+        float2 Lead = Air.Wind.xy * 85;
+        float3 Rise = float3(OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy - Lead),
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy),
+            OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + Lead));
+        if (Rise.y < -1e6 || max(abs(Rise.x - Rise.y), abs(Rise.z - Rise.y)) > 55) return Gather;
+        P.z = dot(Rise, float3(.25,.5,.25)) + 5 + 30 * Vary * Vary;
+        Velocity = float3(Lead * 2, Rise.z - Rise.x);
+        HalfWide *= .6 + .8 * Seed.z;
+        HalfLong *= .6 + .8 * Vary;
+        Alpha *= saturate(.45 + .75 * Front);
+        Age = Clock * (.05 * floor(16 + 10 * Vary));
+        bStreak = true;
+    }
+    else if (Kind == OL_SMOKE)
+    {
+        float Beat = Clock * (.12 + .05 * Vary) + Rank * 7;
+        Age = frac(Beat);
+        float3 k = OLHash(floor(SeedA * 997) + fmod(floor(Beat), 811) * float2(3,7));
+        P = Gather + float3((k.xy - .5) * Box.xy, k.z * Box.z)
+            + float3(Fall.Speed.xy * Age * (.4 + Age), Fall.Speed.z * Age);
+        HalfWide = HalfLong = lerp(.18, 1, sqrt(Age)) * HalfWide * (.7 + .6 * Vary);
+        Alpha = Fall.Size.z * Show * 6.75 * Age * (1 - Age) * (1 - Age);
+    }
+    else
+    {
+        float Turn = Seed.x * 6.2831853;
+        float2 Round = float2(cos(Turn), sin(Turn));
+        if (Fall.Breeze.w < .5)
+        {
+            // Before the strike: short crackles creep up the wood towards the top.
+            float Beat = Clock * (7 + 4 * Vary) + Rank * 31;
+            float3 k = OLHash(floor(SeedA * 997) + fmod(floor(Beat), 811) * float2(3,7));
+            if (k.x > .42) return Gather;
+            Age = frac(Beat);
+            float Climb = k.y * k.y * .35 + .65 * k.y;
+            P = Gather + float3(Round * Box.xy * lerp(1, .35, Climb), Climb * Box.z);
+            Velocity = normalize(float3(Round.yx * (k.z - .5) * 2, k.x * 4 - .4) + .001);
+            Alpha = Fall.Size.z * Show * sin(Age * 3.1415927);
+        }
+        else
+        {
+            // After it: glowing splinters thrown outward, slowing in the air as they fall.
+            float Life = 1.0 + 1.1 * Vary;
+            Age = Clock / Life;
+            if (Age >= 1) return Gather;
+            float3 Kick = float3(Round * lerp(120, 620, Seed.y), lerp(-60, 420, Seed.z));
+            float Slow = (1 - exp(-1.4 * Clock)) / 1.4;
+            P = Gather + float3(Round * Box.xy, Rank * Box.z) + Kick * Slow - float3(0,0,430) * Clock * Clock;
+            Velocity = Kick * exp(-1.4 * Clock) - float3(0,0,860) * Clock;
+            Alpha = Fall.Size.z * (1 - Age) * (1 - Age);
+        }
+        HalfLong = HalfLong * (.4 + .9 * Vary) + length(Velocity) * Fall.Speed.w * .5;
+        bStreak = true;
+    }
+
+    float3 ToEye = IsOrthoProjection() ? -View.ViewForward : Eye - P;
+    float Distance = IsOrthoProjection() ? 1e5 : length(ToEye);
+    if (bStreak)
+    {
+        Along = normalize(Velocity + float3(0,0,-.001));
+        float3 Across = cross(Along, ToEye / max(length(ToEye), 1));
+        // Seen end on, a streak is a dot. Any sideways direction will do.
+        Side = dot(Across, Across) > .0004 ? normalize(Across) : View.ViewRight;
+        // A drop beside the lens must not become a bar across the screen.
+        if (Kind != OL_SHEET && Kind != OL_DRIFT) HalfLong = min(HalfLong, .10 * Distance);
+    }
+    float Pixel = OLPixelSize(dot(P - Eye, View.ViewForward));
+    float Least = .5 * Fall.Size.w * Pixel;
+    if (HalfWide < Least)
+    {
+        Alpha *= lerp(1, HalfWide / Least, .7);
+        HalfLong = max(HalfLong, Least);
+        HalfWide = Least;
+    }
+    Alpha *= Kind == OL_SHEET ? smoothstep(1300, 3200, Distance) : smoothstep(70, 260, Distance);
+
+    // Nothing falls through a roof. One reading at the middle is enough for a short streak.
+    if (Kind == OL_DROP || Kind == OL_FLAKE)
+        Alpha *= step(OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy) - 3, P.z);
+    if (Alpha <= .003) return Gather;
+    Look = float4(Alpha, Vary * 5 + Rank, Age, Part);
+    return P + Side * (Corner.x * HalfWide) + Along * (Corner.y * HalfLong);
+}
+
+// Soft shape of one quad, 0 to 1. Sheets, ground snow and smoke take their broken inside from
+// the scanned ground grain, stretched along the motion.
+float OLFallShape(float Which, float2 Corner, float4 Look, Texture2D Grain, SamplerState GrainSampler)
+{
+    int Kind = int(Which + .5);
+    float x = Corner.x, y = Corner.y, r = length(Corner), Age = Look.z;
+    float Seed = frac(Look.y * 7.31), Shape = 0;
+    float2 dx = ddx(Corner), dy = ddy(Corner);
+    if (Kind == OL_DROP || Kind == OL_DRIP)
+        // Brightest near the leading end, thinning out behind it.
+        Shape = (1 - x * x) * smoothstep(-1, .35, y) * (1 - smoothstep(.70, 1, y));
+    else if (Kind == OL_FLAKE)
+    {
+        // Clumped crystals, never round and never the same.
+        float Turn = atan2(y, x) + Seed * 6.28;
+        Shape = 1 - smoothstep(.30, 1, r * (1 + .20 * sin(3 * Turn + Seed * 9) + .13 * sin(5 * Turn)));
+    }
+    else if (Kind == OL_SHEET)
+    {
+        float2 q = float2(x * .62 + Seed * 9, y * .085 - Age * .11);
+        float a = Grain.SampleGrad(GrainSampler, q, dx * float2(.62,.085), dy * float2(.62,.085)).b;
+        q = float2(x * 1.7 + Seed * 5, y * .16 - Age * .19);
+        float b = Grain.SampleGrad(GrainSampler, q, dx * float2(1.7,.16), dy * float2(1.7,.16)).b;
+        Shape = (1 - x * x) * (1 - x * x) * (1 - smoothstep(.45, 1, abs(y))) * smoothstep(.30, .80, .55 * a + .45 * b);
+    }
+    else if (Kind == OL_SPLASH)
+    {
+        if (Look.w > .5)
+            Shape = smoothstep(.42, .74, r) * (1 - smoothstep(.80, 1, r)) * (1 - Age) * (1 - Age);
+        else
+        {
+            [unroll] for (int i = 0; i < 5; ++i)
+            {
+                float3 h = OLHash(float2(Look.y * 91 + i * 17, i * 5 + 3));
+                float2 At = float2((h.x - .5) * 1.7 * (.2 + .8 * Age), -.80 + (1.5 + 1.9 * h.y) * 1.9 * Age * (1 - Age) * 1.05);
+                Shape += 1 - smoothstep(.35, 1, length(Corner - At) / (.13 + .08 * h.z));
+            }
+            Shape = saturate(Shape) * (1 - smoothstep(.55, 1, Age));
+        }
+    }
+    else if (Kind == OL_DRIFT)
+    {
+        float2 q = float2(x * .16 + Seed * 9, y * .34 - Age * .12);
+        float a = Grain.SampleGrad(GrainSampler, q, dx * float2(.16,.34), dy * float2(.16,.34)).b;
+        q = float2(x * .41 + Seed * 3, y * .71 - Age * .21);
+        float b = Grain.SampleGrad(GrainSampler, q, dx * float2(.41,.71), dy * float2(.41,.71)).b;
+        Shape = (1 - x * x) * (1 - y * y) * smoothstep(.28, .78, .6 * a + .4 * b);
+    }
+    else if (Kind == OL_SMOKE)
+    {
+        float s, c;
+        sincos(Seed * 6.28 + Age * .7, s, c);
+        float2 q = float2(c * x - s * y, s * x + c * y) * .23 + Seed * 7;
+        float a = Grain.SampleGrad(GrainSampler, q, dx * .23, dy * .23).b;
+        float b = Grain.SampleGrad(GrainSampler, q * 2.7, dx * .62, dy * .62).b;
+        Shape = (1 - smoothstep(.15, .98, r + .55 * (.6 * a + .4 * b - .5))) * (1 - smoothstep(.8, 1, r));
+    }
+    else
+        Shape = (1 - x * x) * (1 - x * x) * (1 - y * y);
+    return saturate(Shape) * Look.x;
+}
+
+#endif

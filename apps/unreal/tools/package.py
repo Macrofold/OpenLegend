@@ -63,7 +63,8 @@ STUDIO_EDITOR_PLUGINS = (
 ART_RECIPE = "tools/current-art.json"
 ART_IMPORT = "tools/import_current_art.py"
 WORLD_SHADERS = ("tools/OutdoorSurface.ush", "tools/RiverSurface.ush",
-                 "tools/HearthSurface.ush", "tools/FireVolume.ush")
+                 "tools/HearthSurface.ush", "tools/FireVolume.ush",
+                 "tools/WeatherSurface.ush", "tools/WeatherFall.ush")
 SCENERY_IMPORT = "tools/prepare_scenery.py"
 WORLD_ART_RENDER = "tools/render_world_art.cjs"
 GLASS_RENDER = "tools/render_glass.cjs"

@@ -444,6 +444,9 @@ float3 chips = (.035 + scree * .77) * float3(1.08,1,.98);
 float unpressed = 1 - smoothstep(.53,.98,tread);
 float pits = saturate(1.7*(.86-loamArm.x) + .83*(rise.z-rise.y) - .12);
 float wash = smoothstep(.21,.72,gritCover+.44*pits);
+// Weather needs to know where bare earth drinks rain and where its hollows hold it.
+BareEarth = saturate(tread + .55 * organic);
+Hollows = pits;
 float3 packed = lerp(trodden + bare * .08,duff,.24 + .17 * variation.b + .21 * unpressed);
 packed *= 1 + .76 * trackGrit - pits * (.30 + .25 * unpressed);
 float3 land = lerp(lerp(meadow,duff,exposed),packed,tread);

@@ -409,7 +409,7 @@ TSharedPtr<const FJsonObject> OpenLegendWire::Apply(const FJsonObject& Current, 
         }
     }
     for (const TCHAR* Key : { TEXT("evaluationCut"), TEXT("sightConfirmedThrough"),
-        TEXT("communicationReferences"), TEXT("recipes"), TEXT("commandEpoch"), TEXT("commandStream"), TEXT("historyEpoch"),
+        TEXT("vision"), TEXT("hearing"), TEXT("communicationReferences"), TEXT("recipes"), TEXT("commandEpoch"), TEXT("commandStream"), TEXT("historyEpoch"),
         TEXT("worldEventsRevision"), TEXT("historyRevision"), TEXT("narrator"), TEXT("conversation"),
         TEXT("milestones"), TEXT("persistence"), TEXT("cartography"), TEXT("revision") })
     {

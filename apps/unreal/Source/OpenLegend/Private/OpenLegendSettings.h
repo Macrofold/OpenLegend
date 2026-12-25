@@ -23,6 +23,9 @@ bool OpenLegendCaptionTimersPaused();
 bool OpenLegendShowFrameRate();
 float OpenLegendCaptionReadingScale();
 float OpenLegendVoiceVolume();
+// Lightning glows gently instead of brightening the whole screen.
+bool OpenLegendSoftFlashes();
+float OpenLegendWeatherVolume();
 bool OpenLegendHighLumenTier();
 void SetOpenLegendGraphicsTier(bool bHighLumen);
 void ApplyOpenLegendGraphicsTier();

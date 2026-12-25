@@ -272,6 +272,12 @@ private:
             Add(Options(TEXT("UI scale"),{{TEXT("Auto"),0},{TEXT("90%"),.9f},{TEXT("100%"),1},{TEXT("115%"),1.15f},{TEXT("130%"),1.3f}},
                 []{return OpenLegendPreferences::Number(TEXT("Interface.Scale"), 0);},[](float V){OpenLegendPreferences::SetNumber(TEXT("Interface.Scale"), V);}));
             Add(Toggle(TEXT("Reduce motion"),[]{return IsGlassMotionReduced();},[](bool B){SetGlassMotionReduced(B);}));
+            Add(Words(TEXT("Weather"),true));
+            Add(Options(TEXT("Lightning flashes"),{{TEXT("Full"),0},{TEXT("Soft"),1}},[]{return OpenLegendSoftFlashes() ? 1.f : 0.f;},
+                [](float V){OpenLegendPreferences::SetBoolean(TEXT("Interface.SoftFlashes"), V > 0);}));
+            Add(Words(TEXT("Soft turns each flash that fills the screen into a gentle glow. You still see the bolts and hear the thunder.")));
+            Add(Options(TEXT("Weather volume"),{{TEXT("Off"),0},{TEXT("Quiet"),.35f},{TEXT("Normal"),.7f},{TEXT("Loud"),1}},
+                OpenLegendWeatherVolume,[](float V){OpenLegendPreferences::SetNumber(TEXT("Audio.Weather"), V);}));
             Add(Words(TEXT("Character voices"),true));
             Add(SNew(STextBlock).TextStyle(&FMenuStyle::Get().Label).AutoWrapText(true)
                 .Text_Lambda([this] { return Voices->ListeningState(); }));
@@ -420,6 +426,8 @@ float OpenLegendViewportUiScale(const UGameViewportClient& Viewport)
 }
 bool OpenLegendCaptionTimersPaused(){return OpenLegendPreferences::Boolean(TEXT("Interface.HoldCaptions"), false);}
 float OpenLegendVoiceVolume(){return FMath::Clamp(OpenLegendPreferences::Number(TEXT("Audio.Voices"), .7), 0., 1.);}
+bool OpenLegendSoftFlashes(){return OpenLegendPreferences::Boolean(TEXT("Interface.SoftFlashes"), false);}
+float OpenLegendWeatherVolume(){return FMath::Clamp(OpenLegendPreferences::Number(TEXT("Audio.Weather"), .7), 0., 1.);}
 float OpenLegendCaptionReadingScale(){return OpenLegendPreferences::Number(TEXT("Interface.ReadingTime"), 1);}
 bool OpenLegendShowFrameRate(){return OpenLegendPreferences::Boolean(TEXT("Interface.FrameRate"), false);}
 bool OpenLegendHighLumenTier(){return OpenLegendPreferences::Boolean(TEXT("Graphics.HighLumenTier"), false);}

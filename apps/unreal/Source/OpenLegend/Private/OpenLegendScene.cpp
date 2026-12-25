@@ -155,8 +155,7 @@ namespace
             && String(BLayout, TEXT("disclosure")) == TEXT("public")
             && SameNumber(ALayout, BLayout, TEXT("version"))
             && SameNumber(ALayout, BLayout, TEXT("revision"))
-            && SameNumber(A, B, TEXT("width")) && SameNumber(A, B, TEXT("height"))
-            && SameNumber(A, B, TEXT("seed"));
+            && SameNumber(A, B, TEXT("width")) && SameNumber(A, B, TEXT("height"));
     }
 
     void SetPictureFrame(UBillboardComponent& Picture, UStaticMeshComponent* Mask, int32 Frame)
@@ -203,6 +202,8 @@ AOpenLegendScene::AOpenLegendScene()
     Sun->ContactShadowLengthInWS = true;
     Sun->ContactShadowLength = 13.f;
     Sun->ContactShadowCastingIntensity = .76f;
+    // The lightning light must never take the sun's or moon's place in fog and water.
+    Sun->SetForwardShadingPriority(1);
     Sun->SetVisibility(false);
     // The opposite end of the same orbit supplies a soft rim after twilight.
     // Avoid a second set of shadow cascades and keep the sky's primary disk solar.
@@ -212,7 +213,22 @@ AOpenLegendScene::AOpenLegendScene()
     Moon->SetAtmosphereSunLight(false);
     Moon->SetCastShadows(false);
     Moon->SetLightColor(FLinearColor(.48f, .63f, .94f));
+    Moon->SetForwardShadingPriority(1);
     Moon->SetVisibility(false);
+    // One light for every lightning flash. It is the sky's second light, so clouds catch it,
+    // and it is shown only while a flash glows.
+    FlashLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("LightningFlash"));
+    FlashLight->SetupAttachment(GetRootComponent());
+    FlashLight->SetMobility(EComponentMobility::Movable);
+    FlashLight->SetAtmosphereSunLight(true);
+    FlashLight->SetAtmosphereSunLightIndex(1);
+    FlashLight->SetAtmosphereSunDiskColorScale(FLinearColor::Black);
+    FlashLight->SetLightColor(FLinearColor(.80f, .87f, 1.f));
+    // The usual camera stands tens of metres away, so near cascades would hold empty air.
+    FlashLight->SetDynamicShadowDistanceMovableLight(9000.f);
+    FlashLight->SetDynamicShadowCascades(2);
+    FlashLight->SetCascadeDistributionExponent(1.f);
+    FlashLight->SetVisibility(false);
     Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
     Sky->SetupAttachment(GetRootComponent());
     // Leave blue overhead and a paler horizon behind the limestone. The same
@@ -243,6 +259,8 @@ AOpenLegendScene::AOpenLegendScene()
     Horizon->SetVolumetricFogAlbedo(FColor(224,232,239));
     Horizon->SetDirectionalInscatteringStartDistance(2400.f);
     Horizon->SetDirectionalInscatteringExponent(7.f);
+    // Low mist lies within a few metres of the ground. Without mist its density is zero.
+    Horizon->SetSecondFogHeightFalloff(3.f);
     Horizon->SetVisibility(false);
     Ambient = CreateDefaultSubobject<USkyLightComponent>(TEXT("Ambient"));
     Ambient->SetupAttachment(GetRootComponent());
@@ -252,6 +270,11 @@ AOpenLegendScene::AOpenLegendScene()
         TEXT("/Engine/EngineResources/GrayTextureCube.GrayTextureCube"));
     Ambient->SourceType = SLS_SpecifiedCubemap;
     Ambient->Cubemap = Neutral.Object;
+    Weather = CreateDefaultSubobject<UOpenLegendWeather>(TEXT("Weather"));
+    MistPass = CreateDefaultSubobject<UPostProcessComponent>(TEXT("WeatherMist"));
+    MistPass->SetupAttachment(GetRootComponent());
+    MistPass->bUnbound = true;
+    MistPass->bEnabled = false;
     if (GConfig)
     {
         const TCHAR* Section = TEXT("OpenLegend.Art");
@@ -371,6 +394,19 @@ AOpenLegendScene::AOpenLegendScene()
 void AOpenLegendScene::BeginPlay()
 {
     Super::BeginPlay();
+    if (auto* Mist = LoadOpenLegendWeatherAsset<UMaterialInterface>(TEXT("WeatherMist")))
+    {
+        MistPaint = UMaterialInstanceDynamic::Create(Mist, this);
+        MistPass->Settings.AddBlendable(MistPaint, 1.f);
+    }
+    CoatPaint = LoadOpenLegendWeatherAsset<UMaterialInterface>(TEXT("WeatherCoat"));
+    Weather->OnChanged = [this]
+    {
+        RefreshShelter();
+        MoveClouds();
+        BlendWeather(false);
+        SettleOnFigures();
+    };
     GraphicsTierHandle = OnOpenLegendGraphicsTierChanged().AddUObject(
         this, &AOpenLegendScene::RefreshMutableGraphicsTier);
 }
@@ -1153,6 +1189,8 @@ void AOpenLegendScene::Clear()
     DaylightPreviewHour.Reset();
     ArtRelease.Reset();
     bUseArt = false;
+    WeatherClock.Reset();
+    Weather->Forget();
     UpdateDaylight(nullptr);
 }
 
@@ -1192,14 +1230,6 @@ bool AOpenLegendScene::ChangeDaylightPreview(const FObject& View, int32 HourStep
     return true;
 }
 
-// The stock UE 5.9 cloud volume stores velocity in RGB and a uniform
-// multiplier in alpha. Only the material moves, never the displayed hour.
-static void SetCloudWind(UMaterialInstanceDynamic& Material, bool bStill)
-{
-    Material.SetVectorParameterValue(TEXT("Layout_WindControls"),
-        FLinearColor(1.f, 1.f, .5f, bStill ? 0.f : 1.f/3.f));
-}
-
 void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
 {
 #if !UE_BUILD_SHIPPING
@@ -1217,22 +1247,22 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     const bool bLandscapeArt = bUseArt && bLandscapeHorizon;
     const bool bShowClouds = bHasSun && bLandscapeArt;
     // The engine resolves the stock cloud material when it registers the
-    // component. Tune one local instance after registration and keep its wind.
+    // component. Tune one local instance after registration. BlendWeather and
+    // MoveClouds drive its cover, thickness and wind.
     if (bShowClouds && !Clouds->IsVisible())
     {
         auto* Base = Clouds->GetMaterial();
         if (Base && !Base->IsA<UMaterialInstanceDynamic>())
         {
             auto* SkyPaint = UMaterialInstanceDynamic::Create(Base, this);
-            SkyPaint->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), -.105f);
-            SkyPaint->SetScalarParameterValue(TEXT("Cloud_GlobalDensity"), .012f);
-            SkyPaint->SetScalarParameterValue(TEXT("Layout_CloudGlobalScale"), 164.f);
-            SetCloudWind(*SkyPaint, bSceneryStill);
+            SkyPaint->SetScalarParameterValue(TEXT("Layout_CloudGlobalScale"), SkyKilometres);
             Clouds->SetMaterial(SkyPaint);
         }
     }
     Clouds->SetVisibility(bShowClouds);
     Horizon->SetVisibility(bHasSun);
+    HourSky = FHourSky();
+    HourSky.bSun = bHasSun;
     if (!bHasSun)
     {
         SetGlassNight(false);
@@ -1242,6 +1272,8 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
         Ambient->SetLightColor(FLinearColor::White);
         Ambient->SetIntensity(1.0f);
         UpdateWaterDaylight(1.f);
+        Weather->SetDaylight(1.f);
+        BlendWeather(true);
         return;
     }
     // Keep the preview inside presentation. The clock still drives all gameplay.
@@ -1270,33 +1302,36 @@ void AOpenLegendScene::UpdateDaylight(const FObject& Clock)
     // Pale sunlight lets foliage and stone retain their own colors at midday.
     const FLinearColor Sunlit = FMath::Lerp(FLinearColor(1.f,.925f,.81f),
         FLinearColor(1.f,.96f,.885f), HighSun);
-    Sun->SetIntensity((2.76f + .77f * HighSun) * FMath::SmoothStep(0.f, .24f, Altitude) *
-        (.65f + .35f * FMath::Max(Altitude, 0.f)));
-    Sun->SetLightColor(FMath::Lerp(Sunlit, FLinearColor(1.f,.52f,.245f), LowSun));
+    HourSky.Day = Day;
+    HourSky.Afterglow = Afterglow;
+    HourSky.Sun = (2.76f + .77f * HighSun) * FMath::SmoothStep(0.f, .24f, Altitude) *
+        (.65f + .35f * FMath::Max(Altitude, 0.f));
+    HourSky.SunColor = FMath::Lerp(Sunlit, FLinearColor(1.f,.52f,.245f), LowSun);
     Moon->SetWorldRotation(ToScene(ToSun).Rotation());
-    Moon->SetIntensity(.16f * Night);
+    HourSky.Moon = .16f * Night;
     Moon->SetVisibility(Night > 0.f);
 
     // The neutral reflection source is shared with diffuse fill. Tint and fade both
     // together instead of stalling on RecaptureSky or retaining a noon capture.
     const FLinearColor SkyFill = FMath::Lerp(FLinearColor(.61f,.79f,1.f),
         FLinearColor(.55f,.76f,1.f), HighSun);
-    Ambient->SetLightColor(FMath::Lerp(FLinearColor(.39f,.54f,.88f), SkyFill, Day));
-    Ambient->SetIntensity(.40f + .53f * Day + .14f * Afterglow + .51f * HighSun);
+    HourSky.AmbientColor = FMath::Lerp(FLinearColor(.39f,.54f,.88f), SkyFill, Day);
+    HourSky.Ambient = .40f + .53f * Day + .14f * Afterglow + .51f * HighSun;
     // Most forward scattering comes from the first sunlight through the
     // treeline. At noon the near field stays clear and silhouettes stay sharp.
-    Sun->SetVolumetricScatteringIntensity(.28f + 2.9f * Afterglow + .9f * Dawn);
+    HourSky.SunScattering = .28f + 2.9f * Afterglow + .9f * Dawn;
     // Give distant slopes more air separation while limiting the same density's
     // effect on the closer lit volume around the player.
     Horizon->SetVolumetricFogExtinctionScale(.44f + .85f * Dawn + .36f * Afterglow - .10f * HighSun);
-    Horizon->SetFogDensity(.0095f + .012f * Dawn + .0045f * HighSun);
+    HourSky.FogDensity = .0095f + .012f * Dawn + .0045f * HighSun;
     Horizon->SetFogHeightFalloff(.12f + .38f * Dawn);
     const FLinearColor DistantAir = FMath::Lerp(FLinearColor(.27f,.409f,.61f),
         FLinearColor(.335f,.436f,.595f), HighSun);
-    Horizon->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.009f,.016f,.039f),
-        DistantAir, Day) + FLinearColor(.16f,.072f,.035f) * Afterglow);
-    Horizon->SetDirectionalInscatteringColor(FLinearColor(.28f,.135f,.05f) * (Afterglow * FMath::SmoothStep(0.f, .1f, Altitude)));
-    UpdateWaterDaylight(Day);
+    HourSky.FogColor = FMath::Lerp(FLinearColor(.009f,.016f,.039f),
+        DistantAir, Day) + FLinearColor(.16f,.072f,.035f) * Afterglow;
+    HourSky.FogGlow = FLinearColor(.28f,.135f,.05f) * (Afterglow * FMath::SmoothStep(0.f, .1f, Altitude));
+    Weather->SetDaylight(Day);
+    BlendWeather(true);
 }
 
 void AOpenLegendScene::UpdateWaterDaylight(float Daylight)
@@ -1890,16 +1925,14 @@ void AOpenLegendScene::Apply(const FObject& View)
     if (bSceneryStill != bStill)
     {
         bSceneryStill = bStill;
-        if (auto* SkyPaint = Cast<UMaterialInstanceDynamic>(Clouds->GetMaterial()))
-            SetCloudWind(*SkyPaint, bStill);
         RippleOffset += (bStill ? 1.f : -1.f) * GetWorld()->GetTimeSeconds();
         if (RiverPaint.IsValid())
         {
             RiverPaint->SetScalarParameterValue(TEXT("RippleMotion"), bStill ? 0.f : 1.f);
             RiverPaint->SetScalarParameterValue(TEXT("RippleOffset"), RippleOffset);
         }
-        for (const auto& Shape : Scenery)
-            if (auto* Mesh = Cast<UStaticMeshComponent>(Shape.Get())) Mesh->SetEvaluateWorldPositionOffset(!bSceneryStill);
+        // Plants hold their windblown pose through the shared weather clock. Turning their
+        // movement off here would snap every one of them upright.
     }
     bool bReleaseChanged = false;
     const auto Release = Object(View, TEXT("presentationRelease"));
@@ -1915,6 +1948,12 @@ void AOpenLegendScene::Apply(const FObject& View)
             EntityRows.Reset();
             for (auto& Entry : Contacts) Entry.Value.Projection.Reset();
         }
+    }
+    // An unchanged clock object repeats an old reading. Taking it again would set time back.
+    if (WeatherClock != Clock)
+    {
+        WeatherClock = Clock;
+        Weather->Receive(Clock, Seconds, bPicturePaused ? 0. : Rate);
     }
     UpdateDaylight(Clock);
     const auto NewMap = Object(View, TEXT("map"));
@@ -2242,6 +2281,7 @@ void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
     const FVector SceneFoot = ToScene(Foot);
     OwnSceneLocation = SceneFoot;
     OwnSceneYaw = Yaw;
+    Weather->SetPlace(SceneFoot);
     const FVector Location = SceneFoot + FVector(0, 0, OwnHeight * 50);
     const FRotator Rotation(0, Yaw, 0);
     const bool bMoved = !OwnBody->GetComponentLocation().Equals(Location, UE_DOUBLE_KINDA_SMALL_NUMBER);
@@ -2252,6 +2292,7 @@ void AOpenLegendScene::DisplaySelf(const FVector& Foot, double Yaw)
         const double Dt = bHasLastOwnFoot ? FMath::Max(Now - LastOwnMoveTime, 1e-3) : 0.05;
         const double SpeedMps = bHasLastOwnFoot ? FVector::Dist(LastOwnFoot, Foot) / Dt : 2.0;
         SelfGait = SpeedMps >= 3.2 ? EMotionGait::Run : EMotionGait::Walk;
+        Weather->Stepped(SceneFoot, float(OwnWidth * 50));
     }
     LastOwnFoot = Foot;
     LastOwnMoveTime = Now;
@@ -2377,6 +2418,7 @@ void AOpenLegendScene::CaptureSight(const FObject& View, const FObject& Player)
     if (Next != Sight)
     {
         Sight = MoveTemp(Next);
+        if (Sight) ClearSightMetres = Sight->Radius;
         if (bSightGuide) RefreshSightGuide();
     }
 }

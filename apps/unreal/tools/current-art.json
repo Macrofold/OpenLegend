@@ -213,7 +213,7 @@
     "plateRbanPhysics": "/Game/Wardrobe/FullPlate/PHYS_FullPlate_RBAN.PHYS_FullPlate_RBAN",
     "bodyPhysics": "/Game/Characters/HumanMale/LOD0/SK_HumanMale_Body_LOD0_PhysicsAsset.SK_HumanMale_Body_LOD0_PhysicsAsset",
     "clothCollisionPhysics": "/Game/Characters/HumanMale/LOD0/PHYS_ClothBodyCollision.PHYS_ClothBodyCollision",
-    "wetStatusId": "status-damp",
+    "wetStatusId": "wilderness:wet",
     "referenceHeightCm": 203.19,
     "modelYaw": -90,
     "grooms": {

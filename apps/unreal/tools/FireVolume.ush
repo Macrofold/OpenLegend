@@ -24,6 +24,8 @@ origin -= ray * travel;
 float endAt = travel - max(0., exitZ - sceneZ) * metresPerDepth;
 origin.z += .9;
 float t = age + dot(centreCm.xy, float2(.013, .017));
+// Flame, smoke and sparks lean with the same wind and gusts as the grass around the hearth.
+float2 lean = Wind.xy * (.13 * min(2.4, Wind.b / 1.5 * (1. + .5 * Wind.a * Gust.a * OpenLegendGust(centreCm.xy, Gust.xy))));
 float pulse = .10 * sin(7.3*t) + .074 * sin(12.81*t + 1.2) + .039 * sin(24.7*t);
 float pixel = clamp(length(fwidth(origin)) * .42, .0007, .025);
 if (endAt <= 0.) { Coverage = 0.; return 0.; }
@@ -39,7 +41,7 @@ for (int i=0; i<count; ++i)
 {
     float3 p = origin + ray * ((i + .5) * stepSize);
     float h = p.z;
-    float2 axis = float2(.13 * h*h + .024*sin(3.7*t - 7.*h),
+    float2 axis = lean * (h*h) + float2(.024*sin(3.7*t - 7.*h),
                          .045*h*sin(4.1*t - 5.*h) - .035*h);
     float2 d = p.xy - axis;
     if (dot(d,d) > .21 || h < .035) continue;
@@ -81,7 +83,7 @@ for (int j=0; j<9; ++j)
     float angle = seed + 2.8*f;
     float height = .19 + f*(1.06+.34*sin(seed));
     float3 c = float3(float2(cos(angle),sin(angle))*(.055+.081*f+.046*sin(seed*7.)),height);
-    c.x += .13 * height * height;
+    c.xy += lean * (height * height);
     float3 delta = origin + ray*clamp(dot(c-origin,ray),0.,endAt) - c;
     delta.z *= .44;
     float spot = saturate(1.-length(delta)/(.0026+pixel));

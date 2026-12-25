@@ -152,7 +152,7 @@ All weather state is presentation. Losing it changes nothing in the world.
 | `Source/OpenLegend/Private/OpenLegendSnowTrail.{h,cpp}`     | The trail picture around the player                                                                              |
 | `Source/OpenLegend/Private/OpenLegendLightning.{h,cpp}`     | Bolt shapes, the light at a strike, warning, scorch and the flash limiter                                        |
 | `Source/OpenLegend/Private/OpenLegendWeatherSound.{h,cpp}`  | Rain, wind and thunder synthesis                                                                                 |
-| `Source/OpenLegend/Private/OpenLegendSceneSky.cpp`          | Sky, sun, cloud, fog, mist and the flash light, by blending weather into the scene's clear daylight              |
+| `Source/OpenLegend/Private/OpenLegendSceneSky.cpp`          | Sky, sun, cloud, fog, mist, the flash light, and wet or snow on people and animals                               |
 | `tools/WeatherSurface.ush`, `tools/WeatherFall.ush`         | Wet, puddle, snow, wind and falling functions used by every generated material                                   |
 | `tools/import_current_art.py`                               | Creates the shared values, the two pictures and the weather materials, and adds the shared functions to surfaces |
 
@@ -197,6 +197,8 @@ One orthographic depth capture of terrain, structures and scenery looks straight
 ### Surfaces
 
 `WeatherSurface.ush` has four functions: shelter at a point, wet response, snow response and wind. Wet response follows [Lagarde's porosity model](../research/weather/unreal-rendering.md#wet-surfaces-and-puddles). Snow response uses the upward normal, a noise threshold and shelter. Each surface chooses its own porosity and how much snow it holds. Bark, leaves, stone, cloth and skin never share one response. Surfaces look the same at every quality level, and rings thinner than a pixel fade out. Effects quality instead thins the falling quads. The lowest level drops splashes and drips, and the two lowest drop far curtains and blowing ground snow.
+
+**People and animals** keep the materials of their own model files. One thin overlay, `WeatherCoat`, darkens and glosses them in rain and dusts them with snow. The client raises each figure's share while rain or snow reaches it in the open and lowers it under a roof or afterwards, using the same roof traces as sound, twice a second. Dry figures carry no overlay and cost nothing. This is a look only. How wet a person really is belongs to the server, and garments built by the wardrobe keep following the server's Wet status.
 
 ### Snow trails
 

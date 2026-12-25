@@ -5,6 +5,7 @@
 #include "OpenLegendHorizon.h"
 #include "OpenLegendMutableCharacter.h"
 #include "OpenLegendSettings.h"
+#include "OpenLegendWeather.h"
 #include "TimerManager.h"
 #include "OpenLegendScene.generated.h"
 
@@ -221,6 +222,7 @@ private:
         double ModelHeight = 0;
         double PictureHeight = 0;
         double Height = 0;
+        float Wet = 0.f, Snowy = 0.f; // How far the weather has settled on this figure, 0 to 1.
 
         bool UsesGaits() const { return Model && !Model->Gaits.IsEmpty(); }
         bool PlaysFreely() const { return !bGaitHeld && !(bMoving && UsesGaits()); }
@@ -343,6 +345,16 @@ private:
     TObjectPtr<UExponentialHeightFogComponent> Horizon;
     UPROPERTY()
     TObjectPtr<USkyLightComponent> Ambient;
+    UPROPERTY()
+    TObjectPtr<UOpenLegendWeather> Weather;
+    UPROPERTY()
+    TObjectPtr<UDirectionalLightComponent> FlashLight;
+    UPROPERTY()
+    TObjectPtr<UPostProcessComponent> MistPass;
+    UPROPERTY()
+    TObjectPtr<UMaterialInstanceDynamic> MistPaint;
+    UPROPERTY()
+    TObjectPtr<UMaterialInterface> CoatPaint;
     UPROPERTY()
     TObjectPtr<UMaterialInterface> TerrainMaterial;
     UPROPERTY()
@@ -477,6 +489,30 @@ private:
     double ContactClockRate = 0;
     FString World, Timeline, Scope, HistoryEpoch;
     TOptional<double> DaylightPreviewHour;
+    // The sky as the hour alone would light it. Weather is laid over these values and changes
+    // none of them on a fair day, so the clear look stays exactly this.
+    struct FHourSky
+    {
+        bool bSun = false;
+        float Day = 1.f, Afterglow = 0.f;
+        float Sun = 0.f, SunScattering = 0.f, Moon = 0.f, Ambient = 0.f, FogDensity = 0.f;
+        FLinearColor SunColor = FLinearColor::Black, AmbientColor = FLinearColor::Black;
+        FLinearColor FogColor = FLinearColor::Black, FogGlow = FLinearColor::Black;
+    };
+    FHourSky HourSky;
+    // What the sky shows now, so that lights and fog change only when a player could see it.
+    FOpenLegendAir BlendedAir;
+    float BlendedGlow = 0.f;
+    float FlashSlice = 0.f;
+    float FlashWarming = 1.f;
+    float SinceSettled = 0.f;
+    // Width of one repeat of the cloud layout.
+    static constexpr float SkyKilometres = 164.f;
+    FVector2D CloudPlace = FVector2D::ZeroVector;
+    FVector CloudShape = FVector::ZeroVector;
+    double ClearSightMetres = 28.; // Until the first view names the player's own.
+    uint64 ShelterRevision = 0;
+    OpenLegend::FObject WeatherClock;
     bool bHasGeometry = false;
     bool bSightGuide = false;
     TOptional<FSight> Sight;
@@ -496,6 +532,12 @@ private:
     static void ApplyFittedAnimation(FBodyArt& Art, UAnimSequenceBase* Clip, bool bLooping, double Phase);
     static bool SeekBodyClip(FBodyArt& Art, UAnimationAsset* Clip, bool bNewClip, bool bLooping, double Phase);
     void UpdateDaylight(const OpenLegend::FObject& Clock);
+    void BlendWeather(bool bForce);
+    void MoveClouds();
+    void ShowFlash(float Glow);
+    void ShowMist(float Glow);
+    void RefreshShelter();
+    void SettleOnFigures();
     void UpdateWaterDaylight(float Daylight);
     // Upload one color per public tile on a map rebuild. All terrain supports share the material.
     void ApplyTerrainColors(const TArray<FColor>& Pixels, const TArray<FColor>& Layers,

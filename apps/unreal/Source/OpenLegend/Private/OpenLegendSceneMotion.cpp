@@ -242,6 +242,7 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
                 Body.ShownFoot = FMath::Lerp(Step->StartFoot, Body.Foot, Fraction);
                 Body.ShownYaw = Step->StartYaw + Fraction * FMath::FindDeltaAngleDegrees(Step->StartYaw, ToSceneYaw(Body.Heading));
                 PlaceBody(*Body.Mesh, Body.Art, Body.ShownFoot, Body.Height, Body.ShownYaw);
+                if (Body.WalkBlocker.IsValid()) Weather->Stepped(ToScene(Body.ShownFoot), float(Body.Width * 50));
             }
             if (Step->Elapsed >= Step->ClipUntil)
             {
@@ -300,6 +301,8 @@ void AOpenLegendScene::Tick(float DeltaSeconds)
                 }
                 else AnimateBody(Art, true);
                 if (TravelYaw) TurnBodyArt(Body, *TravelYaw);
+                // Only living people and animals have a walk blocker.
+                if (Body.WalkBlocker.IsValid()) Weather->Stepped(ToScene(Foot), float(Body.Width * 50));
             }
             else if (Path->At > PreviousAt || !Body.bObservedMoving)
             {

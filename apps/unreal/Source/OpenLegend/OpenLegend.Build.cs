@@ -8,7 +8,7 @@ public class OpenLegend : ModuleRules
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "Json" });
         PrivateDependencyModuleNames.AddRange(new[]
         {
-            "ChaosClothAssetEngine", "CustomizableObject", "EnhancedInput", "HairStrandsCore",
+            "AudioMixer", "ChaosClothAssetEngine", "CustomizableObject", "EnhancedInput", "HairStrandsCore",
             "HTTP", "InputCore", "Networking", "ProceduralMeshComponent", "RenderCore", "RHI",
             "Slate", "SlateCore", "Sockets", "SSL"
         });

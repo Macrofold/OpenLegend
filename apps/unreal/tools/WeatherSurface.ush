@@ -1,0 +1,400 @@
+// How weather changes surfaces: the shared gust, shelter, wet, puddles, rain rings, snow and
+// plant sway. import_current_art.py pastes this file above a Custom node's own function (the
+// node's Preamble), so it holds only functions and never runs by itself.
+//
+// - One material can paste it several times. Keep the include guard.
+// - In dry, snowless weather every OL...Weather function returns its inputs untouched, so a
+//   clear day looks exactly as it did before weather existed.
+// - Metal allows 16 samplers and the ground already uses them. Both weather pictures are read
+//   with Load and never bring a sampler. Some Macs cannot filter 32-bit heights either.
+// - Broken edges come from the scanned ground textures passed in, not from invented noise.
+//   They have mip levels, so a distant snow edge goes soft instead of crawling.
+// - The game is mostly seen from 8 m or more above the ground looking 40 degrees down. A puddle
+//   mirrors little from there. Darkening, a smooth sheen and rings carry it.
+// - The low camera sees grass up close, flat stone tops and hills on the horizon. Snow that
+//   stopped at any of them would look like paint on the ground, so each has its own response.
+// Contract: docs/projects/weather-tech-design.md#unreal-client
+#ifndef OPEN_LEGEND_WEATHER_SURFACE
+#define OPEN_LEGEND_WEATHER_SURFACE
+
+// Wind as a share of its present speed, -1 to 1, at one place and moment, in centimetres.
+// OpenLegendWeather.cpp holds the same function under the same name. Change both together.
+// Every wave fits 40,960 cm, where Travel wraps, so the wrap never jumps.
+float OpenLegendGust(float2 Place, float2 Travel)
+{
+    float2 p = (Place - Travel) * (6.28318530718 / 40960.0);
+    return .55 * sin(7 * p.x + 3 * p.y + 1.3 * sin(5 * p.y - 2 * p.x))
+        + .30 * sin(15 * p.x - 12 * p.y + 1.7)
+        + .15 * sin(31 * p.x + 23 * p.y + 4.1);
+}
+
+// The weather collection's vectors, in the design's order. ShelterSpan.a is 1 while the weather
+// clock runs and 0 while the game is paused, so that plants held in place report no motion.
+struct FOLAir
+{
+    float4 Sky, Ground, Wind, Gust, ShelterArea, ShelterSpan;
+};
+
+// A surface before and after weather. Color is diffuse, Normal is in world space.
+struct FOLSurface
+{
+    float3 Color, Normal;
+    float Rough, Spec, Shade;
+};
+
+bool OLDry(FOLAir Air)
+{
+    return Air.Sky.r + Air.Sky.g + dot(Air.Ground, float4(1,1,1,1)) <= .0005;
+}
+
+// The shelter picture is 2048 texels a side.
+static const float OLShelterSide = 2048;
+
+// Height in centimetres of the first thing rain meets on its way down. The picture holds the
+// distance below the height it was taken from, so Span.g is -1. Places it does not cover
+// answer far below ground, meaning open sky.
+float OLRoofHeight(Texture2D Heights, float4 Area, float4 Span, float2 Place)
+{
+    float2 uv = (Place - Area.xy) * Area.z;
+    bool bKnown = Area.w > .5 && all(uv >= 0) && all(uv < 1);
+    float Far = Heights.Load(int3(clamp(int2(uv * OLShelterSide), 0, OLShelterSide - 1), 0)).r;
+    return bKnown ? Span.x + Far * Span.y : -1e7;
+}
+
+// Share of the sky open above one point: 1 outdoors, 0 under a roof. Nine readings 19 cm apart
+// are blended smoothly. One thin branch covers too few of them to leave a dry stripe.
+float OLOpenSky(Texture2D Heights, FOLAir Air, float3 P, float3 N)
+{
+    if (Air.ShelterArea.w < .5) return 1;
+    // Judge a wall by the ground in front of it, and further out when wind drives rain at it.
+    float Driven = saturate(-dot(N.xy, Air.Wind.xy)) * saturate(Air.Wind.b * .1);
+    float2 At = P.xy + N.xy * (35 + 45 * Driven);
+    float Slack = lerp(8, 30, saturate(N.z));
+    float Pitch = 3 / (OLShelterSide * Air.ShelterArea.z);
+    float2 Grid = (At - Air.ShelterArea.xy) / Pitch;
+    float2 Base = floor(Grid), f = Grid - Base;
+    float3 wx = float3(.5 * (1 - f.x) * (1 - f.x), .75 - (f.x - .5) * (f.x - .5), .5 * f.x * f.x);
+    float3 wy = float3(.5 * (1 - f.y) * (1 - f.y), .75 - (f.y - .5) * (f.y - .5), .5 * f.y * f.y);
+    float Covered = 0;
+    [unroll] for (int y = 0; y < 3; ++y)
+    [unroll] for (int x = 0; x < 3; ++x)
+    {
+        float2 Place = Air.ShelterArea.xy + (Base + float2(x - .5, y - .5)) * Pitch;
+        Covered += wx[x] * wy[y] * step(P.z + Slack, OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, Place));
+    }
+    // Undersides of roofs, beams and branches stay dry.
+    return (1 - smoothstep(.35, .75, Covered)) * smoothstep(-.6, -.1, N.z);
+}
+
+// How far the ground dips below its surroundings, in centimetres. Steps taller than a hand
+// belong to rocks and walls, not to the ground, and count as level.
+float OLHollow(Texture2D Heights, FOLAir Air, float3 P)
+{
+    if (Air.ShelterArea.w < .5) return 0;
+    float Here = OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy), Rise = 0;
+    [unroll] for (int i = 0; i < 8; ++i)
+    {
+        float2 Way = i < 4 ? float2(i & 1 ? 1 : -1, i & 2 ? 1 : -1) * 55
+            : float2(i == 4 ? 1 : i == 5 ? -1 : 0, i == 6 ? 1 : i == 7 ? -1 : 0) * 130;
+        float Step = OLRoofHeight(Heights, Air.ShelterArea, Air.ShelterSpan, P.xy + Way) - Here;
+        Rise += abs(Step) < 25 ? Step : 0;
+    }
+    return Rise / 8;
+}
+
+float3 OLHash(float2 Cell)
+{
+    float3 h = frac(Cell.xyx * float3(.1031,.1030,.0973));
+    h += dot(h, h.yzx + 33.33);
+    return frac((h.xxy + h.yzz) * h.zyx);
+}
+
+// The shared weather clock wraps at 2,000 pi seconds. Every rhythm in these files is a whole
+// multiple of .05 inside a sine, or of this many beats a second, so the wrap never jumps.
+static const float OLBeat = 7.957747e-3;
+
+// Rings from drops hitting standing water. xy tilts the surface, z marks bright crests.
+// Each layer owns one drop per cell, and a ring dies before it reaches the cell's edge, so no
+// neighbour has to be searched. More rain opens more layers instead of speeding rings up.
+// PixelCm fades rings that are thinner than a pixel. They would crawl.
+float3 OLRings(float2 Place, float Clock, float Rain, float PixelCm)
+{
+    float Keep = 1 - smoothstep(.9, 2.2, PixelCm);
+    float3 Sum = 0;
+    if (Rain <= .001 || Keep <= 0) return Sum;
+    [unroll] for (int i = 0; i < 4; ++i)
+    {
+        float On = saturate(Rain * 5 - i * .9);
+        float Size = 23 + 7 * i;
+        float2 q = Place / Size + float2(i * 7.31, i * 3.17);
+        float2 Cell = floor(q);
+        float3 h = OLHash(Cell + i * 57);
+        float Beat = Clock * OLBeat * (119 + 13 * i) + h.z * 7;
+        float Age = frac(Beat);
+        float3 k = OLHash(Cell + floor(Beat) * float2(17,31) + i * 91);
+        float2 To = (frac(q) - .32 - .36 * k.xy) * Size;
+        float Range = length(To), Front = Age * Size * .31;
+        // One soft wave with a trough on either side of the crest.
+        float Off = (Range - Front) / 1.5;
+        float Wave = exp(-Off * Off) * (1 - Age) * (1 - Age) * step(k.z, .35 + .65 * Rain) * On;
+        Sum.xy += To / max(Range, .5) * (-Off * Wave * .9);
+        Sum.z += Wave;
+    }
+    return Sum * Keep;
+}
+
+// Lagarde's wet response. Porous surfaces drink water and darken. Dense ones only gain a film.
+// Film is the roughness of that film.
+void OLWet(inout FOLSurface S, float Wet, float Porosity, float Film)
+{
+    float Dark = lerp(1, .2, Porosity);
+    float Luma = dot(S.Color, float3(.2126,.7152,.0722));
+    S.Color = max(0, lerp(Luma.xxx, S.Color, 1 + .3 * Porosity * Wet)) * lerp(1, Dark, Wet);
+    S.Rough = lerp(S.Rough, min(S.Rough, Film), Wet * Wet);
+    S.Spec = lerp(S.Spec, max(S.Spec, .42), Wet);
+}
+
+// Share of a surface hidden by snow. Flat places fill first and Grain breaks the edge.
+float OLSnowShare(float Cover, float Up, float Grain)
+{
+    float Have = saturate(Cover * Up);
+    float Low = saturate(Grain) * .7;
+    return smoothstep(Low, Low + .28, Have) * saturate(Have * 20);
+}
+
+static const float3 OLSnowColor = float3(.70,.75,.82);
+
+// Tracks in snow around the player, 1024 texels a side. x is how far the snow is pressed down (0 to 1), y the
+// raised rim (0 to 1), zw their slope per centimetre. Nine Loads give a smooth surface.
+float4 OLTrail(Texture2D Trail, float4 Area, float2 Place)
+{
+    float2 uv = (Place - Area.xy) * Area.z + .5;
+    float Inside = Area.w * saturate(min(min(uv.x, uv.y), min(1 - uv.x, 1 - uv.y)) * 14);
+    if (Inside <= 0) return 0;
+    float Side = 1024;
+    float2 Grid = uv * Side, Base = floor(Grid), f = Grid - Base;
+    float3 wx = float3(.5 * (1 - f.x) * (1 - f.x), .75 - (f.x - .5) * (f.x - .5), .5 * f.x * f.x);
+    float3 wy = float3(.5 * (1 - f.y) * (1 - f.y), .75 - (f.y - .5) * (f.y - .5), .5 * f.y * f.y);
+    float3 dx = float3(f.x - 1, 1 - 2 * f.x, f.x), dy = float3(f.y - 1, 1 - 2 * f.y, f.y);
+    float2 Print = 0, Slope = 0;
+    [unroll] for (int y = 0; y < 3; ++y)
+    [unroll] for (int x = 0; x < 3; ++x)
+    {
+        float2 t = Trail.Load(int3(clamp(int2(Base) + int2(x - 1, y - 1), 0, Side - 1), 0)).rg;
+        Print += wx[x] * wy[y] * t;
+        Slope += float2(dx[x] * wy[y], wx[x] * dy[y]) * (.35 * t.g - t.r);
+    }
+    return float4(Print, Slope * Side * Area.z) * Inside;
+}
+
+// Ground, rock, sawn boards and plain painted parts share one material, told apart by Finish.
+// Soil is the share of bare packed earth and Pits its small hollows, both from the ground
+// painter. Dry is 0 where the surface already lies under the river.
+void OLGroundWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Texture2D Heights,
+    Texture2D Trail, float4 TrailArea, Texture2D Grain, SamplerState GrainSampler,
+    float Finish, float Painted, float Soil, float Pits, float Dry)
+{
+    float PixelCm = max(length(ddx(P)), length(ddy(P)));
+    if (OLDry(Air)) return;
+    float Open = OLOpenSky(Heights, Air, P, Flat) * Dry;
+    if (Open <= .002) return;
+
+    bool bBoards = Finish > 1.5, bStone = Finish > .5 && !bBoards, bGround = Finish < .5 && Painted > .5;
+    // Porosity: bare soil drinks most, boards and limestone less, grass sheds most of it.
+    float Porosity = bBoards ? .42 : bStone ? .40 : bGround ? lerp(.24, .62, Soil) : .36;
+    float Film = bBoards ? .40 : bStone ? .34 : bGround ? lerp(.62, .50, Soil) : .55;
+
+    // Three sizes of the scanned grain, from hand-sized to several metres.
+    float2 m = P.xy * .01 + P.z * .0037;
+    float g0 = Texture2DSample(Grain, GrainSampler, m / .83).b;
+    float g1 = Texture2DSample(Grain, GrainSampler, m / 2.9 + .37).b;
+    float g2 = Texture2DSample(Grain, GrainSampler, m / 11.3 + .71).b;
+    float Broken = .24 * g0 + .42 * g1 + .34 * g2;
+
+    // Rain reaches steep faces less than flat ones, unless wind drives it in.
+    float Face = saturate(Flat.z * 1.4);
+    float Driven = saturate(-dot(Flat.xy, Air.Wind.xy)) * saturate(Air.Wind.b * .1);
+    float Wet = saturate(Air.Ground.r * Open * lerp(.55 + .45 * Driven, 1, Face));
+    // Drying and wetting both cross the surface unevenly before it is all one or the other.
+    Wet = saturate(Wet + Wet * (1 - Wet) * 2.4 * (Broken - .5));
+    OLWet(S, Wet, Porosity, Film);
+
+    // Puddles gather on level ground, first in real hollows and pressed earth.
+    float Level = smoothstep(.962, .990, Flat.z);
+    float Puddle = 0;
+    [branch] if (Air.Ground.a * Level > .01 && !bBoards && (bGround || bStone))
+    {
+        float Basin = .40 * Broken + .24 * g1 + .20 * Pits + saturate(.5 + .14 * OLHollow(Heights, Air, P)) * .42;
+        float Shore = lerp(1.0, .52, Air.Ground.a * Open);
+        Puddle = smoothstep(Shore, Shore + .09, Basin) * Level * lerp(.18, 1, bStone ? .6 : Soil);
+    }
+    float Rain = Air.Sky.r * Open * Air.Gust.a;
+    float Standing = max(Puddle, .30 * Wet * Face * (bGround ? Soil : 1));
+    float3 Rings = OLRings(P.xy, Air.Gust.b, Rain * Face, PixelCm) * Standing;
+    S.Color *= 1 - .46 * Puddle;
+    S.Rough = lerp(S.Rough, .07 + .10 * saturate(Rain * PixelCm * .5), Puddle);
+    S.Spec = lerp(S.Spec, .80, Puddle);
+    S.Shade = lerp(S.Shade, 1, Puddle * .8);
+    S.Normal = normalize(lerp(S.Normal, float3(0,0,1), Puddle * .94));
+    S.Normal = normalize(S.Normal + float3(Rings.xy * .55, 0));
+    S.Color += Rings.z * .035;
+
+    // Snow lies on what faces up. Rounded rock and boards hold it at steeper angles than turf.
+    float Up = bBoards ? smoothstep(.35, .75, Flat.z) : bStone ? smoothstep(.42, .80, Flat.z)
+        : smoothstep(.40, .78, Flat.z);
+    // A gale plasters snow against windward faces.
+    Up = max(Up, .55 * Driven * Air.Sky.g);
+    float Snow = OLSnowShare(Air.Ground.g * Open, Up, Broken);
+    if (Snow <= .002) return;
+    float Depth = Air.Ground.b;
+    float4 Print = 0;
+    [branch] if (TrailArea.w > .5 && bGround) Print = OLTrail(Trail, TrailArea, P.xy);
+    // A foot presses thin snow through to the ground and leaves deep snow blue and packed.
+    Snow *= 1 - .9 * Print.x * saturate(1 - Depth / 7);
+    float3 White = OLSnowColor * (.90 + .16 * (g2 - .5) + .10 * (g0 - .5));
+    White *= lerp(float3(1,1,1), float3(.60,.66,.76), Print.x) * (1 + .10 * Print.y);
+    // The first centimetres still show the ground's own light and dark.
+    float Cloak = Snow * lerp(.80, 1, saturate(Depth / 4));
+    S.Color = lerp(S.Color, White, Cloak);
+    S.Rough = lerp(S.Rough, .74 - .14 * Print.x, Snow);
+    S.Spec = lerp(S.Spec, .22, Snow);
+    S.Shade = lerp(S.Shade, 1 - .30 * Print.x, Snow);
+    // Settled snow rounds off what lies beneath it.
+    float2 Soft = (Texture2DSample(Grain, GrainSampler, m / 3.7).rg - .5) * .16;
+    float3 Bank = normalize(Flat + float3(Soft - Print.zw * clamp(Depth, 2, 14), 0));
+    S.Normal = normalize(lerp(S.Normal, Bank, Snow * lerp(.55, .95, saturate(Depth / 5))));
+}
+
+// The hearth's ring stones and unburnt logs. Glowing coals boil rain and snow away.
+void OLHearthWeather(inout FOLSurface S, FOLAir Air, float3 P, float3 Flat, Texture2D Heights,
+    float Glow, float Grain)
+{
+    if (OLDry(Air)) return;
+    float Open = OLOpenSky(Heights, Air, P, Flat) * (1 - saturate(Glow * 6));
+    OLWet(S, saturate(Air.Ground.r * Open * lerp(.6, 1, saturate(Flat.z))), .40, .38);
+    float Snow = OLSnowShare(Air.Ground.g * Open, smoothstep(.40, .78, Flat.z), Grain);
+    S.Color = lerp(S.Color, OLSnowColor, Snow);
+    S.Rough = lerp(S.Rough, .74, Snow);
+    S.Spec = lerp(S.Spec, .22, Snow);
+    S.Normal = normalize(lerp(S.Normal, Flat, .8 * Snow));
+}
+
+// Trunks and branches. Water runs down the bark, darkest in its furrows and on the windward
+// side. Snow stays on branches that lie flat and on bark facing a snowy gale.
+void OLBarkWeather(inout FOLSurface S, FOLAir Air, float3 Flat)
+{
+    if (OLDry(Air)) return;
+    float Furrow = 1 - saturate(dot(S.Color, float3(.2126,.7152,.0722)) * 5);
+    float Driven = saturate(-dot(Flat.xy, Air.Wind.xy)) * saturate(Air.Wind.b * .1);
+    float Wet = Air.Ground.r * smoothstep(-.85, -.2, Flat.z);
+    Wet = saturate(Wet * (.62 + .25 * Furrow + .38 * max(Driven, saturate(Flat.z))));
+    OLWet(S, Wet, .38, .46);
+    float Up = max(smoothstep(.30, .72, Flat.z), .62 * Driven * saturate(Air.Sky.g * 1.5));
+    float Snow = OLSnowShare(Air.Ground.g, Up, .25 + .6 * Furrow);
+    S.Color = lerp(S.Color, OLSnowColor * .95, Snow);
+    S.Rough = lerp(S.Rough, .74, Snow);
+    S.Spec = lerp(S.Spec, .22, Snow);
+    S.Normal = normalize(lerp(S.Normal, Flat, .7 * Snow));
+}
+
+// Leaves and grass. They never drink water: they gain a sheen and hang a little darker. Stand
+// is x centimetres above the root, y 1 for low plants and 0 for trees, z how far wind lays the
+// blade over. Returns how much light still passes through the leaf.
+float OLLeafWeather(inout FOLSurface S, FOLAir Air, float3 Stand, float Growth)
+{
+    // Bent grass shows its paler side, so a gust crosses a field as a moving band of light.
+    S.Color *= 1 + .42 * Stand.y * Stand.z;
+    if (OLDry(Air)) return 1;
+    float Wet = Air.Ground.r;
+    OLWet(S, Wet, .15, .40);
+    float Up = lerp(.38, 1, smoothstep(-.25, .5, S.Normal.z));
+    // Lower branches stand in the shade of the crown. Low plants vanish below the snow.
+    float Reach = lerp(lerp(.45, 1, smoothstep(.25, .85, Growth)), 1, Stand.y);
+    float Buried = Stand.y * (1 - smoothstep(.55, 1.15, Stand.x / max(Air.Ground.b, .01)))
+        * saturate(Air.Ground.b);
+    float Vein = saturate(dot(S.Color, float3(.2126,.7152,.0722)) * 3);
+    float Snow = max(OLSnowShare(Air.Ground.g * Reach, Up, .55 - .4 * Vein) * .90, Buried);
+    S.Color = lerp(S.Color, OLSnowColor, Snow);
+    S.Rough = lerp(S.Rough, .72, Snow);
+    S.Spec = lerp(S.Spec, .2, Snow);
+    return 1 - .62 * Snow;
+}
+
+// Moves one leaf, twig or blade. Weight runs from 0 at the root to 1 at the tip, Height is the
+// plant's own height in metres. At the usual breeze of 1.5 m/s this is the sway plants had
+// before weather. With no wind they stand still. In a gale they lean over and stream.
+// Seconds is the Time node. It holds the last frame's time while the last frame's position is
+// worked out, which is how moving leaves keep correct motion for antialiasing.
+// Lean returns how far the blade is laid over, 0 to 1.
+float3 OLSway(float2 Pos, float Weight, float Height, float Seconds, FOLAir Air, out float Lean)
+{
+    float Ago = (View.GameTime - Seconds) * Air.ShelterSpan.w;
+    float Clock = Air.Gust.b - Ago;
+    float2 Travel = Air.Gust.xy - Air.Wind.xy * (Air.Wind.b * 100 * Ago);
+    float Motion = Air.Gust.a;
+    float Speed = Air.Wind.b * (1 + .6 * Air.Wind.a * Motion * OpenLegendGust(Pos, Travel));
+    float x = max(0, Speed) / 1.5, Extra = max(0, x - 1);
+    float Low = 1 - smoothstep(.7, 1.6, Height);
+
+    float Phase = dot(Pos, float2(.003,-.005));
+    float Beat = sin(Phase + Clock * 1.35) + .25 * sin(Phase * 2.8 + Clock * 3)
+        + .18 * sin(8.2 * Phase + Clock * 3.25 + Weight * 4);
+    float Flutter = min(Extra, 5) * .16 * sin(31 * Phase + Clock * 9 + Weight * 17);
+    float Bend = Weight * Weight * Height * (1 + 8 * exp(-.45 * Height)) * .56;
+    float Blown = Bend * Extra * lerp(.75, 1.4, Low);
+    float Swing = Bend * Motion * (Beat * min(x, 1 + .35 * Extra) + Flutter);
+
+    // Never stretch a plant. A blade laid over by 85 percent of its height also comes down.
+    float Tall = max(Weight * Height * 100, .01);
+    float Over = clamp(Blown + Swing, -.85 * Tall, .85 * Tall);
+    Lean = saturate(Blown / Tall * 1.3);
+    float Drop = Extra > 0 ? Tall - sqrt(max(0, Tall * Tall - Over * Over)) : 0;
+    // Deep snow presses low plants down.
+    float Pressed = Low * .7 * saturate(Air.Ground.b / max(70 * Height, 1)) * Tall;
+    float Across = Low * Extra * .12 * Bend * Motion * sin(Phase * 5.3 + Clock * 2.6);
+    return float3(Air.Wind.xy * Over + float2(-Air.Wind.y, Air.Wind.x) * Across, -Drop - Pressed);
+}
+
+// A thin coat drawn over people and animals, whose own materials come from the model files.
+// Returns the coat's color and writes how much of the figure it hides.
+float3 OLCoat(float3 N, float Wet, float Snowy, out float Hides, out float Rough)
+{
+    float Soaked = Wet * saturate(N.z * .6 + .75);
+    float Dusted = Snowy * smoothstep(.35, .85, N.z);
+    Hides = max(Dusted * .80, Soaked * .30);
+    Rough = lerp(.32, .75, saturate(Dusted * 2));
+    return lerp(float3(.010,.011,.013), OLSnowColor, saturate(Dusted * .80 / max(Hides, .001)));
+}
+
+// Smooth value noise from 0 to 1 that repeats after Period cells.
+float OLMistNoise(float2 At, float Period)
+{
+    float2 Cell = floor(At), f = At - Cell;
+    f = f * f * f * (f * (f * 6 - 15) + 10);
+    float4 Low = float4(Cell, Cell + 1);
+    Low -= Period * floor(Low / Period);
+    float2 Near = lerp(float2(OLHash(Low.xy).x, OLHash(Low.xw).x), float2(OLHash(Low.zy).x, OLHash(Low.zw).x), f.x);
+    return lerp(Near.x, Near.y, f.y);
+}
+
+// Mist measured from the player and not from the camera. The usual camera is high and has no
+// perspective, so ordinary fog would grey the whole frame evenly and hide nothing.
+// Viewer: the player's eye, and the distance at which 95 percent is lost. Mist: brightness of the
+// lit mist, and the most it may cover. Drift: wind travel, share of low-lying mist, ground height.
+// The noise repeats every 40,960 cm like the wind: 40 cells of 1,024 cm and 128 cells of 320 cm.
+float3 OLMist(float3 Seen, float Depth, float3 P, float4 Viewer, float4 Mist, float4 Drift)
+{
+    float3 Lit = Mist.rgb * View.PreExposure;
+    if (Depth > 1000000) return lerp(Seen, Lit, Mist.a);
+    float3 To = P - Viewer.xyz;
+    float2 At = P.xy - Drift.xy;
+    float Broad = OLMistNoise(At / 1024, 40);
+    float Fine = OLMistNoise(At / 320 + Broad, 128);
+    float Reach = length(To) / max(Viewer.a * (.80 + .40 * lerp(Broad, Fine, .35)), 1);
+    float Lost = 1 - exp(-3 * pow(Reach, 2.2));
+    float Low = exp(-max(0, P.z - Drift.a + 40) / 110)
+        * smoothstep(.15, .55, length(To.xy) / max(Viewer.a, 1)) * smoothstep(.30, .75, Fine);
+    return lerp(Seen, Lit, saturate(max(Lost, .65 * Drift.b * Low)) * Mist.a);
+}
+
+#endif
