@@ -818,23 +818,28 @@ pub(crate) fn install_retained(
     }
     std::mem::drop(assembly_canonical);
     let assembly_families = assembly.map(|(rows, _)| rows);
-    // Resolve the exact display pin once for each installed physical record.
-    // An unavailable method leaves its ordinary physical item intact.
+    // Resolve the exact display pin once for each installed physical record. A
+    // record teaches a method this server can make, or a family method it can
+    // only describe. An unavailable method leaves its ordinary item intact.
     for index in 0..items.len() {
         let (_, item) = items.get_index(index).ok_or(InstallError::DefinitionBody)?;
         let Some(record) = &item.recipe_record else { continue };
         let id = &record.method.id;
-        let (Some(body), Some(canonical)) = (recipes.get(id), recipe_canonical.get(id)) else {
-            continue;
+        let available = if manufacture.get(id).is_some_and(|method| method.pin == record.method) {
+            true
+        } else {
+            let (Some(body), Some(canonical)) = (recipes.get(id), recipe_canonical.get(id)) else {
+                continue;
+            };
+            let _workspace = super::reserve_typed_parse::<crate::manufacturing::Definition<'_>>(
+                body, 128, Some(size_of::<(&str, &RawValue)>()), budget,
+            )?;
+            let definition: crate::manufacturing::Definition<'_> =
+                serde_json::from_str(body).map_err(|_| InstallError::DefinitionBody)?;
+            definition.supports_record(
+                &record.method, canonical.get(), family_pins, &handling_pin, &items,
+            )?
         };
-        let _workspace = super::reserve_typed_parse::<crate::manufacturing::Definition<'_>>(
-            body, 128, Some(size_of::<(&str, &RawValue)>()), budget,
-        )?;
-        let definition: crate::manufacturing::Definition<'_> =
-            serde_json::from_str(body).map_err(|_| InstallError::DefinitionBody)?;
-        let available = definition.supports_record(
-            &record.method, canonical.get(), family_pins, &handling_pin, &items,
-        )?;
         items.get_index_mut(index).and_then(|(_, item)| item.recipe_record.as_mut())
             .ok_or(InstallError::DefinitionBody)?.available = available;
     }

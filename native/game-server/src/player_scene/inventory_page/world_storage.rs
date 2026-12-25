@@ -218,7 +218,7 @@ impl PlayerScenePolicy {
                 material_condition: item.material_condition,
                 tags: item.properties,
                 actions,
-                characteristics: Default::default(),
+                characteristics: Characteristics { held: None, facts: item.facts },
                 equipment_conflicts: Vec::new(),
                 recipe_record,
                 group: None,

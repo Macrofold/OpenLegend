@@ -63,7 +63,7 @@ Do not add a weapon-specific branch to the server or client. If a weapon needs b
 
 **Written methods create their own records.** `installMethodRecord` builds the readable item for a method: name, wording and the exact method it teaches. The field sling record and all written methods use it. `stockSmithSatchel` then puts one of each written record in the satchel with the salvaged iron. The satchel is one item in the cache, so the two occupants gain one visible item rather than six.
 
-**The inventory shows weapon facts.** An item definition lists its facts in `characteristics`: a label, a unit and the path of one of its own values, such as `melee.damage`. The server resolves each path once, when it installs the definition, and sends the result with the item for the Unreal inventory to draw. A `scale` of 100 shows a chance as a percentage. No value is copied into a save, and the page needs no extra lookup.
+**The inventory shows weapon facts.** An item definition lists its facts in `characteristics`: a label, a unit and the path of one of its own values, such as `melee.damage`. The server resolves each path once, when it installs the definition, and sends the result with the item for the Unreal inventory to draw. A `scale` of 100 shows a chance as a percentage. No value is copied into a save, and the page needs no extra lookup. Items a person carries and items they see in an open cache or chest show the same facts.
 
 ## Performance
 

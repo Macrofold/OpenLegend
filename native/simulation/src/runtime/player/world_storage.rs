@@ -37,6 +37,7 @@ pub struct InspectedItemRead<'a> {
     pub description: Option<&'a crate::text::JsText>,
     pub property_notice: Option<&'static str>,
     pub properties: &'a [crate::text::JsText],
+    pub facts: &'a [crate::install::ItemFact],
     pub material_condition: Option<crate::install::MaterialCondition<'a>>,
     pub container: bool,
     pub recipe_record: Option<InspectedRecipeRecord<'a>>,
@@ -191,6 +192,7 @@ impl<'a> RuntimeWorldStorage<'a> {
             property_notice: crate::property::disclosed_claim(body, self.actor, false)
                 .map(|_| crate::property::known_claim()),
             properties: &definition.properties,
+            facts: &definition.facts,
             material_condition: crate::material_exposure::material_condition(
                 self.state,
                 body,

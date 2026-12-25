@@ -191,7 +191,6 @@ struct HeldPlacement {
 
 /// Where an item is held, then the facts its definition authored. Borrowing
 /// both keeps the outgoing list free of a second allocation.
-#[derive(Default)]
 struct Characteristics<'a> {
     held: Option<HeldPlacement>,
     facts: &'a [ItemFact],
