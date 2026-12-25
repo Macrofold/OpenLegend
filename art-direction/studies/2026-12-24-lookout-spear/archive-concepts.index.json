@@ -1,0 +1,167 @@
+{
+  "release": {
+    "owner": {
+      "kind": "collection",
+      "id": "art-studies"
+    },
+    "assetId": "lookout-spear-20261224",
+    "revisionId": "concepts-20261224",
+    "manifestSha256": "a89f78ebe57ce059a3d8914d84a99027c819b8e975110f7523602803f5bebc4c"
+  },
+  "files": {
+    "concepts/c01.direction.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "6b329c16f603b63f3ddea0f2e9f3170a4aeb30e784b436caf11be5fdadcc9845",
+      "bytes": 1083,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/c01.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "0d35df7a5edabe7fdda1f43d196f077093a09d00e1c608c9a6a6e9030dbe0a88",
+      "bytes": 3387,
+      "mediaType": "application/json"
+    },
+    "concepts/c01.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "533a0ee8179a721ad6e52c01b792bd7edde6fca32706135b6e048d0c3b7ffe10",
+      "bytes": 3360561,
+      "mediaType": "image/png"
+    },
+    "concepts/c01.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7d98f4ac4fb07f663644576fc5e46e70550d928a41b1f3c0ccde38981061c03c",
+      "bytes": 2557,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/c02.direction.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "19e106df39ff0d9c2c64328db9061f9919febfbaf04a87341a49843af503fcda",
+      "bytes": 994,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/c02.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "012304e5711afb78e264815b0e6e9929a2ecd8d29bbe12b7a1ca9aad5d51c214",
+      "bytes": 3308,
+      "mediaType": "application/json"
+    },
+    "concepts/c02.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "dbf29414289b1d6a05224d5d367327c4b20f2ec7bd9aff7f84ca21caece3d8d3",
+      "bytes": 3262930,
+      "mediaType": "image/png"
+    },
+    "concepts/c02.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "792b3b27b7b11e5e45c6edda3ab545f79c17dc8eebe7f5cfd1f3d13ffef512a3",
+      "bytes": 2479,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/c03.direction.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "a28a3dea0b6c0087d7145bc978249a185c3bc910025c307c8ebbb573ceaaa030",
+      "bytes": 1229,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/c03.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7d93052a4e4f820b4cc7392ea950404254c9aafa3afcff41b83eec246ba768f0",
+      "bytes": 4029,
+      "mediaType": "application/json"
+    },
+    "concepts/c03.nb.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "fbea7c6cb7276b9b9c37adf9077e1d2852f8ce48136a7c73c72a6a49b77e6f2b",
+      "bytes": 2906,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/c03.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "2932e7c80ca44ce6a16a8d9482db5045bf9b29d98f222d1db7ac81cffac53a8e",
+      "bytes": 4772723,
+      "mediaType": "image/png"
+    },
+    "concepts/c03.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f32c72c05626d79bc9fc2fe7f4af7951feb9cfdb6a2b5c472d75a85bdbed883c",
+      "bytes": 2711,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/common.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "ea689a078509964c2b6511c5b1dff299360f5f97b320d588e4e6c71e4f7e7d9b",
+      "bytes": 1430,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/refused/c01-first-wording.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "5740a728d70f4b31a05bb9b531a91cc2219b15e116fe127720168cb506e2a9f7",
+      "bytes": 3080,
+      "mediaType": "application/json"
+    },
+    "concepts/refused/c01-first-wording.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "48e216fe4b5fb31400548a6089fea200d857ee187dc0dbac406b9b6c06fe653f",
+      "bytes": 2514,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/refused/c02-first-wording.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "bb5673f9b05ea86403ea4aacb7f5291dc6a8908267750ebfd0cbf8ed1791be10",
+      "bytes": 2425,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/refused/c03-first-wording.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "76ac481741ba94b8e1b653029f2736bfc9d0b8957ec9c2791335da7a250d8cca",
+      "bytes": 2660,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "concepts/refused/c03-second-wording.job.json": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "7cb4622e264e06565f88f43fbd0d3ba5ebbad4b710566d1758d3e583e5a6e64d",
+      "bytes": 3277,
+      "mediaType": "application/json"
+    },
+    "concepts/refused/c03-second-wording.prompt.txt": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "f32c72c05626d79bc9fc2fe7f4af7951feb9cfdb6a2b5c472d75a85bdbed883c",
+      "bytes": 2711,
+      "mediaType": "text/plain; charset=utf-8"
+    },
+    "review/explore-sheet.png": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "430dafb18e27d7040de4d68142c3bd265975c469d6c484a208686f7895c3e0ac",
+      "bytes": 4522959,
+      "mediaType": "image/png"
+    },
+    "review/make-explore-sheet.py": {
+      "boundary": "art-studies",
+      "accessDomain": "curated-private",
+      "sha256": "c6cdbdbd3eac61457f8011fdfceb671a7da4ea12ea8b005ba483cab6621487bd",
+      "bytes": 1864,
+      "mediaType": "text/x-python; charset=utf-8"
+    }
+  }
+}

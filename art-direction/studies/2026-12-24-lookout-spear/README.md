@@ -2,7 +2,7 @@
 
 ## State
 
-Mike chose to take **all three** concepts forward (2026-12-24). Corrected reference views exist for each and were inspected; he has not reviewed them yet. No 3D model, nothing in the game, and **not yet archived to S3**: this network's address is not on the asset database's access list.
+Mike chose to take **all three** concepts forward (2026-12-24). Corrected reference views exist for each and were inspected; he has not reviewed them yet. The images are archived privately in S3. No 3D model and nothing in the game yet.
 
 ## Brief
 
@@ -70,6 +70,9 @@ The content filter refused several plain descriptions with status `nsfw`. What p
 ## Resume
 
 - **Working files:** `OpenLegend-art/2026-12-24-lookout-spear/study/` on Mike's external drive `Extreme SSD 1`: `concepts/`, `views/` and `review/`.
-- **Before archiving:** Mike allows this network's address on the [asset database](../../../docs/asset-workflow.md#add-a-person-or-a-computer), then publish to private `art-studies`.
+- **Private archive (2026-12-25):** two `study` revisions of owner `collection/art-studies`, asset `lookout-spear-20261224`, in `art-studies` / `curated-private`. Uses are `private-study`, `source`, `offline` and `recovery`. All 175 files were downloaded again and matched the originals.
+  - Concepts: revision `concepts-20261224`, operation `lookout-spear-concepts-20261224`, 22 files, 15,963,817 bytes, manifest SHA-256 `a89f78ebe57ce059a3d8914d84a99027c819b8e975110f7523602803f5bebc4c`; list in [archive-concepts.index.json](archive-concepts.index.json).
+  - Views: revision `views-20261225`, operation `lookout-spear-views-20261225`, 153 files, 133,382,530 bytes, manifest SHA-256 `6f779ecedd4a10c9cc26a9db3754c546858b394ffcafd2ea57feb5e7dee95217`; list in [archive-views.index.json](archive-views.index.json).
+- **Fetch** into a new folder outside the repository: `pnpm assets workspace --index art-direction/studies/2026-12-24-lookout-spear/archive-views.index.json --all --output NEW_FOLDER`.
 - **Next:** Mike reviews the views, then approves 3D work. Build each pole in Blender and use generated detail only for heads and wraps. A finished held weapon also needs the approved body's hand for the grip check; that file was not found on this Mac.
 - **Open:** how three spears are used in the game, which defines only one Lookout spear. c01 and c03 need their own item text, since "a long wooden spear" fits only c02.
