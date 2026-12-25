@@ -75,6 +75,7 @@ export const BASE_PLAYER_VIEW_RULES = {
     'guard',
     'replenish',
     'tend-fire',
+    'work-scenery',
   ],
 } as const;
 export interface BasePlayerWorkContext {
