@@ -8,7 +8,7 @@ use crate::status::StatusEffectPolicy;
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem::size_of;
 mod advance;
-pub(crate) use advance::clear_people as clear_construction_space;
+pub(crate) use advance::bodies_inside;
 mod residency;
 pub(crate) use advance::{MoveAdvanceAnswer, MoveAdvanceCursor, MoveAdvanceStep};
 mod execution;

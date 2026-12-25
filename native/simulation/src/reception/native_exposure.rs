@@ -1,5 +1,6 @@
 //! Memoryless native sight has its real current-evidence and response duties.
-//! A quiet animal only checks sources whose acoustic continuity it already owns.
+//! A quiet animal only checks sources whose acoustic continuity it already owns
+//! and people it is wary of who have come close. Seeing one starts its alarm.
 use super::*;
 use crate::execution::{CoreMutation, ExecutionError, PhysicalMutation};
 use crate::geometry::{GeometryAnswers, GeometryBinding, GeometryQueries};
@@ -30,6 +31,8 @@ pub(crate) struct CompletedNativeExposure {
 }
 pub(crate) struct NativeExposureCursor {
     observer: String,
+    /// People close enough to alarm a quiet animal, if it sees them.
+    near: Vec<String>,
     acquisition: Option<Acquisition>,
     reservation: Option<ByteReservation>,
 }
@@ -58,7 +61,20 @@ impl NativeExposureCursor {
         {
             return Err(ExecutionError::UnsupportedFamily);
         }
-        let reservation = budget.reserve(size_of::<Self>() + observer.len())?;
+        let near = crate::native_controller::wariness::people_near(
+            &core.state.physical,
+            &core.state.installed,
+            entity,
+        );
+        let reservation = budget.reserve(
+            size_of::<Self>()
+                + observer.len()
+                + near
+                    .iter()
+                    .map(|id| size_of::<String>() + id.len())
+                    .sum::<usize>(),
+        )?;
+        let near = near.into_iter().map(str::to_owned).collect::<Vec<_>>();
         let binding = GeometryBinding::new(
             candidate,
             core.state.geometry_revision(),
@@ -83,7 +99,7 @@ impl NativeExposureCursor {
                 .perception_episodes
                 .as_ref()
                 .and_then(|rows| rows.get(observer));
-            let count = known.map_or(0, |rows| rows.len());
+            let count = known.map_or(0, |rows| rows.len()) + near.len();
             let _keys = budget.reserve(
                 count
                     .checked_mul(size_of::<&str>())
@@ -92,6 +108,11 @@ impl NativeExposureCursor {
             let targets = known
                 .into_iter()
                 .flat_map(|rows| rows.keys().map(String::as_str))
+                .chain(
+                    near.iter()
+                        .map(String::as_str)
+                        .filter(|id| !known.is_some_and(|rows| rows.contains_key(*id))),
+                )
                 .collect::<Vec<_>>();
             Acquisition::Known(
                 SightBatch::prepare(
@@ -107,6 +128,7 @@ impl NativeExposureCursor {
         };
         Ok(Self {
             observer: observer.into(),
+            near,
             acquisition: Some(acquisition),
             reservation: Some(reservation),
         })
@@ -206,6 +228,18 @@ impl NativeExposureCursor {
                 &assessment,
                 installed.spatial.epsilon,
             )?;
+        } else {
+            self.near.retain(|id| sight.seen(id) == Some(true));
+            if !self.near.is_empty() {
+                crate::native_controller::wariness::alarm(
+                    &mut PhysicalMutation {
+                        state: &mut core.state.physical,
+                        journal: &mut core.journal.physical,
+                    },
+                    &self.observer,
+                    &self.near,
+                )?;
+            }
         }
         let mut reservation = self.reservation.take().ok_or_else(invalid)?;
         reservation.resize(size_of::<CompletedNativeExposure>() + self.observer.capacity())?;

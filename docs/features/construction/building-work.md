@@ -125,16 +125,32 @@ Scaffolding belongs to the people of the plan. Anyone can climb it, including so
 
 ## People and things in the way
 
-If a person, an animal or an object is in the space a part needs, the step waits. If the space clears in time, the step goes on. If not, it stops and gives the reason. The bundled world waits 10 seconds. **Nobody is ever pushed, moved, crushed or sealed in.**
+**When a builder starts fitting a part, anyone standing where it goes steps aside.** They walk to the nearest free spot by themselves, only as far as the part needs, and the work goes on meanwhile. Nobody has to ask them.
 
-Ada sits down where the seventh wall bay goes. Mara's character stands ready with the materials, and Mara reads "Ada is sitting where this wall goes."
+| Who is in the space                                                                | What happens                                                                                                                    |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| An NPC who isn't doing anything                                                    | Steps aside                                                                                                                     |
+| A player's character that is standing idle                                         | Steps aside. If the player gives any order or steers, that takes over at once                                                   |
+| A character whose player is steering them                                          | Stays under the player's control. The step waits                                                                                |
+| Someone busy with an activity, such as cooking or fighting                         | Finishes it first. The step waits                                                                                               |
+| Someone asleep, knocked out or unable to walk, or with no free spot they can reach | Stays. The step waits                                                                                                           |
+| A wild animal                                                                      | Has usually run already, because [wild animals keep away from people](../../worlds/base/animal-responses.md#people-coming-near) |
+| A dog, a pet or another tame animal                                                | Steps aside as a person does                                                                                                    |
+| An object                                                                          | Stays. The step is refused, or waits if it has already begun                                                                    |
 
-- **Ada gets up after six seconds.** The bay goes up as usual.
-- **Ada stays.** After ten seconds the step stops. Mara still has the materials. With **Keep building**, the character moves on to the eighth bay and tries the seventh once more after the other ready steps. If Ada is still there, it stops.
-- **Ada is asleep.** The same rule holds. Mara can mark the bay **Leave for now** or change the plan.
+**Nobody is ever pushed, crushed or sealed in.** Stepping aside is an ordinary short walk in a straight line. If a wall, a drop or another person is in the way, they choose another free spot. If there is none, they stay. In the bundled world nobody walks more than 3 m to make room.
+
+**When the part is ready to go in and something is still there, the step waits.** If the space clears in time, the step goes on. If not, it stops and gives the reason. The bundled world waits 10 seconds.
+
+Ada stands idle where the seventh wall bay goes, watching the work. Mara starts on that bay. Ada takes one step to the side, and the bay goes up on time.
+
+- **Ada is cooking there.** She stays at her pot. Mara's step waits when the bay is ready to go in. If Ada finishes within ten seconds, she steps aside and the bay goes in. If not, the step stops, Mara still has the materials, and Mara reads "Ada is cooking where this wall goes."
+- **With Keep building**, the character moves on to the eighth bay and tries the seventh once more after the other ready steps. If Ada is still there, it stops.
+- **Ada is asleep.** The step waits and stops in the same way. Mara can mark the bay **Leave for now** or change the plan.
+- **Ada's player walks her back into the space.** While they steer, Ada stays where they put her. The step waits, and stops after ten seconds.
 - **Ada's player has left the world.** Ada takes up no space, so the bay goes up. When Ada returns, Ada stands at the [nearest free spot](damage-and-protection.md#building-used-to-harm-others). Otherwise anyone could stop a building for good by leaving the world in its doorway.
 - **Mara can't see who is there.** The message is only "Something's in the way", whatever it is.
-- **Someone steps into the space during a step.** The step holds where it is, and the same ten seconds apply. An unfinished part isn't solid, so nobody can be caught in it.
+- **Someone steps into the space during a step.** The step holds where it is while they step aside again, and the same ten seconds apply. An unfinished part isn't solid, so nobody can be caught in it.
 
 If the thing in the way is the builder's own loose goods, the game offers to move them aside. Goods the builder knows to be someone else's are treated like any other obstacle.
 

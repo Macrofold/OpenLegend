@@ -8,6 +8,7 @@ mod plan;
 pub(crate) mod prepare;
 pub use plan::{BoundaryPlan, BoundaryStep};
 pub(crate) use prepare::{BoundaryWork, PreparedBoundary};
+pub(crate) mod making_room;
 mod choices;
 pub(crate) use choices::{catalogue_candidates, preview_boxes, visit_build_locations};
 
@@ -127,6 +128,7 @@ pub(crate) fn valid_saved(
         _ => return false,
     };
     root_valid && actor.physical_life() == Some(work.physical_life)
+        && work.waiting_until.is_none_or(|until| until.is_finite() && action.stage == "working")
         && action.valid_work_point(work.point, destination_surface)
         && seconds == Some(&action.total_seconds)
         && action.remaining_seconds >= 0. && action.remaining_seconds <= action.total_seconds

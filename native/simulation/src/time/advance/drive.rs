@@ -964,7 +964,8 @@ impl AdvanceCursor {
                 }
                 Phase::AnimalChoices => {
                     let Some(handle) = self.choices.get(self.next).copied() else {
-                        self.phase = Phase::FlightStart;
+                        self.next = 0;
+                        self.phase = Phase::MakeRoom;
                         continue;
                     };
                     let has_episode = core
@@ -1166,6 +1167,37 @@ impl AdvanceCursor {
                         }
                     }
                     core.sync_sensory_changes()?;
+                }
+                Phase::MakeRoom => {
+                    if let Some(StepAside { person, to }) = self.stepping.pop() {
+                        self.queued_movement =
+                            Some((person, NativeIntention::StepAside(to), Phase::MakeRoom));
+                        self.phase = Phase::NativeCommand;
+                        continue;
+                    }
+                    if self.room.is_some() {
+                        let Some(AdvanceAnswer::Geometry(spots)) = answer.take() else {
+                            return Ok(Progress::Geometry);
+                        };
+                        let room = self.room.take().ok_or_else(invalid)?;
+                        self.stepping = room.choose(core, spots)?;
+                        continue;
+                    }
+                    let builders = self.roster.as_ref().ok_or_else(invalid)?.permission_actions();
+                    let Some(builder) = builders.get(self.next).copied() else {
+                        self.phase = Phase::FlightStart;
+                        continue;
+                    };
+                    self.next += 1;
+                    let binding = self.binding(core)?;
+                    let now = core.state.physical.header.sim_time;
+                    let steered = |id: &str| {
+                        self.inputs
+                            .iter()
+                            .any(|input| input.actor_id == id && input.steers_at(now))
+                    };
+                    self.room =
+                        MakingRoomCursor::prepare(core, builder, steered, binding, budget)?;
                 }
                 Phase::FlightStart | Phase::FlightMove => {
                     let start = self.phase == Phase::FlightStart;
@@ -1455,6 +1487,10 @@ impl AdvanceCursor {
                             };
                             (operation, LocomotionMode::Travel)
                         }
+                        NativeIntention::StepAside(to) => (
+                            begin_step_aside(core, &actor, to, self.candidate, budget)?,
+                            LocomotionMode::Travel,
+                        ),
                         NativeIntention::Territorial(intention) => {
                             let command = match intention {
                                 TerritorialIntention::Move(point, _funded) => {

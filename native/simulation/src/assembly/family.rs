@@ -23,6 +23,16 @@ pub(crate) enum FamilyRules {
     Building(Box<super::building::BuildingRules>),
     Shelter(Box<ShelterRules>),
 }
+impl FamilyRules {
+    /// Only families that are built in place, part by part, have this.
+    pub(crate) fn making_room(&self) -> Option<MakingRoom> {
+        match self {
+            Self::Boundary(rules) => Some(rules.making_room),
+            Self::Building(rules) => Some(rules.making_room),
+            Self::Shelter(_) => None,
+        }
+    }
+}
 impl HeapBytes for FamilyRules {
     fn heap_bytes(&self) -> Option<usize> {
         match self {
@@ -49,6 +59,7 @@ pub(crate) struct BoundaryRules {
     pub joints: BoundaryJoints,
     pub presentation: Presentation,
     pub work_points: WorkPoints,
+    pub making_room: MakingRoom,
     pub labels: IndexMap<String, String>,
     pub seconds: IndexMap<String, f64>,
 }
@@ -89,6 +100,9 @@ impl BoundaryRules {
         &self, items: &IndexMap<String, crate::install::ItemDefinitionRead>,
         attributes: &dyn crate::status::AttributeDefinitions, maximum_extent: f64,
     ) -> Result<(), InstallError> {
+        if !self.making_room.valid(maximum_extent) {
+            return Err(InstallError::DefinitionBody);
+        }
         let Some(damage) = &self.damage else { return Ok(()); };
         let valid_positive = |value: f64| value.is_finite() && value > 0.0;
         if damage.label.trim().is_empty() || damage.past_tense.trim().is_empty()
@@ -310,6 +324,28 @@ pub(crate) struct ConditionPresentation {
     pub nearly_broken: String,
 }
 heap_record!(ConditionPresentation { intact, damaged, nearly_broken });
+/// How far someone walks to clear the space a builder needs, and how long the
+/// step waits for whoever is still there once the part is ready to go in.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct MakingRoom {
+    pub distance: f64,
+    pub wait_seconds: f64,
+}
+impl MakingRoom {
+    /// A waiting step looks again this many times before it gives up. Each look
+    /// re-prepares the step, so this trades that work against a late start.
+    const LOOKS: f64 = 50.0;
+
+    pub(crate) fn valid(self, maximum_extent: f64) -> bool {
+        [self.distance, self.wait_seconds].into_iter().all(|value| value.is_finite() && value > 0.)
+            && self.distance <= maximum_extent
+    }
+
+    pub(crate) fn look_seconds(self) -> f64 {
+        self.wait_seconds / Self::LOOKS
+    }
+}
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct WorkPoints {

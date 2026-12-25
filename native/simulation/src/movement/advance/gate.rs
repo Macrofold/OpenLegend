@@ -75,7 +75,7 @@ impl MoveAdvanceCursor {
             let origin = gate.frame.origin;
             let pieces = gate.sweep();
             query.solid_spaces.push(gate.swept_space(&work.intent));
-            if !clear_people(core, origin, &pieces, &self.budget)? {
+            if !bodies_inside(core, origin, &pieces, &self.budget)?.is_empty() {
                 self.fail(&copy().blocked.message)?;
                 return self.drive(core, None);
             }
@@ -214,12 +214,13 @@ impl MoveAdvanceCursor {
     }
 }
 
-pub(crate) fn clear_people(
+/// Every body standing in any of these pieces, in the world's own order.
+pub(crate) fn bodies_inside(
     core: &mut CoreMutation<'_>,
     origin: Point,
     pieces: &[crate::state::Bounds],
     budget: &ByteBudget,
-) -> Result<bool, ExecutionError> {
+) -> Result<Vec<crate::state::EntityHandle>, ExecutionError> {
     let points = pieces.iter().flat_map(|piece| [piece.min, piece.max]);
     let radius = points
         .map(|point| crate::spatial::distance(point, origin))
@@ -229,9 +230,10 @@ pub(crate) fn clear_people(
     let (count, _) = body_index.candidate_capacity(origin, envelope);
     let _workspace = budget.reserve(
         count
-            .checked_mul(6 * size_of::<(&str, crate::state::EntityHandle)>())
+            .checked_mul(7 * size_of::<(&str, crate::state::EntityHandle)>())
             .ok_or(ExecutionError::Capacity)?,
     )?;
+    let mut inside = Vec::new();
     for (_, handle) in body_index.candidates_metered(origin, envelope, &mut core.journal.meters)? {
         let entity = core
             .state
@@ -252,8 +254,8 @@ pub(crate) fn clear_people(
                 && piece.min.z < space.max.z
                 && piece.max.z > space.min.z
         }) {
-            return Ok(false);
+            inside.push(handle);
         }
     }
-    Ok(true)
+    Ok(inside)
 }

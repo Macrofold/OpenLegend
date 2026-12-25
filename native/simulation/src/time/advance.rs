@@ -13,10 +13,11 @@ use super::{
     NativeParticipants, ParticipantPreparation, SliceActions, next_animal_review,
     private_motion_seconds,
 };
+use crate::assembly::construction::making_room::{MakingRoomCursor, StepAside};
 use crate::commands::{
     CommandOperation, CommandOperationError, CompletedCommandOperation, Outcome,
     begin_native_contact, begin_native_feed, begin_native_foraging_move, begin_native_movement,
-    begin_native_stop, begin_territorial_move,
+    begin_native_stop, begin_step_aside, begin_territorial_move,
 };
 use crate::events::{
     CompletedEvent, EventAccountPlacement, EventCursor, WorldEvent, begin_staged_occurrence,
@@ -333,6 +334,7 @@ enum Phase {
     AnimalClocks,
     WanderEndClocks,
     AnimalChoices,
+    MakeRoom,
     FlightStart,
     PoseReturnStart,
     SenseStart,
@@ -388,6 +390,7 @@ enum NativeIntention {
     Stop,
     Forage(ForageIntention),
     Territorial(TerritorialIntention),
+    StepAside(crate::state::SurfacePoint),
 }
 struct PendingTerritorialNotice {
     handle: EntityHandle,
@@ -469,6 +472,8 @@ pub(crate) struct AdvanceCursor {
     territorial: Option<TerritorialReview>,
     territorial_notice: Option<PendingTerritorialNotice>,
     wander: Option<WanderCursor>,
+    room: Option<MakingRoomCursor>,
+    stepping: Vec<StepAside>,
     choices: Vec<EntityHandle>,
     perception: Option<PerceptionCursor>,
     event: Option<EventCursor>,
@@ -536,6 +541,7 @@ impl AdvanceCursor {
                     .as_ref()
                     .and_then(GroundResponseCursor::geometry_request)
             })
+            .or_else(|| self.room.as_ref().map(MakingRoomCursor::question))
             .or_else(|| {
                 self.wander
                     .as_ref()
@@ -676,6 +682,8 @@ impl AdvanceCursor {
             territorial: None,
             territorial_notice: None,
             wander: None,
+            room: None,
+            stepping: Vec::new(),
             choices: Vec::new(),
             perception: None,
             event: None,

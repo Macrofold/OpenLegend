@@ -65,6 +65,9 @@ export interface NativeResponseProfile {
   movementFactors: { scars: boolean };
   wander: { distance: number; minimumWaitSeconds: number; waitChoices: number };
   wake?: { attributeId: string; above: number; reason: 'perceived-danger' };
+  /** How near a body with one of these plans may come before the animal, on
+   * seeing it, starts an alarm. A tame animal's profile leaves this out. */
+  wariness?: { distance: number; bodyPlans: LivingBody['plan'][] };
   presentation: { projectilePassage: string };
 }
 
@@ -114,7 +117,7 @@ export interface NativeResponseEpisode {
   acousticLegRequired?: true;
   id: string;
   startedAt: number;
-  latestCause: { kind: 'event' | 'action'; id: string; at: number };
+  latestCause: { kind: 'event' | 'action' | 'approach'; id: string; at: number };
   preparations?: Record<string, string>;
   /** A prior owner's authored destination is an option, never an admitted route. */
   preferredRefuge?: SurfacePoint;
@@ -393,7 +396,7 @@ export function validateNativeResponse(world: WorldState, entity: Entity): void 
       !past(episode.startedAt) ||
       !time(episode.reviewAt) ||
       !hasRecordFields(episode.latestCause, ['kind', 'id', 'at']) ||
-      !['event', 'action'].includes(episode.latestCause.kind) ||
+      !['event', 'action', 'approach'].includes(episode.latestCause.kind) ||
       !isSafeRecordId(episode.latestCause.id) ||
       !past(episode.latestCause.at) ||
       !activeProfile?.locomotion[episode.locomotion] ||
@@ -711,7 +714,7 @@ export function validateNativeResponseProfile(profile: NativeResponseProfile): v
         'wander',
         'presentation',
       ],
-      ['wake'],
+      ['wake', 'wariness'],
     ) ||
     !isSafeRecordId(profile.id) ||
     !Number.isSafeInteger(profile.version) ||
@@ -838,6 +841,17 @@ export function validateNativeResponseProfile(profile: NativeResponseProfile): v
       !isSafeRecordId(profile.wake.attributeId) ||
       !Number.isFinite(profile.wake.above) ||
       profile.wake.reason !== 'perceived-danger')
+  )
+    invalid();
+  if (
+    profile.wariness !== undefined &&
+    (!hasRecordFields(profile.wariness, ['distance', 'bodyPlans']) ||
+      !positive(profile.wariness.distance) ||
+      // A wider start than this would alarm an animal that is already clear.
+      profile.wariness.distance > profile.avoidanceDistance ||
+      !Array.isArray(profile.wariness.bodyPlans) ||
+      !profile.wariness.bodyPlans.length ||
+      !profile.wariness.bodyPlans.every((plan) => profile.dangers.bodyPlans.includes(plan)))
   )
     invalid();
   if (

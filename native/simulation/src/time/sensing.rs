@@ -82,7 +82,12 @@ pub(super) fn sensory_bound(
             continue;
         }
         let policy = policies.policy(entity)?;
-        let observing = routine_observation_relevant(&core.state.reception, entity);
+        let observing = routine_observation_relevant(
+            &core.state.reception,
+            &core.state.physical,
+            &core.state.installed,
+            entity,
+        );
         if let Some(contact) = &policy.contact {
             if contact.mode != ContactTiming::Sampled {
                 return Err(ExecutionError::UnsupportedFamily);
@@ -103,9 +108,12 @@ pub(super) fn sensory_bound(
             {
                 return Err(ExecutionError::UnsupportedFamily);
             }
-            if let Some(at) =
-                next_routine_sight_at(&core.state.reception, &core.state.installed, entity)?
-            {
+            if let Some(at) = next_routine_sight_at(
+                &core.state.reception,
+                &core.state.physical,
+                &core.state.installed,
+                entity,
+            )? {
                 sample(at, true);
             }
         }

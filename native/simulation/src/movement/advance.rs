@@ -38,7 +38,7 @@ mod assembly;
 mod gate;
 mod impact;
 mod construction;
-pub(crate) use gate::clear_people;
+pub(crate) use gate::bodies_inside;
 mod manufacture;
 mod feeding;
 mod pickup;

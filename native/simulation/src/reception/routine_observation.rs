@@ -109,7 +109,12 @@ impl RoutineObservation {
             progress: None,
             _reservation: reservation,
         };
-        if !routine_observation_relevant(&state.reception, entity) {
+        if !routine_observation_relevant(
+            &state.reception,
+            &state.physical,
+            &state.installed,
+            entity,
+        ) {
             result.progress = stored.map(|_| None);
             result.measurement.geometry = false;
             result.measurement.subjects.clear();

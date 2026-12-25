@@ -445,6 +445,8 @@ pub struct ResponseCause {
 pub enum CauseKind {
     Event,
     Action,
+    /// A body this animal is wary of came near and was seen.
+    Approach,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -684,6 +686,12 @@ pub struct NativeResponseProfile {
         skip_serializing_if = "Option::is_none"
     )]
     pub wake: Option<WakePolicy>,
+    #[serde(
+        default,
+        deserialize_with = "deserialize_present_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub wariness: Option<WarinessPolicy>,
     pub presentation: ResponsePresentation,
 }
 
@@ -700,6 +708,15 @@ pub struct DangerPolicy {
     pub body_plans: Vec<String>,
     pub current_natural_attack: bool,
     pub attack_preparation: bool,
+}
+
+/// How near a body with one of these plans may come before the animal, on seeing
+/// it, starts an alarm. A tame animal's profile leaves this out.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WarinessPolicy {
+    pub distance: f64,
+    pub body_plans: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -944,6 +961,17 @@ impl NativeResponseProfile {
                 .wake
                 .as_ref()
                 .is_none_or(|wake| is_safe_record_id(&wake.attribute_id) && wake.above.is_finite())
+            // A wider start than the avoidance distance would alarm an animal
+            // that is already clear.
+            && self.wariness.as_ref().is_none_or(|wary| {
+                positive(wary.distance)
+                    && wary.distance <= self.avoidance_distance
+                    && !wary.body_plans.is_empty()
+                    && wary
+                        .body_plans
+                        .iter()
+                        .all(|plan| self.dangers.body_plans.contains(plan))
+            })
             && !crate::encoding::js_trim(&self.presentation.projectile_passage).is_empty();
         if valid {
             Ok(())

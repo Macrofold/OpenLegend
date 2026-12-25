@@ -104,9 +104,17 @@ A part is one unit of one carried item. The family maps each role to an item def
 2. **Check.** The server runs `layout`, then asks the spatial owner once whether every post has ground and every piece is clear. It returns each part's `PartFrame`, whether its step is ready, what is wrong in words, and the materials needed and carried. A bad spot is reported before missing materials, so nobody gathers everything for a place that never fits. Nothing is saved.
 3. **Build.** The client sends a `construction` command with a `BoundaryPlan::Building`. A new site sends the plan. An existing one sends its contact, revision and optionally a step.
 4. **Prepare.** `building::prepare` finds the step, picks the actor's own carried items, and returns the same prepared record the camp uses: work points, posts to check for ground, pieces to check for space, materials, seconds and label.
-5. **Walk, work and finish.** The existing `assemble` action does this. `prepare` runs again at the end against the world as it then is. The items first chosen are reused, so the choice can't shift during work.
+5. **Walk, work and finish.** The existing `assemble` action does this. `prepare` runs again at the end against the world as it then is. The items first chosen are reused, so the choice can't shift during work. Anyone standing in the space is [asked to leave](#making-room) as the work begins.
 6. **Commit.** The first fitted step creates the root and saves the plan with it. All parts of the step go in, or none. `revision` goes up, then collision, paths, rain cover and remembered ground update once. The worker also learns the ground they just changed, even in the dark (`learn_from_work`). Routes use only walls a person knows about, so without this a builder at night walks into the wall they have just raised.
 7. **See it.** Everyone in sight receives the new `ObservedAssembly::Building`. The builder's client also redraws what is still planned, and if `Keep building` is on, sends the next step.
+
+<a id="making-room"></a>**People and animals in the way.** [The rule](../features/construction/building-work.md#people-and-things-in-the-way) · Distance and wait: `makingRoom` in `construction.yaml`
+
+- **Who leaves.** When work on a step begins, `making_room.rs` looks up the bodies inside the pieces that will go up. For each idle person it asks the spatial owner for straight walks in eight directions, shortest first, and takes the first that is clear and free. The clock then gives that person an ordinary `move` command. A player's input or an NPC's next activity replaces it like any other walk. Nothing sets a position directly.
+- **Waiting.** When the work time is up and something is still inside, the step stores a deadline (`waiting_until`) and gives itself a little more time, a fiftieth of the wait. Each look asks again, so someone who has just finished cooking leaves too. After the deadline the step fails with the ordinary message.
+- **Starting never depends on people.** The command and the arrival check only refuse for solid things, bad ground and the builder's own body.
+- **Wild animals** need nothing here. They run from anyone who [comes near](../worlds/base/animal-responses.md#people-coming-near), by the ordinary alarm. An animal at peace does one small lookup for close bodies and casts sight rays only when there is one.
+- **Tame animals** don't exist yet. Whoever adds them lets `free_to_leave` include them, and leaves `wariness` out of their response profile.
 
 `BoundaryPlan` becomes an enum of two plans, `Grounded` for the camp and `Building`. When CON04 removes the camp, rename it to `ConstructionPlan`.
 
@@ -248,7 +256,7 @@ Automated test suites are [paused](../../.agents/rules/verification.md#select-ch
 2. Build the 5 × 4 m cottage completely.
 3. Interrupt a step by walking away. Nothing is lost, and Keep building carries on.
 4. Run out of material in the middle. The message names what is missing.
-5. Stand where a wall goes. The step waits or refuses and never traps or pushes anyone.
+5. Stand where a wall goes, idle, busy and steering. An idle person steps aside, a busy or steered one holds up the step for 10 seconds, and nobody is trapped or pushed.
 6. Save, stop the server, start it and look again.
 7. Walk in and out through the door, and fail to walk through each wall.
 

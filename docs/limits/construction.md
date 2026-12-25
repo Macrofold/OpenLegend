@@ -26,7 +26,7 @@
 
 ## CON-L06 — Waiting for people and things in the way
 
-**Proposed, bundled time, every-world rule · Restrictiveness: Safe.** A step waits up to 10 seconds for someone or something to move, then stops and says why. Nobody is ever pushed, crushed or sealed in. **Why:** building must never move a person against their will.
+**In the proof of concept, bundled distance and time, every-world rule · Restrictiveness: Safe.** Someone standing idle where a part goes walks out of its space by themselves, at most 3 m. A finished part waits up to 10 seconds for anyone or anything still there, then the step stops and says why. Nobody is ever pushed, crushed or sealed in, and a player who steers or gives an order is never overruled. **Why:** an idle bystander shouldn't hold up a house, and building must never move a person against their will.
 
 ## CON-L07 — A way out
 

@@ -229,6 +229,40 @@ pub(crate) fn begin_territorial_move(
     begin(core, command, None, candidate, budget)
 }
 
+/// Someone makes room for a builder by themselves. It is their own ordinary
+/// walk, with the same record, pace and right to be replaced as any other.
+pub(crate) fn begin_step_aside(
+    core: &mut CoreMutation<'_>,
+    actor_id: &str,
+    destination: SurfacePoint,
+    candidate: CandidateKey,
+    budget: &ByteBudget,
+) -> Result<CommandOperation, CommandOperationError> {
+    let _scratch = budget.reserve(
+        heap_sum([actor_id.len(), destination.surface_id.len(), 80])
+            .and_then(|n| n.checked_mul(12))
+            .ok_or(ExecutionError::Capacity)?,
+    )?;
+    let id = format!("step-aside-{}", core.state.physical.identity.next_id());
+    let command = movement_command(controller_headers(id, actor_id)?, destination)?.into_command();
+    let canonical = command.source_encoding().to_owned();
+    let binding = GeometryBinding::new(
+        candidate,
+        core.state.geometry_revision(),
+        core.journal.next_provider_serial()?,
+    );
+    let options = CommandOptions {
+        trip: None,
+        preview: false,
+        native_controller: false,
+        native_movement: None,
+        trade_evidence: None,
+        durable_receipt: false,
+    };
+    let cursor = CommandCursor::new(command, canonical, options, binding, budget)?;
+    CommandOperation::from_cursor(core, cursor, candidate, budget)
+}
+
 fn movement_command(
     headers: CommandHeaders,
     destination: SurfacePoint,

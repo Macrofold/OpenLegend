@@ -19,6 +19,12 @@ export const BUILDING_PART_ROLES = [
 ] as const;
 export type BuildingPartRole = (typeof BUILDING_PART_ROLES)[number];
 export type BuildingStepKind = 'bay' | 'frame' | 'roof';
+/** How far someone walks, in meters, to clear the space a part needs, and how many game
+ * seconds a finished part waits for anything still there. */
+export interface MakingRoom {
+  distance: number;
+  waitSeconds: number;
+}
 type Message = { code: string; message: string };
 
 export interface FramedBuildingFamily {
@@ -48,6 +54,7 @@ export interface FramedBuildingFamily {
   seconds: Record<BuildingStepKind, number>;
   labels: Record<BuildingStepKind, string>;
   work: { clearance: number; height: number; view: number };
+  makingRoom: MakingRoom;
   limits: { parts: number; walls: number; roofs: number };
   missing: Record<BuildingPartRole, Message>;
   messages: Record<string, Message>;

@@ -30,6 +30,9 @@ pub(crate) struct BoundaryWork {
     pub point: Option<Point>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lowered_source: Option<String>,
+    /// Set while the part is ready but something is in its space: when to give up.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_until: Option<f64>,
     pub materials: Vec<MaterialUse>,
 }
 heap_record!(BoundaryWork { plan, lowered_source, materials });

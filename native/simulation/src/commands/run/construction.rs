@@ -1,5 +1,7 @@
 //! Preview and acceptance use one exact placement and approach. Work begins
 //! only after passing the same geometry and material owner used at completion.
+//! People and animals in the space never refuse a step here, the builder least
+//! of all: they can walk away, and the work asks them to.
 use super::*;
 use crate::assembly::building::prepare::place_refusal;
 use crate::assembly::construction::{BoundaryPlan, BoundaryWork, copy, prepare};
@@ -50,12 +52,6 @@ impl CommandCursor {
         let from = actor.supported_position().ok_or(ExecutionError::InvalidPosition)?;
         let body = actor.travel_body_profile().into_owned();
         let centre = boundary.work_points.first().ok_or(ExecutionError::Invariant)?.point;
-        // A builder may start from inside the wall they are about to raise. The
-        // work itself checks for people again, once they have stepped away.
-        let raised = match boundary.edit {
-            prepare::PreparedEdit::Camp(_) => boundary.fitted_pieces,
-            prepare::PreparedEdit::Building(_) => 0,
-        };
         let ground = core.state.installed.geometry.spatial.surfaces.iter().find(|patch| patch.id == plan.site().surface_id);
         let grounded = boundary.supports.iter().all(|post| ground.is_some_and(|patch| {
             (patch.min_x..=patch.max_x).contains(&post.point.x) && (patch.min_z..=patch.max_z).contains(&post.point.z)
@@ -87,18 +83,13 @@ impl CommandCursor {
         let pending = PendingBoundary {
             points,
             work: BoundaryWork { plan: *chosen, physical_life: actor.physical_life().unwrap_or_default(),
-                point: None, lowered_source: boundary.lowered_source.map(str::to_owned), materials: boundary.materials },
+                point: None, lowered_source: boundary.lowered_source.map(str::to_owned), waiting_until: None,
+                materials: boundary.materials },
             seconds: boundary.seconds,
             grounded,
             lacking: boundary.lacking.map(|message| message.outcome(false)),
             _storage: boundary._funding,
         };
-        if raised > 0 && !crate::movement::clear_construction_space(
-            core, centre, &question.solid_spaces[0].pieces[..raised], &self.budget,
-        )? {
-            self.refuse(&copy().obstructed);
-            return Ok(false);
-        }
         self.reserve(question.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         question.binding.serial = core.journal.next_provider_serial()?;
         self.binding = question.binding;

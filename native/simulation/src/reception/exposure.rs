@@ -83,7 +83,12 @@ impl ExposureSelection {
                             .actor
                             .as_ref()
                             .is_some_and(|actor| actor.controller == "native")
-                        && routine_observation_relevant(&state.reception, entity)))
+                        && routine_observation_relevant(
+                            &state.reception,
+                            &state.physical,
+                            &state.installed,
+                            entity,
+                        )))
             {
                 continue;
             }

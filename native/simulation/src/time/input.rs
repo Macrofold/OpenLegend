@@ -35,6 +35,10 @@ pub struct SteeringInput {
 }
 
 impl SteeringInput {
+    fn covers(&self, at: f64) -> bool {
+        self.starts_at <= at && self.ends_at > at
+    }
+
     pub fn admitted(
         direction: Direction,
         starts_at: f64,
@@ -78,6 +82,11 @@ impl ReleaseInput {
 heap_record!(AdmittedWorldInput { actor_id, release });
 heap_record!(ReleaseInput { action_id });
 impl AdmittedWorldInput {
+    /// This body is under its player's direct control right now.
+    pub(super) fn steers_at(&self, at: f64) -> bool {
+        self.steering.as_ref().is_some_and(|steering| steering.covers(at))
+    }
+
     pub(super) fn valid(&self) -> bool {
         let window = |start: f64, end: f64| start.is_finite() && end.is_finite() && end >= start;
         !self.actor_id.is_empty()
@@ -161,11 +170,7 @@ pub(super) fn input_boundary(
                 bound = bound.min(end - now);
             }
         }
-        if input
-            .steering
-            .as_ref()
-            .is_some_and(|s| s.starts_at <= now && s.ends_at > now)
-        {
+        if input.steers_at(now) {
             if let Some(entity) = core.state.physical.entities.get(&input.actor_id) {
                 if can_steer(core.state, entity)? {
                     let handle = core
@@ -240,7 +245,7 @@ impl SteeringPreparation {
             let Some(steering) = input
                 .steering
                 .as_ref()
-                .filter(|s| s.starts_at <= result.at && s.ends_at > result.at)
+                .filter(|steering| steering.covers(result.at))
             else {
                 continue;
             };

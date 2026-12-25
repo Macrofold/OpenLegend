@@ -1,5 +1,6 @@
 import type { BoundaryRepairInputs } from './boundary-repair-inputs.js';
 import type { Bounds3, SurfacePoint, SpatialBlocker } from '@open-legend/spatial';
+import type { MakingRoom } from './building-types.js';
 import type { DefinitionPin } from './world-modules.js';
 import type { GroundedPanelGeometry, MaterialInventoryRule } from './assembly-types.js';
 
@@ -118,6 +119,7 @@ export interface GroundedPanelFamily {
     hangerContact: Bounds3;
   };
   workPoints: { clearance: number; postHeight: number; panelHeight: number; runnerHeight: number };
+  makingRoom: MakingRoom;
   seconds: Record<BoundaryOperation | GateOperation, number>;
   labels: Record<BoundaryOperation | GateOperation, string>;
   limits: { sections: number; gates: number; parts: number; activeEdits: 1 };

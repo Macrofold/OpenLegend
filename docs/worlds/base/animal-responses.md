@@ -27,7 +27,7 @@ The first release supports ordinary grounded escape and the existing bird flight
 
 ## What starts and renews an alarm
 
-An ordinary animal enters an alarm episode when it personally receives any of the following evidence:
+An ordinary animal enters an alarm episode when it sees [a person come near](#people-coming-near), or when it personally receives any of the following evidence:
 
 - A harmful bodily contact, including an intercepted projectile. A blocked or harmless contact can still qualify as an observed attack attempt even when its injury is zero.
 - A personally visible released shot or executed attack attempt against its own current body. Drawing a bow, aiming and winding up an attack do not start or renew alarm. Merely selecting, hovering over or considering an animal is not visible conduct and creates no alarm.
@@ -39,9 +39,32 @@ Near-passage evidence uses only the projectile's actually traversed path before 
 
 A fresh qualifying occurrence resets the continuous-clearance clock and marks the current route for review. It does not create a second physical lane, replenish health, renew paid cognition or allocate one durable episode per hit. Repeated observations of one physical source update its current danger record within the same episode. The committed occurrence remains precise in the event owner. A projectile received now does not refresh an unseen shooter's last-observed position or time; historical source attribution is not a new observation of the source.
 
+## People coming near
+
+**Wild animals run from people.** Seeing a person closer than the animal's distance starts the ordinary alarm, whatever the person is doing. Walking past, building a wall and stalking with a knife all count the same. The animal escapes, settles and goes back to its life by the rules below.
+
+| Animal           | Runs when it sees a person within                                       | Why                                                                        |
+| ---------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Hare, deer, bird | **10 m**                                                                | It looks around once a real second, and a person walks 6.6 m in that time. |
+| Wolf, bear       | **8 m**                                                                 | Bolder, but still not willing to share a clearing.                         |
+| Territorial stag | Never. Its [own rules](#territorial-stag) say when it warns and fights. | It stands its ground.                                                      |
+
+Distances run from body to body, not from center to center. A "person" is any body shaped like one: a player's character, an NPC or a walking construct. Someone dead, knocked out or absent from the world doesn't count.
+
+**The animal must see them.** A person behind a wall or a boulder doesn't alarm it by being close, and neither does one beside a sleeping animal. A hunter with a knife or spear needs that: walking up to a deer in the open no longer works, because it runs faster than a person. A bow reaches [24 m](ranged-counterplay.md), so an archer can shoot before the animal runs. For now every animal sees all around itself. When [sight gets a direction](../../projects/vision-and-gaze-tech-design.md), coming up from behind will work too.
+
+Four cases keep their own rules:
+
+- **A wolf that is hunting** isn't put off by the people it hunts. [When wolves hunt people](first-playable-roaming.md#wolves-local-hunting-and-an-encircling-approach)
+- **A bear that is eating or resting** defends that place instead. [Bears](first-playable-roaming.md#bears-and-the-existing-stag)
+- **An animal that is already alarmed** treats the person as [one more danger](#potential-dangers-during-an-alarm).
+- **Dogs, pets and other tame animals** aren't wary of people. The bundled world has none yet.
+
+_Examples._ Mara walks across the clearing toward her building site. A deer grazing there looks up when she is about 10 m away and runs. By the time she starts on the first post, it is gone. Later she crouches behind a boulder, 4 m from a hare that never saw her arrive. The hare keeps grazing until she steps out.
+
 ## Potential dangers during an alarm
 
-Once alarmed, the animal considers **every locally perceived potentially dangerous body**, not just its attacker. The initial authored danger classes are human bodies, construct bipeds, wolves, bears and a currently threatening animal with an admitted natural strike. A profile can select different danger classes in another world. An ordinary unarmed human still qualifies. Controller roles such as player and NPC are not a biological distinction: Ada and Mike both count.
+Once alarmed, the animal considers **every locally perceived potentially dangerous body**, not just its attacker. The initial authored danger classes are human bodies, construct bipeds, wolves, bears and a currently threatening animal with an admitted natural strike. A wolf doesn't count other wolves, nor a bear other bears, so an alarmed pack keeps together. A profile can select different danger classes in another world. An ordinary unarmed human still qualifies. Controller roles such as player and NPC are not a biological distinction: Ada and Mike both count.
 
 Potential danger is a conservative animal response category, not proof that the other being intends harm. It does not change that being's legal status, relationships, combat target or private thoughts. A person walking past an already frightened deer can displace its refuge without being labeled an attacker.
 

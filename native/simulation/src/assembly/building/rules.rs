@@ -17,6 +17,7 @@ pub(crate) struct BuildingRules {
     pub seconds: IndexMap<StepKind, f64>,
     pub labels: IndexMap<StepKind, String>,
     pub work: WorkReach,
+    pub making_room: crate::assembly::family::MakingRoom,
     pub limits: Limits,
     /// What to say when a part of each kind has no material.
     pub missing: IndexMap<BuildingRole, InstalledActionMessage>,
@@ -136,7 +137,7 @@ impl BuildingRules {
         });
         let sheds = (0. ..=1.).contains(&s.roof.transmission);
         if sheds && sizes.into_iter().all(size) && ordered && stocked && worked && spoken
-            && self.limits.parts > 0 && self.limits.walls > 0
+            && self.limits.parts > 0 && self.limits.walls > 0 && self.making_room.valid(maximum_extent)
         {
             Ok(())
         } else {

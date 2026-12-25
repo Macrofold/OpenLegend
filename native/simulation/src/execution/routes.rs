@@ -329,6 +329,64 @@ impl PhysicalMutation<'_> {
         Ok(after == 0.0)
     }
 
+    /// The part is ready but its space isn't. The work gets a little more time
+    /// before it looks again, up to one deadline that later looks keep.
+    pub(crate) fn wait_for_room(
+        &mut self,
+        id: &str,
+        action_id: &str,
+        until: f64,
+        seconds: f64,
+    ) -> Result<(), ExecutionError> {
+        let handle = self
+            .state
+            .entities
+            .handle(id)
+            .ok_or(ExecutionError::MissingEntity)?;
+        let action = self
+            .state
+            .entities
+            .resolve(handle)
+            .and_then(|entity| entity.actor.as_ref())
+            .and_then(|actor| actor.action.as_ref())
+            .filter(|action| action.id == action_id && action.stage == "working")
+            .ok_or(ExecutionError::Invariant)?;
+        let remaining = action.remaining_seconds;
+        let before = action
+            .assembly_phase
+            .as_deref()
+            .ok_or(ExecutionError::Invariant)?
+            .waiting_until;
+        self.journal
+            .reserve(2 * size_of::<Undo>() + action_id.len())?;
+        let key = UndoKey::BoundaryWait(handle.slot, handle.generation);
+        if self.journal.first(&key)? {
+            self.journal.retain(
+                key,
+                Undo::BoundaryWait {
+                    entity: handle,
+                    action_id: action_id.into(),
+                    remaining,
+                    until: before,
+                },
+            )?;
+        }
+        let action = self
+            .state
+            .entities
+            .resolve_mut(handle)
+            .and_then(|entity| entity.actor.as_mut())
+            .and_then(|actor| actor.action.as_mut())
+            .ok_or(ExecutionError::Invariant)?;
+        action.remaining_seconds = seconds.min(action.total_seconds);
+        action
+            .assembly_phase
+            .as_deref_mut()
+            .ok_or(ExecutionError::Invariant)?
+            .waiting_until = Some(until);
+        self.behavior_changed(id, false)
+    }
+
     pub(crate) fn increment_action_replans(
         &mut self,
         id: &str,

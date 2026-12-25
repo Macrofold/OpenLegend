@@ -1,8 +1,10 @@
 //! Elapsed work owns one existing phase. Footing, actual inputs, current
 //! concerns and occupied space are checked again at the effect boundary.
+//! A finished part whose space isn't clear waits instead of failing, because
+//! whoever is there may be on their way out (assembly/construction/making_room.rs).
 use super::*;
 use crate::assembly::building::prepare::place_refusal;
-use crate::assembly::construction::{copy, prepare};
+use crate::assembly::construction::{copy, making_room, prepare};
 use crate::geometry::StandingQuery;
 use crate::host::retained_size::HeapBytes;
 
@@ -12,6 +14,24 @@ impl MoveAdvanceCursor {
         let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;
         let work = action.assembly_phase.as_deref().ok_or(ExecutionError::Invariant)?;
         Ok(place_refusal(core.state, &work.plan, code).message.to_string())
+    }
+
+    /// Something is where the part goes. Wait for it until the deadline.
+    fn wait_for_room(&mut self, core: &mut CoreMutation<'_>) -> Result<Progress, ExecutionError> {
+        let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
+        let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;
+        let work = action.assembly_phase.as_deref().ok_or(ExecutionError::Invariant)?;
+        let room = making_room::rule(core.state, work).ok_or(ExecutionError::Invariant)?;
+        let now = core.state.physical.header.sim_time;
+        let until = work.waiting_until.unwrap_or(now + room.wait_seconds);
+        if action.stage != "working" || now >= until {
+            let reason = self.place_reason(core, "in-the-way")?;
+            self.fail(&reason)?;
+            return self.drive(core, None);
+        }
+        core.physical().wait_for_room(&self.actor_id, id, until, room.look_seconds())?;
+        self.phase = Phase::Done;
+        Ok(Progress::Complete)
     }
 
     pub(super) fn check_boundary(
@@ -41,7 +61,6 @@ impl MoveAdvanceCursor {
             Ok(prepared) => prepared,
             Err(_) => { self.fail(&copy().changed.message)?; return self.drive(core, None); }
         };
-        let raised = prepared.fitted_pieces;
         if !prepared.work_points.iter().any(|candidate| candidate.stance == *stance && candidate.point == point) {
             return self.lost_stance(core, &copy().changed.message);
         }
@@ -51,19 +70,25 @@ impl MoveAdvanceCursor {
             let reason = self.place_reason(core, "out-of-reach")?;
             return self.lost_stance(core, &reason);
         };
-        let mut geometry = GeometryQueries::new(self.binding);
-        geometry.standing.extend(prepared.supports);
-        geometry.standing.push(StandingQuery { point: position, body: actor.body_profile().into_owned() });
-        geometry.movement_rays.push(ray);
-        geometry.solid_spaces.push(prepared.solid);
-        let mut storage = prepared._funding;
-        if raised > 0 && !crate::movement::clear_construction_space(
-            core, point, &geometry.solid_spaces[0].pieces[..raised], &self.budget,
-        )? {
+        // People are asked to leave once the work starts, so on arrival only
+        // the builder's own body matters: it can choose another place to stand.
+        let arriving = action.stage == "approaching";
+        let body = actor.body_profile().into_owned();
+        let builder = core.state.physical.entities.handle(&self.actor_id).ok_or(ExecutionError::Invariant)?;
+        let prepare::PreparedBoundary { supports, solid, fitted_pieces, _funding: mut storage, .. } = prepared;
+        let inside = crate::movement::bodies_inside(core, point, &solid.pieces[..fitted_pieces], &self.budget)?;
+        if arriving && inside.contains(&builder) {
             let reason = self.place_reason(core, "in-the-way")?;
-            self.fail(&reason)?;
-            return self.drive(core, None);
+            return self.lost_stance(core, &reason);
         }
+        if !arriving && !inside.is_empty() {
+            return self.wait_for_room(core);
+        }
+        let mut geometry = GeometryQueries::new(self.binding);
+        geometry.standing.extend(supports);
+        geometry.standing.push(StandingQuery { point: position, body });
+        geometry.movement_rays.push(ray);
+        geometry.solid_spaces.push(solid);
         storage.resize(geometry.heap_bytes().ok_or(ExecutionError::Capacity)?)?;
         self.binding.serial = core.journal.next_provider_serial()?;
         self.binding.geometry_revision = core.state.geometry_revision();
@@ -83,9 +108,7 @@ impl MoveAdvanceCursor {
             return self.lost_stance(core, &reason);
         }
         if answer.standing.contains(&false) || answer.solid_spaces != [true] {
-            let reason = self.place_reason(core, "in-the-way")?;
-            self.fail(&reason)?;
-            return self.drive(core, None);
+            return self.wait_for_room(core);
         }
         let id = self.action_id.as_deref().ok_or(ExecutionError::Invariant)?;
         let (_, action) = bound(core, &self.actor_id, id, self.physical_life)?;

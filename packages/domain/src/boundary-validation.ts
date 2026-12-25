@@ -73,6 +73,7 @@ export function validateBoundaryFamily(
         'inventory',
         'joints',
         'workPoints',
+        'makingRoom',
         'seconds',
         'labels',
         'limits',
@@ -291,6 +292,14 @@ export function validateBoundaryFamily(
     family.workPoints.panelHeight > family.geometry.section.panelHeight
   )
     throw new Error('Invalid boundary working points.');
+  if (
+    !hasRecordFields(family.makingRoom, ['distance', 'waitSeconds']) ||
+    ![family.makingRoom.distance, family.makingRoom.waitSeconds].every(
+      (value) => Number.isFinite(value) && value > 0,
+    ) ||
+    family.makingRoom.distance > SPATIAL_LIMITS.maxExtent
+  )
+    throw new Error('Invalid boundary making room.');
   if (
     !hasRecordFields(family.salvage, ['footprint', 'outputs']) ||
     !hasRecordFields(family.salvage.footprint, ['width', 'length', 'height']) ||

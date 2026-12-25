@@ -1076,6 +1076,7 @@ impl PhysicalJournal {
                         | Undo::GroundWait { entity, .. }
                         | Undo::RouteDecision { entity, .. }
                         | Undo::ActionReplans { entity, .. }
+                        | Undo::BoundaryWait { entity, .. }
                         | Undo::ActionNavigation { entity, .. }
                         | Undo::ActionRemaining { entity, .. }
                         | Undo::ActionSample { entity, .. }
@@ -1164,6 +1165,7 @@ impl PhysicalJournal {
                         | Undo::GroundWait { .. }
                         | Undo::RouteDecision { .. }
                         | Undo::ActionReplans { .. }
+                        | Undo::BoundaryWait { .. }
                         | Undo::ActionNavigation { .. }
                         | Undo::ActionRemaining { .. }
                         | Undo::ContactPhase { .. }

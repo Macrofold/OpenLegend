@@ -1399,6 +1399,7 @@ enum UndoKey {
     GroundWait(usize, u64),
     RouteDecision(usize, u64),
     ActionReplans(usize, u64),
+    BoundaryWait(usize, u64),
     ActionNavigation(usize, u64),
     ActionRemaining(usize, u64),
     ActionSample(usize, u64),
@@ -1746,6 +1747,12 @@ enum Undo {
         entity: EntityHandle,
         action_id: String,
         before: Option<u64>,
+    },
+    BoundaryWait {
+        entity: EntityHandle,
+        action_id: String,
+        remaining: f64,
+        until: Option<f64>,
     },
     ActionRoute {
         entity: EntityHandle,
@@ -2777,6 +2784,26 @@ impl PhysicalJournal {
                         .filter(|action| action.id == action_id)
                         .ok_or(ExecutionError::Invariant)?
                         .replans = before;
+                }
+                Undo::BoundaryWait {
+                    entity,
+                    action_id,
+                    remaining,
+                    until,
+                } => {
+                    let action = state
+                        .entities
+                        .resolve_mut(entity)
+                        .and_then(|entity| entity.actor.as_mut())
+                        .and_then(|actor| actor.action.as_mut())
+                        .filter(|action| action.id == action_id)
+                        .ok_or(ExecutionError::Invariant)?;
+                    action.remaining_seconds = remaining;
+                    action
+                        .assembly_phase
+                        .as_deref_mut()
+                        .ok_or(ExecutionError::Invariant)?
+                        .waiting_until = until;
                 }
                 Undo::ActionRoute {
                     entity,

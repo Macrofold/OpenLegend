@@ -1561,6 +1561,7 @@
         "panelHeight": 0.9,
         "runnerHeight": 2.27
       },
+      "makingRoom": { "distance": 3, "waitSeconds": 600 },
       "seconds": {
         "post": 120,
         "boundary-panel": 180,
@@ -1737,6 +1738,7 @@
         "roof": "Lay a thatch section"
       },
       "work": { "clearance": 0.12, "height": 1.1, "view": 30 },
+      "makingRoom": { "distance": 3, "waitSeconds": 600 },
       "limits": { "parts": 240, "walls": 24, "roofs": 4 },
       "missing": {
         "post": { "code": "building-materials", "message": "You need more framing timber." },

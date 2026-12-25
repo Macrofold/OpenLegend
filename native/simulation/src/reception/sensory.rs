@@ -608,7 +608,12 @@ impl SensoryJournal {
                 return Err(invariant());
             };
             let id = &observer.id;
-            if !routine_observation_relevant_parts(state.perception_episodes.as_ref(), observer)
+            if !routine_observation_relevant_parts(
+                state.perception_episodes.as_ref(),
+                physical,
+                installed,
+                observer,
+            )
                 || installed
                     .capabilities
                     .capability_blocked(Some(observer), "perception")
@@ -688,6 +693,8 @@ impl SensoryJournal {
 
 fn routine_observation_relevant_parts(
     episodes: Option<&IndexMap<String, IndexMap<String, String>>>,
+    physical: &PhysicalState,
+    installed: &InstalledWorld,
     observer: &Entity,
 ) -> bool {
     let Some(actor) = observer.actor.as_ref() else {
@@ -707,11 +714,24 @@ fn routine_observation_relevant_parts(
                 .is_some_and(|animal| animal.episode.is_some())
             || episodes
                 .and_then(|episodes| episodes.get(&observer.id))
-                .is_some_and(|episodes| !episodes.is_empty()))
+                .is_some_and(|episodes| !episodes.is_empty())
+            || crate::native_controller::wariness::someone_near(physical, installed, observer))
 }
 
-pub(crate) fn routine_observation_relevant(state: &ReceptionState, observer: &Entity) -> bool {
-    routine_observation_relevant_parts(state.perception_episodes.as_ref(), observer)
+/// Whether this body has a reason to look around now. An animal at peace has
+/// one only while somebody it is wary of is close.
+pub(crate) fn routine_observation_relevant(
+    state: &ReceptionState,
+    physical: &PhysicalState,
+    installed: &InstalledWorld,
+    observer: &Entity,
+) -> bool {
+    routine_observation_relevant_parts(
+        state.perception_episodes.as_ref(),
+        physical,
+        installed,
+        observer,
+    )
 }
 
 fn pending_sight_at(
@@ -748,6 +768,7 @@ fn pending_sight_at(
 
 pub(crate) fn next_routine_sight_at(
     state: &ReceptionState,
+    physical: &PhysicalState,
     installed: &InstalledWorld,
     observer: &Entity,
 ) -> Result<Option<f64>, ReceivedError> {
@@ -759,7 +780,7 @@ pub(crate) fn next_routine_sight_at(
     else {
         return Ok(None);
     };
-    if !routine_observation_relevant(state, observer)
+    if !routine_observation_relevant(state, physical, installed, observer)
         || installed
             .capabilities
             .capability_blocked(Some(observer), "perception")

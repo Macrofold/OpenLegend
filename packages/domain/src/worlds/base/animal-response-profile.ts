@@ -38,8 +38,7 @@ export function baseAnimalResponse(
 
 /** Selected world rules, not measured biomechanics or a second movement owner.
  * docs/worlds/base/animal-responses.md */
-export const BASE_ANIMAL_RESPONSE_PROFILE: NativeResponseProfile = {
-  id: 'wilderness:animal-responses',
+const COMMON_ANIMAL_RESPONSES = {
   version: 1,
   implementation: 'local-refuge',
   dangers: {
@@ -87,15 +86,41 @@ export const BASE_ANIMAL_RESPONSE_PROFILE: NativeResponseProfile = {
   wander: { distance: 0.4, minimumWaitSeconds: 120, waitChoices: 120 },
   wake: { attributeId: 'wilderness:energy', above: 0, reason: 'perceived-danger' },
   presentation: { projectilePassage: 'had a projectile pass close by.' },
+} satisfies Omit<NativeResponseProfile, 'id'>;
+
+/** Wild animals keep away from people. They look around once a real second, and
+ * a person walks 6.6 m in that time, so a much shorter distance starts too late. */
+export const BASE_ANIMAL_RESPONSE_PROFILE: NativeResponseProfile = {
+  ...COMMON_ANIMAL_RESPONSES,
+  id: 'wilderness:animal-responses',
+  wariness: { distance: 10, bodyPlans: ['biped'] },
 };
 
-const STEADIER_ANIMAL_RESPONSE_PROFILE: NativeResponseProfile = {
-  ...BASE_ANIMAL_RESPONSE_PROFILE,
-  id: 'wilderness:steadier-animal-responses',
+/** Bolder animals. Each leaves out its own kind, so an alarmed pack keeps together. */
+const STEADIER_ANIMAL_RESPONSE_PROFILE = {
+  ...COMMON_ANIMAL_RESPONSES,
   soundAlarmMinimumBand: 2,
+  wariness: { distance: 8, bodyPlans: ['biped'] },
+} satisfies Omit<NativeResponseProfile, 'id'>;
+const WOLF_RESPONSE_PROFILE: NativeResponseProfile = {
+  ...STEADIER_ANIMAL_RESPONSE_PROFILE,
+  id: 'wilderness:wolf-responses',
+  dangers: {
+    ...STEADIER_ANIMAL_RESPONSE_PROFILE.dangers,
+    species: ['human', 'construct', 'bear'],
+  },
 };
+const BEAR_RESPONSE_PROFILE: NativeResponseProfile = {
+  ...STEADIER_ANIMAL_RESPONSE_PROFILE,
+  id: 'wilderness:bear-responses',
+  dangers: {
+    ...STEADIER_ANIMAL_RESPONSE_PROFILE.dangers,
+    species: ['human', 'construct', 'wolf'],
+  },
+};
+/** The territorial stag stands its ground, so people coming near don't alarm it. */
 export const BASE_TERRITORIAL_RESPONSE_PROFILE: NativeResponseProfile = {
-  ...BASE_ANIMAL_RESPONSE_PROFILE,
+  ...COMMON_ANIMAL_RESPONSES,
   id: 'wilderness:territorial-animal-responses',
   soundAlarmMinimumBand: null,
 };
@@ -103,6 +128,6 @@ const BASE_ANIMAL_SOUND_PROFILES: Record<string, NativeResponseProfile> = {
   hare: BASE_ANIMAL_RESPONSE_PROFILE,
   deer: BASE_ANIMAL_RESPONSE_PROFILE,
   bird: BASE_ANIMAL_RESPONSE_PROFILE,
-  wolf: STEADIER_ANIMAL_RESPONSE_PROFILE,
-  bear: STEADIER_ANIMAL_RESPONSE_PROFILE,
+  wolf: WOLF_RESPONSE_PROFILE,
+  bear: BEAR_RESPONSE_PROFILE,
 };

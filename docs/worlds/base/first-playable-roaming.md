@@ -64,6 +64,8 @@ Stop pursuit after 1,800 game seconds (30 real seconds normal), **144m of actual
 
 Bears forage independently around their authored berry habitat. A bear defends the place where it is actually eating or resting. Defense interrupts its own meal. Alarm and escape take priority. If a return route fails, the bear can resume foraging and defend a later site. A perceived capable biped within 4m of a bear's current feeding/resting place can cause the existing territorial-contact family to prepare a warning and pursue, using this profile: territory radius 8m, maximum pursuit 600 game seconds / 18m travel, contact preparation 180, recovery 300, damage 20, accuracy 0.9 and reach 1.5m. The warning is visible body behavior, not a mandatory conversational turn. Retreat outside the region ends territorial pursuit when the bear no longer has actual nearby threat evidence. No pursuing a person's camp because that person once crossed the region.
 
+A wolf or bear that isn't hunting, eating or resting [runs from people who come near](animal-responses.md#people-coming-near), as other wild animals do.
+
 Preserve the original stag's authored region, evidence, cache, strike and player-target policy exactly. Its special scenario remains optional and does not become a general rule for ordinary deer. A bear does not inherit the stag's reward cache or special relinquishment history.
 
 ## Alarm, injury, lost contact and blocked routes

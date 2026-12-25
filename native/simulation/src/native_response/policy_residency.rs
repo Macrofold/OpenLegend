@@ -31,6 +31,7 @@ heap_record!(NativeResponseProfile {
     movement_factors,
     wander,
     wake,
+    wariness,
     presentation
 });
 impl HeapBytes for ResponseImplementation {
@@ -45,6 +46,10 @@ heap_record!(DangerPolicy {
     body_plans,
     current_natural_attack,
     attack_preparation
+});
+heap_record!(WarinessPolicy {
+    distance,
+    body_plans
 });
 heap_record!(RefugePolicy {
     distance,

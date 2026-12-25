@@ -26,6 +26,7 @@ pub(crate) use movement::{complete_movement, movement_refused};
 mod response;
 mod search;
 mod wander;
+pub(crate) mod wariness;
 pub(crate) use response::{
     CompletedGroundResponse, GroundResponseCursor, GroundResponseDecision, GroundResponseStep,
 };
