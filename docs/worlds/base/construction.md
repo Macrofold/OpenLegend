@@ -227,5 +227,5 @@ Once construction is delivered, these [light camp](editable-shelters.md) rules a
 
 ## Maintained records
 
-- [Construction specification](../../features/construction/README.md) · [Limits](../../limits/construction.md) · [Delivery tracker](../../maintainers/construction.md)
+- [Construction specification](../../features/construction/README.md) · [Technical design](../../projects/construction-tech-design.md) · [Limits](../../limits/construction.md) · [Delivery tracker](../../maintainers/construction.md)
 - [Light canopies and camp](editable-shelters.md) · [Heat and materials](heat-and-materials.md) · [Physical sound](physical-sound.md) · [Time](time.md) · [Lifecycle and protection](lifecycle-and-protection.md)

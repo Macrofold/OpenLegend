@@ -16,6 +16,7 @@ A **building plan** (a **plan** in these pages) is a see-through outline of some
 - **The world keeps running.** Being moved, hurt or spoken to never loses the plan. While the world is paused you can draw and read plans, but no building work happens.
 - **It is private until shared.** People given the right to [look at the plan](homes-and-settlements.md#caretakers-and-rights) see its outline when they are near the site, and each can hide it for themselves. An NPC knows of a plan only by being shown it or told about it.
 - **Planning ahead is optional.** Draw a wall, press **Build**, and work starts.
+- **It looks like light, not like material.** Outlines glow blueprint blue with near-white edges, and the real shape of every part can be made out through the ones in front of it. The part that will be fitted next is bright white. A part that can't go there is amber and says why. As each part is fitted, its outline gives way to the real thing.
 
 Before anything is built, a plan belongs to the person who drew it and anyone they have asked to look after it. Once the first part is fitted, it belongs to the building. It stays, however long nobody opens it, until someone who may change it deletes it.
 
@@ -204,7 +205,7 @@ The list covers every part not yet fitted, for the whole plan or for the parts y
 - Things your character knows to be someone else's, and things kept or treasured, are listed apart. They count only if you pick them by name.
 - For changes to a standing building, the list also shows what taking parts down gives back.
 
-How much material each part needs is still being designed: [CON-N03](README.md#needs-design).
+Each part needs one unit of its material. How much a person can carry is still being designed: [CON-N03](README.md#needs-design).
 
 ## Planning together
 

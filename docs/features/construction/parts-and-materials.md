@@ -162,7 +162,7 @@ If one of these is missing, the kind can't be offered in plans. A picture or a n
 - **Style never changes strength**, reach, warmth, sound or how long a part takes to force.
 - **A door panel or window panel costs what a plain panel of that size does.** The door or shutter in it is a separate part with its own cost. A builder who swaps a plain panel for a window panel gets the old one back.
 - **Style can be changed later** as one step, no longer than fitting that part new. It uses no material. Paint, plaster and other real coverings are materials and do get used.
-- **A different material or size is a different cost.** How much goes into a part of each size is still to be designed: [CON-N03](README.md#needs-design).
+- **A different material is a different cost.** Each part takes one unit of its material, whatever its size.
 
 ## Materials and their trade-offs
 

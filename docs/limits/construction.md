@@ -94,7 +94,7 @@
 
 ## Bounds not chosen yet
 
-These all grow with play and have no number. Building without choosing them would be an unchecked growth problem, so each is **Too liberal until measured**. [CON-N08](../features/construction/README.md#needs-design) and the technical design must set them from measurements before the stage named. Whatever they turn out to be, people are told while planning, one person can't use up everyone's room, and nothing already built is removed to make room.
+These all grow with play. Building without choosing them would be an unchecked growth problem, so each is **Too liberal until measured**. The stage 1 rows have [starting values](../projects/construction-tech-design.md#bounds-for-stage-1) that four [experiments](../projects/construction-tech-design.md#changes-to-test-alone-before-and-after) must confirm. [CON-N08](../features/construction/README.md#needs-design) sets the rest from measurements before the stage named. Whatever they turn out to be, people are told while planning, one person can't use up everyone's room, and nothing already built is removed to make room.
 
 | What grows                                               | Set before |
 | -------------------------------------------------------- | ---------- |
@@ -109,10 +109,10 @@ These all grow with play and have no number. Building without choosing them woul
 | Records of who built, changed or damaged what            | Stage 3    |
 | Saved designs one person keeps                           | Stage 4    |
 
-**Sizes still missing.** Beams, roof frames, roof sections, floor sections, stairs and props have a reach but no smallest or largest size. [CON-N13](../features/construction/README.md#needs-design) must set them before stage 1, or stage 2 for floor sections and stage 4 for stairs.
+**Sizes still missing.** In stage 1 a beam and a roof section are as long as their bay, and a roof frame is as wide as its room, up to its material's reach. Props, floor sections and stairs have a reach but no smallest or largest size. [CON-N13](../features/construction/README.md#needs-design) must set them before stage 1, stage 2 and stage 4 in that order, and judge how all of them look.
 
 ## Maintained records
 
-- [Specification](../features/construction/README.md) · [Bundled values](../worlds/base/construction.md) · [Delivery tracker](../maintainers/construction.md) · [Tradeoffs](../features/construction/tradeoffs.md)
+- [Specification](../features/construction/README.md) · [Technical design](../projects/construction-tech-design.md) · [Bundled values](../worlds/base/construction.md) · [Delivery tracker](../maintainers/construction.md) · [Tradeoffs](../features/construction/tradeoffs.md)
 - Related inventories: [light camp](editable-shelters.md), [item and building workflows](item-and-building-workflows.md), [spatial](spatial.md), [hearing](hearing-and-speech.md)
 - [How limits are recorded](README.md#entry-structure)

@@ -1,6 +1,6 @@
 # Construction delivery breakdown
 
-**Status: designed December 25, 2026; nothing started and nothing authorized to build.** The [construction specification](../features/construction/README.md) owns the behavior. This page tracks what remains to deliver it. A checkbox here grants no permission: the project owner's go-ahead on a plan does.
+**Status: designed December 25, 2026. A [proof of concept](#con03--stage-1-draw-it-and-build-it) is being built; the rest isn't started or authorized.** The [construction specification](../features/construction/README.md) owns the behavior. This page tracks what remains to deliver it. A checkbox here grants no permission: the project owner's go-ahead on a plan does.
 
 **Parent:** [ND07](needs-design.md#nd07--editable-buildings-that-become-usable-homes). **Order:** after the opening demo, starting with the [AD10](art-direction.md#ad10--environment-approval-samples) cottage sample. The project owner confirmed this order on December 25, 2026. The [light camp](editable-shelters.md) keeps its own tracker and its remaining qualification.
 
@@ -11,9 +11,11 @@
 - [x] Record the project owner's answers to [CON-Q01–CON-Q06](../features/construction/README.md#answered-questions) and update the affected chapters and [values](../worlds/base/construction.md). Done December 25, 2026.
 - [x] Record the answer to [CON-Q07](../features/construction/README.md#answered-questions): an absent player's character can be hurt while defending, never killed or robbed. Done December 25, 2026.
 - [ ] Bring this design and the destructible-environment design into line, as [listed below](#overlaps-with-the-destructible-environment-design), when both are on one branch.
-- [ ] Write the technical design. It covers how parts, plans, support and changed ground are represented and saved; how the light camp is replaced and not run alongside; and how materials, sizes and strengths stay in the bundled world's own content.
-- [ ] Choose the [bounds that have no number yet](../limits/construction.md#bounds-not-chosen-yet) for stage 1 from measurements.
-- [ ] Settle material amounts for stage 1 parts ([CON-N03](../features/construction/README.md#needs-design)), the planning view ([CON-N17](../features/construction/README.md#needs-design)) and controller drawing ([CON-N07](../features/construction/README.md#needs-design)).
+- [x] Write the [technical design](../projects/construction-tech-design.md). It covers how parts, plans and support are represented and saved, how the light camp is replaced, and how materials and sizes stay in the bundled world's own content. Changed ground is designed with CON05. Done December 25, 2026.
+- [x] Choose starting values for the stage 1 [bounds that had no number](../limits/construction.md#bounds-not-chosen-yet).
+- [ ] Confirm those values with the four [measured experiments](../projects/construction-tech-design.md#changes-to-test-alone-before-and-after) (EX1–EX4).
+- [x] Settle material amounts for stage 1 parts ([CON-N03](../features/construction/README.md#needs-design)): one part takes one unit of its material.
+- [ ] Settle the planning view ([CON-N17](../features/construction/README.md#needs-design)) and controller drawing ([CON-N07](../features/construction/README.md#needs-design)).
 
 **Exit:** stage 1 can be built without guessing at a rule, a limit or who owns it.
 
@@ -45,8 +47,9 @@ Suggested owners: construction owns buildings, what holds them up, protection an
 
 ## CON03 — Stage 1: draw it and build it
 
-**Dependencies:** CON01, CON02. **Chapters:** [planning](../features/construction/planning.md), [parts](../features/construction/parts-and-materials.md), [building work](../features/construction/building-work.md), [holding up](../features/construction/support-and-collapse.md).
+**Dependencies:** CON01, CON02. **Build order:** [steps 8–10 and 16–17](../projects/construction-tech-design.md#rest-of-stage-1), after the proof of concept. **Chapters:** [planning](../features/construction/planning.md), [parts](../features/construction/parts-and-materials.md), [building work](../features/construction/building-work.md), [holding up](../features/construction/support-and-collapse.md).
 
+- [ ] Proof of concept, authorized by the project owner on December 25, 2026 ahead of the opening demo: draw one room, build it part by part in the real game, walk in, save and reload. [Steps 1–7](../projects/construction-tech-design.md#proof-of-concept)
 - [ ] Draw, check, change and undo a one-story plan with rooms, walls, fences, openings and lean-to and gable roofs, using pointer, keyboard or controller.
 - [ ] Build it in steps from materials nearby, stop and resume, and survive interruption, reconnection and restart without losing or duplicating anything.
 - [ ] Apply the three support questions while drawing, building and removing. Apply the way-out check to every closing part.
@@ -55,7 +58,7 @@ Suggested owners: construction owns buildings, what holds them up, protection an
 
 ## CON04 — Stage 1: live in it and change it
 
-**Dependencies:** CON03. **Chapters:** [rooms](../features/construction/rooms-and-living.md), [changing](../features/construction/changing-and-repairing.md), [damage](../features/construction/damage-and-protection.md).
+**Dependencies:** CON03. **Build order:** [steps 11–15 and 18](../projects/construction-tech-design.md#rest-of-stage-1). **Chapters:** [rooms](../features/construction/rooms-and-living.md), [changing](../features/construction/changing-and-repairing.md), [damage](../features/construction/damage-and-protection.md).
 
 - [ ] Answer "What's this place like?" for rain, light and sound. Bar, open and close doors. Place simple furniture.
 - [ ] Swap, repair, take down and force parts. Drop unsupported parts with a warning. Leave the right materials behind.
@@ -116,4 +119,4 @@ Suggested owners: construction owns buildings, what holds them up, protection an
 
 ## Maintained records
 
-- [Specification](../features/construction/README.md) · [Values](../worlds/base/construction.md) · [Limits](../limits/construction.md) · [Maintainer index](README.md)
+- [Specification](../features/construction/README.md) · [Technical design](../projects/construction-tech-design.md) · [Values](../worlds/base/construction.md) · [Limits](../limits/construction.md) · [Maintainer index](README.md)
