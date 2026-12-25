@@ -349,7 +349,61 @@ pub(crate) fn work_points(
         return Ok(Vec::new());
     };
     let centre = object.original.position;
-    let distance = work.radius + actor.travel_body_profile().radius + STANCE_GAP_METRES;
+    let body = actor.travel_body_profile().radius;
+    let distance = work.radius + body + STANCE_GAP_METRES;
+    let mut points = places_around(state, actor, binding, object, work, distance)?;
+    // Nobody walks round a person who stands still, so a helper needs a place of their own.
+    // With one taken, also offer a ring one body farther out, which is still within reach.
+    // It is just too close to be used straight behind someone.
+    let behind = distance + 2.0 * body;
+    let room = 2.0 * body + STANCE_GAP_METRES;
+    let taken = taken_places(state, actor, &binding.target, centre, behind + room);
+    let free = |place: &PlacementStance| taken.iter()
+        .all(|at| (at.x - place.stance.x).hypot(at.z - place.stance.z) >= room);
+    if !points.iter().all(free) {
+        let mut open = places_around(state, actor, binding, object, work, behind)?;
+        open.retain(free);
+        open.extend(points.iter().filter(|place| free(place)).cloned());
+        if !open.is_empty() {
+            points = open;
+        }
+    }
+    Ok(points)
+}
+
+/// Where others stand near an object, and where those who are on their way to work on it
+/// will stand.
+fn taken_places(
+    state: &SimulationState,
+    actor: &crate::state::Entity,
+    target: &str,
+    centre: Point,
+    within: f64,
+) -> Vec<Point> {
+    let physical = &state.physical;
+    let standing = physical.bodies.candidates(centre, within).into_iter()
+        .filter_map(|(_, handle)| physical.entities.resolve(handle))
+        .filter(|other| other.id != actor.id && (other.actor.is_some() || other.animal.is_some()))
+        .filter_map(|other| other.world_position());
+    let coming = state.temporal.actor_ids()
+        .filter(|id| *id != actor.id.as_str())
+        .filter_map(|id| physical.entities.get(id)?.actor.as_ref()?.action.as_ref())
+        .filter(|action| action.scenery_work.as_deref().is_some_and(|work| work.target == target))
+        .filter_map(|action| Some(action.destination.as_ref()?.point()));
+    standing.chain(coming).collect()
+}
+
+/// The places at one distance from which the actor reaches the object.
+fn places_around(
+    state: &SimulationState,
+    actor: &crate::state::Entity,
+    binding: &Binding,
+    object: SceneryObject<'_, '_>,
+    work: &SceneryWork,
+    distance: f64,
+) -> Result<Vec<PlacementStance>, ExecutionError> {
+    let (installed, physical) = (&state.installed, &state.physical);
+    let centre = object.original.position;
     let mut points = Vec::with_capacity(STANCES);
     for index in 0..STANCES {
         let (z, x) = (std::f64::consts::TAU * index as f64 / STANCES as f64).sin_cos();
