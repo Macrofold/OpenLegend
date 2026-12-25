@@ -222,9 +222,9 @@ Each step leaves a game that runs.
 
 1. World rules in TypeScript, their installation, and the Rust types that read them.
 2. `ScheduledRows`, both tables, saving and loading.
-3. Supply clocks, the due phase, refills and starting rows. _Berries, reeds and fish come back._
+3. Supply clocks, the due phase and refills. _Berries, reeds and fish come back._
 4. The command, the work, results without a fall. _Boulders break, saplings come down, stumps are dug out, trees are planted._
-5. Falling, harm and barrier damage. _Trees fall._
+5. Falling and harm. _Trees fall._
 6. Items, recipes and gathering times.
 7. Player choices, the view and the patch.
 8. The client.
@@ -238,7 +238,7 @@ Automated suites are [paused](../../.agents/rules/verification.md#select-checks-
 1. Pick up stones, flint, wood and fiber. Make a flint axe. Fell a grown birch with one click. Two supplies and a stump appear, and the amounts match the profile.
 2. Stop halfway, restart the server, and finish. The total time is unchanged.
 3. Two people cut one tree. It takes about half as long and gives one set of supplies.
-4. Stand a person in the strip. The work stops and names them. Fell it by swinging: they are hurt and keep at least one health. Repeat with one health left.
+4. Stand a person in the strip. The work stops and says why. Fell it by swinging: they are hurt and keep at least one health. Repeat with one health left.
 5. Fell a tree beside a fence from the clear side, then with “Cut down anyway” towards it.
 6. Advance time: the stump grows through each size, a conifer's stump rots, a planted seedling appears at once, and growth waits beside a fence and goes on after the fence is gone.
 7. Empty a berry patch and advance time. It refills to its starting amount and no further. Do the same with a fishing place.
