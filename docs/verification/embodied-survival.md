@@ -268,3 +268,17 @@ In a matched signed shortcut check, crossing into starvation changed the estimat
 A signed native scenario installed an alternate adult profile whose full Energy ceiling was 80 and starving ceiling was 65. At 52/65 the meter showed no low-Energy alert and the editor threshold was 45.5. A scheduled starvation injury caused actual death. Signed Continue started the new life at 80/80, and the durable history contained the return without a recovery notice from the old body's hunger or weakness. The corresponding domain preparation checks passed for both creator revival and Continue. These checks used no model calls.
 
 Two signed players were near each other when one ate a cooked fish. Both builds consumed one exact portion and recorded a 30-point Food gain. The earlier build used different explanations in the eater's Food meter and private Events entry. The corrected build used the same authored explanation in the meter, saved event and signed Events tooltip data. Only the eater acquired the Food change in both runs. TypeScript preparation used the ordinary attribute explanation for unprofiled bodies and public events. The checks used no model calls.
+
+## Gathering and harvesting offered again
+
+On December 25, 2026, a read-only look at the main development save asked why NPCs starved beside full berry patches. Its 114 saved NPC decisions contained four offers to eat, all taken, and no offer to gather or harvest. The native server had listed neither action since November 26 (`de7c90a03`). Only 10 of those decisions had a berry source among the things the NPC was following closely, so listing the actions for followed things alone would still have hidden most food.
+
+The checks below used disposable PostgreSQL worlds with one NPC in a small camp and a scripted stand-in for the model that picks a named choice when it is offered. They show what is offered and what the chosen action does. They are not evidence of what a real model would choose.
+
+| Camp | Unchanged server | Changed server |
+| --- | --- | --- |
+| Hungry NPC near stocked reeds and branches | Neither action offered in two runs | Reeds offered and gathered: two reed fibers carried at game second 1,100, then branches started |
+| NPC whose current plan is blocked | Not run | The chosen gather replaced the blocked plan and completed |
+| Dead hare nearby, no knife carried | Not run | Harvest not offered |
+
+The rating request was 30,103 to 35,652 bytes with five to nine choices on the unchanged server, and 29,242 to 37,521 bytes with six to eight choices on the changed one. Each added choice costs about 1.4 KB of a decision that sends roughly 90 KB in total.

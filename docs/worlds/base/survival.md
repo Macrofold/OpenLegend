@@ -10,7 +10,7 @@ The engine derives labels from installed numeric definitions and records private
 
 Automatic person-controller berry seeking/eating is removed. Metabolism, starvation, sleep and already chosen native actions continue without providers. A person can remain unfed even while carrying food when cognition is unavailable or declines to act. Live Jev has chosen eating, gathering, an unprompted knife hunt and retries after actual misses. [AG13](../../maintainers/agent-agency.md#ag13--embodied-survival-demonstration) distinguishes that demonstrated behavior from remaining qualification.
 
-An NPC's choices include gathering from the nearest stocked source of each material in view and harvesting the nearest fresh remains when they carry a cutting tool. [CG18](../../limits/cognition.md#cg18--nearest-gathering-and-harvesting-choices) owns that shortlist. Choosing either one replaces the NPC's current plan, so a blocked plan cannot stop a hungry person from collecting food. Nothing is gathered or eaten unless the NPC chooses it.
+An NPC's choices include gathering from the nearest stocked source of each material in view and harvesting the nearest fresh remains when they carry a cutting tool. A source counts even when the NPC is paying attention to something else. [CG18](../../limits/cognition.md#cg18--nearest-gathering-and-harvesting-choices) owns that shortlist. Choosing either one replaces the NPC's current plan, so a blocked plan cannot stop a hungry person from collecting food. Nothing is gathered or eaten unless the NPC chooses it.
 
 `bodies.ts` owns initial anatomy, health maxima, harvest yields and native animal capabilities; `spawn.ts` owns the God creation templates. Generic lifecycle and admission remain outside the world directory.
 

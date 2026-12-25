@@ -76,6 +76,8 @@ struct Target {
     gather_units: u64,
     /// Observed remains of this same body that still yield materials.
     harvestable: bool,
+    /// Outside attention and considered solely as something to collect.
+    collecting_only: bool,
     pickups: Vec<PickupChoice>,
     visible: bool,
 }
@@ -225,7 +227,20 @@ impl NpcCandidateCursor {
         if let Some(starts) = &learned_starts {
             starts.check_custody(budget)?;
         }
-        let selection = NpcObservationSelection::prepare(core.state, read, expanded, event_sources, budget)?;
+        // Attention limits detailed tracking, not sight. The nearest sources to
+        // collect from are considered even when the actor attends elsewhere.
+        let nearby = coverage
+            .map(|_| collecting::nearby(core.state, read, budget))
+            .transpose()?;
+        let selection = NpcObservationSelection::prepare(
+            core.state,
+            read,
+            expanded,
+            event_sources,
+            nearby.as_ref().map_or(&[][..], |nearby| nearby.bodies()),
+            budget,
+        )?;
+        drop(nearby);
         let offered_bodies = coverage.map_or(&[][..], |_| selection.body_ordinals());
         let bytes = offered_bodies
             .len()
@@ -278,7 +293,8 @@ impl NpcCandidateCursor {
                     .checked_add(binding.source_id.len())
                     .ok_or(ExecutionError::Capacity)?,
             )?;
-            let pickups = if can_pick_up {
+            let collecting_only = selection.collecting_only(index);
+            let pickups = if can_pick_up && !collecting_only {
                 PickupChoice::capture(core.state, receiver, target, facets, &mut storage)?
             } else {
                 Vec::new()
@@ -300,9 +316,8 @@ impl NpcCandidateCursor {
                 heat_lit: body.heat_lit,
                 gather_units: crate::gathering::observed_source(core.state, &binding.source_id, body)
                     .map_or(0, |(_, quantity)| quantity),
-                harvestable: body.remains_phase.is_some()
-                    && target.physical_life() == binding.physical_life
-                    && crate::worlds::base_harvest::fresh(target),
+                harvestable: collecting::harvestable(target, binding, body),
+                collecting_only,
                 pickups,
                 visible: false,
             });
@@ -715,7 +730,7 @@ impl NpcCandidateCursor {
                         target.visible = sight.seen(&target.id) == Some(true);
                     }
                     let selection = self.selection.as_ref().ok_or(ExecutionError::Invariant)?;
-                    self.targets.retain(|target| target.visible || !selection.event_only(target.body));
+                    self.targets.retain(|target| target.visible || !selection.sight_only(target.body));
                 }
                 NpcCandidateAnswer::Geometry(answer) if self.queries.is_some() => {
                     self.finish_gift_reach(core, answer)?
@@ -959,7 +974,7 @@ impl NpcCandidateCursor {
                     .map(|target| target.body),
             );
             self.selection.as_mut().ok_or(ExecutionError::Invariant)?
-                .finish_event_sight(&visible_body_ordinals);
+                .finish_sight(&visible_body_ordinals);
             return Ok(NpcCandidateStep::Complete(PreparedNpcRead::Offers(
                 PreparedNpcCandidates {
                     offers: std::mem::take(&mut self.offers),
